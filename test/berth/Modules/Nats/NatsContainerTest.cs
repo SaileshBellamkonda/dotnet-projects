@@ -29,7 +29,7 @@ public abstract class NatsContainerTest : IAsyncLifetime
 	public async Task HealthcheckReturnsHttpStatusCodeOk()
 	{
 		// Given
-		using var httpClient = new HttpClient();
+		using HttpClient httpClient = new();
 		httpClient.BaseAddress = new Uri(_natsContainer.GetManagementEndpoint());
 
 		// When

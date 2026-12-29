@@ -33,19 +33,19 @@ public abstract class KafkaContainerTest : IAsyncLifetime
 
 		string bootstrapServer = _kafkaContainer.GetBootstrapAddress();
 
-		var producerConfig = new ProducerConfig
+		ProducerConfig producerConfig = new()
 		{
 			BootstrapServers = bootstrapServer
 		};
 
-		var consumerConfig = new ConsumerConfig
+		ConsumerConfig consumerConfig = new()
 		{
 			BootstrapServers = bootstrapServer,
 			GroupId = "sample-consumer",
 			AutoOffsetReset = AutoOffsetReset.Earliest
 		};
 
-		var message = new Message<string, string>
+		Message<string, string> message = new()
 		{
 			Value = Guid.NewGuid().ToString("D")
 		};

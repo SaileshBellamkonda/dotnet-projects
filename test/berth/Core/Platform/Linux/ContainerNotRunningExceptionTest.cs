@@ -50,7 +50,7 @@ public sealed class ContainerNotRunningExceptionTest
 		(string? id, string? stdout, string? stderr, long exitCode) = serializable.ToTuple();
 
 		// When
-		var exception = new ContainerNotRunningException(id, stdout, stderr, exitCode, null);
+		ContainerNotRunningException exception = new(id, stdout, stderr, exitCode, null);
 
 		// Then
 		Assert.Equal(message, exception.Message);

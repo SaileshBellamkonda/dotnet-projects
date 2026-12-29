@@ -129,7 +129,7 @@ public sealed class MongoDbAtlasLocalBuilder : ContainerBuilder<MongoDbAtlasLoca
 	/// </remarks>
 	/// <param name="scriptFilePath">The host file path of the init script.</param>
 	/// <returns>A configured instance of <see cref="MongoDbAtlasLocalBuilder" />.</returns>
-	public MongoDbAtlasLocalBuilder WithInitScript(string scriptFilePath) => Merge(DockerResourceConfiguration, new MongoDbAtlasLocalConfiguration(initScriptFilePaths: new[] { scriptFilePath }));
+	public MongoDbAtlasLocalBuilder WithInitScript(string scriptFilePath) => Merge(DockerResourceConfiguration, new MongoDbAtlasLocalConfiguration(initScriptFilePaths: [scriptFilePath]));
 
 	/// <summary>
 	/// Creates an init script in the container to seed the deployment on its first start.

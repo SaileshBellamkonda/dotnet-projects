@@ -33,15 +33,15 @@ internal sealed class DockerContainerOperations(IContainerRuntime runtime, ILogg
 
 	public async Task<(string Stdout, string Stderr)> GetLogsAsync(string id, TimeSpan since, TimeSpan until, bool timestampsEnabled = true, CancellationToken ct = default)
 	{
-		var logsRequest = new ContainerLogsRequest
+		ContainerLogsRequest logsRequest = new()
 		{
 			Since = ToTimestamp(since),
 			Until = ToTimestamp(until),
 			Timestamps = timestampsEnabled,
 		};
 
-		using var stdout = new MemoryStream();
-		using var stderr = new MemoryStream();
+		using MemoryStream stdout = new();
+		using MemoryStream stderr = new();
 		await Runtime.Containers.ReadLogsAsync(id, logsRequest, stdout, stderr, ct)
 			.ConfigureAwait(false);
 
@@ -169,9 +169,9 @@ internal sealed class DockerContainerOperations(IContainerRuntime runtime, ILogg
 	/// <returns>The parameters.</returns>
 	internal static CreateContainerParameters GetCreateParameters(IContainerConfiguration configuration, bool includeEngineResources = true)
 	{
-		var converter = new ContainerConfigurationConverter(configuration, includeEngineResources);
+		ContainerConfigurationConverter converter = new(configuration, includeEngineResources);
 
-		var hostConfig = new HostConfig
+		HostConfig hostConfig = new()
 		{
 			AutoRemove = configuration.AutoRemove== true,
 			Privileged = configuration.Privileged== true,
@@ -180,12 +180,12 @@ internal sealed class DockerContainerOperations(IContainerRuntime runtime, ILogg
 			Mounts = converter.Mounts,
 		};
 
-		var networkingConfig = new NetworkingConfig
+		NetworkingConfig networkingConfig = new()
 		{
 			EndpointsConfig = converter.Networks,
 		};
 
-		var createParameters = new CreateContainerParameters
+		CreateContainerParameters createParameters = new()
 		{
 			Image = configuration.Image.FullName,
 			Platform = configuration.Image.Platform,

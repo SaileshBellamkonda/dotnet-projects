@@ -49,7 +49,8 @@ public sealed class WaitUntilHttpRequestIsSucceededTest : IClassFixture<WaitUnti
 
 		const string password = "open sesame";
 
-		var httpHeaders = new Dictionary<string, string> { { "Connection", "keep-alive" } };
+		Dictionary<string, string> httpHeaders = new()
+		{ { "Connection", "keep-alive" } };
 
 		HttpWaitStrategy httpWaitStrategy = new HttpWaitStrategy().WithBasicAuthentication(username, password).WithHeaders(httpHeaders);
 
@@ -98,10 +99,10 @@ public sealed class WaitUntilHttpRequestIsSucceededTest : IClassFixture<WaitUnti
 	public async Task HttpWaitStrategyUsesCustomHttpClientHandler()
 	{
 		// Given
-		var cookieContainer = new CookieContainer();
+		CookieContainer cookieContainer = new();
 		cookieContainer.Add(new Cookie("Key1", "Value1", "/", _container.Hostname));
 
-		using var httpMessageHandler = new HttpClientHandler();
+		using HttpClientHandler httpMessageHandler = new();
 		httpMessageHandler.CookieContainer = cookieContainer;
 
 		HttpWaitStrategy httpWaitStrategy = new HttpWaitStrategy().UsingHttpMessageHandler(httpMessageHandler);
@@ -126,7 +127,7 @@ public sealed class WaitUntilHttpRequestIsSucceededTest : IClassFixture<WaitUnti
 	public async Task HttpWaitStrategyReusesCustomHttpClientHandler()
 	{
 		// Given
-		using var httpMessageHandler = new HttpClientHandler();
+		using HttpClientHandler httpMessageHandler = new();
 
 		HttpWaitStrategy httpWaitStrategy = new HttpWaitStrategy().UsingHttpMessageHandler(httpMessageHandler);
 

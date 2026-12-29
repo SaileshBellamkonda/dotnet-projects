@@ -36,11 +36,11 @@ public abstract class ServiceBusAdministrationClientTest : IAsyncLifetime
 		// By default, the emulator uses the following configuration:
 		// https://learn.microsoft.com/en-us/azure/service-bus-messaging/test-locally-with-service-bus-emulator?tabs=automated-script#interact-with-the-emulator.
 
-		var message = new ServiceBusMessage(helloServiceBus);
+		ServiceBusMessage message = new(helloServiceBus);
 
-		var client = new ServiceBusClient(_serviceBusContainer.GetConnectionString());
+		ServiceBusClient client = new(_serviceBusContainer.GetConnectionString());
 		await using ConfiguredAsyncDisposable clientDisposal = client.ConfigureAwait(true);
-		var adminClient = new ServiceBusAdministrationClient(_serviceBusContainer.GetHttpConnectionString());
+		ServiceBusAdministrationClient adminClient = new(_serviceBusContainer.GetHttpConnectionString());
 
 		ServiceBusSender sender = client.CreateSender(queueName);
 

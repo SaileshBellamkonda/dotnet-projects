@@ -17,7 +17,7 @@ public static class DockerConfigTests
 		{
 			// Given
 			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(["docker.context="]);
-			var dockerConfig = new DockerConfig(customConfiguration);
+			DockerConfig dockerConfig = new(customConfiguration);
 
 			// When
 			Uri currentEndpoint = dockerConfig.GetCurrentEndpoint();
@@ -31,7 +31,7 @@ public static class DockerConfigTests
 		{
 			// Given
 			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(["docker.context=default"]);
-			var dockerConfig = new DockerConfig(customConfiguration);
+			DockerConfig dockerConfig = new(customConfiguration);
 
 			// When
 			Uri currentEndpoint = dockerConfig.GetCurrentEndpoint();
@@ -44,10 +44,10 @@ public static class DockerConfigTests
 		public void ReturnsConfiguredEndpointWhenDockerContextIsCustomFromPropertiesFile()
 		{
 			// Given
-			using var context = new ConfigMetaFile("custom", new Uri("tcp://127.0.0.1:2375/"));
+			using ConfigMetaFile context = new("custom", new Uri("tcp://127.0.0.1:2375/"));
 
 			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(["docker.context=custom", $"docker.config={context.DockerConfigDirectoryPath}"]);
-			var dockerConfig = new DockerConfig(customConfiguration);
+			DockerConfig dockerConfig = new(customConfiguration);
 
 			// When
 			Uri currentEndpoint = dockerConfig.GetCurrentEndpoint();
@@ -60,11 +60,11 @@ public static class DockerConfigTests
 		public void ReturnsConfiguredEndpointWhenDockerContextIsCustomFromConfigFile()
 		{
 			// Given
-			using var context = new ConfigMetaFile("custom", new Uri("tcp://127.0.0.1:2375/"));
+			using ConfigMetaFile context = new("custom", new Uri("tcp://127.0.0.1:2375/"));
 
 			// This test reads the current context JSON node from the Docker config file.
 			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration([$"docker.config={context.DockerConfigDirectoryPath}"]);
-			var dockerConfig = new DockerConfig(customConfiguration);
+			DockerConfig dockerConfig = new(customConfiguration);
 
 			// When
 			Uri currentEndpoint = dockerConfig.GetCurrentEndpoint();
@@ -85,7 +85,7 @@ public static class DockerConfigTests
 		{
 			// Given
 			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(["docker.context=missing"]);
-			var dockerConfig = new DockerConfig(customConfiguration);
+			DockerConfig dockerConfig = new(customConfiguration);
 
 			// When
 			DockerConfigurationException exception = Assert.Throws<DockerConfigurationException>(dockerConfig.GetCurrentEndpoint);
@@ -99,10 +99,10 @@ public static class DockerConfigTests
 		public void ThrowsWhenDockerHostNotFound()
 		{
 			// Given
-			using var context = new ConfigMetaFile("custom", null);
+			using ConfigMetaFile context = new("custom", null);
 
 			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(["docker.context=custom", $"docker.config={context.DockerConfigDirectoryPath}"]);
-			var dockerConfig = new DockerConfig(customConfiguration);
+			DockerConfig dockerConfig = new(customConfiguration);
 
 			// When
 			DockerConfigurationException exception = Assert.Throws<DockerConfigurationException>(dockerConfig.GetCurrentEndpoint);
@@ -122,7 +122,7 @@ public static class DockerConfigTests
 		{
 			// Given
 			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(["docker.host="]);
-			var dockerConfig = new DockerConfig(customConfiguration);
+			DockerConfig dockerConfig = new(customConfiguration);
 
 			// When
 			Uri currentEndpoint = dockerConfig.GetCurrentEndpoint();
@@ -135,10 +135,10 @@ public static class DockerConfigTests
 		public void ReturnsConfiguredEndpointWhenDockerHostIsSet()
 		{
 			// Given
-			using var context = new ConfigMetaFile("custom", null);
+			using ConfigMetaFile context = new("custom", null);
 
 			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(["docker.host=tcp://127.0.0.1:2375/", $"docker.config={context.DockerConfigDirectoryPath}"]);
-			var dockerConfig = new DockerConfig(customConfiguration);
+			DockerConfig dockerConfig = new(customConfiguration);
 
 			// When
 			Uri currentEndpoint = dockerConfig.GetCurrentEndpoint();

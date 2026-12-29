@@ -16,10 +16,10 @@ public abstract partial class MailpitContainerTest(MailpitContainerTest.MailpitF
 
 		MailboxAddress to = new("The Receiver", "receiver@mailpit-berth.test");
 
-		using var mimePart = new TextPart();
+		using TextPart mimePart = new();
 		mimePart.Text = "This is just a test message, it doesn't have much going on.\n\nCheers,\n\nSender";
 
-		using var mimeMessage = new MimeMessage();
+		using MimeMessage mimeMessage = new();
 		mimeMessage.From.Add(from);
 		mimeMessage.To.Add(to);
 		mimeMessage.Subject = "Hey there from Mailpit!";
@@ -52,7 +52,7 @@ public abstract partial class MailpitContainerTest(MailpitContainerTest.MailpitF
 
 		public async Task<string> SendMessageAsync(MimeMessage message, CancellationToken cancellationToken = default)
 		{
-			using var smtpClient = new SmtpClient();
+			using SmtpClient smtpClient = new();
 			smtpClient.ServerCertificateValidationCallback = (_, certificate, _, _) => certificate?.Issuer == "CN=localhost, O=Mailpit self-signed certificate";
 
 			await smtpClient.ConnectAsync(Container.Hostname, Container.SmtpPort, SecureSocketOptions.Auto, cancellationToken)
@@ -78,7 +78,7 @@ public abstract partial class MailpitContainerTest(MailpitContainerTest.MailpitF
 
 		public async Task<MailpitMessage> ReadMessageAsync(string messageId, CancellationToken cancellationToken = default)
 		{
-			using var httpClient = new HttpClient();
+			using HttpClient httpClient = new();
 			httpClient.BaseAddress = new Uri(Container.GetWebAddress());
 
 			// The API answers a known message identifier with the message.

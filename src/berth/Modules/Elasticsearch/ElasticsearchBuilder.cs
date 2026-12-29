@@ -210,7 +210,7 @@ public sealed class ElasticsearchBuilder : ContainerBuilder<ElasticsearchBuilder
 		/// <inheritdoc cref="IWaitUntil.UntilAsync" />
 		public async Task<bool> UntilAsync(IContainer container)
 		{
-			using var httpMessageHandler = new HttpClientHandler();
+			using HttpClientHandler httpMessageHandler = new();
 			httpMessageHandler.ServerCertificateCustomValidationCallback = (_, _, _, _) => true;
 
 			HttpWaitStrategy nodeWaitStrategy = CreateHttpWaitStrategy(httpMessageHandler)

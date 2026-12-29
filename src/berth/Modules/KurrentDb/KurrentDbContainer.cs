@@ -17,7 +17,7 @@ public sealed class KurrentDbContainer(KurrentDbConfiguration configuration) : D
 	/// <returns>The KurrentDb connection string.</returns>
 	public string GetConnectionString()
 	{
-		var endpoint = new UriBuilder("kurrentdb", Hostname, GetMappedPublicPort(KurrentDbBuilder.KURRENT_DB_PORT))
+		UriBuilder endpoint = new("kurrentdb", Hostname, GetMappedPublicPort(KurrentDbBuilder.KURRENT_DB_PORT))
 		{
 			Query = "tls=false"
 		};

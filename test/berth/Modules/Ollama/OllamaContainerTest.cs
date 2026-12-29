@@ -19,9 +19,9 @@ public sealed class OllamaContainerTest : IAsyncLifetime
 		// Given
 		const string model = "all-minilm:22m";
 
-		using var ollamaClient = new OllamaApiClient(_ollamaContainer.GetBaseAddress());
+		using OllamaApiClient ollamaClient = new(_ollamaContainer.GetBaseAddress());
 
-		var embedRequest = new EmbedRequest
+		EmbedRequest embedRequest = new()
 		{
 			Model = model,
 			Input = ["Hello, World!"]

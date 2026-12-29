@@ -31,7 +31,7 @@ public sealed class DockerEngineEnvironmentTest
 	[Fact]
 	public void TlsSettingsAreForwarded()
 	{
-		var properties = new PropertiesFileConfiguration(["docker.tls.verify=true", "docker.cert.path=/certificates"]);
+		PropertiesFileConfiguration properties = new(["docker.tls.verify=true", "docker.cert.path=/certificates"]);
 
 		IReadOnlyDictionary<string, string> variables = DockerEngineEnvironment.Read(_empty, properties);
 

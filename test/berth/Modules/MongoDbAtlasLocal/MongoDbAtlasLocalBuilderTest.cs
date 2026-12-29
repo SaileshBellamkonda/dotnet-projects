@@ -30,7 +30,7 @@ public sealed class MongoDbAtlasLocalBuilderTest
 	{
 		public MongoDbAtlasLocalBuilderConfigurations()
 		{
-			var mongoDbAtlasLocalBuilder = new MongoDbAtlasLocalBuilder(TestSession.GetImageFromDockerfile());
+			MongoDbAtlasLocalBuilder mongoDbAtlasLocalBuilder = new(TestSession.GetImageFromDockerfile());
 			Add(mongoDbAtlasLocalBuilder.WithInitScript("01-movies.txt"));
 			Add(mongoDbAtlasLocalBuilder.WithInitScriptContent("01-movies.txt", string.Empty));
 			Add(mongoDbAtlasLocalBuilder.WithInitScriptContent("01-movies.JS", string.Empty));

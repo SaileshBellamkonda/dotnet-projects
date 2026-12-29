@@ -22,7 +22,7 @@ public sealed class QuestDbContainer(QuestDbConfiguration configuration) : Docke
 	/// <returns>The QuestDb connection string.</returns>
 	public string GetConnectionString()
 	{
-		var properties = new Dictionary<string, string>
+		Dictionary<string, string> properties = new()
 		{
 			{ "Host", Hostname },
 			{ "Port", GetMappedPublicPort(QuestDbBuilder.QUEST_DB_PG_PORT).ToString(CultureInfo.InvariantCulture) },

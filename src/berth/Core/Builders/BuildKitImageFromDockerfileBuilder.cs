@@ -123,7 +123,8 @@ public sealed class BuildKitImageFromDockerfileBuilder : AbstractBuilder<BuildKi
 	/// <inheritdoc />
 	public BuildKitImageFromDockerfileBuilder WithBuildArgument(string name, string value)
 	{
-		var buildArguments = new Dictionary<string, string> { { name, value } };
+		Dictionary<string, string> buildArguments = new()
+		{ { name, value } };
 		return Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(buildArguments: buildArguments));
 	}
 
@@ -151,7 +152,8 @@ public sealed class BuildKitImageFromDockerfileBuilder : AbstractBuilder<BuildKi
 	/// <returns>A configured instance of <see cref="BuildKitImageFromDockerfileBuilder" />.</returns>
 	public BuildKitImageFromDockerfileBuilder WithSecret(string id, string value)
 	{
-		var secrets = new Dictionary<string, IResourceMapping> { { id, new BinaryResourceMapping(Encoding.Default.GetBytes(value), GetSecretFilePath(id), 0, 0, Unix.FILE_MODE600) } };
+		Dictionary<string, IResourceMapping> secrets = new()
+		{ { id, new BinaryResourceMapping(Encoding.Default.GetBytes(value), GetSecretFilePath(id), 0, 0, Unix.FILE_MODE600) } };
 		return Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(secrets: secrets));
 	}
 
@@ -176,7 +178,8 @@ public sealed class BuildKitImageFromDockerfileBuilder : AbstractBuilder<BuildKi
 	/// <returns>A configured instance of <see cref="BuildKitImageFromDockerfileBuilder" />.</returns>
 	public BuildKitImageFromDockerfileBuilder WithSecret(string id, FilePath source)
 	{
-		var secrets = new Dictionary<string, IResourceMapping> { { id, new FileResourceMapping(Path.GetFullPath(source.Value), GetSecretFilePath(id), 0, 0, Unix.FILE_MODE600) } };
+		Dictionary<string, IResourceMapping> secrets = new()
+		{ { id, new FileResourceMapping(Path.GetFullPath(source.Value), GetSecretFilePath(id), 0, 0, Unix.FILE_MODE600) } };
 		return Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(secrets: secrets));
 	}
 
@@ -203,7 +206,8 @@ public sealed class BuildKitImageFromDockerfileBuilder : AbstractBuilder<BuildKi
 	{
 		// An unset path, such as an unset SSH_AUTH_SOCK environment variable, is kept
 		// as it is. It cannot be resolved, and Validate reports it.
-		var ssh = new Dictionary<string, IEnumerable<string>> { { id, paths.Select(path => string.IsNullOrEmpty(path) ? path : Path.GetFullPath(path)).ToArray() } };
+		Dictionary<string, IEnumerable<string>> ssh = new()
+		{ { id, paths.Select(path => string.IsNullOrEmpty(path) ? path : Path.GetFullPath(path)).ToArray() } };
 		return Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(ssh: ssh));
 	}
 

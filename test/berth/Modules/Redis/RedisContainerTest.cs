@@ -17,7 +17,7 @@ public sealed class RedisContainerTest : IAsyncLifetime
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public void ConnectionStateReturnsOpen()
 	{
-		using var connection = ConnectionMultiplexer.Connect(_redisContainer.GetConnectionString());
+		using ConnectionMultiplexer connection = ConnectionMultiplexer.Connect(_redisContainer.GetConnectionString());
 		Assert.True(connection.IsConnected);
 		Assert.Equal(_redisContainer.GetConnectionString(), _redisContainer.GetConnectionString(ConnectionMode.Host));
 	}

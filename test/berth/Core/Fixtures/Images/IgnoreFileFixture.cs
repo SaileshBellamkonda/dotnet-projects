@@ -10,21 +10,21 @@ public sealed class IgnoreFileFixture : TheoryData<IgnoreFile, string, bool>
 	public IgnoreFileFixture()
 	{
 		NullLogger logger = NullLogger.Instance;
-		var ignoreFilesAndDirectories = new IgnoreFile(new[] { "bin/", "obj/*" }, logger);
-		var ignoreRootFilesAndDirectories = new IgnoreFile(new[] { "/bin", "/obj/*" }, logger);
-		var ignoreAllRootFilesAndDirectories = new IgnoreFile(new[] { "/*", "!README*.md" }, logger);
-		var ignoreAllExceptRootDirectory = new IgnoreFile(new[] { "/*", "!/src" }, logger);
-		var ignoreNestedFilesAndDirectories = new IgnoreFile(new[] { "/*/*" }, logger);
-		var ignoreWildcardFilesAndDirectories = new IgnoreFile(new[] { ".git*", "*cache/*" }, logger);
-		var ignoreRoot = new IgnoreFile(new[] { "/" }, logger);
-		var ignoreNodeModules = new IgnoreFile(new[] { "node_modules" }, logger);
-		var ignoreBuiltInDirectories = new IgnoreFile(new[] { "**/.idea", "**/.vs" }, logger);
-		var ignoreAllFilesAndDirectories = new IgnoreFile(new[] { "*", "!README*.md" }, logger);
-		var ignoreNonRecursiveFiles = new IgnoreFile(new[] { "*/temp*" }, logger);
-		var ignoreNonRecursiveNestedFiles = new IgnoreFile(new[] { "*/*/temp*" }, logger);
-		var ignoreRecursiveFiles = new IgnoreFile(new[] { "**/*.txt", "**/.idea", "**/.vs", "**/.git", "!**/.gitignore", "!.git/HEAD", "!.git/refs/heads/**", "src/**/lipsum.config" }, logger);
-		var ignoreSingleCharacterFiles = new IgnoreFile(new[] { "temp?" }, logger);
-		var ignoreExceptionFiles = new IgnoreFile(new[] { "*.md", "!README*.md", "README-secret.md" }, logger);
+		IgnoreFile ignoreFilesAndDirectories = new(["bin/", "obj/*"], logger);
+		IgnoreFile ignoreRootFilesAndDirectories = new(["/bin", "/obj/*"], logger);
+		IgnoreFile ignoreAllRootFilesAndDirectories = new(["/*", "!README*.md"], logger);
+		IgnoreFile ignoreAllExceptRootDirectory = new(["/*", "!/src"], logger);
+		IgnoreFile ignoreNestedFilesAndDirectories = new(["/*/*"], logger);
+		IgnoreFile ignoreWildcardFilesAndDirectories = new([".git*", "*cache/*"], logger);
+		IgnoreFile ignoreRoot = new(["/"], logger);
+		IgnoreFile ignoreNodeModules = new(["node_modules"], logger);
+		IgnoreFile ignoreBuiltInDirectories = new(["**/.idea", "**/.vs"], logger);
+		IgnoreFile ignoreAllFilesAndDirectories = new(["*", "!README*.md"], logger);
+		IgnoreFile ignoreNonRecursiveFiles = new(["*/temp*"], logger);
+		IgnoreFile ignoreNonRecursiveNestedFiles = new(["*/*/temp*"], logger);
+		IgnoreFile ignoreRecursiveFiles = new(["**/*.txt", "**/.idea", "**/.vs", "**/.git", "!**/.gitignore", "!.git/HEAD", "!.git/refs/heads/**", "src/**/lipsum.config"], logger);
+		IgnoreFile ignoreSingleCharacterFiles = new(["temp?"], logger);
+		IgnoreFile ignoreExceptionFiles = new(["*.md", "!README*.md", "README-secret.md"], logger);
 		Add(ignoreFilesAndDirectories, "bin/Debug", false);
 		Add(ignoreFilesAndDirectories, "bin-old/Debug", true);
 		Add(ignoreFilesAndDirectories, "obj/Debug", false);

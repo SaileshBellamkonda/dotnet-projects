@@ -59,7 +59,7 @@ public sealed class TarOutputMemoryStream : TarOutputStream
 
 		string targetFilePath = Unix.Instance.NormalizePath(resourceMapping.Target);
 
-		var tarEntry = new TarEntry(new TarHeader());
+		TarEntry tarEntry = new(new TarHeader());
 		tarEntry.TarHeader.Name = targetFilePath;
 		tarEntry.TarHeader.UserId = (int)resourceMapping.UserId;
 		tarEntry.TarHeader.GroupId = (int)resourceMapping.GroupId;
@@ -135,11 +135,11 @@ public sealed class TarOutputMemoryStream : TarOutputStream
 		ArgumentNullException.ThrowIfNull(directory);
 		ArgumentNullException.ThrowIfNull(file);
 
-		using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read);
+		using FileStream stream = new(file.FullName, FileMode.Open, FileAccess.Read);
 		// Adding a directory needs the constructor that takes the target directory.
 		string targetFilePath = Unix.Instance.NormalizePath(Path.Combine(_targetDirectoryPath!, file.FullName[(directory.FullName.TrimEnd(Path.DirectorySeparatorChar).Length + 1)..]));
 
-		var tarEntry = new TarEntry(new TarHeader());
+		TarEntry tarEntry = new(new TarHeader());
 		tarEntry.TarHeader.Name = targetFilePath;
 		tarEntry.TarHeader.UserId = (int)uid;
 		tarEntry.TarHeader.GroupId = (int)gid;

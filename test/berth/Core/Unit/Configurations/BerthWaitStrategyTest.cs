@@ -96,7 +96,7 @@ public static class BerthWaitStrategyTest
 		[Fact]
 		public async Task DuringEvaluationUntil()
 		{
-			using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+			using CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
 			Task waitTask = WaitStrategy.WaitUntilAsync(() => UntilAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMinutes(1), ct: cts.Token);
 
@@ -110,7 +110,7 @@ public static class BerthWaitStrategyTest
 		[Fact]
 		public async Task DuringEvaluationWhile()
 		{
-			using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+			using CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
 			Task waitTask = WaitStrategy.WaitWhileAsync(() => WhileAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMinutes(1), ct: cts.Token);
 

@@ -54,7 +54,7 @@ internal sealed class ConfluentConfiguration : IKafkaVendorConfiguration
 	/// <inheritdoc />
 	public string CreateStartupScript(KafkaConfiguration resourceConfiguration, KafkaContainer container)
 	{
-		var advertisedListeners = new List<string>
+		List<string> advertisedListeners = new()
 		{
 			"PLAINTEXT://" + container.Hostname + ":" + container.GetMappedPublicPort(KafkaBuilder.KAFKA_PORT),
 			"BROKER://" + container.IpAddress + ":" + KafkaBuilder.BROKER_PORT
@@ -65,7 +65,7 @@ internal sealed class ConfluentConfiguration : IKafkaVendorConfiguration
 
 		bool hasLocalZooKeeper = isZooKeeperConsensus && resourceConfiguration.Environments.TryGetValue("KAFKA_ZOOKEEPER_CONNECT", out string? connectionString) && connectionString.StartsWith("localhost", StringComparison.Ordinal);
 
-		using var startupScript = new StringWriter();
+		using StringWriter startupScript = new();
 		startupScript.NewLine = "\n";
 		startupScript.WriteLine("#!/bin/bash");
 

@@ -17,7 +17,7 @@ public sealed class TypesenseContainerTest : IAsyncLifetime
 	public async Task GetCollectionsReturnsEmptyArray()
 	{
 		// Given
-		using var httpClient = new HttpClient();
+		using HttpClient httpClient = new();
 		httpClient.DefaultRequestHeaders.Add("X-TYPESENSE-API-KEY", TypesenseBuilder.DEFAULT_API_KEY);
 		httpClient.BaseAddress = new Uri(_typesenseContainer.GetBaseAddress());
 

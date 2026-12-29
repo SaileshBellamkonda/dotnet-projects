@@ -24,7 +24,7 @@ public sealed class ElasticsearchContainer(ElasticsearchConfiguration configurat
 	public string GetConnectionString()
 	{
 		string scheme = _configuration.TlsEnabled ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
-		var endpoint = new UriBuilder(scheme, Hostname, GetMappedPublicPort(ElasticsearchBuilder.ELASTICSEARCH_HTTPS_PORT))
+		UriBuilder endpoint = new(scheme, Hostname, GetMappedPublicPort(ElasticsearchBuilder.ELASTICSEARCH_HTTPS_PORT))
 		{
 			UserName = _configuration.Username,
 			Password = _configuration.Password

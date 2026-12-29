@@ -166,7 +166,7 @@ public static class BuildConfiguration
 			return oldValue;
 		}
 
-		var result = new Dictionary<TKey, TValue>(oldValue.Count + newValue.Count);
+		Dictionary<TKey, TValue> result = new(oldValue.Count + newValue.Count);
 
 		foreach (KeyValuePair<TKey, TValue> kvp in oldValue)
 		{

@@ -26,7 +26,7 @@ public sealed class SeqContainerTest : IAsyncLifetime
 
 		string endpoint = _seqContainer.GetEndpoint();
 
-		var loggerFactory = new LoggerFactory();
+		LoggerFactory loggerFactory = new();
 		loggerFactory.AddSeq(endpoint);
 
 		ILogger logger = loggerFactory.CreateLogger(nameof(SeqContainerTest));
@@ -35,14 +35,14 @@ public sealed class SeqContainerTest : IAsyncLifetime
 		// Ensure pending messages are sent before querying.
 		loggerFactory.Dispose();
 
-		using var connection = new SeqConnection(endpoint);
+		using SeqConnection connection = new(endpoint);
 
 		// When
 		List<EventEntity> events = await connection.Events.ListAsync(cancellationToken: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
-		var item = Assert.Single(events);
+		EventEntity item = Assert.Single(events);
 		Assert.Equal(helloWorld, item.MessageTemplateTokens[^1].Text);
 		Assert.Equal(_seqContainer.GetEndpoint(), _seqContainer.GetConnectionString());
 	}

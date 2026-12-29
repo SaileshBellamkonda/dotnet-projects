@@ -100,7 +100,7 @@ public abstract class PostgreSqlContainerTest(PostgreSqlContainerTest.PostgreSql
 		{
 			get
 			{
-				var connectionStringBuilder = new NpgsqlConnectionStringBuilder(base.ConnectionString)
+				NpgsqlConnectionStringBuilder connectionStringBuilder = new(base.ConnectionString)
 				{
 					SslMode = SslMode.Require
 				};
@@ -123,7 +123,7 @@ public abstract class PostgreSqlContainerTest(PostgreSqlContainerTest.PostgreSql
 			get
 			{
 				// # --8<-- [start:PostgreSqlSslConnectionString]
-				var connectionStringBuilder = new NpgsqlConnectionStringBuilder(base.ConnectionString)
+				NpgsqlConnectionStringBuilder connectionStringBuilder = new(base.ConnectionString)
 				{
 					SslMode = SslMode.VerifyCA,
 					RootCertificate = _caCertificateFilePath
@@ -146,7 +146,7 @@ public abstract class PostgreSqlContainerTest(PostgreSqlContainerTest.PostgreSql
 			get
 			{
 				// # --8<-- [start:PostgreSqlSslVerifyFull]
-				var connectionStringBuilder = new NpgsqlConnectionStringBuilder(base.ConnectionString)
+				NpgsqlConnectionStringBuilder connectionStringBuilder = new(base.ConnectionString)
 				{
 					SslMode = SslMode.VerifyFull,
 					RootCertificate = _caCertificateFilePath

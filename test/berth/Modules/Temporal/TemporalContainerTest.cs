@@ -17,7 +17,7 @@ public sealed class TemporalContainerTest : IAsyncLifetime
 	public async Task ListNamespacesReturnsDefaultNamespace()
 	{
 		// Given
-		var clientOptions = new TemporalClientConnectOptions
+		TemporalClientConnectOptions clientOptions = new()
 		{
 			TargetHost = _temporalContainer.GetGrpcAddress()
 		};
@@ -41,14 +41,14 @@ public sealed class TemporalContainerTest : IAsyncLifetime
 		// Given
 		const string workflowType = "my-workflow";
 
-		var workflowOptions = new WorkflowOptions
+		WorkflowOptions workflowOptions = new()
 		{
 			Id = Guid.NewGuid().ToString("D"),
 			TaskQueue = Guid.NewGuid().ToString("D"),
 			Memo = new Dictionary<string, object> { { "env", "test" } }
 		};
 
-		var clientOptions = new TemporalClientConnectOptions
+		TemporalClientConnectOptions clientOptions = new()
 		{
 			TargetHost = _temporalContainer.GetGrpcAddress()
 		};

@@ -138,7 +138,7 @@ public sealed class QdrantBuilder : ContainerBuilder<QdrantBuilder, QdrantContai
 		/// <inheritdoc />
 		public async Task<bool> UntilAsync(IContainer container)
 		{
-			using var httpMessageHandler = new HttpClientHandler();
+			using HttpClientHandler httpMessageHandler = new();
 			httpMessageHandler.ServerCertificateCustomValidationCallback = (_, _, _, _) => true;
 
 			HttpWaitStrategy httpWaitStrategy = new HttpWaitStrategy()

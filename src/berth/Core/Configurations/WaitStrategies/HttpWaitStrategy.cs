@@ -72,13 +72,13 @@ public sealed class HttpWaitStrategy : IWaitUntil
 		// Set the query separately to keep it.
 		string[] pathAndQuery = (_pathValue ?? string.Empty).Split(_querySeparator, 2);
 
-		var endpoint = new UriBuilder(_schemeName, host, port, pathAndQuery[0])
+		UriBuilder endpoint = new(_schemeName, host, port, pathAndQuery[0])
 		{
 			Query = pathAndQuery.ElementAtOrDefault(1) ?? string.Empty
 		};
 
-		using var httpClient = new HttpClient(_httpMessageHandler ?? new HttpClientHandler(), disposeHandler: _httpMessageHandler == null);
-		using var httpRequestMessage = new HttpRequestMessage(_httpMethod, endpoint.Uri);
+		using HttpClient httpClient = new(_httpMessageHandler ?? new HttpClientHandler(), disposeHandler: _httpMessageHandler == null);
+		using HttpRequestMessage httpRequestMessage = new(_httpMethod, endpoint.Uri);
 		foreach (KeyValuePair<string, string> httpHeader in _httpHeaders)
 		{
 			httpRequestMessage.Headers.Add(httpHeader.Key, httpHeader.Value);

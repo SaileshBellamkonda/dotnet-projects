@@ -22,7 +22,7 @@ public sealed class CosmosDbContainer(CosmosDbConfiguration configuration) : Doc
 	/// <returns>The CosmosDb connection string.</returns>
 	public string GetConnectionString()
 	{
-		var properties = new Dictionary<string, string>
+		Dictionary<string, string> properties = new()
 		{
 			{ "AccountEndpoint", GetAccountEndpoint() },
 			{ "AccountKey", CosmosDbBuilder.DEFAULT_ACCOUNT_KEY }

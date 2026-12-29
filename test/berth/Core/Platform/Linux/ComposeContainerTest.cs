@@ -47,7 +47,7 @@ public sealed class ComposeContainerTest : IAsyncLifetime
 	public async Task EstablishesConnectionToExposedService()
 	{
 		// Given
-		using var httpClient = new HttpClient();
+		using HttpClient httpClient = new();
 		httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, _composeContainer.GetServiceHost(SERVICE_NAME, SERVICE_PORT), _composeContainer.GetServicePort(SERVICE_NAME, SERVICE_PORT)).Uri;
 
 		// When
@@ -153,7 +153,7 @@ public sealed class ComposeContainerScaledServiceTest : IAsyncLifetime
 	public async Task EstablishesConnectionToEachServiceInstance(ushort instance)
 	{
 		// Given
-		using var httpClient = new HttpClient();
+		using HttpClient httpClient = new();
 		httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, _composeContainer.GetServiceInstanceHost(SERVICE_NAME, instance, SERVICE_PORT), _composeContainer.GetServiceInstancePort(SERVICE_NAME, instance, SERVICE_PORT)).Uri;
 
 		// When

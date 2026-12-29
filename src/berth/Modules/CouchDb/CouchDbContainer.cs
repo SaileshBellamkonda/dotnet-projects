@@ -19,7 +19,7 @@ public sealed class CouchDbContainer(CouchDbConfiguration configuration) : Docke
 	/// <returns>The CouchDb connection string.</returns>
 	public string GetConnectionString()
 	{
-		var endpoint = new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(CouchDbBuilder.COUCH_DB_PORT))
+		UriBuilder endpoint = new(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(CouchDbBuilder.COUCH_DB_PORT))
 		{
 			UserName = Uri.EscapeDataString(_configuration.Username),
 			Password = Uri.EscapeDataString(_configuration.Password)

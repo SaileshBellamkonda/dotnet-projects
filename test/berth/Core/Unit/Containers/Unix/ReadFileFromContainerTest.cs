@@ -18,7 +18,7 @@ public sealed class ReadFileFromContainerTest : IAsyncLifetime
 		string dayOfWeek = DateTime.UtcNow.DayOfWeek.ToString();
 
 		// When
-		_ = await _container.ExecAsync(new[] { "/bin/sh", "-c", $"echo {dayOfWeek} > {dayOfWeekFilePath}" }, TestContext.Current.CancellationToken)
+		_ = await _container.ExecAsync(["/bin/sh", "-c", $"echo {dayOfWeek} > {dayOfWeekFilePath}"], TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		byte[] fileContent = await _container.ReadFileAsync(dayOfWeekFilePath, TestContext.Current.CancellationToken)

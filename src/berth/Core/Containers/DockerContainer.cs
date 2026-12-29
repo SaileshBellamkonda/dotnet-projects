@@ -464,7 +464,7 @@ public class DockerContainer : Resource, IContainer
 		{
 			Logger.ReusableExperimentalFeature();
 
-			var filters = new FilterByReuseHash(_configuration);
+			FilterByReuseHash filters = new(_configuration);
 
 			IEnumerable<ContainerListResponse> reusableContainers = await _client.Container.GetAllAsync(filters, ct)
 				.ConfigureAwait(false);
@@ -528,7 +528,7 @@ public class DockerContainer : Resource, IContainer
 
 		CreateContainerParameters parameters = DockerContainerOperations.GetCreateParameters(_configuration);
 
-		var reasons = RuntimeRouting.GetReasons(parameters, _configuration.PauseSupport == true).ToList();
+		List<string> reasons = [.. RuntimeRouting.GetReasons(parameters, _configuration.PauseSupport == true)];
 
 		if (RoutingReason is { } reason)
 		{
@@ -560,7 +560,7 @@ public class DockerContainer : Resource, IContainer
 	{
 		foreach (DockerNetwork network in _configuration.Networks.OfType<DockerNetwork>())
 		{
-			var member = ServiceMember.From(_runtime, _container, _configuration.NetworkAliases);
+			ServiceMember member = ServiceMember.From(_runtime, _container, _configuration.NetworkAliases);
 
 			await network.JoinAsync(member, ct)
 				.ConfigureAwait(false);
@@ -663,7 +663,7 @@ public class DockerContainer : Resource, IContainer
 		await UnsafeStartContainerAsync(ct)
 			.ConfigureAwait(false);
 
-		_ = await CheckReadinessAsync(new[] { portBindingsMapped }, ct)
+		_ = await CheckReadinessAsync([portBindingsMapped], ct)
 			.ConfigureAwait(false);
 
 		// Before the wait strategies, which may need a service of another engine.

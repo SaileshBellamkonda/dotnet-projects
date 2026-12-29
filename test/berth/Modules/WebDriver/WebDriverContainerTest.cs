@@ -47,7 +47,7 @@ public abstract class WebDriverContainerTest : IAsyncLifetime
 	public void HeadingElementReturnsHelloWorld()
 	{
 		// Given
-		using var driver = new RemoteWebDriver(new Uri(_webDriverContainer.GetConnectionString()), new ChromeOptions());
+		using RemoteWebDriver driver = new(new Uri(_webDriverContainer.GetConnectionString()), new ChromeOptions());
 
 		// When
 		driver.Navigate().GoToUrl(_helloWorldBaseAddress);

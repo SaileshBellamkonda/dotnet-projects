@@ -40,7 +40,7 @@ public abstract class ArtemisContainerTest : IAsyncLifetime
 	public async Task EstablishesConnection()
 	{
 		// Given
-		var connectionFactory = new ConnectionFactory(_artemisContainer.GetBrokerAddress())
+		ConnectionFactory connectionFactory = new(_artemisContainer.GetBrokerAddress())
 		{
 			UserName = _username,
 			Password = _password

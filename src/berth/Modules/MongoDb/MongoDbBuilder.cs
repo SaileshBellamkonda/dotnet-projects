@@ -130,7 +130,7 @@ public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbCon
 	/// <returns>A configured instance of <see cref="MongoDbBuilder" />.</returns>
 	public MongoDbBuilder WithReplicaSet(string replicaSetName = "rs0")
 	{
-		using var initKeyFileScript = new StringWriter();
+		using StringWriter initKeyFileScript = new();
 		initKeyFileScript.NewLine = "\n";
 		initKeyFileScript.WriteLine("#!/bin/bash");
 		initKeyFileScript.WriteLine("openssl rand -base64 32 > \"" + KEY_FILE_FILE_PATH + "\"");
@@ -218,7 +218,7 @@ public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbCon
 			return;
 		}
 
-		var readiness = new WaitStrategy(new WaitReplicaSetEnabled());
+		WaitStrategy readiness = new(new WaitReplicaSetEnabled());
 
 		// The startup callback runs on every start, a container that is restarted or reused
 		// already holds an initiated replica set. Initiating it again throws instead of returning

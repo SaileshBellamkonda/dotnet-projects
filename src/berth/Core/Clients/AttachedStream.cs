@@ -43,7 +43,7 @@ internal sealed class AttachedStream : IAsyncDisposable
 	public static async Task<AttachedStream> StartAsync(IRuntimeContainerOperations containers, string id, IOutputConsumer outputConsumer, ILogger logger, CancellationToken ct)
 	{
 		// The copy outlives the start, so it has a token of its own.
-		var cts = new CancellationTokenSource();
+		CancellationTokenSource cts = new();
 
 		try
 		{
@@ -70,7 +70,7 @@ internal sealed class AttachedStream : IAsyncDisposable
 	/// <returns>The instance that follows the output.</returns>
 	public static AttachedStream Follow(IRuntimeContainerOperations containers, string id, ContainerLogsRequest request, IOutputConsumer outputConsumer, ILogger logger)
 	{
-		var cts = new CancellationTokenSource();
+		CancellationTokenSource cts = new();
 		return new AttachedStream(containers.ReadLogsAsync(id, request, outputConsumer.Stdout, outputConsumer.Stderr, cts.Token), cts, id, logger);
 	}
 

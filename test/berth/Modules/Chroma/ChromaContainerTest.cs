@@ -35,15 +35,15 @@ public abstract class ChromaContainerTest : IAsyncLifetime
 	public async Task QueryReturnsNearestRecord()
 	{
 		// Given
-		string[] ids = new[] { "a", "b" };
+		string[] ids = ["a", "b"];
 
-		var embeddings = new ReadOnlyMemory<float>[] { new[] { 1f, 0f }, new[] { 0f, 1f } };
+		ReadOnlyMemory<float>[] embeddings = [new[] { 1f, 0f }, new[] { 0f, 1f }];
 
-		float[] queryEmbedding = new[] { 0.9f, 0.1f };
+		float[] queryEmbedding = [0.9f, 0.1f];
 
 		ChromaConfigurationOptions options = new ChromaConfigurationOptions(_chromaContainer.GetBaseAddress()).WithApiVersion(_apiVersion);
 
-		using var client = new ChromaClient(options);
+		using ChromaClient client = new(options);
 
 		ChromaCollection collection = await client.CreateCollectionAsync("documents", cancellationToken: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);

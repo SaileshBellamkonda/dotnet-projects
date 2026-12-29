@@ -31,7 +31,7 @@ public sealed class MongoDbContainer : DockerContainer
 	public string GetConnectionString()
 	{
 		// The MongoDb documentation recommends to use percent-encoding for username and password: https://www.mongodb.com/docs/manual/reference/connection-string/.
-		var endpoint = new UriBuilder("mongodb", Hostname, GetMappedPublicPort(MongoDbBuilder.MONGO_DB_PORT))
+		UriBuilder endpoint = new("mongodb", Hostname, GetMappedPublicPort(MongoDbBuilder.MONGO_DB_PORT))
 		{
 			UserName = Uri.EscapeDataString(_configuration.Username),
 			Password = Uri.EscapeDataString(_configuration.Password),
@@ -82,15 +82,15 @@ public sealed class MongoDbContainer : DockerContainer
 		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
 
-		string[] command = new[]
-		{
+		string[] command =
+		[
 			mongoDbShellFilePath,
 			"--username", _configuration.Username,
 			"--password", _configuration.Password,
 			"--quiet",
 			"--eval",
 			$"load('{scriptFilePath}')",
-		};
+		];
 
 		return await ExecAsync(command, ct)
 			.ConfigureAwait(false);

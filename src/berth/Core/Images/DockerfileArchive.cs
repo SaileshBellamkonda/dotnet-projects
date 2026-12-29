@@ -127,11 +127,10 @@ internal sealed class DockerfileArchive : ITarArchive
 
 		const string imageGroup = "image";
 
-		string[] lines = File.ReadAllLines(_dockerfile.FullName)
+		string[] lines = [.. File.ReadAllLines(_dockerfile.FullName)
 			.Select(line => line.Trim())
 			.Where(line => !string.IsNullOrEmpty(line))
-			.Where(line => !line.StartsWith('#'))
-			.ToArray();
+			.Where(line => !line.StartsWith('#'))];
 
 		// Only ARG instructions declared before the first FROM instruction are in
 		// scope for FROM instructions. Stage-local declarations are not.
@@ -153,19 +152,18 @@ internal sealed class DockerfileArchive : ITarArchive
 		IEnumerable<KeyValuePair<string, string>> parsedArguments = argMatches
 			.Select(match => new KeyValuePair<string, string>(match.Groups[nameGroup].Value, match.Groups[valueGroup].Value));
 
-		var args = builtInArgs
+		Dictionary<string, string> args = builtInArgs
 			.Concat(parsedArguments)
 			.Concat(_buildArguments)
 			.GroupBy(kvp => kvp.Key)
 			.ToDictionary(group => group.Key, group => group.Last().Value);
 
-		string[] stages = fromMatches
+		string[] stages = [.. fromMatches
 			.Select(line => line.Value)
 			.Select(line => line.Split(_stageSeparators, StringSplitOptions.RemoveEmptyEntries))
 			.Where(substrings => substrings.Length > 1)
 			.Select(substrings => substrings[^1])
-			.Distinct()
-			.ToArray();
+			.Distinct()];
 
 		DockerImage[] images = [.. fromMatches
 			.Select(match => (FromArgs: match.Groups[argGroup], Image: match.Groups[imageGroup]))
@@ -176,7 +174,7 @@ internal sealed class DockerfileArchive : ITarArchive
 			{
 				string? platform;
 
-				var fromArgs = ParseFromArgs(item.FromArgs).ToDictionary(arg => arg.Name, arg => arg.Value);
+				Dictionary<string, string?> fromArgs = ParseFromArgs(item.FromArgs).ToDictionary(arg => arg.Name, arg => arg.Value);
 
 				if (!fromArgs.TryGetValue("platform", out string? fromPlatform))
 				{
@@ -204,7 +202,7 @@ internal sealed class DockerfileArchive : ITarArchive
 	{
 		string dockerIgnoreFileName = _dockerignore.Exists ? _dockerignore.Name : ".dockerignore";
 
-		var dockerIgnoreFile = new DockerIgnoreFile(_dockerfileDirectory, dockerIgnoreFileName, _dockerfile.Name, _logger);
+		DockerIgnoreFile dockerIgnoreFile = new(_dockerfileDirectory, dockerIgnoreFileName, _dockerfile.Name, _logger);
 
 		string dockerfileArchiveFileName = RegexPatterns.NonAlphanumericCharacter().Replace(_image.FullName, "-").ToLowerInvariant();
 
@@ -217,7 +215,7 @@ internal sealed class DockerfileArchive : ITarArchive
 		try
 		{
 			using FileStream tarOutputFileStream = PrivateFile.Create(dockerfileArchiveFilePath);
-			using var tarOutputStream = new TarOutputStream(tarOutputFileStream, Encoding.Default);
+			using TarOutputStream tarOutputStream = new(tarOutputFileStream, Encoding.Default);
 			tarOutputStream.IsStreamOwner = false;
 
 			foreach (string absoluteFilePath in GetFiles(_contextDirectory.FullName))
@@ -273,7 +271,7 @@ internal sealed class DockerfileArchive : ITarArchive
 
 			try
 			{
-				using var stream = new FileStream(
+				using FileStream stream = new(
 					absoluteFilePath,
 					FileMode.Open,
 					FileAccess.Read,
@@ -282,7 +280,7 @@ internal sealed class DockerfileArchive : ITarArchive
 					FileOptions.Asynchronous | FileOptions.SequentialScan);
 				int fileMode = GetUnixFileMode(absoluteFilePath);
 
-				var tarEntry = new TarEntry(new TarHeader());
+				TarEntry tarEntry = new(new TarHeader());
 				tarEntry.TarHeader.Name = relativeFilePath;
 				tarEntry.TarHeader.Mode = fileMode;
 				tarEntry.Size = stream.Length;

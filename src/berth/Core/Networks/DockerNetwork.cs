@@ -234,7 +234,7 @@ internal sealed class DockerNetwork : Resource, INetwork, IEngineLocalResource
 		{
 			_configuration.Logger.ReusableExperimentalFeature();
 
-			var filters = new FilterByReuseHash(_configuration);
+			FilterByReuseHash filters = new(_configuration);
 
 			IEnumerable<NetworkResponse> reusableNetworks = await _client.Network.GetAllAsync(filters, ct)
 				.ConfigureAwait(false);

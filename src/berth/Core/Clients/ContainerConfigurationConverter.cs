@@ -65,7 +65,7 @@ internal sealed class ContainerConfigurationConverter(IContainerConfiguration co
 
 		public override IEnumerable<KeyValuePair<string, EndpointSettings>>? Convert([CanBeNull] IEnumerable<INetwork>? source)
 		{
-			var endpointSettings = new EndpointSettings { Aliases = _configuration.NetworkAliases?.ToList(), MacAddress = _configuration.MacAddress };
+			EndpointSettings endpointSettings = new() { Aliases = _configuration.NetworkAliases?.ToList(), MacAddress = _configuration.MacAddress };
 			return source?.Select(network => new KeyValuePair<string, EndpointSettings>(network.Name, endpointSettings));
 		}
 	}
@@ -109,6 +109,6 @@ internal sealed class ContainerConfigurationConverter(IContainerConfiguration co
 		}
 
 		public override IEnumerable<KeyValuePair<string, IList<PortBinding>>>? Convert([CanBeNull] IEnumerable<KeyValuePair<string, string>>? source) => source?.Select(portBinding => new KeyValuePair<string, IList<PortBinding>>(
-																																									  GetQualifiedPort(portBinding.Key), new[] { new PortBinding { HostPort = portBinding.Value } }));
+																																									  GetQualifiedPort(portBinding.Key), [new PortBinding { HostPort = portBinding.Value }]));
 	}
 }

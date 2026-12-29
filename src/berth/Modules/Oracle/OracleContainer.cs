@@ -50,7 +50,7 @@ public sealed class OracleContainer(OracleConfiguration configuration) : DockerC
 		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
 
-		return await ExecAsync(new[] { "/bin/sh", "-c", $"exit | sqlplus -LOGON -SILENT {_configuration.Username}/{_configuration.Password}@localhost:1521/{_configuration.Database} @{scriptFilePath}" }, ct)
+		return await ExecAsync(["/bin/sh", "-c", $"exit | sqlplus -LOGON -SILENT {_configuration.Username}/{_configuration.Password}@localhost:1521/{_configuration.Database} @{scriptFilePath}"], ct)
 			.ConfigureAwait(false);
 	}
 }

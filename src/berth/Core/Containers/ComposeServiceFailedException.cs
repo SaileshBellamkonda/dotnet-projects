@@ -33,7 +33,7 @@ public sealed class ComposeServiceFailedException : Exception
 	{
 		IEnumerable<string> serviceNames = failures.Select(failure => failure.Key);
 
-		var exceptionInfo = new StringBuilder(256);
+		StringBuilder exceptionInfo = new(256);
 		exceptionInfo.Append(CultureInfo.CurrentCulture, $"The Docker Compose service(s) '{string.Join("', '", serviceNames)}' in the project '{projectName}' did not start successfully.");
 
 		foreach (KeyValuePair<string, Exception> failure in failures)

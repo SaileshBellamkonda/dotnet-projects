@@ -143,7 +143,7 @@ public static class BerthContainerTest
 			// Given
 			const ushort containerPort = 80;
 
-			using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+			using Socket socket = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
 			socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
 			int hostPort = ((IPEndPoint)socket.LocalEndPoint!).Port;
 
@@ -214,12 +214,12 @@ public static class BerthContainerTest
 		{
 			for (int attempt = 1; ; attempt++)
 			{
-				var tcpSocket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+				Socket tcpSocket = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
 				tcpSocket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
 
 				try
 				{
-					using var udpSocket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+					using Socket udpSocket = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
 					udpSocket.Bind(tcpSocket.LocalEndPoint!);
 					return tcpSocket;
 				}
@@ -325,7 +325,7 @@ public static class BerthContainerTest
 				.ConfigureAwait(true);
 
 			// Then
-			var fileInfo = new FileInfo(Path.Combine(TestSession.TempDirectoryPath, file));
+			FileInfo fileInfo = new(Path.Combine(TestSession.TempDirectoryPath, file));
 			Assert.True(fileInfo.Exists);
 			Assert.True(fileInfo.Length > 0);
 		}
@@ -353,7 +353,7 @@ public static class BerthContainerTest
 				.ConfigureAwait(true);
 
 			// Then
-			var fileInfo = new FileInfo(Path.Combine(TestSession.TempDirectoryPath, file));
+			FileInfo fileInfo = new(Path.Combine(TestSession.TempDirectoryPath, file));
 			Assert.True(fileInfo.Exists);
 			Assert.True(fileInfo.Length > 0);
 		}
@@ -404,7 +404,7 @@ public static class BerthContainerTest
 			// Then
 			consumer.Stdout.Seek(0, SeekOrigin.Begin);
 
-			using var reader = new StreamReader(consumer.Stdout, leaveOpen: true);
+			using StreamReader reader = new(consumer.Stdout, leaveOpen: true);
 
 			string output = await reader.ReadToEndAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
@@ -441,7 +441,7 @@ public static class BerthContainerTest
 		[InlineData("1.1.1.1", "tcp://1.1.1.1")]
 		public void HostnameShouldMatchDockerGatewayAddress(string expectedHostname, string endpoint)
 		{
-			var runtime = new GoldBull.Berth.Runtimes.Docker.DockerRuntime(new CliRunner(), _ => endpoint, () => false);
+			DockerRuntime runtime = new(new CliRunner(), _ => endpoint, () => false);
 
 			Assert.Equal(expectedHostname, DockerContainer.GetEngineHostname(runtime, null));
 		}
@@ -468,11 +468,11 @@ public static class BerthContainerTest
 			consumer.Stdout.Seek(0, SeekOrigin.Begin);
 			consumer.Stderr.Seek(0, SeekOrigin.Begin);
 
-			using var stdoutReader = new StreamReader(consumer.Stdout, leaveOpen: true);
+			using StreamReader stdoutReader = new(consumer.Stdout, leaveOpen: true);
 			string stdout = await stdoutReader.ReadToEndAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
-			using var stderrReader = new StreamReader(consumer.Stderr, leaveOpen: true);
+			using StreamReader stderrReader = new(consumer.Stderr, leaveOpen: true);
 			string stderr = await stderrReader.ReadToEndAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
@@ -510,7 +510,7 @@ public static class BerthContainerTest
 			await container.StartAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
-			ExecResult execResult = await container.ExecAsync(new[] { "/bin/sh", "-c", "exit 255" }, TestContext.Current.CancellationToken)
+			ExecResult execResult = await container.ExecAsync(["/bin/sh", "-c", "exit 255"], TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Then
@@ -529,7 +529,7 @@ public static class BerthContainerTest
 			await container.StartAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
-			ExecResult execResult = await container.ExecAsync(new[] { "ping", "-c", "1", "google.com" }, TestContext.Current.CancellationToken)
+			ExecResult execResult = await container.ExecAsync(["ping", "-c", "1", "google.com"], TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Then
@@ -548,7 +548,7 @@ public static class BerthContainerTest
 			await container.StartAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
-			ExecResult execResult = await container.ExecAsync(new[] { "ping", "-c", "1", "google.invalid" }, TestContext.Current.CancellationToken)
+			ExecResult execResult = await container.ExecAsync(["ping", "-c", "1", "google.invalid"], TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Then
@@ -574,7 +574,7 @@ public static class BerthContainerTest
 			await container.CopyAsync(Encoding.Default.GetBytes(dayOfWeek), dayOfWeekFilePath, ct: TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
-			ExecResult execResult = await container.ExecAsync(new[] { "test", "-f", dayOfWeekFilePath }, TestContext.Current.CancellationToken)
+			ExecResult execResult = await container.ExecAsync(["test", "-f", dayOfWeekFilePath], TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Then

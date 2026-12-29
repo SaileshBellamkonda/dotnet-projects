@@ -18,7 +18,7 @@ public sealed class RabbitMqContainerTest : IAsyncLifetime
 	public async Task IsOpenReturnsTrue()
 	{
 		// Given
-		var connectionFactory = new ConnectionFactory
+		ConnectionFactory connectionFactory = new()
 		{
 			Uri = new Uri(_rabbitMqContainer.GetConnectionString())
 		};

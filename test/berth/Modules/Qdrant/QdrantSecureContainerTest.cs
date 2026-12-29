@@ -37,10 +37,10 @@ public sealed class QdrantSecureContainerTest : IAsyncLifetime
 	{
 		// Given
 		// # --8<-- [start:ConfigureQdrantClientCertificate-1]
-		using var httpMessageHandler = new HttpClientHandler();
+		using HttpClientHandler httpMessageHandler = new();
 		httpMessageHandler.ServerCertificateCustomValidationCallback = CertificateValidation.Thumbprint(_thumbprint);
 
-		using var httpClient = new HttpClient(httpMessageHandler);
+		using HttpClient httpClient = new(httpMessageHandler);
 		httpClient.DefaultRequestHeaders.Host = _commonName;
 		// # --8<-- [end:ConfigureQdrantClientCertificate-1]
 
@@ -49,16 +49,16 @@ public sealed class QdrantSecureContainerTest : IAsyncLifetime
 		// # --8<-- [end:ConfigureQdrantClientApiKey]
 
 		// # --8<-- [start:ConfigureQdrantClientCertificate-2]
-		var grpcChannelOptions = new GrpcChannelOptions
+		GrpcChannelOptions grpcChannelOptions = new()
 		{
 			HttpClient = httpClient
 		};
 
-		using var grpcChannel = GrpcChannel.ForAddress(_qdrantContainer.GetGrpcConnectionString(), grpcChannelOptions);
+		using GrpcChannel grpcChannel = GrpcChannel.ForAddress(_qdrantContainer.GetGrpcConnectionString(), grpcChannelOptions);
 
-		using var grpcClient = new QdrantGrpcClient(grpcChannel);
+		using QdrantGrpcClient grpcClient = new(grpcChannel);
 
-		using var client = new QdrantClient(grpcClient);
+		using QdrantClient client = new(grpcClient);
 		// # --8<-- [end:ConfigureQdrantClientCertificate-2]
 
 		// When
@@ -75,22 +75,22 @@ public sealed class QdrantSecureContainerTest : IAsyncLifetime
 	public async Task HealthWithoutApiKeyReturnsUnauthenticated()
 	{
 		// Given
-		using var httpMessageHandler = new HttpClientHandler();
+		using HttpClientHandler httpMessageHandler = new();
 		httpMessageHandler.ServerCertificateCustomValidationCallback = CertificateValidation.Thumbprint(_thumbprint);
 
-		using var httpClient = new HttpClient(httpMessageHandler);
+		using HttpClient httpClient = new(httpMessageHandler);
 		httpClient.DefaultRequestHeaders.Host = _commonName;
 
-		var grpcChannelOptions = new GrpcChannelOptions
+		GrpcChannelOptions grpcChannelOptions = new()
 		{
 			HttpClient = httpClient
 		};
 
-		using var grpcChannel = GrpcChannel.ForAddress(_qdrantContainer.GetGrpcConnectionString(), grpcChannelOptions);
+		using GrpcChannel grpcChannel = GrpcChannel.ForAddress(_qdrantContainer.GetGrpcConnectionString(), grpcChannelOptions);
 
-		using var grpcClient = new QdrantGrpcClient(grpcChannel);
+		using QdrantGrpcClient grpcClient = new(grpcChannel);
 
-		using var client = new QdrantClient(grpcClient);
+		using QdrantClient client = new(grpcClient);
 
 		// When
 		RpcException exception = await Assert.ThrowsAsync<RpcException>(() => client.HealthAsync(TestContext.Current.CancellationToken))
@@ -105,7 +105,7 @@ public sealed class QdrantSecureContainerTest : IAsyncLifetime
 	public async Task HealthWithoutCertificateValidationReturnsSecureConnectionError()
 	{
 		// Given
-		using var httpClient = new HttpClient();
+		using HttpClient httpClient = new();
 		httpClient.BaseAddress = new Uri(_qdrantContainer.GetHttpConnectionString());
 		httpClient.DefaultRequestHeaders.Host = _commonName;
 		httpClient.DefaultRequestHeaders.Add("api-key", _apiKey);

@@ -62,7 +62,7 @@ public sealed class BigQueryContainerTest : IAsyncLifetime
 			.ConfigureAwait(true);
 
 		// Then
-		var item = Assert.Single(results);
+		BigQueryRow item = Assert.Single(results);
 		Assert.Equal(expectedRow["player"], item["player"]);
 		Assert.Equal(expectedRow["gameStarted"], results.Single()["gameStarted"]);
 		Assert.Equal(expectedRow["score"], results.Single()["score"]);

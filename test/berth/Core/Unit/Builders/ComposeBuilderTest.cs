@@ -40,7 +40,7 @@ public sealed class ComposeBuilderTest
 	public void ThrowsArgumentExceptionWhenComposeFileIsNotSet()
 	{
 		// Given
-		var composeBuilder = new ComposeBuilder();
+		ComposeBuilder composeBuilder = new();
 
 		// When
 		ArgumentException exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
@@ -87,7 +87,7 @@ public sealed class ComposeBuilderTest
 	public void ThrowsArgumentExceptionWhenProjectNamePrefixIsTooLong()
 	{
 		// Given
-		string projectNamePrefix = new string('a', 55);
+		string projectNamePrefix = new('a', 55);
 		ComposeBuilder composeBuilder = new ComposeBuilder().WithComposeFile(_composeFilePath).WithProjectNamePrefix(projectNamePrefix);
 
 		// When

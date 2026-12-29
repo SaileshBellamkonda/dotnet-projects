@@ -62,7 +62,7 @@ public sealed class ComposeContainerExampleTest : IAsyncLifetime
 
 		ushort servicePort = _composeContainer.GetServicePort(WEB_SERVICE_NAME, WEB_SERVICE_PORT);
 
-		using var httpClient = new HttpClient();
+		using HttpClient httpClient = new();
 		httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, serviceHost, servicePort).Uri;
 
 		using HttpResponseMessage httpResponse = await httpClient.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken)

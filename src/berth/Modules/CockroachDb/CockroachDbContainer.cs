@@ -19,7 +19,7 @@ public sealed class CockroachDbContainer(CockroachDbConfiguration configuration)
 	/// <returns>The CockroachDb connection string.</returns>
 	public string GetConnectionString()
 	{
-		var properties = new Dictionary<string, string>
+		Dictionary<string, string> properties = new()
 		{
 			{ "Host", Hostname },
 			{ "Port", GetMappedPublicPort(CockroachDbBuilder.COCKROACH_DB_PORT).ToString(CultureInfo.InvariantCulture) },
@@ -57,7 +57,7 @@ public sealed class CockroachDbContainer(CockroachDbConfiguration configuration)
 		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
 
-		return await ExecAsync(new[] { "cockroach", "sql", "--insecure", "--file", scriptFilePath }, ct)
+		return await ExecAsync(["cockroach", "sql", "--insecure", "--file", scriptFilePath], ct)
 			.ConfigureAwait(false);
 	}
 }

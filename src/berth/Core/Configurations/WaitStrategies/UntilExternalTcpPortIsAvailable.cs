@@ -12,7 +12,7 @@ internal class UntilExternalTcpPortIsAvailable(int containerPort) : IWaitUntil
 	{
 		ushort hostPort = container.GetMappedPublicPort(_containerPort);
 
-		var tcpClient = new TcpClient();
+		TcpClient tcpClient = new();
 
 		try
 		{

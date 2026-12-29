@@ -30,15 +30,15 @@ public abstract class LowkeyVaultContainerTest : IAsyncLifetime
 		// Given
 		X509Certificate2Collection certificates = await _lowkeyVaultContainer.GetCertificateAsync();
 
-		using var httpMessageHandler = new HttpClientHandler();
+		using HttpClientHandler httpMessageHandler = new();
 		// The server always presents a certificate.
 		httpMessageHandler.ServerCertificateCustomValidationCallback = (_, cert, _, _) => certificates.IndexOf(cert!) > -1;
 
-		using var httpClient = new HttpClient(httpMessageHandler);
+		using HttpClient httpClient = new(httpMessageHandler);
 		httpClient.BaseAddress = new Uri(_lowkeyVaultContainer.GetBaseAddress());
 
 		// When
-		using var httpRequestMessage = new HttpRequestMessage(HttpMethod.Get, "management/vault");
+		using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, "management/vault");
 
 		using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
@@ -59,7 +59,7 @@ public abstract class LowkeyVaultContainerTest : IAsyncLifetime
 
 		string baseAddress = _lowkeyVaultContainer.GetBaseAddress();
 
-		var secretClient = new SecretClient(new Uri(baseAddress), GetTokenCredential(), GetSecretClientOptions());
+		SecretClient secretClient = new(new Uri(baseAddress), GetTokenCredential(), GetSecretClientOptions());
 
 		await secretClient.SetSecretAsync(secretName, secretValue, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
@@ -85,9 +85,9 @@ public abstract class LowkeyVaultContainerTest : IAsyncLifetime
 
 		string baseAddress = _lowkeyVaultContainer.GetBaseAddress();
 
-		var certificateClient = new CertificateClient(new Uri(baseAddress), GetTokenCredential(), GetCertificateClientOptions());
+		CertificateClient certificateClient = new(new Uri(baseAddress), GetTokenCredential(), GetCertificateClientOptions());
 
-		var certificatePolicy = new CertificatePolicy("self", subject)
+		CertificatePolicy certificatePolicy = new("self", subject)
 		{
 			KeyType = CertificateKeyType.Rsa,
 			KeySize = 2048,
@@ -119,12 +119,12 @@ public abstract class LowkeyVaultContainerTest : IAsyncLifetime
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The transport owns the handler, which lives as long as the client of the test.")]
 	private static SecretClientOptions GetSecretClientOptions()
 	{
-		var httpMessageHandler = new HttpClientHandler
+		HttpClientHandler httpMessageHandler = new()
 		{
 			ServerCertificateCustomValidationCallback = (_, _, _, _) => true
 		};
 
-		var secretClientOptions = new SecretClientOptions
+		SecretClientOptions secretClientOptions = new()
 		{
 			Transport = new HttpClientTransport(httpMessageHandler),
 			DisableChallengeResourceVerification = true
@@ -135,12 +135,12 @@ public abstract class LowkeyVaultContainerTest : IAsyncLifetime
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The transport owns the handler, which lives as long as the client of the test.")]
 	private static CertificateClientOptions GetCertificateClientOptions()
 	{
-		var httpMessageHandler = new HttpClientHandler
+		HttpClientHandler httpMessageHandler = new()
 		{
 			ServerCertificateCustomValidationCallback = (_, _, _, _) => true
 		};
 
-		var secretClientOptions = new CertificateClientOptions
+		CertificateClientOptions secretClientOptions = new()
 		{
 			Transport = new HttpClientTransport(httpMessageHandler),
 			DisableChallengeResourceVerification = true

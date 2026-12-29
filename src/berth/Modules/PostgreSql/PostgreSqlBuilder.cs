@@ -133,7 +133,7 @@ public sealed class PostgreSqlBuilder : ContainerBuilder<PostgreSqlBuilder, Post
 	/// <returns>A configured instance of <see cref="PostgreSqlBuilder" />.</returns>
 	public override PostgreSqlBuilder WithSsl(FilePath certificateFilePath, FilePath certificateKeyFilePath)
 	{
-		var sslCertificate = new SslCertificate(certificateFilePath, certificateKeyFilePath);
+		SslCertificate sslCertificate = new(certificateFilePath, certificateKeyFilePath);
 		return Merge(DockerResourceConfiguration, new PostgreSqlConfiguration(sslCertificate: sslCertificate));
 	}
 
@@ -155,7 +155,7 @@ public sealed class PostgreSqlBuilder : ContainerBuilder<PostgreSqlBuilder, Post
 	/// <returns>A configured instance of <see cref="PostgreSqlBuilder" />.</returns>
 	public PostgreSqlBuilder WithSsl(FilePath certificateFilePath, FilePath certificateKeyFilePath, FilePath caCertificateFilePath)
 	{
-		var sslCertificate = new SslCertificate(certificateFilePath, certificateKeyFilePath, caCertificateFilePath);
+		SslCertificate sslCertificate = new(certificateFilePath, certificateKeyFilePath, caCertificateFilePath);
 		return Merge(DockerResourceConfiguration, new PostgreSqlConfiguration(sslCertificate: sslCertificate));
 	}
 

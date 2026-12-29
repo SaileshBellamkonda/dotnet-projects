@@ -19,13 +19,13 @@ public sealed class CosmosDbContainerTest : IAsyncLifetime
 		// Given
 		using HttpClient httpClient = _cosmosDbContainer.HttpClient;
 
-		var cosmosClientOptions = new CosmosClientOptions
+		CosmosClientOptions cosmosClientOptions = new()
 		{
 			ConnectionMode = CosmosConnectionMode.Gateway,
 			HttpClientFactory = () => httpClient
 		};
 
-		using var cosmosClient = new CosmosClient(_cosmosDbContainer.GetConnectionString(), cosmosClientOptions);
+		using CosmosClient cosmosClient = new(_cosmosDbContainer.GetConnectionString(), cosmosClientOptions);
 
 		// When
 		AccountProperties accountProperties = await cosmosClient.ReadAccountAsync()

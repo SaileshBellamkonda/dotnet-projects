@@ -19,7 +19,7 @@ public sealed class FirebirdSqlContainer(FirebirdSqlConfiguration configuration)
 	/// <returns>The FirebirdSql connection string.</returns>
 	public string GetConnectionString()
 	{
-		var properties = new Dictionary<string, string>
+		Dictionary<string, string> properties = new()
 		{
 			{ "DataSource", Hostname },
 			{ "Port", GetMappedPublicPort(FirebirdSqlBuilder.FIREBIRD_SQL_PORT).ToString(CultureInfo.InvariantCulture) },
@@ -57,7 +57,7 @@ public sealed class FirebirdSqlContainer(FirebirdSqlConfiguration configuration)
 		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
 
-		return await ExecAsync(new[] { "/usr/local/firebird/bin/isql", "-i", scriptFilePath, "-user", _configuration.Username, "-pass", _configuration.Password, _configuration.Database }, ct)
+		return await ExecAsync(["/usr/local/firebird/bin/isql", "-i", scriptFilePath, "-user", _configuration.Username, "-pass", _configuration.Password, _configuration.Database], ct)
 			.ConfigureAwait(false);
 	}
 }

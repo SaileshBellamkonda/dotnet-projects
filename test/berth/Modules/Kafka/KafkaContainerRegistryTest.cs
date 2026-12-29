@@ -94,30 +94,30 @@ public sealed class KafkaContainerRegistryTest : IAsyncLifetime
 
 		string bootstrapServer = _kafkaContainer.GetBootstrapAddress();
 
-		var producerConfig = new ProducerConfig
+		ProducerConfig producerConfig = new()
 		{
 			BootstrapServers = bootstrapServer
 		};
 
-		var consumerConfig = new ConsumerConfig
+		ConsumerConfig consumerConfig = new()
 		{
 			BootstrapServers = bootstrapServer,
 			GroupId = "sample-consumer",
 			AutoOffsetReset = AutoOffsetReset.Earliest
 		};
 
-		var message = new Message<string, User>
+		Message<string, User> message = new()
 		{
 			Value = new User("John", "Doe")
 		};
 
-		var schemaRegistryConfig = new SchemaRegistryConfig
+		SchemaRegistryConfig schemaRegistryConfig = new()
 		{
 			Url = new UriBuilder(Uri.UriSchemeHttp, _schemaRegistryContainer.Hostname, _schemaRegistryContainer.GetMappedPublicPort(REST_PORT)).ToString()
 		};
 
 		// When
-		using var schemaRegistry = new CachedSchemaRegistryClient(schemaRegistryConfig);
+		using CachedSchemaRegistryClient schemaRegistry = new(schemaRegistryConfig);
 		_ = await schemaRegistry.RegisterSchemaAsync(subject, new Schema(SCHEMA, SchemaType.Json))
 			.ConfigureAwait(true);
 

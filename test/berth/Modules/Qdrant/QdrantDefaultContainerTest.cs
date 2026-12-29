@@ -18,7 +18,7 @@ public sealed class QdrantDefaultContainerTest : IAsyncLifetime
 	public async Task HealthReturnsValidResponse()
 	{
 		// Given
-		using var client = new QdrantClient(new Uri(_qdrantContainer.GetGrpcConnectionString()));
+		using QdrantClient client = new(new Uri(_qdrantContainer.GetGrpcConnectionString()));
 
 		// When
 		HealthCheckReply response = await client.HealthAsync(TestContext.Current.CancellationToken)
@@ -35,7 +35,7 @@ public sealed class QdrantDefaultContainerTest : IAsyncLifetime
 	public async Task GetRootEndpointReturnsHttpStatusCodeOk()
 	{
 		// Given
-		using var httpClient = new HttpClient();
+		using HttpClient httpClient = new();
 		httpClient.BaseAddress = new Uri(_qdrantContainer.GetHttpConnectionString());
 
 		// When

@@ -19,7 +19,7 @@ public sealed class RabbitMqContainer(RabbitMqConfiguration configuration) : Doc
 	/// <returns>The RabbitMq connection string.</returns>
 	public string GetConnectionString()
 	{
-		var endpoint = new UriBuilder("amqp", Hostname, GetMappedPublicPort(RabbitMqBuilder.RABBIT_MQ_PORT))
+		UriBuilder endpoint = new("amqp", Hostname, GetMappedPublicPort(RabbitMqBuilder.RABBIT_MQ_PORT))
 		{
 			UserName = Uri.EscapeDataString(_configuration.Username),
 			Password = Uri.EscapeDataString(_configuration.Password)

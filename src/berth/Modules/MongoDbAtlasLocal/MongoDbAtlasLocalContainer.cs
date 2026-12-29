@@ -22,7 +22,7 @@ public sealed class MongoDbAtlasLocalContainer(MongoDbAtlasLocalConfiguration co
 	public string GetConnectionString()
 	{
 		// The MongoDb documentation recommends to use percent-encoding for username and password: https://www.mongodb.com/docs/manual/reference/connection-string/.
-		var endpoint = new UriBuilder("mongodb", Hostname, GetMappedPublicPort(MongoDbAtlasLocalBuilder.MONGO_DB_ATLAS_LOCAL_PORT))
+		UriBuilder endpoint = new("mongodb", Hostname, GetMappedPublicPort(MongoDbAtlasLocalBuilder.MONGO_DB_ATLAS_LOCAL_PORT))
 		{
 			UserName = Uri.EscapeDataString(_configuration.Username),
 			Password = Uri.EscapeDataString(_configuration.Password),
@@ -58,15 +58,15 @@ public sealed class MongoDbAtlasLocalContainer(MongoDbAtlasLocalConfiguration co
 		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
 
-		string[] command = new[]
-		{
+		string[] command =
+		[
 			MONGO_DB_SHELL_FILE_PATH,
 			"--username", _configuration.Username,
 			"--password", _configuration.Password,
 			"--quiet",
 			"--eval",
 			$"load('{scriptFilePath}')",
-		};
+		];
 
 		return await ExecAsync(command, ct)
 			.ConfigureAwait(false);

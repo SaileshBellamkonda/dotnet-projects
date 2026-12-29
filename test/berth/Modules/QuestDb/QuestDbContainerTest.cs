@@ -30,9 +30,9 @@ public abstract class QuestDbContainerTest(QuestDbContainerTest.QuestDbDefaultFi
 	public async Task IlpIngestReturnsRecord()
 	{
 		// Given
-		using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(1));
+		using CancellationTokenSource cts = new(TimeSpan.FromMinutes(1));
 
-		var ilpAddress = new Uri(fixture.Container.GetIlpAddress());
+		Uri ilpAddress = new(fixture.Container.GetIlpAddress());
 
 		using ISender sender = Sender.New($"tcp::addr={ilpAddress.Host}:{ilpAddress.Port};");
 

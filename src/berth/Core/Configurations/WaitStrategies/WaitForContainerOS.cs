@@ -13,7 +13,7 @@ internal abstract class WaitForContainerOS : IWaitForContainerOS
 	/// </summary>
 	protected WaitForContainerOS()
 	{
-		var waitStrategy = new WaitStrategy(new UntilContainerIsRunning());
+		WaitStrategy waitStrategy = new(new UntilContainerIsRunning());
 		_ = waitStrategy.WithMode(WaitStrategyMode.OneShot);
 
 		_waitStrategies.Add(waitStrategy);
@@ -34,7 +34,7 @@ internal abstract class WaitForContainerOS : IWaitForContainerOS
 	/// <inheritdoc />
 	public IWaitForContainerOS AddCustomWaitStrategy(IWaitUntil waitUntil, Action<IWaitStrategy>? waitStrategyModifier = null)
 	{
-		var waitStrategy = new WaitStrategy(waitUntil);
+		WaitStrategy waitStrategy = new(waitUntil);
 
 		waitStrategyModifier?.Invoke(waitStrategy);
 

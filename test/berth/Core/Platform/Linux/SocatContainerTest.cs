@@ -60,7 +60,7 @@ public sealed class SocatContainerTest : IAsyncLifetime
 	public async Task RequestTargetContainer(int containerPort)
 	{
 		// Given
-		using var httpClient = new HttpClient();
+		using HttpClient httpClient = new();
 		httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, _socatContainer.Hostname, _socatContainer.GetMappedPublicPort(containerPort)).Uri;
 
 		// When

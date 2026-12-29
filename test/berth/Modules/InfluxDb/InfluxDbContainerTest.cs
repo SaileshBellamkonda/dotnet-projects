@@ -21,7 +21,7 @@ public sealed class InfluxDbContainerTest : IAsyncLifetime
 	public async Task PingReturnsTrue()
 	{
 		// Given
-		using var client = new InfluxDBClient(_influxDbContainer.GetAddress(), ADMIN_TOKEN);
+		using InfluxDBClient client = new(_influxDbContainer.GetAddress(), ADMIN_TOKEN);
 
 		// When
 		bool result = await client.PingAsync()
@@ -45,7 +45,7 @@ public sealed class InfluxDbContainerTest : IAsyncLifetime
 
 		const double temperature = 55d;
 
-		using var client = new InfluxDBClient(_influxDbContainer.GetAddress(), ADMIN_TOKEN);
+		using InfluxDBClient client = new(_influxDbContainer.GetAddress(), ADMIN_TOKEN);
 		QueryApi queryApi = client.GetQueryApi();
 		WriteApiAsync writeApi = client.GetWriteApiAsync();
 

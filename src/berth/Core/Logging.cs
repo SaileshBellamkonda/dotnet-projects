@@ -265,7 +265,7 @@ internal static partial class Logging
 
 	private static string GetOutput(ExecResult execResult)
 	{
-		var output = new StringBuilder(256);
+		StringBuilder output = new(256);
 		AppendOutput(output, "Stdout", execResult.Stdout);
 		AppendOutput(output, "Stderr", execResult.Stderr);
 		return output.ToString();

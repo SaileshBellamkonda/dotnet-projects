@@ -56,7 +56,7 @@ public abstract class OpenSearchContainerTest : IAsyncLifetime
 
 		IndexName index = Indices.Index(INDEX_NAME);
 
-		var alias = new Name(INDEX_NAME + "-alias");
+		Name alias = new(INDEX_NAME + "-alias");
 
 		// When
 		CreateIndexResponse createIndexResponse = await CreateIndexAsync(client)
@@ -79,7 +79,7 @@ public abstract class OpenSearchContainerTest : IAsyncLifetime
 		// Given
 		OpenSearchClient client = CreateClient();
 
-		var document = new Document(Guid.NewGuid().ToString("D"), Guid.NewGuid().ToString("D"));
+		Document document = new(Guid.NewGuid().ToString("D"), Guid.NewGuid().ToString("D"));
 
 		// When
 		IIndexRequest<Document> indexRequest(IndexDescriptor<Document> i) =>
@@ -125,7 +125,7 @@ public abstract class OpenSearchContainerTest : IAsyncLifetime
 	{
 		NetworkCredential credentials = _openSearchContainer.GetCredentials();
 
-		var connectionString = new Uri(_openSearchContainer.GetConnectionString());
+		Uri connectionString = new(_openSearchContainer.GetConnectionString());
 		Assert.Equal(Uri.UriSchemeHttps, connectionString.Scheme);
 
 		ConnectionSettings connectionSettings = new ConnectionSettings(connectionString)
@@ -148,7 +148,7 @@ public abstract class OpenSearchContainerTest : IAsyncLifetime
 
 		protected override OpenSearchClient CreateClient()
 		{
-			var connectionString = new Uri(_openSearchContainer.GetConnectionString());
+			Uri connectionString = new(_openSearchContainer.GetConnectionString());
 			Assert.Equal(Uri.UriSchemeHttp, connectionString.Scheme);
 
 			return new OpenSearchClient(connectionString);

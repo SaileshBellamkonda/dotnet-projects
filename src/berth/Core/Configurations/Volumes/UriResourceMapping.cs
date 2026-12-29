@@ -50,7 +50,7 @@ internal sealed class UriResourceMapping(Uri uri,
 	/// <inheritdoc />
 	public async Task<byte[]> GetAllBytesAsync(CancellationToken ct = default)
 	{
-		using var httpClient = new HttpClient();
+		using HttpClient httpClient = new();
 		return await httpClient.GetByteArrayAsync(_uri, ct)
 			.ConfigureAwait(false);
 	}

@@ -19,7 +19,7 @@ public sealed class ArtemisContainer(ActiveMqConfiguration configuration) : Dock
 	/// <returns>The ActiveMq broker address.</returns>
 	public string GetBrokerAddress()
 	{
-		var endpoint = new UriBuilder("tcp", Hostname, GetMappedPublicPort(ArtemisBuilder.ARTEMIS_MAIN_PORT))
+		UriBuilder endpoint = new("tcp", Hostname, GetMappedPublicPort(ArtemisBuilder.ARTEMIS_MAIN_PORT))
 		{
 			UserName = Uri.EscapeDataString(_configuration.Username),
 			Password = Uri.EscapeDataString(_configuration.Password)

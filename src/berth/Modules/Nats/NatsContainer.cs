@@ -22,7 +22,7 @@ public sealed class NatsContainer(NatsConfiguration configuration) : DockerConta
 	/// <returns>A Nats connection string in the format: <c>nats://hostname:port</c>.</returns>
 	public string GetConnectionString()
 	{
-		var endpoint = new UriBuilder("nats", Hostname, GetMappedPublicPort(NatsBuilder.NATS_CLIENT_PORT))
+		UriBuilder endpoint = new("nats", Hostname, GetMappedPublicPort(NatsBuilder.NATS_CLIENT_PORT))
 		{
 			UserName = Uri.EscapeDataString(_configuration.Username),
 			Password = Uri.EscapeDataString(_configuration.Password)

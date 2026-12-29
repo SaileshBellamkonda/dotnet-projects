@@ -217,7 +217,7 @@ public sealed class OpenSearchBuilder : ContainerBuilder<OpenSearchBuilder, Open
 		/// <inheritdoc />
 		public async Task<bool> UntilAsync(IContainer container)
 		{
-			using var httpMessageHandler = new HttpClientHandler();
+			using HttpClientHandler httpMessageHandler = new();
 			httpMessageHandler.ServerCertificateCustomValidationCallback = (_, _, _, _) => true;
 
 			HttpWaitStrategy httpWaitStrategy = new HttpWaitStrategy()

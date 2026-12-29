@@ -130,7 +130,7 @@ public sealed class EventHubsServiceConfiguration
 	/// <returns>The configuration.</returns>
 	public static EventHubsServiceConfiguration Create()
 	{
-		var namespaceConfig = new NamespaceConfig("EventHub", "emulatorns1", []);
+		NamespaceConfig namespaceConfig = new("EventHub", "emulatorns1", []);
 		return new EventHubsServiceConfiguration(namespaceConfig);
 	}
 
@@ -145,7 +145,7 @@ public sealed class EventHubsServiceConfiguration
 	{
 		// Filter out the consumer group name `$default` because the `$default` group
 		// is created automatically by the container image.
-		var validConsumerGroupNames = consumerGroupNames.Where(consumerGroupName => !"$Default".Equals(consumerGroupName, StringComparison.OrdinalIgnoreCase)).ToList();
+		List<string> validConsumerGroupNames = [.. consumerGroupNames.Where(consumerGroupName => !"$Default".Equals(consumerGroupName, StringComparison.OrdinalIgnoreCase))];
 		return WithEntity(name, partitionCount, new ReadOnlyCollection<string>(validConsumerGroupNames));
 	}
 
@@ -158,9 +158,9 @@ public sealed class EventHubsServiceConfiguration
 	/// <returns>A new configuration that also holds the event hub.</returns>
 	public EventHubsServiceConfiguration WithEntity(string name, int partitionCount, IEnumerable<string> consumerGroupNames)
 	{
-		var consumerGroups = new ReadOnlyCollection<ConsumerGroup>([.. consumerGroupNames.Select(consumerGroupName => new ConsumerGroup(consumerGroupName))]);
-		var entity = new Entity(name, partitionCount, consumerGroups);
-		var entities = new ReadOnlyCollection<Entity>([.. _namespaceConfig.Entities, entity]);
+		ReadOnlyCollection<ConsumerGroup> consumerGroups = new([.. consumerGroupNames.Select(consumerGroupName => new ConsumerGroup(consumerGroupName))]);
+		Entity entity = new(name, partitionCount, consumerGroups);
+		ReadOnlyCollection<Entity> entities = new([.. _namespaceConfig.Entities, entity]);
 		return new EventHubsServiceConfiguration(new NamespaceConfig(_namespaceConfig.Type, _namespaceConfig.Name, entities));
 	}
 
@@ -182,7 +182,7 @@ public sealed class EventHubsServiceConfiguration
 	/// <returns>The configuration as JSON.</returns>
 	public string Build()
 	{
-		var rootConfiguration = new RootConfiguration(new UserConfig([_namespaceConfig], new LoggingConfig("file")));
+		RootConfiguration rootConfiguration = new(new UserConfig([_namespaceConfig], new LoggingConfig("file")));
 		return JsonSerializer.Serialize(rootConfiguration);
 	}
 }

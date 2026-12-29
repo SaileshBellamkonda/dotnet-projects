@@ -145,7 +145,7 @@ public abstract class AbstractBuilder<TBuilderEntity, TResourceEntity, TCreateRe
 
 	private static DockerUnavailableException CreateDockerUnavailableException(string runtime, Exception exception)
 	{
-		var exceptionInfo = new StringBuilder(512);
+		StringBuilder exceptionInfo = new(512);
 		exceptionInfo.AppendLine("Docker is either not running or misconfigured. Please ensure that Docker is running and that the runtime is properly configured.");
 		exceptionInfo.AppendLine("You can customize your configuration using either the environment variables or the ~/.gb-berth.properties file.");
 		exceptionInfo.Append("  Runtime: ").AppendLine(runtime);

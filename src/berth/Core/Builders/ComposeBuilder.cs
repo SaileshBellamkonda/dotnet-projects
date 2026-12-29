@@ -90,7 +90,8 @@ public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeCont
 	/// <returns>A configured instance of <see cref="ComposeBuilder" />.</returns>
 	public ComposeBuilder WithScaledService(string serviceName, ushort count)
 	{
-		var scaledServices = new Dictionary<string, ushort> { { serviceName, count } };
+		Dictionary<string, ushort> scaledServices = new()
+		{ { serviceName, count } };
 		return Merge(DockerResourceConfiguration, new ComposeConfiguration(scaledServices: scaledServices));
 	}
 

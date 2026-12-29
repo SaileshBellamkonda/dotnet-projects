@@ -11,11 +11,11 @@ internal sealed class PemCertificate
 
 	private PemCertificate(string commonName)
 	{
-		using var rsa = RSA.Create(2048);
+		using RSA rsa = RSA.Create(2048);
 
-		var subjectName = new X500DistinguishedName($"CN={commonName}");
+		X500DistinguishedName subjectName = new($"CN={commonName}");
 
-		var request = new CertificateRequest(subjectName, rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+		CertificateRequest request = new(subjectName, rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
 
 		using X509Certificate2 certificate = request.CreateSelfSigned(DateTimeOffset.Now, DateTimeOffset.Now.AddYears(1));
 

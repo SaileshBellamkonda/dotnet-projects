@@ -16,7 +16,7 @@ public static class ContainerConfigurationConverterTest
 		public void ShouldAddTcpPortSuffix()
 		{
 			// Given
-			var containerConfiguration = new ContainerConfiguration(exposedPorts: new Dictionary<string, string> { { PORT, null! } });
+			ContainerConfiguration containerConfiguration = new(exposedPorts: new Dictionary<string, string> { { PORT, null! } });
 
 			// When
 			string exposedPort = new ContainerConfigurationConverter(containerConfiguration).ExposedPorts!.Single().Key;
@@ -34,7 +34,7 @@ public static class ContainerConfigurationConverterTest
 			// Given
 			string qualifiedPort = $"{PORT}/{portSuffix}";
 
-			var containerConfiguration = new ContainerConfiguration(exposedPorts: new Dictionary<string, string> { { qualifiedPort, null! } });
+			ContainerConfiguration containerConfiguration = new(exposedPorts: new Dictionary<string, string> { { qualifiedPort, null! } });
 
 			// When
 			string exposedPort = new ContainerConfigurationConverter(containerConfiguration).ExposedPorts!.Single().Key;
@@ -50,7 +50,7 @@ public static class ContainerConfigurationConverterTest
 		public void ShouldAddTcpPortSuffix()
 		{
 			// Given
-			var containerConfiguration = new ContainerConfiguration(portBindings: new Dictionary<string, string> { { PORT, PORT } });
+			ContainerConfiguration containerConfiguration = new(portBindings: new Dictionary<string, string> { { PORT, PORT } });
 
 			// When
 			string portBinding = new ContainerConfigurationConverter(containerConfiguration).PortBindings!.Single().Key;
@@ -68,7 +68,7 @@ public static class ContainerConfigurationConverterTest
 			// Given
 			string qualifiedPort = $"{PORT}/{portSuffix}";
 
-			var containerConfiguration = new ContainerConfiguration(portBindings: new Dictionary<string, string> { { qualifiedPort, PORT } });
+			ContainerConfiguration containerConfiguration = new(portBindings: new Dictionary<string, string> { { qualifiedPort, PORT } });
 
 			// When
 			string portBinding = new ContainerConfigurationConverter(containerConfiguration).PortBindings!.Single().Key;

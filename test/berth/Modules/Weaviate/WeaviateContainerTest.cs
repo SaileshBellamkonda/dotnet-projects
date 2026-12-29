@@ -17,7 +17,7 @@ public sealed class WeaviateContainerTest : IAsyncLifetime
 	public async Task GetSchemaReturnsHttpStatusCodeOk()
 	{
 		// Given
-		using var httpClient = new HttpClient();
+		using HttpClient httpClient = new();
 		httpClient.BaseAddress = new Uri(_weaviateContainer.GetBaseAddress());
 
 		// When

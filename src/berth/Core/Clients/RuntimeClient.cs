@@ -56,9 +56,9 @@ internal class RuntimeClient
 				return;
 			}
 
-			var runtimeInfo = new StringBuilder();
+			StringBuilder runtimeInfo = new();
 
-			string[] byteUnits = new[] { "KB", "MB", "GB" };
+			string[] byteUnits = ["KB", "MB", "GB"];
 
 			SystemInfoResponse dockerInfo = await Runtime.System.GetInfoAsync(ct)
 				.ConfigureAwait(false);

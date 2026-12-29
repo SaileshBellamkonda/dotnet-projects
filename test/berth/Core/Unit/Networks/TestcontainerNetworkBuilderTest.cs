@@ -33,7 +33,7 @@ public sealed class TestcontainerNetworkBuilderTest(TestcontainerNetworkBuilderT
 		RuntimeSkips.IfNoNetworkOptions();
 
 		// Given
-		var client = new BerthClient(RuntimeProvider.Get(null), NullLogger.Instance);
+		BerthClient client = new(RuntimeProvider.Get(null), NullLogger.Instance);
 
 		// When
 		NetworkResponse networkResponse = await client.Network.ByIdAsync(_network.Name, TestContext.Current.CancellationToken)
@@ -47,7 +47,7 @@ public sealed class TestcontainerNetworkBuilderTest(TestcontainerNetworkBuilderT
 	public async Task CreateNetworkAssignsLabels()
 	{
 		// Given
-		var client = new BerthClient(RuntimeProvider.Get(null), NullLogger.Instance);
+		BerthClient client = new(RuntimeProvider.Get(null), NullLogger.Instance);
 
 		// When
 		NetworkResponse networkResponse = await client.Network.ByIdAsync(_network.Name, TestContext.Current.CancellationToken)

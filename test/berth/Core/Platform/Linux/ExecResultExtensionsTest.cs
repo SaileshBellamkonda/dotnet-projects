@@ -19,7 +19,7 @@ public sealed class ExecResultExtensionsTest : IAsyncLifetime
 	public async Task ExecAsyncShouldSucceedWhenCommandReturnsZeroExitCode()
 	{
 		// Given
-		string[] command = new[] { "true" };
+		string[] command = ["true"];
 
 		// When
 		Exception? exception = await Record.ExceptionAsync(() => _container.ExecAsync(command, TestContext.Current.CancellationToken)
@@ -35,7 +35,7 @@ public sealed class ExecResultExtensionsTest : IAsyncLifetime
 	public async Task ExecAsyncShouldThrowExecFailedExceptionWhenCommandFails()
 	{
 		// Given
-		string[] command = new[] { "/bin/sh", "-c", "echo out; echo err >&2; exit 1" };
+		string[] command = ["/bin/sh", "-c", "echo out; echo err >&2; exit 1"];
 
 		// When
 		ExecFailedException exception = await Assert.ThrowsAsync<ExecFailedException>(() => _container.ExecAsync(command, TestContext.Current.CancellationToken)

@@ -86,7 +86,8 @@ public class ImageFromDockerfileBuilder : AbstractBuilder<ImageFromDockerfileBui
 	/// <inheritdoc />
 	public ImageFromDockerfileBuilder WithBuildArgument(string name, string value)
 	{
-		var buildArguments = new Dictionary<string, string> { { name, value } };
+		Dictionary<string, string> buildArguments = new()
+		{ { name, value } };
 		return Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(buildArguments: buildArguments));
 	}
 

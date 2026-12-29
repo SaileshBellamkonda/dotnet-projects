@@ -25,7 +25,7 @@ public sealed class ExecFailedException(ExecResult execResult) : Exception(Creat
 
 	private static string CreateMessage(ExecResult execResult)
 	{
-		var exceptionInfo = new StringBuilder(256);
+		StringBuilder exceptionInfo = new(256);
 		exceptionInfo.Append(CultureInfo.CurrentCulture, $"Process exited with code {execResult.ExitCode}.");
 
 		if (!string.IsNullOrEmpty(execResult.Stdout))

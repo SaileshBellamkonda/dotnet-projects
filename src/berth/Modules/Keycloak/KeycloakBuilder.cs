@@ -251,7 +251,7 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 			ExecResult listing = await RunAsync(container, "get", "realms", "--fields", "realm,sslRequired")
 				.ConfigureAwait(false);
 
-			using var realms = JsonDocument.Parse(listing.Stdout);
+			using JsonDocument realms = JsonDocument.Parse(listing.Stdout);
 
 			foreach (JsonElement realm in realms.RootElement.EnumerateArray())
 			{

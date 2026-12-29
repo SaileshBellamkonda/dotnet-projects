@@ -102,7 +102,7 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 			public void ForKnownConfiguration()
 			{
 				// Given
-				var env = new Dictionary<string, string>
+				Dictionary<string, string> env = new()
 				{
 					["keyA"] = "valueA",
 					["keyB"] = "valueB"
@@ -148,13 +148,13 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 			public void ForSameConfigurationInDifferentOrder()
 			{
 				// Given
-				var env1 = new Dictionary<string, string>
+				Dictionary<string, string> env1 = new()
 				{
 					["keyA"] = "valueA",
 					["keyB"] = "valueB"
 				};
 
-				var env2 = new Dictionary<string, string>
+				Dictionary<string, string> env2 = new()
 				{
 					["keyB"] = "valueB",
 					["keyA"] = "valueA"

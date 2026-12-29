@@ -49,14 +49,14 @@ internal sealed class ApacheConfiguration : IKafkaVendorConfiguration
 	/// <inheritdoc />
 	public string CreateStartupScript(KafkaConfiguration resourceConfiguration, KafkaContainer container)
 	{
-		var advertisedListeners = new List<string>
+		List<string> advertisedListeners = new()
 		{
 			"PLAINTEXT://" + container.Hostname + ":" + container.GetMappedPublicPort(KafkaBuilder.KAFKA_PORT),
 			"BROKER://" + container.IpAddress + ":" + KafkaBuilder.BROKER_PORT
 		};
 		advertisedListeners.AddRange(container.AdvertisedListeners ?? []);
 
-		using var startupScript = new StringWriter();
+		using StringWriter startupScript = new();
 		startupScript.NewLine = "\n";
 		startupScript.WriteLine("#!/bin/bash");
 		startupScript.WriteLine("export KAFKA_ADVERTISED_LISTENERS=" + string.Join(",", advertisedListeners));

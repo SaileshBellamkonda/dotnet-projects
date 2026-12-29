@@ -8,9 +8,9 @@ public sealed class ContainerConnectionStringProviderTests
 	[Fact]
 	public void ConfigureStoresContainerAndConfiguration()
 	{
-		var container = new Mock<IContainer>();
-		var configuration = new Mock<IContainerConfiguration>();
-		var provider = new InspectableProvider();
+		Mock<IContainer> container = new();
+		Mock<IContainerConfiguration> configuration = new();
+		InspectableProvider provider = new();
 
 		provider.Configure(container.Object, configuration.Object);
 
@@ -21,7 +21,7 @@ public sealed class ContainerConnectionStringProviderTests
 	[Fact]
 	public void GetConnectionStringReturnsHostConnectionString()
 	{
-		var provider = new HostOnlyProvider("host-connection");
+		HostOnlyProvider provider = new("host-connection");
 
 		string connectionString = provider.GetConnectionString();
 
@@ -31,7 +31,7 @@ public sealed class ContainerConnectionStringProviderTests
 	[Fact]
 	public void GetConnectionStringWithEmptyNameReturnsHostConnectionString()
 	{
-		var provider = new HostOnlyProvider("host-connection");
+		HostOnlyProvider provider = new("host-connection");
 
 		string connectionString = provider.GetConnectionString(string.Empty);
 
@@ -41,7 +41,7 @@ public sealed class ContainerConnectionStringProviderTests
 	[Fact]
 	public void GetConnectionStringThrowsWhenHostConnectionStringIsMissing()
 	{
-		var provider = new HostOnlyProvider(string.Empty);
+		HostOnlyProvider provider = new(string.Empty);
 
 		Assert.Throws<ConnectionStringNotAvailableException>(() => provider.GetConnectionString());
 	}
@@ -49,7 +49,7 @@ public sealed class ContainerConnectionStringProviderTests
 	[Fact]
 	public void GetConnectionStringThrowsWhenContainerModeIsNotSupported()
 	{
-		var provider = new HostOnlyProvider("host-connection");
+		HostOnlyProvider provider = new("host-connection");
 
 		Assert.Throws<ConnectionStringModeNotSupportedException>(() => provider.GetConnectionString(ConnectionMode.Container));
 	}
@@ -57,7 +57,7 @@ public sealed class ContainerConnectionStringProviderTests
 	[Fact]
 	public void GetConnectionStringReturnsContainerConnectionStringWhenSupported()
 	{
-		var provider = new HostAndContainerProvider("host-connection", "container-connection");
+		HostAndContainerProvider provider = new("host-connection", "container-connection");
 
 		string connectionString = provider.GetConnectionString(ConnectionMode.Container);
 
@@ -67,7 +67,7 @@ public sealed class ContainerConnectionStringProviderTests
 	[Fact]
 	public void GetConnectionStringThrowsWhenNamedConnectionStringIsRequested()
 	{
-		var provider = new HostOnlyProvider("host-connection");
+		HostOnlyProvider provider = new("host-connection");
 
 		Assert.Throws<ConnectionStringNameNotSupportedException>(() => provider.GetConnectionString("primary"));
 	}

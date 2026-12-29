@@ -39,7 +39,7 @@ public sealed partial class PulsarContainer(PulsarConfiguration configuration) :
 			throw new ArgumentException("Failed to create token. Authentication is not enabled.");
 		}
 
-		var command = new List<string>
+		List<string> command = new()
 		{
 			"bin/pulsar",
 			"tokens",
@@ -85,7 +85,7 @@ public sealed partial class PulsarContainer(PulsarConfiguration configuration) :
 	/// <returns>The Pulsar startup script.</returns>
 	internal string CreateStartupScript()
 	{
-		using var startupScript = new StringWriter();
+		using StringWriter startupScript = new();
 		startupScript.NewLine = "\n";
 		startupScript.WriteLine("#!/bin/bash");
 

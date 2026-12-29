@@ -20,7 +20,7 @@ public sealed class CouchbaseContainerTest : IAsyncLifetime
 	public async Task GetBucketReturnsDefaultBucket()
 	{
 		// Given
-		var clusterOptions = new ClusterOptions
+		ClusterOptions clusterOptions = new()
 		{
 			ConnectionString = _couchbaseContainer.GetConnectionString()
 		};

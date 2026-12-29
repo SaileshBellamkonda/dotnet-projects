@@ -70,11 +70,10 @@ internal sealed class PortForwardingContainer : DockerContainer
 			_sshClient.Connect();
 		}
 
-		ushort[] forwardedPorts = _sshClient.ForwardedPorts
+		ushort[] forwardedPorts = [.. _sshClient.ForwardedPorts
 			.OfType<ForwardedPortRemote>()
 			.Where(forwardedPort => forwardedPort.IsStarted)
-			.Select(forwardedPort => (ushort)forwardedPort.BoundPort)
-			.ToArray();
+			.Select(forwardedPort => (ushort)forwardedPort.BoundPort)];
 
 		foreach (ForwardedPortRemote? forwardedPort in ports.Except(forwardedPorts).Select(port => new ForwardedPortRemote(IPAddress.Loopback, port, IPAddress.Loopback, port)))
 		{

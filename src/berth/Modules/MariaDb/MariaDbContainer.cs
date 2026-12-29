@@ -19,7 +19,7 @@ public sealed class MariaDbContainer(MariaDbConfiguration configuration) : Docke
 	/// <returns>The MariaDb connection string.</returns>
 	public string GetConnectionString()
 	{
-		var properties = new Dictionary<string, string>
+		Dictionary<string, string> properties = new()
 		{
 			{ "Server", Hostname },
 			{ "Port", GetMappedPublicPort(MariaDbBuilder.MARIA_DB_PORT).ToString(CultureInfo.InvariantCulture) },
@@ -57,7 +57,7 @@ public sealed class MariaDbContainer(MariaDbConfiguration configuration) : Docke
 		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
 
-		return await ExecAsync(new[] { "mariadb", _configuration.Database, $"--execute=source {scriptFilePath};" }, ct)
+		return await ExecAsync(["mariadb", _configuration.Database, $"--execute=source {scriptFilePath};"], ct)
 			.ConfigureAwait(false);
 	}
 

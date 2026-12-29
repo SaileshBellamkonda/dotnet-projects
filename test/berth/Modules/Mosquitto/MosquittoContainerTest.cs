@@ -47,7 +47,7 @@ public abstract class MosquittoContainerTest : ContainerTest<MosquittoBuilder, M
 
 		const string topicId = "hello-topic";
 
-		var messageReceived = new TaskCompletionSource<string>();
+		TaskCompletionSource<string> messageReceived = new();
 
 		using IMqttClient client = _clientFactory.CreateMqttClient();
 

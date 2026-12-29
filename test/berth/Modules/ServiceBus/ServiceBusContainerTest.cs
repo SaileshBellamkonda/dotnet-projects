@@ -42,9 +42,9 @@ public abstract class ServiceBusContainerTest : IAsyncLifetime
 		// `WithResourceMapping(string, string)` API or one of its overloads:
 		// `WithResourceMapping("Config.json", "/ServiceBus_Emulator/ConfigFiles/")`.
 
-		var message = new ServiceBusMessage(helloServiceBus);
+		ServiceBusMessage message = new(helloServiceBus);
 
-		var client = new ServiceBusClient(_serviceBusContainer.GetConnectionString());
+		ServiceBusClient client = new(_serviceBusContainer.GetConnectionString());
 		await using ConfiguredAsyncDisposable clientDisposal = client.ConfigureAwait(true);
 
 		ServiceBusSender sender = client.CreateSender(QueueName);

@@ -33,12 +33,12 @@ public abstract class ElasticsearchContainerTest : IAsyncLifetime
 		using X509Certificate2 caCertificate = await _elasticsearchContainer.GetCertificateAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var connectionString = new Uri(_elasticsearchContainer.GetConnectionString());
+		Uri connectionString = new(_elasticsearchContainer.GetConnectionString());
 
-		using var clientSettings = new ElasticsearchClientSettings(connectionString);
+		using ElasticsearchClientSettings clientSettings = new(connectionString);
 		clientSettings.ServerCertificateValidationCallback(CertificateValidations.AuthorityIsRoot(caCertificate));
 
-		var client = new ElasticsearchClient(clientSettings);
+		ElasticsearchClient client = new(clientSettings);
 
 		// When
 		PingResponse response = await client.PingAsync(TestContext.Current.CancellationToken)

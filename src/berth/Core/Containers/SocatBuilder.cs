@@ -68,7 +68,8 @@ public sealed class SocatBuilder : ContainerBuilder<SocatBuilder, SocatContainer
 	/// <returns>A configured instance of <see cref="SocatBuilder" />.</returns>
 	public SocatBuilder WithTarget(int exposedPort, string host, int internalPort)
 	{
-		var targets = new Dictionary<int, string> { { exposedPort, $"{host}:{internalPort}" } };
+		Dictionary<int, string> targets = new()
+		{ { exposedPort, $"{host}:{internalPort}" } };
 		return Merge(DockerResourceConfiguration, new SocatConfiguration(targets))
 			.WithPortBinding(exposedPort, true);
 	}

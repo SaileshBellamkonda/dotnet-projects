@@ -122,7 +122,7 @@ public sealed class AzuriteBuilder : ContainerBuilder<AzuriteBuilder, AzuriteCon
 	/// <returns>A configured instance of <see cref="AzuriteBuilder" />.</returns>
 	public override AzuriteBuilder WithSsl(FilePath certificateFilePath, FilePath certificateKeyFilePath)
 	{
-		var sslCertificate = new SslCertificate(certificateFilePath, certificateKeyFilePath);
+		SslCertificate sslCertificate = new(certificateFilePath, certificateKeyFilePath);
 		return Merge(DockerResourceConfiguration, new AzuriteConfiguration(sslCertificate: sslCertificate));
 	}
 

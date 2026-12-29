@@ -8,7 +8,7 @@ internal static class DockerCredentialProcess
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Any failure of the credential helper means it has no credential to offer.")]
 	public static string? Get(string credentialProviderName, string hostname)
 	{
-		var dockerCredentialStartInfo = new ProcessStartInfo
+		ProcessStartInfo dockerCredentialStartInfo = new()
 		{
 			FileName = "docker-credential-" + credentialProviderName,
 			Arguments = "get",
@@ -17,7 +17,7 @@ internal static class DockerCredentialProcess
 			UseShellExecute = false
 		};
 
-		var dockerCredentialProcess = new Process
+		Process dockerCredentialProcess = new()
 		{
 			StartInfo = dockerCredentialStartInfo
 		};

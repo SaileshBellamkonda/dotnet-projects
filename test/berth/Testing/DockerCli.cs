@@ -123,7 +123,7 @@ public static class DockerCli
 
 			DateTime exitTime;
 
-			using var process = new Process();
+			using Process process = new();
 			process.StartInfo = _processStartInfo;
 			process.OutputDataReceived += AppendStdout;
 			process.ErrorDataReceived += AppendStderr;

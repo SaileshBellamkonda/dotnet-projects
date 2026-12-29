@@ -49,7 +49,7 @@ public sealed class CouchbaseReuseTest : IAsyncLifetime
 		// Given
 		CouchbaseContainer couchbaseContainer = _containers[^1];
 
-		var clusterOptions = new ClusterOptions
+		ClusterOptions clusterOptions = new()
 		{
 			ConnectionString = couchbaseContainer.GetConnectionString()
 		};

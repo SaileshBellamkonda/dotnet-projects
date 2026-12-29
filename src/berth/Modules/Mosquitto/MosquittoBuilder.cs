@@ -104,7 +104,7 @@ public sealed class MosquittoBuilder(MosquittoConfiguration resourceConfiguratio
 		const string allowAnonymous = "allow_anonymous true";
 
 		// Maybe we should move this into the startup callback.
-		using var mosquittoConfig = new StringWriter();
+		using StringWriter mosquittoConfig = new();
 		mosquittoConfig.NewLine = "\n";
 
 		mosquittoConfig.WriteLine("per_listener_settings true");

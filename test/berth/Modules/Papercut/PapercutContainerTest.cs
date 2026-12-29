@@ -19,9 +19,9 @@ public sealed class PapercutContainerTest : IAsyncLifetime
 		// Given
 		const string subject = "Test";
 
-		using var smtpClient = new SmtpClient(_papercutContainer.Hostname, _papercutContainer.SmtpPort);
+		using SmtpClient smtpClient = new(_papercutContainer.Hostname, _papercutContainer.SmtpPort);
 
-		using var httpClient = new HttpClient();
+		using HttpClient httpClient = new();
 		httpClient.BaseAddress = new Uri(_papercutContainer.GetBaseAddress());
 
 		// When
@@ -30,7 +30,7 @@ public sealed class PapercutContainerTest : IAsyncLifetime
 		string messagesJson = await httpClient.GetStringAsync(new Uri("/api/messages", UriKind.Relative), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var jsonDocument = JsonDocument.Parse(messagesJson);
+		JsonDocument jsonDocument = JsonDocument.Parse(messagesJson);
 		Message[]? messages = jsonDocument.RootElement.GetProperty("messages").Deserialize<Message[]>();
 
 		// Then

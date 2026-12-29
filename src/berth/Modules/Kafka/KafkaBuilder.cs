@@ -140,8 +140,8 @@ public sealed class KafkaBuilder : ContainerBuilder<KafkaBuilder, KafkaContainer
 		string listener = $"{protocol}://{kafka}";
 		string listenerSecurityProtocolMap = $"{protocol}:PLAINTEXT";
 
-		string[] listeners = new[] { listener };
-		string[] listenersSecurityProtocolMap = new[] { listenerSecurityProtocolMap };
+		string[] listeners = [listener];
+		string[] listenersSecurityProtocolMap = [listenerSecurityProtocolMap];
 
 		string host = kafka.Split(':')[0];
 

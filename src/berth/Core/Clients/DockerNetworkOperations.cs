@@ -31,7 +31,7 @@ internal sealed class DockerNetworkOperations(IContainerRuntime runtime, ILogger
 
 	public async Task<string> CreateAsync(INetworkConfiguration configuration, CancellationToken ct = default)
 	{
-		var createParameters = new NetworksCreateParameters
+		NetworksCreateParameters createParameters = new()
 		{
 			Name = configuration.Name,
 			Driver = configuration.Driver.Value,

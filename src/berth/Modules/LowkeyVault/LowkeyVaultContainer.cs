@@ -38,9 +38,9 @@ public sealed class LowkeyVaultContainer(LowkeyVaultConfiguration configuration)
 
 		Uri requestUri = new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(LowkeyVaultBuilder.LOWKEY_VAULT_TOKEN_PORT), defaultCertFilePathUriPath).Uri;
 
-		using var httpClient = new HttpClient();
+		using HttpClient httpClient = new();
 
-		using var httpRequestMessage = new HttpRequestMessage(HttpMethod.Get, requestUri);
+		using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, requestUri);
 
 		using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage)
 			.ConfigureAwait(false);
@@ -66,9 +66,9 @@ public sealed class LowkeyVaultContainer(LowkeyVaultConfiguration configuration)
 
 		Uri requestUri = new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(LowkeyVaultBuilder.LOWKEY_VAULT_TOKEN_PORT), defaultCertPasswordUriPath).Uri;
 
-		using var httpClient = new HttpClient();
+		using HttpClient httpClient = new();
 
-		using var httpRequestMessage = new HttpRequestMessage(HttpMethod.Get, requestUri);
+		using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, requestUri);
 
 		using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage)
 			.ConfigureAwait(false);

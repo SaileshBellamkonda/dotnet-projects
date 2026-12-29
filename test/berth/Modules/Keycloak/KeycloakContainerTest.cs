@@ -37,7 +37,7 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 	public async Task GetOpenIdEndpointReturnsHttpStatusCodeOk()
 	{
 		// Given
-		using var httpClient = new HttpClient();
+		using HttpClient httpClient = new();
 		httpClient.BaseAddress = new Uri(_keycloakContainer.GetBaseAddress());
 
 		// When
@@ -54,7 +54,7 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 	public async Task MasterRealmIsEnabled()
 	{
 		// Given
-		var keycloakClient = new KeycloakClient(_keycloakContainer.GetBaseAddress(), _username, _password);
+		KeycloakClient keycloakClient = new(_keycloakContainer.GetBaseAddress(), _username, _password);
 
 		// When
 		Realm masterRealm = await keycloakClient.GetRealmAsync("master", TestContext.Current.CancellationToken)
@@ -129,7 +129,7 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 		public async Task AllRealmsAreEnabled()
 		{
 			// Given
-			var keycloakClient = new KeycloakClient(_keycloakContainer.GetBaseAddress(), KeycloakBuilder.DEFAULT_USERNAME, KeycloakBuilder.DEFAULT_PASSWORD);
+			KeycloakClient keycloakClient = new(_keycloakContainer.GetBaseAddress(), KeycloakBuilder.DEFAULT_USERNAME, KeycloakBuilder.DEFAULT_PASSWORD);
 
 			// When
 			IEnumerable<Realm> realms = await keycloakClient.GetRealmsAsync("master", TestContext.Current.CancellationToken)
@@ -146,7 +146,7 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 		public async Task ImportedRealmAcceptsTheHost()
 		{
 			// Given
-			using var httpClient = new HttpClient();
+			using HttpClient httpClient = new();
 			httpClient.BaseAddress = new Uri(_keycloakContainer.GetBaseAddress());
 
 			// When

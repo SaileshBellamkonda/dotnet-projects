@@ -35,7 +35,7 @@ public abstract class MongoDbContainerTest : IAsyncLifetime
 	public void ConnectionStateReturnsOpen()
 	{
 		// Given
-		using var client = new MongoClient(_mongoDbContainer.GetConnectionString());
+		using MongoClient client = new(_mongoDbContainer.GetConnectionString());
 
 		// When
 		using IAsyncCursor<BsonDocument> databases = client.ListDatabases(TestContext.Current.CancellationToken);

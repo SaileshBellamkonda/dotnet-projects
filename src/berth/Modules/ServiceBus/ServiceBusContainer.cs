@@ -17,7 +17,7 @@ public sealed class ServiceBusContainer(ServiceBusConfiguration configuration) :
 	/// <returns>The Service Bus connection string.</returns>
 	public string GetConnectionString()
 	{
-		var properties = new Dictionary<string, string>
+		Dictionary<string, string> properties = new()
 		{
 			{ "Endpoint", new UriBuilder("sb", Hostname, GetMappedPublicPort(ServiceBusBuilder.SERVICE_BUS_PORT)).ToString() },
 			{ "SharedAccessKeyName", "RootManageSharedAccessKey" },
@@ -36,7 +36,7 @@ public sealed class ServiceBusContainer(ServiceBusConfiguration configuration) :
 	/// <returns>The Service Bus HTTP connection string.</returns>
 	public string GetHttpConnectionString()
 	{
-		var properties = new Dictionary<string, string>
+		Dictionary<string, string> properties = new()
 		{
 			{ "Endpoint", new UriBuilder("sb", Hostname, GetMappedPublicPort(ServiceBusBuilder.SERVICE_BUS_HTTP_PORT)).ToString() },
 			{ "SharedAccessKeyName", "RootManageSharedAccessKey" },

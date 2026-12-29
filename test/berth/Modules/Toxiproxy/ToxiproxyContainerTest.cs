@@ -65,13 +65,13 @@ public sealed class ToxiproxyContainerTest : IAsyncLifetime
 
 		// GetMappedPublicPort() retrieves the first bound port, which corresponds
 		// to Toxiproxy's control port.
-		using var connection = new Connection(_toxiproxyContainer.Hostname, _toxiproxyContainer.GetMappedPublicPort());
+		using Connection connection = new(_toxiproxyContainer.Hostname, _toxiproxyContainer.GetMappedPublicPort());
 		Client client = connection.Client();
 
 		// The proxy configuration forwards traffic from the test host to the
 		// Toxiproxy container and then to the Redis container.
 		// # --8<-- [start:ProxyConfiguration]
-		var proxy = new Proxy
+		Proxy proxy = new()
 		{
 			Name = "redis",
 			Enabled = true,
@@ -105,7 +105,7 @@ public sealed class ToxiproxyContainerTest : IAsyncLifetime
 		// Apply the toxic to the proxy. In this case, add additional
 		// latency to the downstream traffic.
 		// # --8<-- [start:ToxicConfiguration]
-		var latencyToxic = new LatencyToxic
+		LatencyToxic latencyToxic = new()
 		{
 			Name = "latency_downstream",
 			Stream = ToxicDirection.DownStream,
@@ -129,7 +129,7 @@ public sealed class ToxiproxyContainerTest : IAsyncLifetime
 
 	private static async Task<double> MeasureLatencyAsync(IDatabase db, string key, string expectedValue)
 	{
-		var stopwatch = Stopwatch.StartNew();
+		Stopwatch stopwatch = Stopwatch.StartNew();
 
 		RedisValue value = await db.StringGetAsync(key)
 			.ConfigureAwait(true);

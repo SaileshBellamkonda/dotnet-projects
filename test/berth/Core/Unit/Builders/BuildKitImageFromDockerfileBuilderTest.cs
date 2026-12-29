@@ -9,7 +9,7 @@ public sealed class BuildKitImageFromDockerfileBuilderTest
 	public void BuildsWithDefaultConfiguration()
 	{
 		// Given
-		var buildKitImageFromDockerfileBuilder = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli);
+		BuildKitImageFromDockerfileBuilder buildKitImageFromDockerfileBuilder = new(CommonImages.DockerCli);
 
 		// When
 		Exception? exception = Record.Exception(buildKitImageFromDockerfileBuilder.Build);

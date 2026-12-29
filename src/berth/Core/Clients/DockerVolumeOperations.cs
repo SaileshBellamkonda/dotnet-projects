@@ -31,7 +31,7 @@ internal sealed class DockerVolumeOperations(IContainerRuntime runtime, ILogger 
 
 	public async Task<string> CreateAsync(IVolumeConfiguration configuration, CancellationToken ct = default)
 	{
-		var createParameters = new VolumesCreateParameters
+		VolumesCreateParameters createParameters = new()
 		{
 			Name = configuration.Name,
 			Labels = configuration.Labels.ToDictionary(item => item.Key, item => item.Value),

@@ -44,7 +44,7 @@ public sealed class RedisContainer(RedisConfiguration configuration) : DockerCon
 		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
 
-		return await ExecAsync(new[] { "redis-cli", "--eval", scriptFilePath, "0" }, ct)
+		return await ExecAsync(["redis-cli", "--eval", scriptFilePath, "0"], ct)
 			.ConfigureAwait(false);
 	}
 }

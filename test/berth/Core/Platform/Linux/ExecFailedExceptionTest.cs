@@ -47,10 +47,10 @@ public sealed class ExecFailedExceptionTest
 		ArgumentNullException.ThrowIfNull(serializable);
 
 		// Given
-		var execResult = serializable.ToExecResult();
+		ExecResult execResult = serializable.ToExecResult();
 
 		// When
-		var exception = new ExecFailedException(execResult);
+		ExecFailedException exception = new(execResult);
 
 		// Then
 		Assert.Equal(execResult, exception.ExecResult);

@@ -26,7 +26,7 @@ public sealed partial class PostgreSqlContainerTest
 	{
 		get
 		{
-			var connectionStringBuilder = new NpgsqlConnectionStringBuilder(base.ConnectionString)
+			NpgsqlConnectionStringBuilder connectionStringBuilder = new(base.ConnectionString)
 			{
 				Database = "chinook_auto_increment"
 			};

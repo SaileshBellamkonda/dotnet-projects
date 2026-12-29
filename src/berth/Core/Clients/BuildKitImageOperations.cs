@@ -123,7 +123,7 @@ internal sealed class BuildKitImageOperations(IDockerImageOperations imageOperat
 
 		if (!0L.Equals(execResult.ExitCode))
 		{
-			throw new ImageBuildFailedException(image, new[] { new JSONError { Message = execResult.Stderr } });
+			throw new ImageBuildFailedException(image, [new JSONError { Message = execResult.Stderr }]);
 		}
 
 		bool imageHasBeenCreated = await _imageOperations.ExistsWithIdAsync(image.FullName, ct)
@@ -146,7 +146,7 @@ internal sealed class BuildKitImageOperations(IDockerImageOperations imageOperat
 	{
 		string dockerfileFilePath = string.Join("/", CONTEXT_DIRECTORY_PATH, Unix.Instance.NormalizePath(configuration.Dockerfile));
 
-		var buildParameters = new ImageBuildParameters
+		ImageBuildParameters buildParameters = new()
 		{
 			Dockerfile = dockerfileFilePath,
 			Target = configuration.Target,
@@ -184,7 +184,7 @@ internal sealed class BuildKitImageOperations(IDockerImageOperations imageOperat
 			_logger.ImageBuildParameterNotSupported(parameterName);
 		}
 
-		var buildCommand = new List<string>(_buildCommand)
+		List<string> buildCommand = new(_buildCommand)
 		{
 			"--file",
 			buildParameters.Dockerfile! // The builder sets it.
@@ -336,7 +336,7 @@ internal sealed class BuildKitImageOperations(IDockerImageOperations imageOperat
 	/// <returns>Task that completes when the build context has been extracted.</returns>
 	private static async Task ExtractContextAsync(IContainer cliContainer, CancellationToken ct = default)
 	{
-		string[] extractContextCommand = new[] { "/bin/sh", "-c", $"mkdir -p '{CONTEXT_DIRECTORY_PATH}' && tar -xf '{CONTEXT_ARCHIVE_FILE_PATH}' -C '{CONTEXT_DIRECTORY_PATH}' && rm '{CONTEXT_ARCHIVE_FILE_PATH}'" };
+		string[] extractContextCommand = ["/bin/sh", "-c", $"mkdir -p '{CONTEXT_DIRECTORY_PATH}' && tar -xf '{CONTEXT_ARCHIVE_FILE_PATH}' -C '{CONTEXT_DIRECTORY_PATH}' && rm '{CONTEXT_ARCHIVE_FILE_PATH}'"];
 
 		_ = await cliContainer.ExecAsync(extractContextCommand, ct)
 			.ThrowOnFailure()

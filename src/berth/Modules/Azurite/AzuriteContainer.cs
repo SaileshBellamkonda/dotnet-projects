@@ -27,7 +27,7 @@ public sealed class AzuriteContainer : DockerContainer
 	/// <returns>The Azurite connection string.</returns>
 	public string GetConnectionString()
 	{
-		var properties = new Dictionary<string, string>
+		Dictionary<string, string> properties = new()
 		{
 			{ "DefaultEndpointsProtocol", _scheme },
 			{ "AccountName", AzuriteBuilder.ACCOUNT_NAME },

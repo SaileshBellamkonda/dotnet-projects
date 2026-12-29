@@ -33,15 +33,15 @@ internal sealed class DockerImageOperations(IContainerRuntime runtime, ILogger l
 
 	public async Task CreateAsync(IImage image, IDockerRegistryAuthenticationConfiguration dockerRegistryAuthConfig, CancellationToken ct = default)
 	{
-		var traceProgress = new TraceProgress(Logger);
+		TraceProgress traceProgress = new(Logger);
 
-		var createParameters = new ImagesCreateParameters
+		ImagesCreateParameters createParameters = new()
 		{
 			FromImage = image.FullName,
 			Platform = image.Platform,
 		};
 
-		var authConfig = new AuthConfig
+		AuthConfig authConfig = new()
 		{
 			ServerAddress = dockerRegistryAuthConfig.RegistryEndpoint,
 			Username = dockerRegistryAuthConfig.Username,
@@ -74,7 +74,7 @@ internal sealed class DockerImageOperations(IContainerRuntime runtime, ILogger l
 
 	public ImageBuildParameters GetBuildParameters(IImageFromDockerfileConfiguration configuration)
 	{
-		var buildParameters = new ImageBuildParameters
+		ImageBuildParameters buildParameters = new()
 		{
 			Dockerfile = configuration.Dockerfile,
 			Target = configuration.Target,
@@ -97,7 +97,7 @@ internal sealed class DockerImageOperations(IContainerRuntime runtime, ILogger l
 
 	public async Task<string> BuildAsync(IImageFromDockerfileConfiguration configuration, ImageBuildParameters buildParameters, ITarArchive dockerfileArchive, CancellationToken ct = default)
 	{
-		var traceProgress = new TraceProgress(Logger);
+		TraceProgress traceProgress = new(Logger);
 
 		IImage image = configuration.Image;
 
@@ -115,7 +115,7 @@ internal sealed class DockerImageOperations(IContainerRuntime runtime, ILogger l
 
 		try
 		{
-			using var dockerfileArchiveStream = new FileStream(dockerfileArchiveFilePath, FileMode.Open, FileAccess.Read);
+			using FileStream dockerfileArchiveStream = new(dockerfileArchiveFilePath, FileMode.Open, FileAccess.Read);
 			try
 			{
 				await Runtime.Images.BuildAsync(new ImageBuildRequest(buildParameters, dockerfileArchiveStream), traceProgress, ct)

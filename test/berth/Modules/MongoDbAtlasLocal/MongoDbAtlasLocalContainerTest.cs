@@ -32,7 +32,7 @@ public abstract class MongoDbAtlasLocalContainerTest : IAsyncLifetime
 	public void ConnectionStateReturnsOpen()
 	{
 		// Given
-		using var client = new MongoClient(_mongoDbAtlasLocalContainer.GetConnectionString());
+		using MongoClient client = new(_mongoDbAtlasLocalContainer.GetConnectionString());
 
 		// When
 		using IAsyncCursor<BsonDocument> databases = client.ListDatabases(TestContext.Current.CancellationToken);
@@ -49,7 +49,7 @@ public abstract class MongoDbAtlasLocalContainerTest : IAsyncLifetime
 		// Given
 		const string indexName = "default";
 
-		using var client = new MongoClient(_mongoDbAtlasLocalContainer.GetConnectionString());
+		using MongoClient client = new(_mongoDbAtlasLocalContainer.GetConnectionString());
 
 		IMongoDatabase database = client.GetDatabase("test");
 
@@ -58,7 +58,7 @@ public abstract class MongoDbAtlasLocalContainerTest : IAsyncLifetime
 
 		IMongoCollection<BsonDocument> collection = database.GetCollection<BsonDocument>("movies");
 
-		var searchIndex = new CreateSearchIndexModel(indexName, new BsonDocument("mappings", new BsonDocument("dynamic", true)));
+		CreateSearchIndexModel searchIndex = new(indexName, new BsonDocument("mappings", new BsonDocument("dynamic", true)));
 
 		// When
 		string name = await collection.SearchIndexes.CreateOneAsync(searchIndex, TestContext.Current.CancellationToken)
@@ -121,7 +121,7 @@ public abstract class MongoDbAtlasLocalContainerTest : IAsyncLifetime
 		public async Task FindReturnsSeededDocument()
 		{
 			// Given
-			using var client = new MongoClient(_mongoDbAtlasLocalContainer.GetConnectionString());
+			using MongoClient client = new(_mongoDbAtlasLocalContainer.GetConnectionString());
 
 			IMongoCollection<BsonDocument> collection = client.GetDatabase("sample_mflix").GetCollection<BsonDocument>("movies");
 
@@ -148,7 +148,7 @@ public abstract class MongoDbAtlasLocalContainerTest : IAsyncLifetime
 		public async Task FindReturnsSeededDocument()
 		{
 			// Given
-			using var client = new MongoClient(_mongoDbAtlasLocalContainer.GetConnectionString());
+			using MongoClient client = new(_mongoDbAtlasLocalContainer.GetConnectionString());
 
 			IMongoCollection<BsonDocument> collection = client.GetDatabase("sample_mflix").GetCollection<BsonDocument>("movies");
 

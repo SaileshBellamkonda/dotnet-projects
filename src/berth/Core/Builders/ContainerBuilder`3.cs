@@ -94,7 +94,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	/// <inheritdoc />
 	public TBuilderEntity WithCommand(params string[] command)
 	{
-		var composable = new AppendEnumerable<string>(command);
+		AppendEnumerable<string> composable = new(command);
 		return WithCommand(composable);
 	}
 
@@ -104,7 +104,8 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	/// <inheritdoc />
 	public TBuilderEntity WithEnvironment(string name, string value)
 	{
-		var environments = new Dictionary<string, string> { { name, value } };
+		Dictionary<string, string> environments = new()
+		{ { name, value } };
 		return Clone(new ContainerConfiguration(environments: environments));
 	}
 
@@ -117,7 +118,8 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	/// <inheritdoc />
 	public TBuilderEntity WithExposedPort(string port)
 	{
-		var exposedPorts = new Dictionary<string, string> { { port, port } };
+		Dictionary<string, string> exposedPorts = new()
+		{ { port, port } };
 		return Clone(new ContainerConfiguration(exposedPorts: exposedPorts));
 	}
 
@@ -141,7 +143,8 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 		// Remove this together with BerthSettings.CleanupPublicHostPort.
 		hostPort = "0".Equals(hostPort, StringComparison.OrdinalIgnoreCase) ? string.Empty : hostPort;
 
-		var portBindings = new Dictionary<string, string> { { containerPort, hostPort } };
+		Dictionary<string, string> portBindings = new()
+		{ { containerPort, hostPort } };
 		return Clone(new ContainerConfiguration(portBindings: portBindings)).WithExposedPort(containerPort);
 	}
 
@@ -188,7 +191,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	public TBuilderEntity WithResourceMapping(FilePath source, DirectoryPath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644)
 	{
 		string fileName = Path.GetFileName(source.Value);
-		var filePath = FilePath.Of(Path.Combine(target.Value, fileName));
+		FilePath filePath = FilePath.Of(Path.Combine(target.Value, fileName));
 		return WithResourceMapping(source, filePath, uid, gid, fileMode);
 	}
 
@@ -205,7 +208,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	public TBuilderEntity WithResourceMapping(FilePath source, FilePath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644)
 	{
 		using FileStream fileStream = new FileInfo(source.Value).Open(FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-		using var streamReader = new BinaryReader(fileStream);
+		using BinaryReader streamReader = new(fileStream);
 		byte[] resourceContent = streamReader.ReadBytes((int)streamReader.BaseStream.Length);
 		return WithResourceMapping(resourceContent, target, uid, gid, fileMode);
 	}
@@ -230,7 +233,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 		_ = Guard.Argument(source, nameof(source))
 			.ThrowIf(_ => string.IsNullOrEmpty(fileName), argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, message, argument.Value), argument.Name));
 
-		var filePath = FilePath.Of(Path.Combine(target.Value, fileName));
+		FilePath filePath = FilePath.Of(Path.Combine(target.Value, fileName));
 		return WithResourceMapping(source, filePath, uid, gid, fileMode);
 	}
 
@@ -315,7 +318,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	/// <inheritdoc />
 	public TBuilderEntity WithExtraHost(string hostname, string ipAddress)
 	{
-		string[] extraHosts = new[] { string.Join(":", hostname, ipAddress) };
+		string[] extraHosts = [string.Join(":", hostname, ipAddress)];
 		return Clone(new ContainerConfiguration(extraHosts: extraHosts));
 	}
 
@@ -447,7 +450,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 		const string startupCommand = "while [ ! -s " + startupReadyFilePath + " ]; do sleep 0.1; done; true > " + startupReadyFilePath + "; exec " + startupScriptFilePath;
 
 		return WithEntrypoint("/bin/sh", "-c")
-			.WithCommand(new OverwriteEnumerable<string>(new[] { startupCommand }))
+			.WithCommand(new OverwriteEnumerable<string>([startupCommand]))
 			.WithStartupCallback(async (container, ct) =>
 			{
 				await container.CopyAsync(Encoding.Default.GetBytes(startupScript(container)), startupScriptFilePath, fileMode: Unix.FILE_MODE755, ct: ct)

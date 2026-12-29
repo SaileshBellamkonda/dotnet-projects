@@ -18,7 +18,7 @@ public sealed class ImageBuildFailedException(IImage image, IEnumerable<JSONErro
 {
 	private static string CreateMessage(IImage image, JSONError[] errors)
 	{
-		var exceptionInfo = new StringBuilder(256);
+		StringBuilder exceptionInfo = new(256);
 		exceptionInfo.Append(CultureInfo.CurrentCulture, $"Docker image {image.FullName} has not been created.");
 
 		if (errors.Length > 0)

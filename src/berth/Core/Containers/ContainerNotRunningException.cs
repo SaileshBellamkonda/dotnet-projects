@@ -24,7 +24,7 @@ public sealed class ContainerNotRunningException(string id, string stdout, strin
 
 	private static string CreateMessage(string id, string stdout, string stderr, long exitCode)
 	{
-		var exceptionInfo = new StringBuilder(256);
+		StringBuilder exceptionInfo = new(256);
 		exceptionInfo.Append(CultureInfo.CurrentCulture, $"Container {id} exited with code {exitCode}.");
 
 		if (!string.IsNullOrEmpty(stdout))

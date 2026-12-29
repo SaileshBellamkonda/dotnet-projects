@@ -21,14 +21,14 @@ public sealed class KurrentDbContainerTest : IAsyncLifetime
 
 		const string streamName = "some-stream";
 
-		var settings = KurrentDBClientSettings.Create(_kurrentDbContainer.GetConnectionString());
+		KurrentDBClientSettings settings = KurrentDBClientSettings.Create(_kurrentDbContainer.GetConnectionString());
 
-		using var client = new KurrentDBClient(settings);
+		using KurrentDBClient client = new(settings);
 
-		var eventData = new EventData(Uuid.NewUuid(), eventType, Array.Empty<byte>());
+		EventData eventData = new(Uuid.NewUuid(), eventType, Array.Empty<byte>());
 
 		// When
-		_ = await client.AppendToStreamAsync(streamName, StreamState.NoStream, new[] { eventData }, cancellationToken: TestContext.Current.CancellationToken)
+		_ = await client.AppendToStreamAsync(streamName, StreamState.NoStream, [eventData], cancellationToken: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		KurrentDBClient.ReadStreamResult resolvedEvents = client.ReadStreamAsync(Direction.Forwards, streamName, StreamPosition.Start, cancellationToken: TestContext.Current.CancellationToken);

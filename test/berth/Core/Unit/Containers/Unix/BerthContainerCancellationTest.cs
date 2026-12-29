@@ -15,7 +15,7 @@ public static class BerthContainerCancellationTest
 		public async Task Start()
 		{
 			// Given
-			using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+			using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
 
 			Type[] expectedExceptions = [typeof(TaskCanceledException), typeof(OperationCanceledException), typeof(TimeoutException), typeof(IOException)];
 

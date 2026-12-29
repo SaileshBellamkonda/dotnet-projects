@@ -51,7 +51,8 @@ public class NetworkBuilder : AbstractBuilder<NetworkBuilder, INetwork, Networks
 	/// <inheritdoc />
 	public NetworkBuilder WithOption(string name, string value)
 	{
-		var options = new Dictionary<string, string> { { name, value } };
+		Dictionary<string, string> options = new()
+		{ { name, value } };
 		return Merge(DockerResourceConfiguration, new NetworkConfiguration(options: options));
 	}
 

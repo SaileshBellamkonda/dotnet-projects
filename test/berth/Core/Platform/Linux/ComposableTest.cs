@@ -8,10 +8,10 @@ namespace GoldBull.Berth.Platform.Linux;
 public sealed class ComposableTest
 {
 	private static readonly ComposableEnumerable<string> _appendListFlag =
-		new AppendEnumerable<string>(new[] { "-l" });
+		new AppendEnumerable<string>(["-l"]);
 
 	private static readonly ComposableEnumerable<string> _overwriteWithSearchArg =
-		new OverwriteEnumerable<string>(new[] { "pattern", "*.log" });
+		new OverwriteEnumerable<string>(["pattern", "*.log"]);
 
 	[Fact]
 	public void AppendsFlagAfterInitialArgument()
@@ -21,7 +21,7 @@ public sealed class ComposableTest
 			.WithCommand(_appendListFlag)
 			.GetCommand();
 
-		Assert.Equal(new[] { "foo", "-l" }, command);
+		Assert.Equal(["foo", "-l"], command);
 	}
 
 	[Fact]
@@ -32,7 +32,7 @@ public sealed class ComposableTest
 			.WithCommand(_overwriteWithSearchArg)
 			.GetCommand();
 
-		Assert.Equal(new[] { "pattern", "*.log" }, command);
+		Assert.Equal(["pattern", "*.log"], command);
 	}
 
 	[Fact]
@@ -44,7 +44,7 @@ public sealed class ComposableTest
 			.WithCommand(_appendListFlag)
 			.GetCommand();
 
-		Assert.Equal(new[] { "pattern", "*.log", "-l" }, command);
+		Assert.Equal(["pattern", "*.log", "-l"], command);
 	}
 
 	private sealed class ComposableContainerBuilder : ContainerBuilder<ComposableContainerBuilder, DockerContainer, ContainerConfiguration>

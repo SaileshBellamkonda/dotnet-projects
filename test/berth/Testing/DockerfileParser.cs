@@ -23,7 +23,7 @@ internal sealed class DockerfileParser
 
 		const string imageGroup = "image";
 
-		string[] separator = new[] { " AS ", " As ", " aS ", " as " };
+		string[] separator = [" AS ", " As ", " aS ", " as "];
 
 		string[] lines = [.. File.ReadAllLines(_filePath)
 			.Select(line => line.Trim())
@@ -34,7 +34,7 @@ internal sealed class DockerfileParser
 			.Select(line => RegexPatterns.DockerfileFromLine().Match(line))
 			.Where(match => match.Success)];
 
-		var stages = fromMatches
+		Dictionary<string, string> stages = fromMatches
 			.Select(match => new
 			{
 				Stage = match.Value.Split(separator, options).Skip(1).FirstOrDefault(string.Empty),

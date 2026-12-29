@@ -141,7 +141,7 @@ public sealed class PulsarBuilder : ContainerBuilder<PulsarBuilder, PulsarContai
 	private static ReadOnlyDictionary<string, string> InitAuthenticationEnvVars()
 	{
 		const string authenticationPlugin = "org.apache.pulsar.client.impl.auth.AuthenticationToken";
-		var authenticationEnvVars = new Dictionary<string, string>
+		Dictionary<string, string> authenticationEnvVars = new()
 		{
 			{ "authenticateOriginalAuthData", "false" },
 			{ "authenticationEnabled", "true" },

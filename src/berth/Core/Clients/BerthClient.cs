@@ -205,7 +205,7 @@ internal sealed class BerthClient : IBerthClient
 			return;
 		}
 
-		using var tarOutputMemStream = new TarOutputMemoryStream(_logger);
+		using TarOutputMemoryStream tarOutputMemStream = new(_logger);
 		await tarOutputMemStream.AddAsync(resourceMapping, ct)
 			.ConfigureAwait(false);
 
@@ -219,7 +219,7 @@ internal sealed class BerthClient : IBerthClient
 	/// <inheritdoc />
 	public async Task CopyAsync(string id, DirectoryInfo source, string target, uint uid, uint gid, UnixFileModes fileMode, CancellationToken ct = default)
 	{
-		using var tarOutputMemStream = new TarOutputMemoryStream(target, _logger);
+		using TarOutputMemoryStream tarOutputMemStream = new(target, _logger);
 		await tarOutputMemStream.AddAsync(source, true, uid, gid, fileMode, ct)
 			.ConfigureAwait(false);
 
@@ -233,7 +233,7 @@ internal sealed class BerthClient : IBerthClient
 	/// <inheritdoc />
 	public async Task CopyAsync(string id, FileInfo source, string target, uint uid, uint gid, UnixFileModes fileMode, CancellationToken ct = default)
 	{
-		using var tarOutputMemStream = new TarOutputMemoryStream(target, _logger);
+		using TarOutputMemoryStream tarOutputMemStream = new(target, _logger);
 		await tarOutputMemStream.AddAsync(source, uid, gid, fileMode, ct)
 			.ConfigureAwait(false);
 
@@ -261,7 +261,7 @@ internal sealed class BerthClient : IBerthClient
 			throw new FileNotFoundException(null, Path.GetFileName(containerPath), e);
 		}
 
-		using var tarInputStream = new TarInputStream(tarStream, Encoding.Default);
+		using TarInputStream tarInputStream = new(tarStream, Encoding.Default);
 		tarInputStream.IsStreamOwner = true;
 
 		TarEntry entry = await tarInputStream.GetNextEntryAsync(ct)
@@ -449,7 +449,7 @@ internal sealed class BerthClient : IBerthClient
 			return null;
 		}
 
-		var dockerfileArchive = new DockerfileArchive(
+		DockerfileArchive dockerfileArchive = new(
 			configuration.ContextDirectory,
 			configuration.DockerfileDirectory,
 			configuration.Dockerfile,
@@ -488,7 +488,7 @@ internal sealed class BerthClient : IBerthClient
 		IEnumerable<ImagesListResponse> cachedImages = await Image.GetAllAsync(filters, ct)
 			.ConfigureAwait(false);
 
-		var repositoryTags = new HashSet<string>(cachedImages.SelectMany(image => image.RepoTags ?? Array.Empty<string>()));
+		HashSet<string> repositoryTags = new(cachedImages.SelectMany(image => image.RepoTags ?? Array.Empty<string>()));
 
 		IEnumerable<IImage> uncachedImages = requestedImages.Where(image => !repositoryTags.Contains(image.FullName));
 

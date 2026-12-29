@@ -39,15 +39,15 @@ public abstract class EventHubsContainerTest : IAsyncLifetime
 		// Given
 		string message = Guid.NewGuid().ToString("D");
 
-		var readOptions = new ReadEventOptions
+		ReadEventOptions readOptions = new()
 		{
 			MaximumWaitTime = TimeSpan.FromSeconds(5)
 		};
 
-		var producer = new EventHubProducerClient(_eventHubsContainer.GetConnectionString(), EVENT_HUBS_NAME);
+		EventHubProducerClient producer = new(_eventHubsContainer.GetConnectionString(), EVENT_HUBS_NAME);
 		await using ConfiguredAsyncDisposable producerDisposal = producer.ConfigureAwait(true);
 
-		var consumer = new EventHubConsumerClient(EVENT_HUBS_CONSUMER_GROUP_NAME, _eventHubsContainer.GetConnectionString(), EVENT_HUBS_NAME);
+		EventHubConsumerClient consumer = new(EVENT_HUBS_CONSUMER_GROUP_NAME, _eventHubsContainer.GetConnectionString(), EVENT_HUBS_NAME);
 		await using ConfiguredAsyncDisposable consumerDisposal = consumer.ConfigureAwait(true);
 
 		// When

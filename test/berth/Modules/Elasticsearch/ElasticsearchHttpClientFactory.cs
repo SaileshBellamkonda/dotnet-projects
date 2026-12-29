@@ -42,7 +42,7 @@ internal sealed class ElasticsearchHttpClientFactory : IDisposable
 		X509Certificate2 caCertificate = await elasticsearchContainer.GetCertificateAsync(ct)
 			.ConfigureAwait(false);
 
-		var httpClientHandler = new HttpClientHandler
+		HttpClientHandler httpClientHandler = new()
 		{
 #pragma warning disable CS8619 // The callback declares non-null parameters; a server that sends a certificate provides them.
 			ServerCertificateCustomValidationCallback = CertificateValidations.AuthorityIsRoot(caCertificate)
@@ -51,11 +51,11 @@ internal sealed class ElasticsearchHttpClientFactory : IDisposable
 
 		try
 		{
-			var connectionString = new Uri(elasticsearchContainer.GetConnectionString());
+			Uri connectionString = new(elasticsearchContainer.GetConnectionString());
 
 			string parameter = Convert.ToBase64String(Encoding.Default.GetBytes(Uri.UnescapeDataString(connectionString.UserInfo)));
 
-			var authorization = new AuthenticationHeaderValue("Basic", parameter);
+			AuthenticationHeaderValue authorization = new("Basic", parameter);
 
 			return new ElasticsearchHttpClientFactory(connectionString, httpClientHandler, authorization, caCertificate);
 		}
@@ -81,7 +81,7 @@ internal sealed class ElasticsearchHttpClientFactory : IDisposable
 	/// <returns>An authenticated <see cref="HttpClient" />.</returns>
 	public HttpClient CreateHttpClient()
 	{
-		var httpClient = new HttpClient(_httpClientHandler, false)
+		HttpClient httpClient = new(_httpClientHandler, false)
 		{
 			BaseAddress = _connectionString
 		};

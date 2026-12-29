@@ -85,7 +85,7 @@ public sealed class RedpandaBuilder : ContainerBuilder<RedpandaBuilder, Redpanda
 			.WithStartupScript(container =>
 			{
 				const char lf = '\n';
-				var startupScript = new StringBuilder();
+				StringBuilder startupScript = new();
 				startupScript.Append("#!/bin/bash");
 				startupScript.Append(lf);
 				startupScript.Append("/usr/bin/rpk redpanda start ");

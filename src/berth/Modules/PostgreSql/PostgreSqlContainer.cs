@@ -19,7 +19,7 @@ public sealed class PostgreSqlContainer(PostgreSqlConfiguration configuration) :
 	/// <returns>The PostgreSql connection string.</returns>
 	public string GetConnectionString()
 	{
-		var properties = new Dictionary<string, string>
+		Dictionary<string, string> properties = new()
 		{
 			{ "Host", Hostname },
 			{ "Port", GetMappedPublicPort(PostgreSqlBuilder.POSTGRESQL_PORT).ToString(CultureInfo.InvariantCulture) },
@@ -57,7 +57,7 @@ public sealed class PostgreSqlContainer(PostgreSqlConfiguration configuration) :
 		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
 
-		return await ExecAsync(new[] { "psql", "--username", _configuration.Username, "--dbname", _configuration.Database, "--file", scriptFilePath }, ct)
+		return await ExecAsync(["psql", "--username", _configuration.Username, "--dbname", _configuration.Database, "--file", scriptFilePath], ct)
 			.ConfigureAwait(false);
 	}
 }

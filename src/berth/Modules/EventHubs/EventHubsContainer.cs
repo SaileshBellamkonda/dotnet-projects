@@ -17,7 +17,7 @@ public sealed class EventHubsContainer(EventHubsConfiguration configuration) : D
 	/// <returns>The Event Hubs connection string.</returns>
 	public string GetConnectionString()
 	{
-		var properties = new Dictionary<string, string>
+		Dictionary<string, string> properties = new()
 		{
 			{ "Endpoint", new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(EventHubsBuilder.EVENT_HUBS_PORT)).ToString() },
 			{ "DefaultEndpointsProtocol", Uri.UriSchemeHttp },

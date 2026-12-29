@@ -29,7 +29,7 @@ public abstract class MilvusContainerTest : IAsyncLifetime
 	public async Task GetVersionReturnsExpectedVersion()
 	{
 		// Given
-		using var client = new MilvusClient(_milvusContainer.GetEndpoint());
+		using MilvusClient client = new(_milvusContainer.GetEndpoint());
 
 		// When
 		string version = await client.GetVersionAsync(TestContext.Current.CancellationToken)

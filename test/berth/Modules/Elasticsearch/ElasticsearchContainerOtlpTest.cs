@@ -31,7 +31,7 @@ public sealed class ElasticsearchContainerOtlpTest : IAsyncLifetime
 
 		ResourceBuilder resourceBuilder = ResourceBuilder.CreateDefault().AddService(serviceName);
 
-		var otlpExporterConfiguration = new Dictionary<string, string?>
+		Dictionary<string, string?> otlpExporterConfiguration = new()
 		{
 			{ "OTEL_EXPORTER_OTLP_ENDPOINT", _elasticsearchContainer.GetOtlpEndpoint() },
 			{ "OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf" },
@@ -51,7 +51,7 @@ public sealed class ElasticsearchContainerOtlpTest : IAsyncLifetime
 		// When
 		using (TracerProvider _ = tracerProviderBuilder.Build())
 		{
-			using var activitySource = new ActivitySource(serviceName);
+			using ActivitySource activitySource = new(serviceName);
 			using Activity? activity = activitySource.StartActivity(spanName);
 			Assert.NotNull(activity);
 			activity.SetTag("test.key", "test-value");

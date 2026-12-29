@@ -38,7 +38,7 @@ public abstract class GrafanaContainerTest : IAsyncLifetime
 		// Given
 		string authToken = Convert.ToBase64String(Encoding.Default.GetBytes(string.Join(":", _username, _password)));
 
-		using var httpClient = new HttpClient();
+		using HttpClient httpClient = new();
 		httpClient.BaseAddress = new Uri(_grafanaContainer.GetBaseAddress());
 		httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", authToken);
 

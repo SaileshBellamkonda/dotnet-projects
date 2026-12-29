@@ -52,13 +52,13 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 	public void TestFileExistsInTarFile()
 	{
 		// Given
-		var actual = new List<string>();
+		List<string> actual = new();
 
 		_tarOutputMemoryStream.Close();
 		_tarOutputMemoryStream.Seek(0, SeekOrigin.Begin);
 
 		// When
-		using var tarIn = TarArchive.CreateInputTarArchive(_tarOutputMemoryStream, Encoding.Default);
+		using TarArchive tarIn = TarArchive.CreateInputTarArchive(_tarOutputMemoryStream, Encoding.Default);
 		tarIn.ProgressMessageEvent += (_, entry, _) => actual.Add(entry.Name);
 		tarIn.ListContents();
 
@@ -147,9 +147,9 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 			string targetDirectoryPath12 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
 
 			const string httpFileName = "test.txt";
-			var httpFileUri = new Uri(new Uri(_testHttpUri), httpFileName);
+			Uri httpFileUri = new(new Uri(_testHttpUri), httpFileName);
 
-			var targetFilePaths = new List<string>
+			List<string> targetFilePaths = new()
 			{
 				targetFromResourceMapping,
 				targetFilePath1,
@@ -212,11 +212,11 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 				.ConfigureAwait(true);
 
 			// Then
-			ExecResult[] execResults = await Task.WhenAll(targetFilePaths.Select(containerFilePath => container.ExecAsync(new[] { "test", "-f", containerFilePath }, TestContext.Current.CancellationToken)))
+			ExecResult[] execResults = await Task.WhenAll(targetFilePaths.Select(containerFilePath => container.ExecAsync(["test", "-f", containerFilePath], TestContext.Current.CancellationToken)))
 				.ConfigureAwait(true);
 
 			// A failure names the path, what the command wrote and what the same command answers when it runs on its own.
-			var failures = new List<string>();
+			List<string> failures = new();
 
 			for (int index = 0; index < execResults.Length; index++)
 			{
@@ -224,7 +224,7 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 
 				if (result.ExitCode != 0)
 				{
-					ExecResult again = await container.ExecAsync(new[] { "test", "-f", targetFilePaths[index] }, TestContext.Current.CancellationToken)
+					ExecResult again = await container.ExecAsync(["test", "-f", targetFilePaths[index]], TestContext.Current.CancellationToken)
 						.ConfigureAwait(true);
 
 					failures.Add($"[{index}] {targetFilePaths[index]}: exit code {result.ExitCode}, stdout '{result.Stdout}', stderr '{result.Stderr}'; exit code {again.ExitCode} on its own");
@@ -247,12 +247,12 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 			string modeOctal = Convert.ToString((int)mode, 8).PadLeft(4, '0');
 			string expected = uid + ":" + gid + " " + modeOctal;
 
-			byte[] resourceContent = Array.Empty<byte>();
+			byte[] resourceContent = [];
 
 			string targetFilePath1 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
 			string targetFilePath2 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
 
-			var targetFilePaths = new List<string>
+			List<string> targetFilePaths = new()
 			{
 				targetFilePath1,
 				targetFilePath2
@@ -271,7 +271,7 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 				.ConfigureAwait(true);
 
 			// Then
-			ExecResult[] execResults = await Task.WhenAll(targetFilePaths.Select(containerFilePath => container.ExecAsync(new[] { "stat", "-c", "%u:%g %04a", containerFilePath }, TestContext.Current.CancellationToken)))
+			ExecResult[] execResults = await Task.WhenAll(targetFilePaths.Select(containerFilePath => container.ExecAsync(["stat", "-c", "%u:%g %04a", containerFilePath], TestContext.Current.CancellationToken)))
 				.ConfigureAwait(true);
 
 			Assert.All(execResults, result => Assert.Equal(expected, result.Stdout.Trim()));

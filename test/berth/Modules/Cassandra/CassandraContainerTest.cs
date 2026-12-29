@@ -40,7 +40,7 @@ public abstract class CassandraContainerTest(CassandraContainerTest.CassandraDef
 
 		// Then
 		Assert.True(rowSet.IsFullyFetched);
-		var item = Assert.Single(rows);
+		Row item = Assert.Single(rows);
 		Assert.Equal("COMPLETED", item["bootstrapped"]);
 		Assert.Equal(fixture.Container.GetConnectionString(), fixture.Container.GetConnectionString(ConnectionMode.Host));
 	}

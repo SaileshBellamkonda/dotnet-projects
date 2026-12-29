@@ -72,7 +72,7 @@ public sealed class BuildConfigurationTest
 		IEnumerable<string> newValue,
 		IEnumerable<string> expected)
 	{
-		var append = new AppendEnumerable<string>(newValue);
+		AppendEnumerable<string> append = new(newValue);
 		ComposableEnumerable<string> result = append.Compose(oldValue);
 		Assert.Equal(expected, result);
 	}
@@ -84,7 +84,7 @@ public sealed class BuildConfigurationTest
 		IEnumerable<string> newValue,
 		IEnumerable<string> expected)
 	{
-		var overwrite = new OverwriteEnumerable<string>(newValue);
+		OverwriteEnumerable<string> overwrite = new(newValue);
 		ComposableEnumerable<string> result = overwrite.Compose(oldValue);
 		Assert.Equal(expected, result);
 	}
@@ -96,7 +96,7 @@ public sealed class BuildConfigurationTest
 		IReadOnlyDictionary<string, string> newValue,
 		IReadOnlyDictionary<string, string> expected)
 	{
-		var append = new AppendDictionary<string, string>(newValue);
+		AppendDictionary<string, string> append = new(newValue);
 		ComposableDictionary<string, string> result = append.Compose(oldValue);
 		Assert.Equal(expected, result);
 	}
@@ -108,7 +108,7 @@ public sealed class BuildConfigurationTest
 		IReadOnlyDictionary<string, string> newValue,
 		IReadOnlyDictionary<string, string> expected)
 	{
-		var overwrite = new OverwriteDictionary<string, string>(newValue);
+		OverwriteDictionary<string, string> overwrite = new(newValue);
 		ComposableDictionary<string, string> result = overwrite.Compose(oldValue);
 		Assert.Equal(expected, result);
 	}
@@ -116,20 +116,20 @@ public sealed class BuildConfigurationTest
 	[Fact]
 	public void ComposableEnumerableHandlesNullCollection()
 	{
-		var append = new AppendEnumerable<string>(null!);
+		AppendEnumerable<string> append = new(null!);
 		Assert.Empty(append);
 
-		var overwrite = new OverwriteEnumerable<string>(null!);
+		OverwriteEnumerable<string> overwrite = new(null!);
 		Assert.Empty(overwrite);
 	}
 
 	[Fact]
 	public void ComposableDictionaryHandlesNullDictionary()
 	{
-		var append = new AppendDictionary<string, string>(null);
+		AppendDictionary<string, string> append = new(null);
 		Assert.Empty(append);
 
-		var overwrite = new OverwriteDictionary<string, string>(null);
+		OverwriteDictionary<string, string> overwrite = new(null);
 		Assert.Empty(overwrite);
 	}
 
@@ -147,20 +147,20 @@ public sealed class BuildConfigurationTest
 					[]);
 
 			Add(null,
-					new[] { "2" },
-					new[] { "2" });
+					["2"],
+					["2"]);
 
-			Add(new[] { "1" },
+			Add(["1"],
 					null,
-					new[] { "1" });
+					["1"]);
 
-			Add(new[] { "1" },
-					new[] { "2" },
-					new[] { "1", "2" });
+			Add(["1"],
+					["2"],
+					["1", "2"]);
 
-			Add(new[] { "1", "2", "3" },
-					new[] { "2", "3", "4" },
-					new[] { "1", "2", "2", "3", "3", "4" });
+			Add(["1", "2", "3"],
+					["2", "3", "4"],
+					["1", "2", "2", "3", "3", "4"]);
 		}
 	}
 
@@ -178,20 +178,20 @@ public sealed class BuildConfigurationTest
 					[]);
 
 			Add(null,
-					new[] { "2" },
-					new[] { "2" });
+					["2"],
+					["2"]);
 
-			Add(new[] { "1" },
+			Add(["1"],
 					null,
-					new[] { "1" });
+					["1"]);
 
-			Add(new[] { "1" },
-					new[] { "2" },
-					new[] { "1", "2" });
+			Add(["1"],
+					["2"],
+					["1", "2"]);
 
-			Add(new[] { "1", "2", "3" },
-					new[] { "2", "3", "4" },
-					new[] { "1", "2", "3", "2", "3", "4" });
+			Add(["1", "2", "3"],
+					["2", "3", "4"],
+					["1", "2", "3", "2", "3", "4"]);
 		}
 	}
 
@@ -236,24 +236,24 @@ public sealed class BuildConfigurationTest
 					[]);
 
 			Add(null,
-					new AppendEnumerable<string>(new[] { "2" }),
-					new[] { "2" });
+					new AppendEnumerable<string>(["2"]),
+					["2"]);
 
-			Add(new AppendEnumerable<string>(new[] { "1" }),
+			Add(new AppendEnumerable<string>(["1"]),
 					null,
-					new[] { "1" });
+					["1"]);
 
-			Add(new AppendEnumerable<string>(new[] { "1" }),
-					new AppendEnumerable<string>(new[] { "2" }),
-					new[] { "1", "2" });
+			Add(new AppendEnumerable<string>(["1"]),
+					new AppendEnumerable<string>(["2"]),
+					["1", "2"]);
 
-			Add(new AppendEnumerable<string>(new[] { "1", "2" }),
-					new OverwriteEnumerable<string>(new[] { "3", "4" }),
-					new[] { "3", "4" });
+			Add(new AppendEnumerable<string>(["1", "2"]),
+					new OverwriteEnumerable<string>(["3", "4"]),
+					["3", "4"]);
 
-			Add(new AppendEnumerable<string>(new[] { "1", "2", "3" }),
-					new AppendEnumerable<string>(new[] { "4", "5" }),
-					new[] { "1", "2", "3", "4", "5" });
+			Add(new AppendEnumerable<string>(["1", "2", "3"]),
+					new AppendEnumerable<string>(["4", "5"]),
+					["1", "2", "3", "4", "5"]);
 		}
 	}
 
@@ -270,25 +270,25 @@ public sealed class BuildConfigurationTest
 					[],
 					[]);
 
-			Add(new[] { "old" },
+			Add(["old"],
 					[],
-					new[] { "old" });
+					["old"]);
 
 			Add([],
-					new[] { "new" },
-					new[] { "new" });
+					["new"],
+					["new"]);
 
-			Add(new[] { "old" },
-					new[] { "new" },
-					new[] { "old", "new" });
+			Add(["old"],
+					["new"],
+					["old", "new"]);
 
-			Add(new[] { "1", "2" },
-					new[] { "3", "4" },
-					new[] { "1", "2", "3", "4" });
+			Add(["1", "2"],
+					["3", "4"],
+					["1", "2", "3", "4"]);
 
-			Add(new[] { "A", "B", "C" },
-					new[] { "X", "Y" },
-					new[] { "A", "B", "C", "X", "Y" });
+			Add(["A", "B", "C"],
+					["X", "Y"],
+					["A", "B", "C", "X", "Y"]);
 		}
 	}
 
@@ -305,25 +305,25 @@ public sealed class BuildConfigurationTest
 					[],
 					[]);
 
-			Add(new[] { "old" },
+			Add(["old"],
 					[],
 					[]);
 
 			Add([],
-					new[] { "new" },
-					new[] { "new" });
+					["new"],
+					["new"]);
 
-			Add(new[] { "old" },
-					new[] { "new" },
-					new[] { "new" });
+			Add(["old"],
+					["new"],
+					["new"]);
 
-			Add(new[] { "1", "2" },
-					new[] { "3", "4" },
-					new[] { "3", "4" });
+			Add(["1", "2"],
+					["3", "4"],
+					["3", "4"]);
 
-			Add(new[] { "A", "B", "C" },
-					new[] { "X", "Y", "Z" },
-					new[] { "X", "Y", "Z" });
+			Add(["A", "B", "C"],
+					["X", "Y", "Z"],
+					["X", "Y", "Z"]);
 		}
 	}
 

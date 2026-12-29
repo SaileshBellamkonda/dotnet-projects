@@ -33,7 +33,7 @@ public abstract class AzuriteContainerTest : IAsyncLifetime
 		// # --8<-- [start:ConfigureAzuriteClientCertificate]
 		_caCertificate = X509CertificateLoader.LoadCertificateFromFile(_caCertificateFilePath);
 
-		var httpMessageHandler = new SocketsHttpHandler();
+		SocketsHttpHandler httpMessageHandler = new();
 		httpMessageHandler.SslOptions.CertificateChainPolicy = new X509ChainPolicy
 		{
 			TrustMode = X509ChainTrustMode.CustomRootTrust
@@ -62,12 +62,12 @@ public abstract class AzuriteContainerTest : IAsyncLifetime
 	public async Task EstablishesBlobServiceConnection()
 	{
 		// Given
-		var options = new BlobClientOptions(BlobClientOptions.ServiceVersion.V2025_11_05)
+		BlobClientOptions options = new(BlobClientOptions.ServiceVersion.V2025_11_05)
 		{
 			Transport = _transport
 		};
 
-		var client = new BlobServiceClient(_azuriteContainer.GetConnectionString(), options);
+		BlobServiceClient client = new(_azuriteContainer.GetConnectionString(), options);
 
 		// When
 		Response<BlobServiceProperties> properties = await client.GetPropertiesAsync(TestContext.Current.CancellationToken)
@@ -84,12 +84,12 @@ public abstract class AzuriteContainerTest : IAsyncLifetime
 	public async Task EstablishesQueueServiceConnection()
 	{
 		// Given
-		var options = new QueueClientOptions(QueueClientOptions.ServiceVersion.V2025_11_05)
+		QueueClientOptions options = new(QueueClientOptions.ServiceVersion.V2025_11_05)
 		{
 			Transport = _transport
 		};
 
-		var client = new QueueServiceClient(_azuriteContainer.GetConnectionString(), options);
+		QueueServiceClient client = new(_azuriteContainer.GetConnectionString(), options);
 
 		// When
 		Response<QueueServiceProperties> properties = await client.GetPropertiesAsync(TestContext.Current.CancellationToken)
@@ -105,12 +105,12 @@ public abstract class AzuriteContainerTest : IAsyncLifetime
 	public async Task EstablishesTableServiceConnection()
 	{
 		// Given
-		var options = new TableClientOptions
+		TableClientOptions options = new()
 		{
 			Transport = _transport
 		};
 
-		var client = new TableServiceClient(_azuriteContainer.GetConnectionString(), options);
+		TableServiceClient client = new(_azuriteContainer.GetConnectionString(), options);
 
 		// When
 		Response<TableServiceProperties> properties = await client.GetPropertiesAsync(TestContext.Current.CancellationToken)

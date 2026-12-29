@@ -22,7 +22,7 @@ public sealed class AspireDashboardContainerTest : IAsyncLifetime
 	public async Task GetDashboardReturnsHttpStatusCodeOk()
 	{
 		// Given
-		using var httpClient = new HttpClient();
+		using HttpClient httpClient = new();
 		httpClient.BaseAddress = new Uri(_aspireDashboardContainer.GetDashboardAddress());
 
 		// When
@@ -38,7 +38,7 @@ public sealed class AspireDashboardContainerTest : IAsyncLifetime
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public Task OtlpExportOverGrpcSpanIsIngested()
 	{
-		var endpoint = new Uri(_aspireDashboardContainer.GetOtlpGrpcAddress());
+		Uri endpoint = new(_aspireDashboardContainer.GetOtlpGrpcAddress());
 		return ExportAndAssertSpanIngestedAsync(endpoint, OtlpExportProtocol.Grpc);
 	}
 
@@ -46,14 +46,14 @@ public sealed class AspireDashboardContainerTest : IAsyncLifetime
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public Task OtlpExportOverHttpSpanIsIngested()
 	{
-		var endpoint = new Uri(new Uri(_aspireDashboardContainer.GetOtlpHttpAddress()), "/v1/traces");
+		Uri endpoint = new(new Uri(_aspireDashboardContainer.GetOtlpHttpAddress()), "/v1/traces");
 		return ExportAndAssertSpanIngestedAsync(endpoint, OtlpExportProtocol.HttpProtobuf);
 	}
 
 	private async Task ExportAndAssertSpanIngestedAsync(Uri endpoint, OtlpExportProtocol protocol)
 	{
 		// Given
-		using var httpClient = new HttpClient();
+		using HttpClient httpClient = new();
 		httpClient.BaseAddress = new Uri(_aspireDashboardContainer.GetDashboardAddress());
 
 		ResourceBuilder resourceBuilder = ResourceBuilder
@@ -73,7 +73,7 @@ public sealed class AspireDashboardContainerTest : IAsyncLifetime
 		// When
 		using (TracerProvider _ = tracerProviderBuilder.Build())
 		{
-			using var activitySource = new ActivitySource(_serviceName);
+			using ActivitySource activitySource = new(_serviceName);
 			using Activity? activity = activitySource.StartActivity(_spanName);
 			// The listener of the tracer provider samples every span, so the activity is there.
 			activity!.SetTag("test.key", "test-value");
@@ -83,7 +83,7 @@ public sealed class AspireDashboardContainerTest : IAsyncLifetime
 		string spansJson = await httpClient.GetStringAsync(new Uri("/api/telemetry/spans", UriKind.Relative))
 			.ConfigureAwait(true);
 
-		using var jsonDocument = JsonDocument.Parse(spansJson);
+		using JsonDocument jsonDocument = JsonDocument.Parse(spansJson);
 		int totalCount = jsonDocument.RootElement.GetProperty("totalCount").GetInt32();
 
 		Assert.Equal(1, totalCount);

@@ -41,14 +41,14 @@ public sealed class BerthVolumeTest : IClassFixture<VolumeFixture>, IAsyncLifeti
 	[Fact]
 	public async Task WithVolumeMount()
 	{
-		Assert.Equal(0, (await _testcontainer1.ExecAsync(new[] { "test", "-f", Path.Combine(DESTINATION, nameof(_testcontainer2)) }, TestContext.Current.CancellationToken)).ExitCode);
-		Assert.Equal(0, (await _testcontainer2.ExecAsync(new[] { "test", "-f", Path.Combine(DESTINATION, nameof(_testcontainer1)) }, TestContext.Current.CancellationToken)).ExitCode);
+		Assert.Equal(0, (await _testcontainer1.ExecAsync(["test", "-f", Path.Combine(DESTINATION, nameof(_testcontainer2))], TestContext.Current.CancellationToken)).ExitCode);
+		Assert.Equal(0, (await _testcontainer2.ExecAsync(["test", "-f", Path.Combine(DESTINATION, nameof(_testcontainer1))], TestContext.Current.CancellationToken)).ExitCode);
 	}
 
 	[Fact]
 	public async Task WithTmpfsVolumeMount()
 	{
-		Assert.Equal(0, (await _testcontainer1.ExecAsync(new[] { "test", "-d", TMPFS_DESTINATION }, TestContext.Current.CancellationToken)).ExitCode);
-		Assert.Equal(0, (await _testcontainer2.ExecAsync(new[] { "test", "-d", TMPFS_DESTINATION }, TestContext.Current.CancellationToken)).ExitCode);
+		Assert.Equal(0, (await _testcontainer1.ExecAsync(["test", "-d", TMPFS_DESTINATION], TestContext.Current.CancellationToken)).ExitCode);
+		Assert.Equal(0, (await _testcontainer2.ExecAsync(["test", "-d", TMPFS_DESTINATION], TestContext.Current.CancellationToken)).ExitCode);
 	}
 }

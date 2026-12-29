@@ -41,12 +41,12 @@ public sealed class ImageFromDockerfileTest : IDisposable
 		IImage image = new DockerImage("localhost/gb-berth", Guid.NewGuid().ToString("D"), string.Empty);
 
 		// The Dockerfile does not contain a default value.
-		var buildArguments = new Dictionary<string, string>
+		Dictionary<string, string> buildArguments = new()
 		{
 			{ "SDK_VERSION_8_0", "8.0.414" }
 		};
 
-		var dockerfileArchive = new DockerfileArchive(null, "Assets/pullBaseImages/", "Dockerfile", image, buildArguments, NullLogger.Instance);
+		DockerfileArchive dockerfileArchive = new(null, "Assets/pullBaseImages/", "Dockerfile", image, buildArguments, NullLogger.Instance);
 
 		// When
 		IEnumerable<IImage> actual = dockerfileArchive.GetBaseImages();
@@ -59,7 +59,7 @@ public sealed class ImageFromDockerfileTest : IDisposable
 	public void DockerfileArchiveGetBaseImagesForTargetPlatform()
 	{
 		// Given
-		var targetPlatform = new GoldBull.Berth.Images.Platform("linux/s390x");
+		Berth.Images.Platform targetPlatform = new("linux/s390x");
 
 		DockerImage[] expected =
 		[
@@ -80,12 +80,12 @@ public sealed class ImageFromDockerfileTest : IDisposable
 		IImage image = new DockerImage("localhost/gb-berth", Guid.NewGuid().ToString("D"), string.Empty);
 
 		// The Dockerfile does not contain a default value.
-		var buildArguments = new Dictionary<string, string>
+		Dictionary<string, string> buildArguments = new()
 		{
 			{ "SDK_VERSION_8_0", "8.0.414" }
 		};
 
-		var dockerfileArchive = new DockerfileArchive(null, "Assets/pullBaseImages/", "Dockerfile", image, buildArguments, NullLogger.Instance);
+		DockerfileArchive dockerfileArchive = new(null, "Assets/pullBaseImages/", "Dockerfile", image, buildArguments, NullLogger.Instance);
 
 		// When
 		IEnumerable<IImage> actual = dockerfileArchive.GetBaseImages(targetPlatform.Value);
@@ -100,13 +100,14 @@ public sealed class ImageFromDockerfileTest : IDisposable
 		// Given
 		IImage image = new DockerImage("localhost/gb-berth", Guid.NewGuid().ToString("D"), string.Empty);
 
-		var expected = new SortedSet<string> { ".dockerignore", "Dockerfile", "setup/setup.sh" };
+		SortedSet<string> expected = new()
+		{ ".dockerignore", "Dockerfile", "setup/setup.sh" };
 
-		var actual = new SortedSet<string>();
+		SortedSet<string> actual = new();
 
-		var buildArguments = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>());
+		ReadOnlyDictionary<string, string> buildArguments = new(new Dictionary<string, string>());
 
-		var dockerfileArchive = new DockerfileArchive(null, "Assets/", "Dockerfile", image, buildArguments, NullLogger.Instance);
+		DockerfileArchive dockerfileArchive = new(null, "Assets/", "Dockerfile", image, buildArguments, NullLogger.Instance);
 
 		string dockerfileArchiveFilePath = await dockerfileArchive.Tar(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
@@ -114,9 +115,9 @@ public sealed class ImageFromDockerfileTest : IDisposable
 		_dockerfileArchiveFilePaths.Add(dockerfileArchiveFilePath);
 
 		// When
-		using (var tarOut = new FileStream(dockerfileArchiveFilePath, FileMode.Open, FileAccess.Read))
+		using (FileStream tarOut = new(dockerfileArchiveFilePath, FileMode.Open, FileAccess.Read))
 		{
-			using var tarIn = TarArchive.CreateInputTarArchive(tarOut, Encoding.Default);
+			using TarArchive tarIn = TarArchive.CreateInputTarArchive(tarOut, Encoding.Default);
 			tarIn.ProgressMessageEvent += (_, entry, _) => actual.Add(entry.Name);
 			tarIn.ListContents();
 		}
@@ -131,9 +132,9 @@ public sealed class ImageFromDockerfileTest : IDisposable
 		// Given
 		IImage image = new DockerImage("localhost/gb-berth", Guid.NewGuid().ToString("D"), string.Empty);
 
-		var buildArguments = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>());
+		ReadOnlyDictionary<string, string> buildArguments = new(new Dictionary<string, string>());
 
-		var dockerfileArchive = new DockerfileArchive(null, "Assets/", "Dockerfile", image, buildArguments, NullLogger.Instance);
+		DockerfileArchive dockerfileArchive = new(null, "Assets/", "Dockerfile", image, buildArguments, NullLogger.Instance);
 
 		// When
 		string dockerfileArchiveFilePath1 = await dockerfileArchive.Tar(TestContext.Current.CancellationToken)
@@ -159,11 +160,11 @@ public sealed class ImageFromDockerfileTest : IDisposable
 		// https://github.com/testcontainers/testcontainers-dotnet/issues/1557.
 		IImage image = new DockerImage("localhost/gb-berth", Guid.NewGuid().ToString("D"), string.Empty);
 
-		var actual = new SortedSet<string>();
+		SortedSet<string> actual = new();
 
-		var buildArguments = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>());
+		ReadOnlyDictionary<string, string> buildArguments = new(new Dictionary<string, string>());
 
-		var dockerfileArchive = new DockerfileArchive(null, "Assets/", "target/Dockerfile", image, buildArguments, NullLogger.Instance);
+		DockerfileArchive dockerfileArchive = new(null, "Assets/", "target/Dockerfile", image, buildArguments, NullLogger.Instance);
 
 		string dockerfileArchiveFilePath = await dockerfileArchive.Tar(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
@@ -171,9 +172,9 @@ public sealed class ImageFromDockerfileTest : IDisposable
 		_dockerfileArchiveFilePaths.Add(dockerfileArchiveFilePath);
 
 		// When
-		using (var tarOut = new FileStream(dockerfileArchiveFilePath, FileMode.Open, FileAccess.Read))
+		using (FileStream tarOut = new(dockerfileArchiveFilePath, FileMode.Open, FileAccess.Read))
 		{
-			using var tarIn = TarArchive.CreateInputTarArchive(tarOut, Encoding.Default);
+			using TarArchive tarIn = TarArchive.CreateInputTarArchive(tarOut, Encoding.Default);
 			tarIn.ProgressMessageEvent += (_, entry, _) => actual.Add(entry.Name);
 			tarIn.ListContents();
 		}
@@ -281,7 +282,7 @@ public sealed class ImageFromDockerfileTest : IDisposable
 	public async Task BuildTargetBuildsUpToExpectedTarget()
 	{
 		// Given
-		var logger = new TestLogger();
+		TestLogger logger = new();
 
 		IFutureDockerImage imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
 			.WithDockerfileDirectory("Assets/target/")

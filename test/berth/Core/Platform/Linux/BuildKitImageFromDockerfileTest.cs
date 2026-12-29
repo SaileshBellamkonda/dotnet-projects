@@ -43,10 +43,10 @@ public sealed class BuildKitImageFromDockerfileTest
 			.ConfigureAwait(true);
 
 		// When
-		ExecResult readEntrypointResult = await container.ExecAsync(new[] { "cat", "/entrypoint.sh" }, TestContext.Current.CancellationToken)
+		ExecResult readEntrypointResult = await container.ExecAsync(["cat", "/entrypoint.sh"], TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		ExecResult runEntrypointResult = await container.ExecAsync(new[] { "/entrypoint.sh" }, TestContext.Current.CancellationToken)
+		ExecResult runEntrypointResult = await container.ExecAsync(["/entrypoint.sh"], TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -87,7 +87,7 @@ public sealed class BuildKitImageFromDockerfileTest
 			.ConfigureAwait(true);
 
 		// When
-		ExecResult execResult = await container.ExecAsync(new[] { "cat", "/hello.txt" }, TestContext.Current.CancellationToken)
+		ExecResult execResult = await container.ExecAsync(["cat", "/hello.txt"], TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -121,7 +121,7 @@ public sealed class BuildKitImageFromDockerfileTest
 			.ConfigureAwait(true);
 
 		// When
-		ExecResult execResult = await container.ExecAsync(new[] { "ls", "/final" }, TestContext.Current.CancellationToken)
+		ExecResult execResult = await container.ExecAsync(["ls", "/final"], TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -202,7 +202,7 @@ public sealed class BuildKitImageFromDockerfileTest
 	public async Task AppliesImageBuildParametersToBuildCommand()
 	{
 		// Given
-		var fakeLogger = new FakeLogger();
+		FakeLogger fakeLogger = new();
 
 		string dockerfileDirectoryPath = CreateDockerfileDirectory($"""
 			FROM {CommonImages.Alpine.FullName}
@@ -431,7 +431,7 @@ public sealed class BuildKitImageFromDockerfileTest
 	public async Task LogsRedactedBuildCommandAndBuildOutputAtDebugLevel()
 	{
 		// Given
-		var fakeLogger = new FakeLogger();
+		FakeLogger fakeLogger = new();
 
 		string buildArgumentValue = Guid.NewGuid().ToString("D");
 

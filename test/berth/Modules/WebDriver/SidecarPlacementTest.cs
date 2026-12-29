@@ -20,7 +20,7 @@ public sealed class SidecarPlacementTest
 
 		IContainerConfiguration configuration = SidecarInspection.ConfigurationOf(container);
 		// The recording is asked for before the settings below, and takes them all the same.
-		var recording = (IContainer)typeof(WebDriverContainer)
+		IContainer recording = (IContainer)typeof(WebDriverContainer)
 			.GetField("_ffmpegContainer", BindingFlags.Instance | BindingFlags.NonPublic)!
 			.GetValue(container)!;
 		IContainerConfiguration sidecar = SidecarInspection.ConfigurationOf(recording);

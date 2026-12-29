@@ -168,7 +168,7 @@ public sealed class MsSqlBuilder : ContainerBuilder<MsSqlBuilder, MsSqlContainer
 			return;
 		}
 
-		var readiness = new WaitStrategy(new WaitUntil());
+		WaitStrategy readiness = new(new WaitUntil());
 
 		// The startup callback runs before any wait strategy. Waiting here prevents creating the
 		// database while the MsSql instance is not accepting connections yet, which would
@@ -186,7 +186,7 @@ public sealed class MsSqlBuilder : ContainerBuilder<MsSqlBuilder, MsSqlContainer
 		string sqlCmdFilePath = await container.GetSqlCmdFilePathAsync(ct)
 			.ConfigureAwait(false);
 
-		_ = await container.ExecAsync(new[] { sqlCmdFilePath, "-C", "-b", "-r", "1", "-d", DEFAULT_DATABASE, "-Q", sqlStatement }, ct)
+		_ = await container.ExecAsync([sqlCmdFilePath, "-C", "-b", "-r", "1", "-d", DEFAULT_DATABASE, "-Q", sqlStatement], ct)
 			.ThrowOnFailure()
 			.ConfigureAwait(false);
 	}
@@ -209,7 +209,7 @@ public sealed class MsSqlBuilder : ContainerBuilder<MsSqlBuilder, MsSqlContainer
 			string sqlCmdFilePath = await container.GetSqlCmdFilePathAsync()
 				.ConfigureAwait(false);
 
-			ExecResult execResult = await container.ExecAsync(new[] { sqlCmdFilePath, "-C", "-b", "-r", "1", "-d", DEFAULT_DATABASE, "-Q", "SELECT 1;" })
+			ExecResult execResult = await container.ExecAsync([sqlCmdFilePath, "-C", "-b", "-r", "1", "-d", DEFAULT_DATABASE, "-Q", "SELECT 1;"])
 				.ConfigureAwait(false);
 
 			return 0L.Equals(execResult.ExitCode);

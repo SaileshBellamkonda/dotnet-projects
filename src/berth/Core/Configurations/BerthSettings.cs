@@ -98,7 +98,7 @@ public static class BerthSettings
 
 	/// <inheritdoc cref="PortForwardingContainer.ExposeHostPortsAsync" />
 	public static Task ExposeHostPortsAsync(ushort port, CancellationToken ct = default)
-		=> ExposeHostPortsAsync(new[] { port }, ct);
+		=> ExposeHostPortsAsync([port], ct);
 
 	/// <inheritdoc cref="PortForwardingContainer.ExposeHostPortsAsync" />
 	public static async Task ExposeHostPortsAsync(IEnumerable<ushort> ports, CancellationToken ct = default)

@@ -270,10 +270,10 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 
 		if (!provisioned)
 		{
-			using var httpClient = new HttpClient(new RetryHandler());
+			using HttpClient httpClient = new(new RetryHandler());
 			httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, container.Hostname, container.GetMappedPublicPort(MGMT_PORT)).Uri;
 
-			using (var request = new RenameNodeRequest(container))
+			using (RenameNodeRequest request = new(container))
 			{
 				using HttpResponseMessage response = await httpClient.SendAsync(request, ct)
 					.ConfigureAwait(false);
@@ -281,7 +281,7 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 					.ConfigureAwait(false);
 			}
 
-			using (var request = new SetupNodeServicesRequest([.. _enabledServices]))
+			using (SetupNodeServicesRequest request = new([.. _enabledServices]))
 			{
 				using HttpResponseMessage response = await httpClient.SendAsync(request, ct)
 					.ConfigureAwait(false);
@@ -289,7 +289,7 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 					.ConfigureAwait(false);
 			}
 
-			using (var request = new SetupMemoryQuotasRequest([.. _enabledServices]))
+			using (SetupMemoryQuotasRequest request = new([.. _enabledServices]))
 			{
 				using HttpResponseMessage response = await httpClient.SendAsync(request, ct)
 					.ConfigureAwait(false);
@@ -297,7 +297,7 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 					.ConfigureAwait(false);
 			}
 
-			using (var request = new ConfigureExternalAddressesRequest(container, [.. _enabledServices]))
+			using (ConfigureExternalAddressesRequest request = new(container, [.. _enabledServices]))
 			{
 				using HttpResponseMessage response = await httpClient.SendAsync(request, ct)
 					.ConfigureAwait(false);
@@ -307,7 +307,7 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 
 			foreach (CouchbaseBucket bucket in DockerResourceConfiguration.Buckets)
 			{
-				using var request = new CreateBucketRequest(bucket);
+				using CreateBucketRequest request = new(bucket);
 				using HttpResponseMessage response = await httpClient.SendAsync(request, ct)
 					.ConfigureAwait(false);
 				await EnsureSuccessStatusCodeAsync(response)
@@ -318,7 +318,7 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 			// All subsequent requests following this HTTP request require credentials.
 			// Setting the credentials upfront interfere with other HTTP requests.
 			// We got frequently: System.IO.IOException The response ended prematurely.
-			using (var request = new SetupCredentialsRequest())
+			using (SetupCredentialsRequest request = new())
 			{
 				using HttpResponseMessage response = await httpClient.SendAsync(request, ct)
 					.ConfigureAwait(false);

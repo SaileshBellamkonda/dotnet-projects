@@ -21,7 +21,7 @@ public sealed class SftpContainerTest : IAsyncLifetime
 
 		ushort port = _sftpContainer.GetMappedPublicPort(SftpBuilder.SFTP_PORT);
 
-		using var sftpClient = new SftpClient(host, port, SftpBuilder.DEFAULT_USERNAME, SftpBuilder.DEFAULT_PASSWORD);
+		using SftpClient sftpClient = new(host, port, SftpBuilder.DEFAULT_USERNAME, SftpBuilder.DEFAULT_PASSWORD);
 
 		// When
 		await sftpClient.ConnectAsync(CancellationToken.None)

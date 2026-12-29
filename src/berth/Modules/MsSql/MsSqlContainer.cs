@@ -30,7 +30,7 @@ public sealed class MsSqlContainer : DockerContainer, IDatabaseContainer
 	/// <returns>The MsSql connection string.</returns>
 	public string GetConnectionString()
 	{
-		var properties = new Dictionary<string, string>
+		Dictionary<string, string> properties = new()
 		{
 			{ "Server", Hostname + "," + GetMappedPublicPort(MsSqlBuilder.MS_SQL_PORT) },
 			{ "Database", _configuration.Database },
@@ -81,7 +81,7 @@ public sealed class MsSqlContainer : DockerContainer, IDatabaseContainer
 		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
 
-		return await ExecAsync(new[] { sqlCmdFilePath, "-C", "-b", "-r", "1", "-f", $"i:{encoding.CodePage}", "-U", _configuration.Username, "-P", _configuration.Password, "-d", _configuration.Database, "-i", scriptFilePath }, ct)
+		return await ExecAsync([sqlCmdFilePath, "-C", "-b", "-r", "1", "-f", $"i:{encoding.CodePage}", "-U", _configuration.Username, "-P", _configuration.Password, "-d", _configuration.Database, "-i", scriptFilePath], ct)
 			.ConfigureAwait(false);
 	}
 

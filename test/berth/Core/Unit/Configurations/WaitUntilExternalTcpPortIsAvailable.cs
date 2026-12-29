@@ -29,7 +29,7 @@ public sealed class WaitUntilExternalTcpPortIsAvailable : IAsyncLifetime
 	public async Task SucceedsWhenPortIsMappedAndListening()
 	{
 		// Given
-		var waitStrategy = new UntilExternalTcpPortIsAvailable(LISTENING_PORT);
+		UntilExternalTcpPortIsAvailable waitStrategy = new(LISTENING_PORT);
 
 		// When
 		bool success = await waitStrategy.UntilAsync(_container)
@@ -45,7 +45,7 @@ public sealed class WaitUntilExternalTcpPortIsAvailable : IAsyncLifetime
 		RuntimeSkips.IfNoUserlandProxy();
 
 		// Given
-		var waitStrategy = new UntilExternalTcpPortIsAvailable(MAPPED_PORT);
+		UntilExternalTcpPortIsAvailable waitStrategy = new(MAPPED_PORT);
 
 		// When
 		bool success = await waitStrategy.UntilAsync(_container)
@@ -58,7 +58,7 @@ public sealed class WaitUntilExternalTcpPortIsAvailable : IAsyncLifetime
 	[Fact]
 	public Task ThrowsWhenPortIsNotMapped()
 	{
-		var waitStrategy = new UntilExternalTcpPortIsAvailable(UNMAPPED_PORT);
+		UntilExternalTcpPortIsAvailable waitStrategy = new(UNMAPPED_PORT);
 		return Assert.ThrowsAsync<InvalidOperationException>(() => waitStrategy.UntilAsync(_container));
 	}
 }

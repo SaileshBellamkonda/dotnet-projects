@@ -19,7 +19,7 @@ public sealed class ClickHouseContainer(ClickHouseConfiguration configuration) :
 	/// <returns>The ClickHouse connection string.</returns>
 	public string GetConnectionString()
 	{
-		var properties = new Dictionary<string, string>
+		Dictionary<string, string> properties = new()
 		{
 			{ "Host", Hostname },
 			{ "Port", GetMappedPublicPort(ClickHouseBuilder.HTTP_PORT).ToString(CultureInfo.InvariantCulture) },
@@ -57,7 +57,7 @@ public sealed class ClickHouseContainer(ClickHouseConfiguration configuration) :
 		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
 
-		return await ExecAsync(new[] { "clickhouse-client", "--database", _configuration.Database, "--queries-file", scriptFilePath }, ct)
+		return await ExecAsync(["clickhouse-client", "--database", _configuration.Database, "--queries-file", scriptFilePath], ct)
 			.ConfigureAwait(false);
 	}
 }

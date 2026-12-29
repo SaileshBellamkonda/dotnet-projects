@@ -43,7 +43,7 @@ public sealed class BerthNetworkTest : IClassFixture<NetworkFixture>, IAsyncLife
 		const string destination = nameof(_container2) + ALIAS_SUFFIX;
 
 		// When
-		ExecResult execResult = await _container1.ExecAsync(new[] { "ping", "-c", "1", destination }, TestContext.Current.CancellationToken)
+		ExecResult execResult = await _container1.ExecAsync(["ping", "-c", "1", destination], TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then

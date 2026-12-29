@@ -29,7 +29,7 @@ public sealed class BerthVolumeBuilderTest(BerthVolumeBuilderTest.DockerVolume v
 	public async Task CreateVolumeAssignsLabels()
 	{
 		// Given
-		var client = new BerthClient(RuntimeProvider.Get(null), NullLogger.Instance);
+		BerthClient client = new(RuntimeProvider.Get(null), NullLogger.Instance);
 
 		// When
 		VolumeResponse volumeResponse = await client.Volume.ByIdAsync(_volume.Name, TestContext.Current.CancellationToken)

@@ -18,7 +18,7 @@ public sealed class RetryStrategyTest
 
 		int retries = 0;
 
-		var retryStrategy = new NoDelayRetryStrategy();
+		NoDelayRetryStrategy retryStrategy = new();
 		_ = retryStrategy
 			.WithMaxAttempts(MAX_ATTEMPTS)
 			.WithRetryOn(_ => true)
@@ -44,7 +44,7 @@ public sealed class RetryStrategyTest
 		// Given
 		int attempts = 0;
 
-		var retryStrategy = new NoDelayRetryStrategy();
+		NoDelayRetryStrategy retryStrategy = new();
 		_ = retryStrategy
 			.WithMaxAttempts(MAX_ATTEMPTS)
 			.WithRetryOn(exception => exception is InvalidOperationException);
@@ -67,9 +67,9 @@ public sealed class RetryStrategyTest
 		// Given
 		int attempts = 0;
 
-		var exception = new InvalidOperationException();
+		InvalidOperationException exception = new();
 
-		var retryStrategy = new NoDelayRetryStrategy();
+		NoDelayRetryStrategy retryStrategy = new();
 		_ = retryStrategy
 			.WithMaxAttempts(MAX_ATTEMPTS)
 			.WithRetryOn(_ => false);
@@ -94,9 +94,9 @@ public sealed class RetryStrategyTest
 		// Given
 		int attempts = 0;
 
-		var retryAttempts = new List<int>();
+		List<int> retryAttempts = new();
 
-		var retryStrategy = new NoDelayRetryStrategy();
+		NoDelayRetryStrategy retryStrategy = new();
 		_ = retryStrategy
 			.WithMaxAttempts(MAX_ATTEMPTS)
 			.WithRetryOn(_ => true)
@@ -121,9 +121,9 @@ public sealed class RetryStrategyTest
 		// Given
 		int attempts = 0;
 
-		var exception = new InvalidOperationException();
+		InvalidOperationException exception = new();
 
-		var retryStrategy = new NoDelayRetryStrategy();
+		NoDelayRetryStrategy retryStrategy = new();
 		_ = retryStrategy
 			.WithMaxAttempts(MAX_ATTEMPTS)
 			.WithRetryOn(_ => true);
@@ -145,7 +145,7 @@ public sealed class RetryStrategyTest
 	public async Task UsesExponentialBackoffWithBoundedJitter()
 	{
 		// Given
-		var retryStrategy = new NoDelayRetryStrategy();
+		NoDelayRetryStrategy retryStrategy = new();
 		_ = retryStrategy
 			.WithMaxAttempts(MAX_ATTEMPTS)
 			.WithInterval(TimeSpan.FromSeconds(1))
@@ -167,10 +167,10 @@ public sealed class RetryStrategyTest
 		// Given
 		int attempts = 0;
 
-		using var cts = new CancellationTokenSource();
+		using CancellationTokenSource cts = new();
 		cts.Cancel();
 
-		var retryStrategy = new NoDelayRetryStrategy();
+		NoDelayRetryStrategy retryStrategy = new();
 		_ = retryStrategy
 			.WithMaxAttempts(MAX_ATTEMPTS)
 			.WithRetryOn(_ => true);
@@ -193,9 +193,9 @@ public sealed class RetryStrategyTest
 		// Given
 		int attempts = 0;
 
-		using var cts = new CancellationTokenSource();
+		using CancellationTokenSource cts = new();
 
-		var retryStrategy = new NoDelayRetryStrategy();
+		NoDelayRetryStrategy retryStrategy = new();
 		_ = retryStrategy
 			.WithMaxAttempts(MAX_ATTEMPTS)
 			.WithRetryOn(_ => true);
@@ -220,9 +220,9 @@ public sealed class RetryStrategyTest
 		// Given
 		int attempts = 0;
 
-		using var cts = new CancellationTokenSource();
+		using CancellationTokenSource cts = new();
 
-		var retryStrategy = new NoDelayRetryStrategy(cts);
+		NoDelayRetryStrategy retryStrategy = new(cts);
 		_ = retryStrategy
 			.WithMaxAttempts(MAX_ATTEMPTS)
 			.WithRetryOn(_ => true);

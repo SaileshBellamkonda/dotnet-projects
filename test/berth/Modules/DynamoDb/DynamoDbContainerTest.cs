@@ -26,12 +26,12 @@ public sealed class DynamoDbContainerTest : IAsyncLifetime
 	public async Task ListBucketsReturnsHttpStatusCodeOk()
 	{
 		// Given
-		var config = new AmazonDynamoDBConfig
+		AmazonDynamoDBConfig config = new()
 		{
 			ServiceURL = _dynamoDbContainer.GetConnectionString()
 		};
 
-		using var client = new AmazonDynamoDBClient(config);
+		using AmazonDynamoDBClient client = new(config);
 
 		// When
 		ListTablesResponse tables = await client.ListTablesAsync(TestContext.Current.CancellationToken)
@@ -51,14 +51,14 @@ public sealed class DynamoDbContainerTest : IAsyncLifetime
 
 		string tableName = Guid.NewGuid().ToString("D");
 
-		var config = new AmazonDynamoDBConfig
+		AmazonDynamoDBConfig config = new()
 		{
 			ServiceURL = _dynamoDbContainer.GetConnectionString()
 		};
 
-		using var client = new AmazonDynamoDBClient(config);
+		using AmazonDynamoDBClient client = new(config);
 
-		var tableRequest = new CreateTableRequest
+		CreateTableRequest tableRequest = new()
 		{
 			TableName = tableName,
 			AttributeDefinitions = [new("Id", ScalarAttributeType.S)],
@@ -66,13 +66,13 @@ public sealed class DynamoDbContainerTest : IAsyncLifetime
 			ProvisionedThroughput = new ProvisionedThroughput(10, 5)
 		};
 
-		var putItemRequest = new PutItemRequest
+		PutItemRequest putItemRequest = new()
 		{
 			TableName = tableName,
 			Item = new Dictionary<string, AttributeValue> { { "Id", new AttributeValue { S = id } } }
 		};
 
-		var getItemRequest = new GetItemRequest
+		GetItemRequest getItemRequest = new()
 		{
 			TableName = tableName,
 			Key = new Dictionary<string, AttributeValue> { { "Id", new AttributeValue { S = id } } }

@@ -52,7 +52,7 @@ public sealed class DockerRegistryAuthenticationProviderTest
 	{
 		// Make sure the auth provider does not accidentally read the user's `config.json` file.
 		ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(["docker.config=" + Path.Combine("C:", "CON")]);
-		var authenticationProvider = new DockerRegistryAuthenticationProvider(new DockerConfig(customConfiguration), NullLogger.Instance);
+		DockerRegistryAuthenticationProvider authenticationProvider = new(new DockerConfig(customConfiguration), NullLogger.Instance);
 		Assert.Equal(default(DockerRegistryAuthenticationConfiguration), authenticationProvider.GetAuthConfig("index.docker.io"));
 	}
 
@@ -89,7 +89,7 @@ public sealed class DockerRegistryAuthenticationProviderTest
 			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
 
 			// When
-			var authenticationProvider = new Base64Provider(jsonElement, NullLogger.Instance);
+			Base64Provider authenticationProvider = new(jsonElement, NullLogger.Instance);
 
 			// Then
 			Assert.Equal(expectedResult, authenticationProvider.IsApplicable(hostname));
@@ -115,7 +115,7 @@ public sealed class DockerRegistryAuthenticationProviderTest
 			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
 
 			// When
-			var authenticationProvider = new Base64Provider(jsonElement, _warnLogger);
+			Base64Provider authenticationProvider = new(jsonElement, _warnLogger);
 			IDockerRegistryAuthenticationConfiguration? authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
 
 			// Then
@@ -141,7 +141,7 @@ public sealed class DockerRegistryAuthenticationProviderTest
 			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
 
 			// When
-			var authenticationProvider = new Base64Provider(jsonElement, NullLogger.Instance);
+			Base64Provider authenticationProvider = new(jsonElement, NullLogger.Instance);
 			IDockerRegistryAuthenticationConfiguration? authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
 
 			// Then
@@ -167,7 +167,7 @@ public sealed class DockerRegistryAuthenticationProviderTest
 			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
 
 			// When
-			var authenticationProvider = new CredsStoreProvider(jsonElement, NullLogger.Instance);
+			CredsStoreProvider authenticationProvider = new(jsonElement, NullLogger.Instance);
 			IDockerRegistryAuthenticationConfiguration? authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
 
 			// Then
@@ -184,7 +184,7 @@ public sealed class DockerRegistryAuthenticationProviderTest
 			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
 
 			// When
-			var authenticationProvider = new CredsStoreProvider(jsonElement, NullLogger.Instance);
+			CredsStoreProvider authenticationProvider = new(jsonElement, NullLogger.Instance);
 			IDockerRegistryAuthenticationConfiguration? authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
 
 			// Then
@@ -213,7 +213,7 @@ public sealed class DockerRegistryAuthenticationProviderTest
 			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
 
 			// When
-			var authenticationProvider = new CredsHelperProvider(jsonElement, NullLogger.Instance);
+			CredsHelperProvider authenticationProvider = new(jsonElement, NullLogger.Instance);
 			IDockerRegistryAuthenticationConfiguration? authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
 
 			// Then
@@ -232,7 +232,7 @@ public sealed class DockerRegistryAuthenticationProviderTest
 			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
 
 			// When
-			var authenticationProvider = new CredsHelperProvider(jsonElement, NullLogger.Instance);
+			CredsHelperProvider authenticationProvider = new(jsonElement, NullLogger.Instance);
 			IDockerRegistryAuthenticationConfiguration? authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
 
 			// Then
@@ -272,7 +272,7 @@ public sealed class DockerRegistryAuthenticationProviderTest
 			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(["docker.config=" + _dockerConfigDirectoryPath]);
 
 			// When
-			var authenticationProvider = new DockerRegistryAuthenticationProvider(new DockerConfig(customConfiguration), _warnLogger);
+			DockerRegistryAuthenticationProvider authenticationProvider = new(new DockerConfig(customConfiguration), _warnLogger);
 			IDockerRegistryAuthenticationConfiguration authConfig = authenticationProvider.GetAuthConfig(hostname);
 
 			// Then

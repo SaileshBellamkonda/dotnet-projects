@@ -135,7 +135,7 @@ internal sealed class DockerVolume : Resource, IVolume, IEngineLocalResource
 		{
 			_configuration.Logger.ReusableExperimentalFeature();
 
-			var filters = new FilterByReuseHash(_configuration);
+			FilterByReuseHash filters = new(_configuration);
 
 			IEnumerable<VolumeResponse> reusableVolumes = await _client.Volume.GetAllAsync(filters, ct)
 				.ConfigureAwait(false);

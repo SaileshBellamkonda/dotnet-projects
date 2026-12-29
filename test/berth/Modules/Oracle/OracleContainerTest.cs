@@ -44,7 +44,7 @@ public abstract class OracleContainerTest(OracleContainerTest.OracleFixture fixt
 
 		protected override OracleBuilder Configure()
 		{
-			var builder = new OracleBuilder(image);
+			OracleBuilder builder = new(image);
 			return database == null ? Apply(builder, oracle => oracle) : Apply(builder, oracle => oracle.WithDatabase(database));
 		}
 

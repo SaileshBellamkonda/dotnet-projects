@@ -158,12 +158,12 @@ public class WaitStrategy : IWaitStrategy
 	[SuppressMessage("Performance", "CA1849:Call async methods when in an async method", Justification = "Cancel runs the callbacks before the method returns; CancelAsync would move them to the thread pool.")]
 	private static async Task WaitAsync(Func<Task<bool>> wait, bool expected, TimeSpan interval, TimeSpan timeout, int retries, CancellationToken ct)
 	{
-		using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+		using CancellationTokenSource linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
 		try
 		{
 			Task waitTask = EvaluateAsync(linkedCts.Token);
 
-			var timeoutTask = Task.Delay(timeout, linkedCts.Token);
+			Task timeoutTask = Task.Delay(timeout, linkedCts.Token);
 
 			bool isTimeoutTask = timeoutTask == await Task.WhenAny(waitTask, timeoutTask)
 					.ConfigureAwait(false);
