@@ -413,6 +413,7 @@ jobs:
           name: berth-wsl
           filter: --filter-not-trait Category=Docker --long-running 120 --xunit-diagnostics on --output Detailed
           deadline-minutes: 22
+          check-cleanup: wsl
 
       # Only shows what the library made, so it never fails the job.
       - name: Show the distribution and the log of its Docker
@@ -508,8 +509,8 @@ jobs:
               test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj
               test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj
               test/berth/Modules/Floci/Berth.Modules.Floci.Tests.csproj
-          - leg: google
               test/berth/Modules/RustFs/Berth.Modules.RustFs.Tests.csproj
+          - leg: google
             projects: >-
               test/berth/Modules/BigQuery/Berth.Modules.BigQuery.Tests.csproj
               test/berth/Modules/Bigtable/Berth.Modules.Bigtable.Tests.csproj
@@ -579,6 +580,7 @@ jobs:
           deadline-minutes: 15
           total-minutes: 21
           prune: wsl
+          check-cleanup: wsl
 
       # Only shows what the engine logged, so it never fails the job.
       - name: Show the log of the distribution's Docker

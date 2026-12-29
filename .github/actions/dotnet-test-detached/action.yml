@@ -29,6 +29,10 @@ inputs:
       The time all projects have together; a deadline ends no later. Set it below the limit of the step, so the step ends
       itself and lists the processes. Empty when there is one project.
     default: ''
+  check-cleanup:
+    description: >-
+      'wsl' looks, after each project and before any prune, for what the tests left on the Docker in the distributions of
+      the library and the watchdog did not remove, and fails the project that left it.
   prune:
     description: >-
       'wslc' removes every container and image of wslc after each project, 'wsl' every one of the Docker in the
@@ -48,6 +52,7 @@ runs:
         DEADLINE_MINUTES: ${{ inputs.deadline-minutes }}
         TOTAL_MINUTES: ${{ inputs.total-minutes }}
         PRUNE: ${{ inputs.prune }}
+        CHECK_CLEANUP: ${{ inputs.check-cleanup }}
       run: |
         $run = Join-Path $env:RUNNER_TEMP "$env:REPORT_NAME.cmd"
         Set-Content -Path $run -Value @(
@@ -73,6 +78,18 @@ runs:
           if ([DateTime]::UtcNow -ge $script:nextReport) {
             Write-Host ('Free on the runner: {0:N1} GB of memory, {1:N1} GB on {2}' -f $memory, $disk, $env:SystemDrive)
             $script:nextReport = [DateTime]::UtcNow.AddMinutes(1)
+          }
+        }
+
+        # What carries a session id and not the id of zeros, which marks what was made without cleanup.
+        function Find-SessionResources([string]$distribution) {
+          $docker = @('--distribution', $distribution, '--user', 'root', '--exec', '/usr/bin/docker')
+          $label = 'label=gb.berth.cleanup-session'
+          foreach ($list in @(@('ps', '--all', '--no-trunc'), @('network', 'ls'), @('volume', 'ls'), @('image', 'ls'))) {
+            $all = @(wsl @docker @list --quiet --filter $label)
+            if ($LASTEXITCODE -ne 0) { "$($list[0]):not-listed"; continue }
+            $kept = @(wsl @docker @list --quiet --filter "$label=00000000-0000-0000-0000-000000000000")
+            $all | Where-Object { $_ -and $_ -notin $kept } | ForEach-Object { "$($list[0]):$_" }
           }
         }
 
@@ -140,6 +157,26 @@ runs:
           }
 
           Write-Host ('Lowest free on the runner during {0}: {1:N1} GB of memory, {2:N1} GB on {3}' -f $env:RESULT_NAME, $script:lowestMemory, $script:lowestDisk, $env:SystemDrive)
+
+          if ($env:CHECK_CLEANUP -eq 'wsl') {
+            $distributions = @(wsl --list --quiet | Where-Object { $_ -like 'berth-*' })
+            if (-not $distributions) { Write-Host "::warning::$project left no distribution to check." }
+            foreach ($name in $distributions) {
+              # The watchdog starts its work when the test process has ended.
+              foreach ($attempt in 1..18) {
+                $left = @(Find-SessionResources $name)
+                if (-not $left) { break }
+                Start-Sleep -Seconds 5
+              }
+              if ($left) {
+                Write-Host "::error::The watchdog of $project left in ${name}: $($left -join ' ')"
+                $failed += $project
+              }
+              else {
+                Write-Host "Nothing of a test run is left in $name."
+              }
+            }
+          }
 
           if ($env:PRUNE -eq 'wslc') {
             foreach ($id in @(wslc list --all --quiet --no-trunc)) { wslc rm --force --volumes $id }
