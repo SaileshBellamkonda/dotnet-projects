@@ -41,6 +41,7 @@
 | Library | `Workflow.Api.Client` | The hand-written Refit client for the REST API. Declares no `ProjectReference` at all. |
 | Library | `Workflow.Steps.Data`, `Workflow.Steps.Http`, `Workflow.Steps.Mail`, `Workflow.Steps.Ssh` | Pre-built step libraries a workflow can plug in instead of writing its own integration. |
 | Library | `Workflow.Steps.Slack` | [Slack message steps and approval cards](collaboration-slack.md). |
+| Library | `Workflow.Steps.Teams` | [Teams message steps and approval cards](collaboration-teams.md). |
 | Contract / Library | `ServiceNow.Workflow.Abstractions`, `ServiceNow.Workflow` (in `servicenow/`) | The ServiceNow step library and the ITSM ticket-dedup workflow ([ITSM ticket dedup guide](../itsm-ticket-dedup/index.md)), one of the sanctioned cross-product exceptions that references `Workflow` for `[Step]`/`StepResponse<T>`/worker-builder types. |
 | Contract / Library | `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow`, `NetTiller.Workflow.Steps` (in `nettiller/`) | The NetTiller workflow layer (steps and workflows over the standalone `NetTiller` network-device automation library), the other sanctioned cross-product exception. See [NetTiller overview](../nettiller/index.md). |
 | Library | `Workflow.Ui` | The Blazor screens as a UI module for any shell: pages, components, the run graph. |

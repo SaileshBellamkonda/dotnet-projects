@@ -78,3 +78,8 @@ builder.Services.AddWorkflowApprovalGate(services => services.GetRequiredService
 
 The description of a routed approval leaves the deployment. With `AllowedSteps` on a connection, name
 `Teams/ApprovalGate`.
+
+## Guide
+
+[Teams messages and approval cards](https://saileshbellamkonda.github.io/dotnet-projects/workflow/collaboration-teams.html)
+says how to set up the bot or the webhook, with the app manifest, and what an approval card sends to Teams.
