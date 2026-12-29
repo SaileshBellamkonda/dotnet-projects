@@ -27,6 +27,9 @@ Names are not case-sensitive, and an unknown name throws. Probing runs once per 
 and logs what it chose and why. When no runtime works, an `InvalidOperationException` names what was probed, and later
 calls in the same process fail the same way.
 
+`wslc`, `wsl` and `windows` run on a Windows host only: naming one elsewhere fails with a
+`PlatformNotSupportedException`, inside the failure that `Build()` reports.
+
 Probing never chooses `windows`. Ask for it where you need a Windows container:
 
 ```csharp

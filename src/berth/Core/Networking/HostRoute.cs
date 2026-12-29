@@ -17,7 +17,7 @@ internal sealed partial class HostRoute : IStandInRoute
 
 	private readonly ILogger _logger;
 
-	private readonly WindowsFirewall _firewall;
+	private readonly Func<IPAddress, IPNetwork, CancellationToken, Task> _allowInbound;
 
 	private readonly Func<IPAddress?> _getHostAddress;
 
@@ -35,7 +35,7 @@ internal sealed partial class HostRoute : IStandInRoute
 
 	public HostRoute(
 		ILogger logger,
-		WindowsFirewall firewall,
+		Func<IPAddress, IPNetwork, CancellationToken, Task> allowInbound,
 		Func<IPAddress?> getHostAddress,
 		Func<IPAddress, int?> getPrefixLength,
 		Func<IPAddress, IPEndPoint, (int Port, IAsyncDisposable Relay)> startRelay,
@@ -45,7 +45,7 @@ internal sealed partial class HostRoute : IStandInRoute
 		Func<int, string, IReadOnlyList<(ushort Listen, ushort Target)>, CancellationToken, Task<IAsyncDisposable>> openTunnel)
 	{
 		ArgumentNullException.ThrowIfNull(logger);
-		ArgumentNullException.ThrowIfNull(firewall);
+		ArgumentNullException.ThrowIfNull(allowInbound);
 		ArgumentNullException.ThrowIfNull(getHostAddress);
 		ArgumentNullException.ThrowIfNull(getPrefixLength);
 		ArgumentNullException.ThrowIfNull(startRelay);
@@ -55,7 +55,7 @@ internal sealed partial class HostRoute : IStandInRoute
 		ArgumentNullException.ThrowIfNull(openTunnel);
 
 		_logger = logger;
-		_firewall = firewall;
+		_allowInbound = allowInbound;
 		_getHostAddress = getHostAddress;
 		_getPrefixLength = getPrefixLength;
 		_startRelay = startRelay;
@@ -73,7 +73,7 @@ internal sealed partial class HostRoute : IStandInRoute
 	public static HostRoute Create(ILogger logger)
 		=> new(
 			logger,
-			new WindowsFirewall(new CliRunner()),
+			AllowInboundAsync,
 			FindHostAddress,
 			FindPrefixLength,
 			static (address, target) =>
@@ -85,6 +85,11 @@ internal sealed partial class HostRoute : IStandInRoute
 			static () => WslcSettings.ReadDefaultBindingAddress(WslcSettings.DefaultPath),
 			static () => WslcSettings.ReadHostLoopback(WslcSettings.DefaultPath),
 			static async (port, password, forwards, cancellationToken) => await SshTunnel.OpenAsync(port, password, forwards, cancellationToken).ConfigureAwait(false));
+
+	private static Task AllowInboundAsync(IPAddress gateway, IPNetwork subnet, CancellationToken cancellationToken)
+		=> OperatingSystem.IsWindows()
+			? new WindowsFirewall(new CliRunner()).AllowAsync(gateway, subnet, cancellationToken)
+			: throw new PlatformNotSupportedException("The Windows firewall rule of a Windows container can be added on a Windows host only.");
 
 	/// <inheritdoc />
 	public bool Connects(IContainerRuntime service, IContainerRuntime engine)
@@ -224,7 +229,7 @@ internal sealed partial class HostRoute : IStandInRoute
 		await PullIfMissingAsync(engine, image, cancellationToken)
 			.ConfigureAwait(false);
 
-		await _firewall.AllowAsync(gateway, subnet, cancellationToken)
+		await _allowInbound(gateway, subnet, cancellationToken)
 			.ConfigureAwait(false);
 
 		if (service.Runtime.Name == WslcRuntime.RuntimeName && _getWslcBinding() is { } binding && !(IPAddress.TryParse(binding, out IPAddress? bound) && IPAddress.IsLoopback(bound)))

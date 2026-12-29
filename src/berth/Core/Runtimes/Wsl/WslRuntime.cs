@@ -30,6 +30,7 @@ internal sealed class WslRuntime : IContainerRuntime
 	/// Initializes a new instance of the <see cref="WslRuntime" /> class.
 	/// </summary>
 	/// <param name="runner">The runner that starts the commands.</param>
+	[SupportedOSPlatform("windows")]
 	public WslRuntime(ICliRunner runner)
 		: this(runner, new WslDistribution(runner, WslDistributionOptions.CreateDefault()))
 	{
@@ -40,6 +41,7 @@ internal sealed class WslRuntime : IContainerRuntime
 	/// </summary>
 	/// <param name="runner">The runner that starts the commands.</param>
 	/// <param name="distribution">The distribution the engine runs in.</param>
+	[SupportedOSPlatform("windows")]
 	public WslRuntime(ICliRunner runner, WslDistribution distribution)
 	{
 		ArgumentNullException.ThrowIfNull(runner);

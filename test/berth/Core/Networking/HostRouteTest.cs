@@ -18,7 +18,7 @@ public sealed class HostRouteTest
 	{
 		_route = new HostRoute(
 			NullLogger.Instance,
-			new WindowsFirewall(_powershell),
+			new WindowsFirewall(_powershell).AllowAsync,
 			static () => IPAddress.Parse("10.1.0.4"),
 			_ => _prefixLength,
 			(address, target) =>

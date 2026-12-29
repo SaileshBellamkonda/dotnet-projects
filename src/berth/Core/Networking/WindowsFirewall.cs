@@ -5,6 +5,7 @@ namespace GoldBull.Berth.Networking;
 /// <summary>
 /// Makes sure the Windows firewall lets the containers of a NAT network reach the relays of the host.
 /// </summary>
+[method: SupportedOSPlatform("windows")]
 internal sealed class WindowsFirewall(ICliRunner runner)
 {
 	/// <summary>The first port a relay may listen on.</summary>

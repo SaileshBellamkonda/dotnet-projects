@@ -74,7 +74,20 @@ internal static class RuntimeProvider
 			return exception;
 		}
 
-		return Failures.GetOrAdd(resolved, static key => new Lazy<Exception?>(() => Probe(Get(key), ProbeTimeout))).Value;
+		return Failures.GetOrAdd(resolved, static key => new Lazy<Exception?>(() => CreateAndProbe(key))).Value;
+	}
+
+	// A runtime that the host cannot have is unavailable for that reason, as one whose engine does not answer is.
+	private static Exception? CreateAndProbe(string name)
+	{
+		try
+		{
+			return Probe(Get(name), ProbeTimeout);
+		}
+		catch (PlatformNotSupportedException exception)
+		{
+			return exception;
+		}
 	}
 
 	/// <summary>

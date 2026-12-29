@@ -47,6 +47,7 @@ internal sealed class WslDistribution
 	/// <param name="runner">The runner that starts the commands.</param>
 	/// <param name="options">The folder, the files and the time limits.</param>
 	/// <param name="handler">Sends the download requests; the default handler if <see langword="null" />.</param>
+	[SupportedOSPlatform("windows")]
 	public WslDistribution(ICliRunner runner, WslDistributionOptions options, HttpMessageHandler? handler = null)
 	{
 		ArgumentNullException.ThrowIfNull(runner);

@@ -10,6 +10,31 @@ public sealed class RuntimeRegistryTest
 	private readonly RuntimeRegistry _registry = new(("docker", _ => new FakeRuntime("docker")), ("wslc", _ => new FakeRuntime("wslc")));
 
 	/// <summary>
+	/// The runtimes of Windows are registered under their names, and only a Windows host can create one.
+	/// </summary>
+	/// <param name="value">The name as it is asked for.</param>
+	/// <param name="expected">The name of the runtime.</param>
+	[Theory]
+	[InlineData("WSLC", "wslc")]
+	[InlineData("wsl", "wsl")]
+	[InlineData("windows", "windows")]
+	public void WindowsRuntimesNeedWindows(string value, string expected)
+	{
+		Assert.True(RuntimeRegistry.Default.Contains(value));
+
+		if (OperatingSystem.IsWindows())
+		{
+			Assert.Equal(expected, RuntimeRegistry.Default.Create(value, _runner).Name);
+			return;
+		}
+
+		PlatformNotSupportedException exception = Assert.Throws<PlatformNotSupportedException>(() => RuntimeRegistry.Default.Create(value, _runner));
+
+		Assert.Equal($"The '{expected}' runtime runs on a Windows host only.", exception.Message);
+		Assert.IsType<PlatformNotSupportedException>(RuntimeProvider.GetUnavailableReason(expected));
+	}
+
+	/// <summary>
 	/// The variable picks a registered runtime, whatever the casing and the surrounding blanks.
 	/// </summary>
 	/// <param name="value">The value of the variable.</param>

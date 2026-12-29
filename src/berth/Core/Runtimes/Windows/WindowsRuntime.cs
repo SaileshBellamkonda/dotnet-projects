@@ -22,6 +22,7 @@ internal sealed class WindowsRuntime : IContainerRuntime
 	/// <param name="getEnvironmentVariable">Reads the environment; that of the process if <see langword="null" />.</param>
 	/// <param name="hostVersion">The version of the host; that of the machine if <see langword="null" />.</param>
 	/// <param name="probeTimeout">The longest time one engine may take to answer; ten seconds if <see langword="null" />.</param>
+	[SupportedOSPlatform("windows")]
 	public WindowsRuntime(ICliRunner runner, Func<string, string?>? getEnvironmentVariable = null, Version? hostVersion = null, TimeSpan? probeTimeout = null)
 	{
 		ArgumentNullException.ThrowIfNull(runner);

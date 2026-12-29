@@ -28,8 +28,17 @@ internal sealed class DockerNetwork : Resource, INetwork, IEngineLocalResource
 	/// </summary>
 	/// <param name="configuration">The network configuration.</param>
 	public DockerNetwork(INetworkConfiguration configuration)
+		: this(configuration, RuntimeProvider.Get(configuration.Runtime))
 	{
-		var runtime = RuntimeProvider.Get(configuration.Runtime);
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="DockerNetwork" /> class on a given runtime.
+	/// </summary>
+	/// <param name="configuration">The network configuration.</param>
+	/// <param name="runtime">The runtime that holds the network.</param>
+	internal DockerNetwork(INetworkConfiguration configuration, IContainerRuntime runtime)
+	{
 		_runtime = runtime;
 		_client = new TestcontainersClient(runtime, configuration.Logger);
 		_configuration = configuration;

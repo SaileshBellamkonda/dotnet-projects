@@ -23,6 +23,7 @@
 		<Using Include="System.Data.Common" />
 		<Using Include="System.Net.Sockets" />
 		<Using Include="System.Runtime.InteropServices" />
+		<Using Include="System.Runtime.Versioning" />
 		<Using Include="System.Security.Cryptography" />
 		<Using Include="GoldBull.Berth.Builders" />
 		<Using Include="GoldBull.Berth.Cleanup" />

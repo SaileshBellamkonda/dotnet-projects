@@ -14,6 +14,7 @@ internal sealed class WslcRuntime : IContainerRuntime
 	/// Initializes a new instance of the <see cref="WslcRuntime" /> class.
 	/// </summary>
 	/// <param name="runner">The runner that starts the commands.</param>
+	[SupportedOSPlatform("windows")]
 	public WslcRuntime(ICliRunner runner)
 	{
 		ArgumentNullException.ThrowIfNull(runner);

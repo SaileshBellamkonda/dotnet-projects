@@ -6,15 +6,12 @@ namespace GoldBull.Berth.Tests.Runtimes.Wslc;
 public sealed class WslcRuntimeTest
 {
 	/// <summary>
-	/// The runtime is registered under its name.
+	/// The runtime states that it has none of the optional capabilities.
 	/// </summary>
 	[Fact]
-	public void DefaultRegistryCreatesTheRuntime()
+	public void RuntimeHasNoOptionalCapabilities()
 	{
-		IContainerRuntime runtime = RuntimeRegistry.Default.Create("WSLC", new FakeCliRunner());
-
-		Assert.Equal("wslc", runtime.Name);
-		Assert.Equal(RuntimeCapabilities.None, runtime.Capabilities);
+		Assert.Equal(RuntimeCapabilities.None, new WslcRuntime(new FakeCliRunner()).Capabilities);
 	}
 
 	/// <summary>

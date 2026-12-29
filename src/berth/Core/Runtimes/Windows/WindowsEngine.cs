@@ -12,6 +12,7 @@ namespace GoldBull.Berth.Runtimes.Windows;
 /// <param name="runner">Starts <c>docker.exe</c>.</param>
 /// <param name="getEnvironmentVariable">Reads the environment.</param>
 /// <param name="probeTimeout">The longest time one engine may take to answer.</param>
+[method: SupportedOSPlatform("windows")]
 internal sealed class WindowsEngine(ICliRunner runner, Func<string, string?> getEnvironmentVariable, TimeSpan probeTimeout) : ICliRunner
 {
 	/// <summary>

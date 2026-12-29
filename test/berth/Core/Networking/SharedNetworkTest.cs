@@ -11,7 +11,7 @@ public sealed class SharedNetworkTest
 	[InlineData("docker", "wsl", false)]
 	public async Task AContainerClaimsANetworkOfAnotherEngineThatItsOwnIsConnectedTo(string networkRuntime, string containerRuntime, bool claimed)
 	{
-		DockerNetwork network = new(new NetworkConfiguration(new NetworkConfiguration(new ResourceConfiguration<NetworksCreateParameters>(runtime: networkRuntime, logger: NullLogger.Instance))));
+		DockerNetwork network = new(new NetworkConfiguration(new NetworkConfiguration(new ResourceConfiguration<NetworksCreateParameters>(runtime: networkRuntime, logger: NullLogger.Instance))), new FakeEngine(networkRuntime));
 		await using ConfiguredAsyncDisposable disposal = network.ConfigureAwait(true);
 
 		Assert.Equal(claimed, network.IsSharedAcrossEngines(new FakeEngine(containerRuntime)));

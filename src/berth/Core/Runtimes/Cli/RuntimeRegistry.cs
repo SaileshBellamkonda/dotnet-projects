@@ -33,9 +33,9 @@ internal sealed class RuntimeRegistry
 	/// <value>The registry. Each runtime adds its registration here.</value>
 	public static RuntimeRegistry Default { get; } = new(
 		(DockerRuntime.RuntimeName, static runner => DockerEngineEnvironment.CreateRuntime(runner)),
-		(WslcRuntime.RuntimeName, static runner => new WslcRuntime(runner)),
-		(WslRuntime.RuntimeName, static runner => new WslRuntime(runner)),
-		(WindowsRuntime.RuntimeName, static runner => new WindowsRuntime(runner)),
+		(WslcRuntime.RuntimeName, static runner => OperatingSystem.IsWindows() ? new WslcRuntime(runner) : throw NeedsWindows(WslcRuntime.RuntimeName)),
+		(WslRuntime.RuntimeName, static runner => OperatingSystem.IsWindows() ? new WslRuntime(runner) : throw NeedsWindows(WslRuntime.RuntimeName)),
+		(WindowsRuntime.RuntimeName, static runner => OperatingSystem.IsWindows() ? new WindowsRuntime(runner) : throw NeedsWindows(WindowsRuntime.RuntimeName)),
 		(NerdctlRuntime.RuntimeName, static runner => new NerdctlRuntime(runner)));
 
 	/// <summary>
@@ -52,6 +52,7 @@ internal sealed class RuntimeRegistry
 	/// <param name="runner">The runner the runtime starts commands with.</param>
 	/// <returns>The new runtime.</returns>
 	/// <exception cref="ArgumentException">Thrown when no runtime has the name.</exception>
+	/// <exception cref="PlatformNotSupportedException">Thrown when <c>wslc</c>, <c>wsl</c> or <c>windows</c> is asked for on another host.</exception>
 	public IContainerRuntime Create(string name, ICliRunner runner)
 	{
 		ArgumentException.ThrowIfNullOrEmpty(name);
@@ -90,6 +91,8 @@ internal sealed class RuntimeRegistry
 			? variable
 			: throw new InvalidOperationException($"{OverrideVariable} names the unknown runtime '{variable}'. Registered runtimes: {KnownNames()}.");
 	}
+
+	private static PlatformNotSupportedException NeedsWindows(string name) => new($"The '{name}' runtime runs on a Windows host only.");
 
 	private string KnownNames() => _factories.Count == 0 ? "none" : string.Join(", ", _factories.Keys.Order(StringComparer.Ordinal));
 }
