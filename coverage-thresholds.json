@@ -2511,8 +2511,8 @@
       "feeds": [
         "workflow-steps-rest"
       ],
-      "line": 95.1,
-      "branch": 90.1,
+      "line": 96.2,
+      "branch": 91.3,
       "folders": {
         "(root)": {
           "line": 99.0,
@@ -2525,6 +2525,10 @@
         "Model": {
           "line": 96.1,
           "branch": 86.5
+        },
+        "OpenApi": {
+          "line": 97.2,
+          "branch": 92.4
         }
       }
     },
