@@ -146,7 +146,7 @@ internal sealed partial class AzureDevOpsSteps
 		if (request.IdempotencyKey is { } key)
 		{
 			string marker = IdempotencyMarker.For(key);
-			Guid me = await Identities.GetAsync(Client, call, cancellationToken).ConfigureAwait(false);
+			Guid me = await AzureDevOpsIdentities.GetAsync(Client, call, cancellationToken).ConfigureAwait(false);
 			AzureDevOpsReply<AzureDevOpsList<AzureDevOpsThreadReply>> existing = await Client.GetAsync(
 				call, threads, AzureDevOpsJsonContext.Default.AzureDevOpsListAzureDevOpsThreadReply, cancellationToken).ConfigureAwait(false);
 			AzureDevOpsThreadReply? found = (existing.Body.Value ?? throw AzureDevOpsClient.NoResult(call)).FirstOrDefault(

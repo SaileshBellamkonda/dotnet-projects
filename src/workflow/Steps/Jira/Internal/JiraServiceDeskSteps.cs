@@ -10,13 +10,12 @@ namespace GoldBull.Workflow.Steps.Jira.Internal;
 
 /// <summary>Runs the steps of <see cref="IJiraServiceDeskSteps"/>; this part creates and reads requests.</summary>
 /// <param name="client">Sends the requests.</param>
-/// <param name="identities">Says who a connection is, for the search of an idempotency key.</param>
 /// <param name="recent">Knows the issues that this process created, for that search.</param>
 /// <param name="meterFactory">Makes the meter of the counters, or <see langword="null"/> for the shared one.</param>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Matches this repo's UPPER_SNAKE_CASE convention for const fields.")]
 internal sealed partial class JiraServiceDeskSteps(
-	JiraClient client, JiraIdentities identities, JiraRecentIssues recent, IMeterFactory? meterFactory)
-	: JiraStepsBase(client, identities, recent, meterFactory), IJiraServiceDeskSteps
+	JiraClient client, JiraRecentIssues recent, IMeterFactory? meterFactory)
+	: JiraStepsBase(client, recent, meterFactory), IJiraServiceDeskSteps
 {
 	private const string CREATE_REQUEST_STEP = "JiraServiceDesk/CreateRequest";
 

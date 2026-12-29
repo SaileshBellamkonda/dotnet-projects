@@ -19,23 +19,22 @@ public sealed class GitLabIssueConnectionTests
 
 	private static string Created => GitLabStepsServer.Reply("201 Created", GitLabItems.Issue(6).ToJsonString());
 
+	// The second run finds the issue of the other user, which it can only when it asks again who the connection is.
 	[Fact]
-	public async Task TheUser_IsAskedForOnceForTheSettingsOfAConnection()
+	public async Task ATokenOfAnotherUserBehindTheSameReference_IsSeen()
 	{
-		using GitLabStepsServer server = new(Me, None, Created, None, Created, Me, None, Created);
+		string other = GitLabStepsServer.Reply("200 OK", """{"id":99,"username":"other-bot"}""");
+		string theirs = GitLabItems.List(GitLabItems.Issue(2, GitLabItems.Mark(), GitLabItems.OTHER));
+		using GitLabStepsServer server = new(Me, None, Created, other, GitLabStepsServer.Reply("200 OK", theirs));
 		using GitLabConnectionHost host = new(server.Address);
-
 		await CreateAsync(host).ConfigureAwait(true);
-		await CreateAsync(host).ConfigureAwait(true);
-		Assert.Single(server.Requests, static request => request.StartsWith("GET /user ", StringComparison.Ordinal));
 
-		// Another token may be another user
-		host.Configuration["Keys:other"] = "another-token";
-		host.Configuration["Connections:gitlab:Auth:Token"] = "secret:config:Keys:other";
+		host.Configuration["Keys:token"] = "another-token";
 		((Microsoft.Extensions.Configuration.IConfigurationRoot)host.Configuration).Reload();
-		await CreateAsync(host).ConfigureAwait(true);
+		GitLabCreateIssueResultV1 result = await CreateAsync(host).ConfigureAwait(true);
 
-		Assert.Equal(2, server.Requests.Count(static request => request.StartsWith("GET /user ", StringComparison.Ordinal)));
+		Assert.True(result.AlreadyExisted);
+		Assert.Equal(5, server.Requests.Count);
 	}
 
 	// A write is not repeated after a server error, with or without a key.

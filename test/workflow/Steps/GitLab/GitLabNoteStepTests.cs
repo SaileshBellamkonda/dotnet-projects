@@ -57,13 +57,14 @@ public sealed class GitLabNoteStepTests
 	{
 		using GitLabStubHost host = new(new StubReply(GitLabItems.Me), new StubReply("[]"), Created);
 		await AddAsync(host, Keyed()).ConfigureAwait(true);
+		host.Replies.Add(new StubReply(GitLabItems.Me));
 		host.Replies.Add(new StubReply(GitLabItems.List(GitLabItems.Note(302, Body(host.Sent[2])!))));
 
 		GitLabAddNoteResultV1 result = await AddAsync(host, Keyed()).ConfigureAwait(true);
 
 		Assert.Equal((302, true), (result.Id, result.AlreadyExisted));
 		Assert.Single(host.Sent, static sent => sent.Method == HttpMethod.Post);
-		Assert.Single(host.Sent, static sent => sent.Address.AbsolutePath == "/api/v4/user");
+		Assert.Equal(2, host.Sent.Count(static sent => sent.Address.AbsolutePath == "/api/v4/user"));
 	}
 
 	[Fact]

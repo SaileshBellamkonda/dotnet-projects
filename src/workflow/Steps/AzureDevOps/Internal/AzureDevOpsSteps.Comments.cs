@@ -52,7 +52,7 @@ internal sealed partial class AzureDevOpsSteps
 	// body, not in the header that the other lists use.
 	private async Task<long?> FindCommentAsync(string comments, string marker, AzureDevOpsCall call, CancellationToken cancellationToken)
 	{
-		Guid me = await Identities.GetAsync(Client, call, cancellationToken).ConfigureAwait(false);
+		Guid me = await AzureDevOpsIdentities.GetAsync(Client, call, cancellationToken).ConfigureAwait(false);
 		string newest = string.Create(
 			CultureInfo.InvariantCulture,
 			$"{comments}?$top={AzureDevOpsLimits.COMMENT_PAGE_SIZE}&order=desc&api-version={AzureDevOpsApiVersions.COMMENTS}");

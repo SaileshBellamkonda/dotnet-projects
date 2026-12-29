@@ -72,6 +72,7 @@ public sealed class GitLabQuickActionTests
 
 		await AddAsync(host, request).ConfigureAwait(true);
 		string sent = Member(host.Sent[2], "body");
+		host.Replies.Add(new StubReply(GitLabItems.Me));
 		host.Replies.Add(new StubReply(GitLabItems.List(GitLabItems.Note(1, sent))));
 		GitLabAddNoteResultV1 repeated = await AddAsync(host, request).ConfigureAwait(true);
 

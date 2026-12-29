@@ -78,7 +78,7 @@ A step names a project, and a repository, by its name or id.
   `AzureDevOps/AddPullRequestThread` first look for a marker that names the key and report `AlreadyExisted`. Only what
   the connection's own identity made counts. The search and the create are not one operation, so this covers a repeated
   step run, not two runs at the same time.
-- The search asks `_apis/connectionData` once for each connection. A connection whose limits name path prefixes has to
+- Each search first asks `_apis/connectionData`. A connection whose limits name path prefixes has to
   allow it.
 - `AzureDevOps/CreatePullRequest` returns an active pull request of the same source and target branch, with
   `AlreadyExisted`, instead of opening one. A pull request from a fork does not count.

@@ -145,7 +145,7 @@ internal sealed partial class AzureDevOpsSteps
 	private async Task<AzureDevOpsReply<AzureDevOpsWorkItemReply>?> FindAsync(
 		string project, string marker, AzureDevOpsCall call, CancellationToken cancellationToken)
 	{
-		Guid me = await Identities.GetAsync(Client, call, cancellationToken).ConfigureAwait(false);
+		Guid me = await AzureDevOpsIdentities.GetAsync(Client, call, cancellationToken).ConfigureAwait(false);
 
 		// @project is the project of the address, which takes a name or an id where the field takes a name only
 		AzureDevOpsWiqlQuery query = new(

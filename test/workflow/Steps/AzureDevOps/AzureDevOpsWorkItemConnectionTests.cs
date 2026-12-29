@@ -17,24 +17,26 @@ public sealed class AzureDevOpsWorkItemConnectionTests
 
 	private static string Created => AzureDevOpsStepsServer.Reply("200 OK", AzureDevOpsItems.WorkItem(7).ToJsonString());
 
+	// The second run finds the item of the other identity, which it can only when it asks again who the connection is.
 	[Fact]
-	public async Task TheIdentity_IsAskedForOnceForTheSettingsOfAConnection()
+	public async Task ACredentialOfAnotherIdentityBehindTheSameReference_IsSeen()
 	{
-		using AzureDevOpsStepsServer server = new(Me, None, Created, None, Created, Me, None, Created);
+		string other = AzureDevOpsStepsServer.Reply(
+			"200 OK", AzureDevOpsItems.CONNECTION_DATA.Replace(AzureDevOpsItems.ME, AzureDevOpsItems.OTHER, StringComparison.Ordinal));
+		string theirs = AzureDevOpsItems.WorkItems(AzureDevOpsItems.WorkItem(7, AzureDevOpsItems.Mark(), AzureDevOpsItems.OTHER));
+		using AzureDevOpsStepsServer server = new(
+			Me, None, Created, other, AzureDevOpsStepsServer.Reply("200 OK", AzureDevOpsItems.Found(7)),
+			AzureDevOpsStepsServer.Reply("200 OK", theirs));
 		using AzureDevOpsConnectionHost host = new(server.Address);
-
 		await CreateAsync(host).ConfigureAwait(true);
-		await CreateAsync(host).ConfigureAwait(true);
-		Assert.Single(server.Requests, IsIdentity);
 
-		// Another token may be another identity
 		IConfigurationRoot configuration = (IConfigurationRoot)host.Services.GetRequiredService<IConfiguration>();
-		configuration["Keys:other"] = "another-token";
-		configuration["Connections:azuredevops:Auth:Password"] = "secret:config:Keys:other";
+		configuration["Keys:token"] = "another-token";
 		configuration.Reload();
-		await CreateAsync(host).ConfigureAwait(true);
+		AzureDevOpsCreateWorkItemResultV1 result = await CreateAsync(host).ConfigureAwait(true);
 
-		Assert.Equal(2, server.Requests.Count(IsIdentity));
+		Assert.True(result.AlreadyExisted);
+		Assert.Equal(2, server.Requests.Count(static request => request.StartsWith("GET /_apis/connectionData?", StringComparison.Ordinal)));
 	}
 
 	// A write is not repeated after a server error, with or without a key.
@@ -70,8 +72,6 @@ public sealed class AzureDevOpsWorkItemConnectionTests
 		Assert.Equal(["ops", "[redacted]"], result.Tags);
 		Assert.DoesNotContain(host.Logs, static entry => entry.Contains(TOKEN, StringComparison.Ordinal));
 	}
-
-	private static bool IsIdentity(string request) => request.StartsWith("GET /_apis/connectionData?", StringComparison.Ordinal);
 
 	private static Task<AzureDevOpsCreateWorkItemResultV1> CreateAsync(AzureDevOpsConnectionHost host)
 		=> host.Services.GetRequiredService<IAzureDevOpsSteps>().CreateWorkItemV1Async(

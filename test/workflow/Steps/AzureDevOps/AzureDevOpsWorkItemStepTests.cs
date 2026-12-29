@@ -98,6 +98,7 @@ public sealed class AzureDevOpsWorkItemStepTests
 	{
 		using AzureDevOpsStubHost host = new(new StubReply(AzureDevOpsItems.CONNECTION_DATA), new StubReply(AzureDevOpsItems.Found()), Created);
 		await CreateAsync(host, Keyed()).ConfigureAwait(true);
+		host.Replies.Add(new StubReply(AzureDevOpsItems.CONNECTION_DATA));
 		host.Replies.Add(new StubReply(AzureDevOpsItems.Found(7)));
 		host.Replies.Add(new StubReply(AzureDevOpsItems.WorkItems(AzureDevOpsItems.WorkItem(7, "ops; " + AzureDevOpsItems.Mark()))));
 
@@ -105,11 +106,11 @@ public sealed class AzureDevOpsWorkItemStepTests
 
 		Assert.Equal((7, AzureDevOpsItems.Url(7), "New", true), (result.WorkItemId, result.Url, result.State, result.AlreadyExisted));
 
-		// The connection is asked once who it is, and the second run creates nothing
-		Assert.Equal(5, host.Sent.Count);
+		// Each run asks the connection who it is, and the second run creates nothing
+		Assert.Equal(6, host.Sent.Count);
 		Assert.Single(host.Sent, static sent => sent.ContentType == PATCH_TYPE);
-		Assert.Single(host.Sent, static sent => sent.Address.AbsolutePath == "/fabrikam/_apis/connectionData");
-		Assert.Equal(ITEMS + "?ids=7&$expand=links&api-version=7.1", host.Sent[4].Address.AbsoluteUri);
+		Assert.Equal(2, host.Sent.Count(static sent => sent.Address.AbsolutePath == "/fabrikam/_apis/connectionData"));
+		Assert.Equal(ITEMS + "?ids=7&$expand=links&api-version=7.1", host.Sent[5].Address.AbsoluteUri);
 	}
 
 	// Another user can put the tag on an item of their own, and a tag of another key names another item.

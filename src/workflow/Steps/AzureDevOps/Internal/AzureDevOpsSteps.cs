@@ -7,16 +7,13 @@ namespace GoldBull.Workflow.Steps.AzureDevOps.Internal;
 
 /// <summary>Runs the steps of <see cref="IAzureDevOpsSteps"/>.</summary>
 /// <param name="client">Sends the requests.</param>
-/// <param name="identities">Says who a connection is, for the search of an idempotency key.</param>
 /// <param name="meterFactory">Makes the meter of the counters, or <see langword="null"/> for the shared one.</param>
-internal sealed partial class AzureDevOpsSteps(AzureDevOpsClient client, AzureDevOpsIdentities identities, IMeterFactory? meterFactory)
+internal sealed partial class AzureDevOpsSteps(AzureDevOpsClient client, IMeterFactory? meterFactory)
 	: IAzureDevOpsSteps
 {
 	private readonly Meter _meter = meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance;
 
 	internal AzureDevOpsClient Client { get; } = client;
-
-	internal AzureDevOpsIdentities Identities { get; } = identities;
 
 	private async Task<TResult> RunAsync<TResult>(
 		AzureDevOpsCall call, string counter, Func<Task<TResult>> run, CancellationToken cancellationToken)

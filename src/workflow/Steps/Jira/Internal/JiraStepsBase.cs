@@ -9,11 +9,10 @@ namespace GoldBull.Workflow.Steps.Jira.Internal;
 
 /// <summary>What the Jira and the Jira Service Management steps share: a request of a service desk is an issue of the platform too.</summary>
 /// <param name="client">Sends the requests.</param>
-/// <param name="identities">Says who a connection is, for the search of an idempotency key.</param>
 /// <param name="recent">Knows the issues that this process created, for that search.</param>
 /// <param name="meterFactory">Makes the meter of the counters, or <see langword="null"/> for the shared one.</param>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Matches this repo's UPPER_SNAKE_CASE convention for const fields.")]
-internal abstract class JiraStepsBase(JiraClient client, JiraIdentities identities, JiraRecentIssues recent, IMeterFactory? meterFactory)
+internal abstract class JiraStepsBase(JiraClient client, JiraRecentIssues recent, IMeterFactory? meterFactory)
 {
 	private const string SEARCH_PATH = "rest/api/3/search/jql?jql=";
 
@@ -23,8 +22,6 @@ internal abstract class JiraStepsBase(JiraClient client, JiraIdentities identiti
 	private readonly Meter _meter = meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance;
 
 	internal JiraClient Client { get; } = client;
-
-	internal JiraIdentities Identities { get; } = identities;
 
 	internal JiraRecentIssues Recent { get; } = recent;
 
@@ -76,7 +73,7 @@ internal abstract class JiraStepsBase(JiraClient client, JiraIdentities identiti
 	protected async Task<JiraReply<JiraIssueReply?>> FindMarkedAsync(
 		string filter, string marker, string fields, JiraCall call, CancellationToken cancellationToken)
 	{
-		string account = await Identities.GetAsync(Client, call, cancellationToken).ConfigureAwait(false);
+		string account = await JiraIdentities.GetAsync(Client, call, cancellationToken).ConfigureAwait(false);
 		string jql = $"{filter}labels = {Quoted(marker)} AND creator = currentUser() ORDER BY created ASC";
 		string path = string.Create(
 			CultureInfo.InvariantCulture, $"{SEARCH_PATH}{Uri.EscapeDataString(jql)}&maxResults={MARKED_ISSUES}&fields={fields}");
@@ -99,7 +96,7 @@ internal abstract class JiraStepsBase(JiraClient client, JiraIdentities identiti
 	/// <returns>A <see cref="Task{TResult}"/> that returns the comment, with its id fit for a result, or <see langword="null"/>.</returns>
 	protected async Task<JiraCommentReply?> FindCommentAsync(string issuePath, string marker, JiraCall call, CancellationToken cancellationToken)
 	{
-		string account = await Identities.GetAsync(Client, call, cancellationToken).ConfigureAwait(false);
+		string account = await JiraIdentities.GetAsync(Client, call, cancellationToken).ConfigureAwait(false);
 		bool Own(JiraCommentReply comment) => string.Equals(comment.Author?.AccountId, account, StringComparison.Ordinal);
 
 		JiraReply<JiraCommentPage> newest = await Client.GetAsync(

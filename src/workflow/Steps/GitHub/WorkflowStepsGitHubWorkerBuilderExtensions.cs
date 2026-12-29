@@ -54,7 +54,6 @@ public static class WorkflowStepsGitHubWorkerBuilderExtensions
 			provider.GetRequiredService<IConnectionHttpClientProvider>(),
 			provider.GetService<TimeProvider>() ?? TimeProvider.System)));
 
-		// One for the host, so that each connection is asked once who it is
 		builder.Services.TryAddSingleton(static provider => new GitHubIdentities(
 			provider.GetRequiredService<IConnectionSource>(),
 			provider.GetRequiredService<IConnectionSecrets>(),

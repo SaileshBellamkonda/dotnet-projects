@@ -227,9 +227,9 @@ A step with an `IdempotencyKey` writes a marker that starts with `gb-idem-` and 
 A marker counts only on what the connection's own identity created. A user who can edit such a work item can put the
 tag there. The search and the create are two calls, so a key covers one run after another, not two at the same time.
 
-The connection is asked once who it is. After you give the same secret reference the credential of another identity,
-restart the host. The tests stand in for the answers about identity, so check once with your own connection that a
-repeated run returns `AlreadyExisted`.
+Each step run that searches for a key first asks the connection who it is. After you give the same secret reference
+the credential of another identity, only what that identity created counts. The tests stand in for the answers about
+identity, so check once with your own connection that a repeated run returns `AlreadyExisted`.
 
 ### Rate limits
 

@@ -78,7 +78,7 @@ A step names a project by its id or by its path, such as `group/project`.
 - A secret of the connection that stands in a file is `[redacted]` in the result of `GitLab/GetFile`, so writing that
   text back changes the file.
 - `GitLab/RunPipeline` starts a pipeline each time the step runs.
-- The search asks `GET /user` once for each connection. A connection whose limits name path prefixes has to allow
+- Each search first asks `GET /user`. A connection whose limits name path prefixes has to allow
   `user`.
 - GitLab runs a line that starts with `/`, in the text of an issue or a merge request and in a note, as a quick action
   with the rights of the token. The steps send such a line, also one after blanks, with `\` before the `/`, so that it

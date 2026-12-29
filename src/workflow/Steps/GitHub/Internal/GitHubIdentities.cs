@@ -3,10 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Collections.Concurrent;
-using System.Security.Cryptography;
-using System.Text;
-
 namespace GoldBull.Workflow.Steps.GitHub.Internal;
 
 /// <summary>Who a connection is, which decides the items whose markers count.</summary>
@@ -33,21 +29,19 @@ internal sealed record GitHubIdentity(long UserId, string Login, long? AppId)
 			: user.Id == UserId);
 }
 
-/// <summary>Asks GitHub once for each connection who it is.</summary>
+/// <summary>Asks GitHub who a connection is.</summary>
 /// <param name="source">Where the connections are looked up.</param>
 /// <param name="secrets">Reads the settings of a connection of a GitHub App.</param>
 /// <param name="clock">Gives the time of the signed token of an app, or <see langword="null"/> for that of the system.</param>
 /// <param name="logger">Where a failed request of an app is logged, if anywhere.</param>
 /// <remarks>
-/// A token answers <c>GET /user</c>. An installation token cannot, so the app is asked for itself with <c>GET /app</c>. A connection whose settings
-/// change is asked again; a secret that changes behind the same reference is not seen until the host starts again.
+/// A token answers <c>GET /user</c>. An installation token cannot, so the app is asked for itself with <c>GET /app</c>. Nothing is kept: the secret
+/// behind a reference can become that of another account, and the markers that count are then those of that account.
 /// </remarks>
 internal sealed class GitHubIdentities(
 	IConnectionSource source, IConnectionSecrets secrets, TimeProvider? clock = null, ILogger<GitHubAppAuthenticator>? logger = null)
 {
 	private readonly GitHubAppExchange _exchange = new(secrets, clock ?? TimeProvider.System, logger);
-
-	private readonly ConcurrentDictionary<string, GitHubIdentity> _known = new(StringComparer.Ordinal);
 
 	/// <summary>Gives who the connection of a call is.</summary>
 	/// <param name="client">Sends the request of a token.</param>
@@ -61,16 +55,9 @@ internal sealed class GitHubIdentities(
 		try
 		{
 			ConnectionDefinition connection = await source.GetForStepAsync(call.Connection, call.StepName, cancellationToken).ConfigureAwait(false);
-			string key = Fingerprint(connection);
-			if (_known.TryGetValue(key, out GitHubIdentity? known))
-			{
-				return known;
-			}
-
-			GitHubIdentity identity = string.Equals(connection.GetOptional("Auth:Kind"), GitHubAppAuthenticator.KIND, StringComparison.OrdinalIgnoreCase)
+			return string.Equals(connection.GetOptional("Auth:Kind"), GitHubAppAuthenticator.KIND, StringComparison.OrdinalIgnoreCase)
 				? await AppAsync(connection, cancellationToken).ConfigureAwait(false)
 				: await UserAsync(client, call, cancellationToken).ConfigureAwait(false);
-			return _known.GetOrAdd(key, identity);
 		}
 		catch (StepFailureException exception)
 		{
@@ -81,22 +68,6 @@ internal sealed class GitHubIdentities(
 		{
 			throw new StepFailureException(needed + exception.Message, exception);
 		}
-	}
-
-	// A hash, so that no second copy of a setting that is a secret stays in memory
-	private static string Fingerprint(ConnectionDefinition connection)
-	{
-		StringBuilder text = new();
-		foreach (string part in connection.Settings
-			.OrderBy(static setting => setting.Key, StringComparer.OrdinalIgnoreCase)
-			.SelectMany(static setting => (string[])[setting.Key, setting.Value])
-			.Prepend(connection.Name))
-		{
-			// Each part is preceded by its length, so that no two sets of parts read alike
-			_ = text.Append(CultureInfo.InvariantCulture, $"{part.Length}:{part}");
-		}
-
-		return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
 	}
 
 	private static async Task<GitHubIdentity> UserAsync(GitHubClient client, GitHubCall call, CancellationToken cancellationToken)

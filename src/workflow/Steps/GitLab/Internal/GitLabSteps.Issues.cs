@@ -97,7 +97,7 @@ internal sealed partial class GitLabSteps
 		if (request.IdempotencyKey is { } key)
 		{
 			string comment = GitLabMarker.Comment(key);
-			long user = await Identities.GetAsync(Client, call, cancellationToken).ConfigureAwait(false);
+			long user = await GitLabIdentities.GetAsync(Client, call, cancellationToken).ConfigureAwait(false);
 			string search = string.Create(
 				CultureInfo.InvariantCulture, $"{issues}?author_id={user}&scope=all&state=all&order_by=created_at&sort=desc");
 
@@ -173,7 +173,7 @@ internal sealed partial class GitLabSteps
 		if (request.IdempotencyKey is { } key)
 		{
 			string comment = GitLabMarker.Comment(key);
-			long user = await Identities.GetAsync(Client, call, cancellationToken).ConfigureAwait(false);
+			long user = await GitLabIdentities.GetAsync(Client, call, cancellationToken).ConfigureAwait(false);
 
 			bool Marked(GitLabNoteReply note)
 				=> !note.System && note.Author?.Id == user && note.Body?.Contains(comment, StringComparison.Ordinal) == true;

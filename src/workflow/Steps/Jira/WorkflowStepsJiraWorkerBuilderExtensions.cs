@@ -36,7 +36,6 @@ public static class WorkflowStepsJiraWorkerBuilderExtensions
 		string? key = Register(builder, serviceKey, STEP_PREFIX);
 		builder.Services.TryAddKeyedTransient<IJiraSteps>(key, static (provider, _) => new JiraSteps(
 			Client<JiraSteps>(provider),
-			provider.GetRequiredService<JiraIdentities>(),
 			provider.GetRequiredService<JiraRecentIssues>(),
 			provider.GetService<IMeterFactory>()));
 
@@ -62,7 +61,6 @@ public static class WorkflowStepsJiraWorkerBuilderExtensions
 		string? key = Register(builder, serviceKey, SERVICE_DESK_STEP_PREFIX);
 		builder.Services.TryAddKeyedTransient<IJiraServiceDeskSteps>(key, static (provider, _) => new JiraServiceDeskSteps(
 			Client<JiraServiceDeskSteps>(provider),
-			provider.GetRequiredService<JiraIdentities>(),
 			provider.GetRequiredService<JiraRecentIssues>(),
 			provider.GetService<IMeterFactory>()));
 
@@ -92,8 +90,7 @@ public static class WorkflowStepsJiraWorkerBuilderExtensions
 				provider.GetRequiredService<IConnectionHttpClientProvider>(),
 				provider.GetService<TimeProvider>() ?? TimeProvider.System)));
 
-		// One of each, so that a connection is asked who it is once and every registration knows the new issues
-		builder.Services.TryAddSingleton(static provider => new JiraIdentities(provider.GetRequiredService<IConnectionSource>()));
+		// One for the host, so that every registration knows the new issues
 		builder.Services.TryAddSingleton<JiraRecentIssues>();
 
 		return key;

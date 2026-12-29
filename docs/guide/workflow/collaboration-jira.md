@@ -84,7 +84,7 @@ yours with the steps you use.
 
 An API token expires. You choose 1 to 365 days when you create it, and one year is the default. Set a reminder, since a
 step with an expired token fails. Put the new token where the secret reference points. When the new token belongs to
-another account, restart the host: see [idempotency keys](#idempotency-keys).
+another account, a key no longer finds what the old account created: see [idempotency keys](#idempotency-keys).
 
 ### The account
 
@@ -246,8 +246,8 @@ The keys need two more things:
 
 - A label needs the field Labels. An issue type without it refuses `Jira/CreateIssue`. `CreateRequest` checks the
   request type first, and fails without creating anything when the field is not on it.
-- The connection is asked once who it is. After you give the same secret reference the token of another account,
-  restart the host.
+- Each step run that searches for a key first asks the connection who it is. After you give the same secret reference
+  the token of another account, only what that account created counts.
 
 ### Rate limits
 

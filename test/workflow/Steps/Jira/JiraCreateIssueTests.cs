@@ -8,6 +8,8 @@ using System.Net;
 
 using GoldBull.Utils.Markers;
 
+using Microsoft.Extensions.Configuration;
+
 namespace GoldBull.Workflow.Steps.Jira;
 
 /// <summary>
@@ -105,42 +107,68 @@ public sealed class JiraCreateIssueTests
 	}
 
 	[Fact]
-	public async Task TheAccount_IsAskedForOnce()
+	public async Task TheAccount_IsAskedForByEveryRun()
 	{
-		using JiraStubHost host = new(Myself, Nothing, Created, Nothing, Created);
+		using JiraStubHost host = new(Myself, Nothing, Created, Myself, Nothing, Created);
 
 		await CreateAsync(host, Request()).ConfigureAwait(true);
 		await CreateAsync(host, Request() with { IdempotencyKey = "order-8" }).ConfigureAwait(true);
 
-		Assert.Single(host.Sent, static sent => sent.Address.AbsolutePath == "/rest/api/3/myself");
-		Assert.Equal(5, host.Sent.Count);
+		Assert.Equal(2, host.Sent.Count(static sent => sent.Address.AbsolutePath == "/rest/api/3/myself"));
+		Assert.Equal(6, host.Sent.Count);
+	}
+
+	// The second run finds the issue of the other account, which it can only when it asks again who the connection is.
+	[Fact]
+	public async Task ATokenOfAnotherAccountBehindTheSameReference_IsSeen()
+	{
+		string myself = JiraStepsServer.Reply("200 OK", JiraIssueReplies.MYSELF);
+		string other = JiraStepsServer.Reply(
+			"200 OK", JiraIssueReplies.MYSELF.Replace(JiraIssueReplies.ME, JiraIssueReplies.OTHER, StringComparison.Ordinal));
+		using JiraStepsServer server = new(
+			myself, JiraStepsServer.Reply("200 OK", JiraIssueReplies.NOTHING), JiraStepsServer.Reply("201 Created", JiraIssueReplies.CREATED),
+			other, JiraStepsServer.Reply("200 OK", JiraIssueReplies.Found(KEY, JiraIssueReplies.OTHER)));
+		using JiraConnectionHost host = new(server.Address);
+		Task<JiraCreateIssueResultV1> RunAsync()
+			=> host.Steps.CreateIssueV1Async(Request(), JiraStubHost.Context("Jira/CreateIssue"), JiraConnectionHost.Cancel);
+		await RunAsync().ConfigureAwait(true);
+
+		IConfigurationRoot configuration = (IConfigurationRoot)host.Services.GetRequiredService<IConfiguration>();
+		configuration["Keys:token"] = "another-token";
+		configuration.Reload();
+		JiraCreateIssueResultV1 result = await RunAsync().ConfigureAwait(true);
+
+		Assert.True(result.AlreadyExisted);
+		Assert.Equal(5, server.Requests.Count);
 	}
 
 	// The search of Jira can lag, so the ids of the issues that this process created are passed to it.
 	[Fact]
 	public async Task ALaterSearch_AsksForTheNewIssuesToBeReconciled()
 	{
-		using JiraStubHost host = new(Myself, Nothing, Created, Nothing, Created);
+		using JiraStubHost host = new(Myself, Nothing, Created, Myself, Nothing, Created);
 
 		await CreateAsync(host, Request()).ConfigureAwait(true);
 		await CreateAsync(host, Request()).ConfigureAwait(true);
 
 		Assert.DoesNotContain("reconcileIssues", host.Sent[1].Address.Query, StringComparison.Ordinal);
-		Assert.EndsWith("&reconcileIssues=10012", host.Sent[3].Address.Query, StringComparison.Ordinal);
+		Assert.EndsWith("&reconcileIssues=10012", host.Sent[4].Address.Query, StringComparison.Ordinal);
 	}
 
 	// Jira takes no more than 50 ids, so the oldest ones are forgotten.
 	[Fact]
 	public async Task NoMoreThanFiftyIds_AreReconciled()
 	{
-		List<StubReply> replies = [Myself];
+		List<StubReply> replies = [];
 		for (int index = 1; index <= 51; index++)
 		{
+			replies.Add(Myself);
 			replies.Add(Nothing);
 			replies.Add(new StubReply(
 				string.Create(CultureInfo.InvariantCulture, $$"""{"id":"{{index}}","key":"OPS-{{index}}"}"""), HttpStatusCode.Created));
 		}
 
+		replies.Add(Myself);
 		replies.Add(Nothing);
 		replies.Add(Created);
 		using JiraStubHost host = new([.. replies]);

@@ -277,9 +277,9 @@ A step with an `IdempotencyKey` writes a hidden comment into the text and looks 
 - only on an item that the connection's own account, app or token user made. A user who can edit such an item can put
   the comment there.
 
-The search and the create are two calls, so a key covers one run after another, not two at the same time. The
-connection is asked once who it is. After you give the same secret reference a token of another account, restart the
-host.
+The search and the create are two calls, so a key covers one run after another, not two at the same time. Each
+step run that searches for a key first asks the connection who it is. After you give the same secret reference a
+token of another account, only what that account made counts.
 
 A merge request counts only when its source branch is in the project itself, not in a fork.
 

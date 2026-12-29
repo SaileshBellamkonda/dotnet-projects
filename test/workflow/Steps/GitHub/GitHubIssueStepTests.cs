@@ -53,16 +53,17 @@ public sealed class GitHubIssueStepTests
 	{
 		using GitHubStubHost host = new(new StubReply(GitHubItems.Me), new StubReply("[]"), Created);
 		await CreateAsync(host, Keyed()).ConfigureAwait(true);
+		host.Replies.Add(new StubReply(GitHubItems.Me));
 		host.Replies.Add(new StubReply(GitHubItems.List(GitHubItems.Issue(1347, Body(host.Sent[2])))));
 
 		GitHubCreateIssueResultV1 result = await CreateAsync(host, Keyed()).ConfigureAwait(true);
 
 		Assert.Equal((1347, "https://github.com/octocat/Hello-World/issues/1347", "open", true), (result.Number, result.Url, result.State, result.AlreadyExisted));
 
-		// The account is asked for once, and the second run creates nothing
-		Assert.Equal(4, host.Sent.Count);
+		// Each run asks for the account, and the second run creates nothing
+		Assert.Equal(5, host.Sent.Count);
 		Assert.Single(host.Sent, static sent => sent.Method == HttpMethod.Post);
-		Assert.Single(host.Sent, static sent => sent.Address.AbsolutePath == "/user");
+		Assert.Equal(2, host.Sent.Count(static sent => sent.Address.AbsolutePath == "/user"));
 	}
 
 	[Fact]

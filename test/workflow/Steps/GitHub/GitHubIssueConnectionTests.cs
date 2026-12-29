@@ -42,11 +42,11 @@ public sealed class GitHubIssueConnectionTests
 		Assert.Equal(counts ? 3 : 4, server.Requests.Count);
 	}
 
-	// GET /app is asked with the signed token of the app, once.
+	// GET /app is asked with the signed token of the app, by every run.
 	[Fact]
-	public async Task TheApp_IsAskedForOnce()
+	public async Task TheApp_IsAskedForByEveryRun()
 	{
-		using GitHubStepsServer server = new(App, GitHubApp.Token(), GitHubStepsServer.Reply("200 OK", "[]"), Created, GitHubStepsServer.Reply("200 OK", "[]"), Created);
+		using GitHubStepsServer server = new(App, GitHubApp.Token(), GitHubStepsServer.Reply("200 OK", "[]"), Created, App, GitHubStepsServer.Reply("200 OK", "[]"), Created);
 		using GitHubConnectionHost host = GitHubApp.Host(server);
 
 		await CreateAsync(host).ConfigureAwait(true);
@@ -54,7 +54,7 @@ public sealed class GitHubIssueConnectionTests
 
 		Assert.Equal("GET /app HTTP/1.1", server.Requests.First());
 		Assert.True(GitHubApp.IsSigned(GitHubApp.Bearer(server.Messages.First())!));
-		Assert.Single(server.Requests, static request => request.StartsWith("GET /app ", StringComparison.Ordinal));
+		Assert.Equal(2, server.Requests.Count(static request => request.StartsWith("GET /app ", StringComparison.Ordinal)));
 		Assert.DoesNotContain(server.Requests, static request => request.Contains("creator=", StringComparison.Ordinal));
 		Assert.DoesNotContain(server.Requests, static request => request.StartsWith("GET /user", StringComparison.Ordinal));
 	}
@@ -70,6 +70,25 @@ public sealed class GitHubIssueConnectionTests
 		Assert.Contains("who it is", failure.Message, StringComparison.Ordinal);
 		Assert.DoesNotContain("zq9", failure.ToString(), StringComparison.Ordinal);
 		Assert.Single(server.Requests);
+	}
+
+	// The second run finds the issue of the other account, which it can only when it asks again who the connection is.
+	[Fact]
+	public async Task ATokenOfAnotherAccountBehindTheSameReference_IsSeen()
+	{
+		string theirs = GitHubItems.List(GitHubItems.Issue(2, GitHubItems.Mark(), GitHubItems.User(GitHubItems.OTHER, "hubot")));
+		using GitHubStepsServer server = new(
+			GitHubStepsServer.Reply("200 OK", GitHubItems.Me), GitHubStepsServer.Reply("200 OK", "[]"), Created,
+			GitHubStepsServer.Reply("200 OK", """{"login":"hubot","id":99,"type":"User"}"""), GitHubStepsServer.Reply("200 OK", theirs));
+		using GitHubConnectionHost host = new(server.Address);
+		await CreateAsync(host).ConfigureAwait(true);
+
+		host.Configuration["Keys:token"] = "another-token";
+		((Microsoft.Extensions.Configuration.IConfigurationRoot)host.Configuration).Reload();
+		GitHubCreateIssueResultV1 result = await CreateAsync(host).ConfigureAwait(true);
+
+		Assert.True(result.AlreadyExisted);
+		Assert.Equal(5, server.Requests.Count);
 	}
 
 	// A write is not repeated after a server error, with or without a key.

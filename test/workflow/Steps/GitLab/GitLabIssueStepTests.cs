@@ -61,6 +61,7 @@ public sealed class GitLabIssueStepTests
 	{
 		using GitLabStubHost host = new(new StubReply(GitLabItems.Me), new StubReply("[]"), Created);
 		await CreateAsync(host, Keyed()).ConfigureAwait(true);
+		host.Replies.Add(new StubReply(GitLabItems.Me));
 		host.Replies.Add(new StubReply(GitLabItems.List(GitLabItems.Issue(6, Description(host.Sent[2])))));
 
 		GitLabCreateIssueResultV1 result = await CreateAsync(host, Keyed()).ConfigureAwait(true);
@@ -68,10 +69,10 @@ public sealed class GitLabIssueStepTests
 		Assert.Equal((6, "https://gitlab.com/group/project/-/issues/6", "opened", true),
 			(result.Iid, result.Url, result.State, result.AlreadyExisted));
 
-		// The user is asked for once, and the second run creates nothing
-		Assert.Equal(4, host.Sent.Count);
+		// Each run asks for the user, and the second run creates nothing
+		Assert.Equal(5, host.Sent.Count);
 		Assert.Single(host.Sent, static sent => sent.Method == HttpMethod.Post);
-		Assert.Single(host.Sent, static sent => sent.Address.AbsolutePath == "/api/v4/user");
+		Assert.Equal(2, host.Sent.Count(static sent => sent.Address.AbsolutePath == "/api/v4/user"));
 	}
 
 	[Fact]
