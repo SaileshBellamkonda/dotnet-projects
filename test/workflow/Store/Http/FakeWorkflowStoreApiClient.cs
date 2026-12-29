@@ -43,6 +43,23 @@ internal sealed class FakeWorkflowStoreApiClient : IWorkflowStoreApiClient
 	/// <summary>The response <see cref="ListWorkersAsync"/> returns.</summary>
 	public ApiResponse<IReadOnlyList<WorkflowWorkerInfo>>? WorkerListResponse { get; set; }
 
+	/// <summary>The response <see cref="ListConnectorsAsync"/> returns.</summary>
+	public ApiResponse<IReadOnlyList<WorkflowConnectorVersion>>? ConnectorListResponse { get; set; }
+
+	/// <summary>The response <see cref="GetConnectorAsync"/> returns.</summary>
+	public ApiResponse<WorkflowConnectorVersion>? ConnectorResponse { get; set; }
+
+	/// <summary>What both connector reads throw instead of answering, as a transport that fails does.</summary>
+	public Exception? ConnectorFailure { get; set; }
+
+	/// <inheritdoc/>
+	public Task<ApiResponse<IReadOnlyList<WorkflowConnectorVersion>>> ListConnectorsAsync(string taskHub, CancellationToken cancellationToken = default)
+		=> ConnectorFailure is null ? Task.FromResult(ConnectorListResponse!) : Task.FromException<ApiResponse<IReadOnlyList<WorkflowConnectorVersion>>>(ConnectorFailure);
+
+	/// <inheritdoc/>
+	public Task<ApiResponse<WorkflowConnectorVersion>> GetConnectorAsync(string taskHub, string name, int version, string? knownSha256 = null, CancellationToken cancellationToken = default)
+		=> ConnectorFailure is null ? Task.FromResult(ConnectorResponse!) : Task.FromException<ApiResponse<WorkflowConnectorVersion>>(ConnectorFailure);
+
 	/// <inheritdoc/>
 	public Task<ApiResponse<WorkflowClaim>> ClaimWorkflowAsync(string taskHub, ClaimWorkflowRequest request, CancellationToken cancellationToken = default)
 		=> throw new NotImplementedException();

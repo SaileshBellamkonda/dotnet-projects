@@ -29,6 +29,9 @@ internal sealed class ProvisionedHttpWorkflowStore(HttpWorkflowStore store, Reis
 	/// <summary>Gets the handler holding the API key the store currently authenticates with.</summary>
 	public ReissuingApiKeyHandler Keys { get; } = keys;
 
+	/// <summary>Gets the store the host serves the hub with.</summary>
+	public IWorkflowStore ServedStore => host.Services.GetRequiredKeyedService<IWorkflowStore>(Store.HubName);
+
 	/// <summary>Creates a new client for the same in-process host, carrying no credentials at all.</summary>
 	/// <returns>A client the caller owns and must dispose.</returns>
 	public HttpClient CreateProbeClient() => host.CreateClient();

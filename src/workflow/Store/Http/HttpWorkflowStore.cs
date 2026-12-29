@@ -52,6 +52,12 @@ namespace GoldBull.Workflow.Store;
 /// <see langword="null"/>, which says the workers are not known.
 /// </para>
 /// <para>
+/// <strong>Connectors are read and never written.</strong> This class offers <see cref="IWorkflowConnectorStore"/> and not
+/// <see cref="IWorkflowConnectorPublishingStore"/>, and the store plane has no route that would publish. A refused read, a
+/// server without the routes and a store without connectors surface as <see cref="WorkflowStoreConfigurationException"/>;
+/// any other failure as <see cref="TransientWorkflowStoreException"/>.
+/// </para>
+/// <para>
 /// <strong>The change feed follows the server's change stream.</strong> This class always offers
 /// <see cref="IWorkflowChangeFeed"/>, reading <c>GET /v1/api/{taskHub}/store/changes</c>, which needs no scope beyond the
 /// store plane's own. Against a server that predates the route, or whose store has no change feed, a watch is told to read
@@ -91,7 +97,7 @@ namespace GoldBull.Workflow.Store;
 /// <param name="meterFactory">Optional factory for creating this instance's telemetry meter — see <see cref="StoreMetrics"/>.</param>
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes",
 	Justification = "Instantiated via dependency injection and registered as IWorkflowStore.")]
-internal sealed partial class HttpWorkflowStore(IWorkflowStoreApiClient client, HttpClient httpClient, string hubName, TimeSpan httpClientTimeout, IMeterFactory? meterFactory = null) : IWorkflowStore, IWorkflowApprovalStore, IWorkflowStepQueueStore, IWorkflowLogStore, IWorkflowWorkerRegistry, IDisposable, IAsyncDisposable
+internal sealed partial class HttpWorkflowStore(IWorkflowStoreApiClient client, HttpClient httpClient, string hubName, TimeSpan httpClientTimeout, IMeterFactory? meterFactory = null) : IWorkflowStore, IWorkflowApprovalStore, IWorkflowStepQueueStore, IWorkflowLogStore, IWorkflowWorkerRegistry, IWorkflowConnectorStore, IDisposable, IAsyncDisposable
 {
 	/// <summary>The problem type the store plane gives a query whose continuation token belongs to the other sort order.</summary>
 	private const string CONTINUATION_TOKEN_MISMATCH_PROBLEM_TYPE = "urn:goldbull:workflow:continuation-token-mismatch";

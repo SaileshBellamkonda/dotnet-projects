@@ -17,6 +17,8 @@ GET    /v1/api/{taskHub}/schedules/{scheduleId} -> GetSchedule [200,401,403,404,
 GET    /v1/api/{taskHub}/schedules/{scheduleId}/preview -> PreviewSchedule [200,400,401,403,404,409,501]
 GET    /v1/api/{taskHub}/store/approvals/{approvalId} -> GetApprovalOnStorePlane [200,204,401,403,404,501]
 GET    /v1/api/{taskHub}/store/changes -> WatchChanges [200,400,401,403,404,501]
+GET    /v1/api/{taskHub}/store/connectors -> ListConnectorsOnStorePlane [200,401,403,404,501]
+GET    /v1/api/{taskHub}/store/connectors/{name}/versions/{version} -> GetConnectorOnStorePlane [200,401,403,404,501]
 GET    /v1/api/{taskHub}/store/state/{instanceId} -> GetWorkflowState [200,401,403,404]
 GET    /v1/api/{taskHub}/store/state/{instanceId}/executions -> GetAllExecutionStates [200,401,403,404]
 GET    /v1/api/{taskHub}/store/state/{instanceId}/executions/{executionId}/history -> GetHistoryEvents [200,401,403,404]

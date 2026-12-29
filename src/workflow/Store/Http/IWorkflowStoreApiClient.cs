@@ -197,6 +197,14 @@ internal interface IWorkflowStoreApiClient
 	[Get("/v1/api/{taskHub}/store/workers")]
 	Task<ApiResponse<IReadOnlyList<WorkflowWorkerInfo>>> ListWorkersAsync(string taskHub, CancellationToken cancellationToken = default);
 
+	/// <summary>Lists the connectors of the hub. See <see cref="IWorkflowConnectorStore.ListConnectorsAsync"/>.</summary>
+	[Get("/v1/api/{taskHub}/store/connectors")]
+	Task<ApiResponse<IReadOnlyList<WorkflowConnectorVersion>>> ListConnectorsAsync(string taskHub, CancellationToken cancellationToken = default);
+
+	/// <summary>Reads one connector version. See <see cref="IWorkflowConnectorStore.GetConnectorAsync"/>.</summary>
+	[Get("/v1/api/{taskHub}/store/connectors/{name}/versions/{version}")]
+	Task<ApiResponse<WorkflowConnectorVersion>> GetConnectorAsync(string taskHub, string name, int version, [Query] string? knownSha256 = null, CancellationToken cancellationToken = default);
+
 	/// <summary>
 	/// Opens the hub's server-sent event stream of changes, of one instance when it is named — see <see cref="IWorkflowChangeFeed"/>.
 	/// </summary>

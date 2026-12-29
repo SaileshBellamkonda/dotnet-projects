@@ -12,13 +12,31 @@ namespace GoldBull.Workflow.Store;
 /// <see cref="HttpWorkflowStoreFactory"/>, the same way <c>PostgreSqlWorkflowStoreConformanceTests</c> proves the
 /// PostgreSQL provider.
 /// </summary>
-/// <param name="fixture">The shared container fixture, injected by xUnit via <see cref="HttpStorePostgreSqlCollection"/>.</param>
+/// <remarks>
+/// The HTTP store only reads connectors, so the cases publish into the store the API serves the hub with and read them
+/// back over HTTP.
+/// </remarks>
 [Collection(nameof(HttpStorePostgreSqlCollection))]
 [Trait("Category", "Docker")]
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal",
 	Justification = "xUnit test class; must be public for test discovery.")]
-public sealed class HttpWorkflowStoreConformanceTests(PostgreSqlContainerFixture fixture)
-	: WorkflowStoreConformanceTests(new HttpWorkflowStoreFactory(fixture));
+public sealed class HttpWorkflowStoreConformanceTests : WorkflowStoreConformanceTests
+{
+	private readonly HttpWorkflowStoreFactory _factory;
+
+	/// <summary>Initializes a new instance of the <see cref="HttpWorkflowStoreConformanceTests"/> class.</summary>
+	/// <param name="fixture">The shared container fixture, injected by xUnit via <see cref="HttpStorePostgreSqlCollection"/>.</param>
+	public HttpWorkflowStoreConformanceTests(PostgreSqlContainerFixture fixture)
+		: this(new HttpWorkflowStoreFactory(fixture))
+	{
+	}
+
+	private HttpWorkflowStoreConformanceTests(HttpWorkflowStoreFactory factory)
+		: base(factory) => _factory = factory;
+
+	/// <inheritdoc/>
+	protected override IWorkflowConnectorPublishingStore? ConnectorPublisher => _factory.GetServedStore(Store.HubName) as IWorkflowConnectorPublishingStore;
+}
 
 /// <summary>
 /// Runs the query/purge conformance kit (<see cref="WorkflowStateStoreConformanceTests"/>) against

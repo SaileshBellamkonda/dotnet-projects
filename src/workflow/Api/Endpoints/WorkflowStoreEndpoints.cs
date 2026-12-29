@@ -37,7 +37,8 @@ namespace GoldBull.Workflow.Api.Endpoints;
 /// <see cref="Store.WorkflowQueryResult"/>, <see cref="Store.WorkflowCountResult"/>, <see cref="Store.WorkflowPurgeFilter"/>,
 /// <see cref="Store.WorkflowPurgeResult"/>, <see cref="WorkflowSnapshot"/>, <see cref="Store.WorkflowHistoryEnvelope"/>,
 /// <see cref="Store.WorkflowStepQueueEntry"/>, <see cref="Store.WorkflowLogAppendRequest"/>, <see cref="Store.WorkflowLogQuery"/>,
-/// <see cref="Store.WorkflowLogEntry"/>, <see cref="Store.WorkflowWorkerRegistration"/>, <see cref="Store.WorkflowWorkerInfo"/> —
+/// <see cref="Store.WorkflowLogEntry"/>, <see cref="Store.WorkflowWorkerRegistration"/>, <see cref="Store.WorkflowWorkerInfo"/>,
+/// <see cref="Store.WorkflowConnectorVersion"/> —
 /// following the same precedent <see cref="WorkflowEndpoints"/> already set for <see cref="Store.WorkflowPurgeFilter"/>
 /// and the entity-cleanup requests: this is a faithful proxy to the storage SPI, not a human-facing shape, so there
 /// is nothing a hand-mirrored DTO would add. Only the loose scalar parameters a few SPI members take (an
@@ -61,6 +62,11 @@ namespace GoldBull.Workflow.Api.Endpoints;
 /// <strong>What a worker registers is untrusted.</strong> The registry routes under <c>/store/workers</c> refuse a
 /// registration that exceeds <see cref="Store.WorkflowWorkerRegistryLimits"/> with <c>400</c>, and answer <c>501</c> when
 /// the hub's store does not implement <see cref="Store.IWorkflowWorkerRegistry"/>.
+/// </para>
+/// <para>
+/// <strong>Connectors are only read here.</strong> The routes under <c>/store/connectors</c> answer <c>501</c> when the hub's
+/// store does not implement <see cref="Store.IWorkflowConnectorStore"/> or says it cannot serve them. No route of this plane
+/// publishes a connector or changes its status, so a worker's key cannot.
 /// </para>
 /// <para>
 /// <strong>Changes are followed on a route of their own, <c>/store/changes</c>,</strong> a server-sent event stream of the
@@ -118,6 +124,7 @@ internal static partial class WorkflowStoreEndpoints
 		group.MapApprovalEndpoints();
 		group.MapApprovalNoticeEndpoints();
 		group.MapWorkerEndpoints();
+		group.MapConnectorEndpoints();
 		group.MapChangeEndpoints();
 
 		return group;
