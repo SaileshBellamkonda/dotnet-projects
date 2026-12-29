@@ -4,7 +4,7 @@ A throwaway IBM Db2 container for tests. The package is built on `GoldBull.Berth
 Db2 module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-Db2Container db2 = new Db2Builder("icr.io/db2_community/db2:12.1.0.0")
+Db2Container db2 = new Db2Builder("icr.io/db2_community/db2:12.1.0.0@sha256:feaf79431bedf185b1fc8fcf2ac2ae020be54eb78e774d44bf467da55e63e1e2")
     .WithAcceptLicenseAgreement(true)
     .Build();
 

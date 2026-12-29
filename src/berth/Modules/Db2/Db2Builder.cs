@@ -32,7 +32,7 @@ public sealed class Db2Builder : ContainerBuilder<Db2Builder, Db2Container, Db2C
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>icr.io/db2_community/db2:12.1.0.0</c>).
+	/// (e.g., <c>icr.io/db2_community/db2:12.1.0.0@sha256:feaf79431bedf185b1fc8fcf2ac2ae020be54eb78e774d44bf467da55e63e1e2</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/r/ibmcom/db2/tags" />.

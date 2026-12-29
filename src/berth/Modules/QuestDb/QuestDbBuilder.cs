@@ -42,7 +42,7 @@ public sealed class QuestDbBuilder : ContainerBuilder<QuestDbBuilder, QuestDbCon
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>questdb/questdb:10.0.1</c>).
+	/// (e.g., <c>questdb/questdb:10.0.1@sha256:67eaed863ebb2383227919ea9a5499a4a39ceca3862c20b974c84a10e11cdf89</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/r/questdb/questdb/tags" />.

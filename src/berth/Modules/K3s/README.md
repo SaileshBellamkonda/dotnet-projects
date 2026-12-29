@@ -4,7 +4,7 @@ A throwaway K3s Kubernetes cluster in a container for tests. The package is buil
 modified copy of the K3s module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-K3sContainer k3s = new K3sBuilder("rancher/k3s:v1.26.2-k3s1").Build();
+K3sContainer k3s = new K3sBuilder("rancher/k3s:v1.26.2-k3s1@sha256:a0a409f92f0d0a51b5688f055327035ad3bb8fba5ef73f698c5fb09481039804").Build();
 
 await k3s.StartAsync(cancellationToken);
 

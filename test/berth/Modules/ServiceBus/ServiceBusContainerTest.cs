@@ -124,7 +124,7 @@ public abstract class ServiceBusContainerTest : IAsyncLifetime
 			Network = new NetworkBuilder()
 				.Build();
 
-			Container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04")
+			Container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04@sha256:c1aa8afe9b06eab64c9774a4802dcd032205d1be785b1fd51e1c0151e7586b74")
 				.WithNetwork(Network)
 				.WithNetworkAliases(DatabaseNetworkAlias)
 				.Build();

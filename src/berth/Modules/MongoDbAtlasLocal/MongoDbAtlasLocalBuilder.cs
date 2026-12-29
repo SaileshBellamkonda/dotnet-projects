@@ -33,7 +33,7 @@ public sealed class MongoDbAtlasLocalBuilder : ContainerBuilder<MongoDbAtlasLoca
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>mongodb/mongodb-atlas-local:8.0</c>).
+	/// (e.g., <c>mongodb/mongodb-atlas-local:8.0@sha256:70b1080923e7072ebd4de68597fbcaff3a1314a680301a276f1e037117ff2778</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/r/mongodb/mongodb-atlas-local/tags" />.

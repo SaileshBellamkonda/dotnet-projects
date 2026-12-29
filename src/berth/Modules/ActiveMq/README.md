@@ -4,7 +4,7 @@ A throwaway Apache ActiveMQ Artemis container for tests. The package is built on
 modified copy of the ActiveMq module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-ArtemisContainer artemis = new ArtemisBuilder("apache/activemq-artemis:2.31.2").Build();
+ArtemisContainer artemis = new ArtemisBuilder("apache/artemis:2.58.0@sha256:6ab6342e05768a6b174b5c55fd0bf89276e69709f217f52cb5b5344e25d1aa6f").Build();
 
 await artemis.StartAsync(cancellationToken);
 

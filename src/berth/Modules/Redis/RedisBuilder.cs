@@ -17,7 +17,7 @@ public sealed class RedisBuilder : ContainerBuilder<RedisBuilder, RedisContainer
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>redis:7.0</c>).
+	/// (e.g., <c>redis:7.0@sha256:352c1fdadc91926edda08f45aeb3f27f37194c2f14101229c0523a11195c96e3</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/_/redis/tags" />.

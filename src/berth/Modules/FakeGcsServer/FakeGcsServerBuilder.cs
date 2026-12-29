@@ -22,7 +22,7 @@ public sealed class FakeGcsServerBuilder : ContainerBuilder<FakeGcsServerBuilder
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>fsouza/fake-gcs-server:1.47</c>).
+	/// (e.g., <c>fsouza/fake-gcs-server:1.47@sha256:0eeaaeba5385c7274e8b11a9ff145569799bf17fdb8ba69226a88ff231ad0b44</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/r/fsouza/fake-gcs-server/tags" />.

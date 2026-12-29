@@ -9,7 +9,7 @@ public sealed partial class PostgreSqlContainerTest(ITestOutputHelper testOutput
 {
 	protected override PostgreSqlBuilder Configure()
 	{
-		return new PostgreSqlBuilder("postgres:15.1")
+		return new PostgreSqlBuilder("postgres:15.1@sha256:02547253a07e6edd0c070caba1d2a019b7dc7df98b948dc9a909e1808eb77024")
 			.WithResourceMapping(FilePath.Of("Chinook_PostgreSql_AutoIncrementPKs.sql"), DirectoryPath.Of("/docker-entrypoint-initdb.d/"));
 	}
 }

@@ -21,7 +21,7 @@ own development, so the module is built and not proven against a running Seq her
 ## Use
 
 ```csharp
-SeqContainer seq = new SeqBuilder("datalust/seq:2025.2")
+SeqContainer seq = new SeqBuilder("datalust/seq:2025.2@sha256:868a12e93ec0b8c993767a7dd4cd6c8ebc441511c79e4cfac66c911f62d4db65")
     .WithAcceptLicenseAgreement(true)
     .Build();
 

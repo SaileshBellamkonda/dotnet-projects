@@ -32,7 +32,7 @@ public sealed class ServiceBusBuilder : ContainerBuilder<ServiceBusBuilder, Serv
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>mcr.microsoft.com/azure-messaging/servicebus-emulator:latest</c>).
+	/// (e.g., <c>mcr.microsoft.com/azure-messaging/servicebus-emulator:latest@sha256:5a96d893b245031740f7d46e0fe5ff282d24b78c4b7d761dd57590f3f010a9b3</c>, version 1.0.0, published on 2026-07-01).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://mcr.microsoft.com/en-us/artifact/mar/azure-messaging/servicebus-emulator/tags" />.
@@ -151,7 +151,7 @@ public sealed class ServiceBusBuilder : ContainerBuilder<ServiceBusBuilder, Serv
 		// we configure one.
 		var network = CreateSidecarNetwork();
 
-		var container = ConfigureSidecar(new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04"))
+		var container = ConfigureSidecar(new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04@sha256:c1aa8afe9b06eab64c9774a4802dcd032205d1be785b1fd51e1c0151e7586b74"))
 			.WithNetwork(network)
 			.WithNetworkAliases(DatabaseNetworkAlias)
 			.Build();

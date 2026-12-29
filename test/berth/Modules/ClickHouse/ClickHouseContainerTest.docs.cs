@@ -34,8 +34,11 @@ public abstract partial class ClickHouseContainerTest
 			// When
 			connection.Open();
 
+			using var command = connection.CreateCommand();
+			command.CommandText = "SELECT 1";
+
 			// Then
-			Assert.Equal(ConnectionState.Open, connection.State);
+			Assert.Equal(1, Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture));
 		}
 		// <!-- -8<- [end:EstablishConnection] -->
 

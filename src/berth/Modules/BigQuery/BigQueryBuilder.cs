@@ -22,7 +22,7 @@ public sealed class BigQueryBuilder : ContainerBuilder<BigQueryBuilder, BigQuery
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>ghcr.io/goccy/bigquery-emulator:0.4</c>).
+	/// (e.g., <c>ghcr.io/goccy/bigquery-emulator:0.4@sha256:967b9efed8c5d0228b8f0370ce37c387df8a799ad53a34c2e96f6a8dfcb0dda2</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://github.com/goccy/bigquery-emulator/pkgs/container/bigquery-emulator" />.

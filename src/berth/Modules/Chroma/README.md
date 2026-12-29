@@ -4,7 +4,7 @@ A throwaway Chroma vector database for tests. The package is built on `GoldBull.
 the Chroma module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-ChromaContainer chroma = new ChromaBuilder("chromadb/chroma:1.5.9").Build();
+ChromaContainer chroma = new ChromaBuilder("chromadb/chroma:1.5.9@sha256:1e0b73a187a28757c572acba508c46f48c9e8b0acaf5c20e6d95cdedce1acdf6").Build();
 
 await chroma.StartAsync(cancellationToken);
 

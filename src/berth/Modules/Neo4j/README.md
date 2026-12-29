@@ -4,7 +4,7 @@ A throwaway Neo4j container for tests. The package is built on `GoldBull.Berth` 
 Neo4j module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-Neo4jContainer neo4j = new Neo4jBuilder("neo4j:5.4.0").Build();
+Neo4jContainer neo4j = new Neo4jBuilder("neo4j:5.4.0@sha256:e625de2c59795afe0d58c81aed32a3771858e069c537123fb55ae958246cd66b").Build();
 
 await neo4j.StartAsync(cancellationToken);
 

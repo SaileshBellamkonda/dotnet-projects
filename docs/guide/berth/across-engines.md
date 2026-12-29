@@ -26,7 +26,7 @@ Every runtime throws for a network gateway and for a health check in a form othe
 `wslc` cannot pause a container. Whether a container will be paused has to be said before it is created:
 
 ```csharp
-await using IContainer redis = new RedisBuilder("redis:7.0.15")
+await using IContainer redis = new RedisBuilder("redis:7.0.15@sha256:352c1fdadc91926edda08f45aeb3f27f37194c2f14101229c0523a11195c96e3")
 	.WithPauseSupport()
 	.Build();
 
@@ -64,13 +64,13 @@ package starts a small stand-in container that forwards the connections, so a co
 ```csharp
 await using INetwork network = new NetworkBuilder().Build();
 
-await using IContainer linux = new ContainerBuilder("nginx:1.29")
+await using IContainer linux = new ContainerBuilder("nginx:1.29@sha256:1881968aff6f7cdcc4b888c00a11f4ce241ad7ec957e0cb4a9e19e93a3ff87ea")
 	.WithNetwork(network)
 	.WithNetworkAliases("linux-web")
 	.WithPortBinding(80, true)
 	.Build();
 
-await using IContainer windows = new ContainerBuilder("mcr.microsoft.com/windows/servercore:ltsc2025")
+await using IContainer windows = new ContainerBuilder("mcr.microsoft.com/windows/servercore:ltsc2025@sha256:ff9b3cd907a8ad1f2634cb194f9687eee3f78698a08c39abb66e9752876f3a95")
 	.WithRuntime("windows")
 	.WithNetwork(network)
 	.WithEntrypoint("powershell.exe", "-NoProfile", "-Command", "Start-Sleep -Seconds 600")

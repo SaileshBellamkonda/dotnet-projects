@@ -22,7 +22,7 @@ public sealed class CassandraBuilder : ContainerBuilder<CassandraBuilder, Cassan
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>cassandra:5.0</c>).
+	/// (e.g., <c>cassandra:5.0@sha256:f65a731d1f9cb554205ef5af05ee62b7607076b4b63e4606f52319e84b53db6f</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/_/cassandra/tags" />.

@@ -4,7 +4,7 @@ A throwaway MySQL container for tests. The package is built on `GoldBull.Berth` 
 the MySql module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-MySqlContainer mySql = new MySqlBuilder("mysql:8.0.45").Build();
+MySqlContainer mySql = new MySqlBuilder("mysql:8.0.45@sha256:a3dff78d876222746a0bacc36dd7e4bf9e673c85fb7ee0d12ed25bd32c43c19b").Build();
 
 await mySql.StartAsync(cancellationToken);
 

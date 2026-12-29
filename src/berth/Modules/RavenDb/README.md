@@ -4,7 +4,7 @@ A throwaway RavenDB container for tests. The package is built on `GoldBull.Berth
 the RavenDb module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-RavenDbContainer ravenDb = new RavenDbBuilder("ravendb/ravendb:5.4-ubuntu-latest").Build();
+RavenDbContainer ravenDb = new RavenDbBuilder("ravendb/ravendb:5.4-ubuntu-latest@sha256:169bd94471f0692a1cc6c6c1cc0062fa109d9c5051d7c8e858da709ba9d44836").Build();
 
 await ravenDb.StartAsync(cancellationToken);
 

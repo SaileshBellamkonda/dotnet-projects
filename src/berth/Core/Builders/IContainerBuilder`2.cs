@@ -289,7 +289,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// <param name="fileMode">The POSIX file mode permission.</param>
 	/// <example>
 	///   <code>
-	///   _ = new ContainerBuilder("alpine:3.20.0")
+	///   _ = new ContainerBuilder("alpine:3.20.0@sha256:77726ef6b57ddf65bb551896826ec38bc3e53f75cdde31354fbffb4f25238ebd")
 	///     .WithResourceMapping(
 	///       Encoding.UTF8.GetBytes("{}"),
 	///       FilePath.Of("/app/appsettings.json"));
@@ -321,7 +321,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// <param name="fileMode">The POSIX file mode permission.</param>
 	/// <example>
 	///   <code>
-	///   _ = new ContainerBuilder("alpine:3.20.0")
+	///   _ = new ContainerBuilder("alpine:3.20.0@sha256:77726ef6b57ddf65bb551896826ec38bc3e53f75cdde31354fbffb4f25238ebd")
 	///     .WithResourceMapping(
 	///       DirectoryPath.Of("."),
 	///       DirectoryPath.Of("/app/"));
@@ -353,7 +353,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// <param name="fileMode">The POSIX file mode permission.</param>
 	/// <example>
 	///   <code>
-	///   _ = new ContainerBuilder("alpine:3.20.0")
+	///   _ = new ContainerBuilder("alpine:3.20.0@sha256:77726ef6b57ddf65bb551896826ec38bc3e53f75cdde31354fbffb4f25238ebd")
 	///     .WithResourceMapping(
 	///       FilePath.Of("appsettings.json"),
 	///       DirectoryPath.Of("/app/"));
@@ -385,7 +385,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// <param name="fileMode">The POSIX file mode permission.</param>
 	/// <example>
 	///   <code>
-	///   _ = new ContainerBuilder("alpine:3.20.0")
+	///   _ = new ContainerBuilder("alpine:3.20.0@sha256:77726ef6b57ddf65bb551896826ec38bc3e53f75cdde31354fbffb4f25238ebd")
 	///     .WithResourceMapping(
 	///       FilePath.Of("appsettings.Container.json"),
 	///       FilePath.Of("/app/appsettings.json"));
@@ -440,7 +440,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// <param name="fileMode">The POSIX file mode permission.</param>
 	/// <example>
 	///   <code>
-	///   _ = new ContainerBuilder("alpine:3.20.0")
+	///   _ = new ContainerBuilder("alpine:3.20.0@sha256:77726ef6b57ddf65bb551896826ec38bc3e53f75cdde31354fbffb4f25238ebd")
 	///     .WithResourceMapping(
 	///       new Uri("https://localhost:8080/appsettings.json"),
 	///       DirectoryPath.Of("/app"));
@@ -486,7 +486,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// <param name="fileMode">The POSIX file mode permission.</param>
 	/// <example>
 	///   <code>
-	///   _ = new ContainerBuilder("alpine:3.20.0")
+	///   _ = new ContainerBuilder("alpine:3.20.0@sha256:77726ef6b57ddf65bb551896826ec38bc3e53f75cdde31354fbffb4f25238ebd")
 	///     .WithResourceMapping(
 	///       new Uri("https://localhost:8080/appsettings.json"),
 	///       FilePath.Of("/app/appsettings.json"));

@@ -21,7 +21,7 @@ public sealed class KustoBuilder : ContainerBuilder<KustoBuilder, KustoContainer
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>mcr.microsoft.com/azuredataexplorer/kustainer-linux:latest</c>).
+	/// (e.g., <c>mcr.microsoft.com/azuredataexplorer/kustainer-linux:latest@sha256:8ee6cfdc24cc9f247f12018240e71fbac6887514e25933e31485fe703b4e1cfc</c>, the latest tag as published on 2026-12-25).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://learn.microsoft.com/azure/data-explorer/kusto-emulator-overview" />.

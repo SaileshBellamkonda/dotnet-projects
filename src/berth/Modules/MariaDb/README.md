@@ -4,7 +4,7 @@ A throwaway MariaDB container for tests. The package is built on `GoldBull.Berth
 the MariaDb module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-MariaDbContainer mariaDb = new MariaDbBuilder("mariadb:10.10.7").Build();
+MariaDbContainer mariaDb = new MariaDbBuilder("mariadb:10.10.7@sha256:334b315c10e5d0db1dc2305bfa27f7760335272a157364158dc30b10b70dfa9b").Build();
 
 await mariaDb.StartAsync(cancellationToken);
 

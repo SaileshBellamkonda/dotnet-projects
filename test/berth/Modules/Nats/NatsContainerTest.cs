@@ -49,21 +49,29 @@ public abstract class NatsContainerTest : IAsyncLifetime
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
-	public void GetStringReturnsPublishString()
+	public async Task GetStringReturnsPublishString()
 	{
 		// Given
 		var subject = Guid.NewGuid().ToString("D");
 
 		var message = Guid.NewGuid().ToString("D");
 
-		using var client = new ConnectionFactory().CreateConnection(_natsContainer.GetConnectionString());
+		var client = new NatsClient(_natsContainer.GetConnectionString());
 
-		using var subscription = client.SubscribeSync(subject);
+		await using ConfiguredAsyncDisposable clientDisposal = client.ConfigureAwait(true);
+
+		// The subscription exists on the server before the publish, which uses the same connection.
+		var subscription = await client.Connection.SubscribeCoreAsync<string>(subject, cancellationToken: TestContext.Current.CancellationToken)
+			.ConfigureAwait(true);
+
+		await using ConfiguredAsyncDisposable subscriptionDisposal = subscription.ConfigureAwait(true);
 
 		// When
-		client.Publish(subject, Encoding.Default.GetBytes(message));
+		await client.PublishAsync(subject, message, cancellationToken: TestContext.Current.CancellationToken)
+			.ConfigureAwait(true);
 
-		var actualMessage = Encoding.Default.GetString(subscription.NextMessage().Data);
+		var actualMessage = (await subscription.Msgs.ReadAsync(TestContext.Current.CancellationToken)
+			.ConfigureAwait(true)).Data;
 
 		// Then
 		Assert.Equal(message, actualMessage);

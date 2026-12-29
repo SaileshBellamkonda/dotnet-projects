@@ -27,7 +27,7 @@ public sealed class TypesenseBuilder : ContainerBuilder<TypesenseBuilder, Typese
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>typesense/typesense:28.0</c>).
+	/// (e.g., <c>typesense/typesense:28.0@sha256:6955c02616216b3464880b5324e4ca4f0a43ac228d1494ba33e8b79cc6d79ad3</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/r/typesense/typesense/tags" />.

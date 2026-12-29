@@ -54,7 +54,7 @@ public sealed class ElasticsearchBuilder : ContainerBuilder<ElasticsearchBuilder
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>elasticsearch:8.6.1</c>).
+	/// (e.g., <c>elasticsearch:8.6.1@sha256:6242ee491ce3bbdb60543ae31e095630da00a413fa7d3885966a0642734bb69d</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/_/elasticsearch/tags" />.

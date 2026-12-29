@@ -38,12 +38,12 @@ public sealed class KafkaContainerRegistryTest : IAsyncLifetime
 		_network = new NetworkBuilder()
 			.Build();
 
-		_kafkaContainer = new KafkaBuilder("confluentinc/cp-kafka:6.1.9")
+		_kafkaContainer = new KafkaBuilder("confluentinc/cp-kafka:6.1.9@sha256:96954c63c443ea33a3e36a00a8ebcfe43d2b52cc58da1222bf48ba2bd87da61f")
 			.WithNetwork(_network)
 			.WithListener(Listener)
 			.Build();
 
-		_schemaRegistryContainer = new ContainerBuilder("confluentinc/cp-schema-registry:6.1.9")
+		_schemaRegistryContainer = new ContainerBuilder("confluentinc/cp-schema-registry:6.1.9@sha256:910a2f0b74b4b4155edb63bf7955b81b3998e5fddd5fb06bc671034f83cf7a2d")
 			.WithPortBinding(RestPort, true)
 			.WithNetwork(_network)
 			.WithNetworkAliases(SchemaRegistryNetworkAlias)

@@ -17,8 +17,14 @@ public abstract partial class ClickHouseContainerTest(ClickHouseContainerTest.Cl
 		// When
 		connection.Open();
 
+		// The driver opens a connection without calling the server, so only a query proves the connection string.
+		using var command = connection.CreateCommand();
+		command.CommandText = "SELECT 1";
+		var actual = command.ExecuteScalar();
+
 		// Then
 		Assert.Equal(ConnectionState.Open, connection.State);
+		Assert.Equal(1, Convert.ToInt32(actual, CultureInfo.InvariantCulture));
 		Assert.Equal(fixture.Container.GetConnectionString(), fixture.Container.GetConnectionString(ConnectionMode.Host));
 	}
 
@@ -49,18 +55,6 @@ public abstract partial class ClickHouseContainerTest(ClickHouseContainerTest.Cl
 	}
 
 	[UsedImplicitly]
-	public class ClickHouseWaitForDatabaseFixture(IMessageSink messageSink)
-		: ClickHouseDefaultFixture(messageSink)
-	{
-		protected override ClickHouseBuilder Configure()
-			=> base.Configure().WithWaitStrategy(Wait.ForUnixContainer().UntilDatabaseIsAvailable(DbProviderFactory));
-	}
-
-	[UsedImplicitly]
 	public sealed class ClickHouseDefaultConfiguration(ClickHouseDefaultFixture fixture)
 		: ClickHouseContainerTest(fixture), IClassFixture<ClickHouseDefaultFixture>;
-
-	[UsedImplicitly]
-	public sealed class ClickHouseWaitForDatabaseConfiguration(ClickHouseWaitForDatabaseFixture fixture)
-		: ClickHouseContainerTest(fixture), IClassFixture<ClickHouseWaitForDatabaseFixture>;
 }

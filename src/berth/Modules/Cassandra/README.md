@@ -4,7 +4,7 @@ A throwaway Apache Cassandra container for tests. The package is built on `GoldB
 copy of the Cassandra module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-CassandraContainer cassandra = new CassandraBuilder("cassandra:5.0.6").Build();
+CassandraContainer cassandra = new CassandraBuilder("cassandra:5.0.6@sha256:f56458c007cf111c663a23bd19d8e49a4228212b02a46c080f5384ded47ade6f").Build();
 
 await cassandra.StartAsync(cancellationToken);
 

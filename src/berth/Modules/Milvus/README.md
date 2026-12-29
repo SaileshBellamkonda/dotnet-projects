@@ -4,7 +4,7 @@ A throwaway Milvus vector database for tests. The package is built on `GoldBull.
 the Milvus module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-MilvusContainer milvus = new MilvusBuilder("milvusdb/milvus:v2.3.10").Build();
+MilvusContainer milvus = new MilvusBuilder("milvusdb/milvus:v2.3.10@sha256:cf484d4ed5a29d4f33664152a0793aeff6b19a03da8f7ce07a9a4834ce2ed2dd").Build();
 
 await milvus.StartAsync(cancellationToken);
 

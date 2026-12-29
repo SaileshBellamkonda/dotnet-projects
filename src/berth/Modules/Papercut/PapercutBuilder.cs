@@ -22,7 +22,7 @@ public sealed class PapercutBuilder : ContainerBuilder<PapercutBuilder, Papercut
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>changemakerstudiosus/papercut-smtp:7.0</c>).
+	/// (e.g., <c>changemakerstudiosus/papercut-smtp:7.0@sha256:edaad598b6d2f84e73e9f7f7f3e05f04da54677643664854c7a141fabd5835f7</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/r/changemakerstudiosus/papercut-smtp/tags" />.

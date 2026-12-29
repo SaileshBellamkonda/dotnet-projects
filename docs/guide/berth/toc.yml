@@ -8,3 +8,5 @@
   href: compose.md
 - name: Modules
   href: modules.md
+- name: Container images
+  href: images.md

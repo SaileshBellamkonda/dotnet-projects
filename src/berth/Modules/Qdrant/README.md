@@ -4,7 +4,7 @@ A throwaway Qdrant vector database for tests. The package is built on `GoldBull.
 the Qdrant module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-QdrantContainer qdrant = new QdrantBuilder("qdrant/qdrant:v1.13.4").Build();
+QdrantContainer qdrant = new QdrantBuilder("qdrant/qdrant:v1.13.4@sha256:318c11b72aaab96b36e9662ad244de3cabd0653a1b942d4e8191f18296c81af0").Build();
 
 await qdrant.StartAsync(cancellationToken);
 

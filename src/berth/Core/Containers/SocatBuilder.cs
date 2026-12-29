@@ -12,7 +12,7 @@ public sealed class SocatBuilder : ContainerBuilder<SocatBuilder, SocatContainer
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>alpine/socat:1.7.4.4</c>).
+	/// (e.g., <c>alpine/socat:1.7.4.4@sha256:93efcf633c5489b170404df25e289f811cabeea728a5367f0c9b1560982edf14</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/r/alpine/socat/tags" />.

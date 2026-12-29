@@ -4,7 +4,7 @@ A throwaway Apache CouchDB container for tests. The package is built on `GoldBul
 copy of the CouchDb module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-CouchDbContainer couchDb = new CouchDbBuilder("couchdb:3.3.3").Build();
+CouchDbContainer couchDb = new CouchDbBuilder("couchdb:3.3.3@sha256:307a3f5276f64c0db28f226b7b5c180b8f2c851afa681cfb4fbb1b1fe7fd5587").Build();
 
 await couchDb.StartAsync(cancellationToken);
 

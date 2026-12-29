@@ -4,7 +4,7 @@ A throwaway Redis container for tests. The package is built on `GoldBull.Berth` 
 the Redis module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-RedisContainer redis = new RedisBuilder("redis:7.0.15").Build();
+RedisContainer redis = new RedisBuilder("redis:7.0.15@sha256:352c1fdadc91926edda08f45aeb3f27f37194c2f14101229c0523a11195c96e3").Build();
 
 await redis.StartAsync(cancellationToken);
 

@@ -4,7 +4,7 @@ A throwaway InfluxDB 2 database for tests. The package is built on `GoldBull.Ber
 InfluxDB module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-InfluxDbContainer influxDb = new InfluxDbBuilder("influxdb:2.7.12").WithAdminToken("test-token").Build();
+InfluxDbContainer influxDb = new InfluxDbBuilder("influxdb:2.7.12@sha256:3de4b6d4a18415d3d0e3b1c6409be46630bf6e5a01fcab3000b00c5c809128df").WithAdminToken("test-token").Build();
 
 await influxDb.StartAsync(cancellationToken);
 

@@ -4,7 +4,7 @@ A throwaway HashiCorp Consul container for tests. The package is built on `GoldB
 copy of the Consul module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-ConsulContainer consul = new ConsulBuilder("consul:1.15.4").Build();
+ConsulContainer consul = new ConsulBuilder("consul:1.15.4@sha256:10084bbbed746968b0b9f8edab2f8552e44f117e35b88153a5e0a3ad1e15aa1a").Build();
 
 await consul.StartAsync(cancellationToken);
 

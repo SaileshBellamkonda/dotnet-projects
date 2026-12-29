@@ -17,7 +17,7 @@ public sealed class OllamaBuilder : ContainerBuilder<OllamaBuilder, OllamaContai
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>ollama/ollama:0.6.6</c>).
+	/// (e.g., <c>ollama/ollama:0.6.6@sha256:d42df3fe2285ca1f9f3b6f90dce394d73d7dd024a63104f9a5056ce1da4db1be</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/r/ollama/ollama/tags" />.

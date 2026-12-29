@@ -22,7 +22,7 @@ public sealed class WeaviateBuilder : ContainerBuilder<WeaviateBuilder, Weaviate
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>semitechnologies/weaviate:1.26.14</c>).
+	/// (e.g., <c>semitechnologies/weaviate:1.26.14@sha256:be4afbbbb56bd35457076c5c01a5eb5d0aa544563706bd5477d4bfa68cc03a5c</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/r/semitechnologies/weaviate/tags" />.

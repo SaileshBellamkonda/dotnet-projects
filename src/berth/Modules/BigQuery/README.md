@@ -4,7 +4,7 @@ A throwaway BigQuery emulator in a container for tests. The package is built on 
 modified copy of the BigQuery module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-BigQueryContainer bigQuery = new BigQueryBuilder("ghcr.io/goccy/bigquery-emulator:0.4.4").Build();
+BigQueryContainer bigQuery = new BigQueryBuilder("ghcr.io/goccy/bigquery-emulator:0.4.4@sha256:967b9efed8c5d0228b8f0370ce37c387df8a799ad53a34c2e96f6a8dfcb0dda2").Build();
 
 await bigQuery.StartAsync(cancellationToken);
 

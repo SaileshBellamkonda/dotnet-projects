@@ -20,7 +20,7 @@ public sealed class WebDriverBuilder : ContainerBuilder<WebDriverBuilder, WebDri
 	/// <summary>
 	/// The default image of the recording container.
 	/// </summary>
-	public const string FFmpegImage = "selenium/video:ffmpeg-4.3.1-20230306";
+	public const string FFmpegImage = "selenium/video:ffmpeg-4.3.1-20230306@sha256:c9432066e752971bd32ac15effa66393ac0bfc1c63d6635e5de0f3aa36fcefb4";
 
 	/// <summary>
 	/// The port of the WebDriver server in the container.
@@ -42,7 +42,7 @@ public sealed class WebDriverBuilder : ContainerBuilder<WebDriverBuilder, WebDri
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>selenium/standalone-chrome:110.0</c>).
+	/// (e.g., <c>selenium/standalone-chrome:110.0@sha256:67185e70f55740ebe1920b132169ad9904c3fd6115ade639e0fe231b1ec5d4f7</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags for standalone Selenium browsers:

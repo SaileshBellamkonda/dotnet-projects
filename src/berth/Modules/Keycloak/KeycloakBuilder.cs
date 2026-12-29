@@ -32,7 +32,7 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>quay.io/keycloak/keycloak:21.1</c>).
+	/// (e.g., <c>quay.io/keycloak/keycloak:21.1@sha256:3408c186dde4a95c2b99ef1290721bf1d253d64ba3a1de0a46c667b8288051f0</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://quay.io/repository/keycloak/keycloak?tab=tags" />.

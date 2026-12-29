@@ -5,7 +5,7 @@ based on a modified copy of the FakeGcsServer module of
 [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-FakeGcsServerContainer storage = new FakeGcsServerBuilder("fsouza/fake-gcs-server:1.47.8").Build();
+FakeGcsServerContainer storage = new FakeGcsServerBuilder("fsouza/fake-gcs-server:1.47.8@sha256:0eeaaeba5385c7274e8b11a9ff145569799bf17fdb8ba69226a88ff231ad0b44").Build();
 
 await storage.StartAsync(cancellationToken);
 

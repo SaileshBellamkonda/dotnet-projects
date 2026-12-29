@@ -10,7 +10,7 @@ public sealed class SeqBuilder : ContainerBuilder<SeqBuilder, SeqContainer, SeqC
 	/// <summary>
 	/// The image of the obsolete parameterless constructor.
 	/// </summary>
-	public const string SeqImage = "datalust/seq:2025.2";
+	public const string SeqImage = "datalust/seq:2025.2@sha256:868a12e93ec0b8c993767a7dd4cd6c8ebc441511c79e4cfac66c911f62d4db65";
 
 	/// <summary>
 	/// The port of the web interface and the HTTP API in the container.
@@ -22,7 +22,7 @@ public sealed class SeqBuilder : ContainerBuilder<SeqBuilder, SeqContainer, SeqC
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>datalust/seq:2025.2</c>).
+	/// (e.g., <c>datalust/seq:2025.2@sha256:868a12e93ec0b8c993767a7dd4cd6c8ebc441511c79e4cfac66c911f62d4db65</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/r/datalust/seq" />.

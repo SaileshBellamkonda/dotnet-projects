@@ -5,7 +5,7 @@ built on `GoldBull.Berth` and is based on a modified copy of the Mailpit module 
 [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-MailpitContainer mailpit = new MailpitBuilder("axllent/mailpit:v1.30").Build();
+MailpitContainer mailpit = new MailpitBuilder("axllent/mailpit:v1.30@sha256:5a49a77c5bdbe7c5474450b4f46348d09949df3695257729c93a30369382d4f6").Build();
 
 await mailpit.StartAsync(cancellationToken);
 

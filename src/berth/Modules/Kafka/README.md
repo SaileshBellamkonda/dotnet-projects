@@ -4,7 +4,7 @@ A throwaway Apache Kafka container for tests. The package is built on `GoldBull.
 the Kafka module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-KafkaContainer kafka = new KafkaBuilder("apache/kafka:4.1.1").Build();
+KafkaContainer kafka = new KafkaBuilder("apache/kafka:4.1.1@sha256:0bc1bb2478f45b6cea78864df86acdc11e8df2c5172477819a4d12942cbe5d40").Build();
 
 await kafka.StartAsync(cancellationToken);
 
@@ -25,7 +25,7 @@ use the container for tests only. The package needs a
   of each image before you use it.
 
 The tests of this module run these images: `apache/kafka:4.1.1`, `apache/kafka-native:4.4.0`,
-`confluentinc/cp-kafka` 6.1.9, 7.5.12 and 8.2.4, and `confluentinc/cp-kafkacat:6.1.9`. The one test that needs
+`confluentinc/cp-kafka` 6.1.9, 7.5.12 and 8.2.4, and `confluentinc/cp-kcat:8.2.5`. The one test that needs
 `confluentinc/cp-schema-registry` does not run unless you ask for it.
 
 Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

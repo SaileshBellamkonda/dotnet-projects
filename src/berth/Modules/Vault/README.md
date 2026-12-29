@@ -5,7 +5,7 @@ based on a modified copy of the Vault module of
 [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-VaultContainer vault = new VaultBuilder("hashicorp/vault:2.2.0").Build();
+VaultContainer vault = new VaultBuilder("hashicorp/vault:2.2.0@sha256:e0acd3c681bdf57f002d7214e5d050b876e1704678005c6b0406dd96a65be919").Build();
 
 await vault.StartAsync(cancellationToken);
 

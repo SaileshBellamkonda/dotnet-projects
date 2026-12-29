@@ -1,1 +1,1 @@
-FROM gvenzl/oracle-xe:21.3.0-slim-faststart@sha256:f82bccdf6020d27373fdf0e93046b63eb3f777a0289e329d9839feebaf4555de
+FROM container-registry.oracle.com/database/free:23.26.4.0-lite-amd64@sha256:51836f712638fff7fd6d9cf8fe2d8cc91b3bd910aaad30292eb9c58935cbce5f

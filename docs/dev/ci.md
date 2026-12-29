@@ -252,7 +252,7 @@ The Berth tests start containers, and they run on every runtime of the library. 
 request and a release, all of these jobs gate the packages:
 
 - `test-berth` of `build-and-publish.yml` runs them on the Docker of Ubuntu. It has one leg per batch of modules
-  (`core`, `databases`, `relational`, `oracle`, `analytics`, `search`, `search-2`, `ai`, `cloud`, `cloud-2`, `document`,
+  (`core`, `databases`, `relational`, `oracle`, `analytics`, `search`, `search-2`, `ai`, `cloud`, `document`,
   `sidecar`, `tooling`, `messaging`, `messaging-2`, `privileged` and `google`), each with its own build archive
   `build-berth-<leg>`, time limit and test steps.
   `test/berth/Modules/MongoDbAtlasLocal` is built with the `document` leg and never run: the search process of its image
@@ -262,6 +262,9 @@ request and a release, all of these jobs gate the packages:
   RavenDB image accepts the license agreement of RavenDB.
   `test/berth/Modules/Db2` is built with the `privileged` leg and never run: downloading or using its image accepts IBM's
   license agreement.
+  `test/berth/Modules/DynamoDb` and `test/berth/Modules/Kusto` are built with the `cloud` leg and never run: DynamoDB
+  Local is licensed to holders of an AWS account only, and the terms of the Kusto emulator forbid use for commercial,
+  non-profit or revenue-generating activities. Their container tests are explicit.
   `test/berth/Modules/Seq` is built with the `tooling` leg and never run: running its image accepts the Seq agreement.
   Its test that starts the image is explicit, so a run of the solution does not start it either.
 - `berth-runtimes.yml` runs every other runtime. `build-and-publish.yml` calls it as the job `berth-runtimes`, and

@@ -4,7 +4,7 @@ A throwaway Couchbase Server container for tests. The package is built on `GoldB
 copy of the Couchbase module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-CouchbaseContainer couchbase = new CouchbaseBuilder("couchbase:community-7.0.2").Build();
+CouchbaseContainer couchbase = new CouchbaseBuilder("couchbase:community-7.0.2@sha256:19698d38ea39a37df127b8aedc8a0a636e6b70d05dac2ff8ae8bd7eb23367bfe").Build();
 
 await couchbase.StartAsync(cancellationToken);
 

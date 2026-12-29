@@ -34,7 +34,6 @@
     <Project Path="src/berth/Modules/KurrentDb/Berth.Modules.KurrentDb.csproj" />
     <Project Path="src/berth/Modules/K3s/Berth.Modules.K3s.csproj" />
     <Project Path="src/berth/Modules/Kusto/Berth.Modules.Kusto.csproj" />
-    <Project Path="src/berth/Modules/LocalStack/Berth.Modules.LocalStack.csproj" />
     <Project Path="src/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.csproj" />
     <Project Path="src/berth/Modules/Mailpit/Berth.Modules.Mailpit.csproj" />
     <Project Path="src/berth/Modules/MariaDb/Berth.Modules.MariaDb.csproj" />
@@ -438,7 +437,6 @@
     <Project Path="test/berth/Modules/KurrentDb/Berth.Modules.KurrentDb.Tests.csproj" />
     <Project Path="test/berth/Modules/K3s/Berth.Modules.K3s.Tests.csproj" />
     <Project Path="test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj" />
-    <Project Path="test/berth/Modules/LocalStack/Berth.Modules.LocalStack.Tests.csproj" />
     <Project Path="test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj" />
     <Project Path="test/berth/Modules/Mailpit/Berth.Modules.Mailpit.Tests.csproj" />
     <Project Path="test/berth/Modules/MariaDb/Berth.Modules.MariaDb.Tests.csproj" />

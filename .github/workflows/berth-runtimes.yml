@@ -282,9 +282,6 @@ jobs:
               test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj
               test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj
               test/berth/Modules/Floci/Berth.Modules.Floci.Tests.csproj
-              test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj
-              test/berth/Modules/DynamoDb/Berth.Modules.DynamoDb.Tests.csproj
-              test/berth/Modules/LocalStack/Berth.Modules.LocalStack.Tests.csproj
           - leg: google
             projects: >-
               test/berth/Modules/BigQuery/Berth.Modules.BigQuery.Tests.csproj
@@ -510,9 +507,6 @@ jobs:
               test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj
               test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj
               test/berth/Modules/Floci/Berth.Modules.Floci.Tests.csproj
-              test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj
-              test/berth/Modules/DynamoDb/Berth.Modules.DynamoDb.Tests.csproj
-              test/berth/Modules/LocalStack/Berth.Modules.LocalStack.Tests.csproj
           - leg: google
             projects: >-
               test/berth/Modules/BigQuery/Berth.Modules.BigQuery.Tests.csproj

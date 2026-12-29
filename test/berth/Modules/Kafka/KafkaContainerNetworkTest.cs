@@ -5,7 +5,7 @@ namespace GoldBull.Berth.Modules.Kafka;
 
 public sealed class KafkaContainerNetworkTest : IAsyncLifetime
 {
-	private const string Message = "Message produced by kafkacat";
+	private const string Message = "Message produced by kcat";
 
 	private const string Listener = "kafka:19092";
 
@@ -22,12 +22,12 @@ public sealed class KafkaContainerNetworkTest : IAsyncLifetime
 		_network = new NetworkBuilder()
 			.Build();
 
-		_kafkaContainer = new KafkaBuilder("confluentinc/cp-kafka:6.1.9")
+		_kafkaContainer = new KafkaBuilder("confluentinc/cp-kafka:6.1.9@sha256:96954c63c443ea33a3e36a00a8ebcfe43d2b52cc58da1222bf48ba2bd87da61f")
 			.WithNetwork(_network)
 			.WithListener(Listener)
 			.Build();
 
-		_kCatContainer = new ContainerBuilder("confluentinc/cp-kafkacat:6.1.9")
+		_kCatContainer = new ContainerBuilder("confluentinc/cp-kcat:8.2.5@sha256:b2529688d209dcd7f18cff27c5352020b4f3338c3d20924f108e7da3365db07d")
 			.WithNetwork(_network)
 			.WithEntrypoint(CommonCommands.SleepInfinity)
 			.WithResourceMapping(Encoding.Default.GetBytes(Message), FilePath.Of(DataFilePath))
@@ -59,10 +59,10 @@ public sealed class KafkaContainerNetworkTest : IAsyncLifetime
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task ConsumesProducedKafkaMessage()
 	{
-		_ = await _kCatContainer.ExecAsync(new[] { "kafkacat", "-b", Listener, "-t", "msgs", "-P", "-l", DataFilePath }, TestContext.Current.CancellationToken)
+		_ = await _kCatContainer.ExecAsync(new[] { "kcat", "-b", Listener, "-t", "msgs", "-P", "-l", DataFilePath }, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var execResult = await _kCatContainer.ExecAsync(new[] { "kafkacat", "-b", Listener, "-C", "-t", "msgs", "-c", "1" }, TestContext.Current.CancellationToken)
+		var execResult = await _kCatContainer.ExecAsync(new[] { "kcat", "-b", Listener, "-C", "-t", "msgs", "-c", "1" }, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		Assert.Equal(Message, execResult.Stdout.Trim());

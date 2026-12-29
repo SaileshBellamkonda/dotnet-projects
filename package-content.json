@@ -407,14 +407,6 @@
 				"buildTransitive/GoldBull.Berth.Modules.Kusto.props"
 			]
 		},
-		"GoldBull.Berth.Modules.LocalStack": {
-			"project": "src/berth/Modules/LocalStack/Berth.Modules.LocalStack.csproj",
-			"files": [
-				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
-				"build/GoldBull.Berth.Modules.LocalStack.props",
-				"buildTransitive/GoldBull.Berth.Modules.LocalStack.props"
-			]
-		},
 		"GoldBull.Berth.Modules.LowkeyVault": {
 			"project": "src/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.csproj",
 			"files": [

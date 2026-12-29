@@ -1,6 +1,9 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+// Explicit, so that nothing starts the image unasked: the emulator terms forbid use for commercial, non-profit or
+// revenue-generating activities.
+
 namespace GoldBull.Berth.Modules.Kusto;
 
 public sealed class KustoContainerTest : IAsyncLifetime
@@ -18,7 +21,7 @@ public sealed class KustoContainerTest : IAsyncLifetime
 		return _kustoContainer.DisposeAsync();
 	}
 
-	[Fact]
+	[Fact(Explicit = true)]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task ShowDatabaseReturnsDefaultDbInformation()
 	{

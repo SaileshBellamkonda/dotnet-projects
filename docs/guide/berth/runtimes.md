@@ -33,7 +33,7 @@ calls in the same process fail the same way.
 Probing never chooses `windows`. Ask for it where you need a Windows container:
 
 ```csharp
-IContainer container = new ContainerBuilder("mcr.microsoft.com/windows/servercore:ltsc2025")
+IContainer container = new ContainerBuilder("mcr.microsoft.com/windows/servercore:ltsc2025@sha256:ff9b3cd907a8ad1f2634cb194f9687eee3f78698a08c39abb66e9752876f3a95")
 	.WithRuntime("windows")
 	.WithEntrypoint("powershell.exe", "-NoProfile", "-Command", "Start-Sleep -Seconds 120")
 	.WithWaitStrategy(Wait.ForWindowsContainer())

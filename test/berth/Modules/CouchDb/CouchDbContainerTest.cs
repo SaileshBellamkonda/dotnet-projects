@@ -23,10 +23,13 @@ public sealed class CouchDbContainerTest : IAsyncLifetime
 	public async Task PutDatabaseReturnsHttpStatusCodeCreated()
 	{
 		// Given
-		using var client = new MyCouchClient(_couchDbContainer.GetConnectionString(), "db");
+		var server = new Uri(_couchDbContainer.GetConnectionString());
+
+		using var client = new HttpClient();
+		client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(Uri.UnescapeDataString(server.UserInfo))));
 
 		// When
-		var database = await client.Database.PutAsync(TestContext.Current.CancellationToken)
+		using var database = await client.PutAsync(new Uri(server, "db"), null, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then

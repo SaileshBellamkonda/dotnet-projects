@@ -1661,12 +1661,6 @@ all under the Apache License, Version 2.0; on SharpCompress, ZstdSharp.Port and 
 License; and on Snappier, under the BSD 3-Clause License. They are NuGet dependencies of a test project, and none of
 their files is part of a package of this repository.
 
-## MyCouch (repository only, not packaged)
-
-The tests of the Berth CouchDb module use the NuGet package MyCouch (https://github.com/danielwertheim/mycouch), which
-depends on Ensure.That and Newtonsoft.Json. All are licensed under the MIT License, which their NuGet packages declare.
-They are NuGet dependencies of a test project, and none of their files is part of a package of this repository.
-
 ## Couchbase .NET SDK (repository only, not packaged)
 
 The tests of the Berth Couchbase module use the NuGet package CouchbaseNetClient
@@ -1811,11 +1805,12 @@ The tests of the Berth Firebird module use the NuGet package FirebirdSql.Data.Fi
 Developer's Public License Version 1.0 in the license.txt of the package, a copyleft license that is not permissive. It
 is a dependency of a test project only: no package of this repository references or contains it.
 
-## ClickHouse.Client (repository only, not packaged)
+## ClickHouse.Driver (repository only, not packaged)
 
-The tests of the Berth ClickHouse module use the NuGet package ClickHouse.Client, under the MIT License. It depends on
-NodaTime, under the Apache License 2.0, and on Microsoft packages under the MIT License. These packages are dependencies
-of a test project only: no package of this repository references or contains them.
+The tests of the Berth ClickHouse module use the NuGet package ClickHouse.Driver, under the MIT License; its
+THIRD-PARTY-NOTICES.txt names the code under the MIT and BSD licenses that it includes. It depends on NodaTime, under the
+Apache License 2.0, and on Microsoft packages under the MIT License. These packages are dependencies of a test project
+only: no package of this repository references or contains them.
 
 ## net-questdb-client (repository only, not packaged)
 
@@ -1903,7 +1898,7 @@ runs the tests accepts those terms.
 
 ## AWS SDK for .NET (repository only, not packaged)
 
-The tests of the Berth DynamoDb, Floci and LocalStack modules use the NuGet packages AWSSDK.CloudWatchLogs, AWSSDK.DynamoDBv2,
+The tests of the Berth DynamoDb and Floci modules use the NuGet packages AWSSDK.CloudWatchLogs, AWSSDK.DynamoDBv2,
 AWSSDK.S3, AWSSDK.SimpleNotificationService and AWSSDK.SQS with their dependency AWSSDK.Core, the AWS SDK for .NET of
 Amazon, which declare the Apache License, Version 2.0; the license text is the one given above under Scripts. They are
 dependencies of test projects only, and none of their files is copied into a package of this repository.
@@ -1968,11 +1963,11 @@ The tests of the Berth Pulsar module use the NuGet package DotPulsar, under the 
 declares. Its dependencies are Google.Protobuf (BSD-3-Clause) and Microsoft.Extensions.ObjectPool (MIT License). They are
 dependencies of a test project only: no package of this repository references or contains them.
 
-## NATS.Client (repository only, not packaged)
+## NATS.Net (repository only, not packaged)
 
-The tests of the Berth Nats module use the NuGet package NATS.Client, under the Apache License, Version 2.0, which it
-declares. It is a dependency of a test project only: no package of this repository references or contains it. The license
-text is the one given above under Scripts.
+The tests of the Berth Nats module use the NuGet package NATS.Net with the NATS.Client.* packages and NATS.NKeys that it
+depends on, all under the Apache License, Version 2.0, which they declare. It is a dependency of a test project only: no
+package of this repository references or contains it. The license text is the one given above under Scripts.
 
 ## MQTTnet (repository only, not packaged)
 

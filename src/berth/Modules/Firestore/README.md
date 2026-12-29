@@ -4,7 +4,7 @@ A throwaway Firestore emulator in a container for tests. The package is built on
 modified copy of the Firestore module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-FirestoreContainer firestore = new FirestoreBuilder("gcr.io/google.com/cloudsdktool/google-cloud-cli:582.0.0-emulators").Build();
+FirestoreContainer firestore = new FirestoreBuilder("gcr.io/google.com/cloudsdktool/google-cloud-cli:582.0.0-emulators@sha256:d343049a5b3fc0c880a51412ba0c53a3f6a3fc727978cef52931ea5f6fda5b9f").Build();
 
 await firestore.StartAsync(cancellationToken);
 

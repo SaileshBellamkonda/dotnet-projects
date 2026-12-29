@@ -4,7 +4,7 @@ A throwaway NATS server container for tests. The package is built on `GoldBull.B
 the Nats module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-NatsContainer nats = new NatsBuilder("nats:2.9.25").Build();
+NatsContainer nats = new NatsBuilder("nats:2.9.25@sha256:00e8be056a52303b8462161e443d5dca02115cbbed7562da42943857a33bf385").Build();
 
 await nats.StartAsync(cancellationToken);
 

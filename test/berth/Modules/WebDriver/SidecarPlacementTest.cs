@@ -10,7 +10,7 @@ public sealed class SidecarPlacementTest
 	{
 		var runtime = SidecarInspection.RuntimeOf(new ContainerBuilder(CommonImages.Alpine).Build());
 
-		var container = new WebDriverBuilder("selenium/standalone-chrome:110.0")
+		var container = new WebDriverBuilder("selenium/standalone-chrome:110.0@sha256:67185e70f55740ebe1920b132169ad9904c3fd6115ade639e0fe231b1ec5d4f7")
 			.WithRecording()
 			.WithRuntime(runtime)
 			.WithPauseSupport()

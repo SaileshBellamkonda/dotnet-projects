@@ -6,7 +6,7 @@ Throwaway containers for tests, described with a fluent builder API. The package
 The builders are in `GoldBull.Berth.Builders`, and a container, network, volume or image starts from them:
 
 ```csharp
-IContainer container = new ContainerBuilder("nginx:1.29")
+IContainer container = new ContainerBuilder("nginx:1.29@sha256:1881968aff6f7cdcc4b888c00a11f4ce241ad7ec957e0cb4a9e19e93a3ff87ea")
 	.WithPortBinding(80, true)
 	.Build();
 

@@ -27,7 +27,7 @@ public sealed class RedpandaBuilder : ContainerBuilder<RedpandaBuilder, Redpanda
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>docker.redpanda.com/redpandadata/redpanda:v22.2.1</c>).
+	/// (e.g., <c>docker.redpanda.com/redpandadata/redpanda:v22.2.1@sha256:37cb68aef0d8635de25bd078d20690e9d5f70fe02a92e2b95314c8effc59fc58</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/r/redpandadata/redpanda/tags" />.

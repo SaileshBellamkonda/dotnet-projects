@@ -27,7 +27,7 @@ public sealed class ArangoDbBuilder : ContainerBuilder<ArangoDbBuilder, ArangoDb
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>arangodb:3.11.5</c>).
+	/// (e.g., <c>arangodb:3.12.15@sha256:057850a585157fb7d70817a39ee42242155780379573e5d8638d1f2ce593b38e</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/_/arangodb/tags" />.

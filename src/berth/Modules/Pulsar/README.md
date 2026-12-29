@@ -4,7 +4,7 @@ A throwaway Apache Pulsar container for tests. The package is built on `GoldBull
 the Pulsar module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-PulsarContainer pulsar = new PulsarBuilder("apachepulsar/pulsar:4.0.2").Build();
+PulsarContainer pulsar = new PulsarBuilder("apachepulsar/pulsar:4.0.2@sha256:8c0729055f56a8e30dec5d3cc7f85bd1aea9485858e95da57b96b9e43833b910").Build();
 
 await pulsar.StartAsync(cancellationToken);
 

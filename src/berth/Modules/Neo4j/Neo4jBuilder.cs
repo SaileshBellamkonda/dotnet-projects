@@ -22,7 +22,7 @@ public sealed class Neo4jBuilder : ContainerBuilder<Neo4jBuilder, Neo4jContainer
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>neo4j:5.4</c>).
+	/// (e.g., <c>neo4j:5.4@sha256:e625de2c59795afe0d58c81aed32a3771858e069c537123fb55ae958246cd66b</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/_/neo4j/tags" />.

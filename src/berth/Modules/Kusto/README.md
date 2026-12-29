@@ -3,12 +3,19 @@
 A throwaway Kusto emulator (Azure Data Explorer) for tests. The package is built on `GoldBull.Berth` and is based on a
 modified copy of the Kusto module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
-**Licence:** the emulator image is Microsoft software under the Microsoft Software License Terms, not open source, and
-**the module accepts those terms for you**: it starts the container with `ACCEPT_EULA=Y`. Read them before you use it.
-Microsoft offers the emulator for development and test, not for production or benchmarks.
+**Licence:** the emulator image is Microsoft software under the
+[Azure Data Explorer Emulator license terms](https://aka.ms/adx.emulator.license), not open source, and **the module
+accepts those terms for you**: it starts the container with `ACCEPT_EULA=Y`. Read them before you use it. Among them:
+
+- the use is solely for your internal business purposes, and not in a live operating environment;
+- **no use for commercial, non-profit or revenue-generating activities**: check that your use is allowed;
+- no publishing of benchmark results without Microsoft's written approval.
+
+For this reason this repository builds the tests of this module and does not run them.
 
 ```csharp
-KustoContainer kusto = new KustoBuilder("mcr.microsoft.com/azuredataexplorer/kustainer-linux:latest").Build();
+// The latest tag as published on 2026-12-25.
+KustoContainer kusto = new KustoBuilder("mcr.microsoft.com/azuredataexplorer/kustainer-linux:latest@sha256:8ee6cfdc24cc9f247f12018240e71fbac6887514e25933e31485fe703b4e1cfc").Build();
 
 await kusto.StartAsync(cancellationToken);
 

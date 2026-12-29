@@ -13,7 +13,8 @@ with Microsoft products that collect data and send it to Microsoft.
 EventHubsServiceConfiguration configuration = EventHubsServiceConfiguration.Create()
     .WithEntity("eh-1", 2, "cg-1");
 
-EventHubsContainer eventHubs = new EventHubsBuilder("mcr.microsoft.com/azure-messaging/eventhubs-emulator:latest")
+// Version 1.0.0, published on 2026-06-30.
+EventHubsContainer eventHubs = new EventHubsBuilder("mcr.microsoft.com/azure-messaging/eventhubs-emulator:latest@sha256:be413f0d59541621879e6d197d73f64f3b3ac5fa45861641fdc1430252b8b44b")
     .WithAcceptLicenseAgreement(true)
     .WithConfigurationBuilder(configuration)
     .Build();

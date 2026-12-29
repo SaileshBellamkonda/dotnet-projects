@@ -4,7 +4,7 @@ A throwaway Playwright server for browser tests. The package is built on `GoldBu
 copy of the Playwright module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-PlaywrightContainer playwrightContainer = new PlaywrightBuilder("mcr.microsoft.com/playwright:v1.62.1").Build();
+PlaywrightContainer playwrightContainer = new PlaywrightBuilder("mcr.microsoft.com/playwright:v1.62.1@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e").Build();
 
 await playwrightContainer.StartAsync(cancellationToken);
 
@@ -22,6 +22,7 @@ The image is large, about 950 MB to download. When the container starts, it down
 
 **Licence:** the image is not covered by the licence of this package. Playwright is published under the Apache License
 2.0; the image also holds the Chromium, Firefox and WebKit browsers, Node.js and a Linux distribution, each under its
-own licences.
+own licences. The Chromium of the image is Google Chrome for Testing, under Google's terms. The image also holds Google's
+Widevine module, whose license allows no use of it without a separate agreement with Google.
 
 Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

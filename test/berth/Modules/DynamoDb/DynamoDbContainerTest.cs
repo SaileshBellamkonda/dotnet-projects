@@ -1,6 +1,9 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+// Explicit, so that nothing starts the image unasked: the DynamoDB Local license allows its use only to the holder of
+// an AWS account in good standing.
+
 namespace GoldBull.Berth.Modules.DynamoDb;
 
 public sealed class DynamoDbContainerTest : IAsyncLifetime
@@ -24,7 +27,7 @@ public sealed class DynamoDbContainerTest : IAsyncLifetime
 		return _dynamoDbContainer.DisposeAsync();
 	}
 
-	[Fact]
+	[Fact(Explicit = true)]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task ListBucketsReturnsHttpStatusCodeOk()
 	{
@@ -43,7 +46,7 @@ public sealed class DynamoDbContainerTest : IAsyncLifetime
 		Assert.Equal(_dynamoDbContainer.GetConnectionString(), _dynamoDbContainer.GetConnectionString(ConnectionMode.Host));
 	}
 
-	[Fact]
+	[Fact(Explicit = true)]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task GetItemReturnsPutItem()
 	{

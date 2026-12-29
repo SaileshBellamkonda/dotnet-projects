@@ -8,7 +8,7 @@ source licence. The module sets no option that accepts it: using an image is usi
 read it before you use one.
 
 ```csharp
-ElasticsearchContainer elasticsearch = new ElasticsearchBuilder("elasticsearch:9.5.2").Build();
+ElasticsearchContainer elasticsearch = new ElasticsearchBuilder("elasticsearch:9.5.2@sha256:38198f65c5ed1313b2bc490bf913c6fe46e512d38e70af4e3b4e8e648af4ed42").Build();
 
 await elasticsearch.StartAsync(cancellationToken);
 

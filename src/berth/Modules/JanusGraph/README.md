@@ -4,7 +4,7 @@ A throwaway JanusGraph container for tests. The package is built on `GoldBull.Be
 the JanusGraph module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-JanusGraphContainer janusGraph = new JanusGraphBuilder("janusgraph/janusgraph:1.0.0").Build();
+JanusGraphContainer janusGraph = new JanusGraphBuilder("janusgraph/janusgraph:1.0.0@sha256:164893be6d2bb20d07729413fbae7e844d26ddbb2ebdad4cd3bad9187f464faa").Build();
 
 await janusGraph.StartAsync(cancellationToken);
 

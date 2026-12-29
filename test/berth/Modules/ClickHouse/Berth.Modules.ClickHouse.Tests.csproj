@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
-		<PackageReference Include="ClickHouse.Client" />
+		<PackageReference Include="ClickHouse.Driver" />
 		<PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
 	</ItemGroup>
 
@@ -18,7 +18,7 @@
 	<ItemGroup Label="Usings">
 		<Using Include="System.Data" />
 		<Using Include="System.Data.Common" />
-		<Using Include="ClickHouse.Client.ADO" />
+		<Using Include="ClickHouse.Driver.ADO" />
 		<Using Include="JetBrains.Annotations" />
 		<Using Include="Xunit.Sdk" />
 	</ItemGroup>

@@ -41,7 +41,7 @@ public sealed class BuildKitImageFromDockerfileBuilder : AbstractBuilder<BuildKi
 	/// </summary>
 	/// <param name="cliImage">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>docker:29-cli</c>).
+	/// (e.g., <c>docker:29-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439</c>).
 	/// </param>
 	/// <remarks>
 	/// The image requires the Docker Buildx plugin. Docker image tags available at

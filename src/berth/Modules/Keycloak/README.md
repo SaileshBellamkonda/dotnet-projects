@@ -4,7 +4,7 @@ A throwaway Keycloak container for tests. The package is built on `GoldBull.Bert
 Keycloak module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-KeycloakContainer keycloak = new KeycloakBuilder("quay.io/keycloak/keycloak:26.0.8").Build();
+KeycloakContainer keycloak = new KeycloakBuilder("quay.io/keycloak/keycloak:26.0.8@sha256:09a381c715ab0b111835b70f2905955274843a219c6f27efb348e4d9f4086858").Build();
 
 await keycloak.StartAsync(cancellationToken);
 

@@ -5,8 +5,8 @@ namespace GoldBull.Berth.Tests.Unit;
 
 public sealed class GetContainerLogsTest : IAsyncLifetime
 {
-	private readonly IContainer _container = new ContainerBuilder("amazon/dynamodb-local:1.20.0")
-		.WithWaitStrategy(Wait.ForUnixContainer().UntilInternalTcpPortIsAvailable(8000))
+	private readonly IContainer _container = new ContainerBuilder(CommonImages.Nginx)
+		.WithWaitStrategy(Wait.ForUnixContainer().UntilInternalTcpPortIsAvailable(80))
 		.Build();
 
 	[Fact]

@@ -32,10 +32,10 @@ public sealed class ArtemisBuilder : ContainerBuilder<ArtemisBuilder, ArtemisCon
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>apache/activemq-artemis:2.31.2</c>).
+	/// (e.g., <c>apache/artemis:2.58.0@sha256:6ab6342e05768a6b174b5c55fd0bf89276e69709f217f52cb5b5344e25d1aa6f</c>).
 	/// </param>
 	/// <remarks>
-	/// Docker image tags available at <see href="https://hub.docker.com/r/apache/activemq-artemis/tags" />.
+	/// Docker image tags available at <see href="https://hub.docker.com/r/apache/artemis/tags" />.
 	/// <include file="ArtemisBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
 	/// </remarks>
 	public ArtemisBuilder(string image)
@@ -51,7 +51,7 @@ public sealed class ArtemisBuilder : ContainerBuilder<ArtemisBuilder, ArtemisCon
 	/// for the container builder configuration.
 	/// </param>
 	/// <remarks>
-	/// Docker image tags available at <see href="https://hub.docker.com/r/apache/activemq-artemis/tags" />.
+	/// Docker image tags available at <see href="https://hub.docker.com/r/apache/artemis/tags" />.
 	/// <include file="ArtemisBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
 	/// </remarks>
 	public ArtemisBuilder(IImage image)

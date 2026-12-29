@@ -4,7 +4,7 @@ A throwaway RabbitMQ container for tests. The package is built on `GoldBull.Bert
 RabbitMq module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-RabbitMqContainer rabbitMq = new RabbitMqBuilder("rabbitmq:3.11.28").Build();
+RabbitMqContainer rabbitMq = new RabbitMqBuilder("rabbitmq:3.11.28@sha256:d3a929ba16d0da7f3e495949139f73ee1c79ad4f87821ce8b43514f2c376d4fd").Build();
 
 await rabbitMq.StartAsync(cancellationToken);
 

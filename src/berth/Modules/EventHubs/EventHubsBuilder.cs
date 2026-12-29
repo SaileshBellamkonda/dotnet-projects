@@ -32,7 +32,7 @@ public sealed class EventHubsBuilder : ContainerBuilder<EventHubsBuilder, EventH
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>mcr.microsoft.com/azure-messaging/eventhubs-emulator:latest</c>).
+	/// (e.g., <c>mcr.microsoft.com/azure-messaging/eventhubs-emulator:latest@sha256:be413f0d59541621879e6d197d73f64f3b3ac5fa45861641fdc1430252b8b44b</c>, version 1.0.0, published on 2026-06-30).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://mcr.microsoft.com/en-us/artifact/mar/azure-messaging/eventhubs-emulator/tags" />.
@@ -150,7 +150,7 @@ public sealed class EventHubsBuilder : ContainerBuilder<EventHubsBuilder, EventH
 		// we configure one.
 		var network = CreateSidecarNetwork();
 
-		var container = ConfigureSidecar(new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.28.0"))
+		var container = ConfigureSidecar(new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.28.0@sha256:b2edf4c05060390f368fef3dde4b82981b7125c763a3c6fdeb16e74b20094375"))
 			.WithNetwork(network)
 			.WithNetworkAliases(AzuriteNetworkAlias)
 			.Build();

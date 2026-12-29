@@ -20,7 +20,7 @@
 		<PackageReference Include="DotPulsar" />
 		<PackageReference Include="KurrentDB.Client" />
 		<PackageReference Include="MQTTnet" />
-		<PackageReference Include="NATS.Client" />
+		<PackageReference Include="NATS.Net" />
 		<PackageReference Include="Duende.AccessTokenManagement.OpenIdConnect" />
 		<PackageReference Include="FluentFTP" />
 		<PackageReference Include="FxSsh" />
@@ -94,7 +94,6 @@
 		<PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
 		<PackageReference Include="MongoDB.Driver" />
 		<PackageReference Include="Moq" />
-		<PackageReference Include="MyCouch" />
 		<PackageReference Include="Net.IBM.Data.Db2" />
 		<PackageReference Include="Net.IBM.Data.Db2-lnx" />
 		<PackageReference Include="Net.IBM.Data.Db2-osx" />
@@ -125,7 +124,7 @@
 		<PackageReference Include="CassandraCSharpDriver" />
 		<PackageReference Include="Azure.Messaging.EventHubs" />
 		<PackageReference Include="Azure.Messaging.ServiceBus" />
-		<PackageReference Include="ClickHouse.Client" />
+		<PackageReference Include="ClickHouse.Driver" />
 		<PackageReference Include="Confluent.Kafka" />
 		<PackageReference Include="Confluent.SchemaRegistry" />
 		<PackageReference Include="Confluent.SchemaRegistry.Serdes.Json" />

@@ -1,1 +1,1 @@
-FROM clickhouse/clickhouse-server:23.6.3@sha256:d36e3dd739b0af0d4944defa61f2b7db0b2cde71236d81c2f4e71fafda5f7aac
+FROM clickhouse/clickhouse-server:26.8.80.15-alpine@sha256:fafcca516bcb58be40b57d948e80b0e2cffa8d0dad3b8e1caa08043dc19ff5aa

@@ -5,7 +5,7 @@ is built on `GoldBull.Berth` and is based on a modified copy of the MongoDbAtlas
 [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-MongoDbAtlasLocalContainer mongo = new MongoDbAtlasLocalBuilder("mongodb/mongodb-atlas-local:8.0.32").Build();
+MongoDbAtlasLocalContainer mongo = new MongoDbAtlasLocalBuilder("mongodb/mongodb-atlas-local:8.0.32@sha256:1985314b0ded756ba965e0f400d17406b7a89bec659d4763a490f42f006e4fbd").Build();
 
 await mongo.StartAsync(cancellationToken);
 

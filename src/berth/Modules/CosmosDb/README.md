@@ -7,7 +7,8 @@ of the Cosmos DB module of [Testcontainers for .NET](https://github.com/testcont
 option that accepts them: using the image is using the emulator under those terms, so read them before you use it.
 
 ```csharp
-CosmosDbContainer cosmosDb = new CosmosDbBuilder("mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-preview").Build();
+// Release EN20261202.
+CosmosDbContainer cosmosDb = new CosmosDbBuilder("mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-preview@sha256:84c17aaea89478e4bad9a6136ef3980952c4e19d482d82306c8d756127082c37").Build();
 
 await cosmosDb.StartAsync(cancellationToken);
 

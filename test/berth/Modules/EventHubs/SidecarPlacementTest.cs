@@ -10,7 +10,8 @@ public sealed class SidecarPlacementTest
 	{
 		var runtime = SidecarInspection.RuntimeOf(new ContainerBuilder(CommonImages.Alpine).Build());
 
-		var container = new EventHubsBuilder("mcr.microsoft.com/azure-messaging/eventhubs-emulator:latest")
+		// Version 1.0.0, published on 2026-06-30.
+		var container = new EventHubsBuilder("mcr.microsoft.com/azure-messaging/eventhubs-emulator:latest@sha256:be413f0d59541621879e6d197d73f64f3b3ac5fa45861641fdc1430252b8b44b")
 			.WithAcceptLicenseAgreement(true)
 			.WithConfigurationBuilder(EventHubsServiceConfiguration.Create().WithEntity("events", 1))
 			.WithRuntime(runtime)
@@ -37,9 +38,10 @@ public sealed class SidecarPlacementTest
 	public void SidecarOfTheUserStaysAsBuilt()
 	{
 		var network = new NetworkBuilder().Build();
-		var sidecar = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.28.0").WithNetwork(network).Build();
+		var sidecar = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.28.0@sha256:b2edf4c05060390f368fef3dde4b82981b7125c763a3c6fdeb16e74b20094375").WithNetwork(network).Build();
 
-		var container = new EventHubsBuilder("mcr.microsoft.com/azure-messaging/eventhubs-emulator:latest")
+		// Version 1.0.0, published on 2026-06-30.
+		var container = new EventHubsBuilder("mcr.microsoft.com/azure-messaging/eventhubs-emulator:latest@sha256:be413f0d59541621879e6d197d73f64f3b3ac5fa45861641fdc1430252b8b44b")
 			.WithAcceptLicenseAgreement(true)
 			.WithConfigurationBuilder(EventHubsServiceConfiguration.Create().WithEntity("events", 1))
 			.WithAzuriteContainer(network, sidecar, "sidecar")

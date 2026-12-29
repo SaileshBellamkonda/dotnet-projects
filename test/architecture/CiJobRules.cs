@@ -99,11 +99,14 @@ internal static class CiJobRules
 	// Test projects that CI builds, as part of their archive, and that no step may run. mongot in the image of the Atlas
 	// Local module is licensed to holders of a bought MongoDB Atlas subscription only. Running the Couchbase Server, Db2
 	// or Seq image accepts its agreement, as does using the RavenDB image, and the free Seq tier may not be used on behalf
-	// of another person.
+	// of another person. DynamoDB Local is licensed to holders of an AWS account only, and the terms of the Kusto emulator
+	// forbid use for commercial, non-profit or revenue-generating activities.
 	private static readonly string[] _projectsNeverRun =
 	[
 		"test/berth/Modules/Couchbase/Berth.Modules.Couchbase.Tests.csproj",
 		"test/berth/Modules/Db2/Berth.Modules.Db2.Tests.csproj",
+		"test/berth/Modules/DynamoDb/Berth.Modules.DynamoDb.Tests.csproj",
+		"test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj",
 		"test/berth/Modules/MongoDbAtlasLocal/Berth.Modules.MongoDbAtlasLocal.Tests.csproj",
 		"test/berth/Modules/RavenDb/Berth.Modules.RavenDb.Tests.csproj",
 		"test/berth/Modules/Seq/Berth.Modules.Seq.Tests.csproj",

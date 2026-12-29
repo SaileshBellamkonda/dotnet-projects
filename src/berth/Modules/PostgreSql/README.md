@@ -4,7 +4,7 @@ A throwaway PostgreSQL container for tests. The package is built on `GoldBull.Be
 the PostgreSql module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:15.17").Build();
+PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:15.17@sha256:f30e3de0ac9cc938dac627ef2231099867c694b5f949fadb924c8c977428c399").Build();
 
 await postgres.StartAsync(cancellationToken);
 

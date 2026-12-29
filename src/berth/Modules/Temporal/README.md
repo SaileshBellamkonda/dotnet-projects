@@ -4,7 +4,7 @@ A throwaway Temporal development server container for tests. The package is buil
 modified copy of the Temporal module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-TemporalContainer temporal = new TemporalBuilder("temporalio/temporal:1.5.1").Build();
+TemporalContainer temporal = new TemporalBuilder("temporalio/temporal:1.5.1@sha256:597a5dbbcc6e7716b326dde4a51622d5ea0879eb0cf06ff8a94381361d0a987d").Build();
 
 await temporal.StartAsync(cancellationToken);
 

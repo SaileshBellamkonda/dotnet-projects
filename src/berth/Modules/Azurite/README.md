@@ -5,7 +5,7 @@ A throwaway Azurite storage emulator for tests: Azure Blob, Queue and Table Stor
 [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-AzuriteContainer azurite = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.36.0").Build();
+AzuriteContainer azurite = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.36.0@sha256:76b8127d608fab8287a14a4bfeb9a5502cdcffb4bf1e86f09f324ebb0e70edba").Build();
 
 await azurite.StartAsync(cancellationToken);
 

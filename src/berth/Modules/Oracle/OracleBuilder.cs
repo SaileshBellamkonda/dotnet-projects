@@ -27,10 +27,10 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>gvenzl/oracle-xe:21.3.0-slim-faststart</c>).
+	/// (e.g., <c>container-registry.oracle.com/database/free:23.26.4.0-lite-amd64@sha256:51836f712638fff7fd6d9cf8fe2d8cc91b3bd910aaad30292eb9c58935cbce5f</c>).
 	/// </param>
 	/// <remarks>
-	/// Docker image tags available at <see href="https://hub.docker.com/r/gvenzl/oracle-xe/tags" />.
+	/// Docker image tags available at <see href="https://container-registry.oracle.com" />.
 	/// <include file="OracleBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
 	/// </remarks>
 	public OracleBuilder(string image)
@@ -46,7 +46,7 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 	/// for the container builder configuration.
 	/// </param>
 	/// <remarks>
-	/// Docker image tags available at <see href="https://hub.docker.com/r/gvenzl/oracle-xe/tags" />.
+	/// Docker image tags available at <see href="https://container-registry.oracle.com" />.
 	/// <include file="OracleBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
 	/// </remarks>
 	public OracleBuilder(IImage image)
@@ -64,6 +64,8 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}
+
+	private const string ReadyMessage = "DATABASE IS READY TO USE!";
 
 	/// <inheritdoc />
 	protected override OracleConfiguration DockerResourceConfiguration { get; }
@@ -107,6 +109,7 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 	public OracleBuilder WithPassword(string password)
 	{
 		return Merge(DockerResourceConfiguration, new OracleConfiguration(password: password))
+			.WithEnvironment("ORACLE_PWD", password)
 			.WithEnvironment("ORACLE_PASSWORD", password)
 			.WithEnvironment("APP_USER_PASSWORD", password);
 	}
@@ -138,7 +141,65 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 			.WithUsername(DefaultUsername)
 			.WithPassword(DefaultPassword)
 			.WithConnectionStringProvider(() => new OracleConnectionStringProvider())
-			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("DATABASE IS READY TO USE!"));
+			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged(ReadyMessage))
+			.WithStartupCallback(CreateApplicationUserAsync);
+	}
+
+	/// <summary>
+	/// Creates the configured user in the configured database, unless the image has done so or the user is an administrator.
+	/// </summary>
+	/// <remarks>
+	/// Oracle's own images create no application user. The <c>gvenzl</c> images create it from <c>APP_USER</c>.
+	/// </remarks>
+	/// <param name="container">The container.</param>
+	/// <param name="configuration">The container configuration.</param>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the user exists.</returns>
+	private static async Task CreateApplicationUserAsync(OracleContainer container, OracleConfiguration configuration, CancellationToken ct)
+	{
+		var username = configuration.Username!;
+
+		if ("system".Equals(username, StringComparison.OrdinalIgnoreCase) || "sys".Equals(username, StringComparison.OrdinalIgnoreCase))
+		{
+			return;
+		}
+
+		// The startup callback runs before any wait strategy.
+		foreach (var readiness in Wait.ForUnixContainer().UntilMessageIsLogged(ReadyMessage).Build())
+		{
+			await WaitStrategy.WaitUntilAsync(() => readiness.UntilAsync(container, ct), readiness.Interval, readiness.Timeout, readiness.Retries, ct)
+				.ConfigureAwait(false);
+		}
+
+		var name = username.Replace("'", "''", StringComparison.Ordinal);
+		var password = configuration.Password!.Replace("'", "''", StringComparison.Ordinal);
+
+		// Oracle 18 and 21 have no CREATE USER IF NOT EXISTS.
+		var script = $"""
+			SET DEFINE OFF
+			WHENEVER SQLERROR EXIT FAILURE
+			ALTER SESSION SET CONTAINER = {configuration.Database};
+			DECLARE
+				user_count NUMBER;
+			BEGIN
+				SELECT COUNT(*) INTO user_count FROM dba_users WHERE username = UPPER('{name}');
+				IF user_count = 0 THEN
+					EXECUTE IMMEDIATE 'CREATE USER {name} IDENTIFIED BY "{password}"';
+					EXECUTE IMMEDIATE 'GRANT CONNECT, RESOURCE, UNLIMITED TABLESPACE TO {name}';
+				END IF;
+			END;
+			/
+			EXIT
+			""";
+
+		const string scriptFilePath = "/tmp/berth-create-user.sql";
+
+		await container.CopyAsync(Encoding.UTF8.GetBytes(script.ReplaceLineEndings("\n")), scriptFilePath, fileMode: Unix.FileMode644, ct: ct)
+			.ConfigureAwait(false);
+
+		_ = await container.ExecAsync(new[] { "/bin/sh", "-c", "exit | sqlplus -SILENT / as sysdba @" + scriptFilePath }, ct)
+			.ThrowOnFailure()
+			.ConfigureAwait(false);
 	}
 
 	/// <inheritdoc />

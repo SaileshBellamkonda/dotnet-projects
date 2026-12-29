@@ -5,7 +5,7 @@ is based on a modified copy of the Floci module of
 [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-FlociContainer floci = new FlociBuilder("floci/floci:1.5.13").Build();
+FlociContainer floci = new FlociBuilder("floci/floci:1.5.13@sha256:9cce05d44860a0074bffc8eaddafd4f468da66428f3e9fcb2db5d61266a3b9d4").Build();
 
 await floci.StartAsync(cancellationToken);
 

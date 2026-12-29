@@ -30,7 +30,7 @@ You also need a container engine: see [Runtimes](runtimes.md#what-each-runtime-n
 ## Start a container
 
 ```csharp
-await using PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:15.17").Build();
+await using PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:15.17@sha256:f30e3de0ac9cc938dac627ef2231099867c694b5f949fadb924c8c977428c399").Build();
 await postgres.StartAsync(cancellationToken);
 
 string connectionString = postgres.GetConnectionString();
@@ -39,7 +39,7 @@ string connectionString = postgres.GetConnectionString();
 Without a module, name the image, the ports and what to wait for:
 
 ```csharp
-await using IContainer web = new ContainerBuilder("nginx:1.29")
+await using IContainer web = new ContainerBuilder("nginx:1.29@sha256:1881968aff6f7cdcc4b888c00a11f4ce241ad7ec957e0cb4a9e19e93a3ff87ea")
 	.WithPortBinding(80, true)
 	.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort(80)))
 	.Build();
@@ -61,7 +61,7 @@ A wait strategy that never succeeds runs for one hour by default. Set a shorter 
 ```csharp
 public sealed class RedisTest(ITestOutputHelper output) : ContainerTest<RedisBuilder, RedisContainer>(output)
 {
-	protected override RedisBuilder Configure() => new("redis:7.0.15");
+	protected override RedisBuilder Configure() => new("redis:7.0.15@sha256:352c1fdadc91926edda08f45aeb3f27f37194c2f14101229c0523a11195c96e3");
 
 	[Fact]
 	public void Has_a_connection_string() => Assert.NotEmpty(Container.GetConnectionString());

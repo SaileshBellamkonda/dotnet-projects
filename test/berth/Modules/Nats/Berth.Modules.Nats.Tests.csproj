@@ -2,7 +2,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
 		<PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
-		<PackageReference Include="NATS.Client" />
+		<PackageReference Include="NATS.Net" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -16,6 +16,7 @@
 
 	<ItemGroup Label="Usings">
 		<Using Include="JetBrains.Annotations" />
-		<Using Include="NATS.Client" />
+		<Using Include="NATS.Client.Core" />
+		<Using Include="NATS.Net" />
 	</ItemGroup>
 </Project>

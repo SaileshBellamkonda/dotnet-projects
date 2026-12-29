@@ -4,7 +4,7 @@ A throwaway MongoDB container for tests. The package is built on `GoldBull.Berth
 the MongoDb module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-MongoDbContainer mongo = new MongoDbBuilder("mongo:6.0.27").Build();
+MongoDbContainer mongo = new MongoDbBuilder("mongo:6.0.27@sha256:03cda579c8caad6573cb98c2b3d5ff5ead452a6450561129b89595b4b9c18de2").Build();
 
 await mongo.StartAsync(cancellationToken);
 

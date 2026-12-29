@@ -39,7 +39,7 @@ public sealed class FirebirdSqlBuilder : ContainerBuilder<FirebirdSqlBuilder, Fi
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>jacobalberty/firebird:v4.0</c>).
+	/// (e.g., <c>jacobalberty/firebird:v4.0@sha256:aebff0bb0b7833d38608c707b8d183356e811b864b790e88232c10159d8c5b81</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/r/firebirdsql/firebird/tags" />.

@@ -22,7 +22,7 @@ public sealed class VaultBuilder : ContainerBuilder<VaultBuilder, VaultContainer
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>hashicorp/vault:2.2</c>).
+	/// (e.g., <c>hashicorp/vault:2.2@sha256:df86384e9c87a4b5fdabfd7440a2f00ca5689cbc78742278d53900dec781bf0f</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/r/hashicorp/vault/tags" />.

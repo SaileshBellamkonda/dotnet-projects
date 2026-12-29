@@ -17,7 +17,7 @@ public sealed class ChromaBuilder : ContainerBuilder<ChromaBuilder, ChromaContai
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>chromadb/chroma:1.5.9</c>).
+	/// (e.g., <c>chromadb/chroma:1.5.9@sha256:1e0b73a187a28757c572acba508c46f48c9e8b0acaf5c20e6d95cdedce1acdf6</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/r/chromadb/chroma/tags" />.

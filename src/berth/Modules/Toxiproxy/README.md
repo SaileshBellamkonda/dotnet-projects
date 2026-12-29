@@ -5,7 +5,7 @@ on `GoldBull.Berth` and is based on a modified copy of the Toxiproxy module of
 [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-ToxiproxyContainer toxiproxy = new ToxiproxyBuilder("ghcr.io/shopify/toxiproxy:2.12.0")
+ToxiproxyContainer toxiproxy = new ToxiproxyBuilder("ghcr.io/shopify/toxiproxy:2.12.0@sha256:9378ed52a28bc50edc1350f936f518f31fa95f0d15917d6eb40b8e376d1a214e")
     .WithNetwork(network)
     .Build();
 

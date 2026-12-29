@@ -4,7 +4,7 @@ A throwaway Redpanda container for tests. The package is built on `GoldBull.Bert
 Redpanda module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-RedpandaContainer redpanda = new RedpandaBuilder("docker.redpanda.com/redpandadata/redpanda:v22.2.13").Build();
+RedpandaContainer redpanda = new RedpandaBuilder("docker.redpanda.com/redpandadata/redpanda:v22.2.13@sha256:87ad4244aa5471df5efc20e513b4d829aedba72ceb7d34aa1ced2302364616cb").Build();
 
 await redpanda.StartAsync(cancellationToken);
 

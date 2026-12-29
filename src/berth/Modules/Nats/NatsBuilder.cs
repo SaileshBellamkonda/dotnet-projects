@@ -27,7 +27,7 @@ public sealed class NatsBuilder : ContainerBuilder<NatsBuilder, NatsContainer, N
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>nats:2.9</c>).
+	/// (e.g., <c>nats:2.9@sha256:00e8be056a52303b8462161e443d5dca02115cbbed7562da42943857a33bf385</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/_/nats/tags" />.

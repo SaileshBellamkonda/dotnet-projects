@@ -268,7 +268,7 @@
 		<PackageVersion Include="MySqlConnector" Version="2.6.2" />
 		<!-- Queries of the Berth.XunitV3 tests; no package of this repository depends on it (Apache-2.0). -->
 		<PackageVersion Include="ChromaDotNet.Client" Version="2.18.1" />
-		<PackageVersion Include="ClickHouse.Client" Version="7.14.0" />
+		<PackageVersion Include="ClickHouse.Driver" Version="1.7.0" />
 		<PackageVersion Include="Elastic.Clients.Elasticsearch" Version="9.5.0" />
 		<PackageVersion Include="Dapper" Version="2.1.79" />
 		<!-- The client of the Berth ActiveMq module tests; no package of this repository depends on it (Apache-2.0). -->
@@ -286,15 +286,13 @@
 		<!-- The client of the Berth Mosquitto module tests; no package of this repository depends on it (MIT). -->
 		<PackageVersion Include="MQTTnet" Version="5.2.0.1603" />
 		<!-- The client of the Berth Nats module tests; no package of this repository depends on it (Apache-2.0). -->
-		<PackageVersion Include="NATS.Client" Version="1.1.8" />
+		<PackageVersion Include="NATS.Net" Version="3.4.1" />
 		<!-- The client of the Berth Pulsar module tests; no package of this repository depends on it (Apache-2.0). -->
 		<PackageVersion Include="DotPulsar" Version="5.3.2" />
 		<!-- The client of the Berth Redis module tests; no package of this repository depends on it (MIT). -->
 		<PackageVersion Include="StackExchange.Redis" Version="3.1.13" />
 		<!-- The client of the Berth MongoDb module tests; no package of this repository depends on it (Apache-2.0). -->
 		<PackageVersion Include="MongoDB.Driver" Version="3.11.0" />
-		<!-- The client of the Berth CouchDb module tests; no package of this repository depends on it (MIT). -->
-		<PackageVersion Include="MyCouch" Version="7.6.0" />
 		<!-- The client of the Berth Couchbase module tests; no package of this repository depends on it (Apache-2.0). -->
 		<PackageVersion Include="CouchbaseNetClient" Version="3.9.5" />
 		<!-- The client of the Berth Cassandra module tests; no package of this repository depends on it (Apache-2.0). -->

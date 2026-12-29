@@ -68,7 +68,7 @@ public abstract class MilvusContainerTest : IAsyncLifetime
 		private MilvusSidecarConfiguration(INetwork network)
 			: base(new MilvusBuilder(TestSession.GetImageFromDockerfile())
 				.WithEtcdEndpoint("etcd:2379")
-				.DependsOn(new ContainerBuilder("quay.io/coreos/etcd:v3.5.5")
+				.DependsOn(new ContainerBuilder("quay.io/coreos/etcd:v3.5.5@sha256:89b6debd43502d1088f3e02f39442fd3e951aa52bee846ed601cf4477114b89e")
 					.WithNetworkAliases("etcd")
 					.WithCommand("etcd")
 					.WithCommand("-advertise-client-urls=http://127.0.0.1:2379")

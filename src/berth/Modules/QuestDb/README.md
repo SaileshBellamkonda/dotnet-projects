@@ -4,7 +4,7 @@ A throwaway QuestDB database container for tests. The package is built on `GoldB
 copy of the QuestDB module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ```csharp
-QuestDbContainer questDb = new QuestDbBuilder("questdb/questdb:10.0.1").Build();
+QuestDbContainer questDb = new QuestDbBuilder("questdb/questdb:10.0.1@sha256:67eaed863ebb2383227919ea9a5499a4a39ceca3862c20b974c84a10e11cdf89").Build();
 
 await questDb.StartAsync(cancellationToken);
 

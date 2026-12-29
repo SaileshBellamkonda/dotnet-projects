@@ -32,7 +32,7 @@ public sealed class FlociBuilder : ContainerBuilder<FlociBuilder, FlociContainer
 	/// </summary>
 	/// <param name="image">
 	/// The full Docker image name, including the image repository and tag
-	/// (e.g., <c>floci/floci:1.5.13</c>).
+	/// (e.g., <c>floci/floci:1.5.13@sha256:9cce05d44860a0074bffc8eaddafd4f468da66428f3e9fcb2db5d61266a3b9d4</c>).
 	/// </param>
 	/// <remarks>
 	/// Docker image tags available at <see href="https://hub.docker.com/r/floci/floci/tags" />.
