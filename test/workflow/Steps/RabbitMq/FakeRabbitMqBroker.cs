@@ -22,9 +22,16 @@ internal sealed class FakeRabbitMqBroker
 	/// <summary>Gets or sets the failure that answers a publish.</summary>
 	public Exception? PublishFailure { get; set; }
 
+	/// <summary>Gets or sets whether the links opened so far are lost.</summary>
+	public bool Closed { get; set; }
+
+	/// <summary>Gets how many links were disposed.</summary>
+	public int DisposedLinks { get; private set; }
+
 	public Task<IRabbitMqLink> ConnectAsync(RabbitMqConnectionSettings settings, CancellationToken cancellationToken)
 	{
 		Connections.Add(settings);
+		Closed = false;
 		return ConnectFailure is null ? Task.FromResult<IRabbitMqLink>(Open()) : Task.FromException<IRabbitMqLink>(ConnectFailure);
 	}
 
@@ -38,8 +45,14 @@ internal sealed class FakeRabbitMqBroker
 
 	private sealed class Link(FakeRabbitMqBroker broker) : IRabbitMqLink
 	{
+		public bool IsOpen => !broker.Closed;
+
 		public Task PublishAsync(RabbitMqPublishRequestV1 request, CancellationToken cancellationToken) => broker.PublishAsync(request);
 
-		public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+		public ValueTask DisposeAsync()
+		{
+			broker.DisposedLinks++;
+			return ValueTask.CompletedTask;
+		}
 	}
 }
