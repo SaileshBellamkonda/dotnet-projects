@@ -60,6 +60,8 @@ public static class ContributedNames
 		"Connections",
 		"Http",
 		"OpsRotaPlus",
+		"Rest",
+		"RestPublished",
 		"Transform",
 		"Files",
 		"Ftp",
