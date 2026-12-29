@@ -535,7 +535,7 @@ without the image in the local image store the class is skipped with the instruc
 dotnet test --project test/nettiller/Protocol/NetConf/Live/NetTiller.Protocol.NetConf.Live.Tests.csproj
 ```
 
-The class has **not been run** against the image. The image holds the built server without a prepared datastore, so the
-fixture runs the server's setup script, installs a module of its own for the write rows and merges a TLS listen
+All its rows passed against the pinned image, the expiry row included. The image holds the built server without a
+prepared datastore, so the fixture runs the server's setup script, installs a module of its own for the write rows and merges a TLS listen
 configuration before it starts the server. The row that waits for a confirmed commit to expire runs only with
 `NETTILLER_IT_NETCONF_REVERT=true`.

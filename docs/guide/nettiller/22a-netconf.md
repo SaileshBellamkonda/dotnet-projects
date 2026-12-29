@@ -8,8 +8,8 @@ command-line protocol, or alone for a device that has no command line. This chap
 confirmed commit. What governance sees, capabilities, leases, errors, transcripts, the workflow layers and the limits are on
 the second page, [22.8-22.14](22b-netconf-governance-and-operations.md).
 
-⚠️ The package is tested against a stand-in server written from the specifications. **No real device has been run against
-it, and its behaviour on Windows is not verified.**
+⚠️ The package is tested against a stand-in server written from the specifications, and a smoke test runs it against a
+Netopeer2 server. **No network device has been run against it, and its behaviour on Windows is not verified.**
 
 NETCONF uses the endpoint model of `NetTiller.Core`. The samples below need no opt-in. Every C# sample of this chapter is a
 test (`NetConfGuideSamplesTests`, run against a stand-in server in memory or over a TLS listener on the loopback address)

@@ -256,7 +256,8 @@ What NETCONF in this release does not do, and what the chapter does not claim:
   and no call home (RFC 8071).
 - **No schema.** The client reads no YANG module and cannot check a configuration before the device does.
 - **Policy sees top element names only** ([section 22.8](#228-what-policy-approval-the-write-gate-and-the-audit-see)).
-- **Real devices are not verified.** The deviations of a particular device are **not documented here**; a deviation will be
-  written down when a run against it shows it.
+- **Real devices are not verified.** One server, Netopeer2 2.2.35, has been run against: the pinned TLS connection,
+  capabilities, a subtree read, a confirmed commit of one leaf and its revert when it is not confirmed. The deviations of a
+  particular device are **not documented here**; a deviation will be written down when a run against it shows it.
 - **Windows is not verified**, the user key file of a PEM certificate included
   ([section 22.3](22a-netconf.md#223-tls-trust-modes-pins-and-client-certificates)).
