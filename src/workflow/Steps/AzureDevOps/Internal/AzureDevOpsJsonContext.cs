@@ -34,4 +34,10 @@ internal sealed record AzureDevOpsPatchOperation(string Op, string Path, JsonEle
 [JsonSerializable(typeof(AzureDevOpsNewComment))]
 [JsonSerializable(typeof(AzureDevOpsCommentReply))]
 [JsonSerializable(typeof(AzureDevOpsCommentList))]
+[JsonSerializable(typeof(AzureDevOpsPullRequestReply))]
+[JsonSerializable(typeof(AzureDevOpsList<AzureDevOpsPullRequestReply>))]
+[JsonSerializable(typeof(AzureDevOpsNewPullRequest))]
+[JsonSerializable(typeof(AzureDevOpsNewThread))]
+[JsonSerializable(typeof(AzureDevOpsThreadReply))]
+[JsonSerializable(typeof(AzureDevOpsList<AzureDevOpsThreadReply>))]
 internal sealed partial class AzureDevOpsJsonContext : JsonSerializerContext;

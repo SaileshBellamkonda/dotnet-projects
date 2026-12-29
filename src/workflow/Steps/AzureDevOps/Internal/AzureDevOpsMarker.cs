@@ -6,8 +6,8 @@
 namespace GoldBull.Workflow.Steps.AzureDevOps.Internal;
 
 /// <summary>
-/// Keeps text of workflow input from claiming an idempotency key. A work item names its key with a tag, and a comment with a line at its end; both
-/// hold the marker of <see cref="GoldBull.Utils.Markers.IdempotencyMarker"/>.
+/// Keeps text of workflow input from claiming an idempotency key. A work item names its key with a tag, a comment of a work item with a line at its
+/// end, and a thread of a pull request with a hidden comment; each holds the marker of <see cref="GoldBull.Utils.Markers.IdempotencyMarker"/>.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Matches this repo's UPPER_SNAKE_CASE convention for const fields.")]
 internal static class AzureDevOpsMarker

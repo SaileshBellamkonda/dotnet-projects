@@ -14,7 +14,10 @@ namespace GoldBull.Workflow.Steps.AzureDevOps;
 /// <param name="Title">The title.</param>
 /// <param name="SourceBranch">The name of the branch with the changes, with or without <c>refs/heads/</c>.</param>
 /// <param name="TargetBranch">The name of the branch that the changes go into, with or without <c>refs/heads/</c>.</param>
-/// <param name="Description">The description, or <see langword="null"/> for none.</param>
+/// <param name="Description">
+/// The description, or <see langword="null"/> for none. It is Markdown and is sent as written, so Azure DevOps acts on what it holds, such as a
+/// mention or <c>Fixes #123</c>.
+/// </param>
 public sealed record AzureDevOpsCreatePullRequestRequestV1(
 	[ConnectionName("azuredevops")] string Connection,
 	string Project,

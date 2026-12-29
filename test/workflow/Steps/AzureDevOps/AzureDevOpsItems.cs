@@ -82,5 +82,40 @@ internal static class AzureDevOpsItems
 			["continuationToken"] = continuationToken,
 		}.ToJsonString();
 
+	/// <summary>A pull request, which names its project and repository but no address for the browser.</summary>
+	public static JsonObject PullRequest(
+		long id, string source = "refs/heads/feature/x", string target = "refs/heads/main", bool fromFork = false, string repository = "app")
+	{
+		JsonObject pullRequest = new()
+		{
+			["repository"] = new JsonObject { ["id"] = OTHER, ["name"] = repository, ["project"] = new JsonObject { ["name"] = "web" } },
+			["pullRequestId"] = id,
+			["status"] = "active",
+			["title"] = "Fix the bug",
+			["isDraft"] = true,
+			["sourceRefName"] = source,
+			["targetRefName"] = target,
+		};
+		if (fromFork)
+		{
+			pullRequest["forkSource"] = new JsonObject { ["name"] = source, ["repository"] = new JsonObject { ["name"] = "app.fork" } };
+		}
+
+		return pullRequest;
+	}
+
+	/// <summary>A list as Azure DevOps wraps it.</summary>
+	public static string List(params JsonObject[] items)
+		=> new JsonObject { ["value"] = new JsonArray([.. items]), ["count"] = items.Length }.ToJsonString();
+
+	/// <summary>A thread of a pull request with its first comment.</summary>
+	public static JsonObject Thread(long id, string content, string author = ME, bool isDeleted = false)
+		=> new()
+		{
+			["id"] = id,
+			["isDeleted"] = isDeleted,
+			["comments"] = new JsonArray(new JsonObject { ["id"] = 1, ["content"] = content, ["author"] = Identity(author) }),
+		};
+
 	private static JsonObject Identity(string id) => new() { ["id"] = id, ["displayName"] = "deploy-bot" };
 }

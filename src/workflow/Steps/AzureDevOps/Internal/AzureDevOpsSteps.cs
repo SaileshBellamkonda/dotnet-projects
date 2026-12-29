@@ -19,21 +19,6 @@ internal sealed partial class AzureDevOpsSteps(AzureDevOpsClient client, AzureDe
 	internal AzureDevOpsIdentities Identities { get; } = identities;
 
 	/// <inheritdoc />
-	public Task<AzureDevOpsCreatePullRequestResultV1> CreatePullRequestV1Async(
-		AzureDevOpsCreatePullRequestRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc />
-	public Task<AzureDevOpsGetPullRequestResultV1> GetPullRequestV1Async(
-		AzureDevOpsGetPullRequestRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc />
-	public Task<AzureDevOpsAddPullRequestThreadResultV1> AddPullRequestThreadV1Async(
-		AzureDevOpsAddPullRequestThreadRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc />
 	public Task<AzureDevOpsGetFileResultV1> GetFileV1Async(
 		AzureDevOpsGetFileRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 		=> throw new NotImplementedException();

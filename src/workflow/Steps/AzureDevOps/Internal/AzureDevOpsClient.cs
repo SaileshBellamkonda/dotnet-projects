@@ -47,7 +47,8 @@ internal sealed partial class AzureDevOpsClient(
 		where TReply : class
 	{
 		Answer answer = await ExchangeAsync(call, HttpMethod.Get, path, content: null, cancellationToken).ConfigureAwait(false);
-		return new AzureDevOpsReply<TReply>(Read(answer.Body, replyType) ?? throw NoResult(call), answer.Redaction);
+		return new AzureDevOpsReply<TReply>(
+			Read(answer.Body, replyType) ?? throw NoResult(call), answer.Redaction, BaseAddress: answer.BaseAddress);
 	}
 
 	/// <summary>Changes something.</summary>
@@ -156,7 +157,7 @@ internal sealed partial class AzureDevOpsClient(
 
 		Answer answer = await ExchangeAsync(call, method, path, content, cancellationToken).ConfigureAwait(false);
 		return new AzureDevOpsReply<TReply?>(
-			answer.Body.Length == 0 ? null : Read(answer.Body, replyType) ?? throw NoResult(call), answer.Redaction);
+			answer.Body.Length == 0 ? null : Read(answer.Body, replyType) ?? throw NoResult(call), answer.Redaction, BaseAddress: answer.BaseAddress);
 	}
 
 	private async Task<Answer> ExchangeAsync(
@@ -201,7 +202,7 @@ internal sealed partial class AzureDevOpsClient(
 
 			// The status 203 is a successful one, and carries the sign-in page for a credential that is not taken
 			return response.IsSuccessStatusCode && response.StatusCode != HttpStatusCode.NonAuthoritativeInformation
-				? new Answer(body, ContinuationToken(response), redaction)
+				? new Answer(body, ContinuationToken(response), redaction, client.BaseAddress!)
 				: throw Refusal(call, response, body, redaction);
 		}
 		catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException
@@ -295,5 +296,5 @@ internal sealed partial class AzureDevOpsClient(
 	[LoggerMessage(EventId = 2421, Level = LogLevel.Warning, Message = "{Step} through the connection '{Connection}' failed: {Error}")]
 	private static partial void LogFailedCall(ILogger logger, string step, string connection, string error);
 
-	private sealed record Answer(byte[] Body, string? ContinuationToken, IConnectionRedaction Redaction);
+	private sealed record Answer(byte[] Body, string? ContinuationToken, IConnectionRedaction Redaction, Uri BaseAddress);
 }

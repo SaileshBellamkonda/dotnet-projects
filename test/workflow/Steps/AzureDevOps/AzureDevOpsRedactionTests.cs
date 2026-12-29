@@ -94,6 +94,25 @@ public sealed class AzureDevOpsRedactionTests
 		AssertNotLogged(host);
 	}
 
+	// The address for the browser is built from names in the answer, which are redacted first.
+	[Fact]
+	public async Task ASecretInAPullRequest_IsRedactedInTheResult()
+	{
+		JsonObject pullRequest = AzureDevOpsItems.PullRequest(22, $"refs/heads/{TOKEN}", $"refs/heads/{BASIC}", repository: TOKEN);
+		pullRequest["title"] = $"title {TOKEN}";
+		pullRequest["status"] = TOKEN;
+		using AzureDevOpsStepsServer server = new(AzureDevOpsStepsServer.Reply("200 OK", pullRequest.ToJsonString(), ECHO_HEADER));
+		using AzureDevOpsConnectionHost host = new(server.Address);
+
+		AzureDevOpsGetPullRequestResultV1 result = await host.Services.GetRequiredService<IAzureDevOpsSteps>().GetPullRequestV1Async(
+			new("azuredevops", "web", "app", 22), AzureDevOpsStubHost.Context("AzureDevOps/GetPullRequest"), AzureDevOpsConnectionHost.Cancel)
+			.ConfigureAwait(true);
+
+		AssertHidden(JsonSerializer.Serialize(result));
+		Assert.Equal(("title [redacted]", "[redacted]", "[redacted]"), (result.Title, result.SourceBranch, result.TargetBranch));
+		AssertNotLogged(host);
+	}
+
 	private static void AssertHidden(string text)
 	{
 		Assert.DoesNotContain(TOKEN, text, StringComparison.Ordinal);

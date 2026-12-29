@@ -12,7 +12,10 @@ namespace GoldBull.Workflow.Steps.AzureDevOps;
 /// <param name="Project">The name or id of the project.</param>
 /// <param name="Repository">The name or id of the repository in the project.</param>
 /// <param name="PullRequestId">The id of the pull request.</param>
-/// <param name="Text">The text.</param>
+/// <param name="Text">
+/// The comment that starts the thread. It is Markdown and is sent as written, so Azure DevOps acts on what it holds, such as a mention. A
+/// <c>gb-idem-</c> in it is written as <c>gb idem </c>.
+/// </param>
 /// <param name="IdempotencyKey">
 /// A key that names this thread, or <see langword="null"/> for none. With one, a later run of the step finds what it created before and creates nothing.
 /// </param>
