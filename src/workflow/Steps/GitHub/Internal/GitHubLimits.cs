@@ -12,6 +12,18 @@ internal static class GitHubLimits
 	/// <summary>The longest text of an answer that a result or a failure holds unless a member allows more, in UTF-16 characters.</summary>
 	public const int MAX_TEXT_LENGTH = 256;
 
+	/// <summary>The longest address of an answer that a result holds, in UTF-16 characters.</summary>
+	public const int MAX_URL_LENGTH = 2048;
+
+	/// <summary>The longest title that a result holds, in UTF-16 characters.</summary>
+	public const int MAX_TITLE_LENGTH = 1024;
+
+	/// <summary>The longest text of an issue that a result holds, in UTF-16 characters, which is the most GitHub takes.</summary>
+	public const int MAX_BODY_LENGTH = 65_536;
+
+	/// <summary>The most labels that a result holds.</summary>
+	public const int MAX_LABELS = 100;
+
 	/// <summary>The most items of one page, which is the most that GitHub gives.</summary>
 	public const int PAGE_SIZE = 100;
 

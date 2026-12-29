@@ -24,7 +24,16 @@ internal sealed record GitHubInstallationToken(string? Token, DateTimeOffset? Ex
 }
 
 /// <summary>The source generated JSON of the GitHub steps.</summary>
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower)]
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(GitHubErrorReply))]
 [JsonSerializable(typeof(GitHubInstallationToken))]
+[JsonSerializable(typeof(GitHubUserReply))]
+[JsonSerializable(typeof(GitHubAppReply))]
+[JsonSerializable(typeof(GitHubIssueReply))]
+[JsonSerializable(typeof(List<GitHubIssueReply>))]
+[JsonSerializable(typeof(GitHubCommentReply))]
+[JsonSerializable(typeof(List<GitHubCommentReply>))]
+[JsonSerializable(typeof(GitHubNewIssue))]
+[JsonSerializable(typeof(GitHubIssueChange))]
+[JsonSerializable(typeof(GitHubNewComment))]
 internal sealed partial class GitHubJsonContext : JsonSerializerContext;

@@ -7,6 +7,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 
 using GoldBull.Http;
 
@@ -29,7 +30,7 @@ internal sealed class GitHubAppSettings(Uri baseAddress, string appId, string in
 	public string PrivateKey { get; } = privateKey;
 }
 
-/// <summary>Asks GitHub for a token of an installation, over a client that obeys the address rules of the connection.</summary>
+/// <summary>Sends the requests that a GitHub App signs itself, over a client that obeys the address rules of the connection.</summary>
 /// <param name="secrets">Reads the settings of a connection.</param>
 /// <param name="clock">Gives the time of the signed token and of the time limit.</param>
 /// <param name="logger">Where it is logged why a connection cannot sign in, if anywhere.</param>
@@ -96,9 +97,39 @@ internal sealed partial class GitHubAppExchange(IConnectionSecrets secrets, Time
 	public async Task<(string Token, DateTimeOffset ExpiresAt)> ExchangeAsync(
 		ConnectionDefinition connection, GitHubAppSettings settings, CancellationToken cancellationToken)
 	{
-		Uri address = ConnectionRequestUri.Create(
-			connection.Name, settings.BaseAddress, $"app/installations/{settings.InstallationId}/access_tokens");
-		using HttpRequestMessage request = new(HttpMethod.Post, address);
+		GitHubInstallationToken answer = await SendAsync(
+			connection, settings, HttpMethod.Post, $"app/installations/{settings.InstallationId}/access_tokens",
+			GitHubJsonContext.Default.GitHubInstallationToken, cancellationToken).ConfigureAwait(false);
+
+		// The token goes into a header next. Its length and form are GitHub's to choose, so only what a header cannot hold is refused.
+		return answer is { Token: { Length: > 0 } token, ExpiresAt: { } expiresAt } && !token.AsSpan().ContainsAnyExceptInRange('!', '~')
+			? (token, expiresAt)
+			: throw Failed(connection, ConnectionFailureReason.Rejected);
+	}
+
+	/// <summary>Signs in as the app and asks which app that is.</summary>
+	/// <param name="connection">The connection.</param>
+	/// <param name="settings">What the connection says about its app.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the request.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the id of the app and its name in addresses.</returns>
+	/// <exception cref="ConnectionException">The key cannot sign, or GitHub cannot be reached or does not name the app.</exception>
+	public async Task<(long Id, string Slug)> ReadAppAsync(
+		ConnectionDefinition connection, GitHubAppSettings settings, CancellationToken cancellationToken)
+	{
+		GitHubAppReply answer = await SendAsync(
+			connection, settings, HttpMethod.Get, "app", GitHubJsonContext.Default.GitHubAppReply, cancellationToken).ConfigureAwait(false);
+
+		return answer is { Id: > 0, Slug: { Length: > 0 } slug } ? (answer.Id, slug) : throw Failed(connection, ConnectionFailureReason.Rejected);
+	}
+
+	// Sends one request signed as the app
+	private async Task<TReply> SendAsync<TReply>(
+		ConnectionDefinition connection, GitHubAppSettings settings, HttpMethod method, string path, JsonTypeInfo<TReply> replyType,
+		CancellationToken cancellationToken)
+		where TReply : class
+	{
+		Uri address = ConnectionRequestUri.Create(connection.Name, settings.BaseAddress, path);
+		using HttpRequestMessage request = new(method, address);
 		GitHubRequestHeaders.Add(request, connection);
 		request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Sign(connection, settings));
 
@@ -110,7 +141,7 @@ internal sealed partial class GitHubAppExchange(IConnectionSecrets secrets, Time
 		try
 		{
 			using HttpResponseMessage response = await client.SendAsync(request, linked.Token).ConfigureAwait(false);
-			return await ReadTokenAsync(connection, response, linked.Token).ConfigureAwait(false);
+			return await ReadAnswerAsync(connection, response, replyType, linked.Token).ConfigureAwait(false);
 		}
 		catch (OutboundAddressBlockedException)
 		{
@@ -131,8 +162,9 @@ internal sealed partial class GitHubAppExchange(IConnectionSecrets secrets, Time
 		}
 	}
 
-	private async Task<(string Token, DateTimeOffset ExpiresAt)> ReadTokenAsync(
-		ConnectionDefinition connection, HttpResponseMessage response, CancellationToken cancellationToken)
+	private async Task<TReply> ReadAnswerAsync<TReply>(
+		ConnectionDefinition connection, HttpResponseMessage response, JsonTypeInfo<TReply> replyType, CancellationToken cancellationToken)
+		where TReply : class
 	{
 		if (!response.IsSuccessStatusCode)
 		{
@@ -145,10 +177,10 @@ internal sealed partial class GitHubAppExchange(IConnectionSecrets secrets, Time
 
 		await response.Content.LoadIntoBufferAsync(MAX_ANSWER_BYTES, cancellationToken).ConfigureAwait(false);
 		byte[] body = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
-		GitHubInstallationToken? answer;
+		TReply? answer;
 		try
 		{
-			answer = JsonSerializer.Deserialize(body, GitHubJsonContext.Default.GitHubInstallationToken);
+			answer = JsonSerializer.Deserialize(body, replyType);
 		}
 		catch (JsonException)
 		{
@@ -156,10 +188,7 @@ internal sealed partial class GitHubAppExchange(IConnectionSecrets secrets, Time
 			answer = null;
 		}
 
-		// The token goes into a header next. Its length and form are GitHub's to choose, so only what a header cannot hold is refused.
-		return answer is { Token: { Length: > 0 } token, ExpiresAt: { } expiresAt } && !token.AsSpan().ContainsAnyExceptInRange('!', '~')
-			? (token, expiresAt)
-			: throw Failed(connection, ConnectionFailureReason.Rejected, (int)response.StatusCode);
+		return answer ?? throw Failed(connection, ConnectionFailureReason.Rejected, (int)response.StatusCode);
 	}
 
 	private string Sign(ConnectionDefinition connection, GitHubAppSettings settings)
@@ -219,7 +248,7 @@ internal sealed partial class GitHubAppExchange(IConnectionSecrets secrets, Time
 	private ConnectionException Failed(ConnectionDefinition connection, ConnectionFailureReason reason, int? status = null)
 	{
 		ConnectionException failure = new(connection.Name, reason) { StatusCode = status };
-		Log(connection, $"the exchange of the token failed. {failure.Message}");
+		Log(connection, $"a request signed as the app failed. {failure.Message}");
 		return failure;
 	}
 

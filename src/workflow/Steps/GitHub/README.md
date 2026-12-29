@@ -78,6 +78,13 @@ reads `rate_limit`, or the path that `TestPath` names.
 
 ## Behavior
 
+- With an `IdempotencyKey`, `GitHub/CreateIssue` and `GitHub/AddComment` first look for a hidden comment that names
+  the key, among the last 300 issues or comments, and report `AlreadyExisted`. Only an item that the connection's own
+  account or app made counts. The search and the create are not one operation, so this covers a repeated step run, not
+  two runs at the same time.
+- The search asks `GET /user` once for each connection, or `GET /app` for a GitHub App. A connection whose limits name
+  path prefixes has to allow `user`.
+
 - A write is sent again only when GitHub refuses it for its rate. A delay that the step cannot wait out fails the step
   with the failure property `retryAfterSeconds`.
 - A secret of the connection that GitHub sends back is written as `[redacted]`.

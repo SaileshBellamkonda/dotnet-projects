@@ -38,7 +38,8 @@ public static class WorkflowStepsGitHubWorkerBuilderExtensions
 			.Validate<IServiceProviderIsService>(
 				static (_, registered) => registered.IsService(typeof(IConnectionSource))
 					&& registered.IsService(typeof(IConnectionHttpClientProvider))
-					&& registered.IsService(typeof(IConnectionRedactor)),
+					&& registered.IsService(typeof(IConnectionRedactor))
+					&& registered.IsService(typeof(IConnectionSecrets)),
 				"The GitHub steps need the connection services: call AddConnections.")
 			.ValidateOnStart();
 
@@ -53,6 +54,13 @@ public static class WorkflowStepsGitHubWorkerBuilderExtensions
 			provider.GetRequiredService<IConnectionHttpClientProvider>(),
 			provider.GetService<TimeProvider>() ?? TimeProvider.System)));
 
+		// One for the host, so that each connection is asked once who it is
+		builder.Services.TryAddSingleton(static provider => new GitHubIdentities(
+			provider.GetRequiredService<IConnectionSource>(),
+			provider.GetRequiredService<IConnectionSecrets>(),
+			provider.GetService<TimeProvider>(),
+			provider.GetService<ILogger<GitHubAppAuthenticator>>()));
+
 		builder.Services.TryAddKeyedTransient<IGitHubSteps>(key, static (provider, _) => new GitHubSteps(
 			new GitHubClient(
 				provider.GetRequiredService<IConnectionSource>(),
@@ -60,6 +68,7 @@ public static class WorkflowStepsGitHubWorkerBuilderExtensions
 				provider.GetRequiredService<IConnectionRedactor>(),
 				provider.GetService<TimeProvider>() ?? TimeProvider.System,
 				provider.GetService<ILogger<GitHubSteps>>()),
+			provider.GetRequiredService<GitHubIdentities>(),
 			provider.GetService<IMeterFactory>()));
 
 		return builder.AddAnnotatedStepsFromInterface<IGitHubSteps>(serviceKey);
