@@ -10,7 +10,7 @@ namespace GoldBull.OpsRotaPlus.Store;
 
 /// <summary>
 /// Proves what <see cref="IOpsRotaPlusAcknowledgeTokenStore"/> promises: finding a token changes nothing, a token is used
-/// once and only for an alert that still waits for somebody, and only its hash is kept. Each expectation comes from the
+/// once and never for a resolved alert, and only its hash is kept. Each expectation comes from the
 /// XML documentation of that interface.
 /// </summary>
 /// <param name="fixture">The shared container fixture, injected by xUnit via <see cref="OpsRotaPlusPostgreSqlCollection"/>.</param>
@@ -118,25 +118,60 @@ public sealed class AcknowledgeTokenStoreTests(OpsRotaPlusPostgreSqlContainerFix
 		Assert.Equal(AcknowledgeTokenState.Expired, found?.State);
 	}
 
+	// The caller acknowledges first and uses the token afterwards.
 	[Fact]
-	public async Task ConsumeAsync_OfAnAcknowledgedAlert_UsesNothingAndFindSaysWhen()
+	public async Task ConsumeAsync_OfAnAcknowledgedAlert_UsesTheTokenAndFindSaysWhen()
 	{
 		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 		OpsRotaPlusAcknowledgeTokenStore store = CreateStore();
 		AlertSeed seed = new(fixture);
 		Alert alert = await seed.AlertAsync(cancellationToken).ConfigureAwait(true);
-		byte[] hash = await CreateTokenAsync(store, alert.Id, Guid.NewGuid(), cancellationToken).ConfigureAwait(true);
+		Guid userId = Guid.NewGuid();
+		byte[] hash = await CreateTokenAsync(store, alert.Id, userId, cancellationToken).ConfigureAwait(true);
 		_ = await seed.Store.AcknowledgeAsync(alert.Id, _actor, cancellationToken).ConfigureAwait(true);
 		Alert? acknowledged = await seed.Store.GetAsync(alert.Id, cancellationToken).ConfigureAwait(true);
 
 		AcknowledgeTokenUse? use = await store.ConsumeAsync(hash, cancellationToken).ConfigureAwait(true);
 		AcknowledgeToken? found = await store.FindAsync(hash, cancellationToken).ConfigureAwait(true);
 
-		Assert.Null(use);
-		Assert.Equal(AcknowledgeTokenState.Unused, found?.State);
+		Assert.Equal(new AcknowledgeTokenUse { AlertId = alert.Id, UserId = userId }, use);
+		Assert.Equal(AcknowledgeTokenState.Used, found?.State);
 		Assert.Equal(AlertStatus.Acknowledged, found?.AlertStatus);
 		Assert.Equal(acknowledged?.AcknowledgedAt, found?.AlertAcknowledgedAt);
 		Assert.NotNull(found?.AlertAcknowledgedAt);
+	}
+
+	// A missed deadline and a reassignment make an acknowledged alert open again. The link that was used for it must not
+	// take it a second time; a link nobody used still can.
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task ConsumeAsync_OfAUsedTokenWhoseAlertIsOpenAgain_UsesNothing(bool reassigned)
+	{
+		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+		OpsRotaPlusAcknowledgeTokenStore store = CreateStore();
+		AlertSeed seed = new(fixture);
+		Alert alert = await seed.AlertAsync(cancellationToken).ConfigureAwait(true);
+		byte[] used = await CreateTokenAsync(store, alert.Id, Guid.NewGuid(), cancellationToken).ConfigureAwait(true);
+		byte[] unused = await CreateTokenAsync(store, alert.Id, Guid.NewGuid(), cancellationToken).ConfigureAwait(true);
+		_ = await seed.Store.AcknowledgeAsync(alert.Id, _actor, cancellationToken).ConfigureAwait(true);
+		_ = await store.ConsumeAsync(used, cancellationToken).ConfigureAwait(true);
+
+		if (reassigned)
+		{
+			Guid group = await seed.AssignmentGroupAsync(cancellationToken).ConfigureAwait(true);
+			Assert.NotNull(await seed.Store.ReassignAsync(alert.Id, group, 1, cancellationToken).ConfigureAwait(true));
+		}
+		else
+		{
+			Assert.True(await seed.Store.ReopenForDeadlineAsync(alert.Id, 1, DateTime.UtcNow, cancellationToken).ConfigureAwait(true));
+		}
+
+		AcknowledgeToken? found = await store.FindAsync(used, cancellationToken).ConfigureAwait(true);
+
+		Assert.Equal((AcknowledgeTokenState.Used, AlertStatus.Open), (found!.State, found.AlertStatus));
+		Assert.Null(await store.ConsumeAsync(used, cancellationToken).ConfigureAwait(true));
+		Assert.NotNull(await store.ConsumeAsync(unused, cancellationToken).ConfigureAwait(true));
 	}
 
 	[Fact]

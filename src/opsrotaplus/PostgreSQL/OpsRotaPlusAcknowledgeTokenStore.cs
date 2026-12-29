@@ -108,7 +108,7 @@ internal sealed class OpsRotaPlusAcknowledgeTokenStore : IOpsRotaPlusAcknowledge
 			SET used_at = CURRENT_TIMESTAMP
 			FROM opsrotaplus.alerts AS a
 			WHERE t.token_hash = @token_hash AND t.used_at IS NULL AND t.expires_at > CURRENT_TIMESTAMP
-				AND a.id = t.alert_id AND a.status IN ('open', 'unacknowledged')
+				AND a.id = t.alert_id AND a.status <> 'resolved'
 			RETURNING t.alert_id, t.user_id
 			""",
 			parameters => parameters.AddWithValue("@token_hash", hash),

@@ -51,9 +51,10 @@ public interface IOpsRotaPlusAcknowledgeTokenStore
 	/// <returns>A <see cref="Task{TResult}"/> that returns the alert and user of the token, or <see langword="null"/> when nothing was used.</returns>
 	/// <exception cref="ArgumentException">Thrown when the hash has the wrong length.</exception>
 	/// <remarks>
-	/// Only an unused, unexpired token of an <see cref="AlertStatus.Open"/> or <see cref="AlertStatus.Unacknowledged"/>
-	/// alert is used, in one atomic step, so of concurrent calls only one gets an answer. Otherwise nothing changes. The
-	/// alert itself is not changed; the caller acknowledges it.
+	/// Only an unused, unexpired token of an alert that is not <see cref="AlertStatus.Resolved"/> is used, in one atomic
+	/// step, so of concurrent calls only one gets an answer. Otherwise nothing changes. The alert itself is not changed:
+	/// the caller acknowledges it first and uses the token afterwards, so that a failed acknowledge leaves the token
+	/// usable and a used one cannot acknowledge the alert again when it is reopened or reassigned.
 	/// </remarks>
 	Task<AcknowledgeTokenUse?> ConsumeAsync(ReadOnlyMemory<byte> tokenHash, CancellationToken cancellationToken = default);
 }
