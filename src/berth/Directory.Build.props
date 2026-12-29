@@ -9,4 +9,9 @@
 	<PropertyGroup>
 		<IsAotCompatible>false</IsAotCompatible>
 	</PropertyGroup>
+
+	<ItemGroup Label="Usings">
+		<!-- Berth.Modules.GCloud has no code and no reference to the annotations. -->
+		<Using Include="JetBrains.Annotations" Condition=" '$(MSBuildProjectName)' != 'Berth.Modules.GCloud' " />
+	</ItemGroup>
 </Project>

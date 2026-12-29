@@ -3,10 +3,6 @@
 
 namespace GoldBull.Berth.Images;
 
-using System;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// An image instance.
 /// </summary>
@@ -16,7 +12,6 @@ public interface IImage
 	/// <summary>
 	/// Gets the repository.
 	/// </summary>
-	[NotNull]
 	string Repository { get; }
 
 	/// <summary>
@@ -53,7 +48,6 @@ public interface IImage
 	/// <remarks>
 	/// The full image name, like "foo/bar:1.0.0" or "bar:latest" based on the components values.
 	/// </remarks>
-	[NotNull]
 	string FullName { get; }
 
 	/// <summary>

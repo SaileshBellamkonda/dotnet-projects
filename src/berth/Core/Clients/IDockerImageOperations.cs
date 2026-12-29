@@ -3,13 +3,6 @@
 
 namespace GoldBull.Berth.Clients;
 
-using System.Threading;
-using System.Threading.Tasks;
-
-using GoldBull.Berth.Configurations;
-using GoldBull.Berth.Images;
-using GoldBull.Berth.Models;
-
 internal interface IDockerImageOperations : IHasListOperations<ImagesListResponse, ImageInspectResponse>, IImageBuildOperations<IImageFromDockerfileConfiguration>
 {
 	Task CreateAsync(IImage image, IDockerRegistryAuthenticationConfiguration dockerRegistryAuthConfig, CancellationToken ct = default);

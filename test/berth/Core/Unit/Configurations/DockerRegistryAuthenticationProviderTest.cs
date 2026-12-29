@@ -1,25 +1,9 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-namespace GoldBull.Berth.Tests.Unit;
-
-using System;
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using System.IO;
-using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text.Json;
 
-using GoldBull.Berth.Builders;
-using GoldBull.Berth.Configurations;
-using GoldBull.Berth.Images;
-using GoldBull.Berth.Testing;
-
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-
-using Xunit;
+namespace GoldBull.Berth.Tests.Unit;
 
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]

@@ -3,8 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System.Text.Json;
-
 internal static class DefaultJsonSerializerOptions
 {
 	static DefaultJsonSerializerOptions()

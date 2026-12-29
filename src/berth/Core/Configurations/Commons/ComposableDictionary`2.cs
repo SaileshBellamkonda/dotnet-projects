@@ -1,13 +1,9 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-namespace GoldBull.Berth.Configurations;
-
 using System.Collections;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
 
-using JetBrains.Annotations;
+namespace GoldBull.Berth.Configurations;
 
 /// <summary>
 /// Represents an immutable dictionary that defines a custom strategy for
@@ -42,7 +38,7 @@ public abstract class ComposableDictionary<TKey, TValue> : IReadOnlyDictionary<T
 	/// </remarks>
 	/// <param name="other">The incoming dictionary to compose with this dictionary.</param>
 	/// <returns>A new <see cref="IReadOnlyDictionary{TKey, TValue}" /> that contains the result of the composition.</returns>
-	public abstract ComposableDictionary<TKey, TValue> Compose([NotNull] IReadOnlyDictionary<TKey, TValue> other);
+	public abstract ComposableDictionary<TKey, TValue> Compose(IReadOnlyDictionary<TKey, TValue> other);
 
 	/// <inheritdoc />
 	public IEnumerable<TKey> Keys => _dictionary.Keys;

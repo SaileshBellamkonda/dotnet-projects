@@ -3,8 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using GoldBull.Berth.Containers;
-
 /// <summary>
 /// Provides extension methods for the <see cref="IConnectionStringProviderFactory{TContainerEntity, TConfigurationEntity}" /> interface.
 /// </summary>

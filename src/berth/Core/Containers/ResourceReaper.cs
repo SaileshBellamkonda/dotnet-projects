@@ -3,12 +3,6 @@
 
 namespace GoldBull.Berth.Containers;
 
-using System;
-
-using GoldBull.Berth.Clients;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// The session whose resources are removed when the test process ends.
 /// </summary>

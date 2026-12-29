@@ -9,4 +9,9 @@
 	<ItemGroup>
 		<ProjectReference Include="../../../src/berth/Core/Berth.csproj" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="GoldBull.Berth.Images" />
+		<Using Include="JetBrains.Annotations" />
+	</ItemGroup>
 </Project>

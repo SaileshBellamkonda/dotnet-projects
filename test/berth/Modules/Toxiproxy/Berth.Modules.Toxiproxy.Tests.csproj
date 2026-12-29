@@ -14,4 +14,11 @@
 	<ItemGroup>
 		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="StackExchange.Redis" />
+		<Using Include="Toxiproxy.Net" />
+		<Using Include="Toxiproxy.Net.Toxics" />
+		<Using Include="Toxiproxy.Net.Proxy" Alias="Proxy" />
+	</ItemGroup>
 </Project>

@@ -13,4 +13,10 @@
 	<ItemGroup>
 		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="k8s" />
+		<Using Include="k8s.Autorest" />
+		<Using Include="k8s.Models" />
+	</ItemGroup>
 </Project>

@@ -3,16 +3,6 @@
 
 namespace GoldBull.Berth.Tests.Unit;
 
-using System.Diagnostics.CodeAnalysis;
-using System.Threading.Tasks;
-
-using GoldBull.Berth.Builders;
-using GoldBull.Berth.Containers;
-using GoldBull.Berth.Images;
-using GoldBull.Berth.Tests.Fixtures;
-
-using Xunit;
-
 [SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The expected value is in lower case.")]
 public sealed class WaitUntilContainerIsHealthyTest : IClassFixture<HealthCheckFixture>
 {

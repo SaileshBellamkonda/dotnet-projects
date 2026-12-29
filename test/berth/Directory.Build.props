@@ -10,4 +10,8 @@
 		<!-- CommonDirectoryPath walks up from [CallerFilePath], and the /_/ paths of a CI build lead nowhere. -->
 		<DeterministicSourcePaths>false</DeterministicSourcePaths>
 	</PropertyGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="GoldBull.Berth.Testing" />
+	</ItemGroup>
 </Project>

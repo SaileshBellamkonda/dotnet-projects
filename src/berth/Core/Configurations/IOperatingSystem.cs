@@ -3,10 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System.Diagnostics.CodeAnalysis;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// Provides host specific operation system information to start Docker container.
 /// </summary>

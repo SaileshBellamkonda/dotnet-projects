@@ -3,11 +3,6 @@
 
 namespace GoldBull.Berth.Containers;
 
-using System;
-using System.Diagnostics.CodeAnalysis;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// Represents an exception that is thrown when a Docker Compose service does
 /// not belong to the Docker Compose project, or when the Docker Compose

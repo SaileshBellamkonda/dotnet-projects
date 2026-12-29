@@ -1,7 +1,3 @@
-using System;
-
-using JetBrains.Annotations;
-
 namespace GoldBull.Berth.Models;
 
 /// <summary>

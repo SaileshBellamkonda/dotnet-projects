@@ -3,8 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using JetBrains.Annotations;
-
 /// <summary>
 /// Docker mount type.
 /// </summary>
@@ -49,6 +47,5 @@ public readonly struct MountType
 	/// Gets the mount type.
 	/// </summary>
 	[PublicAPI]
-	[NotNull]
 	public string Type { get; }
 }

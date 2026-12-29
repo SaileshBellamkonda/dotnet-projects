@@ -3,11 +3,6 @@
 
 namespace GoldBull.Berth.Containers;
 
-using System;
-using System.Diagnostics.CodeAnalysis;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// Represents an exception that is thrown when the connection string provider is not configured.
 /// </summary>

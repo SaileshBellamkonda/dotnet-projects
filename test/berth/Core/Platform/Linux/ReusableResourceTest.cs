@@ -1,10 +1,6 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-namespace GoldBull.Berth.Tests;
-
-using System.Diagnostics.CodeAnalysis;
-
 // We cannot run these tests in parallel because they interfere with the port
 // forwarding tests. When the port forwarding container is running, Testcontainers
 // automatically inject the necessary extra hosts into the builder configuration
@@ -12,6 +8,8 @@ using System.Diagnostics.CodeAnalysis;
 // starts the port forwarding container, these extra hosts can lead to flakiness.
 // This happens because the reuse hash changes, resulting in two containers with
 // the same labels running instead of one.
+namespace GoldBull.Berth.Tests;
+
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
 [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]

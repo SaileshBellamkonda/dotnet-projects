@@ -3,12 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System;
-using System.Linq;
-using System.Text.Json;
-
-using GoldBull.Berth.Images;
-
 /// <summary>
 /// Reads and maps the custom configurations from the environment variables.
 /// </summary>
@@ -35,8 +29,6 @@ internal class EnvironmentConfiguration : CustomConfiguration, ICustomConfigurat
 	private const string DockerSocketOverride = "TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE";
 
 	private const string RyukDisabled = "TESTCONTAINERS_RYUK_DISABLED";
-
-
 
 	private const string HubImageNamePrefix = "TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX";
 

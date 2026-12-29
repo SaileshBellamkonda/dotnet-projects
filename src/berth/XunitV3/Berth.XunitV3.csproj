@@ -17,4 +17,13 @@
 	<ItemGroup>
 		<Compile Include="../Xunit/*.cs" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="System.Data.Common" />
+		<Using Include="Microsoft.Extensions.Logging" />
+		<Using Include="Xunit" />
+		<Using Include="Xunit.Sdk" />
+		<Using Include="Xunit.v3" />
+		<Using Include="System.Threading.Tasks.ValueTask" Alias="LifetimeTask" />
+	</ItemGroup>
 </Project>

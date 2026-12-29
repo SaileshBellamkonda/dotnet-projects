@@ -3,10 +3,6 @@
 
 namespace GoldBull.Berth.Containers;
 
-using System;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// Docker container states.
 /// </summary>

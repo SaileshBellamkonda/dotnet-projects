@@ -17,4 +17,15 @@
 	<ItemGroup>
 		<None Include="Chinook_PostgreSql_AutoIncrementPKs.sql" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="System.Collections.Immutable" />
+		<Using Include="System.Data.Common" />
+		<Using Include="Dapper" />
+		<Using Include="JetBrains.Annotations" />
+		<Using Include="Npgsql" />
+		<Using Include="StackExchange.Redis" />
+		<Using Include="Xunit.Sdk" />
+		<Using Include="Xunit.v3" />
+	</ItemGroup>
 </Project>

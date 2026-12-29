@@ -3,17 +3,6 @@
 
 namespace GoldBull.Berth.Builders;
 
-using System;
-using System.Linq;
-using System.Text;
-using System.Text.Json;
-
-using GoldBull.Berth.Configurations;
-
-using JetBrains.Annotations;
-
-using Microsoft.Extensions.Logging;
-
 /// <inheritdoc cref="IDockerRegistryAuthenticationProvider" />
 internal sealed class Base64Provider : IDockerRegistryAuthenticationProvider
 {

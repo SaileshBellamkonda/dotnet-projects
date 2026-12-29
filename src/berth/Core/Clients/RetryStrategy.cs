@@ -3,11 +3,6 @@
 
 namespace GoldBull.Berth.Clients;
 
-using System;
-using System.Diagnostics.CodeAnalysis;
-using System.Threading;
-using System.Threading.Tasks;
-
 /// <summary>
 /// A retry strategy that executes an action until it completes successfully or the maximum number of attempts is exceeded.
 /// </summary>

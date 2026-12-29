@@ -3,15 +3,6 @@
 
 namespace GoldBull.Berth.Tests.Unit;
 
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using System.Linq;
-
-using GoldBull.Berth.Clients;
-using GoldBull.Berth.Configurations;
-
-using Xunit;
-
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
 [SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The expected value is in lower case.")]
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]

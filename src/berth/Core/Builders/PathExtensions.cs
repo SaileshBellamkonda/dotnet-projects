@@ -3,8 +3,6 @@
 
 namespace GoldBull.Berth.Builders;
 
-using JetBrains.Annotations;
-
 /// <summary>
 /// Extensions to convert string values to typed paths.
 /// </summary>

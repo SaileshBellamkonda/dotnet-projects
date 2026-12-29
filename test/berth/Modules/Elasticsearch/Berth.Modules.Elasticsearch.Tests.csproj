@@ -14,4 +14,17 @@
 	<ItemGroup>
 		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="System.Net.Http.Headers" />
+		<Using Include="System.Security.Cryptography.X509Certificates" />
+		<Using Include="Elastic.Clients.Elasticsearch" />
+		<Using Include="Elastic.Transport" />
+		<Using Include="JetBrains.Annotations" />
+		<Using Include="Microsoft.Extensions.Configuration" />
+		<Using Include="Microsoft.Extensions.DependencyInjection" />
+		<Using Include="OpenTelemetry" />
+		<Using Include="OpenTelemetry.Resources" />
+		<Using Include="OpenTelemetry.Trace" />
+	</ItemGroup>
 </Project>

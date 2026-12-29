@@ -3,8 +3,6 @@
 
 namespace GoldBull.Berth.Containers;
 
-using JetBrains.Annotations;
-
 /// <inheritdoc cref="DockerContainer" />
 [PublicAPI]
 public sealed class SocatContainer : DockerContainer

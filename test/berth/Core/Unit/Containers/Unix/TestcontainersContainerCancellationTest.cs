@@ -3,16 +3,6 @@
 
 namespace GoldBull.Berth.Tests.Unit;
 
-using System;
-using System.Diagnostics.CodeAnalysis;
-using System.IO;
-using System.Threading;
-using System.Threading.Tasks;
-
-using GoldBull.Berth.Tests.Fixtures;
-
-using Xunit;
-
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
 public static class TestcontainersContainerCancellationTest

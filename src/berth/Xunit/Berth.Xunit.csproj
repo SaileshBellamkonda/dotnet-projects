@@ -11,4 +11,13 @@
 	<ItemGroup>
 		<ProjectReference Include="../Core/Berth.csproj" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="System.Data.Common" />
+		<Using Include="Microsoft.Extensions.Logging" />
+		<Using Include="Xunit" />
+		<Using Include="Xunit.Sdk" />
+		<Using Include="Xunit.Abstractions" />
+		<Using Include="System.Threading.Tasks.Task" Alias="LifetimeTask" />
+	</ItemGroup>
 </Project>

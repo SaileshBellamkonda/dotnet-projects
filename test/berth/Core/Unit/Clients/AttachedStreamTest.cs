@@ -1,15 +1,3 @@
-using System;
-using System.Diagnostics.CodeAnalysis;
-using System.Threading;
-using System.Threading.Tasks;
-
-using GoldBull.Berth.Clients;
-using GoldBull.Berth.Models;
-
-using Microsoft.Extensions.Logging.Abstractions;
-
-using Xunit;
-
 namespace GoldBull.Berth.Tests.Clients;
 
 /// <summary>

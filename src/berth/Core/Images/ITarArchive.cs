@@ -3,9 +3,6 @@
 
 namespace GoldBull.Berth.Images;
 
-using System.Threading;
-using System.Threading.Tasks;
-
 /// <summary>
 /// Collects files into one tar archive file.
 /// </summary>

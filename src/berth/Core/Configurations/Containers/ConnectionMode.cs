@@ -3,8 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using JetBrains.Annotations;
-
 /// <summary>
 /// Represents the connection mode.
 /// </summary>

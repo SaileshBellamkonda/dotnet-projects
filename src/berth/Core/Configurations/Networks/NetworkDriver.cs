@@ -3,8 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using JetBrains.Annotations;
-
 /// <summary>
 /// Docker network driver.
 /// </summary>
@@ -43,6 +41,5 @@ public readonly struct NetworkDriver
 	/// Gets the string representation of the Docker network driver.
 	/// </summary>
 	[PublicAPI]
-	[NotNull]
 	public string Value { get; }
 }

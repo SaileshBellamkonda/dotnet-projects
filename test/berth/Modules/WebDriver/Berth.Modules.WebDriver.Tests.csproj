@@ -13,4 +13,10 @@
 	<ItemGroup>
 		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="JetBrains.Annotations" />
+		<Using Include="OpenQA.Selenium.Chrome" />
+		<Using Include="OpenQA.Selenium.Remote" />
+	</ItemGroup>
 </Project>

@@ -3,8 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System.IO;
-
 /// <inheritdoc cref="IOutputConsumer" />
 internal sealed class RedirectStdoutAndStderrToNull : IOutputConsumer
 {

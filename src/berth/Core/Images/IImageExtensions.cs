@@ -3,8 +3,6 @@
 
 namespace GoldBull.Berth.Images;
 
-using GoldBull.Berth.Configurations;
-
 /// <summary>
 /// Provides extension methods for the <see cref="IImage" /> interface.
 /// </summary>

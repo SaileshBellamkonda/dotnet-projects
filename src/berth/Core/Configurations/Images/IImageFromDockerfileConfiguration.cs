@@ -3,14 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System;
-using System.Collections.Generic;
-
-using GoldBull.Berth.Images;
-using GoldBull.Berth.Models;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// An image configuration.
 /// </summary>

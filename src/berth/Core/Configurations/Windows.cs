@@ -3,11 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System;
-using System.Diagnostics.CodeAnalysis;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// Windows operating system.
 /// </summary>

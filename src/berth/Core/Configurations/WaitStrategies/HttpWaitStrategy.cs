@@ -3,19 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System;
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using System.Linq;
-using System.Net;
-using System.Net.Http;
-using System.Text;
-using System.Threading.Tasks;
-
-using GoldBull.Berth.Containers;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// Wait for an HTTP(S) endpoint to return a particular status code.
 /// </summary>

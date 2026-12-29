@@ -3,13 +3,6 @@
 
 namespace GoldBull.Berth.Containers;
 
-using System;
-using System.Diagnostics.CodeAnalysis;
-
-using GoldBull.Berth.Configurations;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// Represents an exception that is thrown when a connection mode is not supported.
 /// </summary>

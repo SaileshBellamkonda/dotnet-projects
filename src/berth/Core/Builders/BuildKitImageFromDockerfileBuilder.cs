@@ -3,19 +3,6 @@
 
 namespace GoldBull.Berth.Builders;
 
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using System.Text;
-
-using GoldBull.Berth.Configurations;
-using GoldBull.Berth.Images;
-using GoldBull.Berth.Models;
-
-using JetBrains.Annotations;
-
 /// <inheritdoc cref="ImageFromDockerfileBuilder" />
 /// <remarks>
 /// Builds the Docker image with BuildKit (<c>docker buildx build</c>) instead of

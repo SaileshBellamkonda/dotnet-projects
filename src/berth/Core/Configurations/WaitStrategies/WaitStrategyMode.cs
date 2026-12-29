@@ -3,10 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using GoldBull.Berth.Containers;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// Represents the execution mode for a wait strategy.
 /// </summary>

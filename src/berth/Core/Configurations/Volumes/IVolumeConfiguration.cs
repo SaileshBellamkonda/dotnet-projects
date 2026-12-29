@@ -3,10 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using GoldBull.Berth.Models;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// A volume configuration.
 /// </summary>

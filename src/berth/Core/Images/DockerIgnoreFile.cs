@@ -3,13 +3,6 @@
 
 namespace GoldBull.Berth.Images;
 
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-
-using Microsoft.Extensions.Logging;
-
 /// <summary>
 /// An implementation of <see cref="IgnoreFile" /> that uses the patterns of the .dockerignore file to ignore directories and files.
 /// </summary>

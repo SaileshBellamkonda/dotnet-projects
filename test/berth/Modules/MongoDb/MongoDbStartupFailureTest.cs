@@ -1,8 +1,3 @@
-using System.Runtime.CompilerServices;
-
-using GoldBull.Berth.Containers;
-using GoldBull.Berth.Models;
-
 namespace GoldBull.Berth.Modules.MongoDb;
 
 public sealed class MongoDbStartupFailureTest

@@ -1,9 +1,9 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+// # --8<-- [start:ConfigurePostgreSqlContainer]
 namespace GoldBull.Berth.Xunit.Example3;
 
-// # --8<-- [start:ConfigurePostgreSqlContainer]
 public sealed partial class PostgreSqlContainerTest(ITestOutputHelper testOutputHelper)
 	: DbContainerTest<PostgreSqlBuilder, PostgreSqlContainer>(testOutputHelper)
 {

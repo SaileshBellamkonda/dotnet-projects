@@ -3,8 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System.Globalization;
-
 internal class UntilInternalTcpPortIsAvailableOnUnix : UntilUnixCommandIsCompleted
 {
 	public UntilInternalTcpPortIsAvailableOnUnix(int containerPort)

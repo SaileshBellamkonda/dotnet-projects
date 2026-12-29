@@ -3,13 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System;
-using System.IO;
-using System.Linq;
-using System.Text.Json;
-
-using GoldBull.Berth.Images;
-
 /// <summary>
 /// Reads and maps the custom configurations from the Testcontainers properties file.
 /// </summary>

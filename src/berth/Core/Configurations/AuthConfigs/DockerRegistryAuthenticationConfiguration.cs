@@ -3,9 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System;
-using System.Text.Json;
-
 /// <inheritdoc cref="IDockerRegistryAuthenticationConfiguration" />
 internal readonly struct DockerRegistryAuthenticationConfiguration : IDockerRegistryAuthenticationConfiguration
 {

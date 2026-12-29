@@ -3,8 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using JetBrains.Annotations;
-
 /// <summary>
 /// An exposed Docker Compose service port.
 /// </summary>

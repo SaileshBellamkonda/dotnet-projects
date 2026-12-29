@@ -14,4 +14,10 @@
 		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
 		<None Update="custom-queue-config.json" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="Azure.Messaging.ServiceBus" />
+		<Using Include="Azure.Messaging.ServiceBus.Administration" />
+		<Using Include="JetBrains.Annotations" />
+	</ItemGroup>
 </Project>

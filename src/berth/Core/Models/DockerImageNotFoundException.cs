@@ -1,8 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
-using System.Net;
-
-using JetBrains.Annotations;
-
 namespace GoldBull.Berth.Models;
 
 /// <summary>

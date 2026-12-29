@@ -3,8 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using JetBrains.Annotations;
-
 /// <summary>
 /// This class represents a filesystem mount.
 /// </summary>
@@ -24,12 +22,10 @@ public interface IMount : IFutureResource
 	/// <summary>
 	/// Gets the absolute path of a file, a directory or volume to mount on the host system.
 	/// </summary>
-	[NotNull]
 	string Source { get; }
 
 	/// <summary>
 	/// Gets the absolute path of a file or directory to mount in the container.
 	/// </summary>
-	[NotNull]
 	string Target { get; }
 }

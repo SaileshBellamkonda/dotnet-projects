@@ -31,6 +31,5 @@ public readonly struct WebDriverBrowser
 	/// <summary>
 	/// Gets the Selenium standalone Docker image.
 	/// </summary>
-	[JetBrains.Annotations.NotNull]
 	public IImage Image { get; }
 }

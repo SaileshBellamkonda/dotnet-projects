@@ -3,12 +3,6 @@
 
 namespace GoldBull.Berth.Images;
 
-using System;
-
-using GoldBull.Berth.Models;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// Pre-configured image pull policies.
 /// </summary>

@@ -12,4 +12,8 @@
 	<ItemGroup>
 		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="Confluent.Kafka" />
+	</ItemGroup>
 </Project>

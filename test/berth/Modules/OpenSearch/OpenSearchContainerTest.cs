@@ -1,9 +1,9 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+// <!-- -8<- [start:BaseClass] -->
 namespace GoldBull.Berth.Modules.OpenSearch;
 
-// <!-- -8<- [start:BaseClass] -->
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
 public abstract class OpenSearchContainerTest : IAsyncLifetime
 {

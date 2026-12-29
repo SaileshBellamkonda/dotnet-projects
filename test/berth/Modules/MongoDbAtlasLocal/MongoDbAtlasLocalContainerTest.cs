@@ -1,10 +1,10 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-namespace GoldBull.Berth.Modules.MongoDbAtlasLocal;
-
 // Explicit, so that nothing starts the image unasked: its search process is licensed only to holders of a bought MongoDB
 // Atlas subscription, for testing and development.
+namespace GoldBull.Berth.Modules.MongoDbAtlasLocal;
+
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
 public abstract class MongoDbAtlasLocalContainerTest : IAsyncLifetime
 {

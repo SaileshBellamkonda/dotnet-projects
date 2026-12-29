@@ -3,10 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System.Collections.Generic;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// The readiness of a Docker Compose service.
 /// </summary>

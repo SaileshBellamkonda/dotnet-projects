@@ -3,8 +3,6 @@
 
 namespace GoldBull.Berth;
 
-using System.Text.RegularExpressions;
-
 /// <summary>
 /// Provides the regular expressions that use a constant pattern.
 /// </summary>

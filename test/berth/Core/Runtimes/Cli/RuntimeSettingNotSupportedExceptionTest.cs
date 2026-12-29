@@ -1,9 +1,3 @@
-using System;
-
-using GoldBull.Berth.Runtimes.Cli;
-
-using Xunit;
-
 namespace GoldBull.Berth.Tests.Runtimes.Cli;
 
 /// <summary>

@@ -3,7 +3,5 @@
 
 namespace GoldBull.Berth.Builders;
 
-using System.Text.Json.Serialization;
-
 [JsonSerializable(typeof(DockerConfig.DockerContextMeta))]
 internal partial class SourceGenerationContext : JsonSerializerContext;

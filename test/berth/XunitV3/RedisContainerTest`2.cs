@@ -1,9 +1,9 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+// # --8<-- [start:ConfigureRedisContainer]
 namespace GoldBull.Berth.Xunit.Example2;
 
-// # --8<-- [start:ConfigureRedisContainer]
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit injects a class fixture into the constructor of public test classes, which forces its type to be public.")]
 [UsedImplicitly]
 public sealed class RedisContainerFixture(IMessageSink messageSink)

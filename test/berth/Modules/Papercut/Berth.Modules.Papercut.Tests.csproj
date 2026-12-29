@@ -8,4 +8,8 @@
 	<ItemGroup>
 		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="System.Net.Mail" />
+	</ItemGroup>
 </Project>

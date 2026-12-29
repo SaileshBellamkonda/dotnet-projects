@@ -3,12 +3,6 @@
 
 namespace GoldBull.Berth.Builders;
 
-using System;
-using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
-
-using GoldBull.Berth.Runtimes.Cli;
-
 internal static class DockerCredentialProcess
 {
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Any failure of the credential helper means it has no credential to offer.")]

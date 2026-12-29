@@ -17,4 +17,30 @@
 	<ItemGroup>
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Berth.Tests$(AssemblyNameSuffix)" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="System.Collections.ObjectModel" />
+		<Using Include="System.Data.Common" />
+		<Using Include="System.Net.Sockets" />
+		<Using Include="System.Runtime.InteropServices" />
+		<Using Include="System.Security.Cryptography" />
+		<Using Include="GoldBull.Berth.Builders" />
+		<Using Include="GoldBull.Berth.Cleanup" />
+		<Using Include="GoldBull.Berth.Clients" />
+		<Using Include="GoldBull.Berth.Configurations" />
+		<Using Include="GoldBull.Berth.Containers" />
+		<Using Include="GoldBull.Berth.Images" />
+		<Using Include="GoldBull.Berth.Models" />
+		<Using Include="GoldBull.Berth.Networking" />
+		<Using Include="GoldBull.Berth.Networks" />
+		<Using Include="GoldBull.Berth.Runtimes.Cli" />
+		<Using Include="GoldBull.Berth.Runtimes.Docker" />
+		<Using Include="GoldBull.Berth.Runtimes.Selection" />
+		<Using Include="GoldBull.Berth.Runtimes.Windows" />
+		<Using Include="GoldBull.Berth.Runtimes.Wsl" />
+		<Using Include="GoldBull.Berth.Runtimes.Wslc" />
+		<Using Include="GoldBull.Berth.Volumes" />
+		<Using Include="ICSharpCode.SharpZipLib.Tar" />
+		<Using Include="Microsoft.Extensions.Logging" />
+	</ItemGroup>
 </Project>

@@ -3,8 +3,6 @@
 
 namespace GoldBull.Berth.Builders;
 
-using JetBrains.Annotations;
-
 /// <summary>
 /// A fluent Docker volume builder.
 /// </summary>

@@ -3,8 +3,6 @@
 
 namespace GoldBull.Berth.Tests;
 
-using System.Diagnostics.CodeAnalysis;
-
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "Public test methods carry this attribute.")]
 [PublicAPI]
 public sealed class SkipOnLinuxEngineAttribute : FactAttribute

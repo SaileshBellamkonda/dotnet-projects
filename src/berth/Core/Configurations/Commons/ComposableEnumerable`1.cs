@@ -1,13 +1,9 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-namespace GoldBull.Berth.Configurations;
-
-using System;
 using System.Collections;
-using System.Collections.Generic;
 
-using JetBrains.Annotations;
+namespace GoldBull.Berth.Configurations;
 
 /// <summary>
 /// Represents an immutable collection that defines a custom strategy for
@@ -40,7 +36,7 @@ public abstract class ComposableEnumerable<T> : IEnumerable<T>
 	/// </remarks>
 	/// <param name="other">The incoming collection to compose with this collection.</param>
 	/// <returns>A new <see cref="IEnumerable{T}" /> that contains the result of the composition.</returns>
-	public abstract ComposableEnumerable<T> Compose([NotNull] IEnumerable<T> other);
+	public abstract ComposableEnumerable<T> Compose(IEnumerable<T> other);
 
 	/// <summary>
 	/// Returns an enumerator that iterates through the collection.

@@ -3,9 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System;
-using System.Diagnostics.CodeAnalysis;
-
 /// <summary>
 /// A wait strategy used up its retries.
 /// </summary>

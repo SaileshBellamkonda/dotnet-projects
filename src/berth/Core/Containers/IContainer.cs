@@ -3,20 +3,6 @@
 
 namespace GoldBull.Berth.Containers;
 
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Threading;
-using System.Threading.Tasks;
-
-using GoldBull.Berth.Configurations;
-using GoldBull.Berth.Images;
-using GoldBull.Berth.Networks;
-
-using JetBrains.Annotations;
-
-using Microsoft.Extensions.Logging;
-
 /// <summary>
 /// A container instance.
 /// </summary>
@@ -111,48 +97,41 @@ public interface IContainer : IConnectionStringProvider, IAsyncDisposable
 	/// <summary>
 	/// Gets the logger.
 	/// </summary>
-	[NotNull]
 	ILogger Logger { get; }
 
 	/// <summary>
 	/// Gets the container id.
 	/// </summary>
 	/// <exception cref="InvalidOperationException">Container has not been created.</exception>
-	[NotNull]
 	string Id { get; }
 
 	/// <summary>
 	/// Gets the container name.
 	/// </summary>
 	/// <exception cref="InvalidOperationException">Container has not been created.</exception>
-	[NotNull]
 	string Name { get; }
 
 	/// <summary>
 	/// Gets the container IP address.
 	/// </summary>
 	/// <exception cref="InvalidOperationException">Container has not been created.</exception>
-	[NotNull]
 	string IpAddress { get; }
 
 	/// <summary>
 	/// Gets the container MAC address.
 	/// </summary>
 	/// <exception cref="InvalidOperationException">Container has not been created.</exception>
-	[NotNull]
 	string MacAddress { get; }
 
 	/// <summary>
 	/// Gets the container hostname.
 	/// </summary>
 	/// <exception cref="InvalidOperationException">Container has not been created.</exception>
-	[NotNull]
 	string Hostname { get; }
 
 	/// <summary>
 	/// Gets the container image.
 	/// </summary>
-	[NotNull]
 	IImage Image { get; }
 
 	/// <summary>

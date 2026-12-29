@@ -3,8 +3,6 @@
 
 namespace GoldBull.Berth.Containers;
 
-using JetBrains.Annotations;
-
 /// <summary>
 /// Represents a database container instance that can be accessed with an ADO.NET provider.
 /// </summary>
@@ -16,6 +14,5 @@ public interface IDatabaseContainer : IContainer
 	/// </summary>
 	/// <returns>The database connection string.</returns>
 	[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1024:Use properties where appropriate", Justification = "A method is the public API the modules implement.")]
-	[NotNull]
 	string GetConnectionString();
 }

@@ -3,15 +3,6 @@
 
 namespace GoldBull.Berth.Containers;
 
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-
-using GoldBull.Berth.Builders;
-using GoldBull.Berth.Configurations;
-using GoldBull.Berth.Models;
-
-using JetBrains.Annotations;
-
 /// <inheritdoc cref="ContainerConfiguration" />
 [PublicAPI]
 public sealed class SocatConfiguration : ContainerConfiguration

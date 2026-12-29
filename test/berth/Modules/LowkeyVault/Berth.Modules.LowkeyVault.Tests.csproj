@@ -15,4 +15,14 @@
 	<ItemGroup>
 		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="System.Security.Cryptography.X509Certificates" />
+		<Using Include="Azure.Core" />
+		<Using Include="Azure.Core.Pipeline" />
+		<Using Include="Azure.Identity" />
+		<Using Include="Azure.Security.KeyVault.Certificates" />
+		<Using Include="Azure.Security.KeyVault.Secrets" />
+		<Using Include="JetBrains.Annotations" />
+	</ItemGroup>
 </Project>

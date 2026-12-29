@@ -3,9 +3,6 @@
 
 namespace GoldBull.Berth.Images;
 
-using System;
-using System.Globalization;
-
 internal static class MatchImage
 {
 	public static IImage Match(string image)

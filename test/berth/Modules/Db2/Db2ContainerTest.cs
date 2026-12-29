@@ -1,11 +1,11 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-namespace GoldBull.Berth.Modules.Db2;
-
 // Explicit, so that nothing starts the image unasked: downloading or using it accepts IBM's license agreement. The build
 // does not copy IBM's native client: to run a test on Linux, put clidriver/lib of the package on LD_LIBRARY_PATH.
 // The container belongs to the test, not to a class fixture, so that nothing starts it while the tests are not run.
+namespace GoldBull.Berth.Modules.Db2;
+
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit runs public test classes only.")]
 public abstract class Db2ContainerTest : IAsyncLifetime

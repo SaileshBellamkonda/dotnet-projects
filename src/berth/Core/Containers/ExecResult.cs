@@ -3,10 +3,6 @@
 
 namespace GoldBull.Berth.Containers;
 
-using System.Diagnostics.CodeAnalysis;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// A command exec result.
 /// </summary>

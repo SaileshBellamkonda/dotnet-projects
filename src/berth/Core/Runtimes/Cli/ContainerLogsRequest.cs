@@ -1,5 +1,3 @@
-using System;
-
 namespace GoldBull.Berth.Runtimes.Cli;
 
 /// <summary>

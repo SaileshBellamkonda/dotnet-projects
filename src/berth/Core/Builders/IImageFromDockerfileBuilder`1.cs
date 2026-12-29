@@ -3,13 +3,6 @@
 
 namespace GoldBull.Berth.Builders;
 
-using System;
-
-using GoldBull.Berth.Images;
-using GoldBull.Berth.Models;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// A fluent Docker image builder.
 /// </summary>

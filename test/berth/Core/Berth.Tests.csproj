@@ -16,4 +16,26 @@
 		<None Include="Assets/**/*" Exclude="Assets/.gitattributes" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="Runtimes/*/Recorded/*" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="System.Net.Sockets" />
+		<Using Include="System.Security.Cryptography" />
+		<Using Include="GoldBull.Berth.Cleanup" />
+		<Using Include="GoldBull.Berth.Compose" />
+		<Using Include="GoldBull.Berth.Networking" />
+		<Using Include="GoldBull.Berth.Runtimes.Cli" />
+		<Using Include="GoldBull.Berth.Runtimes.Windows" />
+		<Using Include="GoldBull.Berth.Runtimes.Wsl" />
+		<Using Include="GoldBull.Berth.Runtimes.Wslc" />
+		<Using Include="GoldBull.Berth.Tests.Fixtures" />
+		<Using Include="GoldBull.Berth.Tests.Runtimes.Docker" />
+		<Using Include="ICSharpCode.SharpZipLib.Tar" />
+		<Using Include="JetBrains.Annotations" />
+		<Using Include="Microsoft.Extensions.Logging" />
+		<Using Include="Microsoft.Extensions.Logging.Abstractions" />
+		<Using Include="Microsoft.Extensions.Logging.Testing" />
+		<Using Include="Moq" />
+		<Using Include="ReflectionMagic" />
+		<Using Include="Xunit.Sdk" />
+	</ItemGroup>
 </Project>

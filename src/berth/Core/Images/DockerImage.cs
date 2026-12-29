@@ -3,11 +3,6 @@
 
 namespace GoldBull.Berth.Images;
 
-using System;
-using System.Globalization;
-
-using JetBrains.Annotations;
-
 /// <inheritdoc cref="IImage" />
 [PublicAPI]
 public sealed class DockerImage : IImage
@@ -22,7 +17,6 @@ public sealed class DockerImage : IImage
 
 	private static readonly Func<string, IImage> GetDockerImage = MatchImage.Match;
 
-	[NotNull]
 	private readonly string _repository;
 
 	[CanBeNull]

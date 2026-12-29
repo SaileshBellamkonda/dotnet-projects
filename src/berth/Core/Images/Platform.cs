@@ -3,10 +3,6 @@
 
 namespace GoldBull.Berth.Images;
 
-using System.Diagnostics.CodeAnalysis;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// Represents a container platform identifier.
 /// </summary>

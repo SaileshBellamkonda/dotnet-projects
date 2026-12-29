@@ -3,9 +3,6 @@
 
 namespace GoldBull.Berth.Tests;
 
-using System;
-using System.Diagnostics.CodeAnalysis;
-
 [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
 public sealed class SocatContainerTest : IAsyncLifetime
 {

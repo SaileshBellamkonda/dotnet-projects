@@ -15,4 +15,12 @@
 	<ItemGroup>
 		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="System.Data" />
+		<Using Include="System.Data.Common" />
+		<Using Include="FirebirdSql.Data.FirebirdClient" />
+		<Using Include="JetBrains.Annotations" />
+		<Using Include="Xunit.Sdk" />
+	</ItemGroup>
 </Project>

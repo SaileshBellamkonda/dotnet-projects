@@ -1,25 +1,10 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-namespace GoldBull.Berth.Containers;
-
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using System.Linq;
-using System.Net;
-using System.Threading;
-using System.Threading.Tasks;
-
-using GoldBull.Berth.Builders;
-using GoldBull.Berth.Configurations;
-using GoldBull.Berth.Models;
-using GoldBull.Berth.Networking;
-using GoldBull.Berth.Runtimes.Cli;
-
-using JetBrains.Annotations;
-
 using Renci.SshNet;
 using Renci.SshNet.Common;
+
+namespace GoldBull.Berth.Containers;
 
 /// <inheritdoc cref="DockerContainer" />
 [PublicAPI]

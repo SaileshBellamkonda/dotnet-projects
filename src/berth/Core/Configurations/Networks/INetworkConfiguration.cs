@@ -3,12 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System.Collections.Generic;
-
-using GoldBull.Berth.Models;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// A network configuration.
 /// </summary>

@@ -3,10 +3,6 @@
 
 namespace GoldBull.Berth.Builders;
 
-using GoldBull.Berth.Configurations;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// A fluent Docker network builder.
 /// </summary>

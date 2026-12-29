@@ -10,4 +10,12 @@
 	<ItemGroup>
 		<ProjectReference Include="../../Core/Berth.csproj" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="GoldBull.Berth.Builders" />
+		<Using Include="GoldBull.Berth.Configurations" />
+		<Using Include="GoldBull.Berth.Containers" />
+		<Using Include="GoldBull.Berth.Images" />
+		<Using Include="GoldBull.Berth.Models" />
+	</ItemGroup>
 </Project>

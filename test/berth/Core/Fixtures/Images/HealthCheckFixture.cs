@@ -3,18 +3,6 @@
 
 namespace GoldBull.Berth.Tests.Fixtures;
 
-using System;
-using System.Diagnostics.CodeAnalysis;
-using System.IO;
-using System.Threading.Tasks;
-
-using GoldBull.Berth.Builders;
-using GoldBull.Berth.Images;
-
-using JetBrains.Annotations;
-
-using Xunit;
-
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit injects a class fixture into the constructor of public test classes, which forces its type to be public.")]
 [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The asynchronous test lifetime releases the resource.")]
 [UsedImplicitly]

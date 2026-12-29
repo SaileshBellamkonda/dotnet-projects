@@ -3,13 +3,6 @@
 
 namespace GoldBull.Berth.Builders;
 
-using System.Diagnostics.CodeAnalysis;
-using System.IO;
-
-using GoldBull.Berth.Configurations;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// Collection of pre-configured output consumers.
 /// </summary>

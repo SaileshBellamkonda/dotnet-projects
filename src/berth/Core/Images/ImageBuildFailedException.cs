@@ -3,17 +3,6 @@
 
 namespace GoldBull.Berth.Images;
 
-using System;
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
-using System.Linq;
-using System.Text;
-
-using GoldBull.Berth.Models;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// Represents an exception that is thrown when a Docker image build has failed.
 /// </summary>

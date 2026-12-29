@@ -3,16 +3,6 @@
 
 namespace GoldBull.Berth.Tests.Unit;
 
-using System;
-using System.Threading;
-using System.Threading.Tasks;
-
-using GoldBull.Berth.Builders;
-using GoldBull.Berth.Containers;
-using GoldBull.Berth.Testing;
-
-using Xunit;
-
 public sealed class WaitUntilMessageIsLoggedTest : IAsyncLifetime, IDisposable
 {
 	private readonly CancellationTokenSource _cts = new CancellationTokenSource(TimeSpan.FromMinutes(1));

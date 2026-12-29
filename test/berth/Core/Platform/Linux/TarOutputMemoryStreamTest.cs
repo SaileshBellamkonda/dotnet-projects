@@ -3,8 +3,6 @@
 
 namespace GoldBull.Berth.Tests;
 
-using System.Diagnostics.CodeAnalysis;
-
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
 [SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "xUnit and the code under test pass the arguments.")]
 [SuppressMessage("Globalization", "CA1305:Specify IFormatProvider", Justification = "The values are integers and enumerations, which no culture changes.")]

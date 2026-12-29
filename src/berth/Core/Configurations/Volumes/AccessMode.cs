@@ -3,8 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using JetBrains.Annotations;
-
 /// <summary>
 /// Docker mount access mode.
 /// </summary>
@@ -36,6 +34,5 @@ public readonly record struct AccessMode
 	/// Gets the string representation of the Docker volume access mode.
 	/// </summary>
 	[PublicAPI]
-	[NotNull]
 	public string Value { get; }
 }

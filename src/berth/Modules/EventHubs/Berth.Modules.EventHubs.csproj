@@ -11,4 +11,8 @@
 		<ProjectReference Include="../../Core/Berth.csproj" />
 		<ProjectReference Include="../Azurite/Berth.Modules.Azurite.csproj" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="System.Collections.ObjectModel" />
+	</ItemGroup>
 </Project>

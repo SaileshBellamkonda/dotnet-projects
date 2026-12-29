@@ -15,4 +15,10 @@
 		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
 		<None Update="realm-export.json" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="JetBrains.Annotations" />
+		<Using Include="Keycloak.Net" />
+		<Using Include="Microsoft.Extensions.Logging.Testing" />
+	</ItemGroup>
 </Project>

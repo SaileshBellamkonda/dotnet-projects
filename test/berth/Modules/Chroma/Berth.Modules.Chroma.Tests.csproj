@@ -13,4 +13,9 @@
 	<ItemGroup>
 		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="ChromaDB.Client" />
+		<Using Include="JetBrains.Annotations" />
+	</ItemGroup>
 </Project>

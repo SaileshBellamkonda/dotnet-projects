@@ -3,10 +3,6 @@
 
 namespace GoldBull.Berth.Volumes;
 
-using System;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// A volume instance.
 /// </summary>
@@ -17,6 +13,5 @@ public interface IVolume : IFutureResource, IAsyncDisposable
 	/// Gets the name.
 	/// </summary>
 	/// <exception cref="InvalidOperationException">Volume has not been created.</exception>
-	[NotNull]
 	string Name { get; }
 }

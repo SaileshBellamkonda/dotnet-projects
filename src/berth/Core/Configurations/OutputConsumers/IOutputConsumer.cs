@@ -3,9 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System;
-using System.IO;
-
 /// <summary>
 /// Receives the output of the Testcontainer.
 /// </summary>

@@ -3,8 +3,6 @@
 
 namespace GoldBull.Berth.Clients;
 
-using System.Collections.Generic;
-
 /// <summary>
 /// Converts or maps Testcontainers dictionary configurations to official Docker configurations.
 /// </summary>

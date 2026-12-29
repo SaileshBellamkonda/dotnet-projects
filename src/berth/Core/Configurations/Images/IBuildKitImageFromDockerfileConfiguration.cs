@@ -3,12 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System.Collections.Generic;
-
-using GoldBull.Berth.Images;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// An image configuration that builds the image with BuildKit.
 /// </summary>

@@ -1,13 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
-
-using GoldBull.Berth.Compose;
-using GoldBull.Berth.Models;
-using GoldBull.Berth.Runtimes.Wslc;
-using GoldBull.Berth.Tests.Runtimes.Docker;
-
-using Microsoft.Extensions.Logging.Abstractions;
-
 namespace GoldBull.Berth.Tests.Compose;
 
 public sealed class ComposeSettingsTest

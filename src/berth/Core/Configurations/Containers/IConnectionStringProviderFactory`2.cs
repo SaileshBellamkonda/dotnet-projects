@@ -3,10 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using GoldBull.Berth.Containers;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// A connection string provider factory.
 /// </summary>

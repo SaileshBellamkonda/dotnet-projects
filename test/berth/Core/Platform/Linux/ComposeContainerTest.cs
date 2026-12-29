@@ -4,9 +4,6 @@
 // The compose files are indented with tabs here, as this repository requires; YAML takes spaces, so each is replaced before writing.
 namespace GoldBull.Berth.Tests;
 
-using System;
-using System.Diagnostics.CodeAnalysis;
-
 public sealed class ComposeContainerTest : IAsyncLifetime
 {
 	private const string ServiceName = "web";

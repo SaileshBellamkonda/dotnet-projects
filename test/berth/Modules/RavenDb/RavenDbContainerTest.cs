@@ -1,9 +1,9 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+// Explicit, so that nothing starts the image unasked: using it accepts the license agreement of RavenDB.
 namespace GoldBull.Berth.Modules.RavenDb;
 
-// Explicit, so that nothing starts the image unasked: using it accepts the license agreement of RavenDB.
 public sealed class RavenDbContainerTest : IAsyncLifetime
 {
 	private readonly RavenDbContainer _ravenDbContainer = new RavenDbBuilder(TestSession.GetImageFromDockerfile()).Build();

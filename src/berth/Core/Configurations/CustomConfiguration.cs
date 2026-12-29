@@ -3,14 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System;
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
-using System.Text.Json;
-
-using GoldBull.Berth.Images;
-
 internal abstract class CustomConfiguration
 {
 	private readonly IReadOnlyDictionary<string, string?> _properties;

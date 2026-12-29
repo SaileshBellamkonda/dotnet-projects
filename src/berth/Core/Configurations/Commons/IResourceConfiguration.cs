@@ -3,13 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System;
-using System.Collections.Generic;
-
-using JetBrains.Annotations;
-
-using Microsoft.Extensions.Logging;
-
 /// <summary>
 /// A resource configuration.
 /// </summary>

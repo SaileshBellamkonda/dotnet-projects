@@ -10,4 +10,8 @@
 	<ItemGroup>
 		<ProjectReference Include="../../Core/Berth.csproj" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="System.Security.Cryptography.X509Certificates" />
+	</ItemGroup>
 </Project>

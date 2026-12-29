@@ -3,19 +3,6 @@
 
 namespace GoldBull.Berth.Builders;
 
-using System;
-using System.IO;
-using System.Linq;
-using System.Runtime.InteropServices;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-
-using GoldBull.Berth.Configurations;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// Represents a Docker config.
 /// </summary>
@@ -82,7 +69,6 @@ internal sealed class DockerConfig
 	/// Executes a command equivalent to <c>docker context inspect --format {{.Endpoints.docker.Host}}</c>.
 	/// </remarks>
 	/// A <see cref="Uri" /> representing the current Docker endpoint if available; otherwise, <c>null</c>.
-	[NotNull]
 	public Uri GetCurrentEndpoint()
 	{
 		const string defaultDockerContext = "default";
@@ -163,7 +149,6 @@ internal sealed class DockerConfig
 		}
 	}
 
-	[NotNull]
 	private string GetDockerConfig()
 	{
 		var dockerConfigDirectoryPath = _customConfigurations.Select(customConfiguration => customConfiguration.GetDockerConfig()).FirstOrDefault(dockerConfig => !string.IsNullOrEmpty(dockerConfig));

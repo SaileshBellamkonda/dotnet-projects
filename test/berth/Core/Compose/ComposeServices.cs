@@ -1,7 +1,3 @@
-using System.Collections.Generic;
-
-using GoldBull.Berth.Compose;
-
 namespace GoldBull.Berth.Tests.Compose;
 
 /// <summary>

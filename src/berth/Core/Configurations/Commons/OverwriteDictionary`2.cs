@@ -3,10 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System.Collections.Generic;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// Represents a composable dictionary that combines its elements by replacing
 /// the current dictionary with the elements of another dictionary.

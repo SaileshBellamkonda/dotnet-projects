@@ -3,14 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-
-using GoldBull.Berth.Builders;
-using GoldBull.Berth.Models;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// The configuration of a compose project.
 /// </summary>

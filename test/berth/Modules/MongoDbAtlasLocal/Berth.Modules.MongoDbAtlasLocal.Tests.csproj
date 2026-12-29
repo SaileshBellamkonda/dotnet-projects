@@ -14,4 +14,10 @@
 		<None Include="01-movies.js" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="JetBrains.Annotations" />
+		<Using Include="MongoDB.Bson" />
+		<Using Include="MongoDB.Driver" />
+	</ItemGroup>
 </Project>

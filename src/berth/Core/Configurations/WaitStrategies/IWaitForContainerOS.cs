@@ -3,15 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System;
-using System.Collections.Generic;
-using System.Data.Common;
-using System.Text.RegularExpressions;
-
-using GoldBull.Berth.Containers;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// Collection of pre-configured strategies to wait until the container is up and running.
 /// </summary>

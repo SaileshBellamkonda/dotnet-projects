@@ -3,11 +3,6 @@
 
 namespace GoldBull.Berth.Builders;
 
-using System;
-using System.Diagnostics.CodeAnalysis;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// Represents an exception that is thrown when a connection to the Docker endpoint
 /// cannot be established successfully.

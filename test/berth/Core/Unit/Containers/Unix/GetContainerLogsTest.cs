@@ -3,14 +3,6 @@
 
 namespace GoldBull.Berth.Tests.Unit;
 
-using System;
-using System.Threading.Tasks;
-
-using GoldBull.Berth.Builders;
-using GoldBull.Berth.Containers;
-
-using Xunit;
-
 public sealed class GetContainerLogsTest : IAsyncLifetime
 {
 	private readonly IContainer _container = new ContainerBuilder("amazon/dynamodb-local:1.20.0")

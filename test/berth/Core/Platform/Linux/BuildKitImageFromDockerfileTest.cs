@@ -3,15 +3,6 @@
 
 namespace GoldBull.Berth.Tests;
 
-using System;
-using System.Diagnostics.CodeAnalysis;
-using System.Security.Cryptography;
-using System.Text.Json;
-
-using GoldBull.Berth.Images;
-
-using Microsoft.Extensions.Logging;
-
 [SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The expected value is in lower case.")]
 [SuppressMessage("Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Inline expected values keep each test readable.")]
 public sealed class BuildKitImageFromDockerfileTest

@@ -3,13 +3,6 @@
 
 namespace GoldBull.Berth.Tests.Fixtures;
 
-using System;
-using System.Diagnostics.CodeAnalysis;
-using System.Threading.Tasks;
-
-using GoldBull.Berth.Configurations;
-using GoldBull.Berth.Containers;
-
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit injects a class fixture into the constructor of public test classes, which forces its type to be public.")]
 public sealed class WaitUntilFiveSecondsPassedFixture : IWaitUntil
 {

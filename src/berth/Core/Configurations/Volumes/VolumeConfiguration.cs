@@ -3,11 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using GoldBull.Berth.Builders;
-using GoldBull.Berth.Models;
-
-using JetBrains.Annotations;
-
 /// <inheritdoc cref="IVolumeConfiguration" />
 [PublicAPI]
 internal sealed class VolumeConfiguration : ResourceConfiguration<VolumesCreateParameters>, IVolumeConfiguration

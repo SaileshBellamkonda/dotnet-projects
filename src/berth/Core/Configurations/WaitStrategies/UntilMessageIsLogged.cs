@@ -3,11 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
-
-using GoldBull.Berth.Containers;
-
 internal class UntilMessageIsLogged : IWaitUntil
 {
 	private readonly Regex _pattern;

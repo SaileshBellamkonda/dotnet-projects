@@ -12,4 +12,11 @@
 	<ItemGroup>
 		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="OpenTelemetry" />
+		<Using Include="OpenTelemetry.Exporter" />
+		<Using Include="OpenTelemetry.Resources" />
+		<Using Include="OpenTelemetry.Trace" />
+	</ItemGroup>
 </Project>

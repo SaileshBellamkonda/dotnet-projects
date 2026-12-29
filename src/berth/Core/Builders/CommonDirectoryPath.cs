@@ -3,13 +3,6 @@
 
 namespace GoldBull.Berth.Builders;
 
-using System;
-using System.IO;
-using System.Linq;
-using System.Runtime.CompilerServices;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// Resolves common directory paths.
 /// </summary>
@@ -64,7 +57,7 @@ public readonly struct CommonDirectoryPath
 	/// <returns>The first Git directory upwards the directory tree.</returns>
 	/// <exception cref="DirectoryNotFoundException">Thrown when the Git directory was not found upwards the directory tree.</exception>
 	[PublicAPI]
-	public static CommonDirectoryPath GetGitDirectory([CallerFilePath, NotNull] string filePath = "")
+	public static CommonDirectoryPath GetGitDirectory([CallerFilePath] string filePath = "")
 	{
 		return new CommonDirectoryPath(GetDirectoryPath(Path.GetDirectoryName(filePath)!, ".git"));
 	}
@@ -79,7 +72,7 @@ public readonly struct CommonDirectoryPath
 	/// <returns>The first Visual Studio solution file upwards the directory tree.</returns>
 	/// <exception cref="DirectoryNotFoundException">Thrown when the Visual Studio solution file was not found upwards the directory tree.</exception>
 	[PublicAPI]
-	public static CommonDirectoryPath GetSolutionDirectory([CallerFilePath, NotNull] string filePath = "")
+	public static CommonDirectoryPath GetSolutionDirectory([CallerFilePath] string filePath = "")
 	{
 		return new CommonDirectoryPath(GetDirectoryPath(Path.GetDirectoryName(filePath)!, "*.sln", "*.slnx"));
 	}
@@ -94,7 +87,7 @@ public readonly struct CommonDirectoryPath
 	/// <returns>The first CSharp, FSharp or Visual Basic project file upwards the directory tree.</returns>
 	/// <exception cref="DirectoryNotFoundException">Thrown when no CSharp, FSharp or Visual Basic project file was found upwards the directory tree.</exception>
 	[PublicAPI]
-	public static CommonDirectoryPath GetProjectDirectory([CallerFilePath, NotNull] string filePath = "")
+	public static CommonDirectoryPath GetProjectDirectory([CallerFilePath] string filePath = "")
 	{
 		return new CommonDirectoryPath(GetDirectoryPath(Path.GetDirectoryName(filePath)!, "*.csproj", "*.fsproj", "*.vbproj"));
 	}
@@ -105,7 +98,7 @@ public readonly struct CommonDirectoryPath
 	/// <param name="filePath">The caller file path.</param>
 	/// <returns>The caller file path directory.</returns>
 	[PublicAPI]
-	public static CommonDirectoryPath GetCallerFileDirectory([CallerFilePath, NotNull] string filePath = "")
+	public static CommonDirectoryPath GetCallerFileDirectory([CallerFilePath] string filePath = "")
 	{
 		return new CommonDirectoryPath(Path.GetDirectoryName(filePath)!);
 	}

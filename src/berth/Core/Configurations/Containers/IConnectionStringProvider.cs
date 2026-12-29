@@ -3,10 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using GoldBull.Berth.Containers;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// A connection string provider.
 /// </summary>
@@ -19,7 +15,6 @@ public interface IConnectionStringProvider
 	/// <param name="connectionMode">The connection mode.</param>
 	/// <returns>The connection string.</returns>
 	/// <exception cref="ConnectionStringProviderNotConfiguredException">Thrown when the connection string provider is not configured.</exception>
-	[NotNull]
 	string GetConnectionString(ConnectionMode connectionMode = ConnectionMode.Host);
 
 	/// <summary>
@@ -29,6 +24,5 @@ public interface IConnectionStringProvider
 	/// <param name="connectionMode">The connection mode.</param>
 	/// <returns>The connection string.</returns>
 	/// <exception cref="ConnectionStringProviderNotConfiguredException">Thrown when the connection string provider is not configured.</exception>
-	[NotNull]
 	string GetConnectionString(string name, ConnectionMode connectionMode = ConnectionMode.Host);
 }

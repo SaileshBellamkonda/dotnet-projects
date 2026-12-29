@@ -1,9 +1,9 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+// These tests only configure and build. None of them starts a container.
 namespace GoldBull.Berth.Modules.Neo4j;
 
-// These tests only configure and build. None of them starts a container.
 public sealed class Neo4jBuilderTest
 {
 	[Theory]

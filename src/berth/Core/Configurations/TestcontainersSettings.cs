@@ -3,18 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System;
-using System.Collections.Generic;
-using System.Runtime.InteropServices;
-using System.Threading;
-using System.Threading.Tasks;
-
-using GoldBull.Berth.Containers;
-using GoldBull.Berth.Images;
-using GoldBull.Berth.Runtimes.Docker;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// This class represents the Testcontainers settings.
 /// </summary>
@@ -114,7 +102,6 @@ public static class TestcontainersSettings
 	/// <summary>
 	/// Gets or sets the host operating system.
 	/// </summary>
-	[NotNull]
 	public static IOperatingSystem OS { get; set; }
 		= RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? new Windows() : new Unix();
 

@@ -3,10 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using GoldBull.Berth.Containers;
-
-using JetBrains.Annotations;
-
 /// <inheritdoc cref="IConnectionStringProvider" />
 [PublicAPI]
 public interface IConnectionStringProvider<in TContainerEntity, in TConfigurationEntity> : IConnectionStringProvider

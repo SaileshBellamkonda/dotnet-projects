@@ -3,16 +3,6 @@
 
 namespace GoldBull.Berth.Clients;
 
-using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using System.Text.Json;
-
-using GoldBull.Berth.Models;
-
-using Microsoft.Extensions.Logging;
-
 internal sealed class TraceProgress : IProgress<JSONMessage>
 {
 	private readonly ConcurrentQueue<JSONError> _errors = new ConcurrentQueue<JSONError>();

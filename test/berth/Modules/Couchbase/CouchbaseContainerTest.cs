@@ -1,9 +1,9 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+// Explicit, so that nothing starts the image unasked: running it accepts the license agreement of Couchbase.
 namespace GoldBull.Berth.Modules.Couchbase;
 
-// Explicit, so that nothing starts the image unasked: running it accepts the license agreement of Couchbase.
 public sealed class CouchbaseContainerTest : IAsyncLifetime
 {
 	private readonly CouchbaseContainer _couchbaseContainer = new CouchbaseBuilder(TestSession.GetImageFromDockerfile()).Build();

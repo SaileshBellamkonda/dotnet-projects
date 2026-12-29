@@ -13,4 +13,10 @@
 	<ItemGroup>
 		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="Google.Cloud.Bigtable.Admin.V2" />
+		<Using Include="Google.Cloud.Bigtable.Common.V2" />
+		<Using Include="Grpc.Core" />
+	</ItemGroup>
 </Project>

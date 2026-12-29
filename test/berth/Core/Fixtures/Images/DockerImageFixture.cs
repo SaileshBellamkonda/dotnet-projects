@@ -3,12 +3,6 @@
 
 namespace GoldBull.Berth.Tests.Fixtures;
 
-using System.Diagnostics.CodeAnalysis;
-
-using GoldBull.Berth.Images;
-
-using Xunit;
-
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit injects a class fixture into the constructor of public test classes, which forces its type to be public.")]
 public sealed class DockerImageFixture : TheoryData<DockerImageFixtureSerializable, string, string>
 {

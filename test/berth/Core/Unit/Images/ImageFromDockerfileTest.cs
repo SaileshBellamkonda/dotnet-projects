@@ -1,27 +1,9 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-namespace GoldBull.Berth.Tests.Unit;
-
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Diagnostics.CodeAnalysis;
-using System.IO;
-using System.Text;
-using System.Threading.Tasks;
 
-using GoldBull.Berth.Builders;
-using GoldBull.Berth.Configurations;
-using GoldBull.Berth.Images;
-using GoldBull.Berth.Testing;
-
-using ICSharpCode.SharpZipLib.Tar;
-
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-
-using Xunit;
+namespace GoldBull.Berth.Tests.Unit;
 
 [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
 public sealed class ImageFromDockerfileTest : IDisposable

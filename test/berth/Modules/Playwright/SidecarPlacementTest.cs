@@ -1,5 +1,3 @@
-using System.Linq;
-
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace GoldBull.Berth.Modules.Playwright;

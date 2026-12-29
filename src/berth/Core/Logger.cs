@@ -3,14 +3,6 @@
 
 namespace GoldBull.Berth;
 
-using System;
-using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
-
-using JetBrains.Annotations;
-
-using Microsoft.Extensions.Logging;
-
 /// <summary>
 /// An <see cref="ILogger" /> implementation that forwards messages to the console. Not every test framework or environment supports this approach. Developers may still need to configure their own logging implementation.
 /// If VSTest.Console.exe loads the test adapter in a deterministic order, we can write our own test adapter and intercept the IMessageLogger instance: https://github.com/microsoft/vstest/issues/4125#issuecomment-1320880502.

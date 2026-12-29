@@ -3,9 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System.Threading;
-using System.Threading.Tasks;
-
 /// <inheritdoc cref="IResourceMapping" />
 internal class BinaryResourceMapping : FileResourceMapping
 {

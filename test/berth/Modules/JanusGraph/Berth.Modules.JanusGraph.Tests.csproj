@@ -13,4 +13,11 @@
 	<ItemGroup>
 		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="Gremlin.Net.Driver" />
+		<Using Include="Gremlin.Net.Driver.Remote" />
+		<Using Include="Gremlin.Net.Process.Traversal" />
+		<Using Include="JanusGraph.Net.IO.GraphSON" />
+	</ItemGroup>
 </Project>

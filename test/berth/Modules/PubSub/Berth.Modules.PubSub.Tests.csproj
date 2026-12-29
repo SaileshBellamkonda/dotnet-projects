@@ -13,4 +13,10 @@
 	<ItemGroup>
 		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="Google.Cloud.PubSub.V1" />
+		<Using Include="Google.Protobuf" />
+		<Using Include="Grpc.Core" />
+	</ItemGroup>
 </Project>

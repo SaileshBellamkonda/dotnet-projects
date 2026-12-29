@@ -3,16 +3,6 @@
 
 namespace GoldBull.Berth.Clients;
 
-using System;
-using System.Globalization;
-using System.IO;
-using System.Net;
-using System.Net.Http;
-using System.Net.Sockets;
-using System.Threading;
-
-using GoldBull.Berth.Models;
-
 /// <summary>
 /// Classifies and describes Docker errors.
 /// </summary>

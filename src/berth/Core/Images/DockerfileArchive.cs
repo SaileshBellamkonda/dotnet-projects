@@ -3,23 +3,6 @@
 
 namespace GoldBull.Berth.Images;
 
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
-
-using GoldBull.Berth.Configurations;
-using GoldBull.Berth.Runtimes.Cli;
-
-using ICSharpCode.SharpZipLib.Tar;
-
-using JetBrains.Annotations;
-
-using Microsoft.Extensions.Logging;
-
 /// <summary>
 /// Generates a tar archive with Docker configuration files. The tar archive can be used to build a Docker image.
 /// </summary>
@@ -53,11 +36,11 @@ internal sealed class DockerfileArchive : ITarArchive
 	/// <exception cref="ArgumentException">Thrown when the Dockerfile directory does not exist or the directory does not contain a Dockerfile.</exception>
 	public DockerfileArchive(
 		[CanBeNull] string? contextDirectory,
-		[NotNull] string dockerfileDirectory,
-		[NotNull] string dockerfile,
-		[NotNull] IImage image,
-		[NotNull] IReadOnlyDictionary<string, string> buildArguments,
-		[NotNull] ILogger logger)
+		string dockerfileDirectory,
+		string dockerfile,
+		IImage image,
+		IReadOnlyDictionary<string, string> buildArguments,
+		ILogger logger)
 		: this(
 			// The Docker build context wasn't originally supported. To stay backwards
 			// compatible, the argument is optional and can be null. If it isn't set,
@@ -84,13 +67,13 @@ internal sealed class DockerfileArchive : ITarArchive
 	/// <param name="logger">The logger.</param>
 	/// <exception cref="ArgumentException">Thrown when the Dockerfile directory does not exist or the directory does not contain a Dockerfile.</exception>
 	private DockerfileArchive(
-		[NotNull] DirectoryInfo contextDirectory,
-		[NotNull] DirectoryInfo dockerfileDirectory,
-		[NotNull] FileInfo dockerfile,
-		[NotNull] FileInfo dockerignore,
-		[NotNull] IImage image,
-		[NotNull] IReadOnlyDictionary<string, string> buildArguments,
-		[NotNull] ILogger logger)
+		DirectoryInfo contextDirectory,
+		DirectoryInfo dockerfileDirectory,
+		FileInfo dockerfile,
+		FileInfo dockerignore,
+		IImage image,
+		IReadOnlyDictionary<string, string> buildArguments,
+		ILogger logger)
 	{
 		if (!dockerfileDirectory.Exists)
 		{

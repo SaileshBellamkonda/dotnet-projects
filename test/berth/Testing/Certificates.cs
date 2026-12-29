@@ -1,14 +1,10 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed: the certificates are made when first used, not shipped.
 
-namespace GoldBull.Berth.Testing;
-
-using System;
-using System.Diagnostics.CodeAnalysis;
-using System.IO;
-using System.Net;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+
+namespace GoldBull.Berth.Testing;
 
 /// <summary>
 /// A certificate authority and a server certificate for localhost that live as long as the test run, so that no private

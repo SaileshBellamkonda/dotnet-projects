@@ -3,11 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System;
-using System.Threading.Tasks;
-
-using GoldBull.Berth.Containers;
-
 internal class UntilContainerIsHealthy : IWaitUntil
 {
 	private readonly long _failingStreak;

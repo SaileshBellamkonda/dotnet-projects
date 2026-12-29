@@ -3,8 +3,6 @@
 
 namespace GoldBull.Berth.Clients;
 
-using JetBrains.Annotations;
-
 /// <summary>
 /// Converts or maps the Testcontainers configuration to the official Docker configuration.
 /// </summary>

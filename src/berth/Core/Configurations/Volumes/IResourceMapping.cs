@@ -3,11 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System.Threading;
-using System.Threading.Tasks;
-
-using JetBrains.Annotations;
-
 /// <summary>
 /// This class represents a read-only filesystem resource mapping.
 /// </summary>

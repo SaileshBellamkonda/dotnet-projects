@@ -3,6 +3,4 @@
 
 namespace GoldBull.Berth.Clients;
 
-using GoldBull.Berth.Configurations;
-
 internal interface IBuildKitImageOperations : IImageBuildOperations<IBuildKitImageFromDockerfileConfiguration>;

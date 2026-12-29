@@ -12,4 +12,10 @@
 	<ItemGroup>
 		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="InfluxDB.Client" />
+		<Using Include="InfluxDB.Client.Api.Domain" />
+		<Using Include="InfluxDB.Client.Writes" />
+	</ItemGroup>
 </Project>

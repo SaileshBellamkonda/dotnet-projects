@@ -3,11 +3,6 @@
 
 namespace GoldBull.Berth.Clients;
 
-using System.Threading;
-using System.Threading.Tasks;
-
-using GoldBull.Berth.Models;
-
 internal interface IDockerSystemOperations
 {
 	Task LogContainerRuntimeInfoAsync(CancellationToken ct = default);

@@ -3,17 +3,6 @@
 
 namespace GoldBull.Berth.Tests.Unit;
 
-using System;
-using System.IO;
-using System.Net;
-using System.Net.Http;
-using System.Net.Sockets;
-using System.Threading.Tasks;
-
-using GoldBull.Berth.Clients;
-
-using Xunit;
-
 public sealed class DockerApiErrorTest
 {
 	public static TheoryData<Exception> TransientExceptions { get; }

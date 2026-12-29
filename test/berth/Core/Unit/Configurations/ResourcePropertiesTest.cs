@@ -3,20 +3,6 @@
 
 namespace GoldBull.Berth.Tests.Unit;
 
-using System;
-using System.Diagnostics.CodeAnalysis;
-using System.Threading.Tasks;
-
-using GoldBull.Berth.Builders;
-using GoldBull.Berth.Clients;
-using GoldBull.Berth.Configurations;
-using GoldBull.Berth.Containers;
-using GoldBull.Berth.Testing;
-
-using Microsoft.Extensions.Logging.Abstractions;
-
-using Xunit;
-
 [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
 public sealed class ResourcePropertiesTest
 {

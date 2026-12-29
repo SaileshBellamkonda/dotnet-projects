@@ -13,4 +13,11 @@
 	<ItemGroup>
 		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="Azure.Messaging.EventHubs" />
+		<Using Include="Azure.Messaging.EventHubs.Consumer" />
+		<Using Include="Azure.Messaging.EventHubs.Producer" />
+		<Using Include="JetBrains.Annotations" />
+	</ItemGroup>
 </Project>

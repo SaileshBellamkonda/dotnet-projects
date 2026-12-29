@@ -1,9 +1,9 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+// # --8<-- [start:ConfigureRedisContainer]
 namespace GoldBull.Berth.Xunit.Example1;
 
-// # --8<-- [start:ConfigureRedisContainer]
 public sealed partial class RedisContainerTest(ITestOutputHelper testOutputHelper)
 	: ContainerTest<RedisBuilder, RedisContainer>(testOutputHelper)
 {

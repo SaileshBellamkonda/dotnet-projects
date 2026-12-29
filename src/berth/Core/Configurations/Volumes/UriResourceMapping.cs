@@ -3,11 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-using System;
-using System.Net.Http;
-using System.Threading;
-using System.Threading.Tasks;
-
 /// <inheritdoc cref="IResourceMapping" />
 internal sealed class UriResourceMapping : IResourceMapping
 {
