@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
+
 using GoldBull.Workflow.Steps.GitLab.Internal;
 
 namespace GoldBull.Workflow.Steps.GitLab;
@@ -48,13 +50,18 @@ public static class WorkflowStepsGitLabWorkerBuilderExtensions
 			provider.GetRequiredService<IConnectionHttpClientProvider>(),
 			provider.GetService<TimeProvider>() ?? TimeProvider.System)));
 
+		// One for the host, so that each connection is asked once who it is
+		builder.Services.TryAddSingleton(static provider => new GitLabIdentities(provider.GetRequiredService<IConnectionSource>()));
+
 		builder.Services.TryAddKeyedTransient<IGitLabSteps>(key, static (provider, _) => new GitLabSteps(
 			new GitLabClient(
 				provider.GetRequiredService<IConnectionSource>(),
 				provider.GetRequiredService<IConnectionHttpClientProvider>(),
 				provider.GetRequiredService<IConnectionRedactor>(),
 				provider.GetService<TimeProvider>() ?? TimeProvider.System,
-				provider.GetService<ILogger<GitLabSteps>>())));
+				provider.GetService<ILogger<GitLabSteps>>()),
+			provider.GetRequiredService<GitLabIdentities>(),
+			provider.GetService<IMeterFactory>()));
 
 		return builder.AddAnnotatedStepsFromInterface<IGitLabSteps>(serviceKey);
 	}

@@ -17,4 +17,12 @@ internal sealed record GitLabErrorReply(JsonElement Message, JsonElement Error, 
 /// <summary>The source generated JSON of the GitLab steps.</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(GitLabErrorReply))]
+[JsonSerializable(typeof(GitLabUserReply))]
+[JsonSerializable(typeof(GitLabIssueReply))]
+[JsonSerializable(typeof(List<GitLabIssueReply>))]
+[JsonSerializable(typeof(GitLabNoteReply))]
+[JsonSerializable(typeof(List<GitLabNoteReply>))]
+[JsonSerializable(typeof(GitLabNewIssue))]
+[JsonSerializable(typeof(GitLabIssueChange))]
+[JsonSerializable(typeof(GitLabNewNote))]
 internal sealed partial class GitLabJsonContext : JsonSerializerContext;
