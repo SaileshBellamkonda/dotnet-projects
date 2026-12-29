@@ -61,6 +61,17 @@ internal sealed class TeamsConnectionHost : IDisposable
 		services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(new QueueLogger(Logs)));
 		services.AddConnections(configuration);
 		new RecordingStepWorkerBuilder(services).AddTeamsSteps();
+		foreach (string key in (string[])["first", "second"])
+		{
+			services.AddTeamsWorkflowApprovalGate(
+				static options =>
+				{
+					options.TaskHub = "default";
+					options.Routes["operations"] = new TeamsApprovalRoute { Connection = "bot", ConversationId = TeamsReplies.CONVERSATION };
+				},
+				key);
+		}
+
 		_services = services.BuildServiceProvider();
 	}
 
@@ -70,6 +81,9 @@ internal sealed class TeamsConnectionHost : IDisposable
 	public IServiceProvider Services => _services;
 
 	public static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+	/// <summary>Gets one of the two approval gates, registered under the keys <c>first</c> and <c>second</c>.</summary>
+	public TeamsWorkflowApprovalGate Gate(string key) => _services.GetRequiredKeyedService<TeamsWorkflowApprovalGate>(key);
 
 	public Task<TeamsPostMessageResultV1> PostAsync()
 		=> _services.GetRequiredService<ITeamsSteps>().PostMessageV1Async(

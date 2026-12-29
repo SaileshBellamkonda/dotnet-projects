@@ -22,6 +22,34 @@ internal sealed partial class TeamsApi(
 	TimeProvider clock,
 	ILogger? logger)
 {
+	private const string REFUSED_STATUS = "TeamsStatus";
+
+	/// <summary>Gets the path of the messages of a conversation.</summary>
+	/// <param name="conversationId">The conversation.</param>
+	/// <returns>The path. An id is escaped whole, so that it stays one segment; the address builder refuses one that is a dot segment.</returns>
+	/// <exception cref="ArgumentException">Thrown when the id is empty.</exception>
+	public static string ActivitiesPath(string conversationId)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(conversationId);
+		return $"v3/conversations/{Uri.EscapeDataString(conversationId)}/activities";
+	}
+
+	/// <summary>Gets the path of one message of a conversation.</summary>
+	/// <param name="conversationId">The conversation.</param>
+	/// <param name="activityId">The message.</param>
+	/// <returns>The path, with each id escaped whole.</returns>
+	/// <exception cref="ArgumentException">Thrown when an id is empty.</exception>
+	public static string ActivityPath(string conversationId, string activityId)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(activityId);
+		return $"{ActivitiesPath(conversationId)}/{Uri.EscapeDataString(activityId)}";
+	}
+
+	/// <summary>Gets the status with which the service refused a message.</summary>
+	/// <param name="exception">The failure of the call.</param>
+	/// <returns>The status, or <see langword="null"/> for any other failure, such as a refused sign-in.</returns>
+	public static int? RefusedStatus(Exception exception) => exception.Data[REFUSED_STATUS] as int?;
+
 	/// <summary>Takes the id of the message out of an accepted answer.</summary>
 	/// <param name="answer">The body of the answer.</param>
 	/// <param name="step">The name the call is made under.</param>
@@ -42,13 +70,21 @@ internal sealed partial class TeamsApi(
 	/// <param name="path">The path below the address of the connection, already escaped; empty for the address itself.</param>
 	/// <param name="activity">The message.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the call.</param>
+	/// <param name="connectionType">The type the connection has to be of, or <see langword="null"/> for any.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the status, the body and what takes the secrets out of its texts.</returns>
 	/// <exception cref="StepFailureException">The service refused the message.</exception>
 	/// <exception cref="ConnectionException">The connection cannot be used, or the request fails or is answered outside the 2xx range.</exception>
+	/// <exception cref="InvalidOperationException">The connection is not of <paramref name="connectionType"/>.</exception>
 	public async Task<(int Status, byte[] Body, IConnectionRedaction Redaction)> SendAsync(
-		string? step, string name, string connectionName, HttpMethod method, string path, TeamsActivity activity, CancellationToken cancellationToken)
+		string? step, string name, string connectionName, HttpMethod method, string path, TeamsActivity activity, CancellationToken cancellationToken,
+		string? connectionType = null)
 	{
 		ConnectionDefinition connection = await source.GetForStepAsync(connectionName, step, cancellationToken).ConfigureAwait(false);
+		if (connectionType is not null && !string.Equals(connection.Type, connectionType, StringComparison.OrdinalIgnoreCase))
+		{
+			throw new InvalidOperationException($"{name} needs a connection of the type '{connectionType}', which '{connection.Name}' is not.");
+		}
+
 		HttpClient client = await clients.GetClientAsync(connection.Name, step, cancellationToken).ConfigureAwait(false);
 		Uri address = ConnectionRequestUri.Create(connection.Name, client.BaseAddress!, path);
 
@@ -66,7 +102,7 @@ internal sealed partial class TeamsApi(
 			IConnectionRedaction redaction = await redactor.CreateAsync(connection, message, cancellationToken).ConfigureAwait(false);
 			return response.IsSuccessStatusCode
 				? ((int)response.StatusCode, answer, redaction)
-				: throw Refusal(name, connection.Name, response, TeamsReply.Read(answer)?.Error, redaction);
+				: throw Marked(Refusal(name, connection.Name, response, TeamsReply.Read(answer)?.Error, redaction), (int)response.StatusCode);
 		}
 		catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException)
 		{
@@ -79,6 +115,13 @@ internal sealed partial class TeamsApi(
 			// The exception of the client is not kept: its message can quote the service.
 			throw new ConnectionException(connection.Name, ConnectionFailureReason.Unreachable);
 		}
+	}
+
+	// Marked, so that a refusal of the message is told apart from a refusal of the sign-in
+	private static Exception Marked(Exception exception, int status)
+	{
+		exception.Data[REFUSED_STATUS] = status;
+		return exception;
 	}
 
 	private Exception Refusal(string name, string connection, HttpResponseMessage response, TeamsError? error, IConnectionRedaction redaction)

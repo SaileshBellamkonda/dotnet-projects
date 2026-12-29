@@ -57,3 +57,24 @@ list `Connections/Test` there to test a bot connection.
 | `Teams/PostMessage` | Posts a message or a card to a conversation as a bot. |
 | `Teams/UpdateMessage` | Changes a message that the bot posted before. |
 | `Teams/PostWebhookCard` | Posts a card or a text through a Workflows webhook. |
+
+## Approval gate
+
+`AddTeamsWorkflowApprovalGate` registers a gate that shows the approvals of routed groups as cards. A route with a
+conversation is a bot: its card has Approve and Deny and is replaced when the approval ends. A route without one is a
+webhook: its card opens the approvals screen and cannot be changed afterwards. Give the gate to
+`AddWorkflowApprovalGate`, which runs it:
+
+```csharp
+builder.Services.AddTeamsWorkflowApprovalGate(options =>
+{
+    options.TaskHub = "default";
+    options.Routes["operations"] = new TeamsApprovalRoute { Connection = "bot", ConversationId = "19:...@thread.tacv2" };
+    options.Routes["releases"] = new TeamsApprovalRoute { Connection = "releases" };
+    options.ApprovalsScreenAddress = new Uri("https://workflows.example.com/");
+});
+builder.Services.AddWorkflowApprovalGate(services => services.GetRequiredService<TeamsWorkflowApprovalGate>());
+```
+
+The description of a routed approval leaves the deployment. With `AllowedSteps` on a connection, name
+`Teams/ApprovalGate`.

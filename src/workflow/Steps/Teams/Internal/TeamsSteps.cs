@@ -57,23 +57,12 @@ internal sealed class TeamsSteps(
 		return RunAsync(WEBHOOK_STEP, "step.teams_post_webhook_card", () => PostCardAsync(request, context?.StepName, cancellationToken), cancellationToken);
 	}
 
-	// An id is escaped whole, so that it stays one segment; the address builder refuses one that is a dot segment.
-	private static string Activities(string conversationId)
-	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(conversationId);
-		return $"v3/conversations/{Uri.EscapeDataString(conversationId)}/activities";
-	}
-
-	private static string Activity(string conversationId, string activityId)
-	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(activityId);
-		return $"{Activities(conversationId)}/{Uri.EscapeDataString(activityId)}";
-	}
-
 	private async Task<TeamsPostMessageResultV1> PostAsync(TeamsPostMessageRequestV1 request, string? stepName, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(request.Text);
-		string path = request.ReplyToActivityId is { } answered ? Activity(request.ConversationId, answered) : Activities(request.ConversationId);
+		string path = request.ReplyToActivityId is { } answered
+			? TeamsApi.ActivityPath(request.ConversationId, answered)
+			: TeamsApi.ActivitiesPath(request.ConversationId);
 
 		(_, byte[] answer, IConnectionRedaction redaction) = await _api.SendAsync(
 			stepName, POST_STEP, request.Connection, HttpMethod.Post, path, TeamsActivity.OfBot(request.Text, request.Card), cancellationToken)
@@ -85,7 +74,7 @@ internal sealed class TeamsSteps(
 	private async Task<TeamsUpdateMessageResultV1> UpdateAsync(TeamsUpdateMessageRequestV1 request, string? stepName, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(request.Text);
-		string path = Activity(request.ConversationId, request.ActivityId);
+		string path = TeamsApi.ActivityPath(request.ConversationId, request.ActivityId);
 
 		// The service need not name the message again, so an accepted update is its result
 		_ = await _api.SendAsync(
