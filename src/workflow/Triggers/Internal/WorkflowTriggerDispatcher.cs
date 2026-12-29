@@ -3,22 +3,102 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Data.Common;
+using System.Net.Sockets;
+
 namespace GoldBull.Workflow.Triggers.Internal;
 
-/// <summary>Checks and reads a message. The actions of a subscription are not implemented yet.</summary>
+/// <summary>Checks a message, runs the action of its subscription and classifies an error of the action.</summary>
+/// <remarks>The raise event action is not implemented yet.</remarks>
 /// <param name="options">The options of the subscriptions, by name.</param>
 /// <param name="parser">Turns a message into what an action works with.</param>
-internal sealed class WorkflowTriggerDispatcher(IOptionsMonitor<WorkflowTriggerOptions> options, WorkflowTriggerMessageParser parser) : IWorkflowTriggerDispatcher
+/// <param name="start">The action that starts workflows.</param>
+/// <param name="services">Where the client of a subscription is looked up, under its service key.</param>
+internal sealed class WorkflowTriggerDispatcher(
+	IOptionsMonitor<WorkflowTriggerOptions> options,
+	WorkflowTriggerMessageParser parser,
+	WorkflowTriggerStartAction start,
+	IServiceProvider services) : IWorkflowTriggerDispatcher
 {
 	/// <inheritdoc/>
-	public Task<WorkflowTriggerResult> DispatchAsync(string subscription, WorkflowTriggerMessage message, CancellationToken cancellationToken = default)
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Every error of an action becomes an outcome, or the message would be lost or retried blindly.")]
+	public async Task<WorkflowTriggerResult> DispatchAsync(string subscription, WorkflowTriggerMessage message, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(subscription);
 		ArgumentNullException.ThrowIfNull(message);
 		cancellationToken.ThrowIfCancellationRequested();
 
-		return parser.TryParse(subscription, options.Get(subscription), message, out _, out WorkflowTriggerResult? result)
-			? throw new NotImplementedException()
-			: Task.FromResult(result);
+		WorkflowTriggerOptions settings = options.Get(subscription);
+		if (!parser.TryParse(subscription, settings, message, out WorkflowTriggerParsedMessage? parsed, out WorkflowTriggerResult? result))
+		{
+			return result;
+		}
+
+		if (settings.Action == WorkflowTriggerAction.RaiseEvent)
+		{
+			throw new NotImplementedException();
+		}
+
+		// Outside the try: a host that registered no client is not an error of the message.
+		string? serviceKey = string.IsNullOrWhiteSpace(settings.ClientServiceKey) ? null : settings.ClientServiceKey;
+		IWorkflowClient client = services.GetRequiredKeyedService<IWorkflowClient>(serviceKey);
+
+		try
+		{
+			return await start.RunAsync(client, subscription, settings, parsed, cancellationToken).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			throw;
+		}
+		catch (Exception exception)
+		{
+			return await ClassifyAsync(exception, client, subscription, cancellationToken).ConfigureAwait(false);
+		}
+	}
+
+	// The store being away or wrongly set up. A cancellation that is not the caller's is a timeout.
+	private static bool IsStoreAway(Exception exception)
+		=> exception is TransientWorkflowStoreException
+			or WorkflowStoreConfigurationException
+			or HubNotFoundException
+			or DbException { IsTransient: true }
+			or TimeoutException
+			or IOException
+			or HttpRequestException
+			or SocketException
+			or OperationCanceledException;
+
+	/// <summary>Says whether an error is the store's or this message's.</summary>
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Any failure of the probe read means the store does not answer.")]
+	private static async Task<WorkflowTriggerResult> ClassifyAsync(
+		Exception exception,
+		IWorkflowClient client,
+		string subscription,
+		CancellationToken cancellationToken)
+	{
+		if (IsStoreAway(exception))
+		{
+			return new WorkflowTriggerResult(WorkflowTriggerOutcome.Unavailable);
+		}
+
+		try
+		{
+			// An id of its own, not the message's: a read that fails for the message would hold it for ever.
+			_ = await client.GetStateAsync(
+				WorkflowTriggerInstanceIds.Prefix(subscription) + "probe",
+				executionId: null,
+				cancellationToken).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			throw;
+		}
+		catch (Exception)
+		{
+			return new WorkflowTriggerResult(WorkflowTriggerOutcome.Unavailable);
+		}
+
+		return new WorkflowTriggerResult(WorkflowTriggerOutcome.Failed);
 	}
 }

@@ -17,7 +17,10 @@ public sealed class StartDispatchTests
 	[Fact]
 	public async Task Dispatch_NewMessage_IsAcceptedUnderTheDerivedId()
 	{
-		await using TriggerTestHost host = await TriggerTestHost.CreateAsync(static options => options.HeaderAllowList.Add("x-tenant"));
+		List<string?> inputs = [];
+		await using TriggerTestHost host = await TriggerTestHost.CreateAsync(
+			static options => options.HeaderAllowList.Add("x-tenant"),
+			clientFault: TriggerTestHost.Record(inputs));
 		Dictionary<string, string> headers = new() { ["x-tenant"] = "acme", ["authorization"] = "secret" };
 
 		WorkflowTriggerResult result = await host.DispatchAsync(TriggerTestHost.Message(headers: headers));
@@ -26,7 +29,7 @@ public sealed class StartDispatchTests
 		WorkflowSnapshot? state = await host.StateAsync(TriggerTestHost.DerivedId("m-1"));
 		Assert.NotNull(state);
 		Assert.Equal("Orders", state.Name);
-		JsonNode input = JsonNode.Parse(state.Input!)!;
+		JsonNode input = JsonNode.Parse(Assert.Single(inputs)!)!;
 		Assert.Equal("orders", (string?)input["source"]);
 		Assert.Equal("m-1", (string?)input["messageId"]);
 		Assert.Equal("order-1", (string?)input["body"]!["orderId"]);
@@ -93,6 +96,127 @@ public sealed class StartDispatchTests
 		WorkflowTriggerResult result = await host.DispatchAsync(TriggerTestHost.Message($$"""{"orderId":"{{value}}"}"""));
 
 		Assert.Equal(new WorkflowTriggerResult(WorkflowTriggerOutcome.Rejected, WorkflowTriggerReasons.INVALID_INSTANCE_ID), result);
+	}
+
+	/// <summary>Verifies that a value which gives no id is refused: the hash does not stand in for it.</summary>
+	/// <param name="body">A body for which the expression gives no id.</param>
+	[Theory]
+	[InlineData("""{}""")]
+	[InlineData("""{"orderId":""}""")]
+	[InlineData("""{"orderId":"  "}""")]
+	[InlineData("""{"orderId":["a"]}""")]
+	[InlineData("""{"orderId":true}""")]
+	[InlineData("""{"orderId":"@@"}""")]
+	public async Task Dispatch_InstanceIdExpressionThatGivesNoId_IsRejected(string body)
+	{
+		await using TriggerTestHost host = await TriggerTestHost.CreateAsync(static options => options.InstanceIdExpression = "body.orderId");
+
+		WorkflowTriggerResult result = await host.DispatchAsync(TriggerTestHost.Message(body));
+
+		Assert.Equal(new WorkflowTriggerResult(WorkflowTriggerOutcome.Rejected, WorkflowTriggerReasons.INVALID_INSTANCE_ID), result);
+		Assert.Null(await host.StateAsync(TriggerTestHost.DerivedId("m-1")));
+	}
+
+	/// <summary><c>abs</c> of a string is an invalid-type error in JMESPath.</summary>
+	[Fact]
+	public async Task Dispatch_InstanceIdExpressionThatFails_IsRejected()
+	{
+		await using TriggerTestHost host = await TriggerTestHost.CreateAsync(static options => options.InstanceIdExpression = "abs(body.orderId)");
+
+		WorkflowTriggerResult result = await host.DispatchAsync(TriggerTestHost.Message());
+
+		Assert.Equal(new WorkflowTriggerResult(WorkflowTriggerOutcome.Rejected, WorkflowTriggerReasons.EXPRESSION_FAILED), result);
+	}
+
+	/// <summary>Verifies that a sender cannot take the id of another source, here the form a webhook delivery has.</summary>
+	/// <param name="body">The body.</param>
+	/// <param name="instanceId">The id the instance gets.</param>
+	[Theory]
+	[InlineData("""{"orderId":"webhook-ci-0f-1"}""", "msg:orders:webhook-ci-0f-1")]
+	[InlineData("""{"orderId":42}""", "msg:orders:42")]
+	public async Task Dispatch_InstanceIdExpression_KeepsThePrefix(string body, string instanceId)
+	{
+		await using TriggerTestHost host = await TriggerTestHost.CreateAsync(static options => options.InstanceIdExpression = "body.orderId");
+
+		WorkflowTriggerResult result = await host.DispatchAsync(TriggerTestHost.Message(body));
+
+		Assert.Equal(WorkflowTriggerOutcome.Accepted, result.Outcome);
+		Assert.NotNull(await host.StateAsync(instanceId));
+		Assert.Null(await host.StateAsync("webhook-ci-0f-1"));
+	}
+
+	/// <summary>Two keys that differ only in a lone surrogate would have one UTF-8 form, and so one instance.</summary>
+	[Fact]
+	public async Task Dispatch_KeyThatIsNotText_IsRejected()
+	{
+		await using TriggerTestHost host = await TriggerTestHost.CreateAsync();
+
+		WorkflowTriggerResult result = await host.DispatchAsync(TriggerTestHost.Message(messageId: "m-\ud800"));
+
+		Assert.Equal(new WorkflowTriggerResult(WorkflowTriggerOutcome.Rejected, WorkflowTriggerReasons.INVALID_INSTANCE_ID), result);
+	}
+
+	/// <summary>A message is acknowledged once its start is committed, so a later failure does not start it again.</summary>
+	[Fact]
+	public async Task Dispatch_SameMessageAfterAFailedInstance_IsDuplicate()
+	{
+		await using TriggerTestHost host = await TriggerTestHost.CreateAsync(
+			static options =>
+			{
+				options.WorkflowName = "Failing";
+				options.WorkflowVersion = "V1";
+			},
+			withWorker: true);
+		await host.DispatchAsync(TriggerTestHost.Message());
+		WorkflowSnapshot failed = await host.FinishedAsync(TriggerTestHost.DerivedId("m-1"));
+
+		WorkflowTriggerResult again = await host.DispatchAsync(TriggerTestHost.Message());
+
+		Assert.Equal(WorkflowStatus.Failed, failed.Status);
+		Assert.Equal(new WorkflowTriggerResult(WorkflowTriggerOutcome.Duplicate), again);
+		WorkflowSnapshot? current = await host.StateAsync(TriggerTestHost.DerivedId("m-1"));
+		Assert.Equal(failed.Instance.ExecutionId, current!.Instance.ExecutionId);
+		Assert.Equal(WorkflowStatus.Failed, current.Status);
+	}
+
+	[Fact]
+	public async Task Dispatch_VersionAndProjection_AreWhatTheInstanceGets()
+	{
+		List<string?> inputs = [];
+		await using TriggerTestHost host = await TriggerTestHost.CreateAsync(
+			static options =>
+			{
+				options.WorkflowVersion = "V2";
+				options.Input = "{id: body.orderId}";
+			},
+			clientFault: TriggerTestHost.Record(inputs));
+
+		await host.DispatchAsync(TriggerTestHost.Message());
+
+		WorkflowSnapshot? state = await host.StateAsync(TriggerTestHost.DerivedId("m-1"));
+		Assert.Equal("V2", state!.Version);
+		Assert.Equal("""{"id":"order-1"}""", Assert.Single(inputs));
+	}
+
+	[Fact]
+	public async Task Dispatch_ClientServiceKey_UsesThatClient()
+	{
+		ServiceCollection services = new();
+		services.AddInMemoryWorkflowStore(static store => store.HubName = "default", "bus");
+		services.AddWorkflowClient("bus");
+		services.AddWorkflowTrigger(TriggerTestHost.SUBSCRIPTION, static options =>
+		{
+			options.WorkflowName = "Orders";
+			options.ClientServiceKey = "bus";
+		});
+		await using ServiceProvider provider = services.BuildServiceProvider();
+
+		WorkflowTriggerResult result = await provider.GetRequiredService<IWorkflowTriggerDispatcher>()
+			.DispatchAsync(TriggerTestHost.SUBSCRIPTION, TriggerTestHost.Message(), TestContext.Current.CancellationToken);
+
+		Assert.Equal(WorkflowTriggerOutcome.Accepted, result.Outcome);
+		Assert.NotNull(await provider.GetRequiredKeyedService<IWorkflowClient>("bus")
+			.GetStateAsync(TriggerTestHost.DerivedId("m-1"), executionId: null, TestContext.Current.CancellationToken));
 	}
 
 	[Fact]

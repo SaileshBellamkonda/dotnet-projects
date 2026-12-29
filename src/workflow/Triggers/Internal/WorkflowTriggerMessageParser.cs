@@ -63,7 +63,7 @@ internal sealed class WorkflowTriggerMessageParser(IJmesPathEngine engine)
 			}
 
 			// A configured expression decides alone: when it gives no key, the message id does not stand in for it.
-			string? key = options.MessageKeyExpression is { } expression ? ReadKey(engine.Parse(expression).Evaluate(document)) : message.MessageId;
+			string? key = options.MessageKeyExpression is { } expression ? ReadText(engine.Parse(expression).Evaluate(document)) : message.MessageId;
 			if (string.IsNullOrWhiteSpace(key))
 			{
 				result = Rejected(WorkflowTriggerReasons.NO_KEY);
@@ -129,7 +129,9 @@ internal sealed class WorkflowTriggerMessageParser(IJmesPathEngine engine)
 		return copied;
 	}
 
-	// A string or a number names a message; nothing else does.
-	private static string? ReadKey(JsonNode? value)
+	/// <summary>Reads the value of an expression that names a message or an instance.</summary>
+	/// <param name="value">The value.</param>
+	/// <returns>The text of a string or a number; <see langword="null"/> for anything else.</returns>
+	internal static string? ReadText(JsonNode? value)
 		=> value is JsonValue scalar && scalar.GetValueKind() is JsonValueKind.String or JsonValueKind.Number ? scalar.ToString() : null;
 }
