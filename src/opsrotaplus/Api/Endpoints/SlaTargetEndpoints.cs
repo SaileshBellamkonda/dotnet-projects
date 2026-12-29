@@ -57,6 +57,9 @@ internal static class SlaTargetEndpoints
 	{
 		RequestErrors errors = new();
 		errors.RequireIdentifier("assignmentGroupId", request.AssignmentGroupId);
+
+		// A body can give null for a required member.
+		errors.RequireText("severity", request.Severity);
 		AlertSeverity? severity = errors.Name<AlertSeverity>("severity", request.Severity);
 		CheckTimes(errors, request.ResolveMinutes, request.WarnPercent);
 

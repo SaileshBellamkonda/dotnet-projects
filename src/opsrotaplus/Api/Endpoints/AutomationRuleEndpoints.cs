@@ -47,6 +47,9 @@ internal static class AutomationRuleEndpoints
 		errors.RequireObjectIfGiven("conditions", request.Conditions);
 		errors.RequireObjectIfGiven("toolConfig", request.ToolConfig);
 		errors.RequireObjectIfGiven("metadata", request.Metadata);
+
+		// A body can give null for a required member.
+		errors.RequireText("tool", request.Tool);
 		AutomationTool? tool = errors.Name<AutomationTool>("tool", request.Tool);
 
 		if (errors.Any)

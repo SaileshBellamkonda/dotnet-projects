@@ -86,6 +86,8 @@ public sealed class SlaTargetRouteTests
 	[InlineData("""{"assignmentGroupId":"11111111-2222-3333-4444-555555555555","severity":"3","resolveMinutes":10}""")]
 	[InlineData("""{"assignmentGroupId":"00000000-0000-0000-0000-000000000000","severity":"High","resolveMinutes":10}""")]
 	[InlineData("""{"assignmentGroupId":"11111111-2222-3333-4444-555555555555","severity":"High","resolveMinutes":10,"deadline":"2026-01-01"}""")]
+	[InlineData("""{"assignmentGroupId":"11111111-2222-3333-4444-555555555555","severity":null,"resolveMinutes":10}""")]
+	[InlineData("""{"assignmentGroupId":"11111111-2222-3333-4444-555555555555","severity":null,"resolveMinutes":10,"isActive":false}""")]
 	public async Task ACreateThatIsNotValid_IsRefused(string body)
 	{
 		using ApiHost host = await StartAsync().ConfigureAwait(true);

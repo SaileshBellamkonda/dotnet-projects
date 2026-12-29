@@ -122,6 +122,7 @@ public sealed class ManagementRouteTests
 	[InlineData("POST", "escalation-levels", """{"assignmentGroupId":"11111111-2222-3333-4444-555555555555","targetOnCall":true,"action":"1"}""")]
 	[InlineData("POST", "escalation-levels", """{"assignmentGroupId":"11111111-2222-3333-4444-555555555555","targetOnCall":true,"notificationType":"Pigeon"}""")]
 	[InlineData("POST", "automation-rules", """{"tool":"Shell"}""")]
+	[InlineData("POST", "automation-rules", """{"tool":null}""")]
 	[InlineData("POST", "automation-rules", """{"tool":"Workflow","toolConfig":[1]}""")]
 	public async Task ABodyThatIsNotValid_IsRefused(string method, string path, string body)
 		=> await AssertRefusedAsync(new HttpMethod(method), path, body).ConfigureAwait(true);
