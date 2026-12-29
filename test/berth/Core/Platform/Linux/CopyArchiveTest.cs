@@ -1,5 +1,3 @@
-#nullable enable
-
 using System.Formats.Tar;
 using System.Security.Cryptography;
 

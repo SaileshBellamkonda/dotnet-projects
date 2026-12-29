@@ -1,223 +1,220 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-#nullable enable
+namespace GoldBull.Berth.Builders;
 
-namespace GoldBull.Berth.Builders
+using System;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+using GoldBull.Berth.Configurations;
+
+using JetBrains.Annotations;
+
+/// <summary>
+/// Represents a Docker config.
+/// </summary>
+internal sealed class DockerConfig
 {
-	using System;
-	using System.IO;
-	using System.Linq;
-	using System.Runtime.InteropServices;
-	using System.Security.Cryptography;
-	using System.Text;
-	using System.Text.Json;
-	using System.Text.Json.Serialization;
+	private static readonly string UserProfileDockerConfigDirectoryPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".docker");
 
-	using GoldBull.Berth.Configurations;
+	private readonly ICustomConfiguration[] _customConfigurations;
 
-	using JetBrains.Annotations;
+	private readonly string _dockerConfigDirectoryPath;
+
+	private readonly string _dockerConfigFilePath;
 
 	/// <summary>
-	/// Represents a Docker config.
+	/// Initializes a new instance of the <see cref="DockerConfig" /> class.
 	/// </summary>
-	internal sealed class DockerConfig
+	[PublicAPI]
+	public DockerConfig()
+		: this(EnvironmentConfiguration.Instance, PropertiesFileConfiguration.Instance)
 	{
-		private static readonly string UserProfileDockerConfigDirectoryPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".docker");
+	}
 
-		private readonly ICustomConfiguration[] _customConfigurations;
+	/// <summary>
+	/// Initializes a new instance of the <see cref="DockerConfig" /> class.
+	/// </summary>
+	/// <param name="customConfigurations">A list of custom configurations.</param>
+	[PublicAPI]
+	public DockerConfig(params ICustomConfiguration[] customConfigurations)
+	{
+		_customConfigurations = customConfigurations;
+		_dockerConfigDirectoryPath = GetDockerConfig();
+		_dockerConfigFilePath = Path.Combine(_dockerConfigDirectoryPath, "config.json");
+	}
 
-		private readonly string _dockerConfigDirectoryPath;
+	/// <summary>
+	/// Gets the <see cref="DockerConfig" /> instance.
+	/// </summary>
+	public static DockerConfig Instance { get; }
+		= new DockerConfig();
 
-		private readonly string _dockerConfigFilePath;
+	/// <inheritdoc cref="FileSystemInfo.Exists" />
+	public bool Exists => File.Exists(_dockerConfigFilePath);
 
-		/// <summary>
-		/// Initializes a new instance of the <see cref="DockerConfig" /> class.
-		/// </summary>
-		[PublicAPI]
-		public DockerConfig()
-			: this(EnvironmentConfiguration.Instance, PropertiesFileConfiguration.Instance)
+	/// <inheritdoc cref="FileSystemInfo.FullName" />
+	public string FullName => _dockerConfigFilePath;
+
+	/// <summary>
+	/// Parses the Docker config file.
+	/// </summary>
+	/// <returns>A <see cref="JsonDocument" /> representing the Docker config.</returns>
+	public JsonDocument Parse()
+	{
+		using (var dockerConfigFileStream = File.OpenRead(_dockerConfigFilePath))
 		{
+			return JsonDocument.Parse(dockerConfigFileStream);
+		}
+	}
+
+	/// <summary>
+	/// Gets the current Docker endpoint.
+	/// </summary>
+	/// <remarks>
+	/// See the Docker CLI implementation <a href="https://github.com/docker/cli/blob/v25.0.0/cli/command/cli.go#L364-L390">comments</a>.
+	/// Executes a command equivalent to <c>docker context inspect --format {{.Endpoints.docker.Host}}</c>.
+	/// </remarks>
+	/// A <see cref="Uri" /> representing the current Docker endpoint if available; otherwise, <c>null</c>.
+	[NotNull]
+	public Uri GetCurrentEndpoint()
+	{
+		const string defaultDockerContext = "default";
+
+		var dockerHost = GetDockerHost();
+		if (dockerHost != null)
+		{
+			return dockerHost;
 		}
 
-		/// <summary>
-		/// Initializes a new instance of the <see cref="DockerConfig" /> class.
-		/// </summary>
-		/// <param name="customConfigurations">A list of custom configurations.</param>
-		[PublicAPI]
-		public DockerConfig(params ICustomConfiguration[] customConfigurations)
+		var dockerContext = GetCurrentContext();
+		if (string.IsNullOrEmpty(dockerContext) || defaultDockerContext.Equals(dockerContext, StringComparison.Ordinal))
 		{
-			_customConfigurations = customConfigurations;
-			_dockerConfigDirectoryPath = GetDockerConfig();
-			_dockerConfigFilePath = Path.Combine(_dockerConfigDirectoryPath, "config.json");
+			return RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? new Uri("npipe://./pipe/docker_engine") : new Uri("unix:///var/run/docker.sock");
 		}
 
-		/// <summary>
-		/// Gets the <see cref="DockerConfig" /> instance.
-		/// </summary>
-		public static DockerConfig Instance { get; }
-			= new DockerConfig();
+		var dockerContextHash = GetDockerContextHash(dockerContext);
 
-		/// <inheritdoc cref="FileSystemInfo.Exists" />
-		public bool Exists => File.Exists(_dockerConfigFilePath);
+		var metaFilePath = Path.Combine(_dockerConfigDirectoryPath, "contexts", "meta", dockerContextHash, "meta.json");
 
-		/// <inheritdoc cref="FileSystemInfo.FullName" />
-		public string FullName => _dockerConfigFilePath;
-
-		/// <summary>
-		/// Parses the Docker config file.
-		/// </summary>
-		/// <returns>A <see cref="JsonDocument" /> representing the Docker config.</returns>
-		public JsonDocument Parse()
+		try
 		{
-			using (var dockerConfigFileStream = File.OpenRead(_dockerConfigFilePath))
+			using (var metaFileStream = File.OpenRead(metaFilePath))
 			{
-				return JsonDocument.Parse(dockerConfigFileStream);
-			}
-		}
+				var meta = JsonSerializer.Deserialize(metaFileStream, SourceGenerationContext.Default.DockerContextMeta);
+				// A null document throws here, which the last catch below reports.
+				var host = meta!.Endpoints?.Docker?.Host;
 
-		/// <summary>
-		/// Gets the current Docker endpoint.
-		/// </summary>
-		/// <remarks>
-		/// See the Docker CLI implementation <a href="https://github.com/docker/cli/blob/v25.0.0/cli/command/cli.go#L364-L390">comments</a>.
-		/// Executes a command equivalent to <c>docker context inspect --format {{.Endpoints.docker.Host}}</c>.
-		/// </remarks>
-		/// A <see cref="Uri" /> representing the current Docker endpoint if available; otherwise, <c>null</c>.
-		[NotNull]
-		public Uri GetCurrentEndpoint()
-		{
-			const string defaultDockerContext = "default";
-
-			var dockerHost = GetDockerHost();
-			if (dockerHost != null)
-			{
-				return dockerHost;
-			}
-
-			var dockerContext = GetCurrentContext();
-			if (string.IsNullOrEmpty(dockerContext) || defaultDockerContext.Equals(dockerContext, StringComparison.Ordinal))
-			{
-				return RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? new Uri("npipe://./pipe/docker_engine") : new Uri("unix:///var/run/docker.sock");
-			}
-
-			var dockerContextHash = GetDockerContextHash(dockerContext);
-
-			var metaFilePath = Path.Combine(_dockerConfigDirectoryPath, "contexts", "meta", dockerContextHash, "meta.json");
-
-			try
-			{
-				using (var metaFileStream = File.OpenRead(metaFilePath))
+				if (string.IsNullOrEmpty(host))
 				{
-					var meta = JsonSerializer.Deserialize(metaFileStream, SourceGenerationContext.Default.DockerContextMeta);
-					// A null document throws here, which the last catch below reports.
-					var host = meta!.Endpoints?.Docker?.Host;
-
-					if (string.IsNullOrEmpty(host))
-					{
-						throw new DockerConfigurationException($"The Docker host is null or empty in '{metaFilePath}' (JSONPath: Endpoints.docker.Host).");
-					}
-
-					return new Uri(host.Replace("npipe:////./", "npipe://./", StringComparison.Ordinal));
+					throw new DockerConfigurationException($"The Docker host is null or empty in '{metaFilePath}' (JSONPath: Endpoints.docker.Host).");
 				}
-			}
-			catch (Exception e) when (e is DirectoryNotFoundException or FileNotFoundException)
-			{
-				throw new DockerConfigurationException($"The Docker context '{dockerContext}' does not exist.", e);
-			}
-			catch (Exception e) when (e is not DockerConfigurationException)
-			{
-				throw new DockerConfigurationException($"The Docker context '{dockerContext}' failed to load from '{metaFilePath}'.", e);
+
+				return new Uri(host.Replace("npipe:////./", "npipe://./", StringComparison.Ordinal));
 			}
 		}
-
-		private static string GetDockerContextHash(string dockerContext)
+		catch (Exception e) when (e is DirectoryNotFoundException or FileNotFoundException)
 		{
-			var dockerContextBytes = Encoding.Default.GetBytes(dockerContext);
+			throw new DockerConfigurationException($"The Docker context '{dockerContext}' does not exist.", e);
+		}
+		catch (Exception e) when (e is not DockerConfigurationException)
+		{
+			throw new DockerConfigurationException($"The Docker context '{dockerContext}' failed to load from '{metaFilePath}'.", e);
+		}
+	}
 
-			return Convert.ToHexStringLower(SHA256.HashData(dockerContextBytes));
+	private static string GetDockerContextHash(string dockerContext)
+	{
+		var dockerContextBytes = Encoding.Default.GetBytes(dockerContext);
+
+		return Convert.ToHexStringLower(SHA256.HashData(dockerContextBytes));
+	}
+
+	[CanBeNull]
+	private string? GetCurrentContext()
+	{
+		var dockerContext = GetDockerContext();
+		if (!string.IsNullOrEmpty(dockerContext))
+		{
+			return dockerContext;
 		}
 
-		[CanBeNull]
-		private string? GetCurrentContext()
+		if (!Exists)
 		{
-			var dockerContext = GetDockerContext();
-			if (!string.IsNullOrEmpty(dockerContext))
-			{
-				return dockerContext;
-			}
+			return null;
+		}
 
-			if (!Exists)
+		using (var dockerConfigJsonDocument = Parse())
+		{
+			if (dockerConfigJsonDocument.RootElement.TryGetProperty("currentContext", out var currentContext) && currentContext.ValueKind == JsonValueKind.String)
+			{
+				return currentContext.GetString();
+			}
+			else
 			{
 				return null;
 			}
-
-			using (var dockerConfigJsonDocument = Parse())
-			{
-				if (dockerConfigJsonDocument.RootElement.TryGetProperty("currentContext", out var currentContext) && currentContext.ValueKind == JsonValueKind.String)
-				{
-					return currentContext.GetString();
-				}
-				else
-				{
-					return null;
-				}
-			}
 		}
+	}
 
-		[NotNull]
-		private string GetDockerConfig()
+	[NotNull]
+	private string GetDockerConfig()
+	{
+		var dockerConfigDirectoryPath = _customConfigurations.Select(customConfiguration => customConfiguration.GetDockerConfig()).FirstOrDefault(dockerConfig => !string.IsNullOrEmpty(dockerConfig));
+		return dockerConfigDirectoryPath ?? UserProfileDockerConfigDirectoryPath;
+	}
+
+	[CanBeNull]
+	private Uri? GetDockerHost()
+	{
+		return _customConfigurations.Select(customConfiguration => customConfiguration.GetDockerHost()).FirstOrDefault(dockerHost => dockerHost != null);
+	}
+
+	[CanBeNull]
+	private string? GetDockerContext()
+	{
+		return _customConfigurations.Select(customConfiguration => customConfiguration.GetDockerContext()).FirstOrDefault(dockerContext => !string.IsNullOrEmpty(dockerContext));
+	}
+
+	internal sealed class DockerContextMeta
+	{
+		[JsonConstructor]
+		public DockerContextMeta(DockerContextMetaEndpoints? endpoints)
 		{
-			var dockerConfigDirectoryPath = _customConfigurations.Select(customConfiguration => customConfiguration.GetDockerConfig()).FirstOrDefault(dockerConfig => !string.IsNullOrEmpty(dockerConfig));
-			return dockerConfigDirectoryPath ?? UserProfileDockerConfigDirectoryPath;
+			Endpoints = endpoints;
 		}
 
-		[CanBeNull]
-		private Uri? GetDockerHost()
+		[JsonPropertyName("Endpoints")]
+		public DockerContextMetaEndpoints? Endpoints { get; }
+	}
+
+	internal sealed class DockerContextMetaEndpoints
+	{
+		[JsonConstructor]
+		public DockerContextMetaEndpoints(DockerContextMetaEndpointsDocker? docker)
 		{
-			return _customConfigurations.Select(customConfiguration => customConfiguration.GetDockerHost()).FirstOrDefault(dockerHost => dockerHost != null);
+			Docker = docker;
 		}
 
-		[CanBeNull]
-		private string? GetDockerContext()
+		[JsonPropertyName("docker")]
+		public DockerContextMetaEndpointsDocker? Docker { get; }
+	}
+
+	internal sealed class DockerContextMetaEndpointsDocker
+	{
+		[JsonConstructor]
+		public DockerContextMetaEndpointsDocker(string? host)
 		{
-			return _customConfigurations.Select(customConfiguration => customConfiguration.GetDockerContext()).FirstOrDefault(dockerContext => !string.IsNullOrEmpty(dockerContext));
+			Host = host;
 		}
 
-		internal sealed class DockerContextMeta
-		{
-			[JsonConstructor]
-			public DockerContextMeta(DockerContextMetaEndpoints? endpoints)
-			{
-				Endpoints = endpoints;
-			}
-
-			[JsonPropertyName("Endpoints")]
-			public DockerContextMetaEndpoints? Endpoints { get; }
-		}
-
-		internal sealed class DockerContextMetaEndpoints
-		{
-			[JsonConstructor]
-			public DockerContextMetaEndpoints(DockerContextMetaEndpointsDocker? docker)
-			{
-				Docker = docker;
-			}
-
-			[JsonPropertyName("docker")]
-			public DockerContextMetaEndpointsDocker? Docker { get; }
-		}
-
-		internal sealed class DockerContextMetaEndpointsDocker
-		{
-			[JsonConstructor]
-			public DockerContextMetaEndpointsDocker(string? host)
-			{
-				Host = host;
-			}
-
-			[JsonPropertyName("Host")]
-			public string? Host { get; }
-		}
+		[JsonPropertyName("Host")]
+		public string? Host { get; }
 	}
 }

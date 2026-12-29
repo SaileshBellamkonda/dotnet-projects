@@ -2,8 +2,6 @@
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
 // The compose files are indented with tabs here, as this repository requires; YAML takes spaces, so each is replaced before writing.
-#nullable enable
-
 namespace GoldBull.Berth.Tests;
 
 using System;

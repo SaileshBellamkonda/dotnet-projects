@@ -1,5 +1,3 @@
-#nullable enable
-
 using JetBrains.Annotations;
 
 namespace GoldBull.Berth.Models;

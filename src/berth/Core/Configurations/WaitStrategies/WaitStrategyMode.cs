@@ -1,36 +1,33 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-#nullable enable
+namespace GoldBull.Berth.Configurations;
 
-namespace GoldBull.Berth.Configurations
+using GoldBull.Berth.Containers;
+
+using JetBrains.Annotations;
+
+/// <summary>
+/// Represents the execution mode for a wait strategy.
+/// </summary>
+[PublicAPI]
+public enum WaitStrategyMode
 {
-	using GoldBull.Berth.Containers;
-
-	using JetBrains.Annotations;
+	/// <summary>
+	/// Indicates that the container is expected to be in the <c>Running</c> state.
+	/// </summary>
+	/// <remarks>
+	/// When this mode is used, the library verifies that the container is running. If
+	/// the container is not running, it collects the container's <c>stdout</c> and
+	/// <c>stderr</c> logs and throws a <see cref="ContainerNotRunningException" /> exception.
+	/// </remarks>
+	Running,
 
 	/// <summary>
-	/// Represents the execution mode for a wait strategy.
+	/// Executes the wait strategy without requiring the container to be running.
 	/// </summary>
-	[PublicAPI]
-	public enum WaitStrategyMode
-	{
-		/// <summary>
-		/// Indicates that the container is expected to be in the <c>Running</c> state.
-		/// </summary>
-		/// <remarks>
-		/// When this mode is used, the library verifies that the container is running. If
-		/// the container is not running, it collects the container's <c>stdout</c> and
-		/// <c>stderr</c> logs and throws a <see cref="ContainerNotRunningException" /> exception.
-		/// </remarks>
-		Running,
-
-		/// <summary>
-		/// Executes the wait strategy without requiring the container to be running.
-		/// </summary>
-		/// <remarks>
-		/// This mode does not check the container's running state.
-		/// </remarks>
-		OneShot,
-	}
+	/// <remarks>
+	/// This mode does not check the container's running state.
+	/// </remarks>
+	OneShot,
 }

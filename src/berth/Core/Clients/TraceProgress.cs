@@ -1,80 +1,77 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-#nullable enable
+namespace GoldBull.Berth.Clients;
 
-namespace GoldBull.Berth.Clients
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
+
+using GoldBull.Berth.Models;
+
+using Microsoft.Extensions.Logging;
+
+internal sealed class TraceProgress : IProgress<JSONMessage>
 {
-	using System;
-	using System.Collections.Concurrent;
-	using System.Collections.Generic;
-	using System.Diagnostics.CodeAnalysis;
-	using System.Text.Json;
+	private readonly ConcurrentQueue<JSONError> _errors = new ConcurrentQueue<JSONError>();
 
-	using GoldBull.Berth.Models;
+	private readonly ILogger _logger;
 
-	using Microsoft.Extensions.Logging;
-
-	internal sealed class TraceProgress : IProgress<JSONMessage>
+	public TraceProgress(ILogger logger)
 	{
-		private readonly ConcurrentQueue<JSONError> _errors = new ConcurrentQueue<JSONError>();
+		_logger = logger;
+	}
 
-		private readonly ILogger _logger;
+	public IEnumerable<JSONError> Errors => _errors;
 
-		public TraceProgress(ILogger logger)
+	[SuppressMessage("Performance", "CA1848:Use the LoggerMessage delegates", Justification = "The message passes the engine output through; a generated method would give it an event id.")]
+	public void Report(JSONMessage value)
+	{
+		if (value.Error != null)
 		{
-			_logger = logger;
+			_errors.Enqueue(value.Error);
 		}
 
-		public IEnumerable<JSONError> Errors => _errors;
-
-		[SuppressMessage("Performance", "CA1848:Use the LoggerMessage delegates", Justification = "The message passes the engine output through; a generated method would give it an event id.")]
-		public void Report(JSONMessage value)
+		if (!_logger.IsEnabled(LogLevel.Error))
 		{
-			if (value.Error != null)
-			{
-				_errors.Enqueue(value.Error);
-			}
+			return;
+		}
 
-			if (!_logger.IsEnabled(LogLevel.Error))
-			{
-				return;
-			}
+		if (value.Error != null)
+		{
+			_logger.LogError("ID={ID}: {Error}", value.ID, value.Error.Message);
+			return;
+		}
 
-			if (value.Error != null)
-			{
-				_logger.LogError("ID={ID}: {Error}", value.ID, value.Error.Message);
-				return;
-			}
+		if (!_logger.IsEnabled(LogLevel.Debug))
+		{
+			return;
+		}
 
-			if (!_logger.IsEnabled(LogLevel.Debug))
-			{
-				return;
-			}
+		if (!string.IsNullOrWhiteSpace(value.Stream))
+		{
+			_logger.LogDebug("{Stream}", value.Stream.Trim());
+			return;
+		}
 
-			if (!string.IsNullOrWhiteSpace(value.Stream))
-			{
-				_logger.LogDebug("{Stream}", value.Stream.Trim());
-				return;
-			}
+		if (value.Progress != null && value.Progress.Current.HasValue && value.Progress.Total > 0)
+		{
+			var percentage = (double)value.Progress.Current / value.Progress.Total * 100;
+			_logger.LogDebug("ID={ID}: {Status} {Percentage,6:F2}% ({Current}/{Total})", value.ID, value.Status, percentage, value.Progress.Current, value.Progress.Total);
+			return;
+		}
 
-			if (value.Progress != null && value.Progress.Current.HasValue && value.Progress.Total > 0)
-			{
-				var percentage = (double)value.Progress.Current / value.Progress.Total * 100;
-				_logger.LogDebug("ID={ID}: {Status} {Percentage,6:F2}% ({Current}/{Total})", value.ID, value.Status, percentage, value.Progress.Current, value.Progress.Total);
-				return;
-			}
+		if (!string.IsNullOrWhiteSpace(value.Status))
+		{
+			_logger.LogDebug("ID={ID}: {Status}", value.ID, value.Status);
+			return;
+		}
 
-			if (!string.IsNullOrWhiteSpace(value.Status))
-			{
-				_logger.LogDebug("ID={ID}: {Status}", value.ID, value.Status);
-				return;
-			}
-
-			if (value.Aux != null)
-			{
-				_logger.LogDebug("Auxiliary data: {ExtensionData}", JsonSerializer.Serialize(value.Aux.ExtensionData));
-			}
+		if (value.Aux != null)
+		{
+			_logger.LogDebug("Auxiliary data: {ExtensionData}", JsonSerializer.Serialize(value.Aux.ExtensionData));
 		}
 	}
 }

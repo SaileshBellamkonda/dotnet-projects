@@ -1,27 +1,24 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-#nullable enable
+namespace GoldBull.Berth.Configurations;
 
-namespace GoldBull.Berth.Configurations
+using System.IO;
+using System.Threading.Tasks;
+
+using GoldBull.Berth.Containers;
+
+internal class UntilFileExistsOnHost : IWaitUntil
 {
-	using System.IO;
-	using System.Threading.Tasks;
+	private readonly string _file;
 
-	using GoldBull.Berth.Containers;
-
-	internal class UntilFileExistsOnHost : IWaitUntil
+	public UntilFileExistsOnHost(string file)
 	{
-		private readonly string _file;
+		_file = file;
+	}
 
-		public UntilFileExistsOnHost(string file)
-		{
-			_file = file;
-		}
-
-		public Task<bool> UntilAsync(IContainer container)
-		{
-			return Task.FromResult(File.Exists(_file));
-		}
+	public Task<bool> UntilAsync(IContainer container)
+	{
+		return Task.FromResult(File.Exists(_file));
 	}
 }

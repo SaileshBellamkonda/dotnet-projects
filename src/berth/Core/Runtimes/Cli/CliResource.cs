@@ -1,5 +1,3 @@
-#nullable enable
-
 namespace GoldBull.Berth.Runtimes.Cli;
 
 /// <summary>

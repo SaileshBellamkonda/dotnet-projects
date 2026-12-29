@@ -1,33 +1,30 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-#nullable enable
+namespace GoldBull.Berth;
 
-namespace GoldBull.Berth
+using System.Threading;
+using System.Threading.Tasks;
+
+using JetBrains.Annotations;
+
+/// <summary>
+/// A future resource instance.
+/// </summary>
+[PublicAPI]
+public interface IFutureResource
 {
-	using System.Threading;
-	using System.Threading.Tasks;
-
-	using JetBrains.Annotations;
+	/// <summary>
+	/// Creates the resource.
+	/// </summary>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the resource has been created.</returns>
+	Task CreateAsync(CancellationToken ct = default);
 
 	/// <summary>
-	/// A future resource instance.
+	/// Deletes the resource.
 	/// </summary>
-	[PublicAPI]
-	public interface IFutureResource
-	{
-		/// <summary>
-		/// Creates the resource.
-		/// </summary>
-		/// <param name="ct">Cancellation token.</param>
-		/// <returns>Task that completes when the resource has been created.</returns>
-		Task CreateAsync(CancellationToken ct = default);
-
-		/// <summary>
-		/// Deletes the resource.
-		/// </summary>
-		/// <param name="ct">Cancellation token.</param>
-		/// <returns>Task that completes when the resource has been deleted.</returns>
-		Task DeleteAsync(CancellationToken ct = default);
-	}
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the resource has been deleted.</returns>
+	Task DeleteAsync(CancellationToken ct = default);
 }

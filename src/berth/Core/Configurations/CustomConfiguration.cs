@@ -1,155 +1,152 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-#nullable enable
+namespace GoldBull.Berth.Configurations;
 
-namespace GoldBull.Berth.Configurations
+using System;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text.Json;
+
+using GoldBull.Berth.Images;
+
+internal abstract class CustomConfiguration
 {
-	using System;
-	using System.Collections.Generic;
-	using System.Diagnostics.CodeAnalysis;
-	using System.Globalization;
-	using System.Text.Json;
+	private readonly IReadOnlyDictionary<string, string?> _properties;
 
-	using GoldBull.Berth.Images;
-
-	internal abstract class CustomConfiguration
+	protected CustomConfiguration(IReadOnlyDictionary<string, string?> properties)
 	{
-		private readonly IReadOnlyDictionary<string, string?> _properties;
+		_properties = properties;
+	}
 
-		protected CustomConfiguration(IReadOnlyDictionary<string, string?> properties)
+	protected virtual Version? GetDockerApiVersion(string propertyName)
+	{
+		return _properties.TryGetValue(propertyName, out var propertyValue) && !string.IsNullOrEmpty(propertyValue) && Version.TryParse(propertyValue, out var dockerApiVersion) ? dockerApiVersion : null;
+	}
+
+	protected virtual string? GetDockerConfig(string propertyName)
+	{
+		return GetPropertyValue<string>(propertyName);
+	}
+
+	protected virtual Uri? GetDockerHost(string propertyName)
+	{
+		return _properties.TryGetValue(propertyName, out var propertyValue) && !string.IsNullOrEmpty(propertyValue) && Uri.TryCreate(propertyValue, UriKind.RelativeOrAbsolute, out var dockerHost) ? dockerHost : null;
+	}
+
+	protected virtual string? GetDockerContext(string propertyName)
+	{
+		return GetPropertyValue<string>(propertyName);
+	}
+
+	protected virtual string? GetDockerHostOverride(string propertyName)
+	{
+		return GetPropertyValue<string>(propertyName);
+	}
+
+	protected virtual string? GetDockerSocketOverride(string propertyName)
+	{
+		return GetPropertyValue<string>(propertyName);
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A value that is not JSON configures no registry credentials.")]
+	protected virtual JsonDocument? GetDockerAuthConfig(string propertyName)
+	{
+		_ = _properties.TryGetValue(propertyName, out var propertyValue);
+
+		if (string.IsNullOrEmpty(propertyValue))
 		{
-			_properties = properties;
+			return null;
 		}
 
-		protected virtual Version? GetDockerApiVersion(string propertyName)
+		try
 		{
-			return _properties.TryGetValue(propertyName, out var propertyValue) && !string.IsNullOrEmpty(propertyValue) && Version.TryParse(propertyValue, out var dockerApiVersion) ? dockerApiVersion : null;
+			return JsonDocument.Parse(propertyValue);
+		}
+		catch (Exception)
+		{
+			return null;
+		}
+	}
+
+	protected virtual string? GetDockerCertPath(string propertyName)
+	{
+		return GetPropertyValue<string>(propertyName);
+	}
+
+	protected virtual bool GetDockerTls(string propertyName)
+	{
+		return GetPropertyValue<bool>(propertyName);
+	}
+
+	protected virtual bool GetDockerTlsVerify(string propertyName)
+	{
+		return GetPropertyValue<bool>(propertyName);
+	}
+
+	protected virtual bool GetRyukDisabled(string propertyName)
+	{
+		return GetPropertyValue<bool>(propertyName);
+	}
+
+	protected virtual string? GetHubImageNamePrefix(string propertyName)
+	{
+		return GetPropertyValue<string>(propertyName);
+	}
+
+	protected virtual ushort? GetWaitStrategyRetries(string propertyName)
+	{
+		return GetPropertyValue<ushort?>(propertyName);
+	}
+
+	protected virtual TimeSpan? GetWaitStrategyInterval(string propertyName)
+	{
+		return GetPropertyValue<TimeSpan?>(propertyName);
+	}
+
+	protected virtual TimeSpan? GetWaitStrategyTimeout(string propertyName)
+	{
+		return GetPropertyValue<TimeSpan?>(propertyName);
+	}
+
+	protected virtual TimeSpan? GetNamedPipeConnectionTimeout(string propertyName)
+	{
+		return GetPropertyValue<TimeSpan?>(propertyName);
+	}
+
+	private T? GetPropertyValue<T>(string propertyName)
+	{
+		var type = Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T);
+
+		var isNullable = type != typeof(T);
+
+		var hasValue = _properties.TryGetValue(propertyName, out var propertyValue);
+
+		if (typeof(TimeSpan) == type)
+		{
+			return (T?)(object?)(hasValue && TimeSpan.TryParse(propertyValue, CultureInfo.InvariantCulture, out var result) && result > TimeSpan.Zero ? result : null);
 		}
 
-		protected virtual string? GetDockerConfig(string propertyName)
+		switch (Type.GetTypeCode(type))
 		{
-			return GetPropertyValue<string>(propertyName);
-		}
+			case TypeCode.Boolean:
+				{
+					return (T?)(object?)(hasValue && bool.TryParse(propertyValue, out var result) ? result : isNullable ? null : "1".Equals(propertyValue, StringComparison.Ordinal));
+				}
 
-		protected virtual Uri? GetDockerHost(string propertyName)
-		{
-			return _properties.TryGetValue(propertyName, out var propertyValue) && !string.IsNullOrEmpty(propertyValue) && Uri.TryCreate(propertyValue, UriKind.RelativeOrAbsolute, out var dockerHost) ? dockerHost : null;
-		}
+			case TypeCode.UInt16:
+				{
+					return (T?)(object?)(hasValue && ushort.TryParse(propertyValue, out var result) ? result : isNullable ? null : 0);
+				}
 
-		protected virtual string? GetDockerContext(string propertyName)
-		{
-			return GetPropertyValue<string>(propertyName);
-		}
+			case TypeCode.String:
+				{
+					return (T?)(object?)(string.IsNullOrEmpty(propertyValue) ? null : propertyValue);
+				}
 
-		protected virtual string? GetDockerHostOverride(string propertyName)
-		{
-			return GetPropertyValue<string>(propertyName);
-		}
-
-		protected virtual string? GetDockerSocketOverride(string propertyName)
-		{
-			return GetPropertyValue<string>(propertyName);
-		}
-
-		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A value that is not JSON configures no registry credentials.")]
-		protected virtual JsonDocument? GetDockerAuthConfig(string propertyName)
-		{
-			_ = _properties.TryGetValue(propertyName, out var propertyValue);
-
-			if (string.IsNullOrEmpty(propertyValue))
-			{
-				return null;
-			}
-
-			try
-			{
-				return JsonDocument.Parse(propertyValue);
-			}
-			catch (Exception)
-			{
-				return null;
-			}
-		}
-
-		protected virtual string? GetDockerCertPath(string propertyName)
-		{
-			return GetPropertyValue<string>(propertyName);
-		}
-
-		protected virtual bool GetDockerTls(string propertyName)
-		{
-			return GetPropertyValue<bool>(propertyName);
-		}
-
-		protected virtual bool GetDockerTlsVerify(string propertyName)
-		{
-			return GetPropertyValue<bool>(propertyName);
-		}
-
-		protected virtual bool GetRyukDisabled(string propertyName)
-		{
-			return GetPropertyValue<bool>(propertyName);
-		}
-
-		protected virtual string? GetHubImageNamePrefix(string propertyName)
-		{
-			return GetPropertyValue<string>(propertyName);
-		}
-
-		protected virtual ushort? GetWaitStrategyRetries(string propertyName)
-		{
-			return GetPropertyValue<ushort?>(propertyName);
-		}
-
-		protected virtual TimeSpan? GetWaitStrategyInterval(string propertyName)
-		{
-			return GetPropertyValue<TimeSpan?>(propertyName);
-		}
-
-		protected virtual TimeSpan? GetWaitStrategyTimeout(string propertyName)
-		{
-			return GetPropertyValue<TimeSpan?>(propertyName);
-		}
-
-		protected virtual TimeSpan? GetNamedPipeConnectionTimeout(string propertyName)
-		{
-			return GetPropertyValue<TimeSpan?>(propertyName);
-		}
-
-		private T? GetPropertyValue<T>(string propertyName)
-		{
-			var type = Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T);
-
-			var isNullable = type != typeof(T);
-
-			var hasValue = _properties.TryGetValue(propertyName, out var propertyValue);
-
-			if (typeof(TimeSpan) == type)
-			{
-				return (T?)(object?)(hasValue && TimeSpan.TryParse(propertyValue, CultureInfo.InvariantCulture, out var result) && result > TimeSpan.Zero ? result : null);
-			}
-
-			switch (Type.GetTypeCode(type))
-			{
-				case TypeCode.Boolean:
-					{
-						return (T?)(object?)(hasValue && bool.TryParse(propertyValue, out var result) ? result : isNullable ? null : "1".Equals(propertyValue, StringComparison.Ordinal));
-					}
-
-				case TypeCode.UInt16:
-					{
-						return (T?)(object?)(hasValue && ushort.TryParse(propertyValue, out var result) ? result : isNullable ? null : 0);
-					}
-
-				case TypeCode.String:
-					{
-						return (T?)(object?)(string.IsNullOrEmpty(propertyValue) ? null : propertyValue);
-					}
-
-				default:
-					throw new ArgumentOutOfRangeException(typeof(T).Name);
-			}
+			default:
+				throw new ArgumentOutOfRangeException(typeof(T).Name);
 		}
 	}
 }

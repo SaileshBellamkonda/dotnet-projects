@@ -1,141 +1,138 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-#nullable enable
+namespace GoldBull.Berth.Clients;
 
-namespace GoldBull.Berth.Clients
+using System;
+using System.Diagnostics.CodeAnalysis;
+using System.Threading;
+using System.Threading.Tasks;
+
+/// <summary>
+/// A retry strategy that executes an action until it completes successfully or the maximum number of attempts is exceeded.
+/// </summary>
+internal class RetryStrategy
 {
-	using System;
-	using System.Diagnostics.CodeAnalysis;
-	using System.Threading;
-	using System.Threading.Tasks;
+	private const double JitterFactor = 0.25;
+
+	private Func<Exception, bool> _retryOn = _ => false;
+
+	private Action<int, TimeSpan, Exception> _onRetry = (_, _, _) => { };
 
 	/// <summary>
-	/// A retry strategy that executes an action until it completes successfully or the maximum number of attempts is exceeded.
+	/// Gets the maximum number of attempts.
 	/// </summary>
-	internal class RetryStrategy
+	public int MaxAttempts { get; private set; }
+		= 1;
+
+	/// <summary>
+	/// Gets the interval between retries.
+	/// </summary>
+	public TimeSpan Interval { get; private set; }
+		= TimeSpan.FromSeconds(1);
+
+	/// <summary>
+	/// Sets the maximum number of attempts.
+	/// </summary>
+	/// <param name="maxAttempts">The maximum number of attempts, including the initial one.</param>
+	/// <returns>The updated instance of the retry strategy.</returns>
+	public RetryStrategy WithMaxAttempts(int maxAttempts)
 	{
-		private const double JitterFactor = 0.25;
+		MaxAttempts = maxAttempts;
+		return this;
+	}
 
-		private Func<Exception, bool> _retryOn = _ => false;
+	/// <summary>
+	/// Sets the interval between retries.
+	/// </summary>
+	/// <param name="interval">The interval the strategy waits before the second attempt.</param>
+	/// <returns>The updated instance of the retry strategy.</returns>
+	public RetryStrategy WithInterval(TimeSpan interval)
+	{
+		Interval = interval;
+		return this;
+	}
 
-		private Action<int, TimeSpan, Exception> _onRetry = (_, _, _) => { };
+	/// <summary>
+	/// Sets the condition that determines whether a failed attempt is retried.
+	/// </summary>
+	/// <param name="retryOn">A function that returns true if the exception is retryable; otherwise, false.</param>
+	/// <returns>The updated instance of the retry strategy.</returns>
+	public RetryStrategy WithRetryOn(Func<Exception, bool> retryOn)
+	{
+		_retryOn = retryOn;
+		return this;
+	}
 
-		/// <summary>
-		/// Gets the maximum number of attempts.
-		/// </summary>
-		public int MaxAttempts { get; private set; }
-			= 1;
+	/// <summary>
+	/// Sets the callback that is invoked before the strategy waits for the next attempt.
+	/// </summary>
+	/// <param name="onRetry">An action that receives the upcoming attempt, the delay before it and the exception that caused the retry.</param>
+	/// <returns>The updated instance of the retry strategy.</returns>
+	public RetryStrategy WithOnRetry(Action<int, TimeSpan, Exception> onRetry)
+	{
+		_onRetry = onRetry;
+		return this;
+	}
 
-		/// <summary>
-		/// Gets the interval between retries.
-		/// </summary>
-		public TimeSpan Interval { get; private set; }
-			= TimeSpan.FromSeconds(1);
+	/// <summary>
+	/// Executes the action until it completes successfully or the maximum number of attempts is exceeded.
+	/// </summary>
+	/// <param name="action">The action to execute.</param>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>A task that represents the asynchronous execute operation.</returns>
+	public async Task ExecuteAsync(Func<CancellationToken, Task> action, CancellationToken ct = default)
+	{
+		var attempt = 1;
 
-		/// <summary>
-		/// Sets the maximum number of attempts.
-		/// </summary>
-		/// <param name="maxAttempts">The maximum number of attempts, including the initial one.</param>
-		/// <returns>The updated instance of the retry strategy.</returns>
-		public RetryStrategy WithMaxAttempts(int maxAttempts)
+		while (true)
 		{
-			MaxAttempts = maxAttempts;
-			return this;
-		}
+			ct.ThrowIfCancellationRequested();
 
-		/// <summary>
-		/// Sets the interval between retries.
-		/// </summary>
-		/// <param name="interval">The interval the strategy waits before the second attempt.</param>
-		/// <returns>The updated instance of the retry strategy.</returns>
-		public RetryStrategy WithInterval(TimeSpan interval)
-		{
-			Interval = interval;
-			return this;
-		}
-
-		/// <summary>
-		/// Sets the condition that determines whether a failed attempt is retried.
-		/// </summary>
-		/// <param name="retryOn">A function that returns true if the exception is retryable; otherwise, false.</param>
-		/// <returns>The updated instance of the retry strategy.</returns>
-		public RetryStrategy WithRetryOn(Func<Exception, bool> retryOn)
-		{
-			_retryOn = retryOn;
-			return this;
-		}
-
-		/// <summary>
-		/// Sets the callback that is invoked before the strategy waits for the next attempt.
-		/// </summary>
-		/// <param name="onRetry">An action that receives the upcoming attempt, the delay before it and the exception that caused the retry.</param>
-		/// <returns>The updated instance of the retry strategy.</returns>
-		public RetryStrategy WithOnRetry(Action<int, TimeSpan, Exception> onRetry)
-		{
-			_onRetry = onRetry;
-			return this;
-		}
-
-		/// <summary>
-		/// Executes the action until it completes successfully or the maximum number of attempts is exceeded.
-		/// </summary>
-		/// <param name="action">The action to execute.</param>
-		/// <param name="ct">Cancellation token.</param>
-		/// <returns>A task that represents the asynchronous execute operation.</returns>
-		public async Task ExecuteAsync(Func<CancellationToken, Task> action, CancellationToken ct = default)
-		{
-			var attempt = 1;
-
-			while (true)
+			try
 			{
-				ct.ThrowIfCancellationRequested();
+				await action(ct)
+					.ConfigureAwait(false);
 
-				try
-				{
-					await action(ct)
-						.ConfigureAwait(false);
+				return;
+			}
+			catch (Exception e) when (attempt < MaxAttempts && !ct.IsCancellationRequested && _retryOn(e))
+			{
+				var delay = GetDelay(attempt);
 
-					return;
-				}
-				catch (Exception e) when (attempt < MaxAttempts && !ct.IsCancellationRequested && _retryOn(e))
-				{
-					var delay = GetDelay(attempt);
+				_onRetry(attempt + 1, delay, e);
 
-					_onRetry(attempt + 1, delay, e);
+				await DelayAsync(delay, ct)
+					.ConfigureAwait(false);
 
-					await DelayAsync(delay, ct)
-						.ConfigureAwait(false);
-
-					attempt++;
-				}
+				attempt++;
 			}
 		}
+	}
 
-		/// <summary>
-		/// Gets the delay before the next attempt, applying an exponential backoff with jitter.
-		/// </summary>
-		/// <param name="attempt">The attempt that just failed.</param>
-		/// <returns>The delay before the next attempt.</returns>
-		[SuppressMessage("Security", "CA5394:Do not use insecure randomness", Justification = "The value only spreads retries apart.")]
-		protected virtual TimeSpan GetDelay(int attempt)
-		{
-			var backoff = Interval.TotalMilliseconds * Math.Pow(2, attempt - 1);
+	/// <summary>
+	/// Gets the delay before the next attempt, applying an exponential backoff with jitter.
+	/// </summary>
+	/// <param name="attempt">The attempt that just failed.</param>
+	/// <returns>The delay before the next attempt.</returns>
+	[SuppressMessage("Security", "CA5394:Do not use insecure randomness", Justification = "The value only spreads retries apart.")]
+	protected virtual TimeSpan GetDelay(int attempt)
+	{
+		var backoff = Interval.TotalMilliseconds * Math.Pow(2, attempt - 1);
 
-			var jitter = JitterFactor * backoff * Random.Shared.NextDouble();
+		var jitter = JitterFactor * backoff * Random.Shared.NextDouble();
 
-			return TimeSpan.FromMilliseconds(backoff + jitter);
-		}
+		return TimeSpan.FromMilliseconds(backoff + jitter);
+	}
 
-		/// <summary>
-		/// Waits the specified delay before the next attempt.
-		/// </summary>
-		/// <param name="delay">The delay before the next attempt.</param>
-		/// <param name="ct">Cancellation token.</param>
-		/// <returns>A task that represents the asynchronous delay operation.</returns>
-		protected virtual Task DelayAsync(TimeSpan delay, CancellationToken ct)
-		{
-			return Task.Delay(delay, ct);
-		}
+	/// <summary>
+	/// Waits the specified delay before the next attempt.
+	/// </summary>
+	/// <param name="delay">The delay before the next attempt.</param>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>A task that represents the asynchronous delay operation.</returns>
+	protected virtual Task DelayAsync(TimeSpan delay, CancellationToken ct)
+	{
+		return Task.Delay(delay, ct);
 	}
 }

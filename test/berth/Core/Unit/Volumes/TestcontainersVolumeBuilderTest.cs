@@ -1,107 +1,104 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-#nullable enable
+namespace GoldBull.Berth.Tests.Unit;
 
-namespace GoldBull.Berth.Tests.Unit
+using System;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.Threading;
+using System.Threading.Tasks;
+
+using GoldBull.Berth.Builders;
+using GoldBull.Berth.Clients;
+using GoldBull.Berth.Configurations;
+using GoldBull.Berth.Containers;
+using GoldBull.Berth.Volumes;
+
+using JetBrains.Annotations;
+
+using Microsoft.Extensions.Logging.Abstractions;
+
+using Xunit;
+
+[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
+[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
+[SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
+public sealed class TestcontainersVolumeBuilderTest : IClassFixture<TestcontainersVolumeBuilderTest.DockerVolume>
 {
-	using System;
-	using System.Collections.Generic;
-	using System.Diagnostics.CodeAnalysis;
-	using System.Threading;
-	using System.Threading.Tasks;
+	private static readonly string VolumeName = Guid.NewGuid().ToString("D");
 
-	using GoldBull.Berth.Builders;
-	using GoldBull.Berth.Clients;
-	using GoldBull.Berth.Configurations;
-	using GoldBull.Berth.Containers;
-	using GoldBull.Berth.Volumes;
+	private static readonly KeyValuePair<string, string> Label = new KeyValuePair<string, string>(TestcontainersClient.TestcontainersLabel + ".volume.test", Guid.NewGuid().ToString("D"));
 
-	using JetBrains.Annotations;
+	private static readonly KeyValuePair<string, string> ParameterModifier = new KeyValuePair<string, string>(TestcontainersClient.TestcontainersLabel + ".parameter.modifier", Guid.NewGuid().ToString("D"));
 
-	using Microsoft.Extensions.Logging.Abstractions;
+	private readonly IVolume _volume;
 
-	using Xunit;
-
-	[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
-	[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
-	[SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
-	public sealed class TestcontainersVolumeBuilderTest : IClassFixture<TestcontainersVolumeBuilderTest.DockerVolume>
+	public TestcontainersVolumeBuilderTest(DockerVolume volume)
 	{
-		private static readonly string VolumeName = Guid.NewGuid().ToString("D");
+		_volume = volume;
+	}
 
-		private static readonly KeyValuePair<string, string> Label = new KeyValuePair<string, string>(TestcontainersClient.TestcontainersLabel + ".volume.test", Guid.NewGuid().ToString("D"));
+	[Fact]
+	public void GetNameThrowsInvalidOperationException()
+	{
+		_ = Assert.Throws<InvalidOperationException>(() => new VolumeBuilder()
+			.WithName(VolumeName)
+			.Build()
+			.Name);
+	}
 
-		private static readonly KeyValuePair<string, string> ParameterModifier = new KeyValuePair<string, string>(TestcontainersClient.TestcontainersLabel + ".parameter.modifier", Guid.NewGuid().ToString("D"));
+	[Fact]
+	public void GetNameReturnsVolumeName()
+	{
+		Assert.Equal(VolumeName, _volume.Name);
+	}
 
-		private readonly IVolume _volume;
+	[Fact]
+	public async Task CreateVolumeAssignsLabels()
+	{
+		// Given
+		var client = new TestcontainersClient(RuntimeProvider.Get(null), NullLogger.Instance);
 
-		public TestcontainersVolumeBuilderTest(DockerVolume volume)
+		// When
+		var volumeResponse = await client.Volume.ByIdAsync(_volume.Name, TestContext.Current.CancellationToken)
+			.ConfigureAwait(true);
+
+		// Then
+		Assert.Equal(Label.Value, Assert.Contains(Label.Key, volumeResponse.Labels!));
+		Assert.Equal(ParameterModifier.Value, Assert.Contains(ParameterModifier.Key, volumeResponse.Labels!));
+	}
+
+	[UsedImplicitly]
+	public sealed class DockerVolume : IVolume, IAsyncLifetime
+	{
+		private readonly IVolume _volume = new VolumeBuilder()
+			.WithName(VolumeName)
+			.WithLabel(Label.Key, Label.Value)
+			.WithCreateParameterModifier(parameterModifier => parameterModifier.Labels.Add(ParameterModifier.Key, ParameterModifier.Value))
+			.Build();
+
+		public string Name => _volume.Name;
+
+		public async ValueTask InitializeAsync()
 		{
-			_volume = volume;
+			await CreateAsync()
+				.ConfigureAwait(false);
 		}
 
-		[Fact]
-		public void GetNameThrowsInvalidOperationException()
+		public ValueTask DisposeAsync()
 		{
-			_ = Assert.Throws<InvalidOperationException>(() => new VolumeBuilder()
-				.WithName(VolumeName)
-				.Build()
-				.Name);
+			return _volume.DisposeAsync();
 		}
 
-		[Fact]
-		public void GetNameReturnsVolumeName()
+		public Task CreateAsync(CancellationToken ct = default)
 		{
-			Assert.Equal(VolumeName, _volume.Name);
+			return _volume.CreateAsync(ct);
 		}
 
-		[Fact]
-		public async Task CreateVolumeAssignsLabels()
+		public Task DeleteAsync(CancellationToken ct = default)
 		{
-			// Given
-			var client = new TestcontainersClient(RuntimeProvider.Get(null), NullLogger.Instance);
-
-			// When
-			var volumeResponse = await client.Volume.ByIdAsync(_volume.Name, TestContext.Current.CancellationToken)
-				.ConfigureAwait(true);
-
-			// Then
-			Assert.Equal(Label.Value, Assert.Contains(Label.Key, volumeResponse.Labels!));
-			Assert.Equal(ParameterModifier.Value, Assert.Contains(ParameterModifier.Key, volumeResponse.Labels!));
-		}
-
-		[UsedImplicitly]
-		public sealed class DockerVolume : IVolume, IAsyncLifetime
-		{
-			private readonly IVolume _volume = new VolumeBuilder()
-				.WithName(VolumeName)
-				.WithLabel(Label.Key, Label.Value)
-				.WithCreateParameterModifier(parameterModifier => parameterModifier.Labels.Add(ParameterModifier.Key, ParameterModifier.Value))
-				.Build();
-
-			public string Name => _volume.Name;
-
-			public async ValueTask InitializeAsync()
-			{
-				await CreateAsync()
-					.ConfigureAwait(false);
-			}
-
-			public ValueTask DisposeAsync()
-			{
-				return _volume.DisposeAsync();
-			}
-
-			public Task CreateAsync(CancellationToken ct = default)
-			{
-				return _volume.CreateAsync(ct);
-			}
-
-			public Task DeleteAsync(CancellationToken ct = default)
-			{
-				return _volume.DeleteAsync(ct);
-			}
+			return _volume.DeleteAsync(ct);
 		}
 	}
 }

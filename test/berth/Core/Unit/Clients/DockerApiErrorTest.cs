@@ -1,86 +1,83 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-#nullable enable
+namespace GoldBull.Berth.Tests.Unit;
 
-namespace GoldBull.Berth.Tests.Unit
+using System;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Net.Sockets;
+using System.Threading.Tasks;
+
+using GoldBull.Berth.Clients;
+
+using Xunit;
+
+public sealed class DockerApiErrorTest
 {
-	using System;
-	using System.IO;
-	using System.Net;
-	using System.Net.Http;
-	using System.Net.Sockets;
-	using System.Threading.Tasks;
+	public static TheoryData<Exception> TransientExceptions { get; }
+		= new TheoryData<Exception>
+		{
+			new DockerApiException(HttpStatusCode.RequestTimeout, null),
+			new DockerApiException((HttpStatusCode)429, null),
+			new DockerApiException(HttpStatusCode.InternalServerError, null),
+			new DockerApiException(HttpStatusCode.NotImplemented, null),
+			new DockerApiException(HttpStatusCode.BadGateway, null),
+			new DockerApiException(HttpStatusCode.ServiceUnavailable, null),
+			new DockerApiException(HttpStatusCode.GatewayTimeout, null),
+			new DockerApiException((HttpStatusCode)599, null),
+			new HttpRequestException(),
+			new IOException(),
+			new SocketException(),
+			new TimeoutException(),
+			new TaskCanceledException(),
+		};
 
-	using GoldBull.Berth.Clients;
+	public static TheoryData<Exception> PermanentExceptions { get; }
+		= new TheoryData<Exception>
+		{
+			new DockerApiException(HttpStatusCode.BadRequest, null),
+			new DockerApiException(HttpStatusCode.Unauthorized, null),
+			new DockerApiException(HttpStatusCode.Forbidden, null),
+			new DockerApiException(HttpStatusCode.NotFound, null),
+			new DockerApiException(HttpStatusCode.Conflict, null),
+			new DockerApiException((HttpStatusCode)422, null),
+			new DockerApiException((HttpStatusCode)600, null),
+			new InvalidOperationException(),
+		};
 
-	using Xunit;
-
-	public sealed class DockerApiErrorTest
+	[Theory]
+	[MemberData(nameof(TransientExceptions))]
+	public void IdentifiesTransientException(Exception exception)
 	{
-		public static TheoryData<Exception> TransientExceptions { get; }
-			= new TheoryData<Exception>
-			{
-				new DockerApiException(HttpStatusCode.RequestTimeout, null),
-				new DockerApiException((HttpStatusCode)429, null),
-				new DockerApiException(HttpStatusCode.InternalServerError, null),
-				new DockerApiException(HttpStatusCode.NotImplemented, null),
-				new DockerApiException(HttpStatusCode.BadGateway, null),
-				new DockerApiException(HttpStatusCode.ServiceUnavailable, null),
-				new DockerApiException(HttpStatusCode.GatewayTimeout, null),
-				new DockerApiException((HttpStatusCode)599, null),
-				new HttpRequestException(),
-				new IOException(),
-				new SocketException(),
-				new TimeoutException(),
-				new TaskCanceledException(),
-			};
+		Assert.True(DockerApiError.IsTransient(exception));
+	}
 
-		public static TheoryData<Exception> PermanentExceptions { get; }
-			= new TheoryData<Exception>
-			{
-				new DockerApiException(HttpStatusCode.BadRequest, null),
-				new DockerApiException(HttpStatusCode.Unauthorized, null),
-				new DockerApiException(HttpStatusCode.Forbidden, null),
-				new DockerApiException(HttpStatusCode.NotFound, null),
-				new DockerApiException(HttpStatusCode.Conflict, null),
-				new DockerApiException((HttpStatusCode)422, null),
-				new DockerApiException((HttpStatusCode)600, null),
-				new InvalidOperationException(),
-			};
+	[Theory]
+	[MemberData(nameof(PermanentExceptions))]
+	public void IdentifiesPermanentException(Exception exception)
+	{
+		Assert.False(DockerApiError.IsTransient(exception));
+	}
 
-		[Theory]
-		[MemberData(nameof(TransientExceptions))]
-		public void IdentifiesTransientException(Exception exception)
-		{
-			Assert.True(DockerApiError.IsTransient(exception));
-		}
+	[Fact]
+	public void ReturnsStatusCodeReasonForDockerApiException()
+	{
+		// Given
+		const string sensitiveResponse = "registry response containing a secret";
 
-		[Theory]
-		[MemberData(nameof(PermanentExceptions))]
-		public void IdentifiesPermanentException(Exception exception)
-		{
-			Assert.False(DockerApiError.IsTransient(exception));
-		}
+		// When
+		var reason = DockerApiError.GetReason(new DockerApiException(HttpStatusCode.InternalServerError, sensitiveResponse));
 
-		[Fact]
-		public void ReturnsStatusCodeReasonForDockerApiException()
-		{
-			// Given
-			const string sensitiveResponse = "registry response containing a secret";
+		// Then
+		Assert.Equal("Docker API status code 500 (InternalServerError)", reason);
+		Assert.DoesNotContain(sensitiveResponse, reason, StringComparison.Ordinal);
+	}
 
-			// When
-			var reason = DockerApiError.GetReason(new DockerApiException(HttpStatusCode.InternalServerError, sensitiveResponse));
-
-			// Then
-			Assert.Equal("Docker API status code 500 (InternalServerError)", reason);
-			Assert.DoesNotContain(sensitiveResponse, reason, StringComparison.Ordinal);
-		}
-
-		[Fact]
-		public void ReturnsTypeNameReasonForOtherException()
-		{
-			Assert.Equal(nameof(TimeoutException), DockerApiError.GetReason(new TimeoutException()));
-		}
+	[Fact]
+	public void ReturnsTypeNameReasonForOtherException()
+	{
+		Assert.Equal(nameof(TimeoutException), DockerApiError.GetReason(new TimeoutException()));
 	}
 }
