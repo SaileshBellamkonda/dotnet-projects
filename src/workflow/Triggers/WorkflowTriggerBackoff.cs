@@ -15,4 +15,7 @@ public sealed class WorkflowTriggerBackoff
 	/// <summary>Gets or sets the longest delay. Defaults to one minute.</summary>
 	/// <value>The delay.</value>
 	public TimeSpan MaxDelay { get; set; } = TimeSpan.FromMinutes(1);
+
+	// Compared by half, so that doubling a long delay cannot overflow.
+	internal TimeSpan After(TimeSpan delay) => delay < MaxDelay / 2 ? delay * 2 : MaxDelay;
 }

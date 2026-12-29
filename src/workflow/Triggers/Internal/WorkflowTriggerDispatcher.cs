@@ -6,6 +6,8 @@
 using System.Data.Common;
 using System.Net.Sockets;
 
+using Microsoft.Extensions.Logging;
+
 namespace GoldBull.Workflow.Triggers.Internal;
 
 /// <summary>Checks a message, runs the action of its subscription and classifies an error of the action.</summary>
@@ -14,12 +16,14 @@ namespace GoldBull.Workflow.Triggers.Internal;
 /// <param name="start">The action that starts workflows.</param>
 /// <param name="raise">The action that raises events.</param>
 /// <param name="services">Where the client of a subscription is looked up, under its service key.</param>
-internal sealed class WorkflowTriggerDispatcher(
+/// <param name="logger">The logger, which gets the type of an error and never its text.</param>
+internal sealed partial class WorkflowTriggerDispatcher(
 	IOptionsMonitor<WorkflowTriggerOptions> options,
 	WorkflowTriggerMessageParser parser,
 	WorkflowTriggerStartAction start,
 	WorkflowTriggerRaiseAction raise,
-	IServiceProvider services) : IWorkflowTriggerDispatcher
+	IServiceProvider services,
+	ILogger<WorkflowTriggerDispatcher> logger) : IWorkflowTriggerDispatcher
 {
 	/// <inheritdoc/>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Every error of an action becomes an outcome, or the message would be lost or retried blindly.")]
@@ -52,7 +56,11 @@ internal sealed class WorkflowTriggerDispatcher(
 		}
 		catch (Exception exception)
 		{
-			return await ClassifyAsync(exception, client, subscription, cancellationToken).ConfigureAwait(false);
+			WorkflowTriggerResult classified = await ClassifyAsync(exception, client, subscription, cancellationToken).ConfigureAwait(false);
+
+			// The text of an error may repeat a value of the message, so only its type is logged.
+			LogDispatchError(logger, subscription, message.MessageId?.ReplaceLineEndings(" "), classified.Outcome, exception.GetType().Name);
+			return classified;
 		}
 	}
 
@@ -100,4 +108,7 @@ internal sealed class WorkflowTriggerDispatcher(
 
 		return new WorkflowTriggerResult(WorkflowTriggerOutcome.Failed);
 	}
+
+	[LoggerMessage(Level = LogLevel.Warning, Message = "Workflow trigger '{Subscription}' could not dispatch message '{MessageId}': {Outcome} after {ExceptionType}.")]
+	private static partial void LogDispatchError(ILogger logger, string subscription, string? messageId, WorkflowTriggerOutcome outcome, string exceptionType);
 }
