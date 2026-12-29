@@ -19,5 +19,10 @@
 
 	<ItemGroup Label="Package Usings">
 		<Using Include="Microsoft.Extensions.DependencyInjection" />
+		<Using Include="Microsoft.Extensions.Options" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Workflow.Triggers.Internal" />
 	</ItemGroup>
 </Project>
