@@ -44,7 +44,8 @@ One deployment can use both, for different approval groups.
 Teams sends a button click to one address for the whole bot: `{prefix}/chat/teams` of your
 [Workflow REST API](rest-api-and-clients.md), where `{prefix}` is its route prefix, `/v1/api` by default. The API maps
 the route with `MapWorkflowChatApprovalApi()`. It has to be reachable over HTTPS. Without that route a card is shown and
-its buttons do nothing.
+its buttons do nothing. [Approve from chat](collaboration-approvals.md) says how to turn the route on, who may decide
+and why the `Authorization` header of this address must stay out of logs.
 
 ### The app manifest
 

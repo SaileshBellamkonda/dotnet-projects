@@ -44,6 +44,8 @@
   href: collaboration-slack.md
 - name: Teams messages and approval cards
   href: collaboration-teams.md
+- name: Approve from chat
+  href: collaboration-approvals.md
 - name: GitHub and GitLab steps
   href: collaboration-source-control.md
 - name: Azure DevOps steps

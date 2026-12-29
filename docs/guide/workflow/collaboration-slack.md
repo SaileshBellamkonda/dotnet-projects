@@ -32,6 +32,7 @@ Slack sends a button click to one address for the whole app: `{prefix}/chat/slac
 [Workflow REST API](rest-api-and-clients.md), where `{prefix}` is its route prefix, `/v1/api` by default. The API maps
 the route with `MapWorkflowChatApprovalApi()`. It has to be reachable from Slack over HTTPS, and it checks the signature
 of every request against the signing secret. Without that route a card is shown and its buttons do nothing.
+[Approve from chat](collaboration-approvals.md) says how to turn the route on and who may decide.
 
 ## 3. Declare the connection
 

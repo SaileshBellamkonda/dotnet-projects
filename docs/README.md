@@ -28,6 +28,7 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | [Workflow file transfer](guide/workflow/file-transfer.md) | SFTP and FTPS steps, host keys and certificates, what a retry and a link do |
 | [Workflow Slack steps](guide/workflow/collaboration-slack.md) | Create the Slack app, post messages, show approvals as cards |
 | [Workflow Teams steps](guide/workflow/collaboration-teams.md) | Set up a bot or a webhook, post messages, show approvals as cards |
+| [Workflow chat approvals](guide/workflow/collaboration-approvals.md) | Decide approvals from Slack or Teams: the user mapper, refusals, claims |
 | [Workflow GitHub and GitLab steps](guide/workflow/collaboration-source-control.md) | Least privilege connections, the steps, which calls may repeat |
 | [Workflow Azure DevOps steps](guide/workflow/collaboration-azure-devops.md) | Sign-in, limits, the steps, what Azure DevOps does with their text |
 | [Workflow Jira steps](guide/workflow/collaboration-jira.md) | Issues and service desk requests, sign-in, who sees a comment |
