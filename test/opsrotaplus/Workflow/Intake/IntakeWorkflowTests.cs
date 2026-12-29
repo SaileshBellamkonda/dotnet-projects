@@ -89,7 +89,7 @@ public sealed class IntakeWorkflowTests
 
 		Assert.Equal(WorkflowStatus.Failed, run.Status);
 		Alert alert = Assert.Single(host.Alerts.Alerts);
-		Assert.Equal(IntakeHost.FallbackId, alert.AssignmentGroupId);
+		Assert.Equal(IntakeHost.FailureGroupId, alert.AssignmentGroupId);
 		Assert.Equal($"intake:{hook}:{reason}", alert.DedupKey);
 		Assert.Equal(AlertSeverity.High, alert.Severity);
 		Assert.Equal($$"""{"hook":"{{hook}}","reason":"{{reason}}"}""", alert.Data.ToJsonString());
@@ -104,6 +104,33 @@ public sealed class IntakeWorkflowTests
 			payload => payload.Contains(BODY_SECRET, StringComparison.Ordinal));
 		Assert.DoesNotContain(host.Logs.Lines, line => line.Contains(ERROR_SECRET, StringComparison.Ordinal));
 		Assert.DoesNotContain(host.Logs.Lines, line => line.Contains(BODY_SECRET, StringComparison.Ordinal));
+	}
+
+	// The database refuses an alert of a group that does not exist, on every attempt: the retries must end in a page.
+	[Theory]
+	[InlineData("default group")]
+	[InlineData("rule")]
+	public async Task AnAssignmentGroupThatDoesNotExist_EndsInAPage(string setting)
+	{
+		Guid unknown = Guid.Parse("00000000-0000-0000-0000-00000000dead");
+		IntakeHost host = await IntakeHost.StartAsync(intake: options =>
+		{
+			AlertSourceOptions source = IntakeHost.Source(setting == "rule" ? null : unknown);
+			if (setting == "rule")
+			{
+				source.Rules.Add(new AlertRoutingRule { Condition = """{"!=":[{"var":"labels.team"},"none"]}""", AssignmentGroupId = unknown });
+			}
+
+			options.Sources["nowhere"] = source;
+		});
+		await using ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
+
+		WorkflowSnapshot run = await host.RunAsync(Deliveries.Group(Deliveries.Member("a")), "nowhere");
+
+		Assert.Equal(WorkflowStatus.Failed, run.Status);
+		Alert alert = Assert.Single(host.Alerts.Alerts);
+		Assert.Equal(IntakeHost.FailureGroupId, alert.AssignmentGroupId);
+		Assert.Equal("intake:nowhere:failed", alert.DedupKey);
 	}
 
 	[Fact]

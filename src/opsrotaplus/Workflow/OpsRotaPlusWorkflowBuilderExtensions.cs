@@ -134,8 +134,9 @@ public static class OpsRotaPlusWorkflowBuilderExtensions
 	/// <see cref="IOpsRotaPlusSlaStore"/> and a workflow client. <see cref="IOpsRotaPlusAlertService"/> is added here.
 	/// </para>
 	/// <para>
-	/// A delivery that cannot be applied opens an alert in <see cref="OpsRotaPlusStepsOptions.FallbackGroupId"/>. Without
-	/// a fallback group it is only logged.
+	/// A delivery that cannot be applied opens an alert in <see cref="OpsRotaPlusIntakeOptions.FailureAssignmentGroupId"/>.
+	/// Without one it is only logged, so the start fails when it is not set, unless
+	/// <see cref="OpsRotaPlusStepsOptions.AllowNoFallbackGroup"/> is set.
 	/// </para>
 	/// </remarks>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> or <paramref name="configure"/> is <see langword="null"/>.</exception>

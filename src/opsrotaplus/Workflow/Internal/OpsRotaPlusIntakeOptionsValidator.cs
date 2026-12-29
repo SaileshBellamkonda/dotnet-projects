@@ -17,7 +17,7 @@ namespace GoldBull.OpsRotaPlus.Workflow.Internal;
 /// </summary>
 /// <remarks>The JMESPath expressions of the generic format are checked when a delivery is read, not here.</remarks>
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Created by dependency injection.")]
-internal sealed class OpsRotaPlusIntakeOptionsValidator : IValidateOptions<OpsRotaPlusIntakeOptions>
+internal sealed class OpsRotaPlusIntakeOptionsValidator(IOptions<OpsRotaPlusStepsOptions> steps) : IValidateOptions<OpsRotaPlusIntakeOptions>
 {
 	/// <inheritdoc/>
 	public ValidateOptionsResult Validate(string? name, OpsRotaPlusIntakeOptions options)
@@ -28,6 +28,12 @@ internal sealed class OpsRotaPlusIntakeOptionsValidator : IValidateOptions<OpsRo
 		if (options.Sources.Count == 0)
 		{
 			failures.Add("Sources is empty, so every delivery would be refused.");
+		}
+
+		// The fallback group is a group of users and cannot hold an alert, so the failure alert needs an assignment group.
+		if (options.FailureAssignmentGroupId == Guid.Empty || (options.FailureAssignmentGroupId is null && !steps.Value.AllowNoFallbackGroup))
+		{
+			failures.Add("FailureAssignmentGroupId is not set, so nobody would be told about a delivery that cannot be applied. Set it, or set AllowNoFallbackGroup.");
 		}
 
 		foreach ((string hook, AlertSourceOptions source) in options.Sources)

@@ -48,6 +48,9 @@ internal sealed class IntakeHost : IAsyncDisposable
 	public static readonly Guid GroupId = AlertServiceHost.GroupId;
 	public static readonly Guid FallbackId = AlertServiceHost.FallbackId;
 
+	// Not the fallback group: alerts belong to assignment groups, the fallback is a group of users.
+	public static readonly Guid FailureGroupId = Guid.Parse("00000000-0000-0000-0000-0000000000f0");
+
 	private readonly ServiceProvider _provider;
 	private readonly CancellationTokenSource _limit;
 	private readonly OffsetTimeProvider _clock;
@@ -86,7 +89,7 @@ internal sealed class IntakeHost : IAsyncDisposable
 		CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 		limit.CancelAfter(TimeSpan.FromSeconds(60));
 		OffsetTimeProvider clock = new();
-		FakeAlertStore alerts = new() { Clock = clock };
+		FakeAlertStore alerts = new() { Clock = clock, AssignmentGroups = new HashSet<Guid> { GroupId, FailureGroupId } };
 		CapturedLogs logs = new();
 		ServiceCollection services = new();
 		services.AddSingleton<TimeProvider>(clock);
@@ -116,6 +119,7 @@ internal sealed class IntakeHost : IAsyncDisposable
 			.AddOpsRotaPlusAlertIntake(options =>
 			{
 				options.Sources[Deliveries.HOOK] = Source(GroupId);
+				options.FailureAssignmentGroupId = fallback ? FailureGroupId : null;
 				intake?.Invoke(options);
 			}));
 		services.AddWorkflowWorker(builder => more?.Invoke(services, builder));

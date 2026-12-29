@@ -11,7 +11,7 @@ The package holds:
 - the workflow `OpsRotaPlus/Escalate`, with a fallback group and SLA deadline reminders;
 - `IOpsRotaPlusAlertService`, which opens, acknowledges and resolves alerts;
 - the workflow `OpsRotaPlus/IntakeAlert`, which turns webhook deliveries of Alertmanager, Grafana or a JSON format into
-  alerts, and tells the fallback group about a delivery it cannot apply;
+  alerts, and opens an alert about a delivery it cannot apply;
 - single use acknowledge links in e-mail, SMS and push pages.
 
 ## Install
@@ -36,10 +36,16 @@ services.AddOpsRotaPlusAlertService();
 For the intake and the links, add to the same worker builder:
 
 ```csharp
-    .AddOpsRotaPlusAlertIntake(options => options.Sources["alertmanager"] = new AlertSourceOptions
+    .AddOpsRotaPlusAlertIntake(options =>
     {
-        Format = AlertFormat.Alertmanager,
-        DefaultAssignmentGroup = assignmentGroupId,
+        // The assignment group whose levels are paged about a delivery that cannot be applied. Required unless
+        // AllowNoFallbackGroup is set.
+        options.FailureAssignmentGroupId = operationsGroupId;
+        options.Sources["alertmanager"] = new AlertSourceOptions
+        {
+            Format = AlertFormat.Alertmanager,
+            DefaultAssignmentGroup = assignmentGroupId,
+        };
     })
     .AddOpsRotaPlusAcknowledgeLinks(options => options.PublicBaseAddress = new Uri("https://oncall.example"))
 ```

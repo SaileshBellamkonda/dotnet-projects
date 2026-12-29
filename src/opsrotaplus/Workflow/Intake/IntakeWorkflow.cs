@@ -15,7 +15,7 @@ namespace GoldBull.OpsRotaPlus.Workflow.Intake;
 /// </summary>
 /// <remarks>
 /// The sender has its answer before the run starts and may never send again. So a run that cannot apply the delivery
-/// opens an alert in the fallback group, and then fails, so that a redelivery starts another run.
+/// opens an alert in the assignment group for failures, and then fails, so that a redelivery starts another run.
 /// </remarks>
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The workflow engine creates it.")]
 [Workflow(Name = IntakeNames.INTAKE_WORKFLOW, Version = IntakeNames.VERSION, Label = "Take in an alert delivery",

@@ -25,6 +25,7 @@ public sealed class IntakeRegistrationTests
 	private static ServiceProvider Build(Action<IWorkflowWorkerBuilder> configure)
 	{
 		ServiceCollection services = new();
+		services.Configure<OpsRotaPlusStepsOptions>(options => options.AllowNoFallbackGroup = true);
 		services.AddSingleton(SingleMethodProxy.Create<IOpsRotaPlusAcknowledgeTokenStore>("CreateAsync", _ => Task.CompletedTask));
 		services.AddWorkflowWorker(configure);
 		return services.BuildServiceProvider();
@@ -149,6 +150,41 @@ public sealed class IntakeRegistrationTests
 		Assert.Contains(mistake == "no source" ? "Sources" : "hook", failure.Message, StringComparison.Ordinal);
 	}
 
+	// A delivery that cannot be applied opens an alert, which only an assignment group can hold; the fallback group is a group
+	// of users. Without a place for that alert nobody is told, so the start fails unless a host may be without a fallback.
+	[Theory]
+	[InlineData(false, true, null)]
+	[InlineData(false, false, null)]
+	[InlineData(false, true, "00000000-0000-0000-0000-000000000000")]
+	[InlineData(true, true, "00000000-0000-0000-0000-000000000000")]
+	public void WithoutAPlaceForTheFailureAlert_TheStartFails(bool allowNoFallback, bool fallbackGroup, string? assignmentGroup)
+	{
+		using ServiceProvider provider = Build(builder => builder
+			.AddOpsRotaPlusSteps(options =>
+			{
+				options.AllowNoFallbackGroup = allowNoFallback;
+				options.FallbackGroupId = fallbackGroup ? Guid.NewGuid() : null;
+			})
+			.AddOpsRotaPlusAlertIntake(options =>
+			{
+				options.Sources["hook"] = Source();
+				options.FailureAssignmentGroupId = assignmentGroup is null ? null : Guid.Parse(assignmentGroup, CultureInfo.InvariantCulture);
+			}));
+
+		OptionsValidationException failure = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+		Assert.Contains("FailureAssignmentGroupId", failure.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void AHostAllowedWithoutAFallback_NeedsNoPlaceForTheFailureAlert()
+	{
+		using ServiceProvider provider = Build(builder => builder
+			.AddOpsRotaPlusSteps(options => options.AllowNoFallbackGroup = true)
+			.AddOpsRotaPlusAlertIntake(options => options.Sources["hook"] = Source()));
+
+		provider.GetRequiredService<IStartupValidator>().Validate();
+	}
+
 	[Fact]
 	public void ARuleOnlySource_Starts()
 	{
@@ -172,6 +208,7 @@ public sealed class IntakeRegistrationTests
 		services.AddSingleton(SingleMethodProxy.Create<IOpsRotaPlusAlertStore>("GetAsync", _ => Task.FromResult<Alert?>(null)));
 		services.AddSingleton(new SlaTable().Store);
 		services.AddSingleton(new FakeAlertStore().Intake);
+		services.Configure<OpsRotaPlusStepsOptions>(options => options.AllowNoFallbackGroup = true);
 		services.AddInMemoryWorkflowStore(static options => options.HubName = "default");
 		services.AddWorkflowWorker(builder => builder.AddOpsRotaPlusAlertIntake(options => options.Sources["hook"] = Source()));
 		services.AddWorkflowClient();

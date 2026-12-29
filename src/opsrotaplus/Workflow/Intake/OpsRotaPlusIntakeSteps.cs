@@ -129,7 +129,7 @@ internal sealed partial class OpsRotaPlusIntakeSteps(
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
-		if (options.Value.FallbackGroupId is not Guid group)
+		if (intake.Value.FailureAssignmentGroupId is not Guid group)
 		{
 			LogNobodyToTell(request.Hook, request.Reason);
 			return;
@@ -327,6 +327,6 @@ internal sealed partial class OpsRotaPlusIntakeSteps(
 	[LoggerMessage(Level = LogLevel.Warning, Message = "A delivery of hook {Hook} was not applied ({Reason}).")]
 	private partial void LogNotApplied(string hook, IntakeFailureReasonV1 reason);
 
-	[LoggerMessage(Level = LogLevel.Error, Message = "A delivery of hook {Hook} was not applied ({Reason}), and there is no fallback group to tell.")]
+	[LoggerMessage(Level = LogLevel.Error, Message = "A delivery of hook {Hook} was not applied ({Reason}), and no assignment group is configured to tell.")]
 	private partial void LogNobodyToTell(string hook, IntakeFailureReasonV1 reason);
 }

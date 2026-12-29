@@ -76,6 +76,7 @@ public sealed class OpsRotaPlusStepsOptions
 
 	/// <summary>Gets or sets a value indicating whether the host may start without a fallback group and channel.</summary>
 	/// <value>The default is <see langword="false"/>.</value>
+	/// <remarks>It also lets the intake start without <see cref="OpsRotaPlusIntakeOptions.FailureAssignmentGroupId"/>.</remarks>
 	public bool AllowNoFallbackGroup { get; set; }
 
 	/// <summary>Gets or sets the point of the time to a deadline at which the warning is due, for targets that set none.</summary>

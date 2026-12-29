@@ -26,11 +26,11 @@ public interface IOpsRotaPlusIntakeSteps
 		Description = "Opens, updates or resolves the alerts of a delivery.", ConnectionsMarked = true)]
 	Task<ApplyAlertResultV1> ApplyAlertAsync(ApplyAlertRequestV1 request, CancellationToken cancellationToken = default);
 
-	/// <summary>Opens an alert in the fallback group about a delivery that was not applied.</summary>
+	/// <summary>Opens an alert for the people who operate the intake about a delivery that was not applied.</summary>
 	/// <param name="request">The hook and the reason.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A task that completes when the failure is reported, or logged when there is no fallback group.</returns>
+	/// <returns>A task that completes when the failure is reported, or logged when no assignment group is configured for it.</returns>
 	[Step(Name = "OpsRotaPlus/ReportIntakeFailure", Version = "V1", Label = "Report a delivery that was not applied",
-		Description = "Opens an alert in the fallback group about a delivery that was not applied.", ConnectionsMarked = true)]
+		Description = "Opens an alert about a delivery that was not applied.", ConnectionsMarked = true)]
 	Task ReportIntakeFailureAsync(ReportIntakeFailureRequestV1 request, CancellationToken cancellationToken = default);
 }

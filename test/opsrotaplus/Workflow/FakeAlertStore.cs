@@ -68,6 +68,10 @@ internal sealed class FakeAlertStore
 	/// <summary>Gets or sets what a create or get throws, when it returns an exception.</summary>
 	public Func<AlertOpenRequest, Exception?>? CreateFault { get; set; }
 
+	/// <summary>Gets or sets the assignment groups that exist; an alert of another one is refused, as the database's key does.</summary>
+	/// <value>Any group is taken when <see langword="null"/>.</value>
+	public IReadOnlySet<Guid>? AssignmentGroups { get; set; }
+
 	/// <summary>Gets or sets what the next warned mark waits for; a fault of it loses the mark.</summary>
 	public TaskCompletionSource? MarkGate { get; set; }
 
@@ -146,6 +150,11 @@ internal sealed class FakeAlertStore
 		if (CreateFault?.Invoke(request) is { } fault)
 		{
 			throw fault;
+		}
+
+		if (AssignmentGroups is { } groups && !groups.Contains(request.AssignmentGroupId))
+		{
+			throw new InvalidOperationException("The alert names no assignment group.");
 		}
 
 		lock (_gate)
