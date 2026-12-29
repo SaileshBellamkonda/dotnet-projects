@@ -35,7 +35,7 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | [ContainerLab](guide/containerlab/index.md) | Multi-node network test labs with containerlab |
 | [ITSM ticket dedup](guide/itsm-ticket-dedup/index.md) | Comparison rules, resolution, the ServiceNow adapter |
 | [LogMgmt](guide/logmgmt/index.md) | gRPC log service, PostgreSQL store, Serilog sink |
-| [OpsRotaPlus](guide/opsrotaplus/index.md) | On-call rota store, notification vendor adapters and the escalation workflow |
+| [OpsRotaPlus](guide/opsrotaplus/index.md) | On-call rota store, notification vendor adapters, the escalation workflow and the on-call service |
 | [SSH](guide/ssh/index.md) | Overview of the SSH libraries, their pages and their limits |
 | [SFTP over SSH](guide/ssh/sftp.md) | The SFTP client and server, their experimental diagnostic id and path rules |
 

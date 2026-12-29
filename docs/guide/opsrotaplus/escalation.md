@@ -10,8 +10,9 @@ an escalation entry is 30 seconds unless you set another.
 
 ## What it is not
 
-- There is no phone app, no screen and no REST API. Nobody can acknowledge by answering a message or a call: your
-  application takes the answer and calls the [alert service](#open-acknowledge-and-resolve).
+- There is no phone app and no screen. Nobody can acknowledge by answering a message or a call: your application takes
+  the answer and calls the [alert service](#open-acknowledge-and-resolve). A REST API and acknowledge links come with
+  the [on-call service](service.md).
 - There is no guarantee that a page arrives. Providers, networks and devices can lose it, and a provider that accepts a
   message has not said that a person saw it.
 - A page can arrive twice. A send that was claimed but not confirmed is sent again.

@@ -4,9 +4,10 @@ OpsRotaPlus is the data and notification layer of an on-call rota: users and gro
 rosters, escalation matrices, automation rules, a PostgreSQL store for them, and adapters that alert people by email,
 SMS, phone call, push, Slack, Teams or webhook.
 
-It is not a running service. There is no REST API and there are no screens. Your application can decide who to alert and
-when, and use these packages to look that up and to send it, or hand alerts to the
-[escalation workflow](escalation.md), which runs on your own Workflow engine worker.
+There are no screens. Your application can decide who to alert and when, and use these packages to look that up and to
+send it, or hand alerts to the [escalation workflow](escalation.md), which runs on your own Workflow engine worker. The
+[on-call service](service.md) is a runnable host that takes [alerts from monitoring systems](alert-sources.md), pages
+people and serves a REST API.
 
 ## Packages
 
@@ -18,6 +19,9 @@ when, and use these packages to look that up and to send it, or hand alerts to t
 | `GoldBull.OpsRotaPlus.PostgreSQL` | `IOpsRotaPlusDataOperations` over PostgreSQL. Carries the schema scripts. Namespace `GoldBull.OpsRotaPlus.Store`. |
 | `GoldBull.OpsRotaPlus.Workflow.Abstractions` | The [workflow step contracts](#workflow-step-contracts). Namespace `GoldBull.OpsRotaPlus.Workflow`. |
 | `GoldBull.OpsRotaPlus.Workflow` | Those steps, the [escalation workflow](escalation.md) and the alert service. Namespace `GoldBull.OpsRotaPlus.Workflow`. |
+| `GoldBull.OpsRotaPlus.Alerts` | Reads, routes and groups the payloads of [monitoring systems](alert-sources.md). |
+| `GoldBull.OpsRotaPlus.Api` | The [REST API](alert-sources.md#calling-the-api) as a library for your own host. |
+| `GoldBull.OpsRotaPlus.Api.Client` | A typed client of that API. |
 | `GoldBull.OpsRotaPlus.Notifications.Smtp` | Email through an SMTP server. |
 | `GoldBull.OpsRotaPlus.Notifications.Gmail` | Email from a Google Workspace mailbox through the Gmail API. |
 | `GoldBull.OpsRotaPlus.Notifications.Outlook` | Email from a Microsoft 365 mailbox through Microsoft Graph. |

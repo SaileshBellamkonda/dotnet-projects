@@ -2,3 +2,7 @@
   href: index.md
 - name: Escalation
   href: escalation.md
+- name: On-call service
+  href: service.md
+- name: Alert sources and API
+  href: alert-sources.md
