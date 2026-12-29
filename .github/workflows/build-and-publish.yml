@@ -794,6 +794,7 @@ jobs:
           )
           berth_cloud_projects=(
             test/berth/Modules/Floci/Berth.Modules.Floci.Tests.csproj
+            test/berth/Modules/RustFs/Berth.Modules.RustFs.Tests.csproj
             test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj
             test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj
             test/berth/Modules/Azurite/Berth.Modules.Azurite.Tests.csproj
@@ -3032,6 +3033,17 @@ jobs:
         with:
           project: test/berth/Modules/Floci/Berth.Modules.Floci.Tests.csproj
           name: berth-floci
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'cloud' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.RustFs.Tests
+        if: ${{ !cancelled() && matrix.leg == 'cloud' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/RustFs/Berth.Modules.RustFs.Tests.csproj
+          name: berth-rustfs
 
       - name: Berth.Modules.MongoDb.Tests
         if: ${{ matrix.leg == 'document' }}

@@ -607,6 +607,14 @@
 				"buildTransitive/GoldBull.Berth.Modules.Redpanda.props"
 			]
 		},
+		"GoldBull.Berth.Modules.RustFs": {
+			"project": "src/berth/Modules/RustFs/Berth.Modules.RustFs.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.RustFs.props",
+				"buildTransitive/GoldBull.Berth.Modules.RustFs.props"
+			]
+		},
 		"GoldBull.Berth.Modules.Seq": {
 			"project": "src/berth/Modules/Seq/Berth.Modules.Seq.csproj",
 			"files": [

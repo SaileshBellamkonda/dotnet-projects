@@ -27,7 +27,7 @@ All others that are tested:
 - Messaging and workflow: `ActiveMq`, `Kafka`, `KurrentDb`, `Mosquitto`, `Nats`, `Pulsar`, `RabbitMq`, `Redpanda`,
   `Temporal`
 - Cloud emulators: `Azurite`, `BigQuery`, `Bigtable`, `CosmosDb`, `FakeGcsServer`, `Firestore`, `Floci`,
-  `LowkeyVault`, `PubSub`
+  `LowkeyVault`, `PubSub`, `RustFs`
 - Tools: `AspireDashboard`, `Consul`, `Grafana`, `Keycloak`, `Mailpit`, `Papercut`, `Sftp`, `Toxiproxy`, `Vault`
 
 `GCloud` holds no code; it brings `BigQuery`, `Bigtable`, `Firestore` and `PubSub`.

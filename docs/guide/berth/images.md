@@ -116,6 +116,7 @@ A module marked "not run" is built in CI, but its containers are not started.
 | `rancher/k3s` | `v1.26.2-k3s1` | `sha256:a0a409f92f0d0a51b5688f055327035ad3bb8fba5ef73f698c5fb09481039804` | `K3s` |
 | `ravendb/ravendb` | `5.4-ubuntu-latest` | `sha256:169bd94471f0692a1cc6c6c1cc0062fa109d9c5051d7c8e858da709ba9d44836` | `RavenDb` (not run) |
 | `redis` | `7.0.15` | `sha256:352c1fdadc91926edda08f45aeb3f27f37194c2f14101229c0523a11195c96e3` | `Redis` |
+| `rustfs/rustfs` | `1.1.0` | `sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620` | `RustFs` |
 | `selenium/standalone-chrome` | `110.0` | `sha256:67185e70f55740ebe1920b132169ad9904c3fd6115ade639e0fe231b1ec5d4f7` | `WebDriver` |
 | `semitechnologies/weaviate` | `1.26.14` | `sha256:be4afbbbb56bd35457076c5c01a5eb5d0aa544563706bd5477d4bfa68cc03a5c` | `Weaviate` |
 | `temporalio/temporal` | `1.5.1` | `sha256:597a5dbbcc6e7716b326dde4a51622d5ea0879eb0cf06ff8a94381361d0a987d` | `Temporal` |

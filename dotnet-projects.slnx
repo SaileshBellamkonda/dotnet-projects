@@ -79,6 +79,7 @@
     <Project Path="src/berth/Modules/RabbitMq/Berth.Modules.RabbitMq.csproj" />
     <Project Path="src/berth/Modules/RavenDb/Berth.Modules.RavenDb.csproj" />
     <Project Path="src/berth/Modules/Redis/Berth.Modules.Redis.csproj" />
+    <Project Path="src/berth/Modules/RustFs/Berth.Modules.RustFs.csproj" />
     <Project Path="src/berth/Xunit/Berth.Xunit.csproj" />
     <Project Path="src/berth/Modules/Redpanda/Berth.Modules.Redpanda.csproj" />
     <Project Path="src/berth/Modules/Seq/Berth.Modules.Seq.csproj" />
@@ -482,6 +483,7 @@
     <Project Path="test/berth/Modules/RabbitMq/Berth.Modules.RabbitMq.Tests.csproj" />
     <Project Path="test/berth/Modules/RavenDb/Berth.Modules.RavenDb.Tests.csproj" />
     <Project Path="test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj" />
+    <Project Path="test/berth/Modules/RustFs/Berth.Modules.RustFs.Tests.csproj" />
     <Project Path="test/berth/Testing/Berth.Testing.csproj" />
     <Project Path="test/berth/Modules/Redpanda/Berth.Modules.Redpanda.Tests.csproj" />
     <Project Path="test/berth/Modules/Seq/Berth.Modules.Seq.Tests.csproj" />
