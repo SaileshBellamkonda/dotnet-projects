@@ -1,7 +1,7 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-namespace GoldBull.Berth.Tests.Unit;
+namespace GoldBull.Berth.Unit.Configurations;
 
 [SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The expected value is in lower case.")]
 public sealed class WaitUntilContainerIsHealthyTest(HealthCheckFixture image) : IClassFixture<HealthCheckFixture>

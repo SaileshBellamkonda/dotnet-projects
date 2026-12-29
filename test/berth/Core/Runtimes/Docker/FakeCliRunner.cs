@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Runtimes.Docker;
+namespace GoldBull.Berth.Runtimes.Docker;
 
 /// <summary>
 /// Records the commands and answers them with prepared results, in order.

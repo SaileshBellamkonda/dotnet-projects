@@ -1,6 +1,6 @@
 using GoldBull.Berth.Runtimes.Docker;
 
-namespace GoldBull.Berth.Tests.Runtimes.Wslc;
+namespace GoldBull.Berth.Runtimes.Wslc;
 
 /// <summary>
 /// Covers reading what <c>wslc</c> 3.0.5.0 printed, cut down to the fields that are read.

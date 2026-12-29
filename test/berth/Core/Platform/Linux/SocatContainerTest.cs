@@ -1,7 +1,7 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-namespace GoldBull.Berth.Tests;
+namespace GoldBull.Berth.Platform.Linux;
 
 [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
 public sealed class SocatContainerTest : IAsyncLifetime

@@ -1,6 +1,6 @@
 using System.Formats.Tar;
 
-namespace GoldBull.Berth.Tests;
+namespace GoldBull.Berth.Platform.Linux;
 
 /// <summary>
 /// Copies what a runtime can lose or change on the way into a new and into a running container. <c>wslc cp -</c> asks for

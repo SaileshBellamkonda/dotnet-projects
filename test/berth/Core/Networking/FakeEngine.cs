@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Networking;
+namespace GoldBull.Berth.Networking;
 
 /// <summary>
 /// An engine that only records the containers it is asked to create, start and remove.

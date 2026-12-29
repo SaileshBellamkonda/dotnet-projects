@@ -8,7 +8,7 @@
 // starts the port forwarding container, these extra hosts can lead to flakiness.
 // This happens because the reuse hash changes, resulting in two containers with
 // the same labels running instead of one.
-namespace GoldBull.Berth.Tests;
+namespace GoldBull.Berth.Platform.Linux;
 
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]

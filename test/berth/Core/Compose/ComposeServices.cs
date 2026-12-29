@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Compose;
+namespace GoldBull.Berth.Compose;
 
 /// <summary>
 /// Services with nothing but what a test sets.

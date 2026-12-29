@@ -1,7 +1,7 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-namespace GoldBull.Berth.Configurations;
+namespace GoldBull.Berth.Configurations.WaitStrategies;
 
 /// <summary>
 /// Wait for an HTTP(S) endpoint to return a particular status code.

@@ -1,6 +1,4 @@
-using GoldBull.Berth.Runtimes.Docker;
-
-namespace GoldBull.Berth.Tests.Runtimes.Docker;
+namespace GoldBull.Berth.Runtimes.Docker;
 
 /// <summary>
 /// Covers the arguments of <c>docker create</c>.

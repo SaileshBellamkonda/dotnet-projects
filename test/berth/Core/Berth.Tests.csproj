@@ -32,8 +32,10 @@
 		<Using Include="GoldBull.Berth.Runtimes.Windows" />
 		<Using Include="GoldBull.Berth.Runtimes.Wsl" />
 		<Using Include="GoldBull.Berth.Runtimes.Wslc" />
-		<Using Include="GoldBull.Berth.Tests.Fixtures" />
-		<Using Include="GoldBull.Berth.Tests.Runtimes.Docker" />
+		<Using Include="GoldBull.Berth.Fixtures.Configurations" />
+		<Using Include="GoldBull.Berth.Fixtures.Containers.Unix" />
+		<Using Include="GoldBull.Berth.Fixtures.Images" />
+		<Using Include="GoldBull.Berth.Runtimes.Docker" />
 		<Using Include="ICSharpCode.SharpZipLib.Tar" />
 		<Using Include="JetBrains.Annotations" />
 		<Using Include="Microsoft.Extensions.Logging" />
@@ -41,6 +43,7 @@
 		<Using Include="Microsoft.Extensions.Logging.Testing" />
 		<Using Include="Moq" />
 		<Using Include="ReflectionMagic" />
+		<Using Include="GoldBull.Berth.Testing.DockerCli" Alias="DockerCli" />
 		<Using Include="Xunit.Sdk" />
 	</ItemGroup>
 </Project>

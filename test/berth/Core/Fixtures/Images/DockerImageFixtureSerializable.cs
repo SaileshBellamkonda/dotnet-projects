@@ -1,7 +1,7 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-namespace GoldBull.Berth.Tests.Fixtures;
+namespace GoldBull.Berth.Fixtures.Images;
 
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "Theory data of public test classes holds this type, which forces it to be public.")]
 public sealed class DockerImageFixtureSerializable : IXunitSerializable

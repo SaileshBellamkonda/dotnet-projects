@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Runtimes.Wsl;
+namespace GoldBull.Berth.Runtimes.Wsl;
 
 /// <summary>
 /// Stands in for <c>wsl.exe</c> with one distribution whose state the commands change.

@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Runtimes.Wslc;
+namespace GoldBull.Berth.Runtimes.Wslc;
 
 /// <summary>
 /// Reads the recorded output of <c>wslc</c>.

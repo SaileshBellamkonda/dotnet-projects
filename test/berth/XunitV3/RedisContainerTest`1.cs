@@ -13,7 +13,7 @@ public sealed partial class RedisContainerTest(ITestOutputHelper testOutputHelpe
 }
 // # --8<-- [end:ConfigureRedisContainer]
 
-[TestMethodOrderer(ordererType: typeof(GoldBull.Berth.Xunit.Tests.AlphabeticalTestMethodOrderer))]
+[TestMethodOrderer(ordererType: typeof(GoldBull.Berth.XunitV3.AlphabeticalTestMethodOrderer))]
 public sealed partial class RedisContainerTest
 {
 	// # --8<-- [start:RunTests]

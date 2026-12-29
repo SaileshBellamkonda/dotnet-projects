@@ -5,7 +5,7 @@
 // the endpoint providers of the API client; its default endpoints are now the command's own.
 using GoldBull.Berth.Runtimes.Docker;
 
-namespace GoldBull.Berth.Tests.Unit;
+namespace GoldBull.Berth.Unit.Configurations;
 
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
 [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]

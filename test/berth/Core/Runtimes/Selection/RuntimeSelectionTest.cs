@@ -1,6 +1,4 @@
-using GoldBull.Berth.Runtimes.Selection;
-
-namespace GoldBull.Berth.Tests.Runtimes.Selection;
+namespace GoldBull.Berth.Runtimes.Selection;
 
 /// <summary>
 /// Covers the choice of runtime with stand-ins for the probes, and the probes that must not make anything.

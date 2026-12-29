@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Networking;
+namespace GoldBull.Berth.Networking;
 
 /// <summary>
 /// What the tests with Linux and Windows containers of one host share: the Windows service they call, and the report of

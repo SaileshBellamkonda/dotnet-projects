@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Runtimes.Docker;
+namespace GoldBull.Berth.Runtimes.Docker;
 
 /// <summary>
 /// Reads the recorded output of the engine.

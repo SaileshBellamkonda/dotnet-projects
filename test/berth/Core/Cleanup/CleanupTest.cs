@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Cleanup;
+namespace GoldBull.Berth.Cleanup;
 
 /// <summary>
 /// Covers the sweep of ended sessions with a stand-in for the engine, and the watchdog script with a stand-in engine

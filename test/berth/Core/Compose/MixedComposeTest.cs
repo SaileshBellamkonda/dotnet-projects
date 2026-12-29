@@ -1,6 +1,6 @@
-using GoldBull.Berth.Tests.Networking;
+using GoldBull.Berth.Networking;
 
-namespace GoldBull.Berth.Tests.Compose;
+namespace GoldBull.Berth.Compose;
 
 /// <summary>
 /// One compose file with a Linux database and a Windows service that depends on it: the service reaches the database once,

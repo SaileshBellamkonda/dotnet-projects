@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Runtimes.Wslc;
+namespace GoldBull.Berth.Runtimes.Wslc;
 
 /// <summary>
 /// Covers the <c>wslc</c> runtime without an engine.

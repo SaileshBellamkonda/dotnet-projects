@@ -1,6 +1,6 @@
 using System.ComponentModel;
 
-namespace GoldBull.Berth.Tests.Runtimes.Windows;
+namespace GoldBull.Berth.Runtimes.Windows;
 
 /// <summary>
 /// Covers finding the Windows engine, the commands sent to it and the image tag of the host, with a stand-in for

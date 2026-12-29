@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Runtimes.Wsl;
+namespace GoldBull.Berth.Runtimes.Wsl;
 
 /// <summary>
 /// Covers how the commands of the docker runtime reach the client in the distribution, with a stand-in for

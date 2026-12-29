@@ -3,7 +3,7 @@
 
 // Upstream runs the platform tests in a process of their own. Here all tests share one, and an exposed host port adds the
 // forwarding network to every later container, so those tests run alone, after the tests that run in parallel.
-namespace GoldBull.Berth.Tests;
+namespace GoldBull.Berth;
 
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit discovers only public collection definitions and orderers.")]
 [SuppressMessage("Naming", "CA1711:Identifiers should not have incorrect suffix", Justification = "The name states what the type stands for in the tests.")]

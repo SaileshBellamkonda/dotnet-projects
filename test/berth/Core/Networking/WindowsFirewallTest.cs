@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Networking;
+namespace GoldBull.Berth.Networking;
 
 public sealed class WindowsFirewallTest
 {

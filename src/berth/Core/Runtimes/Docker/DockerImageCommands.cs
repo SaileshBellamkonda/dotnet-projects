@@ -101,7 +101,7 @@ internal sealed class DockerImageCommands(IContainerRuntime runtime, ICliRunner 
 		{
 			Dictionary<string, string> secretPaths = new(StringComparer.Ordinal);
 
-			foreach ((string id, IResourceMapping? secret) in request.Secrets ?? new Dictionary<string, Configurations.IResourceMapping>())
+			foreach ((string id, IResourceMapping? secret) in request.Secrets ?? new Dictionary<string, IResourceMapping>())
 			{
 				secrets ??= Directory.CreateTempSubdirectory("berth-");
 

@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Runtimes.Selection;
+namespace GoldBull.Berth.Runtimes.Selection;
 
 /// <summary>
 /// Runs the library on a Windows host that has <c>wslc</c> and WSL, without <c>GB_BERTH_RUNTIME</c>: the choice of the

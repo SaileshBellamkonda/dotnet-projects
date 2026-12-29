@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Runtimes.Cli;
+namespace GoldBull.Berth.Runtimes.Cli;
 
 /// <summary>
 /// Covers the runtime registry and the runtime override.

@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Compose;
+namespace GoldBull.Berth.Compose;
 
 /// <summary>
 /// An engine that runs one container, which writes what the test sets.

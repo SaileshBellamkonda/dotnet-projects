@@ -2,7 +2,7 @@ using System.ComponentModel;
 
 using System.Diagnostics.Tracing;
 
-namespace GoldBull.Berth.Tests.Runtimes.Cli;
+namespace GoldBull.Berth.Runtimes.Cli;
 
 /// <summary>
 /// Covers the process runner with a shell as the child process: a POSIX shell, or Windows PowerShell on Windows. The script

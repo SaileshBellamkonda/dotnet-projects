@@ -2,7 +2,7 @@
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
 // The compose files are indented with tabs here, as this repository requires; YAML takes spaces, so each is replaced before writing.
-namespace GoldBull.Berth.Tests;
+namespace GoldBull.Berth.Platform.Linux;
 
 public sealed class ComposeContainerExampleTest : IAsyncLifetime
 {

@@ -1,7 +1,7 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-namespace GoldBull.Berth.Tests;
+namespace GoldBull.Berth.Platform.Linux;
 
 [SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The expected value is in lower case.")]
 [SuppressMessage("Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Inline expected values keep each test readable.")]
@@ -307,7 +307,7 @@ public sealed class BuildKitImageFromDockerfileTest
 			.ConfigureAwait(true);
 
 		// When
-		(string? executable, string[]? arguments) = DockerCli.CommandOfRuntime("history", "--no-trunc", image.FullName);
+		(string executable, string[] arguments) = DockerCli.CommandOfRuntime("history", "--no-trunc", image.FullName);
 		CliResult imageHistoryResult = await new CliRunner().CaptureAsync(new CliCommand(executable, arguments), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 

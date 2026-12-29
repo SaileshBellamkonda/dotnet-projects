@@ -3,7 +3,7 @@
 
 using System.Collections;
 
-namespace GoldBull.Berth.Configurations;
+namespace GoldBull.Berth.Configurations.Commons;
 
 /// <summary>
 /// Represents an immutable collection that defines a custom strategy for

@@ -1,8 +1,7 @@
 using GoldBull.Berth.Runtimes.Docker;
 
-using GoldBull.Berth.Runtimes.Selection;
 
-namespace GoldBull.Berth.Tests.Runtimes.Selection;
+namespace GoldBull.Berth.Runtimes.Selection;
 
 /// <summary>
 /// Covers the move of containers that <c>wslc</c> cannot run to <c>wsl</c>, with stand-ins for the commands.

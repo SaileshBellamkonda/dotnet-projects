@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Unit.Models;
+namespace GoldBull.Berth.Unit.Models;
 
 /// <summary>
 /// Covers the values a new model holds. The models keep the names of the Docker Engine API types, so they are qualified here

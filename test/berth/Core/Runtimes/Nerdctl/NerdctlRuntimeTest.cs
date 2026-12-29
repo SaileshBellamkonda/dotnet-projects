@@ -2,9 +2,8 @@ using System.Formats.Tar;
 
 using GoldBull.Berth.Runtimes.Docker;
 
-using GoldBull.Berth.Runtimes.Nerdctl;
 
-namespace GoldBull.Berth.Tests.Runtimes.Nerdctl;
+namespace GoldBull.Berth.Runtimes.Nerdctl;
 
 /// <summary>
 /// Covers where <c>nerdctl</c> is driven differently from <c>docker</c>. The messages are written from the sources of

@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Networking;
+namespace GoldBull.Berth.Networking;
 
 /// <summary>
 /// Puts Linux containers and a Windows container of one host on one network and lets them call each other by name,

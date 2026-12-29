@@ -3,7 +3,7 @@
 
 using System.Collections.ObjectModel;
 
-namespace GoldBull.Berth.Tests.Unit;
+namespace GoldBull.Berth.Unit.Images;
 
 [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
 public sealed class ImageFromDockerfileTest : IDisposable
@@ -29,10 +29,10 @@ public sealed class ImageFromDockerfileTest : IDisposable
 			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-jammy"),
 			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-noble"),
 			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-alpine"),
-			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new Platform("linux/amd64")),
-			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new Platform("linux/arm64")),
-			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new Platform("linux/arm/v6")),
-			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new Platform("linux/arm/v7")),
+			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new GoldBull.Berth.Images.Platform("linux/amd64")),
+			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new GoldBull.Berth.Images.Platform("linux/arm64")),
+			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new GoldBull.Berth.Images.Platform("linux/arm/v6")),
+			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new GoldBull.Berth.Images.Platform("linux/arm/v7")),
 			new DockerImage("mcr.microsoft.com/dotnet/sdk:8.0-alpine"),
 			new DockerImage("mcr.microsoft.com/dotnet/runtime:8.0-alpine"),
 			new DockerImage("mcr.microsoft.com/dotnet/sdk:8.0.414"),
@@ -59,7 +59,7 @@ public sealed class ImageFromDockerfileTest : IDisposable
 	public void DockerfileArchiveGetBaseImagesForTargetPlatform()
 	{
 		// Given
-		var targetPlatform = new Platform("linux/s390x");
+		var targetPlatform = new GoldBull.Berth.Images.Platform("linux/s390x");
 
 		DockerImage[] expected =
 		[
@@ -68,10 +68,10 @@ public sealed class ImageFromDockerfileTest : IDisposable
 			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-jammy", targetPlatform),
 			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-noble", targetPlatform),
 			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-alpine", targetPlatform),
-			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new Platform("linux/amd64")),
-			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new Platform("linux/arm64")),
-			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new Platform("linux/arm/v6")),
-			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new Platform("linux/arm/v7")),
+			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new GoldBull.Berth.Images.Platform("linux/amd64")),
+			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new GoldBull.Berth.Images.Platform("linux/arm64")),
+			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new GoldBull.Berth.Images.Platform("linux/arm/v6")),
+			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new GoldBull.Berth.Images.Platform("linux/arm/v7")),
 			new DockerImage("mcr.microsoft.com/dotnet/sdk:8.0-alpine"),
 			new DockerImage("mcr.microsoft.com/dotnet/runtime:8.0-alpine", targetPlatform),
 			new DockerImage("mcr.microsoft.com/dotnet/sdk:8.0.414", targetPlatform),

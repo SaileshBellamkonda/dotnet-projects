@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Networking;
+namespace GoldBull.Berth.Networking;
 
 /// <summary>
 /// Runs the SSH server of a stand-in and opens a tunnel to it, as the route from <c>wsl</c> to <c>wslc</c> does.

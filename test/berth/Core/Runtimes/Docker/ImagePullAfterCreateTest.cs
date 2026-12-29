@@ -1,6 +1,4 @@
-using GoldBull.Berth.Runtimes.Docker;
-
-namespace GoldBull.Berth.Tests.Runtimes.Docker;
+namespace GoldBull.Berth.Runtimes.Docker;
 
 /// <summary>
 /// Covers an engine that reports an image as present and then cannot create a container from its reference.

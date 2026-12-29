@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Runtimes.Wsl;
+namespace GoldBull.Berth.Runtimes.Wsl;
 
 /// <summary>
 /// Covers making and starting the WSL distribution with a stand-in for <c>wsl.exe</c> and for the publishers. Command forms

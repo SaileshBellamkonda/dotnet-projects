@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Runtimes.Wslc;
+namespace GoldBull.Berth.Runtimes.Wslc;
 
 /// <summary>
 /// Covers the container commands without an engine. Command forms and error texts are those <c>wslc</c> 3.0.5.0 printed or

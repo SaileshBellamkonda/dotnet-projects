@@ -18,7 +18,7 @@ public sealed partial class RedisContainerTest(RedisContainerFixture fixture)
 	: IClassFixture<RedisContainerFixture>;
 // # --8<-- [end:InjectContainerFixture]
 
-[TestMethodOrderer(ordererType: typeof(GoldBull.Berth.Xunit.Tests.AlphabeticalTestMethodOrderer))]
+[TestMethodOrderer(ordererType: typeof(GoldBull.Berth.XunitV3.AlphabeticalTestMethodOrderer))]
 public sealed partial class RedisContainerTest
 {
 	[Fact]

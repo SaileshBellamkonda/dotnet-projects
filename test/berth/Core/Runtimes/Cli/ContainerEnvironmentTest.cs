@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Runtimes.Cli;
+namespace GoldBull.Berth.Runtimes.Cli;
 
 /// <summary>
 /// Covers how the environment of a container is handed to a command.

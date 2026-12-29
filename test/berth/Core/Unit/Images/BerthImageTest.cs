@@ -1,7 +1,7 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-namespace GoldBull.Berth.Tests.Unit;
+namespace GoldBull.Berth.Unit.Images;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
@@ -86,7 +86,7 @@ public sealed class BerthImageTest
 	public void Platform_PlatformSpecified_ReturnsPlatform(string platform)
 	{
 		// Given
-		IImage dockerImage = new DockerImage("foo", new Platform(platform));
+		IImage dockerImage = new DockerImage("foo", new GoldBull.Berth.Images.Platform(platform));
 
 		// When
 		string? result = dockerImage.Platform;

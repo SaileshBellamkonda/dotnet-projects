@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests;
+namespace GoldBull.Berth;
 
 /// <summary>
 /// Skips a test whose setup needs something the runtime of the run does not have. Call it first in the constructor or in

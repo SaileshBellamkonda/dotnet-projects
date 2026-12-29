@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Runtimes.Wslc;
+namespace GoldBull.Berth.Runtimes.Wslc;
 
 /// <summary>
 /// Covers the arguments of <c>wslc create</c> and the settings it cannot express.

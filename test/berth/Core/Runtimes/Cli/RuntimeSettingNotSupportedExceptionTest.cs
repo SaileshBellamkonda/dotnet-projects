@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Runtimes.Cli;
+namespace GoldBull.Berth.Runtimes.Cli;
 
 /// <summary>
 /// Covers the failure for a setting that a runtime cannot apply.

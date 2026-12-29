@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Runtimes.Wslc;
+namespace GoldBull.Berth.Runtimes.Wslc;
 
 /// <summary>
 /// Covers the image, network and volume commands without an engine. Command forms and error texts are those the sources of

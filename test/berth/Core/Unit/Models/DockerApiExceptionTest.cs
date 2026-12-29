@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Unit.Models;
+namespace GoldBull.Berth.Unit.Models;
 
 /// <summary>
 /// Covers the library's runtime failures.

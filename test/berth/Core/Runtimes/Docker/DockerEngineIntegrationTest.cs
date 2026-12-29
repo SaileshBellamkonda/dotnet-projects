@@ -1,6 +1,4 @@
-using GoldBull.Berth.Runtimes.Docker;
-
-namespace GoldBull.Berth.Tests.Runtimes.Docker;
+namespace GoldBull.Berth.Runtimes.Docker;
 
 /// <summary>
 /// Drives images, networks, volumes and engine facts on a real engine. Each test removes what it creates, also when it

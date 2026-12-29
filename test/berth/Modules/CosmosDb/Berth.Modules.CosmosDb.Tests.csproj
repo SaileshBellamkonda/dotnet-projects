@@ -17,7 +17,7 @@
 
 	<ItemGroup Label="Usings">
 		<Using Include="Microsoft.Azure.Cosmos" />
-		<Using Include="GoldBull.Berth.Configurations.ConnectionMode" Alias="BerthConnectionMode" />
+		<Using Include="GoldBull.Berth.Configurations.Containers.ConnectionMode" Alias="BerthConnectionMode" />
 		<Using Include="Microsoft.Azure.Cosmos.ConnectionMode" Alias="CosmosConnectionMode" />
 	</ItemGroup>
 </Project>

@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Runtimes.Cli;
+namespace GoldBull.Berth.Runtimes.Cli;
 
 /// <summary>
 /// Covers the quoting of a Windows command line, by which a program reads back the arguments it was given and no other.

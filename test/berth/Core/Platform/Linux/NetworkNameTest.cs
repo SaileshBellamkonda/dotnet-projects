@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests;
+namespace GoldBull.Berth.Platform.Linux;
 
 /// <summary>
 /// Containers of a network find each other by name, which a runtime without network aliases still has to offer.

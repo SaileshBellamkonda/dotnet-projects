@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Runtimes.Cli;
+namespace GoldBull.Berth.Runtimes.Cli;
 
 /// <summary>
 /// Covers how the text a command prints for a failure becomes an exception.

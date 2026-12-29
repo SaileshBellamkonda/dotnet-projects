@@ -1,6 +1,4 @@
-using GoldBull.Berth.Runtimes.Docker;
-
-namespace GoldBull.Berth.Tests.Runtimes.Docker;
+namespace GoldBull.Berth.Runtimes.Docker;
 
 /// <summary>
 /// Covers the container commands against what the engine printed, without an engine. The recordings come from Docker 29.9.2;

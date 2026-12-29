@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Compose;
+namespace GoldBull.Berth.Compose;
 
 public sealed class ComposeReaderTest
 {

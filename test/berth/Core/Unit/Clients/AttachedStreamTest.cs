@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Clients;
+namespace GoldBull.Berth.Unit.Clients;
 
 /// <summary>
 /// Covers the end of the copying of a container's output.

@@ -650,7 +650,7 @@ jobs:
         with:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth-selection
-          filter: --filter-method GoldBull.Berth.Tests.Runtimes.Selection.WindowsHostTest.ChoosesRoutesAndCleansUpAfterAKill --explicit only --long-running 120 --xunit-diagnostics on --output Detailed
+          filter: --filter-method GoldBull.Berth.Runtimes.Selection.WindowsHostTest.ChoosesRoutesAndCleansUpAfterAKill --explicit only --long-running 120 --xunit-diagnostics on --output Detailed
           deadline-minutes: 14
 
       - name: Show what the test saw
@@ -769,7 +769,7 @@ jobs:
         with:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth-network-${{ matrix.linux }}
-          filter: --filter-method GoldBull.Berth.Tests.Networking.CrossEngineNetworkTest.${{ matrix.test }} --explicit only --long-running 120 --xunit-diagnostics on --output Detailed
+          filter: --filter-method GoldBull.Berth.Networking.CrossEngineNetworkTest.${{ matrix.test }} --explicit only --long-running 120 --xunit-diagnostics on --output Detailed
           deadline-minutes: 18
 
       # Only after the test above passed: it left the Windows image, and the two together stay within the job's limit.
@@ -781,7 +781,7 @@ jobs:
         with:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth-compose-${{ matrix.linux }}
-          filter: --filter-method GoldBull.Berth.Tests.Compose.MixedComposeTest.${{ matrix.compose }} --explicit only --long-running 120 --xunit-diagnostics on --output Detailed
+          filter: --filter-method GoldBull.Berth.Compose.MixedComposeTest.${{ matrix.compose }} --explicit only --long-running 120 --xunit-diagnostics on --output Detailed
           deadline-minutes: 9
 
       # A container on wslc and one on wsl call each other by name. No Windows engine takes part, so one leg runs it. After
@@ -795,7 +795,7 @@ jobs:
         with:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth-network-wslc-wsl
-          filter: --filter-method GoldBull.Berth.Tests.Networking.CrossEngineNetworkTest.WslcAndWslContainersReachEachOtherByName --explicit only --long-running 120 --xunit-diagnostics on --output Detailed
+          filter: --filter-method GoldBull.Berth.Networking.CrossEngineNetworkTest.WslcAndWslContainersReachEachOtherByName --explicit only --long-running 120 --xunit-diagnostics on --output Detailed
           deadline-minutes: 16
 
       - name: Show what the tests saw

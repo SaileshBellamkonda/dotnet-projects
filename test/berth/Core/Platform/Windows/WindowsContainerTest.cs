@@ -3,7 +3,7 @@
 
 // Parallelization is disabled due to a known issue with GitHub-hosted runners:
 // https://github.com/actions/runner-images/issues/13888.
-namespace GoldBull.Berth.Tests;
+namespace GoldBull.Berth.Platform.Windows;
 
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit discovers only public test classes and collection definitions.")]
 [CollectionDefinition(nameof(WindowsContainerTest), DisableParallelization = true)]

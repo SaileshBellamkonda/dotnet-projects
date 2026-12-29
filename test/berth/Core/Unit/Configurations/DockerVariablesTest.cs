@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Tests.Unit;
+namespace GoldBull.Berth.Unit.Configurations;
 
 public sealed class DockerVariablesTest
 {
