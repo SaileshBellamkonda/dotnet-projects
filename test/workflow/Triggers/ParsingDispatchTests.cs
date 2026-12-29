@@ -36,6 +36,17 @@ public sealed class ParsingDispatchTests
 	public async Task Dispatch_WithoutMessageIdAndKeyExpression_IsRejected()
 		=> await AssertRejectedAsync(WorkflowTriggerReasons.NO_KEY, TriggerTestHost.Message(messageId: null));
 
+	/// <summary>Verifies that a configured key expression decides alone: the message id does not stand in for it.</summary>
+	/// <param name="body">A body for which the expression gives no key.</param>
+	[Theory]
+	[InlineData("""{}""")]
+	[InlineData("""{"orderId":null}""")]
+	[InlineData("""{"orderId":"  "}""")]
+	[InlineData("""{"orderId":{"id":1}}""")]
+	[InlineData("""{"orderId":true}""")]
+	public async Task Dispatch_KeyExpressionThatGivesNoKey_IsRejected(string body)
+		=> await AssertRejectedAsync(WorkflowTriggerReasons.NO_KEY, TriggerTestHost.Message(body), static options => options.MessageKeyExpression = "body.orderId");
+
 	/// <summary><c>abs</c> of a string is an invalid-type error in JMESPath.</summary>
 	[Fact]
 	public async Task Dispatch_FilterThatFails_IsRejected()
