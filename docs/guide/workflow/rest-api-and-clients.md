@@ -47,6 +47,8 @@ nothing else runnable:
 - `MapWorkflowScheduleApi(this WebApplication)`: maps the schedule routes (§2). Opt-in per
   `WorkflowApiOptions.EnableSchedules`. The routes manage [schedules](schedules.md); starting what is due takes a
   scheduler.
+- `MapWorkflowChatApprovalApi(this WebApplication)`: maps the callbacks through which a click in Slack or Teams decides
+  an approval. It needs `AddWorkflowChatApprovals`; see [approve from chat](collaboration-approvals.md).
 
 **It registers no storage provider.** A library cannot select one without dragging its package into every
 consumer, so a host must register an `IWorkflowStore` and, for the control endpoints, an `IWorkflowClient` per
