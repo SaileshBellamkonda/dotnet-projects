@@ -31,19 +31,27 @@ internal sealed class FakeTokenStore : IOpsRotaPlusAcknowledgeTokenStore
 
 	public Exception? ConsumeFailure { get; set; }
 
+	/// <summary>Gets or sets what a find waits for, with the token of its caller.</summary>
+	public Func<CancellationToken, Task>? FindWait { get; set; }
+
 	public Task CreateAsync(AcknowledgeTokenCreateRequest request, CancellationToken cancellationToken = default)
 		=> throw new NotSupportedException();
 
-	public Task<AcknowledgeToken?> FindAsync(ReadOnlyMemory<byte> tokenHash, CancellationToken cancellationToken = default)
+	public async Task<AcknowledgeToken?> FindAsync(ReadOnlyMemory<byte> tokenHash, CancellationToken cancellationToken = default)
 	{
 		Calls.Add("find");
 
-		if (FindFailure is not null)
+		if (FindWait is { } wait)
 		{
-			return Task.FromException<AcknowledgeToken?>(FindFailure);
+			await wait(cancellationToken).ConfigureAwait(false);
 		}
 
-		return Task.FromResult(Matches(tokenHash)
+		if (FindFailure is not null)
+		{
+			throw FindFailure;
+		}
+
+		return Matches(tokenHash)
 			? new AcknowledgeToken
 			{
 				AlertId = Samples.Id,
@@ -52,7 +60,7 @@ internal sealed class FakeTokenStore : IOpsRotaPlusAcknowledgeTokenStore
 				AlertStatus = Status,
 				AlertAcknowledgedAt = AcknowledgedAt
 			}
-			: null);
+			: null;
 	}
 
 	public Task<AcknowledgeTokenUse?> ConsumeAsync(ReadOnlyMemory<byte> tokenHash, CancellationToken cancellationToken = default)

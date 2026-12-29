@@ -288,6 +288,38 @@ public sealed class AcknowledgeRouteTests : IDisposable
 		Assert.Equal(HttpStatusCode.ServiceUnavailable, code);
 	}
 
+	// A scanner or a phone that gives up is no failure of the service, and an error for it would hide the real ones.
+	[Theory]
+	[InlineData("GET")]
+	[InlineData("POST")]
+	public async Task ACallerWhoGoesAway_IsNotLoggedAsAFailure(string method)
+	{
+		TaskCompletionSource reading = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		TaskCompletionSource<int> answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		_tokens.FindWait = async cancellationToken =>
+		{
+			reading.SetResult();
+			await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
+		};
+		using ApiHost host = await StartAsync(configureApp: app => app.Use(async (context, next) =>
+		{
+			await next(context).ConfigureAwait(false);
+			answered.SetResult(context.Response.StatusCode);
+		})).ConfigureAwait(true);
+		using HttpClient client = host.Client();
+		using CancellationTokenSource caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+		Uri link = new(Path, UriKind.Relative);
+		Task<HttpResponseMessage> sent = method == "GET" ? client.GetAsync(link, caller.Token) : client.PostAsync(link, content: null, caller.Token);
+		await reading.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+		await caller.CancelAsync().ConfigureAwait(true);
+
+		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => sent).ConfigureAwait(true);
+		int status = await answered.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken).ConfigureAwait(true);
+		Assert.Equal(StatusCodes.Status499ClientClosedRequest, status);
+		Assert.DoesNotContain(_logs.Entries, static entry => entry.Level >= LogLevel.Warning && entry.Category.StartsWith("GoldBull", StringComparison.Ordinal));
+	}
+
 	[Theory]
 	[InlineData("GET", false)]
 	[InlineData("POST", false)]

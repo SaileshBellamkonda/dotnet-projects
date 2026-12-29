@@ -70,6 +70,11 @@ internal static partial class AcknowledgeEndpoints
 		{
 			return await next(context).ConfigureAwait(false);
 		}
+		catch (OperationCanceledException) when (http.RequestAborted.IsCancellationRequested)
+		{
+			// The caller went away. Nothing failed, and there is nobody to answer.
+			return TypedResults.StatusCode(StatusCodes.Status499ClientClosedRequest);
+		}
 #pragma warning disable CA1031 // An unhandled exception would be logged by the server together with the path, which holds the token.
 		catch (Exception failure)
 #pragma warning restore CA1031
