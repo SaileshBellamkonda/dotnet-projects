@@ -13,5 +13,5 @@ internal sealed class TeamsBotRateLimitHintParser : IRateLimitHintParser
 
 	/// <inheritdoc />
 	public bool TryGetRetryDelay(HttpResponseMessage response, DateTimeOffset now, out TimeSpan delay)
-		=> throw new NotImplementedException();
+		=> TeamsRateLimit.TryGetRetryDelay(response, now, out delay);
 }

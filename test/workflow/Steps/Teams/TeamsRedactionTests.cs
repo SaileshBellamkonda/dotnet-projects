@@ -102,8 +102,9 @@ public sealed class TeamsRedactionTests
 		Assert.All(host.Logs, entry => Assert.DoesNotContain(address, entry, StringComparison.Ordinal));
 	}
 
+	// For an address that is a secret the connection passes on no text of the transport at all.
 	[Fact]
-	public async Task TheSignatureInAFailureOfTheTransport_IsRedacted()
+	public async Task TheSignatureInAFailureOfTheTransport_IsNotInTheFailureOrTheLog()
 	{
 		using TeamsStepsServer server = new($"HTTP/1.1 200 OK\r\nBad Header {SIGNATURE}\r\n\r\n");
 		using TeamsConnectionHost host = new(server.Address);
@@ -111,7 +112,7 @@ public sealed class TeamsRedactionTests
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(host.PostCardAsync).ConfigureAwait(true);
 
 		AssertHidden(failure);
-		Assert.Contains(host.Logs, static entry => entry.Contains(REDACTED, StringComparison.Ordinal));
+		Assert.Contains("'releases'", failure.Message, StringComparison.Ordinal);
 		AssertNotLogged(host);
 	}
 
@@ -132,6 +133,22 @@ public sealed class TeamsRedactionTests
 		Assert.DoesNotContain(SECRET, text, StringComparison.Ordinal);
 		Assert.DoesNotContain(ACCESS, text, StringComparison.Ordinal);
 		Assert.DoesNotContain(SIGNATURE, text, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task AWebhookThatCannotBeReached_IsNotNamedByItsAddress()
+	{
+		TeamsStepsServer server = new(_token);
+		string address = server.Address;
+		server.Dispose();
+		using TeamsConnectionHost host = new(address);
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(host.PostCardAsync).ConfigureAwait(true);
+
+		AssertHidden(failure);
+		Assert.DoesNotContain(TeamsConnectionHost.WEBHOOK_PATH, failure.ToString(), StringComparison.Ordinal);
+		AssertNotLogged(host);
+		Assert.All(host.Logs, static entry => Assert.DoesNotContain(TeamsConnectionHost.WEBHOOK_PATH, entry, StringComparison.Ordinal));
 	}
 
 	// The failure details are what the history keeps, and ToString shows the inner exceptions.

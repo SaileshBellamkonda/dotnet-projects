@@ -124,6 +124,51 @@ public sealed class TeamsRequestTests
 		Assert.Empty(host.Sent);
 	}
 
+	// A text run reads no markdown, so a text of a workflow is shown as written and makes no link.
+	[Fact]
+	public async Task PostWebhookCard_WithAText_ShowsEachLineAsItIs()
+	{
+		using TeamsStepsHost host = new(string.Empty, HttpStatusCode.Accepted);
+		string text = "[not a link](https://evil.example.com)\r\n**as written**\n\nlast";
+
+		await host.PostCardAsync(new TeamsPostWebhookCardRequestV1(TeamsStepsHost.WEBHOOK, Text: text)).ConfigureAwait(true);
+
+		JsonNode card = JsonNode.Parse(Assert.Single(host.Sent).Body!)!["attachments"]![0]!["content"]!;
+		AssertBody(
+			"""
+			[
+				{"type":"RichTextBlock","spacing":"None","inlines":[{"type":"TextRun","text":"[not a link](https://evil.example.com)"}]},
+				{"type":"RichTextBlock","spacing":"None","inlines":[{"type":"TextRun","text":"**as written**"}]},
+				{"type":"RichTextBlock","spacing":"Medium","inlines":[{"type":"TextRun","text":"last"}]}
+			]
+			""",
+			card["body"]!.ToJsonString());
+	}
+
+	[Fact]
+	public async Task PostMessage_WithACardAndNoText_SendsTheCardAlone()
+	{
+		using TeamsStepsHost host = new();
+		JsonObject card = Card();
+
+		await host.PostAsync(new TeamsPostMessageRequestV1(TeamsStepsHost.BOT, TeamsReplies.CONVERSATION, string.Empty, card)).ConfigureAwait(true);
+
+		AssertBody(
+			$$"""{"type":"message","attachments":[{"contentType":"{{CARD_TYPE}}","content":{{card.ToJsonString()}}}]}""",
+			Assert.Single(host.Sent).Body);
+	}
+
+	[Fact]
+	public async Task PostMessage_WithoutATextOrACard_SendsNothing()
+	{
+		using TeamsStepsHost host = new();
+
+		await Assert.ThrowsAsync<StepFailureException>(
+			() => host.PostAsync(new TeamsPostMessageRequestV1(TeamsStepsHost.BOT, TeamsReplies.CONVERSATION, string.Empty))).ConfigureAwait(true);
+
+		Assert.Empty(host.Sent);
+	}
+
 	// Whatever an id holds, it stays one segment of the path below the address of the connection, so the token of the bot goes nowhere else.
 	[Theory]
 	[InlineData("https://evil.example.com/x")]
