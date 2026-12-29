@@ -23,6 +23,8 @@ internal sealed class NetConfTestCertificates : IDisposable
 
 	private readonly List<X509Certificate2> _made = [];
 
+	private readonly string _run = Guid.NewGuid().ToString("N");
+
 	private int _serial;
 
 	public void Dispose()
@@ -54,7 +56,8 @@ internal sealed class NetConfTestCertificates : IDisposable
 	private X509Certificate2 Make(string name, string[] names, X509Certificate2? issuer, bool authority, bool expired, string? usage, Uri? revocationList = null)
 	{
 		using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-		CertificateRequest request = new($"CN={name}", key, HashAlgorithmName.SHA256);
+		// Windows keeps intermediate authorities in a store, so two runs must not share the name of an authority.
+		CertificateRequest request = new(authority ? $"CN={name}-{_run}" : $"CN={name}", key, HashAlgorithmName.SHA256);
 		request.CertificateExtensions.Add(new X509BasicConstraintsExtension(authority, hasPathLengthConstraint: false, pathLengthConstraint: 0, critical: true));
 		request.CertificateExtensions.Add(new X509SubjectKeyIdentifierExtension(request.PublicKey, critical: false));
 		if (authority)
