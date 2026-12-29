@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.RabbitMq;
 public sealed class RabbitMqBuilder : ContainerBuilder<RabbitMqBuilder, RabbitMqContainer, RabbitMqConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string RabbitMqImage = "rabbitmq:3.11";
-
-	/// <summary>
 	/// The port of the AMQP protocol in the container.
 	/// </summary>
 	public const ushort RabbitMqPort = 5672;
@@ -29,16 +23,6 @@ public sealed class RabbitMqBuilder : ContainerBuilder<RabbitMqBuilder, RabbitMq
 	/// The default password of the user.
 	/// </summary>
 	public const string DefaultPassword = "rabbitmq";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="RabbitMqBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public RabbitMqBuilder()
-		: this(RabbitMqImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="RabbitMqBuilder" /> class.

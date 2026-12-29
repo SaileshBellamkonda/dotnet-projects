@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.Pulsar;
 public sealed class PulsarBuilder : ContainerBuilder<PulsarBuilder, PulsarContainer, PulsarConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string PulsarImage = "apachepulsar/pulsar:3.0.9";
-
-	/// <summary>
 	/// The port of the binary protocol in the container.
 	/// </summary>
 	public const ushort PulsarBrokerDataPort = 6650;
@@ -41,16 +35,6 @@ public sealed class PulsarBuilder : ContainerBuilder<PulsarBuilder, PulsarContai
 	public const string Username = "test-user";
 
 	private static readonly IReadOnlyDictionary<string, string> AuthenticationEnvVars = InitAuthenticationEnvVars();
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="PulsarBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public PulsarBuilder()
-		: this(PulsarImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="PulsarBuilder" /> class.

@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.Db2;
 public sealed class Db2Builder : ContainerBuilder<Db2Builder, Db2Container, Db2Configuration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string Db2Image = "icr.io/db2_community/db2:12.1.0.0";
-
-	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
 	public const ushort Db2Port = 50000;
@@ -34,16 +28,6 @@ public sealed class Db2Builder : ContainerBuilder<Db2Builder, Db2Container, Db2C
 	/// The password of the instance owner unless another one is set.
 	/// </summary>
 	public const string DefaultPassword = "db2inst1";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="Db2Builder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public Db2Builder()
-		: this(Db2Image)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="Db2Builder" /> class.

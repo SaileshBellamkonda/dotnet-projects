@@ -20,15 +20,6 @@ public sealed partial class RedisContainerTest(ITestOutputHelper testOutputHelpe
 [TestMethodOrderer(ordererType: typeof(GoldBull.Berth.Xunit.Tests.AlphabeticalTestMethodOrderer))]
 public sealed partial class RedisContainerTest
 {
-	[Fact]
-	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
-	public void ImageShouldMatchDefaultModuleImage()
-	{
-#pragma warning disable CS0618 // The copied test uses the obsolete member.
-		Assert.Equal(RedisBuilder.RedisImage, Container.Image.FullName);
-#pragma warning restore CS0618
-	}
-
 	// # --8<-- [start:RunTests]
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]

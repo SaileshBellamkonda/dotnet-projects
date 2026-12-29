@@ -507,10 +507,7 @@ public sealed class BuildKitImageFromDockerfileTest
 		// The images that the tests build either exit immediately or do not have an
 		// entrypoint at all. Keep the container running, so that the tests can inspect
 		// the image content.
-#pragma warning disable CS0618 // The test covers the obsolete member.
-		return new ContainerBuilder()
-#pragma warning restore CS0618
-			.WithImage(image)
+		return new ContainerBuilder(image)
 			.WithEntrypoint("/bin/sh", "-c")
 			.WithCommand("trap 'exit 0' TERM; sleep infinity & wait $!")
 			.Build();

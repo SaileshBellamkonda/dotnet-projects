@@ -50,10 +50,8 @@ public sealed class Neo4jBuilderTest
 	{
 		public Neo4jBuilderConfigurations()
 		{
-#pragma warning disable CS0618 // The obsolete members of the copied module are covered too.
-			Add(new Neo4jBuilder(Neo4jBuilder.Neo4jImage + "-enterprise"));
-			Add(new Neo4jBuilder().WithEnterpriseEdition(false));
-#pragma warning restore CS0618
+			Add(new Neo4jBuilder("neo4j:5.4-enterprise"));
+			Add(new Neo4jBuilder("neo4j:5.4").WithEnterpriseEdition(false));
 		}
 	}
 }

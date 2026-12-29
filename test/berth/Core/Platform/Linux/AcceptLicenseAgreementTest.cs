@@ -11,9 +11,7 @@ public sealed class AcceptLicenseAgreementTest
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public void WithLicenseAgreementAcceptedThrowsArgumentException()
 	{
-#pragma warning disable CS0618 // The test covers the constructor without an image.
-		var exception = Assert.Throws<InvalidOperationException>(() => new ContainerBuilder().WithAcceptLicenseAgreement(true).Build());
-#pragma warning restore CS0618
+		var exception = Assert.Throws<InvalidOperationException>(() => new ContainerBuilder(CommonImages.Alpine).WithAcceptLicenseAgreement(true).Build());
 		Assert.Equal("The module does not require you to accept a license agreement.", exception.Message);
 	}
 }

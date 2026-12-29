@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.Papercut;
 public sealed class PapercutBuilder : ContainerBuilder<PapercutBuilder, PapercutContainer, PapercutConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string PapercutImage = "changemakerstudiosus/papercut-smtp:7.0";
-
-	/// <summary>
 	/// The port of the SMTP server in the container.
 	/// </summary>
 	public const ushort SmtpPort = 2525;
@@ -24,16 +18,6 @@ public sealed class PapercutBuilder : ContainerBuilder<PapercutBuilder, Papercut
 	/// The port of the web interface and the API in the container.
 	/// </summary>
 	public const ushort HttpPort = 8080;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="PapercutBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public PapercutBuilder()
-		: this(PapercutImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="PapercutBuilder" /> class.

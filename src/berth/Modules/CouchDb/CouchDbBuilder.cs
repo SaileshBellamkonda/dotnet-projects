@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.CouchDb;
 public sealed class CouchDbBuilder : ContainerBuilder<CouchDbBuilder, CouchDbContainer, CouchDbConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string CouchDbImage = "couchdb:3.3";
-
-	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
 	public const ushort CouchDbPort = 5984;
@@ -29,16 +23,6 @@ public sealed class CouchDbBuilder : ContainerBuilder<CouchDbBuilder, CouchDbCon
 	/// The password unless another one is set.
 	/// </summary>
 	public const string DefaultPassword = "couchdb";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="CouchDbBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public CouchDbBuilder()
-		: this(CouchDbImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="CouchDbBuilder" /> class.

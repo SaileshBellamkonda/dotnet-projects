@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.ArangoDb;
 public sealed class ArangoDbBuilder : ContainerBuilder<ArangoDbBuilder, ArangoDbContainer, ArangoDbConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string ArangoDbImage = "arangodb:3.11.5";
-
-	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
 	public const ushort ArangoDbPort = 8529;
@@ -29,16 +23,6 @@ public sealed class ArangoDbBuilder : ContainerBuilder<ArangoDbBuilder, ArangoDb
 	/// The password of the root user unless another one is set.
 	/// </summary>
 	public const string DefaultPassword = "root";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="ArangoDbBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public ArangoDbBuilder()
-		: this(ArangoDbImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ArangoDbBuilder" /> class.

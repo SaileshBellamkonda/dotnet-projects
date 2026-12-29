@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.OpenSearch;
 public sealed class OpenSearchBuilder : ContainerBuilder<OpenSearchBuilder, OpenSearchContainer, OpenSearchConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string OpenSearchImage = "opensearchproject/opensearch:2.12.0";
-
-	/// <summary>
 	/// The port that the server listens on for the REST API in the container.
 	/// </summary>
 	public const ushort OpenSearchRestApiPort = 9200;
@@ -39,16 +33,6 @@ public sealed class OpenSearchBuilder : ContainerBuilder<OpenSearchBuilder, Open
 	/// The password that is set when none is set, on images from 2.12.0.
 	/// </summary>
 	public const string DefaultPassword = "yourStrong(!)P@ssw0rd";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="OpenSearchBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public OpenSearchBuilder()
-		: this(OpenSearchImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="OpenSearchBuilder" /> class.

@@ -10,21 +10,9 @@ namespace GoldBull.Berth.Modules.Oracle;
 public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContainer, OracleConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string OracleImage = "gvenzl/oracle-xe:21.3.0-slim-faststart";
-
-	/// <summary>
 	/// The port that the listener listens on in the container.
 	/// </summary>
 	public const ushort OraclePort = 1521;
-
-	/// <summary>
-	/// The service name of the database in the images of versions 18 to 22.
-	/// </summary>
-	[Obsolete("This constant is obsolete and should not be used. It is only applicable for Oracle images between versions 11 and 22.")]
-	public const string DefaultDatabase = "XEPDB1";
 
 	/// <summary>
 	/// The user that is created when none is set.
@@ -35,16 +23,6 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 	/// The password that is set when none is set.
 	/// </summary>
 	public const string DefaultPassword = "oracle";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="OracleBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public OracleBuilder()
-		: this(OracleImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="OracleBuilder" /> class.

@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.Toxiproxy;
 public sealed class ToxiproxyBuilder : ContainerBuilder<ToxiproxyBuilder, ToxiproxyContainer, ToxiproxyConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string ToxiproxyImage = "ghcr.io/shopify/toxiproxy:2.12.0";
-
-	/// <summary>
 	/// The port of the HTTP API in the container.
 	/// </summary>
 	public const ushort ToxiproxyControlPort = 8474;
@@ -29,16 +23,6 @@ public sealed class ToxiproxyBuilder : ContainerBuilder<ToxiproxyBuilder, Toxipr
 	/// The end of the range of proxy ports, which is not published itself.
 	/// </summary>
 	public const ushort LastProxiedPort = 8666 + 32;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="ToxiproxyBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public ToxiproxyBuilder()
-		: this(ToxiproxyImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ToxiproxyBuilder" /> class.

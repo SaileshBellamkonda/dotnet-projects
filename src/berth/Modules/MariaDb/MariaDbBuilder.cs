@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.MariaDb;
 public sealed class MariaDbBuilder : ContainerBuilder<MariaDbBuilder, MariaDbContainer, MariaDbConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string MariaDbImage = "mariadb:10.10";
-
-	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
 	public const ushort MariaDbPort = 3306;
@@ -34,16 +28,6 @@ public sealed class MariaDbBuilder : ContainerBuilder<MariaDbBuilder, MariaDbCon
 	/// The password that is set when none is set.
 	/// </summary>
 	public const string DefaultPassword = "mariadb";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="MariaDbBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public MariaDbBuilder()
-		: this(MariaDbImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="MariaDbBuilder" /> class.

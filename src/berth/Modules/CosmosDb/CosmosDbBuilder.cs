@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.CosmosDb;
 public sealed class CosmosDbBuilder : ContainerBuilder<CosmosDbBuilder, CosmosDbContainer, CosmosDbConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string CosmosDbImage = "mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-preview";
-
-	/// <summary>
 	/// The port that the emulator listens on in the container.
 	/// </summary>
 	public const ushort CosmosDbPort = 8081;
@@ -24,16 +18,6 @@ public sealed class CosmosDbBuilder : ContainerBuilder<CosmosDbBuilder, CosmosDb
 	/// The published account key of the emulator.
 	/// </summary>
 	public const string DefaultAccountKey = "C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw==";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="CosmosDbBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public CosmosDbBuilder()
-		: this(CosmosDbImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="CosmosDbBuilder" /> class.

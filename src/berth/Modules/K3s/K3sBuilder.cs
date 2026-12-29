@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.K3s;
 public sealed class K3sBuilder : ContainerBuilder<K3sBuilder, K3sContainer, K3sConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string RancherImage = "rancher/k3s:v1.26.2-k3s1";
-
-	/// <summary>
 	/// The port of the Kubernetes API server in the container.
 	/// </summary>
 	public const ushort KubeSecurePort = 6443;
@@ -24,16 +18,6 @@ public sealed class K3sBuilder : ContainerBuilder<K3sBuilder, K3sContainer, K3sC
 	/// The port of the Rancher webhook in the container.
 	/// </summary>
 	public const ushort RancherWebhookPort = 8443;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="K3sBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public K3sBuilder()
-		: this(RancherImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="K3sBuilder" /> class.

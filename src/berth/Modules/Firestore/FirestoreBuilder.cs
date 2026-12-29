@@ -10,25 +10,9 @@ namespace GoldBull.Berth.Modules.Firestore;
 public sealed class FirestoreBuilder : ContainerBuilder<FirestoreBuilder, FirestoreContainer, FirestoreConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete constructor without an image parameter.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string GoogleCloudCliImage = "gcr.io/google.com/cloudsdktool/google-cloud-cli:446.0.1-emulators";
-
-	/// <summary>
 	/// The port of the emulator in the container.
 	/// </summary>
 	public const ushort FirestorePort = 8080;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="FirestoreBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public FirestoreBuilder()
-		: this(GoogleCloudCliImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="FirestoreBuilder" /> class.

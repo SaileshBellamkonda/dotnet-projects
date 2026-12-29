@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.Nats;
 public sealed class NatsBuilder : ContainerBuilder<NatsBuilder, NatsContainer, NatsConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string NatsImage = "nats:2.9";
-
-	/// <summary>
 	/// The port for clients in the container.
 	/// </summary>
 	public const ushort NatsClientPort = 4222;
@@ -29,16 +23,6 @@ public sealed class NatsBuilder : ContainerBuilder<NatsBuilder, NatsContainer, N
 	/// The port of the HTTP monitoring endpoint in the container.
 	/// </summary>
 	public const ushort NatsHttpManagementPort = 8222;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="NatsBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public NatsBuilder()
-		: this(NatsImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="NatsBuilder" /> class.

@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.Sftp;
 public sealed class SftpBuilder : ContainerBuilder<SftpBuilder, SftpContainer, SftpConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string SftpImage = "atmoz/sftp:alpine";
-
-	/// <summary>
 	/// The port of the SFTP server in the container.
 	/// </summary>
 	public const ushort SftpPort = 22;
@@ -34,16 +28,6 @@ public sealed class SftpBuilder : ContainerBuilder<SftpBuilder, SftpContainer, S
 	/// The default directory of the user that accepts uploads.
 	/// </summary>
 	public const string DefaultUploadDirectory = "upload";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="SftpBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public SftpBuilder()
-		: this(SftpImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="SftpBuilder" /> class.

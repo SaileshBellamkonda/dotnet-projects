@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.ActiveMq;
 public sealed class ArtemisBuilder : ContainerBuilder<ArtemisBuilder, ArtemisContainer, ActiveMqConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string ArtemisImage = "apache/activemq-artemis:2.31.2";
-
-	/// <summary>
 	/// The port of the broker protocols in the container.
 	/// </summary>
 	public const ushort ArtemisMainPort = 61616;
@@ -34,16 +28,6 @@ public sealed class ArtemisBuilder : ContainerBuilder<ArtemisBuilder, ArtemisCon
 	/// The default password of the user.
 	/// </summary>
 	public const string DefaultPassword = "artemis";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="ArtemisBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public ArtemisBuilder()
-		: this(ArtemisImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ArtemisBuilder" /> class.

@@ -20,12 +20,6 @@ public sealed class EventHubsBuilder : ContainerBuilder<EventHubsBuilder, EventH
 	public const string AzuriteNetworkAlias = "azurite-container";
 
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string EventHubsImage = "mcr.microsoft.com/azure-messaging/eventhubs-emulator:latest";
-
-	/// <summary>
 	/// The port of the AMQP endpoint in the container.
 	/// </summary>
 	public const ushort EventHubsPort = 5672;
@@ -34,16 +28,6 @@ public sealed class EventHubsBuilder : ContainerBuilder<EventHubsBuilder, EventH
 	/// The port of the HTTP endpoint in the container.
 	/// </summary>
 	public const ushort EventHubsHttpPort = 5300;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="EventHubsBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public EventHubsBuilder()
-		: this(EventHubsImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="EventHubsBuilder" /> class.

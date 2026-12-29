@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.Consul;
 public sealed class ConsulBuilder : ContainerBuilder<ConsulBuilder, ConsulContainer, ConsulConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string ConsulImage = "consul:1.15";
-
-	/// <summary>
 	/// The port of the HTTP API in the container.
 	/// </summary>
 	public const int ConsulHttpPort = 8500;
@@ -24,16 +18,6 @@ public sealed class ConsulBuilder : ContainerBuilder<ConsulBuilder, ConsulContai
 	/// The port of the gRPC API in the container.
 	/// </summary>
 	public const int ConsulGrpcPort = 8502;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="ConsulBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public ConsulBuilder()
-		: this(ConsulImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ConsulBuilder" /> class.

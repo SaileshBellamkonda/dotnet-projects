@@ -23,22 +23,6 @@ namespace GoldBull.Berth.Containers
 	public sealed class SocatBuilder : ContainerBuilder<SocatBuilder, SocatContainer, SocatConfiguration>
 	{
 		/// <summary>
-		/// The image the obsolete parameterless constructor uses.
-		/// </summary>
-		[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-		public const string SocatImage = "alpine/socat:1.7.4.4";
-
-		/// <summary>
-		/// Initializes a new instance of the <see cref="SocatBuilder" /> class.
-		/// </summary>
-		[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-		[ExcludeFromCodeCoverage]
-		public SocatBuilder()
-			: this(SocatImage)
-		{
-		}
-
-		/// <summary>
 		/// Initializes a new instance of the <see cref="SocatBuilder" /> class.
 		/// </summary>
 		/// <param name="image">

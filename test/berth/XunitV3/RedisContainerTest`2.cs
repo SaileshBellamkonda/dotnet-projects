@@ -28,15 +28,6 @@ public sealed partial class RedisContainerTest
 {
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
-	public void ImageShouldMatchDefaultModuleImage()
-	{
-#pragma warning disable CS0618 // The copied test uses the obsolete member.
-		Assert.Equal(RedisBuilder.RedisImage, fixture.Container.Image.FullName);
-#pragma warning restore CS0618
-	}
-
-	[Fact]
-	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task Test1()
 	{
 		using var redis = await ConnectionMultiplexer.ConnectAsync(fixture.Container.GetConnectionString());

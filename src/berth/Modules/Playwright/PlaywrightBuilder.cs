@@ -15,25 +15,9 @@ public sealed class PlaywrightBuilder : ContainerBuilder<PlaywrightBuilder, Play
 	public const string PlaywrightNetworkAlias = "standalone-container";
 
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string PlaywrightImage = "mcr.microsoft.com/playwright:v1.55.1";
-
-	/// <summary>
 	/// The port of the Playwright server in the container.
 	/// </summary>
 	public const ushort PlaywrightPort = 8080;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="PlaywrightBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public PlaywrightBuilder()
-		: this(PlaywrightImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="PlaywrightBuilder" /> class.

@@ -13,12 +13,6 @@ namespace GoldBull.Berth.Modules.Couchbase;
 public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, CouchbaseContainer, CouchbaseConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string CouchbaseImage = "couchbase:community-7.0.2";
-
-	/// <summary>
 	/// The port of the management REST API and web console.
 	/// </summary>
 	public const ushort MgmtPort = 8091;
@@ -126,16 +120,6 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 		EnabledServices.Add(CouchbaseService.Index);
 		EnabledServices.Add(CouchbaseService.Query);
 		EnabledServices.Add(CouchbaseService.Search);
-	}
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="CouchbaseBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public CouchbaseBuilder()
-		: this(CouchbaseImage)
-	{
 	}
 
 	/// <summary>

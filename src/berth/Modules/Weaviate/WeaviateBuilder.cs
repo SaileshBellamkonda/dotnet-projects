@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.Weaviate;
 public sealed class WeaviateBuilder : ContainerBuilder<WeaviateBuilder, WeaviateContainer, WeaviateConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string WeaviateImage = "semitechnologies/weaviate:1.26.14";
-
-	/// <summary>
 	/// The port that the server listens on for HTTP requests in the container.
 	/// </summary>
 	public const ushort WeaviateHttpPort = 8080;
@@ -24,13 +18,6 @@ public sealed class WeaviateBuilder : ContainerBuilder<WeaviateBuilder, Weaviate
 	/// The port that the server listens on for gRPC requests in the container.
 	/// </summary>
 	public const ushort WeaviateGrpcPort = 50051;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="WeaviateBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public WeaviateBuilder() : this(WeaviateImage) { }
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="WeaviateBuilder" /> class.

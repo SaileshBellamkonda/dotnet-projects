@@ -13,9 +13,9 @@ namespace GoldBull.Berth.Xunit;
 /// <typeparam name="TContainerEntity">The container entity.</typeparam>
 [PublicAPI]
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "xunit disposes the lifetime, which disposes the field.")]
-public abstract class DbContainerTest<TBuilderEntity, TContainerEntity>(ITestOutputHelper? testOutputHelper, Func<TBuilderEntity, TBuilderEntity>? configure = null)
-	: ContainerTest<TBuilderEntity, TContainerEntity>(testOutputHelper, configure), IDbContainerTestMethods
-	where TBuilderEntity : IContainerBuilder<TBuilderEntity, TContainerEntity, IContainerConfiguration>, new()
+public abstract class DbContainerTest<TBuilderEntity, TContainerEntity>(ITestOutputHelper? testOutputHelper)
+	: ContainerTest<TBuilderEntity, TContainerEntity>(testOutputHelper), IDbContainerTestMethods
+	where TBuilderEntity : IContainerBuilder<TBuilderEntity, TContainerEntity, IContainerConfiguration>
 	where TContainerEntity : IContainer, IDatabaseContainer
 {
 	private DbContainerTestMethods? _testMethods;

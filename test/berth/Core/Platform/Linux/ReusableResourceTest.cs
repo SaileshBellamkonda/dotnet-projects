@@ -223,9 +223,7 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 			public void EnabledCleanUpThrowsException()
 			{
 				// Given
-#pragma warning disable CS0618 // The test covers the constructor without an image.
-				var containerBuilder = new ContainerBuilder().WithReuse(true).WithCleanUp(true);
-#pragma warning restore CS0618
+				var containerBuilder = new ContainerBuilder(CommonImages.Alpine).WithReuse(true).WithCleanUp(true);
 
 				// When
 				var exception = Assert.Throws<ArgumentException>(containerBuilder.Build);
@@ -239,9 +237,7 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 			public void EnabledAutoRemoveThrowsException()
 			{
 				// Given
-#pragma warning disable CS0618 // The test covers the constructor without an image.
-				var containerBuilder = new ContainerBuilder().WithReuse(true).WithAutoRemove(true);
-#pragma warning restore CS0618
+				var containerBuilder = new ContainerBuilder(CommonImages.Alpine).WithReuse(true).WithAutoRemove(true);
 
 				// When
 				var exception = Assert.Throws<ArgumentException>(containerBuilder.Build);

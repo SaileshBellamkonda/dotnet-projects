@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.ClickHouse;
 public sealed class ClickHouseBuilder : ContainerBuilder<ClickHouseBuilder, ClickHouseContainer, ClickHouseConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string ClickHouseImage = "clickhouse/clickhouse-server:23.6-alpine";
-
-	/// <summary>
 	/// The port that the server listens on for the HTTP interface in the container.
 	/// </summary>
 	public const ushort HttpPort = 8123;
@@ -39,16 +33,6 @@ public sealed class ClickHouseBuilder : ContainerBuilder<ClickHouseBuilder, Clic
 	/// The password that is set when none is set.
 	/// </summary>
 	public const string DefaultPassword = "clickhouse";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="ClickHouseBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public ClickHouseBuilder()
-		: this(ClickHouseImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ClickHouseBuilder" /> class.

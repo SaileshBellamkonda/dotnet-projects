@@ -10,25 +10,9 @@ namespace GoldBull.Berth.Modules.RavenDb;
 public sealed class RavenDbBuilder : ContainerBuilder<RavenDbBuilder, RavenDbContainer, RavenDbConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string RavenDbImage = "ravendb/ravendb:5.4-ubuntu-latest";
-
-	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
 	public const ushort RavenDbPort = 8080;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="RavenDbBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public RavenDbBuilder()
-		: this(RavenDbImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="RavenDbBuilder" /> class.

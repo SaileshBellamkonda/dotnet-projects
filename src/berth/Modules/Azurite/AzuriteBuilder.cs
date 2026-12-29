@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.Azurite;
 public sealed class AzuriteBuilder : ContainerBuilder<AzuriteBuilder, AzuriteContainer, AzuriteConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string AzuriteImage = "mcr.microsoft.com/azure-storage/azurite:3.28.0";
-
-	/// <summary>
 	/// The port of the Blob service in the container.
 	/// </summary>
 	public const ushort BlobPort = 10000;
@@ -51,16 +45,6 @@ public sealed class AzuriteBuilder : ContainerBuilder<AzuriteBuilder, AzuriteCon
 		EnabledServices.Add(AzuriteService.Blob);
 		EnabledServices.Add(AzuriteService.Queue);
 		EnabledServices.Add(AzuriteService.Table);
-	}
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="AzuriteBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public AzuriteBuilder()
-		: this(AzuriteImage)
-	{
 	}
 
 	/// <summary>

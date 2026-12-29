@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.MongoDb;
 public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbContainer, MongoDbConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string MongoDbImage = "mongo:6.0";
-
-	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
 	public const ushort MongoDbPort = 27017;
@@ -51,16 +45,6 @@ public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbCon
 		"	echo 'The temporary mongod has exited.'",
 		"}",
 		string.Empty);
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="MongoDbBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public MongoDbBuilder()
-		: this(MongoDbImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="MongoDbBuilder" /> class.

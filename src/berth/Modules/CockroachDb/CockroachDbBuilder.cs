@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.CockroachDb;
 public sealed class CockroachDbBuilder : ContainerBuilder<CockroachDbBuilder, CockroachDbContainer, CockroachDbConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string CockroachDbImage = "cockroachdb/cockroach:latest-v23.1";
-
-	/// <summary>
 	/// The port that the server listens on for SQL connections in the container.
 	/// </summary>
 	public const ushort CockroachDbPort = 26257;
@@ -39,16 +33,6 @@ public sealed class CockroachDbBuilder : ContainerBuilder<CockroachDbBuilder, Co
 	/// The password that is used when none is set.
 	/// </summary>
 	public const string DefaultPassword = "";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="CockroachDbBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public CockroachDbBuilder()
-		: this(CockroachDbImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="CockroachDbBuilder" /> class.

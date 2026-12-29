@@ -110,9 +110,6 @@ public abstract class PostgreSqlContainerTest(PostgreSqlContainerTest.PostgreSql
 			get
 			{
 				var connectionStringBuilder = new NpgsqlConnectionStringBuilder(base.ConnectionString);
-#pragma warning disable CS0618 // The copied test sets it, although it does nothing now.
-				connectionStringBuilder.TrustServerCertificate = true;
-#pragma warning restore CS0618
 				connectionStringBuilder.SslMode = SslMode.Require;
 				return connectionStringBuilder.ConnectionString;
 			}

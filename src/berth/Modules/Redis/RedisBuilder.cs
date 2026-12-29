@@ -10,25 +10,9 @@ namespace GoldBull.Berth.Modules.Redis;
 public sealed class RedisBuilder : ContainerBuilder<RedisBuilder, RedisContainer, RedisConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string RedisImage = "redis:7.0";
-
-	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
 	public const ushort RedisPort = 6379;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="RedisBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public RedisBuilder()
-		: this(RedisImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="RedisBuilder" /> class.

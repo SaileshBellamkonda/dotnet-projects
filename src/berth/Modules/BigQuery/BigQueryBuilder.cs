@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.BigQuery;
 public sealed class BigQueryBuilder : ContainerBuilder<BigQueryBuilder, BigQueryContainer, BigQueryConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete constructor without an image parameter.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string BigQueryImage = "ghcr.io/goccy/bigquery-emulator:0.4";
-
-	/// <summary>
 	/// The port of the REST API in the container.
 	/// </summary>
 	public const ushort BigQueryPort = 9050;
@@ -24,16 +18,6 @@ public sealed class BigQueryBuilder : ContainerBuilder<BigQueryBuilder, BigQuery
 	/// The project of the emulator unless another one is set.
 	/// </summary>
 	public const string DefaultProjectId = "default";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="BigQueryBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public BigQueryBuilder()
-		: this(BigQueryImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="BigQueryBuilder" /> class.

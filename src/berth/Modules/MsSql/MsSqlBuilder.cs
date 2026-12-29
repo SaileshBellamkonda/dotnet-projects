@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.MsSql;
 public sealed class MsSqlBuilder : ContainerBuilder<MsSqlBuilder, MsSqlContainer, MsSqlConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string MsSqlImage = "mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04";
-
-	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
 	public const ushort MsSqlPort = 1433;
@@ -34,16 +28,6 @@ public sealed class MsSqlBuilder : ContainerBuilder<MsSqlBuilder, MsSqlContainer
 	/// The password that is set when none is set.
 	/// </summary>
 	public const string DefaultPassword = "yourStrong(!)Password";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="MsSqlBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public MsSqlBuilder()
-		: this(MsSqlImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="MsSqlBuilder" /> class.

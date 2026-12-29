@@ -288,19 +288,6 @@ namespace GoldBull.Berth.Builders
 		/// Copies the byte array content to the created container before it starts.
 		/// </summary>
 		/// <param name="resourceContent">The byte array content of the resource mapping.</param>
-		/// <param name="filePath">The target file path to copy the file to.</param>
-		/// <param name="uid">The user ID to set for the copied file or directory. Defaults to 0 (root).</param>
-		/// <param name="gid">The group ID to set for the copied file or directory. Defaults to 0 (root).</param>
-		/// <param name="fileMode">The POSIX file mode permission.</param>
-		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
-		[PublicAPI]
-		[Obsolete("Use WithResourceMapping(byte[], FilePath, UnixFileModes) instead.")]
-		TBuilderEntity WithResourceMapping(byte[] resourceContent, string filePath, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644);
-
-		/// <summary>
-		/// Copies the byte array content to the created container before it starts.
-		/// </summary>
-		/// <param name="resourceContent">The byte array content of the resource mapping.</param>
 		/// <param name="target">The target file path to copy the file to.</param>
 		/// <param name="uid">The user ID to set for the copied file or directory. Defaults to 0 (root).</param>
 		/// <param name="gid">The group ID to set for the copied file or directory. Defaults to 0 (root).</param>
@@ -328,40 +315,6 @@ namespace GoldBull.Berth.Builders
 		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 		[PublicAPI]
 		TBuilderEntity WithResourceMapping(byte[] resourceContent, FilePath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644);
-
-		/// <summary>
-		/// Copies the contents of a URL, a test host directory or file to the container before it starts.
-		/// </summary>
-		/// <remarks>
-		/// If the source corresponds to a file or the Uri scheme corresponds to a file,
-		/// the content is copied to the target directory path. If the Uri scheme
-		/// corresponds to HTTP or HTTPS, the content is copied to the target file path.
-		///
-		/// If you prefer to copy a file to a specific target file path instead of a
-		/// directory, use: <see cref="WithResourceMapping(FileInfo, FileInfo, uint, uint, UnixFileModes)" />.
-		/// </remarks>
-		/// <param name="source">The source URL, directory or file to be copied.</param>
-		/// <param name="target">The target directory or file path to copy the file to.</param>
-		/// <param name="uid">The user ID to set for the copied file or directory. Defaults to 0 (root).</param>
-		/// <param name="gid">The group ID to set for the copied file or directory. Defaults to 0 (root).</param>
-		/// <param name="fileMode">The POSIX file mode permission.</param>
-		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
-		[PublicAPI]
-		[Obsolete("Use one of the more specific WithResourceMapping(...) methods instead.")]
-		TBuilderEntity WithResourceMapping(string source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644);
-
-		/// <summary>
-		/// Copies a test host directory or file to the container before it starts.
-		/// </summary>
-		/// <param name="source">The source directory to be copied.</param>
-		/// <param name="target">The target directory path to copy the files to.</param>
-		/// <param name="uid">The user ID to set for the copied file or directory. Defaults to 0 (root).</param>
-		/// <param name="gid">The group ID to set for the copied file or directory. Defaults to 0 (root).</param>
-		/// <param name="fileMode">The POSIX file mode permission.</param>
-		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
-		[PublicAPI]
-		[Obsolete("Use WithResourceMapping(DirectoryPath, DirectoryPath, UnixFileModes) instead.")]
-		TBuilderEntity WithResourceMapping(DirectoryInfo source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644);
 
 		/// <summary>
 		/// Copies a test host directory or file to the container before it starts.
@@ -394,23 +347,6 @@ namespace GoldBull.Berth.Builders
 		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 		[PublicAPI]
 		TBuilderEntity WithResourceMapping(DirectoryPath source, DirectoryPath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644);
-
-		/// <summary>
-		/// Copies a test host directory or file to the given directory in the container before it starts.
-		/// </summary>
-		/// <remarks>
-		/// The filename is taken from the source and copied flat into the target directory.
-		/// Any source directory structure is not preserved.
-		/// </remarks>
-		/// <param name="source">The source file to be copied.</param>
-		/// <param name="target">The target directory path to copy the file to.</param>
-		/// <param name="uid">The user ID to set for the copied file or directory. Defaults to 0 (root).</param>
-		/// <param name="gid">The group ID to set for the copied file or directory. Defaults to 0 (root).</param>
-		/// <param name="fileMode">The POSIX file mode permission.</param>
-		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
-		[PublicAPI]
-		[Obsolete("Use WithResourceMapping(FilePath, DirectoryPath, UnixFileModes) instead.")]
-		TBuilderEntity WithResourceMapping(FileInfo source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644);
 
 		/// <summary>
 		/// Copies a test host directory or file to the given directory in the container before it starts.
@@ -475,29 +411,6 @@ namespace GoldBull.Berth.Builders
 		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 		[PublicAPI]
 		TBuilderEntity WithResourceMapping(FilePath source, FilePath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644);
-
-		/// <summary>
-		/// Copies a file from a URL to the container before it starts.
-		/// </summary>
-		/// <remarks>
-		/// If the Uri scheme corresponds to a file, the content is copied to the target
-		/// directory path. If the Uri scheme corresponds to HTTP or HTTPS, the content is
-		/// copied to the target file path.
-		///
-		/// The Uri scheme must be either <c>http</c>, <c>https</c> or <c>file</c>.
-		///
-		/// If you prefer to copy a file to a specific target file path instead of a
-		/// directory, use: <see cref="WithResourceMapping(FileInfo, FileInfo, uint, uint, UnixFileModes)" />.
-		/// </remarks>
-		/// <param name="source">The source URL of the file to be copied.</param>
-		/// <param name="target">The target directory or file path to copy the file to.</param>
-		/// <param name="uid">The user ID to set for the copied file or directory. Defaults to 0 (root).</param>
-		/// <param name="gid">The group ID to set for the copied file or directory. Defaults to 0 (root).</param>
-		/// <param name="fileMode">The POSIX file mode permission.</param>
-		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
-		[PublicAPI]
-		[Obsolete("Use WithResourceMapping(Uri, FilePath, UnixFileModes) or WithResourceMapping(Uri, DirectoryPath, UnixFileModes) instead.")]
-		TBuilderEntity WithResourceMapping(Uri source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644);
 
 		/// <summary>
 		/// Copies a file from a URL to the container before it starts.
@@ -787,21 +700,6 @@ namespace GoldBull.Berth.Builders
 		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 		[PublicAPI]
 		TBuilderEntity WithStartupCallback(Func<TContainerEntity, TConfigurationEntity, CancellationToken, Task> startupCallback);
-
-		/// <summary>
-		/// Sets the connection string provider.
-		/// </summary>
-		/// <remarks>
-		/// Containers built from the same builder share the connection string
-		/// provider. To create a connection string provider for each container,
-		/// use <see cref="WithConnectionStringProvider(IConnectionStringProviderFactory{TContainerEntity, TConfigurationEntity})" />
-		/// or <see cref="WithConnectionStringProvider(Func{IConnectionStringProvider{TContainerEntity, TConfigurationEntity}})" />.
-		/// </remarks>
-		/// <param name="connectionStringProvider">The connection string provider.</param>
-		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
-		[PublicAPI]
-		[Obsolete("Use WithConnectionStringProvider(IConnectionStringProviderFactory<TContainerEntity, TConfigurationEntity>) or WithConnectionStringProvider(Func<IConnectionStringProvider<TContainerEntity, TConfigurationEntity>>) instead.")]
-		TBuilderEntity WithConnectionStringProvider(IConnectionStringProvider<TContainerEntity, TConfigurationEntity> connectionStringProvider);
 
 		/// <summary>
 		/// Sets the connection string provider factory.

@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.Keycloak;
 public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, KeycloakContainer, KeycloakConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string KeycloakImage = "quay.io/keycloak/keycloak:21.1";
-
-	/// <summary>
 	/// The port of the web interface and the API in the container.
 	/// </summary>
 	public const ushort KeycloakPort = 8080;
@@ -34,16 +28,6 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 	/// The default password of the administrator.
 	/// </summary>
 	public const string DefaultPassword = "admin";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="KeycloakBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public KeycloakBuilder()
-		: this(KeycloakImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="KeycloakBuilder" /> class.
@@ -133,10 +117,19 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 	/// <returns>A configured instance of <see cref="KeycloakBuilder" />.</returns>
 	public KeycloakBuilder WithRealm(string realmConfigurationFilePath)
 	{
-#pragma warning disable CS0618 // Only the obsolete overload takes a file, a directory or a URL, as the copied method does.
-		return WithCommand("--import-realm")
-			.WithResourceMapping(realmConfigurationFilePath, "/opt/keycloak/data/import/");
-#pragma warning restore CS0618
+		DirectoryPath target = DirectoryPath.Of("/opt/keycloak/data/import/");
+		KeycloakBuilder builder = WithCommand("--import-realm");
+
+		if (Uri.TryCreate(realmConfigurationFilePath, UriKind.Absolute, out Uri? uri)
+			&& Uri.IsWellFormedUriString(realmConfigurationFilePath, UriKind.Absolute)
+			&& (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeFile))
+		{
+			return builder.WithResourceMapping(uri, target);
+		}
+
+		return File.GetAttributes(realmConfigurationFilePath).HasFlag(FileAttributes.Directory)
+			? builder.WithResourceMapping(DirectoryPath.Of(realmConfigurationFilePath), target)
+			: builder.WithResourceMapping(FilePath.Of(realmConfigurationFilePath), target);
 	}
 
 	/// <inheritdoc />

@@ -43,7 +43,7 @@ public sealed class CopyArchiveTest : IAsyncLifetime
 		await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 #pragma warning restore CS0618
 			.WithEntrypoint(CommonCommands.SleepInfinity)
-			.WithResourceMapping(_content, "/before/" + name, Owner, Owner, Unix.FileMode755)
+			.WithResourceMapping(_content, FilePath.Of("/before/" + name), Owner, Owner, Unix.FileMode755)
 			.Build();
 
 		await container.StartAsync(TestContext.Current.CancellationToken);

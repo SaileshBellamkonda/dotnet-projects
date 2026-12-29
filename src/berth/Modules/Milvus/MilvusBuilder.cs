@@ -15,12 +15,6 @@ public sealed class MilvusBuilder : ContainerBuilder<MilvusBuilder, MilvusContai
 	public const string MilvusEtcdConfigFilePath = "/milvus/configs/embedEtcd.yaml";
 
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string MilvusImage = "milvusdb/milvus:v2.3.10";
-
-	/// <summary>
 	/// The port that the server listens on for management requests in the container.
 	/// </summary>
 	public const ushort MilvusManagementPort = 9091;
@@ -31,16 +25,6 @@ public sealed class MilvusBuilder : ContainerBuilder<MilvusBuilder, MilvusContai
 	public const ushort MilvusGrpcPort = 19530;
 
 	private static readonly byte[] EtcdConfig = Encoding.Default.GetBytes(string.Join("\n", "advertise-client-urls: http://0.0.0.0:2379", "listen-client-urls: http://0.0.0.0:2379"));
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="MilvusBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public MilvusBuilder()
-		: this(MilvusImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="MilvusBuilder" /> class.

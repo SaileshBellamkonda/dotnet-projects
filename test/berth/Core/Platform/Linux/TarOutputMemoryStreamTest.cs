@@ -201,21 +201,21 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 				.WithResourceMapping(_testFile, new FileInfo(targetFilePath1))
 				.WithResourceMapping(new Uri(_testFileUri), new FileInfo(targetFilePath2))
 				.WithResourceMapping(new Uri(_testFileUri), targetFilePath3.AsFile())
-				.WithResourceMapping(httpFileUri, targetFilePath4)
+				.WithResourceMapping(httpFileUri, targetFilePath4.AsFile())
 				.WithResourceMapping(fileContent, new FileInfo(targetFilePath5))
 				.WithResourceMapping(fileContent, targetFilePath6.AsFile())
-				.WithResourceMapping(fileContent, targetFilePath7)
+				.WithResourceMapping(fileContent, targetFilePath7.AsFile())
 				.WithResourceMapping(_testFile.FullName.AsFile(), targetFilePath8.AsFile())
-				.WithResourceMapping(_testFile.FullName, targetDirectoryPath1)
-				.WithResourceMapping(_testFile, targetDirectoryPath2)
+				.WithResourceMapping(_testFile.FullName.AsFile(), targetDirectoryPath1.AsDirectory())
+				.WithResourceMapping(_testFile, new DirectoryInfo(targetDirectoryPath2))
 				.WithResourceMapping(_testFile, new DirectoryInfo(targetDirectoryPath3))
-				.WithResourceMapping(_testFile.Directory!, targetDirectoryPath4)
+				.WithResourceMapping(_testFile.Directory!, new DirectoryInfo(targetDirectoryPath4))
 				.WithResourceMapping(_testFile.Directory!, new DirectoryInfo(targetDirectoryPath5))
 				.WithResourceMapping(new Uri(_testFileUri), new DirectoryInfo(targetDirectoryPath6))
 				.WithResourceMapping(new Uri(_testFileUri), targetDirectoryPath7.AsDirectory())
 				.WithResourceMapping(_testFile.FullName.AsFile(), targetDirectoryPath8.AsDirectory())
 				.WithResourceMapping(_testFile.Directory!.FullName.AsDirectory(), targetDirectoryPath9.AsDirectory())
-				.WithResourceMapping(new Uri(_testFileUri), targetDirectoryPath12)
+				.WithResourceMapping(new Uri(_testFileUri), targetDirectoryPath12.AsDirectory())
 				.Build();
 
 			// When
@@ -280,7 +280,7 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 			await using var container = new ContainerBuilder(CommonImages.Alpine)
 #pragma warning restore CS0618
 				.WithEntrypoint(CommonCommands.SleepInfinity)
-				.WithResourceMapping(resourceContent, targetFilePath1, uid, gid, mode)
+				.WithResourceMapping(resourceContent, targetFilePath1.AsFile(), uid, gid, mode)
 				.Build();
 
 			// When

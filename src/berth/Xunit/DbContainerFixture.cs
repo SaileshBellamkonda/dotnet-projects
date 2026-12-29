@@ -16,7 +16,7 @@ namespace GoldBull.Berth.Xunit;
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "xunit disposes the lifetime, which disposes the field.")]
 public abstract class DbContainerFixture<TBuilderEntity, TContainerEntity>(IMessageSink? messageSink)
 	: ContainerFixture<TBuilderEntity, TContainerEntity>(messageSink), IDbContainerTestMethods
-	where TBuilderEntity : IContainerBuilder<TBuilderEntity, TContainerEntity, IContainerConfiguration>, new()
+	where TBuilderEntity : IContainerBuilder<TBuilderEntity, TContainerEntity, IContainerConfiguration>
 	where TContainerEntity : IContainer, IDatabaseContainer
 {
 	private DbContainerTestMethods? _testMethods;

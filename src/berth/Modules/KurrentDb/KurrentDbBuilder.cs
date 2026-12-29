@@ -10,25 +10,9 @@ namespace GoldBull.Berth.Modules.KurrentDb;
 public sealed class KurrentDbBuilder : ContainerBuilder<KurrentDbBuilder, KurrentDbContainer, KurrentDbConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string KurrentDbImage = "kurrentplatform/kurrentdb:25.1";
-
-	/// <summary>
 	/// The port of the gRPC and HTTP endpoint in the container.
 	/// </summary>
 	public const ushort KurrentDbPort = 2113;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="KurrentDbBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public KurrentDbBuilder()
-		: this(KurrentDbImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="KurrentDbBuilder" /> class.

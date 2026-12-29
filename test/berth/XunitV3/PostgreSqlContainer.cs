@@ -11,10 +11,8 @@ public sealed partial class PostgreSqlContainerTest(ITestOutputHelper testOutput
 {
 	protected override PostgreSqlBuilder Configure()
 	{
-#pragma warning disable CS0618 // The copied test uses the obsolete member.
 		return new PostgreSqlBuilder("postgres:15.1")
-#pragma warning restore CS0618
-			.WithResourceMapping("Chinook_PostgreSql_AutoIncrementPKs.sql", "/docker-entrypoint-initdb.d/");
+			.WithResourceMapping(FilePath.Of("Chinook_PostgreSql_AutoIncrementPKs.sql"), DirectoryPath.Of("/docker-entrypoint-initdb.d/"));
 	}
 }
 // # --8<-- [end:ConfigurePostgreSqlContainer]
@@ -42,15 +40,6 @@ public sealed partial class PostgreSqlContainerTest
 
 public sealed partial class PostgreSqlContainerTest
 {
-	[Fact]
-	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
-	public void ImageShouldMatchDefaultModuleImage()
-	{
-#pragma warning disable CS0618 // The copied test uses the obsolete member.
-		Assert.Equal(PostgreSqlBuilder.PostgreSqlImage, Container.Image.FullName);
-#pragma warning restore CS0618
-	}
-
 	// # --8<-- [start:RunTests]
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]

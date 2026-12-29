@@ -12,7 +12,7 @@ namespace GoldBull.Berth.Xunit;
 /// <typeparam name="TContainerEntity">The container entity.</typeparam>
 [SuppressMessage("Design", "CA1033:Interface methods should be callable by child types", Justification = "Subclasses override the protected members that the explicit implementations call.")]
 public abstract class ContainerLifetime<TBuilderEntity, TContainerEntity> : IAsyncLifetime
-	where TBuilderEntity : IContainerBuilder<TBuilderEntity, TContainerEntity, IContainerConfiguration>, new()
+	where TBuilderEntity : IContainerBuilder<TBuilderEntity, TContainerEntity, IContainerConfiguration>
 	where TContainerEntity : IContainer
 {
 	private readonly Lazy<TContainerEntity> _container;
@@ -25,9 +25,7 @@ public abstract class ContainerLifetime<TBuilderEntity, TContainerEntity> : IAsy
 	/// <param name="logger">The logger of the container.</param>
 	protected ContainerLifetime(ILogger logger)
 	{
-#pragma warning disable CS0618 // Subclasses may still override the obsolete overload.
-		_container = new Lazy<TContainerEntity>(() => Configure(Configure()).WithLogger(logger).Build());
-#pragma warning restore CS0618
+		_container = new Lazy<TContainerEntity>(() => Configure().WithLogger(logger).Build());
 	}
 
 	/// <summary>
@@ -76,31 +74,7 @@ public abstract class ContainerLifetime<TBuilderEntity, TContainerEntity> : IAsy
 	///   </code>
 	/// </example>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
-	protected virtual TBuilderEntity Configure() => new();
-
-	/// <summary>
-	/// Extension method to further configure the container instance.
-	/// </summary>
-	/// <example>
-	///   <code>
-	///   public class MariaDbRootUserFixture(IMessageSink messageSink) : DbContainerFixture&lt;MariaDbBuilder, MariaDbContainer&gt;(messageSink)
-	///   {
-	///     public override DbProviderFactory DbProviderFactory =&gt; MySqlConnectorFactory.Instance;
-	///   <br />
-	///     protected override MariaDbBuilder Configure(MariaDbBuilder builder)
-	///     {
-	///       return builder.WithUsername("root");
-	///     }
-	///   }
-	///   </code>
-	/// </example>
-	/// <param name="builder">The container builder to configure.</param>
-	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
-	[Obsolete("This method is obsolete and will be removed. Use the parameterless Configure() method and create the builder explicitly instead.")]
-	protected virtual TBuilderEntity Configure(TBuilderEntity builder)
-	{
-		return builder;
-	}
+	protected abstract TBuilderEntity Configure();
 
 	/// <inheritdoc cref="IAsyncLifetime.InitializeAsync" />
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The exception is kept and thrown again when the container is used.")]

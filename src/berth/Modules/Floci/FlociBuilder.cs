@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.Floci;
 public sealed class FlociBuilder : ContainerBuilder<FlociBuilder, FlociContainer, FlociConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string FlociImage = "floci/floci:1.5.13";
-
-	/// <summary>
 	/// The port that Floci listens on in the container.
 	/// </summary>
 	public const ushort FlociPort = 4566;
@@ -34,15 +28,6 @@ public sealed class FlociBuilder : ContainerBuilder<FlociBuilder, FlociContainer
 	/// The region that a client can use.
 	/// </summary>
 	public const string Region = "us-east-1";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="FlociBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public FlociBuilder()
-		: this(FlociImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="FlociBuilder" /> class.

@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.LowkeyVault;
 public sealed class LowkeyVaultBuilder : ContainerBuilder<LowkeyVaultBuilder, LowkeyVaultContainer, LowkeyVaultConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string LowkeyVaultImage = "nagyesta/lowkey-vault:2.7.1-ubi9-minimal";
-
-	/// <summary>
 	/// The port that the vault listens on in the container.
 	/// </summary>
 	public const ushort LowkeyVaultPort = 8443;
@@ -24,16 +18,6 @@ public sealed class LowkeyVaultBuilder : ContainerBuilder<LowkeyVaultBuilder, Lo
 	/// The port of the token and metadata endpoints in the container.
 	/// </summary>
 	public const ushort LowkeyVaultTokenPort = 8080;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="LowkeyVaultBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public LowkeyVaultBuilder()
-		: this(LowkeyVaultImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="LowkeyVaultBuilder" /> class.

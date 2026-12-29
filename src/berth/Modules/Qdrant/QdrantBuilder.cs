@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.Qdrant;
 public sealed class QdrantBuilder : ContainerBuilder<QdrantBuilder, QdrantContainer, QdrantConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string QdrantImage = "qdrant/qdrant:v1.13.4";
-
-	/// <summary>
 	/// The port that the server listens on for HTTP requests in the container.
 	/// </summary>
 	public const ushort QdrantHttpPort = 6333;
@@ -34,16 +28,6 @@ public sealed class QdrantBuilder : ContainerBuilder<QdrantBuilder, QdrantContai
 	/// The path in the container of the private key of the TLS certificate.
 	/// </summary>
 	public const string CertificateKeyFilePath = "/qdrant/tls/key.pem";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="QdrantBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public QdrantBuilder()
-		: this(QdrantImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="QdrantBuilder" /> class.

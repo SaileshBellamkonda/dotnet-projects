@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.PostgreSql;
 public sealed class PostgreSqlBuilder : ContainerBuilder<PostgreSqlBuilder, PostgreSqlContainer, PostgreSqlConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string PostgreSqlImage = "postgres:15.1";
-
-	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
 	public const ushort PostgreSqlPort = 5432;
@@ -52,16 +46,6 @@ public sealed class PostgreSqlBuilder : ContainerBuilder<PostgreSqlBuilder, Post
 	private const string CaCertificateFilePath = CertificateDirectoryPath + "/root.crt";
 
 	private const string SslEntrypointScript = "install -d " + CertificateDirectoryPath + "; install -m 600 " + MappedCertificateDirectoryPath + "/* " + CertificateDirectoryPath + "; if [ \"$(id -u)\" = 0 ]; then chown -R postgres " + CertificateDirectoryPath + "; fi; exec docker-entrypoint.sh \"$@\"";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="PostgreSqlBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public PostgreSqlBuilder()
-		: this(PostgreSqlImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="PostgreSqlBuilder" /> class.

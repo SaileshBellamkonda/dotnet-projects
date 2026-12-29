@@ -234,13 +234,6 @@ namespace GoldBull.Berth.Builders
 		}
 
 		/// <inheritdoc />
-		[Obsolete("Use WithResourceMapping(byte[], FilePath, UnixFileModes) instead.")]
-		public TBuilderEntity WithResourceMapping(byte[] resourceContent, string filePath, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
-		{
-			return WithResourceMapping(new BinaryResourceMapping(resourceContent, filePath, uid, gid, fileMode));
-		}
-
-		/// <inheritdoc />
 		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public TBuilderEntity WithResourceMapping(byte[] resourceContent, FileInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 		{
@@ -254,35 +247,6 @@ namespace GoldBull.Berth.Builders
 		}
 
 		/// <inheritdoc />
-		[Obsolete("Use one of the more specific WithResourceMapping(...) methods instead.")]
-		public TBuilderEntity WithResourceMapping(string source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
-		{
-			if (Uri.IsWellFormedUriString(source, UriKind.Absolute) && Uri.TryCreate(source, UriKind.Absolute, out var uri) && new[] { Uri.UriSchemeHttp, Uri.UriSchemeHttps, Uri.UriSchemeFile }.Contains(uri.Scheme))
-			{
-				return WithResourceMapping(uri, target, uid, gid, fileMode);
-			}
-
-			var fileAttributes = File.GetAttributes(source);
-
-			if ((fileAttributes & FileAttributes.Directory) == FileAttributes.Directory)
-			{
-				return WithResourceMapping(DirectoryPath.Of(source), DirectoryPath.Of(target), uid, gid, fileMode);
-			}
-			else
-			{
-				return WithResourceMapping(FilePath.Of(source), DirectoryPath.Of(target), uid, gid, fileMode);
-			}
-		}
-
-		/// <inheritdoc />
-		[Obsolete("Use WithResourceMapping(DirectoryPath, DirectoryPath, UnixFileModes) instead.")]
-		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
-		public TBuilderEntity WithResourceMapping(DirectoryInfo source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
-		{
-			return WithResourceMapping(DirectoryPath.Of(source.FullName), DirectoryPath.Of(target), uid, gid, fileMode);
-		}
-
-		/// <inheritdoc />
 		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public TBuilderEntity WithResourceMapping(DirectoryInfo source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 		{
@@ -293,14 +257,6 @@ namespace GoldBull.Berth.Builders
 		public TBuilderEntity WithResourceMapping(DirectoryPath source, DirectoryPath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 		{
 			return WithResourceMapping(new FileResourceMapping(source.Value, target.Value, uid, gid, fileMode));
-		}
-
-		/// <inheritdoc />
-		[Obsolete("Use WithResourceMapping(FilePath, DirectoryPath, UnixFileModes) instead.")]
-		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
-		public TBuilderEntity WithResourceMapping(FileInfo source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
-		{
-			return WithResourceMapping(FilePath.Of(source.FullName), DirectoryPath.Of(target), uid, gid, fileMode);
 		}
 
 		/// <inheritdoc />
@@ -335,21 +291,6 @@ namespace GoldBull.Berth.Builders
 					var resourceContent = streamReader.ReadBytes((int)streamReader.BaseStream.Length);
 					return WithResourceMapping(resourceContent, target, uid, gid, fileMode);
 				}
-			}
-		}
-
-		/// <inheritdoc />
-		[Obsolete("Use WithResourceMapping(Uri, FilePath, UnixFileModes) or WithResourceMapping(Uri, DirectoryPath, UnixFileModes) instead.")]
-		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
-		public TBuilderEntity WithResourceMapping(Uri source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
-		{
-			if (source.IsFile)
-			{
-				return WithResourceMapping(source, DirectoryPath.Of(target), uid, gid, fileMode);
-			}
-			else
-			{
-				return WithResourceMapping(source, FilePath.Of(target), uid, gid, fileMode);
 			}
 		}
 
@@ -526,13 +467,6 @@ namespace GoldBull.Berth.Builders
 		public TBuilderEntity WithStartupCallback(Func<TContainerEntity, TConfigurationEntity, CancellationToken, Task> startupCallback)
 		{
 			return Clone(new ContainerConfiguration(startupCallback: (container, configuration, ct) => startupCallback((TContainerEntity)container, (TConfigurationEntity)configuration, ct)));
-		}
-
-		/// <inheritdoc />
-		[Obsolete("Use WithConnectionStringProvider(IConnectionStringProviderFactory<TContainerEntity, TConfigurationEntity>) or WithConnectionStringProvider(Func<IConnectionStringProvider<TContainerEntity, TConfigurationEntity>>) instead.")]
-		public TBuilderEntity WithConnectionStringProvider(IConnectionStringProvider<TContainerEntity, TConfigurationEntity> connectionStringProvider)
-		{
-			return WithConnectionStringProvider(() => connectionStringProvider);
 		}
 
 		/// <inheritdoc />

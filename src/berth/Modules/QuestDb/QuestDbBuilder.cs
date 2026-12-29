@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.QuestDb;
 public sealed class QuestDbBuilder : ContainerBuilder<QuestDbBuilder, QuestDbContainer, QuestDbConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string QuestDbImage = "questdb/questdb:10.0.1";
-
-	/// <summary>
 	/// The port that the server listens on for the PostgreSQL wire protocol in the container.
 	/// </summary>
 	public const ushort QuestDbPgPort = 8812;
@@ -44,16 +38,6 @@ public sealed class QuestDbBuilder : ContainerBuilder<QuestDbBuilder, QuestDbCon
 	/// The database name of the connection string.
 	/// </summary>
 	public const string DefaultDatabase = "qdb";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="QuestDbBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public QuestDbBuilder()
-		: this(QuestDbImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="QuestDbBuilder" /> class.

@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.Cassandra;
 public sealed class CassandraBuilder : ContainerBuilder<CassandraBuilder, CassandraContainer, CassandraConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string CassandraImage = "cassandra:5.0";
-
-	/// <summary>
 	/// The port of the CQL native transport in the container.
 	/// </summary>
 	public const ushort CqlPort = 9042;
@@ -24,16 +18,6 @@ public sealed class CassandraBuilder : ContainerBuilder<CassandraBuilder, Cassan
 	/// The name of the datacenter of the node.
 	/// </summary>
 	public const string DefaultDatacenterName = "dc1";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="CassandraBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public CassandraBuilder()
-		: this(CassandraImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="CassandraBuilder" /> class.

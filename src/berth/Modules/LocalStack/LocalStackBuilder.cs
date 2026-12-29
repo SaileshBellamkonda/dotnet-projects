@@ -10,25 +10,9 @@ namespace GoldBull.Berth.Modules.LocalStack;
 public sealed class LocalStackBuilder : ContainerBuilder<LocalStackBuilder, LocalStackContainer, LocalStackConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string LocalStackImage = "localstack/localstack:2.0";
-
-	/// <summary>
 	/// The port that LocalStack listens on in the container.
 	/// </summary>
 	public const ushort LocalStackPort = 4566;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="LocalStackBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public LocalStackBuilder()
-		: this(LocalStackImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="LocalStackBuilder" /> class.

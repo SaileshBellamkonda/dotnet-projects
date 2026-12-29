@@ -10,25 +10,9 @@ namespace GoldBull.Berth.Modules.JanusGraph;
 public sealed class JanusGraphBuilder : ContainerBuilder<JanusGraphBuilder, JanusGraphContainer, JanusGraphConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string JanusGraphImage = "janusgraph/janusgraph:1.0.0";
-
-	/// <summary>
 	/// The port of the Gremlin server in the container.
 	/// </summary>
 	public const ushort JanusGraphPort = 8182;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="JanusGraphBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public JanusGraphBuilder()
-		: this(JanusGraphImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="JanusGraphBuilder" /> class.

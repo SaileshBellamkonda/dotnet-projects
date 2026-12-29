@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.Mailpit;
 public sealed class MailpitBuilder : ContainerBuilder<MailpitBuilder, MailpitContainer, MailpitConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string MailpitImage = "axllent/mailpit:v1.30";
-
-	/// <summary>
 	/// The port of the SMTP server in the container.
 	/// </summary>
 	public const ushort SmtpPort = 1025;
@@ -24,15 +18,6 @@ public sealed class MailpitBuilder : ContainerBuilder<MailpitBuilder, MailpitCon
 	/// The port of the web interface and the API in the container.
 	/// </summary>
 	public const ushort WebPort = 8025;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="MailpitBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public MailpitBuilder()
-		: this(MailpitImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="MailpitBuilder" /> class.

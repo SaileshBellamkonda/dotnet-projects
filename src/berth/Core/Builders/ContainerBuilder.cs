@@ -43,17 +43,6 @@ namespace GoldBull.Berth.Builders
 		/// <summary>
 		/// Initializes a new instance of the <see cref="ContainerBuilder" /> class.
 		/// </summary>
-		[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-		[ExcludeFromCodeCoverage]
-		public ContainerBuilder()
-			: this(new ContainerConfiguration())
-		{
-			DockerResourceConfiguration = Init().DockerResourceConfiguration;
-		}
-
-		/// <summary>
-		/// Initializes a new instance of the <see cref="ContainerBuilder" /> class.
-		/// </summary>
 		/// <param name="image">
 		/// The full Docker image name, including the image repository and tag
 		/// (e.g., <c>repository:tag</c>).

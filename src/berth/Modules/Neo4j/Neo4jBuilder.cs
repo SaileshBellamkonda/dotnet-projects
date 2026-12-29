@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.Neo4j;
 public sealed class Neo4jBuilder : ContainerBuilder<Neo4jBuilder, Neo4jContainer, Neo4jConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string Neo4jImage = "neo4j:5.4";
-
-	/// <summary>
 	/// The port of the HTTP interface in the container.
 	/// </summary>
 	public const ushort Neo4jHttpPort = 7474;
@@ -24,16 +18,6 @@ public sealed class Neo4jBuilder : ContainerBuilder<Neo4jBuilder, Neo4jContainer
 	/// The port of the Bolt protocol in the container.
 	/// </summary>
 	public const ushort Neo4jBoltPort = 7687;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="Neo4jBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public Neo4jBuilder()
-		: this(Neo4jImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="Neo4jBuilder" /> class.

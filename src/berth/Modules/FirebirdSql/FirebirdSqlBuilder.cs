@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.FirebirdSql;
 public sealed class FirebirdSqlBuilder : ContainerBuilder<FirebirdSqlBuilder, FirebirdSqlContainer, FirebirdSqlConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string FirebirdSqlImage = "jacobalberty/firebird:v4.0";
-
-	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
 	public const ushort FirebirdSqlPort = 3050;
@@ -41,16 +35,6 @@ public sealed class FirebirdSqlBuilder : ContainerBuilder<FirebirdSqlBuilder, Fi
 	public const string DefaultSysdbaPassword = "masterkey";
 
 	private const string TestQueryString = "SELECT 1 FROM RDB$DATABASE;";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="FirebirdSqlBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public FirebirdSqlBuilder()
-		: this(FirebirdSqlImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="FirebirdSqlBuilder" /> class.

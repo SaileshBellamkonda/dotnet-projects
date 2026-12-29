@@ -30,12 +30,6 @@ public sealed class ElasticsearchBuilder : ContainerBuilder<ElasticsearchBuilder
 	public const string ElasticsearchHttpCaCertificateFilePath = "/usr/share/elasticsearch/config/certs/http_ca.crt";
 
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string ElasticsearchImage = "elasticsearch:8.6.1";
-
-	/// <summary>
 	/// The port that the server listens on for HTTP requests in the container.
 	/// </summary>
 	public const ushort ElasticsearchHttpsPort = 9200;
@@ -56,16 +50,6 @@ public sealed class ElasticsearchBuilder : ContainerBuilder<ElasticsearchBuilder
 	public const string DefaultPassword = "elastic";
 
 	private static readonly byte[] DefaultMemoryVmOption = Encoding.Default.GetBytes(string.Join("\n", "-Xms2147483648", "-Xmx2147483648"));
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="ElasticsearchBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public ElasticsearchBuilder()
-		: this(ElasticsearchImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ElasticsearchBuilder" /> class.

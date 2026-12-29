@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.Redpanda;
 public sealed class RedpandaBuilder : ContainerBuilder<RedpandaBuilder, RedpandaContainer, RedpandaConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string RedpandaImage = "docker.redpanda.com/redpandadata/redpanda:v22.2.1";
-
-	/// <summary>
 	/// The port of the Kafka API for clients on the host.
 	/// </summary>
 	public const ushort RedpandaPort = 9092;
@@ -29,16 +23,6 @@ public sealed class RedpandaBuilder : ContainerBuilder<RedpandaBuilder, Redpanda
 	/// The path of the startup script in the container.
 	/// </summary>
 	public const string StartupScriptFilePath = "/testcontainers.sh";
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="RedpandaBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public RedpandaBuilder()
-		: this(RedpandaImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="RedpandaBuilder" /> class.

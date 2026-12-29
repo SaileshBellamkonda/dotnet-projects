@@ -20,12 +20,6 @@ public sealed class ServiceBusBuilder : ContainerBuilder<ServiceBusBuilder, Serv
 	public const string DatabaseNetworkAlias = "database-container";
 
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string ServiceBusImage = "mcr.microsoft.com/azure-messaging/servicebus-emulator:latest";
-
-	/// <summary>
 	/// The port of the AMQP endpoint in the container.
 	/// </summary>
 	public const ushort ServiceBusPort = 5672;
@@ -34,16 +28,6 @@ public sealed class ServiceBusBuilder : ContainerBuilder<ServiceBusBuilder, Serv
 	/// The port of the HTTP endpoint in the container.
 	/// </summary>
 	public const ushort ServiceBusHttpPort = 5300;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="ServiceBusBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public ServiceBusBuilder()
-		: this(ServiceBusImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ServiceBusBuilder" /> class.

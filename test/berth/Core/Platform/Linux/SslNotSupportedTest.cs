@@ -16,9 +16,7 @@ public sealed class SslNotSupportedTest
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public void WithSslThrowsInvalidOperationException()
 	{
-#pragma warning disable CS0618 // The test covers the constructor without an image.
-		var exception = Assert.Throws<InvalidOperationException>(() => new ContainerBuilder().WithSsl(CertificateFilePath, CertificateKeyFilePath).Build());
-#pragma warning restore CS0618
+		var exception = Assert.Throws<InvalidOperationException>(() => new ContainerBuilder(CommonImages.Alpine).WithSsl(CertificateFilePath, CertificateKeyFilePath).Build());
 		Assert.Equal("The module does not support SSL.", exception.Message);
 	}
 }

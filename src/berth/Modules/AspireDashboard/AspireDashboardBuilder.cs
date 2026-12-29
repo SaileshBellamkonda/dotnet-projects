@@ -10,12 +10,6 @@ namespace GoldBull.Berth.Modules.AspireDashboard;
 public sealed class AspireDashboardBuilder : ContainerBuilder<AspireDashboardBuilder, AspireDashboardContainer, AspireDashboardConfiguration>
 {
 	/// <summary>
-	/// The image of the obsolete parameterless constructor.
-	/// </summary>
-	[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	public const string AspireDashboardImage = "mcr.microsoft.com/dotnet/aspire-dashboard:13";
-
-	/// <summary>
 	/// The port of the web interface in the container.
 	/// </summary>
 	public const ushort AspireDashboardHttpPort = 18888;
@@ -29,16 +23,6 @@ public sealed class AspireDashboardBuilder : ContainerBuilder<AspireDashboardBui
 	/// The port of the OTLP endpoint over HTTP in the container.
 	/// </summary>
 	public const ushort AspireDashboardOtlpHttpPort = 18890;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="AspireDashboardBuilder" /> class.
-	/// </summary>
-	[Obsolete("This parameterless constructor is obsolete and will be removed. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
-	[ExcludeFromCodeCoverage]
-	public AspireDashboardBuilder()
-		: this(AspireDashboardImage)
-	{
-	}
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="AspireDashboardBuilder" /> class.
@@ -97,9 +81,6 @@ public sealed class AspireDashboardBuilder : ContainerBuilder<AspireDashboardBui
 	protected override AspireDashboardBuilder Init()
 	{
 		return base.Init()
-#pragma warning disable CS0618 // The copied code uses the obsolete member.
-			.WithImage(AspireDashboardImage)
-#pragma warning restore CS0618
 			.WithPortBinding(AspireDashboardHttpPort, true)
 			.WithPortBinding(AspireDashboardOtlpGrpcPort, true)
 			.WithPortBinding(AspireDashboardOtlpHttpPort, true)
