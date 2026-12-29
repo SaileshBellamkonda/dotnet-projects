@@ -11,7 +11,7 @@ namespace GoldBull.NetTiller.Protocol.NetConf;
 /// <summary>
 /// The XML that a step reads: the fragments of a request, checked before the device is contacted, and the data of a reply that says whether a change is already there.
 /// </summary>
-internal static class NetConfData
+internal static partial class NetConfData
 {
 	private static readonly XNamespace _base = "urn:ietf:params:xml:ns:netconf:base:1.0";
 
@@ -47,11 +47,6 @@ internal static class NetConfData
 	/// <returns>The top-level elements of the data.</returns>
 	internal static IReadOnlyList<XElement> Unwrap(IReadOnlyList<XElement> elements) =>
 		elements is [{ Name.LocalName: "config" } only] && (only.Name.Namespace == XNamespace.None || only.Name.Namespace == _base) ? [.. only.Elements()] : elements;
-
-	/// <summary>Determines whether an element of the configuration carries <c>operation="create"</c>.</summary>
-	/// <param name="elements">The top-level elements.</param>
-	/// <returns><see langword="true"/> when one does.</returns>
-	internal static bool Creates(IReadOnlyList<XElement> elements) => Operations(elements).Any(static value => value == "create");
 
 	/// <summary>Determines whether a read of the data can prove that the configuration is applied: it cannot when something is deleted, removed or replaced.</summary>
 	/// <param name="elements">The top-level elements.</param>

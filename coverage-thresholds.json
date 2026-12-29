@@ -992,16 +992,20 @@
       }
     },
     "GoldBull.NetTiller.Protocol.NetConf.DTFx": {
-      "root": "src/nettiller/Protocol/NetConf/DTFx",
+      "root": "src/nettiller/Protocol/NetConf",
       "feeds": [
         "nettiller-netconf-dtfx-activities"
       ],
       "line": 99.0,
       "branch": 93.0,
       "folders": {
-        "(root)": {
+        "DTFx": {
           "line": 99.0,
           "branch": 93.0
+        },
+        "Shared": {
+          "line": 99.0,
+          "branch": 97.1
         }
       }
     },
@@ -1020,16 +1024,20 @@
       }
     },
     "GoldBull.NetTiller.Protocol.NetConf.DTFx.Activities": {
-      "root": "src/nettiller/Protocol/NetConf/DTFx/Activities",
+      "root": "src/nettiller/Protocol/NetConf",
       "feeds": [
         "nettiller-netconf-dtfx-activities"
       ],
       "line": 99.0,
       "branch": 97.0,
       "folders": {
-        "(root)": {
+        "DTFx": {
           "line": 99.0,
           "branch": 97.0
+        },
+        "Shared": {
+          "line": 99.0,
+          "branch": 97.2
         }
       }
     },
@@ -1048,14 +1056,18 @@
       }
     },
     "GoldBull.NetTiller.Protocol.NetConf.Workflow.Steps": {
-      "root": "src/nettiller/Protocol/NetConf/Workflow/Steps",
+      "root": "src/nettiller/Protocol/NetConf",
       "feeds": [
         "nettiller-netconf-workflow-steps"
       ],
       "line": 99.0,
       "branch": 96.0,
       "folders": {
-        "(root)": {
+        "Shared": {
+          "line": 99.0,
+          "branch": 97.2
+        },
+        "Workflow": {
           "line": 99.0,
           "branch": 96.0
         }

@@ -15,6 +15,7 @@
 
 	<ItemGroup>
 		<Compile Include="..\..\Shared\NetConfData.cs" Link="NetConfData.cs" />
+		<Compile Include="..\..\Shared\NetConfData.Creates.cs" Link="NetConfData.Creates.cs" />
 	</ItemGroup>
 
 	<ItemGroup>

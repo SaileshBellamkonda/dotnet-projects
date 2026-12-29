@@ -3,7 +3,6 @@
 	<PropertyGroup>
 		<Description>NETCONF protocol package for NetTiller: typed access to the datastores of a network device over TLS, as RFC 6241 and RFC 7589 define it.</Description>
 		<IsAotCompatible>true</IsAotCompatible>
-		<UseLogging>true</UseLogging>
 	</PropertyGroup>
 
 	<!-- Workflow\ and DTFx\ hold projects of their own, so no default item glob may pick up their files. -->

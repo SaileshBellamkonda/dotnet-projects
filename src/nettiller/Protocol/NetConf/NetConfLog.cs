@@ -28,19 +28,15 @@ internal static partial class NetConfLog
 
 	internal static LogEventRange Block { get; } = new("Protocol (NETCONF)", FIRST, LAST);
 
-	[LocalizedLoggerMessage(LOCK_NOT_RELEASED, LogLevel.Warning, "A NETCONF session is closed with a lock that was not released; closing it releases the lock.", EventName = "NetConfLockNotReleased")]
+	[LoggerMessage(EventId = LOCK_NOT_RELEASED, EventName = "NetConfLockNotReleased", Level = LogLevel.Warning, Message = "A NETCONF session is closed with a lock that was not released; closing it releases the lock.")]
 	internal static partial void LockNotReleased(ILogger logger);
 
-	[LocalizedLoggerMessage(CLEANUP_FAILED, LogLevel.Warning, "The NETCONF lock or candidate could not be cleaned up; the session is closed, which releases its lock.", EventName = "NetConfCleanupFailed")]
+	[LoggerMessage(EventId = CLEANUP_FAILED, EventName = "NetConfCleanupFailed", Level = LogLevel.Warning, Message = "The NETCONF lock or candidate could not be cleaned up; the session is closed, which releases its lock.")]
 	internal static partial void CleanupFailed(ILogger logger);
 
-	[LocalizedLoggerMessage(
-		UNTRUSTED_SERVER_ALLOWED,
-		LogLevel.Warning,
-		"A NETCONF server is accepted without any check of its certificate, because Tls.AllowUntrustedServerCertificate is set.",
-		EventName = "NetConfUntrustedServerCertificateAllowed")]
+	[LoggerMessage(EventId = UNTRUSTED_SERVER_ALLOWED, EventName = "NetConfUntrustedServerCertificateAllowed", Level = LogLevel.Warning, Message = "A NETCONF server is accepted without any check of its certificate, because Tls.AllowUntrustedServerCertificate is set.")]
 	internal static partial void UntrustedServerCertificateAllowed(ILogger logger);
 
-	[LocalizedLoggerMessage(DEVICE_TYPE_UNKNOWN, LogLevel.Warning, "The NETCONF device named no module or could not be read, so the device type is unknown.", EventName = "NetConfDeviceTypeUnknown")]
+	[LoggerMessage(EventId = DEVICE_TYPE_UNKNOWN, EventName = "NetConfDeviceTypeUnknown", Level = LogLevel.Warning, Message = "The NETCONF device named no module or could not be read, so the device type is unknown.")]
 	internal static partial void DeviceTypeUnknown(ILogger logger);
 }

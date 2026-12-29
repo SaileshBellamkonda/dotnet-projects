@@ -34,7 +34,7 @@ public sealed class NetConfLogBlockTests : IDisposable
 	[
 		.. typeof(NetConfLog).Assembly.GetTypes()
 			.SelectMany(static type => type.GetMethods(LOG_METHOD_FLAGS))
-			.Where(static method => method.GetCustomAttribute<LocalizedLoggerMessageAttribute>() is not null),
+			.Where(static method => method.GetCustomAttribute<LoggerMessageAttribute>() is not null),
 	];
 
 	[Fact]
@@ -50,7 +50,7 @@ public sealed class NetConfLogBlockTests : IDisposable
 	[Fact]
 	public void LogMessages_AreExactlyThePinnedEventsAndTakeNoValue()
 	{
-		LocalizedLoggerMessageAttribute[] messages = [.. LogMethods().Select(static method => method.GetCustomAttribute<LocalizedLoggerMessageAttribute>()!).OrderBy(static attribute => attribute.EventId)];
+		LoggerMessageAttribute[] messages = [.. LogMethods().Select(static method => method.GetCustomAttribute<LoggerMessageAttribute>()!).OrderBy(static attribute => attribute.EventId)];
 
 		Assert.Equal(_pinnedEvents, messages.Select(static attribute => (attribute.EventId, attribute.EventName!, attribute.Level)));
 		Assert.All(messages, static attribute => Assert.DoesNotContain('{', attribute.Message!));
