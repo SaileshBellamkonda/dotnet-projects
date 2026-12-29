@@ -173,7 +173,7 @@ internal sealed class AlertServiceHost : IAsyncDisposable
 	}
 
 	// The first group has one level for one user, or none at all; the other group always has one.
-	private static IOpsRotaPlusDataOperations Data(bool withPolicy)
+	internal static IOpsRotaPlusDataOperations Data(bool withPolicy)
 	{
 		EscalationMatrix Level(Guid group) => new()
 		{

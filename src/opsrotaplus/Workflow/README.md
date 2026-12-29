@@ -9,7 +9,10 @@ The package holds:
 - the steps of `GoldBull.OpsRotaPlus.Workflow.Abstractions`: rule, person and level selection, and notifications by
   email, SMS, phone call, push, Slack, Teams and webhook;
 - the workflow `OpsRotaPlus/Escalate`, with a fallback group and SLA deadline reminders;
-- `IOpsRotaPlusAlertService`, which opens, acknowledges and resolves alerts.
+- `IOpsRotaPlusAlertService`, which opens, acknowledges and resolves alerts;
+- the workflow `OpsRotaPlus/IntakeAlert`, which turns webhook deliveries of Alertmanager, Grafana or a JSON format into
+  alerts, and tells the fallback group about a delivery it cannot apply;
+- single use acknowledge links in e-mail, SMS and push pages.
 
 ## Install
 
@@ -28,6 +31,17 @@ services.AddWorkflowWorker(worker => worker
     })
     .AddOpsRotaPlusEscalationWorkflow());
 services.AddOpsRotaPlusAlertService();
+```
+
+For the intake and the links, add to the same worker builder:
+
+```csharp
+    .AddOpsRotaPlusAlertIntake(options => options.Sources["alertmanager"] = new AlertSourceOptions
+    {
+        Format = AlertFormat.Alertmanager,
+        DefaultAssignmentGroup = assignmentGroupId,
+    })
+    .AddOpsRotaPlusAcknowledgeLinks(options => options.PublicBaseAddress = new Uri("https://oncall.example"))
 ```
 
 The host also registers a store (`GoldBull.OpsRotaPlus.PostgreSQL`), a notification adapter for each channel, a Workflow
