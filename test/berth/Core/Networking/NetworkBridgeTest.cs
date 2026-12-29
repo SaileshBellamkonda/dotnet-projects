@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -117,6 +118,37 @@ public sealed class NetworkBridgeTest : IAsyncLifetime
 
 		Assert.True(Assert.Single(_route.Created).Disposed);
 		Assert.Empty(_windows.Existing);
+	}
+
+	[Fact]
+	public async Task AStandInIsConnectedToOnItsPublishedPortAfterItStarted()
+	{
+		_route.ConnectPort = 2222;
+
+		await JoinAsync(Member("a", _linux, ["db"], Tcp(5432)));
+		await JoinAsync(Member("b", _windows, ["client"]));
+
+		Assert.Equal([(1, FakeEngine.PublishedPort)], _route.Connections);
+		CreateContainerParameters standIn = Assert.Single(_windows.Existing).Value;
+		Assert.Equal(["5432/tcp", "2222/tcp"], standIn.ExposedPorts!.Keys);
+
+		await _bridge.LeaveAsync("a", TestContext.Current.CancellationToken);
+
+		Assert.All(_route.Created, static resources => Assert.True(resources.Disposed));
+		Assert.True(_route.Connection.Disposed);
+	}
+
+	[Fact]
+	public async Task AStandInThatCannotBeConnectedToIsRemoved()
+	{
+		_route.ConnectPort = 2222;
+		_route.FailConnect = true;
+		await JoinAsync(Member("a", _linux, ["db"], Tcp(5432)));
+
+		_ = await Assert.ThrowsAsync<IOException>(() => JoinAsync(Member("b", _windows, ["client"])));
+
+		Assert.Empty(_windows.Existing);
+		Assert.True(Assert.Single(_route.Created).Disposed);
 	}
 
 	[Fact]
@@ -281,13 +313,41 @@ public sealed class NetworkBridgeTest : IAsyncLifetime
 
 		public string? ReadyMessage { get; set; }
 
+		public ushort ConnectPort { get; set; }
+
+		public bool FailConnect { get; set; }
+
+		/// <summary>Gets how many containers ran at each connection, and the port that was connected to.</summary>
+		public List<(int Started, ushort Port)> Connections { get; } = [];
+
+		public Resources Connection { get; } = new();
+
 		public bool Connects(IContainerRuntime service, IContainerRuntime engine) => !Unconnected && service.Name != engine.Name;
 
 		public Task<StandIn> CreateStandInAsync(ServiceMember service, IContainerRuntime engine, string network, CancellationToken cancellationToken = default)
 		{
 			Resources resources = new();
 			Created.Add(resources);
-			return Task.FromResult(new StandIn(new CreateContainerParameters { Image = $"stand-in-for-{service.Id}-on-{engine.Name}" }, resources, ReadyMessage));
+			CreateContainerParameters parameters = new() { Image = $"stand-in-for-{service.Id}-on-{engine.Name}" };
+
+			if (ConnectPort == 0)
+			{
+				return Task.FromResult(new StandIn(parameters, resources, ReadyMessage));
+			}
+
+			parameters.ExposedPorts = new Dictionary<string, EmptyStruct>(StringComparer.Ordinal) { [$"{ConnectPort}/tcp"] = default };
+			FakeEngine fake = (FakeEngine)engine;
+
+			return Task.FromResult(new StandIn(
+				parameters,
+				resources,
+				ReadyMessage,
+				ConnectPort,
+				(port, _) =>
+				{
+					Connections.Add((fake.Started.Count, port));
+					return FailConnect ? throw new IOException("Nothing answers.") : Task.FromResult<IAsyncDisposable>(Connection);
+				}));
 		}
 	}
 }

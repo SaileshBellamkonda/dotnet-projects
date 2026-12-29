@@ -6,6 +6,7 @@ using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -30,6 +31,9 @@ namespace GoldBull.Berth.Networking;
 /// </remarks>
 internal sealed partial class HostRoute : IStandInRoute
 {
+	// The port of the SSH server of a tunnel stand-in, or the next one that the service does not use.
+	private const ushort TunnelPort = 2222;
+
 	private readonly ILogger _logger;
 
 	private readonly WindowsFirewall _firewall;
@@ -46,6 +50,8 @@ internal sealed partial class HostRoute : IStandInRoute
 
 	private readonly Func<string?> _getWslcHostName;
 
+	private readonly Func<int, string, IReadOnlyList<(ushort Listen, ushort Target)>, CancellationToken, Task<IAsyncDisposable>> _openTunnel;
+
 	public HostRoute(
 		ILogger logger,
 		WindowsFirewall firewall,
@@ -54,7 +60,8 @@ internal sealed partial class HostRoute : IStandInRoute
 		Func<IPAddress, IPEndPoint, (int Port, IAsyncDisposable Relay)> startRelay,
 		Func<string> getWindowsTag,
 		Func<string?> getWslcBinding,
-		Func<string?> getWslcHostName)
+		Func<string?> getWslcHostName,
+		Func<int, string, IReadOnlyList<(ushort Listen, ushort Target)>, CancellationToken, Task<IAsyncDisposable>> openTunnel)
 	{
 		ArgumentNullException.ThrowIfNull(logger);
 		ArgumentNullException.ThrowIfNull(firewall);
@@ -64,6 +71,7 @@ internal sealed partial class HostRoute : IStandInRoute
 		ArgumentNullException.ThrowIfNull(getWindowsTag);
 		ArgumentNullException.ThrowIfNull(getWslcBinding);
 		ArgumentNullException.ThrowIfNull(getWslcHostName);
+		ArgumentNullException.ThrowIfNull(openTunnel);
 
 		_logger = logger;
 		_firewall = firewall;
@@ -73,6 +81,7 @@ internal sealed partial class HostRoute : IStandInRoute
 		_getWindowsTag = getWindowsTag;
 		_getWslcBinding = getWslcBinding;
 		_getWslcHostName = getWslcHostName;
+		_openTunnel = openTunnel;
 	}
 
 	/// <summary>
@@ -93,7 +102,8 @@ internal sealed partial class HostRoute : IStandInRoute
 			},
 			static () => WindowsHostImage.TagFor(Environment.OSVersion.Version),
 			static () => WslcSettings.ReadDefaultBindingAddress(WslcSettings.DefaultPath),
-			static () => WslcSettings.ReadHostLoopback(WslcSettings.DefaultPath));
+			static () => WslcSettings.ReadHostLoopback(WslcSettings.DefaultPath),
+			static async (port, password, forwards, cancellationToken) => await SshTunnel.OpenAsync(port, password, forwards, cancellationToken).ConfigureAwait(false));
 
 	/// <inheritdoc />
 	public bool Connects(IContainerRuntime service, IContainerRuntime engine)
@@ -101,7 +111,9 @@ internal sealed partial class HostRoute : IStandInRoute
 		ArgumentNullException.ThrowIfNull(service);
 		ArgumentNullException.ThrowIfNull(engine);
 
-		return (IsLocalWindows(service) && IsLinux(engine)) || (IsLinux(service) && IsLocalWindows(engine));
+		return (IsLocalWindows(service) && IsLinux(engine))
+			|| (IsLinux(service) && IsLocalWindows(engine))
+			|| (IsLinux(service) && IsLinux(engine) && service.Name != engine.Name);
 	}
 
 	/// <inheritdoc />
@@ -111,8 +123,15 @@ internal sealed partial class HostRoute : IStandInRoute
 		ArgumentNullException.ThrowIfNull(engine);
 		ArgumentException.ThrowIfNullOrEmpty(network);
 
-		return engine.Name == WindowsRuntime.RuntimeName
-			? await CreateWindowsStandInAsync(service, engine, network, cancellationToken).ConfigureAwait(false)
+		if (engine.Name == WindowsRuntime.RuntimeName)
+		{
+			return await CreateWindowsStandInAsync(service, engine, network, cancellationToken)
+				.ConfigureAwait(false);
+		}
+
+		// A wslc container publishes on the loopback address of the host, which a wsl container cannot call.
+		return engine.Name == WslRuntime.RuntimeName && service.Runtime.Name == WslcRuntime.RuntimeName
+			? await CreateTunnelStandInAsync(service, engine, cancellationToken).ConfigureAwait(false)
 			: await CreateLinuxStandInAsync(service, engine, cancellationToken).ConfigureAwait(false);
 	}
 
@@ -158,7 +177,7 @@ internal sealed partial class HostRoute : IStandInRoute
 		// 172.16.0.0/12, where it can lie in the subnet of a wslc network, whose containers then look for it there.
 		string host = engine.Name == WslcRuntime.RuntimeName
 			? _getWslcHostName()
-				?? throw new InvalidOperationException($"A 'wslc' container reaches a Windows container through the host loopback name of wslc, which its settings turn off or set to no host name: remove 'session.hostLoopback' from '{WslcSettings.DefaultPath}'.")
+				?? throw new InvalidOperationException($"A 'wslc' container reaches a container of another engine through the host loopback name of wslc, which its settings turn off or set to no host name: remove 'session.hostLoopback' from '{WslcSettings.DefaultPath}'.")
 			: _getHostAddress()?.ToString()
 				?? throw new InvalidOperationException("This machine has no network adapter with a gateway, through which the 'wsl' runtime could reach a Windows container.");
 
@@ -173,6 +192,43 @@ internal sealed partial class HostRoute : IStandInRoute
 			Entrypoint = ["/bin/sh", "-c"],
 			Cmd = [StandInCommands.Linux(forwards)],
 		});
+	}
+
+	// The host opens the tunnel, so that nothing on it has to listen for the container and no firewall rule is needed.
+	private async Task<StandIn> CreateTunnelStandInAsync(ServiceMember service, IContainerRuntime engine, CancellationToken cancellationToken)
+	{
+		ushort port = TunnelPort;
+
+		while (service.Ports.Any(item => item.ContainerPort == port))
+		{
+			port++;
+		}
+
+		string key = string.Create(CultureInfo.InvariantCulture, $"{port}/tcp");
+
+		// The server is published on this machine, so each stand-in gets a password nobody can guess.
+		string password = RandomNumberGenerator.GetHexString(32);
+
+		(ushort, ushort)[] forwards = [.. service.Ports.Select(static item => (item.ContainerPort, item.HostPort))];
+
+		await PullIfMissingAsync(engine, StandInCommands.SshImage, cancellationToken)
+			.ConfigureAwait(false);
+
+		return new StandIn(
+			new CreateContainerParameters
+			{
+				Image = StandInCommands.SshImage,
+				Entrypoint = ["/bin/sh", "-c"],
+				Cmd = [StandInCommands.SshServer(port)],
+				Env = [$"PASSWORD={password}"],
+				ExposedPorts = new Dictionary<string, EmptyStruct>(StringComparer.Ordinal) { [key] = default },
+				HostConfig = new HostConfig
+				{
+					PortBindings = new Dictionary<string, IList<PortBinding>>(StringComparer.Ordinal) { [key] = [new PortBinding { HostPort = string.Empty }] },
+				},
+			},
+			ConnectPort: port,
+			Connect: (published, token) => _openTunnel(published, password, forwards, token));
 	}
 
 	private async Task<StandIn> CreateWindowsStandInAsync(ServiceMember service, IContainerRuntime engine, string network, CancellationToken cancellationToken)

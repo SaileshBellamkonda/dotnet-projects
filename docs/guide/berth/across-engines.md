@@ -47,20 +47,19 @@ The container is then created on `wsl`; a running container is never moved. With
 Each engine has its own networks and volumes. A container that moves to `wsl`, or runs on `windows`, gets a network of
 the same name on its engine.
 
-> [!WARNING]
-> Containers on `wslc` and on `wsl` do not reach each other, even on one network. Forwarding exists only between Windows
-> and Linux containers. When one container of a network needs `wsl`, put all of them there with `WithRuntime("wsl")` or
-> `BERTH_RUNTIME=wsl`.
+Containers on one network reach each other across `wslc`, `wsl` and `windows`, as
+[Containers of different engines](#containers-of-different-engines) describes.
 
 A volume is used by one engine. Using it on a second one throws.
 
 An image that you build on `wslc` is copied to `wsl` when a container there uses it. This copy has not been tested with
 real engines.
 
-## Windows and Linux containers
+## Containers of different engines
 
-On a Windows host, Windows containers and Linux containers (`wslc` or `wsl`) on the same network reach each other by
-name and port. The package starts a small stand-in container that forwards the connections.
+On a Windows host, `wslc`, `wsl` and Windows containers on the same network reach each other by name and port. The
+package starts a small stand-in container that forwards the connections, so a container that the package moves from
+`wslc` to `wsl` still reaches the others.
 
 ```csharp
 await using INetwork network = new NetworkBuilder().Build();
@@ -88,10 +87,12 @@ The limits:
 
 - TCP only. The target container has to publish the port (`WithPortBinding`).
 - The Windows engine has to be on the same machine.
-- A `wslc` container reaches a Windows service through `host.wslc.internal`, or the name that `session.hostLoopback`
+- A `wslc` container reaches a Windows or `wsl` service through `host.wslc.internal`, or the name that `session.hostLoopback`
   of the `wslc` settings gives. This needs WSL 3.0.5 or later and fails if the setting turns it off.
 - A `wsl` container reaches a Windows service through the address of the host's network adapter, so the host needs
   one with a gateway.
+- A `wsl` container reaches a `wslc` service through an SSH tunnel that the test process opens to the stand-in, so the
+  forwarding ends with the test process. It needs no firewall rule and no administrator rights.
 
 ### Firewall rule and administrator rights
 
@@ -103,7 +104,8 @@ rule. GitHub-hosted Windows runners are elevated.
 
 ### Stand-in images
 
-- On Linux: `alpine/socat` (`socat` is under the GPL-2.0).
+- On Linux: `alpine/socat` (`socat` is under the GPL-2.0), and for the tunnel `testcontainers/sshd`, the image that
+  exposing host ports also uses.
 - On Windows: `mcr.microsoft.com/windows/servercore`, `ltsc2022` or `ltsc2025` by the host. It is under the
   [Supplemental License for Windows Container Base Images](https://learn.microsoft.com/virtualization/windowscontainers/images-eula),
   which you accept by using it: the host needs a valid licence, and on a client edition of Windows the containers are
@@ -131,7 +133,7 @@ For image builds on `wslc`:
   `nerdctl`. `ImageFromDockerfileBuilder` runs on all of them.
 
 Exposing host ports to containers (`TestcontainersSettings.ExposeHostPortsAsync`) needs extra hosts, so on `wslc` it
-moves containers to `wsl`. That is not tested.
+moves containers to `wsl`.
 
 ## nerdctl
 

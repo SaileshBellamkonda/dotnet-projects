@@ -583,8 +583,8 @@ namespace GoldBull.Berth.Containers
 		/// Chooses the engine of a container that is about to be created, and brings there what the container uses.
 		/// </summary>
 		/// <remarks>
-		/// Only a container of the <c>wslc</c> runtime moves. A network that the Windows engine shares with another engine
-		/// is made on both.
+		/// Only a container of the <c>wslc</c> runtime moves. A network that containers of engines with a route between
+		/// them share is made on each.
 		/// </remarks>
 		/// <param name="ct">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
 		/// <returns>A <see cref="Task" /> that represents the asynchronous operation.</returns>
@@ -592,7 +592,7 @@ namespace GoldBull.Berth.Containers
 		{
 			if (_configuredRuntime.Name != WslcRuntime.RuntimeName)
 			{
-				foreach (var network in _configuration.Networks.OfType<DockerNetwork>().Where(network => network.IsSharedWithWindows(_runtime)))
+				foreach (var network in _configuration.Networks.OfType<DockerNetwork>().Where(network => network.IsSharedAcrossEngines(_runtime)))
 				{
 					await network.ClaimAsync(_runtime, ct)
 						.ConfigureAwait(false);

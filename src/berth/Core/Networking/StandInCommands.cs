@@ -17,6 +17,9 @@ internal static class StandInCommands
 	/// <summary>The Linux image, which holds <c>socat</c> (GPL-2.0 with the OpenSSL exception).</summary>
 	public const string LinuxImage = "alpine/socat:1.8.0.3@sha256:beb4a68d9e4fe6b0f21ea774a0fde6c31f580dde6368939ed70100c5385b015e";
 
+	/// <summary>The Linux image with the SSH server that forwarded ports and tunnels go through.</summary>
+	public const string SshImage = "testcontainers/sshd:1.4.0@sha256:bdae17f702908bee93c877ab3e97eddd782e2fb5bdd23a9f29869b9a87b30acd";
+
 	/// <summary>The text a Windows stand-in writes once it listens.</summary>
 	public const string ReadyMessage = "berth-stand-in-ready";
 
@@ -47,6 +50,15 @@ internal static class StandInCommands
 	/// <returns>The script.</returns>
 	public static string Linux(IEnumerable<(ushort Listen, string Host, ushort Port)> forwards)
 		=> string.Join(" ", forwards.Select(static forward => string.Create(CultureInfo.InvariantCulture, $"socat -t {HalfCloseSeconds} TCP-LISTEN:{forward.Listen},fork,reuseaddr TCP:{forward.Host}:{forward.Port} &"))) + " wait";
+
+	/// <summary>
+	/// Gets the shell script of a stand-in that is reached through a tunnel: an SSH server that accepts remote forwards on
+	/// every address, with the password of the variable <c>PASSWORD</c>.
+	/// </summary>
+	/// <param name="port">The port of the SSH server.</param>
+	/// <returns>The script.</returns>
+	public static string SshServer(ushort port)
+		=> string.Create(CultureInfo.InvariantCulture, $"echo \"root:$PASSWORD\" | chpasswd && ssh-keygen -A && exec /usr/sbin/sshd -D -e -p {port} -o PermitRootLogin=yes -o PasswordAuthentication=yes -o AddressFamily=inet -o AllowTcpForwarding=yes -o GatewayPorts=yes");
 
 	/// <summary>
 	/// Gets the PowerShell script of a Windows stand-in.

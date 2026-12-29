@@ -25,10 +25,4 @@ internal static class RuntimeSkips
 
 	public static void IfNoScratchImages()
 		=> Assert.SkipWhen(RuntimeUnderTest.IsNerdctl, "nerdctl crashes when it inspects an image without layers.");
-
-	public static void IfNoExtraHosts()
-		=> Assert.SkipWhen(RuntimeUnderTest.IsWslc, "wslc cannot add an extra host, which port forwarding needs.");
-
-	public static void IfNoPause()
-		=> Assert.SkipWhen(RuntimeUnderTest.IsWslc, "wslc cannot pause a container.");
 }

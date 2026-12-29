@@ -30,7 +30,7 @@ internal sealed class NetworkBridge : IAsyncDisposable
 
 	private readonly List<ServiceMember> _members = [];
 
-	private readonly Dictionary<(string Member, string Engine), (IContainerRuntime Runtime, string Container, IAsyncDisposable? Resources)> _standIns = [];
+	private readonly Dictionary<(string Member, string Engine), (IContainerRuntime Runtime, string Container, IReadOnlyList<IAsyncDisposable> Resources)> _standIns = [];
 
 	private readonly string _network;
 
@@ -212,15 +212,25 @@ internal sealed class NetworkBridge : IAsyncDisposable
 			},
 		};
 
-		parameters.ExposedPorts = service.Ports.ToDictionary(
+		Dictionary<string, EmptyStruct> exposed = service.Ports.ToDictionary(
 			static port => string.Create(CultureInfo.InvariantCulture, $"{port.ContainerPort}/{port.Protocol}"),
 			static _ => default(EmptyStruct),
 			StringComparer.Ordinal);
+
+		// What the stand-in itself listens on, beside the ports of the service.
+		foreach (string key in parameters.ExposedPorts?.Keys ?? [])
+		{
+			exposed[key] = default;
+		}
+
+		parameters.ExposedPorts = exposed;
 
 		foreach ((string key, string value) in _labels)
 		{
 			parameters.Labels[key] = value;
 		}
+
+		List<IAsyncDisposable> resources = standIn.Resources is null ? [] : [standIn.Resources];
 
 		try
 		{
@@ -236,8 +246,17 @@ internal sealed class NetworkBridge : IAsyncDisposable
 					.ConfigureAwait(false);
 			}
 
+			if (standIn.Connect is { } connect)
+			{
+				ushort port = await GetPublishedPortAsync(engine, id, standIn.ConnectPort, cancellationToken)
+					.ConfigureAwait(false);
+
+				resources.Add(await connect(port, cancellationToken)
+					.ConfigureAwait(false));
+			}
+
 			started = true;
-			_standIns.Add((service.Id, engine.Name), (engine, id, standIn.Resources));
+			_standIns.Add((service.Id, engine.Name), (engine, id, resources));
 		}
 		finally
 		{
@@ -249,12 +268,48 @@ internal sealed class NetworkBridge : IAsyncDisposable
 						.ConfigureAwait(false);
 				}
 
-				if (standIn.Resources is not null)
-				{
-					await standIn.Resources.DisposeAsync()
-						.ConfigureAwait(false);
-				}
+				await DisposeResourcesAsync(resources)
+					.ConfigureAwait(false);
 			}
+		}
+	}
+
+	private static async Task DisposeResourcesAsync(IReadOnlyList<IAsyncDisposable> resources)
+	{
+		// What was added last uses what was added before it.
+		for (int index = resources.Count - 1; index >= 0; index--)
+		{
+			await resources[index].DisposeAsync()
+				.ConfigureAwait(false);
+		}
+	}
+
+	// The engine can list a published port a moment after the start.
+	private static async Task<ushort> GetPublishedPortAsync(IContainerRuntime engine, string id, ushort containerPort, CancellationToken cancellationToken)
+	{
+		string key = string.Create(CultureInfo.InvariantCulture, $"{containerPort}/tcp");
+		long deadline = Environment.TickCount64 + (long)ReadyTimeout.TotalMilliseconds;
+
+		while (true)
+		{
+			ContainerInspectResponse container = await engine.Containers.InspectAsync(id, cancellationToken)
+				.ConfigureAwait(false);
+
+			if (container.NetworkSettings?.Ports is { } ports
+				&& ports.TryGetValue(key, out IList<PortBinding>? bindings)
+				&& bindings is { Count: > 0 }
+				&& ushort.TryParse(bindings[0].HostPort, NumberStyles.None, CultureInfo.InvariantCulture, out ushort port))
+			{
+				return port;
+			}
+
+			if (Environment.TickCount64 >= deadline)
+			{
+				throw new TimeoutException($"The '{engine.Name}' runtime published no port {key} of the stand-in '{id}'.");
+			}
+
+			await Task.Delay(ReadyInterval, cancellationToken)
+				.ConfigureAwait(false);
 		}
 	}
 
@@ -307,16 +362,13 @@ internal sealed class NetworkBridge : IAsyncDisposable
 	{
 		foreach ((string Member, string Engine) key in _standIns.Keys.Where(selected).ToArray())
 		{
-			(IContainerRuntime runtime, string container, IAsyncDisposable? resources) = _standIns[key];
+			(IContainerRuntime runtime, string container, IReadOnlyList<IAsyncDisposable> resources) = _standIns[key];
 
 			await RemoveContainerAsync(runtime, container)
 				.ConfigureAwait(false);
 
-			if (resources is not null)
-			{
-				await resources.DisposeAsync()
-					.ConfigureAwait(false);
-			}
+			await DisposeResourcesAsync(resources)
+				.ConfigureAwait(false);
 
 			_ = _standIns.Remove(key);
 		}

@@ -15,6 +15,7 @@ namespace GoldBull.Berth.Containers
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Models;
+	using GoldBull.Berth.Networking;
 	using GoldBull.Berth.Runtimes.Cli;
 
 	using JetBrains.Annotations;
@@ -102,7 +103,7 @@ namespace GoldBull.Berth.Containers
 		[PublicAPI]
 		private sealed class PortForwardingBuilder : ContainerBuilder<PortForwardingBuilder, PortForwardingContainer, PortForwardingConfiguration>
 		{
-			public const string SshdImage = "testcontainers/sshd:1.4.0@sha256:bdae17f702908bee93c877ab3e97eddd782e2fb5bdd23a9f29869b9a87b30acd";
+			public const string SshdImage = StandInCommands.SshImage;
 
 			public const ushort SshdPort = 22;
 

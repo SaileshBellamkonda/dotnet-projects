@@ -13,6 +13,9 @@ using System.Globalization;
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
 [SuppressMessage("Performance", "CA1849:Call async methods when in an async method", Justification = "The test calls the synchronous member on purpose.")]
 [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The asynchronous test lifetime releases the resource.")]
+// wslc cannot add the extra host of a forwarded port, so the library moves these containers, and every later one of the
+// process, to wsl. The wslc job therefore runs the tests with this trait in a process of their own.
+[Trait("Process", "PortForwarding")]
 public abstract class PortForwardingTest : IAsyncLifetime
 {
 	private readonly IContainer _container;
@@ -24,8 +27,6 @@ public abstract class PortForwardingTest : IAsyncLifetime
 
 	public async ValueTask InitializeAsync()
 	{
-		RuntimeSkips.IfNoExtraHosts();
-
 		await _container.StartAsync()
 			.ConfigureAwait(false);
 	}
@@ -108,12 +109,6 @@ public abstract class PortForwardingTest : IAsyncLifetime
 
 		public async ValueTask InitializeAsync()
 		{
-			// Once the forwarding container runs, every later container gets an extra host, which wslc rejects.
-			if (RuntimeUnderTest.IsWslc)
-			{
-				return;
-			}
-
 			await Task.WhenAny(TestcontainersSettings.ExposeHostPortsAsync(Port), AcceptSocketAsync())
 				.ConfigureAwait(false);
 		}
@@ -149,13 +144,9 @@ public abstract class PortForwardingTest : IAsyncLifetime
 }
 
 [Collection(nameof(PortForwardingCollection))]
+[Trait("Process", "PortForwarding")]
 public sealed class PortForwardingDuplicateHostPortTest
 {
-	public PortForwardingDuplicateHostPortTest()
-	{
-		RuntimeSkips.IfNoExtraHosts();
-	}
-
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task SkipsAlreadyForwardedHostPort()

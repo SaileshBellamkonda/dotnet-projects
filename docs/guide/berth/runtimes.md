@@ -61,7 +61,7 @@ need BuildKit running. Rootless setups are not tested. See [the `nerdctl` limits
 ### wslc
 
 `wslc.exe`, which comes with WSL, and no Docker. Containers reaching a Windows container
-[need WSL 3.0.5 or later](across-engines.md#windows-and-linux-containers). A private registry needs
+[need WSL 3.0.5 or later](across-engines.md#containers-of-different-engines). A private registry needs
 [`wslc login`](across-engines.md#images-registries-and-builds).
 
 ### wsl

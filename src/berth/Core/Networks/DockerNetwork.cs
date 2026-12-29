@@ -20,6 +20,8 @@ namespace GoldBull.Berth.Networks
 	using GoldBull.Berth.Runtimes.Cli;
 	using GoldBull.Berth.Runtimes.Selection;
 	using GoldBull.Berth.Runtimes.Windows;
+	using GoldBull.Berth.Runtimes.Wsl;
+	using GoldBull.Berth.Runtimes.Wslc;
 
 	using JetBrains.Annotations;
 
@@ -113,12 +115,20 @@ namespace GoldBull.Berth.Networks
 		}
 
 		/// <summary>
-		/// Tells whether a container of another engine shares the network across the Windows engine.
+		/// Tells whether a container of another engine shares the network with the containers of the engine it was made on.
 		/// </summary>
 		/// <param name="runtime">The engine of the container.</param>
-		/// <returns><see langword="true" /> when the two differ and one of them is the Windows engine.</returns>
-		internal bool IsSharedWithWindows(IContainerRuntime runtime)
-			=> runtime.Name != _runtime.Name && (runtime.Name == WindowsRuntime.RuntimeName || _runtime.Name == WindowsRuntime.RuntimeName);
+		/// <returns>
+		/// <see langword="true" /> when the two differ and either one is the Windows engine or they are <c>wslc</c> and
+		/// <c>wsl</c>.
+		/// </returns>
+		internal bool IsSharedAcrossEngines(IContainerRuntime runtime)
+			=> runtime.Name != _runtime.Name
+				&& (runtime.Name == WindowsRuntime.RuntimeName || _runtime.Name == WindowsRuntime.RuntimeName
+					|| (IsWslEngine(runtime) && IsWslEngine(_runtime)));
+
+		private static bool IsWslEngine(IContainerRuntime runtime)
+			=> runtime.Name is WslcRuntime.RuntimeName or WslRuntime.RuntimeName;
 
 		/// <summary>
 		/// Lets the containers of other engines reach a started container, and it them.

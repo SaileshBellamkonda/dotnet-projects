@@ -46,7 +46,7 @@ So there is no `build`, `container_name`, `deploy`, `secrets`, `configs` or `net
   instance cannot be started again.
 - If one Linux service needs `wsl`, the whole Linux side of the project runs on `wsl`.
 - A service with `platform: windows/...` runs on the `windows` runtime. Its connections to Linux services follow the
-  [limits for Windows and Linux containers](across-engines.md#windows-and-linux-containers). An external network cannot
+  [limits for containers of different engines](across-engines.md#containers-of-different-engines). An external network cannot
   connect the two.
 
 ## Waiting for services

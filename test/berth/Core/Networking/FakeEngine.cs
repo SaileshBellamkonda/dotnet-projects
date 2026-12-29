@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Text;
 using System.Threading;
@@ -28,6 +29,9 @@ internal sealed class FakeEngine(string name) : IContainerRuntime, IRuntimeConta
 	public List<string> Removed { get; } = [];
 
 	public bool FailStart { get; set; }
+
+	/// <summary>The host port the engine gives every published port.</summary>
+	public const ushort PublishedPort = 32768;
 
 	/// <summary>Gets the images that were pulled; an image that was pulled is present.</summary>
 	public List<string> Pulled { get; } = [];
@@ -86,7 +90,18 @@ internal sealed class FakeEngine(string name) : IContainerRuntime, IRuntimeConta
 
 	public Task<IReadOnlyList<ContainerListResponse>> ListAsync(FilterByProperty? filters, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-	public Task<ContainerInspectResponse> InspectAsync(string id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+	public Task<ContainerInspectResponse> InspectAsync(string id, CancellationToken cancellationToken = default)
+		=> Task.FromResult(new ContainerInspectResponse
+		{
+			ID = id,
+			NetworkSettings = new NetworkSettings
+			{
+				Ports = (Existing[id].ExposedPorts ?? new Dictionary<string, EmptyStruct>(StringComparer.Ordinal)).Keys.ToDictionary(
+					static port => port,
+					static _ => (IList<PortBinding>)[new PortBinding { HostPort = "32768" }],
+					StringComparer.Ordinal),
+			},
+		});
 
 	public Task<Task> StartAttachedAsync(string id, Stream standardOutput, Stream standardError, CancellationToken detachToken, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 

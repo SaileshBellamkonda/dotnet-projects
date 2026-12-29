@@ -19,6 +19,8 @@ public sealed class HostRouteTest
 
 	private readonly List<(IPAddress Address, IPEndPoint Target)> _relays = [];
 
+	private readonly List<(int Port, string Password, IReadOnlyList<(ushort Listen, ushort Target)> Forwards)> _tunnels = [];
+
 	private readonly HostRoute _route;
 
 	private int? _prefixLength;
@@ -39,7 +41,12 @@ public sealed class HostRouteTest
 			},
 			static () => "ltsc2025",
 			static () => null,
-			() => _wslcHostName);
+			() => _wslcHostName,
+			(port, password, forwards, _) =>
+			{
+				_tunnels.Add((port, password, forwards));
+				return Task.FromResult<IAsyncDisposable>(new Relay());
+			});
 	}
 
 	[Theory]
@@ -47,10 +54,14 @@ public sealed class HostRouteTest
 	[InlineData("windows", "wsl", true)]
 	[InlineData("wslc", "windows", true)]
 	[InlineData("wsl", "windows", true)]
-	[InlineData("wslc", "wsl", false)]
+	[InlineData("wslc", "wsl", true)]
+	[InlineData("wsl", "wslc", true)]
+	[InlineData("wslc", "wslc", false)]
+	[InlineData("docker", "wsl", false)]
+	[InlineData("nerdctl", "wslc", false)]
 	[InlineData("windows", "windows", false)]
 	[InlineData("docker", "windows", false)]
-	public void OnlyTheWindowsEngineAndALinuxEngineOfThisMachineAreConnected(string service, string engine, bool connected)
+	public void OnlyTheEnginesOfThisMachineWithARouteAreConnected(string service, string engine, bool connected)
 		=> Assert.Equal(connected, _route.Connects(new FakeEngine(service), new FakeEngine(engine)));
 
 	[Fact]
@@ -146,6 +157,66 @@ public sealed class HostRouteTest
 		Assert.Contains("172.20.0.1", exception.Message, StringComparison.Ordinal);
 		Assert.Empty(_powershell.Commands);
 		Assert.Empty(_relays);
+	}
+
+	[Fact]
+	public async Task AWslcStandInReachesAWslServiceThroughTheHostName()
+	{
+		FakeEngine wslc = new("wslc");
+
+		StandIn standIn = await _route.CreateStandInAsync(Service(new FakeEngine("wsl")), wslc, "net", TestContext.Current.CancellationToken);
+
+		Assert.Equal(["socat -t 600 TCP-LISTEN:80,fork,reuseaddr TCP:host.wslc.internal:50080 & wait"], standIn.Parameters.Cmd);
+		Assert.Null(standIn.Connect);
+		Assert.Empty(_powershell.Commands);
+		Assert.Empty(_relays);
+	}
+
+	[Fact]
+	public async Task AWslStandInReachesAWslcServiceThroughATunnelOpenedFromTheHost()
+	{
+		FakeEngine wsl = new("wsl");
+
+		StandIn standIn = await _route.CreateStandInAsync(Service(new FakeEngine("wslc")), wsl, "net", TestContext.Current.CancellationToken);
+
+		Assert.Equal(StandInCommands.SshImage, standIn.Parameters.Image);
+		Assert.Contains("@sha256:", StandInCommands.SshImage, StringComparison.Ordinal);
+		Assert.Equal([StandInCommands.SshImage], wsl.Pulled);
+		Assert.Equal(["/bin/sh", "-c"], standIn.Parameters.Entrypoint);
+		string command = Assert.Single(standIn.Parameters.Cmd!);
+		Assert.Contains("-p 2222 ", command, StringComparison.Ordinal);
+		Assert.Contains("GatewayPorts=yes", command, StringComparison.Ordinal);
+		Assert.Equal(2222, standIn.ConnectPort);
+		Assert.Contains("2222/tcp", standIn.Parameters.HostConfig!.PortBindings!.Keys);
+		Assert.Empty(_powershell.Commands);
+		Assert.Empty(_relays);
+
+		_ = await standIn.Connect!(32768, TestContext.Current.CancellationToken);
+
+		(int port, string password, IReadOnlyList<(ushort Listen, ushort Target)> forwards) = Assert.Single(_tunnels);
+		Assert.Equal(32768, port);
+		Assert.Equal(password, Assert.Single(standIn.Parameters.Env!)["PASSWORD=".Length..]);
+		Assert.Equal([((ushort)80, (ushort)50080)], forwards);
+	}
+
+	[Fact]
+	public async Task EachTunnelStandInHasAPasswordOfItsOwn()
+	{
+		StandIn first = await _route.CreateStandInAsync(Service(new FakeEngine("wslc")), new FakeEngine("wsl"), "net", TestContext.Current.CancellationToken);
+		StandIn second = await _route.CreateStandInAsync(Service(new FakeEngine("wslc")), new FakeEngine("wsl"), "net", TestContext.Current.CancellationToken);
+
+		Assert.NotEqual(Assert.Single(first.Parameters.Env!), Assert.Single(second.Parameters.Env!));
+	}
+
+	[Fact]
+	public async Task TheTunnelServerLeavesThePortsOfTheServiceFree()
+	{
+		ServiceMember service = new("a", new FakeEngine("wslc"), ["sftp"], [new ServicePort(22, "tcp", 50022), new ServicePort(2222, "tcp", 52222)]);
+
+		StandIn standIn = await _route.CreateStandInAsync(service, new FakeEngine("wsl"), "net", TestContext.Current.CancellationToken);
+
+		Assert.Equal(2223, standIn.ConnectPort);
+		Assert.Contains("-p 2223 ", Assert.Single(standIn.Parameters.Cmd!), StringComparison.Ordinal);
 	}
 
 	[Theory]

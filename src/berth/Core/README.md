@@ -16,13 +16,13 @@ await container.StartAsync(cancellationToken);
 The package needs a
 [container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
-## Networks across Linux and Windows containers
+## Networks across engines
 
-On a Windows machine, Linux containers (`wslc` or `wsl`) and Windows containers that share a network reach each other by
-name and port over TCP, when the target port is published. The package forwards the connections through stand-in
-containers.
+On a Windows machine, `wslc`, `wsl` and Windows containers that share a network reach each other by name and port over
+TCP, when the target port is published. The package forwards the connections through stand-in containers. A `wsl`
+container reaches a `wslc` service through an SSH tunnel that the test process opens to the stand-in.
 
-A `wslc` container reaches a Windows service through the host loopback name of `wslc` (`host.wslc.internal`, or the one
+A `wslc` container reaches a Windows or `wsl` service through the host loopback name of `wslc` (`host.wslc.internal`, or the one
 that `session.hostLoopback` sets), which needs WSL 3.0.5 or later and must not be turned off.
 
 When a Windows container needs a Linux service, the package adds one inbound firewall rule limited to the NAT subnet.
