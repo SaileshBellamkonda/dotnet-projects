@@ -11,8 +11,9 @@
 > this folder. See also [Database steps](database.md), [Transforming data in a workflow](transform.md), [Working with files](files.md),
 > [Transferring files with SFTP and FTPS](file-transfer.md), [Running programs](script.md),
 > [Slack messages and approval cards](collaboration-slack.md),
-> [Teams messages and approval cards](collaboration-teams.md) and
-> [GitHub and GitLab steps](collaboration-source-control.md).
+> [Teams messages and approval cards](collaboration-teams.md),
+> [GitHub and GitLab steps](collaboration-source-control.md) and
+> [Azure DevOps steps](collaboration-azure-devops.md).
 
 ## Table of Contents
 1. [The plug-in pattern](#1-the-plug-in-pattern)
@@ -61,7 +62,7 @@ and invokes methods on the returned proxy exactly as if it held a real `IXSteps`
 `WorkflowRunContext.ScheduleStep<TResult>` invocation keyed off the method's `[Step]` name/version,
 with no hand-written step name strings or manual parameter serialization at the call site.
 
-The implemented libraries are Data, Http, Mail, SSH, [FTP](file-transfer.md), [Transform](transform.md), [Files](files.md), [Script](script.md), [Crypto and Webhook](crypto-and-webhook-send.md), [Slack](collaboration-slack.md), [Teams](collaboration-teams.md), [GitHub and GitLab](collaboration-source-control.md) and [Connections](#10-connections) here,
+The implemented libraries are Data, Http, Mail, SSH, [FTP](file-transfer.md), [Transform](transform.md), [Files](files.md), [Script](script.md), [Crypto and Webhook](crypto-and-webhook-send.md), [Slack](collaboration-slack.md), [Teams](collaboration-teams.md), [GitHub and GitLab](collaboration-source-control.md), [Azure DevOps](collaboration-azure-devops.md) and [Connections](#10-connections) here,
 [OpsRotaPlus's](#8-opsrotaplus-steps), ServiceNow's and NetTiller's. The Data steps and
 ServiceNow's Table and Import Set API steps return `StepResponse` / `StepResponse<T>`
 (`src/workflow/Workflow/StepResponse.cs`): a required `StepCode`, an optional `Error`, and (for the generic form) typed
@@ -496,7 +497,8 @@ workflow `Connections/TestWorkflow` that runs it. Register them with
 `AddConnectionSteps().AddConnectionTestWorkflow()` beside `AddConnections`. The names that begin with `Connections`
 are reserved. `Http/Send`, `Http/Download`, `Http/Upload`, `Http/GraphQL` and `Http/Soap` also [read a connection](http.md), as does [`Webhook/Send`](crypto-and-webhook-send.md), and so do the OpsRotaPlus webhook steps, the [FTP steps](file-transfer.md#the-ftp-connection)
 and the [mailbox steps](mail.md#7-work-on-a-mailbox). So do the [Slack steps](collaboration-slack.md), the
-[Teams steps](collaboration-teams.md) and the [GitHub and GitLab steps](collaboration-source-control.md).
+[Teams steps](collaboration-teams.md), the [GitHub and GitLab steps](collaboration-source-control.md) and the
+[Azure DevOps steps](collaboration-azure-devops.md).
 [Workflow connections](connections.md) says how to declare, test and use one.
 
 ## 11. The step catalogue

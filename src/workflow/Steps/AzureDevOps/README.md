@@ -74,8 +74,28 @@ A step names a project, and a repository, by its name or id.
 
 ## Behavior
 
+- With an `IdempotencyKey`, `AzureDevOps/CreateWorkItem`, `AzureDevOps/AddWorkItemComment` and
+  `AzureDevOps/AddPullRequestThread` first look for a marker that names the key and report `AlreadyExisted`. Only what
+  the connection's own identity made counts. The search and the create are not one operation, so this covers a repeated
+  step run, not two runs at the same time.
+- The search asks `_apis/connectionData` once for each connection. A connection whose limits name path prefixes has to
+  allow it.
+- `AzureDevOps/CreatePullRequest` returns an active pull request of the same source and target branch, with
+  `AlreadyExisted`, instead of opening one. A pull request from a fork does not count.
+- The description of a work item and the text of a work item comment are plain text and are HTML-encoded. Pull request
+  text, threads and commit messages are sent as written, so Azure DevOps acts on mentions, `#123` and `[skip ci]` in
+  them.
+- `AzureDevOps/GetFile` and `AzureDevOps/PushFile` take text of at most 1 MiB. A large file also needs a larger
+  `MaxResponseBytes` on the connection to be read.
+- `AzureDevOps/RunPipeline` starts a run each time the step runs, and `AzureDevOps/PushFile` without `OldObjectId`
+  pushes each time.
 - A write is sent again only when Azure DevOps refuses it for its rate. A delay that the step cannot wait out fails the
   step with the failure property `retryAfterSeconds`.
 - A request that Azure DevOps delays is still accepted and is not sent again. The steps do not hold back the next
   request after it.
 - A secret of the connection that Azure DevOps sends back is written as `[redacted]`.
+
+## Guide
+
+[Azure DevOps steps](https://saileshbellamkonda.github.io/dotnet-projects/workflow/collaboration-azure-devops.html):
+sign-in, the limits to set on a connection, the steps and which calls may repeat.
