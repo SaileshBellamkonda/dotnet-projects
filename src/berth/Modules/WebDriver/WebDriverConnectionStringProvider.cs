@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.WebDriver;
 internal sealed class WebDriverConnectionStringProvider : ContainerConnectionStringProvider<WebDriverContainer, WebDriverConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

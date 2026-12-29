@@ -16,7 +16,7 @@ public sealed partial class DeclineLicenseAgreementTest
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public void WithoutAcceptingLicenseAgreementThrowsArgumentException()
 	{
-		var exception = Assert.Throws<ArgumentException>(() => new EventHubsBuilder(TestSession.GetImageFromDockerfile()).WithConfigurationBuilder(GetServiceConfiguration()).Build());
+		ArgumentException exception = Assert.Throws<ArgumentException>(() => new EventHubsBuilder(TestSession.GetImageFromDockerfile()).WithConfigurationBuilder(GetServiceConfiguration()).Build());
 		Assert.Matches(LicenseAgreementNotAccepted(), exception.Message);
 	}
 
@@ -24,12 +24,9 @@ public sealed partial class DeclineLicenseAgreementTest
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public void WithLicenseAgreementDeclinedThrowsArgumentException()
 	{
-		var exception = Assert.Throws<ArgumentException>(() => new EventHubsBuilder(TestSession.GetImageFromDockerfile()).WithAcceptLicenseAgreement(false).WithConfigurationBuilder(GetServiceConfiguration()).Build());
+		ArgumentException exception = Assert.Throws<ArgumentException>(() => new EventHubsBuilder(TestSession.GetImageFromDockerfile()).WithAcceptLicenseAgreement(false).WithConfigurationBuilder(GetServiceConfiguration()).Build());
 		Assert.Matches(LicenseAgreementNotAccepted(), exception.Message);
 	}
 
-	private static EventHubsServiceConfiguration GetServiceConfiguration()
-	{
-		return EventHubsServiceConfiguration.Create().WithEntity(EVENT_HUBS_NAME, 2, EventHubConsumerClient.DefaultConsumerGroupName, EVENT_HUBS_CONSUMER_GROUP_NAME);
-	}
+	private static EventHubsServiceConfiguration GetServiceConfiguration() => EventHubsServiceConfiguration.Create().WithEntity(EVENT_HUBS_NAME, 2, EventHubConsumerClient.DefaultConsumerGroupName, EVENT_HUBS_CONSUMER_GROUP_NAME);
 }

@@ -12,10 +12,7 @@ public sealed class DockerCreateArgumentsTest
 	/// </summary>
 	/// <returns>A task that represents the asynchronous test.</returns>
 	[Fact]
-	public async Task ImageAloneIsNotPulled()
-	{
-		Assert.Equal(["create", "--pull", "never", "alpine"], await CreateAsync(new() { Image = "alpine" }));
-	}
+	public async Task ImageAloneIsNotPulled() => Assert.Equal(["create", "--pull", "never", "alpine"], await CreateAsync(new() { Image = "alpine" }));
 
 	/// <summary>
 	/// Every setting of a request has its option.

@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Seq;
 internal sealed class SeqConnectionStringProvider : ContainerConnectionStringProvider<SeqContainer, SeqConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetEndpoint();
-	}
+	protected override string GetHostConnectionString() => Container.GetEndpoint();
 }

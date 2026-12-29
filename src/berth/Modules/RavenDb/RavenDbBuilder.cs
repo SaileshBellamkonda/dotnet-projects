@@ -67,29 +67,17 @@ public sealed class RavenDbBuilder : ContainerBuilder<RavenDbBuilder, RavenDbCon
 	}
 
 	/// <inheritdoc />
-	protected override RavenDbBuilder Init()
-	{
-		return base.Init()
+	protected override RavenDbBuilder Init() => base.Init()
 			.WithPortBinding(RAVEN_DB_PORT, true)
 			.WithConnectionStringProvider(() => new RavenDbConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Server started"));
-	}
 
 	/// <inheritdoc />
-	protected override RavenDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new RavenDbConfiguration(resourceConfiguration));
-	}
+	protected override RavenDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new RavenDbConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override RavenDbBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new RavenDbConfiguration(resourceConfiguration));
-	}
+	protected override RavenDbBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new RavenDbConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override RavenDbBuilder Merge(RavenDbConfiguration oldValue, RavenDbConfiguration newValue)
-	{
-		return new RavenDbBuilder(new RavenDbConfiguration(oldValue, newValue));
-	}
+	protected override RavenDbBuilder Merge(RavenDbConfiguration oldValue, RavenDbConfiguration newValue) => new(new RavenDbConfiguration(oldValue, newValue));
 }

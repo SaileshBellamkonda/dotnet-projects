@@ -64,7 +64,7 @@ internal static class WslcCreateArguments
 	/// For a Linux path such as that of the Docker socket, <c>wslc</c> creates a folder on the host instead of failing.
 	/// </remarks>
 	public static bool IsWindowsPath(string source)
-		=> source is [var drive, ':', '\\' or '/', ..] && char.IsAsciiLetter(drive)
+		=> (source is [var drive, ':', '\\' or '/', ..] && char.IsAsciiLetter(drive))
 			|| source is ['\\', '\\', not ('.' or '?'), ..];
 
 	/// <summary>

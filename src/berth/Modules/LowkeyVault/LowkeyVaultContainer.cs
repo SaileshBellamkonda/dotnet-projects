@@ -4,26 +4,18 @@
 namespace GoldBull.Berth.Modules.LowkeyVault;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="LowkeyVaultContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class LowkeyVaultContainer : DockerContainer
+public sealed class LowkeyVaultContainer(LowkeyVaultConfiguration configuration) : DockerContainer(configuration)
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="LowkeyVaultContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public LowkeyVaultContainer(LowkeyVaultConfiguration configuration)
-		: base(configuration)
-	{
-	}
-
 	/// <summary>
 	/// Gets the base HTTPS address for the Lowkey Vault service.
 	/// </summary>
 	/// <returns>The base address URL.</returns>
-	public string GetBaseAddress()
-	{
-		return new UriBuilder(Uri.UriSchemeHttps, Hostname, GetMappedPublicPort(LowkeyVaultBuilder.LOWKEY_VAULT_PORT)).ToString();
-	}
+	public string GetBaseAddress() => new UriBuilder(Uri.UriSchemeHttps, Hostname, GetMappedPublicPort(LowkeyVaultBuilder.LOWKEY_VAULT_PORT)).ToString();
 
 	/// <summary>
 	/// Gets the URL used to request the authentication token.
@@ -44,21 +36,21 @@ public sealed class LowkeyVaultContainer : DockerContainer
 	{
 		const string defaultCertFilePathUriPath = "/metadata/default-cert/lowkey-vault.p12";
 
-		var requestUri = new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(LowkeyVaultBuilder.LOWKEY_VAULT_TOKEN_PORT), defaultCertFilePathUriPath).Uri;
+		Uri requestUri = new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(LowkeyVaultBuilder.LOWKEY_VAULT_TOKEN_PORT), defaultCertFilePathUriPath).Uri;
 
 		using var httpClient = new HttpClient();
 
 		using var httpRequestMessage = new HttpRequestMessage(HttpMethod.Get, requestUri);
 
-		using var httpResponseMessage = await httpClient.SendAsync(httpRequestMessage)
+		using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage)
 			.ConfigureAwait(false);
 
 		httpResponseMessage.EnsureSuccessStatusCode();
 
-		var certificateBytes = await httpResponseMessage.Content.ReadAsByteArrayAsync()
+		byte[] certificateBytes = await httpResponseMessage.Content.ReadAsByteArrayAsync()
 			.ConfigureAwait(false);
 
-		var certificatePassword = await GetCertificatePasswordAsync()
+		string certificatePassword = await GetCertificatePasswordAsync()
 			.ConfigureAwait(false);
 
 		return X509CertificateLoader.LoadPkcs12Collection(certificateBytes, certificatePassword);
@@ -72,13 +64,13 @@ public sealed class LowkeyVaultContainer : DockerContainer
 	{
 		const string defaultCertPasswordUriPath = "/metadata/default-cert/password";
 
-		var requestUri = new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(LowkeyVaultBuilder.LOWKEY_VAULT_TOKEN_PORT), defaultCertPasswordUriPath).Uri;
+		Uri requestUri = new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(LowkeyVaultBuilder.LOWKEY_VAULT_TOKEN_PORT), defaultCertPasswordUriPath).Uri;
 
 		using var httpClient = new HttpClient();
 
 		using var httpRequestMessage = new HttpRequestMessage(HttpMethod.Get, requestUri);
 
-		using var httpResponseMessage = await httpClient.SendAsync(httpRequestMessage)
+		using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage)
 			.ConfigureAwait(false);
 
 		httpResponseMessage.EnsureSuccessStatusCode();

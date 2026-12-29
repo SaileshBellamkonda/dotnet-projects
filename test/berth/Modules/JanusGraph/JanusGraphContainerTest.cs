@@ -7,16 +7,10 @@ public sealed class JanusGraphContainerTest : IAsyncLifetime
 {
 	private readonly JanusGraphContainer _janusGraphContainer = new JanusGraphBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _janusGraphContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _janusGraphContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _janusGraphContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _janusGraphContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
@@ -25,9 +19,9 @@ public sealed class JanusGraphContainerTest : IAsyncLifetime
 		// Given
 		string label = Guid.NewGuid().ToString("D");
 
-		using GremlinClient client = new GremlinClient(new GremlinServer(_janusGraphContainer.Hostname, _janusGraphContainer.GetMappedPublicPort(JanusGraphBuilder.JANUS_GRAPH_PORT)), new JanusGraphGraphSONMessageSerializer());
+		using GremlinClient client = new(new GremlinServer(_janusGraphContainer.Hostname, _janusGraphContainer.GetMappedPublicPort(JanusGraphBuilder.JANUS_GRAPH_PORT)), new JanusGraphGraphSONMessageSerializer());
 
-		using DriverRemoteConnection connection = new DriverRemoteConnection(client);
+		using DriverRemoteConnection connection = new(client);
 
 		GraphTraversalSource graphTraversalSource = AnonymousTraversalSource.Traversal().WithRemote(connection);
 

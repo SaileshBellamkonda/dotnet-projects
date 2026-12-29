@@ -17,7 +17,7 @@ public sealed class BuildConfigurationTest
 		string? newValue,
 		string? expected)
 	{
-		var actual = BuildConfiguration.Combine(oldValue, newValue);
+		string? actual = BuildConfiguration.Combine(oldValue, newValue);
 		Assert.Equal(expected, actual);
 	}
 
@@ -28,7 +28,7 @@ public sealed class BuildConfigurationTest
 		IEnumerable<string>? newValue,
 		IEnumerable<string> expected)
 	{
-		var actual = BuildConfiguration.Combine(oldValue, newValue);
+		IEnumerable<string> actual = BuildConfiguration.Combine(oldValue, newValue);
 		Assert.Equal(expected?.OrderBy(item => item), actual?.OrderBy(item => item));
 	}
 
@@ -39,7 +39,7 @@ public sealed class BuildConfigurationTest
 		IReadOnlyList<string>? newValue,
 		IReadOnlyList<string> expected)
 	{
-		var actual = BuildConfiguration.Combine(oldValue, newValue);
+		IReadOnlyList<string> actual = BuildConfiguration.Combine(oldValue, newValue);
 		Assert.Equal(expected, actual);
 	}
 
@@ -50,7 +50,7 @@ public sealed class BuildConfigurationTest
 		IReadOnlyDictionary<string, string>? newValue,
 		IReadOnlyDictionary<string, string> expected)
 	{
-		var actual = BuildConfiguration.Combine(oldValue, newValue);
+		IReadOnlyDictionary<string, string> actual = BuildConfiguration.Combine(oldValue, newValue);
 		Assert.Equal(expected, actual);
 	}
 
@@ -61,7 +61,7 @@ public sealed class BuildConfigurationTest
 		ComposableEnumerable<string>? newValue,
 		IEnumerable<string> expected)
 	{
-		var actual = BuildConfiguration.Combine(oldValue, newValue);
+		ComposableEnumerable<string> actual = BuildConfiguration.Combine(oldValue, newValue);
 		Assert.Equal(expected, actual);
 	}
 
@@ -73,7 +73,7 @@ public sealed class BuildConfigurationTest
 		IEnumerable<string> expected)
 	{
 		var append = new AppendEnumerable<string>(newValue);
-		var result = append.Compose(oldValue);
+		ComposableEnumerable<string> result = append.Compose(oldValue);
 		Assert.Equal(expected, result);
 	}
 
@@ -85,7 +85,7 @@ public sealed class BuildConfigurationTest
 		IEnumerable<string> expected)
 	{
 		var overwrite = new OverwriteEnumerable<string>(newValue);
-		var result = overwrite.Compose(oldValue);
+		ComposableEnumerable<string> result = overwrite.Compose(oldValue);
 		Assert.Equal(expected, result);
 	}
 
@@ -97,7 +97,7 @@ public sealed class BuildConfigurationTest
 		IReadOnlyDictionary<string, string> expected)
 	{
 		var append = new AppendDictionary<string, string>(newValue);
-		var result = append.Compose(oldValue);
+		ComposableDictionary<string, string> result = append.Compose(oldValue);
 		Assert.Equal(expected, result);
 	}
 
@@ -109,7 +109,7 @@ public sealed class BuildConfigurationTest
 		IReadOnlyDictionary<string, string> expected)
 	{
 		var overwrite = new OverwriteDictionary<string, string>(newValue);
-		var result = overwrite.Compose(oldValue);
+		ComposableDictionary<string, string> result = overwrite.Compose(oldValue);
 		Assert.Equal(expected, result);
 	}
 
@@ -144,7 +144,7 @@ public sealed class BuildConfigurationTest
 		{
 			Add(null,
 					null,
-					Array.Empty<string>());
+					[]);
 
 			Add(null,
 					new[] { "2" },
@@ -175,7 +175,7 @@ public sealed class BuildConfigurationTest
 		{
 			Add(null,
 					null,
-					Array.Empty<string>());
+					[]);
 
 			Add(null,
 					new[] { "2" },
@@ -233,7 +233,7 @@ public sealed class BuildConfigurationTest
 		{
 			Add(null,
 					null,
-					Array.Empty<string>());
+					[]);
 
 			Add(null,
 					new AppendEnumerable<string>(new[] { "2" }),
@@ -266,15 +266,15 @@ public sealed class BuildConfigurationTest
 	{
 		public AppendEnumerableTestData()
 		{
-			Add(Array.Empty<string>(),
-					Array.Empty<string>(),
-					Array.Empty<string>());
+			Add([],
+					[],
+					[]);
 
 			Add(new[] { "old" },
-					Array.Empty<string>(),
+					[],
 					new[] { "old" });
 
-			Add(Array.Empty<string>(),
+			Add([],
 					new[] { "new" },
 					new[] { "new" });
 
@@ -301,15 +301,15 @@ public sealed class BuildConfigurationTest
 	{
 		public OverwriteEnumerableTestData()
 		{
-			Add(Array.Empty<string>(),
-					Array.Empty<string>(),
-					Array.Empty<string>());
+			Add([],
+					[],
+					[]);
 
 			Add(new[] { "old" },
-					Array.Empty<string>(),
-					Array.Empty<string>());
+					[],
+					[]);
 
-			Add(Array.Empty<string>(),
+			Add([],
 					new[] { "new" },
 					new[] { "new" });
 

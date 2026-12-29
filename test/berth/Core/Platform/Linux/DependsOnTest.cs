@@ -6,9 +6,9 @@ namespace GoldBull.Berth.Tests;
 [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
 public sealed class DependsOnTest : IAsyncLifetime
 {
-	private readonly FilterByProperty _filters = new FilterByProperty();
+	private readonly FilterByProperty _filters = [];
 
-	private readonly IList<IAsyncDisposable> _disposables = new List<IAsyncDisposable>();
+	private readonly IList<IAsyncDisposable> _disposables = [];
 
 	private readonly string _labelKey = Guid.NewGuid().ToString("D");
 
@@ -21,23 +21,23 @@ public sealed class DependsOnTest : IAsyncLifetime
 
 	public async ValueTask InitializeAsync()
 	{
-		var childContainer1 = new ContainerBuilder(CommonImages.Alpine)
+		IContainer childContainer1 = new ContainerBuilder(CommonImages.Alpine)
 			.WithLabel(_labelKey, _labelValue)
 			.Build();
 
-		var childContainer2 = new ContainerBuilder(CommonImages.Alpine)
+		IContainer childContainer2 = new ContainerBuilder(CommonImages.Alpine)
 			.WithLabel(_labelKey, _labelValue)
 			.Build();
 
-		var network = new NetworkBuilder()
+		INetwork network = new NetworkBuilder()
 			.WithLabel(_labelKey, _labelValue)
 			.Build();
 
-		var volume = new VolumeBuilder()
+		IVolume volume = new VolumeBuilder()
 			.WithLabel(_labelKey, _labelValue)
 			.Build();
 
-		var parentContainer = new ContainerBuilder(CommonImages.Alpine)
+		IContainer parentContainer = new ContainerBuilder(CommonImages.Alpine)
 			.DependsOn(childContainer1)
 			.DependsOn(childContainer2)
 			.DependsOn(network)
@@ -55,27 +55,24 @@ public sealed class DependsOnTest : IAsyncLifetime
 		_disposables.Add(volume);
 	}
 
-	public async ValueTask DisposeAsync()
-	{
-		await Task.WhenAll(_disposables.Select(disposable => disposable.DisposeAsync().AsTask()))
+	public async ValueTask DisposeAsync() => await Task.WhenAll(_disposables.Select(disposable => disposable.DisposeAsync().AsTask()))
 			.ConfigureAwait(false);
-	}
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task DependsOnCreatesDependentResources()
 	{
 		// Given
-		var runtime = RuntimeProvider.Get(null);
+		IContainerRuntime runtime = RuntimeProvider.Get(null);
 
 		// When
-		var containers = await runtime.Containers.ListAsync(_filters, TestContext.Current.CancellationToken)
+		IReadOnlyList<ContainerListResponse> containers = await runtime.Containers.ListAsync(_filters, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var networks = await runtime.Networks.ListAsync(_filters, TestContext.Current.CancellationToken)
+		IReadOnlyList<NetworkResponse> networks = await runtime.Networks.ListAsync(_filters, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var response = await runtime.Volumes.ListAsync(_filters, TestContext.Current.CancellationToken)
+		IReadOnlyList<VolumeResponse> response = await runtime.Volumes.ListAsync(_filters, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then

@@ -6,7 +6,7 @@ namespace GoldBull.Berth.Runtimes.Wsl;
 /// <remarks>The system releases it when its process ends, however it ends.</remarks>
 internal static class WslFileLock
 {
-	private static readonly TimeSpan RetryInterval = TimeSpan.FromMilliseconds(100);
+	private static readonly TimeSpan _retryInterval = TimeSpan.FromMilliseconds(100);
 
 	/// <summary>
 	/// Waits for the lock.
@@ -28,7 +28,7 @@ internal static class WslFileLock
 			}
 			catch (IOException)
 			{
-				await Task.Delay(RetryInterval, cancellationToken)
+				await Task.Delay(_retryInterval, cancellationToken)
 					.ConfigureAwait(false);
 			}
 		}

@@ -8,9 +8,9 @@ namespace GoldBull.Berth.Clients;
 /// </summary>
 internal class RuntimeClient
 {
-	private static readonly HashSet<int> ProcessedHashCodes = new HashSet<int>();
+	private static readonly HashSet<int> _processedHashCodes = [];
 
-	private static readonly SemaphoreSlim RuntimeInitialized = new SemaphoreSlim(1, 1);
+	private static readonly SemaphoreSlim _runtimeInitialized = new(1, 1);
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="RuntimeClient" /> class.
@@ -44,26 +44,26 @@ internal class RuntimeClient
 	[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The information is only logged; failing to read it must not stop the caller.")]
 	public async Task LogContainerRuntimeInfoAsync(CancellationToken ct = default)
 	{
-		var hashCode = HashCode.Combine(Runtime, Logger);
+		int hashCode = HashCode.Combine(Runtime, Logger);
 
-		await RuntimeInitialized.WaitAsync(ct)
+		await _runtimeInitialized.WaitAsync(ct)
 			.ConfigureAwait(false);
 
 		try
 		{
-			if (ProcessedHashCodes.Contains(hashCode))
+			if (_processedHashCodes.Contains(hashCode))
 			{
 				return;
 			}
 
 			var runtimeInfo = new StringBuilder();
 
-			var byteUnits = new[] { "KB", "MB", "GB" };
+			string[] byteUnits = new[] { "KB", "MB", "GB" };
 
-			var dockerInfo = await Runtime.System.GetInfoAsync(ct)
+			SystemInfoResponse dockerInfo = await Runtime.System.GetInfoAsync(ct)
 				.ConfigureAwait(false);
 
-			var dockerVersion = await Runtime.System.GetVersionAsync(ct)
+			VersionResponse dockerVersion = await Runtime.System.GetVersionAsync(ct)
 				.ConfigureAwait(false);
 
 			runtimeInfo.AppendLine("Connected to Docker:");
@@ -86,19 +86,19 @@ internal class RuntimeClient
 			runtimeInfo.Append("  Total Memory: ");
 			if (dockerInfo.MemTotal is { } memory)
 			{
-				runtimeInfo.AppendFormat(CultureInfo.InvariantCulture, "{0:F} {1}", memory / Math.Pow(1024, byteUnits.Length), byteUnits[byteUnits.Length - 1]);
+				runtimeInfo.AppendFormat(CultureInfo.InvariantCulture, "{0:F} {1}", memory / Math.Pow(1024, byteUnits.Length), byteUnits[^1]);
 			}
 			else
 			{
 				runtimeInfo.Append("unknown");
 			}
 
-			var labels = dockerInfo.Labels;
-			if (labels != null && labels.Count > 0)
+			IList<string>? labels = dockerInfo.Labels;
+			if (labels?.Count > 0)
 			{
 				runtimeInfo.AppendLine();
 				runtimeInfo.AppendLine("  Labels: ");
-				runtimeInfo.Append(string.Join(Environment.NewLine, labels.Select(label => "    " + label)));
+				runtimeInfo.AppendJoin(Environment.NewLine, labels.Select(label => "    " + label));
 			}
 
 			Logger.DockerRuntimeInfo(runtimeInfo.ToString());
@@ -109,8 +109,8 @@ internal class RuntimeClient
 		}
 		finally
 		{
-			ProcessedHashCodes.Add(hashCode);
-			RuntimeInitialized.Release();
+			_processedHashCodes.Add(hashCode);
+			_runtimeInitialized.Release();
 		}
 	}
 

@@ -57,10 +57,7 @@ public sealed class RuntimeRegistryTest
 	[InlineData(null)]
 	[InlineData("")]
 	[InlineData("  ")]
-	public void BlankVariableOverridesNothing(string? value)
-	{
-		Assert.Equal("fallback", _registry.ResolveName(null, "fallback", _ => value));
-	}
+	public void BlankVariableOverridesNothing(string? value) => Assert.Equal("fallback", _registry.ResolveName(null, "fallback", _ => value));
 
 	/// <summary>
 	/// A name that is not registered fails and lists the registered ones, rather than falling back to another runtime.
@@ -77,19 +74,13 @@ public sealed class RuntimeRegistryTest
 	/// A configured runtime is used whatever the variable says.
 	/// </summary>
 	[Fact]
-	public void ConfiguredNameWinsOverTheVariable()
-	{
-		Assert.Equal("docker", _registry.ResolveName("docker", "fallback", _ => "wslc"));
-	}
+	public void ConfiguredNameWinsOverTheVariable() => Assert.Equal("docker", _registry.ResolveName("docker", "fallback", _ => "wslc"));
 
 	/// <summary>
 	/// Two registrations of one name, in any casing, throw.
 	/// </summary>
 	[Fact]
-	public void DuplicateNameThrows()
-	{
-		Assert.Throws<ArgumentException>(() => new RuntimeRegistry(("docker", _ => new FakeRuntime("docker")), ("Docker", _ => new FakeRuntime("Docker"))));
-	}
+	public void DuplicateNameThrows() => Assert.Throws<ArgumentException>(() => new RuntimeRegistry(("docker", _ => new FakeRuntime("docker")), ("Docker", _ => new FakeRuntime("Docker"))));
 
 	private sealed class FakeRuntime(string name) : IContainerRuntime
 	{

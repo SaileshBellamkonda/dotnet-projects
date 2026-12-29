@@ -48,7 +48,7 @@ public sealed class ElasticsearchBuilder : ContainerBuilder<ElasticsearchBuilder
 	/// </summary>
 	public const string DEFAULT_PASSWORD = "elastic";
 
-	private static readonly byte[] DefaultMemoryVmOption = Encoding.Default.GetBytes(string.Join("\n", "-Xms2147483648", "-Xmx2147483648"));
+	private static readonly byte[] _defaultMemoryVmOption = Encoding.Default.GetBytes(string.Join("\n", "-Xms2147483648", "-Xmx2147483648"));
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ElasticsearchBuilder" /> class.
@@ -102,11 +102,8 @@ public sealed class ElasticsearchBuilder : ContainerBuilder<ElasticsearchBuilder
 	/// </remarks>
 	/// <param name="password">The Elasticsearch password.</param>
 	/// <returns>A configured instance of <see cref="ElasticsearchBuilder" />.</returns>
-	public ElasticsearchBuilder WithPassword(string password)
-	{
-		return Merge(DockerResourceConfiguration, new ElasticsearchConfiguration(password: password))
+	public ElasticsearchBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new ElasticsearchConfiguration(password: password))
 			.WithEnvironment("ELASTIC_PASSWORD", password);
-	}
 
 	/// <inheritdoc />
 	public override ElasticsearchContainer Build()
@@ -115,23 +112,20 @@ public sealed class ElasticsearchBuilder : ContainerBuilder<ElasticsearchBuilder
 
 		// By default, the base builder waits until the container is running. However, for Elasticsearch, a more advanced waiting strategy is necessary that requires access to the username and password.
 		// If the user does not provide a custom waiting strategy, append the default Elasticsearch waiting strategy.
-		var elasticsearchBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? this : WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new WaitUntil(DockerResourceConfiguration)));
+		ElasticsearchBuilder elasticsearchBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? this : WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new WaitUntil(DockerResourceConfiguration)));
 		return new ElasticsearchContainer(elasticsearchBuilder.DockerResourceConfiguration);
 	}
 
 	/// <inheritdoc />
-	protected override ElasticsearchBuilder Init()
-	{
-		return base.Init()
+	protected override ElasticsearchBuilder Init() => base.Init()
 			.WithPortBinding(ELASTICSEARCH_HTTPS_PORT, true)
 			.WithPortBinding(ELASTICSEARCH_TCP_PORT, true)
 			.WithUsername(DEFAULT_USERNAME)
 			.WithPassword(DEFAULT_PASSWORD)
 			.WithEnvironment("discovery.type", "single-node")
 			.WithEnvironment("ingest.geoip.downloader.enabled", "false")
-			.WithResourceMapping(DefaultMemoryVmOption, FilePath.Of(ELASTICSEARCH_DEFAULT_MEMORY_VM_OPTION_FILE_PATH))
+			.WithResourceMapping(_defaultMemoryVmOption, FilePath.Of(ELASTICSEARCH_DEFAULT_MEMORY_VM_OPTION_FILE_PATH))
 			.WithConnectionStringProvider(() => new ElasticsearchConnectionStringProvider());
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -144,22 +138,13 @@ public sealed class ElasticsearchBuilder : ContainerBuilder<ElasticsearchBuilder
 	}
 
 	/// <inheritdoc />
-	protected override ElasticsearchBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new ElasticsearchConfiguration(resourceConfiguration));
-	}
+	protected override ElasticsearchBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new ElasticsearchConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override ElasticsearchBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new ElasticsearchConfiguration(resourceConfiguration));
-	}
+	protected override ElasticsearchBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new ElasticsearchConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override ElasticsearchBuilder Merge(ElasticsearchConfiguration oldValue, ElasticsearchConfiguration newValue)
-	{
-		return new ElasticsearchBuilder(new ElasticsearchConfiguration(oldValue, newValue));
-	}
+	protected override ElasticsearchBuilder Merge(ElasticsearchConfiguration oldValue, ElasticsearchConfiguration newValue) => new(new ElasticsearchConfiguration(oldValue, newValue));
 
 	/// <summary>
 	/// Sets the Elasticsearch username.
@@ -169,10 +154,7 @@ public sealed class ElasticsearchBuilder : ContainerBuilder<ElasticsearchBuilder
 	/// </remarks>
 	/// <param name="username">The Elasticsearch username.</param>
 	/// <returns>A configured instance of <see cref="ElasticsearchBuilder" />.</returns>
-	private ElasticsearchBuilder WithUsername(string username)
-	{
-		return Merge(DockerResourceConfiguration, new ElasticsearchConfiguration(username: username));
-	}
+	private ElasticsearchBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new ElasticsearchConfiguration(username: username));
 
 	/// <summary>
 	/// Waits until the cluster health status is green or yellow, and the OTLP
@@ -180,7 +162,7 @@ public sealed class ElasticsearchBuilder : ContainerBuilder<ElasticsearchBuilder
 	/// </summary>
 	private sealed class WaitUntil : IWaitUntil
 	{
-		private static readonly string[] OtlpIndexTemplates = { "metrics-otel@template", "logs-otel@template", "traces-otel@template" };
+		private static readonly string[] _otlpIndexTemplates = ["metrics-otel@template", "logs-otel@template", "traces-otel@template"];
 
 		private readonly bool _tlsEnabled;
 
@@ -194,8 +176,8 @@ public sealed class ElasticsearchBuilder : ContainerBuilder<ElasticsearchBuilder
 		/// <param name="configuration">The container configuration.</param>
 		public WaitUntil(ElasticsearchConfiguration configuration)
 		{
-			var username = configuration.Username;
-			var password = configuration.Password;
+			string username = configuration.Username;
+			string password = configuration.Password;
 			_tlsEnabled = configuration.TlsEnabled;
 			_otlpEnabled = configuration.OtlpEnabled;
 			_authToken = Convert.ToBase64String(Encoding.UTF8.GetBytes(string.Join(":", username, password)));
@@ -207,12 +189,12 @@ public sealed class ElasticsearchBuilder : ContainerBuilder<ElasticsearchBuilder
 			const StringComparison comparisonType = StringComparison.OrdinalIgnoreCase;
 
 			// https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-cluster-health.
-			var jsonString = await response.Content.ReadAsStringAsync()
+			string jsonString = await response.Content.ReadAsStringAsync()
 				.ConfigureAwait(false);
 
 			try
 			{
-				var status = JsonDocument.Parse(jsonString)
+				string? status = JsonDocument.Parse(jsonString)
 					.RootElement
 					.GetProperty("status")
 					.GetString();
@@ -231,11 +213,11 @@ public sealed class ElasticsearchBuilder : ContainerBuilder<ElasticsearchBuilder
 			using var httpMessageHandler = new HttpClientHandler();
 			httpMessageHandler.ServerCertificateCustomValidationCallback = (_, _, _, _) => true;
 
-			var nodeWaitStrategy = CreateHttpWaitStrategy(httpMessageHandler)
+			HttpWaitStrategy nodeWaitStrategy = CreateHttpWaitStrategy(httpMessageHandler)
 				.ForPath("/_cluster/health")
 				.ForResponseMessageMatching(IsNodeReadyAsync);
 
-			var isNodeReady = await nodeWaitStrategy
+			bool isNodeReady = await nodeWaitStrategy
 				.UntilAsync(container)
 				.ConfigureAwait(false);
 
@@ -251,11 +233,11 @@ public sealed class ElasticsearchBuilder : ContainerBuilder<ElasticsearchBuilder
 
 			// Elasticsearch reports a healthy cluster before it installs the built-in OTLP
 			// index templates. Documents sent to the OTLP endpoint before are not indexed.
-			var templateWaitStrategy = CreateHttpWaitStrategy(httpMessageHandler);
+			HttpWaitStrategy templateWaitStrategy = CreateHttpWaitStrategy(httpMessageHandler);
 
-			foreach (var otlpIndexTemplate in OtlpIndexTemplates)
+			foreach (string otlpIndexTemplate in _otlpIndexTemplates)
 			{
-				var isOtlpIndexTemplateInstalled = await templateWaitStrategy
+				bool isOtlpIndexTemplateInstalled = await templateWaitStrategy
 					.ForPath("/_index_template/" + otlpIndexTemplate)
 					.UntilAsync(container)
 					.ConfigureAwait(false);
@@ -269,13 +251,10 @@ public sealed class ElasticsearchBuilder : ContainerBuilder<ElasticsearchBuilder
 			return true;
 		}
 
-		private HttpWaitStrategy CreateHttpWaitStrategy(HttpMessageHandler httpMessageHandler)
-		{
-			return new HttpWaitStrategy()
+		private HttpWaitStrategy CreateHttpWaitStrategy(HttpMessageHandler httpMessageHandler) => new HttpWaitStrategy()
 				.UsingHttpMessageHandler(httpMessageHandler)
 				.UsingTls(_tlsEnabled)
 				.ForPort(ELASTICSEARCH_HTTPS_PORT)
 				.WithHeader("Authorization", "Basic " + _authToken);
-		}
 	}
 }

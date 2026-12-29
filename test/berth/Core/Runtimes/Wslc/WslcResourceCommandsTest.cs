@@ -6,7 +6,7 @@ namespace GoldBull.Berth.Tests.Runtimes.Wslc;
 /// </summary>
 public sealed class WslcResourceCommandsTest
 {
-	private static readonly Models.AuthConfig Credential = new() { ServerAddress = "registry.invalid", Username = "user", Password = "hunter2" };
+	private static readonly Models.AuthConfig _credential = new() { ServerAddress = "registry.invalid", Username = "user", Password = "hunter2" };
 
 	/// <summary>
 	/// Images, networks and volumes are listed and inspected by their type.
@@ -21,9 +21,9 @@ public sealed class WslcResourceCommandsTest
 			FakeCliRunner.Success("v\r\n"), FakeCliRunner.Success(Recorded.Text("volume-inspect.json")));
 		WslcRuntime runtime = new(runner);
 
-		var image = Assert.Single(await runtime.Images.ListAsync(null, TestContext.Current.CancellationToken));
-		var network = Assert.Single(await runtime.Networks.ListAsync(null, TestContext.Current.CancellationToken));
-		var volume = Assert.Single(await runtime.Volumes.ListAsync(null, TestContext.Current.CancellationToken));
+		ImagesListResponse image = Assert.Single(await runtime.Images.ListAsync(null, TestContext.Current.CancellationToken));
+		NetworkResponse network = Assert.Single(await runtime.Networks.ListAsync(null, TestContext.Current.CancellationToken));
+		VolumeResponse volume = Assert.Single(await runtime.Volumes.ListAsync(null, TestContext.Current.CancellationToken));
 
 		Assert.Equal(["mirror.gcr.io/library/alpine:3.22"], image.RepoTags);
 		Assert.Equal("nf-yes", network.Name);
@@ -50,9 +50,9 @@ public sealed class WslcResourceCommandsTest
 
 		await Assert.ThrowsAsync<Models.DockerImageNotFoundException>(() => runtime.Images.InspectAsync("x", TestContext.Current.CancellationToken));
 		await Assert.ThrowsAsync<Models.DockerNetworkNotFoundException>(() => runtime.Networks.InspectAsync("x", TestContext.Current.CancellationToken));
-		var volume = await Assert.ThrowsAsync<Models.DockerApiException>(() => runtime.Volumes.InspectAsync("x", TestContext.Current.CancellationToken));
-		var removal = await Assert.ThrowsAsync<Models.DockerApiException>(() => runtime.Volumes.DeleteAsync("v", TestContext.Current.CancellationToken));
-		var busy = await Assert.ThrowsAsync<Models.DockerApiException>(() => runtime.Volumes.DeleteAsync("v", TestContext.Current.CancellationToken));
+		DockerApiException volume = await Assert.ThrowsAsync<Models.DockerApiException>(() => runtime.Volumes.InspectAsync("x", TestContext.Current.CancellationToken));
+		DockerApiException removal = await Assert.ThrowsAsync<Models.DockerApiException>(() => runtime.Volumes.DeleteAsync("v", TestContext.Current.CancellationToken));
+		DockerApiException busy = await Assert.ThrowsAsync<Models.DockerApiException>(() => runtime.Volumes.DeleteAsync("v", TestContext.Current.CancellationToken));
 
 		Assert.Equal(HttpStatusCode.NotFound, volume.StatusCode);
 		Assert.Equal(HttpStatusCode.NotFound, removal.StatusCode);
@@ -104,7 +104,7 @@ public sealed class WslcResourceCommandsTest
 		FakeCliRunner runner = new(FakeCliRunner.Failure("unauthorized: authentication required\r\nError code: E_FAIL\r\n"));
 		IRuntimeImageOperations images = new WslcRuntime(runner).Images;
 
-		var exception = await Assert.ThrowsAsync<Models.DockerApiException>(() => images.PullAsync(new Models.ImagesCreateParameters { FromImage = image }, Credential, null, TestContext.Current.CancellationToken));
+		DockerApiException exception = await Assert.ThrowsAsync<Models.DockerApiException>(() => images.PullAsync(new Models.ImagesCreateParameters { FromImage = image }, _credential, null, TestContext.Current.CancellationToken));
 
 		Assert.Equal(HttpStatusCode.Unauthorized, exception.StatusCode);
 		Assert.Contains("authentication required", exception.Message, StringComparison.Ordinal);
@@ -124,7 +124,7 @@ public sealed class WslcResourceCommandsTest
 		FakeCliRunner runner = new(FakeCliRunner.Failure("pull access denied for i, repository does not exist or may require 'docker login'"));
 		IRuntimeImageOperations images = new WslcRuntime(runner).Images;
 
-		var exception = await Assert.ThrowsAsync<Models.DockerImageNotFoundException>(() => images.PullAsync(new Models.ImagesCreateParameters { FromImage = "i" }, null, null, TestContext.Current.CancellationToken));
+		DockerImageNotFoundException exception = await Assert.ThrowsAsync<Models.DockerImageNotFoundException>(() => images.PullAsync(new Models.ImagesCreateParameters { FromImage = "i" }, null, null, TestContext.Current.CancellationToken));
 
 		Assert.Contains("'wslc login'", exception.Message, StringComparison.Ordinal);
 	}
@@ -139,7 +139,7 @@ public sealed class WslcResourceCommandsTest
 		FakeCliRunner runner = new(FakeCliRunner.Failure("Head \"https://ghcr.io/v2/team/i/manifests/latest\": denied\r\nError code: E_FAIL\r\n"));
 		IRuntimeImageOperations images = new WslcRuntime(runner).Images;
 
-		var exception = await Assert.ThrowsAsync<Models.DockerApiException>(() => images.PullAsync(new Models.ImagesCreateParameters { FromImage = "ghcr.io/team/i:latest" }, null, null, TestContext.Current.CancellationToken));
+		DockerApiException exception = await Assert.ThrowsAsync<Models.DockerApiException>(() => images.PullAsync(new Models.ImagesCreateParameters { FromImage = "ghcr.io/team/i:latest" }, null, null, TestContext.Current.CancellationToken));
 
 		Assert.Contains("'wslc login ghcr.io'", exception.Message, StringComparison.Ordinal);
 	}
@@ -153,7 +153,7 @@ public sealed class WslcResourceCommandsTest
 	{
 		FakeCliRunner runner = new(FakeCliRunner.Success("[{\"Id\":\"sha256:1\",\"Created\":\"\",\"Os\":\"linux\"}]"));
 
-		var image = await new WslcRuntime(runner).Images.InspectAsync("i", TestContext.Current.CancellationToken);
+		ImageInspectResponse image = await new WslcRuntime(runner).Images.InspectAsync("i", TestContext.Current.CancellationToken);
 
 		Assert.Null(image.Created);
 		Assert.Equal("sha256:1", image.ID);
@@ -173,7 +173,7 @@ public sealed class WslcResourceCommandsTest
 		using MemoryStream context = new();
 		ImageBuildRequest request = new(new Models.ImageBuildParameters(), context);
 
-		var exception = await Assert.ThrowsAsync<Models.DockerApiException>(() => new WslcRuntime(runner).Images.BuildAsync(request, null, TestContext.Current.CancellationToken));
+		DockerApiException exception = await Assert.ThrowsAsync<Models.DockerApiException>(() => new WslcRuntime(runner).Images.BuildAsync(request, null, TestContext.Current.CancellationToken));
 
 		Assert.EndsWith("exit code: 127", exception.Message, StringComparison.Ordinal);
 	}
@@ -188,7 +188,7 @@ public sealed class WslcResourceCommandsTest
 		FakeCliRunner runner = new();
 		IRuntimeImageOperations images = new WslcRuntime(runner).Images;
 
-		var exception = await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(() => images.PullAsync(new Models.ImagesCreateParameters { FromImage = "i", Platform = "linux/arm64" }, null, null, TestContext.Current.CancellationToken));
+		RuntimeSettingNotSupportedException exception = await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(() => images.PullAsync(new Models.ImagesCreateParameters { FromImage = "i", Platform = "linux/arm64" }, null, null, TestContext.Current.CancellationToken));
 
 		Assert.True(exception.Setting.SupportedByAnotherRuntime);
 		Assert.Empty(runner.Commands);
@@ -300,7 +300,7 @@ public sealed class WslcResourceCommandsTest
 				break;
 		}
 
-		var exception = await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(() => images.BuildAsync(request, null, TestContext.Current.CancellationToken));
+		RuntimeSettingNotSupportedException exception = await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(() => images.BuildAsync(request, null, TestContext.Current.CancellationToken));
 
 		Assert.Equal(new SettingRejection("ImageBuildParameters." + setting, elsewhere), exception.Setting);
 		Assert.Empty(runner.Commands);

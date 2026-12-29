@@ -4,24 +4,18 @@
 namespace GoldBull.Berth.Images;
 
 /// <inheritdoc cref="IFutureDockerImage" />
+/// <summary>
+/// Initializes a new instance of the <see cref="FutureDockerImage" /> class.
+/// </summary>
+/// <param name="configuration">The image configuration.</param>
 [PublicAPI]
-internal sealed class FutureDockerImage : Resource, IFutureDockerImage
+internal sealed class FutureDockerImage(IImageFromDockerfileConfiguration configuration) : Resource, IFutureDockerImage
 {
-	private readonly BerthClient _client;
+	private readonly BerthClient _client = new(RuntimeProvider.Get(configuration.Runtime), configuration.Logger);
 
-	private readonly IImageFromDockerfileConfiguration _configuration;
+	private readonly IImageFromDockerfileConfiguration _configuration = configuration;
 
-	private ImageInspectResponse _image = new ImageInspectResponse();
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="FutureDockerImage" /> class.
-	/// </summary>
-	/// <param name="configuration">The image configuration.</param>
-	public FutureDockerImage(IImageFromDockerfileConfiguration configuration)
-	{
-		_client = new BerthClient(RuntimeProvider.Get(configuration.Runtime), configuration.Logger);
-		_configuration = configuration;
-	}
+	private ImageInspectResponse _image = new();
 
 	/// <inheritdoc />
 	public string Repository
@@ -91,27 +85,18 @@ internal sealed class FutureDockerImage : Resource, IFutureDockerImage
 	}
 
 	/// <inheritdoc />
-	public bool MatchLatestOrNightly()
-	{
-		return _configuration.Image.MatchLatestOrNightly();
-	}
+	public bool MatchLatestOrNightly() => _configuration.Image.MatchLatestOrNightly();
 
 	/// <inheritdoc />
-	public bool MatchVersion(Predicate<string?> predicate)
-	{
-		return _configuration.Image.MatchVersion(predicate);
-	}
+	public bool MatchVersion(Predicate<string?> predicate) => _configuration.Image.MatchVersion(predicate);
 
 	/// <inheritdoc />
-	public bool MatchVersion(Predicate<System.Version> predicate)
-	{
-		return _configuration.Image.MatchVersion(predicate);
-	}
+	public bool MatchVersion(Predicate<System.Version> predicate) => _configuration.Image.MatchVersion(predicate);
 
 	/// <inheritdoc />
 	public async Task CreateAsync(CancellationToken ct = default)
 	{
-		using var disposable = await AcquireLockAsync(ct)
+		using IDisposable disposable = await AcquireLockAsync(ct)
 			.ConfigureAwait(false);
 
 		await UnsafeCreateAsync(ct)
@@ -121,7 +106,7 @@ internal sealed class FutureDockerImage : Resource, IFutureDockerImage
 	/// <inheritdoc />
 	public async Task DeleteAsync(CancellationToken ct = default)
 	{
-		using var disposable = await AcquireLockAsync(ct)
+		using IDisposable disposable = await AcquireLockAsync(ct)
 			.ConfigureAwait(false);
 
 		await UnsafeDeleteAsync(ct)
@@ -129,10 +114,7 @@ internal sealed class FutureDockerImage : Resource, IFutureDockerImage
 	}
 
 	/// <inheritdoc />
-	protected override bool Exists()
-	{
-		return !string.IsNullOrEmpty(_image.ID);
-	}
+	protected override bool Exists() => !string.IsNullOrEmpty(_image.ID);
 
 	/// <inheritdoc />
 	protected override async Task UnsafeCreateAsync(CancellationToken ct = default)

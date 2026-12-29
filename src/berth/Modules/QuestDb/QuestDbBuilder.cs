@@ -92,11 +92,8 @@ public sealed class QuestDbBuilder : ContainerBuilder<QuestDbBuilder, QuestDbCon
 	/// </remarks>
 	/// <param name="username">The QuestDb username.</param>
 	/// <returns>A configured instance of <see cref="QuestDbBuilder" />.</returns>
-	public QuestDbBuilder WithUsername(string username)
-	{
-		return Merge(DockerResourceConfiguration, new QuestDbConfiguration(username: username))
+	public QuestDbBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new QuestDbConfiguration(username: username))
 			.WithEnvironment("QDB_PG_USER", username);
-	}
 
 	/// <summary>
 	/// Sets the QuestDb password.
@@ -106,11 +103,8 @@ public sealed class QuestDbBuilder : ContainerBuilder<QuestDbBuilder, QuestDbCon
 	/// </remarks>
 	/// <param name="password">The QuestDb password.</param>
 	/// <returns>A configured instance of <see cref="QuestDbBuilder" />.</returns>
-	public QuestDbBuilder WithPassword(string password)
-	{
-		return Merge(DockerResourceConfiguration, new QuestDbConfiguration(password: password))
+	public QuestDbBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new QuestDbConfiguration(password: password))
 			.WithEnvironment("QDB_PG_PASSWORD", password);
-	}
 
 	/// <inheritdoc />
 	public override QuestDbContainer Build()
@@ -120,9 +114,7 @@ public sealed class QuestDbBuilder : ContainerBuilder<QuestDbBuilder, QuestDbCon
 	}
 
 	/// <inheritdoc />
-	protected override QuestDbBuilder Init()
-	{
-		return base.Init()
+	protected override QuestDbBuilder Init() => base.Init()
 			.WithPortBinding(QUEST_DB_PG_PORT, true)
 			.WithPortBinding(QUEST_DB_HTTP_PORT, true)
 			.WithPortBinding(QUEST_DB_INFLUX_LINE_PORT, true)
@@ -131,7 +123,6 @@ public sealed class QuestDbBuilder : ContainerBuilder<QuestDbBuilder, QuestDbCon
 			.WithConnectionStringProvider(() => new QuestDbConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPath("/").ForPort(QUEST_DB_HTTP_PORT)));
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -148,20 +139,11 @@ public sealed class QuestDbBuilder : ContainerBuilder<QuestDbBuilder, QuestDbCon
 	}
 
 	/// <inheritdoc />
-	protected override QuestDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new QuestDbConfiguration(resourceConfiguration));
-	}
+	protected override QuestDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new QuestDbConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override QuestDbBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new QuestDbConfiguration(resourceConfiguration));
-	}
+	protected override QuestDbBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new QuestDbConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override QuestDbBuilder Merge(QuestDbConfiguration oldValue, QuestDbConfiguration newValue)
-	{
-		return new QuestDbBuilder(new QuestDbConfiguration(oldValue, newValue));
-	}
+	protected override QuestDbBuilder Merge(QuestDbConfiguration oldValue, QuestDbConfiguration newValue) => new(new QuestDbConfiguration(oldValue, newValue));
 }

@@ -30,7 +30,7 @@ public abstract class FirebirdSqlContainerTest(FirebirdSqlContainerTest.Firebird
 		const string scriptContent = "SELECT 1 FROM RDB$DATABASE;";
 
 		// When
-		var execResult = await fixture.Container.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
+		ExecResult execResult = await fixture.Container.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -42,7 +42,7 @@ public abstract class FirebirdSqlContainerTest(FirebirdSqlContainerTest.Firebird
 		: DbContainerFixture<FirebirdSqlBuilder, FirebirdSqlContainer>(messageSink)
 	{
 		protected override FirebirdSqlBuilder Configure()
-			=> new FirebirdSqlBuilder(TestSession.GetImageFromDockerfile());
+			=> new(TestSession.GetImageFromDockerfile());
 
 		public override DbProviderFactory DbProviderFactory
 			=> FirebirdClientFactory.Instance;
@@ -61,7 +61,7 @@ public abstract class FirebirdSqlContainerTest(FirebirdSqlContainerTest.Firebird
 		: FirebirdSqlDefaultFixture(messageSink)
 	{
 		protected override FirebirdSqlBuilder Configure()
-			=> new FirebirdSqlBuilder(TestSession.GetImageFromDockerfile(stage: "v2_5-sc"));
+			=> new(TestSession.GetImageFromDockerfile(stage: "v2_5-sc"));
 	}
 
 	[UsedImplicitly]
@@ -69,7 +69,7 @@ public abstract class FirebirdSqlContainerTest(FirebirdSqlContainerTest.Firebird
 		: FirebirdSqlDefaultFixture(messageSink)
 	{
 		protected override FirebirdSqlBuilder Configure()
-			=> new FirebirdSqlBuilder(TestSession.GetImageFromDockerfile(stage: "v2_5-ss"));
+			=> new(TestSession.GetImageFromDockerfile(stage: "v2_5-ss"));
 	}
 
 	[UsedImplicitly]
@@ -77,7 +77,7 @@ public abstract class FirebirdSqlContainerTest(FirebirdSqlContainerTest.Firebird
 		: FirebirdSqlDefaultFixture(messageSink)
 	{
 		protected override FirebirdSqlBuilder Configure()
-			=> new FirebirdSqlBuilder(TestSession.GetImageFromDockerfile(stage: "v3_0_10"));
+			=> new(TestSession.GetImageFromDockerfile(stage: "v3_0_10"));
 	}
 
 	[UsedImplicitly]

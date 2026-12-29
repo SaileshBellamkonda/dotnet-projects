@@ -10,7 +10,7 @@ internal sealed record WslDistributionOptions(string Folder, string Name, WslArt
 {
 	private const string ALPINE_VERSION = "3.22.8";
 
-	private static readonly WslArtifact Alpine = new(
+	private static readonly WslArtifact _alpine = new(
 		new Uri($"https://dl-cdn.alpinelinux.org/alpine/v3.22/releases/x86_64/alpine-minirootfs-{ALPINE_VERSION}-x86_64.tar.gz"),
 		"2d7f46af9b7e86ad64ebeba3fe9b75b62dd5b259e708afb2ab21268f627696e5");
 
@@ -22,7 +22,7 @@ internal sealed record WslDistributionOptions(string Folder, string Name, WslArt
 	{
 		string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), "GoldBull", "Berth", "wsl");
 
-		return new WslDistributionOptions(folder, $"berth-alpine-{ALPINE_VERSION}", Alpine);
+		return new WslDistributionOptions(folder, $"berth-alpine-{ALPINE_VERSION}", _alpine);
 	}
 
 	/// <summary>

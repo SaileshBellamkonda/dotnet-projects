@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Keycloak;
 internal sealed class KeycloakConnectionStringProvider : ContainerConnectionStringProvider<KeycloakContainer, KeycloakConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetBaseAddress();
-	}
+	protected override string GetHostConnectionString() => Container.GetBaseAddress();
 }

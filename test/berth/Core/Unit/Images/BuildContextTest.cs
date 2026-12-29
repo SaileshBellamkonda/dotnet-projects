@@ -12,26 +12,23 @@ public sealed class BuildContextTest : IDisposable
 		Directory.CreateDirectory(_contextDirectory);
 	}
 
-	public void Dispose()
-	{
-		Directory.Delete(_contextDirectory, true);
-	}
+	public void Dispose() => Directory.Delete(_contextDirectory, true);
 
 	[Fact]
 	public async Task CreateImageShouldSucceedWhenContextContainsRequiredFiles()
 	{
 		// Given
-		var imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
+		IFutureDockerImage imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
 			.WithContextDirectory(_contextDirectory)
 			.WithDockerfile("Dockerfile")
 			.WithDockerfileDirectory("Assets/context/")
 			.Build();
 
 		// When
-		await File.WriteAllBytesAsync(Path.Combine(_contextDirectory, "docker-entrypoint.sh"), Array.Empty<byte>(), TestContext.Current.CancellationToken)
+		await File.WriteAllBytesAsync(Path.Combine(_contextDirectory, "docker-entrypoint.sh"), [], TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var exception = await Record.ExceptionAsync(() => imageFromDockerfileBuilder.CreateAsync(TestContext.Current.CancellationToken))
+		Exception? exception = await Record.ExceptionAsync(() => imageFromDockerfileBuilder.CreateAsync(TestContext.Current.CancellationToken))
 			.ConfigureAwait(true);
 
 		// Then
@@ -42,14 +39,14 @@ public sealed class BuildContextTest : IDisposable
 	public async Task CreateImageShouldFailWhenContextDoesNotContainRequiredFiles()
 	{
 		// Given
-		var imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
+		IFutureDockerImage imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
 			.WithContextDirectory(_contextDirectory)
 			.WithDockerfile("Dockerfile")
 			.WithDockerfileDirectory("Assets/context/")
 			.Build();
 
 		// When
-		var exception = await Record.ExceptionAsync(() => imageFromDockerfileBuilder.CreateAsync(TestContext.Current.CancellationToken))
+		Exception? exception = await Record.ExceptionAsync(() => imageFromDockerfileBuilder.CreateAsync(TestContext.Current.CancellationToken))
 			.ConfigureAwait(true);
 
 		// Then

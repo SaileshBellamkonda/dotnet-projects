@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Neo4j;
 internal sealed class Neo4jConnectionStringProvider : ContainerConnectionStringProvider<Neo4jContainer, Neo4jConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

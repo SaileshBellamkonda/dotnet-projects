@@ -8,7 +8,7 @@ namespace GoldBull.Berth.Images;
 /// </summary>
 public class IgnoreFile
 {
-	private static readonly ISearchAndReplace<string>[] PrepareRegex = { default(EscapeRegex), default(PrepareRecursiveWildcards), default(PrepareNonRecursiveWildcards), default(PrepareZeroOrOneQuantifier) };
+	private static readonly ISearchAndReplace<string>[] _prepareRegex = [default(EscapeRegex), default(PrepareRecursiveWildcards), default(PrepareNonRecursiveWildcards), default(PrepareZeroOrOneQuantifier)];
 
 	private readonly KeyValuePair<Regex, bool>[] _ignorePatterns;
 
@@ -20,7 +20,7 @@ public class IgnoreFile
 	/// <param name="logger">The logger.</param>
 	public IgnoreFile(IEnumerable<string> patterns, ILogger logger)
 	{
-		_ignorePatterns = patterns
+		_ignorePatterns = [.. patterns
 			// Trim each line.
 			.Select(line => line.Trim())
 
@@ -42,7 +42,7 @@ public class IgnoreFile
 				switch (line[0])
 				{
 					case '!':
-						lines.Add(new KeyValuePair<string, bool>(line.Substring(1).Trim('/'), true));
+						lines.Add(new KeyValuePair<string, bool>(line[1..].Trim('/'), true));
 						break;
 					default:
 						lines.Add(new KeyValuePair<string, bool>(line, false));
@@ -73,9 +73,9 @@ public class IgnoreFile
 			// Prepare regular expressions to accept and deny files.
 			.Select(ignorePattern =>
 			{
-				var key = ignorePattern.Key;
-				var value = ignorePattern.Value;
-				key = PrepareRegex.Aggregate(key, (current, prepareRegex) => prepareRegex.Replace(current));
+				string key = ignorePattern.Key;
+				bool value = ignorePattern.Value;
+				key = _prepareRegex.Aggregate(key, (current, prepareRegex) => prepareRegex.Replace(current));
 				// Match the complete path segment. A word boundary also matches before
 				// punctuation, e.g. "node_modules" would match "node_modules-old".
 				key = $"^[\\\\\\/]?{key}(?=[\\\\\\/]|$)";
@@ -85,13 +85,12 @@ public class IgnoreFile
 			// Cache regular expression to increase the performance.
 			.Select(ignorePattern =>
 			{
-				var key = ignorePattern.Key;
-				var value = ignorePattern.Value;
+				string key = ignorePattern.Key;
+				bool value = ignorePattern.Value;
 				return new KeyValuePair<Regex, bool>(new Regex(key), value);
-			})
-			.ToArray();
+			})];
 
-		foreach (var ignorePattern in _ignorePatterns)
+		foreach (KeyValuePair<Regex, bool> ignorePattern in _ignorePatterns)
 		{
 			logger.IgnorePatternAdded(ignorePattern.Key);
 		}
@@ -119,7 +118,7 @@ public class IgnoreFile
 	public bool Accepts(string file)
 	{
 		// The last pattern that matches the file path decides whether it is accepted or not.
-		for (var i = _ignorePatterns.Length - 1; i >= 0; i--)
+		for (int i = _ignorePatterns.Length - 1; i >= 0; i--)
 		{
 			if (_ignorePatterns[i].Key.IsMatch(file))
 			{
@@ -135,21 +134,15 @@ public class IgnoreFile
 	/// </summary>
 	/// <param name="file">Path to check.</param>
 	/// <returns>True if the file path matches any ignore pattern, otherwise false.</returns>
-	public bool Denies(string file)
-	{
-		return !Accepts(file);
-	}
+	public bool Denies(string file) => !Accepts(file);
 
 	/// <summary>
-	/// Escapes a set of of metacharacters (-, [, ], /, {, }, (, ), +, ?, ., \, ^, $, |) with their \ codes.
+	/// Escapes a set of metacharacters (-, [, ], /, {, }, (, ), +, ?, ., \, ^, $, |) with their \ codes.
 	/// </summary>
 	private readonly struct EscapeRegex : ISearchAndReplace<string>
 	{
 		/// <inheritdoc />
-		public string Replace(string input)
-		{
-			return RegexPatterns.RegexMetacharacter().Replace(input, "\\$&");
-		}
+		public string Replace(string input) => RegexPatterns.RegexMetacharacter().Replace(input, "\\$&");
 	}
 
 	/// <summary>
@@ -158,10 +151,7 @@ public class IgnoreFile
 	private readonly struct PrepareRecursiveWildcards : ISearchAndReplace<string>
 	{
 		/// <inheritdoc />
-		public string Replace(string input)
-		{
-			return input.Replace("**", "(.+)", StringComparison.Ordinal);
-		}
+		public string Replace(string input) => input.Replace("**", "(.+)", StringComparison.Ordinal);
 	}
 
 	/// <summary>
@@ -172,10 +162,7 @@ public class IgnoreFile
 		private const string MATCH_ALL_EXCEPT_PATH_SEPARATOR = "([^\\\\\\/]*)";
 
 		/// <inheritdoc />
-		public string Replace(string input)
-		{
-			return input.Replace("*", MATCH_ALL_EXCEPT_PATH_SEPARATOR, StringComparison.Ordinal);
-		}
+		public string Replace(string input) => input.Replace("*", MATCH_ALL_EXCEPT_PATH_SEPARATOR, StringComparison.Ordinal);
 	}
 
 	/// <summary>
@@ -184,9 +171,6 @@ public class IgnoreFile
 	private readonly struct PrepareZeroOrOneQuantifier : ISearchAndReplace<string>
 	{
 		/// <inheritdoc />
-		public string Replace(string input)
-		{
-			return input.Contains("\\?", StringComparison.Ordinal) ? $"{input.Replace("\\?", ".?", StringComparison.Ordinal)}$" : input;
-		}
+		public string Replace(string input) => input.Contains("\\?", StringComparison.Ordinal) ? $"{input.Replace("\\?", ".?", StringComparison.Ordinal)}$" : input;
 	}
 }

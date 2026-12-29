@@ -51,7 +51,7 @@ public abstract class WebDriverContainerTest : IAsyncLifetime
 
 		// When
 		driver.Navigate().GoToUrl(_helloWorldBaseAddress);
-		var headingElementText = driver.FindElementByTagName("h1").Text;
+		string headingElementText = driver.FindElementByTagName("h1").Text;
 
 		// Then
 		Assert.Equal("Hello world", headingElementText);
@@ -80,7 +80,7 @@ public abstract class WebDriverContainerTest : IAsyncLifetime
 		public async Task ExportVideoWritesFile()
 		{
 			// Given
-			var videoFilePath = Path.Combine(TestSession.TempDirectoryPath, Path.GetRandomFileName());
+			string videoFilePath = Path.Combine(TestSession.TempDirectoryPath, Path.GetRandomFileName());
 
 			// When
 			HeadingElementReturnsHelloWorld();
@@ -97,11 +97,8 @@ public abstract class WebDriverContainerTest : IAsyncLifetime
 
 		[Fact]
 		[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
-		public Task ExportVideoThrowsInvalidOperationException()
-		{
-			return Assert.ThrowsAsync<InvalidOperationException>(()
-				=> _webDriverContainer.ExportVideoAsync(string.Empty, TestContext.Current.CancellationToken));
-		}
+		public Task ExportVideoThrowsInvalidOperationException() => Assert.ThrowsAsync<InvalidOperationException>(()
+																				 => _webDriverContainer.ExportVideoAsync(string.Empty, TestContext.Current.CancellationToken));
 	}
 
 	[UsedImplicitly]
@@ -114,10 +111,7 @@ public abstract class WebDriverContainerTest : IAsyncLifetime
 
 		[Fact]
 		[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
-		public Task ExportVideoThrowsInvalidOperationException()
-		{
-			return Assert.ThrowsAsync<InvalidOperationException>(()
-				=> _webDriverContainer.ExportVideoAsync(string.Empty, TestContext.Current.CancellationToken));
-		}
+		public Task ExportVideoThrowsInvalidOperationException() => Assert.ThrowsAsync<InvalidOperationException>(()
+																				 => _webDriverContainer.ExportVideoAsync(string.Empty, TestContext.Current.CancellationToken));
 	}
 }

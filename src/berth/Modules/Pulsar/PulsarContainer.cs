@@ -4,38 +4,26 @@
 namespace GoldBull.Berth.Modules.Pulsar;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="PulsarContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed partial class PulsarContainer : DockerContainer
+public sealed partial class PulsarContainer(PulsarConfiguration configuration) : DockerContainer(configuration)
 {
-	private readonly PulsarConfiguration _configuration;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="PulsarContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public PulsarContainer(PulsarConfiguration configuration)
-		: base(configuration)
-	{
-		_configuration = configuration;
-	}
+	private readonly PulsarConfiguration _configuration = configuration;
 
 	/// <summary>
 	/// Gets the Pulsar broker address.
 	/// </summary>
 	/// <returns>The Pulsar broker address.</returns>
-	public string GetBrokerAddress()
-	{
-		return new UriBuilder("pulsar", Hostname, GetMappedPublicPort(PulsarBuilder.PULSAR_BROKER_DATA_PORT)).ToString();
-	}
+	public string GetBrokerAddress() => new UriBuilder("pulsar", Hostname, GetMappedPublicPort(PulsarBuilder.PULSAR_BROKER_DATA_PORT)).ToString();
 
 	/// <summary>
 	/// Gets the Pulsar web service address.
 	/// </summary>
 	/// <returns>The Pulsar web service address.</returns>
-	public string GetServiceAddress()
-	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(PulsarBuilder.PULSAR_WEB_SERVICE_PORT)).ToString();
-	}
+	public string GetServiceAddress() => new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(PulsarBuilder.PULSAR_WEB_SERVICE_PORT)).ToString();
 
 	/// <summary>
 	/// Creates an authentication token.
@@ -46,7 +34,7 @@ public sealed partial class PulsarContainer : DockerContainer
 	/// <exception cref="ArgumentException"></exception>
 	public async Task<string> CreateAuthenticationTokenAsync(TimeSpan expiryTime, CancellationToken ct = default)
 	{
-		if (_configuration.AuthenticationEnabled.HasValue && !_configuration.AuthenticationEnabled.Value)
+		if (_configuration.AuthenticationEnabled == false)
 		{
 			throw new ArgumentException("Failed to create token. Authentication is not enabled.");
 		}
@@ -80,7 +68,7 @@ public sealed partial class PulsarContainer : DockerContainer
 			command.Add(string.Create(CultureInfo.InvariantCulture, $"{secondsToMilliseconds * expiryTime.TotalSeconds}s"));
 		}
 
-		var tokensResult = await ExecAsync(command, ct)
+		ExecResult tokensResult = await ExecAsync(command, ct)
 			.ConfigureAwait(false);
 
 		if (tokensResult.ExitCode != 0)
@@ -101,7 +89,7 @@ public sealed partial class PulsarContainer : DockerContainer
 		startupScript.NewLine = "\n";
 		startupScript.WriteLine("#!/bin/bash");
 
-		if (_configuration.AuthenticationEnabled.HasValue && _configuration.AuthenticationEnabled.Value)
+		if (_configuration.AuthenticationEnabled == true)
 		{
 			startupScript.WriteLine("bin/pulsar tokens create-secret-key --output " + PulsarBuilder.SECRET_KEY_FILE_PATH);
 			startupScript.WriteLine("export brokerClientAuthenticationParameters=token:$(bin/pulsar tokens create --secret-key $PULSAR_PREFIX_tokenSecretKey --subject $superUserRoles)");
@@ -112,7 +100,7 @@ public sealed partial class PulsarContainer : DockerContainer
 
 		startupScript.Write("bin/pulsar standalone");
 
-		if (_configuration.FunctionsWorkerEnabled.HasValue && !_configuration.FunctionsWorkerEnabled.Value)
+		if (_configuration.FunctionsWorkerEnabled == false)
 		{
 			startupScript.Write(" --no-functions-worker");
 			startupScript.Write(" --no-stream-storage");
@@ -121,10 +109,7 @@ public sealed partial class PulsarContainer : DockerContainer
 		return startupScript.ToString();
 	}
 
-	private static bool IsVersionAffectedByGhIssue22811(System.Version version)
-	{
-		return version.Major == 3 && ((version.Minor == 2 && version.Build is >= 0 and <= 3) || (version.Minor == 3 && version.Build == 0));
-	}
+	private static bool IsVersionAffectedByGhIssue22811(System.Version version) => version.Major == 3 && ((version.Minor == 2 && version.Build is >= 0 and <= 3) || (version.Minor == 3 && version.Build == 0));
 
 	[LoggerMessage(Level = LogLevel.Warning, Message = "The 'apachepulsar/pulsar:3.2.0-3' and '3.3.0' images contains a regression. The expiry time is converted to the wrong unit of time: https://github.com/apache/pulsar/issues/22811.")]
 	private static partial void LogExpiryTimeRegression(ILogger logger);

@@ -6,19 +6,15 @@ namespace GoldBull.Berth.Configurations;
 /// <summary>
 /// Windows operating system.
 /// </summary>
+/// <remarks>
+/// Initializes a new instance of the <see cref="Windows" /> class.
+/// </remarks>
 [SuppressMessage("Naming", "CA1724:Type names should not match namespaces", Justification = "The name is part of the public API.")]
 [PublicAPI]
-public sealed class Windows : IOperatingSystem
+[method: PublicAPI]
+public sealed class Windows() : IOperatingSystem
 {
 	static Windows()
-	{
-	}
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="Windows" /> class.
-	/// </summary>
-	[PublicAPI]
-	public Windows()
 	{
 	}
 
@@ -30,8 +26,5 @@ public sealed class Windows : IOperatingSystem
 
 	/// <inheritdoc />
 	[return: NotNullIfNotNull(nameof(path))]
-	public string? NormalizePath(string? path)
-	{
-		return path?.Replace('/', '\\');
-	}
+	public string? NormalizePath(string? path) => path?.Replace('/', '\\');
 }

@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Floci;
 internal sealed class FlociConnectionStringProvider : ContainerConnectionStringProvider<FlociContainer, FlociConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

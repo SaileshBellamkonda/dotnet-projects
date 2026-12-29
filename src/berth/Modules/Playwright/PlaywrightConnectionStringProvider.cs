@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Playwright;
 internal sealed class PlaywrightConnectionStringProvider : ContainerConnectionStringProvider<PlaywrightContainer, PlaywrightConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

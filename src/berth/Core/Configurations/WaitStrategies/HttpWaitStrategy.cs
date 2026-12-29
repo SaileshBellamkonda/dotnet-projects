@@ -13,11 +13,11 @@ public sealed class HttpWaitStrategy : IWaitUntil
 
 	private const ushort HTTPS_PORT = 443;
 
-	private static readonly char[] QuerySeparator = ['?'];
+	private static readonly char[] _querySeparator = ['?'];
 
-	private readonly Dictionary<string, string> _httpHeaders = new Dictionary<string, string>();
+	private readonly Dictionary<string, string> _httpHeaders = [];
 
-	private readonly HashSet<HttpStatusCode> _httpStatusCodes = new HashSet<HttpStatusCode>();
+	private readonly HashSet<HttpStatusCode> _httpStatusCodes = [];
 
 	private Predicate<HttpStatusCode>? _httpStatusCodePredicate;
 
@@ -52,7 +52,7 @@ public sealed class HttpWaitStrategy : IWaitUntil
 		ArgumentNullException.ThrowIfNull(container);
 
 		// Java falls back to the first exposed port. The .NET wait strategies do not have access to the exposed port information yet.
-		var containerPort = _portNumber.GetValueOrDefault(Uri.UriSchemeHttp.Equals(_schemeName, StringComparison.OrdinalIgnoreCase) ? HTTP_PORT : HTTPS_PORT);
+		ushort containerPort = _portNumber ?? (Uri.UriSchemeHttp.Equals(_schemeName, StringComparison.OrdinalIgnoreCase) ? HTTP_PORT : HTTPS_PORT);
 
 		string host;
 
@@ -70,69 +70,67 @@ public sealed class HttpWaitStrategy : IWaitUntil
 
 		// The UriBuilder escapes a question mark in the path.
 		// Set the query separately to keep it.
-		var pathAndQuery = (_pathValue ?? string.Empty).Split(QuerySeparator, 2);
+		string[] pathAndQuery = (_pathValue ?? string.Empty).Split(_querySeparator, 2);
 
-		var endpoint = new UriBuilder(_schemeName, host, port, pathAndQuery[0]);
-		endpoint.Query = pathAndQuery.ElementAtOrDefault(1) ?? string.Empty;
-
-		using (var httpClient = new HttpClient(_httpMessageHandler ?? new HttpClientHandler(), disposeHandler: _httpMessageHandler == null))
+		var endpoint = new UriBuilder(_schemeName, host, port, pathAndQuery[0])
 		{
-			using (var httpRequestMessage = new HttpRequestMessage(_httpMethod, endpoint.Uri))
+			Query = pathAndQuery.ElementAtOrDefault(1) ?? string.Empty
+		};
+
+		using var httpClient = new HttpClient(_httpMessageHandler ?? new HttpClientHandler(), disposeHandler: _httpMessageHandler == null);
+		using var httpRequestMessage = new HttpRequestMessage(_httpMethod, endpoint.Uri);
+		foreach (KeyValuePair<string, string> httpHeader in _httpHeaders)
+		{
+			httpRequestMessage.Headers.Add(httpHeader.Key, httpHeader.Value);
+		}
+
+		using (httpRequestMessage.Content = _httpContentCallback())
+		{
+			HttpResponseMessage httpResponseMessage;
+
+			try
 			{
-				foreach (var httpHeader in _httpHeaders)
-				{
-					httpRequestMessage.Headers.Add(httpHeader.Key, httpHeader.Value);
-				}
+				httpResponseMessage = await httpClient.SendAsync(httpRequestMessage)
+					.ConfigureAwait(false);
+			}
+			catch (HttpRequestException)
+			{
+				return false;
+			}
 
-				using (httpRequestMessage.Content = _httpContentCallback())
-				{
-					HttpResponseMessage httpResponseMessage;
+			Predicate<HttpStatusCode> predicate;
 
-					try
-					{
-						httpResponseMessage = await httpClient.SendAsync(httpRequestMessage)
-							.ConfigureAwait(false);
-					}
-					catch (HttpRequestException)
-					{
-						return false;
-					}
+			if (_httpStatusCodes.Count == 0 && _httpStatusCodePredicate == null)
+			{
+				predicate = statusCode => HttpStatusCode.OK.Equals(statusCode);
+			}
+			else if (_httpStatusCodes.Count > 0 && _httpStatusCodePredicate == null)
+			{
+				predicate = _httpStatusCodes.Contains;
+			}
+			else if (_httpStatusCodes.Count > 0)
+			{
+				predicate = statusCode => _httpStatusCodes.Contains(statusCode) || _httpStatusCodePredicate!.Invoke(statusCode);
+			}
+			else
+			{
+				predicate = _httpStatusCodePredicate!;
+			}
 
-					Predicate<HttpStatusCode> predicate;
-
-					if (_httpStatusCodes.Count == 0 && _httpStatusCodePredicate == null)
-					{
-						predicate = statusCode => HttpStatusCode.OK.Equals(statusCode);
-					}
-					else if (_httpStatusCodes.Count > 0 && _httpStatusCodePredicate == null)
-					{
-						predicate = statusCode => _httpStatusCodes.Contains(statusCode);
-					}
-					else if (_httpStatusCodes.Count > 0)
-					{
-						predicate = statusCode => _httpStatusCodes.Contains(statusCode) || _httpStatusCodePredicate!.Invoke(statusCode);
-					}
-					else
-					{
-						predicate = _httpStatusCodePredicate!;
-					}
-
-					try
-					{
-						var responseMessagePredicate = await _httpResponseMessagePredicate.Invoke(httpResponseMessage)
+			try
+			{
+				bool responseMessagePredicate = await _httpResponseMessagePredicate.Invoke(httpResponseMessage)
 							.ConfigureAwait(false);
 
-						return responseMessagePredicate && predicate.Invoke(httpResponseMessage.StatusCode);
-					}
-					catch
-					{
-						return false;
-					}
-					finally
-					{
-						httpResponseMessage.Dispose();
-					}
-				}
+				return responseMessagePredicate && predicate.Invoke(httpResponseMessage.StatusCode);
+			}
+			catch
+			{
+				return false;
+			}
+			finally
+			{
+				httpResponseMessage.Dispose();
 			}
 		}
 	}
@@ -240,10 +238,7 @@ public sealed class HttpWaitStrategy : IWaitUntil
 	/// <param name="username">The username.</param>
 	/// <param name="password">The password.</param>
 	/// <returns>A configured instance of <see cref="HttpWaitStrategy" />.</returns>
-	public HttpWaitStrategy WithBasicAuthentication(string username, string password)
-	{
-		return WithHeader("Authorization", "Basic " + Convert.ToBase64String(Encoding.GetEncoding("ISO-8859-1").GetBytes(string.Join(":", username, password))));
-	}
+	public HttpWaitStrategy WithBasicAuthentication(string username, string password) => WithHeader("Authorization", "Basic " + Convert.ToBase64String(Encoding.GetEncoding("ISO-8859-1").GetBytes(string.Join(":", username, password))));
 
 	/// <summary>
 	/// Adds a custom HTTP header to the HTTP request.
@@ -262,10 +257,7 @@ public sealed class HttpWaitStrategy : IWaitUntil
 	/// </summary>
 	/// <param name="headers">A list of HTTP headers.</param>
 	/// <returns>A configured instance of <see cref="HttpWaitStrategy" />.</returns>
-	public HttpWaitStrategy WithHeaders(IReadOnlyDictionary<string, string> headers)
-	{
-		return headers.Aggregate(this, (httpWaitStrategy, header) => httpWaitStrategy.WithHeader(header.Key, header.Value));
-	}
+	public HttpWaitStrategy WithHeaders(IReadOnlyDictionary<string, string> headers) => headers.Aggregate(this, (httpWaitStrategy, header) => httpWaitStrategy.WithHeader(header.Key, header.Value));
 
 	/// <summary>
 	/// Sets the HTTP message body of the HTTP request.

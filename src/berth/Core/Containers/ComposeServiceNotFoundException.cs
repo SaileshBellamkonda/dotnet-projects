@@ -8,18 +8,14 @@ namespace GoldBull.Berth.Containers;
 /// not belong to the Docker Compose project, or when the Docker Compose
 /// services have not been started yet.
 /// </summary>
+/// <remarks>
+/// Initializes a new instance of the <see cref="ComposeServiceNotFoundException" /> class.
+/// </remarks>
+/// <param name="serviceName">The Docker Compose service name.</param>
+/// <param name="projectName">The Docker Compose project name.</param>
 [SuppressMessage("Design", "CA1032:Implement standard exception constructors", Justification = "The exception keeps the constructors of the public API it was copied with.")]
 [SuppressMessage("Roslynator", "RCS1194:Implement exception constructors", Justification = "The exception keeps the constructors of the public API it was copied with.")]
 [PublicAPI]
-public sealed class ComposeServiceNotFoundException : InvalidOperationException
+public sealed class ComposeServiceNotFoundException(string serviceName, string projectName) : InvalidOperationException($"The Docker Compose service '{serviceName}' was not found in the project '{projectName}'. Make sure the service is part of the Docker Compose file and that the Docker Compose services have been started by calling StartAsync(CancellationToken).")
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="ComposeServiceNotFoundException" /> class.
-	/// </summary>
-	/// <param name="serviceName">The Docker Compose service name.</param>
-	/// <param name="projectName">The Docker Compose project name.</param>
-	public ComposeServiceNotFoundException(string serviceName, string projectName)
-		: base($"The Docker Compose service '{serviceName}' was not found in the project '{projectName}'. Make sure the service is part of the Docker Compose file and that the Docker Compose services have been started by calling StartAsync(CancellationToken).")
-	{
-	}
 }

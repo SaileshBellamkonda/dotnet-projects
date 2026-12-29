@@ -87,11 +87,8 @@ public sealed class ClickHouseBuilder : ContainerBuilder<ClickHouseBuilder, Clic
 	/// </remarks>
 	/// <param name="database">The ClickHouse database.</param>
 	/// <returns>A configured instance of <see cref="ClickHouseBuilder" />.</returns>
-	public ClickHouseBuilder WithDatabase(string database)
-	{
-		return Merge(DockerResourceConfiguration, new ClickHouseConfiguration(database: database))
+	public ClickHouseBuilder WithDatabase(string database) => Merge(DockerResourceConfiguration, new ClickHouseConfiguration(database: database))
 			.WithEnvironment("CLICKHOUSE_DB", database);
-	}
 
 	/// <summary>
 	/// Sets the ClickHouse username.
@@ -101,11 +98,8 @@ public sealed class ClickHouseBuilder : ContainerBuilder<ClickHouseBuilder, Clic
 	/// </remarks>
 	/// <param name="username">The ClickHouse username.</param>
 	/// <returns>A configured instance of <see cref="ClickHouseBuilder" />.</returns>
-	public ClickHouseBuilder WithUsername(string username)
-	{
-		return Merge(DockerResourceConfiguration, new ClickHouseConfiguration(username: username))
+	public ClickHouseBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new ClickHouseConfiguration(username: username))
 			.WithEnvironment("CLICKHOUSE_USER", username);
-	}
 
 	/// <summary>
 	/// Sets the ClickHouse password.
@@ -115,11 +109,8 @@ public sealed class ClickHouseBuilder : ContainerBuilder<ClickHouseBuilder, Clic
 	/// </remarks>
 	/// <param name="password">The ClickHouse password.</param>
 	/// <returns>A configured instance of <see cref="ClickHouseBuilder" />.</returns>
-	public ClickHouseBuilder WithPassword(string password)
-	{
-		return Merge(DockerResourceConfiguration, new ClickHouseConfiguration(password: password))
+	public ClickHouseBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new ClickHouseConfiguration(password: password))
 			.WithEnvironment("CLICKHOUSE_PASSWORD", password);
-	}
 
 	/// <inheritdoc />
 	public override ClickHouseContainer Build()
@@ -129,9 +120,7 @@ public sealed class ClickHouseBuilder : ContainerBuilder<ClickHouseBuilder, Clic
 	}
 
 	/// <inheritdoc />
-	protected override ClickHouseBuilder Init()
-	{
-		return base.Init()
+	protected override ClickHouseBuilder Init() => base.Init()
 			.WithPortBinding(HTTP_PORT, true)
 			.WithPortBinding(NATIVE_PORT, true)
 			.WithDatabase(DEFAULT_DATABASE)
@@ -140,7 +129,6 @@ public sealed class ClickHouseBuilder : ContainerBuilder<ClickHouseBuilder, Clic
 			.WithConnectionStringProvider(() => new ClickHouseConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPort(HTTP_PORT).ForResponseMessageMatching(IsNodeReadyAsync)));
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -153,26 +141,17 @@ public sealed class ClickHouseBuilder : ContainerBuilder<ClickHouseBuilder, Clic
 	}
 
 	/// <inheritdoc />
-	protected override ClickHouseBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new ClickHouseConfiguration(resourceConfiguration));
-	}
+	protected override ClickHouseBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new ClickHouseConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override ClickHouseBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new ClickHouseConfiguration(resourceConfiguration));
-	}
+	protected override ClickHouseBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new ClickHouseConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override ClickHouseBuilder Merge(ClickHouseConfiguration oldValue, ClickHouseConfiguration newValue)
-	{
-		return new ClickHouseBuilder(new ClickHouseConfiguration(oldValue, newValue));
-	}
+	protected override ClickHouseBuilder Merge(ClickHouseConfiguration oldValue, ClickHouseConfiguration newValue) => new(new ClickHouseConfiguration(oldValue, newValue));
 
 	private static async Task<bool> IsNodeReadyAsync(HttpResponseMessage response)
 	{
-		var content = await response.Content.ReadAsStringAsync()
+		string content = await response.Content.ReadAsStringAsync()
 			.ConfigureAwait(false);
 
 		return "Ok.\n".Equals(content, StringComparison.OrdinalIgnoreCase);

@@ -5,13 +5,13 @@ namespace GoldBull.Berth.Runtimes.Cli;
 /// </summary>
 internal static class RuntimeProvider
 {
-	private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(60);
+	private static readonly TimeSpan _probeTimeout = TimeSpan.FromSeconds(60);
 
-	private static readonly ConcurrentDictionary<string, Lazy<IContainerRuntime>> Runtimes = new(StringComparer.OrdinalIgnoreCase);
+	private static readonly ConcurrentDictionary<string, Lazy<IContainerRuntime>> _runtimes = new(StringComparer.OrdinalIgnoreCase);
 
-	private static readonly ConcurrentDictionary<string, Lazy<Exception?>> Failures = new(StringComparer.OrdinalIgnoreCase);
+	private static readonly ConcurrentDictionary<string, Lazy<Exception?>> _failures = new(StringComparer.OrdinalIgnoreCase);
 
-	private static readonly RuntimeSelection Selection = new(OperatingSystem.IsWindows(), static name => GetUnavailableReason(name), ConsoleLogger.Instance);
+	private static readonly RuntimeSelection _selection = new(OperatingSystem.IsWindows(), static name => GetUnavailableReason(name), ConsoleLogger.Instance);
 
 	/// <summary>
 	/// Gets the name of the runtime a resource uses.
@@ -22,14 +22,14 @@ internal static class RuntimeProvider
 	public static string ResolveName(string? name)
 	{
 		string named = RuntimeRegistry.Default.ResolveName(name, string.Empty, Environment.GetEnvironmentVariable);
-		return named.Length > 0 ? named : Selection.LinuxRuntime;
+		return named.Length > 0 ? named : _selection.LinuxRuntime;
 	}
 
 	/// <summary>
 	/// Gets a value indicating whether the host can run Windows containers.
 	/// </summary>
 	/// <value><see langword="true" /> on a Windows host whose Windows engine answers.</value>
-	public static bool SupportsWindowsContainers => Selection.SupportsWindowsContainers;
+	public static bool SupportsWindowsContainers => _selection.SupportsWindowsContainers;
 
 	/// <summary>
 	/// Words the runtime of a resource for a message, without searching for one.
@@ -54,7 +54,7 @@ internal static class RuntimeProvider
 	/// <returns>The shared instance of the runtime.</returns>
 	/// <exception cref="ArgumentException">Thrown when no runtime has the name.</exception>
 	public static IContainerRuntime Get(string? name)
-		=> Runtimes.GetOrAdd(ResolveName(name), static key => new Lazy<IContainerRuntime>(() => RuntimeRegistry.Default.Create(key, new CliRunner()))).Value;
+		=> _runtimes.GetOrAdd(ResolveName(name), static key => new Lazy<IContainerRuntime>(() => RuntimeRegistry.Default.Create(key, new CliRunner()))).Value;
 
 	/// <summary>
 	/// Returns why the engine of a runtime cannot be reached. The engine is asked once per process.
@@ -74,7 +74,7 @@ internal static class RuntimeProvider
 			return exception;
 		}
 
-		return Failures.GetOrAdd(resolved, static key => new Lazy<Exception?>(() => CreateAndProbe(key))).Value;
+		return _failures.GetOrAdd(resolved, static key => new Lazy<Exception?>(() => CreateAndProbe(key))).Value;
 	}
 
 	// A runtime that the host cannot have is unavailable for that reason, as one whose engine does not answer is.
@@ -82,7 +82,7 @@ internal static class RuntimeProvider
 	{
 		try
 		{
-			return Probe(Get(name), ProbeTimeout);
+			return Probe(Get(name), _probeTimeout);
 		}
 		catch (PlatformNotSupportedException exception)
 		{

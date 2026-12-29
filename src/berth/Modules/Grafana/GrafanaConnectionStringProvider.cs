@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Grafana;
 internal sealed class GrafanaConnectionStringProvider : ContainerConnectionStringProvider<GrafanaContainer, GrafanaConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetBaseAddress();
-	}
+	protected override string GetHostConnectionString() => Container.GetBaseAddress();
 }

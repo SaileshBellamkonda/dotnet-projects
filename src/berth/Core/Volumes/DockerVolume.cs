@@ -17,7 +17,7 @@ internal sealed class DockerVolume : Resource, IVolume, IEngineLocalResource
 
 	private readonly IVolumeConfiguration _configuration;
 
-	private VolumeResponse _volume = new VolumeResponse();
+	private VolumeResponse _volume = new();
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="DockerVolume" /> class.
@@ -25,7 +25,7 @@ internal sealed class DockerVolume : Resource, IVolume, IEngineLocalResource
 	/// <param name="configuration">The volume configuration.</param>
 	public DockerVolume(IVolumeConfiguration configuration)
 	{
-		var runtime = RuntimeProvider.Get(configuration.Runtime);
+		IContainerRuntime runtime = RuntimeProvider.Get(configuration.Runtime);
 		_runtime = runtime;
 		_client = new BerthClient(runtime, configuration.Logger);
 		_configuration = configuration;
@@ -44,7 +44,7 @@ internal sealed class DockerVolume : Resource, IVolume, IEngineLocalResource
 	/// <inheritdoc />
 	public async Task CreateAsync(CancellationToken ct = default)
 	{
-		using var disposable = await AcquireLockAsync(ct)
+		using IDisposable disposable = await AcquireLockAsync(ct)
 			.ConfigureAwait(false);
 
 		await UnsafeCreateAsync(ct)
@@ -54,7 +54,7 @@ internal sealed class DockerVolume : Resource, IVolume, IEngineLocalResource
 	/// <inheritdoc />
 	public async Task DeleteAsync(CancellationToken ct = default)
 	{
-		using var disposable = await AcquireLockAsync(ct)
+		using IDisposable disposable = await AcquireLockAsync(ct)
 			.ConfigureAwait(false);
 
 		await UnsafeDeleteAsync(ct)
@@ -65,7 +65,7 @@ internal sealed class DockerVolume : Resource, IVolume, IEngineLocalResource
 	/// <remarks>The volume of the same name is made on the engine of the container, unless that engine has one.</remarks>
 	public async Task ClaimAsync(IContainerRuntime runtime, CancellationToken cancellationToken = default)
 	{
-		using var disposable = await AcquireLockAsync(cancellationToken)
+		using IDisposable disposable = await AcquireLockAsync(cancellationToken)
 			.ConfigureAwait(false);
 
 		_claim.Claim(Name, runtime.Name);
@@ -111,10 +111,7 @@ internal sealed class DockerVolume : Resource, IVolume, IEngineLocalResource
 	}
 
 	/// <inheritdoc />
-	protected override bool Exists()
-	{
-		return !string.IsNullOrEmpty(_volume.Name);
-	}
+	protected override bool Exists() => !string.IsNullOrEmpty(_volume.Name);
 
 	/// <inheritdoc />
 	protected override async Task UnsafeCreateAsync(CancellationToken ct = default)
@@ -134,16 +131,16 @@ internal sealed class DockerVolume : Resource, IVolume, IEngineLocalResource
 
 		string id;
 
-		if (_configuration.Reuse.HasValue && _configuration.Reuse.Value)
+		if (_configuration.Reuse == true)
 		{
 			_configuration.Logger.ReusableExperimentalFeature();
 
 			var filters = new FilterByReuseHash(_configuration);
 
-			var reusableVolumes = await _client.Volume.GetAllAsync(filters, ct)
+			IEnumerable<VolumeResponse> reusableVolumes = await _client.Volume.GetAllAsync(filters, ct)
 				.ConfigureAwait(false);
 
-			var reusableVolume = reusableVolumes.SingleOrDefault();
+			VolumeResponse? reusableVolume = reusableVolumes.SingleOrDefault();
 
 			if (reusableVolume != null)
 			{
@@ -179,7 +176,7 @@ internal sealed class DockerVolume : Resource, IVolume, IEngineLocalResource
 			return;
 		}
 
-		foreach (var runtime in _mirrors.Values)
+		foreach (IContainerRuntime runtime in _mirrors.Values)
 		{
 			try
 			{

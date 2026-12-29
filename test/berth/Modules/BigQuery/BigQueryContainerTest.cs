@@ -7,16 +7,10 @@ public sealed class BigQueryContainerTest : IAsyncLifetime
 {
 	private readonly BigQueryContainer _bigQueryContainer = new BigQueryBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _bigQueryContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _bigQueryContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _bigQueryContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _bigQueryContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
@@ -27,23 +21,29 @@ public sealed class BigQueryContainerTest : IAsyncLifetime
 
 		// Storing DateTime.UtcNow in BigQuery loses precision. The query result differs
 		// in the last digit. Truncating milliseconds prevents running into this issue.
-		DateTime utcNowWithoutMilliseconds = new DateTime(utcNow.Year, utcNow.Month, utcNow.Day, utcNow.Hour, utcNow.Minute, utcNow.Second, DateTimeKind.Utc);
+		DateTime utcNowWithoutMilliseconds = new(utcNow.Year, utcNow.Month, utcNow.Day, utcNow.Hour, utcNow.Minute, utcNow.Second, DateTimeKind.Utc);
 
-		BigQueryClientBuilder bigQueryClientBuilder = new BigQueryClientBuilder();
-		bigQueryClientBuilder.BaseUri = _bigQueryContainer.GetEmulatorEndpoint();
-		bigQueryClientBuilder.ProjectId = BigQueryBuilder.DEFAULT_PROJECT_ID;
-		bigQueryClientBuilder.Credential = new Credential();
+		BigQueryClientBuilder bigQueryClientBuilder = new()
+		{
+			BaseUri = _bigQueryContainer.GetEmulatorEndpoint(),
+			ProjectId = BigQueryBuilder.DEFAULT_PROJECT_ID,
+			Credential = new Credential()
+		};
 
-		TableSchemaBuilder tableSchemaBuilder = new TableSchemaBuilder();
-		tableSchemaBuilder.Add("player", BigQueryDbType.String);
-		tableSchemaBuilder.Add("gameStarted", BigQueryDbType.DateTime);
-		tableSchemaBuilder.Add("score", BigQueryDbType.Int64);
+		TableSchemaBuilder tableSchemaBuilder = new()
+		{
+			{ "player", BigQueryDbType.String },
+			{ "gameStarted", BigQueryDbType.DateTime },
+			{ "score", BigQueryDbType.Int64 }
+		};
 		Google.Apis.Bigquery.v2.Data.TableSchema tableSchema = tableSchemaBuilder.Build();
 
-		BigQueryInsertRow expectedRow = new BigQueryInsertRow();
-		expectedRow.Add("player", "Bob");
-		expectedRow.Add("gameStarted", utcNowWithoutMilliseconds);
-		expectedRow.Add("score", 85L);
+		BigQueryInsertRow expectedRow = new()
+		{
+			{ "player", "Bob" },
+			{ "gameStarted", utcNowWithoutMilliseconds },
+			{ "score", 85L }
+		};
 
 		using BigQueryClient bigQueryClient = await bigQueryClientBuilder.BuildAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
@@ -62,8 +62,8 @@ public sealed class BigQueryContainerTest : IAsyncLifetime
 			.ConfigureAwait(true);
 
 		// Then
-		Assert.Single(results);
-		Assert.Equal(expectedRow["player"], results.Single()["player"]);
+		var item = Assert.Single(results);
+		Assert.Equal(expectedRow["player"], item["player"]);
 		Assert.Equal(expectedRow["gameStarted"], results.Single()["gameStarted"]);
 		Assert.Equal(expectedRow["score"], results.Single()["score"]);
 		Assert.Equal(_bigQueryContainer.GetEmulatorEndpoint(), _bigQueryContainer.GetConnectionString());
@@ -75,9 +75,6 @@ public sealed class BigQueryContainerTest : IAsyncLifetime
 		{
 		}
 
-		public Task<string> GetAccessTokenForRequestAsync(string authUri, CancellationToken cancellationToken)
-		{
-			return Task.FromResult(string.Empty);
-		}
+		public Task<string> GetAccessTokenForRequestAsync(string authUri, CancellationToken cancellationToken) => Task.FromResult(string.Empty);
 	}
 }

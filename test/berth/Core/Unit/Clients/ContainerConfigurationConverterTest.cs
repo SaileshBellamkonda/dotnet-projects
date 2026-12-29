@@ -19,7 +19,7 @@ public static class ContainerConfigurationConverterTest
 			var containerConfiguration = new ContainerConfiguration(exposedPorts: new Dictionary<string, string> { { PORT, null! } });
 
 			// When
-			var exposedPort = new ContainerConfigurationConverter(containerConfiguration).ExposedPorts!.Single().Key;
+			string exposedPort = new ContainerConfigurationConverter(containerConfiguration).ExposedPorts!.Single().Key;
 
 			// Then
 			Assert.Equal($"{PORT}/tcp", exposedPort);
@@ -32,12 +32,12 @@ public static class ContainerConfigurationConverterTest
 		public void ShouldKeepPortSuffix(string portSuffix)
 		{
 			// Given
-			var qualifiedPort = $"{PORT}/{portSuffix}";
+			string qualifiedPort = $"{PORT}/{portSuffix}";
 
 			var containerConfiguration = new ContainerConfiguration(exposedPorts: new Dictionary<string, string> { { qualifiedPort, null! } });
 
 			// When
-			var exposedPort = new ContainerConfigurationConverter(containerConfiguration).ExposedPorts!.Single().Key;
+			string exposedPort = new ContainerConfigurationConverter(containerConfiguration).ExposedPorts!.Single().Key;
 
 			// Then
 			Assert.Equal($"{PORT}/{portSuffix}".ToLowerInvariant(), exposedPort);
@@ -53,7 +53,7 @@ public static class ContainerConfigurationConverterTest
 			var containerConfiguration = new ContainerConfiguration(portBindings: new Dictionary<string, string> { { PORT, PORT } });
 
 			// When
-			var portBinding = new ContainerConfigurationConverter(containerConfiguration).PortBindings!.Single().Key;
+			string portBinding = new ContainerConfigurationConverter(containerConfiguration).PortBindings!.Single().Key;
 
 			// Then
 			Assert.Equal($"{PORT}/tcp", portBinding);
@@ -66,12 +66,12 @@ public static class ContainerConfigurationConverterTest
 		public void ShouldKeepPortSuffix(string portSuffix)
 		{
 			// Given
-			var qualifiedPort = $"{PORT}/{portSuffix}";
+			string qualifiedPort = $"{PORT}/{portSuffix}";
 
 			var containerConfiguration = new ContainerConfiguration(portBindings: new Dictionary<string, string> { { qualifiedPort, PORT } });
 
 			// When
-			var portBinding = new ContainerConfigurationConverter(containerConfiguration).PortBindings!.Single().Key;
+			string portBinding = new ContainerConfigurationConverter(containerConfiguration).PortBindings!.Single().Key;
 
 			// Then
 			Assert.Equal($"{PORT}/{portSuffix}".ToLowerInvariant(), portBinding);

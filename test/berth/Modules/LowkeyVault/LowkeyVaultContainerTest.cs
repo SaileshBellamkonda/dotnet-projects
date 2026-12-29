@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+using Azure;
+
 namespace GoldBull.Berth.Modules.LowkeyVault;
 
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
@@ -10,11 +12,8 @@ public abstract class LowkeyVaultContainerTest : IAsyncLifetime
 
 	protected abstract TokenCredential GetTokenCredential();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _lowkeyVaultContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _lowkeyVaultContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -29,7 +28,7 @@ public abstract class LowkeyVaultContainerTest : IAsyncLifetime
 	public async Task ServerCertificateValidationSucceedsWithTrustedCertificate()
 	{
 		// Given
-		var certificates = await _lowkeyVaultContainer.GetCertificateAsync();
+		X509Certificate2Collection certificates = await _lowkeyVaultContainer.GetCertificateAsync();
 
 		using var httpMessageHandler = new HttpClientHandler();
 		// The server always presents a certificate.
@@ -41,7 +40,7 @@ public abstract class LowkeyVaultContainerTest : IAsyncLifetime
 		// When
 		using var httpRequestMessage = new HttpRequestMessage(HttpMethod.Get, "management/vault");
 
-		using var httpResponseMessage = await httpClient.SendAsync(httpRequestMessage, TestContext.Current.CancellationToken)
+		using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -58,7 +57,7 @@ public abstract class LowkeyVaultContainerTest : IAsyncLifetime
 
 		const string secretValue = "value";
 
-		var baseAddress = _lowkeyVaultContainer.GetBaseAddress();
+		string baseAddress = _lowkeyVaultContainer.GetBaseAddress();
 
 		var secretClient = new SecretClient(new Uri(baseAddress), GetTokenCredential(), GetSecretClientOptions());
 
@@ -66,7 +65,7 @@ public abstract class LowkeyVaultContainerTest : IAsyncLifetime
 			.ConfigureAwait(true);
 
 		// When
-		var keyVaultSecret = await secretClient.GetSecretAsync(secretName, cancellationToken: TestContext.Current.CancellationToken)
+		Response<KeyVaultSecret> keyVaultSecret = await secretClient.GetSecretAsync(secretName, cancellationToken: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -84,28 +83,30 @@ public abstract class LowkeyVaultContainerTest : IAsyncLifetime
 
 		const string subject = "CN=localhost";
 
-		var baseAddress = _lowkeyVaultContainer.GetBaseAddress();
+		string baseAddress = _lowkeyVaultContainer.GetBaseAddress();
 
 		var certificateClient = new CertificateClient(new Uri(baseAddress), GetTokenCredential(), GetCertificateClientOptions());
 
-		var certificatePolicy = new CertificatePolicy("self", subject);
-		certificatePolicy.KeyType = CertificateKeyType.Rsa;
-		certificatePolicy.KeySize = 2048;
-		certificatePolicy.ContentType = CertificateContentType.Pem;
-		certificatePolicy.Exportable = true;
-		certificatePolicy.ValidityInMonths = 12;
+		var certificatePolicy = new CertificatePolicy("self", subject)
+		{
+			KeyType = CertificateKeyType.Rsa,
+			KeySize = 2048,
+			ContentType = CertificateContentType.Pem,
+			Exportable = true,
+			ValidityInMonths = 12
+		};
 
 		// When
-		var certificateOperation = await certificateClient.StartCreateCertificateAsync(certificateName, certificatePolicy, cancellationToken: TestContext.Current.CancellationToken)
+		CertificateOperation certificateOperation = await certificateClient.StartCreateCertificateAsync(certificateName, certificatePolicy, cancellationToken: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		await certificateOperation.WaitForCompletionAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var response = await certificateClient.DownloadCertificateAsync(certificateName, cancellationToken: TestContext.Current.CancellationToken)
+		Response<X509Certificate2> response = await certificateClient.DownloadCertificateAsync(certificateName, cancellationToken: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		using var certificate = response.Value;
+		using X509Certificate2 certificate = response.Value;
 
 		// Then
 		Assert.Equal(subject, certificate.Subject);
@@ -113,32 +114,37 @@ public abstract class LowkeyVaultContainerTest : IAsyncLifetime
 		Assert.NotNull(certificate.GetRSAPrivateKey());
 	}
 
-	protected virtual ValueTask DisposeAsyncCore()
-	{
-		return _lowkeyVaultContainer.DisposeAsync();
-	}
+	protected virtual ValueTask DisposeAsyncCore() => _lowkeyVaultContainer.DisposeAsync();
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The transport owns the handler, which lives as long as the client of the test.")]
 	private static SecretClientOptions GetSecretClientOptions()
 	{
-		var httpMessageHandler = new HttpClientHandler();
-		httpMessageHandler.ServerCertificateCustomValidationCallback = (_, _, _, _) => true;
+		var httpMessageHandler = new HttpClientHandler
+		{
+			ServerCertificateCustomValidationCallback = (_, _, _, _) => true
+		};
 
-		var secretClientOptions = new SecretClientOptions();
-		secretClientOptions.Transport = new HttpClientTransport(httpMessageHandler);
-		secretClientOptions.DisableChallengeResourceVerification = true;
+		var secretClientOptions = new SecretClientOptions
+		{
+			Transport = new HttpClientTransport(httpMessageHandler),
+			DisableChallengeResourceVerification = true
+		};
 		return secretClientOptions;
 	}
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The transport owns the handler, which lives as long as the client of the test.")]
 	private static CertificateClientOptions GetCertificateClientOptions()
 	{
-		var httpMessageHandler = new HttpClientHandler();
-		httpMessageHandler.ServerCertificateCustomValidationCallback = (_, _, _, _) => true;
+		var httpMessageHandler = new HttpClientHandler
+		{
+			ServerCertificateCustomValidationCallback = (_, _, _, _) => true
+		};
 
-		var secretClientOptions = new CertificateClientOptions();
-		secretClientOptions.Transport = new HttpClientTransport(httpMessageHandler);
-		secretClientOptions.DisableChallengeResourceVerification = true;
+		var secretClientOptions = new CertificateClientOptions
+		{
+			Transport = new HttpClientTransport(httpMessageHandler),
+			DisableChallengeResourceVerification = true
+		};
 		return secretClientOptions;
 	}
 
@@ -159,22 +165,13 @@ public abstract class LowkeyVaultContainerTest : IAsyncLifetime
 	[UsedImplicitly]
 	public sealed class NoopCredentialConfiguration : LowkeyVaultContainerTest
 	{
-		protected override TokenCredential GetTokenCredential()
-		{
-			return new NoopCredential();
-		}
+		protected override TokenCredential GetTokenCredential() => new NoopCredential();
 
 		private sealed class NoopCredential : TokenCredential
 		{
-			public override AccessToken GetToken(TokenRequestContext requestContext, CancellationToken cancellationToken)
-			{
-				return new AccessToken("noop", DateTimeOffset.UtcNow.AddHours(1));
-			}
+			public override AccessToken GetToken(TokenRequestContext requestContext, CancellationToken cancellationToken) => new("noop", DateTimeOffset.UtcNow.AddHours(1));
 
-			public override ValueTask<AccessToken> GetTokenAsync(TokenRequestContext requestContext, CancellationToken cancellationToken)
-			{
-				return new ValueTask<AccessToken>(GetToken(requestContext, cancellationToken));
-			}
+			public override ValueTask<AccessToken> GetTokenAsync(TokenRequestContext requestContext, CancellationToken cancellationToken) => new(GetToken(requestContext, cancellationToken));
 		}
 	}
 }

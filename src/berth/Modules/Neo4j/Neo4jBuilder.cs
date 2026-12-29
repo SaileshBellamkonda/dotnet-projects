@@ -115,7 +115,7 @@ public sealed class Neo4jBuilder : ContainerBuilder<Neo4jBuilder, Neo4jContainer
 		}
 		else if (image.MatchVersion(v => Array.Exists(operatingSystems, operatingSystem => v!.Contains(operatingSystem, StringComparison.Ordinal))))
 		{
-			MatchEvaluator evaluator = match => $"{enterpriseSuffix}-{match.Value}";
+			static string evaluator(Match match) => $"{enterpriseSuffix}-{match.Value}";
 			tag = Regex.Replace(image.Tag, string.Join("|", operatingSystems), evaluator);
 		}
 		else
@@ -123,7 +123,7 @@ public sealed class Neo4jBuilder : ContainerBuilder<Neo4jBuilder, Neo4jContainer
 			tag = $"{image.Tag}-{enterpriseSuffix}";
 		}
 
-		DockerImage enterpriseImage = new DockerImage(image.Repository, image.Registry, tag, tag == null ? image.Digest : null);
+		DockerImage enterpriseImage = new(image.Repository, image.Registry, tag, tag == null ? image.Digest : null);
 
 		string? licenseAgreement = acceptLicenseAgreement ? AcceptLicenseAgreement : DeclineLicenseAgreement;
 
@@ -144,40 +144,28 @@ public sealed class Neo4jBuilder : ContainerBuilder<Neo4jBuilder, Neo4jContainer
 
 		base.Validate();
 
-		Predicate<Neo4jConfiguration> licenseAgreementNotAccepted = value =>
-			value.Image.Tag != null && value.Image.Tag.Contains("enterprise", StringComparison.Ordinal) && (!value.Environments.TryGetValue(AcceptLicenseAgreementEnvVar, out var licenseAgreementValue) || !AcceptLicenseAgreement.Equals(licenseAgreementValue, StringComparison.Ordinal));
+		bool licenseAgreementNotAccepted(Neo4jConfiguration value) =>
+			value.Image.Tag?.Contains("enterprise", StringComparison.Ordinal) == true && (!value.Environments.TryGetValue(AcceptLicenseAgreementEnvVar, out string? licenseAgreementValue) || !AcceptLicenseAgreement.Equals(licenseAgreementValue, StringComparison.Ordinal));
 
 		_ = Guard.Argument(DockerResourceConfiguration, nameof(DockerResourceConfiguration.Image))
 			.ThrowIf(argument => licenseAgreementNotAccepted(argument.Value), argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, message, argument.Value.Image.FullName), argument.Name));
 	}
 
 	/// <inheritdoc />
-	protected override Neo4jBuilder Init()
-	{
-		return base.Init()
+	protected override Neo4jBuilder Init() => base.Init()
 			.WithPortBinding(NEO4J_HTTP_PORT, true)
 			.WithPortBinding(NEO4J_BOLT_PORT, true)
 			.WithEnvironment("NEO4J_AUTH", "none")
 			.WithConnectionStringProvider(() => new Neo4jConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPath("/").ForPort(NEO4J_HTTP_PORT)));
-	}
 
 	/// <inheritdoc />
-	protected override Neo4jBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new Neo4jConfiguration(resourceConfiguration));
-	}
+	protected override Neo4jBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new Neo4jConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override Neo4jBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new Neo4jConfiguration(resourceConfiguration));
-	}
+	protected override Neo4jBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new Neo4jConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override Neo4jBuilder Merge(Neo4jConfiguration oldValue, Neo4jConfiguration newValue)
-	{
-		return new Neo4jBuilder(new Neo4jConfiguration(oldValue, newValue));
-	}
+	protected override Neo4jBuilder Merge(Neo4jConfiguration oldValue, Neo4jConfiguration newValue) => new(new Neo4jConfiguration(oldValue, newValue));
 }

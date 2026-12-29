@@ -1,16 +1,20 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+using Azure.Data.Tables.Models;
+using Azure.Storage.Blobs.Models;
+using Azure.Storage.Queues.Models;
+
 namespace GoldBull.Berth.Modules.Azurite;
 
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
 public abstract class AzuriteContainerTest : IAsyncLifetime
 {
-	private static readonly string CertificateFilePath = Certificates.Instance.GetFilePath("server", "server.crt");
+	private static readonly string _certificateFilePath = Certificates.Instance.GetFilePath("server", "server.crt");
 
-	private static readonly string CertificateKeyFilePath = Certificates.Instance.GetFilePath("server", "server.key");
+	private static readonly string _certificateKeyFilePath = Certificates.Instance.GetFilePath("server", "server.key");
 
-	private static readonly string CaCertificateFilePath = Certificates.Instance.GetFilePath("ca", "ca.crt");
+	private static readonly string _caCertificateFilePath = Certificates.Instance.GetFilePath("ca", "ca.crt");
 
 	private readonly AzuriteContainer _azuriteContainer;
 
@@ -27,11 +31,13 @@ public abstract class AzuriteContainerTest : IAsyncLifetime
 		_scheme = tlsEnabled ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
 
 		// # --8<-- [start:ConfigureAzuriteClientCertificate]
-		_caCertificate = X509CertificateLoader.LoadCertificateFromFile(CaCertificateFilePath);
+		_caCertificate = X509CertificateLoader.LoadCertificateFromFile(_caCertificateFilePath);
 
 		var httpMessageHandler = new SocketsHttpHandler();
-		httpMessageHandler.SslOptions.CertificateChainPolicy = new X509ChainPolicy();
-		httpMessageHandler.SslOptions.CertificateChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
+		httpMessageHandler.SslOptions.CertificateChainPolicy = new X509ChainPolicy
+		{
+			TrustMode = X509ChainTrustMode.CustomRootTrust
+		};
 		httpMessageHandler.SslOptions.CertificateChainPolicy.CustomTrustStore.Add(_caCertificate);
 		httpMessageHandler.SslOptions.CertificateChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
 
@@ -40,11 +46,8 @@ public abstract class AzuriteContainerTest : IAsyncLifetime
 	}
 
 	// # --8<-- [start:UseAzuriteContainer]
-	public async ValueTask InitializeAsync()
-	{
-		await _azuriteContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _azuriteContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -59,13 +62,15 @@ public abstract class AzuriteContainerTest : IAsyncLifetime
 	public async Task EstablishesBlobServiceConnection()
 	{
 		// Given
-		var options = new BlobClientOptions(BlobClientOptions.ServiceVersion.V2025_11_05);
-		options.Transport = _transport;
+		var options = new BlobClientOptions(BlobClientOptions.ServiceVersion.V2025_11_05)
+		{
+			Transport = _transport
+		};
 
 		var client = new BlobServiceClient(_azuriteContainer.GetConnectionString(), options);
 
 		// When
-		var properties = await client.GetPropertiesAsync(TestContext.Current.CancellationToken)
+		Response<BlobServiceProperties> properties = await client.GetPropertiesAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -79,13 +84,15 @@ public abstract class AzuriteContainerTest : IAsyncLifetime
 	public async Task EstablishesQueueServiceConnection()
 	{
 		// Given
-		var options = new QueueClientOptions(QueueClientOptions.ServiceVersion.V2025_11_05);
-		options.Transport = _transport;
+		var options = new QueueClientOptions(QueueClientOptions.ServiceVersion.V2025_11_05)
+		{
+			Transport = _transport
+		};
 
 		var client = new QueueServiceClient(_azuriteContainer.GetConnectionString(), options);
 
 		// When
-		var properties = await client.GetPropertiesAsync(TestContext.Current.CancellationToken)
+		Response<QueueServiceProperties> properties = await client.GetPropertiesAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -98,13 +105,15 @@ public abstract class AzuriteContainerTest : IAsyncLifetime
 	public async Task EstablishesTableServiceConnection()
 	{
 		// Given
-		var options = new TableClientOptions();
-		options.Transport = _transport;
+		var options = new TableClientOptions
+		{
+			Transport = _transport
+		};
 
 		var client = new TableServiceClient(_azuriteContainer.GetConnectionString(), options);
 
 		// When
-		var properties = await client.GetPropertiesAsync(TestContext.Current.CancellationToken)
+		Response<TableServiceProperties> properties = await client.GetPropertiesAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -124,10 +133,8 @@ public abstract class AzuriteContainerTest : IAsyncLifetime
 
 	private static bool HasError<TResponseEntity>(NullableResponse<TResponseEntity> response)
 	{
-		using (var rawResponse = response.GetRawResponse())
-		{
-			return rawResponse.IsError;
-		}
+		using Response rawResponse = response.GetRawResponse();
+		return rawResponse.IsError;
 	}
 
 	// # --8<-- [start:CreateAzuriteContainer]
@@ -146,7 +153,7 @@ public abstract class AzuriteContainerTest : IAsyncLifetime
 	public sealed class AzuriteSslConfiguration : AzuriteContainerTest
 	{
 		public AzuriteSslConfiguration()
-			: base(new AzuriteBuilder(TestSession.GetImageFromDockerfile()).WithSsl(CertificateFilePath, CertificateKeyFilePath).Build(), true)
+			: base(new AzuriteBuilder(TestSession.GetImageFromDockerfile()).WithSsl(_certificateFilePath, _certificateKeyFilePath).Build(), true)
 		{
 		}
 	}
@@ -168,7 +175,7 @@ public abstract class AzuriteContainerTest : IAsyncLifetime
 	{
 		private const int MEMORY_LIMIT_IN_MB = 64;
 
-		private static readonly string[] LineEndings = { "\r\n", "\n" };
+		private static readonly string[] _lineEndings = ["\r\n", "\n"];
 
 		public AzuriteMemoryLimitConfiguration()
 			: base(new AzuriteBuilder(TestSession.GetImageFromDockerfile()).WithInMemoryPersistence(MEMORY_LIMIT_IN_MB).Build())
@@ -180,11 +187,11 @@ public abstract class AzuriteContainerTest : IAsyncLifetime
 		public async Task MemoryLimitIsConfigured()
 		{
 			// Given
-			var (stdout, _) = await _azuriteContainer.GetLogsAsync(timestampsEnabled: false, ct: TestContext.Current.CancellationToken)
+			(string? stdout, string _) = await _azuriteContainer.GetLogsAsync(timestampsEnabled: false, ct: TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// When
-			var firstLine = stdout.Split(LineEndings, StringSplitOptions.RemoveEmptyEntries).First();
+			string firstLine = stdout.Split(_lineEndings, StringSplitOptions.RemoveEmptyEntries).First();
 
 			// Then
 			Assert.StartsWith(string.Format(CultureInfo.InvariantCulture, "In-memory extent storage is enabled with a limit of {0:F2} MB", MEMORY_LIMIT_IN_MB), firstLine, StringComparison.CurrentCulture);

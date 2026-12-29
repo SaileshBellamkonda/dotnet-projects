@@ -16,11 +16,8 @@ public abstract class Db2ContainerTest : IAsyncLifetime
 		_db2Container = db2Builder.Build();
 	}
 
-	public async ValueTask InitializeAsync()
-	{
-		await _db2Container.StartAsync()
+	public async ValueTask InitializeAsync() => await _db2Container.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -53,7 +50,7 @@ public abstract class Db2ContainerTest : IAsyncLifetime
 		const string scriptContent = "SELECT 1 FROM SYSIBM.SYSDUMMY1;";
 
 		// When
-		var execResult = await _db2Container.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
+		ExecResult execResult = await _db2Container.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -61,15 +58,9 @@ public abstract class Db2ContainerTest : IAsyncLifetime
 		Assert.Empty(execResult.Stderr);
 	}
 
-	protected virtual ValueTask DisposeAsyncCore()
-	{
-		return _db2Container.DisposeAsync();
-	}
+	protected virtual ValueTask DisposeAsyncCore() => _db2Container.DisposeAsync();
 
-	private static Db2Builder Configure()
-	{
-		return new Db2Builder(TestSession.GetImageFromDockerfile()).WithAcceptLicenseAgreement(true);
-	}
+	private static Db2Builder Configure() => new Db2Builder(TestSession.GetImageFromDockerfile()).WithAcceptLicenseAgreement(true);
 
 	[UsedImplicitly]
 	public sealed class Db2DefaultConfiguration : Db2ContainerTest

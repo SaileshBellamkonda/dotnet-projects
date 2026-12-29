@@ -13,16 +13,13 @@ public static class BerthContainerTest
 		[Theory]
 		[InlineData(null)]
 		[InlineData("")]
-		public void ShouldThrowArgumentExceptionWhenContainerBuilderHasNoImage(string? image)
-		{
-			Assert.Throws<ArgumentException>(() => _ = new ContainerBuilder(image!));
-		}
+		public void ShouldThrowArgumentExceptionWhenContainerBuilderHasNoImage(string? image) => Assert.Throws<ArgumentException>(() => _ = new ContainerBuilder(image!));
 
 		[Fact]
 		public async Task GeneratedContainerName()
 		{
 			// Given
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.Build();
 
@@ -38,9 +35,9 @@ public static class BerthContainerTest
 		public async Task SpecifiedContainerName()
 		{
 			// Given
-			var name = Guid.NewGuid().ToString("D");
+			string name = Guid.NewGuid().ToString("D");
 
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.WithName(name)
 				.Build();
@@ -57,9 +54,9 @@ public static class BerthContainerTest
 		public async Task Hostname()
 		{
 			// Given
-			var hostname = Guid.NewGuid().ToString("D");
+			string hostname = Guid.NewGuid().ToString("D");
 
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint("/bin/sh", "-c", $"hostname | grep '{hostname}' &> /dev/null")
 				.WithHostname(hostname)
 				.Build();
@@ -68,7 +65,7 @@ public static class BerthContainerTest
 			await container.StartAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
-			var exitCode = await container.GetExitCodeAsync(TestContext.Current.CancellationToken)
+			long exitCode = await container.GetExitCodeAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Then
@@ -81,10 +78,10 @@ public static class BerthContainerTest
 			// Given
 			const string macAddress = "92:95:5e:30:fe:6d";
 
-			await using var network = new NetworkBuilder()
+			await using INetwork network = new NetworkBuilder()
 				.Build();
 
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.WithNetwork(network)
 				.WithMacAddress(macAddress)
@@ -102,7 +99,7 @@ public static class BerthContainerTest
 		public async Task WorkingDirectory()
 		{
 			// Given
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint("/bin/sh", "-c", "test -d /tmp && exit $? || exit $?")
 				.WithWorkingDirectory("/tmp")
 				.Build();
@@ -111,7 +108,7 @@ public static class BerthContainerTest
 			await container.StartAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
-			var exitCode = await container.GetExitCodeAsync(TestContext.Current.CancellationToken)
+			long exitCode = await container.GetExitCodeAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Then
@@ -122,7 +119,7 @@ public static class BerthContainerTest
 		public async Task Entrypoint()
 		{
 			// Given
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint("/bin/sh", "-c", "exit 255")
 				.Build();
 
@@ -130,7 +127,7 @@ public static class BerthContainerTest
 			await container.StartAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
-			var exitCode = await container.GetExitCodeAsync(TestContext.Current.CancellationToken)
+			long exitCode = await container.GetExitCodeAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Then
@@ -148,7 +145,7 @@ public static class BerthContainerTest
 
 			using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
 			socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
-			var hostPort = ((IPEndPoint)socket.LocalEndPoint!).Port;
+			int hostPort = ((IPEndPoint)socket.LocalEndPoint!).Port;
 
 			// Windows does not let an engine publish a port that a socket of this process still holds.
 			if (OperatingSystem.IsWindows())
@@ -156,7 +153,7 @@ public static class BerthContainerTest
 				socket.Close();
 			}
 
-			await using var container = new ContainerBuilder(CommonImages.Nginx)
+			await using IContainer container = new ContainerBuilder(CommonImages.Nginx)
 				.WithPortBinding(hostPort, containerPort)
 				.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 					request.ForPort(containerPort)))
@@ -181,11 +178,11 @@ public static class BerthContainerTest
 			const string udpContainerPort = "53/udp";
 
 			// Bind two TCP sockets at the same time to get two distinct host ports.
-			using var tcpSocket = BindPortFreeForTcpAndUdp();
-			var tcpHostPort = ((IPEndPoint)tcpSocket.LocalEndPoint!).Port;
+			using Socket tcpSocket = BindPortFreeForTcpAndUdp();
+			int tcpHostPort = ((IPEndPoint)tcpSocket.LocalEndPoint!).Port;
 
-			using var udpSocket = BindPortFreeForTcpAndUdp();
-			var udpHostPort = ((IPEndPoint)udpSocket.LocalEndPoint!).Port;
+			using Socket udpSocket = BindPortFreeForTcpAndUdp();
+			int udpHostPort = ((IPEndPoint)udpSocket.LocalEndPoint!).Port;
 
 			// Windows does not let an engine publish a port that a socket of this process still holds.
 			if (OperatingSystem.IsWindows())
@@ -194,7 +191,7 @@ public static class BerthContainerTest
 				udpSocket.Close();
 			}
 
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.WithPortBinding(tcpHostPort.ToString(CultureInfo.InvariantCulture), tcpContainerPort)
 				.WithPortBinding(udpHostPort.ToString(CultureInfo.InvariantCulture), udpContainerPort)
@@ -205,7 +202,7 @@ public static class BerthContainerTest
 				.ConfigureAwait(true);
 
 			// Then
-			var mappedPublicPort = Assert.Single(container.GetMappedPublicPorts());
+			KeyValuePair<ushort, ushort> mappedPublicPort = Assert.Single(container.GetMappedPublicPorts());
 			Assert.Equal(containerPort, mappedPublicPort.Key);
 			Assert.Equal(tcpHostPort, mappedPublicPort.Value);
 			Assert.Equal(tcpHostPort, container.GetMappedPublicPort());
@@ -215,7 +212,7 @@ public static class BerthContainerTest
 		// Windows reserves port ranges for one protocol only. The UDP socket is closed at once: Linux would keep the engine off it.
 		private static Socket BindPortFreeForTcpAndUdp()
 		{
-			for (var attempt = 1; ; attempt++)
+			for (int attempt = 1; ; attempt++)
 			{
 				var tcpSocket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
 				tcpSocket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
@@ -241,7 +238,7 @@ public static class BerthContainerTest
 
 			const string qualifiedContainerPort = "53/udp";
 
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.WithPortBinding(qualifiedContainerPort, true)
 				.Build();
@@ -260,7 +257,7 @@ public static class BerthContainerTest
 			// Given
 			const ushort containerPort = 80;
 
-			await using var container = new ContainerBuilder(CommonImages.Nginx)
+			await using IContainer container = new ContainerBuilder(CommonImages.Nginx)
 				.WithPortBinding(containerPort, true)
 				.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 					request.ForPort(containerPort)))
@@ -278,7 +275,7 @@ public static class BerthContainerTest
 		public async Task UnboundPortBindingThrowsException()
 		{
 			// Given
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.WithPortBinding(80, true)
 				.Build();
@@ -295,7 +292,7 @@ public static class BerthContainerTest
 		public async Task ExposedPortWithoutPortBindingThrowsException()
 		{
 			// Given
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.WithExposedPort(80)
 				.Build();
@@ -316,7 +313,7 @@ public static class BerthContainerTest
 
 			const string file = "hostname";
 
-			await using var container = new ContainerBuilder(CommonImages.Nginx)
+			await using IContainer container = new ContainerBuilder(CommonImages.Nginx)
 				.WithEntrypoint("/bin/sh", "-c")
 				.WithCommand($"hostname > /{target}/{file}")
 				.WithBindMount(TestSession.TempDirectoryPath, $"/{target}")
@@ -341,9 +338,9 @@ public static class BerthContainerTest
 
 			const string file = "dayOfWeek";
 
-			var dayOfWeek = DateTime.UtcNow.DayOfWeek.ToString();
+			string dayOfWeek = DateTime.UtcNow.DayOfWeek.ToString();
 
-			await using var container = new ContainerBuilder(CommonImages.Nginx)
+			await using IContainer container = new ContainerBuilder(CommonImages.Nginx)
 				.WithEnvironment("DAY_OF_WEEK", dayOfWeek)
 				.WithEntrypoint("/bin/sh", "-c")
 				.WithCommand($"printf $DAY_OF_WEEK > /{target}/{file}")
@@ -365,12 +362,12 @@ public static class BerthContainerTest
 		public async Task Runtime()
 		{
 			// Given
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithRuntime(RuntimeUnderTest.Name)
 				.Build();
 
 			// When
-			var exception = await Record.ExceptionAsync(() => container.StartAsync(TestContext.Current.CancellationToken))
+			Exception? exception = await Record.ExceptionAsync(() => container.StartAsync(TestContext.Current.CancellationToken))
 				.ConfigureAwait(true);
 
 			// Then
@@ -378,19 +375,16 @@ public static class BerthContainerTest
 		}
 
 		[Fact]
-		public void WithRuntimeRejectsUnknownName()
-		{
-			Assert.Throws<ArgumentException>(() => new ContainerBuilder(CommonImages.Alpine).WithRuntime("unknown"));
-		}
+		public void WithRuntimeRejectsUnknownName() => Assert.Throws<ArgumentException>(() => new ContainerBuilder(CommonImages.Alpine).WithRuntime("unknown"));
 
 		// Each run writes one line; the output of the first run must not be copied a second time.
 		[Fact]
 		public async Task OutputConsumerGetsOutputOnceAfterRestart()
 		{
 			// Given
-			using var consumer = Consume.RedirectStdoutAndStderrToStream(new MemoryStream(), new MemoryStream());
+			using IOutputConsumer consumer = Consume.RedirectStdoutAndStderrToStream(new MemoryStream(), new MemoryStream());
 
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint("/bin/sh", "-c")
 				.WithCommand("echo started; trap 'exit 0' TERM; sleep infinity & wait $!")
 				.WithOutputConsumer(consumer)
@@ -398,7 +392,7 @@ public static class BerthContainerTest
 				.Build();
 
 			// When
-			for (var run = 0; run < 2; run++)
+			for (int run = 0; run < 2; run++)
 			{
 				await container.StartAsync(TestContext.Current.CancellationToken)
 					.ConfigureAwait(true);
@@ -412,7 +406,7 @@ public static class BerthContainerTest
 
 			using var reader = new StreamReader(consumer.Stdout, leaveOpen: true);
 
-			var output = await reader.ReadToEndAsync(TestContext.Current.CancellationToken)
+			string output = await reader.ReadToEndAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			Assert.Equal("started\nstarted\n", output);
@@ -423,7 +417,7 @@ public static class BerthContainerTest
 		public async Task UnknownNetworkFailsBeforeTheContainerIsCreated()
 		{
 			// Given
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithNetwork(Guid.NewGuid().ToString("D"))
 				.Build();
 
@@ -456,12 +450,12 @@ public static class BerthContainerTest
 		public async Task OutputConsumer()
 		{
 			// Given
-			using var consumer = Consume.RedirectStdoutAndStderrToStream(new MemoryStream(), new MemoryStream());
+			using IOutputConsumer consumer = Consume.RedirectStdoutAndStderrToStream(new MemoryStream(), new MemoryStream());
 
-			var unixTimeInMilliseconds = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture);
+			string unixTimeInMilliseconds = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture);
 
 			// When
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint("/bin/sh", "-c")
 				.WithCommand($"printf \"%s\" \"{unixTimeInMilliseconds}\" | tee /dev/stderr")
 				.WithOutputConsumer(consumer)
@@ -475,11 +469,11 @@ public static class BerthContainerTest
 			consumer.Stderr.Seek(0, SeekOrigin.Begin);
 
 			using var stdoutReader = new StreamReader(consumer.Stdout, leaveOpen: true);
-			var stdout = await stdoutReader.ReadToEndAsync(TestContext.Current.CancellationToken)
+			string stdout = await stdoutReader.ReadToEndAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			using var stderrReader = new StreamReader(consumer.Stderr, leaveOpen: true);
-			var stderr = await stderrReader.ReadToEndAsync(TestContext.Current.CancellationToken)
+			string stderr = await stderrReader.ReadToEndAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Then
@@ -491,13 +485,13 @@ public static class BerthContainerTest
 		public async Task WaitStrategy()
 		{
 			// Given
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new WaitUntilFiveSecondsPassedFixture()))
 				.Build();
 
 			// When
-			var exception = await Record.ExceptionAsync(() => container.StartAsync(TestContext.Current.CancellationToken))
+			Exception? exception = await Record.ExceptionAsync(() => container.StartAsync(TestContext.Current.CancellationToken))
 				.ConfigureAwait(true);
 
 			// Then
@@ -508,7 +502,7 @@ public static class BerthContainerTest
 		public async Task ExecCommandInRunningContainer()
 		{
 			// Given
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.Build();
 
@@ -516,7 +510,7 @@ public static class BerthContainerTest
 			await container.StartAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
-			var execResult = await container.ExecAsync(new[] { "/bin/sh", "-c", "exit 255" }, TestContext.Current.CancellationToken)
+			ExecResult execResult = await container.ExecAsync(new[] { "/bin/sh", "-c", "exit 255" }, TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Then
@@ -527,7 +521,7 @@ public static class BerthContainerTest
 		public async Task ExecCommandInRunningContainerWithStdout()
 		{
 			// Given
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.Build();
 
@@ -535,7 +529,7 @@ public static class BerthContainerTest
 			await container.StartAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
-			var execResult = await container.ExecAsync(new[] { "ping", "-c", "1", "google.com" }, TestContext.Current.CancellationToken)
+			ExecResult execResult = await container.ExecAsync(new[] { "ping", "-c", "1", "google.com" }, TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Then
@@ -546,7 +540,7 @@ public static class BerthContainerTest
 		public async Task ExecCommandInRunningContainerWithStderr()
 		{
 			// Given
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.Build();
 
@@ -554,7 +548,7 @@ public static class BerthContainerTest
 			await container.StartAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
-			var execResult = await container.ExecAsync(new[] { "ping", "-c", "1", "google.invalid" }, TestContext.Current.CancellationToken)
+			ExecResult execResult = await container.ExecAsync(new[] { "ping", "-c", "1", "google.invalid" }, TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Then
@@ -567,9 +561,9 @@ public static class BerthContainerTest
 			// Given
 			const string dayOfWeekFilePath = "/tmp/dayOfWeek";
 
-			var dayOfWeek = DateTime.UtcNow.DayOfWeek.ToString();
+			string dayOfWeek = DateTime.UtcNow.DayOfWeek.ToString();
 
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.Build();
 
@@ -580,7 +574,7 @@ public static class BerthContainerTest
 			await container.CopyAsync(Encoding.Default.GetBytes(dayOfWeek), dayOfWeekFilePath, ct: TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
-			var execResult = await container.ExecAsync(new[] { "test", "-f", dayOfWeekFilePath }, TestContext.Current.CancellationToken)
+			ExecResult execResult = await container.ExecAsync(new[] { "test", "-f", dayOfWeekFilePath }, TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Then
@@ -591,7 +585,7 @@ public static class BerthContainerTest
 		public async Task AutoRemoveFalseShouldNotRemoveContainer()
 		{
 			// Given
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.WithAutoRemove(false)
 				.WithCleanUp(false)
@@ -601,7 +595,7 @@ public static class BerthContainerTest
 			await container.StartAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
-			var id = container.Id;
+			string id = container.Id;
 
 			await Task.Delay(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
@@ -614,7 +608,7 @@ public static class BerthContainerTest
 		public async Task AutoRemoveTrueShouldRemoveContainer()
 		{
 			// Given
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.WithAutoRemove(true)
 				.WithCleanUp(false)
@@ -624,7 +618,7 @@ public static class BerthContainerTest
 			await container.StartAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
-			var id = container.Id;
+			string id = container.Id;
 
 			await container.StopAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
@@ -640,9 +634,9 @@ public static class BerthContainerTest
 		public async Task ParameterModifiers()
 		{
 			// Given
-			var name = Guid.NewGuid().ToString("D");
+			string name = Guid.NewGuid().ToString("D");
 
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.WithCreateParameterModifier(parameterModifier => parameterModifier.Name = "placeholder")
 				.WithCreateParameterModifier(parameterModifier => parameterModifier.Name = name)
@@ -660,12 +654,12 @@ public static class BerthContainerTest
 		public async Task PullDigest()
 		{
 			// Given
-			await using var container = new ContainerBuilder("alpine@sha256:3451da08fc6ef554a100da3e2df5ac6d598c82f2a774d5f6ed465c3d80cd163a")
+			await using IContainer container = new ContainerBuilder("alpine@sha256:3451da08fc6ef554a100da3e2df5ac6d598c82f2a774d5f6ed465c3d80cd163a")
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.Build();
 
 			// When
-			var exception = await Record.ExceptionAsync(() => container.StartAsync(TestContext.Current.CancellationToken))
+			Exception? exception = await Record.ExceptionAsync(() => container.StartAsync(TestContext.Current.CancellationToken))
 				.ConfigureAwait(true);
 
 			// Then
@@ -675,7 +669,7 @@ public static class BerthContainerTest
 		[Fact]
 		public async Task PullPolicyNever()
 		{
-			await using var container = new ContainerBuilder("alpine:3")
+			await using IContainer container = new ContainerBuilder("alpine:3")
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.WithImagePullPolicy(PullPolicy.Never)
 				.Build();

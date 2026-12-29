@@ -7,7 +7,7 @@ public sealed class WaitUntilFileExistsInContainerTest : IAsyncLifetime, IDispos
 {
 	private const string CONTAINER_FILE_PATH = "/tmp/hostname";
 
-	private readonly CancellationTokenSource _cts = new CancellationTokenSource(TimeSpan.FromMinutes(1));
+	private readonly CancellationTokenSource _cts = new(TimeSpan.FromMinutes(1));
 
 	private readonly IContainer _container = new ContainerBuilder(CommonImages.Alpine)
 		.WithEntrypoint("/bin/sh", "-c")
@@ -15,26 +15,17 @@ public sealed class WaitUntilFileExistsInContainerTest : IAsyncLifetime, IDispos
 		.WithWaitStrategy(Wait.ForUnixContainer().UntilFileExists(CONTAINER_FILE_PATH, FileSystem.Container))
 		.Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _container.StartAsync(_cts.Token)
+	public async ValueTask InitializeAsync() => await _container.StartAsync(_cts.Token)
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _container.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _container.DisposeAsync();
 
-	public void Dispose()
-	{
-		_cts.Dispose();
-	}
+	public void Dispose() => _cts.Dispose();
 
 	[Fact]
 	public async Task ContainerIsRunning()
 	{
-		var execResult = await _container.ExecAsync(new List<string> { "test", "-f", CONTAINER_FILE_PATH }, TestContext.Current.CancellationToken)
+		ExecResult execResult = await _container.ExecAsync(["test", "-f", CONTAINER_FILE_PATH], TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		Assert.Equal(0, execResult.ExitCode);

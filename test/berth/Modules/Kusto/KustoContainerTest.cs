@@ -4,32 +4,28 @@
 // Explicit, so that nothing starts the image unasked: the emulator terms forbid use for commercial, non-profit or
 // revenue-generating activities.
 
+using System.Data;
+
 namespace GoldBull.Berth.Modules.Kusto;
 
 public sealed class KustoContainerTest : IAsyncLifetime
 {
 	private readonly KustoContainer _kustoContainer = new KustoBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _kustoContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _kustoContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _kustoContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _kustoContainer.DisposeAsync();
 
 	[Fact(Explicit = true)]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task ShowDatabaseReturnsDefaultDbInformation()
 	{
 		// Given
-		using var client = KustoClientFactory.CreateCslAdminProvider(_kustoContainer.GetConnectionString());
+		using ICslAdminProvider client = KustoClientFactory.CreateCslAdminProvider(_kustoContainer.GetConnectionString());
 
 		// When
-		using var dataReader = await client.ExecuteControlCommandAsync("NetDefaultDB", CslCommandGenerator.GenerateDatabaseShowCommand())
+		using IDataReader dataReader = await client.ExecuteControlCommandAsync("NetDefaultDB", CslCommandGenerator.GenerateDatabaseShowCommand())
 			.ConfigureAwait(true);
 
 		_ = dataReader.Read();

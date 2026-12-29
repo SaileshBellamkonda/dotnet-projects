@@ -17,7 +17,7 @@ internal sealed class PemCertificate
 
 		var request = new CertificateRequest(subjectName, rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
 
-		using var certificate = request.CreateSelfSigned(DateTimeOffset.Now, DateTimeOffset.Now.AddYears(1));
+		using X509Certificate2 certificate = request.CreateSelfSigned(DateTimeOffset.Now, DateTimeOffset.Now.AddYears(1));
 
 		CommonName = commonName;
 		Thumbprint = certificate.GetCertHashString(HashAlgorithmName.SHA256);

@@ -13,15 +13,9 @@ public sealed class NetworkFixture : IAsyncLifetime
 			.WithName(Guid.NewGuid().ToString("D"))
 			.Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await Network.CreateAsync()
+	public async ValueTask InitializeAsync() => await Network.CreateAsync()
 			.ConfigureAwait(false);
-	}
 
-	public async ValueTask DisposeAsync()
-	{
-		await Network.DeleteAsync()
+	public async ValueTask DisposeAsync() => await Network.DeleteAsync()
 			.ConfigureAwait(false);
-	}
 }

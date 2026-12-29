@@ -8,8 +8,5 @@ public sealed class WaitUntilFiveSecondsPassedFixture : IWaitUntil
 {
 	private readonly long _timestamp = new DateTimeOffset(DateTime.UtcNow).ToUnixTimeSeconds();
 
-	public Task<bool> UntilAsync(IContainer container)
-	{
-		return Task.FromResult(new DateTimeOffset(DateTime.UtcNow).ToUnixTimeSeconds() > _timestamp + 5);
-	}
+	public Task<bool> UntilAsync(IContainer container) => Task.FromResult(new DateTimeOffset(DateTime.UtcNow).ToUnixTimeSeconds() > _timestamp + 5);
 }

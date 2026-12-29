@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.QuestDb;
 internal sealed class QuestDbConnectionStringProvider : ContainerConnectionStringProvider<QuestDbContainer, QuestDbConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

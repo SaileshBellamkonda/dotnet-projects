@@ -57,10 +57,7 @@ public sealed class SocatBuilder : ContainerBuilder<SocatBuilder, SocatContainer
 	/// <param name="exposedPort">The Socat exposed port.</param>
 	/// <param name="host">The Socat target host.</param>
 	/// <returns>A configured instance of <see cref="SocatBuilder" />.</returns>
-	public SocatBuilder WithTarget(int exposedPort, string host)
-	{
-		return WithTarget(exposedPort, host, exposedPort);
-	}
+	public SocatBuilder WithTarget(int exposedPort, string host) => WithTarget(exposedPort, host, exposedPort);
 
 	/// <summary>
 	/// Sets the Socat target.
@@ -83,24 +80,21 @@ public sealed class SocatBuilder : ContainerBuilder<SocatBuilder, SocatContainer
 
 		const string argument = "socat TCP-LISTEN:{0},fork,reuseaddr TCP:{1}";
 
-		var command = string.Join(" & ", DockerResourceConfiguration.Targets!
+		string command = string.Join(" & ", DockerResourceConfiguration.Targets!
 			.Select(item => string.Format(CultureInfo.CurrentCulture, argument, item.Key, item.Value)));
 
-		var waitStrategy = DockerResourceConfiguration.Targets!
+		IWaitForContainerOS waitStrategy = DockerResourceConfiguration.Targets!
 			.Aggregate(Wait.ForUnixContainer(), (waitStrategy, item) => waitStrategy
 				.UntilInternalTcpPortIsAvailable(item.Key)
 				.UntilExternalTcpPortIsAvailable(item.Key));
 
-		var socatBuilder = WithCommand(command).WithWaitStrategy(waitStrategy);
+		SocatBuilder socatBuilder = WithCommand(command).WithWaitStrategy(waitStrategy);
 		return new SocatContainer(socatBuilder.DockerResourceConfiguration);
 	}
 
 	/// <inheritdoc />
-	protected override SocatBuilder Init()
-	{
-		return base.Init()
+	protected override SocatBuilder Init() => base.Init()
 			.WithEntrypoint("/bin/sh", "-c");
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -114,20 +108,11 @@ public sealed class SocatBuilder : ContainerBuilder<SocatBuilder, SocatContainer
 	}
 
 	/// <inheritdoc />
-	protected override SocatBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new SocatConfiguration(resourceConfiguration));
-	}
+	protected override SocatBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new SocatConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override SocatBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new SocatConfiguration(resourceConfiguration));
-	}
+	protected override SocatBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new SocatConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override SocatBuilder Merge(SocatConfiguration oldValue, SocatConfiguration newValue)
-	{
-		return new SocatBuilder(new SocatConfiguration(oldValue, newValue));
-	}
+	protected override SocatBuilder Merge(SocatConfiguration oldValue, SocatConfiguration newValue) => new(new SocatConfiguration(oldValue, newValue));
 }

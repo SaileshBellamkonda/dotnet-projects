@@ -23,10 +23,9 @@ internal sealed record ServiceMember(string Id, IContainerRuntime Runtime, IRead
 		ArgumentNullException.ThrowIfNull(aliases);
 		ArgumentException.ThrowIfNullOrEmpty(container.ID, nameof(container));
 
-		string[] names = aliases.Prepend(container.Name?.TrimStart('/') ?? string.Empty)
+		string[] names = [.. aliases.Prepend(container.Name?.TrimStart('/') ?? string.Empty)
 			.Where(static name => name.Length > 0)
-			.Distinct(StringComparer.OrdinalIgnoreCase)
-			.ToArray();
+			.Distinct(StringComparer.OrdinalIgnoreCase)];
 
 		List<ServicePort> ports = [];
 

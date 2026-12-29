@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.MariaDb;
 internal sealed class MariaDbConnectionStringProvider : ContainerConnectionStringProvider<MariaDbContainer, MariaDbConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

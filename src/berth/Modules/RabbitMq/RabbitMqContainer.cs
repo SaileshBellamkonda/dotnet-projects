@@ -4,20 +4,14 @@
 namespace GoldBull.Berth.Modules.RabbitMq;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="RabbitMqContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class RabbitMqContainer : DockerContainer
+public sealed class RabbitMqContainer(RabbitMqConfiguration configuration) : DockerContainer(configuration)
 {
-	private readonly RabbitMqConfiguration _configuration;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="RabbitMqContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public RabbitMqContainer(RabbitMqConfiguration configuration)
-		: base(configuration)
-	{
-		_configuration = configuration;
-	}
+	private readonly RabbitMqConfiguration _configuration = configuration;
 
 	/// <summary>
 	/// Gets the RabbitMq connection string.
@@ -25,9 +19,11 @@ public sealed class RabbitMqContainer : DockerContainer
 	/// <returns>The RabbitMq connection string.</returns>
 	public string GetConnectionString()
 	{
-		var endpoint = new UriBuilder("amqp", Hostname, GetMappedPublicPort(RabbitMqBuilder.RABBIT_MQ_PORT));
-		endpoint.UserName = Uri.EscapeDataString(_configuration.Username);
-		endpoint.Password = Uri.EscapeDataString(_configuration.Password);
+		var endpoint = new UriBuilder("amqp", Hostname, GetMappedPublicPort(RabbitMqBuilder.RABBIT_MQ_PORT))
+		{
+			UserName = Uri.EscapeDataString(_configuration.Username),
+			Password = Uri.EscapeDataString(_configuration.Password)
+		};
 		return endpoint.ToString();
 	}
 }

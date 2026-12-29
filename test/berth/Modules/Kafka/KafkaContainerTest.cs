@@ -13,11 +13,8 @@ public abstract class KafkaContainerTest : IAsyncLifetime
 		_kafkaContainer = kafkaContainer;
 	}
 
-	public async ValueTask InitializeAsync()
-	{
-		await _kafkaContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _kafkaContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -34,28 +31,34 @@ public abstract class KafkaContainerTest : IAsyncLifetime
 		// Given
 		const string topic = "sample";
 
-		var bootstrapServer = _kafkaContainer.GetBootstrapAddress();
+		string bootstrapServer = _kafkaContainer.GetBootstrapAddress();
 
-		var producerConfig = new ProducerConfig();
-		producerConfig.BootstrapServers = bootstrapServer;
+		var producerConfig = new ProducerConfig
+		{
+			BootstrapServers = bootstrapServer
+		};
 
-		var consumerConfig = new ConsumerConfig();
-		consumerConfig.BootstrapServers = bootstrapServer;
-		consumerConfig.GroupId = "sample-consumer";
-		consumerConfig.AutoOffsetReset = AutoOffsetReset.Earliest;
+		var consumerConfig = new ConsumerConfig
+		{
+			BootstrapServers = bootstrapServer,
+			GroupId = "sample-consumer",
+			AutoOffsetReset = AutoOffsetReset.Earliest
+		};
 
-		var message = new Message<string, string>();
-		message.Value = Guid.NewGuid().ToString("D");
+		var message = new Message<string, string>
+		{
+			Value = Guid.NewGuid().ToString("D")
+		};
 
 		// When
-		using var producer = new ProducerBuilder<string, string>(producerConfig).Build();
+		using IProducer<string, string> producer = new ProducerBuilder<string, string>(producerConfig).Build();
 		_ = await producer.ProduceAsync(topic, message, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		using var consumer = new ConsumerBuilder<string, string>(consumerConfig).Build();
+		using IConsumer<string, string> consumer = new ConsumerBuilder<string, string>(consumerConfig).Build();
 		consumer.Subscribe(topic);
 
-		var result = consumer.Consume(TimeSpan.FromSeconds(15));
+		ConsumeResult<string, string> result = consumer.Consume(TimeSpan.FromSeconds(15));
 
 		// Then
 		Assert.NotNull(result);
@@ -77,10 +80,7 @@ public abstract class KafkaContainerTest : IAsyncLifetime
 			.ConfigureAwait(true);
 	}
 
-	protected virtual ValueTask DisposeAsyncCore()
-	{
-		return _kafkaContainer.DisposeAsync();
-	}
+	protected virtual ValueTask DisposeAsyncCore() => _kafkaContainer.DisposeAsync();
 
 	[UsedImplicitly]
 	public sealed class KafkaDefaultConfiguration : KafkaContainerTest

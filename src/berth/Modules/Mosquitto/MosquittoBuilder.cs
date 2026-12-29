@@ -4,9 +4,13 @@
 namespace GoldBull.Berth.Modules.Mosquitto;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
+/// <summary>
+/// Initializes a new instance of the <see cref="MosquittoBuilder" /> class.
+/// </summary>
+/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 [PublicAPI]
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
-public sealed class MosquittoBuilder : ContainerBuilder<MosquittoBuilder, MosquittoContainer, MosquittoConfiguration>
+public sealed class MosquittoBuilder(MosquittoConfiguration resourceConfiguration) : ContainerBuilder<MosquittoBuilder, MosquittoContainer, MosquittoConfiguration>(resourceConfiguration)
 {
 	/// <summary>
 	/// The port for MQTT in the container.
@@ -71,18 +75,8 @@ public sealed class MosquittoBuilder : ContainerBuilder<MosquittoBuilder, Mosqui
 		DockerResourceConfiguration = Init().WithImage(image).DockerResourceConfiguration;
 	}
 
-	/// <summary>
-	/// Initializes a new instance of the <see cref="MosquittoBuilder" /> class.
-	/// </summary>
-	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
-	public MosquittoBuilder(MosquittoConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
-	{
-		DockerResourceConfiguration = resourceConfiguration;
-	}
-
 	/// <inheritdoc />
-	protected override MosquittoConfiguration DockerResourceConfiguration { get; }
+	protected override MosquittoConfiguration DockerResourceConfiguration { get; } = resourceConfiguration;
 
 	/// <summary>
 	/// Sets the public certificate and private key to enable TLS.
@@ -154,35 +148,23 @@ public sealed class MosquittoBuilder : ContainerBuilder<MosquittoBuilder, Mosqui
 			mosquittoConfig.WriteLine($"keyfile {CERTIFICATE_KEY_FILE_PATH}");
 		}
 
-		var mosquittoBuilder = WithResourceMapping(Encoding.Default.GetBytes(mosquittoConfig.ToString()), FilePath.Of("/mosquitto/config/mosquitto.conf"));
+		MosquittoBuilder mosquittoBuilder = WithResourceMapping(Encoding.Default.GetBytes(mosquittoConfig.ToString()), FilePath.Of("/mosquitto/config/mosquitto.conf"));
 		return new MosquittoContainer(mosquittoBuilder.DockerResourceConfiguration);
 	}
 
 	/// <inheritdoc />
-	protected override MosquittoBuilder Init()
-	{
-		return base.Init()
+	protected override MosquittoBuilder Init() => base.Init()
 			.WithPortBinding(MQTT_PORT, true)
 			.WithPortBinding(MQTT_WS_PORT, true)
 			.WithConnectionStringProvider(() => new MosquittoConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("mosquitto.*running"));
-	}
 
 	/// <inheritdoc />
-	protected override MosquittoBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new MosquittoConfiguration(resourceConfiguration));
-	}
+	protected override MosquittoBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new MosquittoConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override MosquittoBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new MosquittoConfiguration(resourceConfiguration));
-	}
+	protected override MosquittoBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new MosquittoConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override MosquittoBuilder Merge(MosquittoConfiguration oldValue, MosquittoConfiguration newValue)
-	{
-		return new MosquittoBuilder(new MosquittoConfiguration(oldValue, newValue));
-	}
+	protected override MosquittoBuilder Merge(MosquittoConfiguration oldValue, MosquittoConfiguration newValue) => new(new MosquittoConfiguration(oldValue, newValue));
 }

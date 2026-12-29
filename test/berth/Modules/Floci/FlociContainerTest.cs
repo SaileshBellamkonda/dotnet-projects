@@ -1,26 +1,24 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+using Amazon.S3.Model;
+using Amazon.SimpleNotificationService.Model;
+using Amazon.SQS.Model;
+
 namespace GoldBull.Berth.Modules.Floci;
 
 public sealed class FlociContainerTest : IAsyncLifetime
 {
 	private const string AWS_SERVICE = "Service";
 
-	private static readonly BasicAWSCredentials AwsCredentials = new BasicAWSCredentials(FlociBuilder.ACCESS_KEY, FlociBuilder.SECRET_KEY);
+	private static readonly BasicAWSCredentials _awsCredentials = new(FlociBuilder.ACCESS_KEY, FlociBuilder.SECRET_KEY);
 
 	private readonly FlociContainer _flociContainer = new FlociBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _flociContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _flociContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _flociContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _flociContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
@@ -28,16 +26,18 @@ public sealed class FlociContainerTest : IAsyncLifetime
 	public async Task CreateLogReturnsHttpStatusCodeOk()
 	{
 		// Given
-		var config = new AmazonCloudWatchLogsConfig();
-		config.ServiceURL = _flociContainer.GetConnectionString();
-		config.AuthenticationRegion = FlociBuilder.REGION;
+		var config = new AmazonCloudWatchLogsConfig
+		{
+			ServiceURL = _flociContainer.GetConnectionString(),
+			AuthenticationRegion = FlociBuilder.REGION
+		};
 
-		using var client = new AmazonCloudWatchLogsClient(AwsCredentials, config);
+		using var client = new AmazonCloudWatchLogsClient(_awsCredentials, config);
 
 		var logGroupRequest = new CreateLogGroupRequest(Guid.NewGuid().ToString("D"));
 
 		// When
-		var logGroupResponse = await client.CreateLogGroupAsync(logGroupRequest, TestContext.Current.CancellationToken)
+		CreateLogGroupResponse logGroupResponse = await client.CreateLogGroupAsync(logGroupRequest, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -51,29 +51,37 @@ public sealed class FlociContainerTest : IAsyncLifetime
 	public async Task GetItemReturnsPutItem()
 	{
 		// Given
-		var id = Guid.NewGuid().ToString("D");
+		string id = Guid.NewGuid().ToString("D");
 
-		var tableName = Guid.NewGuid().ToString("D");
+		string tableName = Guid.NewGuid().ToString("D");
 
-		var config = new AmazonDynamoDBConfig();
-		config.ServiceURL = _flociContainer.GetConnectionString();
-		config.AuthenticationRegion = FlociBuilder.REGION;
+		var config = new AmazonDynamoDBConfig
+		{
+			ServiceURL = _flociContainer.GetConnectionString(),
+			AuthenticationRegion = FlociBuilder.REGION
+		};
 
-		using var client = new AmazonDynamoDBClient(AwsCredentials, config);
+		using var client = new AmazonDynamoDBClient(_awsCredentials, config);
 
-		var tableRequest = new CreateTableRequest();
-		tableRequest.TableName = tableName;
-		tableRequest.AttributeDefinitions = new List<AttributeDefinition> { new AttributeDefinition("Id", ScalarAttributeType.S) };
-		tableRequest.KeySchema = new List<KeySchemaElement> { new KeySchemaElement("Id", KeyType.HASH) };
-		tableRequest.ProvisionedThroughput = new ProvisionedThroughput(10, 5);
+		var tableRequest = new CreateTableRequest
+		{
+			TableName = tableName,
+			AttributeDefinitions = [new("Id", ScalarAttributeType.S)],
+			KeySchema = [new("Id", KeyType.HASH)],
+			ProvisionedThroughput = new ProvisionedThroughput(10, 5)
+		};
 
-		var putItemRequest = new PutItemRequest();
-		putItemRequest.TableName = tableName;
-		putItemRequest.Item = new Dictionary<string, AttributeValue> { { "Id", new AttributeValue { S = id } } };
+		var putItemRequest = new PutItemRequest
+		{
+			TableName = tableName,
+			Item = new Dictionary<string, AttributeValue> { { "Id", new AttributeValue { S = id } } }
+		};
 
-		var getItemRequest = new GetItemRequest();
-		getItemRequest.TableName = tableName;
-		getItemRequest.Key = new Dictionary<string, AttributeValue> { { "Id", new AttributeValue { S = id } } };
+		var getItemRequest = new GetItemRequest
+		{
+			TableName = tableName,
+			Key = new Dictionary<string, AttributeValue> { { "Id", new AttributeValue { S = id } } }
+		};
 
 		// When
 		_ = await client.CreateTableAsync(tableRequest, TestContext.Current.CancellationToken)
@@ -82,7 +90,7 @@ public sealed class FlociContainerTest : IAsyncLifetime
 		_ = await client.PutItemAsync(putItemRequest, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var itemResponse = await client.GetItemAsync(getItemRequest, TestContext.Current.CancellationToken)
+		GetItemResponse itemResponse = await client.GetItemAsync(getItemRequest, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -95,14 +103,16 @@ public sealed class FlociContainerTest : IAsyncLifetime
 	public async Task ListBucketsReturnsHttpStatusCodeOk()
 	{
 		// Given
-		var config = new AmazonS3Config();
-		config.ServiceURL = _flociContainer.GetConnectionString();
-		config.AuthenticationRegion = FlociBuilder.REGION;
+		var config = new AmazonS3Config
+		{
+			ServiceURL = _flociContainer.GetConnectionString(),
+			AuthenticationRegion = FlociBuilder.REGION
+		};
 
-		using var client = new AmazonS3Client(AwsCredentials, config);
+		using var client = new AmazonS3Client(_awsCredentials, config);
 
 		// When
-		var buckets = await client.ListBucketsAsync(TestContext.Current.CancellationToken)
+		ListBucketsResponse buckets = await client.ListBucketsAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -115,14 +125,16 @@ public sealed class FlociContainerTest : IAsyncLifetime
 	public async Task CreateTopicReturnsHttpStatusCodeOk()
 	{
 		// Given
-		var config = new AmazonSimpleNotificationServiceConfig();
-		config.ServiceURL = _flociContainer.GetConnectionString();
-		config.AuthenticationRegion = FlociBuilder.REGION;
+		var config = new AmazonSimpleNotificationServiceConfig
+		{
+			ServiceURL = _flociContainer.GetConnectionString(),
+			AuthenticationRegion = FlociBuilder.REGION
+		};
 
-		using var client = new AmazonSimpleNotificationServiceClient(AwsCredentials, config);
+		using var client = new AmazonSimpleNotificationServiceClient(_awsCredentials, config);
 
 		// When
-		var topicResponse = await client.CreateTopicAsync(Guid.NewGuid().ToString("D"), TestContext.Current.CancellationToken)
+		CreateTopicResponse topicResponse = await client.CreateTopicAsync(Guid.NewGuid().ToString("D"), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -135,14 +147,16 @@ public sealed class FlociContainerTest : IAsyncLifetime
 	public async Task CreateQueueReturnsHttpStatusCodeOk()
 	{
 		// Given
-		var config = new AmazonSQSConfig();
-		config.ServiceURL = _flociContainer.GetConnectionString();
-		config.AuthenticationRegion = FlociBuilder.REGION;
+		var config = new AmazonSQSConfig
+		{
+			ServiceURL = _flociContainer.GetConnectionString(),
+			AuthenticationRegion = FlociBuilder.REGION
+		};
 
-		using var client = new AmazonSQSClient(AwsCredentials, config);
+		using var client = new AmazonSQSClient(_awsCredentials, config);
 
 		// When
-		var queueResponse = await client.CreateQueueAsync(Guid.NewGuid().ToString("D"), TestContext.Current.CancellationToken)
+		CreateQueueResponse queueResponse = await client.CreateQueueAsync(Guid.NewGuid().ToString("D"), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then

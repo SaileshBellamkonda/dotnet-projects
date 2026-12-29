@@ -13,11 +13,8 @@ public abstract class ServiceBusAdministrationClientTest : IAsyncLifetime
 		_serviceBusContainer = serviceBusContainer;
 	}
 
-	public async ValueTask InitializeAsync()
-	{
-		await _serviceBusContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _serviceBusContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -34,7 +31,7 @@ public abstract class ServiceBusAdministrationClientTest : IAsyncLifetime
 		// Given
 		const string helloServiceBus = "Hello, Service Bus!";
 
-		var queueName = $"sample-queue-{Guid.NewGuid()}";
+		string queueName = $"sample-queue-{Guid.NewGuid()}";
 
 		// By default, the emulator uses the following configuration:
 		// https://learn.microsoft.com/en-us/azure/service-bus-messaging/test-locally-with-service-bus-emulator?tabs=automated-script#interact-with-the-emulator.
@@ -42,12 +39,12 @@ public abstract class ServiceBusAdministrationClientTest : IAsyncLifetime
 		var message = new ServiceBusMessage(helloServiceBus);
 
 		var client = new ServiceBusClient(_serviceBusContainer.GetConnectionString());
-		await using var clientDisposal = client.ConfigureAwait(true);
+		await using ConfiguredAsyncDisposable clientDisposal = client.ConfigureAwait(true);
 		var adminClient = new ServiceBusAdministrationClient(_serviceBusContainer.GetHttpConnectionString());
 
-		var sender = client.CreateSender(queueName);
+		ServiceBusSender sender = client.CreateSender(queueName);
 
-		var receiver = client.CreateReceiver(queueName);
+		ServiceBusReceiver receiver = client.CreateReceiver(queueName);
 
 		// When
 		await adminClient.CreateQueueAsync(new CreateQueueOptions(queueName), TestContext.Current.CancellationToken)
@@ -56,7 +53,7 @@ public abstract class ServiceBusAdministrationClientTest : IAsyncLifetime
 		await sender.SendMessageAsync(message, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var receivedMessage = await receiver.ReceiveMessageAsync(cancellationToken: TestContext.Current.CancellationToken)
+		ServiceBusReceivedMessage receivedMessage = await receiver.ReceiveMessageAsync(cancellationToken: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -64,10 +61,7 @@ public abstract class ServiceBusAdministrationClientTest : IAsyncLifetime
 		Assert.Equal(helloServiceBus, receivedMessage.Body.ToString());
 	}
 
-	protected virtual ValueTask DisposeAsyncCore()
-	{
-		return _serviceBusContainer.DisposeAsync();
-	}
+	protected virtual ValueTask DisposeAsyncCore() => _serviceBusContainer.DisposeAsync();
 
 	[UsedImplicitly]
 	public sealed class ServiceBusDefaultMsSqlConfiguration : ServiceBusAdministrationClientTest

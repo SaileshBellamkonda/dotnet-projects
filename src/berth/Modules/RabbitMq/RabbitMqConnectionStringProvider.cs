@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.RabbitMq;
 internal sealed class RabbitMqConnectionStringProvider : ContainerConnectionStringProvider<RabbitMqContainer, RabbitMqConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

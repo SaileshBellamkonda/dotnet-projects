@@ -82,12 +82,9 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 	/// </remarks>
 	/// <param name="username">The Keycloak admin username.</param>
 	/// <returns>A configured instance of <see cref="KeycloakBuilder" />.</returns>
-	public KeycloakBuilder WithUsername(string username)
-	{
-		return Merge(DockerResourceConfiguration, new KeycloakConfiguration(username: username))
+	public KeycloakBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new KeycloakConfiguration(username: username))
 			.WithEnvironment("KC_BOOTSTRAP_ADMIN_USERNAME", username)
 			.WithEnvironment("KEYCLOAK_ADMIN", username);
-	}
 
 	/// <summary>
 	/// Sets the Keycloak admin password.
@@ -97,12 +94,9 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 	/// </remarks>
 	/// <param name="password">The Keycloak admin password.</param>
 	/// <returns>A configured instance of <see cref="KeycloakBuilder" />.</returns>
-	public KeycloakBuilder WithPassword(string password)
-	{
-		return Merge(DockerResourceConfiguration, new KeycloakConfiguration(password: password))
+	public KeycloakBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new KeycloakConfiguration(password: password))
 			.WithEnvironment("KC_BOOTSTRAP_ADMIN_PASSWORD", password)
 			.WithEnvironment("KEYCLOAK_ADMIN_PASSWORD", password);
-	}
 
 	/// <summary>
 	/// Configures Keycloak to import a realm configuration file during startup.
@@ -149,27 +143,25 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 	{
 		Validate();
 
-		Predicate<System.Version> predicate = v => v.Major >= 25;
+		static bool predicate(Version v) => v.Major >= 25;
 
-		var image = DockerResourceConfiguration.Image;
+		IImage image = DockerResourceConfiguration.Image;
 
 		// https://www.keycloak.org/docs/latest/release_notes/index.html#management-port-for-metrics-and-health-endpoints.
-		var isMajorVersionGreaterOrEqual25 = image.MatchLatestOrNightly() || image.MatchVersion(predicate);
+		bool isMajorVersionGreaterOrEqual25 = image.MatchLatestOrNightly() || image.MatchVersion(predicate);
 
-		var waitStrategy = Wait.ForUnixContainer()
+		IWaitForContainerOS waitStrategy = Wait.ForUnixContainer()
 			.UntilMessageIsLogged("Added user '[^']+' to realm '[^']+'|Created temporary admin user with username \\S+")
 			.UntilHttpRequestIsSucceeded(request =>
 				request.ForPath("/health/ready").ForPort(isMajorVersionGreaterOrEqual25 ? KEYCLOAK_HEALTH_PORT : KEYCLOAK_PORT))
 			.AddCustomWaitStrategy(new WaitUntil());
 
-		var keycloakBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? this : WithWaitStrategy(waitStrategy);
+		KeycloakBuilder keycloakBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? this : WithWaitStrategy(waitStrategy);
 		return new KeycloakContainer(keycloakBuilder.DockerResourceConfiguration);
 	}
 
 	/// <inheritdoc />
-	protected override KeycloakBuilder Init()
-	{
-		return base.Init()
+	protected override KeycloakBuilder Init() => base.Init()
 			.WithCommand("start-dev")
 			.WithPortBinding(KEYCLOAK_PORT, true)
 			.WithPortBinding(KEYCLOAK_HEALTH_PORT, true)
@@ -177,7 +169,6 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 			.WithPassword(DEFAULT_PASSWORD)
 			.WithEnvironment("KC_HEALTH_ENABLED", "true")
 			.WithConnectionStringProvider(() => new KeycloakConnectionStringProvider());
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -194,22 +185,13 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 	}
 
 	/// <inheritdoc />
-	protected override KeycloakBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new KeycloakConfiguration(resourceConfiguration));
-	}
+	protected override KeycloakBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new KeycloakConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override KeycloakBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new KeycloakConfiguration(resourceConfiguration));
-	}
+	protected override KeycloakBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new KeycloakConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override KeycloakBuilder Merge(KeycloakConfiguration oldValue, KeycloakConfiguration newValue)
-	{
-		return new KeycloakBuilder(new KeycloakConfiguration(oldValue, newValue));
-	}
+	protected override KeycloakBuilder Merge(KeycloakConfiguration oldValue, KeycloakConfiguration newValue) => new(new KeycloakConfiguration(oldValue, newValue));
 
 	/// <summary>
 	/// Waits until the server accepts the host, and lets it in where it demands HTTPS from the host's address.
@@ -223,7 +205,7 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 		// The library logs the command of every exec, so the command names the variables that hold the administrator, which
 		// the builder sets for every version, and the shell in the container reads them. The CLI reaches the server over
 		// the loopback address of the container, which never needs HTTPS.
-		private static readonly string[] LogIn =
+		private static readonly string[] _logIn =
 		[
 			"/bin/sh",
 			"-c",
@@ -236,7 +218,7 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 		{
 			HttpStatusCode? status = null;
 
-			var request = new HttpWaitStrategy()
+			HttpWaitStrategy request = new HttpWaitStrategy()
 				.ForPath("/realms/master/.well-known/openid-configuration")
 				.ForPort(KEYCLOAK_PORT)
 				.ForStatusCodeMatching(statusCode =>
@@ -262,16 +244,16 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 
 		private static async Task AcceptHostAsync(IContainer container)
 		{
-			_ = await container.ExecAsync(LogIn)
+			_ = await container.ExecAsync(_logIn)
 				.ThrowOnFailure()
 				.ConfigureAwait(false);
 
-			var listing = await RunAsync(container, "get", "realms", "--fields", "realm,sslRequired")
+			ExecResult listing = await RunAsync(container, "get", "realms", "--fields", "realm,sslRequired")
 				.ConfigureAwait(false);
 
 			using var realms = JsonDocument.Parse(listing.Stdout);
 
-			foreach (var realm in realms.RootElement.EnumerateArray())
+			foreach (JsonElement realm in realms.RootElement.EnumerateArray())
 			{
 				if (!"external".Equals(realm.GetProperty("sslRequired").GetString(), StringComparison.OrdinalIgnoreCase))
 				{
@@ -283,10 +265,7 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 			}
 		}
 
-		private static Task<ExecResult> RunAsync(IContainer container, params string[] arguments)
-		{
-			return container.ExecAsync([ADMIN_CLI, .. arguments, "--config", ADMIN_CLI_CONFIGURATION])
+		private static Task<ExecResult> RunAsync(IContainer container, params string[] arguments) => container.ExecAsync([ADMIN_CLI, .. arguments, "--config", ADMIN_CLI_CONFIGURATION])
 				.ThrowOnFailure();
-		}
 	}
 }

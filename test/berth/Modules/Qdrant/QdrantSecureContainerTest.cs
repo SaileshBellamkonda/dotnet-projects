@@ -5,36 +5,30 @@ namespace GoldBull.Berth.Modules.Qdrant;
 
 public sealed class QdrantSecureContainerTest : IAsyncLifetime
 {
-	private static readonly string ApiKey = Guid.NewGuid().ToString("D");
+	private static readonly string _apiKey = Guid.NewGuid().ToString("D");
 
-	private static readonly string CommonName = PemCertificate.Instance.CommonName;
+	private static readonly string _commonName = PemCertificate.Instance.CommonName;
 
-	private static readonly string Certificate = PemCertificate.Instance.Certificate;
+	private static readonly string _certificate = PemCertificate.Instance.Certificate;
 
-	private static readonly string CertificateKey = PemCertificate.Instance.CertificateKey;
+	private static readonly string _certificateKey = PemCertificate.Instance.CertificateKey;
 
-	private static readonly string Thumbprint = PemCertificate.Instance.Thumbprint;
+	private static readonly string _thumbprint = PemCertificate.Instance.Thumbprint;
 
 	private readonly QdrantContainer _qdrantContainer = new QdrantBuilder(TestSession.GetImageFromDockerfile())
 		// # --8<-- [start:ConfigureQdrantContainerApiKey]
-		.WithApiKey(ApiKey)
+		.WithApiKey(_apiKey)
 		// # --8<-- [end:ConfigureQdrantContainerApiKey]
 
 		// # --8<-- [start:ConfigureQdrantContainerCertificate]
-		.WithCertificate(Certificate, CertificateKey)
+		.WithCertificate(_certificate, _certificateKey)
 		// # --8<-- [end:ConfigureQdrantContainerCertificate]
 		.Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _qdrantContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _qdrantContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _qdrantContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _qdrantContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
@@ -44,19 +38,21 @@ public sealed class QdrantSecureContainerTest : IAsyncLifetime
 		// Given
 		// # --8<-- [start:ConfigureQdrantClientCertificate-1]
 		using var httpMessageHandler = new HttpClientHandler();
-		httpMessageHandler.ServerCertificateCustomValidationCallback = CertificateValidation.Thumbprint(Thumbprint);
+		httpMessageHandler.ServerCertificateCustomValidationCallback = CertificateValidation.Thumbprint(_thumbprint);
 
 		using var httpClient = new HttpClient(httpMessageHandler);
-		httpClient.DefaultRequestHeaders.Host = CommonName;
+		httpClient.DefaultRequestHeaders.Host = _commonName;
 		// # --8<-- [end:ConfigureQdrantClientCertificate-1]
 
 		// # --8<-- [start:ConfigureQdrantClientApiKey]
-		httpClient.DefaultRequestHeaders.Add("api-key", ApiKey);
+		httpClient.DefaultRequestHeaders.Add("api-key", _apiKey);
 		// # --8<-- [end:ConfigureQdrantClientApiKey]
 
 		// # --8<-- [start:ConfigureQdrantClientCertificate-2]
-		var grpcChannelOptions = new GrpcChannelOptions();
-		grpcChannelOptions.HttpClient = httpClient;
+		var grpcChannelOptions = new GrpcChannelOptions
+		{
+			HttpClient = httpClient
+		};
 
 		using var grpcChannel = GrpcChannel.ForAddress(_qdrantContainer.GetGrpcConnectionString(), grpcChannelOptions);
 
@@ -66,7 +62,7 @@ public sealed class QdrantSecureContainerTest : IAsyncLifetime
 		// # --8<-- [end:ConfigureQdrantClientCertificate-2]
 
 		// When
-		var response = await client.HealthAsync(TestContext.Current.CancellationToken)
+		HealthCheckReply response = await client.HealthAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -80,13 +76,15 @@ public sealed class QdrantSecureContainerTest : IAsyncLifetime
 	{
 		// Given
 		using var httpMessageHandler = new HttpClientHandler();
-		httpMessageHandler.ServerCertificateCustomValidationCallback = CertificateValidation.Thumbprint(Thumbprint);
+		httpMessageHandler.ServerCertificateCustomValidationCallback = CertificateValidation.Thumbprint(_thumbprint);
 
 		using var httpClient = new HttpClient(httpMessageHandler);
-		httpClient.DefaultRequestHeaders.Host = CommonName;
+		httpClient.DefaultRequestHeaders.Host = _commonName;
 
-		var grpcChannelOptions = new GrpcChannelOptions();
-		grpcChannelOptions.HttpClient = httpClient;
+		var grpcChannelOptions = new GrpcChannelOptions
+		{
+			HttpClient = httpClient
+		};
 
 		using var grpcChannel = GrpcChannel.ForAddress(_qdrantContainer.GetGrpcConnectionString(), grpcChannelOptions);
 
@@ -95,7 +93,7 @@ public sealed class QdrantSecureContainerTest : IAsyncLifetime
 		using var client = new QdrantClient(grpcClient);
 
 		// When
-		var exception = await Assert.ThrowsAsync<RpcException>(() => client.HealthAsync(TestContext.Current.CancellationToken))
+		RpcException exception = await Assert.ThrowsAsync<RpcException>(() => client.HealthAsync(TestContext.Current.CancellationToken))
 			.ConfigureAwait(true);
 
 		// Then
@@ -109,11 +107,11 @@ public sealed class QdrantSecureContainerTest : IAsyncLifetime
 		// Given
 		using var httpClient = new HttpClient();
 		httpClient.BaseAddress = new Uri(_qdrantContainer.GetHttpConnectionString());
-		httpClient.DefaultRequestHeaders.Host = CommonName;
-		httpClient.DefaultRequestHeaders.Add("api-key", ApiKey);
+		httpClient.DefaultRequestHeaders.Host = _commonName;
+		httpClient.DefaultRequestHeaders.Add("api-key", _apiKey);
 
 		// When
-		var exception = await Assert.ThrowsAsync<HttpRequestException>(() => httpClient.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken))
+		HttpRequestException exception = await Assert.ThrowsAsync<HttpRequestException>(() => httpClient.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken))
 			.ConfigureAwait(true);
 
 		// Then

@@ -21,7 +21,7 @@ public sealed class MongoDbAtlasLocalBuilderTest
 	[InlineData(MongoDbAtlasLocalBuilder.DEFAULT_USERNAME, "")]
 	public void ThrowsArgumentExceptionWhenCredentialsAreIncomplete(string username, string password)
 	{
-		var mongoDbAtlasLocalBuilder = new MongoDbAtlasLocalBuilder(TestSession.GetImageFromDockerfile()).WithUsername(username).WithPassword(password);
+		MongoDbAtlasLocalBuilder mongoDbAtlasLocalBuilder = new MongoDbAtlasLocalBuilder(TestSession.GetImageFromDockerfile()).WithUsername(username).WithPassword(password);
 		Assert.Throws<ArgumentException>(mongoDbAtlasLocalBuilder.Build);
 	}
 

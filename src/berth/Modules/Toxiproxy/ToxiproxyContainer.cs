@@ -4,15 +4,11 @@
 namespace GoldBull.Berth.Modules.Toxiproxy;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="ToxiproxyContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class ToxiproxyContainer : DockerContainer
+public sealed class ToxiproxyContainer(ToxiproxyConfiguration configuration) : DockerContainer(configuration)
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="ToxiproxyContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public ToxiproxyContainer(ToxiproxyConfiguration configuration)
-		: base(configuration)
-	{
-	}
 }

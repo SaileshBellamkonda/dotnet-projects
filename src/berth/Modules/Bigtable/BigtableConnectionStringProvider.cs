@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Bigtable;
 internal sealed class BigtableConnectionStringProvider : ContainerConnectionStringProvider<BigtableContainer, BigtableConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetEmulatorEndpoint();
-	}
+	protected override string GetHostConnectionString() => Container.GetEmulatorEndpoint();
 }

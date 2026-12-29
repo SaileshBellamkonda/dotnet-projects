@@ -6,18 +6,14 @@ namespace GoldBull.Berth.Containers;
 /// <summary>
 /// Represents an exception that is thrown when a connection mode is not supported.
 /// </summary>
+/// <remarks>
+/// Initializes a new instance of the <see cref="ConnectionStringModeNotSupportedException" /> class.
+/// </remarks>
+/// <param name="connectionMode">The connection mode.</param>
+/// <param name="providerType">The provider type.</param>
 [SuppressMessage("Design", "CA1032:Implement standard exception constructors", Justification = "The exception keeps the constructors of the public API it was copied with.")]
 [SuppressMessage("Roslynator", "RCS1194:Implement exception constructors", Justification = "The exception keeps the constructors of the public API it was copied with.")]
 [PublicAPI]
-public sealed class ConnectionStringModeNotSupportedException : NotSupportedException
+public sealed class ConnectionStringModeNotSupportedException(ConnectionMode connectionMode, Type providerType) : NotSupportedException($"The connection mode '{connectionMode}' is not supported by connection string provider '{(providerType ?? throw new ArgumentNullException(nameof(providerType))).FullName}'.")
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="ConnectionStringModeNotSupportedException" /> class.
-	/// </summary>
-	/// <param name="connectionMode">The connection mode.</param>
-	/// <param name="providerType">The provider type.</param>
-	public ConnectionStringModeNotSupportedException(ConnectionMode connectionMode, Type providerType)
-		: base($"The connection mode '{connectionMode}' is not supported by connection string provider '{(providerType ?? throw new ArgumentNullException(nameof(providerType))).FullName}'.")
-	{
-	}
 }

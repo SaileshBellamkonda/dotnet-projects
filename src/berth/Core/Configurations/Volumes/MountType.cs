@@ -13,25 +13,25 @@ public readonly record struct MountType
 	/// The 'bind' mount type.
 	/// </summary>
 	[PublicAPI]
-	public static readonly MountType Bind = new MountType("bind");
+	public static readonly MountType Bind = new("bind");
 
 	/// <summary>
 	/// The 'volume' mount type.
 	/// </summary>
 	[PublicAPI]
-	public static readonly MountType Volume = new MountType("volume");
+	public static readonly MountType Volume = new("volume");
 
 	/// <summary>
 	/// The 'tmpfs' mount type.
 	/// </summary>
 	[PublicAPI]
-	public static readonly MountType Tmpfs = new MountType("tmpfs");
+	public static readonly MountType Tmpfs = new("tmpfs");
 
 	/// <summary>
 	/// The 'npipe' mount type.
 	/// </summary>
 	[PublicAPI]
-	public static readonly MountType NamedPipe = new MountType("npipe");
+	public static readonly MountType NamedPipe = new("npipe");
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="MountType" /> struct.

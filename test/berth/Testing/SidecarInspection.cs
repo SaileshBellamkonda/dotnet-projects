@@ -20,7 +20,7 @@ public static class SidecarInspection
 	/// </summary>
 	public static string RuntimeOf(IContainer container)
 	{
-		var runtime = Field(typeof(DockerContainer), container, "_runtime");
+		object runtime = Field(typeof(DockerContainer), container, "_runtime");
 		return (string)runtime.GetType().GetProperty("Name")!.GetValue(runtime)!;
 	}
 

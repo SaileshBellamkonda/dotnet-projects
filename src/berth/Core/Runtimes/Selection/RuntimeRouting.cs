@@ -10,7 +10,7 @@ internal static partial class RuntimeRouting
 	/// </summary>
 	public const string PAUSE = "pause support";
 
-	private static readonly ConcurrentDictionary<string, IContainerRuntime> BuiltImages = new(StringComparer.Ordinal);
+	private static readonly ConcurrentDictionary<string, IContainerRuntime> _builtImages = new(StringComparer.Ordinal);
 
 	/// <summary>
 	/// Gets what a container needs that <c>wslc</c> cannot do and <c>wsl</c> can.
@@ -88,7 +88,7 @@ internal static partial class RuntimeRouting
 	/// </summary>
 	/// <param name="reference">The image.</param>
 	/// <param name="runtime">The runtime that built it.</param>
-	public static void Built(string reference, IContainerRuntime runtime) => BuiltImages[reference] = runtime;
+	public static void Built(string reference, IContainerRuntime runtime) => _builtImages[reference] = runtime;
 
 	/// <summary>
 	/// Copies an image to the runtime of a container, when it was built on one that can save it.
@@ -101,7 +101,7 @@ internal static partial class RuntimeRouting
 	{
 		ArgumentNullException.ThrowIfNull(target);
 
-		if (!BuiltImages.TryGetValue(reference, out IContainerRuntime? source) || source.Name == target.Name
+		if (!_builtImages.TryGetValue(reference, out IContainerRuntime? source) || source.Name == target.Name
 			|| source.Images is not IImageSaver saver || target.Images is not IImageLoader loader)
 		{
 			return;

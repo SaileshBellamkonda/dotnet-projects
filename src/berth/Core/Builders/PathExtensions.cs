@@ -15,10 +15,7 @@ public static class PathExtensions
 	/// <param name="path">The file path value.</param>
 	/// <returns>The typed file path.</returns>
 	[PublicAPI]
-	public static FilePath AsFile(this string path)
-	{
-		return FilePath.Of(path);
-	}
+	public static FilePath AsFile(this string path) => FilePath.Of(path);
 
 	/// <summary>
 	/// Converts a string to a typed directory path.
@@ -26,8 +23,5 @@ public static class PathExtensions
 	/// <param name="path">The directory path value.</param>
 	/// <returns>The typed directory path.</returns>
 	[PublicAPI]
-	public static DirectoryPath AsDirectory(this string path)
-	{
-		return DirectoryPath.Of(path);
-	}
+	public static DirectoryPath AsDirectory(this string path) => DirectoryPath.Of(path);
 }

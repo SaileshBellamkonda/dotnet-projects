@@ -67,29 +67,17 @@ public sealed class JanusGraphBuilder : ContainerBuilder<JanusGraphBuilder, Janu
 	}
 
 	/// <inheritdoc />
-	protected override JanusGraphBuilder Init()
-	{
-		return base.Init()
+	protected override JanusGraphBuilder Init() => base.Init()
 			.WithPortBinding(JANUS_GRAPH_PORT, true)
 			.WithEnvironment("janusgraph.storage.backend", "inmemory")
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Channel started at port"));
-	}
 
 	/// <inheritdoc />
-	protected override JanusGraphBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new JanusGraphConfiguration(resourceConfiguration));
-	}
+	protected override JanusGraphBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new JanusGraphConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override JanusGraphBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new JanusGraphConfiguration(resourceConfiguration));
-	}
+	protected override JanusGraphBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new JanusGraphConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override JanusGraphBuilder Merge(JanusGraphConfiguration oldValue, JanusGraphConfiguration newValue)
-	{
-		return new JanusGraphBuilder(new JanusGraphConfiguration(oldValue, newValue));
-	}
+	protected override JanusGraphBuilder Merge(JanusGraphConfiguration oldValue, JanusGraphConfiguration newValue) => new(new JanusGraphConfiguration(oldValue, newValue));
 }

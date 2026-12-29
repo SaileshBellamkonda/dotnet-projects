@@ -22,7 +22,7 @@ public class DockerContainer : Resource, IContainer
 
 	// An inspected container has its ID, name, state and network settings. The ! operators on
 	// them rely on that, after the existence check of the member or of its caller.
-	private ContainerInspectResponse _container = new ContainerInspectResponse();
+	private ContainerInspectResponse _container = new();
 
 	private IConnectionStringProvider? _connectionStringProvider;
 
@@ -88,13 +88,7 @@ public class DockerContainer : Resource, IContainer
 	public DateTime UnpausedTime { get; private set; }
 
 	/// <inheritdoc />
-	public ILogger Logger
-	{
-		get
-		{
-			return _configuration.Logger;
-		}
-	}
+	public ILogger Logger => _configuration.Logger;
 
 	/// <inheritdoc />
 	public string Id
@@ -158,19 +152,13 @@ public class DockerContainer : Resource, IContainer
 	/// <returns>The host of an engine that is reached over the network, otherwise what the runtime reports.</returns>
 	internal static string GetEngineHostname(IContainerRuntime runtime, [CanBeNull] ContainerInspectResponse? container)
 	{
-		var engine = runtime.EngineEndpoint;
+		Uri? engine = runtime.EngineEndpoint;
 
 		return engine?.Scheme is "http" or "https" or "tcp" ? engine.Host : runtime.GetPublishedPortHost(container);
 	}
 
 	/// <inheritdoc />
-	public IImage Image
-	{
-		get
-		{
-			return _configuration.Image;
-		}
-	}
+	public IImage Image => _configuration.Image;
 
 	/// <inheritdoc />
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A status the engine does not report, or that no value matches, reads as undefined.")]
@@ -222,26 +210,17 @@ public class DockerContainer : Resource, IContainer
 	}
 
 	/// <inheritdoc />
-	public long HealthCheckFailingStreak
-	{
-		get
-		{
-			return CONTAINER_HAS_HEALTH_CHECK.HasFlag(Health) ? _container.State!.Health!.FailingStreak : 0;
-		}
-	}
+	public long HealthCheckFailingStreak => CONTAINER_HAS_HEALTH_CHECK.HasFlag(Health) ? _container.State!.Health!.FailingStreak : 0;
 
 	/// <inheritdoc />
 	public virtual ushort GetMappedPublicPort()
 	{
-		using var enumerator = GetMappedPublicPorts().Values.GetEnumerator();
+		using IEnumerator<ushort> enumerator = GetMappedPublicPorts().Values.GetEnumerator();
 		return enumerator.MoveNext() ? enumerator.Current : throw new InvalidOperationException("No mapped port found.");
 	}
 
 	/// <inheritdoc />
-	public virtual ushort GetMappedPublicPort(int containerPort)
-	{
-		return GetMappedPublicPort(Convert.ToString(containerPort, CultureInfo.InvariantCulture));
-	}
+	public virtual ushort GetMappedPublicPort(int containerPort) => GetMappedPublicPort(Convert.ToString(containerPort, CultureInfo.InvariantCulture));
 
 	/// <inheritdoc />
 	public virtual ushort GetMappedPublicPort(string containerPort)
@@ -250,9 +229,9 @@ public class DockerContainer : Resource, IContainer
 
 		ThrowIfResourceNotFound();
 
-		var qualifiedContainerPort = ContainerConfigurationConverter.GetQualifiedPort(containerPort);
+		string qualifiedContainerPort = ContainerConfigurationConverter.GetQualifiedPort(containerPort);
 
-		if (_container.NetworkSettings!.Ports!.TryGetValue(qualifiedContainerPort, out var portBindings) && portBindings != null && portBindings.Count > 0 && ushort.TryParse(portBindings[0].HostPort, out var hostPort))
+		if (_container.NetworkSettings!.Ports!.TryGetValue(qualifiedContainerPort, out IList<PortBinding>? portBindings) && portBindings?.Count > 0 && ushort.TryParse(portBindings[0].HostPort, out ushort hostPort))
 		{
 			return hostPort;
 		}
@@ -269,58 +248,41 @@ public class DockerContainer : Resource, IContainer
 
 		return _container.NetworkSettings!.Ports!
 			.Where(
-				kvp =>
-				{
-					return kvp.Key.Contains('/', StringComparison.Ordinal) && kvp.Value != null && kvp.Value.Count > 0;
-				})
+				kvp => kvp.Key.Contains('/', StringComparison.Ordinal) && kvp.Value?.Count > 0)
 			.OrderBy(
 				kvp =>
-				{
 					// A port can be mapped for more than one protocol (e.g. 53/tcp and
 					// 53/udp). Like GetMappedPublicPort(int), prefer the TCP port binding.
-					return kvp.Key.EndsWith("/tcp", StringComparison.OrdinalIgnoreCase) ? 0 : 1;
-				})
+					kvp.Key.EndsWith("/tcp", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
 			.GroupBy(
 				kvp =>
 				{
-					var containerPort = kvp.Key.Substring(0, kvp.Key.IndexOf('/', StringComparison.Ordinal));
+					string containerPort = kvp.Key[..kvp.Key.IndexOf('/', StringComparison.Ordinal)];
 					return ushort.Parse(containerPort, CultureInfo.CurrentCulture);
 				},
 				kvp =>
 				{
-					var hostPort = kvp.Value[0].HostPort;
+					string? hostPort = kvp.Value[0].HostPort;
 					return ushort.Parse(hostPort!, CultureInfo.CurrentCulture);
 				})
 			.ToDictionary(
-				hostPorts =>
-				{
-					return hostPorts.Key;
-				},
-				hostPorts =>
-				{
-					return hostPorts.First();
-				});
+				hostPorts => hostPorts.Key,
+				hostPorts => hostPorts.First());
 	}
 
 	/// <inheritdoc />
-	public Task<long> GetExitCodeAsync(CancellationToken ct = default)
-	{
-		return _client.GetContainerExitCodeAsync(Id, ct);
-	}
+	public Task<long> GetExitCodeAsync(CancellationToken ct = default) => _client.GetContainerExitCodeAsync(Id, ct);
 
 	/// <inheritdoc />
-	public Task<(string Stdout, string Stderr)> GetLogsAsync(DateTime since = default, DateTime until = default, bool timestampsEnabled = true, CancellationToken ct = default)
-	{
-		return _client.GetContainerLogsAsync(Id, since, until, timestampsEnabled, ct);
-	}
+	public Task<(string Stdout, string Stderr)> GetLogsAsync(DateTime since = default, DateTime until = default, bool timestampsEnabled = true, CancellationToken ct = default) => _client.GetContainerLogsAsync(Id, since, until, timestampsEnabled, ct);
 
 	/// <inheritdoc />
 	public virtual async Task StartAsync(CancellationToken ct = default)
 	{
-		using var disposable = await AcquireLockAsync(ct)
+		using IDisposable disposable = await AcquireLockAsync(ct)
 			.ConfigureAwait(false);
 
-		var futureResources = Array.Empty<IFutureResource>()
+		IEnumerable<IFutureResource> futureResources = Array.Empty<IFutureResource>()
 			.Concat(_configuration.Mounts)
 			.Concat(_configuration.Networks);
 
@@ -340,7 +302,7 @@ public class DockerContainer : Resource, IContainer
 	/// <inheritdoc />
 	public virtual async Task StopAsync(CancellationToken ct = default)
 	{
-		using var disposable = await AcquireLockAsync(ct)
+		using IDisposable disposable = await AcquireLockAsync(ct)
 			.ConfigureAwait(false);
 
 		await UnsafeStopAsync(ct)
@@ -350,7 +312,7 @@ public class DockerContainer : Resource, IContainer
 	/// <inheritdoc />
 	public async Task PauseAsync(CancellationToken ct = default)
 	{
-		using var disposable = await AcquireLockAsync(ct)
+		using IDisposable disposable = await AcquireLockAsync(ct)
 			.ConfigureAwait(false);
 
 		await UnsafePauseAsync(ct)
@@ -360,7 +322,7 @@ public class DockerContainer : Resource, IContainer
 	/// <inheritdoc />
 	public async Task UnpauseAsync(CancellationToken ct = default)
 	{
-		using var disposable = await AcquireLockAsync(ct)
+		using IDisposable disposable = await AcquireLockAsync(ct)
 			.ConfigureAwait(false);
 
 		await UnsafeUnpauseAsync(ct)
@@ -370,7 +332,7 @@ public class DockerContainer : Resource, IContainer
 	/// <inheritdoc />
 	public async Task ConnectAsync(string network, CancellationToken ct = default)
 	{
-		using var disposable = await AcquireLockAsync(ct)
+		using IDisposable disposable = await AcquireLockAsync(ct)
 			.ConfigureAwait(false);
 
 		await UnsafeConnectAsync(network, ct)
@@ -382,7 +344,7 @@ public class DockerContainer : Resource, IContainer
 	{
 		ArgumentNullException.ThrowIfNull(network);
 
-		using var disposable = await AcquireLockAsync(ct)
+		using IDisposable disposable = await AcquireLockAsync(ct)
 			.ConfigureAwait(false);
 
 		await UnsafeConnectAsync(network.Name, ct)
@@ -390,15 +352,12 @@ public class DockerContainer : Resource, IContainer
 	}
 
 	/// <inheritdoc />
-	public Task CopyAsync(byte[] fileContent, string filePath, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644, CancellationToken ct = default)
-	{
-		return _client.CopyAsync(Id, new BinaryResourceMapping(fileContent, filePath, uid, gid, fileMode), ct);
-	}
+	public Task CopyAsync(byte[] fileContent, string filePath, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644, CancellationToken ct = default) => _client.CopyAsync(Id, new BinaryResourceMapping(fileContent, filePath, uid, gid, fileMode), ct);
 
 	/// <inheritdoc />
 	public Task CopyAsync(string source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644, CancellationToken ct = default)
 	{
-		var fileAttributes = File.GetAttributes(source);
+		FileAttributes fileAttributes = File.GetAttributes(source);
 
 		if ((fileAttributes & FileAttributes.Directory) == FileAttributes.Directory)
 		{
@@ -411,28 +370,16 @@ public class DockerContainer : Resource, IContainer
 	}
 
 	/// <inheritdoc />
-	public Task CopyAsync(FileInfo source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644, CancellationToken ct = default)
-	{
-		return _client.CopyAsync(Id, source, target, uid, gid, fileMode, ct);
-	}
+	public Task CopyAsync(FileInfo source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644, CancellationToken ct = default) => _client.CopyAsync(Id, source, target, uid, gid, fileMode, ct);
 
 	/// <inheritdoc />
-	public Task CopyAsync(DirectoryInfo source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644, CancellationToken ct = default)
-	{
-		return _client.CopyAsync(Id, source, target, uid, gid, fileMode, ct);
-	}
+	public Task CopyAsync(DirectoryInfo source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644, CancellationToken ct = default) => _client.CopyAsync(Id, source, target, uid, gid, fileMode, ct);
 
 	/// <inheritdoc />
-	public Task<byte[]> ReadFileAsync(string filePath, CancellationToken ct = default)
-	{
-		return _client.ReadFileAsync(Id, filePath, ct);
-	}
+	public Task<byte[]> ReadFileAsync(string filePath, CancellationToken ct = default) => _client.ReadFileAsync(Id, filePath, ct);
 
 	/// <inheritdoc />
-	public Task<ExecResult> ExecAsync(IList<string> command, CancellationToken ct = default)
-	{
-		return _client.ExecAsync(Id, command, ct);
-	}
+	public Task<ExecResult> ExecAsync(IList<string> command, CancellationToken ct = default) => _client.ExecAsync(Id, command, ct);
 
 	/// <inheritdoc />
 	public string GetConnectionString(ConnectionMode connectionMode = ConnectionMode.Host)
@@ -513,16 +460,16 @@ public class DockerContainer : Resource, IContainer
 
 		string id;
 
-		if (_configuration.Reuse.HasValue && _configuration.Reuse.Value)
+		if (_configuration.Reuse == true)
 		{
 			Logger.ReusableExperimentalFeature();
 
 			var filters = new FilterByReuseHash(_configuration);
 
-			var reusableContainers = await _client.Container.GetAllAsync(filters, ct)
+			IEnumerable<ContainerListResponse> reusableContainers = await _client.Container.GetAllAsync(filters, ct)
 				.ConfigureAwait(false);
 
-			var reusableContainer = reusableContainers.SingleOrDefault();
+			ContainerListResponse? reusableContainer = reusableContainers.SingleOrDefault();
 
 			if (reusableContainer != null)
 			{
@@ -570,7 +517,7 @@ public class DockerContainer : Resource, IContainer
 	{
 		if (_configuredRuntime.Name != WslcRuntime.RUNTIME_NAME)
 		{
-			foreach (var network in _configuration.Networks.OfType<DockerNetwork>().Where(network => network.IsSharedAcrossEngines(_runtime)))
+			foreach (DockerNetwork? network in _configuration.Networks.OfType<DockerNetwork>().Where(network => network.IsSharedAcrossEngines(_runtime)))
 			{
 				await network.ClaimAsync(_runtime, ct)
 					.ConfigureAwait(false);
@@ -579,7 +526,7 @@ public class DockerContainer : Resource, IContainer
 			return;
 		}
 
-		var parameters = DockerContainerOperations.GetCreateParameters(_configuration);
+		CreateContainerParameters parameters = DockerContainerOperations.GetCreateParameters(_configuration);
 
 		var reasons = RuntimeRouting.GetReasons(parameters, _configuration.PauseSupport == true).ToList();
 
@@ -588,7 +535,7 @@ public class DockerContainer : Resource, IContainer
 			reasons.Add(reason);
 		}
 
-		var runtime = RuntimeRouting.Route(_configuredRuntime, reasons, RuntimeProvider.GetUnavailableReason, RuntimeProvider.Get, Logger);
+		IContainerRuntime runtime = RuntimeRouting.Route(_configuredRuntime, reasons, RuntimeProvider.GetUnavailableReason, RuntimeProvider.Get, Logger);
 
 		if (!ReferenceEquals(runtime, _runtime))
 		{
@@ -596,10 +543,10 @@ public class DockerContainer : Resource, IContainer
 			_client = new BerthClient(runtime, Logger);
 		}
 
-		var resources = _configuration.Networks.OfType<IEngineLocalResource>()
+		IEnumerable<IEngineLocalResource> resources = _configuration.Networks.OfType<IEngineLocalResource>()
 			.Concat(_configuration.Mounts.OfType<VolumeMount>().Select(mount => mount.Volume).OfType<IEngineLocalResource>());
 
-		foreach (var resource in resources)
+		foreach (IEngineLocalResource? resource in resources)
 		{
 			await resource.ClaimAsync(runtime, ct)
 				.ConfigureAwait(false);
@@ -611,7 +558,7 @@ public class DockerContainer : Resource, IContainer
 
 	private async Task JoinNetworksAsync(CancellationToken ct)
 	{
-		foreach (var network in _configuration.Networks.OfType<DockerNetwork>())
+		foreach (DockerNetwork network in _configuration.Networks.OfType<DockerNetwork>())
 		{
 			var member = ServiceMember.From(_runtime, _container, _configuration.NetworkAliases);
 
@@ -622,7 +569,7 @@ public class DockerContainer : Resource, IContainer
 
 	private async Task LeaveNetworksAsync(CancellationToken ct)
 	{
-		foreach (var network in _configuration.Networks.OfType<DockerNetwork>())
+		foreach (DockerNetwork network in _configuration.Networks.OfType<DockerNetwork>())
 		{
 			await network.LeaveAsync(_container.ID!, ct)
 				.ConfigureAwait(false);
@@ -632,7 +579,7 @@ public class DockerContainer : Resource, IContainer
 	// Joins without names and ports, which the engine knows of a started container only.
 	private async Task ExpectOnNetworksAsync(CancellationToken ct)
 	{
-		foreach (var network in _configuration.Networks.OfType<DockerNetwork>())
+		foreach (DockerNetwork network in _configuration.Networks.OfType<DockerNetwork>())
 		{
 			await network.JoinAsync(new ServiceMember(_container.ID!, _runtime, [], []), ct)
 				.ConfigureAwait(false);
@@ -648,10 +595,7 @@ public class DockerContainer : Resource, IContainer
 	/// </remarks>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the container has been created, returning the container id.</returns>
-	protected virtual Task<string> UnsafeCreateContainerAsync(CancellationToken ct = default)
-	{
-		return _client.RunAsync(_configuration, ct);
-	}
+	protected virtual Task<string> UnsafeCreateContainerAsync(CancellationToken ct = default) => _client.RunAsync(_configuration, ct);
 
 	/// <summary>
 	/// Starts the container.
@@ -663,11 +607,8 @@ public class DockerContainer : Resource, IContainer
 	/// </remarks>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the container has been started.</returns>
-	protected virtual async Task UnsafeStartContainerAsync(CancellationToken ct = default)
-	{
-		_attachedStream = await _client.StartAsync(_container.ID!, _configuration.OutputConsumer, ct)
+	protected virtual async Task UnsafeStartContainerAsync(CancellationToken ct = default) => _attachedStream = await _client.StartAsync(_container.ID!, _configuration.OutputConsumer, ct)
 			.ConfigureAwait(false);
-	}
 
 	/// <inheritdoc />
 	/// <remarks>
@@ -755,7 +696,7 @@ public class DockerContainer : Resource, IContainer
 		await DrainEndedOutputAsync(ct)
 			.ConfigureAwait(false);
 
-		StartedTime = DateTime.TryParse(_container.State!.StartedAt, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var startedTime) ? startedTime : DateTime.UtcNow;
+		StartedTime = DateTime.TryParse(_container.State!.StartedAt, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out DateTime startedTime) ? startedTime : DateTime.UtcNow;
 
 		if (_configuration.ConnectionStringProviderFactory != null)
 		{
@@ -803,7 +744,7 @@ public class DockerContainer : Resource, IContainer
 			_container = new ContainerInspectResponse();
 		}
 
-		StoppedTime = DateTime.TryParse(_container.State?.FinishedAt, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var stoppedTime) ? stoppedTime : DateTime.UtcNow;
+		StoppedTime = DateTime.TryParse(_container.State?.FinishedAt, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out DateTime stoppedTime) ? stoppedTime : DateTime.UtcNow;
 		Stopped?.Invoke(this, EventArgs.Empty);
 	}
 
@@ -888,10 +829,7 @@ public class DockerContainer : Resource, IContainer
 	}
 
 	/// <inheritdoc />
-	protected override bool Exists()
-	{
-		return CONTAINER_HAS_BEEN_CREATED_STATES.HasFlag(State);
-	}
+	protected override bool Exists() => CONTAINER_HAS_BEEN_CREATED_STATES.HasFlag(State);
 
 	/// <summary>
 	/// Awaits the rest of the output of a container that has ended.
@@ -938,7 +876,7 @@ public class DockerContainer : Resource, IContainer
 	/// </remarks>
 	private async Task DisposeAttachedStreamAsync(bool drain = false)
 	{
-		var attachedStream = _attachedStream;
+		IAsyncDisposable? attachedStream = _attachedStream;
 
 		if (attachedStream == null)
 		{
@@ -1002,7 +940,7 @@ public class DockerContainer : Resource, IContainer
 	/// <returns>A task representing the asynchronous operation, returning true if the wait strategies indicate readiness; otherwise, false.</returns>
 	private async Task<bool> CheckReadinessAsync(IEnumerable<WaitStrategy> waitStrategies, CancellationToken ct = default)
 	{
-		foreach (var waitStrategy in waitStrategies)
+		foreach (WaitStrategy waitStrategy in waitStrategies)
 		{
 			await WaitStrategy.WaitUntilAsync(() => CheckReadinessAsync(waitStrategy, ct), waitStrategy.Interval, waitStrategy.Timeout, waitStrategy.Retries, ct)
 				.ConfigureAwait(false);
@@ -1024,10 +962,10 @@ public class DockerContainer : Resource, IContainer
 			return;
 		}
 
-		var (stdout, stderr) = await GetLogsAsync()
+		(string? stdout, string? stderr) = await GetLogsAsync()
 			.ConfigureAwait(false);
 
-		var exitCode = await GetExitCodeAsync()
+		long exitCode = await GetExitCodeAsync()
 			.ConfigureAwait(false);
 
 		throw new ContainerNotRunningException(Id, stdout, stderr, exitCode, innerException);
@@ -1045,19 +983,16 @@ public class DockerContainer : Resource, IContainer
 			return;
 		}
 
-		var (stdout, stderr) = await GetLogsAsync(ct: ct)
+		(string? stdout, string? stderr) = await GetLogsAsync(ct: ct)
 			.ConfigureAwait(false);
 
-		var exitCode = await GetExitCodeAsync(ct)
+		long exitCode = await GetExitCodeAsync(ct)
 			.ConfigureAwait(false);
 
 		throw new ContainerNotRunningException(Id, LastLines(stdout, lines), LastLines(stderr, lines), exitCode, innerException);
 	}
 
-	private static string LastLines(string text, int count)
-	{
-		return string.Join('\n', text.TrimEnd().Split('\n').TakeLast(count));
-	}
+	private static string LastLines(string text, int count) => string.Join('\n', text.TrimEnd().Split('\n').TakeLast(count));
 
 	private sealed class WaitUntilPortBindingsMapped : WaitStrategy
 	{
@@ -1073,7 +1008,7 @@ public class DockerContainer : Resource, IContainer
 
 		public override Task<bool> UntilAsync(IContainer container, CancellationToken ct = default)
 		{
-			var boundPorts = _parent._container.NetworkSettings!.Ports!.Values.Where(portBindings => portBindings != null).SelectMany(portBinding => portBinding).Count(portBinding => !string.IsNullOrEmpty(portBinding.HostPort));
+			int boundPorts = _parent._container.NetworkSettings!.Ports!.Values.Where(portBindings => portBindings != null).SelectMany(portBinding => portBinding).Count(portBinding => !string.IsNullOrEmpty(portBinding.HostPort));
 			return Task.FromResult(_parent._configuration.PortBindings == null || /* not configured */ _parent._configuration.PortBindings.Count == 0 || /* IPv4 or IPv6 */ _parent._configuration.PortBindings.Count == boundPorts || /* IPv4 and IPv6 */ 2 * _parent._configuration.PortBindings.Count == boundPorts);
 		}
 	}

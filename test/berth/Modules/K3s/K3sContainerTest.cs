@@ -7,27 +7,25 @@ public sealed class K3sContainerTest : IAsyncLifetime
 {
 	private readonly K3sContainer _k3sConainter = new K3sBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _k3sConainter.StartAsync()
+	public async ValueTask InitializeAsync() => await _k3sConainter.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _k3sConainter.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _k3sConainter.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task CreateNamespaceReturnsHttpStatusCodeCreated()
 	{
 		// Given
-		using MemoryStream kubeconfigStream = new MemoryStream();
+		using MemoryStream kubeconfigStream = new();
 
-		V1Namespace kubernetesNamespace = new V1Namespace();
-		kubernetesNamespace.Metadata = new V1ObjectMeta();
-		kubernetesNamespace.Metadata.Name = Guid.NewGuid().ToString("D");
+		V1Namespace kubernetesNamespace = new()
+		{
+			Metadata = new V1ObjectMeta
+			{
+				Name = Guid.NewGuid().ToString("D")
+			}
+		};
 
 		string kubeconfig = await _k3sConainter.GetKubeconfigAsync()
 			.ConfigureAwait(true);
@@ -38,7 +36,7 @@ public sealed class K3sContainerTest : IAsyncLifetime
 		KubernetesClientConfiguration clientConfiguration = await KubernetesClientConfiguration.BuildConfigFromConfigFileAsync(kubeconfigStream)
 			.ConfigureAwait(true);
 
-		using Kubernetes client = new Kubernetes(clientConfiguration);
+		using Kubernetes client = new(clientConfiguration);
 
 		// When
 		using HttpOperationResponse<V1Namespace> response = await client.CoreV1.CreateNamespaceWithHttpMessagesAsync(kubernetesNamespace, cancellationToken: TestContext.Current.CancellationToken)

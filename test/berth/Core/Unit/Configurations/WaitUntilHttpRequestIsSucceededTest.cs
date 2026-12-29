@@ -19,15 +19,15 @@ public sealed class WaitUntilHttpRequestIsSucceededTest : IClassFixture<WaitUnti
 	}
 
 	public static TheoryData<HttpWaitStrategy> HttpWaitStrategies { get; }
-		= new TheoryData<HttpWaitStrategy>
-		{
+		=
+		[
 			new HttpWaitStrategy(),
 			new HttpWaitStrategy().ForPort(HTTP_PORT),
 			new HttpWaitStrategy().ForStatusCode(HttpStatusCode.OK),
 			new HttpWaitStrategy().ForStatusCodeMatching(statusCode => HttpStatusCode.OK.Equals(statusCode)),
 			new HttpWaitStrategy().ForResponseMessageMatching(response => Task.FromResult(response.IsSuccessStatusCode)),
 			new HttpWaitStrategy().ForStatusCode(HttpStatusCode.MovedPermanently).ForStatusCodeMatching(statusCode => HttpStatusCode.OK.Equals(statusCode)),
-		};
+		];
 
 	[Theory]
 	[MemberData(nameof(HttpWaitStrategies))]
@@ -35,7 +35,7 @@ public sealed class WaitUntilHttpRequestIsSucceededTest : IClassFixture<WaitUnti
 	{
 		ArgumentNullException.ThrowIfNull(httpWaitStrategy);
 
-		var succeeded = await httpWaitStrategy.UntilAsync(_container)
+		bool succeeded = await httpWaitStrategy.UntilAsync(_container)
 			.ConfigureAwait(true);
 
 		Assert.True(succeeded);
@@ -51,16 +51,16 @@ public sealed class WaitUntilHttpRequestIsSucceededTest : IClassFixture<WaitUnti
 
 		var httpHeaders = new Dictionary<string, string> { { "Connection", "keep-alive" } };
 
-		var httpWaitStrategy = new HttpWaitStrategy().WithBasicAuthentication(username, password).WithHeaders(httpHeaders);
+		HttpWaitStrategy httpWaitStrategy = new HttpWaitStrategy().WithBasicAuthentication(username, password).WithHeaders(httpHeaders);
 
 		// When
-		var succeeded = await httpWaitStrategy.UntilAsync(_container)
+		bool succeeded = await httpWaitStrategy.UntilAsync(_container)
 			.ConfigureAwait(true);
 
 		await Task.Delay(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var (_, stderr) = await _container.GetLogsAsync(ct: TestContext.Current.CancellationToken)
+		(string _, string? stderr) = await _container.GetLogsAsync(ct: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -77,16 +77,16 @@ public sealed class WaitUntilHttpRequestIsSucceededTest : IClassFixture<WaitUnti
 		// Given
 		const string path = "/health?ready=1&probe=startup";
 
-		var httpWaitStrategy = new HttpWaitStrategy().ForPath(path);
+		HttpWaitStrategy httpWaitStrategy = new HttpWaitStrategy().ForPath(path);
 
 		// When
-		var succeeded = await httpWaitStrategy.UntilAsync(_container)
+		bool succeeded = await httpWaitStrategy.UntilAsync(_container)
 			.ConfigureAwait(true);
 
 		await Task.Delay(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var (_, stderr) = await _container.GetLogsAsync(ct: TestContext.Current.CancellationToken)
+		(string _, string? stderr) = await _container.GetLogsAsync(ct: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -104,16 +104,16 @@ public sealed class WaitUntilHttpRequestIsSucceededTest : IClassFixture<WaitUnti
 		using var httpMessageHandler = new HttpClientHandler();
 		httpMessageHandler.CookieContainer = cookieContainer;
 
-		var httpWaitStrategy = new HttpWaitStrategy().UsingHttpMessageHandler(httpMessageHandler);
+		HttpWaitStrategy httpWaitStrategy = new HttpWaitStrategy().UsingHttpMessageHandler(httpMessageHandler);
 
 		// When
-		var succeeded = await httpWaitStrategy.UntilAsync(_container)
+		bool succeeded = await httpWaitStrategy.UntilAsync(_container)
 			.ConfigureAwait(true);
 
 		await Task.Delay(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var (_, stderr) = await _container.GetLogsAsync(ct: TestContext.Current.CancellationToken)
+		(string _, string? stderr) = await _container.GetLogsAsync(ct: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -128,13 +128,13 @@ public sealed class WaitUntilHttpRequestIsSucceededTest : IClassFixture<WaitUnti
 		// Given
 		using var httpMessageHandler = new HttpClientHandler();
 
-		var httpWaitStrategy = new HttpWaitStrategy().UsingHttpMessageHandler(httpMessageHandler);
+		HttpWaitStrategy httpWaitStrategy = new HttpWaitStrategy().UsingHttpMessageHandler(httpMessageHandler);
 
 		// When
 		await httpWaitStrategy.UntilAsync(_container)
 			.ConfigureAwait(true);
 
-		var exceptionOnSubsequentCall = await Record.ExceptionAsync(() => httpWaitStrategy.UntilAsync(_container))
+		Exception? exceptionOnSubsequentCall = await Record.ExceptionAsync(() => httpWaitStrategy.UntilAsync(_container))
 			.ConfigureAwait(true);
 
 		// Then
@@ -152,14 +152,8 @@ public sealed class WaitUntilHttpRequestIsSucceededTest : IClassFixture<WaitUnti
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request))
 			.Build();
 
-		public ValueTask InitializeAsync()
-		{
-			return new ValueTask(Container.StartAsync());
-		}
+		public ValueTask InitializeAsync() => new(Container.StartAsync());
 
-		public ValueTask DisposeAsync()
-		{
-			return Container.DisposeAsync();
-		}
+		public ValueTask DisposeAsync() => Container.DisposeAsync();
 	}
 }

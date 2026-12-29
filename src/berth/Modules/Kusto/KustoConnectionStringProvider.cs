@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Kusto;
 internal sealed class KustoConnectionStringProvider : ContainerConnectionStringProvider<KustoContainer, KustoConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

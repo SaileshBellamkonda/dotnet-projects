@@ -9,7 +9,7 @@ public sealed class IgnoreFileFixture : TheoryData<IgnoreFile, string, bool>
 {
 	public IgnoreFileFixture()
 	{
-		var logger = NullLogger.Instance;
+		NullLogger logger = NullLogger.Instance;
 		var ignoreFilesAndDirectories = new IgnoreFile(new[] { "bin/", "obj/*" }, logger);
 		var ignoreRootFilesAndDirectories = new IgnoreFile(new[] { "/bin", "/obj/*" }, logger);
 		var ignoreAllRootFilesAndDirectories = new IgnoreFile(new[] { "/*", "!README*.md" }, logger);

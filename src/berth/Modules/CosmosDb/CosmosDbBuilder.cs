@@ -72,31 +72,19 @@ public sealed class CosmosDbBuilder : ContainerBuilder<CosmosDbBuilder, CosmosDb
 	}
 
 	/// <inheritdoc />
-	protected override CosmosDbBuilder Init()
-	{
-		return base.Init()
+	protected override CosmosDbBuilder Init() => base.Init()
 			.WithPortBinding(COSMOS_DB_PORT, true)
 			.WithEnvironment("ENABLE_EXPLORER", "false")
 			.WithEnvironment("ENABLE_TELEMETRY", "false")
 			.WithConnectionStringProvider(() => new CosmosDbConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Started"));
-	}
 
 	/// <inheritdoc />
-	protected override CosmosDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new CosmosDbConfiguration(resourceConfiguration));
-	}
+	protected override CosmosDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new CosmosDbConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override CosmosDbBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new CosmosDbConfiguration(resourceConfiguration));
-	}
+	protected override CosmosDbBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new CosmosDbConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override CosmosDbBuilder Merge(CosmosDbConfiguration oldValue, CosmosDbConfiguration newValue)
-	{
-		return new CosmosDbBuilder(new CosmosDbConfiguration(oldValue, newValue));
-	}
+	protected override CosmosDbBuilder Merge(CosmosDbConfiguration oldValue, CosmosDbConfiguration newValue) => new(new CosmosDbConfiguration(oldValue, newValue));
 }

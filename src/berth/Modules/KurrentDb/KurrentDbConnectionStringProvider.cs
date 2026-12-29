@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.KurrentDb;
 internal sealed class KurrentDbConnectionStringProvider : ContainerConnectionStringProvider<KurrentDbContainer, KurrentDbConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

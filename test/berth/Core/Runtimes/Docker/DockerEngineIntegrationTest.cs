@@ -29,34 +29,31 @@ public sealed class DockerEngineIntegrationTest : IAsyncLifetime
 	private FilterByProperty Filter => new FilterByProperty().Add("label", "berth.test=" + _id);
 
 	/// <inheritdoc />
-	public async ValueTask InitializeAsync()
-	{
-		await _runtime.Images.PullAsync(new() { FromImage = IMAGE }, null, null, Token)
+	public async ValueTask InitializeAsync() => await _runtime.Images.PullAsync(new() { FromImage = IMAGE }, null, null, Token)
 			.ConfigureAwait(false);
-	}
 
 	/// <inheritdoc />
 	public async ValueTask DisposeAsync()
 	{
-		foreach (var container in await _runtime.Containers.ListAsync(Filter, CancellationToken.None).ConfigureAwait(false))
+		foreach (ContainerListResponse container in await _runtime.Containers.ListAsync(Filter, CancellationToken.None).ConfigureAwait(false))
 		{
 			await _runtime.Containers.RemoveAsync(container.ID!, CancellationToken.None)
 				.ConfigureAwait(false);
 		}
 
-		foreach (var network in await _runtime.Networks.ListAsync(Filter, CancellationToken.None).ConfigureAwait(false))
+		foreach (NetworkResponse network in await _runtime.Networks.ListAsync(Filter, CancellationToken.None).ConfigureAwait(false))
 		{
 			await _runtime.Networks.DeleteAsync(network.ID!, CancellationToken.None)
 				.ConfigureAwait(false);
 		}
 
-		foreach (var volume in await _runtime.Volumes.ListAsync(Filter, CancellationToken.None).ConfigureAwait(false))
+		foreach (VolumeResponse volume in await _runtime.Volumes.ListAsync(Filter, CancellationToken.None).ConfigureAwait(false))
 		{
 			await _runtime.Volumes.DeleteAsync(volume.Name!, CancellationToken.None)
 				.ConfigureAwait(false);
 		}
 
-		foreach (var image in await _runtime.Images.ListAsync(Filter, CancellationToken.None).ConfigureAwait(false))
+		foreach (ImagesListResponse image in await _runtime.Images.ListAsync(Filter, CancellationToken.None).ConfigureAwait(false))
 		{
 			await _runtime.Images.DeleteAsync(image.ID!, CancellationToken.None)
 				.ConfigureAwait(false);
@@ -115,7 +112,7 @@ public sealed class DockerEngineIntegrationTest : IAsyncLifetime
 
 		await _runtime.Images.BuildAsync(request, null, Token);
 
-		var image = await _runtime.Images.InspectAsync(reference, Token);
+		ImageInspectResponse image = await _runtime.Images.InspectAsync(reference, Token);
 		Assert.Equal(_id, image.Config!.Labels!["berth.test"]);
 		Assert.Equal(image.ID, Assert.Single(await _runtime.Images.ListAsync(new FilterByProperty().Add("reference", reference), Token)).ID);
 

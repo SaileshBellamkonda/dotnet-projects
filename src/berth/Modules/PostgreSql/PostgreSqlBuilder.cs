@@ -100,11 +100,8 @@ public sealed class PostgreSqlBuilder : ContainerBuilder<PostgreSqlBuilder, Post
 	/// </remarks>
 	/// <param name="database">The PostgreSql database.</param>
 	/// <returns>A configured instance of <see cref="PostgreSqlBuilder" />.</returns>
-	public PostgreSqlBuilder WithDatabase(string database)
-	{
-		return Merge(DockerResourceConfiguration, new PostgreSqlConfiguration(database: database))
+	public PostgreSqlBuilder WithDatabase(string database) => Merge(DockerResourceConfiguration, new PostgreSqlConfiguration(database: database))
 			.WithEnvironment("POSTGRES_DB", database);
-	}
 
 	/// <summary>
 	/// Sets the PostgreSql username.
@@ -114,11 +111,8 @@ public sealed class PostgreSqlBuilder : ContainerBuilder<PostgreSqlBuilder, Post
 	/// </remarks>
 	/// <param name="username">The PostgreSql username.</param>
 	/// <returns>A configured instance of <see cref="PostgreSqlBuilder" />.</returns>
-	public PostgreSqlBuilder WithUsername(string username)
-	{
-		return Merge(DockerResourceConfiguration, new PostgreSqlConfiguration(username: username))
+	public PostgreSqlBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new PostgreSqlConfiguration(username: username))
 			.WithEnvironment("POSTGRES_USER", username);
-	}
 
 	/// <summary>
 	/// Sets the PostgreSql password.
@@ -128,11 +122,8 @@ public sealed class PostgreSqlBuilder : ContainerBuilder<PostgreSqlBuilder, Post
 	/// </remarks>
 	/// <param name="password">The PostgreSql password.</param>
 	/// <returns>A configured instance of <see cref="PostgreSqlBuilder" />.</returns>
-	public PostgreSqlBuilder WithPassword(string password)
-	{
-		return Merge(DockerResourceConfiguration, new PostgreSqlConfiguration(password: password))
+	public PostgreSqlBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new PostgreSqlConfiguration(password: password))
 			.WithEnvironment("POSTGRES_PASSWORD", password);
-	}
 
 	/// <summary>
 	/// Enables SSL for PostgreSql.
@@ -153,10 +144,7 @@ public sealed class PostgreSqlBuilder : ContainerBuilder<PostgreSqlBuilder, Post
 	/// <param name="certificateKeyFilePath">The SSL certificate private key file.</param>
 	/// <param name="caCertificateFilePath">The CA certificate file.</param>
 	/// <returns>A configured instance of <see cref="PostgreSqlBuilder" />.</returns>
-	public PostgreSqlBuilder WithSsl(string certificateFilePath, string certificateKeyFilePath, string caCertificateFilePath)
-	{
-		return WithSsl(FilePath.Of(certificateFilePath), FilePath.Of(certificateKeyFilePath), FilePath.Of(caCertificateFilePath));
-	}
+	public PostgreSqlBuilder WithSsl(string certificateFilePath, string certificateKeyFilePath, string caCertificateFilePath) => WithSsl(FilePath.Of(certificateFilePath), FilePath.Of(certificateKeyFilePath), FilePath.Of(caCertificateFilePath));
 
 	/// <summary>
 	/// Enables SSL for PostgreSql.
@@ -176,9 +164,9 @@ public sealed class PostgreSqlBuilder : ContainerBuilder<PostgreSqlBuilder, Post
 	{
 		Validate();
 
-		var postgreSqlBuilder = this;
+		PostgreSqlBuilder postgreSqlBuilder = this;
 
-		var sslCertificate = DockerResourceConfiguration.SslCertificate;
+		SslCertificate? sslCertificate = DockerResourceConfiguration.SslCertificate;
 
 		if (DockerResourceConfiguration.TlsEnabled)
 		{
@@ -219,9 +207,7 @@ public sealed class PostgreSqlBuilder : ContainerBuilder<PostgreSqlBuilder, Post
 	}
 
 	/// <inheritdoc />
-	protected override PostgreSqlBuilder Init()
-	{
-		return base.Init()
+	protected override PostgreSqlBuilder Init() => base.Init()
 			.WithPortBinding(POSTGRESQL_PORT, true)
 			.WithDatabase(DEFAULT_DATABASE)
 			.WithUsername(DEFAULT_USERNAME)
@@ -231,7 +217,6 @@ public sealed class PostgreSqlBuilder : ContainerBuilder<PostgreSqlBuilder, Post
 			.WithCommand("-c", "full_page_writes=off")
 			.WithCommand("-c", "synchronous_commit=off")
 			.WithConnectionStringProvider(() => new PostgreSqlConnectionStringProvider());
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -244,39 +229,24 @@ public sealed class PostgreSqlBuilder : ContainerBuilder<PostgreSqlBuilder, Post
 	}
 
 	/// <inheritdoc />
-	protected override PostgreSqlBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new PostgreSqlConfiguration(resourceConfiguration));
-	}
+	protected override PostgreSqlBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new PostgreSqlConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override PostgreSqlBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new PostgreSqlConfiguration(resourceConfiguration));
-	}
+	protected override PostgreSqlBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new PostgreSqlConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override PostgreSqlBuilder Merge(PostgreSqlConfiguration oldValue, PostgreSqlConfiguration newValue)
-	{
-		return new PostgreSqlBuilder(new PostgreSqlConfiguration(oldValue, newValue));
-	}
+	protected override PostgreSqlBuilder Merge(PostgreSqlConfiguration oldValue, PostgreSqlConfiguration newValue) => new(new PostgreSqlConfiguration(oldValue, newValue));
 
 	/// <summary>
 	/// Waits until <c>pg_isready</c> reports that the database accepts connections.
 	/// </summary>
-	private sealed class WaitUntil : IWaitUntil
+	/// <remarks>
+	/// Initializes a new instance of the <see cref="WaitUntil" /> class.
+	/// </remarks>
+	/// <param name="configuration">The container configuration.</param>
+	private sealed class WaitUntil(PostgreSqlConfiguration configuration) : IWaitUntil
 	{
-		private readonly IList<string> _command;
-
-		/// <summary>
-		/// Initializes a new instance of the <see cref="WaitUntil" /> class.
-		/// </summary>
-		/// <param name="configuration">The container configuration.</param>
-		public WaitUntil(PostgreSqlConfiguration configuration)
-		{
-			// Explicitly specify the host to ensure readiness only after the initdb scripts have executed, and the server is listening on TCP/IP.
-			_command = new List<string> { "pg_isready", "--host", "localhost", "--dbname", configuration.Database, "--username", configuration.Username };
-		}
+		private readonly IList<string> _command = ["pg_isready", "--host", "localhost", "--dbname", configuration.Database, "--username", configuration.Username];
 
 		/// <summary>
 		/// Checks whether the database is ready and accepts connections or not.
@@ -289,7 +259,7 @@ public sealed class PostgreSqlBuilder : ContainerBuilder<PostgreSqlBuilder, Post
 		/// <exception cref="NotSupportedException">Thrown when the PostgreSql image does not contain <c>pg_isready</c>.</exception>
 		public async Task<bool> UntilAsync(IContainer container)
 		{
-			var execResult = await container.ExecAsync(_command)
+			ExecResult execResult = await container.ExecAsync(_command)
 				.ConfigureAwait(false);
 
 			if (execResult.Stderr.Contains("pg_isready was not found", StringComparison.Ordinal))

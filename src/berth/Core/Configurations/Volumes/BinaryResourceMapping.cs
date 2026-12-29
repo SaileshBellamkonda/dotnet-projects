@@ -4,36 +4,27 @@
 namespace GoldBull.Berth.Configurations;
 
 /// <inheritdoc cref="IResourceMapping" />
-internal class BinaryResourceMapping : FileResourceMapping
+/// <summary>
+/// Initializes a new instance of the <see cref="BinaryResourceMapping" /> class.
+/// </summary>
+/// <param name="resourceContent">The byte array content to map in the container.</param>
+/// <param name="containerPath">The absolute path of a file to map in the container.</param>
+/// <param name="uid">The user ID to set for the copied resource.</param>
+/// <param name="gid">The group ID to set for the copied resource.</param>
+/// <param name="fileMode">The POSIX file mode permission.</param>
+internal class BinaryResourceMapping(byte[] resourceContent,
+	string containerPath,
+	uint uid,
+	uint gid,
+	UnixFileModes fileMode) : FileResourceMapping(
+		string.Empty,
+		containerPath,
+		uid,
+		gid,
+		fileMode)
 {
-	private readonly byte[] _resourceContent;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="BinaryResourceMapping" /> class.
-	/// </summary>
-	/// <param name="resourceContent">The byte array content to map in the container.</param>
-	/// <param name="containerPath">The absolute path of a file to map in the container.</param>
-	/// <param name="uid">The user ID to set for the copied resource.</param>
-	/// <param name="gid">The group ID to set for the copied resource.</param>
-	/// <param name="fileMode">The POSIX file mode permission.</param>
-	public BinaryResourceMapping(byte[] resourceContent,
-		string containerPath,
-		uint uid,
-		uint gid,
-		UnixFileModes fileMode)
-		: base(
-			string.Empty,
-			containerPath,
-			uid,
-			gid,
-			fileMode)
-	{
-		_resourceContent = resourceContent;
-	}
+	private readonly byte[] _resourceContent = resourceContent;
 
 	/// <inheritdoc />
-	public override Task<byte[]> GetAllBytesAsync(CancellationToken ct = default)
-	{
-		return Task.FromResult(_resourceContent);
-	}
+	public override Task<byte[]> GetAllBytesAsync(CancellationToken ct = default) => Task.FromResult(_resourceContent);
 }

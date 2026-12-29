@@ -12,7 +12,7 @@ public static class BerthWaitStrategyTest
 		[Fact]
 		public async Task ImmediatelyUntil()
 		{
-			var exception = await Record.ExceptionAsync(() => WaitStrategy.WaitUntilAsync(() => UntilAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken))
+			Exception? exception = await Record.ExceptionAsync(() => WaitStrategy.WaitUntilAsync(() => UntilAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken))
 				.ConfigureAwait(true);
 
 			Assert.Null(exception);
@@ -21,21 +21,15 @@ public static class BerthWaitStrategyTest
 		[Fact]
 		public async Task ImmediatelyWhile()
 		{
-			var exception = await Record.ExceptionAsync(() => WaitStrategy.WaitWhileAsync(() => WhileAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken))
+			Exception? exception = await Record.ExceptionAsync(() => WaitStrategy.WaitWhileAsync(() => WhileAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken))
 				.ConfigureAwait(true);
 
 			Assert.Null(exception);
 		}
 
-		public Task<bool> UntilAsync(IContainer container)
-		{
-			return Task.FromResult(true);
-		}
+		public Task<bool> UntilAsync(IContainer container) => Task.FromResult(true);
 
-		public Task<bool> WhileAsync(IContainer container)
-		{
-			return Task.FromResult(false);
-		}
+		public Task<bool> WhileAsync(IContainer container) => Task.FromResult(false);
 	}
 
 	public sealed class Timeout : IWaitUntil, IWaitWhile
@@ -43,16 +37,10 @@ public static class BerthWaitStrategyTest
 		private int _evaluations;
 
 		[Fact]
-		public Task After100MsUntil()
-		{
-			return Assert.ThrowsAsync<TimeoutException>(() => WaitStrategy.WaitUntilAsync(() => UntilAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken));
-		}
+		public Task After100MsUntil() => Assert.ThrowsAsync<TimeoutException>(() => WaitStrategy.WaitUntilAsync(() => UntilAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken));
 
 		[Fact]
-		public Task After100MsWhile()
-		{
-			return Assert.ThrowsAsync<TimeoutException>(() => WaitStrategy.WaitWhileAsync(() => WhileAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken));
-		}
+		public Task After100MsWhile() => Assert.ThrowsAsync<TimeoutException>(() => WaitStrategy.WaitWhileAsync(() => WhileAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken));
 
 		[Fact]
 		public async Task StopsEvaluationUntil()
@@ -92,7 +80,7 @@ public static class BerthWaitStrategyTest
 			await Task.Delay(TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
-			var expected = Volatile.Read(ref _evaluations);
+			int expected = Volatile.Read(ref _evaluations);
 
 			await Task.Delay(TimeSpan.FromMilliseconds(250), TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
@@ -103,14 +91,14 @@ public static class BerthWaitStrategyTest
 
 	public sealed class Cancel : IWaitUntil, IWaitWhile
 	{
-		private readonly TaskCompletionSource<bool> _evaluation = new TaskCompletionSource<bool>();
+		private readonly TaskCompletionSource<bool> _evaluation = new();
 
 		[Fact]
 		public async Task DuringEvaluationUntil()
 		{
 			using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
-			var waitTask = WaitStrategy.WaitUntilAsync(() => UntilAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMinutes(1), ct: cts.Token);
+			Task waitTask = WaitStrategy.WaitUntilAsync(() => UntilAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMinutes(1), ct: cts.Token);
 
 			await cts.CancelAsync()
 				.ConfigureAwait(true);
@@ -124,7 +112,7 @@ public static class BerthWaitStrategyTest
 		{
 			using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
-			var waitTask = WaitStrategy.WaitWhileAsync(() => WhileAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMinutes(1), ct: cts.Token);
+			Task waitTask = WaitStrategy.WaitWhileAsync(() => WhileAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMinutes(1), ct: cts.Token);
 
 			await cts.CancelAsync()
 				.ConfigureAwait(true);
@@ -133,39 +121,21 @@ public static class BerthWaitStrategyTest
 				.ConfigureAwait(true);
 		}
 
-		public Task<bool> UntilAsync(IContainer container)
-		{
-			return _evaluation.Task;
-		}
+		public Task<bool> UntilAsync(IContainer container) => _evaluation.Task;
 
-		public Task<bool> WhileAsync(IContainer container)
-		{
-			return _evaluation.Task;
-		}
+		public Task<bool> WhileAsync(IContainer container) => _evaluation.Task;
 	}
 
 	public sealed class Rethrow : IWaitUntil, IWaitWhile
 	{
 		[Fact]
-		public Task RethrowUntil()
-		{
-			return Assert.ThrowsAsync<NotImplementedException>(() => WaitStrategy.WaitUntilAsync(() => UntilAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken));
-		}
+		public Task RethrowUntil() => Assert.ThrowsAsync<NotImplementedException>(() => WaitStrategy.WaitUntilAsync(() => UntilAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken));
 
 		[Fact]
-		public Task RethrowWhile()
-		{
-			return Assert.ThrowsAsync<NotImplementedException>(() => WaitStrategy.WaitWhileAsync(() => WhileAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken));
-		}
+		public Task RethrowWhile() => Assert.ThrowsAsync<NotImplementedException>(() => WaitStrategy.WaitWhileAsync(() => WhileAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken));
 
-		public Task<bool> UntilAsync(IContainer container)
-		{
-			throw new NotImplementedException();
-		}
+		public Task<bool> UntilAsync(IContainer container) => throw new NotImplementedException();
 
-		public Task<bool> WhileAsync(IContainer container)
-		{
-			throw new NotImplementedException();
-		}
+		public Task<bool> WhileAsync(IContainer container) => throw new NotImplementedException();
 	}
 }

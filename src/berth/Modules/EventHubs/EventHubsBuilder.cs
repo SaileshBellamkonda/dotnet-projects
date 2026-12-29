@@ -93,7 +93,7 @@ public sealed class EventHubsBuilder : ContainerBuilder<EventHubsBuilder, EventH
 	/// <returns>A configured instance of <see cref="EventHubsBuilder" />.</returns>
 	public override EventHubsBuilder WithAcceptLicenseAgreement(bool acceptLicenseAgreement)
 	{
-		var licenseAgreement = acceptLicenseAgreement ? AcceptLicenseAgreement : DeclineLicenseAgreement;
+		string licenseAgreement = acceptLicenseAgreement ? AcceptLicenseAgreement : DeclineLicenseAgreement;
 		return WithEnvironment(AcceptLicenseAgreementEnvVar, licenseAgreement);
 	}
 
@@ -112,15 +112,12 @@ public sealed class EventHubsBuilder : ContainerBuilder<EventHubsBuilder, EventH
 	public EventHubsBuilder WithAzuriteContainer(
 		INetwork network,
 		AzuriteContainer container,
-		string networkAlias)
-	{
-		return Merge(DockerResourceConfiguration, new EventHubsConfiguration(azuriteContainer: container))
+		string networkAlias) => Merge(DockerResourceConfiguration, new EventHubsConfiguration(azuriteContainer: container))
 			.DependsOn(container)
 			.WithNetwork(network)
 			.WithNetworkAliases(EVENT_HUBS_NETWORK_ALIAS)
 			.WithEnvironment("BLOB_SERVER", networkAlias)
 			.WithEnvironment("METADATA_SERVER", networkAlias);
-	}
 
 	/// <summary>
 	/// Sets the Azure Event Hubs Emulator configuration.
@@ -131,7 +128,7 @@ public sealed class EventHubsBuilder : ContainerBuilder<EventHubsBuilder, EventH
 	{
 		ArgumentNullException.ThrowIfNull(serviceConfiguration);
 
-		var resourceContent = Encoding.Default.GetBytes(serviceConfiguration.Build());
+		byte[] resourceContent = Encoding.Default.GetBytes(serviceConfiguration.Build());
 		return Merge(DockerResourceConfiguration, new EventHubsConfiguration(serviceConfiguration: serviceConfiguration))
 			.WithResourceMapping(resourceContent, FilePath.Of("Eventhubs_Emulator/ConfigFiles/Config.json"));
 	}
@@ -149,14 +146,14 @@ public sealed class EventHubsBuilder : ContainerBuilder<EventHubsBuilder, EventH
 
 		// If the user has not provided an existing Azurite container instance,
 		// we configure one.
-		var network = CreateSidecarNetwork();
+		INetwork network = CreateSidecarNetwork();
 
 		AzuriteContainer container = ConfigureSidecar(new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.28.0@sha256:b2edf4c05060390f368fef3dde4b82981b7125c763a3c6fdeb16e74b20094375"))
 			.WithNetwork(network)
 			.WithNetworkAliases(AZURITE_NETWORK_ALIAS)
 			.Build();
 
-		var eventHubsBuilder = WithAzuriteContainer(network, container, AZURITE_NETWORK_ALIAS);
+		EventHubsBuilder eventHubsBuilder = WithAzuriteContainer(network, container, AZURITE_NETWORK_ALIAS);
 		return new EventHubsContainer(eventHubsBuilder.DockerResourceConfiguration);
 	}
 
@@ -172,9 +169,7 @@ public sealed class EventHubsBuilder : ContainerBuilder<EventHubsBuilder, EventH
 	}
 
 	/// <inheritdoc />
-	protected override EventHubsBuilder Init()
-	{
-		return base.Init()
+	protected override EventHubsBuilder Init() => base.Init()
 			.WithPortBinding(EVENT_HUBS_PORT, true)
 			.WithPortBinding(EVENT_HUBS_HTTP_PORT, true)
 			.WithConnectionStringProvider(() => new EventHubsConnectionStringProvider())
@@ -183,23 +178,13 @@ public sealed class EventHubsBuilder : ContainerBuilder<EventHubsBuilder, EventH
 				.UntilMessageIsLogged("Emulator Service is Successfully Up!")
 				.UntilHttpRequestIsSucceeded(request =>
 					request.ForPort(EVENT_HUBS_HTTP_PORT).ForPath("/health")));
-	}
 
 	/// <inheritdoc />
-	protected override EventHubsBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new EventHubsConfiguration(resourceConfiguration));
-	}
+	protected override EventHubsBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new EventHubsConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override EventHubsBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new EventHubsConfiguration(resourceConfiguration));
-	}
+	protected override EventHubsBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new EventHubsConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override EventHubsBuilder Merge(EventHubsConfiguration oldValue, EventHubsConfiguration newValue)
-	{
-		return new EventHubsBuilder(new EventHubsConfiguration(oldValue, newValue));
-	}
+	protected override EventHubsBuilder Merge(EventHubsConfiguration oldValue, EventHubsConfiguration newValue) => new(new EventHubsConfiguration(oldValue, newValue));
 }

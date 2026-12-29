@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Kafka;
 internal sealed class KafkaConnectionStringProvider : ContainerConnectionStringProvider<KafkaContainer, KafkaConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetBootstrapAddress();
-	}
+	protected override string GetHostConnectionString() => Container.GetBootstrapAddress();
 }

@@ -4,11 +4,17 @@
 namespace GoldBull.Berth.Builders;
 
 /// <inheritdoc cref="IDockerRegistryAuthenticationProvider" />
-internal sealed class Base64Provider : IDockerRegistryAuthenticationProvider
+/// <remarks>
+/// Initializes a new instance of the <see cref="Base64Provider" /> class.
+/// </remarks>
+/// <param name="jsonElement">The JSON element that holds the Docker config auths node.</param>
+/// <param name="logger">The logger.</param>
+[method: PublicAPI]
+internal sealed class Base64Provider(JsonElement jsonElement, ILogger logger) : IDockerRegistryAuthenticationProvider
 {
-	private readonly JsonElement _rootElement;
+	private readonly JsonElement _rootElement = jsonElement.TryGetProperty("auths", out JsonElement auths) ? auths : default;
 
-	private readonly ILogger _logger;
+	private readonly ILogger _logger = logger;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="Base64Provider" /> class.
@@ -22,18 +28,6 @@ internal sealed class Base64Provider : IDockerRegistryAuthenticationProvider
 	}
 
 	/// <summary>
-	/// Initializes a new instance of the <see cref="Base64Provider" /> class.
-	/// </summary>
-	/// <param name="jsonElement">The JSON element that holds the Docker config auths node.</param>
-	/// <param name="logger">The logger.</param>
-	[PublicAPI]
-	public Base64Provider(JsonElement jsonElement, ILogger logger)
-	{
-		_rootElement = jsonElement.TryGetProperty("auths", out var auths) ? auths : default;
-		_logger = logger;
-	}
-
-	/// <summary>
 	/// Determines whether the specified JSON property contains a Docker registry
 	/// that matches the given registry host.
 	/// </summary>
@@ -42,7 +36,7 @@ internal sealed class Base64Provider : IDockerRegistryAuthenticationProvider
 	/// <returns><c>true</c> if the property contains a matching Docker registry; otherwise, <c>false</c>.</returns>
 	public static bool HasDockerRegistryName(JsonProperty property, string registryHost)
 	{
-		var propertyName = property.Name;
+		string propertyName = property.Name;
 
 		if (propertyName.Equals(registryHost, StringComparison.OrdinalIgnoreCase))
 		{
@@ -54,7 +48,7 @@ internal sealed class Base64Provider : IDockerRegistryAuthenticationProvider
 			return true;
 		}
 
-		if (TryGetHost(propertyName, out var propertyNameNormalized) && TryGetHost(registryHost, out var registryHostNormalized))
+		if (TryGetHost(propertyName, out string? propertyNameNormalized) && TryGetHost(registryHost, out string? registryHostNormalized))
 		{
 			return string.Equals(propertyNameNormalized, registryHostNormalized, StringComparison.OrdinalIgnoreCase);
 		}
@@ -65,10 +59,7 @@ internal sealed class Base64Provider : IDockerRegistryAuthenticationProvider
 	}
 
 	/// <inheritdoc />
-	public bool IsApplicable(string hostname)
-	{
-		return !JsonValueKind.Undefined.Equals(_rootElement.ValueKind) && !JsonValueKind.Null.Equals(_rootElement.ValueKind) && _rootElement.EnumerateObject().Any(property => HasDockerRegistryName(property, hostname));
-	}
+	public bool IsApplicable(string hostname) => !JsonValueKind.Undefined.Equals(_rootElement.ValueKind) && !JsonValueKind.Null.Equals(_rootElement.ValueKind) && _rootElement.EnumerateObject().Any(property => HasDockerRegistryName(property, hostname));
 
 	/// <inheritdoc />
 	public IDockerRegistryAuthenticationConfiguration? GetAuthConfig(string hostname)
@@ -80,16 +71,16 @@ internal sealed class Base64Provider : IDockerRegistryAuthenticationProvider
 			return null;
 		}
 
-		var authProperty = _rootElement.EnumerateObject().LastOrDefault(property => HasDockerRegistryName(property, hostname));
+		JsonProperty authProperty = _rootElement.EnumerateObject().LastOrDefault(property => HasDockerRegistryName(property, hostname));
 
 		if (JsonValueKind.Undefined.Equals(authProperty.Value.ValueKind))
 		{
 			return null;
 		}
 
-		if (authProperty.Value.TryGetProperty("identitytoken", out var identityToken) && JsonValueKind.String.Equals(identityToken.ValueKind))
+		if (authProperty.Value.TryGetProperty("identitytoken", out JsonElement identityToken) && JsonValueKind.String.Equals(identityToken.ValueKind))
 		{
-			var identityTokenValue = identityToken.GetString();
+			string? identityTokenValue = identityToken.GetString();
 
 			if (!string.IsNullOrEmpty(identityTokenValue))
 			{
@@ -98,7 +89,7 @@ internal sealed class Base64Provider : IDockerRegistryAuthenticationProvider
 			}
 		}
 
-		if (!authProperty.Value.TryGetProperty("auth", out var auth))
+		if (!authProperty.Value.TryGetProperty("auth", out JsonElement auth))
 		{
 			return null;
 		}
@@ -109,7 +100,7 @@ internal sealed class Base64Provider : IDockerRegistryAuthenticationProvider
 			return null;
 		}
 
-		var authValue = auth.GetString();
+		string? authValue = auth.GetString();
 
 		if (string.IsNullOrEmpty(authValue))
 		{
@@ -129,7 +120,7 @@ internal sealed class Base64Provider : IDockerRegistryAuthenticationProvider
 			return null;
 		}
 
-		var credential = Encoding.Default.GetString(credentialInBytes).Split(':', 2);
+		string[] credential = Encoding.Default.GetString(credentialInBytes).Split(':', 2);
 
 		if (credential.Length != 2)
 		{
@@ -149,9 +140,9 @@ internal sealed class Base64Provider : IDockerRegistryAuthenticationProvider
 	/// <returns><c>true</c> if the host was successfully extracted; otherwise, <c>false</c>.</returns>
 	private static bool TryGetHost(string value, out string host)
 	{
-		var uriToParse = value.Contains("://", StringComparison.Ordinal) ? value : "dummy://" + value;
+		string uriToParse = value.Contains("://", StringComparison.Ordinal) ? value : "dummy://" + value;
 
-		if (Uri.TryCreate(uriToParse, UriKind.Absolute, out var uri))
+		if (Uri.TryCreate(uriToParse, UriKind.Absolute, out Uri? uri))
 		{
 			host = uri.Port == -1 || uri.IsDefaultPort ? uri.Host : uri.Host + ":" + uri.Port;
 			return true;

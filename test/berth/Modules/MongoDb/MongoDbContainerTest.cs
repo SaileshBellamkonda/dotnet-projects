@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+using MongoDB.Bson;
+
 namespace GoldBull.Berth.Modules.MongoDb;
 
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
@@ -17,11 +19,8 @@ public abstract class MongoDbContainerTest : IAsyncLifetime
 	}
 
 	// # --8<-- [start:UseMongoDbContainer]
-	public async ValueTask InitializeAsync()
-	{
-		await _mongoDbContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _mongoDbContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -39,10 +38,10 @@ public abstract class MongoDbContainerTest : IAsyncLifetime
 		using var client = new MongoClient(_mongoDbContainer.GetConnectionString());
 
 		// When
-		using var databases = client.ListDatabases(TestContext.Current.CancellationToken);
+		using IAsyncCursor<BsonDocument> databases = client.ListDatabases(TestContext.Current.CancellationToken);
 
 		// Then
-		Assert.Contains(databases.ToEnumerable(TestContext.Current.CancellationToken), database => database.TryGetValue("name", out var name) && "admin".Equals(name.AsString, StringComparison.Ordinal));
+		Assert.Contains(databases.ToEnumerable(TestContext.Current.CancellationToken), database => database.TryGetValue("name", out BsonValue? name) && "admin".Equals(name.AsString, StringComparison.Ordinal));
 		Assert.Equal(_mongoDbContainer.GetConnectionString(), _mongoDbContainer.GetConnectionString(ConnectionMode.Host));
 	}
 
@@ -54,7 +53,7 @@ public abstract class MongoDbContainerTest : IAsyncLifetime
 		const string scriptContent = "printjson(db.adminCommand({listDatabases:1,nameOnly:true,filter:{\"name\":/^admin/}}));";
 
 		// When
-		var execResult = await _mongoDbContainer.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
+		ExecResult execResult = await _mongoDbContainer.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -71,7 +70,7 @@ public abstract class MongoDbContainerTest : IAsyncLifetime
 		const string scriptContent = "rs.status().ok;";
 
 		// When
-		var execResult = await _mongoDbContainer.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
+		ExecResult execResult = await _mongoDbContainer.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -87,10 +86,7 @@ public abstract class MongoDbContainerTest : IAsyncLifetime
 		}
 	}
 
-	protected virtual ValueTask DisposeAsyncCore()
-	{
-		return _mongoDbContainer.DisposeAsync();
-	}
+	protected virtual ValueTask DisposeAsyncCore() => _mongoDbContainer.DisposeAsync();
 
 	// # --8<-- [start:CreateMongoDbContainer]
 	[UsedImplicitly]

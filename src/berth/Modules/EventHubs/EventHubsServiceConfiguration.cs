@@ -130,7 +130,7 @@ public sealed class EventHubsServiceConfiguration
 	/// <returns>The configuration.</returns>
 	public static EventHubsServiceConfiguration Create()
 	{
-		var namespaceConfig = new NamespaceConfig("EventHub", "emulatorns1", Array.Empty<Entity>());
+		var namespaceConfig = new NamespaceConfig("EventHub", "emulatorns1", []);
 		return new EventHubsServiceConfiguration(namespaceConfig);
 	}
 
@@ -158,9 +158,9 @@ public sealed class EventHubsServiceConfiguration
 	/// <returns>A new configuration that also holds the event hub.</returns>
 	public EventHubsServiceConfiguration WithEntity(string name, int partitionCount, IEnumerable<string> consumerGroupNames)
 	{
-		var consumerGroups = new ReadOnlyCollection<ConsumerGroup>(consumerGroupNames.Select(consumerGroupName => new ConsumerGroup(consumerGroupName)).ToList());
+		var consumerGroups = new ReadOnlyCollection<ConsumerGroup>([.. consumerGroupNames.Select(consumerGroupName => new ConsumerGroup(consumerGroupName))]);
 		var entity = new Entity(name, partitionCount, consumerGroups);
-		var entities = new ReadOnlyCollection<Entity>(_namespaceConfig.Entities.Append(entity).ToList());
+		var entities = new ReadOnlyCollection<Entity>([.. _namespaceConfig.Entities, entity]);
 		return new EventHubsServiceConfiguration(new NamespaceConfig(_namespaceConfig.Type, _namespaceConfig.Name, entities));
 	}
 
@@ -172,8 +172,8 @@ public sealed class EventHubsServiceConfiguration
 	{
 		// The emulator provides the usage quotas as described at:
 		// https://learn.microsoft.com/en-us/azure/event-hubs/overview-emulator#usage-quotas.
-		Predicate<Entity> isValidEntity = entity => entity.PartitionCount > 0 && entity.PartitionCount <= 32 && entity.ConsumerGroups.Count <= 20;
-		return _namespaceConfig.Entities.Count > 0 && _namespaceConfig.Entities.Count <= 10 && _namespaceConfig.Entities.All(entity => isValidEntity(entity));
+		static bool isValidEntity(Entity entity) => entity.PartitionCount > 0 && entity.PartitionCount <= 32 && entity.ConsumerGroups.Count <= 20;
+		return _namespaceConfig.Entities.Count > 0 && _namespaceConfig.Entities.Count <= 10 && _namespaceConfig.Entities.All(isValidEntity);
 	}
 
 	/// <summary>

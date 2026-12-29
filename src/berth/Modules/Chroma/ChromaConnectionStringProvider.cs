@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Chroma;
 internal sealed class ChromaConnectionStringProvider : ContainerConnectionStringProvider<ChromaContainer, ChromaConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetBaseAddress();
-	}
+	protected override string GetHostConnectionString() => Container.GetBaseAddress();
 }

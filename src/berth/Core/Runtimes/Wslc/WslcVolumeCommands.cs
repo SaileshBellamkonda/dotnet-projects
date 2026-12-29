@@ -7,12 +7,12 @@ namespace GoldBull.Berth.Runtimes.Wslc;
 internal sealed class WslcVolumeCommands(ICliRunner runner) : IRuntimeVolumeOperations
 {
 	// Without the type, inspect also answers with a container, image or network of the same name.
-	private static readonly string[] Inspect = ["inspect", "--type", "volume"];
+	private static readonly string[] _inspect = ["inspect", "--type", "volume"];
 
 	/// <inheritdoc />
 	public async Task<IReadOnlyList<Models.VolumeResponse>> ListAsync(FilterByProperty? filters, CancellationToken cancellationToken = default)
 	{
-		IReadOnlyList<string> inspections = await WslcCli.InspectListedAsync(runner, ["volume", "ls", "--quiet"], Inspect, filters, CliResource.Volume, cancellationToken)
+		IReadOnlyList<string> inspections = await WslcCli.InspectListedAsync(runner, ["volume", "ls", "--quiet"], _inspect, filters, CliResource.Volume, cancellationToken)
 			.ConfigureAwait(false);
 
 		return [.. inspections.SelectMany(WslcJson.Elements).Select(DockerJson.ParseVolume)];
@@ -21,7 +21,7 @@ internal sealed class WslcVolumeCommands(ICliRunner runner) : IRuntimeVolumeOper
 	/// <inheritdoc />
 	public async Task<Models.VolumeResponse> InspectAsync(string name, CancellationToken cancellationToken = default)
 	{
-		CliResult result = await RunAsync([.. Inspect, name], cancellationToken)
+		CliResult result = await RunAsync([.. _inspect, name], cancellationToken)
 			.ConfigureAwait(false);
 
 		return DockerJson.ParseVolume(WslcJson.Elements(result.OutputText).Single());

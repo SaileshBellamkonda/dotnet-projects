@@ -45,7 +45,7 @@ public sealed class KafkaBuilder : ContainerBuilder<KafkaBuilder, KafkaContainer
 
 	private const string PROTOCOL_PREFIX = "TC";
 
-	private static readonly IKafkaVendorConfiguration[] VendorConfigurations = new[] { ApacheConfiguration.Instance, ConfluentConfiguration.Instance };
+	private static readonly IKafkaVendorConfiguration[] _vendorConfigurations = [ApacheConfiguration.Instance, ConfluentConfiguration.Instance];
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="KafkaBuilder" /> class.
@@ -135,21 +135,21 @@ public sealed class KafkaBuilder : ContainerBuilder<KafkaBuilder, KafkaContainer
 	{
 		ArgumentNullException.ThrowIfNull(kafka);
 
-		var index = DockerResourceConfiguration.Listeners == null ? 0 : DockerResourceConfiguration.Listeners.Count();
-		var protocol = $"{PROTOCOL_PREFIX}-{index}";
-		var listener = $"{protocol}://{kafka}";
-		var listenerSecurityProtocolMap = $"{protocol}:PLAINTEXT";
+		int index = (DockerResourceConfiguration.Listeners?.Count()) ?? 0;
+		string protocol = $"{PROTOCOL_PREFIX}-{index}";
+		string listener = $"{protocol}://{kafka}";
+		string listenerSecurityProtocolMap = $"{protocol}:PLAINTEXT";
 
-		var listeners = new[] { listener };
-		var listenersSecurityProtocolMap = new[] { listenerSecurityProtocolMap };
+		string[] listeners = new[] { listener };
+		string[] listenersSecurityProtocolMap = new[] { listenerSecurityProtocolMap };
 
-		var host = kafka.Split(':')[0];
+		string host = kafka.Split(':')[0];
 
-		var updatedListeners = DockerResourceConfiguration.Environments["KAFKA_LISTENERS"]
+		IEnumerable<string> updatedListeners = DockerResourceConfiguration.Environments["KAFKA_LISTENERS"]
 			.Split(',')
 			.Concat(listeners);
 
-		var updatedListenersSecurityProtocolMap = DockerResourceConfiguration.Environments["KAFKA_LISTENER_SECURITY_PROTOCOL_MAP"]
+		IEnumerable<string> updatedListenersSecurityProtocolMap = DockerResourceConfiguration.Environments["KAFKA_LISTENER_SECURITY_PROTOCOL_MAP"]
 			.Split(',')
 			.Concat(listenersSecurityProtocolMap);
 
@@ -164,36 +164,27 @@ public sealed class KafkaBuilder : ContainerBuilder<KafkaBuilder, KafkaContainer
 	/// </summary>
 	/// <param name="consensusProtocol">The consensus protocol to use.</param>
 	/// <returns>A configured instance of <see cref="KafkaBuilder" />.</returns>
-	private KafkaBuilder WithConsensusProtocol(ConsensusProtocol consensusProtocol)
-	{
-		return Merge(DockerResourceConfiguration, new KafkaConfiguration(consensusProtocol: consensusProtocol));
-	}
+	private KafkaBuilder WithConsensusProtocol(ConsensusProtocol consensusProtocol) => Merge(DockerResourceConfiguration, new KafkaConfiguration(consensusProtocol: consensusProtocol));
 
 	/// <summary>
 	/// Configures the Kafka container to use the KRaft consensus protocol.
 	/// </summary>
 	/// <returns>A configured instance of <see cref="KafkaBuilder" />.</returns>
-	public KafkaBuilder WithKRaft()
-	{
-		return WithConsensusProtocol(ConsensusProtocol.KRaft)
+	public KafkaBuilder WithKRaft() => WithConsensusProtocol(ConsensusProtocol.KRaft)
 			.WithEnvironment("KAFKA_CONTROLLER_LISTENER_NAMES", "CONTROLLER")
 			.WithEnvironment("KAFKA_PROCESS_ROLES", "broker,controller")
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged(".*Transitioning from RECOVERY to RUNNING.*"));
-	}
 
 	/// <summary>
 	/// Configures the Kafka container to use the ZooKeeper consensus protocol.
 	/// </summary>
 	/// <param name="connectionString">The external ZooKeeper connection string. If <c>null</c>, vendor-specific defaults will be used.</param>
 	/// <returns>A configured instance of <see cref="KafkaBuilder" />.</returns>
-	public KafkaBuilder WithZooKeeper(string? connectionString = null)
-	{
-		return WithConsensusProtocol(ConsensusProtocol.ZooKeeper)
+	public KafkaBuilder WithZooKeeper(string? connectionString = null) => WithConsensusProtocol(ConsensusProtocol.ZooKeeper)
 			.WithPortBinding(ZOO_KEEPER_PORT, connectionString == null)
 			.WithEnvironment("KAFKA_ZOOKEEPER_CONNECT", connectionString ?? $"localhost:{ZOO_KEEPER_PORT}")
 			.WithEnvironment("KAFKA_CONTROLLED_SHUTDOWN_RETRY_BACKOFF_MS", "0")
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("\\[KafkaServer id=\\d+\\] started"));
-	}
 
 	/// <summary>
 	/// Explicitly sets the Kafka vendor for the builder configuration. Use this method
@@ -216,10 +207,7 @@ public sealed class KafkaBuilder : ContainerBuilder<KafkaBuilder, KafkaContainer
 	/// </remarks>
 	/// <param name="vendor">The Kafka vendor to use for configuration.</param>
 	/// <returns>A configured instance of <see cref="KafkaBuilder" />.</returns>
-	public KafkaBuilder WithVendor(KafkaVendor vendor)
-	{
-		return Merge(DockerResourceConfiguration, new KafkaConfiguration(vendor: vendor));
-	}
+	public KafkaBuilder WithVendor(KafkaVendor vendor) => Merge(DockerResourceConfiguration, new KafkaConfiguration(vendor: vendor));
 
 	/// <inheritdoc />
 	public override KafkaContainer Build()
@@ -229,9 +217,9 @@ public sealed class KafkaBuilder : ContainerBuilder<KafkaBuilder, KafkaContainer
 		KafkaBuilder kafkaBuilder;
 
 		// Instead of this approach, should we consider using a builder for each vendor?
-		var vendorConfiguration = VendorConfigurations.Single(v => v.Vendor.Equals(DockerResourceConfiguration.Vendor) || v.IsImageFromVendor(DockerResourceConfiguration.Image));
+		IKafkaVendorConfiguration vendorConfiguration = _vendorConfigurations.Single(v => v.Vendor.Equals(DockerResourceConfiguration.Vendor) || v.IsImageFromVendor(DockerResourceConfiguration.Image));
 
-		var defaultConsensusProtocol = vendorConfiguration.GetConsensusProtocol(DockerResourceConfiguration.Image);
+		ConsensusProtocol defaultConsensusProtocol = vendorConfiguration.GetConsensusProtocol(DockerResourceConfiguration.Image);
 
 		// If the user hasn't set a consensus protocol, use the vendor's default configuration.
 		if (DockerResourceConfiguration.ConsensusProtocol.HasValue)
@@ -254,15 +242,13 @@ public sealed class KafkaBuilder : ContainerBuilder<KafkaBuilder, KafkaContainer
 		// Validate that the configuration is compatible with the vendor's image.
 		vendorConfiguration.Validate(kafkaBuilder.DockerResourceConfiguration);
 
-		var startupKafkaBuilder = kafkaBuilder.WithStartupScript(container => vendorConfiguration.CreateStartupScript(kafkaBuilder.DockerResourceConfiguration, container));
+		KafkaBuilder startupKafkaBuilder = kafkaBuilder.WithStartupScript(container => vendorConfiguration.CreateStartupScript(kafkaBuilder.DockerResourceConfiguration, container));
 
 		return new KafkaContainer(startupKafkaBuilder.DockerResourceConfiguration);
 	}
 
 	/// <inheritdoc />
-	protected override KafkaBuilder Init()
-	{
-		return base.Init()
+	protected override KafkaBuilder Init() => base.Init()
 			.WithPortBinding(KAFKA_PORT, true)
 			.WithPortBinding(BROKER_PORT, true)
 			.WithEnvironment("KAFKA_LISTENERS", $"PLAINTEXT://:{KAFKA_PORT},BROKER://:{BROKER_PORT},CONTROLLER://:{CONTROLLER_PORT}")
@@ -279,7 +265,6 @@ public sealed class KafkaBuilder : ContainerBuilder<KafkaBuilder, KafkaContainer
 			.WithEnvironment("KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS", "0")
 			.WithEnvironment("CLUSTER_ID", CLUSTER_ID)
 			.WithConnectionStringProvider(() => new KafkaConnectionStringProvider());
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -288,28 +273,19 @@ public sealed class KafkaBuilder : ContainerBuilder<KafkaBuilder, KafkaContainer
 
 		base.Validate();
 
-		Predicate<KafkaVendor?> vendorNotFound = value =>
-			value == null && !VendorConfigurations.Any(v => v.IsImageFromVendor(DockerResourceConfiguration.Image));
+		bool vendorNotFound(KafkaVendor? value) =>
+			value == null && !_vendorConfigurations.Any(v => v.IsImageFromVendor(DockerResourceConfiguration.Image));
 
 		_ = Guard.Argument(DockerResourceConfiguration.Vendor, nameof(DockerResourceConfiguration.Vendor))
 			.ThrowIf(argument => vendorNotFound(argument.Value), argument => new ArgumentException(message, argument.Name));
 	}
 
 	/// <inheritdoc />
-	protected override KafkaBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new KafkaConfiguration(resourceConfiguration));
-	}
+	protected override KafkaBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new KafkaConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override KafkaBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new KafkaConfiguration(resourceConfiguration));
-	}
+	protected override KafkaBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new KafkaConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override KafkaBuilder Merge(KafkaConfiguration oldValue, KafkaConfiguration newValue)
-	{
-		return new KafkaBuilder(new KafkaConfiguration(oldValue, newValue));
-	}
+	protected override KafkaBuilder Merge(KafkaConfiguration oldValue, KafkaConfiguration newValue) => new(new KafkaConfiguration(oldValue, newValue));
 }

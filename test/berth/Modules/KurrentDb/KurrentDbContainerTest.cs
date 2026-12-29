@@ -7,16 +7,10 @@ public sealed class KurrentDbContainerTest : IAsyncLifetime
 {
 	private readonly KurrentDbContainer _kurrentDbContainer = new KurrentDbBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _kurrentDbContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _kurrentDbContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _kurrentDbContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _kurrentDbContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
@@ -37,9 +31,9 @@ public sealed class KurrentDbContainerTest : IAsyncLifetime
 		_ = await client.AppendToStreamAsync(streamName, StreamState.NoStream, new[] { eventData }, cancellationToken: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var resolvedEvents = client.ReadStreamAsync(Direction.Forwards, streamName, StreamPosition.Start, cancellationToken: TestContext.Current.CancellationToken);
+		KurrentDBClient.ReadStreamResult resolvedEvents = client.ReadStreamAsync(Direction.Forwards, streamName, StreamPosition.Start, cancellationToken: TestContext.Current.CancellationToken);
 
-		var resolvedEvent = await resolvedEvents.FirstAsync(cancellationToken: TestContext.Current.CancellationToken)
+		ResolvedEvent resolvedEvent = await resolvedEvents.FirstAsync(cancellationToken: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then

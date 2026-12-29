@@ -4,29 +4,26 @@
 namespace GoldBull.Berth.Modules.ServiceBus;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="ServiceBusContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class ServiceBusContainer : DockerContainer
+public sealed class ServiceBusContainer(ServiceBusConfiguration configuration) : DockerContainer(configuration)
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="ServiceBusContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public ServiceBusContainer(ServiceBusConfiguration configuration)
-		: base(configuration)
-	{
-	}
-
 	/// <summary>
 	/// Gets the Service Bus connection string.
 	/// </summary>
 	/// <returns>The Service Bus connection string.</returns>
 	public string GetConnectionString()
 	{
-		var properties = new Dictionary<string, string>();
-		properties.Add("Endpoint", new UriBuilder("sb", Hostname, GetMappedPublicPort(ServiceBusBuilder.SERVICE_BUS_PORT)).ToString());
-		properties.Add("SharedAccessKeyName", "RootManageSharedAccessKey");
-		properties.Add("SharedAccessKey", "SAS_KEY_VALUE");
-		properties.Add("UseDevelopmentEmulator", "true");
+		var properties = new Dictionary<string, string>
+		{
+			{ "Endpoint", new UriBuilder("sb", Hostname, GetMappedPublicPort(ServiceBusBuilder.SERVICE_BUS_PORT)).ToString() },
+			{ "SharedAccessKeyName", "RootManageSharedAccessKey" },
+			{ "SharedAccessKey", "SAS_KEY_VALUE" },
+			{ "UseDevelopmentEmulator", "true" }
+		};
 		return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
 	}
 
@@ -39,11 +36,13 @@ public sealed class ServiceBusContainer : DockerContainer
 	/// <returns>The Service Bus HTTP connection string.</returns>
 	public string GetHttpConnectionString()
 	{
-		var properties = new Dictionary<string, string>();
-		properties.Add("Endpoint", new UriBuilder("sb", Hostname, GetMappedPublicPort(ServiceBusBuilder.SERVICE_BUS_HTTP_PORT)).ToString());
-		properties.Add("SharedAccessKeyName", "RootManageSharedAccessKey");
-		properties.Add("SharedAccessKey", "SAS_KEY_VALUE");
-		properties.Add("UseDevelopmentEmulator", "true");
+		var properties = new Dictionary<string, string>
+		{
+			{ "Endpoint", new UriBuilder("sb", Hostname, GetMappedPublicPort(ServiceBusBuilder.SERVICE_BUS_HTTP_PORT)).ToString() },
+			{ "SharedAccessKeyName", "RootManageSharedAccessKey" },
+			{ "SharedAccessKey", "SAS_KEY_VALUE" },
+			{ "UseDevelopmentEmulator", "true" }
+		};
 		return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
 	}
 }

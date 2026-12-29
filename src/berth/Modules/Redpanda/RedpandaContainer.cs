@@ -4,33 +4,22 @@
 namespace GoldBull.Berth.Modules.Redpanda;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="RedpandaContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class RedpandaContainer : DockerContainer
+public sealed class RedpandaContainer(RedpandaConfiguration configuration) : DockerContainer(configuration)
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="RedpandaContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public RedpandaContainer(RedpandaConfiguration configuration)
-		: base(configuration)
-	{
-	}
-
 	/// <summary>
 	/// Gets the Schema Registry address.
 	/// </summary>
 	/// <returns>The Schema Registry address.</returns>
-	public string GetSchemaRegistryAddress()
-	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(RedpandaBuilder.SCHEMA_REGISTRY_PORT)).ToString();
-	}
+	public string GetSchemaRegistryAddress() => new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(RedpandaBuilder.SCHEMA_REGISTRY_PORT)).ToString();
 
 	/// <summary>
 	/// Gets the bootstrap address.
 	/// </summary>
 	/// <returns>The bootstrap address.</returns>
-	public string GetBootstrapAddress()
-	{
-		return new UriBuilder("PLAINTEXT", Hostname, GetMappedPublicPort(RedpandaBuilder.REDPANDA_PORT)).ToString();
-	}
+	public string GetBootstrapAddress() => new UriBuilder("PLAINTEXT", Hostname, GetMappedPublicPort(RedpandaBuilder.REDPANDA_PORT)).ToString();
 }

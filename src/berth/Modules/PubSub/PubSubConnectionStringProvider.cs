@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.PubSub;
 internal sealed class PubSubConnectionStringProvider : ContainerConnectionStringProvider<PubSubContainer, PubSubConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetEmulatorEndpoint();
-	}
+	protected override string GetHostConnectionString() => Container.GetEmulatorEndpoint();
 }

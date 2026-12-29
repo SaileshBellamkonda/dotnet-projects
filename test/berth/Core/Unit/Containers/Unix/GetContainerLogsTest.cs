@@ -12,7 +12,7 @@ public sealed class GetContainerLogsTest : IAsyncLifetime
 	[Fact]
 	public async Task GetLogsShouldNotBeEmpty()
 	{
-		var (stdout, _) = await _container.GetLogsAsync(ct: TestContext.Current.CancellationToken)
+		(string? stdout, string _) = await _container.GetLogsAsync(ct: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		Assert.NotEmpty(stdout);
@@ -21,7 +21,7 @@ public sealed class GetContainerLogsTest : IAsyncLifetime
 	[Fact]
 	public async Task GetLogsShouldBeEmptyWhenSinceIsOutOfDateRage()
 	{
-		var (stdout, stderr) = await _container.GetLogsAsync(since: DateTime.Now.AddDays(1), ct: TestContext.Current.CancellationToken)
+		(string? stdout, string? stderr) = await _container.GetLogsAsync(since: DateTime.Now.AddDays(1), ct: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		Assert.Empty(stdout);
@@ -31,21 +31,15 @@ public sealed class GetContainerLogsTest : IAsyncLifetime
 	[Fact]
 	public async Task GetLogsShouldBeEmptyWhenUntilIsOutOfDateRage()
 	{
-		var (stdout, stderr) = await _container.GetLogsAsync(until: DateTime.Now.AddDays(-1), ct: TestContext.Current.CancellationToken)
+		(string? stdout, string? stderr) = await _container.GetLogsAsync(until: DateTime.Now.AddDays(-1), ct: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		Assert.Empty(stdout);
 		Assert.Empty(stderr);
 	}
 
-	public async ValueTask InitializeAsync()
-	{
-		await _container.StartAsync()
+	public async ValueTask InitializeAsync() => await _container.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _container.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _container.DisposeAsync();
 }

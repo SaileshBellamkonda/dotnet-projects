@@ -3,19 +3,14 @@
 
 namespace GoldBull.Berth.Configurations;
 
-internal class UntilExternalTcpPortIsAvailable : IWaitUntil
+internal class UntilExternalTcpPortIsAvailable(int containerPort) : IWaitUntil
 {
-	private readonly int _containerPort;
-
-	public UntilExternalTcpPortIsAvailable(int containerPort)
-	{
-		_containerPort = containerPort;
-	}
+	private readonly int _containerPort = containerPort;
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A connection that fails for any reason means the port is not available yet.")]
 	public async Task<bool> UntilAsync(IContainer container)
 	{
-		var hostPort = container.GetMappedPublicPort(_containerPort);
+		ushort hostPort = container.GetMappedPublicPort(_containerPort);
 
 		var tcpClient = new TcpClient();
 

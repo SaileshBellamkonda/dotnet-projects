@@ -4,20 +4,14 @@
 namespace GoldBull.Berth.Modules.Mosquitto;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="MosquittoContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class MosquittoContainer : DockerContainer
+public sealed class MosquittoContainer(MosquittoConfiguration configuration) : DockerContainer(configuration)
 {
-	private readonly MosquittoConfiguration _configuration;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="MosquittoContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public MosquittoContainer(MosquittoConfiguration configuration)
-		: base(configuration)
-	{
-		_configuration = configuration;
-	}
+	private readonly MosquittoConfiguration _configuration = configuration;
 
 	/// <summary>
 	/// Gets the MQTT port.
@@ -33,10 +27,7 @@ public sealed class MosquittoContainer : DockerContainer
 	/// Gets the MQTT connection string.
 	/// </summary>
 	/// <returns>An MQTT connection string in the format: <c>mqtt://hostname:port</c>.</returns>
-	public string GetConnectionString()
-	{
-		return new UriBuilder("mqtt", Hostname, MqttPort).ToString();
-	}
+	public string GetConnectionString() => new UriBuilder("mqtt", Hostname, MqttPort).ToString();
 
 	/// <summary>
 	/// Gets the secure MQTT connection string.
@@ -53,10 +44,7 @@ public sealed class MosquittoContainer : DockerContainer
 	/// Gets the MQTT over WebSocket connection string.
 	/// </summary>
 	/// <returns>A WebSocket connection string in the format: <c>ws://hostname:port</c>.</returns>
-	public string GetWsConnectionString()
-	{
-		return new UriBuilder("ws", Hostname, GetMappedPublicPort(MosquittoBuilder.MQTT_WS_PORT)).ToString();
-	}
+	public string GetWsConnectionString() => new UriBuilder("ws", Hostname, GetMappedPublicPort(MosquittoBuilder.MQTT_WS_PORT)).ToString();
 
 	/// <summary>
 	/// Gets the secure MQTT over WebSocket connection string.

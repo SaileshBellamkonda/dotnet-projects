@@ -20,7 +20,7 @@ public sealed class BuildKitImageFromDockerfileTest
 		// The legacy builder does not interpret a here-document. It creates an empty
 		// file, and the container that runs it fails with an exec format error:
 		// https://github.com/testcontainers/testcontainers-dotnet/issues/1247.
-		var dockerfileDirectoryPath = CreateDockerfileDirectory($"""
+		string dockerfileDirectoryPath = CreateDockerfileDirectory($"""
 			FROM {CommonImages.Alpine.FullName}
 			RUN cat <<EOF > /entrypoint.sh
 			#!/bin/sh
@@ -30,23 +30,23 @@ public sealed class BuildKitImageFromDockerfileTest
 			ENTRYPOINT ["/entrypoint.sh"]
 			""");
 
-		await using var image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
+		await using IFutureDockerImage image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
 			.WithDockerfileDirectory(dockerfileDirectoryPath)
 			.Build();
 
 		await image.CreateAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		await using var container = CreateKeepAliveContainer(image);
+		await using IContainer container = CreateKeepAliveContainer(image);
 
 		await container.StartAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// When
-		var readEntrypointResult = await container.ExecAsync(new[] { "cat", "/entrypoint.sh" }, TestContext.Current.CancellationToken)
+		ExecResult readEntrypointResult = await container.ExecAsync(new[] { "cat", "/entrypoint.sh" }, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var runEntrypointResult = await container.ExecAsync(new[] { "/entrypoint.sh" }, TestContext.Current.CancellationToken)
+		ExecResult runEntrypointResult = await container.ExecAsync(new[] { "/entrypoint.sh" }, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -61,19 +61,19 @@ public sealed class BuildKitImageFromDockerfileTest
 	public async Task BuildsFromContextDirectory()
 	{
 		// Given
-		var contextDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
+		string contextDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
 		await File.WriteAllTextAsync(Path.Combine(contextDirectoryPath, "hello.txt"), "Hello, BuildKit!", TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// The Dockerfile directory does not contain the file that the Dockerfile
 		// copies. It is only part of the build context directory.
-		var dockerfileDirectoryPath = CreateDockerfileDirectory($"""
+		string dockerfileDirectoryPath = CreateDockerfileDirectory($"""
 			FROM {CommonImages.Alpine.FullName}
 			COPY hello.txt /hello.txt
 			""");
 
-		await using var image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
+		await using IFutureDockerImage image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
 			.WithContextDirectory(contextDirectoryPath)
 			.WithDockerfileDirectory(dockerfileDirectoryPath)
 			.Build();
@@ -81,13 +81,13 @@ public sealed class BuildKitImageFromDockerfileTest
 		await image.CreateAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		await using var container = CreateKeepAliveContainer(image);
+		await using IContainer container = CreateKeepAliveContainer(image);
 
 		await container.StartAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// When
-		var execResult = await container.ExecAsync(new[] { "cat", "/hello.txt" }, TestContext.Current.CancellationToken)
+		ExecResult execResult = await container.ExecAsync(new[] { "cat", "/hello.txt" }, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -99,7 +99,7 @@ public sealed class BuildKitImageFromDockerfileTest
 	public async Task BuildsUpToExpectedTarget()
 	{
 		// Given
-		var dockerfileDirectoryPath = CreateDockerfileDirectory($"""
+		string dockerfileDirectoryPath = CreateDockerfileDirectory($"""
 			FROM {CommonImages.Alpine.FullName} AS build
 			RUN touch /build
 
@@ -107,7 +107,7 @@ public sealed class BuildKitImageFromDockerfileTest
 			RUN touch /final
 			""");
 
-		await using var image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
+		await using IFutureDockerImage image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
 			.WithDockerfileDirectory(dockerfileDirectoryPath)
 			.WithTarget("build")
 			.Build();
@@ -115,13 +115,13 @@ public sealed class BuildKitImageFromDockerfileTest
 		await image.CreateAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		await using var container = CreateKeepAliveContainer(image);
+		await using IContainer container = CreateKeepAliveContainer(image);
 
 		await container.StartAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// When
-		var execResult = await container.ExecAsync(new[] { "ls", "/final" }, TestContext.Current.CancellationToken)
+		ExecResult execResult = await container.ExecAsync(new[] { "ls", "/final" }, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -132,9 +132,9 @@ public sealed class BuildKitImageFromDockerfileTest
 	public async Task BuildsForExpectedPlatform()
 	{
 		// Given
-		var runtime = RuntimeProvider.Get(null);
+		IContainerRuntime runtime = RuntimeProvider.Get(null);
 
-		var versionResponse = await runtime.System.GetVersionAsync(TestContext.Current.CancellationToken)
+		VersionResponse versionResponse = await runtime.System.GetVersionAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Build the image for a platform other than the platform of the Docker host.
@@ -142,14 +142,14 @@ public sealed class BuildKitImageFromDockerfileTest
 		// independent of an emulator such as QEMU. The base image is only used by
 		// the platform tests. With the classic image store, pulling it for a foreign
 		// platform repoints its tag, which would break a container that runs it.
-		var platform = "arm64".Equals(versionResponse.Arch, StringComparison.OrdinalIgnoreCase) ? "linux/amd64" : "linux/arm64";
+		string platform = "arm64".Equals(versionResponse.Arch, StringComparison.OrdinalIgnoreCase) ? "linux/amd64" : "linux/arm64";
 
-		var dockerfileDirectoryPath = CreateDockerfileDirectory($"""
+		string dockerfileDirectoryPath = CreateDockerfileDirectory($"""
 			FROM busybox:1.36.1@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
 			ENV GB_BERTH_PLATFORM="{platform}"
 			""");
 
-		await using var image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
+		await using IFutureDockerImage image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
 			.WithDockerfileDirectory(dockerfileDirectoryPath)
 			.WithPlatform(platform)
 			.Build();
@@ -158,7 +158,7 @@ public sealed class BuildKitImageFromDockerfileTest
 			.ConfigureAwait(true);
 
 		// When
-		var imageInspectResponse = await runtime.Images.InspectAsync(image.FullName, TestContext.Current.CancellationToken)
+		ImageInspectResponse imageInspectResponse = await runtime.Images.InspectAsync(image.FullName, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -169,17 +169,17 @@ public sealed class BuildKitImageFromDockerfileTest
 	public async Task AppliesLabelsAndBuildArgumentsToImage()
 	{
 		// Given
-		var runtime = RuntimeProvider.Get(null);
+		IContainerRuntime runtime = RuntimeProvider.Get(null);
 
-		var buildArgumentValue = Guid.NewGuid().ToString("D");
+		string buildArgumentValue = Guid.NewGuid().ToString("D");
 
-		var dockerfileDirectoryPath = CreateDockerfileDirectory($"""
+		string dockerfileDirectoryPath = CreateDockerfileDirectory($"""
 			FROM {CommonImages.Alpine.FullName}
 			ARG MAGIC_NUMBER="0"
 			LABEL "gb.berth.magic-number"=$MAGIC_NUMBER
 			""");
 
-		await using var image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
+		await using IFutureDockerImage image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
 			.WithDockerfileDirectory(dockerfileDirectoryPath)
 			.WithBuildArgument("MAGIC_NUMBER", buildArgumentValue)
 			.WithLabel("gb.berth.buildkit", bool.TrueString.ToLowerInvariant())
@@ -189,7 +189,7 @@ public sealed class BuildKitImageFromDockerfileTest
 			.ConfigureAwait(true);
 
 		// When
-		var imageInspectResponse = await runtime.Images.InspectAsync(image.FullName, TestContext.Current.CancellationToken)
+		ImageInspectResponse imageInspectResponse = await runtime.Images.InspectAsync(image.FullName, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -204,12 +204,12 @@ public sealed class BuildKitImageFromDockerfileTest
 		// Given
 		var fakeLogger = new FakeLogger();
 
-		var dockerfileDirectoryPath = CreateDockerfileDirectory($"""
+		string dockerfileDirectoryPath = CreateDockerfileDirectory($"""
 			FROM {CommonImages.Alpine.FullName}
 			RUN touch /build
 			""");
 
-		await using var image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
+		await using IFutureDockerImage image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
 			.WithDockerfileDirectory(dockerfileDirectoryPath)
 			.WithLogger(fakeLogger)
 			.WithCreateParameterModifier(parameters =>
@@ -218,8 +218,8 @@ public sealed class BuildKitImageFromDockerfileTest
 				parameters.Pull = bool.TrueString;
 				parameters.NetworkMode = "none";
 				parameters.ShmSize = 67108864;
-				parameters.ExtraHosts = new List<string> { "gb-berth.local:127.0.0.1" };
-				parameters.CacheFrom = new List<string> { "type=local,src=/tmp/gb-berth/cache" };
+				parameters.ExtraHosts = ["gb-berth.local:127.0.0.1"];
+				parameters.CacheFrom = ["type=local,src=/tmp/gb-berth/cache"];
 
 				// The legacy builder squashes the layers of the built image. BuildKit
 				// does not provide an equivalent.
@@ -231,9 +231,9 @@ public sealed class BuildKitImageFromDockerfileTest
 		await image.CreateAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var logRecords = fakeLogger.Collector.GetSnapshot();
+		IReadOnlyList<FakeLogRecord> logRecords = fakeLogger.Collector.GetSnapshot();
 
-		var buildCommand = logRecords.Single(logRecord => logRecord.Message.StartsWith("Build Docker image ", StringComparison.Ordinal)).Message;
+		string buildCommand = logRecords.Single(logRecord => logRecord.Message.StartsWith("Build Docker image ", StringComparison.Ordinal)).Message;
 
 		// Then
 		Assert.Contains("--no-cache", buildCommand, StringComparison.CurrentCulture);
@@ -249,12 +249,12 @@ public sealed class BuildKitImageFromDockerfileTest
 	public async Task BuildsImageWhenImageBuildParameterCollectionsAreReset()
 	{
 		// Given
-		var dockerfileDirectoryPath = CreateDockerfileDirectory($"""
+		string dockerfileDirectoryPath = CreateDockerfileDirectory($"""
 			FROM {CommonImages.Alpine.FullName}
 			RUN touch /build
 			""");
 
-		await using var image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
+		await using IFutureDockerImage image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
 			.WithDockerfileDirectory(dockerfileDirectoryPath)
 			.WithBuildArgument("MAGIC_NUMBER", "42")
 			.WithCreateParameterModifier(parameters =>
@@ -267,7 +267,7 @@ public sealed class BuildKitImageFromDockerfileTest
 			.Build();
 
 		// When
-		var exception = await Record.ExceptionAsync(() => image.CreateAsync(TestContext.Current.CancellationToken))
+		Exception? exception = await Record.ExceptionAsync(() => image.CreateAsync(TestContext.Current.CancellationToken))
 			.ConfigureAwait(true);
 
 		// Then
@@ -280,25 +280,25 @@ public sealed class BuildKitImageFromDockerfileTest
 		// Given
 		const string secretId = "mysecret";
 
-		var runtime = RuntimeProvider.Get(null);
+		IContainerRuntime runtime = RuntimeProvider.Get(null);
 
-		var secretValue = Guid.NewGuid().ToString("D");
+		string secretValue = Guid.NewGuid().ToString("D");
 
 		// The build secret value does not appear in the Dockerfile. The Dockerfile
 		// instructions become the history of the built image, which would report the
 		// build secret value that this test asserts is not reported.
-		var secretValueHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(secretValue)));
+		string secretValueHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(secretValue)));
 
 		// The first instruction fails the build if the build secret is not readable,
 		// the second one fails it if the build secret outlives the instruction that
 		// mounts it: https://github.com/testcontainers/testcontainers-dotnet/issues/1406.
-		var dockerfileDirectoryPath = CreateDockerfileDirectory($"""
+		string dockerfileDirectoryPath = CreateDockerfileDirectory($"""
 			FROM {CommonImages.Alpine.FullName}
 			RUN --mount=type=secret,id={secretId} [ "$(sha256sum < /run/secrets/{secretId} | cut -d ' ' -f 1)" = "{secretValueHash}" ]
 			RUN [ ! -e /run/secrets/{secretId} ]
 			""");
 
-		await using var image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
+		await using IFutureDockerImage image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
 			.WithDockerfileDirectory(dockerfileDirectoryPath)
 			.WithSecret(secretId, secretValue)
 			.Build();
@@ -307,15 +307,15 @@ public sealed class BuildKitImageFromDockerfileTest
 			.ConfigureAwait(true);
 
 		// When
-		var (executable, arguments) = DockerCli.CommandOfRuntime("history", "--no-trunc", image.FullName);
-		var imageHistoryResult = await new CliRunner().CaptureAsync(new CliCommand(executable, arguments), TestContext.Current.CancellationToken)
+		(string? executable, string[]? arguments) = DockerCli.CommandOfRuntime("history", "--no-trunc", image.FullName);
+		CliResult imageHistoryResult = await new CliRunner().CaptureAsync(new CliCommand(executable, arguments), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var imageInspectResponse = await runtime.Images.InspectAsync(image.FullName, TestContext.Current.CancellationToken)
+		ImageInspectResponse imageInspectResponse = await runtime.Images.InspectAsync(image.FullName, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
-		var imageHistoryResponse = imageHistoryResult.EnsureSuccess(CliResource.Image).OutputText;
+		string imageHistoryResponse = imageHistoryResult.EnsureSuccess(CliResource.Image).OutputText;
 
 		// The image history reports the instruction that mounts the build secret. Its
 		// hash confirms that the assertion below inspects the instructions, and does
@@ -331,25 +331,25 @@ public sealed class BuildKitImageFromDockerfileTest
 		// Given
 		const string secretId = "mysecret";
 
-		var secretValue = Guid.NewGuid().ToString("D");
+		string secretValue = Guid.NewGuid().ToString("D");
 
-		var secretFilePath = Path.Combine(Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName, secretId);
+		string secretFilePath = Path.Combine(Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName, secretId);
 
 		await File.WriteAllTextAsync(secretFilePath, secretValue, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var dockerfileDirectoryPath = CreateDockerfileDirectory($"""
+		string dockerfileDirectoryPath = CreateDockerfileDirectory($"""
 			FROM {CommonImages.Alpine.FullName}
 			RUN --mount=type=secret,id={secretId} [ "$(cat /run/secrets/{secretId})" = "{secretValue}" ]
 			""");
 
-		await using var image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
+		await using IFutureDockerImage image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
 			.WithDockerfileDirectory(dockerfileDirectoryPath)
 			.WithSecret(secretId, FilePath.Of(secretFilePath))
 			.Build();
 
 		// When
-		var exception = await Record.ExceptionAsync(() => image.CreateAsync(TestContext.Current.CancellationToken))
+		Exception? exception = await Record.ExceptionAsync(() => image.CreateAsync(TestContext.Current.CancellationToken))
 			.ConfigureAwait(true);
 
 		// Then
@@ -365,15 +365,15 @@ public sealed class BuildKitImageFromDockerfileTest
 		// The Docker CLI container is an implementation detail of the image build.
 		// Disabling the cleanup keeps the built image, it does not keep the container
 		// that built it, which carries the build secrets.
-		var runtime = RuntimeProvider.Get(null);
+		IContainerRuntime runtime = RuntimeProvider.Get(null);
 
-		var labelValue = Guid.NewGuid().ToString("D");
+		string labelValue = Guid.NewGuid().ToString("D");
 
 		// Derive a Docker CLI image for this test only. The ancestor filter resolves
 		// the image id, so an image of its own makes the Docker CLI container of this
 		// test the only container that the filter matches, independent of the image
 		// builds that run at the same time.
-		await using var cliImage = new ImageFromDockerfileBuilder()
+		await using IFutureDockerImage cliImage = new ImageFromDockerfileBuilder()
 			.WithDockerfileDirectory(CreateDockerfileDirectory($"""
 				FROM {CommonImages.DockerCli.FullName}
 				LABEL "gb.berth.docker-cli"="{labelValue}"
@@ -383,18 +383,18 @@ public sealed class BuildKitImageFromDockerfileTest
 		await cliImage.CreateAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var dockerfileDirectoryPath = CreateDockerfileDirectory($"""
+		string dockerfileDirectoryPath = CreateDockerfileDirectory($"""
 			FROM {CommonImages.Alpine.FullName}
 			RUN --mount=type=secret,id={secretId} [ -s /run/secrets/{secretId} ]
 			""");
 
-		var image = new BuildKitImageFromDockerfileBuilder(cliImage)
+		IFutureDockerImage image = new BuildKitImageFromDockerfileBuilder(cliImage)
 			.WithDockerfileDirectory(dockerfileDirectoryPath)
 			.WithSecret(secretId, Guid.NewGuid().ToString("D"))
 			.WithCleanUp(false)
 			.Build();
 
-		var imageName = string.Empty;
+		string imageName = string.Empty;
 
 		try
 		{
@@ -407,9 +407,9 @@ public sealed class BuildKitImageFromDockerfileTest
 			await image.DisposeAsync()
 				.ConfigureAwait(true);
 
-			var containerFilters = new FilterByProperty().Add("ancestor", cliImage.FullName);
+			FilterByProperty containerFilters = new FilterByProperty().Add("ancestor", cliImage.FullName);
 
-			var containers = await runtime.Containers.ListAsync(containerFilters, TestContext.Current.CancellationToken)
+			IReadOnlyList<ContainerListResponse> containers = await runtime.Containers.ListAsync(containerFilters, TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Then
@@ -433,14 +433,14 @@ public sealed class BuildKitImageFromDockerfileTest
 		// Given
 		var fakeLogger = new FakeLogger();
 
-		var buildArgumentValue = Guid.NewGuid().ToString("D");
+		string buildArgumentValue = Guid.NewGuid().ToString("D");
 
-		var dockerfileDirectoryPath = CreateDockerfileDirectory($"""
+		string dockerfileDirectoryPath = CreateDockerfileDirectory($"""
 			FROM {CommonImages.Alpine.FullName}
 			ARG TOKEN
 			""");
 
-		await using var image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
+		await using IFutureDockerImage image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
 			.WithDockerfileDirectory(dockerfileDirectoryPath)
 			.WithBuildArgument("TOKEN", buildArgumentValue)
 			.WithLogger(fakeLogger)
@@ -450,7 +450,7 @@ public sealed class BuildKitImageFromDockerfileTest
 		await image.CreateAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var logRecords = fakeLogger.Collector.GetSnapshot();
+		IReadOnlyList<FakeLogRecord> logRecords = fakeLogger.Collector.GetSnapshot();
 
 		// Then
 		Assert.Contains(logRecords, logRecord => logRecord.Level == LogLevel.Debug && logRecord.Message.Contains("--build-arg TOKEN=***", StringComparison.Ordinal));
@@ -464,17 +464,17 @@ public sealed class BuildKitImageFromDockerfileTest
 	public async Task ThrowsWhenBuildFails()
 	{
 		// Given
-		var dockerfileDirectoryPath = CreateDockerfileDirectory($"""
+		string dockerfileDirectoryPath = CreateDockerfileDirectory($"""
 			FROM {CommonImages.Alpine.FullName}
 			RUN command-that-does-not-exist
 			""");
 
-		await using var image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
+		await using IFutureDockerImage image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
 			.WithDockerfileDirectory(dockerfileDirectoryPath)
 			.Build();
 
 		// When
-		var exception = await Assert.ThrowsAsync<ImageBuildFailedException>(() => image.CreateAsync(TestContext.Current.CancellationToken))
+		ImageBuildFailedException exception = await Assert.ThrowsAsync<ImageBuildFailedException>(() => image.CreateAsync(TestContext.Current.CancellationToken))
 			.ConfigureAwait(true);
 
 		// Then
@@ -485,20 +485,18 @@ public sealed class BuildKitImageFromDockerfileTest
 
 	private static string CreateDockerfileDirectory(string dockerfile)
 	{
-		var dockerfileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
+		string dockerfileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 		// Raw string literals keep the CRLF line ends of this file, which a here-document does not accept.
 		File.WriteAllText(Path.Combine(dockerfileDirectoryPath, "Dockerfile"), dockerfile.Replace("\r\n", "\n", StringComparison.Ordinal));
 		return dockerfileDirectoryPath;
 	}
 
-	private static IContainer CreateKeepAliveContainer(IImage image)
-	{
+	private static IContainer CreateKeepAliveContainer(IImage image) =>
 		// The images that the tests build either exit immediately or do not have an
 		// entrypoint at all. Keep the container running, so that the tests can inspect
 		// the image content.
-		return new ContainerBuilder(image)
+		new ContainerBuilder(image)
 			.WithEntrypoint("/bin/sh", "-c")
 			.WithCommand("trap 'exit 0' TERM; sleep infinity & wait $!")
 			.Build();
-	}
 }

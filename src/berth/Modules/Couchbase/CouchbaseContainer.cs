@@ -34,10 +34,7 @@ public sealed partial class CouchbaseContainer : DockerContainer
 	/// Gets the Couchbase connection string.
 	/// </summary>
 	/// <returns>The Couchbase connection string.</returns>
-	public string GetConnectionString()
-	{
-		return new UriBuilder("couchbase", Hostname, GetMappedPublicPort(CouchbaseBuilder.KV_PORT)).Uri.Authority;
-	}
+	public string GetConnectionString() => new UriBuilder("couchbase", Hostname, GetMappedPublicPort(CouchbaseBuilder.KV_PORT)).Uri.Authority;
 
 	[LoggerMessage(Level = LogLevel.Information, Message = "Couchbase container is starting, performing configuration.")]
 	private static partial void LogStarting(ILogger logger);

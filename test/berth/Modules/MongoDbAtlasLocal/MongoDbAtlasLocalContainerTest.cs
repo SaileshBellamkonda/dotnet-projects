@@ -16,11 +16,8 @@ public abstract class MongoDbAtlasLocalContainerTest : IAsyncLifetime
 	}
 
 	// # --8<-- [start:UseMongoDbAtlasLocalContainer]
-	public async ValueTask InitializeAsync()
-	{
-		await _mongoDbAtlasLocalContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _mongoDbAtlasLocalContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -38,10 +35,10 @@ public abstract class MongoDbAtlasLocalContainerTest : IAsyncLifetime
 		using var client = new MongoClient(_mongoDbAtlasLocalContainer.GetConnectionString());
 
 		// When
-		using var databases = client.ListDatabases(TestContext.Current.CancellationToken);
+		using IAsyncCursor<BsonDocument> databases = client.ListDatabases(TestContext.Current.CancellationToken);
 
 		// Then
-		Assert.Contains(databases.ToEnumerable(TestContext.Current.CancellationToken), database => database.TryGetValue("name", out var name) && "admin".Equals(name.AsString, StringComparison.Ordinal));
+		Assert.Contains(databases.ToEnumerable(TestContext.Current.CancellationToken), database => database.TryGetValue("name", out BsonValue? name) && "admin".Equals(name.AsString, StringComparison.Ordinal));
 		Assert.Equal(_mongoDbAtlasLocalContainer.GetConnectionString(), _mongoDbAtlasLocalContainer.GetConnectionString(ConnectionMode.Host));
 	}
 
@@ -54,17 +51,17 @@ public abstract class MongoDbAtlasLocalContainerTest : IAsyncLifetime
 
 		using var client = new MongoClient(_mongoDbAtlasLocalContainer.GetConnectionString());
 
-		var database = client.GetDatabase("test");
+		IMongoDatabase database = client.GetDatabase("test");
 
 		await database.CreateCollectionAsync("movies", cancellationToken: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var collection = database.GetCollection<BsonDocument>("movies");
+		IMongoCollection<BsonDocument> collection = database.GetCollection<BsonDocument>("movies");
 
 		var searchIndex = new CreateSearchIndexModel(indexName, new BsonDocument("mappings", new BsonDocument("dynamic", true)));
 
 		// When
-		var name = await collection.SearchIndexes.CreateOneAsync(searchIndex, TestContext.Current.CancellationToken)
+		string name = await collection.SearchIndexes.CreateOneAsync(searchIndex, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -79,7 +76,7 @@ public abstract class MongoDbAtlasLocalContainerTest : IAsyncLifetime
 		const string scriptContent = "printjson(db.adminCommand({listDatabases:1,nameOnly:true,filter:{\"name\":/^admin/}}));";
 
 		// When
-		var execResult = await _mongoDbAtlasLocalContainer.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
+		ExecResult execResult = await _mongoDbAtlasLocalContainer.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -88,10 +85,7 @@ public abstract class MongoDbAtlasLocalContainerTest : IAsyncLifetime
 	}
 	// # --8<-- [end:UseMongoDbAtlasLocalContainer]
 
-	protected virtual ValueTask DisposeAsyncCore()
-	{
-		return _mongoDbAtlasLocalContainer.DisposeAsync();
-	}
+	protected virtual ValueTask DisposeAsyncCore() => _mongoDbAtlasLocalContainer.DisposeAsync();
 
 	// # --8<-- [start:CreateMongoDbAtlasLocalContainer]
 	[UsedImplicitly]
@@ -129,10 +123,10 @@ public abstract class MongoDbAtlasLocalContainerTest : IAsyncLifetime
 			// Given
 			using var client = new MongoClient(_mongoDbAtlasLocalContainer.GetConnectionString());
 
-			var collection = client.GetDatabase("sample_mflix").GetCollection<BsonDocument>("movies");
+			IMongoCollection<BsonDocument> collection = client.GetDatabase("sample_mflix").GetCollection<BsonDocument>("movies");
 
 			// When
-			var movie = await collection.Find(FilterDefinition<BsonDocument>.Empty).SingleAsync(TestContext.Current.CancellationToken)
+			BsonDocument movie = await collection.Find(FilterDefinition<BsonDocument>.Empty).SingleAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Then
@@ -156,10 +150,10 @@ public abstract class MongoDbAtlasLocalContainerTest : IAsyncLifetime
 			// Given
 			using var client = new MongoClient(_mongoDbAtlasLocalContainer.GetConnectionString());
 
-			var collection = client.GetDatabase("sample_mflix").GetCollection<BsonDocument>("movies");
+			IMongoCollection<BsonDocument> collection = client.GetDatabase("sample_mflix").GetCollection<BsonDocument>("movies");
 
 			// When
-			var movie = await collection.Find(FilterDefinition<BsonDocument>.Empty).SingleAsync(TestContext.Current.CancellationToken)
+			BsonDocument movie = await collection.Find(FilterDefinition<BsonDocument>.Empty).SingleAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Then

@@ -34,9 +34,9 @@ internal readonly struct DockerRegistryAuthenticationConfiguration : IDockerRegi
 		string? registryEndpoint,
 		JsonElement credential)
 	{
-		var username = credential.TryGetProperty(nameof(Username), out var usernameProperty) ? usernameProperty.GetString() : null;
+		string? username = credential.TryGetProperty(nameof(Username), out JsonElement usernameProperty) ? usernameProperty.GetString() : null;
 
-		var password = credential.TryGetProperty("Secret", out var passwordProperty) ? passwordProperty.GetString() : null;
+		string? password = credential.TryGetProperty("Secret", out JsonElement passwordProperty) ? passwordProperty.GetString() : null;
 
 		if ("<token>".Equals(username, StringComparison.OrdinalIgnoreCase))
 		{

@@ -9,17 +9,17 @@ namespace GoldBull.Berth.Configurations;
 /// </summary>
 internal sealed class JsonIgnoreRuntimeResourceLabels : JsonOrderedKeysConverter
 {
-	private static readonly HashSet<string> IgnoreLabels = new HashSet<string>
-	{
+	private static readonly HashSet<string> _ignoreLabels =
+	[
 		ResourceCleanup.CLEANUP_SESSION_LABEL,
 		ResourceCleanup.SESSION_OWNER_LABEL,
 		BerthClient.BERTH_VERSION_LABEL,
 		BerthClient.BERTH_SESSION_ID_LABEL,
-	};
+	];
 
 	public override void Write(Utf8JsonWriter writer, IReadOnlyDictionary<string, string> value, JsonSerializerOptions options)
 	{
-		var labels = value.Where(label => !IgnoreLabels.Contains(label.Key)).ToDictionary(label => label.Key, label => label.Value);
+		var labels = value.Where(label => !_ignoreLabels.Contains(label.Key)).ToDictionary(label => label.Key, label => label.Value);
 		base.Write(writer, labels, options);
 	}
 }

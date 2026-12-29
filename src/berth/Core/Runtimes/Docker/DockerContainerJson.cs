@@ -64,7 +64,7 @@ internal static class DockerContainerJson
 	{
 		Dictionary<string, IList<Models.PortBinding>> ports = new(StringComparer.Ordinal);
 
-		foreach (JsonProperty port in DockerJson.Object(network, "Ports")?.EnumerateObject() ?? default(JsonElement.ObjectEnumerator))
+		foreach (JsonProperty port in DockerJson.Object(network, "Ports")?.EnumerateObject() ?? default)
 		{
 			// An exposed port that is not published has no bindings.
 			ports[port.Name] = port.Value.ValueKind == JsonValueKind.Array
@@ -79,7 +79,7 @@ internal static class DockerContainerJson
 	{
 		Dictionary<string, Models.EndpointSettings> networks = new(StringComparer.Ordinal);
 
-		foreach (JsonProperty endpoint in DockerJson.Object(network, "Networks")?.EnumerateObject() ?? default(JsonElement.ObjectEnumerator))
+		foreach (JsonProperty endpoint in DockerJson.Object(network, "Networks")?.EnumerateObject() ?? default)
 		{
 			networks[endpoint.Name] = new Models.EndpointSettings
 			{

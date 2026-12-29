@@ -24,35 +24,17 @@ public sealed class HealthCheckFixture : IImage, IAsyncLifetime
 
 	public string FullName => _image.FullName;
 
-	public string? GetHostname()
-	{
-		return _image.GetHostname();
-	}
+	public string? GetHostname() => _image.GetHostname();
 
-	public bool MatchLatestOrNightly()
-	{
-		return _image.MatchLatestOrNightly();
-	}
+	public bool MatchLatestOrNightly() => _image.MatchLatestOrNightly();
 
-	public bool MatchVersion(Predicate<string?> predicate)
-	{
-		return _image.MatchVersion(predicate);
-	}
+	public bool MatchVersion(Predicate<string?> predicate) => _image.MatchVersion(predicate);
 
-	public bool MatchVersion(Predicate<Version> predicate)
-	{
-		return _image.MatchVersion(predicate);
-	}
+	public bool MatchVersion(Predicate<Version> predicate) => _image.MatchVersion(predicate);
 
-	public async ValueTask InitializeAsync()
-	{
-		await _image.CreateAsync()
+	public async ValueTask InitializeAsync() => await _image.CreateAsync()
 			.ConfigureAwait(false);
-	}
 
-	public async ValueTask DisposeAsync()
-	{
-		await _image.DeleteAsync()
+	public async ValueTask DisposeAsync() => await _image.DeleteAsync()
 			.ConfigureAwait(false);
-	}
 }

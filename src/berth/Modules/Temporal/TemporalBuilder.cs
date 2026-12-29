@@ -72,9 +72,7 @@ public sealed class TemporalBuilder : ContainerBuilder<TemporalBuilder, Temporal
 	}
 
 	/// <inheritdoc />
-	protected override TemporalBuilder Init()
-	{
-		return base.Init()
+	protected override TemporalBuilder Init() => base.Init()
 			.WithPortBinding(TEMPORAL_GRPC_PORT, true)
 			.WithPortBinding(TEMPORAL_HTTP_PORT, true)
 			.WithCommand("server", "start-dev", "--ip", "0.0.0.0")
@@ -84,23 +82,13 @@ public sealed class TemporalBuilder : ContainerBuilder<TemporalBuilder, Temporal
 				.UntilExternalTcpPortIsAvailable(TEMPORAL_HTTP_PORT)
 				.UntilHttpRequestIsSucceeded(request =>
 					request.ForPath("/api/v1/system-info").ForPort(TEMPORAL_HTTP_PORT)));
-	}
 
 	/// <inheritdoc />
-	protected override TemporalBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new TemporalConfiguration(resourceConfiguration));
-	}
+	protected override TemporalBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new TemporalConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override TemporalBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new TemporalConfiguration(resourceConfiguration));
-	}
+	protected override TemporalBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new TemporalConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override TemporalBuilder Merge(TemporalConfiguration oldValue, TemporalConfiguration newValue)
-	{
-		return new TemporalBuilder(new TemporalConfiguration(oldValue, newValue));
-	}
+	protected override TemporalBuilder Merge(TemporalConfiguration oldValue, TemporalConfiguration newValue) => new(new TemporalConfiguration(oldValue, newValue));
 }

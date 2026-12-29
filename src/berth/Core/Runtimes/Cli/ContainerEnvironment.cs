@@ -7,7 +7,7 @@ namespace GoldBull.Berth.Runtimes.Cli;
 internal sealed class ContainerEnvironment
 {
 	// The line reader of the env file gives up on a longer line.
-	private const int MAX_LINE_BYTES = 64 * 1024 - 1;
+	private const int MAX_LINE_BYTES = (64 * 1024) - 1;
 
 	private ContainerEnvironment(IReadOnlyList<string> fileLines, IReadOnlyDictionary<string, string> passedVariables)
 	{

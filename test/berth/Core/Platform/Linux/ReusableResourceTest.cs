@@ -17,9 +17,9 @@ namespace GoldBull.Berth.Tests;
 [Collection(nameof(ReusableResourceTest))]
 public sealed class ReusableResourceTest : IAsyncLifetime
 {
-	private readonly FilterByProperty _filters = new FilterByProperty();
+	private readonly FilterByProperty _filters = [];
 
-	private readonly IList<IAsyncDisposable> _disposables = new List<IAsyncDisposable>();
+	private readonly IList<IAsyncDisposable> _disposables = [];
 
 	private readonly string _labelKey = Guid.NewGuid().ToString("D");
 
@@ -32,21 +32,21 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 
 	public async ValueTask InitializeAsync()
 	{
-		for (var _ = 0; _ < 3; _++)
+		for (int _ = 0; _ < 3; _++)
 		{
-			var container = new ContainerBuilder(CommonImages.Alpine)
+			IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.WithLabel(_labelKey, _labelValue)
 				.WithReuse(true)
 				.Build();
 
-			var network = new NetworkBuilder()
+			INetwork network = new NetworkBuilder()
 				.WithName(_labelKey)
 				.WithLabel(_labelKey, _labelValue)
 				.WithReuse(true)
 				.Build();
 
-			var volume = new VolumeBuilder()
+			IVolume volume = new VolumeBuilder()
 				.WithName(_labelKey)
 				.WithLabel(_labelKey, _labelValue)
 				.WithReuse(true)
@@ -61,9 +61,7 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 		}
 	}
 
-	public async ValueTask DisposeAsync()
-	{
-		await Task.WhenAll(_disposables
+	public async ValueTask DisposeAsync() => await Task.WhenAll(_disposables
 			.Take(3)
 			.Select(disposable =>
 			{
@@ -74,21 +72,20 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 				return disposable.DisposeAsync().AsTask();
 			}))
 			.ConfigureAwait(true);
-	}
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task ShouldReuseExistingResource()
 	{
-		var runtime = RuntimeProvider.Get(null);
+		IContainerRuntime runtime = RuntimeProvider.Get(null);
 
-		var containers = await runtime.Containers.ListAsync(_filters, TestContext.Current.CancellationToken)
+		IReadOnlyList<ContainerListResponse> containers = await runtime.Containers.ListAsync(_filters, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var networks = await runtime.Networks.ListAsync(_filters, TestContext.Current.CancellationToken)
+		IReadOnlyList<NetworkResponse> networks = await runtime.Networks.ListAsync(_filters, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var response = await runtime.Volumes.ListAsync(_filters, TestContext.Current.CancellationToken)
+		IReadOnlyList<VolumeResponse> response = await runtime.Volumes.ListAsync(_filters, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		Assert.Single(containers);
@@ -105,12 +102,14 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 			public void ForKnownConfiguration()
 			{
 				// Given
-				var env = new Dictionary<string, string>();
-				env["keyA"] = "valueA";
-				env["keyB"] = "valueB";
+				var env = new Dictionary<string, string>
+				{
+					["keyA"] = "valueA",
+					["keyB"] = "valueB"
+				};
 
 				// When
-				var hash = new ReuseHashContainerBuilder()
+				string hash = new ReuseHashContainerBuilder()
 					.WithEnvironment(env)
 					.WithLabel("labelA", "A")
 					.WithLabel("labelB", "B")
@@ -149,22 +148,26 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 			public void ForSameConfigurationInDifferentOrder()
 			{
 				// Given
-				var env1 = new Dictionary<string, string>();
-				env1["keyA"] = "valueA";
-				env1["keyB"] = "valueB";
+				var env1 = new Dictionary<string, string>
+				{
+					["keyA"] = "valueA",
+					["keyB"] = "valueB"
+				};
 
-				var env2 = new Dictionary<string, string>();
-				env2["keyB"] = "valueB";
-				env2["keyA"] = "valueA";
+				var env2 = new Dictionary<string, string>
+				{
+					["keyB"] = "valueB",
+					["keyA"] = "valueA"
+				};
 
 				// When
-				var hash1 = new ReuseHashContainerBuilder()
+				string hash1 = new ReuseHashContainerBuilder()
 					.WithEnvironment(env1)
 					.WithLabel("labelA", "A")
 					.WithLabel("labelB", "B")
 					.GetReuseHash();
 
-				var hash2 = new ReuseHashContainerBuilder()
+				string hash2 = new ReuseHashContainerBuilder()
 					.WithEnvironment(env2)
 					.WithLabel("labelB", "B")
 					.WithLabel("labelA", "A")
@@ -182,7 +185,7 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 				const string customHash = "custom-hash";
 
 				// When
-				var hash = new ReuseHashContainerBuilder()
+				string hash = new ReuseHashContainerBuilder()
 					.WithReuse(_ => customHash)
 					.GetReuseHash();
 
@@ -197,8 +200,8 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 			[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 			public void ForDifferentNames()
 			{
-				var hash1 = new ReuseHashContainerBuilder().WithName("Name1").GetReuseHash();
-				var hash2 = new ReuseHashContainerBuilder().WithName("Name2").GetReuseHash();
+				string hash1 = new ReuseHashContainerBuilder().WithName("Name1").GetReuseHash();
+				string hash2 = new ReuseHashContainerBuilder().WithName("Name2").GetReuseHash();
 				Assert.NotEqual(hash1, hash2);
 			}
 		}
@@ -219,10 +222,10 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 			public void EnabledCleanUpThrowsException()
 			{
 				// Given
-				var containerBuilder = new ContainerBuilder(CommonImages.Alpine).WithReuse(true).WithCleanUp(true);
+				ContainerBuilder containerBuilder = new ContainerBuilder(CommonImages.Alpine).WithReuse(true).WithCleanUp(true);
 
 				// When
-				var exception = Assert.Throws<ArgumentException>(containerBuilder.Build);
+				ArgumentException exception = Assert.Throws<ArgumentException>(containerBuilder.Build);
 
 				// Then
 				Assert.Equal(ENABLED_CLEAN_UP_EXCEPTION_MESSAGE, exception.Message);
@@ -233,10 +236,10 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 			public void EnabledAutoRemoveThrowsException()
 			{
 				// Given
-				var containerBuilder = new ContainerBuilder(CommonImages.Alpine).WithReuse(true).WithAutoRemove(true);
+				ContainerBuilder containerBuilder = new ContainerBuilder(CommonImages.Alpine).WithReuse(true).WithAutoRemove(true);
 
 				// When
-				var exception = Assert.Throws<ArgumentException>(containerBuilder.Build);
+				ArgumentException exception = Assert.Throws<ArgumentException>(containerBuilder.Build);
 
 				// Then
 				Assert.Equal(ENABLED_AUTO_REMOVE_EXCEPTION_MESSAGE, exception.Message);
@@ -252,10 +255,10 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 			public void EnabledCleanUpThrowsException()
 			{
 				// Given
-				var networkBuilder = new NetworkBuilder().WithReuse(true).WithCleanUp(true);
+				NetworkBuilder networkBuilder = new NetworkBuilder().WithReuse(true).WithCleanUp(true);
 
 				// When
-				var exception = Assert.Throws<ArgumentException>(networkBuilder.Build);
+				ArgumentException exception = Assert.Throws<ArgumentException>(networkBuilder.Build);
 
 				// Then
 				Assert.Equal(ENABLED_CLEAN_UP_EXCEPTION_MESSAGE, exception.Message);
@@ -271,10 +274,10 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 			public void EnabledCleanUpThrowsException()
 			{
 				// Given
-				var volumeBuilder = new VolumeBuilder().WithReuse(true).WithCleanUp(true);
+				VolumeBuilder volumeBuilder = new VolumeBuilder().WithReuse(true).WithCleanUp(true);
 
 				// When
-				var exception = Assert.Throws<ArgumentException>(volumeBuilder.Build);
+				ArgumentException exception = Assert.Throws<ArgumentException>(volumeBuilder.Build);
 
 				// Then
 				Assert.Equal(ENABLED_CLEAN_UP_EXCEPTION_MESSAGE, exception.Message);

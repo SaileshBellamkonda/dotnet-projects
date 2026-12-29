@@ -16,11 +16,11 @@ public static class DockerConfigTests
 		public void ReturnsActiveEndpointWhenDockerContextIsEmpty()
 		{
 			// Given
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { "docker.context=" });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(["docker.context="]);
 			var dockerConfig = new DockerConfig(customConfiguration);
 
 			// When
-			var currentEndpoint = dockerConfig.GetCurrentEndpoint();
+			Uri currentEndpoint = dockerConfig.GetCurrentEndpoint();
 
 			// Then
 			Assert.Equal(DockerCli.GetCurrentEndpoint(), currentEndpoint);
@@ -30,11 +30,11 @@ public static class DockerConfigTests
 		public void ReturnsDefaultEndpointWhenDockerContextIsDefault()
 		{
 			// Given
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { "docker.context=default" });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(["docker.context=default"]);
 			var dockerConfig = new DockerConfig(customConfiguration);
 
 			// When
-			var currentEndpoint = dockerConfig.GetCurrentEndpoint();
+			Uri currentEndpoint = dockerConfig.GetCurrentEndpoint();
 
 			// Then
 			Assert.Equal(DockerCli.GetCurrentEndpoint("default"), currentEndpoint);
@@ -46,11 +46,11 @@ public static class DockerConfigTests
 			// Given
 			using var context = new ConfigMetaFile("custom", new Uri("tcp://127.0.0.1:2375/"));
 
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { "docker.context=custom", $"docker.config={context.DockerConfigDirectoryPath}" });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(["docker.context=custom", $"docker.config={context.DockerConfigDirectoryPath}"]);
 			var dockerConfig = new DockerConfig(customConfiguration);
 
 			// When
-			var currentEndpoint = dockerConfig.GetCurrentEndpoint();
+			Uri currentEndpoint = dockerConfig.GetCurrentEndpoint();
 
 			// Then
 			Assert.Equal(new Uri("tcp://127.0.0.1:2375/"), currentEndpoint);
@@ -63,11 +63,11 @@ public static class DockerConfigTests
 			using var context = new ConfigMetaFile("custom", new Uri("tcp://127.0.0.1:2375/"));
 
 			// This test reads the current context JSON node from the Docker config file.
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { $"docker.config={context.DockerConfigDirectoryPath}" });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration([$"docker.config={context.DockerConfigDirectoryPath}"]);
 			var dockerConfig = new DockerConfig(customConfiguration);
 
 			// When
-			var currentEndpoint = dockerConfig.GetCurrentEndpoint();
+			Uri currentEndpoint = dockerConfig.GetCurrentEndpoint();
 
 			// Then
 			Assert.Equal(new Uri("tcp://127.0.0.1:2375/"), currentEndpoint);
@@ -76,7 +76,7 @@ public static class DockerConfigTests
 		[SkipIfHostOrContextIsSet]
 		public void ReturnsActiveEndpointWhenDockerContextIsUnset()
 		{
-			var currentEndpoint = new DockerConfig().GetCurrentEndpoint();
+			Uri currentEndpoint = new DockerConfig().GetCurrentEndpoint();
 			Assert.Equal(DockerCli.GetCurrentEndpoint(), currentEndpoint);
 		}
 
@@ -84,11 +84,11 @@ public static class DockerConfigTests
 		public void ThrowsWhenDockerContextNotFound()
 		{
 			// Given
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { "docker.context=missing" });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(["docker.context=missing"]);
 			var dockerConfig = new DockerConfig(customConfiguration);
 
 			// When
-			var exception = Assert.Throws<DockerConfigurationException>(() => dockerConfig.GetCurrentEndpoint());
+			DockerConfigurationException exception = Assert.Throws<DockerConfigurationException>(dockerConfig.GetCurrentEndpoint);
 
 			// Then
 			Assert.Equal("The Docker context 'missing' does not exist.", exception.Message);
@@ -101,11 +101,11 @@ public static class DockerConfigTests
 			// Given
 			using var context = new ConfigMetaFile("custom", null);
 
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { "docker.context=custom", $"docker.config={context.DockerConfigDirectoryPath}" });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(["docker.context=custom", $"docker.config={context.DockerConfigDirectoryPath}"]);
 			var dockerConfig = new DockerConfig(customConfiguration);
 
 			// When
-			var exception = Assert.Throws<DockerConfigurationException>(() => dockerConfig.GetCurrentEndpoint());
+			DockerConfigurationException exception = Assert.Throws<DockerConfigurationException>(dockerConfig.GetCurrentEndpoint);
 
 			// Then
 			Assert.StartsWith("The Docker host is null or empty in ", exception.Message, StringComparison.Ordinal);
@@ -121,11 +121,11 @@ public static class DockerConfigTests
 		public void ReturnsActiveEndpointWhenDockerHostIsEmpty()
 		{
 			// Given
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { "docker.host=" });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(["docker.host="]);
 			var dockerConfig = new DockerConfig(customConfiguration);
 
 			// When
-			var currentEndpoint = dockerConfig.GetCurrentEndpoint();
+			Uri currentEndpoint = dockerConfig.GetCurrentEndpoint();
 
 			// Then
 			Assert.Equal(DockerCli.GetCurrentEndpoint(), currentEndpoint);
@@ -137,11 +137,11 @@ public static class DockerConfigTests
 			// Given
 			using var context = new ConfigMetaFile("custom", null);
 
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { "docker.host=tcp://127.0.0.1:2375/", $"docker.config={context.DockerConfigDirectoryPath}" });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(["docker.host=tcp://127.0.0.1:2375/", $"docker.config={context.DockerConfigDirectoryPath}"]);
 			var dockerConfig = new DockerConfig(customConfiguration);
 
 			// When
-			var currentEndpoint = dockerConfig.GetCurrentEndpoint();
+			Uri currentEndpoint = dockerConfig.GetCurrentEndpoint();
 
 			// Then
 			Assert.Equal(new Uri("tcp://127.0.0.1:2375/"), currentEndpoint);
@@ -156,8 +156,8 @@ public static class DockerConfigTests
 			: base(sourceFilePath, sourceLineNumber)
 		{
 			const string reason = "The Docker CLI doesn't know about ~/.gb-berth.properties file.";
-			var dockerHost = PropertiesFileConfiguration.Instance.GetDockerHost();
-			var dockerContext = PropertiesFileConfiguration.Instance.GetDockerContext();
+			Uri? dockerHost = PropertiesFileConfiguration.Instance.GetDockerHost();
+			string? dockerContext = PropertiesFileConfiguration.Instance.GetDockerContext();
 			Skip = dockerHost != null || dockerContext != null ? reason : null;
 		}
 	}
@@ -171,8 +171,8 @@ public static class DockerConfigTests
 		public ConfigMetaFile(string context, Uri? endpoint, [CallerMemberName] string caller = "")
 		{
 			DockerConfigDirectoryPath = Path.Combine(TestSession.TempDirectoryPath, caller);
-			var dockerContextHash = Convert.ToHexString(SHA256.HashData(Encoding.Default.GetBytes(context))).ToLowerInvariant();
-			var dockerContextMetaDirectoryPath = Path.Combine(DockerConfigDirectoryPath, "contexts", "meta", dockerContextHash);
+			string dockerContextHash = Convert.ToHexString(SHA256.HashData(Encoding.Default.GetBytes(context))).ToLowerInvariant();
+			string dockerContextMetaDirectoryPath = Path.Combine(DockerConfigDirectoryPath, "contexts", "meta", dockerContextHash);
 			_ = Directory.CreateDirectory(dockerContextMetaDirectoryPath);
 			File.WriteAllText(Path.Combine(DockerConfigDirectoryPath, "config.json"), string.Format(CultureInfo.CurrentCulture, CONFIG_FILE_JSON, context));
 			File.WriteAllText(Path.Combine(dockerContextMetaDirectoryPath, "meta.json"), endpoint == null ? "{}" : string.Format(CultureInfo.CurrentCulture, META_FILE_JSON, context, endpoint.AbsoluteUri));
@@ -180,9 +180,6 @@ public static class DockerConfigTests
 
 		public string DockerConfigDirectoryPath { get; }
 
-		public void Dispose()
-		{
-			Directory.Delete(DockerConfigDirectoryPath, true);
-		}
+		public void Dispose() => Directory.Delete(DockerConfigDirectoryPath, true);
 	}
 }

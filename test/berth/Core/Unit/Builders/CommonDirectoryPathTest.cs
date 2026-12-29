@@ -7,30 +7,29 @@ public sealed class CommonDirectoryPathTest
 {
 	public static TheoryData<CommonDirectoryPath> CommonDirectoryPaths()
 	{
-		using var fsprojFileStream = File.Create(Path.Combine(TestSession.TempDirectoryPath, "Berth.fsproj"));
-		using var vbprojFileStream = File.Create(Path.Combine(TestSession.TempDirectoryPath, "Berth.vbproj"));
-		var theoryData = new TheoryData<CommonDirectoryPath>();
-		theoryData.Add(CommonDirectoryPath.GetBinDirectory());
-		theoryData.Add(CommonDirectoryPath.GetGitDirectory());
-		theoryData.Add(CommonDirectoryPath.GetProjectDirectory());
-		theoryData.Add(CommonDirectoryPath.GetSolutionDirectory());
-		theoryData.Add(CommonDirectoryPath.GetCallerFileDirectory());
-		theoryData.Add(CommonDirectoryPath.GetProjectDirectory(fsprojFileStream.Name));
-		theoryData.Add(CommonDirectoryPath.GetProjectDirectory(vbprojFileStream.Name));
+		using FileStream fsprojFileStream = File.Create(Path.Combine(TestSession.TempDirectoryPath, "Berth.fsproj"));
+		using FileStream vbprojFileStream = File.Create(Path.Combine(TestSession.TempDirectoryPath, "Berth.vbproj"));
+		var theoryData = new TheoryData<CommonDirectoryPath>
+		{
+			CommonDirectoryPath.GetBinDirectory(),
+			CommonDirectoryPath.GetGitDirectory(),
+			CommonDirectoryPath.GetProjectDirectory(),
+			CommonDirectoryPath.GetSolutionDirectory(),
+			CommonDirectoryPath.GetCallerFileDirectory(),
+			CommonDirectoryPath.GetProjectDirectory(fsprojFileStream.Name),
+			CommonDirectoryPath.GetProjectDirectory(vbprojFileStream.Name)
+		};
 		return theoryData;
 	}
 
 	[Theory]
 	[MemberData(nameof(CommonDirectoryPaths))]
-	public void CommonDirectoryPathExists(CommonDirectoryPath commonDirectoryPath)
-	{
-		Assert.True(Directory.Exists(commonDirectoryPath.DirectoryPath));
-	}
+	public void CommonDirectoryPathExists(CommonDirectoryPath commonDirectoryPath) => Assert.True(Directory.Exists(commonDirectoryPath.DirectoryPath));
 
 	[Fact]
 	public void CommonDirectoryPathNotExists()
 	{
-		var callerFilePath = Path.GetPathRoot(Directory.GetCurrentDirectory());
+		string? callerFilePath = Path.GetPathRoot(Directory.GetCurrentDirectory());
 		Assert.Throws<DirectoryNotFoundException>(() => CommonDirectoryPath.GetGitDirectory(callerFilePath!));
 	}
 }

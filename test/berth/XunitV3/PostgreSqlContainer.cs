@@ -7,11 +7,8 @@ namespace GoldBull.Berth.Xunit.Example3;
 public sealed partial class PostgreSqlContainerTest(ITestOutputHelper testOutputHelper)
 	: DbContainerTest<PostgreSqlBuilder, PostgreSqlContainer>(testOutputHelper)
 {
-	protected override PostgreSqlBuilder Configure()
-	{
-		return new PostgreSqlBuilder("postgres:15.1@sha256:02547253a07e6edd0c070caba1d2a019b7dc7df98b948dc9a909e1808eb77024")
+	protected override PostgreSqlBuilder Configure() => new PostgreSqlBuilder("postgres:15.1@sha256:02547253a07e6edd0c070caba1d2a019b7dc7df98b948dc9a909e1808eb77024")
 			.WithResourceMapping(FilePath.Of("Chinook_PostgreSql_AutoIncrementPKs.sql"), DirectoryPath.Of("/docker-entrypoint-initdb.d/"));
-	}
 }
 // # --8<-- [end:ConfigurePostgreSqlContainer]
 
@@ -29,8 +26,10 @@ public sealed partial class PostgreSqlContainerTest
 	{
 		get
 		{
-			var connectionStringBuilder = new NpgsqlConnectionStringBuilder(base.ConnectionString);
-			connectionStringBuilder.Database = "chinook_auto_increment";
+			var connectionStringBuilder = new NpgsqlConnectionStringBuilder(base.ConnectionString)
+			{
+				Database = "chinook_auto_increment"
+			};
 			return connectionStringBuilder.ConnectionString;
 		}
 	}
@@ -44,8 +43,8 @@ public sealed partial class PostgreSqlContainerTest
 	public async Task Test1()
 	{
 		const string sql = "SELECT title FROM album ORDER BY album_id";
-		using var connection = await OpenConnectionAsync(TestContext.Current.CancellationToken);
-		var title = await connection.QueryFirstAsync<string>(sql);
+		using DbConnection connection = await OpenConnectionAsync(TestContext.Current.CancellationToken);
+		string title = await connection.QueryFirstAsync<string>(sql);
 		Assert.Equal("For Those About To Rock We Salute You", title);
 	}
 	// # --8<-- [end:RunTests]

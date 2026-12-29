@@ -77,11 +77,8 @@ public sealed class ArangoDbBuilder : ContainerBuilder<ArangoDbBuilder, ArangoDb
 	/// </remarks>
 	/// <param name="password">The ArangoDb password.</param>
 	/// <returns>A configured instance of <see cref="ArangoDbBuilder" />.</returns>
-	public ArangoDbBuilder WithPassword(string password)
-	{
-		return Merge(DockerResourceConfiguration, new ArangoDbConfiguration(password: password))
+	public ArangoDbBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new ArangoDbConfiguration(password: password))
 			.WithEnvironment("ARANGO_ROOT_PASSWORD", password);
-	}
 
 	/// <inheritdoc />
 	public override ArangoDbContainer Build()
@@ -91,14 +88,11 @@ public sealed class ArangoDbBuilder : ContainerBuilder<ArangoDbBuilder, ArangoDb
 	}
 
 	/// <inheritdoc />
-	protected override ArangoDbBuilder Init()
-	{
-		return base.Init()
+	protected override ArangoDbBuilder Init() => base.Init()
 			.WithPortBinding(ARANGO_DB_PORT, true)
 			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new ArangoDbConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Have fun!"));
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -111,20 +105,11 @@ public sealed class ArangoDbBuilder : ContainerBuilder<ArangoDbBuilder, ArangoDb
 	}
 
 	/// <inheritdoc />
-	protected override ArangoDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new ArangoDbConfiguration(resourceConfiguration));
-	}
+	protected override ArangoDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new ArangoDbConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override ArangoDbBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new ArangoDbConfiguration(resourceConfiguration));
-	}
+	protected override ArangoDbBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new ArangoDbConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override ArangoDbBuilder Merge(ArangoDbConfiguration oldValue, ArangoDbConfiguration newValue)
-	{
-		return new ArangoDbBuilder(new ArangoDbConfiguration(oldValue, newValue));
-	}
+	protected override ArangoDbBuilder Merge(ArangoDbConfiguration oldValue, ArangoDbConfiguration newValue) => new(new ArangoDbConfiguration(oldValue, newValue));
 }

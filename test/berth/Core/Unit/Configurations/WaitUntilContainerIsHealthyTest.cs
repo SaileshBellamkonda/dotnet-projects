@@ -4,20 +4,15 @@
 namespace GoldBull.Berth.Tests.Unit;
 
 [SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The expected value is in lower case.")]
-public sealed class WaitUntilContainerIsHealthyTest : IClassFixture<HealthCheckFixture>
+public sealed class WaitUntilContainerIsHealthyTest(HealthCheckFixture image) : IClassFixture<HealthCheckFixture>
 {
-	private readonly IImage _image;
-
-	public WaitUntilContainerIsHealthyTest(HealthCheckFixture image)
-	{
-		_image = image;
-	}
+	private readonly IImage _image = image;
 
 	[Fact]
 	public async Task ContainerHealthCheckShouldBeHealthy()
 	{
 		// Given
-		var container = new ContainerBuilder(_image)
+		IContainer container = new ContainerBuilder(_image)
 			.WithEnvironment("START_HEALTHY", bool.TrueString.ToLowerInvariant())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilContainerIsHealthy(10))
 			.Build();
@@ -34,7 +29,7 @@ public sealed class WaitUntilContainerIsHealthyTest : IClassFixture<HealthCheckF
 	public async Task ContainerHealthCheckShouldBeUnhealthy()
 	{
 		// Given
-		var container = new ContainerBuilder(_image)
+		IContainer container = new ContainerBuilder(_image)
 			.WithEnvironment("START_HEALTHY", bool.FalseString.ToLowerInvariant())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilContainerIsHealthy(10))
 			.Build();

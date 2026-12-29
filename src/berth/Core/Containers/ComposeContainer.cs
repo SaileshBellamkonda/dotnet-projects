@@ -75,7 +75,7 @@ public sealed class ComposeContainer : Resource
 	/// <exception cref="NotSupportedException">The compose files use something that is not supported.</exception>
 	public async Task StartAsync(CancellationToken ct = default)
 	{
-		using var disposable = await AcquireLockAsync(ct)
+		using IDisposable disposable = await AcquireLockAsync(ct)
 			.ConfigureAwait(false);
 
 		await UnsafeCreateAsync(ct)
@@ -89,7 +89,7 @@ public sealed class ComposeContainer : Resource
 	/// <returns>Task that completes when they are removed.</returns>
 	public async Task StopAsync(CancellationToken ct = default)
 	{
-		using var disposable = await AcquireLockAsync(ct)
+		using IDisposable disposable = await AcquireLockAsync(ct)
 			.ConfigureAwait(false);
 
 		await UnsafeDeleteAsync(ct)
@@ -102,10 +102,7 @@ public sealed class ComposeContainer : Resource
 	/// <param name="serviceName">The service name.</param>
 	/// <param name="servicePort">The container port.</param>
 	/// <returns>The host.</returns>
-	public string GetServiceHost(string serviceName, ushort servicePort)
-	{
-		return GetServiceInstanceHost(serviceName, ComposeServiceName.FIRST_INSTANCE, servicePort);
-	}
+	public string GetServiceHost(string serviceName, ushort servicePort) => GetServiceInstanceHost(serviceName, ComposeServiceName.FIRST_INSTANCE, servicePort);
 
 	/// <summary>
 	/// Gets the host under which the test host reaches an exposed port of one instance of a service.
@@ -126,10 +123,7 @@ public sealed class ComposeContainer : Resource
 	/// <param name="serviceName">The service name.</param>
 	/// <param name="servicePort">The container port.</param>
 	/// <returns>The host port.</returns>
-	public ushort GetServicePort(string serviceName, ushort servicePort)
-	{
-		return GetServiceInstancePort(serviceName, ComposeServiceName.FIRST_INSTANCE, servicePort);
-	}
+	public ushort GetServicePort(string serviceName, ushort servicePort) => GetServiceInstancePort(serviceName, ComposeServiceName.FIRST_INSTANCE, servicePort);
 
 	/// <summary>
 	/// Gets the host port of an exposed port of one instance of a service.
@@ -149,10 +143,7 @@ public sealed class ComposeContainer : Resource
 	/// </summary>
 	/// <param name="serviceName">The service name.</param>
 	/// <returns>The container.</returns>
-	public IContainer GetServiceContainer(string serviceName)
-	{
-		return GetServiceInstanceContainer(serviceName, ComposeServiceName.FIRST_INSTANCE);
-	}
+	public IContainer GetServiceContainer(string serviceName) => GetServiceInstanceContainer(serviceName, ComposeServiceName.FIRST_INSTANCE);
 
 	/// <summary>
 	/// Gets the container of one instance of a service.
@@ -161,18 +152,12 @@ public sealed class ComposeContainer : Resource
 	/// <param name="instance">The instance, from 1.</param>
 	/// <returns>The container.</returns>
 	/// <exception cref="ComposeServiceNotFoundException">No container of the instance was started.</exception>
-	public IContainer GetServiceInstanceContainer(string serviceName, ushort instance)
-	{
-		return _deployment != null && _deployment.Services.TryGetValue((serviceName, instance), out var container)
+	public IContainer GetServiceInstanceContainer(string serviceName, ushort instance) => _deployment != null && _deployment.Services.TryGetValue((serviceName, instance), out IContainer? container)
 			? container
 			: throw new ComposeServiceNotFoundException(ComposeServiceName.GetDisplayName(serviceName, instance), ProjectName);
-	}
 
 	/// <inheritdoc />
-	protected override bool Exists()
-	{
-		return _deployment != null;
-	}
+	protected override bool Exists() => _deployment != null;
 
 	/// <inheritdoc />
 	protected override async Task UnsafeCreateAsync(CancellationToken ct = default)
@@ -184,7 +169,7 @@ public sealed class ComposeContainer : Resource
 			return;
 		}
 
-		var project = await _read(ct)
+		ComposeProject project = await _read(ct)
 			.ConfigureAwait(false);
 
 		// Kept when the start fails, so that disposing removes what was made.
@@ -227,22 +212,22 @@ public sealed class ComposeContainer : Resource
 
 	private async Task<ComposeProject> ReadAsync(CancellationToken ct)
 	{
-		var runtime = RuntimeProvider.Get(_configuration.Runtime);
+		IContainerRuntime runtime = RuntimeProvider.Get(_configuration.Runtime);
 
 		// The container that reads the files, where there is one, is cleaned up like any other.
 		await SessionCleanup.StartAsync(_configuration.SessionId, runtime, _configuration.Logger, ct)
 			.ConfigureAwait(false);
 
-		var environment = _configuration.Environment ?? new Dictionary<string, string>();
+		IReadOnlyDictionary<string, string> environment = _configuration.Environment ?? new Dictionary<string, string>();
 
 		return await new ComposeReader(runtime, new CliRunner(), _configuration.Labels)
-			.ReadAsync(_configuration.ComposeFiles.ToList(), ProjectName, environment, ct)
+			.ReadAsync([.. _configuration.ComposeFiles], ProjectName, environment, ct)
 			.ConfigureAwait(false);
 	}
 
 	private void ThrowIfServiceNotExposed(string serviceName, ushort instance, ushort servicePort)
 	{
-		if (!(_configuration.ExposedServices ?? Enumerable.Empty<ComposeExposedService>()).Any(service => service.ServiceName == serviceName && service.Instance == instance && service.Port == servicePort))
+		if (!(_configuration.ExposedServices ?? []).Any(service => service.ServiceName == serviceName && service.Instance == instance && service.Port == servicePort))
 		{
 			throw new ComposeServiceNotExposedException(ComposeServiceName.GetDisplayName(serviceName, instance), servicePort);
 		}

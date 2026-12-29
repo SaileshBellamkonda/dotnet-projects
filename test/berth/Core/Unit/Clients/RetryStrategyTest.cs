@@ -14,9 +14,9 @@ public sealed class RetryStrategyTest
 	public async Task DoesNotRetrySuccessfulAction()
 	{
 		// Given
-		var attempts = 0;
+		int attempts = 0;
 
-		var retries = 0;
+		int retries = 0;
 
 		var retryStrategy = new NoDelayRetryStrategy();
 		_ = retryStrategy
@@ -42,7 +42,7 @@ public sealed class RetryStrategyTest
 	public async Task RetriesFailureWhenRetryConditionMatches()
 	{
 		// Given
-		var attempts = 0;
+		int attempts = 0;
 
 		var retryStrategy = new NoDelayRetryStrategy();
 		_ = retryStrategy
@@ -65,7 +65,7 @@ public sealed class RetryStrategyTest
 	public async Task DoesNotRetryFailureWhenRetryConditionDoesNotMatch()
 	{
 		// Given
-		var attempts = 0;
+		int attempts = 0;
 
 		var exception = new InvalidOperationException();
 
@@ -75,7 +75,7 @@ public sealed class RetryStrategyTest
 			.WithRetryOn(_ => false);
 
 		// When
-		var actualException = await Assert.ThrowsAsync<InvalidOperationException>(() => retryStrategy.ExecuteAsync(_ =>
+		InvalidOperationException actualException = await Assert.ThrowsAsync<InvalidOperationException>(() => retryStrategy.ExecuteAsync(_ =>
 			{
 				attempts++;
 				return Task.FromException(exception);
@@ -92,7 +92,7 @@ public sealed class RetryStrategyTest
 	public async Task SucceedsOnFinalAttempt()
 	{
 		// Given
-		var attempts = 0;
+		int attempts = 0;
 
 		var retryAttempts = new List<int>();
 
@@ -119,7 +119,7 @@ public sealed class RetryStrategyTest
 	public async Task RethrowsFailureAfterMaximumAttempts()
 	{
 		// Given
-		var attempts = 0;
+		int attempts = 0;
 
 		var exception = new InvalidOperationException();
 
@@ -129,7 +129,7 @@ public sealed class RetryStrategyTest
 			.WithRetryOn(_ => true);
 
 		// When
-		var actualException = await Assert.ThrowsAsync<InvalidOperationException>(() => retryStrategy.ExecuteAsync(_ =>
+		InvalidOperationException actualException = await Assert.ThrowsAsync<InvalidOperationException>(() => retryStrategy.ExecuteAsync(_ =>
 			{
 				attempts++;
 				return Task.FromException(exception);
@@ -152,10 +152,7 @@ public sealed class RetryStrategyTest
 			.WithRetryOn(_ => true);
 
 		// When
-		_ = await Assert.ThrowsAsync<InvalidOperationException>(() => retryStrategy.ExecuteAsync(_ =>
-			{
-				return Task.FromException(new InvalidOperationException());
-			}, TestContext.Current.CancellationToken))
+		_ = await Assert.ThrowsAsync<InvalidOperationException>(() => retryStrategy.ExecuteAsync(_ => Task.FromException(new InvalidOperationException()), TestContext.Current.CancellationToken))
 			.ConfigureAwait(true);
 
 		// Then
@@ -168,7 +165,7 @@ public sealed class RetryStrategyTest
 	public async Task DoesNotStartActionWhenAlreadyCanceled()
 	{
 		// Given
-		var attempts = 0;
+		int attempts = 0;
 
 		using var cts = new CancellationTokenSource();
 		cts.Cancel();
@@ -194,7 +191,7 @@ public sealed class RetryStrategyTest
 	public async Task DoesNotRetryCallerCancellation()
 	{
 		// Given
-		var attempts = 0;
+		int attempts = 0;
 
 		using var cts = new CancellationTokenSource();
 
@@ -221,7 +218,7 @@ public sealed class RetryStrategyTest
 	public async Task StopsWhenCanceledDuringDelay()
 	{
 		// Given
-		var attempts = 0;
+		int attempts = 0;
 
 		using var cts = new CancellationTokenSource();
 
@@ -245,24 +242,19 @@ public sealed class RetryStrategyTest
 	/// <summary>
 	/// A retry strategy that records the requested delays instead of waiting for them.
 	/// </summary>
-	private sealed class NoDelayRetryStrategy : RetryStrategy
+	/// <remarks>
+	/// Initializes a new instance of the <see cref="NoDelayRetryStrategy" /> class.
+	/// </remarks>
+	/// <param name="cts">The cancellation token source to cancel while waiting for the next attempt.</param>
+	private sealed class NoDelayRetryStrategy(CancellationTokenSource? cts = null) : RetryStrategy
 	{
-		private readonly CancellationTokenSource? _cts;
-
-		/// <summary>
-		/// Initializes a new instance of the <see cref="NoDelayRetryStrategy" /> class.
-		/// </summary>
-		/// <param name="cts">The cancellation token source to cancel while waiting for the next attempt.</param>
-		public NoDelayRetryStrategy(CancellationTokenSource? cts = null)
-		{
-			_cts = cts;
-		}
+		private readonly CancellationTokenSource? _cts = cts;
 
 		/// <summary>
 		/// Gets the requested delays.
 		/// </summary>
 		public IList<TimeSpan> Delays { get; }
-			= new List<TimeSpan>();
+			= [];
 
 		/// <inheritdoc />
 		protected override Task DelayAsync(TimeSpan delay, CancellationToken ct)

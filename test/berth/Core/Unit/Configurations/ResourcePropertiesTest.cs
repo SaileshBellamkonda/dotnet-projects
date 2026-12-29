@@ -6,43 +6,31 @@ namespace GoldBull.Berth.Tests.Unit;
 [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
 public sealed class ResourcePropertiesTest
 {
-	private static readonly string ResourceIdOrName = Guid.NewGuid().ToString("D");
+	private static readonly string _resourceIdOrName = Guid.NewGuid().ToString("D");
 
-	private static readonly IBerthClient Client = new BerthClient(RuntimeProvider.Get(null), NullLogger.Instance);
-
-	[Fact]
-	public async Task QueryNotExistingDockerContainerById()
-	{
-		Assert.False(await Client.Container.ExistsWithIdAsync(ResourceIdOrName, TestContext.Current.CancellationToken)
-			.ConfigureAwait(true));
-	}
+	private static readonly IBerthClient _client = new BerthClient(RuntimeProvider.Get(null), NullLogger.Instance);
 
 	[Fact]
-	public async Task QueryNotExistingDockerImageById()
-	{
-		Assert.False(await Client.Image.ExistsWithIdAsync(ResourceIdOrName, TestContext.Current.CancellationToken)
+	public async Task QueryNotExistingDockerContainerById() => Assert.False(await _client.Container.ExistsWithIdAsync(_resourceIdOrName, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true));
-	}
 
 	[Fact]
-	public async Task QueryNotExistingDockerNetworkById()
-	{
-		Assert.False(await Client.Network.ExistsWithIdAsync(ResourceIdOrName, TestContext.Current.CancellationToken)
+	public async Task QueryNotExistingDockerImageById() => Assert.False(await _client.Image.ExistsWithIdAsync(_resourceIdOrName, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true));
-	}
 
 	[Fact]
-	public async Task QueryNotExistingDockerVolumeById()
-	{
-		Assert.False(await Client.Volume.ExistsWithIdAsync(ResourceIdOrName, TestContext.Current.CancellationToken)
+	public async Task QueryNotExistingDockerNetworkById() => Assert.False(await _client.Network.ExistsWithIdAsync(_resourceIdOrName, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true));
-	}
+
+	[Fact]
+	public async Task QueryNotExistingDockerVolumeById() => Assert.False(await _client.Volume.ExistsWithIdAsync(_resourceIdOrName, TestContext.Current.CancellationToken)
+			.ConfigureAwait(true));
 
 	[Fact]
 	public async Task QueryContainerInformationOfCreatedContainer()
 	{
 		// Given
-		var container = new ContainerBuilder(CommonImages.Nginx)
+		IContainer container = new ContainerBuilder(CommonImages.Nginx)
 			.Build();
 
 		// When
@@ -61,7 +49,7 @@ public sealed class ResourcePropertiesTest
 	public async Task QueryContainerInformationOfNotCreatedContainer()
 	{
 		// Given
-		var container = new ContainerBuilder(CommonImages.Nginx)
+		IContainer container = new ContainerBuilder(CommonImages.Nginx)
 			.Build();
 
 		// When
@@ -82,7 +70,7 @@ public sealed class ResourcePropertiesTest
 	public async Task QueryImageInformationOfNotCreatedImage()
 	{
 		// Given
-		var image = new ImageFromDockerfileBuilder()
+		IFutureDockerImage image = new ImageFromDockerfileBuilder()
 			.Build();
 
 		// When
@@ -95,14 +83,14 @@ public sealed class ResourcePropertiesTest
 		Assert.Throws<InvalidOperationException>(() => image.Tag);
 		Assert.Throws<InvalidOperationException>(() => image.Digest);
 		Assert.Throws<InvalidOperationException>(() => image.FullName);
-		Assert.Throws<InvalidOperationException>(() => image.GetHostname());
+		Assert.Throws<InvalidOperationException>(image.GetHostname);
 	}
 
 	[Fact]
 	public async Task QueryNetworkInformationOfNotCreatedNetwork()
 	{
 		// Given
-		var network = new NetworkBuilder().Build();
+		INetwork network = new NetworkBuilder().Build();
 
 		// When
 		await Task.CompletedTask
@@ -116,7 +104,7 @@ public sealed class ResourcePropertiesTest
 	public async Task QueryVolumeInformationOfNotCreatedVolume()
 	{
 		// Given
-		var volume = new VolumeBuilder().Build();
+		IVolume volume = new VolumeBuilder().Build();
 
 		// When
 		await Task.CompletedTask

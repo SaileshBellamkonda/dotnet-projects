@@ -1,22 +1,18 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+using Seq.Api.Model.Events;
+
 namespace GoldBull.Berth.Modules.Seq;
 
 public sealed class SeqContainerTest : IAsyncLifetime
 {
 	private readonly SeqContainer _seqContainer = new SeqBuilder(TestSession.GetImageFromDockerfile()).WithAcceptLicenseAgreement(true).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _seqContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _seqContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _seqContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _seqContainer.DisposeAsync();
 
 	// Explicit: starting the image means accepting the Seq End User Licence Agreement (ACCEPT_EULA=Y), which this
 	// repository does not do. Run it only if you accept that agreement yourself.
@@ -28,12 +24,12 @@ public sealed class SeqContainerTest : IAsyncLifetime
 		// Given
 		const string helloWorld = "Hello, World!";
 
-		var endpoint = _seqContainer.GetEndpoint();
+		string endpoint = _seqContainer.GetEndpoint();
 
 		var loggerFactory = new LoggerFactory();
 		loggerFactory.AddSeq(endpoint);
 
-		var logger = loggerFactory.CreateLogger(nameof(SeqContainerTest));
+		ILogger logger = loggerFactory.CreateLogger(nameof(SeqContainerTest));
 		logger.LogInformation(helloWorld);
 
 		// Ensure pending messages are sent before querying.
@@ -42,12 +38,12 @@ public sealed class SeqContainerTest : IAsyncLifetime
 		using var connection = new SeqConnection(endpoint);
 
 		// When
-		var events = await connection.Events.ListAsync(cancellationToken: TestContext.Current.CancellationToken)
+		List<EventEntity> events = await connection.Events.ListAsync(cancellationToken: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
-		Assert.Single(events);
-		Assert.Equal(helloWorld, events[0].MessageTemplateTokens.Last().Text);
+		var item = Assert.Single(events);
+		Assert.Equal(helloWorld, item.MessageTemplateTokens[^1].Text);
 		Assert.Equal(_seqContainer.GetEndpoint(), _seqContainer.GetConnectionString());
 	}
 }

@@ -1,12 +1,14 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+using DotPulsar.Abstractions;
+
 namespace GoldBull.Berth.Modules.Pulsar;
 
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
 public abstract class PulsarContainerTest : IAsyncLifetime
 {
-	private static readonly IReadOnlyDictionary<string, string> MemorySettings = new Dictionary<string, string> { { "PULSAR_MEM", "-Xms256m -Xmx512m" } };
+	private static readonly IReadOnlyDictionary<string, string> _memorySettings = new Dictionary<string, string> { { "PULSAR_MEM", "-Xms256m -Xmx512m" } };
 
 	private readonly PulsarContainer _pulsarContainer;
 
@@ -19,11 +21,8 @@ public abstract class PulsarContainerTest : IAsyncLifetime
 	}
 
 	// # --8<-- [start:UsePulsarContainer]
-	public async ValueTask InitializeAsync()
-	{
-		await _pulsarContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _pulsarContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -40,25 +39,25 @@ public abstract class PulsarContainerTest : IAsyncLifetime
 		// Given
 		const string helloPulsar = "Hello, Pulsar!";
 
-		var topic = "persistent://public/default/" + Guid.NewGuid().ToString("D");
+		string topic = "persistent://public/default/" + Guid.NewGuid().ToString("D");
 
-		var name = Guid.NewGuid().ToString("D");
+		string name = Guid.NewGuid().ToString("D");
 
-		var clientBuilder = PulsarClient.Builder().ServiceUrl(new Uri(_pulsarContainer.GetBrokerAddress()));
+		IPulsarClientBuilder clientBuilder = PulsarClient.Builder().ServiceUrl(new Uri(_pulsarContainer.GetBrokerAddress()));
 
 		if (_authenticationEnabled)
 		{
-			var authToken = await _pulsarContainer.CreateAuthenticationTokenAsync(Timeout.InfiniteTimeSpan, TestContext.Current.CancellationToken);
+			string authToken = await _pulsarContainer.CreateAuthenticationTokenAsync(Timeout.InfiniteTimeSpan, TestContext.Current.CancellationToken);
 			_ = clientBuilder.Authentication(new TokenAuthentication(authToken));
 		}
 
-		await using var client = clientBuilder.Build();
+		await using IPulsarClient client = clientBuilder.Build();
 
-		await using var producer = client.NewProducer(Schema.String)
+		await using IProducer<string> producer = client.NewProducer(Schema.String)
 			.Topic(topic)
 			.Create();
 
-		await using var consumer = client.NewConsumer(Schema.String)
+		await using IConsumer<string> consumer = client.NewConsumer(Schema.String)
 			.Topic(topic)
 			.SubscriptionName(name)
 			.Create();
@@ -73,7 +72,7 @@ public abstract class PulsarContainerTest : IAsyncLifetime
 		_ = await producer.Send(helloPulsar, cancellationToken: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var message = await consumer.Receive(TestContext.Current.CancellationToken)
+		IMessage<string> message = await consumer.Receive(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -82,10 +81,7 @@ public abstract class PulsarContainerTest : IAsyncLifetime
 	}
 	// # --8<-- [end:UsePulsarContainer]
 
-	protected virtual ValueTask DisposeAsyncCore()
-	{
-		return _pulsarContainer.DisposeAsync();
-	}
+	protected virtual ValueTask DisposeAsyncCore() => _pulsarContainer.DisposeAsync();
 
 	// # --8<-- [start:CreatePulsarContainer]
 	[UsedImplicitly]
@@ -93,7 +89,7 @@ public abstract class PulsarContainerTest : IAsyncLifetime
 	{
 		public PulsarDefaultConfiguration()
 			: base(new PulsarBuilder(TestSession.GetImageFromDockerfile())
-				.WithEnvironment(MemorySettings)
+				.WithEnvironment(_memorySettings)
 				.Build(), false)
 		{
 		}
@@ -106,7 +102,7 @@ public abstract class PulsarContainerTest : IAsyncLifetime
 		public PulsarAuthConfiguration()
 			: base(new PulsarBuilder(TestSession.GetImageFromDockerfile())
 				.WithAuthentication()
-				.WithEnvironment(MemorySettings)
+				.WithEnvironment(_memorySettings)
 				.Build(), true)
 		{
 		}
@@ -117,7 +113,7 @@ public abstract class PulsarContainerTest : IAsyncLifetime
 	{
 		public PulsarV4Configuration()
 			: base(new PulsarBuilder(TestSession.GetImageFromDockerfile(stage: "v4_0_2"))
-				.WithEnvironment(MemorySettings)
+				.WithEnvironment(_memorySettings)
 				.Build(), false)
 		{
 		}
@@ -129,7 +125,7 @@ public abstract class PulsarContainerTest : IAsyncLifetime
 		public PulsarV4AuthConfiguration()
 			: base(new PulsarBuilder(TestSession.GetImageFromDockerfile(stage: "v4_0_2"))
 				.WithAuthentication()
-				.WithEnvironment(MemorySettings)
+				.WithEnvironment(_memorySettings)
 				.Build(), true)
 		{
 		}

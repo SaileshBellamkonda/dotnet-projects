@@ -156,12 +156,12 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// Appends command arguments to the container configuration.
 	/// </summary>
 	/// <remarks>
-	/// For modules, the specified command arguments are appended to the already pre-configured command.
-	///
+	/// <para>For modules, the specified command arguments are appended to the already pre-configured command.</para>
+	/// <para>
 	/// To overwrite or replace an already pre-configured command, use <see cref="WithCommand(ComposableEnumerable{string})" />
 	/// with <see cref="OverwriteEnumerable{T}" />.
-	///
-	/// For more information and examples, see
+	/// </para>
+	/// <para>For more information and examples, see</para>
 	/// </remarks>
 	/// <param name="command">A list of commands, "executable", "param1", "param2" or "param1", "param2".</param>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
@@ -172,13 +172,15 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// Appends command arguments to the container configuration.
 	/// </summary>
 	/// <remarks>
+	/// <para>
 	/// The <see cref="ComposableEnumerable{T}" /> parameter controls how the specified command arguments are composed
 	/// with the existing container configuration.
-	///
+	/// </para>
+	/// <para>
 	/// Use <see cref="AppendEnumerable{T}" /> to append command arguments, or <see cref="OverwriteEnumerable{T}" /> to
 	/// overwrite or replace an already pre-configured command.
-	///
-	/// For more information and examples, see
+	/// </para>
+	/// <para>For more information and examples, see</para>
 	/// </remarks>
 	/// <param name="command">A list of commands, "executable", "param1", "param2" or "param1", "param2".</param>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
@@ -397,14 +399,16 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// Copies a file from a URL to the container before it starts.
 	/// </summary>
 	/// <remarks>
+	/// <para>
 	/// If the Uri scheme corresponds to a file, the content is copied to the target
 	/// directory path. If the Uri scheme corresponds to HTTP or HTTPS, the content is
 	/// copied to the target file path.
-	///
-	/// The Uri scheme must be either <c>http</c>, <c>https</c> or <c>file</c>.
-	///
+	/// </para>
+	/// <para>The Uri scheme must be either <c>http</c>, <c>https</c> or <c>file</c>.</para>
+	/// <para>
 	/// If you prefer to copy a file to a specific target file path instead of a
 	/// directory, use: <see cref="WithResourceMapping(FileInfo, FileInfo, uint, uint, UnixFileModes)" />.
+	/// </para>
 	/// </remarks>
 	/// <param name="source">The source URL of the file to be copied.</param>
 	/// <param name="target">The target directory path to copy the file to.</param>
@@ -419,17 +423,20 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// Copies a file from a URL to the container before it starts.
 	/// </summary>
 	/// <remarks>
+	/// <para>
 	/// If the Uri scheme corresponds to a file, the content is copied to the target
 	/// directory path. If the Uri scheme corresponds to HTTP or HTTPS, the content is
 	/// copied to the target file path.
-	///
-	/// The Uri scheme must be either <c>http</c>, <c>https</c> or <c>file</c>.
-	///
+	/// </para>
+	/// <para>The Uri scheme must be either <c>http</c>, <c>https</c> or <c>file</c>.</para>
+	/// <para>
 	/// If you prefer to copy a file to a specific target file path instead of a
 	/// directory, use: <see cref="WithResourceMapping(Uri, FilePath, uint, uint, UnixFileModes)" />.
-	///
+	/// </para>
+	/// <para>
 	/// The filename is taken from the source and copied flat into the target directory.
 	/// Any source directory structure is not preserved.
+	/// </para>
 	/// </remarks>
 	/// <param name="source">The source URL of the file to be copied.</param>
 	/// <param name="target">The target directory path to copy the file to.</param>
@@ -452,11 +459,12 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// Copies a file from a URL to the container before it starts.
 	/// </summary>
 	/// <remarks>
+	/// <para>
 	/// If the Uri scheme corresponds to a file, the content is copied to the target
 	/// directory path. If the Uri scheme corresponds to HTTP or HTTPS, the content is
 	/// copied to the target file path.
-	///
-	/// The Uri scheme must be either <c>http</c>, <c>https</c> or <c>file</c>.
+	/// </para>
+	/// <para>The Uri scheme must be either <c>http</c>, <c>https</c> or <c>file</c>.</para>
 	/// </remarks>
 	/// <param name="source">The source URL of the file to be copied.</param>
 	/// <param name="target">The target file path to copy the file to.</param>
@@ -471,11 +479,12 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// Copies a file from a URL to the container before it starts.
 	/// </summary>
 	/// <remarks>
+	/// <para>
 	/// If the Uri scheme corresponds to a file, the content is copied to the target
 	/// directory path. If the Uri scheme corresponds to HTTP or HTTPS, the content is
 	/// copied to the target file path.
-	///
-	/// The Uri scheme must be either <c>http</c>, <c>https</c> or <c>file</c>.
+	/// </para>
+	/// <para>The Uri scheme must be either <c>http</c>, <c>https</c> or <c>file</c>.</para>
 	/// </remarks>
 	/// <param name="source">The source URL of the file to be copied.</param>
 	/// <param name="target">The target file path to copy the file to.</param>

@@ -10,7 +10,7 @@ namespace GoldBull.Berth.Clients;
 internal sealed class AttachedStream : IAsyncDisposable
 {
 	// The copy of a stopped container ends on its own once all output is written; the limit is for a consumer that hangs.
-	private static readonly TimeSpan DrainTimeout = TimeSpan.FromSeconds(30);
+	private static readonly TimeSpan _drainTimeout = TimeSpan.FromSeconds(30);
 
 	private readonly CancellationTokenSource _cts;
 
@@ -47,7 +47,7 @@ internal sealed class AttachedStream : IAsyncDisposable
 
 		try
 		{
-			var copy = await containers.StartAttachedAsync(id, outputConsumer.Stdout, outputConsumer.Stderr, cts.Token, ct)
+			Task copy = await containers.StartAttachedAsync(id, outputConsumer.Stdout, outputConsumer.Stderr, cts.Token, ct)
 				.ConfigureAwait(false);
 
 			return new AttachedStream(copy, cts, id, logger);
@@ -87,7 +87,7 @@ internal sealed class AttachedStream : IAsyncDisposable
 	/// <returns>Task that completes when the output is no longer copied.</returns>
 	public async Task DrainAsync()
 	{
-		_ = await Task.WhenAny(_copy, Task.Delay(DrainTimeout))
+		_ = await Task.WhenAny(_copy, Task.Delay(_drainTimeout))
 			.ConfigureAwait(false);
 
 		await DisposeAsync()

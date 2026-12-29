@@ -7,16 +7,10 @@ public sealed class WeaviateContainerTest : IAsyncLifetime
 {
 	private readonly WeaviateContainer _weaviateContainer = new WeaviateBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _weaviateContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _weaviateContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _weaviateContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _weaviateContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
@@ -27,7 +21,7 @@ public sealed class WeaviateContainerTest : IAsyncLifetime
 		httpClient.BaseAddress = new Uri(_weaviateContainer.GetBaseAddress());
 
 		// When
-		using var httpResponse = await httpClient.GetAsync(new Uri("v1/schema", UriKind.Relative), TestContext.Current.CancellationToken)
+		using HttpResponseMessage httpResponse = await httpClient.GetAsync(new Uri("v1/schema", UriKind.Relative), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then

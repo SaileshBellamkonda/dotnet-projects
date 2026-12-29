@@ -7,25 +7,19 @@ public sealed class SftpContainerTest : IAsyncLifetime
 {
 	private readonly SftpContainer _sftpContainer = new SftpBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _sftpContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _sftpContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _sftpContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _sftpContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task IsConnectedReturnsTrue()
 	{
 		// Given
-		var host = _sftpContainer.Hostname;
+		string host = _sftpContainer.Hostname;
 
-		var port = _sftpContainer.GetMappedPublicPort(SftpBuilder.SFTP_PORT);
+		ushort port = _sftpContainer.GetMappedPublicPort(SftpBuilder.SFTP_PORT);
 
 		using var sftpClient = new SftpClient(host, port, SftpBuilder.DEFAULT_USERNAME, SftpBuilder.DEFAULT_PASSWORD);
 

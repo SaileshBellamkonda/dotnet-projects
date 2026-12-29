@@ -7,14 +7,9 @@ namespace GoldBull.Berth.Tests.Unit;
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
 public static class BerthContainerCancellationTest
 {
-	public sealed class Cancel : IClassFixture<AlpineFixture>
+	public sealed class Cancel(AlpineFixture alpineFixture) : IClassFixture<AlpineFixture>
 	{
-		private readonly AlpineFixture _alpineFixture;
-
-		public Cancel(AlpineFixture alpineFixture)
-		{
-			_alpineFixture = alpineFixture;
-		}
+		private readonly AlpineFixture _alpineFixture = alpineFixture;
 
 		[Fact]
 		public async Task Start()
@@ -22,10 +17,10 @@ public static class BerthContainerCancellationTest
 			// Given
 			using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 
-			var expectedExceptions = new[] { typeof(TaskCanceledException), typeof(OperationCanceledException), typeof(TimeoutException), typeof(IOException) };
+			Type[] expectedExceptions = [typeof(TaskCanceledException), typeof(OperationCanceledException), typeof(TimeoutException), typeof(IOException)];
 
 			// When
-			var exception = await Assert.ThrowsAnyAsync<SystemException>(() => _alpineFixture.Container.StartAsync(cts.Token))
+			SystemException exception = await Assert.ThrowsAnyAsync<SystemException>(() => _alpineFixture.Container.StartAsync(cts.Token))
 				.ConfigureAwait(true);
 
 			// Then

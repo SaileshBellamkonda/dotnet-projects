@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Firestore;
 internal sealed class FirestoreConnectionStringProvider : ContainerConnectionStringProvider<FirestoreContainer, FirestoreConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetEmulatorEndpoint();
-	}
+	protected override string GetHostConnectionString() => Container.GetEmulatorEndpoint();
 }

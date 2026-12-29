@@ -16,10 +16,7 @@ public abstract class WaitStrategyModeTest : IAsyncLifetime
 			.Build();
 	}
 
-	public ValueTask InitializeAsync()
-	{
-		return ValueTask.CompletedTask;
-	}
+	public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
 	public async ValueTask DisposeAsync()
 	{
@@ -29,10 +26,7 @@ public abstract class WaitStrategyModeTest : IAsyncLifetime
 		GC.SuppressFinalize(this);
 	}
 
-	protected virtual ValueTask DisposeAsyncCore()
-	{
-		return _container.DisposeAsync();
-	}
+	protected virtual ValueTask DisposeAsyncCore() => _container.DisposeAsync();
 
 	public sealed class WaitStrategyModeRunningTest : WaitStrategyModeTest
 	{
@@ -44,7 +38,7 @@ public abstract class WaitStrategyModeTest : IAsyncLifetime
 		[Fact]
 		public async Task StartAsyncShouldNotSucceedWhenContainerIsNotRunning()
 		{
-			var exception = await Record.ExceptionAsync(() => _container.StartAsync(TestContext.Current.CancellationToken))
+			Exception? exception = await Record.ExceptionAsync(() => _container.StartAsync(TestContext.Current.CancellationToken))
 				.ConfigureAwait(true);
 
 			Assert.NotNull(exception);
@@ -62,7 +56,7 @@ public abstract class WaitStrategyModeTest : IAsyncLifetime
 		[Fact]
 		public async Task StartAsyncShouldSucceedWhenContainerIsNotRunning()
 		{
-			var exception = await Record.ExceptionAsync(() => _container.StartAsync(TestContext.Current.CancellationToken))
+			Exception? exception = await Record.ExceptionAsync(() => _container.StartAsync(TestContext.Current.CancellationToken))
 				.ConfigureAwait(true);
 
 			Assert.Null(exception);
@@ -71,9 +65,6 @@ public abstract class WaitStrategyModeTest : IAsyncLifetime
 
 	private sealed class WaitUntil : IWaitUntil
 	{
-		public Task<bool> UntilAsync(IContainer container)
-		{
-			return Task.FromResult(ContainerStates.Exited.Equals(container.State));
-		}
+		public Task<bool> UntilAsync(IContainer container) => Task.FromResult(ContainerStates.Exited.Equals(container.State));
 	}
 }

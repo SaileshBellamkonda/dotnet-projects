@@ -16,7 +16,7 @@ internal readonly struct UnixSocketMount : IMount
 	{
 		// If the Docker endpoint is a Unix socket, extract the socket path from the
 		// URI; otherwise, fallback to the default Unix socket path.
-		var source = "unix".Equals(dockerEndpoint?.Scheme, StringComparison.OrdinalIgnoreCase) ? dockerEndpoint.AbsolutePath : DOCKER_SOCKET_FILE_PATH;
+		string source = "unix".Equals(dockerEndpoint?.Scheme, StringComparison.OrdinalIgnoreCase) ? dockerEndpoint.AbsolutePath : DOCKER_SOCKET_FILE_PATH;
 
 		Type = MountType.Bind;
 
@@ -40,14 +40,8 @@ internal readonly struct UnixSocketMount : IMount
 	public string Target { get; }
 
 	/// <inheritdoc />
-	public Task CreateAsync(CancellationToken ct = default)
-	{
-		return Task.CompletedTask;
-	}
+	public Task CreateAsync(CancellationToken ct = default) => Task.CompletedTask;
 
 	/// <inheritdoc />
-	public Task DeleteAsync(CancellationToken ct = default)
-	{
-		return Task.CompletedTask;
-	}
+	public Task DeleteAsync(CancellationToken ct = default) => Task.CompletedTask;
 }

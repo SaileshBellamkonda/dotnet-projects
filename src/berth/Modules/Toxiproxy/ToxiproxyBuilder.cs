@@ -81,7 +81,7 @@ public sealed class ToxiproxyBuilder : ContainerBuilder<ToxiproxyBuilder, Toxipr
 	{
 		const int count = LAST_PROXIED_PORT - FIRST_PROXIED_PORT;
 
-		var toxiproxyBuilder = base.Init()
+		ToxiproxyBuilder toxiproxyBuilder = base.Init()
 			.WithPortBinding(TOXIPROXY_CONTROL_PORT, true)
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPath("/version").ForPort(TOXIPROXY_CONTROL_PORT)));
@@ -95,20 +95,11 @@ public sealed class ToxiproxyBuilder : ContainerBuilder<ToxiproxyBuilder, Toxipr
 	}
 
 	/// <inheritdoc />
-	protected override ToxiproxyBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new ToxiproxyConfiguration(resourceConfiguration));
-	}
+	protected override ToxiproxyBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new ToxiproxyConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override ToxiproxyBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new ToxiproxyConfiguration(resourceConfiguration));
-	}
+	protected override ToxiproxyBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new ToxiproxyConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override ToxiproxyBuilder Merge(ToxiproxyConfiguration oldValue, ToxiproxyConfiguration newValue)
-	{
-		return new ToxiproxyBuilder(new ToxiproxyConfiguration(oldValue, newValue));
-	}
+	protected override ToxiproxyBuilder Merge(ToxiproxyConfiguration oldValue, ToxiproxyConfiguration newValue) => new(new ToxiproxyConfiguration(oldValue, newValue));
 }

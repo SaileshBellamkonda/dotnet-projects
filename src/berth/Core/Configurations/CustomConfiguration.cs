@@ -3,49 +3,26 @@
 
 namespace GoldBull.Berth.Configurations;
 
-internal abstract class CustomConfiguration
+internal abstract class CustomConfiguration(IReadOnlyDictionary<string, string?> properties)
 {
-	private readonly IReadOnlyDictionary<string, string?> _properties;
+	private readonly IReadOnlyDictionary<string, string?> _properties = properties;
 
-	protected CustomConfiguration(IReadOnlyDictionary<string, string?> properties)
-	{
-		_properties = properties;
-	}
+	protected virtual Version? GetDockerApiVersion(string propertyName) => _properties.TryGetValue(propertyName, out string? propertyValue) && !string.IsNullOrEmpty(propertyValue) && Version.TryParse(propertyValue, out Version? dockerApiVersion) ? dockerApiVersion : null;
 
-	protected virtual Version? GetDockerApiVersion(string propertyName)
-	{
-		return _properties.TryGetValue(propertyName, out var propertyValue) && !string.IsNullOrEmpty(propertyValue) && Version.TryParse(propertyValue, out var dockerApiVersion) ? dockerApiVersion : null;
-	}
+	protected virtual string? GetDockerConfig(string propertyName) => GetPropertyValue<string>(propertyName);
 
-	protected virtual string? GetDockerConfig(string propertyName)
-	{
-		return GetPropertyValue<string>(propertyName);
-	}
+	protected virtual Uri? GetDockerHost(string propertyName) => _properties.TryGetValue(propertyName, out string? propertyValue) && !string.IsNullOrEmpty(propertyValue) && Uri.TryCreate(propertyValue, UriKind.RelativeOrAbsolute, out Uri? dockerHost) ? dockerHost : null;
 
-	protected virtual Uri? GetDockerHost(string propertyName)
-	{
-		return _properties.TryGetValue(propertyName, out var propertyValue) && !string.IsNullOrEmpty(propertyValue) && Uri.TryCreate(propertyValue, UriKind.RelativeOrAbsolute, out var dockerHost) ? dockerHost : null;
-	}
+	protected virtual string? GetDockerContext(string propertyName) => GetPropertyValue<string>(propertyName);
 
-	protected virtual string? GetDockerContext(string propertyName)
-	{
-		return GetPropertyValue<string>(propertyName);
-	}
+	protected virtual string? GetDockerHostOverride(string propertyName) => GetPropertyValue<string>(propertyName);
 
-	protected virtual string? GetDockerHostOverride(string propertyName)
-	{
-		return GetPropertyValue<string>(propertyName);
-	}
-
-	protected virtual string? GetDockerSocketOverride(string propertyName)
-	{
-		return GetPropertyValue<string>(propertyName);
-	}
+	protected virtual string? GetDockerSocketOverride(string propertyName) => GetPropertyValue<string>(propertyName);
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A value that is not JSON configures no registry credentials.")]
 	protected virtual JsonDocument? GetDockerAuthConfig(string propertyName)
 	{
-		_ = _properties.TryGetValue(propertyName, out var propertyValue);
+		_ = _properties.TryGetValue(propertyName, out string? propertyValue);
 
 		if (string.IsNullOrEmpty(propertyValue))
 		{
@@ -62,74 +39,47 @@ internal abstract class CustomConfiguration
 		}
 	}
 
-	protected virtual string? GetDockerCertPath(string propertyName)
-	{
-		return GetPropertyValue<string>(propertyName);
-	}
+	protected virtual string? GetDockerCertPath(string propertyName) => GetPropertyValue<string>(propertyName);
 
-	protected virtual bool GetDockerTls(string propertyName)
-	{
-		return GetPropertyValue<bool>(propertyName);
-	}
+	protected virtual bool GetDockerTls(string propertyName) => GetPropertyValue<bool>(propertyName);
 
-	protected virtual bool GetDockerTlsVerify(string propertyName)
-	{
-		return GetPropertyValue<bool>(propertyName);
-	}
+	protected virtual bool GetDockerTlsVerify(string propertyName) => GetPropertyValue<bool>(propertyName);
 
-	protected virtual bool GetCleanupDisabled(string propertyName)
-	{
-		return GetPropertyValue<bool>(propertyName);
-	}
+	protected virtual bool GetCleanupDisabled(string propertyName) => GetPropertyValue<bool>(propertyName);
 
-	protected virtual string? GetHubImageNamePrefix(string propertyName)
-	{
-		return GetPropertyValue<string>(propertyName);
-	}
+	protected virtual string? GetHubImageNamePrefix(string propertyName) => GetPropertyValue<string>(propertyName);
 
-	protected virtual ushort? GetWaitStrategyRetries(string propertyName)
-	{
-		return GetPropertyValue<ushort?>(propertyName);
-	}
+	protected virtual ushort? GetWaitStrategyRetries(string propertyName) => GetPropertyValue<ushort?>(propertyName);
 
-	protected virtual TimeSpan? GetWaitStrategyInterval(string propertyName)
-	{
-		return GetPropertyValue<TimeSpan?>(propertyName);
-	}
+	protected virtual TimeSpan? GetWaitStrategyInterval(string propertyName) => GetPropertyValue<TimeSpan?>(propertyName);
 
-	protected virtual TimeSpan? GetWaitStrategyTimeout(string propertyName)
-	{
-		return GetPropertyValue<TimeSpan?>(propertyName);
-	}
+	protected virtual TimeSpan? GetWaitStrategyTimeout(string propertyName) => GetPropertyValue<TimeSpan?>(propertyName);
 
-	protected virtual TimeSpan? GetNamedPipeConnectionTimeout(string propertyName)
-	{
-		return GetPropertyValue<TimeSpan?>(propertyName);
-	}
+	protected virtual TimeSpan? GetNamedPipeConnectionTimeout(string propertyName) => GetPropertyValue<TimeSpan?>(propertyName);
 
 	private T? GetPropertyValue<T>(string propertyName)
 	{
-		var type = Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T);
+		Type type = Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T);
 
-		var isNullable = type != typeof(T);
+		bool isNullable = type != typeof(T);
 
-		var hasValue = _properties.TryGetValue(propertyName, out var propertyValue);
+		bool hasValue = _properties.TryGetValue(propertyName, out string? propertyValue);
 
 		if (typeof(TimeSpan) == type)
 		{
-			return (T?)(object?)(hasValue && TimeSpan.TryParse(propertyValue, CultureInfo.InvariantCulture, out var result) && result > TimeSpan.Zero ? result : null);
+			return (T?)(object?)(hasValue && TimeSpan.TryParse(propertyValue, CultureInfo.InvariantCulture, out TimeSpan result) && result > TimeSpan.Zero ? result : null);
 		}
 
 		switch (Type.GetTypeCode(type))
 		{
 			case TypeCode.Boolean:
 				{
-					return (T?)(object?)(hasValue && bool.TryParse(propertyValue, out var result) ? result : isNullable ? null : "1".Equals(propertyValue, StringComparison.Ordinal));
+					return (T?)(object?)(hasValue && bool.TryParse(propertyValue, out bool result) ? result : isNullable ? null : "1".Equals(propertyValue, StringComparison.Ordinal));
 				}
 
 			case TypeCode.UInt16:
 				{
-					return (T?)(object?)(hasValue && ushort.TryParse(propertyValue, out var result) ? result : isNullable ? null : 0);
+					return (T?)(object?)(hasValue && ushort.TryParse(propertyValue, out ushort result) ? result : isNullable ? null : 0);
 				}
 
 			case TypeCode.String:

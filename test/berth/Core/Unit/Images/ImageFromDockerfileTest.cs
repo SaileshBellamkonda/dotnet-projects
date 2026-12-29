@@ -8,11 +8,11 @@ namespace GoldBull.Berth.Tests.Unit;
 [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
 public sealed class ImageFromDockerfileTest : IDisposable
 {
-	private readonly IList<string> _dockerfileArchiveFilePaths = new List<string>();
+	private readonly IList<string> _dockerfileArchiveFilePaths = [];
 
 	public void Dispose()
 	{
-		foreach (var dockerfileArchiveFilePath in _dockerfileArchiveFilePaths)
+		foreach (string dockerfileArchiveFilePath in _dockerfileArchiveFilePaths)
 		{
 			File.Delete(dockerfileArchiveFilePath);
 		}
@@ -22,8 +22,8 @@ public sealed class ImageFromDockerfileTest : IDisposable
 	public void DockerfileArchiveGetBaseImages()
 	{
 		// Given
-		var expected = new[]
-		{
+		DockerImage[] expected =
+		[
 			new DockerImage("mcr.microsoft.com/dotnet/sdk:8.0"),
 			new DockerImage("mcr.microsoft.com/dotnet/runtime:8.0"),
 			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-jammy"),
@@ -36,18 +36,20 @@ public sealed class ImageFromDockerfileTest : IDisposable
 			new DockerImage("mcr.microsoft.com/dotnet/sdk:8.0-alpine"),
 			new DockerImage("mcr.microsoft.com/dotnet/runtime:8.0-alpine"),
 			new DockerImage("mcr.microsoft.com/dotnet/sdk:8.0.414"),
-		};
+		];
 
 		IImage image = new DockerImage("localhost/gb-berth", Guid.NewGuid().ToString("D"), string.Empty);
 
 		// The Dockerfile does not contain a default value.
-		var buildArguments = new Dictionary<string, string>();
-		buildArguments.Add("SDK_VERSION_8_0", "8.0.414");
+		var buildArguments = new Dictionary<string, string>
+		{
+			{ "SDK_VERSION_8_0", "8.0.414" }
+		};
 
 		var dockerfileArchive = new DockerfileArchive(null, "Assets/pullBaseImages/", "Dockerfile", image, buildArguments, NullLogger.Instance);
 
 		// When
-		var actual = dockerfileArchive.GetBaseImages();
+		IEnumerable<IImage> actual = dockerfileArchive.GetBaseImages();
 
 		// Then
 		Assert.Equivalent(expected, actual);
@@ -59,8 +61,8 @@ public sealed class ImageFromDockerfileTest : IDisposable
 		// Given
 		var targetPlatform = new Platform("linux/s390x");
 
-		var expected = new[]
-		{
+		DockerImage[] expected =
+		[
 			new DockerImage("mcr.microsoft.com/dotnet/sdk:8.0", targetPlatform),
 			new DockerImage("mcr.microsoft.com/dotnet/runtime:8.0", targetPlatform),
 			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-jammy", targetPlatform),
@@ -73,18 +75,20 @@ public sealed class ImageFromDockerfileTest : IDisposable
 			new DockerImage("mcr.microsoft.com/dotnet/sdk:8.0-alpine"),
 			new DockerImage("mcr.microsoft.com/dotnet/runtime:8.0-alpine", targetPlatform),
 			new DockerImage("mcr.microsoft.com/dotnet/sdk:8.0.414", targetPlatform),
-		};
+		];
 
 		IImage image = new DockerImage("localhost/gb-berth", Guid.NewGuid().ToString("D"), string.Empty);
 
 		// The Dockerfile does not contain a default value.
-		var buildArguments = new Dictionary<string, string>();
-		buildArguments.Add("SDK_VERSION_8_0", "8.0.414");
+		var buildArguments = new Dictionary<string, string>
+		{
+			{ "SDK_VERSION_8_0", "8.0.414" }
+		};
 
 		var dockerfileArchive = new DockerfileArchive(null, "Assets/pullBaseImages/", "Dockerfile", image, buildArguments, NullLogger.Instance);
 
 		// When
-		var actual = dockerfileArchive.GetBaseImages(targetPlatform.Value);
+		IEnumerable<IImage> actual = dockerfileArchive.GetBaseImages(targetPlatform.Value);
 
 		// Then
 		Assert.Equivalent(expected, actual);
@@ -104,7 +108,7 @@ public sealed class ImageFromDockerfileTest : IDisposable
 
 		var dockerfileArchive = new DockerfileArchive(null, "Assets/", "Dockerfile", image, buildArguments, NullLogger.Instance);
 
-		var dockerfileArchiveFilePath = await dockerfileArchive.Tar(TestContext.Current.CancellationToken)
+		string dockerfileArchiveFilePath = await dockerfileArchive.Tar(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		_dockerfileArchiveFilePaths.Add(dockerfileArchiveFilePath);
@@ -112,11 +116,9 @@ public sealed class ImageFromDockerfileTest : IDisposable
 		// When
 		using (var tarOut = new FileStream(dockerfileArchiveFilePath, FileMode.Open, FileAccess.Read))
 		{
-			using (var tarIn = TarArchive.CreateInputTarArchive(tarOut, Encoding.Default))
-			{
-				tarIn.ProgressMessageEvent += (_, entry, _) => actual.Add(entry.Name);
-				tarIn.ListContents();
-			}
+			using var tarIn = TarArchive.CreateInputTarArchive(tarOut, Encoding.Default);
+			tarIn.ProgressMessageEvent += (_, entry, _) => actual.Add(entry.Name);
+			tarIn.ListContents();
 		}
 
 		// Then
@@ -134,10 +136,10 @@ public sealed class ImageFromDockerfileTest : IDisposable
 		var dockerfileArchive = new DockerfileArchive(null, "Assets/", "Dockerfile", image, buildArguments, NullLogger.Instance);
 
 		// When
-		var dockerfileArchiveFilePath1 = await dockerfileArchive.Tar(TestContext.Current.CancellationToken)
+		string dockerfileArchiveFilePath1 = await dockerfileArchive.Tar(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var dockerfileArchiveFilePath2 = await dockerfileArchive.Tar(TestContext.Current.CancellationToken)
+		string dockerfileArchiveFilePath2 = await dockerfileArchive.Tar(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		_dockerfileArchiveFilePaths.Add(dockerfileArchiveFilePath1);
@@ -163,7 +165,7 @@ public sealed class ImageFromDockerfileTest : IDisposable
 
 		var dockerfileArchive = new DockerfileArchive(null, "Assets/", "target/Dockerfile", image, buildArguments, NullLogger.Instance);
 
-		var dockerfileArchiveFilePath = await dockerfileArchive.Tar(TestContext.Current.CancellationToken)
+		string dockerfileArchiveFilePath = await dockerfileArchive.Tar(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		_dockerfileArchiveFilePaths.Add(dockerfileArchiveFilePath);
@@ -171,11 +173,9 @@ public sealed class ImageFromDockerfileTest : IDisposable
 		// When
 		using (var tarOut = new FileStream(dockerfileArchiveFilePath, FileMode.Open, FileAccess.Read))
 		{
-			using (var tarIn = TarArchive.CreateInputTarArchive(tarOut, Encoding.Default))
-			{
-				tarIn.ProgressMessageEvent += (_, entry, _) => actual.Add(entry.Name);
-				tarIn.ListContents();
-			}
+			using var tarIn = TarArchive.CreateInputTarArchive(tarOut, Encoding.Default);
+			tarIn.ProgressMessageEvent += (_, entry, _) => actual.Add(entry.Name);
+			tarIn.ListContents();
 		}
 
 		// Then
@@ -187,15 +187,15 @@ public sealed class ImageFromDockerfileTest : IDisposable
 	public async Task ThrowsDockerfileDoesNotExist()
 	{
 		// Given
-		var dockerfileDirectory = Directory.GetCurrentDirectory();
+		string dockerfileDirectory = Directory.GetCurrentDirectory();
 
-		var imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
+		IFutureDockerImage imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
 			.WithDockerfile("Dockerfile")
 			.WithDockerfileDirectory(dockerfileDirectory)
 			.Build();
 
 		// When
-		var exception = await Assert.ThrowsAsync<ArgumentException>(() => imageFromDockerfileBuilder.CreateAsync(TestContext.Current.CancellationToken))
+		ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(() => imageFromDockerfileBuilder.CreateAsync(TestContext.Current.CancellationToken))
 			.ConfigureAwait(true);
 
 		// Then
@@ -206,14 +206,14 @@ public sealed class ImageFromDockerfileTest : IDisposable
 	public async Task ThrowsDockerfileDirectoryDoesNotExist()
 	{
 		// Given
-		var dockerfileDirectory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("D"));
+		string dockerfileDirectory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("D"));
 
-		var imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
+		IFutureDockerImage imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
 			.WithDockerfileDirectory(dockerfileDirectory)
 			.Build();
 
 		// When
-		var exception = await Assert.ThrowsAsync<ArgumentException>(() => imageFromDockerfileBuilder.CreateAsync(TestContext.Current.CancellationToken))
+		ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(() => imageFromDockerfileBuilder.CreateAsync(TestContext.Current.CancellationToken))
 			.ConfigureAwait(true);
 
 		// Then
@@ -226,12 +226,12 @@ public sealed class ImageFromDockerfileTest : IDisposable
 		RuntimeSkips.IfNoScratchImages();
 
 		// Given
-		var imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
+		IFutureDockerImage imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
 			.WithDockerfileDirectory("Assets/scratch/")
 			.Build();
 
 		// When
-		var exception = await Record.ExceptionAsync(() => imageFromDockerfileBuilder.CreateAsync(TestContext.Current.CancellationToken))
+		Exception? exception = await Record.ExceptionAsync(() => imageFromDockerfileBuilder.CreateAsync(TestContext.Current.CancellationToken))
 			.ConfigureAwait(true);
 
 		// Then
@@ -253,7 +253,7 @@ public sealed class ImageFromDockerfileTest : IDisposable
 
 		IImage tag2 = new DockerImage(new DockerImage(string.Join("/", "localhost", "gb-berth", Guid.NewGuid().ToString("D"))));
 
-		var imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
+		IFutureDockerImage imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
 			.WithName(tag1)
 			.WithDockerfile(dockerfile)
 			.WithDockerfileDirectory("Assets/")
@@ -283,7 +283,7 @@ public sealed class ImageFromDockerfileTest : IDisposable
 		// Given
 		var logger = new TestLogger();
 
-		var imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
+		IFutureDockerImage imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
 			.WithDockerfileDirectory("Assets/target/")
 			.WithTarget("build")
 			.WithLogger(logger)
@@ -304,17 +304,17 @@ public sealed class ImageFromDockerfileTest : IDisposable
 	public async Task BuildsImageForPlatform()
 	{
 		// Given
-		var runtime = RuntimeProvider.Get(null);
+		IContainerRuntime runtime = RuntimeProvider.Get(null);
 
-		var versionResponse = await runtime.System.GetVersionAsync(TestContext.Current.CancellationToken)
+		VersionResponse versionResponse = await runtime.System.GetVersionAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Build the image for a platform other than the platform of the Docker host.
 		// The Dockerfile does not run an instruction, which keeps the build
 		// independent of an emulator such as QEMU.
-		var platform = "arm64".Equals(versionResponse.Arch, StringComparison.OrdinalIgnoreCase) ? "linux/amd64" : "linux/arm64";
+		string platform = "arm64".Equals(versionResponse.Arch, StringComparison.OrdinalIgnoreCase) ? "linux/amd64" : "linux/arm64";
 
-		var imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
+		IFutureDockerImage imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
 			.WithDockerfileDirectory("Assets/platform/")
 			.WithPlatform(platform)
 			.Build();
@@ -323,7 +323,7 @@ public sealed class ImageFromDockerfileTest : IDisposable
 			.ConfigureAwait(true);
 
 		// When
-		var imageInspectResponse = await runtime.Images.InspectAsync(imageFromDockerfileBuilder.FullName, TestContext.Current.CancellationToken)
+		ImageInspectResponse imageInspectResponse = await runtime.Images.InspectAsync(imageFromDockerfileBuilder.FullName, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -334,12 +334,12 @@ public sealed class ImageFromDockerfileTest : IDisposable
 	public async Task BuildFailureIncludesDetailedErrorMessage()
 	{
 		// Given
-		var imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
+		IFutureDockerImage imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
 			.WithDockerfileDirectory("Assets/buildFailure/")
 			.Build();
 
 		// When
-		var exception = await Assert.ThrowsAsync<ImageBuildFailedException>(() => imageFromDockerfileBuilder.CreateAsync(TestContext.Current.CancellationToken))
+		ImageBuildFailedException exception = await Assert.ThrowsAsync<ImageBuildFailedException>(() => imageFromDockerfileBuilder.CreateAsync(TestContext.Current.CancellationToken))
 			.ConfigureAwait(true);
 
 		// Then
@@ -352,7 +352,7 @@ public sealed class ImageFromDockerfileTest : IDisposable
 	private sealed class TestLogger : ILogger
 	{
 		public IList<string> Logs { get; }
-			= new List<string>();
+			= [];
 
 		public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
 			=> Logs.Add(formatter(state, exception));

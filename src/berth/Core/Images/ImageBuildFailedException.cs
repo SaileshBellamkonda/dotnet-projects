@@ -6,21 +6,16 @@ namespace GoldBull.Berth.Images;
 /// <summary>
 /// Represents an exception that is thrown when a Docker image build has failed.
 /// </summary>
+/// <remarks>
+/// Initializes a new instance of the <see cref="ImageBuildFailedException" /> class.
+/// </remarks>
+/// <param name="image">The Docker image.</param>
+/// <param name="errors">The image build errors.</param>
 [SuppressMessage("Design", "CA1032:Implement standard exception constructors", Justification = "The exception keeps the constructors of the public API it was copied with.")]
 [SuppressMessage("Roslynator", "RCS1194:Implement exception constructors", Justification = "The exception keeps the constructors of the public API it was copied with.")]
 [PublicAPI]
-public sealed class ImageBuildFailedException : Exception
+public sealed class ImageBuildFailedException(IImage image, IEnumerable<JSONError> errors) : Exception(CreateMessage(image, [.. errors]))
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="ImageBuildFailedException" /> class.
-	/// </summary>
-	/// <param name="image">The Docker image.</param>
-	/// <param name="errors">The image build errors.</param>
-	public ImageBuildFailedException(IImage image, IEnumerable<JSONError> errors)
-		: base(CreateMessage(image, errors.ToArray()))
-	{
-	}
-
 	private static string CreateMessage(IImage image, JSONError[] errors)
 	{
 		var exceptionInfo = new StringBuilder(256);
@@ -28,13 +23,13 @@ public sealed class ImageBuildFailedException : Exception
 
 		if (errors.Length > 0)
 		{
-			var formattedErrors = errors
+			IEnumerable<string> formattedErrors = errors
 				.Where(error => error != null)
 				.Select(error => "    " + error.Message);
 
 			exceptionInfo.AppendLine();
 			exceptionInfo.AppendLine("  Error: ");
-			exceptionInfo.Append(string.Join(Environment.NewLine, formattedErrors));
+			exceptionInfo.AppendJoin(Environment.NewLine, formattedErrors);
 		}
 
 		return exceptionInfo.ToString();

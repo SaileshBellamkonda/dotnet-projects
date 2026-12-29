@@ -7,11 +7,11 @@ namespace GoldBull.Berth.Modules.PostgreSql;
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit injects a class fixture into the constructor of public test classes, which forces its type to be public.")]
 public abstract class PostgreSqlContainerTest(PostgreSqlContainerTest.PostgreSqlDefaultFixture fixture)
 {
-	private static readonly string ServerCertificateFilePath = Certificates.Instance.GetFilePath("server", "server.crt");
+	private static readonly string _serverCertificateFilePath = Certificates.Instance.GetFilePath("server", "server.crt");
 
-	private static readonly string ServerCertificateKeyFilePath = Certificates.Instance.GetFilePath("server", "server.key");
+	private static readonly string _serverCertificateKeyFilePath = Certificates.Instance.GetFilePath("server", "server.key");
 
-	private static readonly string CaCertificateFilePath = Certificates.Instance.GetFilePath("ca", "ca.crt");
+	private static readonly string _caCertificateFilePath = Certificates.Instance.GetFilePath("ca", "ca.crt");
 
 	// # --8<-- [start:UsePostgreSqlContainer]
 	[Fact]
@@ -37,7 +37,7 @@ public abstract class PostgreSqlContainerTest(PostgreSqlContainerTest.PostgreSql
 		const string scriptContent = "SELECT 1;";
 
 		// When
-		var execResult = await fixture.Container.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
+		ExecResult execResult = await fixture.Container.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -46,21 +46,14 @@ public abstract class PostgreSqlContainerTest(PostgreSqlContainerTest.PostgreSql
 	}
 	// # --8<-- [end:UsePostgreSqlContainer]
 
-	public sealed class ReuseContainerTest : IClassFixture<PostgreSqlDefaultFixture>, IDisposable
+	public sealed class ReuseContainerTest(PostgreSqlContainerTest.PostgreSqlDefaultFixture fixture) : IClassFixture<PostgreSqlDefaultFixture>, IDisposable
 	{
-		private readonly CancellationTokenSource _cts = new CancellationTokenSource(TimeSpan.FromMinutes(1));
+		private readonly CancellationTokenSource _cts = new(TimeSpan.FromMinutes(1));
 
-		private readonly PostgreSqlDefaultFixture _fixture;
+		[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "xUnit owns the fixture and disposes it.")]
+		private readonly PostgreSqlDefaultFixture _fixture = fixture;
 
-		public ReuseContainerTest(PostgreSqlDefaultFixture fixture)
-		{
-			_fixture = fixture;
-		}
-
-		public void Dispose()
-		{
-			_cts.Dispose();
-		}
+		public void Dispose() => _cts.Dispose();
 
 		[Theory]
 		[InlineData(0)]
@@ -82,7 +75,7 @@ public abstract class PostgreSqlContainerTest(PostgreSqlContainerTest.PostgreSql
 		: DbContainerFixture<PostgreSqlBuilder, PostgreSqlContainer>(messageSink)
 	{
 		protected override PostgreSqlBuilder Configure()
-			=> new PostgreSqlBuilder(TestSession.GetImageFromDockerfile());
+			=> new(TestSession.GetImageFromDockerfile());
 
 		public override DbProviderFactory DbProviderFactory
 			=> NpgsqlFactory.Instance;
@@ -101,14 +94,16 @@ public abstract class PostgreSqlContainerTest(PostgreSqlContainerTest.PostgreSql
 		: PostgreSqlDefaultFixture(messageSink)
 	{
 		protected override PostgreSqlBuilder Configure()
-			=> base.Configure().WithSsl(ServerCertificateFilePath, ServerCertificateKeyFilePath);
+			=> base.Configure().WithSsl(_serverCertificateFilePath, _serverCertificateKeyFilePath);
 
 		public override string ConnectionString
 		{
 			get
 			{
-				var connectionStringBuilder = new NpgsqlConnectionStringBuilder(base.ConnectionString);
-				connectionStringBuilder.SslMode = SslMode.Require;
+				var connectionStringBuilder = new NpgsqlConnectionStringBuilder(base.ConnectionString)
+				{
+					SslMode = SslMode.Require
+				};
 				return connectionStringBuilder.ConnectionString;
 			}
 		}
@@ -120,7 +115,7 @@ public abstract class PostgreSqlContainerTest(PostgreSqlContainerTest.PostgreSql
 	{
 		// # --8<-- [start:PostgreSqlSslBuilder]
 		protected override PostgreSqlBuilder Configure()
-			=> base.Configure().WithSsl(ServerCertificateFilePath, ServerCertificateKeyFilePath, CaCertificateFilePath);
+			=> base.Configure().WithSsl(_serverCertificateFilePath, _serverCertificateKeyFilePath, _caCertificateFilePath);
 		// # --8<-- [end:PostgreSqlSslBuilder]
 
 		public override string ConnectionString
@@ -128,9 +123,11 @@ public abstract class PostgreSqlContainerTest(PostgreSqlContainerTest.PostgreSql
 			get
 			{
 				// # --8<-- [start:PostgreSqlSslConnectionString]
-				var connectionStringBuilder = new NpgsqlConnectionStringBuilder(base.ConnectionString);
-				connectionStringBuilder.SslMode = SslMode.VerifyCA;
-				connectionStringBuilder.RootCertificate = CaCertificateFilePath;
+				var connectionStringBuilder = new NpgsqlConnectionStringBuilder(base.ConnectionString)
+				{
+					SslMode = SslMode.VerifyCA,
+					RootCertificate = _caCertificateFilePath
+				};
 				return connectionStringBuilder.ConnectionString;
 				// # --8<-- [end:PostgreSqlSslConnectionString]
 			}
@@ -142,16 +139,18 @@ public abstract class PostgreSqlContainerTest(PostgreSqlContainerTest.PostgreSql
 		: PostgreSqlDefaultFixture(messageSink)
 	{
 		protected override PostgreSqlBuilder Configure()
-			=> base.Configure().WithSsl(ServerCertificateFilePath, ServerCertificateKeyFilePath, CaCertificateFilePath);
+			=> base.Configure().WithSsl(_serverCertificateFilePath, _serverCertificateKeyFilePath, _caCertificateFilePath);
 
 		public override string ConnectionString
 		{
 			get
 			{
 				// # --8<-- [start:PostgreSqlSslVerifyFull]
-				var connectionStringBuilder = new NpgsqlConnectionStringBuilder(base.ConnectionString);
-				connectionStringBuilder.SslMode = SslMode.VerifyFull;
-				connectionStringBuilder.RootCertificate = CaCertificateFilePath;
+				var connectionStringBuilder = new NpgsqlConnectionStringBuilder(base.ConnectionString)
+				{
+					SslMode = SslMode.VerifyFull,
+					RootCertificate = _caCertificateFilePath
+				};
 				return connectionStringBuilder.ConnectionString;
 				// # --8<-- [end:PostgreSqlSslVerifyFull]
 			}

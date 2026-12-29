@@ -126,10 +126,7 @@ public sealed class WebDriverBuilder : ContainerBuilder<WebDriverBuilder, WebDri
 	/// </remarks>
 	/// <param name="webDriverBrowser">The Web Driver browser configuration.</param>
 	/// <returns>A configured instance of <see cref="WebDriverBuilder" />.</returns>
-	public WebDriverBuilder WithBrowser(WebDriverBrowser webDriverBrowser)
-	{
-		return WithImage(webDriverBrowser.Image);
-	}
+	public WebDriverBuilder WithBrowser(WebDriverBrowser webDriverBrowser) => WithImage(webDriverBrowser.Image);
 
 	/// <summary>
 	/// Overrides the Selenium Grid configurations with the TOML file.
@@ -139,20 +136,14 @@ public sealed class WebDriverBuilder : ContainerBuilder<WebDriverBuilder, WebDri
 	/// </remarks>
 	/// <param name="configTomlFilePath">The TOML file.</param>
 	/// <returns>A configured instance of <see cref="WebDriverBuilder" />.</returns>
-	public WebDriverBuilder WithConfigurationFromTomlFile(string configTomlFilePath)
-	{
-		return WithResourceMapping(new FileInfo(configTomlFilePath), new FileInfo("/opt/bin/config.toml"));
-	}
+	public WebDriverBuilder WithConfigurationFromTomlFile(string configTomlFilePath) => WithResourceMapping(new FileInfo(configTomlFilePath), new FileInfo("/opt/bin/config.toml"));
 
 	/// <summary>
 	/// Enables the video recording.
 	/// </summary>
 	/// <param name="ffmpegImage">The FFmpeg image to use for recording.</param>
 	/// <returns>A configured instance of <see cref="WebDriverBuilder" />.</returns>
-	public WebDriverBuilder WithRecording(string ffmpegImage = FFMPEG_IMAGE)
-	{
-		return Merge(DockerResourceConfiguration, new WebDriverConfiguration(ffmpegImage: ffmpegImage));
-	}
+	public WebDriverBuilder WithRecording(string ffmpegImage = FFMPEG_IMAGE) => Merge(DockerResourceConfiguration, new WebDriverConfiguration(ffmpegImage: ffmpegImage));
 
 	/// <inheritdoc />
 	public override WebDriverContainer Build()
@@ -160,11 +151,11 @@ public sealed class WebDriverBuilder : ContainerBuilder<WebDriverBuilder, WebDri
 		Validate();
 
 		// The network and the recording container are made here, so that they follow the complete configuration.
-		var builder = DockerResourceConfiguration.Networks.Any() ? this : WithNetwork(CreateSidecarNetwork());
+		WebDriverBuilder builder = DockerResourceConfiguration.Networks.Any() ? this : WithNetwork(CreateSidecarNetwork());
 
 		if (builder.DockerResourceConfiguration.FFmpegImage is { } ffmpegImage)
 		{
-			var ffmpegContainer = builder.ConfigureSidecar(new ContainerBuilder(ffmpegImage))
+			IContainer ffmpegContainer = builder.ConfigureSidecar(new ContainerBuilder(ffmpegImage))
 				.WithNetwork(builder.DockerResourceConfiguration.Networks.Single())
 				.WithNetworkAliases(FFMPEG_NETWORK_ALIAS)
 				.WithEnvironment("FILE_NAME", Path.GetFileName(VideoFilePath))
@@ -178,34 +169,22 @@ public sealed class WebDriverBuilder : ContainerBuilder<WebDriverBuilder, WebDri
 	}
 
 	/// <inheritdoc />
-	protected override WebDriverBuilder Init()
-	{
-		return base.Init()
+	protected override WebDriverBuilder Init() => base.Init()
 			.WithNetworkAliases(WEB_DRIVER_NETWORK_ALIAS)
 			.WithPortBinding(WEB_DRIVER_PORT, true)
 			.WithPortBinding(VNC_SERVER_PORT, true)
 			.WithConnectionStringProvider(() => new WebDriverConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPath("/wd/hub/status").ForPort(WEB_DRIVER_PORT).ForResponseMessageMatching(IsGridReadyAsync)));
-	}
 
 	/// <inheritdoc />
-	protected override WebDriverBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new WebDriverConfiguration(resourceConfiguration));
-	}
+	protected override WebDriverBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new WebDriverConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override WebDriverBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new WebDriverConfiguration(resourceConfiguration));
-	}
+	protected override WebDriverBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new WebDriverConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override WebDriverBuilder Merge(WebDriverConfiguration oldValue, WebDriverConfiguration newValue)
-	{
-		return new WebDriverBuilder(new WebDriverConfiguration(oldValue, newValue));
-	}
+	protected override WebDriverBuilder Merge(WebDriverConfiguration oldValue, WebDriverConfiguration newValue) => new(new WebDriverConfiguration(oldValue, newValue));
 
 	/// <summary>
 	/// Determines whether the Selenium Grid is up and ready to receive requests.
@@ -218,7 +197,7 @@ public sealed class WebDriverBuilder : ContainerBuilder<WebDriverBuilder, WebDri
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A response that cannot be read means that the grid is not ready yet.")]
 	private static async Task<bool> IsGridReadyAsync(HttpResponseMessage response)
 	{
-		var jsonString = await response.Content.ReadAsStringAsync()
+		string jsonString = await response.Content.ReadAsStringAsync()
 			.ConfigureAwait(false);
 
 		try

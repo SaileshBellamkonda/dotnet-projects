@@ -46,66 +46,42 @@ public class ImageFromDockerfileBuilder : AbstractBuilder<ImageFromDockerfileBui
 	protected override IImageFromDockerfileConfiguration DockerResourceConfiguration { get; }
 
 	/// <inheritdoc />
-	public ImageFromDockerfileBuilder WithName(string name)
-	{
-		return WithName(new DockerImage(name));
-	}
+	public ImageFromDockerfileBuilder WithName(string name) => WithName(new DockerImage(name));
 
 	/// <inheritdoc />
-	public ImageFromDockerfileBuilder WithName(IImage image)
-	{
-		return Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(image: image.ApplyImageNameSubstitution()));
-	}
+	public ImageFromDockerfileBuilder WithName(IImage image) => Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(image: image.ApplyImageNameSubstitution()));
 
 	/// <inheritdoc />
-	public ImageFromDockerfileBuilder WithContextDirectory(string contextDirectory)
-	{
-		return Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(contextDirectory: contextDirectory));
-	}
+	public ImageFromDockerfileBuilder WithContextDirectory(string contextDirectory) => Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(contextDirectory: contextDirectory));
 
 	/// <inheritdoc />
 	public ImageFromDockerfileBuilder WithDockerfile(string dockerfile)
 	{
-		var dockerfileFilePath = RegexPatterns.CurrentDirectoryPrefix().Replace(dockerfile, string.Empty);
+		string dockerfileFilePath = RegexPatterns.CurrentDirectoryPrefix().Replace(dockerfile, string.Empty);
 		return Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(dockerfile: dockerfileFilePath));
 	}
 
 	/// <inheritdoc />
-	public ImageFromDockerfileBuilder WithDockerfileDirectory(string dockerfileDirectory)
-	{
-		return Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(dockerfileDirectory: dockerfileDirectory));
-	}
+	public ImageFromDockerfileBuilder WithDockerfileDirectory(string dockerfileDirectory) => Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(dockerfileDirectory: dockerfileDirectory));
 
 	/// <inheritdoc />
 	public ImageFromDockerfileBuilder WithDockerfileDirectory(CommonDirectoryPath commonDirectoryPath, string dockerfileDirectory)
 	{
-		var dockerfileDirectoryPath = Path.Combine(commonDirectoryPath.DirectoryPath, dockerfileDirectory);
+		string dockerfileDirectoryPath = Path.Combine(commonDirectoryPath.DirectoryPath, dockerfileDirectory);
 		return Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(dockerfileDirectory: dockerfileDirectoryPath));
 	}
 
 	/// <inheritdoc />
-	public ImageFromDockerfileBuilder WithTarget(string target)
-	{
-		return Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(target: target));
-	}
+	public ImageFromDockerfileBuilder WithTarget(string target) => Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(target: target));
 
 	/// <inheritdoc />
-	public ImageFromDockerfileBuilder WithPlatform(string platform)
-	{
-		return Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(platform: platform));
-	}
+	public ImageFromDockerfileBuilder WithPlatform(string platform) => Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(platform: platform));
 
 	/// <inheritdoc />
-	public ImageFromDockerfileBuilder WithImageBuildPolicy(Func<ImageInspectResponse?, bool> imageBuildPolicy)
-	{
-		return Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(imageBuildPolicy: imageBuildPolicy));
-	}
+	public ImageFromDockerfileBuilder WithImageBuildPolicy(Func<ImageInspectResponse?, bool> imageBuildPolicy) => Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(imageBuildPolicy: imageBuildPolicy));
 
 	/// <inheritdoc />
-	public ImageFromDockerfileBuilder WithDeleteIfExists(bool deleteIfExists)
-	{
-		return Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(deleteIfExists: deleteIfExists));
-	}
+	public ImageFromDockerfileBuilder WithDeleteIfExists(bool deleteIfExists) => Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(deleteIfExists: deleteIfExists));
 
 	/// <inheritdoc />
 	public ImageFromDockerfileBuilder WithBuildArgument(string name, string value)
@@ -122,10 +98,7 @@ public class ImageFromDockerfileBuilder : AbstractBuilder<ImageFromDockerfileBui
 	}
 
 	/// <inheritdoc />
-	protected sealed override ImageFromDockerfileBuilder Init()
-	{
-		return base.Init().WithImageBuildPolicy(PullPolicy.Always).WithDockerfile("Dockerfile").WithDockerfileDirectory(Directory.GetCurrentDirectory()).WithName(new DockerImage(string.Join("/", "localhost", "gb-berth", Guid.NewGuid().ToString("D"))));
-	}
+	protected sealed override ImageFromDockerfileBuilder Init() => base.Init().WithImageBuildPolicy(PullPolicy.Always).WithDockerfile("Dockerfile").WithDockerfileDirectory(Directory.GetCurrentDirectory()).WithName(new DockerImage(string.Join("/", "localhost", "gb-berth", Guid.NewGuid().ToString("D"))));
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -134,14 +107,11 @@ public class ImageFromDockerfileBuilder : AbstractBuilder<ImageFromDockerfileBui
 
 		const string reuseNotSupported = "Building an image does not support the reuse feature. To keep the built image, disable the cleanup.";
 		_ = Guard.Argument(DockerResourceConfiguration, nameof(DockerResourceConfiguration.Reuse))
-			.ThrowIf(argument => argument.Value.Reuse.HasValue && argument.Value.Reuse.Value, argument => new ArgumentException(reuseNotSupported, argument.Name));
+			.ThrowIf(argument => argument.Value.Reuse == true, argument => new ArgumentException(reuseNotSupported, argument.Name));
 	}
 
 	/// <inheritdoc />
-	protected override ImageFromDockerfileBuilder Clone(IResourceConfiguration<ImageBuildParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(resourceConfiguration));
-	}
+	protected override ImageFromDockerfileBuilder Clone(IResourceConfiguration<ImageBuildParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
 	protected override ImageFromDockerfileBuilder Merge(IImageFromDockerfileConfiguration oldValue, IImageFromDockerfileConfiguration newValue)

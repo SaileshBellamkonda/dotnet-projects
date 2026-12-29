@@ -72,33 +72,21 @@ public sealed class PapercutBuilder : ContainerBuilder<PapercutBuilder, Papercut
 	}
 
 	/// <inheritdoc />
-	protected override PapercutBuilder Init()
-	{
-		return base.Init()
+	protected override PapercutBuilder Init() => base.Init()
 			.WithPortBinding(SMTP_PORT, true)
 			.WithPortBinding(HTTP_PORT, true)
 			.WithConnectionStringProvider(() => new PapercutConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPath("/health").ForPort(HTTP_PORT).ForResponseMessageMatching(IsInstanceHealthyAsync)));
-	}
 
 	/// <inheritdoc />
-	protected override PapercutBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new PapercutConfiguration(resourceConfiguration));
-	}
+	protected override PapercutBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new PapercutConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override PapercutBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new PapercutConfiguration(resourceConfiguration));
-	}
+	protected override PapercutBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new PapercutConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override PapercutBuilder Merge(PapercutConfiguration oldValue, PapercutConfiguration newValue)
-	{
-		return new PapercutBuilder(new PapercutConfiguration(oldValue, newValue));
-	}
+	protected override PapercutBuilder Merge(PapercutConfiguration oldValue, PapercutConfiguration newValue) => new(new PapercutConfiguration(oldValue, newValue));
 
 	/// <summary>
 	/// Determines whether the instance is healthy or not.
@@ -107,7 +95,7 @@ public sealed class PapercutBuilder : ContainerBuilder<PapercutBuilder, Papercut
 	/// <returns>A value indicating whether the instance is healthy or not.</returns>
 	private static async Task<bool> IsInstanceHealthyAsync(HttpResponseMessage response)
 	{
-		var body = await response.Content.ReadAsStringAsync()
+		string body = await response.Content.ReadAsStringAsync()
 			.ConfigureAwait(false);
 
 		return "Papercut WebUI server started successfully.".Equals(body, StringComparison.OrdinalIgnoreCase);

@@ -31,7 +31,7 @@ public sealed class WslDistributionTest : IDisposable
 		await Distribution(wsl).EnsureStartedAsync(TestContext.Current.CancellationToken);
 
 		string import = $"--import berth-test {Path.Combine(_folder.FullName, "berth-test")} {Path.Combine(_folder.FullName, "downloads", "rootfs.tar.gz")} --version 2";
-		string path = "/usr/bin/env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
+		const string path = "/usr/bin/env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
 		Assert.Equal(
 			[
 				"--list --quiet",

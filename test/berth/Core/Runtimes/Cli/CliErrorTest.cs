@@ -88,7 +88,7 @@ public sealed class CliErrorTest
 	[Fact]
 	public void UrlUserIsNotRepeated()
 	{
-		var exception = CliError.ToException(CliResource.Container, Failure("error during connect: Get \"tcp://admin:hunter2@engine:2376/v1\": no route"));
+		DockerApiException exception = CliError.ToException(CliResource.Container, Failure("error during connect: Get \"tcp://admin:hunter2@engine:2376/v1\": no route"));
 
 		Assert.DoesNotContain("admin", exception.Message, StringComparison.Ordinal);
 		Assert.DoesNotContain("hunter2", exception.Message, StringComparison.Ordinal);

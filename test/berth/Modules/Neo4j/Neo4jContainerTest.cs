@@ -16,11 +16,8 @@ public abstract class Neo4jContainerTest : IAsyncLifetime
 
 	public abstract string Edition { get; }
 
-	public async ValueTask InitializeAsync()
-	{
-		await _neo4jContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _neo4jContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -54,10 +51,7 @@ public abstract class Neo4jContainerTest : IAsyncLifetime
 		Assert.Equal(_neo4jContainer.GetConnectionString(), _neo4jContainer.GetConnectionString(ConnectionMode.Host));
 	}
 
-	protected virtual ValueTask DisposeAsyncCore()
-	{
-		return _neo4jContainer.DisposeAsync();
-	}
+	protected virtual ValueTask DisposeAsyncCore() => _neo4jContainer.DisposeAsync();
 
 	[UsedImplicitly]
 	public sealed class Neo4jDefaultConfiguration : Neo4jContainerTest
@@ -71,10 +65,7 @@ public abstract class Neo4jContainerTest : IAsyncLifetime
 
 		[Fact]
 		[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
-		public Task SessionReturnsDatabase()
-		{
-			return AssertSessionReturnsDatabaseAsync();
-		}
+		public Task SessionReturnsDatabase() => AssertSessionReturnsDatabaseAsync();
 	}
 
 	// Explicit, so that nothing starts the Enterprise image unasked: it runs only with the license agreement accepted.
@@ -90,9 +81,6 @@ public abstract class Neo4jContainerTest : IAsyncLifetime
 
 		[Fact(Explicit = true)]
 		[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
-		public Task SessionReturnsDatabase()
-		{
-			return AssertSessionReturnsDatabaseAsync();
-		}
+		public Task SessionReturnsDatabase() => AssertSessionReturnsDatabaseAsync();
 	}
 }

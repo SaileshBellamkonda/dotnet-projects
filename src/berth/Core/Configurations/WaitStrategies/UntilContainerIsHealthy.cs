@@ -3,14 +3,9 @@
 
 namespace GoldBull.Berth.Configurations;
 
-internal class UntilContainerIsHealthy : IWaitUntil
+internal class UntilContainerIsHealthy(long failingStreak) : IWaitUntil
 {
-	private readonly long _failingStreak;
-
-	public UntilContainerIsHealthy(long failingStreak)
-	{
-		_failingStreak = failingStreak;
-	}
+	private readonly long _failingStreak = failingStreak;
 
 	public Task<bool> UntilAsync(IContainer container)
 	{

@@ -4,18 +4,13 @@
 namespace GoldBull.Berth.Modules.Temporal;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="TemporalContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class TemporalContainer : DockerContainer
+public sealed class TemporalContainer(TemporalConfiguration configuration) : DockerContainer(configuration)
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="TemporalContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public TemporalContainer(TemporalConfiguration configuration)
-		: base(configuration)
-	{
-	}
-
 	/// <summary>
 	/// Gets the Temporal gRPC address.
 	/// </summary>
@@ -32,17 +27,11 @@ public sealed class TemporalContainer : DockerContainer
 	/// </example>
 	/// <seealso href="https://github.com/temporalio/sdk-dotnet?tab=readme-ov-file#running-a-worker" />
 	/// <returns>The Temporal gRPC address in <c>host:port</c> format.</returns>
-	public string GetGrpcAddress()
-	{
-		return Hostname + ":" + GetMappedPublicPort(TemporalBuilder.TEMPORAL_GRPC_PORT);
-	}
+	public string GetGrpcAddress() => Hostname + ":" + GetMappedPublicPort(TemporalBuilder.TEMPORAL_GRPC_PORT);
 
 	/// <summary>
 	/// Gets the Temporal Web UI address.
 	/// </summary>
 	/// <returns>The Temporal Web UI base address.</returns>
-	public string GetWebUiAddress()
-	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(TemporalBuilder.TEMPORAL_HTTP_PORT)).ToString();
-	}
+	public string GetWebUiAddress() => new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(TemporalBuilder.TEMPORAL_HTTP_PORT)).ToString();
 }

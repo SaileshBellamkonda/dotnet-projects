@@ -15,33 +15,15 @@ public static class PullPolicy
 	/// <summary>
 	/// Gets the policy that never pulls images.
 	/// </summary>
-	public static Func<ImageInspectResponse?, bool> Never
-	{
-		get
-		{
-			return _ => false;
-		}
-	}
+	public static Func<ImageInspectResponse?, bool> Never => _ => false;
 
 	/// <summary>
 	/// Gets the policy that pulls missing images (not cached).
 	/// </summary>
-	public static Func<ImageInspectResponse?, bool> Missing
-	{
-		get
-		{
-			return cachedImage => cachedImage == null;
-		}
-	}
+	public static Func<ImageInspectResponse?, bool> Missing => cachedImage => cachedImage == null;
 
 	/// <summary>
 	/// Gets the policy that always pulls images.
 	/// </summary>
-	public static Func<ImageInspectResponse?, bool> Always
-	{
-		get
-		{
-			return _ => true;
-		}
-	}
+	public static Func<ImageInspectResponse?, bool> Always => _ => true;
 }

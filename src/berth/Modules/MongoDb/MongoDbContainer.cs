@@ -7,7 +7,7 @@ namespace GoldBull.Berth.Modules.MongoDb;
 [PublicAPI]
 public sealed class MongoDbContainer : DockerContainer
 {
-	private static readonly string[] FindMongoDbShellFilePath = { "/bin/sh", "-c", "command -v mongosh || command -v mongo" };
+	private static readonly string[] _findMongoDbShellFilePath = ["/bin/sh", "-c", "command -v mongosh || command -v mongo"];
 
 	private readonly Lazy<Task<string>> _lazyMongoDbShellFilePath;
 
@@ -31,10 +31,12 @@ public sealed class MongoDbContainer : DockerContainer
 	public string GetConnectionString()
 	{
 		// The MongoDb documentation recommends to use percent-encoding for username and password: https://www.mongodb.com/docs/manual/reference/connection-string/.
-		var endpoint = new UriBuilder("mongodb", Hostname, GetMappedPublicPort(MongoDbBuilder.MONGO_DB_PORT));
-		endpoint.UserName = Uri.EscapeDataString(_configuration.Username);
-		endpoint.Password = Uri.EscapeDataString(_configuration.Password);
-		endpoint.Query = "?directConnection=true";
+		var endpoint = new UriBuilder("mongodb", Hostname, GetMappedPublicPort(MongoDbBuilder.MONGO_DB_PORT))
+		{
+			UserName = Uri.EscapeDataString(_configuration.Username),
+			Password = Uri.EscapeDataString(_configuration.Password),
+			Query = "?directConnection=true"
+		};
 		return endpoint.ToString();
 	}
 
@@ -48,10 +50,7 @@ public sealed class MongoDbContainer : DockerContainer
 	/// </remarks>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the MongoDb shell file path has been found.</returns>
-	public Task<string> GetMongoDbShellFilePathAsync(CancellationToken ct = default)
-	{
-		return _lazyMongoDbShellFilePath.Value;
-	}
+	public Task<string> GetMongoDbShellFilePathAsync(CancellationToken ct = default) => _lazyMongoDbShellFilePath.Value;
 
 	/// <summary>
 	/// Executes the JavaScript script in the MongoDb container.
@@ -62,10 +61,7 @@ public sealed class MongoDbContainer : DockerContainer
 	/// <param name="scriptContent">The content of the JavaScript script to execute.</param>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the JavaScript script has been executed.</returns>
-	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default)
-	{
-		return ExecScriptAsync(scriptContent, Encoding.Default, ct);
-	}
+	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default) => ExecScriptAsync(scriptContent, Encoding.Default, ct);
 
 	/// <summary>
 	/// Executes the JavaScript script in the MongoDb container.
@@ -78,15 +74,15 @@ public sealed class MongoDbContainer : DockerContainer
 	{
 		ArgumentNullException.ThrowIfNull(encoding);
 
-		var scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
+		string scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
 
-		var mongoDbShellFilePath = await GetMongoDbShellFilePathAsync(ct)
+		string mongoDbShellFilePath = await GetMongoDbShellFilePathAsync(ct)
 			.ConfigureAwait(false);
 
 		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
 
-		var command = new[]
+		string[] command = new[]
 		{
 			mongoDbShellFilePath,
 			"--username", _configuration.Username,
@@ -102,7 +98,7 @@ public sealed class MongoDbContainer : DockerContainer
 
 	private async Task<string> FindMongoDbShellFilePathAsync()
 	{
-		var findMongoDbShellFilePathExecResult = await ExecAsync(FindMongoDbShellFilePath)
+		ExecResult findMongoDbShellFilePathExecResult = await ExecAsync(_findMongoDbShellFilePath)
 			.ConfigureAwait(false);
 
 		if (findMongoDbShellFilePathExecResult.ExitCode == 0)

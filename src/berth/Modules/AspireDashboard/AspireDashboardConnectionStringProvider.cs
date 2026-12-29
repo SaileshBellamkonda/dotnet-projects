@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.AspireDashboard;
 internal sealed class AspireDashboardConnectionStringProvider : ContainerConnectionStringProvider<AspireDashboardContainer, AspireDashboardConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetDashboardAddress();
-	}
+	protected override string GetHostConnectionString() => Container.GetDashboardAddress();
 }

@@ -4,9 +4,13 @@
 namespace GoldBull.Berth.Modules.FirebirdSql;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
+/// <summary>
+/// Initializes a new instance of the <see cref="FirebirdSqlBuilder" /> class.
+/// </summary>
+/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 [PublicAPI]
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
-public sealed class FirebirdSqlBuilder : ContainerBuilder<FirebirdSqlBuilder, FirebirdSqlContainer, FirebirdSqlConfiguration>
+public sealed class FirebirdSqlBuilder(FirebirdSqlConfiguration resourceConfiguration) : ContainerBuilder<FirebirdSqlBuilder, FirebirdSqlContainer, FirebirdSqlConfiguration>(resourceConfiguration)
 {
 	/// <summary>
 	/// The port that the server listens on in the container.
@@ -66,18 +70,8 @@ public sealed class FirebirdSqlBuilder : ContainerBuilder<FirebirdSqlBuilder, Fi
 		DockerResourceConfiguration = Init().WithImage(image).DockerResourceConfiguration;
 	}
 
-	/// <summary>
-	/// Initializes a new instance of the <see cref="FirebirdSqlBuilder" /> class.
-	/// </summary>
-	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
-	public FirebirdSqlBuilder(FirebirdSqlConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
-	{
-		DockerResourceConfiguration = resourceConfiguration;
-	}
-
 	/// <inheritdoc />
-	protected override FirebirdSqlConfiguration DockerResourceConfiguration { get; }
+	protected override FirebirdSqlConfiguration DockerResourceConfiguration { get; } = resourceConfiguration;
 
 	/// <summary>
 	/// Sets the FirebirdSql database.
@@ -87,11 +81,8 @@ public sealed class FirebirdSqlBuilder : ContainerBuilder<FirebirdSqlBuilder, Fi
 	/// </remarks>
 	/// <param name="database">The FirebirdSql database.</param>
 	/// <returns>A configured instance of <see cref="FirebirdSqlBuilder" />.</returns>
-	public FirebirdSqlBuilder WithDatabase(string database)
-	{
-		return Merge(DockerResourceConfiguration, new FirebirdSqlConfiguration(database: database))
+	public FirebirdSqlBuilder WithDatabase(string database) => Merge(DockerResourceConfiguration, new FirebirdSqlConfiguration(database: database))
 			.WithEnvironment("FIREBIRD_DATABASE", database);
-	}
 
 	/// <summary>
 	/// Sets the FirebirdSql username.
@@ -101,11 +92,8 @@ public sealed class FirebirdSqlBuilder : ContainerBuilder<FirebirdSqlBuilder, Fi
 	/// </remarks>
 	/// <param name="username">The FirebirdSql username.</param>
 	/// <returns>A configured instance of <see cref="FirebirdSqlBuilder" />.</returns>
-	public FirebirdSqlBuilder WithUsername(string username)
-	{
-		return Merge(DockerResourceConfiguration, new FirebirdSqlConfiguration(username: username))
+	public FirebirdSqlBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new FirebirdSqlConfiguration(username: username))
 			.WithEnvironment("FIREBIRD_USER", "sysdba".Equals(username, StringComparison.OrdinalIgnoreCase) ? string.Empty : username);
-	}
 
 	/// <summary>
 	/// Sets the FirebirdSql password.
@@ -115,12 +103,9 @@ public sealed class FirebirdSqlBuilder : ContainerBuilder<FirebirdSqlBuilder, Fi
 	/// </remarks>
 	/// <param name="password">The FirebirdSql password.</param>
 	/// <returns>A configured instance of <see cref="FirebirdSqlBuilder" />.</returns>
-	public FirebirdSqlBuilder WithPassword(string password)
-	{
-		return Merge(DockerResourceConfiguration, new FirebirdSqlConfiguration(password: password))
+	public FirebirdSqlBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new FirebirdSqlConfiguration(password: password))
 			.WithEnvironment("FIREBIRD_PASSWORD", password)
 			.WithEnvironment("ISC_PASSWORD", password);
-	}
 
 	/// <inheritdoc />
 	public override FirebirdSqlContainer Build()
@@ -130,9 +115,7 @@ public sealed class FirebirdSqlBuilder : ContainerBuilder<FirebirdSqlBuilder, Fi
 	}
 
 	/// <inheritdoc />
-	protected override FirebirdSqlBuilder Init()
-	{
-		return base.Init()
+	protected override FirebirdSqlBuilder Init() => base.Init()
 			.WithPortBinding(FIREBIRD_SQL_PORT, true)
 			.WithDatabase(DEFAULT_DATABASE)
 			.WithUsername(DEFAULT_USERNAME)
@@ -140,7 +123,6 @@ public sealed class FirebirdSqlBuilder : ContainerBuilder<FirebirdSqlBuilder, Fi
 			.WithResourceMapping(Encoding.Default.GetBytes(TEST_QUERY_STRING), FilePath.Of("/home/firebird_check.sql"))
 			.WithConnectionStringProvider(() => new FirebirdSqlConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilContainerIsHealthy());
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -153,20 +135,11 @@ public sealed class FirebirdSqlBuilder : ContainerBuilder<FirebirdSqlBuilder, Fi
 	}
 
 	/// <inheritdoc />
-	protected override FirebirdSqlBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new FirebirdSqlConfiguration(resourceConfiguration));
-	}
+	protected override FirebirdSqlBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new FirebirdSqlConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override FirebirdSqlBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new FirebirdSqlConfiguration(resourceConfiguration));
-	}
+	protected override FirebirdSqlBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new FirebirdSqlConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override FirebirdSqlBuilder Merge(FirebirdSqlConfiguration oldValue, FirebirdSqlConfiguration newValue)
-	{
-		return new FirebirdSqlBuilder(new FirebirdSqlConfiguration(oldValue, newValue));
-	}
+	protected override FirebirdSqlBuilder Merge(FirebirdSqlConfiguration oldValue, FirebirdSqlConfiguration newValue) => new(new FirebirdSqlConfiguration(oldValue, newValue));
 }

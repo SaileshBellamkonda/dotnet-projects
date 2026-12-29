@@ -72,9 +72,7 @@ public sealed class K3sBuilder : ContainerBuilder<K3sBuilder, K3sContainer, K3sC
 	}
 
 	/// <inheritdoc />
-	protected override K3sBuilder Init()
-	{
-		return base.Init()
+	protected override K3sBuilder Init() => base.Init()
 			.WithPrivileged(true)
 			.WithPortBinding(KUBE_SECURE_PORT, true)
 			.WithPortBinding(RANCHER_WEBHOOK_PORT, true)
@@ -84,23 +82,13 @@ public sealed class K3sBuilder : ContainerBuilder<K3sBuilder, K3sContainer, K3sC
 			.WithCommand("server", "--disable=traefik")
 			.WithCreateParameterModifier(parameterModifier => parameterModifier.HostConfig.CgroupnsMode = "host")
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Node controller sync successful"));
-	}
 
 	/// <inheritdoc />
-	protected override K3sBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new K3sConfiguration(resourceConfiguration));
-	}
+	protected override K3sBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new K3sConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override K3sBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new K3sConfiguration(resourceConfiguration));
-	}
+	protected override K3sBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new K3sConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override K3sBuilder Merge(K3sConfiguration oldValue, K3sConfiguration newValue)
-	{
-		return new K3sBuilder(new K3sConfiguration(oldValue, newValue));
-	}
+	protected override K3sBuilder Merge(K3sConfiguration oldValue, K3sConfiguration newValue) => new(new K3sConfiguration(oldValue, newValue));
 }

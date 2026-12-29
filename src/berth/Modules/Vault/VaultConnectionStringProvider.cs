@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Vault;
 internal sealed class VaultConnectionStringProvider : ContainerConnectionStringProvider<VaultContainer, VaultConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetBaseAddress();
-	}
+	protected override string GetHostConnectionString() => Container.GetBaseAddress();
 }

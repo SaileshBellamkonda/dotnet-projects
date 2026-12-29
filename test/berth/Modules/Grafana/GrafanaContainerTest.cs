@@ -20,11 +20,8 @@ public abstract class GrafanaContainerTest : IAsyncLifetime
 	}
 
 	// # --8<-- [start:UseGrafanaContainer]
-	public async ValueTask InitializeAsync()
-	{
-		await _grafanaContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _grafanaContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -39,14 +36,14 @@ public abstract class GrafanaContainerTest : IAsyncLifetime
 	public async Task GetCurrentOrganizationReturnsHttpStatusCodeOk()
 	{
 		// Given
-		var authToken = Convert.ToBase64String(Encoding.Default.GetBytes(string.Join(":", _username, _password)));
+		string authToken = Convert.ToBase64String(Encoding.Default.GetBytes(string.Join(":", _username, _password)));
 
 		using var httpClient = new HttpClient();
 		httpClient.BaseAddress = new Uri(_grafanaContainer.GetBaseAddress());
 		httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", authToken);
 
 		// When
-		using var httpResponse = await httpClient.GetAsync(new Uri("api/org", UriKind.Relative), TestContext.Current.CancellationToken)
+		using HttpResponseMessage httpResponse = await httpClient.GetAsync(new Uri("api/org", UriKind.Relative), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -55,11 +52,8 @@ public abstract class GrafanaContainerTest : IAsyncLifetime
 	}
 	// # --8<-- [end:UseGrafanaContainer]
 
-	protected virtual async ValueTask DisposeAsyncCore()
-	{
-		await _grafanaContainer.DisposeAsync()
+	protected virtual async ValueTask DisposeAsyncCore() => await _grafanaContainer.DisposeAsync()
 			.ConfigureAwait(false);
-	}
 
 	// # --8<-- [start:CreateGrafanaContainer]
 	[UsedImplicitly]
@@ -74,12 +68,12 @@ public abstract class GrafanaContainerTest : IAsyncLifetime
 	[UsedImplicitly]
 	public sealed class CustomCredentialsConfiguration : GrafanaContainerTest
 	{
-		private static readonly string Username = Guid.NewGuid().ToString("D");
+		private static readonly string _customUsername = Guid.NewGuid().ToString("D");
 
-		private static readonly string Password = Guid.NewGuid().ToString("D");
+		private static readonly string _customPassword = Guid.NewGuid().ToString("D");
 
 		public CustomCredentialsConfiguration()
-			: base(new GrafanaBuilder(TestSession.GetImageFromDockerfile()).WithUsername(Username).WithPassword(Password).Build(), Username, Password)
+			: base(new GrafanaBuilder(TestSession.GetImageFromDockerfile()).WithUsername(_customUsername).WithPassword(_customPassword).Build(), _customUsername, _customPassword)
 		{
 		}
 	}

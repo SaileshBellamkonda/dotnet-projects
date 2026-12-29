@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Mosquitto;
 internal sealed class MosquittoConnectionStringProvider : ContainerConnectionStringProvider<MosquittoContainer, MosquittoConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

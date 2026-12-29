@@ -14,7 +14,7 @@ public sealed class RuntimeSettingNotSupportedExceptionTest
 		RuntimeSettingNotSupportedException elsewhere = new("wslc", new SettingRejection("HostConfig.Privileged", SupportedByAnotherRuntime: true));
 		RuntimeSettingNotSupportedException nowhere = new("wslc", new SettingRejection("HostConfig.CapAdd", SupportedByAnotherRuntime: false));
 
-		Assert.IsAssignableFrom<NotSupportedException>(elsewhere);
+		Assert.IsType<NotSupportedException>(elsewhere, exactMatch: false);
 		Assert.Equal("The 'wslc' runtime cannot apply the setting 'HostConfig.Privileged'. Another runtime can.", elsewhere.Message);
 		Assert.Equal("The 'wslc' runtime cannot apply the setting 'HostConfig.CapAdd'.", nowhere.Message);
 	}

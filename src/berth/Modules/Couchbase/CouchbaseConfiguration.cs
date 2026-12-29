@@ -63,5 +63,5 @@ public sealed class CouchbaseConfiguration : ContainerConfiguration
 	/// <summary>
 	/// Gets a list of Couchbase buckets.
 	/// </summary>
-	public IEnumerable<CouchbaseBucket> Buckets { get; } = Array.Empty<CouchbaseBucket>();
+	public IEnumerable<CouchbaseBucket> Buckets { get; } = [];
 }

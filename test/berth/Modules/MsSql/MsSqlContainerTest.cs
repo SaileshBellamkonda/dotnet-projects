@@ -31,7 +31,7 @@ public abstract class MsSqlContainerTest(MsSqlContainerTest.MsSqlDefaultFixture 
 		const string scriptContent = "SELECT 1;";
 
 		// When
-		var execResult = await fixture.Container.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
+		ExecResult execResult = await fixture.Container.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -47,13 +47,13 @@ public abstract class MsSqlContainerTest(MsSqlContainerTest.MsSqlDefaultFixture 
 		// Given
 		const string scriptContent = "CREATE TABLE dbo.Employee (EmployeeID INT PRIMARY KEY CLUSTERED);";
 
-		using var command = fixture.CreateCommand("SELECT DB_NAME() FROM sys.Tables WHERE Name = 'Employee' AND SCHEMA_ID = SCHEMA_ID('dbo');");
+		using DbCommand command = fixture.CreateCommand("SELECT DB_NAME() FROM sys.Tables WHERE Name = 'Employee' AND SCHEMA_ID = SCHEMA_ID('dbo');");
 
 		// When
-		var execResult = await fixture.Container.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
+		ExecResult execResult = await fixture.Container.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var database = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken)
+		object? database = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -72,13 +72,13 @@ public abstract class MsSqlContainerTest(MsSqlContainerTest.MsSqlDefaultFixture 
 		// script as UTF-8 and corrupts the Latin-1 encoded characters.
 		const string scriptContent = "CREATE TABLE dbo.EncodingTest (Value NVARCHAR(16)); INSERT INTO dbo.EncodingTest VALUES (N'" + expectedValue + "');";
 
-		using var command = fixture.CreateCommand("SELECT Value FROM dbo.EncodingTest;");
+		using DbCommand command = fixture.CreateCommand("SELECT Value FROM dbo.EncodingTest;");
 
 		// When
-		var execResult = await fixture.Container.ExecScriptAsync(scriptContent, Encoding.Latin1, TestContext.Current.CancellationToken)
+		ExecResult execResult = await fixture.Container.ExecScriptAsync(scriptContent, Encoding.Latin1, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var actualValue = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken)
+		object? actualValue = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -90,7 +90,7 @@ public abstract class MsSqlContainerTest(MsSqlContainerTest.MsSqlDefaultFixture 
 		: DbContainerFixture<MsSqlBuilder, MsSqlContainer>(messageSink)
 	{
 		protected override MsSqlBuilder Configure()
-			=> new MsSqlBuilder(TestSession.GetImageFromDockerfile());
+			=> new(TestSession.GetImageFromDockerfile());
 
 		public override DbProviderFactory DbProviderFactory
 			=> SqlClientFactory.Instance;

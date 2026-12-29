@@ -4,20 +4,14 @@
 namespace GoldBull.Berth.Modules.ActiveMq;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="ArtemisContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class ArtemisContainer : DockerContainer
+public sealed class ArtemisContainer(ActiveMqConfiguration configuration) : DockerContainer(configuration)
 {
-	private readonly ActiveMqConfiguration _configuration;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="ArtemisContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public ArtemisContainer(ActiveMqConfiguration configuration)
-		: base(configuration)
-	{
-		_configuration = configuration;
-	}
+	private readonly ActiveMqConfiguration _configuration = configuration;
 
 	/// <summary>
 	/// Gets the ActiveMq broker address.
@@ -25,9 +19,11 @@ public sealed class ArtemisContainer : DockerContainer
 	/// <returns>The ActiveMq broker address.</returns>
 	public string GetBrokerAddress()
 	{
-		var endpoint = new UriBuilder("tcp", Hostname, GetMappedPublicPort(ArtemisBuilder.ARTEMIS_MAIN_PORT));
-		endpoint.UserName = Uri.EscapeDataString(_configuration.Username);
-		endpoint.Password = Uri.EscapeDataString(_configuration.Password);
+		var endpoint = new UriBuilder("tcp", Hostname, GetMappedPublicPort(ArtemisBuilder.ARTEMIS_MAIN_PORT))
+		{
+			UserName = Uri.EscapeDataString(_configuration.Username),
+			Password = Uri.EscapeDataString(_configuration.Password)
+		};
 		return endpoint.ToString();
 	}
 }

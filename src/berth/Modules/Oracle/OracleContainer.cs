@@ -4,20 +4,14 @@
 namespace GoldBull.Berth.Modules.Oracle;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="OracleContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class OracleContainer : DockerContainer, IDatabaseContainer
+public sealed class OracleContainer(OracleConfiguration configuration) : DockerContainer(configuration), IDatabaseContainer
 {
-	private readonly OracleConfiguration _configuration;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="OracleContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public OracleContainer(OracleConfiguration configuration)
-		: base(configuration)
-	{
-		_configuration = configuration;
-	}
+	private readonly OracleConfiguration _configuration = configuration;
 
 	/// <summary>
 	/// Gets the Oracle connection string.
@@ -38,10 +32,7 @@ public sealed class OracleContainer : DockerContainer, IDatabaseContainer
 	/// <param name="scriptContent">The content of the SQL script to execute.</param>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the SQL script has been executed.</returns>
-	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default)
-	{
-		return ExecScriptAsync(scriptContent, Encoding.Default, ct);
-	}
+	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default) => ExecScriptAsync(scriptContent, Encoding.Default, ct);
 
 	/// <summary>
 	/// Executes the SQL script in the Oracle container.
@@ -54,7 +45,7 @@ public sealed class OracleContainer : DockerContainer, IDatabaseContainer
 	{
 		ArgumentNullException.ThrowIfNull(encoding);
 
-		var scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
+		string scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
 
 		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);

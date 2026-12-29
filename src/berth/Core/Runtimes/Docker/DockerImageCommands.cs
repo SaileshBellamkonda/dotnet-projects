@@ -3,33 +3,26 @@ namespace GoldBull.Berth.Runtimes.Docker;
 /// <summary>
 /// The image operations of the <c>docker</c> command.
 /// </summary>
-internal sealed class DockerImageCommands : IRuntimeImageOperations, IImageLoader
+/// <remarks>
+/// Initializes a new instance of the <see cref="DockerImageCommands" /> class.
+/// </remarks>
+/// <param name="runtime">The runtime, which translates paths.</param>
+/// <param name="runner">The runner that starts the commands.</param>
+/// <param name="getEnvironmentVariable">Reads an environment variable.</param>
+internal sealed class DockerImageCommands(IContainerRuntime runtime, ICliRunner runner, Func<string, string?> getEnvironmentVariable) : IRuntimeImageOperations, IImageLoader
 {
-	private static readonly string[] Inspect = ["image", "inspect", "--format", "{{json .}}"];
+	private static readonly string[] _inspect = ["image", "inspect", "--format", "{{json .}}"];
 
-	private readonly IContainerRuntime _runtime;
+	private readonly IContainerRuntime _runtime = runtime;
 
-	private readonly ICliRunner _runner;
+	private readonly ICliRunner _runner = runner;
 
-	private readonly Func<string, string?> _getEnvironmentVariable;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="DockerImageCommands" /> class.
-	/// </summary>
-	/// <param name="runtime">The runtime, which translates paths.</param>
-	/// <param name="runner">The runner that starts the commands.</param>
-	/// <param name="getEnvironmentVariable">Reads an environment variable.</param>
-	public DockerImageCommands(IContainerRuntime runtime, ICliRunner runner, Func<string, string?> getEnvironmentVariable)
-	{
-		_runtime = runtime;
-		_runner = runner;
-		_getEnvironmentVariable = getEnvironmentVariable;
-	}
+	private readonly Func<string, string?> _getEnvironmentVariable = getEnvironmentVariable;
 
 	/// <inheritdoc />
 	public async Task<IReadOnlyList<Models.ImagesListResponse>> ListAsync(FilterByProperty? filters, CancellationToken cancellationToken = default)
 	{
-		string[] images = await DockerCli.InspectListedAsync(_runner, ["image", "ls", "--no-trunc", "--quiet"], Inspect, filters, CliResource.Image, cancellationToken)
+		string[] images = await DockerCli.InspectListedAsync(_runner, ["image", "ls", "--no-trunc", "--quiet"], _inspect, filters, CliResource.Image, cancellationToken)
 			.ConfigureAwait(false);
 
 		return [.. images.Select(DockerJson.ParseImageEntry)];
@@ -38,7 +31,7 @@ internal sealed class DockerImageCommands : IRuntimeImageOperations, IImageLoade
 	/// <inheritdoc />
 	public async Task<Models.ImageInspectResponse> InspectAsync(string reference, CancellationToken cancellationToken = default)
 	{
-		CliResult result = await DockerCli.RunAsync(_runner, [.. Inspect, reference], CliResource.Image, cancellationToken)
+		CliResult result = await DockerCli.RunAsync(_runner, [.. _inspect, reference], CliResource.Image, cancellationToken)
 			.ConfigureAwait(false);
 
 		return DockerJson.ParseImage(DockerCli.Lines(result.OutputText)[0]);
@@ -108,7 +101,7 @@ internal sealed class DockerImageCommands : IRuntimeImageOperations, IImageLoade
 		{
 			Dictionary<string, string> secretPaths = new(StringComparer.Ordinal);
 
-			foreach ((string id, var secret) in request.Secrets ?? new Dictionary<string, Configurations.IResourceMapping>())
+			foreach ((string id, IResourceMapping? secret) in request.Secrets ?? new Dictionary<string, Configurations.IResourceMapping>())
 			{
 				secrets ??= Directory.CreateTempSubdirectory("berth-");
 

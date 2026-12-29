@@ -4,42 +4,28 @@
 namespace GoldBull.Berth.Configurations;
 
 /// <inheritdoc cref="IMount" />
-internal readonly struct TmpfsMount : IMount
+/// <summary>
+/// Initializes a new instance of the <see cref="TmpfsMount" /> struct.
+/// </summary>
+/// <param name="containerPath">The absolute path to mount the tmpfs in the container.</param>
+/// <param name="accessMode">The Docker volume access mode.</param>
+internal readonly struct TmpfsMount(string containerPath, AccessMode accessMode) : IMount
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="TmpfsMount" /> struct.
-	/// </summary>
-	/// <param name="containerPath">The absolute path to mount the tmpfs in the container.</param>
-	/// <param name="accessMode">The Docker volume access mode.</param>
-	public TmpfsMount(string containerPath, AccessMode accessMode)
-	{
-		Type = MountType.Tmpfs;
-		Source = string.Empty;
-		Target = containerPath;
-		AccessMode = accessMode;
-	}
+	/// <inheritdoc />
+	public MountType Type { get; } = MountType.Tmpfs;
 
 	/// <inheritdoc />
-	public MountType Type { get; }
+	public AccessMode AccessMode { get; } = accessMode;
 
 	/// <inheritdoc />
-	public AccessMode AccessMode { get; }
+	public string Source { get; } = string.Empty;
 
 	/// <inheritdoc />
-	public string Source { get; }
+	public string Target { get; } = containerPath;
 
 	/// <inheritdoc />
-	public string Target { get; }
+	public Task CreateAsync(CancellationToken ct = default) => Task.CompletedTask;
 
 	/// <inheritdoc />
-	public Task CreateAsync(CancellationToken ct = default)
-	{
-		return Task.CompletedTask;
-	}
-
-	/// <inheritdoc />
-	public Task DeleteAsync(CancellationToken ct = default)
-	{
-		return Task.CompletedTask;
-	}
+	public Task DeleteAsync(CancellationToken ct = default) => Task.CompletedTask;
 }

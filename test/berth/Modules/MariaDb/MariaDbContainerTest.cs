@@ -30,7 +30,7 @@ public abstract class MariaDbContainerTest(MariaDbContainerTest.MariaDbDefaultFi
 		const string scriptContent = "SELECT 1;";
 
 		// When
-		var execResult = await fixture.Container.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
+		ExecResult execResult = await fixture.Container.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -42,7 +42,7 @@ public abstract class MariaDbContainerTest(MariaDbContainerTest.MariaDbDefaultFi
 		: DbContainerFixture<MariaDbBuilder, MariaDbContainer>(messageSink)
 	{
 		protected override MariaDbBuilder Configure()
-			=> new MariaDbBuilder(TestSession.GetImageFromDockerfile());
+			=> new(TestSession.GetImageFromDockerfile());
 
 		public override DbProviderFactory DbProviderFactory
 			=> MySqlConnectorFactory.Instance;

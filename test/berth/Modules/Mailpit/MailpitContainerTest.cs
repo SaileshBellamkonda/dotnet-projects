@@ -26,14 +26,14 @@ public abstract partial class MailpitContainerTest(MailpitContainerTest.MailpitF
 		mimeMessage.Body = mimePart;
 
 		// When
-		var messageId = await fixture.SendMessageAsync(mimeMessage, TestContext.Current.CancellationToken)
+		string messageId = await fixture.SendMessageAsync(mimeMessage, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var response = await fixture.ReadMessageAsync(messageId, TestContext.Current.CancellationToken)
+		MailpitMessage response = await fixture.ReadMessageAsync(messageId, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
-		var recipient = Assert.Single(response.To);
+		MailpitMailbox recipient = Assert.Single(response.To);
 		Assert.Equal(mimeMessage.Subject, response.Subject);
 		Assert.Equal(from.Address, response.From.Address);
 		Assert.Equal(from.Name, response.From.Name);
@@ -48,7 +48,7 @@ public abstract partial class MailpitContainerTest(MailpitContainerTest.MailpitF
 			=> null;
 
 		protected override MailpitBuilder Configure()
-			=> new MailpitBuilder(TestSession.GetImageFromDockerfile());
+			=> new(TestSession.GetImageFromDockerfile());
 
 		public async Task<string> SendMessageAsync(MimeMessage message, CancellationToken cancellationToken = default)
 		{
@@ -64,13 +64,13 @@ public abstract partial class MailpitContainerTest(MailpitContainerTest.MailpitF
 					.ConfigureAwait(false);
 			}
 
-			var response = await smtpClient.SendAsync(message, cancellationToken)
+			string response = await smtpClient.SendAsync(message, cancellationToken)
 				.ConfigureAwait(false);
 
 			await smtpClient.DisconnectAsync(true, cancellationToken)
 				.ConfigureAwait(false);
 
-			var messageId = MailpitRegexes.QueuedMessage().Match(response).Groups[1].Value;
+			string messageId = MailpitRegexes.QueuedMessage().Match(response).Groups[1].Value;
 			Assert.NotEmpty(messageId);
 
 			return messageId;

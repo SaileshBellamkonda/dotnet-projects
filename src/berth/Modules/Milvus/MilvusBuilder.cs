@@ -23,7 +23,7 @@ public sealed class MilvusBuilder : ContainerBuilder<MilvusBuilder, MilvusContai
 	/// </summary>
 	public const ushort MILVUS_GRPC_PORT = 19530;
 
-	private static readonly byte[] EtcdConfig = Encoding.Default.GetBytes(string.Join("\n", "advertise-client-urls: http://0.0.0.0:2379", "listen-client-urls: http://0.0.0.0:2379"));
+	private static readonly byte[] _etcdConfig = Encoding.Default.GetBytes(string.Join("\n", "advertise-client-urls: http://0.0.0.0:2379", "listen-client-urls: http://0.0.0.0:2379"));
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="MilvusBuilder" /> class.
@@ -76,13 +76,10 @@ public sealed class MilvusBuilder : ContainerBuilder<MilvusBuilder, MilvusContai
 	/// </summary>
 	/// <param name="etcdEndpoint">The etcd endpoint.</param>
 	/// <returns>A configured instance of <see cref="MilvusBuilder" />.</returns>
-	public MilvusBuilder WithEtcdEndpoint(string etcdEndpoint)
-	{
-		return WithEnvironment("ETCD_USE_EMBED", "false")
+	public MilvusBuilder WithEtcdEndpoint(string etcdEndpoint) => WithEnvironment("ETCD_USE_EMBED", "false")
 			.WithEnvironment("ETCD_CONFIG_PATH", string.Empty)
 			.WithEnvironment("ETCD_DATA_DIR", string.Empty)
 			.WithEnvironment("ETCD_ENDPOINTS", etcdEndpoint);
-	}
 
 	/// <inheritdoc />
 	public override MilvusContainer Build()
@@ -92,9 +89,7 @@ public sealed class MilvusBuilder : ContainerBuilder<MilvusBuilder, MilvusContai
 	}
 
 	/// <inheritdoc />
-	protected override MilvusBuilder Init()
-	{
-		return base.Init()
+	protected override MilvusBuilder Init() => base.Init()
 			.WithPortBinding(MILVUS_MANAGEMENT_PORT, true)
 			.WithPortBinding(MILVUS_GRPC_PORT, true)
 			.WithCommand("milvus", "run", "standalone")
@@ -104,30 +99,20 @@ public sealed class MilvusBuilder : ContainerBuilder<MilvusBuilder, MilvusContai
 			.WithEnvironment("ETCD_USE_EMBED", "true")
 			.WithEnvironment("ETCD_CONFIG_PATH", MILVUS_ETCD_CONFIG_FILE_PATH)
 			.WithEnvironment("ETCD_DATA_DIR", "/var/lib/milvus/etcd")
-			.WithResourceMapping(EtcdConfig, FilePath.Of(MILVUS_ETCD_CONFIG_FILE_PATH))
+			.WithResourceMapping(_etcdConfig, FilePath.Of(MILVUS_ETCD_CONFIG_FILE_PATH))
 			.WithConnectionStringProvider(() => new MilvusConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilContainerIsHealthy())
 			.WithCreateParameterModifier(parameterModifier =>
 				parameterModifier.Healthcheck = Healthcheck.Instance);
-	}
 
 	/// <inheritdoc />
-	protected override MilvusBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new MilvusConfiguration(resourceConfiguration));
-	}
+	protected override MilvusBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new MilvusConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override MilvusBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new MilvusConfiguration(resourceConfiguration));
-	}
+	protected override MilvusBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new MilvusConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override MilvusBuilder Merge(MilvusConfiguration oldValue, MilvusConfiguration newValue)
-	{
-		return new MilvusBuilder(new MilvusConfiguration(oldValue, newValue));
-	}
+	protected override MilvusBuilder Merge(MilvusConfiguration oldValue, MilvusConfiguration newValue) => new(new MilvusConfiguration(oldValue, newValue));
 
 	/// <summary>
 	/// This setup mirrors the behavior of Milvus's official configuration:

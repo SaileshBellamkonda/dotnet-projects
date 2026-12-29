@@ -9,21 +9,16 @@ namespace GoldBull.Berth.Builders;
 /// <typeparam name="TBuilderEntity">The builder entity.</typeparam>
 /// <typeparam name="TContainerEntity">The resource entity.</typeparam>
 /// <typeparam name="TConfigurationEntity">The configuration entity.</typeparam>
+/// <remarks>
+/// Initializes a new instance of the <see cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" /> class.
+/// </remarks>
+/// <param name="dockerResourceConfiguration">The Docker resource configuration.</param>
 [PublicAPI]
-public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfigurationEntity> : AbstractBuilder<TBuilderEntity, TContainerEntity, CreateContainerParameters, TConfigurationEntity>, IContainerBuilder<TBuilderEntity, TContainerEntity, TConfigurationEntity>
+public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfigurationEntity>(TConfigurationEntity dockerResourceConfiguration) : AbstractBuilder<TBuilderEntity, TContainerEntity, CreateContainerParameters, TConfigurationEntity>(dockerResourceConfiguration), IContainerBuilder<TBuilderEntity, TContainerEntity, TConfigurationEntity>
 	where TBuilderEntity : ContainerBuilder<TBuilderEntity, TContainerEntity, TConfigurationEntity>
 	where TContainerEntity : IContainer
 	where TConfigurationEntity : IContainerConfiguration
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" /> class.
-	/// </summary>
-	/// <param name="dockerResourceConfiguration">The Docker resource configuration.</param>
-	protected ContainerBuilder(TConfigurationEntity dockerResourceConfiguration)
-		: base(dockerResourceConfiguration)
-	{
-	}
-
 	/// <summary>
 	/// Gets the name of the environment variable that must be set to accept the image license agreement.
 	/// </summary>
@@ -47,10 +42,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	public virtual TBuilderEntity WithSsl(string certificateFilePath, string certificateKeyFilePath)
-	{
-		return WithSsl(FilePath.Of(certificateFilePath), FilePath.Of(certificateKeyFilePath));
-	}
+	public virtual TBuilderEntity WithSsl(string certificateFilePath, string certificateKeyFilePath) => WithSsl(FilePath.Of(certificateFilePath), FilePath.Of(certificateKeyFilePath));
 
 	/// <inheritdoc />
 	public virtual TBuilderEntity WithSsl(FilePath certificateFilePath, FilePath certificateKeyFilePath)
@@ -62,75 +54,42 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	/// <inheritdoc />
 	public TBuilderEntity DependsOn(IContainer container)
 	{
-		var containers = new[] { container };
+		IContainer[] containers = [container];
 		return Clone(new ContainerConfiguration(containers: containers));
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity DependsOn(INetwork network)
-	{
-		return WithNetwork(network);
-	}
+	public TBuilderEntity DependsOn(INetwork network) => WithNetwork(network);
 
 	/// <inheritdoc />
-	public TBuilderEntity DependsOn(IVolume volume, string destination)
-	{
-		return WithVolumeMount(volume, destination);
-	}
+	public TBuilderEntity DependsOn(IVolume volume, string destination) => WithVolumeMount(volume, destination);
 
 	/// <inheritdoc />
-	public TBuilderEntity DependsOn(IVolume volume, string destination, AccessMode accessMode)
-	{
-		return WithVolumeMount(volume, destination, accessMode);
-	}
+	public TBuilderEntity DependsOn(IVolume volume, string destination, AccessMode accessMode) => WithVolumeMount(volume, destination, accessMode);
 
 	/// <inheritdoc />
-	public TBuilderEntity WithImage(string image)
-	{
-		return WithImage(new DockerImage(image));
-	}
+	public TBuilderEntity WithImage(string image) => WithImage(new DockerImage(image));
 
 	/// <inheritdoc />
-	public TBuilderEntity WithImage(IImage image)
-	{
-		return Clone(new ContainerConfiguration(image: image.ApplyImageNameSubstitution()));
-	}
+	public TBuilderEntity WithImage(IImage image) => Clone(new ContainerConfiguration(image: image.ApplyImageNameSubstitution()));
 
 	/// <inheritdoc />
-	public TBuilderEntity WithImagePullPolicy(Func<ImageInspectResponse?, bool> imagePullPolicy)
-	{
-		return Clone(new ContainerConfiguration(imagePullPolicy: imagePullPolicy));
-	}
+	public TBuilderEntity WithImagePullPolicy(Func<ImageInspectResponse?, bool> imagePullPolicy) => Clone(new ContainerConfiguration(imagePullPolicy: imagePullPolicy));
 
 	/// <inheritdoc />
-	public TBuilderEntity WithName(string name)
-	{
-		return Clone(new ContainerConfiguration(name: name));
-	}
+	public TBuilderEntity WithName(string name) => Clone(new ContainerConfiguration(name: name));
 
 	/// <inheritdoc />
-	public TBuilderEntity WithHostname(string hostname)
-	{
-		return Clone(new ContainerConfiguration(hostname: hostname));
-	}
+	public TBuilderEntity WithHostname(string hostname) => Clone(new ContainerConfiguration(hostname: hostname));
 
 	/// <inheritdoc />
-	public TBuilderEntity WithMacAddress(string macAddress)
-	{
-		return Clone(new ContainerConfiguration(macAddress: macAddress));
-	}
+	public TBuilderEntity WithMacAddress(string macAddress) => Clone(new ContainerConfiguration(macAddress: macAddress));
 
 	/// <inheritdoc />
-	public TBuilderEntity WithWorkingDirectory(string workingDirectory)
-	{
-		return Clone(new ContainerConfiguration(workingDirectory: workingDirectory));
-	}
+	public TBuilderEntity WithWorkingDirectory(string workingDirectory) => Clone(new ContainerConfiguration(workingDirectory: workingDirectory));
 
 	/// <inheritdoc />
-	public TBuilderEntity WithEntrypoint(params string[] entrypoint)
-	{
-		return Clone(new ContainerConfiguration(entrypoint: entrypoint));
-	}
+	public TBuilderEntity WithEntrypoint(params string[] entrypoint) => Clone(new ContainerConfiguration(entrypoint: entrypoint));
 
 	/// <inheritdoc />
 	public TBuilderEntity WithCommand(params string[] command)
@@ -140,10 +99,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithCommand(ComposableEnumerable<string> command)
-	{
-		return Clone(new ContainerConfiguration(command: command));
-	}
+	public TBuilderEntity WithCommand(ComposableEnumerable<string> command) => Clone(new ContainerConfiguration(command: command));
 
 	/// <inheritdoc />
 	public TBuilderEntity WithEnvironment(string name, string value)
@@ -153,16 +109,10 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithEnvironment(IReadOnlyDictionary<string, string> environments)
-	{
-		return Clone(new ContainerConfiguration(environments: environments));
-	}
+	public TBuilderEntity WithEnvironment(IReadOnlyDictionary<string, string> environments) => Clone(new ContainerConfiguration(environments: environments));
 
 	/// <inheritdoc />
-	public TBuilderEntity WithExposedPort(int port)
-	{
-		return WithExposedPort(port.ToString(CultureInfo.InvariantCulture));
-	}
+	public TBuilderEntity WithExposedPort(int port) => WithExposedPort(port.ToString(CultureInfo.InvariantCulture));
 
 	/// <inheritdoc />
 	public TBuilderEntity WithExposedPort(string port)
@@ -172,22 +122,16 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithPortBinding(int port, bool assignRandomHostPort = false)
-	{
-		return WithPortBinding(port.ToString(CultureInfo.InvariantCulture), assignRandomHostPort);
-	}
+	public TBuilderEntity WithPortBinding(int port, bool assignRandomHostPort = false) => WithPortBinding(port.ToString(CultureInfo.InvariantCulture), assignRandomHostPort);
 
 	/// <inheritdoc />
-	public TBuilderEntity WithPortBinding(int hostPort, int containerPort)
-	{
-		return WithPortBinding(hostPort.ToString(CultureInfo.InvariantCulture), containerPort.ToString(CultureInfo.InvariantCulture));
-	}
+	public TBuilderEntity WithPortBinding(int hostPort, int containerPort) => WithPortBinding(hostPort.ToString(CultureInfo.InvariantCulture), containerPort.ToString(CultureInfo.InvariantCulture));
 
 	/// <inheritdoc />
 	public TBuilderEntity WithPortBinding(string port, bool assignRandomHostPort = false)
 	{
 		// Use an empty string instead of "0": https://github.com/docker/for-mac/issues/5588#issuecomment-934600089.
-		var hostPort = assignRandomHostPort ? string.Empty : port;
+		string hostPort = assignRandomHostPort ? string.Empty : port;
 		return WithPortBinding(hostPort, port);
 	}
 
@@ -204,7 +148,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	/// <inheritdoc />
 	public TBuilderEntity WithResourceMapping(IResourceMapping resourceMapping)
 	{
-		var resourceMappings = new[] { resourceMapping };
+		IResourceMapping[] resourceMappings = [resourceMapping];
 		return Clone(new ContainerConfiguration(resourceMappings: resourceMappings));
 	}
 
@@ -217,10 +161,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithResourceMapping(byte[] resourceContent, FilePath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644)
-	{
-		return WithResourceMapping(new BinaryResourceMapping(resourceContent, target.Value, uid, gid, fileMode));
-	}
+	public TBuilderEntity WithResourceMapping(byte[] resourceContent, FilePath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644) => WithResourceMapping(new BinaryResourceMapping(resourceContent, target.Value, uid, gid, fileMode));
 
 	/// <inheritdoc />
 	public TBuilderEntity WithResourceMapping(DirectoryInfo source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644)
@@ -232,10 +173,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithResourceMapping(DirectoryPath source, DirectoryPath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644)
-	{
-		return WithResourceMapping(new FileResourceMapping(source.Value, target.Value, uid, gid, fileMode));
-	}
+	public TBuilderEntity WithResourceMapping(DirectoryPath source, DirectoryPath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644) => WithResourceMapping(new FileResourceMapping(source.Value, target.Value, uid, gid, fileMode));
 
 	/// <inheritdoc />
 	public TBuilderEntity WithResourceMapping(FileInfo source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644)
@@ -249,7 +187,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	/// <inheritdoc />
 	public TBuilderEntity WithResourceMapping(FilePath source, DirectoryPath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644)
 	{
-		var fileName = Path.GetFileName(source.Value);
+		string fileName = Path.GetFileName(source.Value);
 		var filePath = FilePath.Of(Path.Combine(target.Value, fileName));
 		return WithResourceMapping(source, filePath, uid, gid, fileMode);
 	}
@@ -266,14 +204,10 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	/// <inheritdoc />
 	public TBuilderEntity WithResourceMapping(FilePath source, FilePath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644)
 	{
-		using (var fileStream = new FileInfo(source.Value).Open(FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-		{
-			using (var streamReader = new BinaryReader(fileStream))
-			{
-				var resourceContent = streamReader.ReadBytes((int)streamReader.BaseStream.Length);
-				return WithResourceMapping(resourceContent, target, uid, gid, fileMode);
-			}
-		}
+		using FileStream fileStream = new FileInfo(source.Value).Open(FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+		using var streamReader = new BinaryReader(fileStream);
+		byte[] resourceContent = streamReader.ReadBytes((int)streamReader.BaseStream.Length);
+		return WithResourceMapping(resourceContent, target, uid, gid, fileMode);
 	}
 
 	/// <inheritdoc />
@@ -291,7 +225,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 
 		const string message = "The URI '{0}' does not contain a file name segment.";
 
-		var fileName = Path.GetFileName(source.LocalPath);
+		string fileName = Path.GetFileName(source.LocalPath);
 
 		_ = Guard.Argument(source, nameof(source))
 			.ThrowIf(_ => string.IsNullOrEmpty(fileName), argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, message, argument.Value), argument.Name));
@@ -326,115 +260,76 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	/// <inheritdoc />
 	public TBuilderEntity WithMount(IMount mount)
 	{
-		var mounts = new[] { mount };
+		IMount[] mounts = [mount];
 		return Clone(new ContainerConfiguration(mounts: mounts));
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithBindMount(string source, string destination)
-	{
-		return WithBindMount(source, destination, AccessMode.ReadWrite);
-	}
+	public TBuilderEntity WithBindMount(string source, string destination) => WithBindMount(source, destination, AccessMode.ReadWrite);
 
 	/// <inheritdoc />
-	public TBuilderEntity WithBindMount(string source, string destination, AccessMode accessMode)
-	{
-		return WithMount(new BindMount(source, destination, accessMode));
-	}
+	public TBuilderEntity WithBindMount(string source, string destination, AccessMode accessMode) => WithMount(new BindMount(source, destination, accessMode));
 
 	/// <inheritdoc />
-	public TBuilderEntity WithVolumeMount(string source, string destination)
-	{
-		return WithVolumeMount(source, destination, AccessMode.ReadWrite);
-	}
+	public TBuilderEntity WithVolumeMount(string source, string destination) => WithVolumeMount(source, destination, AccessMode.ReadWrite);
 
 	/// <inheritdoc />
 	public TBuilderEntity WithVolumeMount(string source, string destination, AccessMode accessMode)
 	{
-		var volume = new FromExistingVolume().WithName(source).Build();
+		IVolume volume = new FromExistingVolume().WithName(source).Build();
 		return WithVolumeMount(volume, destination, accessMode);
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithVolumeMount(IVolume volume, string destination)
-	{
-		return WithVolumeMount(volume, destination, AccessMode.ReadWrite);
-	}
+	public TBuilderEntity WithVolumeMount(IVolume volume, string destination) => WithVolumeMount(volume, destination, AccessMode.ReadWrite);
 
 	/// <inheritdoc />
-	public TBuilderEntity WithVolumeMount(IVolume volume, string destination, AccessMode accessMode)
-	{
-		return WithMount(new VolumeMount(volume, destination, accessMode));
-	}
+	public TBuilderEntity WithVolumeMount(IVolume volume, string destination, AccessMode accessMode) => WithMount(new VolumeMount(volume, destination, accessMode));
 
 	/// <inheritdoc />
-	public TBuilderEntity WithTmpfsMount(string destination)
-	{
-		return WithTmpfsMount(destination, AccessMode.ReadWrite);
-	}
+	public TBuilderEntity WithTmpfsMount(string destination) => WithTmpfsMount(destination, AccessMode.ReadWrite);
 
 	/// <inheritdoc />
-	public TBuilderEntity WithTmpfsMount(string destination, AccessMode accessMode)
-	{
-		return WithMount(new TmpfsMount(destination, accessMode));
-	}
+	public TBuilderEntity WithTmpfsMount(string destination, AccessMode accessMode) => WithMount(new TmpfsMount(destination, accessMode));
 
 	/// <inheritdoc />
 	public TBuilderEntity WithNetwork(string name)
 	{
-		var network = new FromExistingNetwork().WithName(name).Build();
+		INetwork network = new FromExistingNetwork().WithName(name).Build();
 		return WithNetwork(network);
 	}
 
 	/// <inheritdoc />
 	public TBuilderEntity WithNetwork(INetwork network)
 	{
-		var networks = new[] { network };
+		INetwork[] networks = [network];
 		return Clone(new ContainerConfiguration(networks: networks));
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithNetworkAliases(params string[] networkAliases)
-	{
-		return WithNetworkAliases(networkAliases.AsEnumerable());
-	}
+	public TBuilderEntity WithNetworkAliases(params string[] networkAliases) => WithNetworkAliases(networkAliases.AsEnumerable());
 
 	/// <inheritdoc />
-	public TBuilderEntity WithNetworkAliases(IEnumerable<string> networkAliases)
-	{
-		return Clone(new ContainerConfiguration(networkAliases: networkAliases));
-	}
+	public TBuilderEntity WithNetworkAliases(IEnumerable<string> networkAliases) => Clone(new ContainerConfiguration(networkAliases: networkAliases));
 
 	/// <inheritdoc />
 	public TBuilderEntity WithExtraHost(string hostname, string ipAddress)
 	{
-		var extraHosts = new[] { string.Join(":", hostname, ipAddress) };
+		string[] extraHosts = new[] { string.Join(":", hostname, ipAddress) };
 		return Clone(new ContainerConfiguration(extraHosts: extraHosts));
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithAutoRemove(bool autoRemove)
-	{
-		return Clone(new ContainerConfiguration(autoRemove: autoRemove));
-	}
+	public TBuilderEntity WithAutoRemove(bool autoRemove) => Clone(new ContainerConfiguration(autoRemove: autoRemove));
 
 	/// <inheritdoc />
-	public TBuilderEntity WithPrivileged(bool privileged)
-	{
-		return Clone(new ContainerConfiguration(privileged: privileged));
-	}
+	public TBuilderEntity WithPrivileged(bool privileged) => Clone(new ContainerConfiguration(privileged: privileged));
 
 	/// <inheritdoc />
-	public TBuilderEntity WithPauseSupport()
-	{
-		return Clone(new ContainerConfiguration(pauseSupport: true));
-	}
+	public TBuilderEntity WithPauseSupport() => Clone(new ContainerConfiguration(pauseSupport: true));
 
 	/// <inheritdoc />
-	public TBuilderEntity WithOutputConsumer(IOutputConsumer outputConsumer)
-	{
-		return Clone(new ContainerConfiguration(outputConsumer: outputConsumer));
-	}
+	public TBuilderEntity WithOutputConsumer(IOutputConsumer outputConsumer) => Clone(new ContainerConfiguration(outputConsumer: outputConsumer));
 
 	/// <inheritdoc />
 	public TBuilderEntity WithWaitStrategy(IWaitForContainerOS waitStrategy)
@@ -445,28 +340,16 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithStartupCallback(Func<TContainerEntity, CancellationToken, Task> startupCallback)
-	{
-		return Clone(new ContainerConfiguration(startupCallback: (container, _, ct) => startupCallback((TContainerEntity)container, ct)));
-	}
+	public TBuilderEntity WithStartupCallback(Func<TContainerEntity, CancellationToken, Task> startupCallback) => Clone(new ContainerConfiguration(startupCallback: (container, _, ct) => startupCallback((TContainerEntity)container, ct)));
 
 	/// <inheritdoc />
-	public TBuilderEntity WithStartupCallback(Func<TContainerEntity, TConfigurationEntity, CancellationToken, Task> startupCallback)
-	{
-		return Clone(new ContainerConfiguration(startupCallback: (container, configuration, ct) => startupCallback((TContainerEntity)container, (TConfigurationEntity)configuration, ct)));
-	}
+	public TBuilderEntity WithStartupCallback(Func<TContainerEntity, TConfigurationEntity, CancellationToken, Task> startupCallback) => Clone(new ContainerConfiguration(startupCallback: (container, configuration, ct) => startupCallback((TContainerEntity)container, (TConfigurationEntity)configuration, ct)));
 
 	/// <inheritdoc />
-	public TBuilderEntity WithConnectionStringProvider(IConnectionStringProviderFactory<TContainerEntity, TConfigurationEntity> connectionStringProviderFactory)
-	{
-		return Clone(new ContainerConfiguration(connectionStringProviderFactory: connectionStringProviderFactory.Create));
-	}
+	public TBuilderEntity WithConnectionStringProvider(IConnectionStringProviderFactory<TContainerEntity, TConfigurationEntity> connectionStringProviderFactory) => Clone(new ContainerConfiguration(connectionStringProviderFactory: connectionStringProviderFactory.Create));
 
 	/// <inheritdoc />
-	public TBuilderEntity WithConnectionStringProvider(Func<IConnectionStringProvider<TContainerEntity, TConfigurationEntity>> connectionStringProviderFactory)
-	{
-		return WithConnectionStringProvider(new ConnectionStringProviderFactory<TContainerEntity, TConfigurationEntity>(connectionStringProviderFactory));
-	}
+	public TBuilderEntity WithConnectionStringProvider(Func<IConnectionStringProvider<TContainerEntity, TConfigurationEntity>> connectionStringProviderFactory) => WithConnectionStringProvider(new ConnectionStringProviderFactory<TContainerEntity, TConfigurationEntity>(connectionStringProviderFactory));
 
 	/// <summary>
 	/// Creates a network for a container of this builder, on the engine that this builder names.
@@ -476,10 +359,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	/// when the configuration is complete. The network takes the runtime, the logger and the cleanup setting of this builder.
 	/// </remarks>
 	/// <returns>The network, which is not created yet.</returns>
-	protected INetwork CreateSidecarNetwork()
-	{
-		return WithSettingsOfThisBuilder(new NetworkBuilder()).Build();
-	}
+	protected INetwork CreateSidecarNetwork() => WithSettingsOfThisBuilder(new NetworkBuilder()).Build();
 
 	/// <summary>
 	/// Configures the builder of a container that a module runs beside its own, so that both run on the same engine.
@@ -503,15 +383,12 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	{
 		ArgumentNullException.ThrowIfNull(sidecar);
 
-		var configured = WithSettingsOfThisBuilder(sidecar);
+		TSidecarBuilder configured = WithSettingsOfThisBuilder(sidecar);
 		return NeedsPauseSupportOnSidecar() ? configured.WithPauseSupport() : configured;
 	}
 
 	/// <inheritdoc />
-	protected override TBuilderEntity Init()
-	{
-		return base.Init().WithImagePullPolicy(PullPolicy.Missing).WithPortForwarding().WithOutputConsumer(Consume.DoNotConsumeStdoutAndStderr()).WithWaitStrategy(Wait.ForUnixContainer()).WithStartupCallback((_, _, _) => Task.CompletedTask);
-	}
+	protected override TBuilderEntity Init() => base.Init().WithImagePullPolicy(PullPolicy.Missing).WithPortForwarding().WithOutputConsumer(Consume.DoNotConsumeStdoutAndStderr()).WithWaitStrategy(Wait.ForUnixContainer()).WithStartupCallback((_, _, _) => Task.CompletedTask);
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -520,7 +397,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 
 		const string reuseNotSupported = "Reuse cannot be used in conjunction with WithAutoRemove(true).";
 		_ = Guard.Argument(DockerResourceConfiguration, nameof(DockerResourceConfiguration.Reuse))
-			.ThrowIf(argument => argument.Value.Reuse.HasValue && argument.Value.Reuse.Value && argument.Value.AutoRemove.HasValue && argument.Value.AutoRemove.Value, argument => new ArgumentException(reuseNotSupported, argument.Name));
+			.ThrowIf(argument => argument.Value.Reuse == true && argument.Value.AutoRemove.HasValue && argument.Value.AutoRemove.Value, argument => new ArgumentException(reuseNotSupported, argument.Name));
 
 		_ = Guard.Argument(DockerResourceConfiguration.Image, nameof(DockerResourceConfiguration.Image))
 			.NotNull();
@@ -535,8 +412,8 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 		const string message = "The image '{0}' requires you to accept a license agreement.";
 
 		// Only a module that sets both properties calls this method.
-		Predicate<TConfigurationEntity> licenseAgreementNotAccepted = value =>
-			!value.Environments.TryGetValue(AcceptLicenseAgreementEnvVar!, out var licenseAgreementValue) || !AcceptLicenseAgreement!.Equals(licenseAgreementValue, StringComparison.Ordinal);
+		bool licenseAgreementNotAccepted(TConfigurationEntity value) =>
+			!value.Environments.TryGetValue(AcceptLicenseAgreementEnvVar!, out string? licenseAgreementValue) || !AcceptLicenseAgreement!.Equals(licenseAgreementValue, StringComparison.Ordinal);
 
 		_ = Guard.Argument(DockerResourceConfiguration, nameof(DockerResourceConfiguration.Image))
 			.ThrowIf(argument => licenseAgreementNotAccepted(argument.Value), argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, message, argument.Value.Image.FullName), argument.Name));
@@ -546,12 +423,15 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	/// Sets the startup script that the container runs as its main process.
 	/// </summary>
 	/// <remarks>
+	/// <para>
 	/// The startup script is copied each time the container starts.
 	/// The container runs it once the script has been copied completely.
-	///
+	/// </para>
+	/// <para>
 	/// This method sets the startup callback, as does
 	/// <see cref="WithStartupCallback(Func{TContainerEntity, CancellationToken, Task})" />.
 	/// Whichever is called last replaces the other's callback.
+	/// </para>
 	/// </remarks>
 	/// <param name="startupScript">The function that creates the startup script.</param>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
@@ -573,7 +453,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 				await container.CopyAsync(Encoding.Default.GetBytes(startupScript(container)), startupScriptFilePath, fileMode: Unix.FILE_MODE755, ct: ct)
 					.ConfigureAwait(false);
 
-				await container.CopyAsync(new byte[] { 1 }, startupReadyFilePath, fileMode: Unix.FILE_MODE666, ct: ct)
+				await container.CopyAsync([1], startupReadyFilePath, fileMode: Unix.FILE_MODE666, ct: ct)
 					.ConfigureAwait(false);
 			});
 	}
@@ -588,8 +468,8 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	private TBuilder WithSettingsOfThisBuilder<TBuilder, TResource, TCreateResource>(IAbstractBuilder<TBuilder, TResource, TCreateResource> builder)
 		where TBuilder : IAbstractBuilder<TBuilder, TResource, TCreateResource>
 	{
-		var configuration = DockerResourceConfiguration;
-		var configured = builder.WithLogger(configuration.Logger);
+		TConfigurationEntity configuration = DockerResourceConfiguration;
+		TBuilder configured = builder.WithLogger(configuration.Logger);
 
 		if (configuration.Runtime != null)
 		{
@@ -605,7 +485,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	// Pause support only chooses the engine, so it also carries the other reasons that move a container from wslc.
 	private bool NeedsPauseSupportOnSidecar()
 	{
-		var configuration = DockerResourceConfiguration;
+		TConfigurationEntity configuration = DockerResourceConfiguration;
 
 		if (configuration.PauseSupport == true)
 		{
@@ -617,7 +497,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 			return false;
 		}
 
-		var parameters = DockerContainerOperations.GetCreateParameters(configuration, includeEngineResources: false);
+		CreateContainerParameters parameters = DockerContainerOperations.GetCreateParameters(configuration, includeEngineResources: false);
 		return RuntimeRouting.GetReasons(parameters, pauseSupport: false).Count > 0;
 	}
 
@@ -647,49 +527,29 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 		}
 
 		/// <inheritdoc />
-		public override INetwork Build()
-		{
-			return new DockerNetwork(DockerResourceConfiguration.Name);
-		}
+		public override INetwork Build() => new DockerNetwork(DockerResourceConfiguration.Name);
 
 		/// <inheritdoc />
-		protected override NetworkBuilder Merge(INetworkConfiguration oldValue, INetworkConfiguration newValue)
-		{
-			return new FromExistingNetwork(new NetworkConfiguration(oldValue, newValue));
-		}
+		protected override NetworkBuilder Merge(INetworkConfiguration oldValue, INetworkConfiguration newValue) => new FromExistingNetwork(new NetworkConfiguration(oldValue, newValue));
 
 		/// <inheritdoc cref="INetwork" />
-		private sealed class DockerNetwork : INetwork
+		/// <summary>
+		/// Initializes a new instance of the <see cref="DockerNetwork" /> class.
+		/// </summary>
+		/// <param name="name">The name.</param>
+		private sealed class DockerNetwork(string name) : INetwork
 		{
-			/// <summary>
-			/// Initializes a new instance of the <see cref="DockerNetwork" /> class.
-			/// </summary>
-			/// <param name="name">The name.</param>
-			public DockerNetwork(string name)
-			{
-				Name = name;
-			}
+			/// <inheritdoc />
+			public string Name { get; } = name;
 
 			/// <inheritdoc />
-			public string Name { get; }
+			public Task CreateAsync(CancellationToken ct = default) => Task.CompletedTask;
 
 			/// <inheritdoc />
-			public Task CreateAsync(CancellationToken ct = default)
-			{
-				return Task.CompletedTask;
-			}
+			public Task DeleteAsync(CancellationToken ct = default) => Task.CompletedTask;
 
 			/// <inheritdoc />
-			public Task DeleteAsync(CancellationToken ct = default)
-			{
-				return Task.CompletedTask;
-			}
-
-			/// <inheritdoc />
-			public ValueTask DisposeAsync()
-			{
-				return default;
-			}
+			public ValueTask DisposeAsync() => default;
 		}
 	}
 
@@ -713,48 +573,28 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 		}
 
 		/// <inheritdoc />
-		public override IVolume Build()
-		{
-			return new DockerVolume(DockerResourceConfiguration.Name);
-		}
+		public override IVolume Build() => new DockerVolume(DockerResourceConfiguration.Name);
 
 		/// <inheritdoc />
-		protected override VolumeBuilder Merge(IVolumeConfiguration oldValue, IVolumeConfiguration newValue)
-		{
-			return new FromExistingVolume(new VolumeConfiguration(oldValue, newValue));
-		}
+		protected override VolumeBuilder Merge(IVolumeConfiguration oldValue, IVolumeConfiguration newValue) => new FromExistingVolume(new VolumeConfiguration(oldValue, newValue));
 
 		/// <inheritdoc cref="IVolume" />
-		private sealed class DockerVolume : IVolume
+		/// <summary>
+		/// Initializes a new instance of the <see cref="DockerVolume" /> class.
+		/// </summary>
+		/// <param name="name">The name.</param>
+		private sealed class DockerVolume(string name) : IVolume
 		{
-			/// <summary>
-			/// Initializes a new instance of the <see cref="DockerVolume" /> class.
-			/// </summary>
-			/// <param name="name">The name.</param>
-			public DockerVolume(string name)
-			{
-				Name = name;
-			}
+			/// <inheritdoc />
+			public string Name { get; } = name;
 
 			/// <inheritdoc />
-			public string Name { get; }
+			public Task CreateAsync(CancellationToken ct = default) => Task.CompletedTask;
 
 			/// <inheritdoc />
-			public Task CreateAsync(CancellationToken ct = default)
-			{
-				return Task.CompletedTask;
-			}
+			public Task DeleteAsync(CancellationToken ct = default) => Task.CompletedTask;
 
-			/// <inheritdoc />
-			public Task DeleteAsync(CancellationToken ct = default)
-			{
-				return Task.CompletedTask;
-			}
-
-			public ValueTask DisposeAsync()
-			{
-				return default;
-			}
+			public ValueTask DisposeAsync() => default;
 		}
 	}
 }

@@ -7,16 +7,10 @@ public sealed class BigtableContainerTest : IAsyncLifetime
 {
 	private readonly BigtableContainer _bigtableContainer = new BigtableBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _bigtableContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _bigtableContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _bigtableContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _bigtableContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
@@ -29,21 +23,29 @@ public sealed class BigtableContainerTest : IAsyncLifetime
 
 		string tableId = Guid.NewGuid().ToString("D");
 
-		InstanceName instanceName = new InstanceName(projectId, instanceId);
+		InstanceName instanceName = new(projectId, instanceId);
 
-		TableName tableName = new TableName(projectId, instanceId, tableId);
+		TableName tableName = new(projectId, instanceId, tableId);
 
-		ColumnFamily columnFamily = new ColumnFamily();
-		columnFamily.GcRule = new GcRule();
-		columnFamily.GcRule.MaxNumVersions = 1;
+		ColumnFamily columnFamily = new()
+		{
+			GcRule = new GcRule
+			{
+				MaxNumVersions = 1
+			}
+		};
 
-		Table table = new Table();
-		table.Granularity = Table.Types.TimestampGranularity.Unspecified;
+		Table table = new()
+		{
+			Granularity = Table.Types.TimestampGranularity.Unspecified
+		};
 		table.ColumnFamilies.Add(nameof(columnFamily), columnFamily);
 
-		BigtableTableAdminClientBuilder bigtableClientBuilder = new BigtableTableAdminClientBuilder();
-		bigtableClientBuilder.Endpoint = _bigtableContainer.GetEmulatorEndpoint();
-		bigtableClientBuilder.ChannelCredentials = ChannelCredentials.Insecure;
+		BigtableTableAdminClientBuilder bigtableClientBuilder = new()
+		{
+			Endpoint = _bigtableContainer.GetEmulatorEndpoint(),
+			ChannelCredentials = ChannelCredentials.Insecure
+		};
 
 		// When
 		BigtableTableAdminClient bigtableClient = await bigtableClientBuilder.BuildAsync(TestContext.Current.CancellationToken)

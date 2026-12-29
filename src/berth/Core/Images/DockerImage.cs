@@ -11,25 +11,11 @@ public sealed class DockerImage : IImage
 
 	private const string NIGHTLY_TAG = "nightly";
 
-	private static readonly char[] TrimChars = [' ', ':', '/'];
+	private static readonly char[] _trimChars = [' ', ':', '/'];
 
-	private static readonly char[] SlashChar = ['/'];
+	private static readonly char[] _slashChar = ['/'];
 
-	private static readonly Func<string, IImage> GetDockerImage = MatchImage.Match;
-
-	private readonly string _repository;
-
-	[CanBeNull]
-	private readonly string? _registry;
-
-	[CanBeNull]
-	private readonly string? _tag;
-
-	[CanBeNull]
-	private readonly string? _digest;
-
-	[CanBeNull]
-	private readonly string? _platform;
+	private static readonly Func<string, IImage> _getDockerImage = MatchImage.Match;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="DockerImage" /> class.
@@ -46,7 +32,7 @@ public sealed class DockerImage : IImage
 	/// <param name="image">The image.</param>
 	/// <example><c>fedora/httpd:version1.0</c> where <c>fedora/httpd</c> is the repository and <c>version1.0</c> the tag.</example>
 	public DockerImage(string image)
-		: this(GetDockerImage(image))
+		: this(_getDockerImage(image))
 	{
 	}
 
@@ -59,9 +45,9 @@ public sealed class DockerImage : IImage
 	public DockerImage(
 		string image,
 		Platform platform)
-		: this(GetDockerImage(image))
+		: this(_getDockerImage(image))
 	{
-		_platform = platform.Value;
+		Platform = platform.Value;
 	}
 
 	/// <summary>
@@ -87,7 +73,7 @@ public sealed class DockerImage : IImage
 			TrimOrDefault(tag, tag == null && digest == null ? LATEST_TAG : null),
 			TrimOrDefault(digest),
 			TrimOrDefault(platform),
-			hubImageNamePrefix == null ? [] : hubImageNamePrefix.Trim(TrimChars).Split(SlashChar, 2, StringSplitOptions.RemoveEmptyEntries))
+			hubImageNamePrefix == null ? [] : hubImageNamePrefix.Trim(_trimChars).Split(_slashChar, 2, StringSplitOptions.RemoveEmptyEntries))
 	{
 	}
 
@@ -112,62 +98,60 @@ public sealed class DockerImage : IImage
 		switch (substitutions.Length)
 		{
 			case 2:
-				_repository = string.Join("/", substitutions[1], repository);
-				_registry = substitutions[0];
+				Repository = string.Join("/", substitutions[1], repository);
+				Registry = substitutions[0];
 				break;
 			case 1:
-				_repository = repository!; // The guard above rejects a missing repository.
-				_registry = substitutions[0];
+				Repository = repository!; // The guard above rejects a missing repository.
+				Registry = substitutions[0];
 				break;
 			default:
-				_repository = repository!; // The guard above rejects a missing repository.
-				_registry = registry;
+				Repository = repository!; // The guard above rejects a missing repository.
+				Registry = registry;
 				break;
 		}
 
-		_tag = tag;
-		_digest = digest;
-		_platform = platform;
+		Tag = tag;
+		Digest = digest;
+		Platform = platform;
 	}
 
 	/// <inheritdoc />
-	public string Repository => _repository;
+	public string Repository { get; }
 
 	/// <inheritdoc />
-	public string? Registry => _registry;
+	[field: CanBeNull]
+	public string? Registry { get; }
 
 	/// <inheritdoc />
-	public string? Tag => _tag;
+	[field: CanBeNull]
+	public string? Tag { get; }
 
 	/// <inheritdoc />
-	public string? Digest => _digest;
+	[field: CanBeNull]
+	public string? Digest { get; }
 
 	/// <inheritdoc />
-	public string? Platform => _platform;
+	[field: CanBeNull]
+	public string? Platform { get; }
 
 	/// <inheritdoc />
 	public string FullName
 	{
 		get
 		{
-			var registry = string.IsNullOrEmpty(Registry) ? string.Empty : $"{Registry}/";
-			var tag = string.IsNullOrEmpty(Tag) ? string.Empty : $":{Tag}";
-			var digest = string.IsNullOrEmpty(Digest) ? string.Empty : $"@{Digest}";
+			string registry = string.IsNullOrEmpty(Registry) ? string.Empty : $"{Registry}/";
+			string tag = string.IsNullOrEmpty(Tag) ? string.Empty : $":{Tag}";
+			string digest = string.IsNullOrEmpty(Digest) ? string.Empty : $"@{Digest}";
 			return $"{registry}{Repository}{tag}{digest}";
 		}
 	}
 
 	/// <inheritdoc />
-	public string? GetHostname()
-	{
-		return Registry;
-	}
+	public string? GetHostname() => Registry;
 
 	/// <inheritdoc />
-	public bool MatchLatestOrNightly()
-	{
-		return MatchVersion((string? tag) => LATEST_TAG.Equals(tag, StringComparison.Ordinal) || NIGHTLY_TAG.Equals(tag, StringComparison.Ordinal));
-	}
+	public bool MatchLatestOrNightly() => MatchVersion(tag => LATEST_TAG.Equals(tag, StringComparison.Ordinal) || NIGHTLY_TAG.Equals(tag, StringComparison.Ordinal));
 
 	/// <inheritdoc />
 	public bool MatchVersion(Predicate<string?> predicate)
@@ -187,14 +171,14 @@ public sealed class DockerImage : IImage
 			return false;
 		}
 
-		var versionMatch = RegexPatterns.ImageTagVersion().Match(Tag);
+		Match versionMatch = RegexPatterns.ImageTagVersion().Match(Tag);
 
 		if (!versionMatch.Success)
 		{
 			return false;
 		}
 
-		if (Version.TryParse(versionMatch.Value, out var version))
+		if (Version.TryParse(versionMatch.Value, out Version? version))
 		{
 			return predicate(version);
 		}
@@ -204,8 +188,5 @@ public sealed class DockerImage : IImage
 	}
 
 	[return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(defaultValue))]
-	private static string? TrimOrDefault(string? value, string? defaultValue = null)
-	{
-		return string.IsNullOrEmpty(value) ? defaultValue : value.Trim(TrimChars);
-	}
+	private static string? TrimOrDefault(string? value, string? defaultValue = null) => string.IsNullOrEmpty(value) ? defaultValue : value.Trim(_trimChars);
 }

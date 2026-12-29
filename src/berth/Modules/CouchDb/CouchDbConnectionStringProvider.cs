@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.CouchDb;
 internal sealed class CouchDbConnectionStringProvider : ContainerConnectionStringProvider<CouchDbContainer, CouchDbConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

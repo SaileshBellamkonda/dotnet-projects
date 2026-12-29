@@ -8,7 +8,7 @@ namespace GoldBull.Berth.Images;
 /// </summary>
 internal sealed class DockerfileArchive : ITarArchive
 {
-	private static readonly string[] StageSeparators = { " AS ", " As ", " aS ", " as " };
+	private static readonly string[] _stageSeparators = [" AS ", " As ", " aS ", " as "];
 
 	private readonly DirectoryInfo _contextDirectory;
 
@@ -127,7 +127,7 @@ internal sealed class DockerfileArchive : ITarArchive
 
 		const string imageGroup = "image";
 
-		var lines = File.ReadAllLines(_dockerfile.FullName)
+		string[] lines = File.ReadAllLines(_dockerfile.FullName)
 			.Select(line => line.Trim())
 			.Where(line => !string.IsNullOrEmpty(line))
 			.Where(line => !line.StartsWith('#'))
@@ -135,24 +135,22 @@ internal sealed class DockerfileArchive : ITarArchive
 
 		// Only ARG instructions declared before the first FROM instruction are in
 		// scope for FROM instructions. Stage-local declarations are not.
-		var argMatches = lines
+		Match[] argMatches = [.. lines
 			.TakeWhile(line => !RegexPatterns.DockerfileFromLine().IsMatch(line))
 			.Select(line => RegexPatterns.DockerfileArgLine().Match(line))
-			.Where(match => match.Success)
-			.ToArray();
+			.Where(match => match.Success)];
 
-		var fromMatches = lines
+		Match[] fromMatches = [.. lines
 			.Select(line => RegexPatterns.DockerfileFromLine().Match(line))
-			.Where(match => match.Success)
-			.ToArray();
+			.Where(match => match.Success)];
 
 		// The image builder sets the built-in build argument.
 		// The Dockerfile and the build arguments override it.
-		var builtInArgs = string.IsNullOrEmpty(targetPlatform)
-			? Array.Empty<KeyValuePair<string, string>>()
-			: new[] { new KeyValuePair<string, string>(targetPlatformArg, targetPlatform) };
+		KeyValuePair<string, string>[] builtInArgs = string.IsNullOrEmpty(targetPlatform)
+			? []
+			: [new KeyValuePair<string, string>(targetPlatformArg, targetPlatform)];
 
-		var parsedArguments = argMatches
+		IEnumerable<KeyValuePair<string, string>> parsedArguments = argMatches
 			.Select(match => new KeyValuePair<string, string>(match.Groups[nameGroup].Value, match.Groups[valueGroup].Value));
 
 		var args = builtInArgs
@@ -161,15 +159,15 @@ internal sealed class DockerfileArchive : ITarArchive
 			.GroupBy(kvp => kvp.Key)
 			.ToDictionary(group => group.Key, group => group.Last().Value);
 
-		var stages = fromMatches
+		string[] stages = fromMatches
 			.Select(line => line.Value)
-			.Select(line => line.Split(StageSeparators, StringSplitOptions.RemoveEmptyEntries))
+			.Select(line => line.Split(_stageSeparators, StringSplitOptions.RemoveEmptyEntries))
 			.Where(substrings => substrings.Length > 1)
-			.Select(substrings => substrings[substrings.Length - 1])
+			.Select(substrings => substrings[^1])
 			.Distinct()
 			.ToArray();
 
-		var images = fromMatches
+		DockerImage[] images = [.. fromMatches
 			.Select(match => (FromArgs: match.Groups[argGroup], Image: match.Groups[imageGroup]))
 			.Select(item => (FromArgs: ReplaceVariables(item.FromArgs.Value, args), Image: ReplaceVariables(item.Image.Value, args)))
 			.Where(item => !item.Image.Any(char.IsUpper))
@@ -180,11 +178,11 @@ internal sealed class DockerfileArchive : ITarArchive
 
 				var fromArgs = ParseFromArgs(item.FromArgs).ToDictionary(arg => arg.Name, arg => arg.Value);
 
-				if (!fromArgs.TryGetValue("platform", out var fromPlatform))
+				if (!fromArgs.TryGetValue("platform", out string? fromPlatform))
 				{
 					platform = targetPlatform;
 				}
-				else if (fromPlatform != null && fromPlatform.Contains('$', StringComparison.Ordinal))
+				else if (fromPlatform?.Contains('$', StringComparison.Ordinal) == true)
 				{
 					// The Docker daemon rejects unresolved variables such as $BUILDPLATFORM.
 					platform = null;
@@ -195,8 +193,7 @@ internal sealed class DockerfileArchive : ITarArchive
 				}
 
 				return new DockerImage(item.Image, new Platform(platform));
-			})
-			.ToArray();
+			})];
 
 		return images;
 	}
@@ -205,60 +202,56 @@ internal sealed class DockerfileArchive : ITarArchive
 	[System.Diagnostics.CodeAnalysis.SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The archive file name is in lower case.")]
 	public async Task<string> Tar(CancellationToken ct = default)
 	{
-		var dockerIgnoreFileName = _dockerignore.Exists ? _dockerignore.Name : ".dockerignore";
+		string dockerIgnoreFileName = _dockerignore.Exists ? _dockerignore.Name : ".dockerignore";
 
 		var dockerIgnoreFile = new DockerIgnoreFile(_dockerfileDirectory, dockerIgnoreFileName, _dockerfile.Name, _logger);
 
-		var dockerfileArchiveFileName = RegexPatterns.NonAlphanumericCharacter().Replace(_image.FullName, "-").ToLowerInvariant();
+		string dockerfileArchiveFileName = RegexPatterns.NonAlphanumericCharacter().Replace(_image.FullName, "-").ToLowerInvariant();
 
 		// Image builds that run at the same time must not share the tar archive,
 		// even if they build the same image.
-		var dockerfileArchiveFilePath = Path.Combine(Path.GetTempPath(), dockerfileArchiveFileName + "-" + Guid.NewGuid().ToString("D") + ".tar");
+		string dockerfileArchiveFilePath = Path.Combine(Path.GetTempPath(), dockerfileArchiveFileName + "-" + Guid.NewGuid().ToString("D") + ".tar");
 
-		var baseDirectoryLength = _contextDirectory.FullName.TrimEnd(Path.DirectorySeparatorChar).Length + 1;
+		int baseDirectoryLength = _contextDirectory.FullName.TrimEnd(Path.DirectorySeparatorChar).Length + 1;
 
 		try
 		{
-			using (var tarOutputFileStream = PrivateFile.Create(dockerfileArchiveFilePath))
+			using FileStream tarOutputFileStream = PrivateFile.Create(dockerfileArchiveFilePath);
+			using var tarOutputStream = new TarOutputStream(tarOutputFileStream, Encoding.Default);
+			tarOutputStream.IsStreamOwner = false;
+
+			foreach (string absoluteFilePath in GetFiles(_contextDirectory.FullName))
 			{
-				using (var tarOutputStream = new TarOutputStream(tarOutputFileStream, Encoding.Default))
+				// SharpZipLib drops the root path: https://github.com/icsharpcode/SharpZipLib/pull/582.
+				string relativeFilePath = absoluteFilePath[baseDirectoryLength..];
+
+				if (dockerIgnoreFile.Denies(relativeFilePath))
 				{
-					tarOutputStream.IsStreamOwner = false;
+					continue;
+				}
 
-					foreach (var absoluteFilePath in GetFiles(_contextDirectory.FullName))
-					{
-						// SharpZipLib drops the root path: https://github.com/icsharpcode/SharpZipLib/pull/582.
-						var relativeFilePath = absoluteFilePath.Substring(baseDirectoryLength);
+				// If the build context already has a `Dockerfile`, we need to ignore it and
+				// instead use the one from the specified Dockerfile directory, which might be
+				// different.
+				if (_dockerfile.Name.Equals(relativeFilePath, StringComparison.Ordinal))
+				{
+					continue;
+				}
 
-						if (dockerIgnoreFile.Denies(relativeFilePath))
-						{
-							continue;
-						}
+				await AddAsync(absoluteFilePath, relativeFilePath, tarOutputStream)
+					.ConfigureAwait(false);
+			}
 
-						// If the build context already has a `Dockerfile`, we need to ignore it and
-						// instead use the one from the specified Dockerfile directory, which might be
-						// different.
-						if (_dockerfile.Name.Equals(relativeFilePath, StringComparison.Ordinal))
-						{
-							continue;
-						}
-
-						await AddAsync(absoluteFilePath, relativeFilePath, tarOutputStream)
-							.ConfigureAwait(false);
-					}
-
-					var dockerfileDirectoryLength = _dockerfileDirectory.FullName
+			int dockerfileDirectoryLength = _dockerfileDirectory.FullName
 						.TrimEnd(Path.DirectorySeparatorChar).Length + 1;
 
-					var dockerfileRelativeFilePath = _dockerfile.FullName
-						.Substring(dockerfileDirectoryLength);
+			string dockerfileRelativeFilePath = _dockerfile.FullName
+[dockerfileDirectoryLength..];
 
-					var dockerfileNormalizedRelativeFilePath = Unix.Instance.NormalizePath(dockerfileRelativeFilePath);
+			string dockerfileNormalizedRelativeFilePath = Unix.Instance.NormalizePath(dockerfileRelativeFilePath);
 
-					await AddAsync(_dockerfile.FullName, dockerfileNormalizedRelativeFilePath, tarOutputStream)
-						.ConfigureAwait(false);
-				}
-			}
+			await AddAsync(_dockerfile.FullName, dockerfileNormalizedRelativeFilePath, tarOutputStream)
+				.ConfigureAwait(false);
 		}
 		catch
 		{
@@ -280,30 +273,28 @@ internal sealed class DockerfileArchive : ITarArchive
 
 			try
 			{
-				using (var stream = new FileStream(
+				using var stream = new FileStream(
 					absoluteFilePath,
 					FileMode.Open,
 					FileAccess.Read,
 					FileShare.Read,
 					bufferSize,
-					FileOptions.Asynchronous | FileOptions.SequentialScan))
-				{
-					var fileMode = GetUnixFileMode(absoluteFilePath);
+					FileOptions.Asynchronous | FileOptions.SequentialScan);
+				int fileMode = GetUnixFileMode(absoluteFilePath);
 
-					var tarEntry = new TarEntry(new TarHeader());
-					tarEntry.TarHeader.Name = relativeFilePath;
-					tarEntry.TarHeader.Mode = fileMode;
-					tarEntry.Size = stream.Length;
+				var tarEntry = new TarEntry(new TarHeader());
+				tarEntry.TarHeader.Name = relativeFilePath;
+				tarEntry.TarHeader.Mode = fileMode;
+				tarEntry.Size = stream.Length;
 
-					await tarOutputStream.PutNextEntryAsync(tarEntry, ct)
-						.ConfigureAwait(false);
+				await tarOutputStream.PutNextEntryAsync(tarEntry, ct)
+					.ConfigureAwait(false);
 
-					await stream.CopyToAsync(tarOutputStream, bufferSize, ct)
-						.ConfigureAwait(false);
+				await stream.CopyToAsync(tarOutputStream, bufferSize, ct)
+					.ConfigureAwait(false);
 
-					await tarOutputStream.CloseEntryAsync(ct)
-						.ConfigureAwait(false);
-				}
+				await tarOutputStream.CloseEntryAsync(ct)
+					.ConfigureAwait(false);
 			}
 			catch (IOException e)
 			{
@@ -317,13 +308,9 @@ internal sealed class DockerfileArchive : ITarArchive
 	/// </summary>
 	/// <param name="path">Directory to Docker configuration files.</param>
 	/// <returns>Returns a list with all accepted Docker archive files.</returns>
-	private static string[] GetFiles(string path)
-	{
-		return Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)
+	private static string[] GetFiles(string path) => [.. Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)
 			.Select(Path.GetFullPath)
-			.Select(file => Unix.Instance.NormalizePath(file))
-			.ToArray();
-	}
+			.Select(file => Unix.Instance.NormalizePath(file))];
 
 	/// <summary>
 	/// Gets the Unix file mode of the file on the path.
@@ -363,8 +350,8 @@ internal sealed class DockerfileArchive : ITarArchive
 
 		return RegexPatterns.DockerfileVariable().Replace(line, match =>
 		{
-			var name = match.Groups[nameGroup].Value;
-			return variables.TryGetValue(name, out var value) ? value : match.Value;
+			string name = match.Groups[nameGroup].Value;
+			return variables.TryGetValue(name, out string? value) ? value : match.Value;
 		});
 	}
 
@@ -372,12 +359,13 @@ internal sealed class DockerfileArchive : ITarArchive
 	/// Parses a FROM statement arg string into flag and value pairs.
 	/// </summary>
 	/// <remarks>
+	/// <para>
 	/// This method parses a string containing FROM statement style flags,
 	/// respecting quoted values. Both double quotes (<c>"</c>) and single
 	/// quotes (<c>'</c>) are supported. Whitespaces outside of quotes are
 	/// treated as separators.
-	///
-	/// E.g., the line <c>--pull=always --platform="linux/amd64"</c> becomes:
+	/// </para>
+	/// <para>E.g., the line <c>--pull=always --platform="linux/amd64"</c> becomes:</para>
 	///
 	/// <list type="bullet">
 	///   <item>
@@ -410,11 +398,11 @@ internal sealed class DockerfileArchive : ITarArchive
 
 		char? quote = null;
 
-		var start = 0;
+		int start = 0;
 
-		for (var i = 0; i < line.Length; i++)
+		for (int i = 0; i < line.Length; i++)
 		{
-			var c = line[i];
+			char c = line[i];
 
 			if ((c == '"' || c == '\'') && (quote == null || quote == c))
 			{
@@ -428,7 +416,7 @@ internal sealed class DockerfileArchive : ITarArchive
 
 			if (i > start)
 			{
-				yield return ParseArg(line.Substring(start, i - start));
+				yield return ParseArg(line[start..i]);
 			}
 
 			start = i + 1;
@@ -441,7 +429,7 @@ internal sealed class DockerfileArchive : ITarArchive
 
 		if (line.Length > start)
 		{
-			yield return ParseArg(line.Substring(start));
+			yield return ParseArg(line[start..]);
 		}
 	}
 
@@ -452,16 +440,16 @@ internal sealed class DockerfileArchive : ITarArchive
 	/// <returns>A tuple containing the flag name and its value, or <c>null</c> if no value is specified.</returns>
 	private static (string Name, string? Value) ParseArg(string arg)
 	{
-		var trimmed = arg.TrimStart('-');
-		var eqIndex = trimmed.IndexOf('=', StringComparison.Ordinal);
+		string trimmed = arg.TrimStart('-');
+		int eqIndex = trimmed.IndexOf('=', StringComparison.Ordinal);
 		if (eqIndex == -1)
 		{
 			return (trimmed, null);
 		}
 		else
 		{
-			var name = trimmed.Substring(0, eqIndex);
-			var value = trimmed.Substring(eqIndex + 1).Trim().Trim('"', '\'');
+			string name = trimmed[..eqIndex];
+			string value = trimmed[(eqIndex + 1)..].Trim().Trim('"', '\'');
 			return (name, value);
 		}
 	}

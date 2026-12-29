@@ -69,10 +69,7 @@ public sealed class BigQueryBuilder : ContainerBuilder<BigQueryBuilder, BigQuery
 	/// </summary>
 	/// <param name="projectId">The project identifier.</param>
 	/// <returns>A configured instance of <see cref="BigQueryBuilder" />.</returns>
-	public BigQueryBuilder WithProject(string projectId)
-	{
-		return WithCommand("--project", projectId);
-	}
+	public BigQueryBuilder WithProject(string projectId) => WithCommand("--project", projectId);
 
 	/// <inheritdoc />
 	public override BigQueryContainer Build()
@@ -82,30 +79,18 @@ public sealed class BigQueryBuilder : ContainerBuilder<BigQueryBuilder, BigQuery
 	}
 
 	/// <inheritdoc />
-	protected override BigQueryBuilder Init()
-	{
-		return base.Init()
+	protected override BigQueryBuilder Init() => base.Init()
 			.WithPortBinding(BIG_QUERY_PORT, true)
 			.WithProject(DEFAULT_PROJECT_ID)
 			.WithConnectionStringProvider(() => new BigQueryConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("(?s).*listening.*$"));
-	}
 
 	/// <inheritdoc />
-	protected override BigQueryBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new BigQueryConfiguration(resourceConfiguration));
-	}
+	protected override BigQueryBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new BigQueryConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override BigQueryBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new BigQueryConfiguration(resourceConfiguration));
-	}
+	protected override BigQueryBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new BigQueryConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override BigQueryBuilder Merge(BigQueryConfiguration oldValue, BigQueryConfiguration newValue)
-	{
-		return new BigQueryBuilder(new BigQueryConfiguration(oldValue, newValue));
-	}
+	protected override BigQueryBuilder Merge(BigQueryConfiguration oldValue, BigQueryConfiguration newValue) => new(new BigQueryConfiguration(oldValue, newValue));
 }

@@ -7,12 +7,12 @@ namespace GoldBull.Berth.Runtimes.Wslc;
 internal sealed class WslcNetworkCommands(ICliRunner runner) : IRuntimeNetworkOperations
 {
 	// Without the type, inspect also answers with a container, image or volume of the same name.
-	private static readonly string[] Inspect = ["inspect", "--type", "network"];
+	private static readonly string[] _inspect = ["inspect", "--type", "network"];
 
 	/// <inheritdoc />
 	public async Task<IReadOnlyList<Models.NetworkResponse>> ListAsync(FilterByProperty? filters, CancellationToken cancellationToken = default)
 	{
-		IReadOnlyList<string> inspections = await WslcCli.InspectListedAsync(runner, ["network", "ls", "--no-trunc", "--quiet"], Inspect, filters, CliResource.Network, cancellationToken)
+		IReadOnlyList<string> inspections = await WslcCli.InspectListedAsync(runner, ["network", "ls", "--no-trunc", "--quiet"], _inspect, filters, CliResource.Network, cancellationToken)
 			.ConfigureAwait(false);
 
 		return [.. inspections.SelectMany(WslcJson.Elements).Select(DockerJson.ParseNetwork)];
@@ -21,7 +21,7 @@ internal sealed class WslcNetworkCommands(ICliRunner runner) : IRuntimeNetworkOp
 	/// <inheritdoc />
 	public async Task<Models.NetworkResponse> InspectAsync(string id, CancellationToken cancellationToken = default)
 	{
-		CliResult result = await RunAsync([.. Inspect, id], cancellationToken)
+		CliResult result = await RunAsync([.. _inspect, id], cancellationToken)
 			.ConfigureAwait(false);
 
 		return DockerJson.ParseNetwork(WslcJson.Elements(result.OutputText).Single());

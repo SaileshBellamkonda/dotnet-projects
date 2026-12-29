@@ -77,10 +77,7 @@ public sealed class ExecFailedExceptionTest
 			_exitCode = exitCode;
 		}
 
-		public ExecResult ToExecResult()
-		{
-			return new ExecResult(_stdout, _stderr, _exitCode);
-		}
+		public ExecResult ToExecResult() => new(_stdout, _stderr, _exitCode);
 
 		public void Deserialize(IXunitSerializationInfo info)
 		{

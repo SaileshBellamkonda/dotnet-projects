@@ -7,16 +7,10 @@ public sealed class PapercutContainerTest : IAsyncLifetime
 {
 	private readonly PapercutContainer _papercutContainer = new PapercutBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _papercutContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _papercutContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _papercutContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _papercutContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
@@ -33,11 +27,11 @@ public sealed class PapercutContainerTest : IAsyncLifetime
 		// When
 		smtpClient.Send("from@example.com", "to@example.com", subject, "A test message");
 
-		var messagesJson = await httpClient.GetStringAsync(new Uri("/api/messages", UriKind.Relative), TestContext.Current.CancellationToken)
+		string messagesJson = await httpClient.GetStringAsync(new Uri("/api/messages", UriKind.Relative), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		var jsonDocument = JsonDocument.Parse(messagesJson);
-		var messages = jsonDocument.RootElement.GetProperty("messages").Deserialize<Message[]>();
+		Message[]? messages = jsonDocument.RootElement.GetProperty("messages").Deserialize<Message[]>();
 
 		// Then
 		// The API always answers with the array of the messages.

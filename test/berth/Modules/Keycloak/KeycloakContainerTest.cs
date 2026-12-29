@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+using Keycloak.Net.Models.RealmsAdmin;
+
 namespace GoldBull.Berth.Modules.Keycloak;
 
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
@@ -19,11 +21,8 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 		_password = password;
 	}
 
-	public async ValueTask InitializeAsync()
-	{
-		await _keycloakContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _keycloakContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -42,7 +41,7 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 		httpClient.BaseAddress = new Uri(_keycloakContainer.GetBaseAddress());
 
 		// When
-		using var httpResponse = await httpClient.GetAsync(new Uri("/realms/master/.well-known/openid-configuration", UriKind.Relative), TestContext.Current.CancellationToken)
+		using HttpResponseMessage httpResponse = await httpClient.GetAsync(new Uri("/realms/master/.well-known/openid-configuration", UriKind.Relative), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -58,7 +57,7 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 		var keycloakClient = new KeycloakClient(_keycloakContainer.GetBaseAddress(), _username, _password);
 
 		// When
-		var masterRealm = await keycloakClient.GetRealmAsync("master", TestContext.Current.CancellationToken)
+		Realm masterRealm = await keycloakClient.GetRealmAsync("master", TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -70,10 +69,7 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 	{
 	}
 
-	protected virtual ValueTask DisposeAsyncCore()
-	{
-		return _keycloakContainer.DisposeAsync();
-	}
+	protected virtual ValueTask DisposeAsyncCore() => _keycloakContainer.DisposeAsync();
 
 	[UsedImplicitly]
 	public sealed class KeycloakDefaultConfiguration : KeycloakContainerTest
@@ -106,11 +102,9 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 			_logger = logger;
 		}
 
-		protected override void AssertStartLoggedNoSecret()
-		{
+		protected override void AssertStartLoggedNoSecret() =>
 			// The library logs the command of every exec.
 			Assert.DoesNotContain(_logger.Collector.GetSnapshot(), record => record.Message.Contains(PASSWORD, StringComparison.Ordinal));
-		}
 	}
 
 	[UsedImplicitly]
@@ -138,7 +132,7 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 			var keycloakClient = new KeycloakClient(_keycloakContainer.GetBaseAddress(), KeycloakBuilder.DEFAULT_USERNAME, KeycloakBuilder.DEFAULT_PASSWORD);
 
 			// When
-			var realms = await keycloakClient.GetRealmsAsync("master", TestContext.Current.CancellationToken)
+			IEnumerable<Realm> realms = await keycloakClient.GetRealmsAsync("master", TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Then
@@ -156,7 +150,7 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 			httpClient.BaseAddress = new Uri(_keycloakContainer.GetBaseAddress());
 
 			// When
-			using var httpResponse = await httpClient.GetAsync(new Uri("/realms/test-realm/.well-known/openid-configuration", UriKind.Relative), TestContext.Current.CancellationToken)
+			using HttpResponseMessage httpResponse = await httpClient.GetAsync(new Uri("/realms/test-realm/.well-known/openid-configuration", UriKind.Relative), TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Then

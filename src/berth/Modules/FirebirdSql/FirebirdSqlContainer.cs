@@ -4,20 +4,14 @@
 namespace GoldBull.Berth.Modules.FirebirdSql;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="FirebirdSqlContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class FirebirdSqlContainer : DockerContainer, IDatabaseContainer
+public sealed class FirebirdSqlContainer(FirebirdSqlConfiguration configuration) : DockerContainer(configuration), IDatabaseContainer
 {
-	private readonly FirebirdSqlConfiguration _configuration;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="FirebirdSqlContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public FirebirdSqlContainer(FirebirdSqlConfiguration configuration)
-		: base(configuration)
-	{
-		_configuration = configuration;
-	}
+	private readonly FirebirdSqlConfiguration _configuration = configuration;
 
 	/// <summary>
 	/// Gets the FirebirdSql connection string.
@@ -25,12 +19,14 @@ public sealed class FirebirdSqlContainer : DockerContainer, IDatabaseContainer
 	/// <returns>The FirebirdSql connection string.</returns>
 	public string GetConnectionString()
 	{
-		var properties = new Dictionary<string, string>();
-		properties.Add("DataSource", Hostname);
-		properties.Add("Port", GetMappedPublicPort(FirebirdSqlBuilder.FIREBIRD_SQL_PORT).ToString(CultureInfo.InvariantCulture));
-		properties.Add("Database", _configuration.Database);
-		properties.Add("User", _configuration.Username);
-		properties.Add("Password", _configuration.Password);
+		var properties = new Dictionary<string, string>
+		{
+			{ "DataSource", Hostname },
+			{ "Port", GetMappedPublicPort(FirebirdSqlBuilder.FIREBIRD_SQL_PORT).ToString(CultureInfo.InvariantCulture) },
+			{ "Database", _configuration.Database },
+			{ "User", _configuration.Username },
+			{ "Password", _configuration.Password }
+		};
 		return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
 	}
 
@@ -43,10 +39,7 @@ public sealed class FirebirdSqlContainer : DockerContainer, IDatabaseContainer
 	/// <param name="scriptContent">The content of the SQL script to execute.</param>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the SQL script has been executed.</returns>
-	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default)
-	{
-		return ExecScriptAsync(scriptContent, Encoding.Default, ct);
-	}
+	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default) => ExecScriptAsync(scriptContent, Encoding.Default, ct);
 
 	/// <summary>
 	/// Executes the SQL script in the FirebirdSql container.
@@ -59,7 +52,7 @@ public sealed class FirebirdSqlContainer : DockerContainer, IDatabaseContainer
 	{
 		ArgumentNullException.ThrowIfNull(encoding);
 
-		var scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
+		string scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
 
 		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);

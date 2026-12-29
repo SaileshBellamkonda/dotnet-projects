@@ -14,11 +14,8 @@ public abstract class ElasticsearchContainerTest : IAsyncLifetime
 	}
 
 	// # --8<-- [start:UseElasticsearchContainer]
-	public async ValueTask InitializeAsync()
-	{
-		await _elasticsearchContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _elasticsearchContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -33,7 +30,7 @@ public abstract class ElasticsearchContainerTest : IAsyncLifetime
 	public async Task PingReturnsValidResponse()
 	{
 		// Given
-		using var caCertificate = await _elasticsearchContainer.GetCertificateAsync(TestContext.Current.CancellationToken)
+		using X509Certificate2 caCertificate = await _elasticsearchContainer.GetCertificateAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		var connectionString = new Uri(_elasticsearchContainer.GetConnectionString());
@@ -44,7 +41,7 @@ public abstract class ElasticsearchContainerTest : IAsyncLifetime
 		var client = new ElasticsearchClient(clientSettings);
 
 		// When
-		var response = await client.PingAsync(TestContext.Current.CancellationToken)
+		PingResponse response = await client.PingAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -59,13 +56,13 @@ public abstract class ElasticsearchContainerTest : IAsyncLifetime
 	public async Task ClusterHealthReturnsValidResponse()
 	{
 		// Given
-		using var httpClientFactory = await ElasticsearchHttpClientFactory.CreateAsync(_elasticsearchContainer, TestContext.Current.CancellationToken)
+		using ElasticsearchHttpClientFactory httpClientFactory = await ElasticsearchHttpClientFactory.CreateAsync(_elasticsearchContainer, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		using var httpClient = httpClientFactory.CreateHttpClient();
+		using HttpClient httpClient = httpClientFactory.CreateHttpClient();
 
 		// When
-		using var httpResponseMessage = await httpClient.GetAsync(new Uri("/_cluster/health", UriKind.Relative), TestContext.Current.CancellationToken)
+		using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(new Uri("/_cluster/health", UriKind.Relative), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -73,10 +70,7 @@ public abstract class ElasticsearchContainerTest : IAsyncLifetime
 	}
 	// # --8<-- [end:UseElasticsearchCertificate]
 
-	protected virtual ValueTask DisposeAsyncCore()
-	{
-		return _elasticsearchContainer.DisposeAsync();
-	}
+	protected virtual ValueTask DisposeAsyncCore() => _elasticsearchContainer.DisposeAsync();
 
 	// # --8<-- [start:CreateElasticsearchContainer]
 	[UsedImplicitly]

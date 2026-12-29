@@ -4,24 +4,16 @@
 namespace GoldBull.Berth.Modules.Typesense;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="TypesenseContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class TypesenseContainer : DockerContainer
+public sealed class TypesenseContainer(TypesenseConfiguration configuration) : DockerContainer(configuration)
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="TypesenseContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public TypesenseContainer(TypesenseConfiguration configuration)
-		: base(configuration)
-	{
-	}
-
 	/// <summary>
 	/// Gets the Typesense base address.
 	/// </summary>
 	/// <returns>The Typesense base address.</returns>
-	public string GetBaseAddress()
-	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(TypesenseBuilder.TYPESENSE_PORT)).ToString();
-	}
+	public string GetBaseAddress() => new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(TypesenseBuilder.TYPESENSE_PORT)).ToString();
 }

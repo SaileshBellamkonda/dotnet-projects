@@ -7,26 +7,14 @@ namespace GoldBull.Berth.Configurations;
 internal sealed class WaitForContainerUnix : WaitForContainerOS
 {
 	/// <inheritdoc />
-	public override IWaitForContainerOS UntilCommandIsCompleted(params string[] command)
-	{
-		return AddCustomWaitStrategy(new UntilUnixCommandIsCompleted(command));
-	}
+	public override IWaitForContainerOS UntilCommandIsCompleted(params string[] command) => AddCustomWaitStrategy(new UntilUnixCommandIsCompleted(command));
 
 	/// <inheritdoc />
-	public override IWaitForContainerOS UntilCommandIsCompleted(string command, Action<IWaitStrategy>? waitStrategyModifier = null)
-	{
-		return AddCustomWaitStrategy(new UntilUnixCommandIsCompleted(command), waitStrategyModifier);
-	}
+	public override IWaitForContainerOS UntilCommandIsCompleted(string command, Action<IWaitStrategy>? waitStrategyModifier = null) => AddCustomWaitStrategy(new UntilUnixCommandIsCompleted(command), waitStrategyModifier);
 
 	/// <inheritdoc />
-	public override IWaitForContainerOS UntilCommandIsCompleted(IEnumerable<string> command, Action<IWaitStrategy>? waitStrategyModifier = null)
-	{
-		return AddCustomWaitStrategy(new UntilUnixCommandIsCompleted(command.ToArray()), waitStrategyModifier);
-	}
+	public override IWaitForContainerOS UntilCommandIsCompleted(IEnumerable<string> command, Action<IWaitStrategy>? waitStrategyModifier = null) => AddCustomWaitStrategy(new UntilUnixCommandIsCompleted([.. command]), waitStrategyModifier);
 
 	/// <inheritdoc />
-	public override IWaitForContainerOS UntilInternalTcpPortIsAvailable(int containerPort, Action<IWaitStrategy>? waitStrategyModifier = null)
-	{
-		return AddCustomWaitStrategy(new UntilInternalTcpPortIsAvailableOnUnix(containerPort), waitStrategyModifier);
-	}
+	public override IWaitForContainerOS UntilInternalTcpPortIsAvailable(int containerPort, Action<IWaitStrategy>? waitStrategyModifier = null) => AddCustomWaitStrategy(new UntilInternalTcpPortIsAvailableOnUnix(containerPort), waitStrategyModifier);
 }

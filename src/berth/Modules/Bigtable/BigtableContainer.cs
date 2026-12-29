@@ -4,24 +4,16 @@
 namespace GoldBull.Berth.Modules.Bigtable;
 
 /// <inheritdoc cref="DockerContainer"/>
+/// <summary>
+/// Initializes a new instance of the <see cref="BigtableContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class BigtableContainer : DockerContainer
+public sealed class BigtableContainer(IContainerConfiguration configuration) : DockerContainer(configuration)
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="BigtableContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public BigtableContainer(IContainerConfiguration configuration)
-		: base(configuration)
-	{
-	}
-
 	/// <summary>
 	/// Gets the Bigtable emulator endpoint.
 	/// </summary>
 	/// <returns>The Bigtable emulator endpoint.</returns>
-	public string GetEmulatorEndpoint()
-	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(BigtableBuilder.BIGTABLE_PORT)).ToString();
-	}
+	public string GetEmulatorEndpoint() => new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(BigtableBuilder.BIGTABLE_PORT)).ToString();
 }

@@ -11,14 +11,14 @@ public static class BuildConfiguration
 {
 	private static class EmptyComposableEnumerableCache<T>
 	{
-		internal static readonly ComposableEnumerable<T> Instance
-			= new AppendEnumerable<T>(Array.Empty<T>());
+		internal static readonly ComposableEnumerable<T> _instance
+			= new AppendEnumerable<T>([]);
 	}
 
 	private static class EmptyReadOnlyDictionaryCache<TKey, TValue>
 		where TKey : notnull
 	{
-		internal static readonly IReadOnlyDictionary<TKey, TValue> Instance
+		internal static readonly IReadOnlyDictionary<TKey, TValue> _instance
 			= new ReadOnlyDictionary<TKey, TValue>(new Dictionary<TKey, TValue>());
 	}
 
@@ -30,10 +30,7 @@ public static class BuildConfiguration
 	/// <param name="newValue">The new configuration value.</param>
 	/// <typeparam name="T">Any class.</typeparam>
 	/// <returns>The updated value, or the old value if unchanged.</returns>
-	public static T Combine<T>(T oldValue, T newValue)
-	{
-		return Equals(default(T), newValue) ? oldValue : newValue;
-	}
+	public static T Combine<T>(T oldValue, T newValue) => Equals(default(T), newValue) ? oldValue : newValue;
 
 	/// <summary>
 	/// Combines all existing and new configuration changes. If there are no changes,
@@ -49,7 +46,7 @@ public static class BuildConfiguration
 	{
 		if (newValue == null)
 		{
-			return oldValue ?? Array.Empty<T>();
+			return oldValue ?? [];
 		}
 
 		if (oldValue == null)
@@ -64,15 +61,15 @@ public static class BuildConfiguration
 
 		if (oldValue is not ICollection<T>)
 		{
-			oldValue = oldValue.ToArray();
+			oldValue = [.. oldValue];
 		}
 
 		if (newValue is not ICollection<T>)
 		{
-			newValue = newValue.ToArray();
+			newValue = [.. newValue];
 		}
 
-		return oldValue.Concat(newValue).ToArray();
+		return [.. oldValue, .. newValue];
 	}
 
 	/// <summary>
@@ -90,7 +87,7 @@ public static class BuildConfiguration
 	{
 		if (newValue == null)
 		{
-			return oldValue ?? Array.Empty<T>();
+			return oldValue ?? [];
 		}
 
 		if (oldValue == null)
@@ -103,7 +100,7 @@ public static class BuildConfiguration
 			return oldValue;
 		}
 
-		return oldValue.Concat(newValue).ToArray();
+		return [.. oldValue, .. newValue];
 	}
 
 	/// <summary>
@@ -129,7 +126,7 @@ public static class BuildConfiguration
 		// the append implementation.
 		if (newValue == null)
 		{
-			return oldValue ?? EmptyComposableEnumerableCache<T>.Instance;
+			return oldValue ?? EmptyComposableEnumerableCache<T>._instance;
 		}
 
 		if (oldValue == null)
@@ -156,7 +153,7 @@ public static class BuildConfiguration
 	{
 		if (newValue == null)
 		{
-			return oldValue ?? EmptyReadOnlyDictionaryCache<TKey, TValue>.Instance;
+			return oldValue ?? EmptyReadOnlyDictionaryCache<TKey, TValue>._instance;
 		}
 
 		if (oldValue == null)
@@ -171,12 +168,12 @@ public static class BuildConfiguration
 
 		var result = new Dictionary<TKey, TValue>(oldValue.Count + newValue.Count);
 
-		foreach (var kvp in oldValue)
+		foreach (KeyValuePair<TKey, TValue> kvp in oldValue)
 		{
 			result[kvp.Key] = kvp.Value;
 		}
 
-		foreach (var kvp in newValue)
+		foreach (KeyValuePair<TKey, TValue> kvp in newValue)
 		{
 			result[kvp.Key] = kvp.Value;
 		}

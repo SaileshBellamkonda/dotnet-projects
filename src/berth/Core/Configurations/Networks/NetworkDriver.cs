@@ -13,19 +13,19 @@ public readonly record struct NetworkDriver
 	/// Gets network driver bridge.
 	/// </summary>
 	[PublicAPI]
-	public static readonly NetworkDriver Bridge = new NetworkDriver("bridge");
+	public static readonly NetworkDriver Bridge = new("bridge");
 
 	/// <summary>
 	/// Gets network driver host.
 	/// </summary>
 	[PublicAPI]
-	public static readonly NetworkDriver Host = new NetworkDriver("host");
+	public static readonly NetworkDriver Host = new("host");
 
 	/// <summary>
 	/// Gets network driver nat.
 	/// </summary>
 	[PublicAPI]
-	public static readonly NetworkDriver Nat = new NetworkDriver("nat");
+	public static readonly NetworkDriver Nat = new("nat");
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="NetworkDriver" /> struct.

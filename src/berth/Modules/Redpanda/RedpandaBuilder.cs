@@ -77,9 +77,7 @@ public sealed class RedpandaBuilder : ContainerBuilder<RedpandaBuilder, Redpanda
 	}
 
 	/// <inheritdoc />
-	protected override RedpandaBuilder Init()
-	{
-		return base.Init()
+	protected override RedpandaBuilder Init() => base.Init()
 			.WithPortBinding(SCHEMA_REGISTRY_PORT, true)
 			.WithPortBinding(REDPANDA_PORT, true)
 			.WithConnectionStringProvider(() => new RedpandaConnectionStringProvider())
@@ -98,23 +96,13 @@ public sealed class RedpandaBuilder : ContainerBuilder<RedpandaBuilder, Redpanda
 				startupScript.Append("--advertise-kafka-addr PLAINTEXT://127.0.0.1:29092,OUTSIDE://" + container.Hostname + ":" + container.GetMappedPublicPort(REDPANDA_PORT));
 				return startupScript.ToString();
 			});
-	}
 
 	/// <inheritdoc />
-	protected override RedpandaBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new RedpandaConfiguration(resourceConfiguration));
-	}
+	protected override RedpandaBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new RedpandaConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override RedpandaBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new RedpandaConfiguration(resourceConfiguration));
-	}
+	protected override RedpandaBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new RedpandaConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override RedpandaBuilder Merge(RedpandaConfiguration oldValue, RedpandaConfiguration newValue)
-	{
-		return new RedpandaBuilder(new RedpandaConfiguration(oldValue, newValue));
-	}
+	protected override RedpandaBuilder Merge(RedpandaConfiguration oldValue, RedpandaConfiguration newValue) => new(new RedpandaConfiguration(oldValue, newValue));
 }

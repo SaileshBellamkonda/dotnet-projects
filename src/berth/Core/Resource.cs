@@ -9,7 +9,7 @@ namespace GoldBull.Berth;
 [PublicAPI]
 public abstract class Resource : IAsyncDisposable
 {
-	private readonly SemaphoreSlim _semaphoreSlim = new SemaphoreSlim(1, 1);
+	private readonly SemaphoreSlim _semaphoreSlim = new(1, 1);
 
 	private int _disposed;
 
@@ -91,22 +91,15 @@ public abstract class Resource : IAsyncDisposable
 	/// <summary>
 	/// A lock to synchronize threads.
 	/// </summary>
-	private sealed class Lock : IDisposable
+	/// <remarks>
+	/// Initializes a new instance of the <see cref="Lock" /> class.
+	/// </remarks>
+	/// <param name="semaphoreSlim">The semaphore slim to synchronize threads.</param>
+	private sealed class Lock(SemaphoreSlim semaphoreSlim) : IDisposable
 	{
-		private readonly SemaphoreSlim _semaphoreSlim;
+		[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "Disposing the lock releases the semaphore, which the resource owns.")]
+		private readonly SemaphoreSlim _semaphoreSlim = semaphoreSlim;
 
-		/// <summary>
-		/// Initializes a new instance of the <see cref="Lock" /> class.
-		/// </summary>
-		/// <param name="semaphoreSlim">The semaphore slim to synchronize threads.</param>
-		public Lock(SemaphoreSlim semaphoreSlim)
-		{
-			_semaphoreSlim = semaphoreSlim;
-		}
-
-		public void Dispose()
-		{
-			_semaphoreSlim.Release();
-		}
+		public void Dispose() => _semaphoreSlim.Release();
 	}
 }

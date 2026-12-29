@@ -67,30 +67,18 @@ public sealed class DynamoDbBuilder : ContainerBuilder<DynamoDbBuilder, DynamoDb
 	}
 
 	/// <inheritdoc />
-	protected override DynamoDbBuilder Init()
-	{
-		return base.Init()
+	protected override DynamoDbBuilder Init() => base.Init()
 			.WithPortBinding(DYNAMO_DB_PORT, true)
 			.WithConnectionStringProvider(() => new DynamoDbConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPath("/").ForPort(DYNAMO_DB_PORT).ForStatusCode(HttpStatusCode.BadRequest)));
-	}
 
 	/// <inheritdoc />
-	protected override DynamoDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new DynamoDbConfiguration(resourceConfiguration));
-	}
+	protected override DynamoDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new DynamoDbConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override DynamoDbBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new DynamoDbConfiguration(resourceConfiguration));
-	}
+	protected override DynamoDbBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new DynamoDbConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override DynamoDbBuilder Merge(DynamoDbConfiguration oldValue, DynamoDbConfiguration newValue)
-	{
-		return new DynamoDbBuilder(new DynamoDbConfiguration(oldValue, newValue));
-	}
+	protected override DynamoDbBuilder Merge(DynamoDbConfiguration oldValue, DynamoDbConfiguration newValue) => new(new DynamoDbConfiguration(oldValue, newValue));
 }

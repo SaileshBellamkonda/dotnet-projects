@@ -51,10 +51,7 @@ public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeCont
 	/// </summary>
 	/// <param name="composeFiles">The compose files.</param>
 	/// <returns>A configured instance of <see cref="ComposeBuilder" />.</returns>
-	public ComposeBuilder WithComposeFile(params string[] composeFiles)
-	{
-		return Merge(DockerResourceConfiguration, new ComposeConfiguration(composeFiles: composeFiles));
-	}
+	public ComposeBuilder WithComposeFile(params string[] composeFiles) => Merge(DockerResourceConfiguration, new ComposeConfiguration(composeFiles: composeFiles));
 
 	/// <summary>
 	/// Sets a variable for the substitution in the compose files.
@@ -62,40 +59,28 @@ public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeCont
 	/// <param name="name">The name.</param>
 	/// <param name="value">The value.</param>
 	/// <returns>A configured instance of <see cref="ComposeBuilder" />.</returns>
-	public ComposeBuilder WithEnvironment(string name, string value)
-	{
-		return WithEnvironment(new Dictionary<string, string> { { name, value } });
-	}
+	public ComposeBuilder WithEnvironment(string name, string value) => WithEnvironment(new Dictionary<string, string> { { name, value } });
 
 	/// <summary>
 	/// Sets variables for the substitution in the compose files.
 	/// </summary>
 	/// <param name="environments">The variables.</param>
 	/// <returns>A configured instance of <see cref="ComposeBuilder" />.</returns>
-	public ComposeBuilder WithEnvironment(IReadOnlyDictionary<string, string> environments)
-	{
-		return Merge(DockerResourceConfiguration, new ComposeConfiguration(environment: environments));
-	}
+	public ComposeBuilder WithEnvironment(IReadOnlyDictionary<string, string> environments) => Merge(DockerResourceConfiguration, new ComposeConfiguration(environment: environments));
 
 	/// <summary>
 	/// Sets the start of the project name, to which a random suffix is added.
 	/// </summary>
 	/// <param name="projectNamePrefix">The project name prefix.</param>
 	/// <returns>A configured instance of <see cref="ComposeBuilder" />.</returns>
-	public ComposeBuilder WithProjectNamePrefix(string projectNamePrefix)
-	{
-		return Merge(DockerResourceConfiguration, new ComposeConfiguration(projectNamePrefix: projectNamePrefix));
-	}
+	public ComposeBuilder WithProjectNamePrefix(string projectNamePrefix) => Merge(DockerResourceConfiguration, new ComposeConfiguration(projectNamePrefix: projectNamePrefix));
 
 	/// <summary>
 	/// Starts only these services, with the services they depend on.
 	/// </summary>
 	/// <param name="services">The services.</param>
 	/// <returns>A configured instance of <see cref="ComposeBuilder" />.</returns>
-	public ComposeBuilder WithService(params string[] services)
-	{
-		return Merge(DockerResourceConfiguration, new ComposeConfiguration(services: services));
-	}
+	public ComposeBuilder WithService(params string[] services) => Merge(DockerResourceConfiguration, new ComposeConfiguration(services: services));
 
 	/// <summary>
 	/// Runs a service with a number of containers.
@@ -115,10 +100,7 @@ public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeCont
 	/// <param name="serviceName">The service name.</param>
 	/// <param name="port">The container port.</param>
 	/// <returns>A configured instance of <see cref="ComposeBuilder" />.</returns>
-	public ComposeBuilder WithExposedService(string serviceName, ushort port)
-	{
-		return WithExposedServiceInstance(serviceName, ComposeServiceName.FIRST_INSTANCE, port);
-	}
+	public ComposeBuilder WithExposedService(string serviceName, ushort port) => WithExposedServiceInstance(serviceName, ComposeServiceName.FIRST_INSTANCE, port);
 
 	/// <summary>
 	/// Publishes a port of the first instance of a service and waits until it is ready.
@@ -127,10 +109,7 @@ public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeCont
 	/// <param name="port">The container port.</param>
 	/// <param name="waitStrategy">What tells that the service is ready.</param>
 	/// <returns>A configured instance of <see cref="ComposeBuilder" />.</returns>
-	public ComposeBuilder WithExposedService(string serviceName, ushort port, IWaitForContainerOS waitStrategy)
-	{
-		return WithExposedServiceInstance(serviceName, ComposeServiceName.FIRST_INSTANCE, port, waitStrategy);
-	}
+	public ComposeBuilder WithExposedService(string serviceName, ushort port, IWaitForContainerOS waitStrategy) => WithExposedServiceInstance(serviceName, ComposeServiceName.FIRST_INSTANCE, port, waitStrategy);
 
 	/// <summary>
 	/// Publishes a port of one instance of a service and waits until something listens on it.
@@ -141,7 +120,7 @@ public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeCont
 	/// <returns>A configured instance of <see cref="ComposeBuilder" />.</returns>
 	public ComposeBuilder WithExposedServiceInstance(string serviceName, ushort instance, ushort port)
 	{
-		var exposedServices = new[] { new ComposeExposedService(serviceName, instance, port) };
+		ComposeExposedService[] exposedServices = [new ComposeExposedService(serviceName, instance, port)];
 		return Merge(DockerResourceConfiguration, new ComposeConfiguration(exposedServices: exposedServices));
 	}
 
@@ -153,11 +132,8 @@ public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeCont
 	/// <param name="port">The container port.</param>
 	/// <param name="waitStrategy">What tells that the service is ready.</param>
 	/// <returns>A configured instance of <see cref="ComposeBuilder" />.</returns>
-	public ComposeBuilder WithExposedServiceInstance(string serviceName, ushort instance, ushort port, IWaitForContainerOS waitStrategy)
-	{
-		return WithExposedServiceInstance(serviceName, instance, port)
+	public ComposeBuilder WithExposedServiceInstance(string serviceName, ushort instance, ushort port, IWaitForContainerOS waitStrategy) => WithExposedServiceInstance(serviceName, instance, port)
 			.WaitingForInstance(serviceName, instance, waitStrategy);
-	}
 
 	/// <summary>
 	/// Waits until the first instance of a service is ready.
@@ -165,10 +141,7 @@ public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeCont
 	/// <param name="serviceName">The service name.</param>
 	/// <param name="waitStrategy">What tells that the service is ready.</param>
 	/// <returns>A configured instance of <see cref="ComposeBuilder" />.</returns>
-	public ComposeBuilder WaitingFor(string serviceName, IWaitForContainerOS waitStrategy)
-	{
-		return WaitingForInstance(serviceName, ComposeServiceName.FIRST_INSTANCE, waitStrategy);
-	}
+	public ComposeBuilder WaitingFor(string serviceName, IWaitForContainerOS waitStrategy) => WaitingForInstance(serviceName, ComposeServiceName.FIRST_INSTANCE, waitStrategy);
 
 	/// <summary>
 	/// Waits until one instance of a service is ready.
@@ -179,7 +152,7 @@ public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeCont
 	/// <returns>A configured instance of <see cref="ComposeBuilder" />.</returns>
 	public ComposeBuilder WaitingForInstance(string serviceName, ushort instance, IWaitForContainerOS waitStrategy)
 	{
-		var serviceReadiness = new[] { new ComposeServiceReadiness(serviceName, instance, waitStrategy) };
+		ComposeServiceReadiness[] serviceReadiness = [new ComposeServiceReadiness(serviceName, instance, waitStrategy)];
 		return Merge(DockerResourceConfiguration, new ComposeConfiguration(serviceReadiness: serviceReadiness));
 	}
 
@@ -188,9 +161,9 @@ public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeCont
 	{
 		Validate();
 
-		var projectName = $"{DockerResourceConfiguration.ProjectNamePrefix ?? DEFAULT_PROJECT_NAME_PREFIX}-{Guid.NewGuid().ToString("D").Substring(0, PROJECT_NAME_SUFFIX_LENGTH)}";
+		string projectName = $"{DockerResourceConfiguration.ProjectNamePrefix ?? DEFAULT_PROJECT_NAME_PREFIX}-{Guid.NewGuid().ToString("D")[..PROJECT_NAME_SUFFIX_LENGTH]}";
 
-		var composeBuilder = Merge(DockerResourceConfiguration, new ComposeConfiguration(projectName: projectName));
+		ComposeBuilder composeBuilder = Merge(DockerResourceConfiguration, new ComposeConfiguration(projectName: projectName));
 
 		return new ComposeContainer(composeBuilder.DockerResourceConfiguration);
 	}
@@ -202,9 +175,9 @@ public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeCont
 
 		const string reuseNotSupported = "Reuse cannot be used in conjunction with the Docker Compose builder.";
 		_ = Guard.Argument(DockerResourceConfiguration, nameof(DockerResourceConfiguration.Reuse))
-			.ThrowIf(argument => argument.Value.Reuse.HasValue && argument.Value.Reuse.Value, argument => new ArgumentException(reuseNotSupported, argument.Name));
+			.ThrowIf(argument => argument.Value.Reuse == true, argument => new ArgumentException(reuseNotSupported, argument.Name));
 
-		var composeFiles = DockerResourceConfiguration.ComposeFiles?.ToArray() ?? Array.Empty<string>();
+		string[] composeFiles = DockerResourceConfiguration.ComposeFiles?.ToArray() ?? [];
 
 		const string composeFileNotSet = "At least one Docker Compose file must be set.";
 		_ = Guard.Argument(composeFiles, nameof(DockerResourceConfiguration.ComposeFiles))
@@ -220,25 +193,19 @@ public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeCont
 
 		const string projectNamePrefixTooLong = "The Docker Compose project name prefix must not exceed {0} characters, keeping the project name Docker Compose derives from it within the 63-character DNS label limit.";
 		_ = Guard.Argument(DockerResourceConfiguration.ProjectNamePrefix, nameof(DockerResourceConfiguration.ProjectNamePrefix))
-			.ThrowIf(argument => argument.Value != null && argument.Value.Length > PROJECT_NAME_PREFIX_MAX_LENGTH, argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, projectNamePrefixTooLong, PROJECT_NAME_PREFIX_MAX_LENGTH), argument.Name));
+			.ThrowIf(argument => argument.Value?.Length > PROJECT_NAME_PREFIX_MAX_LENGTH, argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, projectNamePrefixTooLong, PROJECT_NAME_PREFIX_MAX_LENGTH), argument.Name));
 
 		const string serviceInstanceInvalid = "The Docker Compose service instance must be {0} or greater.";
 		_ = Guard.Argument(DockerResourceConfiguration.ExposedServices, nameof(DockerResourceConfiguration.ExposedServices))
-			.ThrowIf(argument => argument.Value != null && argument.Value.Any(exposedService => exposedService.Instance < ComposeServiceName.FIRST_INSTANCE), argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, serviceInstanceInvalid, ComposeServiceName.FIRST_INSTANCE), argument.Name));
+			.ThrowIf(argument => argument.Value?.Any(exposedService => exposedService.Instance < ComposeServiceName.FIRST_INSTANCE) == true, argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, serviceInstanceInvalid, ComposeServiceName.FIRST_INSTANCE), argument.Name));
 
 		_ = Guard.Argument(DockerResourceConfiguration.ServiceReadiness, nameof(DockerResourceConfiguration.ServiceReadiness))
-			.ThrowIf(argument => argument.Value != null && argument.Value.Any(serviceReadiness => serviceReadiness.Instance < ComposeServiceName.FIRST_INSTANCE), argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, serviceInstanceInvalid, ComposeServiceName.FIRST_INSTANCE), argument.Name));
+			.ThrowIf(argument => argument.Value?.Any(serviceReadiness => serviceReadiness.Instance < ComposeServiceName.FIRST_INSTANCE) == true, argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, serviceInstanceInvalid, ComposeServiceName.FIRST_INSTANCE), argument.Name));
 	}
 
 	/// <inheritdoc />
-	protected override ComposeBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new ComposeConfiguration(resourceConfiguration));
-	}
+	protected override ComposeBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new ComposeConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override ComposeBuilder Merge(ComposeConfiguration oldValue, ComposeConfiguration newValue)
-	{
-		return new ComposeBuilder(new ComposeConfiguration(oldValue, newValue));
-	}
+	protected override ComposeBuilder Merge(ComposeConfiguration oldValue, ComposeConfiguration newValue) => new(new ComposeConfiguration(oldValue, newValue));
 }

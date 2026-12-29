@@ -4,24 +4,16 @@
 namespace GoldBull.Berth.Modules.Vault;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="VaultContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class VaultContainer : DockerContainer
+public sealed class VaultContainer(VaultConfiguration configuration) : DockerContainer(configuration)
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="VaultContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public VaultContainer(VaultConfiguration configuration)
-		: base(configuration)
-	{
-	}
-
 	/// <summary>
 	/// Gets the Vault base address.
 	/// </summary>
 	/// <returns>The Vault base address.</returns>
-	public string GetBaseAddress()
-	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(VaultBuilder.VAULT_PORT)).ToString();
-	}
+	public string GetBaseAddress() => new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(VaultBuilder.VAULT_PORT)).ToString();
 }

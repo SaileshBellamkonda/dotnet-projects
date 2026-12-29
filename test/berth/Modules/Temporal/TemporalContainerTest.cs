@@ -7,30 +7,26 @@ public sealed class TemporalContainerTest : IAsyncLifetime
 {
 	private readonly TemporalContainer _temporalContainer = new TemporalBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _temporalContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _temporalContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _temporalContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _temporalContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task ListNamespacesReturnsDefaultNamespace()
 	{
 		// Given
-		var clientOptions = new TemporalClientConnectOptions();
-		clientOptions.TargetHost = _temporalContainer.GetGrpcAddress();
+		var clientOptions = new TemporalClientConnectOptions
+		{
+			TargetHost = _temporalContainer.GetGrpcAddress()
+		};
 
-		var connectedClient = await TemporalClient.ConnectAsync(clientOptions)
+		TemporalClient connectedClient = await TemporalClient.ConnectAsync(clientOptions)
 			.ConfigureAwait(true);
 
 		// When
-		var response = await connectedClient.WorkflowService.ListNamespacesAsync(new ListNamespacesRequest())
+		ListNamespacesResponse response = await connectedClient.WorkflowService.ListNamespacesAsync(new ListNamespacesRequest())
 			.ConfigureAwait(true);
 
 		// Then
@@ -45,22 +41,26 @@ public sealed class TemporalContainerTest : IAsyncLifetime
 		// Given
 		const string workflowType = "my-workflow";
 
-		var workflowOptions = new WorkflowOptions();
-		workflowOptions.Id = Guid.NewGuid().ToString("D");
-		workflowOptions.TaskQueue = Guid.NewGuid().ToString("D");
-		workflowOptions.Memo = new Dictionary<string, object> { { "env", "test" } };
+		var workflowOptions = new WorkflowOptions
+		{
+			Id = Guid.NewGuid().ToString("D"),
+			TaskQueue = Guid.NewGuid().ToString("D"),
+			Memo = new Dictionary<string, object> { { "env", "test" } }
+		};
 
-		var clientOptions = new TemporalClientConnectOptions();
-		clientOptions.TargetHost = _temporalContainer.GetGrpcAddress();
+		var clientOptions = new TemporalClientConnectOptions
+		{
+			TargetHost = _temporalContainer.GetGrpcAddress()
+		};
 
-		var connectedClient = await TemporalClient.ConnectAsync(clientOptions)
+		TemporalClient connectedClient = await TemporalClient.ConnectAsync(clientOptions)
 			.ConfigureAwait(true);
 
 		// When
-		var runningWorkflow = await connectedClient.StartWorkflowAsync(workflowType, Array.Empty<object>(), workflowOptions)
+		WorkflowHandle runningWorkflow = await connectedClient.StartWorkflowAsync(workflowType, [], workflowOptions)
 			.ConfigureAwait(true);
 
-		var workflowDescription = await runningWorkflow.DescribeAsync()
+		WorkflowExecutionDescription workflowDescription = await runningWorkflow.DescribeAsync()
 			.ConfigureAwait(true);
 
 		// Then

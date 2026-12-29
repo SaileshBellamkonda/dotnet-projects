@@ -18,7 +18,7 @@ internal sealed class CliTrace : EventListener
 
 	private const string SOURCE_NAME = "GoldBull-Berth-Cli";
 
-	private static readonly Lock Gate = new();
+	private static readonly Lock _gate = new();
 
 	private static string _path = string.Empty;
 
@@ -70,7 +70,7 @@ internal sealed class CliTrace : EventListener
 			CultureInfo.InvariantCulture,
 			$"{DateTime.UtcNow:HH:mm:ss.fff} {Environment.ProcessId}:{values[0]} {eventData.EventName} {string.Join(' ', values[1..])} [{test}]{Environment.NewLine}");
 
-		lock (Gate)
+		lock (_gate)
 		{
 			File.AppendAllText(_path, line);
 		}

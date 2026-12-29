@@ -7,18 +7,18 @@ namespace GoldBull.Berth.Tests;
 [SuppressMessage("Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Inline expected values keep each test readable.")]
 public sealed class ComposableTest
 {
-	private static readonly ComposableEnumerable<string> AppendListFlag =
+	private static readonly ComposableEnumerable<string> _appendListFlag =
 		new AppendEnumerable<string>(new[] { "-l" });
 
-	private static readonly ComposableEnumerable<string> OverwriteWithSearchArg =
+	private static readonly ComposableEnumerable<string> _overwriteWithSearchArg =
 		new OverwriteEnumerable<string>(new[] { "pattern", "*.log" });
 
 	[Fact]
 	public void AppendsFlagAfterInitialArgument()
 	{
-		var command = new ComposableContainerBuilder()
+		IEnumerable<string> command = new ComposableContainerBuilder()
 			.WithCommand("foo")
-			.WithCommand(AppendListFlag)
+			.WithCommand(_appendListFlag)
 			.GetCommand();
 
 		Assert.Equal(new[] { "foo", "-l" }, command);
@@ -27,9 +27,9 @@ public sealed class ComposableTest
 	[Fact]
 	public void OverwritesArgumentCompletely()
 	{
-		var command = new ComposableContainerBuilder()
+		IEnumerable<string> command = new ComposableContainerBuilder()
 			.WithCommand("foo")
-			.WithCommand(OverwriteWithSearchArg)
+			.WithCommand(_overwriteWithSearchArg)
 			.GetCommand();
 
 		Assert.Equal(new[] { "pattern", "*.log" }, command);
@@ -38,10 +38,10 @@ public sealed class ComposableTest
 	[Fact]
 	public void OverwritesThenAppendsFlag()
 	{
-		var command = new ComposableContainerBuilder()
+		IEnumerable<string> command = new ComposableContainerBuilder()
 			.WithCommand("foo")
-			.WithCommand(OverwriteWithSearchArg)
-			.WithCommand(AppendListFlag)
+			.WithCommand(_overwriteWithSearchArg)
+			.WithCommand(_appendListFlag)
 			.GetCommand();
 
 		Assert.Equal(new[] { "pattern", "*.log", "-l" }, command);

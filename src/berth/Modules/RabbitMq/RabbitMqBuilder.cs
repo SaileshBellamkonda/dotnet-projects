@@ -77,11 +77,8 @@ public sealed class RabbitMqBuilder : ContainerBuilder<RabbitMqBuilder, RabbitMq
 	/// </remarks>
 	/// <param name="username">The RabbitMq username.</param>
 	/// <returns>A configured instance of <see cref="RabbitMqBuilder" />.</returns>
-	public RabbitMqBuilder WithUsername(string username)
-	{
-		return Merge(DockerResourceConfiguration, new RabbitMqConfiguration(username: username))
+	public RabbitMqBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new RabbitMqConfiguration(username: username))
 			.WithEnvironment("RABBITMQ_DEFAULT_USER", username);
-	}
 
 	/// <summary>
 	/// Sets the RabbitMq password.
@@ -91,11 +88,8 @@ public sealed class RabbitMqBuilder : ContainerBuilder<RabbitMqBuilder, RabbitMq
 	/// </remarks>
 	/// <param name="password">The RabbitMq password.</param>
 	/// <returns>A configured instance of <see cref="RabbitMqBuilder" />.</returns>
-	public RabbitMqBuilder WithPassword(string password)
-	{
-		return Merge(DockerResourceConfiguration, new RabbitMqConfiguration(password: password))
+	public RabbitMqBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new RabbitMqConfiguration(password: password))
 			.WithEnvironment("RABBITMQ_DEFAULT_PASS", password);
-	}
 
 	/// <inheritdoc />
 	public override RabbitMqContainer Build()
@@ -105,15 +99,12 @@ public sealed class RabbitMqBuilder : ContainerBuilder<RabbitMqBuilder, RabbitMq
 	}
 
 	/// <inheritdoc />
-	protected override RabbitMqBuilder Init()
-	{
-		return base.Init()
+	protected override RabbitMqBuilder Init() => base.Init()
 			.WithPortBinding(RABBIT_MQ_PORT, true)
 			.WithUsername(DEFAULT_USERNAME)
 			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new RabbitMqConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Server startup complete"));
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -130,20 +121,11 @@ public sealed class RabbitMqBuilder : ContainerBuilder<RabbitMqBuilder, RabbitMq
 	}
 
 	/// <inheritdoc />
-	protected override RabbitMqBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new RabbitMqConfiguration(resourceConfiguration));
-	}
+	protected override RabbitMqBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new RabbitMqConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override RabbitMqBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new RabbitMqConfiguration(resourceConfiguration));
-	}
+	protected override RabbitMqBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new RabbitMqConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override RabbitMqBuilder Merge(RabbitMqConfiguration oldValue, RabbitMqConfiguration newValue)
-	{
-		return new RabbitMqBuilder(new RabbitMqConfiguration(oldValue, newValue));
-	}
+	protected override RabbitMqBuilder Merge(RabbitMqConfiguration oldValue, RabbitMqConfiguration newValue) => new(new RabbitMqConfiguration(oldValue, newValue));
 }

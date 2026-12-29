@@ -87,11 +87,8 @@ public sealed class CockroachDbBuilder : ContainerBuilder<CockroachDbBuilder, Co
 	/// </remarks>
 	/// <param name="database">The CockroachDb database.</param>
 	/// <returns>A configured instance of <see cref="CockroachDbBuilder" />.</returns>
-	public CockroachDbBuilder WithDatabase(string database)
-	{
-		return Merge(DockerResourceConfiguration, new CockroachDbConfiguration(database: database))
+	public CockroachDbBuilder WithDatabase(string database) => Merge(DockerResourceConfiguration, new CockroachDbConfiguration(database: database))
 			.WithEnvironment("COCKROACH_DATABASE", database);
-	}
 
 	/// <summary>
 	/// Sets the CockroachDb username.
@@ -101,11 +98,8 @@ public sealed class CockroachDbBuilder : ContainerBuilder<CockroachDbBuilder, Co
 	/// </remarks>
 	/// <param name="username">The CockroachDb username.</param>
 	/// <returns>A configured instance of <see cref="CockroachDbBuilder" />.</returns>
-	public CockroachDbBuilder WithUsername(string username)
-	{
-		return Merge(DockerResourceConfiguration, new CockroachDbConfiguration(username: username))
+	public CockroachDbBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new CockroachDbConfiguration(username: username))
 			.WithEnvironment("COCKROACH_USER", username);
-	}
 
 	/// <summary>
 	/// Sets the CockroachDb password.
@@ -115,11 +109,8 @@ public sealed class CockroachDbBuilder : ContainerBuilder<CockroachDbBuilder, Co
 	/// </remarks>
 	/// <param name="password">The CockroachDb password.</param>
 	/// <returns>A configured instance of <see cref="CockroachDbBuilder" />.</returns>
-	public CockroachDbBuilder WithPassword(string password)
-	{
-		return Merge(DockerResourceConfiguration, new CockroachDbConfiguration(password: password))
+	public CockroachDbBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new CockroachDbConfiguration(password: password))
 			.WithEnvironment("COCKROACH_PASSWORD", password);
-	}
 
 	/// <inheritdoc />
 	public override CockroachDbContainer Build()
@@ -129,13 +120,12 @@ public sealed class CockroachDbBuilder : ContainerBuilder<CockroachDbBuilder, Co
 	}
 
 	/// <inheritdoc />
-	protected override CockroachDbBuilder Init()
-	{
+	protected override CockroachDbBuilder Init() =>
 		// The entrypoint of the image asks the new server whether the database and the user exist. Its client gives up after
 		// 15 seconds and the script takes that for "no": creating what already exists then fails, and the container exits. A
 		// first start can take longer than that, so the client gets more time. The server is ready once it accepts SQL, which
 		// is later than the moment its health endpoint answers.
-		return base.Init()
+		base.Init()
 			.WithPortBinding(COCKROACH_DB_PORT, true)
 			.WithPortBinding(COCKROACH_DB_REST_PORT, true)
 			.WithDatabase(DEFAULT_DATABASE)
@@ -147,7 +137,6 @@ public sealed class CockroachDbBuilder : ContainerBuilder<CockroachDbBuilder, Co
 			.WithConnectionStringProvider(() => new CockroachDbConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPath("/health?ready=1").ForPort(COCKROACH_DB_REST_PORT)));
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -159,20 +148,11 @@ public sealed class CockroachDbBuilder : ContainerBuilder<CockroachDbBuilder, Co
 	}
 
 	/// <inheritdoc />
-	protected override CockroachDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new CockroachDbConfiguration(resourceConfiguration));
-	}
+	protected override CockroachDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new CockroachDbConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override CockroachDbBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new CockroachDbConfiguration(resourceConfiguration));
-	}
+	protected override CockroachDbBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new CockroachDbConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override CockroachDbBuilder Merge(CockroachDbConfiguration oldValue, CockroachDbConfiguration newValue)
-	{
-		return new CockroachDbBuilder(new CockroachDbConfiguration(oldValue, newValue));
-	}
+	protected override CockroachDbBuilder Merge(CockroachDbConfiguration oldValue, CockroachDbConfiguration newValue) => new(new CockroachDbConfiguration(oldValue, newValue));
 }

@@ -52,10 +52,10 @@ internal sealed class PortForwardingContainer : DockerContainer
 	/// </remarks>
 	public async Task ExposeHostPortsAsync(IEnumerable<ushort> ports, CancellationToken ct = default)
 	{
-		using var disposable = await AcquireLockAsync(ct)
+		using IDisposable disposable = await AcquireLockAsync(ct)
 			.ConfigureAwait(false);
 
-		if (_sshClient == null || !_sshClient.IsConnected)
+		if (_sshClient?.IsConnected != true)
 		{
 			try
 			{
@@ -70,13 +70,13 @@ internal sealed class PortForwardingContainer : DockerContainer
 			_sshClient.Connect();
 		}
 
-		var forwardedPorts = _sshClient.ForwardedPorts
+		ushort[] forwardedPorts = _sshClient.ForwardedPorts
 			.OfType<ForwardedPortRemote>()
 			.Where(forwardedPort => forwardedPort.IsStarted)
 			.Select(forwardedPort => (ushort)forwardedPort.BoundPort)
 			.ToArray();
 
-		foreach (var forwardedPort in ports.Except(forwardedPorts).Select(port => new ForwardedPortRemote(IPAddress.Loopback, port, IPAddress.Loopback, port)))
+		foreach (ForwardedPortRemote? forwardedPort in ports.Except(forwardedPorts).Select(port => new ForwardedPortRemote(IPAddress.Loopback, port, IPAddress.Loopback, port)))
 		{
 			_sshClient.AddForwardedPort(forwardedPort);
 			forwardedPort.Start();
@@ -114,8 +114,7 @@ internal sealed class PortForwardingContainer : DockerContainer
 		protected override PortForwardingConfiguration DockerResourceConfiguration { get; }
 
 		/// <inheritdoc />
-		public override PortForwardingContainer Build()
-		{
+		public override PortForwardingContainer Build() =>
 			// The port forwarding container only works in conjunction with the Docker host
 			// auto-discovery. It does not support configuring individual Docker hosts. If
 			// Berth cannot detect a Docker host configuration, do not create an
@@ -123,13 +122,10 @@ internal sealed class PortForwardingContainer : DockerContainer
 			// is preferable to stop supporting `WithRuntime(string)` and instead rely
 			// on the environment variables or the properties file custom configurations.
 			// The base declares a container; without a runtime there is none, and Instance is null.
-			return RuntimeProvider.GetUnavailableReason(DockerResourceConfiguration.Runtime) != null ? null! : new PortForwardingContainer(DockerResourceConfiguration);
-		}
+			RuntimeProvider.GetUnavailableReason(DockerResourceConfiguration.Runtime) != null ? null! : new PortForwardingContainer(DockerResourceConfiguration);
 
 		/// <inheritdoc />
-		protected override PortForwardingBuilder Init()
-		{
-			return base.Init()
+		protected override PortForwardingBuilder Init() => base.Init()
 				.WithImage(SSHD_IMAGE)
 				.WithPortBinding(SSHD_PORT, true)
 				.WithUsername("root")
@@ -137,47 +133,31 @@ internal sealed class PortForwardingContainer : DockerContainer
 				.WithWaitStrategy(Wait.ForUnixContainer()
 					.UntilInternalTcpPortIsAvailable(SSHD_PORT)
 					.UntilExternalTcpPortIsAvailable(SSHD_PORT));
-		}
 
 		/// <inheritdoc />
-		protected override PortForwardingBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-		{
-			return Merge(DockerResourceConfiguration, new PortForwardingConfiguration(resourceConfiguration));
-		}
+		protected override PortForwardingBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new PortForwardingConfiguration(resourceConfiguration));
 
 		/// <inheritdoc />
-		protected override PortForwardingBuilder Clone(IContainerConfiguration resourceConfiguration)
-		{
-			return Merge(DockerResourceConfiguration, new PortForwardingConfiguration(resourceConfiguration));
-		}
+		protected override PortForwardingBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new PortForwardingConfiguration(resourceConfiguration));
 
 		/// <inheritdoc />
-		protected override PortForwardingBuilder Merge(PortForwardingConfiguration oldValue, PortForwardingConfiguration newValue)
-		{
-			return new PortForwardingBuilder(new PortForwardingConfiguration(oldValue, newValue));
-		}
+		protected override PortForwardingBuilder Merge(PortForwardingConfiguration oldValue, PortForwardingConfiguration newValue) => new(new PortForwardingConfiguration(oldValue, newValue));
 
 		/// <summary>
 		/// Sets the OpenSSH daemon username.
 		/// </summary>
 		/// <param name="username">The OpenSSH daemon username.</param>
 		/// <returns>A configured instance of <see cref="PortForwardingBuilder" />.</returns>
-		private PortForwardingBuilder WithUsername(string username)
-		{
-			return Merge(DockerResourceConfiguration, new PortForwardingConfiguration(username: username))
+		private PortForwardingBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new PortForwardingConfiguration(username: username))
 				.WithEnvironment("USERNAME", username);
-		}
 
 		/// <summary>
 		/// Sets the OpenSSH daemon password.
 		/// </summary>
 		/// <param name="password">The OpenSSH daemon password.</param>
 		/// <returns>A configured instance of <see cref="PortForwardingBuilder" />.</returns>
-		private PortForwardingBuilder WithPassword(string password)
-		{
-			return Merge(DockerResourceConfiguration, new PortForwardingConfiguration(password: password))
+		private PortForwardingBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new PortForwardingConfiguration(password: password))
 				.WithEnvironment("PASSWORD", password);
-		}
 	}
 
 	/// <inheritdoc cref="ContainerConfiguration" />

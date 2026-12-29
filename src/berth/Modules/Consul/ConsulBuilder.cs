@@ -72,9 +72,7 @@ public sealed class ConsulBuilder : ContainerBuilder<ConsulBuilder, ConsulContai
 	}
 
 	/// <inheritdoc />
-	protected override ConsulBuilder Init()
-	{
-		return base.Init()
+	protected override ConsulBuilder Init() => base.Init()
 			.WithPortBinding(CONSUL_HTTP_PORT, true)
 			.WithPortBinding(CONSUL_GRPC_PORT, true)
 			.WithCommand("agent", "-dev", "-client", "0.0.0.0")
@@ -82,23 +80,13 @@ public sealed class ConsulBuilder : ContainerBuilder<ConsulBuilder, ConsulContai
 			.WithConnectionStringProvider(() => new ConsulConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPath("/v1/status/leader").ForPort(CONSUL_HTTP_PORT)));
-	}
 
 	/// <inheritdoc />
-	protected override ConsulBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new ConsulConfiguration(resourceConfiguration));
-	}
+	protected override ConsulBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new ConsulConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override ConsulBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new ConsulConfiguration(resourceConfiguration));
-	}
+	protected override ConsulBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new ConsulConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override ConsulBuilder Merge(ConsulConfiguration oldValue, ConsulConfiguration newValue)
-	{
-		return new ConsulBuilder(new ConsulConfiguration(oldValue, newValue));
-	}
+	protected override ConsulBuilder Merge(ConsulConfiguration oldValue, ConsulConfiguration newValue) => new(new ConsulConfiguration(oldValue, newValue));
 }

@@ -96,10 +96,7 @@ public class WaitStrategy : IWaitStrategy
 	/// <param name="container">The container to check the condition for.</param>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>A task representing the asynchronous operation, returning false if the container satisfies the condition; otherwise, true.</returns>
-	public virtual Task<bool> WhileAsync(IContainer container, CancellationToken ct = default)
-	{
-		return _waitWhile!.WhileAsync(container); // Set by the constructor, or this member is overridden.
-	}
+	public virtual Task<bool> WhileAsync(IContainer container, CancellationToken ct = default) => _waitWhile!.WhileAsync(container); // Set by the constructor, or this member is overridden.
 
 	/// <summary>
 	/// Executes the wait strategy until the container satisfies the condition.
@@ -107,10 +104,7 @@ public class WaitStrategy : IWaitStrategy
 	/// <param name="container">The container to check the condition for.</param>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>A task representing the asynchronous operation, returning true if the container satisfies the condition; otherwise, false.</returns>
-	public virtual Task<bool> UntilAsync(IContainer container, CancellationToken ct = default)
-	{
-		return _waitUntil!.UntilAsync(container); // Set by the constructor, or this member is overridden.
-	}
+	public virtual Task<bool> UntilAsync(IContainer container, CancellationToken ct = default) => _waitUntil!.UntilAsync(container); // Set by the constructor, or this member is overridden.
 
 	/// <summary>
 	/// Waits asynchronously until the specified condition returns false or until a timeout occurs.
@@ -128,10 +122,7 @@ public class WaitStrategy : IWaitStrategy
 	/// <exception cref="OperationCanceledException">Thrown when the waiting operation gets canceled.</exception>
 	/// <returns>A task that represents the asynchronous block operation.</returns>
 	[PublicAPI]
-	public static Task WaitWhileAsync(Func<Task<bool>> wait, TimeSpan interval, TimeSpan timeout, int retries = 0, CancellationToken ct = default)
-	{
-		return WaitAsync(wait, false, interval, timeout, retries, ct);
-	}
+	public static Task WaitWhileAsync(Func<Task<bool>> wait, TimeSpan interval, TimeSpan timeout, int retries = 0, CancellationToken ct = default) => WaitAsync(wait, false, interval, timeout, retries, ct);
 
 	/// <summary>
 	/// Waits asynchronously until the specified condition returns true or until a timeout occurs.
@@ -149,10 +140,7 @@ public class WaitStrategy : IWaitStrategy
 	/// <exception cref="OperationCanceledException">Thrown when the waiting operation gets canceled.</exception>
 	/// <returns>A task that represents the asynchronous block operation.</returns>
 	[PublicAPI]
-	public static Task WaitUntilAsync(Func<Task<bool>> wait, TimeSpan interval, TimeSpan timeout, int retries = 0, CancellationToken ct = default)
-	{
-		return WaitAsync(wait, true, interval, timeout, retries, ct);
-	}
+	public static Task WaitUntilAsync(Func<Task<bool>> wait, TimeSpan interval, TimeSpan timeout, int retries = 0, CancellationToken ct = default) => WaitAsync(wait, true, interval, timeout, retries, ct);
 
 	/// <summary>
 	/// Waits asynchronously until the specified condition returns the expected result or until a timeout occurs.
@@ -170,46 +158,44 @@ public class WaitStrategy : IWaitStrategy
 	[SuppressMessage("Performance", "CA1849:Call async methods when in an async method", Justification = "Cancel runs the callbacks before the method returns; CancelAsync would move them to the thread pool.")]
 	private static async Task WaitAsync(Func<Task<bool>> wait, bool expected, TimeSpan interval, TimeSpan timeout, int retries, CancellationToken ct)
 	{
-		using (var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct))
+		using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+		try
 		{
-			try
-			{
-				var waitTask = EvaluateAsync(linkedCts.Token);
+			Task waitTask = EvaluateAsync(linkedCts.Token);
 
-				var timeoutTask = Task.Delay(timeout, linkedCts.Token);
+			var timeoutTask = Task.Delay(timeout, linkedCts.Token);
 
-				var isTimeoutTask = timeoutTask == await Task.WhenAny(waitTask, timeoutTask)
+			bool isTimeoutTask = timeoutTask == await Task.WhenAny(waitTask, timeoutTask)
 					.ConfigureAwait(false);
 
-				// Either task can complete first when the waiting operation is canceled.
-				ct.ThrowIfCancellationRequested();
+			// Either task can complete first when the waiting operation is canceled.
+			ct.ThrowIfCancellationRequested();
 
-				if (isTimeoutTask)
-				{
-					throw new TimeoutException();
-				}
-
-				// Rethrows exceptions.
-				await waitTask
-					.ConfigureAwait(false);
-			}
-			finally
+			if (isTimeoutTask)
 			{
-				// Stop the task that is still pending. Either the timeout, or the
-				// evaluation of the condition that did not complete in time.
-				linkedCts.Cancel();
+				throw new TimeoutException();
 			}
+
+			// Rethrows exceptions.
+			await waitTask
+				.ConfigureAwait(false);
+		}
+		finally
+		{
+			// Stop the task that is still pending. Either the timeout, or the
+			// evaluation of the condition that did not complete in time.
+			linkedCts.Cancel();
 		}
 
 		async Task EvaluateAsync(CancellationToken linkedCt)
 		{
-			var actualRetries = 0;
+			int actualRetries = 0;
 
 			while (true)
 			{
 				linkedCt.ThrowIfCancellationRequested();
 
-				var actual = await wait.Invoke()
+				bool actual = await wait.Invoke()
 					.ConfigureAwait(false);
 
 				if (actual == expected)

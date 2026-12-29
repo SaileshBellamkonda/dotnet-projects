@@ -14,16 +14,10 @@ public sealed class MongoDbReplicaSetReadinessTest : IAsyncLifetime
 		.WithResourceMapping(Encoding.Default.GetBytes(READINESS_MESSAGES_SCRIPT_CONTENT), FilePath.Of(READINESS_MESSAGES_SCRIPT_FILE_PATH), fileMode: Unix.FILE_MODE755)
 		.Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _mongoDbContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _mongoDbContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _mongoDbContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _mongoDbContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
@@ -33,7 +27,7 @@ public sealed class MongoDbReplicaSetReadinessTest : IAsyncLifetime
 		const string scriptContent = "rs.status().ok;";
 
 		// When
-		var execResult = await _mongoDbContainer.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
+		ExecResult execResult = await _mongoDbContainer.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then

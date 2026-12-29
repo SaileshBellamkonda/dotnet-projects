@@ -7,11 +7,14 @@ namespace GoldBull.Berth.Images;
 /// Represents a container platform identifier.
 /// </summary>
 /// <remarks>
+/// <para>
 /// The supported format for a platform value is:
 /// <c>&lt;os&gt;|&lt;arch&gt;|&lt;os&gt;/&lt;arch&gt;[/&lt;variant&gt;]</c>.
-///
+/// </para>
+/// <para>
 /// You can provide either the operating system or the architecture or both.
 /// For more details, see <see href="https://github.com/containerd/platforms">containerd/platforms</see>.
+/// </para>
 /// </remarks>
 [PublicAPI]
 public readonly record struct Platform

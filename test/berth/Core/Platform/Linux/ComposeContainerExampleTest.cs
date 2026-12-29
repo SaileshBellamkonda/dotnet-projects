@@ -19,9 +19,9 @@ public sealed class ComposeContainerExampleTest : IAsyncLifetime
 	{
 		RuntimeSkips.IfNoNetworkAliases();
 
-		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
+		string composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
-		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
+		string composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
 
 		File.WriteAllText(composeFilePath, $"""
 			services:
@@ -34,10 +34,10 @@ public sealed class ComposeContainerExampleTest : IAsyncLifetime
 					command: ["/bin/sh", "-c", "echo Ready; sleep infinity"]
 			""".Replace("\t", "  ", StringComparison.Ordinal));
 
-		var webServiceIsReady = Wait.ForUnixContainer()
+		IWaitForContainerOS webServiceIsReady = Wait.ForUnixContainer()
 			.UntilHttpRequestIsSucceeded(request => request.ForPath("/").ForPort(WEB_SERVICE_PORT));
 
-		var workerServiceIsReady = Wait.ForUnixContainer()
+		IWaitForContainerOS workerServiceIsReady = Wait.ForUnixContainer()
 			.UntilMessageIsLogged("Ready");
 
 		_composeContainer = new ComposeBuilder()
@@ -48,30 +48,24 @@ public sealed class ComposeContainerExampleTest : IAsyncLifetime
 	}
 	// # --8<-- [end:CreateComposeContainer]
 
-	public async ValueTask InitializeAsync()
-	{
-		await _composeContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _composeContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public async ValueTask DisposeAsync()
-	{
-		await _composeContainer.DisposeAsync()
+	public async ValueTask DisposeAsync() => await _composeContainer.DisposeAsync()
 			.ConfigureAwait(false);
-	}
 
 	[Fact]
 	public async Task EstablishesConnectionToExposedService()
 	{
 		// # --8<-- [start:ConnectToExposedService]
-		var serviceHost = _composeContainer.GetServiceHost(WEB_SERVICE_NAME, WEB_SERVICE_PORT);
+		string serviceHost = _composeContainer.GetServiceHost(WEB_SERVICE_NAME, WEB_SERVICE_PORT);
 
-		var servicePort = _composeContainer.GetServicePort(WEB_SERVICE_NAME, WEB_SERVICE_PORT);
+		ushort servicePort = _composeContainer.GetServicePort(WEB_SERVICE_NAME, WEB_SERVICE_PORT);
 
 		using var httpClient = new HttpClient();
 		httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, serviceHost, servicePort).Uri;
 
-		using var httpResponse = await httpClient.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken)
+		using HttpResponseMessage httpResponse = await httpClient.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 		// # --8<-- [end:ConnectToExposedService]
 
@@ -82,9 +76,9 @@ public sealed class ComposeContainerExampleTest : IAsyncLifetime
 	public async Task ReadsLogsOfNonExposedService()
 	{
 		// # --8<-- [start:GetServiceContainer]
-		var workerContainer = _composeContainer.GetServiceContainer(WORKER_SERVICE_NAME);
+		IContainer workerContainer = _composeContainer.GetServiceContainer(WORKER_SERVICE_NAME);
 
-		var (stdout, _) = await workerContainer.GetLogsAsync(ct: TestContext.Current.CancellationToken)
+		(string? stdout, string _) = await workerContainer.GetLogsAsync(ct: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 		// # --8<-- [end:GetServiceContainer]
 

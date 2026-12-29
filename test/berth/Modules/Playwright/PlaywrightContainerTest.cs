@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+using Microsoft.Playwright;
+
 namespace GoldBull.Berth.Modules.Playwright;
 
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
@@ -48,24 +50,24 @@ public abstract class PlaywrightContainerTest : IAsyncLifetime
 	public async Task HeadingElementReturnsHelloWorld()
 	{
 		// Given
-		var playwright = await Microsoft.Playwright.Playwright.CreateAsync()
+		IPlaywright playwright = await Microsoft.Playwright.Playwright.CreateAsync()
 			.ConfigureAwait(true);
 
-		var browser = await playwright.Chromium.ConnectAsync(_playwrightContainer.GetConnectionString())
+		IBrowser browser = await playwright.Chromium.ConnectAsync(_playwrightContainer.GetConnectionString())
 			.ConfigureAwait(true);
 
-		var page = await browser.NewPageAsync()
+		IPage page = await browser.NewPageAsync()
 			.ConfigureAwait(true);
 
 		// When
 		await page.GotoAsync(_helloWorldBaseAddress.ToString())
 			.ConfigureAwait(true);
 
-		var headingElement = await page.QuerySelectorAsync("h1")
+		IElementHandle? headingElement = await page.QuerySelectorAsync("h1")
 			.ConfigureAwait(true);
 
 		// The page under test has the element.
-		var headingElementText = await headingElement!.InnerTextAsync()
+		string headingElementText = await headingElement!.InnerTextAsync()
 			.ConfigureAwait(true);
 
 		// Then

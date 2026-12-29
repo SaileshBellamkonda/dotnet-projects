@@ -8,16 +8,10 @@ public sealed class RedisContainerTest : IAsyncLifetime
 	// # --8<-- [start:UseRedisContainer]
 	private readonly RedisContainer _redisContainer = new RedisBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _redisContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _redisContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _redisContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _redisContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
@@ -37,7 +31,7 @@ public sealed class RedisContainerTest : IAsyncLifetime
 		const string scriptContent = "return 'Hello, scripting!'";
 
 		// When
-		var execResult = await _redisContainer.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
+		ExecResult execResult = await _redisContainer.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then

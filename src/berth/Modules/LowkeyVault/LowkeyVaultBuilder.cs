@@ -8,7 +8,7 @@ namespace GoldBull.Berth.Modules.LowkeyVault;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class LowkeyVaultBuilder : ContainerBuilder<LowkeyVaultBuilder, LowkeyVaultContainer, LowkeyVaultConfiguration>
 {
-	private static readonly string[] RelaxedPortsArguments = ["--LOWKEY_VAULT_RELAXED_PORTS=true"];
+	private static readonly string[] _relaxedPortsArguments = ["--LOWKEY_VAULT_RELAXED_PORTS=true"];
 
 	/// <summary>
 	/// The port that the vault listens on in the container.
@@ -75,46 +75,31 @@ public sealed class LowkeyVaultBuilder : ContainerBuilder<LowkeyVaultBuilder, Lo
 	/// </remarks>
 	/// <param name="arguments">The arguments to add to the <c>LOWKEY_ARGS</c> environment variable.</param>
 	/// <returns>A configured instance of <see cref="LowkeyVaultBuilder" />.</returns>
-	public LowkeyVaultBuilder WithArguments(IEnumerable<string> arguments)
-	{
-		return Merge(DockerResourceConfiguration, new LowkeyVaultConfiguration(arguments: arguments));
-	}
+	public LowkeyVaultBuilder WithArguments(IEnumerable<string> arguments) => Merge(DockerResourceConfiguration, new LowkeyVaultConfiguration(arguments: arguments));
 
 	/// <inheritdoc />
 	public override LowkeyVaultContainer Build()
 	{
 		Validate();
 
-		var lowkeyVaultBusBuilder = WithEnvironment("LOWKEY_ARGS", string.Join(" ", DockerResourceConfiguration.Arguments));
+		LowkeyVaultBuilder lowkeyVaultBusBuilder = WithEnvironment("LOWKEY_ARGS", string.Join(" ", DockerResourceConfiguration.Arguments));
 		return new LowkeyVaultContainer(lowkeyVaultBusBuilder.DockerResourceConfiguration);
 	}
 
 	/// <inheritdoc />
-	protected override LowkeyVaultBuilder Init()
-	{
-		return base.Init()
+	protected override LowkeyVaultBuilder Init() => base.Init()
 			.WithPortBinding(LOWKEY_VAULT_PORT, true)
 			.WithPortBinding(LOWKEY_VAULT_TOKEN_PORT, true)
-			.WithArguments(RelaxedPortsArguments)
+			.WithArguments(_relaxedPortsArguments)
 			.WithConnectionStringProvider(() => new LowkeyVaultConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("(?s).*Started LowkeyVaultApp.*$"));
-	}
 
 	/// <inheritdoc />
-	protected override LowkeyVaultBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new LowkeyVaultConfiguration(resourceConfiguration));
-	}
+	protected override LowkeyVaultBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new LowkeyVaultConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override LowkeyVaultBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new LowkeyVaultConfiguration(resourceConfiguration));
-	}
+	protected override LowkeyVaultBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new LowkeyVaultConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override LowkeyVaultBuilder Merge(LowkeyVaultConfiguration oldValue, LowkeyVaultConfiguration newValue)
-	{
-		return new LowkeyVaultBuilder(new LowkeyVaultConfiguration(oldValue, newValue));
-	}
+	protected override LowkeyVaultBuilder Merge(LowkeyVaultConfiguration oldValue, LowkeyVaultConfiguration newValue) => new(new LowkeyVaultConfiguration(oldValue, newValue));
 }

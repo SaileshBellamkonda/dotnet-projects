@@ -18,8 +18,8 @@ internal static class IImageExtensions
 	/// </returns>
 	public static IImage ApplyImageNameSubstitution(this IImage image)
 	{
-		var substitution = BerthSettings.ImageNameSubstitution;
-		var substitute = substitution == null ? image : substitution(image) ?? image;
+		Func<IImage, IImage>? substitution = BerthSettings.ImageNameSubstitution;
+		IImage substitute = substitution == null ? image : substitution(image) ?? image;
 		return substitute.ApplyHubImageNamePrefix();
 	}
 

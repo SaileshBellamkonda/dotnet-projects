@@ -7,16 +7,10 @@ public sealed class OllamaContainerTest : IAsyncLifetime
 {
 	private readonly OllamaContainer _ollamaContainer = new OllamaBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _ollamaContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _ollamaContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _ollamaContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _ollamaContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
@@ -27,18 +21,20 @@ public sealed class OllamaContainerTest : IAsyncLifetime
 
 		using var ollamaClient = new OllamaApiClient(_ollamaContainer.GetBaseAddress());
 
-		var embedRequest = new EmbedRequest();
-		embedRequest.Model = model;
-		embedRequest.Input = new List<string> { "Hello, World!" };
+		var embedRequest = new EmbedRequest
+		{
+			Model = model,
+			Input = ["Hello, World!"]
+		};
 
 		// When
-		await foreach (var _ in ollamaClient.PullModelAsync(model, TestContext.Current.CancellationToken)
+		await foreach (PullModelResponse? _ in ollamaClient.PullModelAsync(model, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true))
 		{
 			// The pull is finished when its progress stream ends.
 		}
 
-		var embedResponse = await ollamaClient.EmbedAsync(embedRequest, TestContext.Current.CancellationToken)
+		EmbedResponse embedResponse = await ollamaClient.EmbedAsync(embedRequest, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then

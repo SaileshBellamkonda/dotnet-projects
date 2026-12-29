@@ -4,18 +4,13 @@
 namespace GoldBull.Berth.Modules.Cassandra;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="CassandraContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class CassandraContainer : DockerContainer, IDatabaseContainer
+public sealed class CassandraContainer(CassandraConfiguration configuration) : DockerContainer(configuration), IDatabaseContainer
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="CassandraContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public CassandraContainer(CassandraConfiguration configuration)
-		: base(configuration)
-	{
-	}
-
 	/// <summary>
 	/// Gets the Cassandra connection string.
 	/// </summary>
@@ -24,10 +19,12 @@ public sealed class CassandraContainer : DockerContainer, IDatabaseContainer
 	{
 		string publicPort = GetMappedPublicPort(CassandraBuilder.CQL_PORT).ToString(CultureInfo.InvariantCulture);
 
-		Dictionary<string, string> properties = new();
-		properties.Add("Contact Points", Hostname);
-		properties.Add("Port", publicPort);
-		properties.Add("Cluster Name", $"{Hostname}:{publicPort}");
+		Dictionary<string, string> properties = new()
+		{
+			{ "Contact Points", Hostname },
+			{ "Port", publicPort },
+			{ "Cluster Name", $"{Hostname}:{publicPort}" }
+		};
 		return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
 	}
 
@@ -40,10 +37,7 @@ public sealed class CassandraContainer : DockerContainer, IDatabaseContainer
 	/// <param name="scriptContent">The content of the CQL script to execute.</param>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the CQL script has been executed.</returns>
-	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default)
-	{
-		return ExecScriptAsync(scriptContent, Encoding.Default, ct);
-	}
+	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default) => ExecScriptAsync(scriptContent, Encoding.Default, ct);
 
 	/// <summary>
 	/// Executes the CQL script in the Cassandra container.

@@ -43,8 +43,5 @@ public readonly record struct FilePath
 	}
 
 	/// <inheritdoc />
-	public override string ToString()
-	{
-		return Value;
-	}
+	public override string ToString() => Value;
 }

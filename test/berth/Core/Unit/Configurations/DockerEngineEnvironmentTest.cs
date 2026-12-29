@@ -14,29 +14,26 @@ public sealed class DockerEngineEnvironmentTest
 {
 	private const string DOCKER_HOST = "tcp://127.0.0.1:2375";
 
-	private static readonly ICustomConfiguration Empty = new PropertiesFileConfiguration(Array.Empty<string>());
+	private static readonly ICustomConfiguration _empty = new PropertiesFileConfiguration([]);
 
-	private static readonly ICustomConfiguration DockerHostConfiguration = new PropertiesFileConfiguration(new[] { "docker.host=" + DOCKER_HOST });
+	private static readonly ICustomConfiguration _dockerHostConfiguration = new PropertiesFileConfiguration(["docker.host=" + DOCKER_HOST]);
 
 	[Fact]
-	public void NothingConfiguredSetsNoVariable()
-	{
-		Assert.Empty(DockerEngineEnvironment.Read(Empty, Empty));
-	}
+	public void NothingConfiguredSetsNoVariable() => Assert.Empty(DockerEngineEnvironment.Read(_empty, _empty));
 
 	[Fact]
 	public void DockerHostSetsTheHost()
 	{
-		Assert.Equal(DOCKER_HOST, DockerEngineEnvironment.Read(DockerHostConfiguration, Empty)["DOCKER_HOST"]);
-		Assert.Equal(DOCKER_HOST, DockerEngineEnvironment.Read(Empty, DockerHostConfiguration)["DOCKER_HOST"]);
+		Assert.Equal(DOCKER_HOST, DockerEngineEnvironment.Read(_dockerHostConfiguration, _empty)["DOCKER_HOST"]);
+		Assert.Equal(DOCKER_HOST, DockerEngineEnvironment.Read(_empty, _dockerHostConfiguration)["DOCKER_HOST"]);
 	}
 
 	[Fact]
 	public void TlsSettingsAreForwarded()
 	{
-		var properties = new PropertiesFileConfiguration(new[] { "docker.tls.verify=true", "docker.cert.path=/certificates" });
+		var properties = new PropertiesFileConfiguration(["docker.tls.verify=true", "docker.cert.path=/certificates"]);
 
-		IReadOnlyDictionary<string, string> variables = DockerEngineEnvironment.Read(Empty, properties);
+		IReadOnlyDictionary<string, string> variables = DockerEngineEnvironment.Read(_empty, properties);
 
 		Assert.Equal("1", variables["DOCKER_TLS_VERIFY"]);
 		Assert.Equal("/certificates", variables["DOCKER_CERT_PATH"]);

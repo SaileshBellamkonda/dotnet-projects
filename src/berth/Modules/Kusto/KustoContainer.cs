@@ -4,24 +4,16 @@
 namespace GoldBull.Berth.Modules.Kusto;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="KustoContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class KustoContainer : DockerContainer
+public sealed class KustoContainer(KustoConfiguration configuration) : DockerContainer(configuration)
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="KustoContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public KustoContainer(KustoConfiguration configuration)
-		: base(configuration)
-	{
-	}
-
 	/// <summary>
 	/// Gets the Kusto connection string.
 	/// </summary>
 	/// <returns>The Kusto connection string.</returns>
-	public string GetConnectionString()
-	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(KustoBuilder.KUSTO_PORT)).ToString();
-	}
+	public string GetConnectionString() => new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(KustoBuilder.KUSTO_PORT)).ToString();
 }

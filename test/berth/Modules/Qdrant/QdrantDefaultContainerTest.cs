@@ -8,16 +8,10 @@ public sealed class QdrantDefaultContainerTest : IAsyncLifetime
 	// # --8<-- [start:UseQdrantContainer]
 	private readonly QdrantContainer _qdrantContainer = new QdrantBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _qdrantContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _qdrantContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _qdrantContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _qdrantContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
@@ -27,7 +21,7 @@ public sealed class QdrantDefaultContainerTest : IAsyncLifetime
 		using var client = new QdrantClient(new Uri(_qdrantContainer.GetGrpcConnectionString()));
 
 		// When
-		var response = await client.HealthAsync(TestContext.Current.CancellationToken)
+		HealthCheckReply response = await client.HealthAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -45,7 +39,7 @@ public sealed class QdrantDefaultContainerTest : IAsyncLifetime
 		httpClient.BaseAddress = new Uri(_qdrantContainer.GetHttpConnectionString());
 
 		// When
-		using var httpResponse = await httpClient.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken)
+		using HttpResponseMessage httpResponse = await httpClient.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then

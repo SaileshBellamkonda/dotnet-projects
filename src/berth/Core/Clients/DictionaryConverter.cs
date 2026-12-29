@@ -7,14 +7,10 @@ namespace GoldBull.Berth.Clients;
 /// Converts or maps Berth dictionary configurations to official Docker configurations.
 /// </summary>
 /// <typeparam name="TTarget">Official Docker configuration type.</typeparam>
-internal abstract class DictionaryConverter<TTarget> : BaseConverter<IEnumerable<KeyValuePair<string, string>>, TTarget>
+/// <remarks>
+/// Initializes a new instance of the <see cref="DictionaryConverter{TTarget}" /> class.
+/// </remarks>
+/// <param name="name">Name of the converter.</param>
+internal abstract class DictionaryConverter<TTarget>(string name) : BaseConverter<IEnumerable<KeyValuePair<string, string>>, TTarget>(name)
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="DictionaryConverter{TTarget}" /> class.
-	/// </summary>
-	/// <param name="name">Name of the converter.</param>
-	protected DictionaryConverter(string name)
-		: base(name)
-	{
-	}
 }

@@ -28,8 +28,8 @@ public sealed class DockerEngineCommandsTest
 		};
 
 		string id = await networks.CreateAsync(parameters, TestContext.Current.CancellationToken);
-		var network = await networks.InspectAsync("net", TestContext.Current.CancellationToken);
-		var listed = await networks.ListAsync(new FilterByProperty().Add("label", "l=2"), TestContext.Current.CancellationToken);
+		NetworkResponse network = await networks.InspectAsync("net", TestContext.Current.CancellationToken);
+		IReadOnlyList<NetworkResponse> listed = await networks.ListAsync(new FilterByProperty().Add("label", "l=2"), TestContext.Current.CancellationToken);
 		await networks.ConnectAsync("net", "c", TestContext.Current.CancellationToken);
 		await networks.DeleteAsync("net", TestContext.Current.CancellationToken);
 
@@ -63,7 +63,7 @@ public sealed class DockerEngineCommandsTest
 
 		Assert.Equal("vol", await volumes.CreateAsync(new() { Name = "vol", Labels = new Dictionary<string, string> { ["l"] = "1" } }, TestContext.Current.CancellationToken));
 		Assert.Equal("anonymous", await volumes.CreateAsync(new(), TestContext.Current.CancellationToken));
-		var volume = await volumes.InspectAsync("vol", TestContext.Current.CancellationToken);
+		VolumeResponse volume = await volumes.InspectAsync("vol", TestContext.Current.CancellationToken);
 		Assert.Empty(await volumes.ListAsync(null, TestContext.Current.CancellationToken));
 		await volumes.DeleteAsync("vol", TestContext.Current.CancellationToken);
 
@@ -98,7 +98,7 @@ public sealed class DockerEngineCommandsTest
 		results.AddRange(Enumerable.Range(0, 20).Select(_ => FakeCliRunner.Success(Recorded.Text("volume-inspect.json"))));
 		FakeCliRunner runner = new([.. results]);
 
-		var listed = await new DockerRuntime(runner).Volumes.ListAsync(null, TestContext.Current.CancellationToken);
+		IReadOnlyList<VolumeResponse> listed = await new DockerRuntime(runner).Volumes.ListAsync(null, TestContext.Current.CancellationToken);
 
 		List<CliCommand> inspections = [.. runner.Commands.Skip(1)];
 		Assert.True(inspections.Count > 1);
@@ -117,8 +117,8 @@ public sealed class DockerEngineCommandsTest
 		FakeCliRunner runner = new(FakeCliRunner.Success(Recorded.Text("info.json")), FakeCliRunner.Success(Recorded.Text("version.json")), FakeCliRunner.Success(Recorded.Text("version.json")));
 		IRuntimeSystemOperations system = new DockerRuntime(runner).System;
 
-		var info = await system.GetInfoAsync(TestContext.Current.CancellationToken);
-		var version = await system.GetVersionAsync(TestContext.Current.CancellationToken);
+		SystemInfoResponse info = await system.GetInfoAsync(TestContext.Current.CancellationToken);
+		VersionResponse version = await system.GetVersionAsync(TestContext.Current.CancellationToken);
 
 		Assert.False(await system.IsWindowsEngineAsync(TestContext.Current.CancellationToken));
 		Assert.Equal("https://index.docker.io/v1/", info.IndexServerAddress);

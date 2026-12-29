@@ -84,11 +84,8 @@ public sealed class MsSqlBuilder : ContainerBuilder<MsSqlBuilder, MsSqlContainer
 	/// </remarks>
 	/// <param name="database">The MsSql database.</param>
 	/// <returns>A configured instance of <see cref="MsSqlBuilder" />.</returns>
-	public MsSqlBuilder WithDatabase(string database)
-	{
-		return Merge(DockerResourceConfiguration, new MsSqlConfiguration(database: database))
+	public MsSqlBuilder WithDatabase(string database) => Merge(DockerResourceConfiguration, new MsSqlConfiguration(database: database))
 			.WithEnvironment("SQLCMDDBNAME", database);
-	}
 
 	/// <summary>
 	/// Sets the MsSql password.
@@ -98,12 +95,9 @@ public sealed class MsSqlBuilder : ContainerBuilder<MsSqlBuilder, MsSqlContainer
 	/// </remarks>
 	/// <param name="password">The MsSql password.</param>
 	/// <returns>A configured instance of <see cref="MsSqlBuilder" />.</returns>
-	public MsSqlBuilder WithPassword(string password)
-	{
-		return Merge(DockerResourceConfiguration, new MsSqlConfiguration(password: password))
+	public MsSqlBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new MsSqlConfiguration(password: password))
 			.WithEnvironment("MSSQL_SA_PASSWORD", password)
 			.WithEnvironment("SQLCMDPASSWORD", password);
-	}
 
 	/// <inheritdoc />
 	public override MsSqlContainer Build()
@@ -113,9 +107,7 @@ public sealed class MsSqlBuilder : ContainerBuilder<MsSqlBuilder, MsSqlContainer
 	}
 
 	/// <inheritdoc />
-	protected override MsSqlBuilder Init()
-	{
-		return base.Init()
+	protected override MsSqlBuilder Init() => base.Init()
 			.WithPortBinding(MS_SQL_PORT, true)
 			.WithEnvironment("ACCEPT_EULA", "Y")
 			.WithDatabase(DEFAULT_DATABASE)
@@ -124,7 +116,6 @@ public sealed class MsSqlBuilder : ContainerBuilder<MsSqlBuilder, MsSqlContainer
 			.WithConnectionStringProvider(() => new MsSqlConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new WaitUntil()))
 			.WithStartupCallback(CreateDatabaseAsync);
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -141,22 +132,13 @@ public sealed class MsSqlBuilder : ContainerBuilder<MsSqlBuilder, MsSqlContainer
 	}
 
 	/// <inheritdoc />
-	protected override MsSqlBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new MsSqlConfiguration(resourceConfiguration));
-	}
+	protected override MsSqlBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new MsSqlConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override MsSqlBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new MsSqlConfiguration(resourceConfiguration));
-	}
+	protected override MsSqlBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new MsSqlConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override MsSqlBuilder Merge(MsSqlConfiguration oldValue, MsSqlConfiguration newValue)
-	{
-		return new MsSqlBuilder(new MsSqlConfiguration(oldValue, newValue));
-	}
+	protected override MsSqlBuilder Merge(MsSqlConfiguration oldValue, MsSqlConfiguration newValue) => new(new MsSqlConfiguration(oldValue, newValue));
 
 	/// <summary>
 	/// Sets the MsSql username.
@@ -166,11 +148,8 @@ public sealed class MsSqlBuilder : ContainerBuilder<MsSqlBuilder, MsSqlContainer
 	/// </remarks>
 	/// <param name="username">The MsSql username.</param>
 	/// <returns>A configured instance of <see cref="MsSqlBuilder" />.</returns>
-	private MsSqlBuilder WithUsername(string username)
-	{
-		return Merge(DockerResourceConfiguration, new MsSqlConfiguration(username: username))
+	private MsSqlBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new MsSqlConfiguration(username: username))
 			.WithEnvironment("SQLCMDUSER", username);
-	}
 
 	/// <summary>
 	/// Creates the configured MsSql database.
@@ -200,11 +179,11 @@ public sealed class MsSqlBuilder : ContainerBuilder<MsSqlBuilder, MsSqlContainer
 		// The database name cannot be passed as the SQLCMDDBNAME scripting variable that
 		// WithDatabase(string) sets. The -d option below overrides it with the default
 		// database, which would resolve the statement against the wrong database.
-		var database = configuration.Database;
+		string database = configuration.Database;
 
-		var sqlStatement = $"IF DB_ID('{database}') IS NULL BEGIN CREATE DATABASE [{database}] END";
+		string sqlStatement = $"IF DB_ID('{database}') IS NULL BEGIN CREATE DATABASE [{database}] END";
 
-		var sqlCmdFilePath = await container.GetSqlCmdFilePathAsync(ct)
+		string sqlCmdFilePath = await container.GetSqlCmdFilePathAsync(ct)
 			.ConfigureAwait(false);
 
 		_ = await container.ExecAsync(new[] { sqlCmdFilePath, "-C", "-b", "-r", "1", "-d", DEFAULT_DATABASE, "-Q", sqlStatement }, ct)
@@ -222,18 +201,15 @@ public sealed class MsSqlBuilder : ContainerBuilder<MsSqlBuilder, MsSqlContainer
 	private sealed class WaitUntil : IWaitUntil
 	{
 		/// <inheritdoc />
-		public Task<bool> UntilAsync(IContainer container)
-		{
-			return UntilAsync((container as MsSqlContainer)!);
-		}
+		public Task<bool> UntilAsync(IContainer container) => UntilAsync((container as MsSqlContainer)!);
 
 		/// <inheritdoc cref="IWaitUntil.UntilAsync" />
 		private static async Task<bool> UntilAsync(MsSqlContainer container)
 		{
-			var sqlCmdFilePath = await container.GetSqlCmdFilePathAsync()
+			string sqlCmdFilePath = await container.GetSqlCmdFilePathAsync()
 				.ConfigureAwait(false);
 
-			var execResult = await container.ExecAsync(new[] { sqlCmdFilePath, "-C", "-b", "-r", "1", "-d", DEFAULT_DATABASE, "-Q", "SELECT 1;" })
+			ExecResult execResult = await container.ExecAsync(new[] { sqlCmdFilePath, "-C", "-b", "-r", "1", "-d", DEFAULT_DATABASE, "-Q", "SELECT 1;" })
 				.ConfigureAwait(false);
 
 			return 0L.Equals(execResult.ExitCode);

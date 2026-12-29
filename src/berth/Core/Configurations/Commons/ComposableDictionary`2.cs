@@ -13,20 +13,15 @@ namespace GoldBull.Berth.Configurations;
 /// </summary>
 /// <typeparam name="TKey">The type of keys in the dictionary.</typeparam>
 /// <typeparam name="TValue">The type of values in the dictionary.</typeparam>
+/// <remarks>
+/// Initializes a new instance of the <see cref="ComposableDictionary{TKey, TValue}" /> class.
+/// </remarks>
+/// <param name="dictionary">The dictionary of items. If <c>null</c>, an empty dictionary is used.</param>
 [PublicAPI]
-public abstract class ComposableDictionary<TKey, TValue> : IReadOnlyDictionary<TKey, TValue>
+public abstract class ComposableDictionary<TKey, TValue>(IReadOnlyDictionary<TKey, TValue>? dictionary) : IReadOnlyDictionary<TKey, TValue>
 	where TKey : notnull
 {
-	private readonly IReadOnlyDictionary<TKey, TValue> _dictionary;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="ComposableDictionary{TKey, TValue}" /> class.
-	/// </summary>
-	/// <param name="dictionary">The dictionary of items. If <c>null</c>, an empty dictionary is used.</param>
-	protected ComposableDictionary(IReadOnlyDictionary<TKey, TValue>? dictionary)
-	{
-		_dictionary = dictionary ?? new ReadOnlyDictionary<TKey, TValue>(new Dictionary<TKey, TValue>());
-	}
+	private readonly IReadOnlyDictionary<TKey, TValue> _dictionary = dictionary ?? new ReadOnlyDictionary<TKey, TValue>(new Dictionary<TKey, TValue>());
 
 	/// <summary>
 	/// Combines the current dictionary with the specified dictionary according to

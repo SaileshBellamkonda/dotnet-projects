@@ -12,19 +12,14 @@ namespace GoldBull.Berth.Configurations;
 /// should be combined.
 /// </summary>
 /// <typeparam name="T">The type of the elements in the collection.</typeparam>
+/// <remarks>
+/// Initializes a new instance of the <see cref="ComposableEnumerable{T}" /> class.
+/// </remarks>
+/// <param name="collection">The collection of items. If <c>null</c>, an empty collection is used.</param>
 [PublicAPI]
-public abstract class ComposableEnumerable<T> : IEnumerable<T>
+public abstract class ComposableEnumerable<T>(IEnumerable<T>? collection) : IEnumerable<T>
 {
-	private readonly IEnumerable<T> _collection;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="ComposableEnumerable{T}" /> class.
-	/// </summary>
-	/// <param name="collection">The collection of items. If <c>null</c>, an empty collection is used.</param>
-	protected ComposableEnumerable(IEnumerable<T>? collection)
-	{
-		_collection = collection ?? Array.Empty<T>();
-	}
+	private readonly IEnumerable<T> _collection = collection ?? [];
 
 	/// <summary>
 	/// Combines the current collection with the specified collection according to

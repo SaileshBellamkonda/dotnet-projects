@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Ollama;
 internal sealed class OllamaConnectionStringProvider : ContainerConnectionStringProvider<OllamaContainer, OllamaConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetBaseAddress();
-	}
+	protected override string GetHostConnectionString() => Container.GetBaseAddress();
 }

@@ -97,11 +97,5 @@ public sealed class PostgreSqlConfiguration : ContainerConfiguration
 	/// <summary>
 	/// Gets a value indicating whether TLS is enabled or not.
 	/// </summary>
-	public bool TlsEnabled
-	{
-		get
-		{
-			return SslCertificate != null;
-		}
-	}
+	public bool TlsEnabled => SslCertificate != null;
 }

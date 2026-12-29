@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Qdrant;
 internal sealed class QdrantConnectionStringProvider : ContainerConnectionStringProvider<QdrantContainer, QdrantConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetHttpConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetHttpConnectionString();
 }

@@ -77,10 +77,7 @@ public sealed class TypesenseBuilder : ContainerBuilder<TypesenseBuilder, Typese
 	/// </remarks>
 	/// <param name="dataDirectoryPath">The data directory path.</param>
 	/// <returns>A configured instance of <see cref="TypesenseBuilder" />.</returns>
-	public TypesenseBuilder WithDataDirectory(string dataDirectoryPath)
-	{
-		return WithEnvironment("TYPESENSE_DATA_DIR", dataDirectoryPath);
-	}
+	public TypesenseBuilder WithDataDirectory(string dataDirectoryPath) => WithEnvironment("TYPESENSE_DATA_DIR", dataDirectoryPath);
 
 	/// <summary>
 	/// Sets the API key.
@@ -90,10 +87,7 @@ public sealed class TypesenseBuilder : ContainerBuilder<TypesenseBuilder, Typese
 	/// </remarks>
 	/// <param name="apiKey">The API key.</param>
 	/// <returns>A configured instance of <see cref="TypesenseBuilder" />.</returns>
-	public TypesenseBuilder WithApiKey(string apiKey)
-	{
-		return WithEnvironment("TYPESENSE_API_KEY", apiKey);
-	}
+	public TypesenseBuilder WithApiKey(string apiKey) => WithEnvironment("TYPESENSE_API_KEY", apiKey);
 
 	/// <inheritdoc />
 	public override TypesenseContainer Build()
@@ -103,16 +97,13 @@ public sealed class TypesenseBuilder : ContainerBuilder<TypesenseBuilder, Typese
 	}
 
 	/// <inheritdoc />
-	protected override TypesenseBuilder Init()
-	{
-		return base.Init()
+	protected override TypesenseBuilder Init() => base.Init()
 			.WithPortBinding(TYPESENSE_PORT, true)
 			.WithDataDirectory(DEFAULT_DATA_DIRECTORY)
 			.WithApiKey(DEFAULT_API_KEY)
 			.WithConnectionStringProvider(() => new TypesenseConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPath("/health").ForPort(TYPESENSE_PORT).ForResponseMessageMatching(IsNodeReadyAsync)));
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -129,26 +120,17 @@ public sealed class TypesenseBuilder : ContainerBuilder<TypesenseBuilder, Typese
 	}
 
 	/// <inheritdoc />
-	protected override TypesenseBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new TypesenseConfiguration(resourceConfiguration));
-	}
+	protected override TypesenseBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new TypesenseConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override TypesenseBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new TypesenseConfiguration(resourceConfiguration));
-	}
+	protected override TypesenseBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new TypesenseConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override TypesenseBuilder Merge(TypesenseConfiguration oldValue, TypesenseConfiguration newValue)
-	{
-		return new TypesenseBuilder(new TypesenseConfiguration(oldValue, newValue));
-	}
+	protected override TypesenseBuilder Merge(TypesenseConfiguration oldValue, TypesenseConfiguration newValue) => new(new TypesenseConfiguration(oldValue, newValue));
 
 	private static async Task<bool> IsNodeReadyAsync(HttpResponseMessage response)
 	{
-		var content = await response.Content.ReadAsStringAsync()
+		string content = await response.Content.ReadAsStringAsync()
 			.ConfigureAwait(false);
 
 		return "{\"ok\":true}".Equals(content, StringComparison.OrdinalIgnoreCase);

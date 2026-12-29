@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.BigQuery;
 internal sealed class BigQueryConnectionStringProvider : ContainerConnectionStringProvider<BigQueryContainer, BigQueryConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetEmulatorEndpoint();
-	}
+	protected override string GetHostConnectionString() => Container.GetEmulatorEndpoint();
 }

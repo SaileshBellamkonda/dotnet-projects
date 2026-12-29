@@ -14,10 +14,10 @@ public sealed class OpenSearchBuilderTest
 	public void ShouldUseHardcodedDefaultPassword(string image)
 	{
 		// Given
-		var opensearchContainer = new OpenSearchBuilder(image).Build();
+		OpenSearchContainer opensearchContainer = new OpenSearchBuilder(image).Build();
 
 		// When
-		var credentials = opensearchContainer.GetCredentials();
+		NetworkCredential credentials = opensearchContainer.GetCredentials();
 
 		// Then
 		Assert.Equal("admin", credentials.Password);

@@ -42,10 +42,7 @@ public class VolumeBuilder : AbstractBuilder<VolumeBuilder, IVolume, VolumesCrea
 	protected override IVolumeConfiguration DockerResourceConfiguration { get; }
 
 	/// <inheritdoc />
-	public VolumeBuilder WithName(string name)
-	{
-		return Merge(DockerResourceConfiguration, new VolumeConfiguration(name: name));
-	}
+	public VolumeBuilder WithName(string name) => Merge(DockerResourceConfiguration, new VolumeConfiguration(name: name));
 
 	/// <inheritdoc />
 	public override IVolume Build()
@@ -55,10 +52,7 @@ public class VolumeBuilder : AbstractBuilder<VolumeBuilder, IVolume, VolumesCrea
 	}
 
 	/// <inheritdoc />
-	protected sealed override VolumeBuilder Init()
-	{
-		return base.Init().WithName(Guid.NewGuid().ToString("D"));
-	}
+	protected sealed override VolumeBuilder Init() => base.Init().WithName(Guid.NewGuid().ToString("D"));
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -71,10 +65,7 @@ public class VolumeBuilder : AbstractBuilder<VolumeBuilder, IVolume, VolumesCrea
 	}
 
 	/// <inheritdoc />
-	protected override VolumeBuilder Clone(IResourceConfiguration<VolumesCreateParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new VolumeConfiguration(resourceConfiguration));
-	}
+	protected override VolumeBuilder Clone(IResourceConfiguration<VolumesCreateParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new VolumeConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
 	protected override VolumeBuilder Merge(IVolumeConfiguration oldValue, IVolumeConfiguration newValue)

@@ -37,13 +37,13 @@ public sealed class AzuriteBuilder : ContainerBuilder<AzuriteBuilder, AzuriteCon
 
 	private const string CERTIFICATE_KEY_FILE_PATH = "/azurite/certs/server.key";
 
-	private static readonly HashSet<AzuriteService> EnabledServices = new HashSet<AzuriteService>();
+	private static readonly HashSet<AzuriteService> _enabledServices = [];
 
 	static AzuriteBuilder()
 	{
-		EnabledServices.Add(AzuriteService.Blob);
-		EnabledServices.Add(AzuriteService.Queue);
-		EnabledServices.Add(AzuriteService.Table);
+		_enabledServices.Add(AzuriteService.Blob);
+		_enabledServices.Add(AzuriteService.Queue);
+		_enabledServices.Add(AzuriteService.Table);
 	}
 
 	/// <summary>
@@ -131,10 +131,10 @@ public sealed class AzuriteBuilder : ContainerBuilder<AzuriteBuilder, AzuriteCon
 	{
 		Validate();
 
-		var azuriteBuilder = this;
+		AzuriteBuilder azuriteBuilder = this;
 
 		// Set whenever TLS is enabled, which is the only case that reads it.
-		var sslCertificate = DockerResourceConfiguration.SslCertificate!;
+		SslCertificate sslCertificate = DockerResourceConfiguration.SslCertificate!;
 
 		if (DockerResourceConfiguration.TlsEnabled)
 		{
@@ -145,19 +145,19 @@ public sealed class AzuriteBuilder : ContainerBuilder<AzuriteBuilder, AzuriteCon
 				.WithCommand("--key", CERTIFICATE_KEY_FILE_PATH);
 		}
 
-		var waitStrategy = Wait.ForUnixContainer();
+		IWaitForContainerOS waitStrategy = Wait.ForUnixContainer();
 
-		if (EnabledServices.Contains(AzuriteService.Blob))
+		if (_enabledServices.Contains(AzuriteService.Blob))
 		{
 			waitStrategy = waitStrategy.UntilMessageIsLogged("Blob service is successfully listening");
 		}
 
-		if (EnabledServices.Contains(AzuriteService.Queue))
+		if (_enabledServices.Contains(AzuriteService.Queue))
 		{
 			waitStrategy = waitStrategy.UntilMessageIsLogged("Queue service is successfully listening");
 		}
 
-		if (EnabledServices.Contains(AzuriteService.Table))
+		if (_enabledServices.Contains(AzuriteService.Table))
 		{
 			waitStrategy = waitStrategy.UntilMessageIsLogged("Table service is successfully listening");
 		}
@@ -169,32 +169,20 @@ public sealed class AzuriteBuilder : ContainerBuilder<AzuriteBuilder, AzuriteCon
 	}
 
 	/// <inheritdoc />
-	protected override AzuriteBuilder Init()
-	{
-		return base.Init()
+	protected override AzuriteBuilder Init() => base.Init()
 			.WithPortBinding(BLOB_PORT, true)
 			.WithPortBinding(QUEUE_PORT, true)
 			.WithPortBinding(TABLE_PORT, true)
 			.WithEntrypoint("azurite")
 			.WithCommand("--blobHost", "0.0.0.0", "--queueHost", "0.0.0.0", "--tableHost", "0.0.0.0")
 			.WithConnectionStringProvider(() => new AzuriteConnectionStringProvider());
-	}
 
 	/// <inheritdoc />
-	protected override AzuriteBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new AzuriteConfiguration(resourceConfiguration));
-	}
+	protected override AzuriteBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new AzuriteConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override AzuriteBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new AzuriteConfiguration(resourceConfiguration));
-	}
+	protected override AzuriteBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new AzuriteConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override AzuriteBuilder Merge(AzuriteConfiguration oldValue, AzuriteConfiguration newValue)
-	{
-		return new AzuriteBuilder(new AzuriteConfiguration(oldValue, newValue));
-	}
+	protected override AzuriteBuilder Merge(AzuriteConfiguration oldValue, AzuriteConfiguration newValue) => new(new AzuriteConfiguration(oldValue, newValue));
 }

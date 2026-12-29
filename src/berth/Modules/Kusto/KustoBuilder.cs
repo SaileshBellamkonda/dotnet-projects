@@ -71,9 +71,7 @@ public sealed class KustoBuilder : ContainerBuilder<KustoBuilder, KustoContainer
 	}
 
 	/// <inheritdoc />
-	protected override KustoBuilder Init()
-	{
-		return base.Init()
+	protected override KustoBuilder Init() => base.Init()
 			.WithPortBinding(KUSTO_PORT, true)
 			.WithEnvironment("ACCEPT_EULA", "Y")
 			.WithConnectionStringProvider(() => new KustoConnectionStringProvider())
@@ -82,23 +80,13 @@ public sealed class KustoBuilder : ContainerBuilder<KustoBuilder, KustoContainer
 				.ForPort(KUSTO_PORT)
 				.ForPath("/v1/rest/mgmt")
 				.WithContent(() => new StringContent("{\"csl\":\".show cluster\"}", Encoding.UTF8, "application/json"))));
-	}
 
 	/// <inheritdoc />
-	protected override KustoBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new KustoConfiguration(resourceConfiguration));
-	}
+	protected override KustoBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new KustoConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override KustoBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new KustoConfiguration(resourceConfiguration));
-	}
+	protected override KustoBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new KustoConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override KustoBuilder Merge(KustoConfiguration oldValue, KustoConfiguration newValue)
-	{
-		return new KustoBuilder(new KustoConfiguration(oldValue, newValue));
-	}
+	protected override KustoBuilder Merge(KustoConfiguration oldValue, KustoConfiguration newValue) => new(new KustoConfiguration(oldValue, newValue));
 }

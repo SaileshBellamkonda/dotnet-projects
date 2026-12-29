@@ -67,31 +67,19 @@ public sealed class PubSubBuilder : ContainerBuilder<PubSubBuilder, PubSubContai
 	}
 
 	/// <inheritdoc />
-	protected override PubSubBuilder Init()
-	{
-		return base.Init()
+	protected override PubSubBuilder Init() => base.Init()
 			.WithPortBinding(PUB_SUB_PORT, true)
 			.WithEntrypoint("gcloud")
 			.WithCommand("beta", "emulators", "pubsub", "start", "--host-port", "0.0.0.0:" + PUB_SUB_PORT)
 			.WithConnectionStringProvider(() => new PubSubConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("(?s).*started.*$"));
-	}
 
 	/// <inheritdoc />
-	protected override PubSubBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new PubSubConfiguration(resourceConfiguration));
-	}
+	protected override PubSubBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new PubSubConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override PubSubBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new PubSubConfiguration(resourceConfiguration));
-	}
+	protected override PubSubBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new PubSubConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override PubSubBuilder Merge(PubSubConfiguration oldValue, PubSubConfiguration newValue)
-	{
-		return new PubSubBuilder(new PubSubConfiguration(oldValue, newValue));
-	}
+	protected override PubSubBuilder Merge(PubSubConfiguration oldValue, PubSubConfiguration newValue) => new(new PubSubConfiguration(oldValue, newValue));
 }

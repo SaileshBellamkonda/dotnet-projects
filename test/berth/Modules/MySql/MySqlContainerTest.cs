@@ -30,7 +30,7 @@ public abstract class MySqlContainerTest(MySqlContainerTest.MySqlDefaultFixture 
 		const string scriptContent = "SELECT 1;";
 
 		// When
-		var execResult = await fixture.Container.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
+		ExecResult execResult = await fixture.Container.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -49,13 +49,13 @@ public abstract class MySqlContainerTest(MySqlContainerTest.MySqlDefaultFixture 
 		// script content uses the same encoding, MySql stores corrupted characters.
 		const string scriptContent = "SET NAMES latin1; CREATE TABLE encoding_test (value VARCHAR(16)) CHARACTER SET utf8mb4; INSERT INTO encoding_test VALUES ('" + expectedValue + "');";
 
-		using var command = fixture.CreateCommand("SELECT value FROM encoding_test;");
+		using DbCommand command = fixture.CreateCommand("SELECT value FROM encoding_test;");
 
 		// When
-		var execResult = await fixture.Container.ExecScriptAsync(scriptContent, Encoding.Latin1, TestContext.Current.CancellationToken)
+		ExecResult execResult = await fixture.Container.ExecScriptAsync(scriptContent, Encoding.Latin1, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var actualValue = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken)
+		object? actualValue = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -68,7 +68,7 @@ public abstract class MySqlContainerTest(MySqlContainerTest.MySqlDefaultFixture 
 		: DbContainerFixture<MySqlBuilder, MySqlContainer>(messageSink)
 	{
 		protected override MySqlBuilder Configure()
-			=> new MySqlBuilder(TestSession.GetImageFromDockerfile());
+			=> new(TestSession.GetImageFromDockerfile());
 
 		public override DbProviderFactory DbProviderFactory
 			=> MySqlConnectorFactory.Instance;
@@ -96,7 +96,7 @@ public abstract class MySqlContainerTest(MySqlContainerTest.MySqlDefaultFixture 
 	{
 		// https://github.com/testcontainers/testcontainers-dotnet/issues/1142.
 		protected override MySqlBuilder Configure()
-			=> new MySqlBuilder(TestSession.GetImageFromDockerfile(stage: "v8_0_28"));
+			=> new(TestSession.GetImageFromDockerfile(stage: "v8_0_28"));
 	}
 
 	[UsedImplicitly]

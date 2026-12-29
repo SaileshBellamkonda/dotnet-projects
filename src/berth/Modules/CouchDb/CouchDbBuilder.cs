@@ -77,11 +77,8 @@ public sealed class CouchDbBuilder : ContainerBuilder<CouchDbBuilder, CouchDbCon
 	/// </remarks>
 	/// <param name="username">The CouchDb username.</param>
 	/// <returns>A configured instance of <see cref="CouchDbBuilder" />.</returns>
-	public CouchDbBuilder WithUsername(string username)
-	{
-		return Merge(DockerResourceConfiguration, new CouchDbConfiguration(username: username))
+	public CouchDbBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new CouchDbConfiguration(username: username))
 			.WithEnvironment("COUCHDB_USER", username);
-	}
 
 	/// <summary>
 	/// Sets the CouchDb password.
@@ -91,11 +88,8 @@ public sealed class CouchDbBuilder : ContainerBuilder<CouchDbBuilder, CouchDbCon
 	/// </remarks>
 	/// <param name="password">The CouchDb password.</param>
 	/// <returns>A configured instance of <see cref="CouchDbBuilder" />.</returns>
-	public CouchDbBuilder WithPassword(string password)
-	{
-		return Merge(DockerResourceConfiguration, new CouchDbConfiguration(password: password))
+	public CouchDbBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new CouchDbConfiguration(password: password))
 			.WithEnvironment("COUCHDB_PASSWORD", password);
-	}
 
 	/// <inheritdoc />
 	public override CouchDbContainer Build()
@@ -105,16 +99,13 @@ public sealed class CouchDbBuilder : ContainerBuilder<CouchDbBuilder, CouchDbCon
 	}
 
 	/// <inheritdoc />
-	protected override CouchDbBuilder Init()
-	{
-		return base.Init()
+	protected override CouchDbBuilder Init() => base.Init()
 			.WithPortBinding(COUCH_DB_PORT, true)
 			.WithUsername(DEFAULT_USERNAME)
 			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new CouchDbConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPath("/").ForPort(COUCH_DB_PORT)));
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -131,20 +122,11 @@ public sealed class CouchDbBuilder : ContainerBuilder<CouchDbBuilder, CouchDbCon
 	}
 
 	/// <inheritdoc />
-	protected override CouchDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new CouchDbConfiguration(resourceConfiguration));
-	}
+	protected override CouchDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new CouchDbConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override CouchDbBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new CouchDbConfiguration(resourceConfiguration));
-	}
+	protected override CouchDbBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new CouchDbConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override CouchDbBuilder Merge(CouchDbConfiguration oldValue, CouchDbConfiguration newValue)
-	{
-		return new CouchDbBuilder(new CouchDbConfiguration(oldValue, newValue));
-	}
+	protected override CouchDbBuilder Merge(CouchDbConfiguration oldValue, CouchDbConfiguration newValue) => new(new CouchDbConfiguration(oldValue, newValue));
 }

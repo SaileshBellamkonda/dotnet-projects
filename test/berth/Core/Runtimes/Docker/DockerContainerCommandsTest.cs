@@ -77,7 +77,7 @@ public sealed class DockerContainerCommandsTest
 	{
 		FakeCliRunner runner = new(FakeCliRunner.Success("one\ntwo\n"), FakeCliRunner.Success(Recorded.Text("inspect-running.json") + Recorded.Text("inspect-stopped.json")));
 
-		var entries = await new DockerRuntime(runner).Containers.ListAsync(new FilterByProperty().Add("label", "a=b"), TestContext.Current.CancellationToken);
+		IReadOnlyList<ContainerListResponse> entries = await new DockerRuntime(runner).Containers.ListAsync(new FilterByProperty().Add("label", "a=b"), TestContext.Current.CancellationToken);
 
 		Assert.Equal(["ps", "--all", "--no-trunc", "--quiet", "--filter", "label=a=b"], runner.Commands[0].Arguments);
 		Assert.Equal(["container", "inspect", "--format", "{{json .}}", "one", "two"], runner.Commands[1].Arguments);
@@ -121,7 +121,7 @@ public sealed class DockerContainerCommandsTest
 	[Fact]
 	public void RunningContainerIsRead()
 	{
-		var container = DockerContainerJson.ParseInspect(Recorded.Text("inspect-running.json"));
+		ContainerInspectResponse container = DockerContainerJson.ParseInspect(Recorded.Text("inspect-running.json"));
 
 		Assert.Equal(64, container.ID!.Length);
 		Assert.Equal("/berth-rec-run", container.Name);
@@ -132,11 +132,11 @@ public sealed class DockerContainerCommandsTest
 		Assert.Equal("healthy", container.State.Health!.Status);
 		Assert.Equal(0, container.State.Health.FailingStreak);
 
-		var bindings = container.NetworkSettings!.Ports!["80/tcp"];
+		IList<PortBinding> bindings = container.NetworkSettings!.Ports!["80/tcp"];
 		Assert.Equal(["0.0.0.0", "::"], bindings.Select(binding => binding.HostIP));
 		Assert.All(bindings, binding => Assert.Equal("35687", binding.HostPort));
 
-		var endpoint = container.NetworkSettings.Networks!["berth-rec-net"];
+		EndpointSettings endpoint = container.NetworkSettings.Networks!["berth-rec-net"];
 		Assert.Equal("172.25.0.2", endpoint.IPAddress);
 		Assert.Equal("172.25.0.1", endpoint.Gateway);
 		Assert.Equal("ea:7b:11:7a:ae:d4", endpoint.MacAddress);
@@ -149,7 +149,7 @@ public sealed class DockerContainerCommandsTest
 	[Fact]
 	public void StoppedContainerHasNoHealth()
 	{
-		var container = DockerContainerJson.ParseInspect(Recorded.Text("inspect-stopped.json"));
+		ContainerInspectResponse container = DockerContainerJson.ParseInspect(Recorded.Text("inspect-stopped.json"));
 
 		Assert.Equal("created", container.State!.Status);
 		Assert.Null(container.State.Health);

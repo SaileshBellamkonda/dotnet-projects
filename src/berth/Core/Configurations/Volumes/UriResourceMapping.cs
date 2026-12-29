@@ -4,54 +4,42 @@
 namespace GoldBull.Berth.Configurations;
 
 /// <inheritdoc cref="IResourceMapping" />
-internal sealed class UriResourceMapping : IResourceMapping
+/// <summary>
+/// Initializes a new instance of the <see cref="UriResourceMapping" /> class.
+/// </summary>
+/// <param name="uri">The URL of the file to download.</param>
+/// <param name="containerPath">The absolute path of the file to map in the container.</param>
+/// <param name="uid">The user ID to set for the copied resource.</param>
+/// <param name="gid">The group ID to set for the copied resource.</param>
+/// <param name="fileMode">The POSIX file mode permission.</param>
+internal sealed class UriResourceMapping(Uri uri,
+	string containerPath,
+	uint uid,
+	uint gid,
+	UnixFileModes fileMode) : IResourceMapping
 {
-	private readonly Uri _uri;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="UriResourceMapping" /> class.
-	/// </summary>
-	/// <param name="uri">The URL of the file to download.</param>
-	/// <param name="containerPath">The absolute path of the file to map in the container.</param>
-	/// <param name="uid">The user ID to set for the copied resource.</param>
-	/// <param name="gid">The group ID to set for the copied resource.</param>
-	/// <param name="fileMode">The POSIX file mode permission.</param>
-	public UriResourceMapping(Uri uri,
-		string containerPath,
-		uint uid,
-		uint gid,
-		UnixFileModes fileMode)
-	{
-		_uri = uri;
-		Type = MountType.Bind;
-		Source = uri.AbsoluteUri;
-		Target = containerPath;
-		UserId = uid;
-		GroupId = gid;
-		FileMode = fileMode;
-		AccessMode = AccessMode.ReadOnly;
-	}
+	private readonly Uri _uri = uri;
 
 	/// <inheritdoc />
-	public MountType Type { get; }
+	public MountType Type { get; } = MountType.Bind;
 
 	/// <inheritdoc />
-	public AccessMode AccessMode { get; }
+	public AccessMode AccessMode { get; } = AccessMode.ReadOnly;
 
 	/// <inheritdoc />
-	public string Source { get; }
+	public string Source { get; } = uri.AbsoluteUri;
 
 	/// <inheritdoc />
-	public string Target { get; }
+	public string Target { get; } = containerPath;
 
 	/// <inheritdoc />
-	public uint UserId { get; }
+	public uint UserId { get; } = uid;
 
 	/// <inheritdoc />
-	public uint GroupId { get; }
+	public uint GroupId { get; } = gid;
 
 	/// <inheritdoc />
-	public UnixFileModes FileMode { get; }
+	public UnixFileModes FileMode { get; } = fileMode;
 
 	/// <inheritdoc />
 	public Task CreateAsync(CancellationToken ct = default) => Task.CompletedTask;
@@ -62,10 +50,8 @@ internal sealed class UriResourceMapping : IResourceMapping
 	/// <inheritdoc />
 	public async Task<byte[]> GetAllBytesAsync(CancellationToken ct = default)
 	{
-		using (var httpClient = new HttpClient())
-		{
-			return await httpClient.GetByteArrayAsync(_uri, ct)
-				.ConfigureAwait(false);
-		}
+		using var httpClient = new HttpClient();
+		return await httpClient.GetByteArrayAsync(_uri, ct)
+			.ConfigureAwait(false);
 	}
 }

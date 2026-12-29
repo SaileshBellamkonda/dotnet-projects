@@ -7,16 +7,10 @@ public sealed class CouchDbContainerTest : IAsyncLifetime
 {
 	private readonly CouchDbContainer _couchDbContainer = new CouchDbBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _couchDbContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _couchDbContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _couchDbContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _couchDbContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]

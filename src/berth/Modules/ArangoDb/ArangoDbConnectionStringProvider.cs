@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.ArangoDb;
 internal sealed class ArangoDbConnectionStringProvider : ContainerConnectionStringProvider<ArangoDbContainer, ArangoDbConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetTransportAddress();
-	}
+	protected override string GetHostConnectionString() => Container.GetTransportAddress();
 }

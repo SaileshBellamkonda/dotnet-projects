@@ -3,30 +3,16 @@
 
 namespace GoldBull.Berth.Clients;
 
-internal sealed class DockerVolumeOperations : RuntimeClient, IDockerVolumeOperations
+internal sealed class DockerVolumeOperations(IContainerRuntime runtime, ILogger logger) : RuntimeClient(runtime, logger), IDockerVolumeOperations
 {
-	public DockerVolumeOperations(IContainerRuntime runtime, ILogger logger)
-		: base(runtime, logger)
-	{
-	}
-
-	public async Task<IEnumerable<VolumeResponse>> GetAllAsync(CancellationToken ct = default)
-	{
-		return await Runtime.Volumes.ListAsync(null, ct)
+	public async Task<IEnumerable<VolumeResponse>> GetAllAsync(CancellationToken ct = default) => await Runtime.Volumes.ListAsync(null, ct)
 			.ConfigureAwait(false);
-	}
 
-	public async Task<IEnumerable<VolumeResponse>> GetAllAsync(FilterByProperty filters, CancellationToken ct = default)
-	{
-		return await Runtime.Volumes.ListAsync(filters, ct)
+	public async Task<IEnumerable<VolumeResponse>> GetAllAsync(FilterByProperty filters, CancellationToken ct = default) => await Runtime.Volumes.ListAsync(filters, ct)
 			.ConfigureAwait(false);
-	}
 
-	public async Task<VolumeResponse> ByIdAsync(string id, CancellationToken ct = default)
-	{
-		return await Runtime.Volumes.InspectAsync(id, ct)
+	public async Task<VolumeResponse> ByIdAsync(string id, CancellationToken ct = default) => await Runtime.Volumes.InspectAsync(id, ct)
 			.ConfigureAwait(false);
-	}
 
 	public async Task<bool> ExistsWithIdAsync(string id, CancellationToken ct = default)
 	{
@@ -51,20 +37,20 @@ internal sealed class DockerVolumeOperations : RuntimeClient, IDockerVolumeOpera
 			Labels = configuration.Labels.ToDictionary(item => item.Key, item => item.Value),
 		};
 
-		if (configuration.Reuse.HasValue && configuration.Reuse.Value)
+		if (configuration.Reuse == true)
 		{
 			createParameters.Labels.Add(BerthClient.BERTH_REUSE_HASH_LABEL, configuration.GetReuseHash());
 		}
 
 		if (configuration.ParameterModifiers != null)
 		{
-			foreach (var parameterModifier in configuration.ParameterModifiers)
+			foreach (Action<VolumesCreateParameters> parameterModifier in configuration.ParameterModifiers)
 			{
 				parameterModifier(createParameters);
 			}
 		}
 
-		var name = await Runtime.Volumes.CreateAsync(createParameters, ct)
+		string name = await Runtime.Volumes.CreateAsync(createParameters, ct)
 			.ConfigureAwait(false);
 
 		Logger.DockerVolumeCreated(name);

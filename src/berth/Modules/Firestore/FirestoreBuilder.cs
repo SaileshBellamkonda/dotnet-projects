@@ -67,31 +67,19 @@ public sealed class FirestoreBuilder : ContainerBuilder<FirestoreBuilder, Firest
 	}
 
 	/// <inheritdoc />
-	protected override FirestoreBuilder Init()
-	{
-		return base.Init()
+	protected override FirestoreBuilder Init() => base.Init()
 			.WithPortBinding(FIRESTORE_PORT, true)
 			.WithEntrypoint("gcloud")
 			.WithCommand("beta", "emulators", "firestore", "start", "--host-port", "0.0.0.0:" + FIRESTORE_PORT)
 			.WithConnectionStringProvider(() => new FirestoreConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("(?s).*running.*$"));
-	}
 
 	/// <inheritdoc />
-	protected override FirestoreBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new FirestoreConfiguration(resourceConfiguration));
-	}
+	protected override FirestoreBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new FirestoreConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override FirestoreBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new FirestoreConfiguration(resourceConfiguration));
-	}
+	protected override FirestoreBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new FirestoreConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override FirestoreBuilder Merge(FirestoreConfiguration oldValue, FirestoreConfiguration newValue)
-	{
-		return new FirestoreBuilder(new FirestoreConfiguration(oldValue, newValue));
-	}
+	protected override FirestoreBuilder Merge(FirestoreConfiguration oldValue, FirestoreConfiguration newValue) => new(new FirestoreConfiguration(oldValue, newValue));
 }

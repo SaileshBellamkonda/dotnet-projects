@@ -25,8 +25,8 @@ public sealed class DockerApiExceptionTest
 	[Fact]
 	public void NotFoundExceptionsDeriveFromTheApiException()
 	{
-		Assert.IsAssignableFrom<GoldBull.Berth.Models.DockerApiException>(new GoldBull.Berth.Models.DockerContainerNotFoundException(HttpStatusCode.NotFound, null));
-		Assert.IsAssignableFrom<GoldBull.Berth.Models.DockerApiException>(new GoldBull.Berth.Models.DockerImageNotFoundException(HttpStatusCode.NotFound, null));
-		Assert.IsAssignableFrom<GoldBull.Berth.Models.DockerApiException>(new GoldBull.Berth.Models.DockerNetworkNotFoundException(HttpStatusCode.NotFound, null));
+		Assert.IsType<GoldBull.Berth.Models.DockerApiException>(new GoldBull.Berth.Models.DockerContainerNotFoundException(HttpStatusCode.NotFound, null), exactMatch: false);
+		Assert.IsType<GoldBull.Berth.Models.DockerApiException>(new GoldBull.Berth.Models.DockerImageNotFoundException(HttpStatusCode.NotFound, null), exactMatch: false);
+		Assert.IsType<GoldBull.Berth.Models.DockerApiException>(new GoldBull.Berth.Models.DockerNetworkNotFoundException(HttpStatusCode.NotFound, null), exactMatch: false);
 	}
 }

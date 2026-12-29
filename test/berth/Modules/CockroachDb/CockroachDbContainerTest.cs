@@ -30,7 +30,7 @@ public abstract class CockroachDbContainerTest(CockroachDbContainerTest.Cockroac
 		const string scriptContent = "SELECT 1;";
 
 		// When
-		var execResult = await fixture.Container.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
+		ExecResult execResult = await fixture.Container.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -42,7 +42,7 @@ public abstract class CockroachDbContainerTest(CockroachDbContainerTest.Cockroac
 		: DbContainerFixture<CockroachDbBuilder, CockroachDbContainer>(messageSink)
 	{
 		protected override CockroachDbBuilder Configure()
-			=> new CockroachDbBuilder(TestSession.GetImageFromDockerfile());
+			=> new(TestSession.GetImageFromDockerfile());
 
 		public override DbProviderFactory DbProviderFactory
 			=> NpgsqlFactory.Instance;

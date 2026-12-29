@@ -8,7 +8,7 @@ public sealed class SidecarPlacementTest
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public void NetworkFollowsTheBuilder()
 	{
-		var runtime = SidecarInspection.RuntimeOf(new ContainerBuilder(CommonImages.Alpine).Build());
+		string runtime = SidecarInspection.RuntimeOf(new ContainerBuilder(CommonImages.Alpine).Build());
 
 		PlaywrightContainer container = new PlaywrightBuilder("mcr.microsoft.com/playwright:v1.55.1@sha256:2f29369043d81d6d69a815ceb80760f55e85f5020371ad06a4d996f18503ad1c")
 			.WithRuntime(runtime)
@@ -17,9 +17,9 @@ public sealed class SidecarPlacementTest
 			.WithLogger(NullLogger.Instance)
 			.Build();
 
-		var configuration = SidecarInspection.ConfigurationOf(container);
+		IContainerConfiguration configuration = SidecarInspection.ConfigurationOf(container);
 
-		var network = SidecarInspection.ConfigurationOf(Assert.Single(configuration.Networks));
+		INetworkConfiguration network = SidecarInspection.ConfigurationOf(Assert.Single(configuration.Networks));
 		Assert.Equal(runtime, network.Runtime);
 		Assert.Equal(Guid.Empty, network.SessionId);
 		Assert.Same(NullLogger.Instance, network.Logger);

@@ -356,10 +356,10 @@ public sealed class CliRunnerTest : IDisposable
 
 		CliResult result = await _runner.CaptureAsync(command, TestContext.Current.CancellationToken);
 
-		(string Name, long Command, string Text) starting = Assert.Single(events.Written, written => written.Text.Contains(marker, StringComparison.Ordinal));
+		(string Name, long Command, string Text) = Assert.Single(events.Written, written => written.Text.Contains(marker, StringComparison.Ordinal));
 		Assert.Equal(0, result.ExitCode);
-		Assert.DoesNotContain("secret", starting.Text, StringComparison.Ordinal);
-		Assert.Equal(["Starting", "Exited", "Completed"], events.Written.Where(written => written.Command == starting.Command).Select(static written => written.Name));
+		Assert.DoesNotContain("secret", Text, StringComparison.Ordinal);
+		Assert.Equal(["Starting", "Exited", "Completed"], events.Written.Where(written => written.Command == Command).Select(static written => written.Name));
 	}
 
 	private CliCommand Shell(string posixScript, string powerShellScript, params string[] arguments)

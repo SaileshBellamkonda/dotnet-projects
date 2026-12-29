@@ -36,7 +36,7 @@ public abstract partial class ClickHouseContainerTest(ClickHouseContainerTest.Cl
 		const string scriptContent = "SELECT 1;";
 
 		// When
-		var execResult = await fixture.Container.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
+		ExecResult execResult = await fixture.Container.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -48,7 +48,7 @@ public abstract partial class ClickHouseContainerTest(ClickHouseContainerTest.Cl
 		: DbContainerFixture<ClickHouseBuilder, ClickHouseContainer>(messageSink)
 	{
 		protected override ClickHouseBuilder Configure()
-			=> new ClickHouseBuilder(TestSession.GetImageFromDockerfile());
+			=> new(TestSession.GetImageFromDockerfile());
 
 		public override DbProviderFactory DbProviderFactory
 			=> ClickHouseConnectionFactory.Instance;

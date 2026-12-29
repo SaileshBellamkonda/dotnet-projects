@@ -4,11 +4,17 @@
 namespace GoldBull.Berth.Builders;
 
 /// <inheritdoc cref="IDockerRegistryAuthenticationProvider" />
-internal sealed class CredsStoreProvider : IDockerRegistryAuthenticationProvider
+/// <remarks>
+/// Initializes a new instance of the <see cref="CredsStoreProvider" /> class.
+/// </remarks>
+/// <param name="jsonElement">The JSON element that holds the Docker config credsStore node.</param>
+/// <param name="logger">The logger.</param>
+[method: PublicAPI]
+internal sealed class CredsStoreProvider(JsonElement jsonElement, ILogger logger) : IDockerRegistryAuthenticationProvider
 {
-	private readonly JsonElement _rootElement;
+	private readonly JsonElement _rootElement = jsonElement.TryGetProperty("credsStore", out JsonElement credsStore) ? credsStore : default;
 
-	private readonly ILogger _logger;
+	private readonly ILogger _logger = logger;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="CredsStoreProvider" /> class.
@@ -21,23 +27,8 @@ internal sealed class CredsStoreProvider : IDockerRegistryAuthenticationProvider
 	{
 	}
 
-	/// <summary>
-	/// Initializes a new instance of the <see cref="CredsStoreProvider" /> class.
-	/// </summary>
-	/// <param name="jsonElement">The JSON element that holds the Docker config credsStore node.</param>
-	/// <param name="logger">The logger.</param>
-	[PublicAPI]
-	public CredsStoreProvider(JsonElement jsonElement, ILogger logger)
-	{
-		_rootElement = jsonElement.TryGetProperty("credsStore", out var credsStore) ? credsStore : default;
-		_logger = logger;
-	}
-
 	/// <inheritdoc />
-	public bool IsApplicable(string hostname)
-	{
-		return !JsonValueKind.Undefined.Equals(_rootElement.ValueKind) && !string.IsNullOrEmpty(_rootElement.GetString());
-	}
+	public bool IsApplicable(string hostname) => !JsonValueKind.Undefined.Equals(_rootElement.ValueKind) && !string.IsNullOrEmpty(_rootElement.GetString());
 
 	/// <inheritdoc />
 	public IDockerRegistryAuthenticationConfiguration? GetAuthConfig(string hostname)
@@ -50,7 +41,7 @@ internal sealed class CredsStoreProvider : IDockerRegistryAuthenticationProvider
 		}
 
 		// IsApplicable has checked that the store name is not empty.
-		var credentialProviderOutput = DockerCredentialProcess.Get(_rootElement.GetString()!, hostname);
+		string? credentialProviderOutput = DockerCredentialProcess.Get(_rootElement.GetString()!, hostname);
 		if (string.IsNullOrEmpty(credentialProviderOutput))
 		{
 			return null;

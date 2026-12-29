@@ -69,15 +69,18 @@ public interface IWaitForContainerOS
 	/// This verifies that the port is exposed and reachable externally.
 	/// </summary>
 	/// <remarks>
+	/// <para>
 	/// This does not necessarily mean that the TCP connection to the service running inside
 	/// the container was successful. For container runtimes like Docker Desktop, Podman, or similar,
 	/// this usually only indicates that the port has been mapped and that a connection could be
 	/// established to the host-side proxy that maps the port.
-	///
+	/// </para>
+	/// <para>
 	/// This wait strategy is particularly useful for container runtimes that may take some time
 	/// to finish setting up port mappings. In some cases, other strategies such as log-based
 	/// readiness checks may indicate readiness before the runtime has fully configured the port
 	/// mapping, leading to connection failures. This strategy helps to avoid that race condition.
+	/// </para>
 	/// </remarks>
 	/// <param name="containerPort">The TCP port of the service running inside the container.</param>
 	/// <param name="waitStrategyModifier">The wait strategy modifier to cancel the readiness check.</param>

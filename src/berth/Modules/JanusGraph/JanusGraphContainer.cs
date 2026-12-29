@@ -4,15 +4,11 @@
 namespace GoldBull.Berth.Modules.JanusGraph;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="JanusGraphContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class JanusGraphContainer : DockerContainer
+public sealed class JanusGraphContainer(JanusGraphConfiguration configuration) : DockerContainer(configuration)
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="JanusGraphContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public JanusGraphContainer(JanusGraphConfiguration configuration)
-		: base(configuration)
-	{
-	}
 }

@@ -21,19 +21,16 @@ public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 	private static CancellationToken Token => TestContext.Current.CancellationToken;
 
 	/// <inheritdoc />
-	public async ValueTask InitializeAsync()
-	{
-		await _runtime.Images.PullAsync(new() { FromImage = IMAGE }, null, null, Token)
+	public async ValueTask InitializeAsync() => await _runtime.Images.PullAsync(new() { FromImage = IMAGE }, null, null, Token)
 			.ConfigureAwait(false);
-	}
 
 	/// <inheritdoc />
 	public async ValueTask DisposeAsync()
 	{
-		var containers = await Containers.ListAsync(new FilterByProperty().Add("label", _label), CancellationToken.None)
+		IReadOnlyList<ContainerListResponse> containers = await Containers.ListAsync(new FilterByProperty().Add("label", _label), CancellationToken.None)
 			.ConfigureAwait(false);
 
-		foreach (var container in containers)
+		foreach (ContainerListResponse container in containers)
 		{
 			await Containers.RemoveAsync(container.ID!, CancellationToken.None)
 				.ConfigureAwait(false);
@@ -55,7 +52,7 @@ public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 		string id = await Containers.CreateAsync(parameters, Token);
 		await Containers.StartAsync(id, Token);
 
-		var container = await Containers.InspectAsync(id, Token);
+		ContainerInspectResponse container = await Containers.InspectAsync(id, Token);
 		while (container.State!.Health!.Status == "starting")
 		{
 			await Task.Delay(TimeSpan.FromMilliseconds(200), Token);
@@ -97,7 +94,7 @@ public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 
 		string id = await Containers.CreateAsync(parameters, Token);
 		await Containers.StartAsync(id, Token);
-		var container = await Containers.InspectAsync(id, Token);
+		ContainerInspectResponse container = await Containers.InspectAsync(id, Token);
 
 		string port = container.NetworkSettings!.Ports!["80/tcp"][0].HostPort!;
 		// The configured override comes first, as it does for the library's containers.

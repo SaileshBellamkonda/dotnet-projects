@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Milvus;
 internal sealed class MilvusConnectionStringProvider : ContainerConnectionStringProvider<MilvusContainer, MilvusConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetEndpoint().ToString();
-	}
+	protected override string GetHostConnectionString() => Container.GetEndpoint().ToString();
 }

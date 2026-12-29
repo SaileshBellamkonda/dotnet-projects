@@ -16,11 +16,8 @@ public abstract class VaultContainerTest : IAsyncLifetime
 		_rootToken = rootToken;
 	}
 
-	public async ValueTask InitializeAsync()
-	{
-		await _vaultContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _vaultContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -39,9 +36,9 @@ public abstract class VaultContainerTest : IAsyncLifetime
 
 		string path = Guid.NewGuid().ToString("D");
 
-		TokenAuthMethodInfo authMethod = new TokenAuthMethodInfo(_rootToken);
+		TokenAuthMethodInfo authMethod = new(_rootToken);
 
-		VaultClient vaultClient = new VaultClient(new VaultClientSettings(_vaultContainer.GetBaseAddress(), authMethod));
+		VaultClient vaultClient = new(new VaultClientSettings(_vaultContainer.GetBaseAddress(), authMethod));
 
 		// When
 		_ = await vaultClient.V1.Secrets.KeyValue.V2.WriteSecretAsync(path, new Dictionary<string, object> { { "message", helloWorld } }, mountPoint: "secret")
@@ -55,10 +52,7 @@ public abstract class VaultContainerTest : IAsyncLifetime
 		Assert.Equal(_vaultContainer.GetBaseAddress(), _vaultContainer.GetConnectionString());
 	}
 
-	protected virtual ValueTask DisposeAsyncCore()
-	{
-		return _vaultContainer.DisposeAsync();
-	}
+	protected virtual ValueTask DisposeAsyncCore() => _vaultContainer.DisposeAsync();
 
 	[UsedImplicitly]
 	public sealed class VaultDefaultConfiguration : VaultContainerTest
@@ -72,10 +66,10 @@ public abstract class VaultContainerTest : IAsyncLifetime
 	[UsedImplicitly]
 	public sealed class VaultInitCommandConfiguration : VaultContainerTest
 	{
-		private static readonly string RootToken = Guid.NewGuid().ToString("D");
+		private static readonly string _initRootToken = Guid.NewGuid().ToString("D");
 
 		public VaultInitCommandConfiguration()
-			: base(new VaultBuilder(TestSession.GetImageFromDockerfile()).WithRootToken(RootToken).WithInitCommand("secrets enable transit", "write -f transit/keys/orders").Build(), RootToken)
+			: base(new VaultBuilder(TestSession.GetImageFromDockerfile()).WithRootToken(_initRootToken).WithInitCommand("secrets enable transit", "write -f transit/keys/orders").Build(), _initRootToken)
 		{
 		}
 
@@ -84,9 +78,9 @@ public abstract class VaultContainerTest : IAsyncLifetime
 		public async Task ReadEncryptionKeyReturnsCreatedKey()
 		{
 			// Given
-			TokenAuthMethodInfo authMethod = new TokenAuthMethodInfo(_rootToken);
+			TokenAuthMethodInfo authMethod = new(_initRootToken);
 
-			VaultClient vaultClient = new VaultClient(new VaultClientSettings(_vaultContainer.GetBaseAddress(), authMethod));
+			VaultClient vaultClient = new(new VaultClientSettings(_vaultContainer.GetBaseAddress(), authMethod));
 
 			// When
 			Secret<EncryptionKeyInfo> encryptionKey = await vaultClient.V1.Secrets.Transit.ReadEncryptionKeyAsync("orders")

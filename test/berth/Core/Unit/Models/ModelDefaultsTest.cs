@@ -10,7 +10,7 @@ public sealed class ModelDefaultsTest
 	/// Gets the properties that are never <see langword="null" />, per type. The library assigns or fills them before a
 	/// parameter modifier runs, so a modifier can use them without a check.
 	/// </summary>
-	private static readonly Dictionary<Type, string[]> Preset = new()
+	private static readonly Dictionary<Type, string[]> _preset = new()
 	{
 		[typeof(GoldBull.Berth.Models.CreateContainerParameters)] = ["HostConfig", "Labels", "NetworkingConfig"],
 		[typeof(GoldBull.Berth.Models.ImageBuildParameters)] = ["Labels", "Tags"],
@@ -21,10 +21,10 @@ public sealed class ModelDefaultsTest
 	/// <summary>
 	/// Gets every model class that is not an exception.
 	/// </summary>
-	public static TheoryData<Type> ModelTypes { get; } = new(typeof(GoldBull.Berth.Models.EmptyStruct).Assembly
+	public static TheoryData<Type> ModelTypes { get; } = [.. typeof(GoldBull.Berth.Models.EmptyStruct).Assembly
 		.GetExportedTypes()
 		.Where(type => type.Namespace == typeof(GoldBull.Berth.Models.EmptyStruct).Namespace)
-		.Where(type => type.IsClass && !typeof(Exception).IsAssignableFrom(type)));
+		.Where(type => type.IsClass && !typeof(Exception).IsAssignableFrom(type))];
 
 	/// <summary>
 	/// A new model holds no values, except empty instances for the preset properties.
@@ -37,7 +37,7 @@ public sealed class ModelDefaultsTest
 		ArgumentNullException.ThrowIfNull(modelType);
 
 		object model = Activator.CreateInstance(modelType)!; // A class with a public parameterless constructor.
-		string[] preset = Preset.GetValueOrDefault(modelType, []);
+		string[] preset = _preset.GetValueOrDefault(modelType, []);
 
 		foreach (PropertyInfo property in modelType.GetProperties())
 		{

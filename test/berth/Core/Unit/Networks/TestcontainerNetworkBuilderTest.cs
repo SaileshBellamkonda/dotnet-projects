@@ -6,37 +6,26 @@ namespace GoldBull.Berth.Tests.Unit;
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
 [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
-public sealed class TestcontainerNetworkBuilderTest : IClassFixture<TestcontainerNetworkBuilderTest.DockerNetwork>
+public sealed class TestcontainerNetworkBuilderTest(TestcontainerNetworkBuilderTest.DockerNetwork network) : IClassFixture<TestcontainerNetworkBuilderTest.DockerNetwork>
 {
-	private static readonly string NetworkName = Guid.NewGuid().ToString("D");
+	private static readonly string _networkName = Guid.NewGuid().ToString("D");
 
-	private static readonly KeyValuePair<string, string> Option = new KeyValuePair<string, string>("mtu", "1350");
+	private static readonly KeyValuePair<string, string> _option = new("mtu", "1350");
 
-	private static readonly KeyValuePair<string, string> Label = new KeyValuePair<string, string>(BerthClient.BERTH_LABEL + ".network.test", Guid.NewGuid().ToString("D"));
+	private static readonly KeyValuePair<string, string> _label = new(BerthClient.BERTH_LABEL + ".network.test", Guid.NewGuid().ToString("D"));
 
-	private static readonly KeyValuePair<string, string> ParameterModifier = new KeyValuePair<string, string>(BerthClient.BERTH_LABEL + ".parameter.modifier", Guid.NewGuid().ToString("D"));
+	private static readonly KeyValuePair<string, string> _parameterModifier = new(BerthClient.BERTH_LABEL + ".parameter.modifier", Guid.NewGuid().ToString("D"));
 
-	private readonly INetwork _network;
-
-	public TestcontainerNetworkBuilderTest(DockerNetwork network)
-	{
-		_network = network;
-	}
+	private readonly INetwork _network = network;
 
 	[Fact]
-	public void GetNameThrowsInvalidOperationException()
-	{
-		_ = Assert.Throws<InvalidOperationException>(() => new NetworkBuilder()
-			.WithName(NetworkName)
-			.Build()
-			.Name);
-	}
+	public void GetNameThrowsInvalidOperationException() => _ = Assert.Throws<InvalidOperationException>(() => new NetworkBuilder()
+																	 .WithName(_networkName)
+																	 .Build()
+																	 .Name);
 
 	[Fact]
-	public void GetNameReturnsNetworkName()
-	{
-		Assert.Equal(NetworkName, _network.Name);
-	}
+	public void GetNameReturnsNetworkName() => Assert.Equal(_networkName, _network.Name);
 
 	[Fact]
 	public async Task CreateNetworkAssignsOptions()
@@ -47,11 +36,11 @@ public sealed class TestcontainerNetworkBuilderTest : IClassFixture<Testcontaine
 		var client = new BerthClient(RuntimeProvider.Get(null), NullLogger.Instance);
 
 		// When
-		var networkResponse = await client.Network.ByIdAsync(_network.Name, TestContext.Current.CancellationToken)
+		NetworkResponse networkResponse = await client.Network.ByIdAsync(_network.Name, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
-		Assert.Equal(Option.Value, Assert.Contains(Option.Key, networkResponse.Options!));
+		Assert.Equal(_option.Value, Assert.Contains(_option.Key, networkResponse.Options!));
 	}
 
 	[Fact]
@@ -61,45 +50,33 @@ public sealed class TestcontainerNetworkBuilderTest : IClassFixture<Testcontaine
 		var client = new BerthClient(RuntimeProvider.Get(null), NullLogger.Instance);
 
 		// When
-		var networkResponse = await client.Network.ByIdAsync(_network.Name, TestContext.Current.CancellationToken)
+		NetworkResponse networkResponse = await client.Network.ByIdAsync(_network.Name, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
-		Assert.Equal(Label.Value, Assert.Contains(Label.Key, networkResponse.Labels!));
-		Assert.Equal(ParameterModifier.Value, Assert.Contains(ParameterModifier.Key, networkResponse.Labels!));
+		Assert.Equal(_label.Value, Assert.Contains(_label.Key, networkResponse.Labels!));
+		Assert.Equal(_parameterModifier.Value, Assert.Contains(_parameterModifier.Key, networkResponse.Labels!));
 	}
 
 	[UsedImplicitly]
 	public sealed class DockerNetwork : INetwork, IAsyncLifetime
 	{
 		private readonly INetwork _network = new NetworkBuilder()
-			.WithName(NetworkName)
-			.WithOption(Option.Key, Option.Value)
-			.WithLabel(Label.Key, Label.Value)
-			.WithCreateParameterModifier(parameterModifier => parameterModifier.Labels.Add(ParameterModifier.Key, ParameterModifier.Value))
+			.WithName(_networkName)
+			.WithOption(_option.Key, _option.Value)
+			.WithLabel(_label.Key, _label.Value)
+			.WithCreateParameterModifier(parameterModifier => parameterModifier.Labels.Add(_parameterModifier.Key, _parameterModifier.Value))
 			.Build();
 
 		public string Name => _network.Name;
 
-		public async ValueTask InitializeAsync()
-		{
-			await CreateAsync()
+		public async ValueTask InitializeAsync() => await CreateAsync()
 				.ConfigureAwait(false);
-		}
 
-		public ValueTask DisposeAsync()
-		{
-			return _network.DisposeAsync();
-		}
+		public ValueTask DisposeAsync() => _network.DisposeAsync();
 
-		public Task CreateAsync(CancellationToken ct = default)
-		{
-			return _network.CreateAsync(ct);
-		}
+		public Task CreateAsync(CancellationToken ct = default) => _network.CreateAsync(ct);
 
-		public Task DeleteAsync(CancellationToken ct = default)
-		{
-			return _network.DeleteAsync(ct);
-		}
+		public Task DeleteAsync(CancellationToken ct = default) => _network.DeleteAsync(ct);
 	}
 }

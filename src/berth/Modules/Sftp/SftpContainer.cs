@@ -4,15 +4,11 @@
 namespace GoldBull.Berth.Modules.Sftp;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="SftpContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class SftpContainer : DockerContainer
+public sealed class SftpContainer(SftpConfiguration configuration) : DockerContainer(configuration)
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="SftpContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public SftpContainer(SftpConfiguration configuration)
-		: base(configuration)
-	{
-	}
 }

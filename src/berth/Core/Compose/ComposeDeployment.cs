@@ -114,11 +114,14 @@ internal sealed class ComposeDeployment : IAsyncDisposable
 	/// <inheritdoc />
 	public async ValueTask DisposeAsync()
 	{
-		IEnumerable<IAsyncDisposable> resources = _services.Values
-			.Reverse()
-			.Concat<IAsyncDisposable>(_networks.Values)
-			.Concat(_volumes.Values)
-			.ToArray();
+		IEnumerable<IAsyncDisposable> resources =
+		[
+			.. _services.Values
+						.Reverse()
+						.Concat<IAsyncDisposable>(_networks.Values)
+,
+			.. _volumes.Values,
+		];
 
 		_services.Clear();
 		_networks.Clear();

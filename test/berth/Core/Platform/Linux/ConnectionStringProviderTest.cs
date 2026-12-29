@@ -11,7 +11,7 @@ public static class ConnectionStringProviderTests
 
 	public sealed class Configured : IAsyncLifetime
 	{
-		private readonly ConnectionStringProvider _connectionStringProvider = new ConnectionStringProvider();
+		private readonly ConnectionStringProvider _connectionStringProvider = new();
 
 		private readonly IContainer _container;
 
@@ -23,17 +23,11 @@ public static class ConnectionStringProviderTests
 				.Build();
 		}
 
-		public async ValueTask InitializeAsync()
-		{
-			await _container.StartAsync()
+		public async ValueTask InitializeAsync() => await _container.StartAsync()
 				.ConfigureAwait(false);
-		}
 
-		public async ValueTask DisposeAsync()
-		{
-			await _container.DisposeAsync()
+		public async ValueTask DisposeAsync() => await _container.DisposeAsync()
 				.ConfigureAwait(false);
-		}
 
 		[Fact]
 		public void GetConnectionStringReturnsExpectedValue()
@@ -51,17 +45,11 @@ public static class ConnectionStringProviderTests
 			.WithCommand(CommonCommands.SleepInfinity)
 			.Build();
 
-		public async ValueTask InitializeAsync()
-		{
-			await _container.StartAsync()
+		public async ValueTask InitializeAsync() => await _container.StartAsync()
 				.ConfigureAwait(false);
-		}
 
-		public async ValueTask DisposeAsync()
-		{
-			await _container.DisposeAsync()
+		public async ValueTask DisposeAsync() => await _container.DisposeAsync()
 				.ConfigureAwait(false);
-		}
 
 		[Fact]
 		public void GetConnectionStringThrowsException()
@@ -80,7 +68,7 @@ public static class ConnectionStringProviderTests
 
 		public SharedBuilder()
 		{
-			var containerBuilder = new ContainerBuilder(CommonImages.Alpine)
+			ContainerBuilder containerBuilder = new ContainerBuilder(CommonImages.Alpine)
 				.WithCommand(CommonCommands.SleepInfinity)
 				.WithConnectionStringProvider(new ContainerIdConnectionStringProviderFactory());
 
@@ -119,18 +107,12 @@ public static class ConnectionStringProviderTests
 
 	private sealed class ContainerIdConnectionStringProviderFactory : IConnectionStringProviderFactory<IContainer, IContainerConfiguration>
 	{
-		public IConnectionStringProvider<IContainer, IContainerConfiguration> Create()
-		{
-			return new ContainerIdConnectionStringProvider();
-		}
+		public IConnectionStringProvider<IContainer, IContainerConfiguration> Create() => new ContainerIdConnectionStringProvider();
 	}
 
 	private sealed class ContainerIdConnectionStringProvider : ContainerConnectionStringProvider<IContainer, IContainerConfiguration>
 	{
-		protected override string GetHostConnectionString()
-		{
-			return Container.Id;
-		}
+		protected override string GetHostConnectionString() => Container.Id;
 	}
 
 	private sealed class ConnectionStringProvider : IConnectionStringProvider<IContainer, IContainerConfiguration>
@@ -144,14 +126,8 @@ public static class ConnectionStringProviderTests
 			IsConfigured = true;
 		}
 
-		public string GetConnectionString(ConnectionMode connectionMode = ConnectionMode.Host)
-		{
-			return EXPECTED_CONNECTION_STRING;
-		}
+		public string GetConnectionString(ConnectionMode connectionMode = ConnectionMode.Host) => EXPECTED_CONNECTION_STRING;
 
-		public string GetConnectionString(string name, ConnectionMode connectionMode = ConnectionMode.Host)
-		{
-			return EXPECTED_CONNECTION_STRING;
-		}
+		public string GetConnectionString(string name, ConnectionMode connectionMode = ConnectionMode.Host) => EXPECTED_CONNECTION_STRING;
 	}
 }

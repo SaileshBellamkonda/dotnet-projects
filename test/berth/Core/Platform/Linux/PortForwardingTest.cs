@@ -19,11 +19,8 @@ public abstract class PortForwardingTest : IAsyncLifetime
 		_container = container;
 	}
 
-	public async ValueTask InitializeAsync()
-	{
-		await _container.StartAsync()
+	public async ValueTask InitializeAsync() => await _container.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -37,60 +34,49 @@ public abstract class PortForwardingTest : IAsyncLifetime
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task EstablishesHostConnection()
 	{
-		var exitCode = await _container.GetExitCodeAsync(TestContext.Current.CancellationToken)
+		long exitCode = await _container.GetExitCodeAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var (stdout, _) = await _container.GetLogsAsync(timestampsEnabled: false, ct: TestContext.Current.CancellationToken)
+		(string? stdout, string _) = await _container.GetLogsAsync(timestampsEnabled: false, ct: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		Assert.Equal(0, exitCode);
 		Assert.Equal(bool.TrueString, stdout);
 	}
 
-	protected virtual ValueTask DisposeAsyncCore()
-	{
-		return _container.DisposeAsync();
-	}
+	protected virtual ValueTask DisposeAsyncCore() => _container.DisposeAsync();
 
 	[UsedImplicitly]
 	[Collection(nameof(PortForwardingCollection))]
-	public sealed class PortForwardingDefaultConfiguration : PortForwardingTest, IClassFixture<HostedService>
-	{
-		public PortForwardingDefaultConfiguration(HostedService fixture)
-			: base(new ContainerBuilder(CommonImages.Alpine)
+	public sealed class PortForwardingDefaultConfiguration(PortForwardingTest.HostedService fixture) : PortForwardingTest(new ContainerBuilder(CommonImages.Alpine)
 				.WithAutoRemove(false)
 				.WithEntrypoint("nc")
 				.WithCommand(HostedService.Host, (fixture ?? throw new ArgumentNullException(nameof(fixture))).Port.ToString(CultureInfo.InvariantCulture))
 				.WithWaitStrategy(Wait.ForUnixContainer()
 					.AddCustomWaitStrategy(new WaitUntil(), o => o.WithMode(WaitStrategyMode.OneShot)))
-				.Build())
-		{
-		}
+				.Build()), IClassFixture<HostedService>
+	{
 	}
 
 	[UsedImplicitly]
 	[Collection(nameof(PortForwardingCollection))]
-	public sealed class PortForwardingNetworkConfiguration : PortForwardingTest, IClassFixture<HostedService>
-	{
-		public PortForwardingNetworkConfiguration(HostedService fixture)
-			: base(new ContainerBuilder(CommonImages.Alpine)
+	public sealed class PortForwardingNetworkConfiguration(PortForwardingTest.HostedService fixture) : PortForwardingTest(new ContainerBuilder(CommonImages.Alpine)
 				.WithAutoRemove(false)
 				.WithEntrypoint("nc")
 				.WithCommand(HostedService.Host, (fixture ?? throw new ArgumentNullException(nameof(fixture))).Port.ToString(CultureInfo.InvariantCulture))
 				.WithNetwork(new NetworkBuilder().Build())
 				.WithWaitStrategy(Wait.ForUnixContainer()
 					.AddCustomWaitStrategy(new WaitUntil(), o => o.WithMode(WaitStrategyMode.OneShot)))
-				.Build())
-		{
-		}
+				.Build()), IClassFixture<HostedService>
+	{
 	}
 
 	[UsedImplicitly]
 	public sealed class HostedService : IAsyncLifetime
 	{
-		private readonly CancellationTokenSource _cancellationTokenSource = new CancellationTokenSource();
+		private readonly CancellationTokenSource _cancellationTokenSource = new();
 
-		private readonly TcpListener _tcpListener = new TcpListener(new IPEndPoint(IPAddress.Any, 0));
+		private readonly TcpListener _tcpListener = new(new IPEndPoint(IPAddress.Any, 0));
 
 		public HostedService()
 		{
@@ -101,11 +87,8 @@ public abstract class PortForwardingTest : IAsyncLifetime
 
 		public ushort Port => Convert.ToUInt16(((IPEndPoint)_tcpListener.LocalEndpoint).Port);
 
-		public async ValueTask InitializeAsync()
-		{
-			await Task.WhenAny(BerthSettings.ExposeHostPortsAsync(Port), AcceptSocketAsync())
+		public async ValueTask InitializeAsync() => await Task.WhenAny(BerthSettings.ExposeHostPortsAsync(Port), AcceptSocketAsync())
 				.ConfigureAwait(false);
-		}
 
 		public ValueTask DisposeAsync()
 		{
@@ -118,9 +101,9 @@ public abstract class PortForwardingTest : IAsyncLifetime
 
 		private async Task AcceptSocketAsync()
 		{
-			var sendBytes = Encoding.Default.GetBytes(bool.TrueString);
+			byte[] sendBytes = Encoding.Default.GetBytes(bool.TrueString);
 
-			using var socket = await _tcpListener.AcceptSocketAsync(_cancellationTokenSource.Token)
+			using Socket socket = await _tcpListener.AcceptSocketAsync(_cancellationTokenSource.Token)
 				.ConfigureAwait(false);
 
 			_ = await socket.SendAsync(sendBytes, SocketFlags.None, _cancellationTokenSource.Token)
@@ -130,10 +113,7 @@ public abstract class PortForwardingTest : IAsyncLifetime
 
 	private sealed class WaitUntil : IWaitUntil
 	{
-		public Task<bool> UntilAsync(IContainer container)
-		{
-			return Task.FromResult(ContainerStates.Exited.Equals(container.State));
-		}
+		public Task<bool> UntilAsync(IContainer container) => Task.FromResult(ContainerStates.Exited.Equals(container.State));
 	}
 }
 
@@ -152,7 +132,7 @@ public sealed class PortForwardingDuplicateHostPortTest
 			.ConfigureAwait(true);
 
 		// When
-		var exception = await Record.ExceptionAsync(() => BerthSettings.ExposeHostPortsAsync(port, TestContext.Current.CancellationToken))
+		Exception? exception = await Record.ExceptionAsync(() => BerthSettings.ExposeHostPortsAsync(port, TestContext.Current.CancellationToken))
 			.ConfigureAwait(true);
 
 		// Then

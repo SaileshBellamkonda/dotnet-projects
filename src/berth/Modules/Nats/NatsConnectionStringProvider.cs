@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Nats;
 internal sealed class NatsConnectionStringProvider : ContainerConnectionStringProvider<NatsContainer, NatsConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

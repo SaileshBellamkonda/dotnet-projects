@@ -72,16 +72,14 @@ public sealed class FakeGcsServerBuilder : ContainerBuilder<FakeGcsServerBuilder
 	}
 
 	/// <inheritdoc />
-	protected override FakeGcsServerBuilder Init()
-	{
-		return base.Init()
+	protected override FakeGcsServerBuilder Init() => base.Init()
 			.WithPortBinding(FAKE_GCS_SERVER_PORT, true)
 			.WithConnectionStringProvider(() => new FakeGcsServerConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("server started"))
 			.WithStartupScript(container =>
 			{
 				const char lf = '\n';
-				StringBuilder startupScript = new StringBuilder();
+				StringBuilder startupScript = new();
 				startupScript.Append("#!/bin/sh");
 				startupScript.Append(lf);
 				startupScript.Append("fake-gcs-server ");
@@ -93,23 +91,13 @@ public sealed class FakeGcsServerBuilder : ContainerBuilder<FakeGcsServerBuilder
 				startupScript.Append("-external-url " + new UriBuilder(Uri.UriSchemeHttp, container.Hostname, container.GetMappedPublicPort(FAKE_GCS_SERVER_PORT)).ToString().Trim('/'));
 				return startupScript.ToString();
 			});
-	}
 
 	/// <inheritdoc />
-	protected override FakeGcsServerBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new FakeGcsServerConfiguration(resourceConfiguration));
-	}
+	protected override FakeGcsServerBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new FakeGcsServerConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override FakeGcsServerBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new FakeGcsServerConfiguration(resourceConfiguration));
-	}
+	protected override FakeGcsServerBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new FakeGcsServerConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override FakeGcsServerBuilder Merge(FakeGcsServerConfiguration oldValue, FakeGcsServerConfiguration newValue)
-	{
-		return new FakeGcsServerBuilder(new FakeGcsServerConfiguration(oldValue, newValue));
-	}
+	protected override FakeGcsServerBuilder Merge(FakeGcsServerConfiguration oldValue, FakeGcsServerConfiguration newValue) => new(new FakeGcsServerConfiguration(oldValue, newValue));
 }

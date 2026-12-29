@@ -4,68 +4,48 @@
 namespace GoldBull.Berth.Configurations;
 
 /// <inheritdoc cref="IResourceMapping" />
-internal class FileResourceMapping : IResourceMapping
+/// <summary>
+/// Initializes a new instance of the <see cref="FileResourceMapping" /> class.
+/// </summary>
+/// <param name="hostPath">The absolute path of a file to map on the host system.</param>
+/// <param name="containerPath">The absolute path of a file to map in the container.</param>
+/// <param name="uid">The user ID to set for the copied resource.</param>
+/// <param name="gid">The group ID to set for the copied resource.</param>
+/// <param name="fileMode">The POSIX file mode permission.</param>
+internal class FileResourceMapping(
+	string hostPath,
+	string containerPath,
+	uint uid,
+	uint gid,
+	UnixFileModes fileMode) : IResourceMapping
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="FileResourceMapping" /> class.
-	/// </summary>
-	/// <param name="hostPath">The absolute path of a file to map on the host system.</param>
-	/// <param name="containerPath">The absolute path of a file to map in the container.</param>
-	/// <param name="uid">The user ID to set for the copied resource.</param>
-	/// <param name="gid">The group ID to set for the copied resource.</param>
-	/// <param name="fileMode">The POSIX file mode permission.</param>
-	public FileResourceMapping(
-		string hostPath,
-		string containerPath,
-		uint uid,
-		uint gid,
-		UnixFileModes fileMode)
-	{
-		Type = MountType.Bind;
-		Source = hostPath;
-		Target = containerPath;
-		UserId = uid;
-		GroupId = gid;
-		FileMode = fileMode;
-		AccessMode = AccessMode.ReadOnly;
-	}
+	/// <inheritdoc />
+	public MountType Type { get; } = MountType.Bind;
 
 	/// <inheritdoc />
-	public MountType Type { get; }
+	public AccessMode AccessMode { get; } = AccessMode.ReadOnly;
 
 	/// <inheritdoc />
-	public AccessMode AccessMode { get; }
+	public string Source { get; } = hostPath;
 
 	/// <inheritdoc />
-	public string Source { get; }
+	public string Target { get; } = containerPath;
 
 	/// <inheritdoc />
-	public string Target { get; }
+	public uint UserId { get; } = uid;
 
 	/// <inheritdoc />
-	public uint UserId { get; }
+	public uint GroupId { get; } = gid;
 
 	/// <inheritdoc />
-	public uint GroupId { get; }
+	public UnixFileModes FileMode { get; } = fileMode;
 
 	/// <inheritdoc />
-	public UnixFileModes FileMode { get; }
+	public Task CreateAsync(CancellationToken ct = default) => Task.CompletedTask;
 
 	/// <inheritdoc />
-	public Task CreateAsync(CancellationToken ct = default)
-	{
-		return Task.CompletedTask;
-	}
+	public Task DeleteAsync(CancellationToken ct = default) => Task.CompletedTask;
 
 	/// <inheritdoc />
-	public Task DeleteAsync(CancellationToken ct = default)
-	{
-		return Task.CompletedTask;
-	}
-
-	/// <inheritdoc />
-	public virtual Task<byte[]> GetAllBytesAsync(CancellationToken ct = default)
-	{
-		return File.ReadAllBytesAsync(Source, ct);
-	}
+	public virtual Task<byte[]> GetAllBytesAsync(CancellationToken ct = default) => File.ReadAllBytesAsync(Source, ct);
 }

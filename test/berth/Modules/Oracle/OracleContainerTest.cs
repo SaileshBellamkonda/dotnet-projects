@@ -30,7 +30,7 @@ public abstract class OracleContainerTest(OracleContainerTest.OracleFixture fixt
 		const string scriptContent = "SELECT 1 FROM DUAL;";
 
 		// When
-		var execResult = await fixture.Container.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
+		ExecResult execResult = await fixture.Container.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -48,10 +48,7 @@ public abstract class OracleContainerTest(OracleContainerTest.OracleFixture fixt
 			return database == null ? Apply(builder, oracle => oracle) : Apply(builder, oracle => oracle.WithDatabase(database));
 		}
 
-		private OracleBuilder Apply(OracleBuilder builder, Func<OracleBuilder, OracleBuilder> configure)
-		{
-			return waitForDatabase ? configure(builder.WithWaitStrategy(Wait.ForUnixContainer().UntilDatabaseIsAvailable(DbProviderFactory))) : configure(builder);
-		}
+		private OracleBuilder Apply(OracleBuilder builder, Func<OracleBuilder, OracleBuilder> configure) => waitForDatabase ? configure(builder.WithWaitStrategy(Wait.ForUnixContainer().UntilDatabaseIsAvailable(DbProviderFactory))) : configure(builder);
 	}
 
 	[UsedImplicitly] public sealed class OracleDefault(OracleDefaultFixture fixture) : OracleContainerTest(fixture), IClassFixture<OracleDefaultFixture>;

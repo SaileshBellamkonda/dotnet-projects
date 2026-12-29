@@ -28,25 +28,19 @@ public sealed class BerthImageTest
 	[InlineData("Foo/Bar:latest")]
 	[InlineData("Foo/bar")]
 	[InlineData("Foo/bar:latest")]
-	public void ShouldThrowArgumentExceptionIfImageNameHasUppercaseCharacters(string image)
-	{
-		Assert.Throws<ArgumentException>(() => new DockerImage(image));
-	}
+	public void ShouldThrowArgumentExceptionIfImageNameHasUppercaseCharacters(string image) => Assert.Throws<ArgumentException>(() => new DockerImage(image));
 
 	[Theory]
 	[InlineData("baz/.foo/bar:1.0.0")]
 	[InlineData("baz/:foo/bar:1.0.0")]
-	public void ShouldThrowArgumentExceptionIfImageIsInvalidReferenceFormat(string image)
-	{
-		Assert.Throws<ArgumentException>(() => new DockerImage(image));
-	}
+	public void ShouldThrowArgumentExceptionIfImageIsInvalidReferenceFormat(string image) => Assert.Throws<ArgumentException>(() => new DockerImage(image));
 
 	[Theory]
 	[InlineData("bar:LATEST")]
 	[InlineData("foo/bar:LATEST")]
 	public void ShouldNotThrowArgumentExceptionIfImageTagHasUppercaseCharacters(string image)
 	{
-		var exception = Record.Exception(() => new DockerImage(image));
+		Exception? exception = Record.Exception(() => new DockerImage(image));
 		Assert.Null(exception);
 	}
 
@@ -57,7 +51,7 @@ public sealed class BerthImageTest
 		ArgumentNullException.ThrowIfNull(serializable);
 
 		// Given
-		var expected = serializable.Image;
+		IImage expected = serializable.Image;
 
 		// When
 		IImage actual = new DockerImage(image);
@@ -78,7 +72,7 @@ public sealed class BerthImageTest
 		IImage dockerImage = new DockerImage("foo");
 
 		// When
-		var result = dockerImage.Platform;
+		string? result = dockerImage.Platform;
 
 		// Then
 		Assert.Null(result);
@@ -95,7 +89,7 @@ public sealed class BerthImageTest
 		IImage dockerImage = new DockerImage("foo", new Platform(platform));
 
 		// When
-		var result = dockerImage.Platform;
+		string? result = dockerImage.Platform;
 
 		// Then
 		Assert.Equal(platform, result);
@@ -108,7 +102,7 @@ public sealed class BerthImageTest
 		IImage dockerImage = new DockerImage("foo:latest");
 
 		// When
-		var result = dockerImage.MatchLatestOrNightly();
+		bool result = dockerImage.MatchLatestOrNightly();
 
 		// Then
 		Assert.True(result);
@@ -121,7 +115,7 @@ public sealed class BerthImageTest
 		IImage dockerImage = new DockerImage("foo:nightly");
 
 		// When
-		var result = dockerImage.MatchLatestOrNightly();
+		bool result = dockerImage.MatchLatestOrNightly();
 
 		// Then
 		Assert.True(result);
@@ -134,7 +128,7 @@ public sealed class BerthImageTest
 		IImage dockerImage = new DockerImage("foo:1.0.0");
 
 		// When
-		var result = dockerImage.MatchLatestOrNightly();
+		bool result = dockerImage.MatchLatestOrNightly();
 
 		// Then
 		Assert.False(result);
@@ -150,11 +144,11 @@ public sealed class BerthImageTest
 	public void MatchVersion_ReturnsTrue_WhenVersionMatchesPredicate(string image, int major, int minor, int build, int revision)
 	{
 		// Given
-		Predicate<Version> predicate = v => v.Major == major && v.Minor == minor && v.Build == build && v.Revision == revision;
+		bool predicate(Version v) => v.Major == major && v.Minor == minor && v.Build == build && v.Revision == revision;
 		IImage dockerImage = new DockerImage(image);
 
 		// When
-		var result = dockerImage.MatchVersion(predicate);
+		bool result = dockerImage.MatchVersion(predicate);
 
 		// Then
 		Assert.True(result);
@@ -164,11 +158,11 @@ public sealed class BerthImageTest
 	public void MatchVersion_ReturnsFalse_WhenVersionDoesNotMatchPredicate()
 	{
 		// Given
-		Predicate<Version> predicate = v => v.Major == 0 && v.Minor == 0 && v.Build == 1;
+		static bool predicate(Version v) => v.Major == 0 && v.Minor == 0 && v.Build == 1;
 		IImage dockerImage = new DockerImage("foo:1.0.0");
 
 		// When
-		var result = dockerImage.MatchVersion(predicate);
+		bool result = dockerImage.MatchVersion(predicate);
 
 		// Then
 		Assert.False(result);

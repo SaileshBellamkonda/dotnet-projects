@@ -62,7 +62,7 @@ public abstract class ContainerLifetime<TBuilderEntity, TContainerEntity> : IAsy
 	///   <code>
 	///   public class MariaDbRootUserFixture(IMessageSink messageSink) : DbContainerFixture&lt;MariaDbBuilder, MariaDbContainer&gt;(messageSink)
 	///   {
-	///     public override DbProviderFactory DbProviderFactory =&gt; MySqlConnectorFactory.Instance;
+	///     public override DbProviderFactory =&gt; MySqlConnectorFactory.Instance;
 	///   <br />
 	///     protected override MariaDbBuilder Configure()
 	///     {

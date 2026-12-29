@@ -78,7 +78,7 @@ internal sealed class WindowsRuntime : IContainerRuntime
 		{
 			Environment = _engine.GetHostVariable() is { Length: > 0 } host
 				? new Dictionary<string, string>(StringComparer.Ordinal) { ["DOCKER_HOST"] = host }
-				: new Dictionary<string, string>(),
+				: [],
 		};
 
 	/// <inheritdoc />

@@ -4,24 +4,16 @@
 namespace GoldBull.Berth.Modules.Milvus;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="MilvusContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class MilvusContainer : DockerContainer
+public sealed class MilvusContainer(MilvusConfiguration configuration) : DockerContainer(configuration)
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="MilvusContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public MilvusContainer(MilvusConfiguration configuration)
-		: base(configuration)
-	{
-	}
-
 	/// <summary>
 	/// Gets the Milvus endpoint.
 	/// </summary>
 	/// <returns>The Milvus endpoint.</returns>
-	public Uri GetEndpoint()
-	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(MilvusBuilder.MILVUS_GRPC_PORT)).Uri;
-	}
+	public Uri GetEndpoint() => new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(MilvusBuilder.MILVUS_GRPC_PORT)).Uri;
 }

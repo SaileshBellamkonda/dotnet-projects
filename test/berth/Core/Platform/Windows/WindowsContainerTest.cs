@@ -19,11 +19,8 @@ public abstract class WindowsContainerTest : IAsyncLifetime
 		_container = container;
 	}
 
-	public async ValueTask InitializeAsync()
-	{
-		await _container.StartAsync()
+	public async ValueTask InitializeAsync() => await _container.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -35,15 +32,9 @@ public abstract class WindowsContainerTest : IAsyncLifetime
 
 	[SkipOnLinuxEngine]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Windows))]
-	public void ContainerIsRunning()
-	{
-		Assert.Equal(ContainerStates.Running, _container.State);
-	}
+	public void ContainerIsRunning() => Assert.Equal(ContainerStates.Running, _container.State);
 
-	protected virtual ValueTask DisposeAsyncCore()
-	{
-		return _container.DisposeAsync();
-	}
+	protected virtual ValueTask DisposeAsyncCore() => _container.DisposeAsync();
 
 	[UsedImplicitly]
 	[Collection(nameof(WindowsContainerTest))]

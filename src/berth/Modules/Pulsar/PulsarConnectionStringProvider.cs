@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Pulsar;
 internal sealed class PulsarConnectionStringProvider : ContainerConnectionStringProvider<PulsarContainer, PulsarConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetBrokerAddress();
-	}
+	protected override string GetHostConnectionString() => Container.GetBrokerAddress();
 }

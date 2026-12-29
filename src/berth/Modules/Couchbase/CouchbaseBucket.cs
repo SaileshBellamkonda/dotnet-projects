@@ -12,7 +12,7 @@ public sealed class CouchbaseBucket
 	/// <summary>
 	/// Gets the default bucket.
 	/// </summary>
-	public static readonly CouchbaseBucket Default = new CouchbaseBucket(Guid.NewGuid().ToString("D"));
+	public static readonly CouchbaseBucket Default = new(Guid.NewGuid().ToString("D"));
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="CouchbaseBucket" /> struct.

@@ -23,7 +23,7 @@ internal sealed class WindowsEngine(ICliRunner runner, Func<string, string?> get
 	private const string HOST_VARIABLE = "DOCKER_HOST";
 
 	// Docker Desktop keeps its Windows engine on a pipe of its own; an engine installed as a service uses the second.
-	private static readonly string[] Pipes = ["npipe:////./pipe/dockerDesktopWindowsEngine", "npipe:////./pipe/docker_engine"];
+	private static readonly string[] _pipes = ["npipe:////./pipe/dockerDesktopWindowsEngine", "npipe:////./pipe/docker_engine"];
 
 	private volatile Found? _found;
 
@@ -89,7 +89,7 @@ internal sealed class WindowsEngine(ICliRunner runner, Func<string, string?> get
 
 		List<string> answers = [];
 
-		foreach (string? pipe in new string?[] { null }.Concat(Pipes))
+		foreach (string? pipe in new string?[] { null }.Concat(_pipes))
 		{
 			string tried = pipe ?? "the configured engine";
 			(int exitCode, string output, string error) = await AskAsync(pipe, ["version", "--format", "{{.Server.Os}}"], cancellationToken)

@@ -10,17 +10,11 @@ public abstract partial class ClickHouseContainerTest
 	{
 		private readonly ClickHouseContainer _clickHouseContainer = new ClickHouseBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-		public async ValueTask InitializeAsync()
-		{
-			await _clickHouseContainer.StartAsync(TestContext.Current.CancellationToken)
+		public async ValueTask InitializeAsync() => await _clickHouseContainer.StartAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(false);
-		}
 
-		public async ValueTask DisposeAsync()
-		{
-			await _clickHouseContainer.DisposeAsync()
+		public async ValueTask DisposeAsync() => await _clickHouseContainer.DisposeAsync()
 				.ConfigureAwait(false);
-		}
 		// <!-- -8<- [end:UseClickHouseContainer] -->
 
 		// <!-- -8<- [start:EstablishConnection] -->
@@ -51,7 +45,7 @@ public abstract partial class ClickHouseContainerTest
 			const string scriptContent = "SELECT 1;";
 
 			// When
-			var execResult = await _clickHouseContainer.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
+			ExecResult execResult = await _clickHouseContainer.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Then

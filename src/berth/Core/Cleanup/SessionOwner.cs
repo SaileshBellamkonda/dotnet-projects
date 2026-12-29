@@ -15,9 +15,9 @@ internal static class SessionOwner
 	private const string WSL_MARK = "/wsl:";
 
 	// Linux derives a start time from the boot time, which differs slightly between two readings.
-	private static readonly TimeSpan Tolerance = TimeSpan.FromSeconds(5);
+	private static readonly TimeSpan _tolerance = TimeSpan.FromSeconds(5);
 
-	private static readonly Lazy<DateTime?> DistributionStart = new(GetDistributionStart);
+	private static readonly Lazy<DateTime?> _distributionStart = new(GetDistributionStart);
 
 	/// <summary>
 	/// Gets the machine as this process sees it.
@@ -36,7 +36,7 @@ internal static class SessionOwner
 	/// </summary>
 	/// <param name="value">The value.</param>
 	/// <returns><see langword="false" /> when it runs, belongs to another machine, or cannot be told.</returns>
-	public static bool IsGone(string value) => IsGone(value, Machine, DistributionStart.Value);
+	public static bool IsGone(string value) => IsGone(value, Machine, _distributionStart.Value);
 
 	/// <summary>
 	/// Tells whether the owner a value names has ended, as a process of the given machine sees it.
@@ -62,7 +62,7 @@ internal static class SessionOwner
 		if (machine != self)
 		{
 			// An owner of this distribution that is older than the distribution ran before its last restart.
-			return distributionStart is { } start && IsSameDistribution(machine, self) && new DateTime(started, DateTimeKind.Utc) < start - Tolerance;
+			return distributionStart is { } start && IsSameDistribution(machine, self) && new DateTime(started, DateTimeKind.Utc) < start - _tolerance;
 		}
 
 		try
@@ -70,7 +70,7 @@ internal static class SessionOwner
 			using Process process = Process.GetProcessById(processId);
 
 			// Another start time means another process that got the same id.
-			return (process.StartTime.ToUniversalTime() - new DateTime(started, DateTimeKind.Utc)).Duration() > Tolerance;
+			return (process.StartTime.ToUniversalTime() - new DateTime(started, DateTimeKind.Utc)).Duration() > _tolerance;
 		}
 		catch (ArgumentException)
 		{

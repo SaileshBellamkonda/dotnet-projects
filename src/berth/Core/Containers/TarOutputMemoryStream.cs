@@ -54,10 +54,10 @@ public sealed class TarOutputMemoryStream : TarOutputStream
 	{
 		ArgumentNullException.ThrowIfNull(resourceMapping);
 
-		var fileContent = await resourceMapping.GetAllBytesAsync(ct)
+		byte[] fileContent = await resourceMapping.GetAllBytesAsync(ct)
 			.ConfigureAwait(false);
 
-		var targetFilePath = Unix.Instance.NormalizePath(resourceMapping.Target);
+		string targetFilePath = Unix.Instance.NormalizePath(resourceMapping.Target);
 
 		var tarEntry = new TarEntry(new TarHeader());
 		tarEntry.TarHeader.Name = targetFilePath;
@@ -67,7 +67,7 @@ public sealed class TarOutputMemoryStream : TarOutputStream
 		tarEntry.TarHeader.ModTime = DateTime.UtcNow;
 		tarEntry.Size = fileContent.Length;
 
-		var fileModeOctal = Convert.ToString(tarEntry.TarHeader.Mode, 8).PadLeft(4, '0');
+		string fileModeOctal = Convert.ToString(tarEntry.TarHeader.Mode, 8).PadLeft(4, '0');
 
 		_logger.AddFileToTarArchive(tarEntry.Size, targetFilePath, tarEntry.TarHeader.UserId, tarEntry.TarHeader.GroupId, fileModeOctal);
 
@@ -112,9 +112,9 @@ public sealed class TarOutputMemoryStream : TarOutputStream
 	{
 		ArgumentNullException.ThrowIfNull(directory);
 
-		var searchOption = recurse ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
+		SearchOption searchOption = recurse ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
 
-		foreach (var file in directory.GetFiles("*", searchOption))
+		foreach (FileInfo file in directory.GetFiles("*", searchOption))
 		{
 			await AddAsync(directory, file, uid, gid, fileMode, ct)
 				.ConfigureAwait(false);
@@ -135,33 +135,31 @@ public sealed class TarOutputMemoryStream : TarOutputStream
 		ArgumentNullException.ThrowIfNull(directory);
 		ArgumentNullException.ThrowIfNull(file);
 
-		using (var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read))
-		{
-			// Adding a directory needs the constructor that takes the target directory.
-			var targetFilePath = Unix.Instance.NormalizePath(Path.Combine(_targetDirectoryPath!, file.FullName.Substring(directory.FullName.TrimEnd(Path.DirectorySeparatorChar).Length + 1)));
+		using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read);
+		// Adding a directory needs the constructor that takes the target directory.
+		string targetFilePath = Unix.Instance.NormalizePath(Path.Combine(_targetDirectoryPath!, file.FullName[(directory.FullName.TrimEnd(Path.DirectorySeparatorChar).Length + 1)..]));
 
-			var tarEntry = new TarEntry(new TarHeader());
-			tarEntry.TarHeader.Name = targetFilePath;
-			tarEntry.TarHeader.UserId = (int)uid;
-			tarEntry.TarHeader.GroupId = (int)gid;
-			tarEntry.TarHeader.Mode = (int)fileMode;
-			tarEntry.TarHeader.ModTime = file.LastWriteTimeUtc;
-			tarEntry.Size = stream.Length;
+		var tarEntry = new TarEntry(new TarHeader());
+		tarEntry.TarHeader.Name = targetFilePath;
+		tarEntry.TarHeader.UserId = (int)uid;
+		tarEntry.TarHeader.GroupId = (int)gid;
+		tarEntry.TarHeader.Mode = (int)fileMode;
+		tarEntry.TarHeader.ModTime = file.LastWriteTimeUtc;
+		tarEntry.Size = stream.Length;
 
-			var fileModeOctal = Convert.ToString(tarEntry.TarHeader.Mode, 8).PadLeft(4, '0');
+		string fileModeOctal = Convert.ToString(tarEntry.TarHeader.Mode, 8).PadLeft(4, '0');
 
-			_logger.AddFileToTarArchive(file.FullName, targetFilePath, tarEntry.TarHeader.UserId, tarEntry.TarHeader.GroupId, fileModeOctal);
+		_logger.AddFileToTarArchive(file.FullName, targetFilePath, tarEntry.TarHeader.UserId, tarEntry.TarHeader.GroupId, fileModeOctal);
 
-			await PutNextEntryAsync(tarEntry, ct)
-				.ConfigureAwait(false);
+		await PutNextEntryAsync(tarEntry, ct)
+			.ConfigureAwait(false);
 
-			await stream.CopyToAsync(this, 81920, ct)
-				.ConfigureAwait(false);
+		await stream.CopyToAsync(this, 81920, ct)
+			.ConfigureAwait(false);
 
-			await CloseEntryAsync(ct)
-				.ConfigureAwait(false);
+		await CloseEntryAsync(ct)
+			.ConfigureAwait(false);
 
-			_ = Interlocked.Add(ref _contentLength, tarEntry.Size);
-		}
+		_ = Interlocked.Add(ref _contentLength, tarEntry.Size);
 	}
 }

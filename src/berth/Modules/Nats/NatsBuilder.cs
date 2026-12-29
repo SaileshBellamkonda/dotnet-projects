@@ -74,22 +74,16 @@ public sealed class NatsBuilder : ContainerBuilder<NatsBuilder, NatsContainer, N
 	/// </summary>
 	/// <param name="username">The Nats username.</param>
 	/// <returns>A configured instance of <see cref="NatsBuilder" />.</returns>
-	public NatsBuilder WithUsername(string username)
-	{
-		return Merge(DockerResourceConfiguration, new NatsConfiguration(username: username))
+	public NatsBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new NatsConfiguration(username: username))
 			.WithCommand("--user", username);
-	}
 
 	/// <summary>
 	/// Sets the Nats password.
 	/// </summary>
 	/// <param name="password">The Nats password.</param>
 	/// <returns>A configured instance of <see cref="NatsBuilder" />.</returns>
-	public NatsBuilder WithPassword(string password)
-	{
-		return Merge(DockerResourceConfiguration, new NatsConfiguration(password: password))
+	public NatsBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new NatsConfiguration(password: password))
 			.WithCommand("--pass", password);
-	}
 
 	/// <inheritdoc />
 	public override NatsContainer Build()
@@ -99,9 +93,7 @@ public sealed class NatsBuilder : ContainerBuilder<NatsBuilder, NatsContainer, N
 	}
 
 	/// <inheritdoc />
-	protected override NatsBuilder Init()
-	{
-		return base.Init()
+	protected override NatsBuilder Init() => base.Init()
 			.WithPortBinding(NATS_CLIENT_PORT, true)
 			.WithPortBinding(NATS_HTTP_MANAGEMENT_PORT, true)
 			.WithPortBinding(NATS_CLUSTER_ROUTING_PORT, true)
@@ -114,7 +106,6 @@ public sealed class NatsBuilder : ContainerBuilder<NatsBuilder, NatsContainer, N
 			.WithConnectionStringProvider(() => new NatsConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPath("/healthz").ForPort(NATS_HTTP_MANAGEMENT_PORT)));
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -134,20 +125,11 @@ public sealed class NatsBuilder : ContainerBuilder<NatsBuilder, NatsContainer, N
 	}
 
 	/// <inheritdoc />
-	protected override NatsBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new NatsConfiguration(resourceConfiguration));
-	}
+	protected override NatsBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new NatsConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override NatsBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new NatsConfiguration(resourceConfiguration));
-	}
+	protected override NatsBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new NatsConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override NatsBuilder Merge(NatsConfiguration oldValue, NatsConfiguration newValue)
-	{
-		return new NatsBuilder(new NatsConfiguration(oldValue, newValue));
-	}
+	protected override NatsBuilder Merge(NatsConfiguration oldValue, NatsConfiguration newValue) => new(new NatsConfiguration(oldValue, newValue));
 }

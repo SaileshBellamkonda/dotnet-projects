@@ -4,20 +4,14 @@
 namespace GoldBull.Berth.Modules.Db2;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="Db2Container" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class Db2Container : DockerContainer, IDatabaseContainer
+public sealed class Db2Container(Db2Configuration configuration) : DockerContainer(configuration), IDatabaseContainer
 {
-	private readonly Db2Configuration _configuration;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="Db2Container" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public Db2Container(Db2Configuration configuration)
-		: base(configuration)
-	{
-		_configuration = configuration;
-	}
+	private readonly Db2Configuration _configuration = configuration;
 
 	/// <summary>
 	/// Gets the Db2 connection string.
@@ -25,11 +19,13 @@ public sealed class Db2Container : DockerContainer, IDatabaseContainer
 	/// <returns>The Db2 connection string.</returns>
 	public string GetConnectionString()
 	{
-		Dictionary<string, string> properties = new();
-		properties.Add("Server", Hostname + ":" + GetMappedPublicPort(Db2Builder.DB2_PORT));
-		properties.Add("Database", _configuration.Database);
-		properties.Add("UID", _configuration.Username);
-		properties.Add("PWD", _configuration.Password);
+		Dictionary<string, string> properties = new()
+		{
+			{ "Server", Hostname + ":" + GetMappedPublicPort(Db2Builder.DB2_PORT) },
+			{ "Database", _configuration.Database },
+			{ "UID", _configuration.Username },
+			{ "PWD", _configuration.Password }
+		};
 		return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
 	}
 
@@ -42,10 +38,7 @@ public sealed class Db2Container : DockerContainer, IDatabaseContainer
 	/// <param name="scriptContent">The content of the SQL script to execute.</param>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the SQL script has been executed.</returns>
-	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default)
-	{
-		return ExecScriptAsync(scriptContent, Encoding.Default, ct);
-	}
+	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default) => ExecScriptAsync(scriptContent, Encoding.Default, ct);
 
 	/// <summary>
 	/// Executes the SQL script in the Db2 container.

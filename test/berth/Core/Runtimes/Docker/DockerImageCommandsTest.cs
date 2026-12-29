@@ -148,7 +148,7 @@ public sealed class DockerImageCommandsTest
 	public async Task InexpressibleBuildParameterThrows(string parameter)
 	{
 		GoldBull.Berth.Models.ImageBuildParameters parameters = new();
-		var property = typeof(GoldBull.Berth.Models.ImageBuildParameters).GetProperty(parameter)!;
+		PropertyInfo property = typeof(GoldBull.Berth.Models.ImageBuildParameters).GetProperty(parameter)!;
 		Type type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
 
 		property.SetValue(parameters, type == typeof(string) ? "1" : type == typeof(long) ? 1L : type == typeof(bool) ? parameter == "Squash" : new Dictionary<string, GoldBull.Berth.Models.AuthConfig> { ["r"] = new() });
@@ -192,8 +192,8 @@ public sealed class DockerImageCommandsTest
 		FakeCliRunner runner = new(FakeCliRunner.Success(json), FakeCliRunner.Success("id\nid\n"), FakeCliRunner.Success(json), FakeCliRunner.Success(string.Empty));
 		IRuntimeImageOperations images = Runtime(runner).Images;
 
-		var image = await images.InspectAsync("alpine:3.20.0", TestContext.Current.CancellationToken);
-		var listed = await images.ListAsync(new GoldBull.Berth.Clients.FilterByProperty().Add("reference", "alpine:3.20.0"), TestContext.Current.CancellationToken);
+		ImageInspectResponse image = await images.InspectAsync("alpine:3.20.0", TestContext.Current.CancellationToken);
+		IReadOnlyList<ImagesListResponse> listed = await images.ListAsync(new GoldBull.Berth.Clients.FilterByProperty().Add("reference", "alpine:3.20.0"), TestContext.Current.CancellationToken);
 		await images.DeleteAsync("alpine:3.20.0", TestContext.Current.CancellationToken);
 
 		Assert.StartsWith("sha256:", image.ID, StringComparison.Ordinal);
@@ -309,7 +309,7 @@ public sealed class DockerImageCommandsTest
 
 		await Runtime(runner).Images.PullAsync(new() { FromImage = "alpine:3" }, null, null, TestContext.Current.CancellationToken);
 
-		var environment = runner.Commands[1].Environment!;
+		IReadOnlyDictionary<string, string> environment = runner.Commands[1].Environment!;
 		Assert.Equal("tcp://engine:2376", environment["DOCKER_HOST"]);
 		Assert.Equal(Path.Combine("/contexts/tls/71614c1f", "docker"), environment["DOCKER_CERT_PATH"]);
 		Assert.Equal("1", environment["DOCKER_TLS_VERIFY"]);

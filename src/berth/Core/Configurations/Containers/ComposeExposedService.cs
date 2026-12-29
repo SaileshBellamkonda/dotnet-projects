@@ -6,34 +6,27 @@ namespace GoldBull.Berth.Configurations;
 /// <summary>
 /// An exposed Docker Compose service port.
 /// </summary>
+/// <remarks>
+/// Initializes a new instance of the <see cref="ComposeExposedService" /> class.
+/// </remarks>
+/// <param name="serviceName">The Docker Compose service name.</param>
+/// <param name="instance">The number of the container within the Docker Compose service.</param>
+/// <param name="port">The Docker Compose service port.</param>
 [PublicAPI]
-public sealed class ComposeExposedService
+public sealed class ComposeExposedService(string serviceName, ushort instance, ushort port)
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="ComposeExposedService" /> class.
-	/// </summary>
-	/// <param name="serviceName">The Docker Compose service name.</param>
-	/// <param name="instance">The number of the container within the Docker Compose service.</param>
-	/// <param name="port">The Docker Compose service port.</param>
-	public ComposeExposedService(string serviceName, ushort instance, ushort port)
-	{
-		ServiceName = serviceName;
-		Instance = instance;
-		Port = port;
-	}
-
 	/// <summary>
 	/// Gets the Docker Compose service name.
 	/// </summary>
-	public string ServiceName { get; }
+	public string ServiceName { get; } = serviceName;
 
 	/// <summary>
 	/// Gets the number of the container within the Docker Compose service.
 	/// </summary>
-	public ushort Instance { get; }
+	public ushort Instance { get; } = instance;
 
 	/// <summary>
 	/// Gets the Docker Compose service port.
 	/// </summary>
-	public ushort Port { get; }
+	public ushort Port { get; } = port;
 }

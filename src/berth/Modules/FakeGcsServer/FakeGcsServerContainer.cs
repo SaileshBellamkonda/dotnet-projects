@@ -4,24 +4,16 @@
 namespace GoldBull.Berth.Modules.FakeGcsServer;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="FakeGcsServerContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class FakeGcsServerContainer : DockerContainer
+public sealed class FakeGcsServerContainer(FakeGcsServerConfiguration configuration) : DockerContainer(configuration)
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="FakeGcsServerContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public FakeGcsServerContainer(FakeGcsServerConfiguration configuration)
-		: base(configuration)
-	{
-	}
-
 	/// <summary>
 	/// Gets the FakeGcsServer connection string.
 	/// </summary>
 	/// <returns>The FakeGcsServer connection string.</returns>
-	public string GetConnectionString()
-	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(FakeGcsServerBuilder.FAKE_GCS_SERVER_PORT), "/storage/v1/").ToString();
-	}
+	public string GetConnectionString() => new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(FakeGcsServerBuilder.FAKE_GCS_SERVER_PORT), "/storage/v1/").ToString();
 }

@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Papercut;
 internal sealed class PapercutConnectionStringProvider : ContainerConnectionStringProvider<PapercutContainer, PapercutConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetBaseAddress();
-	}
+	protected override string GetHostConnectionString() => Container.GetBaseAddress();
 }

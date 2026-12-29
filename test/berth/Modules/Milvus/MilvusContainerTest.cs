@@ -13,11 +13,8 @@ public abstract class MilvusContainerTest : IAsyncLifetime
 		_milvusContainer = milvusContainer;
 	}
 
-	public async ValueTask InitializeAsync()
-	{
-		await _milvusContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _milvusContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -35,7 +32,7 @@ public abstract class MilvusContainerTest : IAsyncLifetime
 		using var client = new MilvusClient(_milvusContainer.GetEndpoint());
 
 		// When
-		var version = await client.GetVersionAsync(TestContext.Current.CancellationToken)
+		string version = await client.GetVersionAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -43,10 +40,7 @@ public abstract class MilvusContainerTest : IAsyncLifetime
 		Assert.Equal(_milvusContainer.GetEndpoint().ToString(), _milvusContainer.GetConnectionString());
 	}
 
-	protected virtual ValueTask DisposeAsyncCore()
-	{
-		return _milvusContainer.DisposeAsync();
-	}
+	protected virtual ValueTask DisposeAsyncCore() => _milvusContainer.DisposeAsync();
 
 	[UsedImplicitly]
 	public sealed class MilvusDefaultConfiguration : MilvusContainerTest

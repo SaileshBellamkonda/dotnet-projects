@@ -2,6 +2,8 @@
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
 // Explicit, so that nothing starts the image unasked: running it accepts the license agreement of Couchbase.
+using Couchbase.Diagnostics;
+
 namespace GoldBull.Berth.Modules.Couchbase;
 
 public sealed class CouchbaseReuseTest : IAsyncLifetime
@@ -14,9 +16,9 @@ public sealed class CouchbaseReuseTest : IAsyncLifetime
 
 	public async ValueTask InitializeAsync()
 	{
-		for (var _ = 0; _ < 3; _++)
+		for (int _ = 0; _ < 3; _++)
 		{
-			var container = new CouchbaseBuilder(TestSession.GetImageFromDockerfile())
+			CouchbaseContainer container = new CouchbaseBuilder(TestSession.GetImageFromDockerfile())
 				.WithLabel(_labelKey, _labelValue)
 				.WithReuse(true)
 				.Build();
@@ -28,9 +30,7 @@ public sealed class CouchbaseReuseTest : IAsyncLifetime
 		}
 	}
 
-	public async ValueTask DisposeAsync()
-	{
-		await Task.WhenAll(_containers
+	public async ValueTask DisposeAsync() => await Task.WhenAll(_containers
 			.Take(1)
 			.Select(container =>
 			{
@@ -41,29 +41,30 @@ public sealed class CouchbaseReuseTest : IAsyncLifetime
 				return container.DisposeAsync().AsTask();
 			}))
 			.ConfigureAwait(false);
-	}
 
 	[Fact(Explicit = true)]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task ReusesSameContainerAcrossMultipleStarts()
 	{
 		// Given
-		var couchbaseContainer = _containers[^1];
+		CouchbaseContainer couchbaseContainer = _containers[^1];
 
-		var clusterOptions = new ClusterOptions();
-		clusterOptions.ConnectionString = couchbaseContainer.GetConnectionString();
+		var clusterOptions = new ClusterOptions
+		{
+			ConnectionString = couchbaseContainer.GetConnectionString()
+		};
 		_ = clusterOptions.WithPasswordAuthentication(CouchbaseBuilder.DEFAULT_USERNAME, CouchbaseBuilder.DEFAULT_PASSWORD);
 
 		// When
-		var cluster = await Cluster.ConnectAsync(clusterOptions, TestContext.Current.CancellationToken)
+		ICluster cluster = await Cluster.ConnectAsync(clusterOptions, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		await using var disposable = cluster.ConfigureAwait(true);
+		await using ConfiguredAsyncDisposable disposable = cluster.ConfigureAwait(true);
 
-		var ping = await cluster.PingAsync()
+		IPingReport ping = await cluster.PingAsync()
 			.ConfigureAwait(true);
 
-		var bucket = await cluster.BucketAsync(couchbaseContainer.Buckets.Single().Name)
+		IBucket bucket = await cluster.BucketAsync(couchbaseContainer.Buckets.Single().Name)
 			.ConfigureAwait(true);
 
 		// Then

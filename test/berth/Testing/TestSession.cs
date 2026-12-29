@@ -6,7 +6,7 @@ namespace GoldBull.Berth.Testing;
 [PublicAPI]
 public static class TestSession
 {
-	private static readonly ConcurrentDictionary<string, Dictionary<string, string>> Stages = new ConcurrentDictionary<string, Dictionary<string, string>>();
+	private static readonly ConcurrentDictionary<string, Dictionary<string, string>> _stages = new();
 
 	public static readonly string TempDirectoryPath = Path.Combine(Path.GetTempPath(), "gb-berth-tests", Guid.NewGuid().ToString("D"));
 
@@ -17,11 +17,11 @@ public static class TestSession
 
 	public static string GetImageFromDockerfile(string relativeFilePath = "Dockerfile", string stage = "")
 	{
-		var absoluteFilePath = Path.GetFullPath(relativeFilePath);
+		string absoluteFilePath = Path.GetFullPath(relativeFilePath);
 
-		var stages = Stages.GetOrAdd(absoluteFilePath, filePath => new DockerfileParser(filePath).Parse());
+		Dictionary<string, string> stages = _stages.GetOrAdd(absoluteFilePath, filePath => new DockerfileParser(filePath).Parse());
 
-		if (stages.TryGetValue(stage, out var image))
+		if (stages.TryGetValue(stage, out string? image))
 		{
 			return image;
 		}

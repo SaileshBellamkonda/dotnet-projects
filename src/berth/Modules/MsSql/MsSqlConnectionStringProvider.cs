@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.MsSql;
 internal sealed class MsSqlConnectionStringProvider : ContainerConnectionStringProvider<MsSqlContainer, MsSqlConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

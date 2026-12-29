@@ -17,7 +17,7 @@ public sealed class BerthVolumeTest : IClassFixture<VolumeFixture>, IAsyncLifeti
 	{
 		ArgumentNullException.ThrowIfNull(volumeFixture);
 
-		var berthBuilder = new ContainerBuilder(CommonImages.Alpine)
+		ContainerBuilder berthBuilder = new ContainerBuilder(CommonImages.Alpine)
 			.WithEntrypoint("/bin/sh", "-c")
 			.WithCommand("touch /tmp/$(uname -n) && tail -f /dev/null")
 			.WithVolumeMount(volumeFixture.Volume.Name, DESTINATION)
@@ -32,17 +32,11 @@ public sealed class BerthVolumeTest : IClassFixture<VolumeFixture>, IAsyncLifeti
 			.Build();
 	}
 
-	public async ValueTask InitializeAsync()
-	{
-		await Task.WhenAll(_testcontainer1.StartAsync(), _testcontainer2.StartAsync())
+	public async ValueTask InitializeAsync() => await Task.WhenAll(_testcontainer1.StartAsync(), _testcontainer2.StartAsync())
 			.ConfigureAwait(false);
-	}
 
-	public async ValueTask DisposeAsync()
-	{
-		await Task.WhenAll(_testcontainer1.DisposeAsync().AsTask(), _testcontainer2.DisposeAsync().AsTask())
+	public async ValueTask DisposeAsync() => await Task.WhenAll(_testcontainer1.DisposeAsync().AsTask(), _testcontainer2.DisposeAsync().AsTask())
 			.ConfigureAwait(false);
-	}
 
 	[Fact]
 	public async Task WithVolumeMount()

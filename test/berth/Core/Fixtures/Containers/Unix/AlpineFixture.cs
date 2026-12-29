@@ -13,13 +13,7 @@ public sealed class AlpineFixture : IAsyncLifetime
 			.WithStartupCallback((_, ct) => Task.Delay(TimeSpan.FromMinutes(1), ct))
 			.Build();
 
-	public ValueTask InitializeAsync()
-	{
-		return ValueTask.CompletedTask;
-	}
+	public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
-	public ValueTask DisposeAsync()
-	{
-		return Container.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => Container.DisposeAsync();
 }

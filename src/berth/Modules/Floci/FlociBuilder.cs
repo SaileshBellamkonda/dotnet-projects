@@ -82,30 +82,18 @@ public sealed class FlociBuilder : ContainerBuilder<FlociBuilder, FlociContainer
 	}
 
 	/// <inheritdoc />
-	protected override FlociBuilder Init()
-	{
-		return base.Init()
+	protected override FlociBuilder Init() => base.Init()
 			.WithPortBinding(FLOCI_PORT, true)
 			.WithConnectionStringProvider(() => new FlociConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPath("/_floci/health").ForPort(FLOCI_PORT)));
-	}
 
 	/// <inheritdoc />
-	protected override FlociBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new FlociConfiguration(resourceConfiguration));
-	}
+	protected override FlociBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new FlociConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override FlociBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new FlociConfiguration(resourceConfiguration));
-	}
+	protected override FlociBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new FlociConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override FlociBuilder Merge(FlociConfiguration oldValue, FlociConfiguration newValue)
-	{
-		return new FlociBuilder(new FlociConfiguration(oldValue, newValue));
-	}
+	protected override FlociBuilder Merge(FlociConfiguration oldValue, FlociConfiguration newValue) => new(new FlociConfiguration(oldValue, newValue));
 }

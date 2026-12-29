@@ -12,16 +12,10 @@ public sealed class AspireDashboardContainerTest : IAsyncLifetime
 
 	private readonly string _spanName = Guid.NewGuid().ToString("D");
 
-	public async ValueTask InitializeAsync()
-	{
-		await _aspireDashboardContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _aspireDashboardContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _aspireDashboardContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _aspireDashboardContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
@@ -32,7 +26,7 @@ public sealed class AspireDashboardContainerTest : IAsyncLifetime
 		httpClient.BaseAddress = new Uri(_aspireDashboardContainer.GetDashboardAddress());
 
 		// When
-		using var httpResponse = await httpClient.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken)
+		using HttpResponseMessage httpResponse = await httpClient.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -62,11 +56,11 @@ public sealed class AspireDashboardContainerTest : IAsyncLifetime
 		using var httpClient = new HttpClient();
 		httpClient.BaseAddress = new Uri(_aspireDashboardContainer.GetDashboardAddress());
 
-		var resourceBuilder = ResourceBuilder
+		ResourceBuilder resourceBuilder = ResourceBuilder
 			.CreateDefault()
 			.AddService(_serviceName);
 
-		var tracerProviderBuilder = Sdk
+		TracerProviderBuilder tracerProviderBuilder = Sdk
 			.CreateTracerProviderBuilder()
 			.SetResourceBuilder(resourceBuilder)
 			.AddSource(_serviceName)
@@ -77,24 +71,20 @@ public sealed class AspireDashboardContainerTest : IAsyncLifetime
 			});
 
 		// When
-		using (var _ = tracerProviderBuilder.Build())
+		using (TracerProvider _ = tracerProviderBuilder.Build())
 		{
-			using (var activitySource = new ActivitySource(_serviceName))
-			{
-				using (var activity = activitySource.StartActivity(_spanName))
-				{
-					// The listener of the tracer provider samples every span, so the activity is there.
-					activity!.SetTag("test.key", "test-value");
-				}
-			}
+			using var activitySource = new ActivitySource(_serviceName);
+			using Activity? activity = activitySource.StartActivity(_spanName);
+			// The listener of the tracer provider samples every span, so the activity is there.
+			activity!.SetTag("test.key", "test-value");
 		}
 
 		// Then
-		var spansJson = await httpClient.GetStringAsync(new Uri("/api/telemetry/spans", UriKind.Relative))
+		string spansJson = await httpClient.GetStringAsync(new Uri("/api/telemetry/spans", UriKind.Relative))
 			.ConfigureAwait(true);
 
 		using var jsonDocument = JsonDocument.Parse(spansJson);
-		var totalCount = jsonDocument.RootElement.GetProperty("totalCount").GetInt32();
+		int totalCount = jsonDocument.RootElement.GetProperty("totalCount").GetInt32();
 
 		Assert.Equal(1, totalCount);
 		Assert.Contains(_serviceName, spansJson, StringComparison.CurrentCulture);

@@ -5,21 +5,23 @@ namespace GoldBull.Berth.Modules.Kafka;
 
 public sealed class KafkaContainerRegistryTest : IAsyncLifetime
 {
-	private const string SCHEMA = @"
+	private const string SCHEMA = """
+
 	{
-		""$schema"": ""http://json-schema.org/draft-04/schema#"",
-		""title"": ""User"",
-		""type"": ""object"",
-		""additionalProperties"": false,
-		""properties"": {
-			""FirstName"": {
-				""type"": [""null"", ""string""]
+		"$schema": "http://json-schema.org/draft-04/schema#",
+		"title": "User",
+		"type": "object",
+		"additionalProperties": false,
+		"properties": {
+			"FirstName": {
+				"type": ["null", "string"]
 			},
-			""LastName"": {
-				""type"": [""null"", ""string""]
+			"LastName": {
+				"type": ["null", "string"]
 			}
 		}
-	}";
+	}
+""";
 
 	private const ushort REST_PORT = 8085;
 
@@ -87,44 +89,52 @@ public sealed class KafkaContainerRegistryTest : IAsyncLifetime
 		const string topic = "user";
 
 #pragma warning disable CS0618 // The copied code uses the obsolete member.
-		var subject = SubjectNameStrategy.Topic.ConstructValueSubjectName(topic);
+		string subject = SubjectNameStrategy.Topic.ConstructValueSubjectName(topic);
 #pragma warning restore CS0618
 
-		var bootstrapServer = _kafkaContainer.GetBootstrapAddress();
+		string bootstrapServer = _kafkaContainer.GetBootstrapAddress();
 
-		var producerConfig = new ProducerConfig();
-		producerConfig.BootstrapServers = bootstrapServer;
+		var producerConfig = new ProducerConfig
+		{
+			BootstrapServers = bootstrapServer
+		};
 
-		var consumerConfig = new ConsumerConfig();
-		consumerConfig.BootstrapServers = bootstrapServer;
-		consumerConfig.GroupId = "sample-consumer";
-		consumerConfig.AutoOffsetReset = AutoOffsetReset.Earliest;
+		var consumerConfig = new ConsumerConfig
+		{
+			BootstrapServers = bootstrapServer,
+			GroupId = "sample-consumer",
+			AutoOffsetReset = AutoOffsetReset.Earliest
+		};
 
-		var message = new Message<string, User>();
-		message.Value = new User("John", "Doe");
+		var message = new Message<string, User>
+		{
+			Value = new User("John", "Doe")
+		};
 
-		var schemaRegistryConfig = new SchemaRegistryConfig();
-		schemaRegistryConfig.Url = new UriBuilder(Uri.UriSchemeHttp, _schemaRegistryContainer.Hostname, _schemaRegistryContainer.GetMappedPublicPort(REST_PORT)).ToString();
+		var schemaRegistryConfig = new SchemaRegistryConfig
+		{
+			Url = new UriBuilder(Uri.UriSchemeHttp, _schemaRegistryContainer.Hostname, _schemaRegistryContainer.GetMappedPublicPort(REST_PORT)).ToString()
+		};
 
 		// When
 		using var schemaRegistry = new CachedSchemaRegistryClient(schemaRegistryConfig);
 		_ = await schemaRegistry.RegisterSchemaAsync(subject, new Schema(SCHEMA, SchemaType.Json))
 			.ConfigureAwait(true);
 
-		using var producer = new ProducerBuilder<string, User>(producerConfig)
+		using IProducer<string, User> producer = new ProducerBuilder<string, User>(producerConfig)
 			.SetValueSerializer(new JsonSerializer<User>(schemaRegistry))
 			.Build();
 
 		_ = await producer.ProduceAsync(topic, message, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		using var consumer = new ConsumerBuilder<string, User>(consumerConfig)
+		using IConsumer<string, User> consumer = new ConsumerBuilder<string, User>(consumerConfig)
 			.SetValueDeserializer(new JsonDeserializer<User>().AsSyncOverAsync())
 			.Build();
 
 		consumer.Subscribe(topic);
 
-		var result = consumer.Consume(TimeSpan.FromSeconds(15));
+		ConsumeResult<string, User> result = consumer.Consume(TimeSpan.FromSeconds(15));
 
 		// Then
 		Assert.NotNull(result);

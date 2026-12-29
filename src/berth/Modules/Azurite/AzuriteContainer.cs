@@ -27,13 +27,15 @@ public sealed class AzuriteContainer : DockerContainer
 	/// <returns>The Azurite connection string.</returns>
 	public string GetConnectionString()
 	{
-		var properties = new Dictionary<string, string>();
-		properties.Add("DefaultEndpointsProtocol", _scheme);
-		properties.Add("AccountName", AzuriteBuilder.ACCOUNT_NAME);
-		properties.Add("AccountKey", AzuriteBuilder.ACCOUNT_KEY);
-		properties.Add("BlobEndpoint", GetBlobEndpoint());
-		properties.Add("QueueEndpoint", GetQueueEndpoint());
-		properties.Add("TableEndpoint", GetTableEndpoint());
+		var properties = new Dictionary<string, string>
+		{
+			{ "DefaultEndpointsProtocol", _scheme },
+			{ "AccountName", AzuriteBuilder.ACCOUNT_NAME },
+			{ "AccountKey", AzuriteBuilder.ACCOUNT_KEY },
+			{ "BlobEndpoint", GetBlobEndpoint() },
+			{ "QueueEndpoint", GetQueueEndpoint() },
+			{ "TableEndpoint", GetTableEndpoint() }
+		};
 		return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
 	}
 
@@ -41,26 +43,17 @@ public sealed class AzuriteContainer : DockerContainer
 	/// Gets the blob endpoint.
 	/// </summary>
 	/// <returns>The Azurite blob endpoint.</returns>
-	public string GetBlobEndpoint()
-	{
-		return new UriBuilder(_scheme, Hostname, GetMappedPublicPort(AzuriteBuilder.BLOB_PORT), AzuriteBuilder.ACCOUNT_NAME).ToString();
-	}
+	public string GetBlobEndpoint() => new UriBuilder(_scheme, Hostname, GetMappedPublicPort(AzuriteBuilder.BLOB_PORT), AzuriteBuilder.ACCOUNT_NAME).ToString();
 
 	/// <summary>
 	/// Gets the queue endpoint.
 	/// </summary>
 	/// <returns>The Azurite queue endpoint.</returns>
-	public string GetQueueEndpoint()
-	{
-		return new UriBuilder(_scheme, Hostname, GetMappedPublicPort(AzuriteBuilder.QUEUE_PORT), AzuriteBuilder.ACCOUNT_NAME).ToString();
-	}
+	public string GetQueueEndpoint() => new UriBuilder(_scheme, Hostname, GetMappedPublicPort(AzuriteBuilder.QUEUE_PORT), AzuriteBuilder.ACCOUNT_NAME).ToString();
 
 	/// <summary>
 	/// Gets the table endpoint.
 	/// </summary>
 	/// <returns>The Azurite table endpoint.</returns>
-	public string GetTableEndpoint()
-	{
-		return new UriBuilder(_scheme, Hostname, GetMappedPublicPort(AzuriteBuilder.TABLE_PORT), AzuriteBuilder.ACCOUNT_NAME).ToString();
-	}
+	public string GetTableEndpoint() => new UriBuilder(_scheme, Hostname, GetMappedPublicPort(AzuriteBuilder.TABLE_PORT), AzuriteBuilder.ACCOUNT_NAME).ToString();
 }

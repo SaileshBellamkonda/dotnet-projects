@@ -19,11 +19,8 @@ public abstract class EventHubsContainerTest : IAsyncLifetime
 	}
 
 	// # --8<-- [start:UseEventHubsContainer]
-	public async ValueTask InitializeAsync()
-	{
-		await _eventHubsContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _eventHubsContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -33,29 +30,28 @@ public abstract class EventHubsContainerTest : IAsyncLifetime
 		GC.SuppressFinalize(this);
 	}
 
-	private static EventHubsServiceConfiguration GetServiceConfiguration()
-	{
-		return EventHubsServiceConfiguration.Create().WithEntity(EVENT_HUBS_NAME, 2, EventHubConsumerClient.DefaultConsumerGroupName, EVENT_HUBS_CONSUMER_GROUP_NAME);
-	}
+	private static EventHubsServiceConfiguration GetServiceConfiguration() => EventHubsServiceConfiguration.Create().WithEntity(EVENT_HUBS_NAME, 2, EventHubConsumerClient.DefaultConsumerGroupName, EVENT_HUBS_CONSUMER_GROUP_NAME);
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task SendEventDataBatchShouldNotThrowException()
 	{
 		// Given
-		var message = Guid.NewGuid().ToString("D");
+		string message = Guid.NewGuid().ToString("D");
 
-		var readOptions = new ReadEventOptions();
-		readOptions.MaximumWaitTime = TimeSpan.FromSeconds(5);
+		var readOptions = new ReadEventOptions
+		{
+			MaximumWaitTime = TimeSpan.FromSeconds(5)
+		};
 
 		var producer = new EventHubProducerClient(_eventHubsContainer.GetConnectionString(), EVENT_HUBS_NAME);
-		await using var producerDisposal = producer.ConfigureAwait(true);
+		await using ConfiguredAsyncDisposable producerDisposal = producer.ConfigureAwait(true);
 
 		var consumer = new EventHubConsumerClient(EVENT_HUBS_CONSUMER_GROUP_NAME, _eventHubsContainer.GetConnectionString(), EVENT_HUBS_NAME);
-		await using var consumerDisposal = consumer.ConfigureAwait(true);
+		await using ConfiguredAsyncDisposable consumerDisposal = consumer.ConfigureAwait(true);
 
 		// When
-		using var eventDataBatch = await producer.CreateBatchAsync(TestContext.Current.CancellationToken)
+		using EventDataBatch eventDataBatch = await producer.CreateBatchAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		_ = eventDataBatch.TryAdd(new EventData(message));
@@ -63,7 +59,7 @@ public abstract class EventHubsContainerTest : IAsyncLifetime
 		await producer.SendAsync(eventDataBatch, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		await using var asyncEnumerator = consumer.ReadEventsAsync(readOptions, TestContext.Current.CancellationToken)
+		await using ConfiguredCancelableAsyncEnumerable<PartitionEvent>.Enumerator asyncEnumerator = consumer.ReadEventsAsync(readOptions, TestContext.Current.CancellationToken)
 			.WithCancellation(TestContext.Current.CancellationToken)
 			.GetAsyncEnumerator();
 
@@ -75,10 +71,7 @@ public abstract class EventHubsContainerTest : IAsyncLifetime
 	}
 	// # --8<-- [end:UseEventHubsContainer]
 
-	protected virtual ValueTask DisposeAsyncCore()
-	{
-		return _eventHubsContainer.DisposeAsync();
-	}
+	protected virtual ValueTask DisposeAsyncCore() => _eventHubsContainer.DisposeAsync();
 
 	// # --8<-- [start:CreateEventHubsContainer]
 	[UsedImplicitly]
@@ -95,18 +88,14 @@ public abstract class EventHubsContainerTest : IAsyncLifetime
 	// # --8<-- [end:CreateEventHubsContainer]
 
 	[UsedImplicitly]
-	public sealed class EventHubsCustomAzuriteConfiguration : EventHubsContainerTest, IClassFixture<DatabaseFixture>
-	{
-		public EventHubsCustomAzuriteConfiguration(DatabaseFixture fixture)
-			: base(new EventHubsBuilder(TestSession.GetImageFromDockerfile())
+	public sealed class EventHubsCustomAzuriteConfiguration(EventHubsContainerTest.DatabaseFixture fixture) : EventHubsContainerTest(new EventHubsBuilder(TestSession.GetImageFromDockerfile())
 				.WithAcceptLicenseAgreement(true)
 				.WithConfigurationBuilder(GetServiceConfiguration())
 				// # --8<-- [start:ReuseExistingAzuriteContainer]
 				.WithAzuriteContainer((fixture ?? throw new ArgumentNullException(nameof(fixture))).Network, fixture.Container, DatabaseFixture.AzuriteNetworkAlias)
 				// # --8<-- [end:ReuseExistingAzuriteContainer]
-				.Build())
-		{
-		}
+				.Build()), IClassFixture<DatabaseFixture>
+	{
 	}
 
 	[UsedImplicitly]

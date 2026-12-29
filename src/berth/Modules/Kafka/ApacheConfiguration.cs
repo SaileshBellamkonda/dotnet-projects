@@ -28,25 +28,19 @@ internal sealed class ApacheConfiguration : IKafkaVendorConfiguration
 		=> KafkaVendor.ApacheSoftwareFoundation;
 
 	/// <inheritdoc />
-	public ConsensusProtocol GetConsensusProtocol(IImage image)
-	{
-		return ConsensusProtocol.KRaft;
-	}
+	public ConsensusProtocol GetConsensusProtocol(IImage image) => ConsensusProtocol.KRaft;
 
 	/// <inheritdoc />
-	public bool IsImageFromVendor(IImage image)
-	{
-		return image.Repository.Contains("apache", StringComparison.Ordinal) || image.Repository.Contains("bitnami", StringComparison.Ordinal);
-	}
+	public bool IsImageFromVendor(IImage image) => image.Repository.Contains("apache", StringComparison.Ordinal) || image.Repository.Contains("bitnami", StringComparison.Ordinal);
 
 	/// <inheritdoc />
 	public void Validate(KafkaConfiguration resourceConfiguration)
 	{
 		const string message = "Local ZooKeeper is not supported for Apache Kafka images. Configure an external ZooKeeper.";
 
-		var isZooKeeperConsensus = resourceConfiguration.ConsensusProtocol == ConsensusProtocol.ZooKeeper;
+		bool isZooKeeperConsensus = resourceConfiguration.ConsensusProtocol == ConsensusProtocol.ZooKeeper;
 
-		var hasLocalZooKeeper = isZooKeeperConsensus && resourceConfiguration.Environments.TryGetValue("KAFKA_ZOOKEEPER_CONNECT", out var connectionString) && connectionString.StartsWith("localhost", StringComparison.Ordinal);
+		bool hasLocalZooKeeper = isZooKeeperConsensus && resourceConfiguration.Environments.TryGetValue("KAFKA_ZOOKEEPER_CONNECT", out string? connectionString) && connectionString.StartsWith("localhost", StringComparison.Ordinal);
 
 		_ = Guard.Argument(resourceConfiguration, nameof(IContainerConfiguration.Image))
 			.ThrowIf(_ => hasLocalZooKeeper, argument => new ArgumentException(message, argument.Name));
@@ -55,10 +49,12 @@ internal sealed class ApacheConfiguration : IKafkaVendorConfiguration
 	/// <inheritdoc />
 	public string CreateStartupScript(KafkaConfiguration resourceConfiguration, KafkaContainer container)
 	{
-		var advertisedListeners = new List<string>();
-		advertisedListeners.Add("PLAINTEXT://" + container.Hostname + ":" + container.GetMappedPublicPort(KafkaBuilder.KAFKA_PORT));
-		advertisedListeners.Add("BROKER://" + container.IpAddress + ":" + KafkaBuilder.BROKER_PORT);
-		advertisedListeners.AddRange(container.AdvertisedListeners ?? Array.Empty<string>());
+		var advertisedListeners = new List<string>
+		{
+			"PLAINTEXT://" + container.Hostname + ":" + container.GetMappedPublicPort(KafkaBuilder.KAFKA_PORT),
+			"BROKER://" + container.IpAddress + ":" + KafkaBuilder.BROKER_PORT
+		};
+		advertisedListeners.AddRange(container.AdvertisedListeners ?? []);
 
 		using var startupScript = new StringWriter();
 		startupScript.NewLine = "\n";

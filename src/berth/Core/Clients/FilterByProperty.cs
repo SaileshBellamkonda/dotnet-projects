@@ -16,7 +16,7 @@ public class FilterByProperty : ConcurrentDictionary<string, IDictionary<string,
 	/// <returns>This filter.</returns>
 	public FilterByProperty Add(string property, string value)
 	{
-		var values = GetOrAdd(property, _ => new Dictionary<string, bool>());
+		IDictionary<string, bool> values = GetOrAdd(property, _ => new Dictionary<string, bool>());
 		values[value] = true;
 		return this;
 	}

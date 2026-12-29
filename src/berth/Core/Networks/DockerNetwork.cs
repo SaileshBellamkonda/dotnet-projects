@@ -21,7 +21,7 @@ internal sealed class DockerNetwork : Resource, INetwork, IEngineLocalResource
 
 	private NetworkBridge? _bridge;
 
-	private NetworkResponse _network = new NetworkResponse();
+	private NetworkResponse _network = new();
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="DockerNetwork" /> class.
@@ -57,7 +57,7 @@ internal sealed class DockerNetwork : Resource, INetwork, IEngineLocalResource
 	/// <inheritdoc />
 	public async Task CreateAsync(CancellationToken ct = default)
 	{
-		using var disposable = await AcquireLockAsync(ct)
+		using IDisposable disposable = await AcquireLockAsync(ct)
 			.ConfigureAwait(false);
 
 		await UnsafeCreateAsync(ct)
@@ -67,7 +67,7 @@ internal sealed class DockerNetwork : Resource, INetwork, IEngineLocalResource
 	/// <inheritdoc />
 	public async Task DeleteAsync(CancellationToken ct = default)
 	{
-		using var disposable = await AcquireLockAsync(ct)
+		using IDisposable disposable = await AcquireLockAsync(ct)
 			.ConfigureAwait(false);
 
 		await UnsafeDeleteAsync(ct)
@@ -78,7 +78,7 @@ internal sealed class DockerNetwork : Resource, INetwork, IEngineLocalResource
 	/// <remarks>The network of the same name is made on the engine of the container, unless that engine has one.</remarks>
 	public async Task ClaimAsync(IContainerRuntime runtime, CancellationToken cancellationToken = default)
 	{
-		using var disposable = await AcquireLockAsync(cancellationToken)
+		using IDisposable disposable = await AcquireLockAsync(cancellationToken)
 			.ConfigureAwait(false);
 
 		if (runtime.Name == _runtime.Name)
@@ -200,7 +200,7 @@ internal sealed class DockerNetwork : Resource, INetwork, IEngineLocalResource
 	// The driver that translates addresses is "nat" on the Windows engine and "bridge" on the others.
 	private INetworkConfiguration ConfigurationFor(IContainerRuntime runtime)
 	{
-		var (from, to) = runtime.Name == WindowsRuntime.RUNTIME_NAME
+		(NetworkDriver from, NetworkDriver to) = runtime.Name == WindowsRuntime.RUNTIME_NAME
 			? (NetworkDriver.Bridge, NetworkDriver.Nat)
 			: (NetworkDriver.Nat, NetworkDriver.Bridge);
 
@@ -210,10 +210,7 @@ internal sealed class DockerNetwork : Resource, INetwork, IEngineLocalResource
 	}
 
 	/// <inheritdoc />
-	protected override bool Exists()
-	{
-		return !string.IsNullOrEmpty(_network.ID);
-	}
+	protected override bool Exists() => !string.IsNullOrEmpty(_network.ID);
 
 	/// <inheritdoc />
 	protected override async Task UnsafeCreateAsync(CancellationToken ct = default)
@@ -233,16 +230,16 @@ internal sealed class DockerNetwork : Resource, INetwork, IEngineLocalResource
 
 		string id;
 
-		if (_configuration.Reuse.HasValue && _configuration.Reuse.Value)
+		if (_configuration.Reuse == true)
 		{
 			_configuration.Logger.ReusableExperimentalFeature();
 
 			var filters = new FilterByReuseHash(_configuration);
 
-			var reusableNetworks = await _client.Network.GetAllAsync(filters, ct)
+			IEnumerable<NetworkResponse> reusableNetworks = await _client.Network.GetAllAsync(filters, ct)
 				.ConfigureAwait(false);
 
-			var reusableNetwork = reusableNetworks.SingleOrDefault();
+			NetworkResponse? reusableNetwork = reusableNetworks.SingleOrDefault();
 
 			if (reusableNetwork != null)
 			{
@@ -293,7 +290,7 @@ internal sealed class DockerNetwork : Resource, INetwork, IEngineLocalResource
 				.ConfigureAwait(false);
 		}
 
-		foreach (var runtime in _mirrors.Values)
+		foreach (IContainerRuntime runtime in _mirrors.Values)
 		{
 			try
 			{

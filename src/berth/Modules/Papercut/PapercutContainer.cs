@@ -4,18 +4,13 @@
 namespace GoldBull.Berth.Modules.Papercut;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="PapercutContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class PapercutContainer : DockerContainer
+public sealed class PapercutContainer(PapercutConfiguration configuration) : DockerContainer(configuration)
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="PapercutContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public PapercutContainer(PapercutConfiguration configuration)
-		: base(configuration)
-	{
-	}
-
 	/// <summary>
 	/// Gets the SMTP port.
 	/// </summary>
@@ -25,8 +20,5 @@ public sealed class PapercutContainer : DockerContainer
 	/// Gets the Papercut base address.
 	/// </summary>
 	/// <returns>The Papercut base address.</returns>
-	public string GetBaseAddress()
-	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(PapercutBuilder.HTTP_PORT)).ToString();
-	}
+	public string GetBaseAddress() => new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(PapercutBuilder.HTTP_PORT)).ToString();
 }

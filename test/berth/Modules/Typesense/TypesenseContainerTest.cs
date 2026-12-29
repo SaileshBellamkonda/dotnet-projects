@@ -7,16 +7,10 @@ public sealed class TypesenseContainerTest : IAsyncLifetime
 {
 	private readonly TypesenseContainer _typesenseContainer = new TypesenseBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _typesenseContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _typesenseContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _typesenseContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _typesenseContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
@@ -28,10 +22,10 @@ public sealed class TypesenseContainerTest : IAsyncLifetime
 		httpClient.BaseAddress = new Uri(_typesenseContainer.GetBaseAddress());
 
 		// When
-		using var httpResponse = await httpClient.GetAsync(new Uri("/collections", UriKind.Relative), TestContext.Current.CancellationToken)
+		using HttpResponseMessage httpResponse = await httpClient.GetAsync(new Uri("/collections", UriKind.Relative), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var response = await httpResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
+		string response = await httpResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then

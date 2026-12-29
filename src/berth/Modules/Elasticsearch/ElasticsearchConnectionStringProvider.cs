@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Elasticsearch;
 internal sealed class ElasticsearchConnectionStringProvider : ContainerConnectionStringProvider<ElasticsearchContainer, ElasticsearchConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

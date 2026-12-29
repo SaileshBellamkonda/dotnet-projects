@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Typesense;
 internal sealed class TypesenseConnectionStringProvider : ContainerConnectionStringProvider<TypesenseContainer, TypesenseConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetBaseAddress();
-	}
+	protected override string GetHostConnectionString() => Container.GetBaseAddress();
 }

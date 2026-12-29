@@ -18,7 +18,7 @@ internal sealed class BerthClient : IBerthClient
 
 	public static readonly string Version = typeof(BerthClient).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
 
-	private static readonly string OSRootDirectory = Path.GetPathRoot(Directory.GetCurrentDirectory())!;
+	private static readonly string _oSRootDirectory = Path.GetPathRoot(Directory.GetCurrentDirectory())!;
 
 	private readonly DockerRegistryAuthenticationProvider _registryAuthenticationProvider;
 
@@ -83,18 +83,15 @@ internal sealed class BerthClient : IBerthClient
 	public IDockerSystemOperations System { get; }
 
 	/// <inheritdoc />
-	public bool IsRunningInsideDocker => File.Exists(Path.Combine(OSRootDirectory, ".dockerenv"));
+	public bool IsRunningInsideDocker => File.Exists(Path.Combine(_oSRootDirectory, ".dockerenv"));
 
 	/// <inheritdoc />
-	public Task<long> GetContainerExitCodeAsync(string id, CancellationToken ct = default)
-	{
-		return Container.GetExitCodeAsync(id, ct);
-	}
+	public Task<long> GetContainerExitCodeAsync(string id, CancellationToken ct = default) => Container.GetExitCodeAsync(id, ct);
 
 	/// <inheritdoc />
 	public Task<(string Stdout, string Stderr)> GetContainerLogsAsync(string id, DateTime since = default, DateTime until = default, bool timestampsEnabled = true, CancellationToken ct = default)
 	{
-		var unixEpoch = DateTime.UnixEpoch;
+		DateTime unixEpoch = DateTime.UnixEpoch;
 
 		if (default(DateTime).Equals(since))
 		{
@@ -164,14 +161,8 @@ internal sealed class BerthClient : IBerthClient
 				await Container.RemoveAsync(id, ct)
 					.ConfigureAwait(false);
 			}
-			catch (DockerApiException e)
+			catch (DockerApiException e) when (e.Message.Contains($"removal of container {id} is already in progress", StringComparison.Ordinal))
 			{
-				// The Docker daemon may already start the progress to removes the container (AutoRemove):
-				// https://docs.docker.com/engine/api/v1.43/#operation/ContainerCreate.
-				if (!e.Message.Contains($"removal of container {id} is already in progress", StringComparison.Ordinal))
-				{
-					throw;
-				}
 			}
 		}
 	}
@@ -193,10 +184,7 @@ internal sealed class BerthClient : IBerthClient
 	}
 
 	/// <inheritdoc />
-	public Task<ExecResult> ExecAsync(string id, IList<string> command, CancellationToken ct = default)
-	{
-		return Container.ExecAsync(id, command, ct);
-	}
+	public Task<ExecResult> ExecAsync(string id, IList<string> command, CancellationToken ct = default) => Container.ExecAsync(id, command, ct);
 
 	/// <inheritdoc />
 	public async Task CopyAsync(string id, IResourceMapping resourceMapping, CancellationToken ct = default)
@@ -217,49 +205,43 @@ internal sealed class BerthClient : IBerthClient
 			return;
 		}
 
-		using (var tarOutputMemStream = new TarOutputMemoryStream(_logger))
-		{
-			await tarOutputMemStream.AddAsync(resourceMapping, ct)
-				.ConfigureAwait(false);
+		using var tarOutputMemStream = new TarOutputMemoryStream(_logger);
+		await tarOutputMemStream.AddAsync(resourceMapping, ct)
+			.ConfigureAwait(false);
 
-			tarOutputMemStream.Close();
-			tarOutputMemStream.Seek(0, SeekOrigin.Begin);
+		tarOutputMemStream.Close();
+		tarOutputMemStream.Seek(0, SeekOrigin.Begin);
 
-			await Container.ExtractArchiveToContainerAsync(id, "/", tarOutputMemStream, ct)
-				.ConfigureAwait(false);
-		}
+		await Container.ExtractArchiveToContainerAsync(id, "/", tarOutputMemStream, ct)
+			.ConfigureAwait(false);
 	}
 
 	/// <inheritdoc />
 	public async Task CopyAsync(string id, DirectoryInfo source, string target, uint uid, uint gid, UnixFileModes fileMode, CancellationToken ct = default)
 	{
-		using (var tarOutputMemStream = new TarOutputMemoryStream(target, _logger))
-		{
-			await tarOutputMemStream.AddAsync(source, true, uid, gid, fileMode, ct)
-				.ConfigureAwait(false);
+		using var tarOutputMemStream = new TarOutputMemoryStream(target, _logger);
+		await tarOutputMemStream.AddAsync(source, true, uid, gid, fileMode, ct)
+			.ConfigureAwait(false);
 
-			tarOutputMemStream.Close();
-			tarOutputMemStream.Seek(0, SeekOrigin.Begin);
+		tarOutputMemStream.Close();
+		tarOutputMemStream.Seek(0, SeekOrigin.Begin);
 
-			await Container.ExtractArchiveToContainerAsync(id, "/", tarOutputMemStream, ct)
-				.ConfigureAwait(false);
-		}
+		await Container.ExtractArchiveToContainerAsync(id, "/", tarOutputMemStream, ct)
+			.ConfigureAwait(false);
 	}
 
 	/// <inheritdoc />
 	public async Task CopyAsync(string id, FileInfo source, string target, uint uid, uint gid, UnixFileModes fileMode, CancellationToken ct = default)
 	{
-		using (var tarOutputMemStream = new TarOutputMemoryStream(target, _logger))
-		{
-			await tarOutputMemStream.AddAsync(source, uid, gid, fileMode, ct)
-				.ConfigureAwait(false);
+		using var tarOutputMemStream = new TarOutputMemoryStream(target, _logger);
+		await tarOutputMemStream.AddAsync(source, uid, gid, fileMode, ct)
+			.ConfigureAwait(false);
 
-			tarOutputMemStream.Close();
-			tarOutputMemStream.Seek(0, SeekOrigin.Begin);
+		tarOutputMemStream.Close();
+		tarOutputMemStream.Seek(0, SeekOrigin.Begin);
 
-			await Container.ExtractArchiveToContainerAsync(id, "/", tarOutputMemStream, ct)
-				.ConfigureAwait(false);
-		}
+		await Container.ExtractArchiveToContainerAsync(id, "/", tarOutputMemStream, ct)
+			.ConfigureAwait(false);
 	}
 
 	/// <inheritdoc />
@@ -267,7 +249,7 @@ internal sealed class BerthClient : IBerthClient
 	{
 		Stream tarStream;
 
-		var containerPath = Unix.Instance.NormalizePath(filePath);
+		string containerPath = Unix.Instance.NormalizePath(filePath);
 
 		try
 		{
@@ -279,25 +261,23 @@ internal sealed class BerthClient : IBerthClient
 			throw new FileNotFoundException(null, Path.GetFileName(containerPath), e);
 		}
 
-		using (var tarInputStream = new TarInputStream(tarStream, Encoding.Default))
+		using var tarInputStream = new TarInputStream(tarStream, Encoding.Default);
+		tarInputStream.IsStreamOwner = true;
+
+		TarEntry entry = await tarInputStream.GetNextEntryAsync(ct)
+				.ConfigureAwait(false);
+
+		if (entry.IsDirectory)
 		{
-			tarInputStream.IsStreamOwner = true;
-
-			var entry = await tarInputStream.GetNextEntryAsync(ct)
-				.ConfigureAwait(false);
-
-			if (entry.IsDirectory)
-			{
-				throw new InvalidOperationException("Cannot read from a directory. Use a file instead.");
-			}
-
-			var readBytes = new byte[entry.Size];
-
-			_ = await tarInputStream.ReadAsync(readBytes, ct)
-				.ConfigureAwait(false);
-
-			return readBytes;
+			throw new InvalidOperationException("Cannot read from a directory. Use a file instead.");
 		}
+
+		byte[] readBytes = new byte[entry.Size];
+
+		_ = await tarInputStream.ReadAsync(readBytes, ct)
+			.ConfigureAwait(false);
+
+		return readBytes;
 	}
 
 	/// <inheritdoc />
@@ -374,7 +354,7 @@ internal sealed class BerthClient : IBerthClient
 	/// <inheritdoc />
 	public async Task PullImageAsync(IImage image, CancellationToken ct = default)
 	{
-		var dockerRegistryServerAddress = image.GetHostname();
+		string? dockerRegistryServerAddress = image.GetHostname();
 
 		if (dockerRegistryServerAddress == null)
 		{
@@ -384,13 +364,13 @@ internal sealed class BerthClient : IBerthClient
 				return;
 			}
 
-			var info = await System.GetInfoAsync(ct)
+			SystemInfoResponse info = await System.GetInfoAsync(ct)
 				.ConfigureAwait(false);
 
 			dockerRegistryServerAddress = info.IndexServerAddress;
 		}
 
-		var authConfig = _registryAuthenticationProvider.GetAuthConfig(dockerRegistryServerAddress);
+		IDockerRegistryAuthenticationConfiguration authConfig = _registryAuthenticationProvider.GetAuthConfig(dockerRegistryServerAddress);
 
 		await Image.CreateAsync(image, authConfig, ct)
 			.ConfigureAwait(false);
@@ -410,9 +390,9 @@ internal sealed class BerthClient : IBerthClient
 		await SessionCleanup.StartAsync(configuration.SessionId, _runtime, configuration.Logger, ct)
 			.ConfigureAwait(false);
 
-		var buildParameters = imageBuildOperations.GetBuildParameters(configuration);
+		ImageBuildParameters buildParameters = imageBuildOperations.GetBuildParameters(configuration);
 
-		var dockerfileArchive = await PrepareBuildAsync(configuration, buildParameters, ct)
+		DockerfileArchive? dockerfileArchive = await PrepareBuildAsync(configuration, buildParameters, ct)
 			.ConfigureAwait(false);
 
 		if (dockerfileArchive != null)
@@ -428,19 +408,23 @@ internal sealed class BerthClient : IBerthClient
 	/// Creates the build context of the Docker image build.
 	/// </summary>
 	/// <remarks>
+	/// <para>
 	/// The base images are pulled from the test host. The image builder resolves them
 	/// itself, but it does not have access to the Docker configuration of the test
 	/// host, so its Docker credentials and credential helpers would not apply.
-	///
+	/// </para>
+	/// <para>
 	/// A base image that does not declare a platform (<c>FROM --platform</c>) is
 	/// pulled for the platform the image build targets. Otherwise, the Docker
 	/// daemon resolves it for the platform of the test host, which does not
 	/// necessarily match the platform of the image build. This does not apply to
 	/// an image build that targets multiple platforms, because the Docker daemon
 	/// pulls an image for a single platform only.
-	///
+	/// </para>
+	/// <para>
 	/// See <see cref="DockerfileArchive.GetBaseImages" /> for a base image that
 	/// declares a platform with a variable.
+	/// </para>
 	/// </remarks>
 	/// <param name="configuration">The Dockerfile configuration.</param>
 	/// <param name="buildParameters">The image build parameters.</param>
@@ -475,13 +459,13 @@ internal sealed class BerthClient : IBerthClient
 
 		// The image build targets a single platform or a comma-separated
 		// list of platforms.
-		var platforms = buildParameters.Platform;
+		string? platforms = buildParameters.Platform;
 
 		// The base images pull for the single platform the image build targets.
 		// A multi-platform build pulls them for the platform of the Docker host.
-		var targetPlatform = string.IsNullOrEmpty(platforms) || platforms.Contains(',', StringComparison.Ordinal) ? null : platforms;
+		string? targetPlatform = string.IsNullOrEmpty(platforms) || platforms.Contains(',', StringComparison.Ordinal) ? null : platforms;
 
-		var baseImages = dockerfileArchive.GetBaseImages(targetPlatform);
+		IEnumerable<IImage> baseImages = dockerfileArchive.GetBaseImages(targetPlatform);
 
 		await PullImagesAsync(baseImages, ct)
 			.ConfigureAwait(false);
@@ -497,16 +481,16 @@ internal sealed class BerthClient : IBerthClient
 	/// <returns>Task that completes when the images have been pulled.</returns>
 	private async Task PullImagesAsync(IEnumerable<IImage> images, CancellationToken ct = default)
 	{
-		var requestedImages = images.ToArray();
+		IImage[] requestedImages = [.. images];
 
-		var filters = requestedImages.Aggregate(new FilterByProperty(), (dictionary, image) => dictionary.Add("reference", image.FullName));
+		FilterByProperty filters = requestedImages.Aggregate(new FilterByProperty(), (dictionary, image) => dictionary.Add("reference", image.FullName));
 
-		var cachedImages = await Image.GetAllAsync(filters, ct)
+		IEnumerable<ImagesListResponse> cachedImages = await Image.GetAllAsync(filters, ct)
 			.ConfigureAwait(false);
 
 		var repositoryTags = new HashSet<string>(cachedImages.SelectMany(image => image.RepoTags ?? Array.Empty<string>()));
 
-		var uncachedImages = requestedImages.Where(image => !repositoryTags.Contains(image.FullName));
+		IEnumerable<IImage> uncachedImages = requestedImages.Where(image => !repositoryTags.Contains(image.FullName));
 
 		await Task.WhenAll(uncachedImages.Select(image => PullImageAsync(image, ct)))
 			.ConfigureAwait(false);

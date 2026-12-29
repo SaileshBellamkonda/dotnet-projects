@@ -72,9 +72,7 @@ public sealed class CassandraBuilder : ContainerBuilder<CassandraBuilder, Cassan
 	}
 
 	/// <inheritdoc />
-	protected override CassandraBuilder Init()
-	{
-		return base.Init()
+	protected override CassandraBuilder Init() => base.Init()
 			.WithPortBinding(CQL_PORT, true)
 			.WithEnvironment("JVM_OPTS", "-Dcassandra.skip_wait_for_gossip_to_settle=0 -Dcassandra.initial_token=0")
 			.WithEnvironment("HEAP_NEWSIZE", "128M")
@@ -84,23 +82,13 @@ public sealed class CassandraBuilder : ContainerBuilder<CassandraBuilder, Cassan
 			.WithEnvironment("CASSANDRA_DC", DEFAULT_DATACENTER_NAME)
 			.WithConnectionStringProvider(() => new CassandraConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Startup complete"));
-	}
 
 	/// <inheritdoc />
-	protected override CassandraBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new CassandraConfiguration(resourceConfiguration));
-	}
+	protected override CassandraBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new CassandraConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override CassandraBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new CassandraConfiguration(resourceConfiguration));
-	}
+	protected override CassandraBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new CassandraConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override CassandraBuilder Merge(CassandraConfiguration oldValue, CassandraConfiguration newValue)
-	{
-		return new CassandraBuilder(new CassandraConfiguration(oldValue, newValue));
-	}
+	protected override CassandraBuilder Merge(CassandraConfiguration oldValue, CassandraConfiguration newValue) => new(new CassandraConfiguration(oldValue, newValue));
 }

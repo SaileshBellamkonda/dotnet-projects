@@ -6,9 +6,20 @@ namespace GoldBull.Berth.Configurations;
 /// <summary>
 /// Reads and maps the custom configurations from the Berth properties file.
 /// </summary>
-internal class PropertiesFileConfiguration : CustomConfiguration, ICustomConfiguration
+/// <remarks>
+/// Initializes a new instance of the <see cref="PropertiesFileConfiguration" /> class.
+/// </remarks>
+/// <param name="lines">A list of Java properties file lines.</param>
+internal class PropertiesFileConfiguration(params string[] lines) : CustomConfiguration(lines
+			.Select(line => line.Trim())
+			.Where(line => !string.IsNullOrEmpty(line))
+			.Where(line => !line.StartsWith('#'))
+			.Where(line => !line.StartsWith('!'))
+			.Select(line => line.Split(_keyValueSeparators, 2, StringSplitOptions.RemoveEmptyEntries))
+			.Where(property => 2.Equals(property.Length))
+			.ToDictionary(property => property[0], property => (string?)property[1])), ICustomConfiguration
 {
-	private static readonly char[] KeyValueSeparators = { '=', ':', ' ' };
+	private static readonly char[] _keyValueSeparators = ['=', ':', ' '];
 
 	static PropertiesFileConfiguration()
 	{
@@ -29,23 +40,7 @@ internal class PropertiesFileConfiguration : CustomConfiguration, ICustomConfigu
 	public PropertiesFileConfiguration(string propertiesFilePath)
 		: this(File.Exists(propertiesFilePath)
 			? File.ReadAllLines(propertiesFilePath)
-			: Array.Empty<string>())
-	{
-	}
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="PropertiesFileConfiguration" /> class.
-	/// </summary>
-	/// <param name="lines">A list of Java properties file lines.</param>
-	public PropertiesFileConfiguration(params string[] lines)
-		: base(lines
-			.Select(line => line.Trim())
-			.Where(line => !string.IsNullOrEmpty(line))
-			.Where(line => !line.StartsWith('#'))
-			.Where(line => !line.StartsWith('!'))
-			.Select(line => line.Split(KeyValueSeparators, 2, StringSplitOptions.RemoveEmptyEntries))
-			.Where(property => 2.Equals(property.Length))
-			.ToDictionary(property => property[0], property => (string?)property[1]))
+			: [])
 	{
 	}
 

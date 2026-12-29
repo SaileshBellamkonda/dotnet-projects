@@ -78,7 +78,7 @@ internal class RetryStrategy
 	/// <returns>A task that represents the asynchronous execute operation.</returns>
 	public async Task ExecuteAsync(Func<CancellationToken, Task> action, CancellationToken ct = default)
 	{
-		var attempt = 1;
+		int attempt = 1;
 
 		while (true)
 		{
@@ -93,7 +93,7 @@ internal class RetryStrategy
 			}
 			catch (Exception e) when (attempt < MaxAttempts && !ct.IsCancellationRequested && _retryOn(e))
 			{
-				var delay = GetDelay(attempt);
+				TimeSpan delay = GetDelay(attempt);
 
 				_onRetry(attempt + 1, delay, e);
 
@@ -113,9 +113,9 @@ internal class RetryStrategy
 	[SuppressMessage("Security", "CA5394:Do not use insecure randomness", Justification = "The value only spreads retries apart.")]
 	protected virtual TimeSpan GetDelay(int attempt)
 	{
-		var backoff = Interval.TotalMilliseconds * Math.Pow(2, attempt - 1);
+		double backoff = Interval.TotalMilliseconds * Math.Pow(2, attempt - 1);
 
-		var jitter = JITTER_FACTOR * backoff * Random.Shared.NextDouble();
+		double jitter = JITTER_FACTOR * backoff * Random.Shared.NextDouble();
 
 		return TimeSpan.FromMilliseconds(backoff + jitter);
 	}
@@ -126,8 +126,5 @@ internal class RetryStrategy
 	/// <param name="delay">The delay before the next attempt.</param>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>A task that represents the asynchronous delay operation.</returns>
-	protected virtual Task DelayAsync(TimeSpan delay, CancellationToken ct)
-	{
-		return Task.Delay(delay, ct);
-	}
+	protected virtual Task DelayAsync(TimeSpan delay, CancellationToken ct) => Task.Delay(delay, ct);
 }

@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.OpenSearch;
 internal sealed class OpenSearchConnectionStringProvider : ContainerConnectionStringProvider<OpenSearchContainer, OpenSearchConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

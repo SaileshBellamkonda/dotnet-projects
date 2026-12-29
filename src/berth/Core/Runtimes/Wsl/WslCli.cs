@@ -11,7 +11,7 @@ internal static class WslCli
 	public const string EXECUTABLE = "wsl.exe";
 
 	// Without it wsl.exe writes its own messages and lists in UTF-16.
-	private static readonly Dictionary<string, string> Variables = new(StringComparer.Ordinal) { ["WSL_UTF8"] = "1" };
+	private static readonly Dictionary<string, string> _variables = new(StringComparer.Ordinal) { ["WSL_UTF8"] = "1" };
 
 	/// <summary>
 	/// Creates a command.
@@ -19,7 +19,7 @@ internal static class WslCli
 	/// <param name="arguments">The arguments.</param>
 	/// <returns>The command.</returns>
 	public static CliCommand Command(params IReadOnlyList<string> arguments)
-		=> new(EXECUTABLE, arguments) { Environment = Variables };
+		=> new(EXECUTABLE, arguments) { Environment = _variables };
 
 	/// <summary>
 	/// Creates a command that runs a program inside a distribution, as root and without a shell.

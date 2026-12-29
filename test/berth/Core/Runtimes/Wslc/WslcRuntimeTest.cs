@@ -9,10 +9,7 @@ public sealed class WslcRuntimeTest
 	/// The runtime states that it has none of the optional capabilities.
 	/// </summary>
 	[Fact]
-	public void RuntimeHasNoOptionalCapabilities()
-	{
-		Assert.Equal(RuntimeCapabilities.None, new WslcRuntime(new FakeCliRunner()).Capabilities);
-	}
+	public void RuntimeHasNoOptionalCapabilities() => Assert.Equal(RuntimeCapabilities.None, new WslcRuntime(new FakeCliRunner()).Capabilities);
 
 	/// <summary>
 	/// The version and the facts come from <c>wslc</c> itself.

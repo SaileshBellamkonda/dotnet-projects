@@ -8,9 +8,9 @@ namespace GoldBull.Berth.Networking;
 /// <remarks>The network has to exist on an engine before a member of that engine joins.</remarks>
 internal sealed class NetworkBridge : IAsyncDisposable
 {
-	private static readonly TimeSpan ReadyTimeout = TimeSpan.FromMinutes(2);
+	private static readonly TimeSpan _readyTimeout = TimeSpan.FromMinutes(2);
 
-	private static readonly TimeSpan ReadyInterval = TimeSpan.FromMilliseconds(500);
+	private static readonly TimeSpan _readyInterval = TimeSpan.FromMilliseconds(500);
 
 	private readonly SemaphoreSlim _gate = new(1, 1);
 
@@ -287,7 +287,7 @@ internal sealed class NetworkBridge : IAsyncDisposable
 	private static async Task<ushort> GetPublishedPortAsync(IContainerRuntime engine, string id, ushort containerPort, CancellationToken cancellationToken)
 	{
 		string key = string.Create(CultureInfo.InvariantCulture, $"{containerPort}/tcp");
-		long deadline = Environment.TickCount64 + (long)ReadyTimeout.TotalMilliseconds;
+		long deadline = Environment.TickCount64 + (long)_readyTimeout.TotalMilliseconds;
 
 		while (true)
 		{
@@ -307,14 +307,14 @@ internal sealed class NetworkBridge : IAsyncDisposable
 				throw new TimeoutException($"The '{engine.Name}' runtime published no port {key} of the stand-in '{id}'.");
 			}
 
-			await Task.Delay(ReadyInterval, cancellationToken)
+			await Task.Delay(_readyInterval, cancellationToken)
 				.ConfigureAwait(false);
 		}
 	}
 
 	private static async Task WaitForMessageAsync(IContainerRuntime engine, string id, string message, CancellationToken cancellationToken)
 	{
-		long deadline = Environment.TickCount64 + (long)ReadyTimeout.TotalMilliseconds;
+		long deadline = Environment.TickCount64 + (long)_readyTimeout.TotalMilliseconds;
 
 		while (true)
 		{
@@ -334,7 +334,7 @@ internal sealed class NetworkBridge : IAsyncDisposable
 				throw new TimeoutException($"The stand-in '{id}' on the '{engine.Name}' runtime did not become ready: {Encoding.UTF8.GetString(error.ToArray())}");
 			}
 
-			await Task.Delay(ReadyInterval, cancellationToken)
+			await Task.Delay(_readyInterval, cancellationToken)
 				.ConfigureAwait(false);
 		}
 	}

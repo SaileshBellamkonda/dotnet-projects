@@ -5,12 +5,14 @@ namespace GoldBull.Berth.Builders;
 
 /// <inheritdoc cref="ImageFromDockerfileBuilder" />
 /// <remarks>
+/// <para>
 /// Builds the Docker image with BuildKit (<c>docker buildx build</c>) instead of
 /// the Docker Engine API, which does not support it. Dockerfile instructions and
 /// options that require BuildKit, such as here-documents,
 /// <c>RUN --mount=type=secret</c> and <c># syntax=</c> frontends, are only
 /// available with this builder.
-///
+/// </para>
+/// <para>
 /// The Docker CLI runs inside a container. The build context is copied into the
 /// container, and the Docker socket is mounted to interact with the Docker host.
 /// This does not require a Docker CLI installation on the test host. The build
@@ -18,6 +20,7 @@ namespace GoldBull.Berth.Builders;
 /// <c>docker</c> buildx driver), which is also where the build cache is kept.
 /// The built image is written to the image store of the Docker daemon
 /// (<c>--load</c>), so it can be used like any other image.
+/// </para>
 /// </remarks>
 /// <example>
 ///   The default configuration is equivalent to:
@@ -83,60 +86,39 @@ public sealed class BuildKitImageFromDockerfileBuilder : AbstractBuilder<BuildKi
 	protected override IBuildKitImageFromDockerfileConfiguration DockerResourceConfiguration { get; }
 
 	/// <inheritdoc />
-	public BuildKitImageFromDockerfileBuilder WithName(string name)
-	{
-		return WithName(new DockerImage(name));
-	}
+	public BuildKitImageFromDockerfileBuilder WithName(string name) => WithName(new DockerImage(name));
 
 	/// <inheritdoc />
-	public BuildKitImageFromDockerfileBuilder WithName(IImage image)
-	{
-		return Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(image: image.ApplyImageNameSubstitution()));
-	}
+	public BuildKitImageFromDockerfileBuilder WithName(IImage image) => Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(image: image.ApplyImageNameSubstitution()));
 
 	/// <inheritdoc />
-	public BuildKitImageFromDockerfileBuilder WithContextDirectory(string contextDirectory)
-	{
-		return Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(contextDirectory: contextDirectory));
-	}
+	public BuildKitImageFromDockerfileBuilder WithContextDirectory(string contextDirectory) => Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(contextDirectory: contextDirectory));
 
 	/// <inheritdoc />
 	public BuildKitImageFromDockerfileBuilder WithDockerfile(string dockerfile)
 	{
-		var dockerfileFilePath = RegexPatterns.CurrentDirectoryPrefix().Replace(dockerfile, string.Empty);
+		string dockerfileFilePath = RegexPatterns.CurrentDirectoryPrefix().Replace(dockerfile, string.Empty);
 		return Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(dockerfile: dockerfileFilePath));
 	}
 
 	/// <inheritdoc />
-	public BuildKitImageFromDockerfileBuilder WithDockerfileDirectory(string dockerfileDirectory)
-	{
-		return Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(dockerfileDirectory: dockerfileDirectory));
-	}
+	public BuildKitImageFromDockerfileBuilder WithDockerfileDirectory(string dockerfileDirectory) => Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(dockerfileDirectory: dockerfileDirectory));
 
 	/// <inheritdoc />
 	public BuildKitImageFromDockerfileBuilder WithDockerfileDirectory(CommonDirectoryPath commonDirectoryPath, string dockerfileDirectory)
 	{
-		var dockerfileDirectoryPath = Path.Combine(commonDirectoryPath.DirectoryPath, dockerfileDirectory);
+		string dockerfileDirectoryPath = Path.Combine(commonDirectoryPath.DirectoryPath, dockerfileDirectory);
 		return Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(dockerfileDirectory: dockerfileDirectoryPath));
 	}
 
 	/// <inheritdoc />
-	public BuildKitImageFromDockerfileBuilder WithTarget(string target)
-	{
-		return Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(target: target));
-	}
+	public BuildKitImageFromDockerfileBuilder WithTarget(string target) => Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(target: target));
 
 	/// <inheritdoc />
-	public BuildKitImageFromDockerfileBuilder WithImageBuildPolicy(Func<ImageInspectResponse?, bool> imageBuildPolicy)
-	{
-		return Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(imageBuildPolicy: imageBuildPolicy));
-	}
+	public BuildKitImageFromDockerfileBuilder WithImageBuildPolicy(Func<ImageInspectResponse?, bool> imageBuildPolicy) => Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(imageBuildPolicy: imageBuildPolicy));
 
 	/// <inheritdoc />
-	public BuildKitImageFromDockerfileBuilder WithDeleteIfExists(bool deleteIfExists)
-	{
-		return Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(deleteIfExists: deleteIfExists));
-	}
+	public BuildKitImageFromDockerfileBuilder WithDeleteIfExists(bool deleteIfExists) => Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(deleteIfExists: deleteIfExists));
 
 	/// <inheritdoc />
 	public BuildKitImageFromDockerfileBuilder WithBuildArgument(string name, string value)
@@ -146,23 +128,23 @@ public sealed class BuildKitImageFromDockerfileBuilder : AbstractBuilder<BuildKi
 	}
 
 	/// <inheritdoc />
-	public BuildKitImageFromDockerfileBuilder WithPlatform(string platform)
-	{
-		return Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(platform: platform));
-	}
+	public BuildKitImageFromDockerfileBuilder WithPlatform(string platform) => Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(platform: platform));
 
 	/// <summary>
 	/// Sets a build secret.
 	/// </summary>
 	/// <remarks>
+	/// <para>
 	/// The Dockerfile mounts the build secret with
 	/// <c>RUN --mount=type=secret,id=&lt;id&gt;</c>, which makes it available at
 	/// <c>/run/secrets/&lt;id&gt;</c> for the duration of that instruction only.
 	/// BuildKit does not add the build secret to a layer of the built image.
-	///
+	/// </para>
+	/// <para>
 	/// The build secret value is copied into the Docker CLI container that runs the
 	/// image build. It is not part of the build context, and is not passed as a
 	/// build argument or an environment variable.
+	/// </para>
 	/// </remarks>
 	/// <param name="id">The build secret id (e.g., <c>--secret "id=aws,src=$HOME/.aws/credentials"</c>).</param>
 	/// <param name="value">The build secret value.</param>
@@ -177,14 +159,17 @@ public sealed class BuildKitImageFromDockerfileBuilder : AbstractBuilder<BuildKi
 	/// Sets a build secret.
 	/// </summary>
 	/// <remarks>
+	/// <para>
 	/// The Dockerfile mounts the build secret with
 	/// <c>RUN --mount=type=secret,id=&lt;id&gt;</c>, which makes it available at
 	/// <c>/run/secrets/&lt;id&gt;</c> for the duration of that instruction only.
 	/// BuildKit does not add the build secret to a layer of the built image.
-	///
+	/// </para>
+	/// <para>
 	/// The build secret value is copied into the Docker CLI container that runs the
 	/// image build. It is not part of the build context, and is not passed as a
 	/// build argument or an environment variable.
+	/// </para>
 	/// </remarks>
 	/// <param name="id">The build secret id (e.g., <c>--secret "id=aws,src=$HOME/.aws/credentials"</c>).</param>
 	/// <param name="source">The file on the test host that contains the build secret value.</param>
@@ -199,14 +184,17 @@ public sealed class BuildKitImageFromDockerfileBuilder : AbstractBuilder<BuildKi
 	/// Sets an SSH agent socket or private key to expose to the build.
 	/// </summary>
 	/// <remarks>
+	/// <para>
 	/// The Dockerfile mounts it with <c>RUN --mount=type=ssh,id=&lt;id&gt;</c>. Use
 	/// the id <c>default</c> for a mount that does not name an id.
-	///
+	/// </para>
+	/// <para>
 	/// Each path is bind-mounted read-only into the Docker CLI container, keeping
 	/// the path it has on the test host. The Docker daemon resolves the mount
 	/// source, so the paths must exist on the host that runs the Docker daemon.
 	/// At least one path is required, because the Docker CLI container does not
 	/// run an SSH agent that an id without a path could resolve to.
+	/// </para>
 	/// </remarks>
 	/// <param name="id">The SSH id (e.g., <c>--ssh "default=$SSH_AUTH_SOCK"</c>).</param>
 	/// <param name="paths">A list of SSH agent socket or private key paths on the test host.</param>
@@ -227,10 +215,7 @@ public sealed class BuildKitImageFromDockerfileBuilder : AbstractBuilder<BuildKi
 	}
 
 	/// <inheritdoc />
-	protected override BuildKitImageFromDockerfileBuilder Init()
-	{
-		return base.Init().WithImageBuildPolicy(PullPolicy.Always).WithDockerfile("Dockerfile").WithDockerfileDirectory(Directory.GetCurrentDirectory()).WithName(new DockerImage(string.Join("/", "localhost", "gb-berth", Guid.NewGuid().ToString("D"))));
-	}
+	protected override BuildKitImageFromDockerfileBuilder Init() => base.Init().WithImageBuildPolicy(PullPolicy.Always).WithDockerfile("Dockerfile").WithDockerfileDirectory(Directory.GetCurrentDirectory()).WithName(new DockerImage(string.Join("/", "localhost", "gb-berth", Guid.NewGuid().ToString("D"))));
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -239,7 +224,7 @@ public sealed class BuildKitImageFromDockerfileBuilder : AbstractBuilder<BuildKi
 
 		const string reuseNotSupported = "Building an image does not support the reuse feature. To keep the built image, disable the cleanup.";
 		_ = Guard.Argument(DockerResourceConfiguration, nameof(DockerResourceConfiguration.Reuse))
-			.ThrowIf(argument => argument.Value.Reuse.HasValue && argument.Value.Reuse.Value, argument => new ArgumentException(reuseNotSupported, argument.Name));
+			.ThrowIf(argument => argument.Value.Reuse == true, argument => new ArgumentException(reuseNotSupported, argument.Name));
 
 		_ = Guard.Argument(DockerResourceConfiguration.CliImage, nameof(DockerResourceConfiguration.CliImage))
 			.NotNull();
@@ -266,26 +251,17 @@ public sealed class BuildKitImageFromDockerfileBuilder : AbstractBuilder<BuildKi
 	}
 
 	/// <inheritdoc />
-	protected override BuildKitImageFromDockerfileBuilder Clone(IResourceConfiguration<ImageBuildParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(resourceConfiguration));
-	}
+	protected override BuildKitImageFromDockerfileBuilder Clone(IResourceConfiguration<ImageBuildParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override BuildKitImageFromDockerfileBuilder Merge(IBuildKitImageFromDockerfileConfiguration oldValue, IBuildKitImageFromDockerfileConfiguration newValue)
-	{
-		return new BuildKitImageFromDockerfileBuilder(new BuildKitImageFromDockerfileConfiguration(oldValue, newValue));
-	}
+	protected override BuildKitImageFromDockerfileBuilder Merge(IBuildKitImageFromDockerfileConfiguration oldValue, IBuildKitImageFromDockerfileConfiguration newValue) => new(new BuildKitImageFromDockerfileConfiguration(oldValue, newValue));
 
 	/// <summary>
 	/// Sets the Docker CLI image that runs the image build.
 	/// </summary>
 	/// <param name="cliImage">The Docker CLI image.</param>
 	/// <returns>A configured instance of <see cref="BuildKitImageFromDockerfileBuilder" />.</returns>
-	private BuildKitImageFromDockerfileBuilder WithCliImage(IImage cliImage)
-	{
-		return Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(cliImage: cliImage));
-	}
+	private BuildKitImageFromDockerfileBuilder WithCliImage(IImage cliImage) => Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(cliImage: cliImage));
 
 	/// <summary>
 	/// Gets the path of the file inside the Docker CLI container that contains the
@@ -298,40 +274,28 @@ public sealed class BuildKitImageFromDockerfileBuilder : AbstractBuilder<BuildKi
 	/// </remarks>
 	/// <param name="id">The build secret id.</param>
 	/// <returns>The path of the file inside the Docker CLI container.</returns>
-	private static string GetSecretFilePath(string id)
-	{
-		return string.Join("/", string.Empty, "tmp", "gb-berth", "secrets", id);
-	}
+	private static string GetSecretFilePath(string id) => string.Join("/", string.Empty, "tmp", "gb-berth", "secrets", id);
 
 	/// <summary>
 	/// Gets the SSH agent socket and private key paths of all SSH ids.
 	/// </summary>
 	/// <param name="ssh">A dictionary of SSH agent sockets or private keys.</param>
 	/// <returns>The SSH agent socket and private key paths.</returns>
-	private static IEnumerable<string> GetSshPaths(IReadOnlyDictionary<string, IEnumerable<string>> ssh)
-	{
-		return ssh.Values.SelectMany(paths => paths);
-	}
+	private static IEnumerable<string> GetSshPaths(IReadOnlyDictionary<string, IEnumerable<string>> ssh) => ssh.Values.SelectMany(paths => paths);
 
 	/// <summary>
 	/// Checks whether a build secret or SSH id is valid or not.
 	/// </summary>
 	/// <param name="id">The build secret or SSH id.</param>
 	/// <returns>True if the id is valid; otherwise, false.</returns>
-	private static bool IsIdValid(string id)
-	{
-		return !string.IsNullOrEmpty(id) && RegexPatterns.BuildSecretId().IsMatch(id);
-	}
+	private static bool IsIdValid(string id) => !string.IsNullOrEmpty(id) && RegexPatterns.BuildSecretId().IsMatch(id);
 
 	/// <summary>
 	/// Checks whether the file that contains the build secret value is missing or not.
 	/// </summary>
 	/// <param name="secret">The resource mapping that provides the build secret value.</param>
 	/// <returns>True if the build secret reads its value from a file that does not exist; otherwise, false.</returns>
-	private static bool IsSecretSourceMissing(IResourceMapping secret)
-	{
-		return !string.IsNullOrEmpty(secret.Source) && !File.Exists(secret.Source);
-	}
+	private static bool IsSecretSourceMissing(IResourceMapping secret) => !string.IsNullOrEmpty(secret.Source) && !File.Exists(secret.Source);
 
 	/// <summary>
 	/// Checks whether an SSH id is missing its socket and private key paths or not.
@@ -342,10 +306,7 @@ public sealed class BuildKitImageFromDockerfileBuilder : AbstractBuilder<BuildKi
 	/// </remarks>
 	/// <param name="ssh">The SSH id and its socket and private key paths.</param>
 	/// <returns>True if the SSH id does not set a path or sets an empty path; otherwise, false.</returns>
-	private static bool IsSshPathMissing(KeyValuePair<string, IEnumerable<string>> ssh)
-	{
-		return !ssh.Value.Any() || ssh.Value.Any(string.IsNullOrEmpty);
-	}
+	private static bool IsSshPathMissing(KeyValuePair<string, IEnumerable<string>> ssh) => !ssh.Value.Any() || ssh.Value.Any(string.IsNullOrEmpty);
 
 	/// <summary>
 	/// Checks whether an SSH agent socket or private key path is invalid or not.
@@ -356,8 +317,5 @@ public sealed class BuildKitImageFromDockerfileBuilder : AbstractBuilder<BuildKi
 	/// </remarks>
 	/// <param name="path">The SSH agent socket or private key path.</param>
 	/// <returns>True if the path is invalid; otherwise, false.</returns>
-	private static bool IsPathInvalid(string path)
-	{
-		return path.IndexOf(',', StringComparison.Ordinal) > -1;
-	}
+	private static bool IsPathInvalid(string path) => path.IndexOf(',', StringComparison.Ordinal) > -1;
 }

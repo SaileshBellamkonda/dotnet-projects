@@ -23,15 +23,15 @@ internal static class DockerApiError
 	{
 		if (exception is DockerApiException dockerApiException)
 		{
-			var statusCode = (int)dockerApiException.StatusCode;
-			return statusCode == (int)HttpStatusCode.RequestTimeout || statusCode == TOO_MANY_REQUESTS || (statusCode >= 500 && statusCode < 600);
+			int statusCode = (int)dockerApiException.StatusCode;
+			return statusCode is ((int)HttpStatusCode.RequestTimeout) or TOO_MANY_REQUESTS or (>= 500 and < 600);
 		}
 
 		return exception is OperationCanceledException
-			|| exception is HttpRequestException
-			|| exception is IOException
-			|| exception is SocketException
-			|| exception is TimeoutException;
+			or HttpRequestException
+			or IOException
+			or SocketException
+			or TimeoutException;
 	}
 
 	/// <summary>

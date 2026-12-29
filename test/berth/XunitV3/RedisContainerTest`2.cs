@@ -9,10 +9,7 @@ namespace GoldBull.Berth.Xunit.Example2;
 public sealed class RedisContainerFixture(IMessageSink messageSink)
 	: ContainerFixture<RedisBuilder, RedisContainer>(messageSink)
 {
-	protected override RedisBuilder Configure()
-	{
-		return new RedisBuilder("redis:7.0");
-	}
+	protected override RedisBuilder Configure() => new("redis:7.0");
 }
 // # --8<-- [end:ConfigureRedisContainer]
 
@@ -28,7 +25,7 @@ public sealed partial class RedisContainerTest
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task Test1()
 	{
-		using var redis = await ConnectionMultiplexer.ConnectAsync(fixture.Container.GetConnectionString());
+		using ConnectionMultiplexer redis = await ConnectionMultiplexer.ConnectAsync(fixture.Container.GetConnectionString());
 		await redis.GetDatabase().StringSetAsync("key", "value");
 		Assert.True(redis.IsConnected);
 	}
@@ -38,8 +35,8 @@ public sealed partial class RedisContainerTest
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task Test2()
 	{
-		using var redis = await ConnectionMultiplexer.ConnectAsync(fixture.Container.GetConnectionString());
-		var redisValue = await redis.GetDatabase().StringGetAsync("key");
+		using ConnectionMultiplexer redis = await ConnectionMultiplexer.ConnectAsync(fixture.Container.GetConnectionString());
+		RedisValue redisValue = await redis.GetDatabase().StringGetAsync("key");
 		Assert.Equal("value", redisValue);
 	}
 	// # --8<-- [end:RunTests]

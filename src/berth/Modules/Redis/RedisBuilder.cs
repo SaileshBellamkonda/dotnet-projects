@@ -67,29 +67,17 @@ public sealed class RedisBuilder : ContainerBuilder<RedisBuilder, RedisContainer
 	}
 
 	/// <inheritdoc />
-	protected override RedisBuilder Init()
-	{
-		return base.Init()
+	protected override RedisBuilder Init() => base.Init()
 			.WithPortBinding(REDIS_PORT, true)
 			.WithConnectionStringProvider(() => new RedisConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilCommandIsCompleted("redis-cli", "ping"));
-	}
 
 	/// <inheritdoc />
-	protected override RedisBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new RedisConfiguration(resourceConfiguration));
-	}
+	protected override RedisBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new RedisConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override RedisBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new RedisConfiguration(resourceConfiguration));
-	}
+	protected override RedisBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new RedisConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override RedisBuilder Merge(RedisConfiguration oldValue, RedisConfiguration newValue)
-	{
-		return new RedisBuilder(new RedisConfiguration(oldValue, newValue));
-	}
+	protected override RedisBuilder Merge(RedisConfiguration oldValue, RedisConfiguration newValue) => new(new RedisConfiguration(oldValue, newValue));
 }

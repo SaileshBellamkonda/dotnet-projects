@@ -7,18 +7,14 @@ namespace GoldBull.Berth.Containers;
 /// Represents an exception that is thrown when a Docker Compose service port is
 /// not exposed.
 /// </summary>
+/// <remarks>
+/// Initializes a new instance of the <see cref="ComposeServiceNotExposedException" /> class.
+/// </remarks>
+/// <param name="serviceName">The Docker Compose service name.</param>
+/// <param name="servicePort">The Docker Compose service port.</param>
 [SuppressMessage("Design", "CA1032:Implement standard exception constructors", Justification = "The exception keeps the constructors of the public API it was copied with.")]
 [SuppressMessage("Roslynator", "RCS1194:Implement exception constructors", Justification = "The exception keeps the constructors of the public API it was copied with.")]
 [PublicAPI]
-public sealed class ComposeServiceNotExposedException : InvalidOperationException
+public sealed class ComposeServiceNotExposedException(string serviceName, ushort servicePort) : InvalidOperationException($"The port {servicePort} of the Docker Compose service '{serviceName}' is not exposed. Expose the service port using the builder method WithExposedService(string, ushort).")
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="ComposeServiceNotExposedException" /> class.
-	/// </summary>
-	/// <param name="serviceName">The Docker Compose service name.</param>
-	/// <param name="servicePort">The Docker Compose service port.</param>
-	public ComposeServiceNotExposedException(string serviceName, ushort servicePort)
-		: base($"The port {servicePort} of the Docker Compose service '{serviceName}' is not exposed. Expose the service port using the builder method WithExposedService(string, ushort).")
-	{
-	}
 }

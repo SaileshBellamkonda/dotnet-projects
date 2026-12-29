@@ -80,10 +80,7 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 	/// </remarks>
 	/// <param name="database">The Oracle database.</param>
 	/// <returns>A configured instance of <see cref="OracleBuilder" />.</returns>
-	public OracleBuilder WithDatabase(string database)
-	{
-		return Merge(DockerResourceConfiguration, new OracleConfiguration(database: database));
-	}
+	public OracleBuilder WithDatabase(string database) => Merge(DockerResourceConfiguration, new OracleConfiguration(database: database));
 
 	/// <summary>
 	/// Sets the Oracle username.
@@ -93,11 +90,8 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 	/// </remarks>
 	/// <param name="username">The Oracle username.</param>
 	/// <returns>A configured instance of <see cref="OracleBuilder" />.</returns>
-	public OracleBuilder WithUsername(string username)
-	{
-		return Merge(DockerResourceConfiguration, new OracleConfiguration(username: username))
+	public OracleBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new OracleConfiguration(username: username))
 			.WithEnvironment("APP_USER", username);
-	}
 
 	/// <summary>
 	/// Sets the Oracle password.
@@ -107,20 +101,17 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 	/// </remarks>
 	/// <param name="password">The Oracle password.</param>
 	/// <returns>A configured instance of <see cref="OracleBuilder" />.</returns>
-	public OracleBuilder WithPassword(string password)
-	{
-		return Merge(DockerResourceConfiguration, new OracleConfiguration(password: password))
+	public OracleBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new OracleConfiguration(password: password))
 			.WithEnvironment("ORACLE_PWD", password)
 			.WithEnvironment("ORACLE_PASSWORD", password)
 			.WithEnvironment("APP_USER_PASSWORD", password);
-	}
 
 	/// <inheritdoc />
 	public override OracleContainer Build()
 	{
 		Validate();
 
-		var defaultServiceName = GetDefaultServiceName();
+		string defaultServiceName = GetDefaultServiceName();
 		if (DockerResourceConfiguration.Database == null)
 		{
 			return new OracleContainer(WithDatabase(defaultServiceName).DockerResourceConfiguration);
@@ -135,16 +126,13 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 	}
 
 	/// <inheritdoc />
-	protected override OracleBuilder Init()
-	{
-		return base.Init()
+	protected override OracleBuilder Init() => base.Init()
 			.WithPortBinding(ORACLE_PORT, true)
 			.WithUsername(DEFAULT_USERNAME)
 			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new OracleConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged(READY_MESSAGE))
 			.WithStartupCallback(CreateApplicationUserAsync);
-	}
 
 	/// <summary>
 	/// Creates the configured user in the configured database, unless the image has done so or the user is an administrator.
@@ -211,7 +199,7 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 
 		base.Validate();
 
-		Predicate<OracleConfiguration> databaseConfigurationNotSupported = value =>
+		static bool databaseConfigurationNotSupported(OracleConfiguration value) =>
 			value.Database != null && value.Image.MatchVersion(v => v.Major < 18);
 
 		_ = Guard.Argument(DockerResourceConfiguration, nameof(DockerResourceConfiguration.Database))
@@ -227,22 +215,13 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 	}
 
 	/// <inheritdoc />
-	protected override OracleBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new OracleConfiguration(resourceConfiguration));
-	}
+	protected override OracleBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new OracleConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override OracleBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new OracleConfiguration(resourceConfiguration));
-	}
+	protected override OracleBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new OracleConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override OracleBuilder Merge(OracleConfiguration oldValue, OracleConfiguration newValue)
-	{
-		return new OracleBuilder(new OracleConfiguration(oldValue, newValue));
-	}
+	protected override OracleBuilder Merge(OracleConfiguration oldValue, OracleConfiguration newValue) => new(new OracleConfiguration(oldValue, newValue));
 
 	private string GetDefaultServiceName()
 	{

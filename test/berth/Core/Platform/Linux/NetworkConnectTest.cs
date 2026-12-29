@@ -12,13 +12,13 @@ public sealed class NetworkConnectTest
 		RuntimeSkips.IfNoNetworkConnect();
 
 		// Given
-		await using var networkByName = new NetworkBuilder()
+		await using INetwork networkByName = new NetworkBuilder()
 			.Build();
 
-		await using var networkByReference = new NetworkBuilder()
+		await using INetwork networkByReference = new NetworkBuilder()
 			.Build();
 
-		await using var container = new ContainerBuilder(CommonImages.Alpine)
+		await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 			.WithCommand(CommonCommands.SleepInfinity)
 			.Build();
 
@@ -31,7 +31,7 @@ public sealed class NetworkConnectTest
 		await container.StartAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var runtime = RuntimeProvider.Get(null);
+		IContainerRuntime runtime = RuntimeProvider.Get(null);
 
 		// When
 		await container.ConnectAsync(networkByName.Name, TestContext.Current.CancellationToken)
@@ -40,7 +40,7 @@ public sealed class NetworkConnectTest
 		await container.ConnectAsync(networkByReference, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var response = await runtime.Containers.InspectAsync(container.Id, TestContext.Current.CancellationToken)
+		ContainerInspectResponse response = await runtime.Containers.InspectAsync(container.Id, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then

@@ -4,20 +4,14 @@
 namespace GoldBull.Berth.Modules.Elasticsearch;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="ElasticsearchContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class ElasticsearchContainer : DockerContainer
+public sealed class ElasticsearchContainer(ElasticsearchConfiguration configuration) : DockerContainer(configuration)
 {
-	private readonly ElasticsearchConfiguration _configuration;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="ElasticsearchContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public ElasticsearchContainer(ElasticsearchConfiguration configuration)
-		: base(configuration)
-	{
-		_configuration = configuration;
-	}
+	private readonly ElasticsearchConfiguration _configuration = configuration;
 
 	/// <summary>
 	/// Gets the Elasticsearch connection string.
@@ -29,10 +23,12 @@ public sealed class ElasticsearchContainer : DockerContainer
 	/// <returns>The Elasticsearch connection string.</returns>
 	public string GetConnectionString()
 	{
-		var scheme = _configuration.TlsEnabled ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
-		var endpoint = new UriBuilder(scheme, Hostname, GetMappedPublicPort(ElasticsearchBuilder.ELASTICSEARCH_HTTPS_PORT));
-		endpoint.UserName = _configuration.Username;
-		endpoint.Password = _configuration.Password;
+		string scheme = _configuration.TlsEnabled ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
+		var endpoint = new UriBuilder(scheme, Hostname, GetMappedPublicPort(ElasticsearchBuilder.ELASTICSEARCH_HTTPS_PORT))
+		{
+			UserName = _configuration.Username,
+			Password = _configuration.Password
+		};
 		return endpoint.ToString();
 	}
 
@@ -67,7 +63,7 @@ public sealed class ElasticsearchContainer : DockerContainer
 	public string GetOtlpEndpoint()
 	{
 		const string otlpPath = "/_otlp/";
-		var scheme = _configuration.TlsEnabled ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
+		string scheme = _configuration.TlsEnabled ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
 		return new UriBuilder(scheme, Hostname, GetMappedPublicPort(ElasticsearchBuilder.ELASTICSEARCH_HTTPS_PORT), otlpPath).ToString();
 	}
 
@@ -84,7 +80,7 @@ public sealed class ElasticsearchContainer : DockerContainer
 	/// <returns>Task that completes when the certificate has been read, returning the Elasticsearch HTTP certificate authority (CA).</returns>
 	public async Task<X509Certificate2> GetCertificateAsync(CancellationToken ct = default)
 	{
-		var certificateBytes = await ReadFileAsync(ElasticsearchBuilder.ELASTICSEARCH_HTTP_CA_CERTIFICATE_FILE_PATH, ct)
+		byte[] certificateBytes = await ReadFileAsync(ElasticsearchBuilder.ELASTICSEARCH_HTTP_CA_CERTIFICATE_FILE_PATH, ct)
 			.ConfigureAwait(false);
 
 		return X509Certificate2.CreateFromPem(Encoding.Default.GetString(certificateBytes));

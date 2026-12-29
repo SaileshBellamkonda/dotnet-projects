@@ -122,10 +122,7 @@ public sealed class MailpitBuilder : ContainerBuilder<MailpitBuilder, MailpitCon
 	/// </summary>
 	/// <param name="maxMessages">The maximum number of messages to store.</param>
 	/// <returns>A configured <see cref="MailpitBuilder" /> instance.</returns>
-	public MailpitBuilder WithMaxMessages(uint maxMessages)
-	{
-		return WithEnvironment("MP_MAX_MESSAGES", maxMessages.ToString(CultureInfo.InvariantCulture));
-	}
+	public MailpitBuilder WithMaxMessages(uint maxMessages) => WithEnvironment("MP_MAX_MESSAGES", maxMessages.ToString(CultureInfo.InvariantCulture));
 
 	/// <inheritdoc />
 	public override MailpitContainer Build()
@@ -135,30 +132,18 @@ public sealed class MailpitBuilder : ContainerBuilder<MailpitBuilder, MailpitCon
 	}
 
 	/// <inheritdoc />
-	protected override MailpitBuilder Init()
-	{
-		return base.Init()
+	protected override MailpitBuilder Init() => base.Init()
 			.WithPortBinding(SMTP_PORT, true)
 			.WithPortBinding(WEB_PORT, true)
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPath("/readyz").ForPort(WEB_PORT)));
-	}
 
 	/// <inheritdoc />
-	protected override MailpitBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new MailpitConfiguration(resourceConfiguration));
-	}
+	protected override MailpitBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new MailpitConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override MailpitBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new MailpitConfiguration(resourceConfiguration));
-	}
+	protected override MailpitBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new MailpitConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override MailpitBuilder Merge(MailpitConfiguration oldValue, MailpitConfiguration newValue)
-	{
-		return new MailpitBuilder(new MailpitConfiguration(oldValue, newValue));
-	}
+	protected override MailpitBuilder Merge(MailpitConfiguration oldValue, MailpitConfiguration newValue) => new(new MailpitConfiguration(oldValue, newValue));
 }

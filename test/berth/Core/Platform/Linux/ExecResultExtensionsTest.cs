@@ -9,26 +9,20 @@ public sealed class ExecResultExtensionsTest : IAsyncLifetime
 		.WithCommand(CommonCommands.SleepInfinity)
 		.Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _container.StartAsync()
+	public async ValueTask InitializeAsync() => await _container.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _container.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _container.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task ExecAsyncShouldSucceedWhenCommandReturnsZeroExitCode()
 	{
 		// Given
-		var command = new[] { "true" };
+		string[] command = new[] { "true" };
 
 		// When
-		var exception = await Record.ExceptionAsync(() => _container.ExecAsync(command, TestContext.Current.CancellationToken)
+		Exception? exception = await Record.ExceptionAsync(() => _container.ExecAsync(command, TestContext.Current.CancellationToken)
 			.ThrowOnFailure())
 			.ConfigureAwait(true);
 
@@ -41,10 +35,10 @@ public sealed class ExecResultExtensionsTest : IAsyncLifetime
 	public async Task ExecAsyncShouldThrowExecFailedExceptionWhenCommandFails()
 	{
 		// Given
-		var command = new[] { "/bin/sh", "-c", "echo out; echo err >&2; exit 1" };
+		string[] command = new[] { "/bin/sh", "-c", "echo out; echo err >&2; exit 1" };
 
 		// When
-		var exception = await Assert.ThrowsAsync<ExecFailedException>(() => _container.ExecAsync(command, TestContext.Current.CancellationToken)
+		ExecFailedException exception = await Assert.ThrowsAsync<ExecFailedException>(() => _container.ExecAsync(command, TestContext.Current.CancellationToken)
 			.ThrowOnFailure())
 			.ConfigureAwait(true);
 

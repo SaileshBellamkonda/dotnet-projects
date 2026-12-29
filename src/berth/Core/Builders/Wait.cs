@@ -14,18 +14,12 @@ public static class Wait
 	/// </summary>
 	/// <returns>Implementation of <see cref="IWaitForContainerOS" /> for Unix containers.</returns>
 	[PublicAPI]
-	public static IWaitForContainerOS ForUnixContainer()
-	{
-		return new WaitForContainerUnix();
-	}
+	public static IWaitForContainerOS ForUnixContainer() => new WaitForContainerUnix();
 
 	/// <summary>
 	/// Returns the pre-configured wait strategies for Windows containers.
 	/// </summary>
 	/// <returns>Implementation of <see cref="IWaitForContainerOS" /> for Windows containers.</returns>
 	[PublicAPI]
-	public static IWaitForContainerOS ForWindowsContainer()
-	{
-		return new WaitForContainerWindows();
-	}
+	public static IWaitForContainerOS ForWindowsContainer() => new WaitForContainerWindows();
 }

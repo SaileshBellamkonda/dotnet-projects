@@ -139,9 +139,9 @@ public class ContainerConfiguration : ResourceConfiguration<CreateContainerParam
 		WaitStrategies = BuildConfiguration.Combine<IEnumerable<WaitStrategy>>(oldValue.WaitStrategies, newValue.WaitStrategies);
 		StartupCallback = BuildConfiguration.Combine(oldValue.StartupCallback, newValue.StartupCallback);
 		ConnectionStringProviderFactory = BuildConfiguration.Combine(oldValue.ConnectionStringProviderFactory, newValue.ConnectionStringProviderFactory);
-		AutoRemove = (oldValue.AutoRemove.HasValue && oldValue.AutoRemove.Value) || (newValue.AutoRemove.HasValue && newValue.AutoRemove.Value);
-		Privileged = (oldValue.Privileged.HasValue && oldValue.Privileged.Value) || (newValue.Privileged.HasValue && newValue.Privileged.Value);
-		PauseSupport = (oldValue.PauseSupport.HasValue && oldValue.PauseSupport.Value) || (newValue.PauseSupport.HasValue && newValue.PauseSupport.Value);
+		AutoRemove = (oldValue.AutoRemove == true) || (newValue.AutoRemove == true);
+		Privileged = (oldValue.Privileged == true) || (newValue.Privileged == true);
+		PauseSupport = (oldValue.PauseSupport == true) || (newValue.PauseSupport == true);
 	}
 
 	/// <inheritdoc />

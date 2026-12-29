@@ -4,18 +4,14 @@
 namespace GoldBull.Berth.Modules.RustFs;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="RustFsContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class RustFsContainer : DockerContainer
+public sealed class RustFsContainer(RustFsConfiguration configuration) : DockerContainer(configuration)
 {
-	private readonly RustFsConfiguration _configuration;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="RustFsContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public RustFsContainer(RustFsConfiguration configuration)
-		: base(configuration)
-		=> _configuration = configuration;
+	private readonly RustFsConfiguration _configuration = configuration;
 
 	/// <summary>
 	/// Gets the URL of the S3 API.

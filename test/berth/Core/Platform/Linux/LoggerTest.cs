@@ -6,24 +6,16 @@ namespace GoldBull.Berth.Tests;
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
 [SuppressMessage("Naming", "CA1711:Identifiers should not have incorrect suffix", Justification = "The name states what the type stands for in the tests.")]
-public abstract class LoggerTest : IAsyncLifetime
+public abstract class LoggerTest(FakeLogger fakeLogger) : IAsyncLifetime
 {
-	private readonly FakeLogger _fakeLogger;
+	private readonly FakeLogger _fakeLogger = fakeLogger;
 
-	protected LoggerTest(FakeLogger fakeLogger)
-	{
-		_fakeLogger = fakeLogger;
-	}
-
-	public async ValueTask InitializeAsync()
-	{
-		await new ContainerBuilder(CommonImages.Alpine)
+	public async ValueTask InitializeAsync() => await new ContainerBuilder(CommonImages.Alpine)
 			.WithCommand(CommonCommands.SleepInfinity)
 			.WithLogger(_fakeLogger)
 			.Build()
 			.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -37,15 +29,9 @@ public abstract class LoggerTest : IAsyncLifetime
 	[InlineData(0)]
 	[InlineData(1)]
 	[InlineData(2)]
-	public void LogContainerRuntimeInformationOnce(int _)
-	{
-		Assert.Contains("Connected to Docker", _fakeLogger.Collector.GetSnapshot()[0].Message, StringComparison.Ordinal);
-	}
+	public void LogContainerRuntimeInformationOnce(int _) => Assert.Contains("Connected to Docker", _fakeLogger.Collector.GetSnapshot()[0].Message, StringComparison.Ordinal);
 
-	protected virtual ValueTask DisposeAsyncCore()
-	{
-		return ValueTask.CompletedTask;
-	}
+	protected virtual ValueTask DisposeAsyncCore() => ValueTask.CompletedTask;
 
 	[UsedImplicitly]
 	public sealed class SingleInstanceTest : LoggerTest
@@ -57,32 +43,20 @@ public abstract class LoggerTest : IAsyncLifetime
 	}
 
 	[UsedImplicitly]
-	public sealed class SharedInstanceTest : LoggerTest, IClassFixture<SharedInstance>
+	public sealed class SharedInstanceTest(LoggerTest.SharedInstance sharedInstance) : LoggerTest(sharedInstance), IClassFixture<SharedInstance>
 	{
-		public SharedInstanceTest(SharedInstance sharedInstance)
-			: base(sharedInstance)
-		{
-		}
 	}
 
 	[UsedImplicitly]
 	[Collection(nameof(SharedCollection))]
-	public sealed class SharedCollectionTest1 : LoggerTest
+	public sealed class SharedCollectionTest1(LoggerTest.SharedInstance sharedInstance) : LoggerTest(sharedInstance)
 	{
-		public SharedCollectionTest1(SharedInstance sharedInstance)
-			: base(sharedInstance)
-		{
-		}
 	}
 
 	[UsedImplicitly]
 	[Collection(nameof(SharedCollection))]
-	public sealed class SharedCollectionTest2 : LoggerTest
+	public sealed class SharedCollectionTest2(LoggerTest.SharedInstance sharedInstance) : LoggerTest(sharedInstance)
 	{
-		public SharedCollectionTest2(SharedInstance sharedInstance)
-			: base(sharedInstance)
-		{
-		}
 	}
 
 	public sealed class SingleInstance : FakeLogger

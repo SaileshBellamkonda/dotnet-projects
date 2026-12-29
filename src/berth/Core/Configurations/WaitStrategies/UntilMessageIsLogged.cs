@@ -3,25 +3,20 @@
 
 namespace GoldBull.Berth.Configurations;
 
-internal class UntilMessageIsLogged : IWaitUntil
+internal class UntilMessageIsLogged(Regex pattern) : IWaitUntil
 {
-	private readonly Regex _pattern;
+	private readonly Regex _pattern = pattern;
 
 	public UntilMessageIsLogged(string pattern)
 		: this(new Regex(pattern))
 	{
 	}
 
-	public UntilMessageIsLogged(Regex pattern)
-	{
-		_pattern = pattern;
-	}
-
 	public async Task<bool> UntilAsync(IContainer container)
 	{
-		var maxTime = container.StoppedTime > container.CreatedTime ? container.StoppedTime : container.CreatedTime;
+		DateTime maxTime = container.StoppedTime > container.CreatedTime ? container.StoppedTime : container.CreatedTime;
 
-		var (stdout, stderr) = await container.GetLogsAsync(since: maxTime, timestampsEnabled: false)
+		(string? stdout, string? stderr) = await container.GetLogsAsync(since: maxTime, timestampsEnabled: false)
 			.ConfigureAwait(false);
 
 		return _pattern.IsMatch(stdout) || _pattern.IsMatch(stderr);

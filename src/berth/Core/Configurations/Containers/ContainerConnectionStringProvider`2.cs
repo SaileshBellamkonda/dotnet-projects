@@ -32,27 +32,18 @@ public abstract class ContainerConnectionStringProvider<TContainerEntity, TConfi
 	/// <inheritdoc />
 	/// <exception cref="ConnectionStringNotAvailableException">Thrown when the requested connection string is not available.</exception>
 	/// <exception cref="ConnectionStringModeNotSupportedException">Thrown when the requested connection mode is not supported.</exception>
-	public virtual string GetConnectionString(ConnectionMode connectionMode = ConnectionMode.Host)
+	public virtual string GetConnectionString(ConnectionMode connectionMode = ConnectionMode.Host) => connectionMode switch
 	{
-		switch (connectionMode)
-		{
-			case ConnectionMode.Host:
-				return GetRequiredConnectionString(GetHostConnectionString(), ConnectionMode.Host);
-			case ConnectionMode.Container:
-				return GetRequiredConnectionString(GetContainerConnectionString(), ConnectionMode.Container);
-			default:
-				throw new ConnectionStringModeNotSupportedException(connectionMode, GetType());
-		}
-	}
+		ConnectionMode.Host => GetRequiredConnectionString(GetHostConnectionString(), ConnectionMode.Host),
+		ConnectionMode.Container => GetRequiredConnectionString(GetContainerConnectionString(), ConnectionMode.Container),
+		_ => throw new ConnectionStringModeNotSupportedException(connectionMode, GetType()),
+	};
 
 	/// <inheritdoc />
 	/// <exception cref="ConnectionStringNotAvailableException">Thrown when the requested connection string is not available.</exception>
 	/// <exception cref="ConnectionStringModeNotSupportedException">Thrown when the requested connection mode is not supported.</exception>
 	/// <exception cref="ConnectionStringNameNotSupportedException">Thrown when the requested connection string name is not supported.</exception>
-	public virtual string GetConnectionString(string name, ConnectionMode connectionMode = ConnectionMode.Host)
-	{
-		return string.IsNullOrEmpty(name) ? GetConnectionString(connectionMode) : throw new ConnectionStringNameNotSupportedException(name, GetType());
-	}
+	public virtual string GetConnectionString(string name, ConnectionMode connectionMode = ConnectionMode.Host) => string.IsNullOrEmpty(name) ? GetConnectionString(connectionMode) : throw new ConnectionStringNameNotSupportedException(name, GetType());
 
 	/// <summary>
 	/// Gets the host connection string.
@@ -64,10 +55,7 @@ public abstract class ContainerConnectionStringProvider<TContainerEntity, TConfi
 	/// Gets the container connection string.
 	/// </summary>
 	/// <returns>The container connection string.</returns>
-	protected virtual string GetContainerConnectionString()
-	{
-		throw new ConnectionStringModeNotSupportedException(ConnectionMode.Container, GetType());
-	}
+	protected virtual string GetContainerConnectionString() => throw new ConnectionStringModeNotSupportedException(ConnectionMode.Container, GetType());
 
 	/// <summary>
 	/// Ensures the connection string is present.
@@ -75,8 +63,5 @@ public abstract class ContainerConnectionStringProvider<TContainerEntity, TConfi
 	/// <param name="connectionString">The connection string.</param>
 	/// <param name="connectionMode">The connection mode.</param>
 	/// <returns>The connection string.</returns>
-	protected string GetRequiredConnectionString(string connectionString, ConnectionMode connectionMode)
-	{
-		return string.IsNullOrEmpty(connectionString) ? throw new ConnectionStringNotAvailableException(connectionMode, GetType()) : connectionString;
-	}
+	protected string GetRequiredConnectionString(string connectionString, ConnectionMode connectionMode) => string.IsNullOrEmpty(connectionString) ? throw new ConnectionStringNotAvailableException(connectionMode, GetType()) : connectionString;
 }

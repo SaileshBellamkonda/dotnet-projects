@@ -13,9 +13,9 @@ public sealed class MongoDbReplicaSetReuseTest : IAsyncLifetime
 
 	public async ValueTask InitializeAsync()
 	{
-		for (var _ = 0; _ < 3; _++)
+		for (int _ = 0; _ < 3; _++)
 		{
-			var container = new MongoDbBuilder(TestSession.GetImageFromDockerfile())
+			MongoDbContainer container = new MongoDbBuilder(TestSession.GetImageFromDockerfile())
 				.WithReplicaSet()
 				.WithLabel(_labelKey, _labelValue)
 				.WithReuse(true)
@@ -28,9 +28,7 @@ public sealed class MongoDbReplicaSetReuseTest : IAsyncLifetime
 		}
 	}
 
-	public async ValueTask DisposeAsync()
-	{
-		await Task.WhenAll(_containers
+	public async ValueTask DisposeAsync() => await Task.WhenAll(_containers
 			.Take(1)
 			.Select(container =>
 			{
@@ -41,7 +39,6 @@ public sealed class MongoDbReplicaSetReuseTest : IAsyncLifetime
 				return container.DisposeAsync().AsTask();
 			}))
 			.ConfigureAwait(false);
-	}
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
@@ -50,10 +47,10 @@ public sealed class MongoDbReplicaSetReuseTest : IAsyncLifetime
 		// Given
 		const string scriptContent = "rs.status().ok;";
 
-		var mongoDbContainer = _containers[^1];
+		MongoDbContainer mongoDbContainer = _containers[^1];
 
 		// When
-		var execResult = await mongoDbContainer.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
+		ExecResult execResult = await mongoDbContainer.ExecScriptAsync(scriptContent, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then

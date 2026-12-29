@@ -78,7 +78,7 @@ internal class ImageFromDockerfileConfiguration : ResourceConfiguration<ImageBui
 		Image = BuildConfiguration.Combine(oldValue.Image, newValue.Image);
 		ImageBuildPolicy = BuildConfiguration.Combine(oldValue.ImageBuildPolicy, newValue.ImageBuildPolicy);
 		BuildArguments = BuildConfiguration.Combine(oldValue.BuildArguments, newValue.BuildArguments);
-		DeleteIfExists = (oldValue.DeleteIfExists.HasValue && oldValue.DeleteIfExists.Value) || (newValue.DeleteIfExists.HasValue && newValue.DeleteIfExists.Value);
+		DeleteIfExists = (oldValue.DeleteIfExists == true) || (newValue.DeleteIfExists == true);
 	}
 
 	/// <inheritdoc />

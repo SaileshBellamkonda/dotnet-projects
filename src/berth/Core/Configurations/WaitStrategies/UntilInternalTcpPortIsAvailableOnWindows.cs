@@ -3,10 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-internal class UntilInternalTcpPortIsAvailableOnWindows : UntilWindowsCommandIsCompleted
+internal class UntilInternalTcpPortIsAvailableOnWindows(int containerPort) : UntilWindowsCommandIsCompleted($"Exit(-Not((Test-NetConnection -ComputerName 'localhost' -Port {containerPort}).TcpTestSucceeded))")
 {
-	public UntilInternalTcpPortIsAvailableOnWindows(int containerPort)
-		: base($"Exit(-Not((Test-NetConnection -ComputerName 'localhost' -Port {containerPort}).TcpTestSucceeded))")
-	{
-	}
 }

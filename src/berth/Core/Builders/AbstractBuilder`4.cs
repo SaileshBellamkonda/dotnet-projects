@@ -19,6 +19,7 @@ public abstract class AbstractBuilder<TBuilderEntity, TResourceEntity, TCreateRe
 	/// Initializes a new instance of the <see cref="AbstractBuilder{TBuilderEntity, TResourceEntity, TCreateResourceEntity, TConfigurationEntity}" /> class.
 	/// </summary>
 	/// <param name="dockerResourceConfiguration">The Docker resource configuration.</param>
+	[SuppressMessage("Style", "IDE0290:Use primary constructor", Justification = "The builder does not keep the argument, which a primary constructor reports as unread.")]
 	protected AbstractBuilder(TConfigurationEntity dockerResourceConfiguration)
 	{
 	}
@@ -40,48 +41,33 @@ public abstract class AbstractBuilder<TBuilderEntity, TResourceEntity, TCreateRe
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithCleanUp(bool cleanUp)
-	{
-		return WithCleanupSessionId(BerthSettings.CleanupEnabled && cleanUp ? ResourceCleanup.DefaultSessionId : Guid.Empty);
-	}
+	public TBuilderEntity WithCleanUp(bool cleanUp) => WithCleanupSessionId(BerthSettings.CleanupEnabled && cleanUp ? ResourceCleanup.DefaultSessionId : Guid.Empty);
 
 	/// <inheritdoc />
-	public TBuilderEntity WithReuse(bool reuse)
-	{
-		return Clone(new ResourceConfiguration<TCreateResourceEntity>(reuse: reuse)).WithCleanUp(!reuse);
-	}
+	public TBuilderEntity WithReuse(bool reuse) => Clone(new ResourceConfiguration<TCreateResourceEntity>(reuse: reuse)).WithCleanUp(!reuse);
 
 	/// <inheritdoc />
 	public TBuilderEntity WithReuse(Func<IResourceConfiguration<TCreateResourceEntity>, string>? reuseHashProvider)
 	{
-		var reuse = reuseHashProvider != null;
+		bool reuse = reuseHashProvider != null;
 		return Clone(new ResourceConfiguration<TCreateResourceEntity>(reuse: reuse, reuseHashProvider: reuseHashProvider)).WithCleanUp(!reuse);
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithLabel(string name, string value)
-	{
-		return WithLabel(new Dictionary<string, string> { { name, value } });
-	}
+	public TBuilderEntity WithLabel(string name, string value) => WithLabel(new Dictionary<string, string> { { name, value } });
 
 	/// <inheritdoc />
-	public TBuilderEntity WithLabel(IReadOnlyDictionary<string, string> labels)
-	{
-		return Clone(new ResourceConfiguration<TCreateResourceEntity>(labels: labels));
-	}
+	public TBuilderEntity WithLabel(IReadOnlyDictionary<string, string> labels) => Clone(new ResourceConfiguration<TCreateResourceEntity>(labels: labels));
 
 	/// <inheritdoc />
 	public TBuilderEntity WithCreateParameterModifier(Action<TCreateResourceEntity> parameterModifier)
 	{
-		var parameterModifiers = new[] { parameterModifier };
+		Action<TCreateResourceEntity>[] parameterModifiers = [parameterModifier];
 		return Clone(new ResourceConfiguration<TCreateResourceEntity>(parameterModifiers: parameterModifiers));
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithLogger(ILogger logger)
-	{
-		return Clone(new ResourceConfiguration<TCreateResourceEntity>(logger: logger));
-	}
+	public TBuilderEntity WithLogger(ILogger logger) => Clone(new ResourceConfiguration<TCreateResourceEntity>(logger: logger));
 
 	/// <inheritdoc />
 	public abstract TResourceEntity Build();
@@ -91,10 +77,7 @@ public abstract class AbstractBuilder<TBuilderEntity, TResourceEntity, TCreateRe
 	/// </summary>
 	/// <param name="cleanupSessionId">The <see cref="ResourceCleanup" /> session id.</param>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
-	protected TBuilderEntity WithCleanupSessionId(Guid cleanupSessionId)
-	{
-		return WithLabel(ResourceCleanup.CLEANUP_SESSION_LABEL, cleanupSessionId.ToString("D"));
-	}
+	protected TBuilderEntity WithCleanupSessionId(Guid cleanupSessionId) => WithLabel(ResourceCleanup.CLEANUP_SESSION_LABEL, cleanupSessionId.ToString("D"));
 
 	/// <summary>
 	/// Initializes the fluent Docker resource builder.
@@ -122,10 +105,7 @@ public abstract class AbstractBuilder<TBuilderEntity, TResourceEntity, TCreateRe
 	///   </code>
 	/// </example>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
-	protected virtual TBuilderEntity Init()
-	{
-		return WithLabel(DefaultLabels.Instance).WithLogger(ConsoleLogger.Instance);
-	}
+	protected virtual TBuilderEntity Init() => WithLabel(DefaultLabels.Instance).WithLogger(ConsoleLogger.Instance);
 
 	/// <summary>
 	/// Validates the Docker resource configuration.
@@ -136,7 +116,7 @@ public abstract class AbstractBuilder<TBuilderEntity, TResourceEntity, TCreateRe
 		_ = Guard.Argument(DockerResourceConfiguration.Logger, nameof(DockerResourceConfiguration.Logger))
 			.NotNull();
 
-		var unavailableReason = RuntimeProvider.GetUnavailableReason(DockerResourceConfiguration.Runtime);
+		Exception? unavailableReason = RuntimeProvider.GetUnavailableReason(DockerResourceConfiguration.Runtime);
 
 		if (unavailableReason != null)
 		{
@@ -145,7 +125,7 @@ public abstract class AbstractBuilder<TBuilderEntity, TResourceEntity, TCreateRe
 
 		const string reuseNotSupported = "Reuse cannot be used in conjunction with WithCleanUp(true).";
 		_ = Guard.Argument(DockerResourceConfiguration, nameof(DockerResourceConfiguration.Reuse))
-			.ThrowIf(argument => argument.Value.Reuse.HasValue && argument.Value.Reuse.Value && !Guid.Empty.Equals(argument.Value.SessionId), argument => new ArgumentException(reuseNotSupported, argument.Name));
+			.ThrowIf(argument => argument.Value.Reuse == true && !Guid.Empty.Equals(argument.Value.SessionId), argument => new ArgumentException(reuseNotSupported, argument.Name));
 	}
 
 	/// <summary>

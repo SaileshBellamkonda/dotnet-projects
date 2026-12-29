@@ -4,24 +4,16 @@
 namespace GoldBull.Berth.Modules.Weaviate;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="WeaviateContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class WeaviateContainer : DockerContainer
+public sealed class WeaviateContainer(WeaviateConfiguration configuration) : DockerContainer(configuration)
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="WeaviateContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public WeaviateContainer(WeaviateConfiguration configuration)
-		: base(configuration)
-	{
-	}
-
 	/// <summary>
 	/// Gets the Weaviate base address.
 	/// </summary>
 	/// <returns>The Weaviate base address.</returns>
-	public string GetBaseAddress()
-	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(WeaviateBuilder.WEAVIATE_HTTP_PORT)).ToString();
-	}
+	public string GetBaseAddress() => new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(WeaviateBuilder.WEAVIATE_HTTP_PORT)).ToString();
 }

@@ -87,11 +87,8 @@ public sealed class InfluxDbBuilder : ContainerBuilder<InfluxDbBuilder, InfluxDb
 	/// </remarks>
 	/// <param name="username">The InfluxDb username.</param>
 	/// <returns>A configured instance of <see cref="InfluxDbBuilder" />.</returns>
-	public InfluxDbBuilder WithUsername(string username)
-	{
-		return Merge(DockerResourceConfiguration, new InfluxDbConfiguration(username: username))
+	public InfluxDbBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new InfluxDbConfiguration(username: username))
 			.WithEnvironment("DOCKER_INFLUXDB_INIT_USERNAME", username);
-	}
 
 	/// <summary>
 	/// Sets the InfluxDb password.
@@ -101,11 +98,8 @@ public sealed class InfluxDbBuilder : ContainerBuilder<InfluxDbBuilder, InfluxDb
 	/// </remarks>
 	/// <param name="password">The InfluxDb password.</param>
 	/// <returns>A configured instance of <see cref="InfluxDbBuilder" />.</returns>
-	public InfluxDbBuilder WithPassword(string password)
-	{
-		return Merge(DockerResourceConfiguration, new InfluxDbConfiguration(password: password))
+	public InfluxDbBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new InfluxDbConfiguration(password: password))
 			.WithEnvironment("DOCKER_INFLUXDB_INIT_PASSWORD", password);
-	}
 
 	/// <summary>
 	/// Sets the InfluxDb organization.
@@ -115,11 +109,8 @@ public sealed class InfluxDbBuilder : ContainerBuilder<InfluxDbBuilder, InfluxDb
 	/// </remarks>
 	/// <param name="organization">The InfluxDb organization.</param>
 	/// <returns>A configured instance of <see cref="InfluxDbBuilder" />.</returns>
-	public InfluxDbBuilder WithOrganization(string organization)
-	{
-		return Merge(DockerResourceConfiguration, new InfluxDbConfiguration(organization: organization))
+	public InfluxDbBuilder WithOrganization(string organization) => Merge(DockerResourceConfiguration, new InfluxDbConfiguration(organization: organization))
 			.WithEnvironment("DOCKER_INFLUXDB_INIT_ORG", organization);
-	}
 
 	/// <summary>
 	/// Sets the InfluxDb bucket.
@@ -129,11 +120,8 @@ public sealed class InfluxDbBuilder : ContainerBuilder<InfluxDbBuilder, InfluxDb
 	/// </remarks>
 	/// <param name="bucket">The InfluxDb bucket.</param>
 	/// <returns>A configured instance of <see cref="InfluxDbBuilder" />.</returns>
-	public InfluxDbBuilder WithBucket(string bucket)
-	{
-		return Merge(DockerResourceConfiguration, new InfluxDbConfiguration(bucket: bucket))
+	public InfluxDbBuilder WithBucket(string bucket) => Merge(DockerResourceConfiguration, new InfluxDbConfiguration(bucket: bucket))
 			.WithEnvironment("DOCKER_INFLUXDB_INIT_BUCKET", bucket);
-	}
 
 	/// <summary>
 	/// Sets the InfluxDb admin token.
@@ -143,11 +131,8 @@ public sealed class InfluxDbBuilder : ContainerBuilder<InfluxDbBuilder, InfluxDb
 	/// </remarks>
 	/// <param name="adminToken">The InfluxDb admin token.</param>
 	/// <returns>A configured instance of <see cref="InfluxDbBuilder" />.</returns>
-	public InfluxDbBuilder WithAdminToken(string adminToken)
-	{
-		return Merge(DockerResourceConfiguration, new InfluxDbConfiguration(adminToken: adminToken))
+	public InfluxDbBuilder WithAdminToken(string adminToken) => Merge(DockerResourceConfiguration, new InfluxDbConfiguration(adminToken: adminToken))
 			.WithEnvironment("DOCKER_INFLUXDB_INIT_ADMIN_TOKEN", adminToken);
-	}
 
 	/// <summary>
 	/// Sets the InfluxDb retention.
@@ -157,11 +142,8 @@ public sealed class InfluxDbBuilder : ContainerBuilder<InfluxDbBuilder, InfluxDb
 	/// </remarks>
 	/// <param name="retention">The InfluxDb retention.</param>
 	/// <returns>A configured instance of <see cref="InfluxDbBuilder" />.</returns>
-	public InfluxDbBuilder WithRetention(string retention)
-	{
-		return Merge(DockerResourceConfiguration, new InfluxDbConfiguration(retention: retention))
+	public InfluxDbBuilder WithRetention(string retention) => Merge(DockerResourceConfiguration, new InfluxDbConfiguration(retention: retention))
 			.WithEnvironment("DOCKER_INFLUXDB_INIT_RETENTION", retention);
-	}
 
 	/// <inheritdoc />
 	public override InfluxDbContainer Build()
@@ -171,9 +153,7 @@ public sealed class InfluxDbBuilder : ContainerBuilder<InfluxDbBuilder, InfluxDb
 	}
 
 	/// <inheritdoc />
-	protected override InfluxDbBuilder Init()
-	{
-		return base.Init()
+	protected override InfluxDbBuilder Init() => base.Init()
 			.WithPortBinding(INFLUX_DB_PORT, true)
 			.WithEnvironment("DOCKER_INFLUXDB_INIT_MODE", "setup")
 			.WithUsername(DEFAULT_USERNAME)
@@ -183,7 +163,6 @@ public sealed class InfluxDbBuilder : ContainerBuilder<InfluxDbBuilder, InfluxDb
 			.WithConnectionStringProvider(() => new InfluxDbConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPort(INFLUX_DB_PORT).ForPath("/ping").ForStatusCode(HttpStatusCode.NoContent)));
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -208,20 +187,11 @@ public sealed class InfluxDbBuilder : ContainerBuilder<InfluxDbBuilder, InfluxDb
 	}
 
 	/// <inheritdoc />
-	protected override InfluxDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new InfluxDbConfiguration(resourceConfiguration));
-	}
+	protected override InfluxDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new InfluxDbConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override InfluxDbBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new InfluxDbConfiguration(resourceConfiguration));
-	}
+	protected override InfluxDbBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new InfluxDbConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override InfluxDbBuilder Merge(InfluxDbConfiguration oldValue, InfluxDbConfiguration newValue)
-	{
-		return new InfluxDbBuilder(new InfluxDbConfiguration(oldValue, newValue));
-	}
+	protected override InfluxDbBuilder Merge(InfluxDbConfiguration oldValue, InfluxDbConfiguration newValue) => new(new InfluxDbConfiguration(oldValue, newValue));
 }

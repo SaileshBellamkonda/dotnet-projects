@@ -103,23 +103,17 @@ public sealed class Db2Builder : ContainerBuilder<Db2Builder, Db2Container, Db2C
 	/// </remarks>
 	/// <param name="database">The Db2 database.</param>
 	/// <returns>A configured instance of <see cref="Db2Builder" />.</returns>
-	public Db2Builder WithDatabase(string database)
-	{
-		return Merge(DockerResourceConfiguration, new Db2Configuration(database: database))
+	public Db2Builder WithDatabase(string database) => Merge(DockerResourceConfiguration, new Db2Configuration(database: database))
 			.WithEnvironment("DBNAME", database);
-	}
 
 	/// <summary>
 	/// Sets the Db2 username.
 	/// </summary>
 	/// <param name="username">The Db2 username.</param>
 	/// <returns>A configured instance of <see cref="Db2Builder" />.</returns>
-	public Db2Builder WithUsername(string username)
-	{
-		return Merge(DockerResourceConfiguration, new Db2Configuration(username: username))
+	public Db2Builder WithUsername(string username) => Merge(DockerResourceConfiguration, new Db2Configuration(username: username))
 			.WithEnvironment("DB2INSTANCE", username)
 			.WithTmpfsMount(string.Join("/", string.Empty, "home", username, "data"));
-	}
 
 	/// <summary>
 	/// Sets the Db2 password.
@@ -129,11 +123,8 @@ public sealed class Db2Builder : ContainerBuilder<Db2Builder, Db2Container, Db2C
 	/// </remarks>
 	/// <param name="password">The Db2 password.</param>
 	/// <returns>A configured instance of <see cref="Db2Builder" />.</returns>
-	public Db2Builder WithPassword(string password)
-	{
-		return Merge(DockerResourceConfiguration, new Db2Configuration(password: password))
+	public Db2Builder WithPassword(string password) => Merge(DockerResourceConfiguration, new Db2Configuration(password: password))
 			.WithEnvironment("DB2INST1_PASSWORD", password);
-	}
 
 	/// <inheritdoc />
 	public override Db2Container Build()
@@ -168,20 +159,11 @@ public sealed class Db2Builder : ContainerBuilder<Db2Builder, Db2Container, Db2C
 	}
 
 	/// <inheritdoc />
-	protected override Db2Builder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new Db2Configuration(resourceConfiguration));
-	}
+	protected override Db2Builder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new Db2Configuration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override Db2Builder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new Db2Configuration(resourceConfiguration));
-	}
+	protected override Db2Builder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new Db2Configuration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override Db2Builder Merge(Db2Configuration oldValue, Db2Configuration newValue)
-	{
-		return new Db2Builder(new Db2Configuration(oldValue, newValue));
-	}
+	protected override Db2Builder Merge(Db2Configuration oldValue, Db2Configuration newValue) => new(new Db2Configuration(oldValue, newValue));
 }

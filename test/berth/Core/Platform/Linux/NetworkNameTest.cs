@@ -11,16 +11,16 @@ public sealed class NetworkNameTest
 	{
 		string name = "berth-" + Guid.NewGuid().ToString("N");
 
-		await using var network = new NetworkBuilder()
+		await using INetwork network = new NetworkBuilder()
 			.Build();
 
-		await using var target = new ContainerBuilder(CommonImages.Alpine)
+		await using IContainer target = new ContainerBuilder(CommonImages.Alpine)
 			.WithEntrypoint(CommonCommands.SleepInfinity)
 			.WithNetwork(network)
 			.WithName(name)
 			.Build();
 
-		await using var source = new ContainerBuilder(CommonImages.Alpine)
+		await using IContainer source = new ContainerBuilder(CommonImages.Alpine)
 			.WithEntrypoint(CommonCommands.SleepInfinity)
 			.WithNetwork(network)
 			.Build();

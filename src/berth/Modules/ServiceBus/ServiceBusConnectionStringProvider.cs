@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.ServiceBus;
 internal sealed class ServiceBusConnectionStringProvider : ContainerConnectionStringProvider<ServiceBusContainer, ServiceBusConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

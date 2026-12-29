@@ -4,26 +4,23 @@
 namespace GoldBull.Berth.Modules.KurrentDb;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="KurrentDbContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class KurrentDbContainer : DockerContainer
+public sealed class KurrentDbContainer(KurrentDbConfiguration configuration) : DockerContainer(configuration)
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="KurrentDbContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public KurrentDbContainer(KurrentDbConfiguration configuration)
-		: base(configuration)
-	{
-	}
-
 	/// <summary>
 	/// Gets the KurrentDb connection string.
 	/// </summary>
 	/// <returns>The KurrentDb connection string.</returns>
 	public string GetConnectionString()
 	{
-		var endpoint = new UriBuilder("kurrentdb", Hostname, GetMappedPublicPort(KurrentDbBuilder.KURRENT_DB_PORT));
-		endpoint.Query = "tls=false";
+		var endpoint = new UriBuilder("kurrentdb", Hostname, GetMappedPublicPort(KurrentDbBuilder.KURRENT_DB_PORT))
+		{
+			Query = "tls=false"
+		};
 		return endpoint.ToString();
 	}
 }

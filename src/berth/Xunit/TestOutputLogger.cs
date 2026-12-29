@@ -14,7 +14,7 @@ internal sealed class TestOutputLogger(ITestOutputHelper? testOutputHelper) : Lo
 			return;
 		}
 
-		var message = GetMessage(state, exception, formatter);
+		string message = GetMessage(state, exception, formatter);
 		testOutputHelper.WriteLine($@"[gb-berth {_stopwatch.Elapsed:hh\:mm\:ss\.fff}] {message}");
 	}
 }

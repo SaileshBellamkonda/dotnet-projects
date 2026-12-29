@@ -7,9 +7,9 @@ namespace GoldBull.Berth.Cleanup;
 internal static partial class SessionCleanup
 {
 	// For each of the two steps by itself.
-	private static readonly TimeSpan Limit = TimeSpan.FromMinutes(1);
+	private static readonly TimeSpan _limit = TimeSpan.FromMinutes(1);
 
-	private static readonly ConcurrentDictionary<string, Lazy<Task>> Started = new(StringComparer.Ordinal);
+	private static readonly ConcurrentDictionary<string, Lazy<Task>> _started = new(StringComparer.Ordinal);
 
 	private static int _disabledReported;
 
@@ -50,7 +50,7 @@ internal static partial class SessionCleanup
 		}
 
 		// Shared by all callers, so it does not end with the token of one of them.
-		return Started.GetOrAdd($"{runtime.Name}\n{label}", _ => new Lazy<Task>(() => PrepareAsync(runtime, engine, label, new CliRunner(), Limit, logger))).Value.WaitAsync(cancellationToken);
+		return _started.GetOrAdd($"{runtime.Name}\n{label}", _ => new Lazy<Task>(() => PrepareAsync(runtime, engine, label, new CliRunner(), _limit, logger))).Value.WaitAsync(cancellationToken);
 	}
 
 	/// <summary>

@@ -115,11 +115,8 @@ public sealed class OpenSearchBuilder : ContainerBuilder<OpenSearchBuilder, Open
 	/// </remarks>
 	/// <param name="password">The <c>admin</c> user password.</param>
 	/// <returns>A configured instance of <see cref="OpenSearchBuilder" />.</returns>
-	public OpenSearchBuilder WithPassword(string password)
-	{
-		return Merge(DockerResourceConfiguration, new OpenSearchConfiguration(password: password))
+	public OpenSearchBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new OpenSearchConfiguration(password: password))
 			.WithEnvironment("OPENSEARCH_INITIAL_ADMIN_PASSWORD", password);
-	}
 
 	/// <summary>
 	/// Enables or disables the built-in security plugin in OpenSearch.
@@ -130,11 +127,8 @@ public sealed class OpenSearchBuilder : ContainerBuilder<OpenSearchBuilder, Open
 	/// </remarks>
 	/// <param name="securityEnabled"><c>true</c> to enable the security plugin; <c>false</c> to disable it.</param>
 	/// <returns>A configured instance of <see cref="OpenSearchBuilder" />.</returns>
-	public OpenSearchBuilder WithSecurityEnabled(bool securityEnabled = true)
-	{
-		return Merge(DockerResourceConfiguration, new OpenSearchConfiguration(tlsEnabled: securityEnabled))
+	public OpenSearchBuilder WithSecurityEnabled(bool securityEnabled = true) => Merge(DockerResourceConfiguration, new OpenSearchConfiguration(tlsEnabled: securityEnabled))
 			.WithEnvironment("plugins.security.disabled", securityEnabled ? "false" : "true");
-	}
 
 	/// <inheritdoc />
 	public override OpenSearchContainer Build()
@@ -143,12 +137,12 @@ public sealed class OpenSearchBuilder : ContainerBuilder<OpenSearchBuilder, Open
 
 		OpenSearchBuilder openSearchBuilder;
 
-		Predicate<System.Version> predicate = v => v.Major == 1 || (v.Major == 2 && v.Minor < 12);
+		static bool predicate(Version v) => v.Major == 1 || (v.Major == 2 && v.Minor < 12);
 
-		var image = DockerResourceConfiguration.Image;
+		IImage image = DockerResourceConfiguration.Image;
 
 		// Images before version 2.12.0 use a hardcoded default password.
-		var requiresHardcodedDefaultPassword = image.MatchVersion(predicate);
+		bool requiresHardcodedDefaultPassword = image.MatchVersion(predicate);
 		if (requiresHardcodedDefaultPassword)
 		{
 			openSearchBuilder = WithPassword("admin");
@@ -165,9 +159,7 @@ public sealed class OpenSearchBuilder : ContainerBuilder<OpenSearchBuilder, Open
 	}
 
 	/// <inheritdoc />
-	protected override OpenSearchBuilder Init()
-	{
-		return base.Init()
+	protected override OpenSearchBuilder Init() => base.Init()
 			.WithPortBinding(OPEN_SEARCH_REST_API_PORT, true)
 			.WithPortBinding(OPEN_SEARCH_TRANSPORT_PORT, true)
 			.WithPortBinding(OPEN_SEARCH_PERFORMANCE_ANALYZER_PORT, true)
@@ -176,7 +168,6 @@ public sealed class OpenSearchBuilder : ContainerBuilder<OpenSearchBuilder, Open
 			.WithUsername(DEFAULT_USERNAME)
 			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new OpenSearchConnectionStringProvider());
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -189,22 +180,13 @@ public sealed class OpenSearchBuilder : ContainerBuilder<OpenSearchBuilder, Open
 	}
 
 	/// <inheritdoc />
-	protected override OpenSearchBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new OpenSearchConfiguration(resourceConfiguration));
-	}
+	protected override OpenSearchBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new OpenSearchConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override OpenSearchBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new OpenSearchConfiguration(resourceConfiguration));
-	}
+	protected override OpenSearchBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new OpenSearchConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override OpenSearchBuilder Merge(OpenSearchConfiguration oldValue, OpenSearchConfiguration newValue)
-	{
-		return new OpenSearchBuilder(new OpenSearchConfiguration(oldValue, newValue));
-	}
+	protected override OpenSearchBuilder Merge(OpenSearchConfiguration oldValue, OpenSearchConfiguration newValue) => new(new OpenSearchConfiguration(oldValue, newValue));
 
 	/// <summary>
 	/// Sets the OpenSearch username.
@@ -214,33 +196,23 @@ public sealed class OpenSearchBuilder : ContainerBuilder<OpenSearchBuilder, Open
 	/// </remarks>
 	/// <param name="username">The OpenSearch username.</param>
 	/// <returns>A configured instance of <see cref="OpenSearchBuilder" />.</returns>
-	private OpenSearchBuilder WithUsername(string username)
-	{
-		return Merge(DockerResourceConfiguration, new OpenSearchConfiguration(username: username));
-	}
+	private OpenSearchBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new OpenSearchConfiguration(username: username));
 
 	/// <summary>
 	/// Waits until the HTTP request <c>GET /</c> with the configured credentials
 	/// is completed successfully.
 	/// </summary>
-	private sealed class WaitUntil : IWaitUntil
+	/// <remarks>
+	/// Initializes a new instance of the <see cref="WaitUntil" /> class.
+	/// </remarks>
+	/// <param name="configuration">The container configuration.</param>
+	private sealed class WaitUntil(OpenSearchConfiguration configuration) : IWaitUntil
 	{
-		private readonly bool _tlsEnabled;
+		private readonly bool _tlsEnabled = configuration.TlsEnabled.GetValueOrDefault();
 
-		private readonly string _username;
+		private readonly string _username = configuration.Username;
 
-		private readonly string _password;
-
-		/// <summary>
-		/// Initializes a new instance of the <see cref="WaitUntil" /> class.
-		/// </summary>
-		/// <param name="configuration">The container configuration.</param>
-		public WaitUntil(OpenSearchConfiguration configuration)
-		{
-			_tlsEnabled = configuration.TlsEnabled.GetValueOrDefault();
-			_username = configuration.Username;
-			_password = configuration.Password;
-		}
+		private readonly string _password = configuration.Password;
 
 		/// <inheritdoc />
 		public async Task<bool> UntilAsync(IContainer container)
@@ -248,7 +220,7 @@ public sealed class OpenSearchBuilder : ContainerBuilder<OpenSearchBuilder, Open
 			using var httpMessageHandler = new HttpClientHandler();
 			httpMessageHandler.ServerCertificateCustomValidationCallback = (_, _, _, _) => true;
 
-			var httpWaitStrategy = new HttpWaitStrategy()
+			HttpWaitStrategy httpWaitStrategy = new HttpWaitStrategy()
 				.UsingHttpMessageHandler(httpMessageHandler)
 				.UsingTls(_tlsEnabled)
 				.WithBasicAuthentication(_username, _password)

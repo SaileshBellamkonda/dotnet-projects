@@ -3,10 +3,6 @@
 
 namespace GoldBull.Berth.Configurations;
 
-internal class UntilInternalTcpPortIsAvailableOnUnix : UntilUnixCommandIsCompleted
+internal class UntilInternalTcpPortIsAvailableOnUnix(int containerPort) : UntilUnixCommandIsCompleted(string.Format(CultureInfo.CurrentCulture, "true && (grep -i ':0*{0:X}' /proc/net/tcp* || nc -vz -w 1 localhost {0:D} || /bin/bash -c '</dev/tcp/localhost/{0:D}')", containerPort))
 {
-	public UntilInternalTcpPortIsAvailableOnUnix(int containerPort)
-		: base(string.Format(CultureInfo.CurrentCulture, "true && (grep -i ':0*{0:X}' /proc/net/tcp* || nc -vz -w 1 localhost {0:D} || /bin/bash -c '</dev/tcp/localhost/{0:D}')", containerPort))
-	{
-	}
 }

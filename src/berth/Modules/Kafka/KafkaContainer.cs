@@ -4,38 +4,23 @@
 namespace GoldBull.Berth.Modules.Kafka;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="KafkaContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class KafkaContainer : DockerContainer
+public sealed class KafkaContainer(KafkaConfiguration configuration) : DockerContainer(configuration)
 {
-	private readonly KafkaConfiguration _configuration;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="KafkaContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public KafkaContainer(KafkaConfiguration configuration)
-		: base(configuration)
-	{
-		_configuration = configuration;
-	}
+	private readonly KafkaConfiguration _configuration = configuration;
 
 	/// <summary>
 	/// Gets a list of advertised listeners.
 	/// </summary>
-	public IEnumerable<string>? AdvertisedListeners
-	{
-		get
-		{
-			return _configuration.AdvertisedListeners;
-		}
-	}
+	public IEnumerable<string>? AdvertisedListeners => _configuration.AdvertisedListeners;
 
 	/// <summary>
 	/// Gets the broker address.
 	/// </summary>
 	/// <returns>The broker address.</returns>
-	public string GetBootstrapAddress()
-	{
-		return new UriBuilder("PLAINTEXT", Hostname, GetMappedPublicPort(KafkaBuilder.KAFKA_PORT)).ToString();
-	}
+	public string GetBootstrapAddress() => new UriBuilder("PLAINTEXT", Hostname, GetMappedPublicPort(KafkaBuilder.KAFKA_PORT)).ToString();
 }

@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Redis;
 internal sealed class RedisConnectionStringProvider : ContainerConnectionStringProvider<RedisContainer, RedisConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

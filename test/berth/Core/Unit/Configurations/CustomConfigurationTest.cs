@@ -12,34 +12,34 @@ public static class CustomConfigurationTest
 	[Collection(nameof(EnvironmentConfigurationTest))]
 	public sealed class EnvironmentConfigurationTest : IDisposable
 	{
-		private static readonly IList<string> EnvironmentVariables = new List<string>();
+		private static readonly IList<string> _environmentVariables = [];
 
 		static EnvironmentConfigurationTest()
 		{
-			EnvironmentVariables.Add("DOCKER_API_VERSION");
-			EnvironmentVariables.Add("GB_BERTH_DOCKER_API_VERSION");
-			EnvironmentVariables.Add("DOCKER_CONFIG");
-			EnvironmentVariables.Add("GB_BERTH_DOCKER_CONFIG");
-			EnvironmentVariables.Add("DOCKER_HOST");
-			EnvironmentVariables.Add("GB_BERTH_DOCKER_HOST");
-			EnvironmentVariables.Add("DOCKER_CONTEXT");
-			EnvironmentVariables.Add("GB_BERTH_DOCKER_CONTEXT");
-			EnvironmentVariables.Add("DOCKER_AUTH_CONFIG");
-			EnvironmentVariables.Add("GB_BERTH_DOCKER_AUTH_CONFIG");
-			EnvironmentVariables.Add("DOCKER_CERT_PATH");
-			EnvironmentVariables.Add("GB_BERTH_DOCKER_CERT_PATH");
-			EnvironmentVariables.Add("DOCKER_TLS");
-			EnvironmentVariables.Add("GB_BERTH_DOCKER_TLS");
-			EnvironmentVariables.Add("DOCKER_TLS_VERIFY");
-			EnvironmentVariables.Add("GB_BERTH_DOCKER_TLS_VERIFY");
-			EnvironmentVariables.Add("GB_BERTH_HOST_OVERRIDE");
-			EnvironmentVariables.Add("GB_BERTH_DOCKER_SOCKET_OVERRIDE");
-			EnvironmentVariables.Add("GB_BERTH_CLEANUP_DISABLED");
-			EnvironmentVariables.Add("GB_BERTH_HUB_IMAGE_NAME_PREFIX");
-			EnvironmentVariables.Add("GB_BERTH_WAIT_STRATEGY_RETRIES");
-			EnvironmentVariables.Add("GB_BERTH_WAIT_STRATEGY_INTERVAL");
-			EnvironmentVariables.Add("GB_BERTH_WAIT_STRATEGY_TIMEOUT");
-			EnvironmentVariables.Add("GB_BERTH_NAMED_PIPE_CONNECTION_TIMEOUT");
+			_environmentVariables.Add("DOCKER_API_VERSION");
+			_environmentVariables.Add("GB_BERTH_DOCKER_API_VERSION");
+			_environmentVariables.Add("DOCKER_CONFIG");
+			_environmentVariables.Add("GB_BERTH_DOCKER_CONFIG");
+			_environmentVariables.Add("DOCKER_HOST");
+			_environmentVariables.Add("GB_BERTH_DOCKER_HOST");
+			_environmentVariables.Add("DOCKER_CONTEXT");
+			_environmentVariables.Add("GB_BERTH_DOCKER_CONTEXT");
+			_environmentVariables.Add("DOCKER_AUTH_CONFIG");
+			_environmentVariables.Add("GB_BERTH_DOCKER_AUTH_CONFIG");
+			_environmentVariables.Add("DOCKER_CERT_PATH");
+			_environmentVariables.Add("GB_BERTH_DOCKER_CERT_PATH");
+			_environmentVariables.Add("DOCKER_TLS");
+			_environmentVariables.Add("GB_BERTH_DOCKER_TLS");
+			_environmentVariables.Add("DOCKER_TLS_VERIFY");
+			_environmentVariables.Add("GB_BERTH_DOCKER_TLS_VERIFY");
+			_environmentVariables.Add("GB_BERTH_HOST_OVERRIDE");
+			_environmentVariables.Add("GB_BERTH_DOCKER_SOCKET_OVERRIDE");
+			_environmentVariables.Add("GB_BERTH_CLEANUP_DISABLED");
+			_environmentVariables.Add("GB_BERTH_HUB_IMAGE_NAME_PREFIX");
+			_environmentVariables.Add("GB_BERTH_WAIT_STRATEGY_RETRIES");
+			_environmentVariables.Add("GB_BERTH_WAIT_STRATEGY_INTERVAL");
+			_environmentVariables.Add("GB_BERTH_WAIT_STRATEGY_TIMEOUT");
+			_environmentVariables.Add("GB_BERTH_NAMED_PIPE_CONNECTION_TIMEOUT");
 		}
 
 		[Theory]
@@ -239,7 +239,7 @@ public static class CustomConfigurationTest
 
 		public void Dispose()
 		{
-			foreach (var propertyName in EnvironmentVariables)
+			foreach (string propertyName in _environmentVariables)
 			{
 				SetEnvironmentVariable(propertyName, null);
 			}
@@ -263,7 +263,7 @@ public static class CustomConfigurationTest
 		[InlineData("docker.api.version=1.52", "1.52")]
 		public void GetDockerApiVersionCustomConfiguration(string configuration, string? expected)
 		{
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration([configuration]);
 			Assert.Equal(expected, customConfiguration.GetDockerApiVersion()?.ToString());
 		}
 
@@ -273,7 +273,7 @@ public static class CustomConfigurationTest
 		[InlineData("docker.config=~/.docker/", "~/.docker/")]
 		public void GetDockerConfigCustomConfiguration(string configuration, string? expected)
 		{
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration([configuration]);
 			Assert.Equal(expected, customConfiguration.GetDockerConfig());
 		}
 
@@ -283,7 +283,7 @@ public static class CustomConfigurationTest
 		[InlineData("docker.host=tcp://127.0.0.1:2375/", "tcp://127.0.0.1:2375/")]
 		public void GetDockerHostCustomConfiguration(string configuration, string? expected)
 		{
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration([configuration]);
 			Assert.Equal(expected, customConfiguration.GetDockerHost()?.ToString());
 		}
 
@@ -293,7 +293,7 @@ public static class CustomConfigurationTest
 		[InlineData("docker.context=default", "default")]
 		public void GetDockerContextCustomConfiguration(string configuration, string? expected)
 		{
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration([configuration]);
 			Assert.Equal(expected, customConfiguration.GetDockerContext());
 		}
 
@@ -303,7 +303,7 @@ public static class CustomConfigurationTest
 		[InlineData("host.override=docker.svc.local", "docker.svc.local")]
 		public void GetDockerHostOverrideCustomConfiguration(string configuration, string? expected)
 		{
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration([configuration]);
 			Assert.Equal(expected, customConfiguration.GetDockerHostOverride());
 		}
 
@@ -313,7 +313,7 @@ public static class CustomConfigurationTest
 		[InlineData("docker.socket.override=/var/run/docker.sock", "/var/run/docker.sock")]
 		public void GetDockerSocketOverrideCustomConfiguration(string configuration, string? expected)
 		{
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration([configuration]);
 			Assert.Equal(expected, customConfiguration.GetDockerSocketOverride());
 		}
 
@@ -327,7 +327,7 @@ public static class CustomConfigurationTest
 		[InlineData("docker.auth.config={\"auths\":{\"ghcr.io\":{}}}", "{\"auths\":{\"ghcr.io\":{}}}")]
 		public void GetDockerAuthConfigCustomConfiguration(string configuration, string? expected)
 		{
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration([configuration]);
 			Assert.Equal(expected, customConfiguration.GetDockerAuthConfig()?.RootElement.ToString());
 		}
 
@@ -337,7 +337,7 @@ public static class CustomConfigurationTest
 		[InlineData("docker.cert.path=/etc/docker/certs", "/etc/docker/certs")]
 		public void GetDockerCertPathCustomConfiguration(string configuration, string? expected)
 		{
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration([configuration]);
 			Assert.Equal(expected, customConfiguration.GetDockerCertPath());
 		}
 
@@ -352,7 +352,7 @@ public static class CustomConfigurationTest
 		[InlineData("docker.tls=true", true)]
 		public void GetDockerTlsCustomConfiguration(string configuration, bool expected)
 		{
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration([configuration]);
 			Assert.Equal(expected, customConfiguration.GetDockerTls());
 		}
 
@@ -367,7 +367,7 @@ public static class CustomConfigurationTest
 		[InlineData("docker.tls.verify=true", true)]
 		public void GetDockerTlsVerifyCustomConfiguration(string configuration, bool expected)
 		{
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration([configuration]);
 			Assert.Equal(expected, customConfiguration.GetDockerTlsVerify());
 		}
 
@@ -378,7 +378,7 @@ public static class CustomConfigurationTest
 		[InlineData("cleanup.disabled=true", true)]
 		public void GetCleanupDisabledCustomConfiguration(string configuration, bool expected)
 		{
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration([configuration]);
 			Assert.Equal(expected, customConfiguration.GetCleanupDisabled());
 		}
 
@@ -388,7 +388,7 @@ public static class CustomConfigurationTest
 		[InlineData("hub.image.name.prefix=my.proxy.com", "my.proxy.com")]
 		public void GetHubImageNamePrefixCustomConfiguration(string configuration, string? expected)
 		{
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration([configuration]);
 			Assert.Equal(expected, customConfiguration.GetHubImageNamePrefix());
 		}
 
@@ -398,7 +398,7 @@ public static class CustomConfigurationTest
 		[InlineData("wait.strategy.retries=1", 1)]
 		public void GetWaitStrategyRetriesCustomConfiguration(string configuration, int? expected)
 		{
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration([configuration]);
 			Assert.Equal(expected, customConfiguration.GetWaitStrategyRetries());
 		}
 
@@ -409,7 +409,7 @@ public static class CustomConfigurationTest
 		[InlineData("wait.strategy.interval=00:00:01", "00:00:01")]
 		public void GetWaitStrategyIntervalCustomConfiguration(string configuration, string? expected)
 		{
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration([configuration]);
 			Assert.Equal(expected, customConfiguration.GetWaitStrategyInterval()?.ToString());
 		}
 
@@ -420,7 +420,7 @@ public static class CustomConfigurationTest
 		[InlineData("wait.strategy.timeout=00:00:01", "00:00:01")]
 		public void GetWaitStrategyTimeoutCustomConfiguration(string configuration, string? expected)
 		{
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration([configuration]);
 			Assert.Equal(expected, customConfiguration.GetWaitStrategyTimeout()?.ToString());
 		}
 
@@ -431,7 +431,7 @@ public static class CustomConfigurationTest
 		[InlineData("named.pipe.connection.timeout=00:00:01", "00:00:01")]
 		public void GetNamedPipeConnectionTimeoutCustomConfiguration(string configuration, string? expected)
 		{
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration([configuration]);
 			Assert.Equal(expected, customConfiguration.GetNamedPipeConnectionTimeout()?.ToString());
 		}
 	}

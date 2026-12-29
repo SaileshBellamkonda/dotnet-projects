@@ -4,20 +4,14 @@
 namespace GoldBull.Berth.Modules.Nats;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="NatsContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class NatsContainer : DockerContainer
+public sealed class NatsContainer(NatsConfiguration configuration) : DockerContainer(configuration)
 {
-	private readonly NatsConfiguration _configuration;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="NatsContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public NatsContainer(NatsConfiguration configuration)
-		: base(configuration)
-	{
-		_configuration = configuration;
-	}
+	private readonly NatsConfiguration _configuration = configuration;
 
 	/// <summary>
 	/// Gets the Nats connection string.
@@ -28,9 +22,11 @@ public sealed class NatsContainer : DockerContainer
 	/// <returns>A Nats connection string in the format: <c>nats://hostname:port</c>.</returns>
 	public string GetConnectionString()
 	{
-		var endpoint = new UriBuilder("nats", Hostname, GetMappedPublicPort(NatsBuilder.NATS_CLIENT_PORT));
-		endpoint.UserName = Uri.EscapeDataString(_configuration.Username);
-		endpoint.Password = Uri.EscapeDataString(_configuration.Password);
+		var endpoint = new UriBuilder("nats", Hostname, GetMappedPublicPort(NatsBuilder.NATS_CLIENT_PORT))
+		{
+			UserName = Uri.EscapeDataString(_configuration.Username),
+			Password = Uri.EscapeDataString(_configuration.Password)
+		};
 		return endpoint.ToString();
 	}
 
@@ -38,8 +34,5 @@ public sealed class NatsContainer : DockerContainer
 	/// Gets the Nats monitoring endpoint.
 	/// </summary>
 	/// <returns>An HTTP address in the format: <c>http://hostname:port</c>.</returns>
-	public string GetManagementEndpoint()
-	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(NatsBuilder.NATS_HTTP_MANAGEMENT_PORT)).ToString();
-	}
+	public string GetManagementEndpoint() => new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(NatsBuilder.NATS_HTTP_MANAGEMENT_PORT)).ToString();
 }

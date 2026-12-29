@@ -6,12 +6,12 @@ namespace GoldBull.Berth.Runtimes.Docker;
 /// <param name="runner">The runner that starts the commands.</param>
 internal sealed class DockerNetworkCommands(ICliRunner runner) : IRuntimeNetworkOperations
 {
-	private static readonly string[] Inspect = ["network", "inspect", "--format", "{{json .}}"];
+	private static readonly string[] _inspect = ["network", "inspect", "--format", "{{json .}}"];
 
 	/// <inheritdoc />
 	public async Task<IReadOnlyList<Models.NetworkResponse>> ListAsync(FilterByProperty? filters, CancellationToken cancellationToken = default)
 	{
-		string[] networks = await DockerCli.InspectListedAsync(runner, ["network", "ls", "--no-trunc", "--quiet"], Inspect, filters, CliResource.Network, cancellationToken)
+		string[] networks = await DockerCli.InspectListedAsync(runner, ["network", "ls", "--no-trunc", "--quiet"], _inspect, filters, CliResource.Network, cancellationToken)
 			.ConfigureAwait(false);
 
 		return [.. networks.Select(DockerJson.ParseNetwork)];
@@ -20,7 +20,7 @@ internal sealed class DockerNetworkCommands(ICliRunner runner) : IRuntimeNetwork
 	/// <inheritdoc />
 	public async Task<Models.NetworkResponse> InspectAsync(string id, CancellationToken cancellationToken = default)
 	{
-		CliResult result = await DockerCli.RunAsync(runner, [.. Inspect, id], CliResource.Network, cancellationToken)
+		CliResult result = await DockerCli.RunAsync(runner, [.. _inspect, id], CliResource.Network, cancellationToken)
 			.ConfigureAwait(false);
 
 		return DockerJson.ParseNetwork(DockerCli.Lines(result.OutputText)[0]);

@@ -85,13 +85,13 @@ public sealed class ElasticsearchConfiguration : ContainerConfiguration
 	{
 		get
 		{
-			var hasSecurityEnabled = Environments
-				.TryGetValue("xpack.security.enabled", out var securityEnabled);
+			bool hasSecurityEnabled = Environments
+				.TryGetValue("xpack.security.enabled", out string? securityEnabled);
 
-			var hasHttpSslEnabled = Environments
-				.TryGetValue("xpack.security.http.ssl.enabled", out var httpSslEnabled);
+			bool hasHttpSslEnabled = Environments
+				.TryGetValue("xpack.security.http.ssl.enabled", out string? httpSslEnabled);
 
-			var httpsDisabled =
+			bool httpsDisabled =
 				hasSecurityEnabled &&
 				hasHttpSslEnabled &&
 				FALSE_STRING.Equals(securityEnabled, StringComparison.OrdinalIgnoreCase) &&
@@ -112,23 +112,23 @@ public sealed class ElasticsearchConfiguration : ContainerConfiguration
 	{
 		get
 		{
-			var hasStackTemplatesEnabled = Environments
-				.TryGetValue("stack.templates.enabled", out var stackTemplatesEnabled);
+			bool hasStackTemplatesEnabled = Environments
+				.TryGetValue("stack.templates.enabled", out string? stackTemplatesEnabled);
 
-			var stackTemplatesDisabled =
+			bool stackTemplatesDisabled =
 				hasStackTemplatesEnabled &&
 				FALSE_STRING.Equals(stackTemplatesEnabled, StringComparison.OrdinalIgnoreCase);
 
-			var hasOtelDataRegistryEnabled = Environments
-				.TryGetValue("xpack.otel_data.registry.enabled", out var otelDataRegistryEnabled);
+			bool hasOtelDataRegistryEnabled = Environments
+				.TryGetValue("xpack.otel_data.registry.enabled", out string? otelDataRegistryEnabled);
 
-			var otelDataRegistryDisabled =
+			bool otelDataRegistryDisabled =
 				hasOtelDataRegistryEnabled &&
 				FALSE_STRING.Equals(otelDataRegistryEnabled, StringComparison.OrdinalIgnoreCase);
 
-			var supportsOtlp =
+			bool supportsOtlp =
 				Image.MatchLatestOrNightly() ||
-				Image.MatchVersion(v => v.Major > 9 || v.Major == 9 && v.Minor >= 5);
+				Image.MatchVersion(v => v.Major > 9 || (v.Major == 9 && v.Minor >= 5));
 
 			return supportsOtlp && !stackTemplatesDisabled && !otelDataRegistryDisabled;
 		}

@@ -17,11 +17,8 @@ public abstract class ServiceBusContainerTest : IAsyncLifetime
 	protected virtual string QueueName => "queue.1";
 
 	// # --8<-- [start:UseServiceBusContainer]
-	public async ValueTask InitializeAsync()
-	{
-		await _serviceBusContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _serviceBusContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -48,17 +45,17 @@ public abstract class ServiceBusContainerTest : IAsyncLifetime
 		var message = new ServiceBusMessage(helloServiceBus);
 
 		var client = new ServiceBusClient(_serviceBusContainer.GetConnectionString());
-		await using var clientDisposal = client.ConfigureAwait(true);
+		await using ConfiguredAsyncDisposable clientDisposal = client.ConfigureAwait(true);
 
-		var sender = client.CreateSender(QueueName);
+		ServiceBusSender sender = client.CreateSender(QueueName);
 
-		var receiver = client.CreateReceiver(QueueName);
+		ServiceBusReceiver receiver = client.CreateReceiver(QueueName);
 
 		// When
 		await sender.SendMessageAsync(message, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var receivedMessage = await receiver.ReceiveMessageAsync(cancellationToken: TestContext.Current.CancellationToken)
+		ServiceBusReceivedMessage receivedMessage = await receiver.ReceiveMessageAsync(cancellationToken: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -68,10 +65,7 @@ public abstract class ServiceBusContainerTest : IAsyncLifetime
 	}
 	// # --8<-- [end:UseServiceBusContainer]
 
-	protected virtual ValueTask DisposeAsyncCore()
-	{
-		return _serviceBusContainer.DisposeAsync();
-	}
+	protected virtual ValueTask DisposeAsyncCore() => _serviceBusContainer.DisposeAsync();
 
 	// # --8<-- [start:CreateServiceBusContainer]
 	[UsedImplicitly]
@@ -87,17 +81,13 @@ public abstract class ServiceBusContainerTest : IAsyncLifetime
 	// # --8<-- [end:CreateServiceBusContainer]
 
 	[UsedImplicitly]
-	public sealed class ServiceBusCustomMsSqlConfiguration : ServiceBusContainerTest, IClassFixture<DatabaseFixture>
-	{
-		public ServiceBusCustomMsSqlConfiguration(DatabaseFixture fixture)
-			: base(new ServiceBusBuilder(TestSession.GetImageFromDockerfile())
+	public sealed class ServiceBusCustomMsSqlConfiguration(ServiceBusContainerTest.DatabaseFixture fixture) : ServiceBusContainerTest(new ServiceBusBuilder(TestSession.GetImageFromDockerfile())
 				.WithAcceptLicenseAgreement(true)
 				// # --8<-- [start:ReuseExistingMsSqlContainer]
 				.WithMsSqlContainer((fixture ?? throw new ArgumentNullException(nameof(fixture))).Network, fixture.Container, DatabaseFixture.DatabaseNetworkAlias)
 				// # --8<-- [end:ReuseExistingMsSqlContainer]
-				.Build())
-		{
-		}
+				.Build()), IClassFixture<DatabaseFixture>
+	{
 	}
 
 	[UsedImplicitly]

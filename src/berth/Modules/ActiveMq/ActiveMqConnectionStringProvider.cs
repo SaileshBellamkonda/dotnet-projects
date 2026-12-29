@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.ActiveMq;
 internal sealed class ActiveMqConnectionStringProvider : ContainerConnectionStringProvider<ArtemisContainer, ActiveMqConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetBrokerAddress();
-	}
+	protected override string GetHostConnectionString() => Container.GetBrokerAddress();
 }

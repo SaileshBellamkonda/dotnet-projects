@@ -73,11 +73,8 @@ public sealed class VaultBuilder : ContainerBuilder<VaultBuilder, VaultContainer
 	/// </remarks>
 	/// <param name="rootToken">The Vault root token.</param>
 	/// <returns>A configured instance of <see cref="VaultBuilder" />.</returns>
-	public VaultBuilder WithRootToken(string rootToken)
-	{
-		return WithEnvironment("VAULT_DEV_ROOT_TOKEN_ID", rootToken)
+	public VaultBuilder WithRootToken(string rootToken) => WithEnvironment("VAULT_DEV_ROOT_TOKEN_ID", rootToken)
 			.WithEnvironment("VAULT_TOKEN", rootToken);
-	}
 
 	/// <summary>
 	/// Adds Vault CLI commands that run after the container has started.
@@ -88,10 +85,7 @@ public sealed class VaultBuilder : ContainerBuilder<VaultBuilder, VaultContainer
 	/// </remarks>
 	/// <param name="initCommands">The Vault CLI commands.</param>
 	/// <returns>A configured instance of <see cref="VaultBuilder" />.</returns>
-	public VaultBuilder WithInitCommand(params string[] initCommands)
-	{
-		return Merge(DockerResourceConfiguration, new VaultConfiguration(initCommands: initCommands));
-	}
+	public VaultBuilder WithInitCommand(params string[] initCommands) => Merge(DockerResourceConfiguration, new VaultConfiguration(initCommands: initCommands));
 
 	/// <inheritdoc />
 	public override VaultContainer Build()
@@ -101,9 +95,7 @@ public sealed class VaultBuilder : ContainerBuilder<VaultBuilder, VaultContainer
 	}
 
 	/// <inheritdoc />
-	protected override VaultBuilder Init()
-	{
-		return base.Init()
+	protected override VaultBuilder Init() => base.Init()
 			.WithPortBinding(VAULT_PORT, true)
 			.WithRootToken(DEFAULT_ROOT_TOKEN)
 			.WithEnvironment("VAULT_ADDR", "http://0.0.0.0:" + VAULT_PORT)
@@ -112,7 +104,6 @@ public sealed class VaultBuilder : ContainerBuilder<VaultBuilder, VaultContainer
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPath("/v1/sys/health").ForPort(VAULT_PORT)))
 			.WithStartupCallback(RunInitCommandsAsync);
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -129,22 +120,13 @@ public sealed class VaultBuilder : ContainerBuilder<VaultBuilder, VaultContainer
 	}
 
 	/// <inheritdoc />
-	protected override VaultBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new VaultConfiguration(resourceConfiguration));
-	}
+	protected override VaultBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new VaultConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override VaultBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new VaultConfiguration(resourceConfiguration));
-	}
+	protected override VaultBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new VaultConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override VaultBuilder Merge(VaultConfiguration oldValue, VaultConfiguration newValue)
-	{
-		return new VaultBuilder(new VaultConfiguration(oldValue, newValue));
-	}
+	protected override VaultBuilder Merge(VaultConfiguration oldValue, VaultConfiguration newValue) => new(new VaultConfiguration(oldValue, newValue));
 
 	/// <summary>
 	/// Runs the configured Vault CLI init commands.
@@ -164,7 +146,7 @@ public sealed class VaultBuilder : ContainerBuilder<VaultBuilder, VaultContainer
 			return;
 		}
 
-		WaitStrategy readiness = new WaitStrategy(new WaitUntil());
+		WaitStrategy readiness = new(new WaitUntil());
 
 		string initCommands = string.Join(" && ", configuration.InitCommands.Select(initCommand => "vault " + initCommand));
 
@@ -188,12 +170,12 @@ public sealed class VaultBuilder : ContainerBuilder<VaultBuilder, VaultContainer
 	/// </remarks>
 	private sealed class WaitUntil : IWaitUntil
 	{
-		private static readonly string[] Command = ["vault", "status"];
+		private static readonly string[] _command = ["vault", "status"];
 
 		/// <inheritdoc />
 		public async Task<bool> UntilAsync(IContainer container)
 		{
-			ExecResult execResult = await container.ExecAsync(Command)
+			ExecResult execResult = await container.ExecAsync(_command)
 				.ConfigureAwait(false);
 
 			return 0L.Equals(execResult.ExitCode);

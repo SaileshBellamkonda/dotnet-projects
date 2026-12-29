@@ -33,7 +33,7 @@ public sealed class PulsarBuilder : ContainerBuilder<PulsarBuilder, PulsarContai
 	/// </summary>
 	public const string USERNAME = "test-user";
 
-	private static readonly IReadOnlyDictionary<string, string> AuthenticationEnvVars = InitAuthenticationEnvVars();
+	private static readonly IReadOnlyDictionary<string, string> _authenticationEnvVars = InitAuthenticationEnvVars();
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="PulsarBuilder" /> class.
@@ -88,28 +88,22 @@ public sealed class PulsarBuilder : ContainerBuilder<PulsarBuilder, PulsarContai
 	/// To create an authentication call <see cref="PulsarContainer.CreateAuthenticationTokenAsync" />.
 	/// </remarks>
 	/// <returns>A configured instance of <see cref="Pulsar" />.</returns>
-	public PulsarBuilder WithAuthentication()
-	{
-		return Merge(DockerResourceConfiguration, new PulsarConfiguration(authenticationEnabled: true))
-			.WithEnvironment(AuthenticationEnvVars);
-	}
+	public PulsarBuilder WithAuthentication() => Merge(DockerResourceConfiguration, new PulsarConfiguration(authenticationEnabled: true))
+			.WithEnvironment(_authenticationEnvVars);
 
 	/// <summary>
 	/// Enables function workers.
 	/// </summary>
 	/// <param name="functionsWorkerEnabled">Determines whether function workers is enabled or not.</param>
 	/// <returns>A configured instance of <see cref="Pulsar" />.</returns>
-	public PulsarBuilder WithFunctionsWorker(bool functionsWorkerEnabled = true)
-	{
-		return Merge(DockerResourceConfiguration, new PulsarConfiguration(functionsWorkerEnabled: functionsWorkerEnabled));
-	}
+	public PulsarBuilder WithFunctionsWorker(bool functionsWorkerEnabled = true) => Merge(DockerResourceConfiguration, new PulsarConfiguration(functionsWorkerEnabled: functionsWorkerEnabled));
 
 	/// <inheritdoc />
 	public override PulsarContainer Build()
 	{
 		Validate();
 
-		var waitStrategy = Wait.ForUnixContainer();
+		IWaitForContainerOS waitStrategy = Wait.ForUnixContainer();
 
 		if (DockerResourceConfiguration.AuthenticationEnabled.GetValueOrDefault())
 		{
@@ -123,52 +117,42 @@ public sealed class PulsarBuilder : ContainerBuilder<PulsarBuilder, PulsarContai
 
 		waitStrategy = waitStrategy.AddCustomWaitStrategy(new WaitUntil(DockerResourceConfiguration.AuthenticationEnabled.GetValueOrDefault()));
 
-		var pulsarBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? this : WithWaitStrategy(waitStrategy);
+		PulsarBuilder pulsarBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? this : WithWaitStrategy(waitStrategy);
 		return new PulsarContainer(pulsarBuilder.DockerResourceConfiguration);
 	}
 
 	/// <inheritdoc />
-	protected override PulsarBuilder Init()
-	{
-		return base.Init()
+	protected override PulsarBuilder Init() => base.Init()
 			.WithPortBinding(PULSAR_BROKER_DATA_PORT, true)
 			.WithPortBinding(PULSAR_WEB_SERVICE_PORT, true)
 			.WithFunctionsWorker(false)
 			.WithConnectionStringProvider(() => new PulsarConnectionStringProvider())
 			.WithStartupScript(container => container.CreateStartupScript());
-	}
 
 	/// <inheritdoc />
-	protected override PulsarBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new PulsarConfiguration(resourceConfiguration));
-	}
+	protected override PulsarBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new PulsarConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override PulsarBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new PulsarConfiguration(resourceConfiguration));
-	}
+	protected override PulsarBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new PulsarConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override PulsarBuilder Merge(PulsarConfiguration oldValue, PulsarConfiguration newValue)
-	{
-		return new PulsarBuilder(new PulsarConfiguration(oldValue, newValue));
-	}
+	protected override PulsarBuilder Merge(PulsarConfiguration oldValue, PulsarConfiguration newValue) => new(new PulsarConfiguration(oldValue, newValue));
 
 	private static ReadOnlyDictionary<string, string> InitAuthenticationEnvVars()
 	{
 		const string authenticationPlugin = "org.apache.pulsar.client.impl.auth.AuthenticationToken";
-		var authenticationEnvVars = new Dictionary<string, string>();
-		authenticationEnvVars.Add("authenticateOriginalAuthData", "false");
-		authenticationEnvVars.Add("authenticationEnabled", "true");
-		authenticationEnvVars.Add("authorizationEnabled", "true");
-		authenticationEnvVars.Add("authenticationProviders", "org.apache.pulsar.broker.authentication.AuthenticationProviderToken");
-		authenticationEnvVars.Add("brokerClientAuthenticationPlugin", authenticationPlugin);
-		authenticationEnvVars.Add("CLIENT_PREFIX_authPlugin", authenticationPlugin);
-		authenticationEnvVars.Add("PULSAR_PREFIX_authenticationRefreshCheckSeconds", "5");
-		authenticationEnvVars.Add("PULSAR_PREFIX_tokenSecretKey", "file://" + SECRET_KEY_FILE_PATH);
-		authenticationEnvVars.Add("superUserRoles", USERNAME);
+		var authenticationEnvVars = new Dictionary<string, string>
+		{
+			{ "authenticateOriginalAuthData", "false" },
+			{ "authenticationEnabled", "true" },
+			{ "authorizationEnabled", "true" },
+			{ "authenticationProviders", "org.apache.pulsar.broker.authentication.AuthenticationProviderToken" },
+			{ "brokerClientAuthenticationPlugin", authenticationPlugin },
+			{ "CLIENT_PREFIX_authPlugin", authenticationPlugin },
+			{ "PULSAR_PREFIX_authenticationRefreshCheckSeconds", "5" },
+			{ "PULSAR_PREFIX_tokenSecretKey", "file://" + SECRET_KEY_FILE_PATH },
+			{ "superUserRoles", USERNAME }
+		};
 		return new ReadOnlyDictionary<string, string>(authenticationEnvVars);
 	}
 
@@ -176,31 +160,24 @@ public sealed class PulsarBuilder : ContainerBuilder<PulsarBuilder, PulsarContai
 	/// Waits until the HTTP request <c>GET /admin/v2/namespaces/public/default</c>
 	/// is completed successfully.
 	/// </summary>
-	private sealed class WaitUntil : IWaitUntil
+	/// <remarks>
+	/// Initializes a new instance of the <see cref="WaitUntil" /> class.
+	/// </remarks>
+	/// <param name="authenticationEnabled">A value indicating whether authentication is enabled or not.</param>
+	private sealed class WaitUntil(bool authenticationEnabled) : IWaitUntil
 	{
 		private readonly HttpWaitStrategy _httpWaitStrategy = new HttpWaitStrategy()
 			.ForPath("/admin/v2/namespaces/public/default")
 			.ForPort(PULSAR_WEB_SERVICE_PORT);
 
-		private readonly bool _authenticationEnabled;
+		private readonly bool _authenticationEnabled = authenticationEnabled;
 
 		private string? _authToken;
 
-		/// <summary>
-		/// Initializes a new instance of the <see cref="WaitUntil" /> class.
-		/// </summary>
-		/// <param name="authenticationEnabled">A value indicating whether authentication is enabled or not.</param>
-		public WaitUntil(bool authenticationEnabled)
-		{
-			_authenticationEnabled = authenticationEnabled;
-		}
-
 		/// <inheritdoc />
-		public Task<bool> UntilAsync(IContainer container)
-		{
+		public Task<bool> UntilAsync(IContainer container) =>
 			// The builder gives this strategy to Pulsar containers only.
-			return UntilAsync((container as PulsarContainer)!);
-		}
+			UntilAsync((container as PulsarContainer)!);
 
 		/// <inheritdoc cref="IWaitUntil.UntilAsync" />
 		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The token command fails until the broker has written its key, so the wait tries again.")]

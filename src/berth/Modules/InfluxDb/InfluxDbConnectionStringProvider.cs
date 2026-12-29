@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.InfluxDb;
 internal sealed class InfluxDbConnectionStringProvider : ContainerConnectionStringProvider<InfluxDbContainer, InfluxDbConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetAddress();
-	}
+	protected override string GetHostConnectionString() => Container.GetAddress();
 }

@@ -4,27 +4,21 @@
 namespace GoldBull.Berth.Modules.Qdrant;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="QdrantContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class QdrantContainer : DockerContainer
+public sealed class QdrantContainer(QdrantConfiguration configuration) : DockerContainer(configuration)
 {
-	private readonly QdrantConfiguration _configuration;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="QdrantContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public QdrantContainer(QdrantConfiguration configuration)
-		: base(configuration)
-	{
-		_configuration = configuration;
-	}
+	private readonly QdrantConfiguration _configuration = configuration;
 
 	/// <summary>
 	/// Gets the connection string for connecting to Qdrant REST APIs.
 	/// </summary>
 	public string GetHttpConnectionString()
 	{
-		var scheme = _configuration.TlsEnabled ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
+		string scheme = _configuration.TlsEnabled ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
 		var endpoint = new UriBuilder(scheme, Hostname, GetMappedPublicPort(QdrantBuilder.QDRANT_HTTP_PORT));
 		return endpoint.ToString();
 	}
@@ -34,7 +28,7 @@ public sealed class QdrantContainer : DockerContainer
 	/// </summary>
 	public string GetGrpcConnectionString()
 	{
-		var scheme = _configuration.TlsEnabled ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
+		string scheme = _configuration.TlsEnabled ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
 		var endpoint = new UriBuilder(scheme, Hostname, GetMappedPublicPort(QdrantBuilder.QDRANT_GRPC_PORT));
 		return endpoint.ToString();
 	}

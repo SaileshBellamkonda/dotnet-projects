@@ -7,16 +7,10 @@ public sealed class FirestoreContainerTest : IAsyncLifetime
 {
 	private readonly FirestoreContainer _firestoreContainer = new FirestoreBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _firestoreContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _firestoreContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _firestoreContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _firestoreContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
@@ -29,13 +23,17 @@ public sealed class FirestoreContainerTest : IAsyncLifetime
 
 		string documentId = Guid.NewGuid().ToString("D");
 
-		Dictionary<string, string> documentData = new Dictionary<string, string>();
-		documentData.Add("id", documentId);
+		Dictionary<string, string> documentData = new()
+		{
+			{ "id", documentId }
+		};
 
-		FirestoreDbBuilder firestoreDbBuilder = new FirestoreDbBuilder();
-		firestoreDbBuilder.ProjectId = projectId;
-		firestoreDbBuilder.Endpoint = _firestoreContainer.GetEmulatorEndpoint();
-		firestoreDbBuilder.ChannelCredentials = ChannelCredentials.Insecure;
+		FirestoreDbBuilder firestoreDbBuilder = new()
+		{
+			ProjectId = projectId,
+			Endpoint = _firestoreContainer.GetEmulatorEndpoint(),
+			ChannelCredentials = ChannelCredentials.Insecure
+		};
 
 		FirestoreDb firestoreDb = await firestoreDbBuilder.BuildAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);

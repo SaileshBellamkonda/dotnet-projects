@@ -3,17 +3,9 @@
 
 namespace GoldBull.Berth.Configurations;
 
-internal class UntilFileExistsOnHost : IWaitUntil
+internal class UntilFileExistsOnHost(string file) : IWaitUntil
 {
-	private readonly string _file;
+	private readonly string _file = file;
 
-	public UntilFileExistsOnHost(string file)
-	{
-		_file = file;
-	}
-
-	public Task<bool> UntilAsync(IContainer container)
-	{
-		return Task.FromResult(File.Exists(_file));
-	}
+	public Task<bool> UntilAsync(IContainer container) => Task.FromResult(File.Exists(_file));
 }

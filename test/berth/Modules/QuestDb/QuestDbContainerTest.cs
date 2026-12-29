@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+using QuestDB.Senders;
+
 namespace GoldBull.Berth.Modules.QuestDb;
 
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
@@ -32,11 +34,11 @@ public abstract class QuestDbContainerTest(QuestDbContainerTest.QuestDbDefaultFi
 
 		var ilpAddress = new Uri(fixture.Container.GetIlpAddress());
 
-		using var sender = Sender.New($"tcp::addr={ilpAddress.Host}:{ilpAddress.Port};");
+		using ISender sender = Sender.New($"tcp::addr={ilpAddress.Host}:{ilpAddress.Port};");
 
-		await using var createTableCommand = fixture.CreateCommand("CREATE TABLE sensors (id SYMBOL, temperature DOUBLE, ts TIMESTAMP) TIMESTAMP(ts) PARTITION BY DAY WAL;");
+		await using DbCommand createTableCommand = fixture.CreateCommand("CREATE TABLE sensors (id SYMBOL, temperature DOUBLE, ts TIMESTAMP) TIMESTAMP(ts) PARTITION BY DAY WAL;");
 
-		await using var selectTemperatureCommand = fixture.CreateCommand("SELECT temperature FROM sensors;");
+		await using DbCommand selectTemperatureCommand = fixture.CreateCommand("SELECT temperature FROM sensors;");
 
 		_ = await createTableCommand.ExecuteNonQueryAsync(cts.Token)
 			.ConfigureAwait(true);
@@ -68,7 +70,7 @@ public abstract class QuestDbContainerTest(QuestDbContainerTest.QuestDbDefaultFi
 		: DbContainerFixture<QuestDbBuilder, QuestDbContainer>(messageSink)
 	{
 		protected override QuestDbBuilder Configure()
-			=> new QuestDbBuilder(TestSession.GetImageFromDockerfile());
+			=> new(TestSession.GetImageFromDockerfile());
 
 		public override DbProviderFactory DbProviderFactory
 			=> NpgsqlFactory.Instance;

@@ -4,20 +4,14 @@
 namespace GoldBull.Berth.Modules.ClickHouse;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="ClickHouseContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class ClickHouseContainer : DockerContainer, IDatabaseContainer
+public sealed class ClickHouseContainer(ClickHouseConfiguration configuration) : DockerContainer(configuration), IDatabaseContainer
 {
-	private readonly ClickHouseConfiguration _configuration;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="ClickHouseContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public ClickHouseContainer(ClickHouseConfiguration configuration)
-		: base(configuration)
-	{
-		_configuration = configuration;
-	}
+	private readonly ClickHouseConfiguration _configuration = configuration;
 
 	/// <summary>
 	/// Gets the ClickHouse connection string.
@@ -25,12 +19,14 @@ public sealed class ClickHouseContainer : DockerContainer, IDatabaseContainer
 	/// <returns>The ClickHouse connection string.</returns>
 	public string GetConnectionString()
 	{
-		var properties = new Dictionary<string, string>();
-		properties.Add("Host", Hostname);
-		properties.Add("Port", GetMappedPublicPort(ClickHouseBuilder.HTTP_PORT).ToString(CultureInfo.InvariantCulture));
-		properties.Add("Database", _configuration.Database);
-		properties.Add("Username", _configuration.Username);
-		properties.Add("Password", _configuration.Password);
+		var properties = new Dictionary<string, string>
+		{
+			{ "Host", Hostname },
+			{ "Port", GetMappedPublicPort(ClickHouseBuilder.HTTP_PORT).ToString(CultureInfo.InvariantCulture) },
+			{ "Database", _configuration.Database },
+			{ "Username", _configuration.Username },
+			{ "Password", _configuration.Password }
+		};
 		return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
 	}
 
@@ -43,10 +39,7 @@ public sealed class ClickHouseContainer : DockerContainer, IDatabaseContainer
 	/// <param name="scriptContent">The content of the SQL script to execute.</param>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the SQL script has been executed.</returns>
-	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default)
-	{
-		return ExecScriptAsync(scriptContent, Encoding.Default, ct);
-	}
+	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default) => ExecScriptAsync(scriptContent, Encoding.Default, ct);
 
 	/// <summary>
 	/// Executes the SQL script in the ClickHouse container.
@@ -59,7 +52,7 @@ public sealed class ClickHouseContainer : DockerContainer, IDatabaseContainer
 	{
 		ArgumentNullException.ThrowIfNull(encoding);
 
-		var scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
+		string scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
 
 		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);

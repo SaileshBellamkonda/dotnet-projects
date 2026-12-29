@@ -3,30 +3,16 @@
 
 namespace GoldBull.Berth.Clients;
 
-internal sealed class DockerContainerOperations : RuntimeClient, IDockerContainerOperations
+internal sealed class DockerContainerOperations(IContainerRuntime runtime, ILogger logger) : RuntimeClient(runtime, logger), IDockerContainerOperations
 {
-	public DockerContainerOperations(IContainerRuntime runtime, ILogger logger)
-		: base(runtime, logger)
-	{
-	}
-
-	public async Task<IEnumerable<ContainerListResponse>> GetAllAsync(CancellationToken ct = default)
-	{
-		return await Runtime.Containers.ListAsync(null, ct)
+	public async Task<IEnumerable<ContainerListResponse>> GetAllAsync(CancellationToken ct = default) => await Runtime.Containers.ListAsync(null, ct)
 			.ConfigureAwait(false);
-	}
 
-	public async Task<IEnumerable<ContainerListResponse>> GetAllAsync(FilterByProperty filters, CancellationToken ct = default)
-	{
-		return await Runtime.Containers.ListAsync(filters, ct)
+	public async Task<IEnumerable<ContainerListResponse>> GetAllAsync(FilterByProperty filters, CancellationToken ct = default) => await Runtime.Containers.ListAsync(filters, ct)
 			.ConfigureAwait(false);
-	}
 
-	public async Task<ContainerInspectResponse> ByIdAsync(string id, CancellationToken ct = default)
-	{
-		return await Runtime.Containers.InspectAsync(id, ct)
+	public async Task<ContainerInspectResponse> ByIdAsync(string id, CancellationToken ct = default) => await Runtime.Containers.InspectAsync(id, ct)
 			.ConfigureAwait(false);
-	}
 
 	public async Task<bool> ExistsWithIdAsync(string id, CancellationToken ct = default)
 	{
@@ -43,10 +29,7 @@ internal sealed class DockerContainerOperations : RuntimeClient, IDockerContaine
 		}
 	}
 
-	public Task<long> GetExitCodeAsync(string id, CancellationToken ct = default)
-	{
-		return Runtime.Containers.WaitAsync(id, ct);
-	}
+	public Task<long> GetExitCodeAsync(string id, CancellationToken ct = default) => Runtime.Containers.WaitAsync(id, ct);
 
 	public async Task<(string Stdout, string Stderr)> GetLogsAsync(string id, TimeSpan since, TimeSpan until, bool timestampsEnabled = true, CancellationToken ct = default)
 	{
@@ -57,16 +40,12 @@ internal sealed class DockerContainerOperations : RuntimeClient, IDockerContaine
 			Timestamps = timestampsEnabled,
 		};
 
-		using (var stdout = new MemoryStream())
-		{
-			using (var stderr = new MemoryStream())
-			{
-				await Runtime.Containers.ReadLogsAsync(id, logsRequest, stdout, stderr, ct)
-					.ConfigureAwait(false);
+		using var stdout = new MemoryStream();
+		using var stderr = new MemoryStream();
+		await Runtime.Containers.ReadLogsAsync(id, logsRequest, stdout, stderr, ct)
+			.ConfigureAwait(false);
 
-				return (Encoding.UTF8.GetString(stdout.ToArray()), Encoding.UTF8.GetString(stderr.ToArray()));
-			}
-		}
+		return (Encoding.UTF8.GetString(stdout.ToArray()), Encoding.UTF8.GetString(stderr.ToArray()));
 	}
 
 	public Task StartAsync(string id, CancellationToken ct = default)
@@ -116,7 +95,7 @@ internal sealed class DockerContainerOperations : RuntimeClient, IDockerContaine
 
 	public async Task<IAsyncDisposable?> StartWithOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default)
 	{
-		var container = await Runtime.Containers.InspectAsync(id, ct)
+		ContainerInspectResponse container = await Runtime.Containers.InspectAsync(id, ct)
 			.ConfigureAwait(false);
 
 		Logger.AttachToDockerContainer(id, outputConsumer.GetType());
@@ -146,7 +125,7 @@ internal sealed class DockerContainerOperations : RuntimeClient, IDockerContaine
 		}
 
 		// A container that never ran reports the first day of year one.
-		var ran = DateTimeOffset.TryParse(state?.FinishedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var finishedAt) && finishedAt.Year > 1;
+		bool ran = DateTimeOffset.TryParse(state?.FinishedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset finishedAt) && finishedAt.Year > 1;
 
 		return new ContainerLogsRequest { Since = ran ? finishedAt : null, Follow = true };
 	}
@@ -155,25 +134,25 @@ internal sealed class DockerContainerOperations : RuntimeClient, IDockerContaine
 	{
 		Logger.ExecuteCommandInDockerContainer(id, command);
 
-		return await Runtime.Containers.ExecAsync(id, command.ToArray(), ct)
+		return await Runtime.Containers.ExecAsync(id, [.. command], ct)
 			.ConfigureAwait(false);
 	}
 
 	public async Task<string> RunAsync(IContainerConfiguration configuration, CancellationToken ct = default)
 	{
-		var createParameters = GetCreateParameters(configuration);
+		CreateContainerParameters createParameters = GetCreateParameters(configuration);
 
 		AddForwardingNetwork(createParameters, Runtime, PortForwardingContainer.Instance != null && ContainerStates.Running.Equals(PortForwardingContainer.Instance.State));
 
 		// The engine used to refuse to create a container for a network it does not know; the command line only fails
 		// when the container starts.
-		foreach (var network in createParameters.NetworkingConfig?.EndpointsConfig?.Keys.ToArray() ?? Array.Empty<string>())
+		foreach (string? network in createParameters.NetworkingConfig?.EndpointsConfig?.Keys.ToArray() ?? [])
 		{
 			_ = await Runtime.Networks.InspectAsync(network, ct)
 				.ConfigureAwait(false);
 		}
 
-		var containerId = await Runtime.Containers.CreateAsync(createParameters, ct)
+		string containerId = await Runtime.Containers.CreateAsync(createParameters, ct)
 			.ConfigureAwait(false);
 
 		Logger.DockerContainerCreated(containerId);
@@ -194,8 +173,8 @@ internal sealed class DockerContainerOperations : RuntimeClient, IDockerContaine
 
 		var hostConfig = new HostConfig
 		{
-			AutoRemove = configuration.AutoRemove.HasValue && configuration.AutoRemove.Value,
-			Privileged = configuration.Privileged.HasValue && configuration.Privileged.Value,
+			AutoRemove = configuration.AutoRemove== true,
+			Privileged = configuration.Privileged== true,
 			ExtraHosts = converter.ExtraHosts,
 			PortBindings = converter.PortBindings,
 			Mounts = converter.Mounts,
@@ -229,7 +208,7 @@ internal sealed class DockerContainerOperations : RuntimeClient, IDockerContaine
 
 		if (configuration.ParameterModifiers != null)
 		{
-			foreach (var parameterModifier in configuration.ParameterModifiers)
+			foreach (Action<CreateContainerParameters> parameterModifier in configuration.ParameterModifiers)
 			{
 				parameterModifier(createParameters);
 			}
@@ -258,7 +237,7 @@ internal sealed class DockerContainerOperations : RuntimeClient, IDockerContaine
 	// The default time stands for no limit; the engine takes whole seconds.
 	private static DateTimeOffset? ToTimestamp(TimeSpan sinceUnixEpoch)
 	{
-		var seconds = (long)Math.Floor(sinceUnixEpoch.TotalSeconds);
+		long seconds = (long)Math.Floor(sinceUnixEpoch.TotalSeconds);
 
 		return seconds > 0 ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null;
 	}

@@ -6,15 +6,15 @@ namespace GoldBull.Berth.Tests;
 public sealed class SslNotSupportedTest
 {
 	// The builder refuses SSL before it reads the files, so any two existing files stand in for the certificate and its key.
-	private static readonly string CertificateFilePath = Path.GetTempFileName();
+	private static readonly string _certificateFilePath = Path.GetTempFileName();
 
-	private static readonly string CertificateKeyFilePath = Path.GetTempFileName();
+	private static readonly string _certificateKeyFilePath = Path.GetTempFileName();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public void WithSslThrowsInvalidOperationException()
 	{
-		var exception = Assert.Throws<InvalidOperationException>(() => new ContainerBuilder(CommonImages.Alpine).WithSsl(CertificateFilePath, CertificateKeyFilePath).Build());
+		InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => new ContainerBuilder(CommonImages.Alpine).WithSsl(_certificateFilePath, _certificateKeyFilePath).Build());
 		Assert.Equal("The module does not support SSL.", exception.Message);
 	}
 }

@@ -30,7 +30,7 @@ internal sealed partial class NerdctlRunner(ICliRunner runner, Func<ProtocolType
 	/// </summary>
 	public const string EXECUTABLE = "nerdctl";
 
-	private static readonly string[] Switches = ["--rm", "--privileged", "--no-healthcheck"];
+	private static readonly string[] _switches = ["--rm", "--privileged", "--no-healthcheck"];
 
 	private readonly Func<ProtocolType, int> _hostPorts = hostPorts ?? NerdctlHostPorts.Next;
 
@@ -269,7 +269,7 @@ internal sealed partial class NerdctlRunner(ICliRunner runner, Func<ProtocolType
 				values.Add(index + 1);
 			}
 
-			index += Switches.Contains(arguments[index]) ? 1 : 2;
+			index += _switches.Contains(arguments[index]) ? 1 : 2;
 		}
 
 		return values;

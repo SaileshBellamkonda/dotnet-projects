@@ -32,7 +32,7 @@ public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbCon
 	// The image's entrypoint sources this script and later runs "mongod --shutdown" on its temporary server, which
 	// returns before that process has ended. The final server then fails to listen now and then, with exit code 48.
 	// The function stands in front of the command and returns once the process is gone, after one minute at most.
-	private static readonly string WaitForShutdownScript = string.Join(
+	private static readonly string _waitForShutdownScript = string.Join(
 		"\n",
 		"mongod() {",
 		"	local pid=",
@@ -101,7 +101,7 @@ public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbCon
 	/// <returns>A configured instance of <see cref="MongoDbBuilder" />.</returns>
 	public MongoDbBuilder WithUsername(string username)
 	{
-		var initDbRootUsername = username ?? string.Empty;
+		string initDbRootUsername = username ?? string.Empty;
 
 		return Merge(DockerResourceConfiguration, new MongoDbConfiguration(username: initDbRootUsername))
 			.WithEnvironment("MONGO_INITDB_ROOT_USERNAME", initDbRootUsername);
@@ -117,7 +117,7 @@ public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbCon
 	/// <returns>A configured instance of <see cref="MongoDbBuilder" />.</returns>
 	public MongoDbBuilder WithPassword(string password)
 	{
-		var initDbRootPassword = password ?? string.Empty;
+		string initDbRootPassword = password ?? string.Empty;
 
 		return Merge(DockerResourceConfiguration, new MongoDbConfiguration(password: initDbRootPassword))
 			.WithEnvironment("MONGO_INITDB_ROOT_PASSWORD", initDbRootPassword);
@@ -161,25 +161,22 @@ public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbCon
 
 		// The image runs the temporary server only to create a user or to run scripts. Adding the script where there is
 		// neither would make it start one.
-		var builder = string.IsNullOrEmpty(DockerResourceConfiguration.Username) && string.IsNullOrEmpty(DockerResourceConfiguration.ReplicaSetName)
+		MongoDbBuilder builder = string.IsNullOrEmpty(DockerResourceConfiguration.Username) && string.IsNullOrEmpty(DockerResourceConfiguration.ReplicaSetName)
 			? this
-			: WithResourceMapping(Encoding.Default.GetBytes(WaitForShutdownScript), FilePath.Of(WAIT_FOR_SHUTDOWN_SCRIPT_FILE_PATH), fileMode: Unix.FILE_MODE755);
+			: WithResourceMapping(Encoding.Default.GetBytes(_waitForShutdownScript), FilePath.Of(WAIT_FOR_SHUTDOWN_SCRIPT_FILE_PATH), fileMode: Unix.FILE_MODE755);
 
 		// If the user does not provide a custom waiting strategy, append the default MongoDb waiting strategy.
-		var mongoDbBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? builder : builder.WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(waitUntil));
+		MongoDbBuilder mongoDbBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? builder : builder.WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(waitUntil));
 		return new MongoDbContainer(mongoDbBuilder.DockerResourceConfiguration);
 	}
 
 	/// <inheritdoc />
-	protected override MongoDbBuilder Init()
-	{
-		return base.Init()
+	protected override MongoDbBuilder Init() => base.Init()
 			.WithPortBinding(MONGO_DB_PORT, true)
 			.WithUsername(DEFAULT_USERNAME)
 			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new MongoDbConnectionStringProvider())
 			.WithStartupCallback(InitiateReplicaSetAsync);
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -199,22 +196,13 @@ public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbCon
 	}
 
 	/// <inheritdoc />
-	protected override MongoDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new MongoDbConfiguration(resourceConfiguration));
-	}
+	protected override MongoDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new MongoDbConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override MongoDbBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new MongoDbConfiguration(resourceConfiguration));
-	}
+	protected override MongoDbBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new MongoDbConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override MongoDbBuilder Merge(MongoDbConfiguration oldValue, MongoDbConfiguration newValue)
-	{
-		return new MongoDbBuilder(new MongoDbConfiguration(oldValue, newValue));
-	}
+	protected override MongoDbBuilder Merge(MongoDbConfiguration oldValue, MongoDbConfiguration newValue) => new(new MongoDbConfiguration(oldValue, newValue));
 
 	/// <summary>
 	/// Initiates the MongoDB replica set.
@@ -236,15 +224,15 @@ public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbCon
 		// already holds an initiated replica set. Initiating it again throws instead of returning
 		// a result, which would otherwise be retried until the wait strategy times out:
 		// https://github.com/testcontainers/testcontainers-dotnet/issues/1722.
-		var scriptContent = $"try{{var r=rs.initiate({{_id:\"{configuration.ReplicaSetName}\",members:[{{_id:0,host:\"127.0.0.1:27017\"}}]}});quit(r.ok===1?0:1);}}catch(e){{quit(e.codeName===\"AlreadyInitialized\"?0:1);}}";
+		string scriptContent = $"try{{var r=rs.initiate({{_id:\"{configuration.ReplicaSetName}\",members:[{{_id:0,host:\"127.0.0.1:27017\"}}]}});quit(r.ok===1?0:1);}}catch(e){{quit(e.codeName===\"AlreadyInitialized\"?0:1);}}";
 
-		var initiate = async () =>
+		async Task<bool> initiate()
 		{
-			var execResult = await container.ExecScriptAsync(scriptContent, ct)
+			ExecResult execResult = await container.ExecScriptAsync(scriptContent, ct)
 				.ConfigureAwait(false);
 
 			return 0L.Equals(execResult.ExitCode);
-		};
+		}
 
 		// The official MongoDB image starts mongod twice during the first-time
 		// initialization (bootstrap + final process). Waiting here prevents the
@@ -262,30 +250,25 @@ public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbCon
 	/// Waits until MongoDB logs <c>Waiting for connections</c> once, or twice if
 	/// a username or password is configured.
 	/// </summary>
-	private sealed class WaitIndicateReadiness : IWaitUntil
+	/// <remarks>
+	/// Initializes a new instance of the <see cref="WaitIndicateReadiness" /> class.
+	/// </remarks>
+	/// <param name="configuration">The container configuration.</param>
+	private sealed class WaitIndicateReadiness(MongoDbConfiguration configuration) : IWaitUntil
 	{
-		private static readonly string[] LineEndings = { "\r\n", "\n" };
+		private static readonly string[] _lineEndings = ["\r\n", "\n"];
 
-		private readonly int _count;
-
-		/// <summary>
-		/// Initializes a new instance of the <see cref="WaitIndicateReadiness" /> class.
-		/// </summary>
-		/// <param name="configuration">The container configuration.</param>
-		public WaitIndicateReadiness(MongoDbConfiguration configuration)
-		{
-			_count = string.IsNullOrEmpty(configuration.Username) && string.IsNullOrEmpty(configuration.Password) ? 1 : 2;
-		}
+		private readonly int _count = string.IsNullOrEmpty(configuration.Username) && string.IsNullOrEmpty(configuration.Password) ? 1 : 2;
 
 		/// <inheritdoc />
 		public async Task<bool> UntilAsync(IContainer container)
 		{
-			var (stdout, stderr) = await container.GetLogsAsync(since: container.StoppedTime, timestampsEnabled: false)
+			(string? stdout, string? stderr) = await container.GetLogsAsync(since: container.StoppedTime, timestampsEnabled: false)
 				.ConfigureAwait(false);
 
 			return _count.Equals(Array.Empty<string>()
-				.Concat(stdout.Split(LineEndings, StringSplitOptions.RemoveEmptyEntries))
-				.Concat(stderr.Split(LineEndings, StringSplitOptions.RemoveEmptyEntries))
+				.Concat(stdout.Split(_lineEndings, StringSplitOptions.RemoveEmptyEntries))
+				.Concat(stderr.Split(_lineEndings, StringSplitOptions.RemoveEmptyEntries))
 				.Count(line => line.Contains("Waiting for connections", StringComparison.Ordinal)));
 		}
 	}
@@ -299,15 +282,12 @@ public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbCon
 		protected abstract string ScriptContent { get; }
 
 		/// <inheritdoc />
-		public Task<bool> UntilAsync(IContainer container)
-		{
-			return UntilAsync((container as MongoDbContainer)!); // Only this module uses the strategy.
-		}
+		public Task<bool> UntilAsync(IContainer container) => UntilAsync((container as MongoDbContainer)!); // Only this module uses the strategy.
 
 		/// <inheritdoc cref="IWaitUntil.UntilAsync" />
 		private async Task<bool> UntilAsync(MongoDbContainer container)
 		{
-			var execResult = await container.ExecScriptAsync(ScriptContent)
+			ExecResult execResult = await container.ExecScriptAsync(ScriptContent)
 				.ConfigureAwait(false);
 
 			return 0L.Equals(execResult.ExitCode);

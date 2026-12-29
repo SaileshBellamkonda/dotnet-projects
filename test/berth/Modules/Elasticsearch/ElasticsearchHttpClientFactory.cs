@@ -39,19 +39,21 @@ internal sealed class ElasticsearchHttpClientFactory : IDisposable
 		ElasticsearchContainer elasticsearchContainer,
 		CancellationToken ct)
 	{
-		var caCertificate = await elasticsearchContainer.GetCertificateAsync(ct)
+		X509Certificate2 caCertificate = await elasticsearchContainer.GetCertificateAsync(ct)
 			.ConfigureAwait(false);
 
-		var httpClientHandler = new HttpClientHandler();
+		var httpClientHandler = new HttpClientHandler
+		{
 #pragma warning disable CS8619 // The callback declares non-null parameters; a server that sends a certificate provides them.
-		httpClientHandler.ServerCertificateCustomValidationCallback = CertificateValidations.AuthorityIsRoot(caCertificate);
+			ServerCertificateCustomValidationCallback = CertificateValidations.AuthorityIsRoot(caCertificate)
+		};
 #pragma warning restore CS8619
 
 		try
 		{
 			var connectionString = new Uri(elasticsearchContainer.GetConnectionString());
 
-			var parameter = Convert.ToBase64String(Encoding.Default.GetBytes(Uri.UnescapeDataString(connectionString.UserInfo)));
+			string parameter = Convert.ToBase64String(Encoding.Default.GetBytes(Uri.UnescapeDataString(connectionString.UserInfo)));
 
 			var authorization = new AuthenticationHeaderValue("Basic", parameter);
 
@@ -79,8 +81,10 @@ internal sealed class ElasticsearchHttpClientFactory : IDisposable
 	/// <returns>An authenticated <see cref="HttpClient" />.</returns>
 	public HttpClient CreateHttpClient()
 	{
-		var httpClient = new HttpClient(_httpClientHandler, false);
-		httpClient.BaseAddress = _connectionString;
+		var httpClient = new HttpClient(_httpClientHandler, false)
+		{
+			BaseAddress = _connectionString
+		};
 		httpClient.DefaultRequestHeaders.Authorization = _authorization;
 		return httpClient;
 	}

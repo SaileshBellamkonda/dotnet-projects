@@ -37,13 +37,13 @@ public sealed class KafkaBuilderTests
 	[InlineData("confluentinc/cp-kafka:latest.arm64")]
 	public void DefaultWithConfluent8DoesNotThrow(string image)
 	{
-		var exception = Record.Exception(() => new KafkaBuilder(image).Build());
+		Exception? exception = Record.Exception(() => new KafkaBuilder(image).Build());
 		Assert.Null(exception);
 	}
 
 	private static void ExpectArgEx(string message, Action testCode)
 	{
-		var exception = Assert.Throws<ArgumentException>(testCode);
+		ArgumentException exception = Assert.Throws<ArgumentException>(testCode);
 		Assert.StartsWith(message, exception.Message, StringComparison.CurrentCulture);
 	}
 }

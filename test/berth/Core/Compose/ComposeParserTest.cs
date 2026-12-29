@@ -2,7 +2,7 @@ namespace GoldBull.Berth.Tests.Compose;
 
 public sealed class ComposeParserTest
 {
-	private static readonly string Folder = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "project"));
+	private static readonly string _folder = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "project"));
 
 	// The shape that "docker compose config --no-path-resolution --format json" writes.
 	private const string PROJECT = """
@@ -54,7 +54,7 @@ public sealed class ComposeParserTest
 	[Fact]
 	public void SupportedKeysBecomeTheModel()
 	{
-		ComposeProject project = ComposeParser.Parse(PROJECT, Folder);
+		ComposeProject project = ComposeParser.Parse(PROJECT, _folder);
 
 		Assert.Equal("demo", project.Name);
 		Assert.Equal("demo_default", project.Networks["default"].Name);
@@ -71,7 +71,7 @@ public sealed class ComposeParserTest
 		Assert.Equal(
 			[
 				new ComposeMount("volume", "data", "/var/lib/data"),
-				new ComposeMount("bind", Path.Combine(Folder, "init"), "/init", ReadOnly: true),
+				new ComposeMount("bind", Path.Combine(_folder, "init"), "/init", ReadOnly: true),
 				new ComposeMount("bind", "C:\\win", "c:\\data"),
 				new ComposeMount("tmpfs", null, "/t", Size: 1000),
 			],
@@ -111,21 +111,21 @@ public sealed class ComposeParserTest
 	[InlineData("""{"services":{"a":{"image":"x","platform":"darwin/arm64"}}}""", "services.a.platform")]
 	public void AnythingElseFailsByName(string json, string key)
 	{
-		NotSupportedException exception = Assert.Throws<NotSupportedException>(() => ComposeParser.Parse(json, Folder));
+		NotSupportedException exception = Assert.Throws<NotSupportedException>(() => ComposeParser.Parse(json, _folder));
 
 		Assert.Contains($"'{key}'", exception.Message, StringComparison.Ordinal);
 	}
 
 	[Fact]
 	public void AServiceWithoutAnImageFails()
-		=> Assert.Throws<NotSupportedException>(() => ComposeParser.Parse("""{"services":{"a":{}}}""", Folder));
+		=> Assert.Throws<NotSupportedException>(() => ComposeParser.Parse("""{"services":{"a":{}}}""", _folder));
 
 	[Theory]
 	[InlineData("""{"disable":true}""")]
 	[InlineData("""{"test":["NONE"]}""")]
 	public void AHealthCheckCanBeSwitchedOff(string check)
 	{
-		ComposeProject project = ComposeParser.Parse("""{"services":{"a":{"image":"x","healthcheck":""" + check + "}}}", Folder);
+		ComposeProject project = ComposeParser.Parse("""{"services":{"a":{"image":"x","healthcheck":""" + check + "}}}", _folder);
 
 		Assert.True(project.Services["a"].HealthCheck!.Disabled);
 		Assert.Empty(project.Services["a"].HealthCheck!.Test);

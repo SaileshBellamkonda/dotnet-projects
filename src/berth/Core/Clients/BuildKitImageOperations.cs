@@ -13,7 +13,12 @@ namespace GoldBull.Berth.Clients;
 /// Docker socket is mounted to interact with the Docker host. This does not
 /// require a Docker CLI installation on the test host.
 /// </remarks>
-internal sealed class BuildKitImageOperations : IBuildKitImageOperations
+/// <summary>
+/// Initializes a new instance of the <see cref="BuildKitImageOperations" /> class.
+/// </summary>
+/// <param name="imageOperations">The Docker image operations.</param>
+/// <param name="logger">The logger.</param>
+internal sealed class BuildKitImageOperations(IDockerImageOperations imageOperations, ILogger logger) : IBuildKitImageOperations
 {
 	/// <summary>
 	/// The directory inside the Docker CLI container that contains the build context.
@@ -25,30 +30,19 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 	/// </summary>
 	private const string CONTEXT_ARCHIVE_FILE_PATH = "/gb-berth/context.tar";
 
-	private static readonly string[] BuildCommand = { "docker", "buildx", "build", "--load", "--progress", "plain" };
+	private static readonly string[] _buildCommand = ["docker", "buildx", "build", "--load", "--progress", "plain"];
 
-	private readonly IDockerImageOperations _imageOperations;
+	private readonly IDockerImageOperations _imageOperations = imageOperations;
 
-	private readonly ILogger _logger;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="BuildKitImageOperations" /> class.
-	/// </summary>
-	/// <param name="imageOperations">The Docker image operations.</param>
-	/// <param name="logger">The logger.</param>
-	public BuildKitImageOperations(IDockerImageOperations imageOperations, ILogger logger)
-	{
-		_imageOperations = imageOperations;
-		_logger = logger;
-	}
+	private readonly ILogger _logger = logger;
 
 	/// <inheritdoc />
 	/// <exception cref="ImageBuildFailedException">Thrown when the Docker image build fails.</exception>
 	public async Task<string> BuildAsync(IBuildKitImageFromDockerfileConfiguration configuration, ImageBuildParameters buildParameters, ITarArchive dockerfileArchive, CancellationToken ct = default)
 	{
-		var image = configuration.Image;
+		IImage image = configuration.Image;
 
-		var imageExists = await _imageOperations.ExistsWithIdAsync(image.FullName, ct)
+		bool imageExists = await _imageOperations.ExistsWithIdAsync(image.FullName, ct)
 			.ConfigureAwait(false);
 
 		if (imageExists && configuration.DeleteIfExists.HasValue && configuration.DeleteIfExists.Value)
@@ -57,7 +51,7 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 				.ConfigureAwait(false);
 		}
 
-		var contextArchiveFilePath = await dockerfileArchive.Tar(ct)
+		string contextArchiveFilePath = await dockerfileArchive.Tar(ct)
 			.ConfigureAwait(false);
 
 		IContainer? cliContainer = null;
@@ -111,16 +105,16 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 	/// <exception cref="ImageBuildFailedException">Thrown when the Docker image build fails.</exception>
 	private async Task RunBuildCommandAsync(IBuildKitImageFromDockerfileConfiguration configuration, ImageBuildParameters buildParameters, IContainer cliContainer, CancellationToken ct = default)
 	{
-		var image = configuration.Image;
+		IImage image = configuration.Image;
 
-		var buildCommand = GetBuildCommand(configuration, buildParameters);
+		List<string> buildCommand = GetBuildCommand(configuration, buildParameters);
 
 		// The build arguments are not secrets by contract, but they are not
 		// necessarily harmless either. Log them redacted, the same way the Docker
 		// Engine API image builder does not log the image build parameters at all.
 		_logger.BuildDockerImage(image, RedactBuildArguments(buildCommand));
 
-		var execResult = await cliContainer.ExecAsync(buildCommand, ct)
+		ExecResult execResult = await cliContainer.ExecAsync(buildCommand, ct)
 			.ConfigureAwait(false);
 
 		// The Docker CLI writes the build output to stderr. Log it either way, it is
@@ -132,12 +126,12 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 			throw new ImageBuildFailedException(image, new[] { new JSONError { Message = execResult.Stderr } });
 		}
 
-		var imageHasBeenCreated = await _imageOperations.ExistsWithIdAsync(image.FullName, ct)
+		bool imageHasBeenCreated = await _imageOperations.ExistsWithIdAsync(image.FullName, ct)
 			.ConfigureAwait(false);
 
 		if (!imageHasBeenCreated)
 		{
-			throw new ImageBuildFailedException(image, Array.Empty<JSONError>());
+			throw new ImageBuildFailedException(image, []);
 		}
 	}
 
@@ -150,21 +144,21 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 	/// </remarks>
 	public ImageBuildParameters GetBuildParameters(IBuildKitImageFromDockerfileConfiguration configuration)
 	{
-		var dockerfileFilePath = string.Join("/", CONTEXT_DIRECTORY_PATH, Unix.Instance.NormalizePath(configuration.Dockerfile));
+		string dockerfileFilePath = string.Join("/", CONTEXT_DIRECTORY_PATH, Unix.Instance.NormalizePath(configuration.Dockerfile));
 
 		var buildParameters = new ImageBuildParameters
 		{
 			Dockerfile = dockerfileFilePath,
 			Target = configuration.Target,
 			Platform = configuration.Platform,
-			Tags = new List<string> { configuration.Image.FullName },
+			Tags = [configuration.Image.FullName],
 			BuildArgs = configuration.BuildArguments.ToDictionary(item => item.Key, item => item.Value),
 			Labels = configuration.Labels.ToDictionary(item => item.Key, item => item.Value),
 		};
 
 		if (configuration.ParameterModifiers != null)
 		{
-			foreach (var parameterModifier in configuration.ParameterModifiers)
+			foreach (Action<ImageBuildParameters> parameterModifier in configuration.ParameterModifiers)
 			{
 				parameterModifier(buildParameters);
 			}
@@ -185,15 +179,16 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 	/// <returns>The Docker CLI command that builds the Docker image.</returns>
 	private List<string> GetBuildCommand(IBuildKitImageFromDockerfileConfiguration configuration, ImageBuildParameters buildParameters)
 	{
-		foreach (var parameterName in GetUnsupportedParameterNames(buildParameters))
+		foreach (string parameterName in GetUnsupportedParameterNames(buildParameters))
 		{
 			_logger.ImageBuildParameterNotSupported(parameterName);
 		}
 
-		var buildCommand = new List<string>(BuildCommand);
-
-		buildCommand.Add("--file");
-		buildCommand.Add(buildParameters.Dockerfile!); // The builder sets it.
+		var buildCommand = new List<string>(_buildCommand)
+		{
+			"--file",
+			buildParameters.Dockerfile! // The builder sets it.
+		};
 
 		if (!string.IsNullOrEmpty(buildParameters.Target))
 		{
@@ -219,7 +214,7 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 			buildCommand.Add(buildParameters.ShmSize.Value.ToString(CultureInfo.InvariantCulture));
 		}
 
-		if (buildParameters.NoCache.HasValue && buildParameters.NoCache.Value)
+		if (buildParameters.NoCache == true)
 		{
 			buildCommand.Add("--no-cache");
 		}
@@ -229,43 +224,43 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 			buildCommand.Add("--pull");
 		}
 
-		foreach (var extraHost in buildParameters.ExtraHosts ?? Enumerable.Empty<string>())
+		foreach (string extraHost in buildParameters.ExtraHosts ?? Enumerable.Empty<string>())
 		{
 			buildCommand.Add("--add-host");
 			buildCommand.Add(extraHost);
 		}
 
-		foreach (var cacheFrom in buildParameters.CacheFrom ?? Enumerable.Empty<string>())
+		foreach (string cacheFrom in buildParameters.CacheFrom ?? Enumerable.Empty<string>())
 		{
 			buildCommand.Add("--cache-from");
 			buildCommand.Add(cacheFrom);
 		}
 
-		foreach (var tag in buildParameters.Tags ?? Enumerable.Empty<string>())
+		foreach (string tag in buildParameters.Tags ?? Enumerable.Empty<string>())
 		{
 			buildCommand.Add("--tag");
 			buildCommand.Add(tag);
 		}
 
-		foreach (var buildArgument in buildParameters.BuildArgs ?? Enumerable.Empty<KeyValuePair<string, string>>())
+		foreach (KeyValuePair<string, string> buildArgument in buildParameters.BuildArgs ?? Enumerable.Empty<KeyValuePair<string, string>>())
 		{
 			buildCommand.Add("--build-arg");
 			buildCommand.Add($"{buildArgument.Key}={buildArgument.Value}");
 		}
 
-		foreach (var label in buildParameters.Labels ?? Enumerable.Empty<KeyValuePair<string, string>>())
+		foreach (KeyValuePair<string, string> label in buildParameters.Labels ?? Enumerable.Empty<KeyValuePair<string, string>>())
 		{
 			buildCommand.Add("--label");
 			buildCommand.Add($"{label.Key}={label.Value}");
 		}
 
-		foreach (var secret in configuration.Secrets)
+		foreach (KeyValuePair<string, IResourceMapping> secret in configuration.Secrets)
 		{
 			buildCommand.Add("--secret");
 			buildCommand.Add($"id={secret.Key},src={secret.Value.Target}");
 		}
 
-		foreach (var ssh in configuration.Ssh)
+		foreach (KeyValuePair<string, IEnumerable<string>> ssh in configuration.Ssh)
 		{
 			buildCommand.Add("--ssh");
 			buildCommand.Add($"{ssh.Key}={string.Join(",", ssh.Value)}");
@@ -290,7 +285,7 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 		// built image, it does not keep the container that built it, which carries the
 		// build secrets. Not logging to the configured logger keeps the Docker CLI
 		// command, which carries the build arguments, out of the log output.
-		var cliBuilder = new ContainerBuilder(configuration.CliImage)
+		ContainerBuilder cliBuilder = new ContainerBuilder(configuration.CliImage)
 			.WithRuntime(RuntimeProvider.ResolveName(configuration.Runtime))
 			.WithLogger(NullLogger.Instance)
 			.WithEntrypoint("/bin/sh", "-c")
@@ -323,9 +318,9 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 	/// <returns>Task that completes when the build secrets have been copied.</returns>
 	private static async Task CopySecretsAsync(IBuildKitImageFromDockerfileConfiguration configuration, IContainer cliContainer, CancellationToken ct = default)
 	{
-		foreach (var secret in configuration.Secrets.Values)
+		foreach (IResourceMapping secret in configuration.Secrets.Values)
 		{
-			var secretValue = await secret.GetAllBytesAsync(ct)
+			byte[] secretValue = await secret.GetAllBytesAsync(ct)
 				.ConfigureAwait(false);
 
 			await cliContainer.CopyAsync(secretValue, secret.Target, secret.UserId, secret.GroupId, secret.FileMode, ct)
@@ -341,7 +336,7 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 	/// <returns>Task that completes when the build context has been extracted.</returns>
 	private static async Task ExtractContextAsync(IContainer cliContainer, CancellationToken ct = default)
 	{
-		var extractContextCommand = new[] { "/bin/sh", "-c", $"mkdir -p '{CONTEXT_DIRECTORY_PATH}' && tar -xf '{CONTEXT_ARCHIVE_FILE_PATH}' -C '{CONTEXT_DIRECTORY_PATH}' && rm '{CONTEXT_ARCHIVE_FILE_PATH}'" };
+		string[] extractContextCommand = new[] { "/bin/sh", "-c", $"mkdir -p '{CONTEXT_DIRECTORY_PATH}' && tar -xf '{CONTEXT_ARCHIVE_FILE_PATH}' -C '{CONTEXT_DIRECTORY_PATH}' && rm '{CONTEXT_ARCHIVE_FILE_PATH}'" };
 
 		_ = await cliContainer.ExecAsync(extractContextCommand, ct)
 			.ThrowOnFailure()
@@ -358,12 +353,12 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 	{
 		const string redacted = "***";
 
-		var isBuildArgument = false;
+		bool isBuildArgument = false;
 
-		foreach (var argument in buildCommand)
+		foreach (string argument in buildCommand)
 		{
-			var separatorIndex = isBuildArgument ? argument.IndexOf('=', StringComparison.Ordinal) : -1;
-			yield return separatorIndex > -1 ? string.Concat(argument.Substring(0, separatorIndex + 1), redacted) : argument;
+			int separatorIndex = isBuildArgument ? argument.IndexOf('=', StringComparison.Ordinal) : -1;
+			yield return separatorIndex > -1 ? string.Concat(argument[..(separatorIndex + 1)], redacted) : argument;
 			isBuildArgument = "--build-arg".Equals(argument, StringComparison.Ordinal);
 		}
 	}
@@ -447,7 +442,7 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 			yield return nameof(ImageBuildParameters.Version);
 		}
 
-		if (buildParameters.AuthConfigs != null && buildParameters.AuthConfigs.Count > 0)
+		if (buildParameters.AuthConfigs?.Count > 0)
 		{
 			yield return nameof(ImageBuildParameters.AuthConfigs);
 		}
@@ -461,10 +456,7 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 	/// </remarks>
 	/// <param name="pull">The value of the pull image build parameter.</param>
 	/// <returns>True if the base images are pulled, false otherwise.</returns>
-	private static bool IsPullEnabled(string pull)
-	{
-		return !string.IsNullOrEmpty(pull)
+	private static bool IsPullEnabled(string pull) => !string.IsNullOrEmpty(pull)
 			&& !"0".Equals(pull, StringComparison.Ordinal)
 			&& !bool.FalseString.Equals(pull, StringComparison.OrdinalIgnoreCase);
-	}
 }

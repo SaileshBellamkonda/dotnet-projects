@@ -11,9 +11,9 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 {
 	private const string TARGET_DIRECTORY_PATH = "/tmp";
 
-	private readonly TarOutputMemoryStream _tarOutputMemoryStream = new TarOutputMemoryStream(TARGET_DIRECTORY_PATH, NullLogger.Instance);
+	private readonly TarOutputMemoryStream _tarOutputMemoryStream = new(TARGET_DIRECTORY_PATH, NullLogger.Instance);
 
-	private readonly FileInfo _testFile = new FileInfo(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"), Path.GetRandomFileName()));
+	private readonly FileInfo _testFile = new(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"), Path.GetRandomFileName()));
 
 	private bool _disposed;
 
@@ -21,7 +21,7 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 	{
 		_ = Directory.CreateDirectory(_testFile.Directory!.FullName);
 
-		using var fileStream = _testFile.Open(FileMode.Create, FileAccess.Write, FileShare.ReadWrite);
+		using FileStream fileStream = _testFile.Open(FileMode.Create, FileAccess.Write, FileShare.ReadWrite);
 		fileStream.WriteByte(13);
 	}
 
@@ -102,95 +102,80 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 		public UnixFileModes FileMode
 			=> Unix.FILE_MODE644;
 
-		public async ValueTask InitializeAsync()
-		{
-			await _tarOutputMemoryStream.AddAsync(this)
+		public async ValueTask InitializeAsync() => await _tarOutputMemoryStream.AddAsync(this)
 				.ConfigureAwait(false);
-		}
 
-		public ValueTask DisposeAsync()
-		{
-			return ValueTask.CompletedTask;
-		}
+		public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-		Task IFutureResource.CreateAsync(CancellationToken ct)
-		{
-			return Task.CompletedTask;
-		}
+		Task IFutureResource.CreateAsync(CancellationToken ct) => Task.CompletedTask;
 
-		Task IFutureResource.DeleteAsync(CancellationToken ct)
-		{
-			return Task.CompletedTask;
-		}
+		Task IFutureResource.DeleteAsync(CancellationToken ct) => Task.CompletedTask;
 
-		public Task<byte[]> GetAllBytesAsync(CancellationToken ct = default)
-		{
-			return File.ReadAllBytesAsync(_testFile.FullName, ct);
-		}
+		public Task<byte[]> GetAllBytesAsync(CancellationToken ct = default) => File.ReadAllBytesAsync(_testFile.FullName, ct);
 
 		[Fact]
 		[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 		public async Task TestFileExistsInContainer()
 		{
 			// Given
-			var fileContent = await GetAllBytesAsync(TestContext.Current.CancellationToken)
+			byte[] fileContent = await GetAllBytesAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
-			var targetFromResourceMapping = Target;
+			string targetFromResourceMapping = Target;
 
-			var targetFilePath1 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
-			var targetFilePath2 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
-			var targetFilePath3 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
-			var targetFilePath4 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
-			var targetFilePath5 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
-			var targetFilePath6 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
-			var targetFilePath7 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
-			var targetFilePath8 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
-			var targetFilePath9 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
+			string targetFilePath1 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
+			string targetFilePath2 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
+			string targetFilePath3 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
+			string targetFilePath4 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
+			string targetFilePath5 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
+			string targetFilePath6 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
+			string targetFilePath7 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
+			string targetFilePath8 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
+			string targetFilePath9 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
 
-			var targetDirectoryPath1 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
-			var targetDirectoryPath2 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
-			var targetDirectoryPath3 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
-			var targetDirectoryPath4 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
-			var targetDirectoryPath5 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
-			var targetDirectoryPath6 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
-			var targetDirectoryPath7 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
-			var targetDirectoryPath8 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
-			var targetDirectoryPath9 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
-			var targetDirectoryPath10 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
-			var targetDirectoryPath11 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
-			var targetDirectoryPath12 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
+			string targetDirectoryPath1 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
+			string targetDirectoryPath2 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
+			string targetDirectoryPath3 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
+			string targetDirectoryPath4 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
+			string targetDirectoryPath5 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
+			string targetDirectoryPath6 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
+			string targetDirectoryPath7 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
+			string targetDirectoryPath8 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
+			string targetDirectoryPath9 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
+			string targetDirectoryPath10 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
+			string targetDirectoryPath11 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
+			string targetDirectoryPath12 = string.Join("/", string.Empty, "tmp", Guid.NewGuid());
 
 			const string httpFileName = "test.txt";
 			var httpFileUri = new Uri(new Uri(_testHttpUri), httpFileName);
 
-			var targetFilePaths = new List<string>();
-			targetFilePaths.Add(targetFromResourceMapping);
+			var targetFilePaths = new List<string>
+			{
+				targetFromResourceMapping,
+				targetFilePath1,
+				targetFilePath2,
+				targetFilePath3,
+				targetFilePath4,
+				targetFilePath5,
+				targetFilePath6,
+				targetFilePath7,
+				targetFilePath8,
+				targetFilePath9,
+				string.Join("/", targetDirectoryPath1, _testFile.Name),
+				string.Join("/", targetDirectoryPath2, _testFile.Name),
+				string.Join("/", targetDirectoryPath3, _testFile.Name),
+				string.Join("/", targetDirectoryPath4, _testFile.Name),
+				string.Join("/", targetDirectoryPath5, _testFile.Name),
+				string.Join("/", targetDirectoryPath6, _testFile.Name),
+				string.Join("/", targetDirectoryPath7, _testFile.Name),
+				string.Join("/", targetDirectoryPath8, _testFile.Name),
+				string.Join("/", targetDirectoryPath9, _testFile.Name),
+				string.Join("/", targetDirectoryPath10, _testFile.Name),
+				string.Join("/", targetDirectoryPath11, _testFile.Name),
+				string.Join("/", targetDirectoryPath12, _testFile.Name)
+			};
 
-			targetFilePaths.Add(targetFilePath1);
-			targetFilePaths.Add(targetFilePath2);
-			targetFilePaths.Add(targetFilePath3);
-			targetFilePaths.Add(targetFilePath4);
-			targetFilePaths.Add(targetFilePath5);
-			targetFilePaths.Add(targetFilePath6);
-			targetFilePaths.Add(targetFilePath7);
-			targetFilePaths.Add(targetFilePath8);
-			targetFilePaths.Add(targetFilePath9);
-
-			targetFilePaths.Add(string.Join("/", targetDirectoryPath1, _testFile.Name));
-			targetFilePaths.Add(string.Join("/", targetDirectoryPath2, _testFile.Name));
-			targetFilePaths.Add(string.Join("/", targetDirectoryPath3, _testFile.Name));
-			targetFilePaths.Add(string.Join("/", targetDirectoryPath4, _testFile.Name));
-			targetFilePaths.Add(string.Join("/", targetDirectoryPath5, _testFile.Name));
-			targetFilePaths.Add(string.Join("/", targetDirectoryPath6, _testFile.Name));
-			targetFilePaths.Add(string.Join("/", targetDirectoryPath7, _testFile.Name));
-			targetFilePaths.Add(string.Join("/", targetDirectoryPath8, _testFile.Name));
-			targetFilePaths.Add(string.Join("/", targetDirectoryPath9, _testFile.Name));
-			targetFilePaths.Add(string.Join("/", targetDirectoryPath10, _testFile.Name));
-			targetFilePaths.Add(string.Join("/", targetDirectoryPath11, _testFile.Name));
-			targetFilePaths.Add(string.Join("/", targetDirectoryPath12, _testFile.Name));
-
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.WithResourceMapping(this)
 				.WithResourceMapping(_testFile, new FileInfo(targetFilePath1))
@@ -227,19 +212,19 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 				.ConfigureAwait(true);
 
 			// Then
-			var execResults = await Task.WhenAll(targetFilePaths.Select(containerFilePath => container.ExecAsync(new[] { "test", "-f", containerFilePath }, TestContext.Current.CancellationToken)))
+			ExecResult[] execResults = await Task.WhenAll(targetFilePaths.Select(containerFilePath => container.ExecAsync(new[] { "test", "-f", containerFilePath }, TestContext.Current.CancellationToken)))
 				.ConfigureAwait(true);
 
 			// A failure names the path, what the command wrote and what the same command answers when it runs on its own.
 			var failures = new List<string>();
 
-			for (var index = 0; index < execResults.Length; index++)
+			for (int index = 0; index < execResults.Length; index++)
 			{
-				var result = execResults[index];
+				ExecResult result = execResults[index];
 
 				if (result.ExitCode != 0)
 				{
-					var again = await container.ExecAsync(new[] { "test", "-f", targetFilePaths[index] }, TestContext.Current.CancellationToken)
+					ExecResult again = await container.ExecAsync(new[] { "test", "-f", targetFilePaths[index] }, TestContext.Current.CancellationToken)
 						.ConfigureAwait(true);
 
 					failures.Add($"[{index}] {targetFilePaths[index]}: exit code {result.ExitCode}, stdout '{result.Stdout}', stderr '{result.Stderr}'; exit code {again.ExitCode} on its own");
@@ -259,19 +244,21 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 			const uint gid = nobody;
 			const UnixFileModes mode = Unix.FILE_MODE755;
 
-			var modeOctal = Convert.ToString((int)mode, 8).PadLeft(4, '0');
-			var expected = uid + ":" + gid + " " + modeOctal;
+			string modeOctal = Convert.ToString((int)mode, 8).PadLeft(4, '0');
+			string expected = uid + ":" + gid + " " + modeOctal;
 
-			var resourceContent = Array.Empty<byte>();
+			byte[] resourceContent = Array.Empty<byte>();
 
-			var targetFilePath1 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
-			var targetFilePath2 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
+			string targetFilePath1 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
+			string targetFilePath2 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
 
-			var targetFilePaths = new List<string>();
-			targetFilePaths.Add(targetFilePath1);
-			targetFilePaths.Add(targetFilePath2);
+			var targetFilePaths = new List<string>
+			{
+				targetFilePath1,
+				targetFilePath2
+			};
 
-			await using var container = new ContainerBuilder(CommonImages.Alpine)
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.WithResourceMapping(resourceContent, targetFilePath1.AsFile(), uid, gid, mode)
 				.Build();
@@ -284,7 +271,7 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 				.ConfigureAwait(true);
 
 			// Then
-			var execResults = await Task.WhenAll(targetFilePaths.Select(containerFilePath => container.ExecAsync(new[] { "stat", "-c", "%u:%g %04a", containerFilePath }, TestContext.Current.CancellationToken)))
+			ExecResult[] execResults = await Task.WhenAll(targetFilePaths.Select(containerFilePath => container.ExecAsync(new[] { "stat", "-c", "%u:%g %04a", containerFilePath }, TestContext.Current.CancellationToken)))
 				.ConfigureAwait(true);
 
 			Assert.All(execResults, result => Assert.Equal(expected, result.Stdout.Trim()));
@@ -306,46 +293,28 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 			public string BaseAddress
 				=> new UriBuilder(Uri.UriSchemeHttp, _container.Hostname, _container.GetMappedPublicPort(HTTP_PORT)).ToString();
 
-			public ValueTask InitializeAsync()
-			{
-				return new ValueTask(_container.StartAsync());
-			}
+			public ValueTask InitializeAsync() => new(_container.StartAsync());
 
-			public ValueTask DisposeAsync()
-			{
-				return _container.DisposeAsync();
-			}
+			public ValueTask DisposeAsync() => _container.DisposeAsync();
 		}
 	}
 
 	[UsedImplicitly]
 	public sealed class FromFile : TarOutputMemoryStreamTest, IAsyncLifetime
 	{
-		public async ValueTask InitializeAsync()
-		{
-			await _tarOutputMemoryStream.AddAsync(_testFile, 0, 0, Unix.FILE_MODE644)
+		public async ValueTask InitializeAsync() => await _tarOutputMemoryStream.AddAsync(_testFile, 0, 0, Unix.FILE_MODE644)
 				.ConfigureAwait(false);
-		}
 
-		public ValueTask DisposeAsync()
-		{
-			return ValueTask.CompletedTask;
-		}
+		public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 	}
 
 	[UsedImplicitly]
 	public sealed class FromDirectory : TarOutputMemoryStreamTest, IAsyncLifetime
 	{
-		public async ValueTask InitializeAsync()
-		{
-			await _tarOutputMemoryStream.AddAsync(_testFile.Directory!, true, 0, 0, Unix.FILE_MODE644)
+		public async ValueTask InitializeAsync() => await _tarOutputMemoryStream.AddAsync(_testFile.Directory!, true, 0, 0, Unix.FILE_MODE644)
 				.ConfigureAwait(false);
-		}
 
-		public ValueTask DisposeAsync()
-		{
-			return ValueTask.CompletedTask;
-		}
+		public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 	}
 
 	public sealed class UnixFileModeTest
@@ -358,9 +327,6 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 		[InlineData(Unix.FILE_MODE755, "755")]
 		[InlineData(Unix.FILE_MODE777, "777")]
 		[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
-		public void UnixFileModeResolvesToPosixFilePermission(UnixFileModes fileMode, string posixFilePermission)
-		{
-			Assert.Equal(Convert.ToInt32(posixFilePermission, 8), Convert.ToInt32(fileMode));
-		}
+		public void UnixFileModeResolvesToPosixFilePermission(UnixFileModes fileMode, string posixFilePermission) => Assert.Equal(Convert.ToInt32(posixFilePermission, 8), Convert.ToInt32(fileMode));
 	}
 }

@@ -4,42 +4,28 @@
 namespace GoldBull.Berth.Configurations;
 
 /// <inheritdoc cref="IMount" />
-internal readonly struct BindMount : IMount
+/// <summary>
+/// Initializes a new instance of the <see cref="BindMount" /> struct.
+/// </summary>
+/// <param name="hostPath">The absolute path of a file or directory to mount on the host system.</param>
+/// <param name="containerPath">The absolute path of a file or directory to mount in the container.</param>
+/// <param name="accessMode">The Docker volume access mode.</param>
+internal readonly struct BindMount(string hostPath, string containerPath, AccessMode accessMode) : IMount
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="BindMount" /> struct.
-	/// </summary>
-	/// <param name="hostPath">The absolute path of a file or directory to mount on the host system.</param>
-	/// <param name="containerPath">The absolute path of a file or directory to mount in the container.</param>
-	/// <param name="accessMode">The Docker volume access mode.</param>
-	public BindMount(string hostPath, string containerPath, AccessMode accessMode)
-	{
-		Type = MountType.Bind;
-		Source = hostPath;
-		Target = containerPath;
-		AccessMode = accessMode;
-	}
-
-	public MountType Type { get; }
+	public MountType Type { get; } = MountType.Bind;
 
 	/// <inheritdoc />
-	public string Source { get; }
+	public string Source { get; } = hostPath;
 
 	/// <inheritdoc />
-	public string Target { get; }
+	public string Target { get; } = containerPath;
 
 	/// <inheritdoc />
-	public AccessMode AccessMode { get; }
+	public AccessMode AccessMode { get; } = accessMode;
 
 	/// <inheritdoc />
-	public Task CreateAsync(CancellationToken ct = default)
-	{
-		return Task.CompletedTask;
-	}
+	public Task CreateAsync(CancellationToken ct = default) => Task.CompletedTask;
 
 	/// <inheritdoc />
-	public Task DeleteAsync(CancellationToken ct = default)
-	{
-		return Task.CompletedTask;
-	}
+	public Task DeleteAsync(CancellationToken ct = default) => Task.CompletedTask;
 }

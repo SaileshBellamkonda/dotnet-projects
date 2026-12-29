@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.FakeGcsServer;
 internal sealed class FakeGcsServerConnectionStringProvider : ContainerConnectionStringProvider<FakeGcsServerContainer, FakeGcsServerConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

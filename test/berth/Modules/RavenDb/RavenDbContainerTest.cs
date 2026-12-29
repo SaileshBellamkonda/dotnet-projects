@@ -8,23 +8,17 @@ public sealed class RavenDbContainerTest : IAsyncLifetime
 {
 	private readonly RavenDbContainer _ravenDbContainer = new RavenDbBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _ravenDbContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _ravenDbContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _ravenDbContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _ravenDbContainer.DisposeAsync();
 
 	[Fact(Explicit = true)]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public void GetBuildNumberOperationReturnsBuildNumber()
 	{
 		// Given
-		using DocumentStore documentStore = new DocumentStore();
+		using DocumentStore documentStore = new();
 		documentStore.Urls = [_ravenDbContainer.GetConnectionString()];
 		documentStore.Initialize();
 

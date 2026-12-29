@@ -93,7 +93,7 @@ public sealed class ServiceBusBuilder : ContainerBuilder<ServiceBusBuilder, Serv
 	/// <returns>A configured instance of <see cref="ServiceBusBuilder" />.</returns>
 	public override ServiceBusBuilder WithAcceptLicenseAgreement(bool acceptLicenseAgreement)
 	{
-		var licenseAgreement = acceptLicenseAgreement ? AcceptLicenseAgreement : DeclineLicenseAgreement;
+		string licenseAgreement = acceptLicenseAgreement ? AcceptLicenseAgreement : DeclineLicenseAgreement;
 		return WithEnvironment(AcceptLicenseAgreementEnvVar, licenseAgreement);
 	}
 
@@ -114,15 +114,12 @@ public sealed class ServiceBusBuilder : ContainerBuilder<ServiceBusBuilder, Serv
 		INetwork network,
 		MsSqlContainer container,
 		string networkAlias,
-		string password = MsSqlBuilder.DEFAULT_PASSWORD)
-	{
-		return Merge(DockerResourceConfiguration, new ServiceBusConfiguration(databaseContainer: container))
+		string password = MsSqlBuilder.DEFAULT_PASSWORD) => Merge(DockerResourceConfiguration, new ServiceBusConfiguration(databaseContainer: container))
 			.DependsOn(container)
 			.WithNetwork(network)
 			.WithNetworkAliases(SERVICE_BUS_NETWORK_ALIAS)
 			.WithEnvironment("SQL_SERVER", networkAlias)
 			.WithEnvironment("MSSQL_SA_PASSWORD", password);
-	}
 
 	/// <summary>
 	/// Sets the configuration for the Azure Service Bus Emulator.
@@ -132,10 +129,7 @@ public sealed class ServiceBusBuilder : ContainerBuilder<ServiceBusBuilder, Serv
 	/// </remarks>
 	/// <param name="configFilePath">The path to the JSON file containing the Azure Service Bus Emulator configuration.</param>
 	/// <returns>A configured instance of <see cref="ServiceBusBuilder" />.</returns>
-	public ServiceBusBuilder WithConfig(string configFilePath)
-	{
-		return WithResourceMapping(new FileInfo(configFilePath), new FileInfo("/ServiceBus_Emulator/ConfigFiles/Config.json"));
-	}
+	public ServiceBusBuilder WithConfig(string configFilePath) => WithResourceMapping(new FileInfo(configFilePath), new FileInfo("/ServiceBus_Emulator/ConfigFiles/Config.json"));
 
 	/// <inheritdoc />
 	public override ServiceBusContainer Build()
@@ -150,21 +144,19 @@ public sealed class ServiceBusBuilder : ContainerBuilder<ServiceBusBuilder, Serv
 
 		// If the user has not provided an existing MSSQL container instance,
 		// we configure one.
-		var network = CreateSidecarNetwork();
+		INetwork network = CreateSidecarNetwork();
 
 		MsSqlContainer container = ConfigureSidecar(new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04@sha256:c1aa8afe9b06eab64c9774a4802dcd032205d1be785b1fd51e1c0151e7586b74"))
 			.WithNetwork(network)
 			.WithNetworkAliases(DATABASE_NETWORK_ALIAS)
 			.Build();
 
-		var serviceBusBuilder = WithMsSqlContainer(network, container, DATABASE_NETWORK_ALIAS);
+		ServiceBusBuilder serviceBusBuilder = WithMsSqlContainer(network, container, DATABASE_NETWORK_ALIAS);
 		return new ServiceBusContainer(serviceBusBuilder.DockerResourceConfiguration);
 	}
 
 	/// <inheritdoc />
-	protected override ServiceBusBuilder Init()
-	{
-		return base.Init()
+	protected override ServiceBusBuilder Init() => base.Init()
 			.WithPortBinding(SERVICE_BUS_PORT, true)
 			.WithPortBinding(SERVICE_BUS_HTTP_PORT, true)
 			.WithEnvironment("SQL_WAIT_INTERVAL", "0")
@@ -174,23 +166,13 @@ public sealed class ServiceBusBuilder : ContainerBuilder<ServiceBusBuilder, Serv
 				.UntilMessageIsLogged("Emulator Service is Successfully Up!")
 				.UntilHttpRequestIsSucceeded(request =>
 					request.ForPort(SERVICE_BUS_HTTP_PORT).ForPath("/health")));
-	}
 
 	/// <inheritdoc />
-	protected override ServiceBusBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new ServiceBusConfiguration(resourceConfiguration));
-	}
+	protected override ServiceBusBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new ServiceBusConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override ServiceBusBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new ServiceBusConfiguration(resourceConfiguration));
-	}
+	protected override ServiceBusBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new ServiceBusConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override ServiceBusBuilder Merge(ServiceBusConfiguration oldValue, ServiceBusConfiguration newValue)
-	{
-		return new ServiceBusBuilder(new ServiceBusConfiguration(oldValue, newValue));
-	}
+	protected override ServiceBusBuilder Merge(ServiceBusConfiguration oldValue, ServiceBusConfiguration newValue) => new(new ServiceBusConfiguration(oldValue, newValue));
 }

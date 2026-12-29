@@ -17,7 +17,7 @@ public sealed class BerthNetworkTest : IClassFixture<NetworkFixture>, IAsyncLife
 
 		RuntimeSkips.IfNoNetworkAliases();
 
-		var containerBuilder = new ContainerBuilder(CommonImages.Alpine)
+		ContainerBuilder containerBuilder = new ContainerBuilder(CommonImages.Alpine)
 			.WithEntrypoint(CommonCommands.SleepInfinity)
 			.WithNetwork(networkFixture.Network.Name);
 
@@ -30,17 +30,11 @@ public sealed class BerthNetworkTest : IClassFixture<NetworkFixture>, IAsyncLife
 			.Build();
 	}
 
-	public async ValueTask InitializeAsync()
-	{
-		await Task.WhenAll(_container1.StartAsync(), _container2.StartAsync())
+	public async ValueTask InitializeAsync() => await Task.WhenAll(_container1.StartAsync(), _container2.StartAsync())
 			.ConfigureAwait(false);
-	}
 
-	public async ValueTask DisposeAsync()
-	{
-		await Task.WhenAll(_container1.DisposeAsync().AsTask(), _container2.DisposeAsync().AsTask())
+	public async ValueTask DisposeAsync() => await Task.WhenAll(_container1.DisposeAsync().AsTask(), _container2.DisposeAsync().AsTask())
 			.ConfigureAwait(false);
-	}
 
 	[Fact]
 	public async Task PingContainer()
@@ -49,7 +43,7 @@ public sealed class BerthNetworkTest : IClassFixture<NetworkFixture>, IAsyncLife
 		const string destination = nameof(_container2) + ALIAS_SUFFIX;
 
 		// When
-		var execResult = await _container1.ExecAsync(new[] { "ping", "-c", "1", destination }, TestContext.Current.CancellationToken)
+		ExecResult execResult = await _container1.ExecAsync(new[] { "ping", "-c", "1", destination }, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then

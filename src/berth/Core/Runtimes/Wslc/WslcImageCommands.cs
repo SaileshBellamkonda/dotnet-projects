@@ -15,12 +15,12 @@ internal sealed class WslcImageCommands(IContainerRuntime runtime, ICliRunner ru
 	private const string EXECUTABLE = WslcCli.EXECUTABLE;
 
 	// Without the type, inspect also answers with a container, network or volume of the same name.
-	private static readonly string[] Inspect = ["inspect", "--type", "image"];
+	private static readonly string[] _inspect = ["inspect", "--type", "image"];
 
 	/// <inheritdoc />
 	public async Task<IReadOnlyList<Models.ImagesListResponse>> ListAsync(FilterByProperty? filters, CancellationToken cancellationToken = default)
 	{
-		IReadOnlyList<string> inspections = await WslcCli.InspectListedAsync(runner, ["image", "ls", "--no-trunc", "--quiet"], Inspect, filters, CliResource.Image, cancellationToken)
+		IReadOnlyList<string> inspections = await WslcCli.InspectListedAsync(runner, ["image", "ls", "--no-trunc", "--quiet"], _inspect, filters, CliResource.Image, cancellationToken)
 			.ConfigureAwait(false);
 
 		return [.. inspections.SelectMany(WslcJson.Elements).Select(DockerJson.ParseImageEntry)];
@@ -29,7 +29,7 @@ internal sealed class WslcImageCommands(IContainerRuntime runtime, ICliRunner ru
 	/// <inheritdoc />
 	public async Task<Models.ImageInspectResponse> InspectAsync(string reference, CancellationToken cancellationToken = default)
 	{
-		CliResult result = await WslcCli.RunAsync(runner, [.. Inspect, reference], CliResource.Image, cancellationToken)
+		CliResult result = await WslcCli.RunAsync(runner, [.. _inspect, reference], CliResource.Image, cancellationToken)
 			.ConfigureAwait(false);
 
 		return DockerJson.ParseImage(WslcJson.Elements(result.OutputText).Single());
@@ -75,7 +75,7 @@ internal sealed class WslcImageCommands(IContainerRuntime runtime, ICliRunner ru
 		{
 			Dictionary<string, string> secretPaths = new(StringComparer.Ordinal);
 
-			foreach ((string id, var secret) in request.Secrets ?? new Dictionary<string, Configurations.IResourceMapping>())
+			foreach ((string id, IResourceMapping? secret) in request.Secrets ?? new Dictionary<string, Configurations.IResourceMapping>())
 			{
 				secrets ??= Directory.CreateTempSubdirectory("berth-");
 

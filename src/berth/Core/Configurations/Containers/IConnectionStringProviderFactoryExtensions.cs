@@ -21,7 +21,7 @@ internal static class IConnectionStringProviderFactoryExtensions
 		where TContainerEntity : IContainer
 		where TConfigurationEntity : IContainerConfiguration
 	{
-		var connectionStringProvider = connectionStringProviderFactory.Create();
+		IConnectionStringProvider<TContainerEntity, TConfigurationEntity> connectionStringProvider = connectionStringProviderFactory.Create();
 		connectionStringProvider.Configure((TContainerEntity)container, (TConfigurationEntity)configuration);
 		return connectionStringProvider;
 	}

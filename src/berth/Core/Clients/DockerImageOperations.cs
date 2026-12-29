@@ -3,32 +3,18 @@
 
 namespace GoldBull.Berth.Clients;
 
-internal sealed class DockerImageOperations : RuntimeClient, IDockerImageOperations
+internal sealed class DockerImageOperations(IContainerRuntime runtime, ILogger logger) : RuntimeClient(runtime, logger), IDockerImageOperations
 {
 	private const int MAX_CREATE_ATTEMPTS = 3;
 
-	public DockerImageOperations(IContainerRuntime runtime, ILogger logger)
-		: base(runtime, logger)
-	{
-	}
-
-	public async Task<IEnumerable<ImagesListResponse>> GetAllAsync(CancellationToken ct = default)
-	{
-		return await Runtime.Images.ListAsync(null, ct)
+	public async Task<IEnumerable<ImagesListResponse>> GetAllAsync(CancellationToken ct = default) => await Runtime.Images.ListAsync(null, ct)
 			.ConfigureAwait(false);
-	}
 
-	public async Task<IEnumerable<ImagesListResponse>> GetAllAsync(FilterByProperty filters, CancellationToken ct = default)
-	{
-		return await Runtime.Images.ListAsync(filters, ct)
+	public async Task<IEnumerable<ImagesListResponse>> GetAllAsync(FilterByProperty filters, CancellationToken ct = default) => await Runtime.Images.ListAsync(filters, ct)
 			.ConfigureAwait(false);
-	}
 
-	public async Task<ImageInspectResponse> ByIdAsync(string id, CancellationToken ct = default)
-	{
-		return await Runtime.Images.InspectAsync(id, ct)
+	public async Task<ImageInspectResponse> ByIdAsync(string id, CancellationToken ct = default) => await Runtime.Images.InspectAsync(id, ct)
 			.ConfigureAwait(false);
-	}
 
 	public async Task<bool> ExistsWithIdAsync(string id, CancellationToken ct = default)
 	{
@@ -63,7 +49,7 @@ internal sealed class DockerImageOperations : RuntimeClient, IDockerImageOperati
 			IdentityToken = dockerRegistryAuthConfig.IdentityToken,
 		};
 
-		var createImageRetryStrategy = new RetryStrategy()
+		RetryStrategy createImageRetryStrategy = new RetryStrategy()
 			.WithMaxAttempts(MAX_CREATE_ATTEMPTS)
 			.WithRetryOn(DockerApiError.IsTransient)
 			.WithOnRetry((attempt, delay, exception) => Logger.RetryCreateDockerImage(image, attempt, MAX_CREATE_ATTEMPTS, delay, DockerApiError.GetReason(exception)));
@@ -93,14 +79,14 @@ internal sealed class DockerImageOperations : RuntimeClient, IDockerImageOperati
 			Dockerfile = configuration.Dockerfile,
 			Target = configuration.Target,
 			Platform = configuration.Platform,
-			Tags = new List<string> { configuration.Image.FullName },
+			Tags = [configuration.Image.FullName],
 			BuildArgs = configuration.BuildArguments.ToDictionary(item => item.Key, item => item.Value),
 			Labels = configuration.Labels.ToDictionary(item => item.Key, item => item.Value),
 		};
 
 		if (configuration.ParameterModifiers != null)
 		{
-			foreach (var parameterModifier in configuration.ParameterModifiers)
+			foreach (Action<ImageBuildParameters> parameterModifier in configuration.ParameterModifiers)
 			{
 				parameterModifier(buildParameters);
 			}
@@ -113,9 +99,9 @@ internal sealed class DockerImageOperations : RuntimeClient, IDockerImageOperati
 	{
 		var traceProgress = new TraceProgress(Logger);
 
-		var image = configuration.Image;
+		IImage image = configuration.Image;
 
-		var imageExists = await ExistsWithIdAsync(image.FullName, ct)
+		bool imageExists = await ExistsWithIdAsync(image.FullName, ct)
 			.ConfigureAwait(false);
 
 		if (imageExists && configuration.DeleteIfExists.HasValue && configuration.DeleteIfExists.Value)
@@ -124,30 +110,28 @@ internal sealed class DockerImageOperations : RuntimeClient, IDockerImageOperati
 				.ConfigureAwait(false);
 		}
 
-		var dockerfileArchiveFilePath = await dockerfileArchive.Tar(ct)
+		string dockerfileArchiveFilePath = await dockerfileArchive.Tar(ct)
 			.ConfigureAwait(false);
 
 		try
 		{
-			using (var dockerfileArchiveStream = new FileStream(dockerfileArchiveFilePath, FileMode.Open, FileAccess.Read))
+			using var dockerfileArchiveStream = new FileStream(dockerfileArchiveFilePath, FileMode.Open, FileAccess.Read);
+			try
 			{
-				try
-				{
-					await Runtime.Images.BuildAsync(new ImageBuildRequest(buildParameters, dockerfileArchiveStream), traceProgress, ct)
-						.ConfigureAwait(false);
-				}
-				catch (DockerApiException e) when (e.StatusCode != HttpStatusCode.ServiceUnavailable)
-				{
-					throw new ImageBuildFailedException(image, traceProgress.Errors.Append(new JSONError { Message = e.Message }).ToArray());
-				}
+				await Runtime.Images.BuildAsync(new ImageBuildRequest(buildParameters, dockerfileArchiveStream), traceProgress, ct)
+					.ConfigureAwait(false);
+			}
+			catch (DockerApiException e) when (e.StatusCode != HttpStatusCode.ServiceUnavailable)
+			{
+				throw new ImageBuildFailedException(image, [.. traceProgress.Errors, new JSONError { Message = e.Message }]);
+			}
 
-				var imageHasBeenCreated = await ExistsWithIdAsync(image.FullName, ct)
+			bool imageHasBeenCreated = await ExistsWithIdAsync(image.FullName, ct)
 					.ConfigureAwait(false);
 
-				if (!imageHasBeenCreated)
-				{
-					throw new ImageBuildFailedException(image, traceProgress.Errors);
-				}
+			if (!imageHasBeenCreated)
+			{
+				throw new ImageBuildFailedException(image, traceProgress.Errors);
 			}
 		}
 		finally

@@ -3,34 +3,28 @@ namespace GoldBull.Berth.Runtimes.Docker;
 /// <summary>
 /// The container operations of the <c>docker</c> command.
 /// </summary>
-internal sealed class DockerContainerCommands : IRuntimeContainerOperations
+/// <remarks>
+/// Initializes a new instance of the <see cref="DockerContainerCommands" /> class.
+/// </remarks>
+/// <param name="runtime">The runtime, which translates paths.</param>
+/// <param name="runner">The runner that starts the commands.</param>
+internal sealed class DockerContainerCommands(IContainerRuntime runtime, ICliRunner runner) : IRuntimeContainerOperations
 {
 	private const string EXECUTABLE = DockerCli.EXECUTABLE;
 
-	private static readonly string[] Inspect = ["container", "inspect", "--format", "{{json .}}"];
+	private static readonly string[] _inspect = ["container", "inspect", "--format", "{{json .}}"];
 
-	private static readonly TimeSpan StartPollInterval = TimeSpan.FromMilliseconds(50);
+	private static readonly TimeSpan _startPollInterval = TimeSpan.FromMilliseconds(50);
 
-	private readonly IContainerRuntime _runtime;
+	private readonly IContainerRuntime _runtime = runtime;
 
-	private readonly ICliRunner _runner;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="DockerContainerCommands" /> class.
-	/// </summary>
-	/// <param name="runtime">The runtime, which translates paths.</param>
-	/// <param name="runner">The runner that starts the commands.</param>
-	public DockerContainerCommands(IContainerRuntime runtime, ICliRunner runner)
-	{
-		_runtime = runtime;
-		_runner = runner;
-	}
+	private readonly ICliRunner _runner = runner;
 
 	/// <inheritdoc />
 	public async Task<IReadOnlyList<Models.ContainerListResponse>> ListAsync(FilterByProperty? filters, CancellationToken cancellationToken = default)
 	{
 		// The list command prints labels as one joined string, so the entries come from an inspection.
-		string[] containers = await DockerCli.InspectListedAsync(_runner, ["ps", "--all", "--no-trunc", "--quiet"], Inspect, filters, CliResource.Container, cancellationToken)
+		string[] containers = await DockerCli.InspectListedAsync(_runner, ["ps", "--all", "--no-trunc", "--quiet"], _inspect, filters, CliResource.Container, cancellationToken)
 			.ConfigureAwait(false);
 
 		return [.. containers.Select(DockerContainerJson.ParseListEntry)];
@@ -39,7 +33,7 @@ internal sealed class DockerContainerCommands : IRuntimeContainerOperations
 	/// <inheritdoc />
 	public async Task<Models.ContainerInspectResponse> InspectAsync(string id, CancellationToken cancellationToken = default)
 	{
-		CliResult result = await RunAsync([.. Inspect, id], cancellationToken)
+		CliResult result = await RunAsync([.. _inspect, id], cancellationToken)
 			.ConfigureAwait(false);
 
 		return DockerContainerJson.ParseInspect(DockerCli.Lines(result.OutputText)[0]);
@@ -143,7 +137,7 @@ internal sealed class DockerContainerCommands : IRuntimeContainerOperations
 			}
 			else
 			{
-				_ = await Task.WhenAny(attached, Task.Delay(StartPollInterval, cancellationToken))
+				_ = await Task.WhenAny(attached, Task.Delay(_startPollInterval, cancellationToken))
 					.ConfigureAwait(false);
 
 				cancellationToken.ThrowIfCancellationRequested();

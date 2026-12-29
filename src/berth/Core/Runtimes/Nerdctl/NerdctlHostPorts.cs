@@ -15,7 +15,7 @@ namespace GoldBull.Berth.Runtimes.Nerdctl;
 /// </remarks>
 internal static class NerdctlHostPorts
 {
-	private static readonly ConcurrentDictionary<(ProtocolType Protocol, int Port), byte> Given = new();
+	private static readonly ConcurrentDictionary<(ProtocolType Protocol, int Port), byte> _given = new();
 
 	/// <summary>
 	/// Gets a free host port that this process has not given out before.
@@ -37,7 +37,7 @@ internal static class NerdctlHostPorts
 
 			int port = ((IPEndPoint)socket.LocalEndPoint!).Port;
 
-			if (Given.TryAdd((protocol, port), 0))
+			if (_given.TryAdd((protocol, port), 0))
 			{
 				return port;
 			}

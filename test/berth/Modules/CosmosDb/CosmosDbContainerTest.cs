@@ -7,32 +7,28 @@ public sealed class CosmosDbContainerTest : IAsyncLifetime
 {
 	private readonly CosmosDbContainer _cosmosDbContainer = new CosmosDbBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _cosmosDbContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _cosmosDbContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _cosmosDbContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _cosmosDbContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task AccountPropertiesIdReturnsLocalhost()
 	{
 		// Given
-		using var httpClient = _cosmosDbContainer.HttpClient;
+		using HttpClient httpClient = _cosmosDbContainer.HttpClient;
 
-		var cosmosClientOptions = new CosmosClientOptions();
-		cosmosClientOptions.ConnectionMode = CosmosConnectionMode.Gateway;
-		cosmosClientOptions.HttpClientFactory = () => httpClient;
+		var cosmosClientOptions = new CosmosClientOptions
+		{
+			ConnectionMode = CosmosConnectionMode.Gateway,
+			HttpClientFactory = () => httpClient
+		};
 
 		using var cosmosClient = new CosmosClient(_cosmosDbContainer.GetConnectionString(), cosmosClientOptions);
 
 		// When
-		var accountProperties = await cosmosClient.ReadAccountAsync()
+		AccountProperties accountProperties = await cosmosClient.ReadAccountAsync()
 			.ConfigureAwait(true);
 
 		// Then

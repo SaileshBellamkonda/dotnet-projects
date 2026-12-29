@@ -12,14 +12,11 @@ internal sealed class JsonIgnoreRuntimeExtraHosts : JsonConverter<IEnumerable<st
 {
 	private const string PORT_FORWARDING_HOST_ENTRY = "host.gb-berth.internal:";
 
-	public override IEnumerable<string>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-	{
-		return JsonSerializer.Deserialize<IEnumerable<string>>(ref reader);
-	}
+	public override IEnumerable<string>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => JsonSerializer.Deserialize<IEnumerable<string>>(ref reader);
 
 	public override void Write(Utf8JsonWriter writer, IEnumerable<string> value, JsonSerializerOptions options)
 	{
-		var extraHosts = value.Where(host => !host.StartsWith(PORT_FORWARDING_HOST_ENTRY, StringComparison.OrdinalIgnoreCase)).OrderBy(host => host);
+		IOrderedEnumerable<string> extraHosts = value.Where(host => !host.StartsWith(PORT_FORWARDING_HOST_ENTRY, StringComparison.OrdinalIgnoreCase)).Order();
 		JsonSerializer.Serialize(writer, extraHosts, options);
 	}
 }

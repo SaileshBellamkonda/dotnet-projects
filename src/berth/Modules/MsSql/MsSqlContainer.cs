@@ -7,7 +7,7 @@ namespace GoldBull.Berth.Modules.MsSql;
 [PublicAPI]
 public sealed class MsSqlContainer : DockerContainer, IDatabaseContainer
 {
-	private static readonly string[] FindSqlCmdFilePath = { "/bin/sh", "-c", "find /opt/mssql-tools*/bin/sqlcmd -type f -print -quit" };
+	private static readonly string[] _findSqlCmdFilePath = ["/bin/sh", "-c", "find /opt/mssql-tools*/bin/sqlcmd -type f -print -quit"];
 
 	private readonly Lazy<Task<string>> _lazySqlCmdFilePath;
 
@@ -30,12 +30,14 @@ public sealed class MsSqlContainer : DockerContainer, IDatabaseContainer
 	/// <returns>The MsSql connection string.</returns>
 	public string GetConnectionString()
 	{
-		var properties = new Dictionary<string, string>();
-		properties.Add("Server", Hostname + "," + GetMappedPublicPort(MsSqlBuilder.MS_SQL_PORT));
-		properties.Add("Database", _configuration.Database);
-		properties.Add("User Id", _configuration.Username);
-		properties.Add("Password", _configuration.Password);
-		properties.Add("TrustServerCertificate", bool.TrueString);
+		var properties = new Dictionary<string, string>
+		{
+			{ "Server", Hostname + "," + GetMappedPublicPort(MsSqlBuilder.MS_SQL_PORT) },
+			{ "Database", _configuration.Database },
+			{ "User Id", _configuration.Username },
+			{ "Password", _configuration.Password },
+			{ "TrustServerCertificate", bool.TrueString }
+		};
 		return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
 	}
 
@@ -47,10 +49,7 @@ public sealed class MsSqlContainer : DockerContainer, IDatabaseContainer
 	/// </remarks>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the <c>sqlcmd</c> utility file path has been found.</returns>
-	public Task<string> GetSqlCmdFilePathAsync(CancellationToken ct = default)
-	{
-		return _lazySqlCmdFilePath.Value;
-	}
+	public Task<string> GetSqlCmdFilePathAsync(CancellationToken ct = default) => _lazySqlCmdFilePath.Value;
 
 	/// <summary>
 	/// Executes the SQL script in the MsSql container.
@@ -61,10 +60,7 @@ public sealed class MsSqlContainer : DockerContainer, IDatabaseContainer
 	/// <param name="scriptContent">The content of the SQL script to execute.</param>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the SQL script has been executed.</returns>
-	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default)
-	{
-		return ExecScriptAsync(scriptContent, Encoding.Default, ct);
-	}
+	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default) => ExecScriptAsync(scriptContent, Encoding.Default, ct);
 
 	/// <summary>
 	/// Executes the SQL script in the MsSql container.
@@ -77,9 +73,9 @@ public sealed class MsSqlContainer : DockerContainer, IDatabaseContainer
 	{
 		ArgumentNullException.ThrowIfNull(encoding);
 
-		var scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
+		string scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
 
-		var sqlCmdFilePath = await GetSqlCmdFilePathAsync(ct)
+		string sqlCmdFilePath = await GetSqlCmdFilePathAsync(ct)
 			.ConfigureAwait(false);
 
 		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
@@ -91,7 +87,7 @@ public sealed class MsSqlContainer : DockerContainer, IDatabaseContainer
 
 	private async Task<string> FindSqlCmdFilePathAsync()
 	{
-		var findSqlCmdFilePathExecResult = await ExecAsync(FindSqlCmdFilePath)
+		ExecResult findSqlCmdFilePathExecResult = await ExecAsync(_findSqlCmdFilePath)
 			.ConfigureAwait(false);
 
 		if (findSqlCmdFilePathExecResult.ExitCode == 0)

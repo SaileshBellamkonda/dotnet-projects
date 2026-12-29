@@ -79,37 +79,28 @@ public sealed class SftpBuilder : ContainerBuilder<SftpBuilder, SftpContainer, S
 	/// </summary>
 	/// <param name="username">The Sftp username.</param>
 	/// <returns>A configured instance of <see cref="SftpBuilder" />.</returns>
-	public SftpBuilder WithUsername(string username)
-	{
-		return Merge(DockerResourceConfiguration, new SftpConfiguration(username: username));
-	}
+	public SftpBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new SftpConfiguration(username: username));
 
 	/// <summary>
 	/// Sets the Sftp password.
 	/// </summary>
 	/// <param name="password">The Sftp password.</param>
 	/// <returns>A configured instance of <see cref="SftpBuilder" />.</returns>
-	public SftpBuilder WithPassword(string password)
-	{
-		return Merge(DockerResourceConfiguration, new SftpConfiguration(password: password));
-	}
+	public SftpBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new SftpConfiguration(password: password));
 
 	/// <summary>
 	/// Sets the directory to which files are uploaded.
 	/// </summary>
 	/// <param name="uploadDirectory">The upload directory.</param>
 	/// <returns>A configured instance of <see cref="SftpBuilder" />.</returns>
-	public SftpBuilder WithUploadDirectory(string uploadDirectory)
-	{
-		return Merge(DockerResourceConfiguration, new SftpConfiguration(uploadDirectory: uploadDirectory));
-	}
+	public SftpBuilder WithUploadDirectory(string uploadDirectory) => Merge(DockerResourceConfiguration, new SftpConfiguration(uploadDirectory: uploadDirectory));
 
 	/// <inheritdoc />
 	public override SftpContainer Build()
 	{
 		Validate();
 
-		var sftpBuilder = WithCommand(string.Join(
+		SftpBuilder sftpBuilder = WithCommand(string.Join(
 			":",
 			DockerResourceConfiguration.Username,
 			DockerResourceConfiguration.Password,
@@ -121,15 +112,12 @@ public sealed class SftpBuilder : ContainerBuilder<SftpBuilder, SftpContainer, S
 	}
 
 	/// <inheritdoc />
-	protected override SftpBuilder Init()
-	{
-		return base.Init()
+	protected override SftpBuilder Init() => base.Init()
 			.WithPortBinding(SFTP_PORT, true)
 			.WithUsername(DEFAULT_USERNAME)
 			.WithPassword(DEFAULT_PASSWORD)
 			.WithUploadDirectory(DEFAULT_UPLOAD_DIRECTORY)
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Server listening on .+"));
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -150,20 +138,11 @@ public sealed class SftpBuilder : ContainerBuilder<SftpBuilder, SftpContainer, S
 	}
 
 	/// <inheritdoc />
-	protected override SftpBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new SftpConfiguration(resourceConfiguration));
-	}
+	protected override SftpBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new SftpConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override SftpBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new SftpConfiguration(resourceConfiguration));
-	}
+	protected override SftpBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new SftpConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override SftpBuilder Merge(SftpConfiguration oldValue, SftpConfiguration newValue)
-	{
-		return new SftpBuilder(new SftpConfiguration(oldValue, newValue));
-	}
+	protected override SftpBuilder Merge(SftpConfiguration oldValue, SftpConfiguration newValue) => new(new SftpConfiguration(oldValue, newValue));
 }

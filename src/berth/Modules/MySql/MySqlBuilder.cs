@@ -82,11 +82,8 @@ public sealed class MySqlBuilder : ContainerBuilder<MySqlBuilder, MySqlContainer
 	/// </remarks>
 	/// <param name="database">The MySql database.</param>
 	/// <returns>A configured instance of <see cref="MySqlBuilder" />.</returns>
-	public MySqlBuilder WithDatabase(string database)
-	{
-		return Merge(DockerResourceConfiguration, new MySqlConfiguration(database: database))
+	public MySqlBuilder WithDatabase(string database) => Merge(DockerResourceConfiguration, new MySqlConfiguration(database: database))
 			.WithEnvironment("MYSQL_DATABASE", database);
-	}
 
 	/// <summary>
 	/// Sets the MySql username.
@@ -99,11 +96,8 @@ public sealed class MySqlBuilder : ContainerBuilder<MySqlBuilder, MySqlContainer
 	/// </remarks>
 	/// <param name="username">The MySql username.</param>
 	/// <returns>A configured instance of <see cref="MySqlBuilder" />.</returns>
-	public MySqlBuilder WithUsername(string username)
-	{
-		return Merge(DockerResourceConfiguration, new MySqlConfiguration(username: username))
+	public MySqlBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new MySqlConfiguration(username: username))
 			.WithEnvironment("MYSQL_USER", "root".Equals(username, StringComparison.OrdinalIgnoreCase) ? string.Empty : username);
-	}
 
 	/// <summary>
 	/// Sets the MySql password.
@@ -113,12 +107,9 @@ public sealed class MySqlBuilder : ContainerBuilder<MySqlBuilder, MySqlContainer
 	/// </remarks>
 	/// <param name="password">The MySql password.</param>
 	/// <returns>A configured instance of <see cref="MySqlBuilder" />.</returns>
-	public MySqlBuilder WithPassword(string password)
-	{
-		return Merge(DockerResourceConfiguration, new MySqlConfiguration(password: password))
+	public MySqlBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new MySqlConfiguration(password: password))
 			.WithEnvironment("MYSQL_PASSWORD", password)
 			.WithEnvironment("MYSQL_ROOT_PASSWORD", password);
-	}
 
 	/// <inheritdoc />
 	public override MySqlContainer Build()
@@ -127,21 +118,18 @@ public sealed class MySqlBuilder : ContainerBuilder<MySqlBuilder, MySqlContainer
 
 		// By default, the base builder waits until the container is running. However, for MySql, a more advanced waiting strategy is necessary that requires access to the configured database, username and password.
 		// If the user does not provide a custom waiting strategy, append the default MySql waiting strategy.
-		var mySqlBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? this : WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new WaitUntil(DockerResourceConfiguration)));
+		MySqlBuilder mySqlBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? this : WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new WaitUntil(DockerResourceConfiguration)));
 		return new MySqlContainer(mySqlBuilder.DockerResourceConfiguration);
 	}
 
 	/// <inheritdoc />
-	protected override MySqlBuilder Init()
-	{
-		return base.Init()
+	protected override MySqlBuilder Init() => base.Init()
 			.WithPortBinding(MY_SQL_PORT, true)
 			.WithDatabase(DEFAULT_DATABASE)
 			.WithUsername(DEFAULT_USERNAME)
 			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new MySqlConnectionStringProvider())
 			.WithStartupCallback((container, ct) => Task.WhenAll(container.CreateMySqlFilesDirectoryAsync(ct), container.WriteConfigurationFileAsync(ct)));
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -158,43 +146,29 @@ public sealed class MySqlBuilder : ContainerBuilder<MySqlBuilder, MySqlContainer
 	}
 
 	/// <inheritdoc />
-	protected override MySqlBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new MySqlConfiguration(resourceConfiguration));
-	}
+	protected override MySqlBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new MySqlConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override MySqlBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new MySqlConfiguration(resourceConfiguration));
-	}
+	protected override MySqlBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new MySqlConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override MySqlBuilder Merge(MySqlConfiguration oldValue, MySqlConfiguration newValue)
-	{
-		return new MySqlBuilder(new MySqlConfiguration(oldValue, newValue));
-	}
+	protected override MySqlBuilder Merge(MySqlConfiguration oldValue, MySqlConfiguration newValue) => new(new MySqlConfiguration(oldValue, newValue));
 
 	/// <summary>
 	/// Waits until the <c>mysql</c> client runs <c>SELECT 1;</c> successfully.
 	/// </summary>
-	private sealed class WaitUntil : IWaitUntil
+	/// <remarks>
+	/// Initializes a new instance of the <see cref="WaitUntil" /> class.
+	/// </remarks>
+	/// <param name="configuration">The container configuration.</param>
+	private sealed class WaitUntil(MySqlConfiguration configuration) : IWaitUntil
 	{
-		private readonly IList<string> _command;
-
-		/// <summary>
-		/// Initializes a new instance of the <see cref="WaitUntil" /> class.
-		/// </summary>
-		/// <param name="configuration">The container configuration.</param>
-		public WaitUntil(MySqlConfiguration configuration)
-		{
-			_command = new List<string> { "mysql", configuration.Database, "--wait", "--silent", "--execute=SELECT 1;" };
-		}
+		private readonly IList<string> _command = ["mysql", configuration.Database, "--wait", "--silent", "--execute=SELECT 1;"];
 
 		/// <inheritdoc />
 		public async Task<bool> UntilAsync(IContainer container)
 		{
-			var execResult = await container.ExecAsync(_command)
+			ExecResult execResult = await container.ExecAsync(_command)
 				.ConfigureAwait(false);
 
 			return 0L.Equals(execResult.ExitCode);

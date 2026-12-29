@@ -77,9 +77,7 @@ public sealed class AspireDashboardBuilder : ContainerBuilder<AspireDashboardBui
 	}
 
 	/// <inheritdoc />
-	protected override AspireDashboardBuilder Init()
-	{
-		return base.Init()
+	protected override AspireDashboardBuilder Init() => base.Init()
 			.WithPortBinding(ASPIRE_DASHBOARD_HTTP_PORT, true)
 			.WithPortBinding(ASPIRE_DASHBOARD_OTLP_GRPC_PORT, true)
 			.WithPortBinding(ASPIRE_DASHBOARD_OTLP_HTTP_PORT, true)
@@ -87,23 +85,13 @@ public sealed class AspireDashboardBuilder : ContainerBuilder<AspireDashboardBui
 			.WithConnectionStringProvider(() => new AspireDashboardConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPort(ASPIRE_DASHBOARD_HTTP_PORT)));
-	}
 
 	/// <inheritdoc />
-	protected override AspireDashboardBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new AspireDashboardConfiguration(resourceConfiguration));
-	}
+	protected override AspireDashboardBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new AspireDashboardConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override AspireDashboardBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new AspireDashboardConfiguration(resourceConfiguration));
-	}
+	protected override AspireDashboardBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new AspireDashboardConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override AspireDashboardBuilder Merge(AspireDashboardConfiguration oldValue, AspireDashboardConfiguration newValue)
-	{
-		return new AspireDashboardBuilder(new AspireDashboardConfiguration(oldValue, newValue));
-	}
+	protected override AspireDashboardBuilder Merge(AspireDashboardConfiguration oldValue, AspireDashboardConfiguration newValue) => new(new AspireDashboardConfiguration(oldValue, newValue));
 }

@@ -3,26 +3,12 @@
 
 namespace GoldBull.Berth.Clients;
 
-internal sealed class DockerSystemOperations : RuntimeClient, IDockerSystemOperations
+internal sealed class DockerSystemOperations(IContainerRuntime runtime, ILogger logger) : RuntimeClient(runtime, logger), IDockerSystemOperations
 {
-	public DockerSystemOperations(IContainerRuntime runtime, ILogger logger)
-		: base(runtime, logger)
-	{
-	}
-
-	public async Task<bool> GetIsWindowsEngineEnabled(CancellationToken ct = default)
-	{
-		return await Runtime.System.IsWindowsEngineAsync(ct)
+	public async Task<bool> GetIsWindowsEngineEnabled(CancellationToken ct = default) => await Runtime.System.IsWindowsEngineAsync(ct)
 			.ConfigureAwait(false);
-	}
 
-	public Task<SystemInfoResponse> GetInfoAsync(CancellationToken ct = default)
-	{
-		return Runtime.System.GetInfoAsync(ct);
-	}
+	public Task<SystemInfoResponse> GetInfoAsync(CancellationToken ct = default) => Runtime.System.GetInfoAsync(ct);
 
-	public Task<VersionResponse> GetVersionAsync(CancellationToken ct = default)
-	{
-		return Runtime.System.GetVersionAsync(ct);
-	}
+	public Task<VersionResponse> GetVersionAsync(CancellationToken ct = default) => Runtime.System.GetVersionAsync(ct);
 }

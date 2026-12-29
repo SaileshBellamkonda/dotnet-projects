@@ -4,18 +4,13 @@
 namespace GoldBull.Berth.Modules.CosmosDb;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="CosmosDbContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class CosmosDbContainer : DockerContainer
+public sealed class CosmosDbContainer(CosmosDbConfiguration configuration) : DockerContainer(configuration)
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="CosmosDbContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public CosmosDbContainer(CosmosDbConfiguration configuration)
-		: base(configuration)
-	{
-	}
-
 	/// <summary>
 	/// Gets the CosmosDb connection string.
 	/// </summary>
@@ -27,9 +22,11 @@ public sealed class CosmosDbContainer : DockerContainer
 	/// <returns>The CosmosDb connection string.</returns>
 	public string GetConnectionString()
 	{
-		var properties = new Dictionary<string, string>();
-		properties.Add("AccountEndpoint", GetAccountEndpoint());
-		properties.Add("AccountKey", CosmosDbBuilder.DEFAULT_ACCOUNT_KEY);
+		var properties = new Dictionary<string, string>
+		{
+			{ "AccountEndpoint", GetAccountEndpoint() },
+			{ "AccountKey", CosmosDbBuilder.DEFAULT_ACCOUNT_KEY }
+		};
 		return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
 	}
 
@@ -45,10 +42,7 @@ public sealed class CosmosDbContainer : DockerContainer
 	/// </see>.
 	/// </remarks>
 	/// <returns>The CosmosDb account endpoint.</returns>
-	public string GetAccountEndpoint()
-	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(CosmosDbBuilder.COSMOS_DB_PORT)).ToString();
-	}
+	public string GetAccountEndpoint() => new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(CosmosDbBuilder.COSMOS_DB_PORT)).ToString();
 
 	/// <summary>
 	/// Gets a configured HTTP message handler that automatically trusts the CosmosDb Emulator's certificate.
@@ -58,29 +52,22 @@ public sealed class CosmosDbContainer : DockerContainer
 	/// <summary>
 	/// Gets a configured HTTP client that automatically trusts the CosmosDb Emulator's certificate.
 	/// </summary>
-	public HttpClient HttpClient => new HttpClient(HttpMessageHandler);
+	public HttpClient HttpClient => new(HttpMessageHandler);
 
 	/// <summary>
 	/// Rewrites the HTTP requests to target the running CosmosDb Emulator instance.
 	/// </summary>
-	private sealed class UriRewriter : DelegatingHandler
+	/// <remarks>
+	/// Initializes a new instance of the <see cref="UriRewriter" /> class.
+	/// </remarks>
+	/// <param name="hostname">The target hostname.</param>
+	/// <param name="port">The target port.</param>
+	[method: SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The delegating handler owns and disposes its inner handler.")]
+	private sealed class UriRewriter(string hostname, ushort port) : DelegatingHandler(new HttpClientHandler())
 	{
-		private readonly string _hostname;
+		private readonly string _hostname = hostname;
 
-		private readonly ushort _port;
-
-		/// <summary>
-		/// Initializes a new instance of the <see cref="UriRewriter" /> class.
-		/// </summary>
-		/// <param name="hostname">The target hostname.</param>
-		/// <param name="port">The target port.</param>
-		[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The delegating handler owns and disposes its inner handler.")]
-		public UriRewriter(string hostname, ushort port)
-			: base(new HttpClientHandler())
-		{
-			_hostname = hostname;
-			_port = port;
-		}
+		private readonly ushort _port = port;
 
 		/// <inheritdoc />
 		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

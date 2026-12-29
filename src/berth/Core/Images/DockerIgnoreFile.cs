@@ -6,9 +6,16 @@ namespace GoldBull.Berth.Images;
 /// <summary>
 /// An implementation of <see cref="IgnoreFile" /> that uses the patterns of the .dockerignore file to ignore directories and files.
 /// </summary>
-internal sealed class DockerIgnoreFile : IgnoreFile
+/// <remarks>
+/// Initializes a new instance of the <see cref="DockerIgnoreFile" /> class.
+/// </remarks>
+/// <param name="dockerignoreFileDirectory">Directory that contains all docker configuration files.</param>
+/// <param name="dockerignoreFile">.dockerignore file name.</param>
+/// <param name="dockerfileFile">Dockerfile file name.</param>
+/// <param name="logger">The logger.</param>
+internal sealed class DockerIgnoreFile(FileSystemInfo dockerignoreFileDirectory, string dockerignoreFile, string dockerfileFile, ILogger logger) : IgnoreFile(GetPatterns(dockerignoreFileDirectory, dockerignoreFile, dockerfileFile), logger)
 {
-	private static readonly string[] DefaultIgnorePatterns = { "**/.idea", "**/.vs" };
+	private static readonly string[] _defaultIgnorePatterns = ["**/.idea", "**/.vs"];
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="DockerIgnoreFile" /> class.
@@ -22,32 +29,20 @@ internal sealed class DockerIgnoreFile : IgnoreFile
 	{
 	}
 
-	/// <summary>
-	/// Initializes a new instance of the <see cref="DockerIgnoreFile" /> class.
-	/// </summary>
-	/// <param name="dockerignoreFileDirectory">Directory that contains all docker configuration files.</param>
-	/// <param name="dockerignoreFile">.dockerignore file name.</param>
-	/// <param name="dockerfileFile">Dockerfile file name.</param>
-	/// <param name="logger">The logger.</param>
-	public DockerIgnoreFile(FileSystemInfo dockerignoreFileDirectory, string dockerignoreFile, string dockerfileFile, ILogger logger)
-		: base(GetPatterns(dockerignoreFileDirectory, dockerignoreFile, dockerfileFile), logger)
-	{
-	}
-
 	private static IEnumerable<string> GetPatterns(FileSystemInfo dockerignoreFileDirectory, string dockerignoreFile, string dockerfileFile)
 	{
-		var dockerignoreFilePath = Path.Combine(dockerignoreFileDirectory.FullName, dockerignoreFile);
+		string dockerignoreFilePath = Path.Combine(dockerignoreFileDirectory.FullName, dockerignoreFile);
 
 		// These files are necessary and sent to the Docker daemon. The ADD and COPY instructions do not copy them to the image:
 		// https://docs.docker.com/engine/reference/builder/#dockerignore-file.
-		var negateNecessaryFiles = new[] { dockerignoreFile, dockerfileFile }
+		IEnumerable<string> negateNecessaryFiles = new[] { dockerignoreFile, dockerfileFile }
 			.Select(file => "!" + file);
 
-		var dockerignorePatterns = File.Exists(dockerignoreFilePath)
+		IEnumerable<string> dockerignorePatterns = File.Exists(dockerignoreFilePath)
 			? File.ReadLines(dockerignoreFilePath)
-			: Array.Empty<string>();
+			: [];
 
-		return DefaultIgnorePatterns
+		return _defaultIgnorePatterns
 			.Concat(dockerignorePatterns)
 			.Concat(negateNecessaryFiles);
 	}

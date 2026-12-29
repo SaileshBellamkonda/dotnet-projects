@@ -59,7 +59,7 @@ public static class DockerCli
 			return DockerPlatform.Linux.Equals(platform);
 		}
 
-		var commandResult = new Command("docker", "version", "--format {{.Server.Os}}").Execute();
+		CommandResult commandResult = new Command("docker", "version", "--format {{.Server.Os}}").Execute();
 		return 0.Equals(commandResult.ExitCode) && commandResult.Stdout.Contains(platform.ToString(), StringComparison.OrdinalIgnoreCase);
 	}
 
@@ -68,8 +68,8 @@ public static class DockerCli
 	/// </summary>
 	public static bool ResourceExists(DockerResource resource, string id)
 	{
-		var (executable, arguments) = CommandOfRuntime("inspect", "--type " + resource.ToString().ToLowerInvariant(), id);
-		var commandResult = new Command(executable, arguments).Execute();
+		(string? executable, string[]? arguments) = CommandOfRuntime("inspect", "--type " + resource.ToString().ToLowerInvariant(), id);
+		CommandResult commandResult = new Command(executable, arguments).Execute();
 		return 0.Equals(commandResult.ExitCode);
 	}
 
@@ -94,7 +94,7 @@ public static class DockerCli
 
 	public static Uri GetCurrentEndpoint(string context = "")
 	{
-		var commandResult = new Command("docker", "context", "inspect", "--format {{.Endpoints.docker.Host}}", context).Execute();
+		CommandResult commandResult = new Command("docker", "context", "inspect", "--format {{.Endpoints.docker.Host}}", context).Execute();
 		commandResult.ThrowIfExecutionFailed();
 		return new Uri(commandResult.Stdout.Replace("npipe:////./", "npipe://./", StringComparison.Ordinal));
 	}
@@ -102,11 +102,11 @@ public static class DockerCli
 	[PublicAPI]
 	private sealed class Command
 	{
-		private readonly ProcessStartInfo _processStartInfo = new ProcessStartInfo();
+		private readonly ProcessStartInfo _processStartInfo = new();
 
-		private readonly StringBuilder _stdout = new StringBuilder();
+		private readonly StringBuilder _stdout = new();
 
-		private readonly StringBuilder _stderr = new StringBuilder();
+		private readonly StringBuilder _stderr = new();
 
 		public Command(string executable, params string[] arguments)
 		{
@@ -146,46 +146,27 @@ public static class DockerCli
 			return new CommandResult(this, process.ExitCode, startTime, exitTime, _stdout.ToString(), _stderr.ToString());
 		}
 
-		private void AppendStdout(object sender, DataReceivedEventArgs e)
-		{
-			_stdout.Append(e.Data);
-		}
+		private void AppendStdout(object sender, DataReceivedEventArgs e) => _stdout.Append(e.Data);
 
-		private void AppendStderr(object sender, DataReceivedEventArgs e)
-		{
-			_stderr.Append(e.Data);
-		}
+		private void AppendStderr(object sender, DataReceivedEventArgs e) => _stderr.Append(e.Data);
 
-		public override string ToString()
-		{
-			return $"{_processStartInfo.FileName} {_processStartInfo.Arguments}";
-		}
+		public override string ToString() => $"{_processStartInfo.FileName} {_processStartInfo.Arguments}";
 	}
 
 	[PublicAPI]
-	private sealed class CommandResult
+	private sealed class CommandResult(DockerCli.Command command, int exitCode, DateTime startTime, DateTime exitTime, string stdout, string stderr)
 	{
-		public CommandResult(Command command, int exitCode, DateTime startTime, DateTime exitTime, string stdout, string stderr)
-		{
-			Command = command;
-			ExitCode = exitCode;
-			StartTime = startTime;
-			ExitTime = exitTime;
-			Stdout = stdout;
-			Stderr = stderr;
-		}
+		public Command Command { get; } = command;
 
-		public Command Command { get; }
+		public int ExitCode { get; } = exitCode;
 
-		public int ExitCode { get; }
+		public DateTime StartTime { get; } = startTime;
 
-		public DateTime StartTime { get; }
+		public DateTime ExitTime { get; } = exitTime;
 
-		public DateTime ExitTime { get; }
+		public string Stdout { get; } = stdout;
 
-		public string Stdout { get; }
-
-		public string Stderr { get; }
+		public string Stderr { get; } = stderr;
 
 		public void ThrowIfExecutionFailed()
 		{

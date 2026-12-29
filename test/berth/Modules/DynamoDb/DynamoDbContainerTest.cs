@@ -16,29 +16,25 @@ public sealed class DynamoDbContainerTest : IAsyncLifetime
 		Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", CommonCredentials.AWS_SECRET_KEY);
 	}
 
-	public async ValueTask InitializeAsync()
-	{
-		await _dynamoDbContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _dynamoDbContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _dynamoDbContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _dynamoDbContainer.DisposeAsync();
 
 	[Fact(Explicit = true)]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task ListBucketsReturnsHttpStatusCodeOk()
 	{
 		// Given
-		var config = new AmazonDynamoDBConfig();
-		config.ServiceURL = _dynamoDbContainer.GetConnectionString();
+		var config = new AmazonDynamoDBConfig
+		{
+			ServiceURL = _dynamoDbContainer.GetConnectionString()
+		};
 
 		using var client = new AmazonDynamoDBClient(config);
 
 		// When
-		var tables = await client.ListTablesAsync(TestContext.Current.CancellationToken)
+		ListTablesResponse tables = await client.ListTablesAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -51,28 +47,36 @@ public sealed class DynamoDbContainerTest : IAsyncLifetime
 	public async Task GetItemReturnsPutItem()
 	{
 		// Given
-		var id = Guid.NewGuid().ToString("D");
+		string id = Guid.NewGuid().ToString("D");
 
-		var tableName = Guid.NewGuid().ToString("D");
+		string tableName = Guid.NewGuid().ToString("D");
 
-		var config = new AmazonDynamoDBConfig();
-		config.ServiceURL = _dynamoDbContainer.GetConnectionString();
+		var config = new AmazonDynamoDBConfig
+		{
+			ServiceURL = _dynamoDbContainer.GetConnectionString()
+		};
 
 		using var client = new AmazonDynamoDBClient(config);
 
-		var tableRequest = new CreateTableRequest();
-		tableRequest.TableName = tableName;
-		tableRequest.AttributeDefinitions = new List<AttributeDefinition> { new AttributeDefinition("Id", ScalarAttributeType.S) };
-		tableRequest.KeySchema = new List<KeySchemaElement> { new KeySchemaElement("Id", KeyType.HASH) };
-		tableRequest.ProvisionedThroughput = new ProvisionedThroughput(10, 5);
+		var tableRequest = new CreateTableRequest
+		{
+			TableName = tableName,
+			AttributeDefinitions = [new("Id", ScalarAttributeType.S)],
+			KeySchema = [new("Id", KeyType.HASH)],
+			ProvisionedThroughput = new ProvisionedThroughput(10, 5)
+		};
 
-		var putItemRequest = new PutItemRequest();
-		putItemRequest.TableName = tableName;
-		putItemRequest.Item = new Dictionary<string, AttributeValue> { { "Id", new AttributeValue { S = id } } };
+		var putItemRequest = new PutItemRequest
+		{
+			TableName = tableName,
+			Item = new Dictionary<string, AttributeValue> { { "Id", new AttributeValue { S = id } } }
+		};
 
-		var getItemRequest = new GetItemRequest();
-		getItemRequest.TableName = tableName;
-		getItemRequest.Key = new Dictionary<string, AttributeValue> { { "Id", new AttributeValue { S = id } } };
+		var getItemRequest = new GetItemRequest
+		{
+			TableName = tableName,
+			Key = new Dictionary<string, AttributeValue> { { "Id", new AttributeValue { S = id } } }
+		};
 
 		// When
 		_ = await client.CreateTableAsync(tableRequest, TestContext.Current.CancellationToken)
@@ -81,7 +85,7 @@ public sealed class DynamoDbContainerTest : IAsyncLifetime
 		_ = await client.PutItemAsync(putItemRequest, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var itemResponse = await client.GetItemAsync(getItemRequest, TestContext.Current.CancellationToken)
+		GetItemResponse itemResponse = await client.GetItemAsync(getItemRequest, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then

@@ -6,12 +6,12 @@ namespace GoldBull.Berth.Runtimes.Docker;
 /// <param name="runner">The runner that starts the commands.</param>
 internal sealed class DockerVolumeCommands(ICliRunner runner) : IRuntimeVolumeOperations
 {
-	private static readonly string[] Inspect = ["volume", "inspect", "--format", "{{json .}}"];
+	private static readonly string[] _inspect = ["volume", "inspect", "--format", "{{json .}}"];
 
 	/// <inheritdoc />
 	public async Task<IReadOnlyList<Models.VolumeResponse>> ListAsync(FilterByProperty? filters, CancellationToken cancellationToken = default)
 	{
-		string[] volumes = await DockerCli.InspectListedAsync(runner, ["volume", "ls", "--quiet"], Inspect, filters, CliResource.Volume, cancellationToken)
+		string[] volumes = await DockerCli.InspectListedAsync(runner, ["volume", "ls", "--quiet"], _inspect, filters, CliResource.Volume, cancellationToken)
 			.ConfigureAwait(false);
 
 		return [.. volumes.Select(DockerJson.ParseVolume)];
@@ -20,7 +20,7 @@ internal sealed class DockerVolumeCommands(ICliRunner runner) : IRuntimeVolumeOp
 	/// <inheritdoc />
 	public async Task<Models.VolumeResponse> InspectAsync(string name, CancellationToken cancellationToken = default)
 	{
-		CliResult result = await DockerCli.RunAsync(runner, [.. Inspect, name], CliResource.Volume, cancellationToken)
+		CliResult result = await DockerCli.RunAsync(runner, [.. _inspect, name], CliResource.Volume, cancellationToken)
 			.ConfigureAwait(false);
 
 		return DockerJson.ParseVolume(DockerCli.Lines(result.OutputText)[0]);

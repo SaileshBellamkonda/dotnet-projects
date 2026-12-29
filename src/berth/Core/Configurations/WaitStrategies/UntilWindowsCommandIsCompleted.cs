@@ -3,15 +3,10 @@
 
 namespace GoldBull.Berth.Configurations;
 
-internal class UntilWindowsCommandIsCompleted : UntilUnixCommandIsCompleted
+internal class UntilWindowsCommandIsCompleted(params string[] command) : UntilUnixCommandIsCompleted(command)
 {
 	public UntilWindowsCommandIsCompleted(string command)
 		: this("PowerShell", "-Command", command)
-	{
-	}
-
-	public UntilWindowsCommandIsCompleted(params string[] command)
-		: base(command)
 	{
 	}
 }

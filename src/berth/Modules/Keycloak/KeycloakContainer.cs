@@ -4,24 +4,16 @@
 namespace GoldBull.Berth.Modules.Keycloak;
 
 /// <inheritdoc />
+/// <summary>
+/// Initializes a new instance of the <see cref="KeycloakContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class KeycloakContainer : DockerContainer
+public sealed class KeycloakContainer(KeycloakConfiguration configuration) : DockerContainer(configuration)
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="KeycloakContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public KeycloakContainer(KeycloakConfiguration configuration)
-		: base(configuration)
-	{
-	}
-
 	/// <summary>
 	/// Gets the Keycloak base address.
 	/// </summary>
 	/// <returns>The Keycloak base address.</returns>
-	public string GetBaseAddress()
-	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(KeycloakBuilder.KEYCLOAK_PORT)).ToString();
-	}
+	public string GetBaseAddress() => new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(KeycloakBuilder.KEYCLOAK_PORT)).ToString();
 }

@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.FirebirdSql;
 internal sealed class FirebirdSqlConnectionStringProvider : ContainerConnectionStringProvider<FirebirdSqlContainer, FirebirdSqlConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

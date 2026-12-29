@@ -25,9 +25,9 @@ public sealed class MongoDbAtlasLocalBuilder : ContainerBuilder<MongoDbAtlasLoca
 
 	private const string INIT_SCRIPTS_DIRECTORY_PATH = "/docker-entrypoint-initdb.d/";
 
-	private static readonly string[] InitScriptFileExtensions = { ".js", ".sh" };
+	private static readonly string[] _initScriptFileExtensions = [".js", ".sh"];
 
-	private static readonly char[] PathSeparators = { '/', '\\' };
+	private static readonly char[] _pathSeparators = ['/', '\\'];
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="MongoDbAtlasLocalBuilder" /> class.
@@ -85,7 +85,7 @@ public sealed class MongoDbAtlasLocalBuilder : ContainerBuilder<MongoDbAtlasLoca
 	/// <returns>A configured instance of <see cref="MongoDbAtlasLocalBuilder" />.</returns>
 	public MongoDbAtlasLocalBuilder WithUsername(string username)
 	{
-		var initDbRootUsername = username ?? string.Empty;
+		string initDbRootUsername = username ?? string.Empty;
 
 		return Merge(DockerResourceConfiguration, new MongoDbAtlasLocalConfiguration(username: initDbRootUsername))
 			.WithEnvironment("MONGODB_INITDB_ROOT_USERNAME", initDbRootUsername);
@@ -101,7 +101,7 @@ public sealed class MongoDbAtlasLocalBuilder : ContainerBuilder<MongoDbAtlasLoca
 	/// <returns>A configured instance of <see cref="MongoDbAtlasLocalBuilder" />.</returns>
 	public MongoDbAtlasLocalBuilder WithPassword(string password)
 	{
-		var initDbRootPassword = password ?? string.Empty;
+		string initDbRootPassword = password ?? string.Empty;
 
 		return Merge(DockerResourceConfiguration, new MongoDbAtlasLocalConfiguration(password: initDbRootPassword))
 			.WithEnvironment("MONGODB_INITDB_ROOT_PASSWORD", initDbRootPassword);
@@ -116,10 +116,7 @@ public sealed class MongoDbAtlasLocalBuilder : ContainerBuilder<MongoDbAtlasLoca
 	/// </remarks>
 	/// <param name="database">The init database.</param>
 	/// <returns>A configured instance of <see cref="MongoDbAtlasLocalBuilder" />.</returns>
-	public MongoDbAtlasLocalBuilder WithInitDatabase(string database)
-	{
-		return WithEnvironment("MONGODB_INITDB_DATABASE", database);
-	}
+	public MongoDbAtlasLocalBuilder WithInitDatabase(string database) => WithEnvironment("MONGODB_INITDB_DATABASE", database);
 
 	/// <summary>
 	/// Copies an init script to the container to seed the deployment on its first start.
@@ -132,10 +129,7 @@ public sealed class MongoDbAtlasLocalBuilder : ContainerBuilder<MongoDbAtlasLoca
 	/// </remarks>
 	/// <param name="scriptFilePath">The host file path of the init script.</param>
 	/// <returns>A configured instance of <see cref="MongoDbAtlasLocalBuilder" />.</returns>
-	public MongoDbAtlasLocalBuilder WithInitScript(string scriptFilePath)
-	{
-		return Merge(DockerResourceConfiguration, new MongoDbAtlasLocalConfiguration(initScriptFilePaths: new[] { scriptFilePath }));
-	}
+	public MongoDbAtlasLocalBuilder WithInitScript(string scriptFilePath) => Merge(DockerResourceConfiguration, new MongoDbAtlasLocalConfiguration(initScriptFilePaths: new[] { scriptFilePath }));
 
 	/// <summary>
 	/// Creates an init script in the container to seed the deployment on its first start.
@@ -148,7 +142,7 @@ public sealed class MongoDbAtlasLocalBuilder : ContainerBuilder<MongoDbAtlasLoca
 	/// <returns>A configured instance of <see cref="MongoDbAtlasLocalBuilder" />.</returns>
 	public MongoDbAtlasLocalBuilder WithInitScriptContent(string fileName, string scriptContent)
 	{
-		var initScriptContents = new[] { new KeyValuePair<string, string>(fileName, scriptContent) };
+		KeyValuePair<string, string>[] initScriptContents = [new KeyValuePair<string, string>(fileName, scriptContent)];
 		return Merge(DockerResourceConfiguration, new MongoDbAtlasLocalConfiguration(initScriptContents: initScriptContents));
 	}
 
@@ -160,7 +154,7 @@ public sealed class MongoDbAtlasLocalBuilder : ContainerBuilder<MongoDbAtlasLoca
 		// The init scripts are mapped after the validation. Creating the resource
 		// mappings in the builder methods would throw for invalid arguments before
 		// Validate() can report them.
-		var mongoDbAtlasLocalBuilder = this;
+		MongoDbAtlasLocalBuilder mongoDbAtlasLocalBuilder = this;
 
 		mongoDbAtlasLocalBuilder = DockerResourceConfiguration.InitScriptFilePaths
 			.Aggregate(mongoDbAtlasLocalBuilder, (builder, scriptFilePath) =>
@@ -174,19 +168,17 @@ public sealed class MongoDbAtlasLocalBuilder : ContainerBuilder<MongoDbAtlasLoca
 	}
 
 	/// <inheritdoc />
-	protected override MongoDbAtlasLocalBuilder Init()
-	{
+	protected override MongoDbAtlasLocalBuilder Init() =>
 		// The runner's health check checks mongod, the replica set, mongot (the Atlas Search
 		// process) and that the init scripts have finished. We run it directly instead of
 		// waiting for the image's HEALTHCHECK, whose first probe runs 30 seconds after start.
-		return base.Init()
+		base.Init()
 			.WithPortBinding(MONGO_DB_ATLAS_LOCAL_PORT, true)
 			.WithUsername(DEFAULT_USERNAME)
 			.WithPassword(DEFAULT_PASSWORD)
 			.WithEnvironment("DO_NOT_TRACK", "1")
 			.WithConnectionStringProvider(() => new MongoDbAtlasLocalConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilCommandIsCompleted("runner", "healthcheck"));
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -210,8 +202,8 @@ public sealed class MongoDbAtlasLocalBuilder : ContainerBuilder<MongoDbAtlasLoca
 
 		// The runner skips files in the init scripts directory that do not end with
 		// .js or .sh (case-sensitive) without an error.
-		Predicate<string> isInvalidInitScriptFileName = value =>
-			string.IsNullOrEmpty(value) || value.IndexOfAny(PathSeparators) >= 0 || !InitScriptFileExtensions.Any(fileExtension => value.EndsWith(fileExtension, StringComparison.Ordinal));
+		bool isInvalidInitScriptFileName(string value) =>
+			string.IsNullOrEmpty(value) || value.IndexOfAny(_pathSeparators) >= 0 || !_initScriptFileExtensions.Any(fileExtension => value.EndsWith(fileExtension, StringComparison.Ordinal));
 
 		_ = Guard.Argument(DockerResourceConfiguration.InitScriptFilePaths, nameof(DockerResourceConfiguration.InitScriptFilePaths))
 			.ThrowIf(argument => argument.Value.Any(scriptFilePath => isInvalidInitScriptFileName(Path.GetFileName(scriptFilePath))), argument => new ArgumentException(initScriptFileNameMessage, argument.Name));
@@ -222,20 +214,11 @@ public sealed class MongoDbAtlasLocalBuilder : ContainerBuilder<MongoDbAtlasLoca
 	}
 
 	/// <inheritdoc />
-	protected override MongoDbAtlasLocalBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new MongoDbAtlasLocalConfiguration(resourceConfiguration));
-	}
+	protected override MongoDbAtlasLocalBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new MongoDbAtlasLocalConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override MongoDbAtlasLocalBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new MongoDbAtlasLocalConfiguration(resourceConfiguration));
-	}
+	protected override MongoDbAtlasLocalBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new MongoDbAtlasLocalConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override MongoDbAtlasLocalBuilder Merge(MongoDbAtlasLocalConfiguration oldValue, MongoDbAtlasLocalConfiguration newValue)
-	{
-		return new MongoDbAtlasLocalBuilder(new MongoDbAtlasLocalConfiguration(oldValue, newValue));
-	}
+	protected override MongoDbAtlasLocalBuilder Merge(MongoDbAtlasLocalConfiguration oldValue, MongoDbAtlasLocalConfiguration newValue) => new(new MongoDbAtlasLocalConfiguration(oldValue, newValue));
 }

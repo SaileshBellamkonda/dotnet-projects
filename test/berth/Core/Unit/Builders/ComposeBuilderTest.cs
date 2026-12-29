@@ -5,13 +5,13 @@ namespace GoldBull.Berth.Tests.Unit;
 
 public sealed class ComposeBuilderTest
 {
-	private static readonly string ComposeFilePath = Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"), "compose.yml");
+	private static readonly string _composeFilePath = Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"), "compose.yml");
 
 	static ComposeBuilderTest()
 	{
-		_ = Directory.CreateDirectory(Path.GetDirectoryName(ComposeFilePath)!);
+		_ = Directory.CreateDirectory(Path.GetDirectoryName(_composeFilePath)!);
 
-		File.WriteAllText(ComposeFilePath, $"""
+		File.WriteAllText(_composeFilePath, $"""
 			services:
 				web:
 					image: "{CommonImages.Nginx.FullName}"
@@ -24,13 +24,13 @@ public sealed class ComposeBuilderTest
 		// Given
 		// The Docker Compose files keep the path they have on the test host,
 		// which allows Docker Compose files to share their name.
-		var composeFilePath = Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"), Path.GetFileName(ComposeFilePath));
+		string composeFilePath = Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"), Path.GetFileName(_composeFilePath));
 
 		_ = Directory.CreateDirectory(Path.GetDirectoryName(composeFilePath)!);
-		File.Copy(ComposeFilePath, composeFilePath);
+		File.Copy(_composeFilePath, composeFilePath);
 
 		// When
-		var exception = Record.Exception(() => new ComposeBuilder().WithComposeFile(ComposeFilePath, composeFilePath).Build());
+		Exception? exception = Record.Exception(() => new ComposeBuilder().WithComposeFile(_composeFilePath, composeFilePath).Build());
 
 		// Then
 		Assert.Null(exception);
@@ -43,17 +43,14 @@ public sealed class ComposeBuilderTest
 		var composeBuilder = new ComposeBuilder();
 
 		// When
-		var exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
+		ArgumentException exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
 
 		// Then
 		Assert.StartsWith("At least one Docker Compose file must be set.", exception.Message, StringComparison.Ordinal);
 	}
 
 	[Fact]
-	public void ThrowsFileNotFoundExceptionWhenComposeFileDoesNotExist()
-	{
-		Assert.Throws<FileNotFoundException>(() => new ComposeBuilder().WithComposeFile(Path.Combine(TestSession.TempDirectoryPath, "not-found.yml")).Build());
-	}
+	public void ThrowsFileNotFoundExceptionWhenComposeFileDoesNotExist() => Assert.Throws<FileNotFoundException>(() => new ComposeBuilder().WithComposeFile(Path.Combine(TestSession.TempDirectoryPath, "not-found.yml")).Build());
 
 	[Fact]
 	public void AppendsRandomSuffixToProjectNamePrefix()
@@ -62,7 +59,7 @@ public sealed class ComposeBuilderTest
 		const string projectNamePrefix = "unit-test";
 
 		// When
-		var composeContainer = new ComposeBuilder().WithComposeFile(ComposeFilePath).WithProjectNamePrefix(projectNamePrefix).Build();
+		ComposeContainer composeContainer = new ComposeBuilder().WithComposeFile(_composeFilePath).WithProjectNamePrefix(projectNamePrefix).Build();
 
 		// Then
 		Assert.StartsWith(projectNamePrefix + "-", composeContainer.ProjectName, StringComparison.Ordinal);
@@ -77,10 +74,10 @@ public sealed class ComposeBuilderTest
 	public void ThrowsArgumentExceptionWhenProjectNamePrefixIsInvalid(string projectNamePrefix)
 	{
 		// Given
-		var composeBuilder = new ComposeBuilder().WithComposeFile(ComposeFilePath).WithProjectNamePrefix(projectNamePrefix);
+		ComposeBuilder composeBuilder = new ComposeBuilder().WithComposeFile(_composeFilePath).WithProjectNamePrefix(projectNamePrefix);
 
 		// When
-		var exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
+		ArgumentException exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
 
 		// Then
 		Assert.StartsWith("The Docker Compose project name prefix must start with", exception.Message, StringComparison.Ordinal);
@@ -90,11 +87,11 @@ public sealed class ComposeBuilderTest
 	public void ThrowsArgumentExceptionWhenProjectNamePrefixIsTooLong()
 	{
 		// Given
-		var projectNamePrefix = new string('a', 55);
-		var composeBuilder = new ComposeBuilder().WithComposeFile(ComposeFilePath).WithProjectNamePrefix(projectNamePrefix);
+		string projectNamePrefix = new string('a', 55);
+		ComposeBuilder composeBuilder = new ComposeBuilder().WithComposeFile(_composeFilePath).WithProjectNamePrefix(projectNamePrefix);
 
 		// When
-		var exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
+		ArgumentException exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
 
 		// Then
 		Assert.StartsWith("The Docker Compose project name prefix must not exceed", exception.Message, StringComparison.Ordinal);
@@ -104,10 +101,10 @@ public sealed class ComposeBuilderTest
 	public void ThrowsArgumentExceptionWhenReuseIsEnabled()
 	{
 		// Given
-		var composeBuilder = new ComposeBuilder().WithComposeFile(ComposeFilePath).WithReuse(true);
+		ComposeBuilder composeBuilder = new ComposeBuilder().WithComposeFile(_composeFilePath).WithReuse(true);
 
 		// When
-		var exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
+		ArgumentException exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
 
 		// Then
 		Assert.StartsWith("Reuse cannot be used", exception.Message, StringComparison.Ordinal);
@@ -117,10 +114,10 @@ public sealed class ComposeBuilderTest
 	public void ThrowsComposeServiceNotExposedExceptionWhenServiceIsNotExposed()
 	{
 		// Given
-		var composeContainer = new ComposeBuilder().WithComposeFile(ComposeFilePath).Build();
+		ComposeContainer composeContainer = new ComposeBuilder().WithComposeFile(_composeFilePath).Build();
 
 		// When
-		var exception = Assert.Throws<ComposeServiceNotExposedException>(() => composeContainer.GetServicePort("web", 80));
+		ComposeServiceNotExposedException exception = Assert.Throws<ComposeServiceNotExposedException>(() => composeContainer.GetServicePort("web", 80));
 
 		// Then
 		Assert.Contains("'web-1'", exception.Message, StringComparison.Ordinal);

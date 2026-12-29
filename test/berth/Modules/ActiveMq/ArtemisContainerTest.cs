@@ -2,6 +2,8 @@
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
 // # --8<-- [start:UseArtemisContainer]
+using Apache.NMS;
+
 namespace GoldBull.Berth.Modules.ActiveMq;
 
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
@@ -20,11 +22,8 @@ public abstract class ArtemisContainerTest : IAsyncLifetime
 		_password = password;
 	}
 
-	public async ValueTask InitializeAsync()
-	{
-		await _artemisContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _artemisContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -41,12 +40,14 @@ public abstract class ArtemisContainerTest : IAsyncLifetime
 	public async Task EstablishesConnection()
 	{
 		// Given
-		var connectionFactory = new ConnectionFactory(_artemisContainer.GetBrokerAddress());
-		connectionFactory.UserName = _username;
-		connectionFactory.Password = _password;
+		var connectionFactory = new ConnectionFactory(_artemisContainer.GetBrokerAddress())
+		{
+			UserName = _username,
+			Password = _password
+		};
 
 		// When
-		using var connection = await connectionFactory.CreateConnectionAsync()
+		using IConnection connection = await connectionFactory.CreateConnectionAsync()
 			.ConfigureAwait(true);
 
 		await connection.StartAsync()
@@ -55,25 +56,25 @@ public abstract class ArtemisContainerTest : IAsyncLifetime
 		Assert.True(connection.IsStarted);
 
 		// Then
-		using var session = await connection.CreateSessionAsync()
+		using ISession session = await connection.CreateSessionAsync()
 			.ConfigureAwait(true);
 
-		using var queue = await session.CreateTemporaryQueueAsync()
+		using ITemporaryQueue queue = await session.CreateTemporaryQueueAsync()
 			.ConfigureAwait(true);
 
-		using var producer = await session.CreateProducerAsync(queue)
+		using IMessageProducer producer = await session.CreateProducerAsync(queue)
 			.ConfigureAwait(true);
 
-		using var consumer = await session.CreateConsumerAsync(queue)
+		using IMessageConsumer consumer = await session.CreateConsumerAsync(queue)
 			.ConfigureAwait(true);
 
-		var producedMessage = await producer.CreateTextMessageAsync(Guid.NewGuid().ToString("D"))
+		ITextMessage producedMessage = await producer.CreateTextMessageAsync(Guid.NewGuid().ToString("D"))
 			.ConfigureAwait(true);
 
 		await producer.SendAsync(producedMessage)
 			.ConfigureAwait(true);
 
-		var receivedMessage = await consumer.ReceiveAsync()
+		IMessage receivedMessage = await consumer.ReceiveAsync()
 			.ConfigureAwait(true);
 
 		Assert.Equal(producedMessage.Text, receivedMessage.Body<string>());
@@ -81,10 +82,7 @@ public abstract class ArtemisContainerTest : IAsyncLifetime
 	}
 	// # --8<-- [end:EstablishConnection]
 
-	protected virtual ValueTask DisposeAsyncCore()
-	{
-		return _artemisContainer.DisposeAsync();
-	}
+	protected virtual ValueTask DisposeAsyncCore() => _artemisContainer.DisposeAsync();
 
 	// # --8<-- [start:UseArtemisContainerDefaultAuth]
 	[UsedImplicitly]
@@ -101,12 +99,12 @@ public abstract class ArtemisContainerTest : IAsyncLifetime
 	[UsedImplicitly]
 	public sealed class CustomCredentialsConfiguration : ArtemisContainerTest
 	{
-		private static readonly string Username = Guid.NewGuid().ToString("D");
+		private static readonly string _customUsername = Guid.NewGuid().ToString("D");
 
-		private static readonly string Password = Guid.NewGuid().ToString("D");
+		private static readonly string _customPassword = Guid.NewGuid().ToString("D");
 
 		public CustomCredentialsConfiguration()
-			: base(new ArtemisBuilder(TestSession.GetImageFromDockerfile()).WithUsername(Username).WithPassword(Password).Build(), Username, Password)
+			: base(new ArtemisBuilder(TestSession.GetImageFromDockerfile()).WithUsername(_customUsername).WithPassword(_customPassword).Build(), _customUsername, _customPassword)
 		{
 		}
 	}

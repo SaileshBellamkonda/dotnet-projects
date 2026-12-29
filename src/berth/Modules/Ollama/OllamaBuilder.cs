@@ -67,30 +67,18 @@ public sealed class OllamaBuilder : ContainerBuilder<OllamaBuilder, OllamaContai
 	}
 
 	/// <inheritdoc />
-	protected override OllamaBuilder Init()
-	{
-		return base.Init()
+	protected override OllamaBuilder Init() => base.Init()
 			.WithPortBinding(OLLAMA_PORT, true)
 			.WithConnectionStringProvider(() => new OllamaConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPath("/api/version").ForPort(OLLAMA_PORT)));
-	}
 
 	/// <inheritdoc />
-	protected override OllamaBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new OllamaConfiguration(resourceConfiguration));
-	}
+	protected override OllamaBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new OllamaConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override OllamaBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new OllamaConfiguration(resourceConfiguration));
-	}
+	protected override OllamaBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new OllamaConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override OllamaBuilder Merge(OllamaConfiguration oldValue, OllamaConfiguration newValue)
-	{
-		return new OllamaBuilder(new OllamaConfiguration(oldValue, newValue));
-	}
+	protected override OllamaBuilder Merge(OllamaConfiguration oldValue, OllamaConfiguration newValue) => new(new OllamaConfiguration(oldValue, newValue));
 }

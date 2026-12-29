@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Temporal;
 internal sealed class TemporalConnectionStringProvider : ContainerConnectionStringProvider<TemporalContainer, TemporalConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetGrpcAddress();
-	}
+	protected override string GetHostConnectionString() => Container.GetGrpcAddress();
 }

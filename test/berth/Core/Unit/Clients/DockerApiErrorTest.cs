@@ -6,10 +6,10 @@ namespace GoldBull.Berth.Tests.Unit;
 public sealed class DockerApiErrorTest
 {
 	public static TheoryData<Exception> TransientExceptions { get; }
-		= new TheoryData<Exception>
-		{
+		=
+		[
 			new DockerApiException(HttpStatusCode.RequestTimeout, null),
-			new DockerApiException((HttpStatusCode)429, null),
+			new DockerApiException(HttpStatusCode.TooManyRequests, null),
 			new DockerApiException(HttpStatusCode.InternalServerError, null),
 			new DockerApiException(HttpStatusCode.NotImplemented, null),
 			new DockerApiException(HttpStatusCode.BadGateway, null),
@@ -21,34 +21,28 @@ public sealed class DockerApiErrorTest
 			new SocketException(),
 			new TimeoutException(),
 			new TaskCanceledException(),
-		};
+		];
 
 	public static TheoryData<Exception> PermanentExceptions { get; }
-		= new TheoryData<Exception>
-		{
+		=
+		[
 			new DockerApiException(HttpStatusCode.BadRequest, null),
 			new DockerApiException(HttpStatusCode.Unauthorized, null),
 			new DockerApiException(HttpStatusCode.Forbidden, null),
 			new DockerApiException(HttpStatusCode.NotFound, null),
 			new DockerApiException(HttpStatusCode.Conflict, null),
-			new DockerApiException((HttpStatusCode)422, null),
+			new DockerApiException(HttpStatusCode.UnprocessableEntity, null),
 			new DockerApiException((HttpStatusCode)600, null),
 			new InvalidOperationException(),
-		};
+		];
 
 	[Theory]
 	[MemberData(nameof(TransientExceptions))]
-	public void IdentifiesTransientException(Exception exception)
-	{
-		Assert.True(DockerApiError.IsTransient(exception));
-	}
+	public void IdentifiesTransientException(Exception exception) => Assert.True(DockerApiError.IsTransient(exception));
 
 	[Theory]
 	[MemberData(nameof(PermanentExceptions))]
-	public void IdentifiesPermanentException(Exception exception)
-	{
-		Assert.False(DockerApiError.IsTransient(exception));
-	}
+	public void IdentifiesPermanentException(Exception exception) => Assert.False(DockerApiError.IsTransient(exception));
 
 	[Fact]
 	public void ReturnsStatusCodeReasonForDockerApiException()
@@ -57,7 +51,7 @@ public sealed class DockerApiErrorTest
 		const string sensitiveResponse = "registry response containing a secret";
 
 		// When
-		var reason = DockerApiError.GetReason(new DockerApiException(HttpStatusCode.InternalServerError, sensitiveResponse));
+		string reason = DockerApiError.GetReason(new DockerApiException(HttpStatusCode.InternalServerError, sensitiveResponse));
 
 		// Then
 		Assert.Equal("Docker API status code 500 (InternalServerError)", reason);
@@ -65,8 +59,5 @@ public sealed class DockerApiErrorTest
 	}
 
 	[Fact]
-	public void ReturnsTypeNameReasonForOtherException()
-	{
-		Assert.Equal(nameof(TimeoutException), DockerApiError.GetReason(new TimeoutException()));
-	}
+	public void ReturnsTypeNameReasonForOtherException() => Assert.Equal(nameof(TimeoutException), DockerApiError.GetReason(new TimeoutException()));
 }

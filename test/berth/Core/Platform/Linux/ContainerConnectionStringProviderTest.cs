@@ -23,7 +23,7 @@ public sealed class ContainerConnectionStringProviderTests
 	{
 		var provider = new HostOnlyProvider("host-connection");
 
-		var connectionString = provider.GetConnectionString();
+		string connectionString = provider.GetConnectionString();
 
 		Assert.Equal("host-connection", connectionString);
 	}
@@ -33,7 +33,7 @@ public sealed class ContainerConnectionStringProviderTests
 	{
 		var provider = new HostOnlyProvider("host-connection");
 
-		var connectionString = provider.GetConnectionString(string.Empty);
+		string connectionString = provider.GetConnectionString(string.Empty);
 
 		Assert.Equal("host-connection", connectionString);
 	}
@@ -59,7 +59,7 @@ public sealed class ContainerConnectionStringProviderTests
 	{
 		var provider = new HostAndContainerProvider("host-connection", "container-connection");
 
-		var connectionString = provider.GetConnectionString(ConnectionMode.Container);
+		string connectionString = provider.GetConnectionString(ConnectionMode.Container);
 
 		Assert.Equal("container-connection", connectionString);
 	}
@@ -78,47 +78,24 @@ public sealed class ContainerConnectionStringProviderTests
 
 		public IContainerConfiguration ConfiguredConfiguration => Configuration;
 
-		protected override string GetHostConnectionString()
-		{
-			return "host";
-		}
+		protected override string GetHostConnectionString() => "host";
 	}
 
-	private sealed class HostOnlyProvider : ContainerConnectionStringProvider<IContainer, IContainerConfiguration>
+	private sealed class HostOnlyProvider(string hostConnectionString) : ContainerConnectionStringProvider<IContainer, IContainerConfiguration>
 	{
-		private readonly string _hostConnectionString;
+		private readonly string _hostConnectionString = hostConnectionString;
 
-		public HostOnlyProvider(string hostConnectionString)
-		{
-			_hostConnectionString = hostConnectionString;
-		}
-
-		protected override string GetHostConnectionString()
-		{
-			return _hostConnectionString;
-		}
+		protected override string GetHostConnectionString() => _hostConnectionString;
 	}
 
-	private sealed class HostAndContainerProvider : ContainerConnectionStringProvider<IContainer, IContainerConfiguration>
+	private sealed class HostAndContainerProvider(string hostConnectionString, string containerConnectionString) : ContainerConnectionStringProvider<IContainer, IContainerConfiguration>
 	{
-		private readonly string _hostConnectionString;
+		private readonly string _hostConnectionString = hostConnectionString;
 
-		private readonly string _containerConnectionString;
+		private readonly string _containerConnectionString = containerConnectionString;
 
-		public HostAndContainerProvider(string hostConnectionString, string containerConnectionString)
-		{
-			_hostConnectionString = hostConnectionString;
-			_containerConnectionString = containerConnectionString;
-		}
+		protected override string GetHostConnectionString() => _hostConnectionString;
 
-		protected override string GetHostConnectionString()
-		{
-			return _hostConnectionString;
-		}
-
-		protected override string GetContainerConnectionString()
-		{
-			return _containerConnectionString;
-		}
+		protected override string GetContainerConnectionString() => _containerConnectionString;
 	}
 }

@@ -15,13 +15,13 @@ public sealed class ReadFileFromContainerTest : IAsyncLifetime
 		// Given
 		const string dayOfWeekFilePath = "/tmp/dayOfWeek";
 
-		var dayOfWeek = DateTime.UtcNow.DayOfWeek.ToString();
+		string dayOfWeek = DateTime.UtcNow.DayOfWeek.ToString();
 
 		// When
 		_ = await _container.ExecAsync(new[] { "/bin/sh", "-c", $"echo {dayOfWeek} > {dayOfWeekFilePath}" }, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var fileContent = await _container.ReadFileAsync(dayOfWeekFilePath, TestContext.Current.CancellationToken)
+		byte[] fileContent = await _container.ReadFileAsync(dayOfWeekFilePath, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -29,25 +29,13 @@ public sealed class ReadFileFromContainerTest : IAsyncLifetime
 	}
 
 	[Fact]
-	public Task AccessNotExistingFileThrowsFileNotFoundException()
-	{
-		return Assert.ThrowsAsync<FileNotFoundException>(() => _container.ReadFileAsync("/tmp/fileNotFound", TestContext.Current.CancellationToken));
-	}
+	public Task AccessNotExistingFileThrowsFileNotFoundException() => Assert.ThrowsAsync<FileNotFoundException>(() => _container.ReadFileAsync("/tmp/fileNotFound", TestContext.Current.CancellationToken));
 
 	[Fact]
-	public Task AccessDirectoryThrowsInvalidOperationException()
-	{
-		return Assert.ThrowsAsync<InvalidOperationException>(() => _container.ReadFileAsync("/tmp", TestContext.Current.CancellationToken));
-	}
+	public Task AccessDirectoryThrowsInvalidOperationException() => Assert.ThrowsAsync<InvalidOperationException>(() => _container.ReadFileAsync("/tmp", TestContext.Current.CancellationToken));
 
-	public async ValueTask InitializeAsync()
-	{
-		await _container.StartAsync()
+	public async ValueTask InitializeAsync() => await _container.StartAsync()
 				.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _container.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _container.DisposeAsync();
 }

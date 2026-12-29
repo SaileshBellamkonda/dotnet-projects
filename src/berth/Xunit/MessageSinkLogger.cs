@@ -14,7 +14,7 @@ internal sealed class MessageSinkLogger(IMessageSink? messageSink) : Logger
 			return;
 		}
 
-		var message = GetMessage(state, exception, formatter);
+		string message = GetMessage(state, exception, formatter);
 		_messageSink.OnMessage(new DiagnosticMessage($"[gb-berth] {message}"));
 	}
 

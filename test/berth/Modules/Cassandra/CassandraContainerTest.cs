@@ -36,12 +36,12 @@ public abstract class CassandraContainerTest(CassandraContainerTest.CassandraDef
 		PreparedStatement preparedStatement = session.Prepare(selectFromSystemLocalStatement);
 		BoundStatement boundStatement = preparedStatement.Bind("local");
 		using RowSet rowSet = session.Execute(boundStatement);
-		ImmutableList<Row> rows = rowSet.GetRows().ToImmutableList();
+		ImmutableList<Row> rows = [.. rowSet.GetRows()];
 
 		// Then
 		Assert.True(rowSet.IsFullyFetched);
-		Assert.Single(rows);
-		Assert.Equal("COMPLETED", rows[0]["bootstrapped"]);
+		var item = Assert.Single(rows);
+		Assert.Equal("COMPLETED", item["bootstrapped"]);
 		Assert.Equal(fixture.Container.GetConnectionString(), fixture.Container.GetConnectionString(ConnectionMode.Host));
 	}
 
@@ -53,7 +53,7 @@ public abstract class CassandraContainerTest(CassandraContainerTest.CassandraDef
 		const string selectFromSystemLocalStatement = "SELECT * FROM system.local;";
 
 		// When
-		var execResult = await fixture.Container.ExecScriptAsync(selectFromSystemLocalStatement, TestContext.Current.CancellationToken)
+		ExecResult execResult = await fixture.Container.ExecScriptAsync(selectFromSystemLocalStatement, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -65,7 +65,7 @@ public abstract class CassandraContainerTest(CassandraContainerTest.CassandraDef
 		: DbContainerFixture<CassandraBuilder, CassandraContainer>(messageSink)
 	{
 		protected override CassandraBuilder Configure()
-			=> new CassandraBuilder(TestSession.GetImageFromDockerfile());
+			=> new(TestSession.GetImageFromDockerfile());
 
 		public override DbProviderFactory DbProviderFactory
 			=> CqlProviderFactory.Instance;

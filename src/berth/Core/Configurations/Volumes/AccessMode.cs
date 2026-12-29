@@ -13,13 +13,13 @@ public readonly record struct AccessMode
 	/// Gets access modes ReadOnly.
 	/// </summary>
 	[PublicAPI]
-	public static readonly AccessMode ReadOnly = new AccessMode("ro");
+	public static readonly AccessMode ReadOnly = new("ro");
 
 	/// <summary>
 	/// Gets access modes ReadWrite.
 	/// </summary>
 	[PublicAPI]
-	public static readonly AccessMode ReadWrite = new AccessMode("rw");
+	public static readonly AccessMode ReadWrite = new("rw");
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="AccessMode" /> struct.

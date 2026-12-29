@@ -8,13 +8,11 @@ namespace GoldBull.Berth.Builders;
 /// </summary>
 internal sealed class DockerConfig
 {
-	private static readonly string UserProfileDockerConfigDirectoryPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".docker");
+	private static readonly string _userProfileDockerConfigDirectoryPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".docker");
 
 	private readonly ICustomConfiguration[] _customConfigurations;
 
 	private readonly string _dockerConfigDirectoryPath;
-
-	private readonly string _dockerConfigFilePath;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="DockerConfig" /> class.
@@ -34,7 +32,7 @@ internal sealed class DockerConfig
 	{
 		_customConfigurations = customConfigurations;
 		_dockerConfigDirectoryPath = GetDockerConfig();
-		_dockerConfigFilePath = Path.Combine(_dockerConfigDirectoryPath, "config.json");
+		FullName = Path.Combine(_dockerConfigDirectoryPath, "config.json");
 	}
 
 	/// <summary>
@@ -44,10 +42,10 @@ internal sealed class DockerConfig
 		= new DockerConfig();
 
 	/// <inheritdoc cref="FileSystemInfo.Exists" />
-	public bool Exists => File.Exists(_dockerConfigFilePath);
+	public bool Exists => File.Exists(FullName);
 
 	/// <inheritdoc cref="FileSystemInfo.FullName" />
-	public string FullName => _dockerConfigFilePath;
+	public string FullName { get; }
 
 	/// <summary>
 	/// Parses the Docker config file.
@@ -55,10 +53,8 @@ internal sealed class DockerConfig
 	/// <returns>A <see cref="JsonDocument" /> representing the Docker config.</returns>
 	public JsonDocument Parse()
 	{
-		using (var dockerConfigFileStream = File.OpenRead(_dockerConfigFilePath))
-		{
-			return JsonDocument.Parse(dockerConfigFileStream);
-		}
+		using FileStream dockerConfigFileStream = File.OpenRead(FullName);
+		return JsonDocument.Parse(dockerConfigFileStream);
 	}
 
 	/// <summary>
@@ -73,37 +69,35 @@ internal sealed class DockerConfig
 	{
 		const string defaultDockerContext = "default";
 
-		var dockerHost = GetDockerHost();
+		Uri? dockerHost = GetDockerHost();
 		if (dockerHost != null)
 		{
 			return dockerHost;
 		}
 
-		var dockerContext = GetCurrentContext();
+		string? dockerContext = GetCurrentContext();
 		if (string.IsNullOrEmpty(dockerContext) || defaultDockerContext.Equals(dockerContext, StringComparison.Ordinal))
 		{
 			return RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? new Uri("npipe://./pipe/docker_engine") : new Uri("unix:///var/run/docker.sock");
 		}
 
-		var dockerContextHash = GetDockerContextHash(dockerContext);
+		string dockerContextHash = GetDockerContextHash(dockerContext);
 
-		var metaFilePath = Path.Combine(_dockerConfigDirectoryPath, "contexts", "meta", dockerContextHash, "meta.json");
+		string metaFilePath = Path.Combine(_dockerConfigDirectoryPath, "contexts", "meta", dockerContextHash, "meta.json");
 
 		try
 		{
-			using (var metaFileStream = File.OpenRead(metaFilePath))
+			using FileStream metaFileStream = File.OpenRead(metaFilePath);
+			DockerContextMeta? meta = JsonSerializer.Deserialize(metaFileStream, SourceGenerationContext.Default.DockerContextMeta);
+			// A null document throws here, which the last catch below reports.
+			string? host = meta!.Endpoints?.Docker?.Host;
+
+			if (string.IsNullOrEmpty(host))
 			{
-				var meta = JsonSerializer.Deserialize(metaFileStream, SourceGenerationContext.Default.DockerContextMeta);
-				// A null document throws here, which the last catch below reports.
-				var host = meta!.Endpoints?.Docker?.Host;
-
-				if (string.IsNullOrEmpty(host))
-				{
-					throw new DockerConfigurationException($"The Docker host is null or empty in '{metaFilePath}' (JSONPath: Endpoints.docker.Host).");
-				}
-
-				return new Uri(host.Replace("npipe:////./", "npipe://./", StringComparison.Ordinal));
+				throw new DockerConfigurationException($"The Docker host is null or empty in '{metaFilePath}' (JSONPath: Endpoints.docker.Host).");
 			}
+
+			return new Uri(host.Replace("npipe:////./", "npipe://./", StringComparison.Ordinal));
 		}
 		catch (Exception e) when (e is DirectoryNotFoundException or FileNotFoundException)
 		{
@@ -117,7 +111,7 @@ internal sealed class DockerConfig
 
 	private static string GetDockerContextHash(string dockerContext)
 	{
-		var dockerContextBytes = Encoding.Default.GetBytes(dockerContext);
+		byte[] dockerContextBytes = Encoding.Default.GetBytes(dockerContext);
 
 		return Convert.ToHexStringLower(SHA256.HashData(dockerContextBytes));
 	}
@@ -125,7 +119,7 @@ internal sealed class DockerConfig
 	[CanBeNull]
 	private string? GetCurrentContext()
 	{
-		var dockerContext = GetDockerContext();
+		string? dockerContext = GetDockerContext();
 		if (!string.IsNullOrEmpty(dockerContext))
 		{
 			return dockerContext;
@@ -136,70 +130,47 @@ internal sealed class DockerConfig
 			return null;
 		}
 
-		using (var dockerConfigJsonDocument = Parse())
+		using JsonDocument dockerConfigJsonDocument = Parse();
+		if (dockerConfigJsonDocument.RootElement.TryGetProperty("currentContext", out JsonElement currentContext) && currentContext.ValueKind == JsonValueKind.String)
 		{
-			if (dockerConfigJsonDocument.RootElement.TryGetProperty("currentContext", out var currentContext) && currentContext.ValueKind == JsonValueKind.String)
-			{
-				return currentContext.GetString();
-			}
-			else
-			{
-				return null;
-			}
+			return currentContext.GetString();
+		}
+		else
+		{
+			return null;
 		}
 	}
 
 	private string GetDockerConfig()
 	{
-		var dockerConfigDirectoryPath = _customConfigurations.Select(customConfiguration => customConfiguration.GetDockerConfig()).FirstOrDefault(dockerConfig => !string.IsNullOrEmpty(dockerConfig));
-		return dockerConfigDirectoryPath ?? UserProfileDockerConfigDirectoryPath;
+		string? dockerConfigDirectoryPath = _customConfigurations.Select(customConfiguration => customConfiguration.GetDockerConfig()).FirstOrDefault(dockerConfig => !string.IsNullOrEmpty(dockerConfig));
+		return dockerConfigDirectoryPath ?? _userProfileDockerConfigDirectoryPath;
 	}
 
 	[CanBeNull]
-	private Uri? GetDockerHost()
-	{
-		return _customConfigurations.Select(customConfiguration => customConfiguration.GetDockerHost()).FirstOrDefault(dockerHost => dockerHost != null);
-	}
+	private Uri? GetDockerHost() => _customConfigurations.Select(customConfiguration => customConfiguration.GetDockerHost()).FirstOrDefault(dockerHost => dockerHost != null);
 
 	[CanBeNull]
-	private string? GetDockerContext()
-	{
-		return _customConfigurations.Select(customConfiguration => customConfiguration.GetDockerContext()).FirstOrDefault(dockerContext => !string.IsNullOrEmpty(dockerContext));
-	}
+	private string? GetDockerContext() => _customConfigurations.Select(customConfiguration => customConfiguration.GetDockerContext()).FirstOrDefault(dockerContext => !string.IsNullOrEmpty(dockerContext));
 
-	internal sealed class DockerContextMeta
+	[method: JsonConstructor]
+	internal sealed class DockerContextMeta(DockerConfig.DockerContextMetaEndpoints? endpoints)
 	{
-		[JsonConstructor]
-		public DockerContextMeta(DockerContextMetaEndpoints? endpoints)
-		{
-			Endpoints = endpoints;
-		}
-
 		[JsonPropertyName("Endpoints")]
-		public DockerContextMetaEndpoints? Endpoints { get; }
+		public DockerContextMetaEndpoints? Endpoints { get; } = endpoints;
 	}
 
-	internal sealed class DockerContextMetaEndpoints
+	[method: JsonConstructor]
+	internal sealed class DockerContextMetaEndpoints(DockerConfig.DockerContextMetaEndpointsDocker? docker)
 	{
-		[JsonConstructor]
-		public DockerContextMetaEndpoints(DockerContextMetaEndpointsDocker? docker)
-		{
-			Docker = docker;
-		}
-
 		[JsonPropertyName("docker")]
-		public DockerContextMetaEndpointsDocker? Docker { get; }
+		public DockerContextMetaEndpointsDocker? Docker { get; } = docker;
 	}
 
-	internal sealed class DockerContextMetaEndpointsDocker
+	[method: JsonConstructor]
+	internal sealed class DockerContextMetaEndpointsDocker(string? host)
 	{
-		[JsonConstructor]
-		public DockerContextMetaEndpointsDocker(string? host)
-		{
-			Host = host;
-		}
-
 		[JsonPropertyName("Host")]
-		public string? Host { get; }
+		public string? Host { get; } = host;
 	}
 }

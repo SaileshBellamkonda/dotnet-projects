@@ -3,7 +3,7 @@
 
 namespace GoldBull.Berth.Clients;
 
-internal sealed class ContainerConfigurationConverter
+internal sealed class ContainerConfigurationConverter(IContainerConfiguration configuration, bool includeEngineResources = true)
 {
 	private const string UDP_PROTOCOL_SUFFIX = "/udp";
 
@@ -11,46 +11,29 @@ internal sealed class ContainerConfigurationConverter
 
 	private const string SCTP_PROTOCOL_SUFFIX = "/sctp";
 
-	private static readonly string[] Protocols = new[] { UDP_PROTOCOL_SUFFIX, TCP_PROTOCOL_SUFFIX, SCTP_PROTOCOL_SUFFIX };
+	private static readonly string[] _protocols = [UDP_PROTOCOL_SUFFIX, TCP_PROTOCOL_SUFFIX, SCTP_PROTOCOL_SUFFIX];
 
-	public ContainerConfigurationConverter(IContainerConfiguration configuration, bool includeEngineResources = true)
-	{
-		Entrypoint = new ToCollection().Convert(configuration.Entrypoint)?.ToList();
-		Command = new ToCollection().Convert(configuration.Command)?.ToList();
-		ExtraHosts = new ToCollection().Convert(configuration.ExtraHosts)?.ToList();
-		Environments = new ToMappedList().Convert(configuration.Environments)?.ToList();
-		Labels = new ToDictionary().Convert(configuration.Labels)?.ToDictionary(item => item.Key, item => item.Value);
-		ExposedPorts = new ToExposedPorts().Convert(configuration.ExposedPorts)?.ToDictionary(item => item.Key, item => item.Value);
-		PortBindings = new ToPortBindings().Convert(configuration.PortBindings)?.ToDictionary(item => item.Key, item => item.Value);
-		// A network and a volume have a name only after they were created.
-		Mounts = new ToMounts().Convert(includeEngineResources ? configuration.Mounts : [])?.ToList();
-		Networks = new ToNetworks(configuration).Convert(includeEngineResources ? configuration.Networks : [])?.ToDictionary(item => item.Key, item => item.Value);
-	}
+	public IList<string>? Entrypoint { get; } = new ToCollection().Convert(configuration.Entrypoint)?.ToList();
 
-	public IList<string>? Entrypoint { get; }
+	public IList<string>? Command { get; } = new ToCollection().Convert(configuration.Command)?.ToList();
 
-	public IList<string>? Command { get; }
+	public IList<string>? ExtraHosts { get; } = new ToCollection().Convert(configuration.ExtraHosts)?.ToList();
 
-	public IList<string>? ExtraHosts { get; }
+	public IList<string>? Environments { get; } = new ToMappedList().Convert(configuration.Environments)?.ToList();
 
-	public IList<string>? Environments { get; }
+	public IDictionary<string, string>? Labels { get; } = new ToDictionary().Convert(configuration.Labels)?.ToDictionary(item => item.Key, item => item.Value);
 
-	public IDictionary<string, string>? Labels { get; }
+	public IDictionary<string, EmptyStruct>? ExposedPorts { get; } = new ToExposedPorts().Convert(configuration.ExposedPorts)?.ToDictionary(item => item.Key, item => item.Value);
 
-	public IDictionary<string, EmptyStruct>? ExposedPorts { get; }
+	public IDictionary<string, IList<PortBinding>>? PortBindings { get; } = new ToPortBindings().Convert(configuration.PortBindings)?.ToDictionary(item => item.Key, item => item.Value);
 
-	public IDictionary<string, IList<PortBinding>>? PortBindings { get; }
+	public IList<Mount>? Mounts { get; } = new ToMounts().Convert(includeEngineResources ? configuration.Mounts : [])?.ToList();
 
-	public IList<Mount>? Mounts { get; }
-
-	public IDictionary<string, EndpointSettings>? Networks { get; }
+	public IDictionary<string, EndpointSettings>? Networks { get; } = new ToNetworks(configuration).Convert(includeEngineResources ? configuration.Networks : [])?.ToDictionary(item => item.Key, item => item.Value);
 
 	[SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The engine names a port protocol in lower case.")]
-	public static string GetQualifiedPort(string containerPort)
-	{
-		return Array.Exists(Protocols, portSuffix => containerPort.EndsWith(portSuffix, StringComparison.OrdinalIgnoreCase))
+	public static string GetQualifiedPort(string containerPort) => Array.Exists(_protocols, portSuffix => containerPort.EndsWith(portSuffix, StringComparison.OrdinalIgnoreCase))
 			? containerPort.ToLowerInvariant() : containerPort + TCP_PROTOCOL_SUFFIX;
-	}
 
 	private sealed class ToCollection : CollectionConverter<string, string>
 	{
@@ -59,10 +42,7 @@ internal sealed class ContainerConfigurationConverter
 		{
 		}
 
-		public override IEnumerable<string>? Convert([CanBeNull] IEnumerable<string>? source)
-		{
-			return source;
-		}
+		public override IEnumerable<string>? Convert([CanBeNull] IEnumerable<string>? source) => source;
 	}
 
 	private sealed class ToMounts : CollectionConverter<IMount, Mount>
@@ -72,25 +52,16 @@ internal sealed class ContainerConfigurationConverter
 		{
 		}
 
-		public override IEnumerable<Mount>? Convert([CanBeNull] IEnumerable<IMount>? source)
-		{
-			return source?.Select(mount =>
-			{
-				var readOnly = AccessMode.ReadOnly.Equals(mount.AccessMode);
-				return new Mount { Type = mount.Type.Type, Source = mount.Source, Target = mount.Target, ReadOnly = readOnly };
-			});
-		}
+		public override IEnumerable<Mount>? Convert([CanBeNull] IEnumerable<IMount>? source) => source?.Select(mount =>
+																										 {
+																											 bool readOnly = AccessMode.ReadOnly.Equals(mount.AccessMode);
+																											 return new Mount { Type = mount.Type.Type, Source = mount.Source, Target = mount.Target, ReadOnly = readOnly };
+																										 });
 	}
 
-	private sealed class ToNetworks : CollectionConverter<INetwork, KeyValuePair<string, EndpointSettings>>
+	private sealed class ToNetworks(IContainerConfiguration configuration) : CollectionConverter<INetwork, KeyValuePair<string, EndpointSettings>>(nameof(ToNetworks))
 	{
-		private readonly IContainerConfiguration _configuration;
-
-		public ToNetworks(IContainerConfiguration configuration)
-			: base(nameof(ToNetworks))
-		{
-			_configuration = configuration;
-		}
+		private readonly IContainerConfiguration _configuration = configuration;
 
 		public override IEnumerable<KeyValuePair<string, EndpointSettings>>? Convert([CanBeNull] IEnumerable<INetwork>? source)
 		{
@@ -106,10 +77,7 @@ internal sealed class ContainerConfigurationConverter
 		{
 		}
 
-		public override IEnumerable<string>? Convert([CanBeNull] IEnumerable<KeyValuePair<string, string>>? source)
-		{
-			return source?.Select(item => string.Join("=", item.Key, item.Value));
-		}
+		public override IEnumerable<string>? Convert([CanBeNull] IEnumerable<KeyValuePair<string, string>>? source) => source?.Select(item => string.Join("=", item.Key, item.Value));
 	}
 
 	private sealed class ToDictionary : DictionaryConverter<IEnumerable<KeyValuePair<string, string>>>
@@ -119,10 +87,7 @@ internal sealed class ContainerConfigurationConverter
 		{
 		}
 
-		public override IEnumerable<KeyValuePair<string, string>>? Convert([CanBeNull] IEnumerable<KeyValuePair<string, string>>? source)
-		{
-			return source;
-		}
+		public override IEnumerable<KeyValuePair<string, string>>? Convert([CanBeNull] IEnumerable<KeyValuePair<string, string>>? source) => source;
 	}
 
 	private sealed class ToExposedPorts : DictionaryConverter<IEnumerable<KeyValuePair<string, EmptyStruct>>>
@@ -132,11 +97,8 @@ internal sealed class ContainerConfigurationConverter
 		{
 		}
 
-		public override IEnumerable<KeyValuePair<string, EmptyStruct>>? Convert([CanBeNull] IEnumerable<KeyValuePair<string, string>>? source)
-		{
-			return source?.Select(exposedPort => new KeyValuePair<string, EmptyStruct>(
-				GetQualifiedPort(exposedPort.Key), default));
-		}
+		public override IEnumerable<KeyValuePair<string, EmptyStruct>>? Convert([CanBeNull] IEnumerable<KeyValuePair<string, string>>? source) => source?.Select(exposedPort => new KeyValuePair<string, EmptyStruct>(
+																																							   GetQualifiedPort(exposedPort.Key), default));
 	}
 
 	private sealed class ToPortBindings : DictionaryConverter<IEnumerable<KeyValuePair<string, IList<PortBinding>>>>
@@ -146,10 +108,7 @@ internal sealed class ContainerConfigurationConverter
 		{
 		}
 
-		public override IEnumerable<KeyValuePair<string, IList<PortBinding>>>? Convert([CanBeNull] IEnumerable<KeyValuePair<string, string>>? source)
-		{
-			return source?.Select(portBinding => new KeyValuePair<string, IList<PortBinding>>(
-				GetQualifiedPort(portBinding.Key), new[] { new PortBinding { HostPort = portBinding.Value } }));
-		}
+		public override IEnumerable<KeyValuePair<string, IList<PortBinding>>>? Convert([CanBeNull] IEnumerable<KeyValuePair<string, string>>? source) => source?.Select(portBinding => new KeyValuePair<string, IList<PortBinding>>(
+																																									  GetQualifiedPort(portBinding.Key), new[] { new PortBinding { HostPort = portBinding.Value } }));
 	}
 }

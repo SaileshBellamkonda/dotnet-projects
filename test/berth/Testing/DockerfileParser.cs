@@ -23,18 +23,16 @@ internal sealed class DockerfileParser
 
 		const string imageGroup = "image";
 
-		var separator = new[] { " AS ", " As ", " aS ", " as " };
+		string[] separator = new[] { " AS ", " As ", " aS ", " as " };
 
-		var lines = File.ReadAllLines(_filePath)
+		string[] lines = [.. File.ReadAllLines(_filePath)
 			.Select(line => line.Trim())
 			.Where(line => !string.IsNullOrEmpty(line))
-			.Where(line => !line.StartsWith('#'))
-			.ToArray();
+			.Where(line => !line.StartsWith('#'))];
 
-		var fromMatches = lines
+		Match[] fromMatches = [.. lines
 			.Select(line => RegexPatterns.DockerfileFromLine().Match(line))
-			.Where(match => match.Success)
-			.ToArray();
+			.Where(match => match.Success)];
 
 		var stages = fromMatches
 			.Select(match => new

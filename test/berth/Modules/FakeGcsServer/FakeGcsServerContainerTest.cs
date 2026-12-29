@@ -7,16 +7,10 @@ public sealed class FakeGcsServerContainerTest : IAsyncLifetime
 {
 	private readonly FakeGcsServerContainer _fakeGcsServerContainer = new FakeGcsServerBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _fakeGcsServerContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _fakeGcsServerContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _fakeGcsServerContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _fakeGcsServerContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
@@ -25,9 +19,9 @@ public sealed class FakeGcsServerContainerTest : IAsyncLifetime
 		// Given
 		const string helloWorld = "Hello, World!";
 
-		using MemoryStream writeStream = new MemoryStream(Encoding.Default.GetBytes(helloWorld));
+		using MemoryStream writeStream = new(Encoding.Default.GetBytes(helloWorld));
 
-		using MemoryStream readStream = new MemoryStream();
+		using MemoryStream readStream = new();
 
 		string project = Guid.NewGuid().ToString("D");
 
@@ -35,9 +29,11 @@ public sealed class FakeGcsServerContainerTest : IAsyncLifetime
 
 		string fileName = Path.GetRandomFileName();
 
-		StorageClientBuilder storageClientBuilder = new StorageClientBuilder();
-		storageClientBuilder.UnauthenticatedAccess = true;
-		storageClientBuilder.BaseUri = _fakeGcsServerContainer.GetConnectionString();
+		StorageClientBuilder storageClientBuilder = new()
+		{
+			UnauthenticatedAccess = true,
+			BaseUri = _fakeGcsServerContainer.GetConnectionString()
+		};
 
 		// When
 		StorageClient client = await storageClientBuilder.BuildAsync(TestContext.Current.CancellationToken)

@@ -51,14 +51,14 @@ public sealed class DockerRegistryAuthenticationProviderTest
 	public void ShouldGetDefaultDockerRegistryAuthenticationConfiguration()
 	{
 		// Make sure the auth provider does not accidentally read the user's `config.json` file.
-		ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { "docker.config=" + Path.Combine("C:", "CON") });
+		ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(["docker.config=" + Path.Combine("C:", "CON")]);
 		var authenticationProvider = new DockerRegistryAuthenticationProvider(new DockerConfig(customConfiguration), NullLogger.Instance);
 		Assert.Equal(default(DockerRegistryAuthenticationConfiguration), authenticationProvider.GetAuthConfig("index.docker.io"));
 	}
 
 	public sealed class Base64ProviderTest
 	{
-		private readonly WarnLogger _warnLogger = new WarnLogger();
+		private readonly WarnLogger _warnLogger = new();
 
 		[Theory]
 		[InlineData("{\"auths\":{\"ghcr.io\":{}}}", "ghcr.io", true)]
@@ -86,7 +86,7 @@ public sealed class DockerRegistryAuthenticationProviderTest
 		public void ResolvePartialDockerRegistry(string jsonDocument, string hostname, bool expectedResult)
 		{
 			// Given
-			var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
 
 			// When
 			var authenticationProvider = new Base64Provider(jsonElement, NullLogger.Instance);
@@ -112,11 +112,11 @@ public sealed class DockerRegistryAuthenticationProviderTest
 		public void ShouldGetNull(string jsonDocument, bool isApplicable, string? logMessage)
 		{
 			// Given
-			var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
 
 			// When
 			var authenticationProvider = new Base64Provider(jsonElement, _warnLogger);
-			var authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
+			IDockerRegistryAuthenticationConfiguration? authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
 
 			// Then
 			Assert.Equal(isApplicable, authenticationProvider.IsApplicable(DOCKER_REGISTRY));
@@ -138,11 +138,11 @@ public sealed class DockerRegistryAuthenticationProviderTest
 		public void ShouldGetAuthConfig(string jsonDocument, string? expectedUsername, string? expectedPassword, string? expectedIdentityToken)
 		{
 			// Given
-			var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
 
 			// When
 			var authenticationProvider = new Base64Provider(jsonElement, NullLogger.Instance);
-			var authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
+			IDockerRegistryAuthenticationConfiguration? authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
 
 			// Then
 			Assert.True(authenticationProvider.IsApplicable(DOCKER_REGISTRY));
@@ -164,11 +164,11 @@ public sealed class DockerRegistryAuthenticationProviderTest
 		public void ShouldGetNull(string jsonDocument, bool isApplicable)
 		{
 			// Given
-			var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
 
 			// When
 			var authenticationProvider = new CredsStoreProvider(jsonElement, NullLogger.Instance);
-			var authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
+			IDockerRegistryAuthenticationConfiguration? authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
 
 			// Then
 			Assert.Equal(isApplicable, authenticationProvider.IsApplicable(DOCKER_REGISTRY));
@@ -179,13 +179,13 @@ public sealed class DockerRegistryAuthenticationProviderTest
 		public void ShouldGetAuthConfig()
 		{
 			// Given
-			var credsStoreScriptName = Path.ChangeExtension("desktop", RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "bat" : "sh");
-			var jsonDocument = "{\"credsStore\":\"" + credsStoreScriptName + "\"}";
-			var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+			string credsStoreScriptName = Path.ChangeExtension("desktop", RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "bat" : "sh");
+			string jsonDocument = "{\"credsStore\":\"" + credsStoreScriptName + "\"}";
+			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
 
 			// When
 			var authenticationProvider = new CredsStoreProvider(jsonElement, NullLogger.Instance);
-			var authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
+			IDockerRegistryAuthenticationConfiguration? authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
 
 			// Then
 			Assert.True(authenticationProvider.IsApplicable(DOCKER_REGISTRY));
@@ -210,11 +210,11 @@ public sealed class DockerRegistryAuthenticationProviderTest
 		public void ShouldGetNull(string jsonDocument, bool isApplicable)
 		{
 			// Given
-			var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
 
 			// When
 			var authenticationProvider = new CredsHelperProvider(jsonElement, NullLogger.Instance);
-			var authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
+			IDockerRegistryAuthenticationConfiguration? authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
 
 			// Then
 			Assert.Equal(isApplicable, authenticationProvider.IsApplicable(DOCKER_REGISTRY));
@@ -227,13 +227,13 @@ public sealed class DockerRegistryAuthenticationProviderTest
 		public void ShouldGetAuthConfig(string credHelperName, string? expectedUsername, string? expectedPassword, string? expectedIdentityToken)
 		{
 			// Given
-			var credHelpersScriptName = Path.ChangeExtension(credHelperName, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "bat" : "sh");
-			var jsonDocument = "{\"credHelpers\":{\"" + DOCKER_REGISTRY + "\":\"" + credHelpersScriptName + "\"}}";
-			var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+			string credHelpersScriptName = Path.ChangeExtension(credHelperName, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "bat" : "sh");
+			string jsonDocument = "{\"credHelpers\":{\"" + DOCKER_REGISTRY + "\":\"" + credHelpersScriptName + "\"}}";
+			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
 
 			// When
 			var authenticationProvider = new CredsHelperProvider(jsonElement, NullLogger.Instance);
-			var authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
+			IDockerRegistryAuthenticationConfiguration? authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
 
 			// Then
 			Assert.True(authenticationProvider.IsApplicable(DOCKER_REGISTRY));
@@ -249,34 +249,31 @@ public sealed class DockerRegistryAuthenticationProviderTest
 	{
 		private readonly string _dockerConfigDirectoryPath = Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"));
 
-		private readonly WarnLogger _warnLogger = new WarnLogger();
+		private readonly WarnLogger _warnLogger = new();
 
 		public CredentialLookupOrderTest()
 		{
 			_ = Directory.CreateDirectory(_dockerConfigDirectoryPath);
 		}
 
-		public void Dispose()
-		{
-			Directory.Delete(_dockerConfigDirectoryPath, true);
-		}
+		public void Dispose() => Directory.Delete(_dockerConfigDirectoryPath, true);
 
 		[Fact]
 		public void ShouldNotSearchRemainingProvidersAfterCredentialIsFound()
 		{
 			// Given
-			var hostname = Guid.NewGuid().ToString("D");
-			var credHelpersScriptName = Path.ChangeExtension("password", RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "bat" : "sh");
+			string hostname = Guid.NewGuid().ToString("D");
+			string credHelpersScriptName = Path.ChangeExtension("password", RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "bat" : "sh");
 
 			// The invalid `auth` value logs a warning if the auths node is searched.
-			var jsonDocument = "{\"credHelpers\":{\"" + hostname + "\":\"" + credHelpersScriptName + "\"},\"auths\":{\"" + hostname + "\":{\"auth\":\"Not_Base64_encoded\"}}}";
+			string jsonDocument = "{\"credHelpers\":{\"" + hostname + "\":\"" + credHelpersScriptName + "\"},\"auths\":{\"" + hostname + "\":{\"auth\":\"Not_Base64_encoded\"}}}";
 			File.WriteAllText(Path.Combine(_dockerConfigDirectoryPath, "config.json"), jsonDocument);
 
-			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { "docker.config=" + _dockerConfigDirectoryPath });
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(["docker.config=" + _dockerConfigDirectoryPath]);
 
 			// When
 			var authenticationProvider = new DockerRegistryAuthenticationProvider(new DockerConfig(customConfiguration), _warnLogger);
-			var authConfig = authenticationProvider.GetAuthConfig(hostname);
+			IDockerRegistryAuthenticationConfiguration authConfig = authenticationProvider.GetAuthConfig(hostname);
 
 			// Then
 			Assert.NotNull(authConfig);
@@ -319,7 +316,7 @@ public sealed class DockerRegistryAuthenticationProviderTest
 
 	private sealed class WarnLogger : ILogger
 	{
-		private readonly IList<Tuple<LogLevel, string>> _logMessages = new List<Tuple<LogLevel, string>>();
+		private readonly IList<Tuple<LogLevel, string>> _logMessages = [];
 
 		public IEnumerable<Tuple<LogLevel, string>> LogMessages => _logMessages;
 
@@ -331,15 +328,9 @@ public sealed class DockerRegistryAuthenticationProviderTest
 			}
 		}
 
-		public bool IsEnabled(LogLevel logLevel)
-		{
-			return LogLevel.Warning.Equals(logLevel);
-		}
+		public bool IsEnabled(LogLevel logLevel) => LogLevel.Warning.Equals(logLevel);
 
 		public IDisposable BeginScope<TState>(TState state)
-			where TState : notnull
-		{
-			return Disposable.Empty;
-		}
+			where TState : notnull => Disposable.Empty;
 	}
 }

@@ -19,9 +19,9 @@ public static class ExecResultExtensions
 	{
 		ArgumentNullException.ThrowIfNull(execTask);
 
-		successExitCodes = successExitCodes == null || successExitCodes.Length == 0 ? new long[] { 0 } : successExitCodes;
+		successExitCodes = successExitCodes == null || successExitCodes.Length == 0 ? [0] : successExitCodes;
 
-		var execResult = await execTask
+		ExecResult execResult = await execTask
 			.ConfigureAwait(false);
 
 		if (Array.IndexOf(successExitCodes, execResult.ExitCode) < 0)

@@ -3,16 +3,11 @@
 
 namespace GoldBull.Berth.Clients;
 
-internal sealed class TraceProgress : IProgress<JSONMessage>
+internal sealed class TraceProgress(ILogger logger) : IProgress<JSONMessage>
 {
-	private readonly ConcurrentQueue<JSONError> _errors = new ConcurrentQueue<JSONError>();
+	private readonly ConcurrentQueue<JSONError> _errors = new();
 
-	private readonly ILogger _logger;
-
-	public TraceProgress(ILogger logger)
-	{
-		_logger = logger;
-	}
+	private readonly ILogger _logger = logger;
 
 	public IEnumerable<JSONError> Errors => _errors;
 
@@ -45,9 +40,9 @@ internal sealed class TraceProgress : IProgress<JSONMessage>
 			return;
 		}
 
-		if (value.Progress != null && value.Progress.Current.HasValue && value.Progress.Total > 0)
+		if (value.Progress?.Current.HasValue == true && value.Progress.Total > 0)
 		{
-			var percentage = (double)value.Progress.Current / value.Progress.Total * 100;
+			double? percentage = (double)value.Progress.Current / value.Progress.Total * 100;
 			_logger.EngineProgress(value.ID, value.Status, percentage, value.Progress.Current, value.Progress.Total);
 			return;
 		}

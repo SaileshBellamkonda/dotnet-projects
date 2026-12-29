@@ -7,16 +7,10 @@ public sealed class PubSubContainerTest : IAsyncLifetime
 {
 	private readonly PubSubContainer _pubSubContainer = new PubSubBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _pubSubContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _pubSubContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _pubSubContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _pubSubContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
@@ -31,20 +25,26 @@ public sealed class PubSubContainerTest : IAsyncLifetime
 
 		const string subscriptionId = "hello-subscription";
 
-		TopicName topicName = new TopicName(projectId, topicId);
+		TopicName topicName = new(projectId, topicId);
 
-		SubscriptionName subscriptionName = new SubscriptionName(projectId, subscriptionId);
+		SubscriptionName subscriptionName = new(projectId, subscriptionId);
 
-		PubsubMessage message = new PubsubMessage();
-		message.Data = ByteString.CopyFromUtf8(helloPubSub);
+		PubsubMessage message = new()
+		{
+			Data = ByteString.CopyFromUtf8(helloPubSub)
+		};
 
-		PublisherServiceApiClientBuilder publisherClientBuilder = new PublisherServiceApiClientBuilder();
-		publisherClientBuilder.Endpoint = _pubSubContainer.GetEmulatorEndpoint();
-		publisherClientBuilder.ChannelCredentials = ChannelCredentials.Insecure;
+		PublisherServiceApiClientBuilder publisherClientBuilder = new()
+		{
+			Endpoint = _pubSubContainer.GetEmulatorEndpoint(),
+			ChannelCredentials = ChannelCredentials.Insecure
+		};
 
-		SubscriberServiceApiClientBuilder subscriberClientBuilder = new SubscriberServiceApiClientBuilder();
-		subscriberClientBuilder.Endpoint = _pubSubContainer.GetEmulatorEndpoint();
-		subscriberClientBuilder.ChannelCredentials = ChannelCredentials.Insecure;
+		SubscriberServiceApiClientBuilder subscriberClientBuilder = new()
+		{
+			Endpoint = _pubSubContainer.GetEmulatorEndpoint(),
+			ChannelCredentials = ChannelCredentials.Insecure
+		};
 
 		// When
 		PublisherServiceApiClient publisher = await publisherClientBuilder.BuildAsync(TestContext.Current.CancellationToken)

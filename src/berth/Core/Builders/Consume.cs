@@ -14,20 +14,14 @@ public static class Consume
 	/// </summary>
 	/// <returns>A output consumer.</returns>
 	[PublicAPI]
-	public static IOutputConsumer DoNotConsumeStdoutAndStderr()
-	{
-		return RedirectStdoutAndStderrToNull.Instance;
-	}
+	public static IOutputConsumer DoNotConsumeStdoutAndStderr() => RedirectStdoutAndStderrToNull.Instance;
 
 	/// <summary>
 	/// Redirects the output of the Testcontainer to <see cref="System.Console" />.
 	/// </summary>
 	/// <returns>A output consumer.</returns>
 	[PublicAPI]
-	public static IOutputConsumer RedirectStdoutAndStderrToConsole()
-	{
-		return new RedirectStdoutAndStderrToStream();
-	}
+	public static IOutputConsumer RedirectStdoutAndStderrToConsole() => new RedirectStdoutAndStderrToStream();
 
 	/// <summary>
 	/// Redirects the output of the Testcontainer to the given streams.

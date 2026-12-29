@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Redpanda;
 internal sealed class RedpandaConnectionStringProvider : ContainerConnectionStringProvider<RedpandaContainer, RedpandaConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetBootstrapAddress();
-	}
+	protected override string GetHostConnectionString() => Container.GetBootstrapAddress();
 }

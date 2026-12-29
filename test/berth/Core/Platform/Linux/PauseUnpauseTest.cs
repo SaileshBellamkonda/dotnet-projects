@@ -10,16 +10,10 @@ public sealed class PauseUnpauseTest : IAsyncLifetime
 		.WithPauseSupport()
 		.Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _container.StartAsync()
+	public async ValueTask InitializeAsync() => await _container.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _container.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _container.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
@@ -36,8 +30,5 @@ public sealed class PauseUnpauseTest : IAsyncLifetime
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
-	public Task UnpausingRunningContainerThrowsDockerApiException()
-	{
-		return Assert.ThrowsAsync<DockerApiException>(() => _container.UnpauseAsync(TestContext.Current.CancellationToken));
-	}
+	public Task UnpausingRunningContainerThrowsDockerApiException() => Assert.ThrowsAsync<DockerApiException>(() => _container.UnpauseAsync(TestContext.Current.CancellationToken));
 }

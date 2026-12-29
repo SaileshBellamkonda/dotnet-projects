@@ -43,16 +43,10 @@ public class NetworkBuilder : AbstractBuilder<NetworkBuilder, INetwork, Networks
 	protected override INetworkConfiguration DockerResourceConfiguration { get; }
 
 	/// <inheritdoc />
-	public NetworkBuilder WithName(string name)
-	{
-		return Merge(DockerResourceConfiguration, new NetworkConfiguration(name: name));
-	}
+	public NetworkBuilder WithName(string name) => Merge(DockerResourceConfiguration, new NetworkConfiguration(name: name));
 
 	/// <inheritdoc />
-	public NetworkBuilder WithDriver(NetworkDriver driver)
-	{
-		return Merge(DockerResourceConfiguration, new NetworkConfiguration(driver: driver));
-	}
+	public NetworkBuilder WithDriver(NetworkDriver driver) => Merge(DockerResourceConfiguration, new NetworkConfiguration(driver: driver));
 
 	/// <inheritdoc />
 	public NetworkBuilder WithOption(string name, string value)
@@ -69,10 +63,7 @@ public class NetworkBuilder : AbstractBuilder<NetworkBuilder, INetwork, Networks
 	}
 
 	/// <inheritdoc />
-	protected sealed override NetworkBuilder Init()
-	{
-		return base.Init().WithName(Guid.NewGuid().ToString("D")).WithDriver(NetworkDriver.Bridge);
-	}
+	protected sealed override NetworkBuilder Init() => base.Init().WithName(Guid.NewGuid().ToString("D")).WithDriver(NetworkDriver.Bridge);
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -85,10 +76,7 @@ public class NetworkBuilder : AbstractBuilder<NetworkBuilder, INetwork, Networks
 	}
 
 	/// <inheritdoc />
-	protected override NetworkBuilder Clone(IResourceConfiguration<NetworksCreateParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new NetworkConfiguration(resourceConfiguration));
-	}
+	protected override NetworkBuilder Clone(IResourceConfiguration<NetworksCreateParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new NetworkConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
 	protected override NetworkBuilder Merge(INetworkConfiguration oldValue, INetworkConfiguration newValue)

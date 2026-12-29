@@ -19,11 +19,11 @@ public sealed class DockerImageFixtureSerializable : IXunitSerializable
 
 	public void Deserialize(IXunitSerializationInfo info)
 	{
-		var repository = info.GetValue<string>("Repository");
-		var registry = info.GetValue<string>("Registry");
-		var tag = info.GetValue<string>("Tag");
-		var digest = info.GetValue<string>("Digest");
-		var platform = info.GetValue<string>("Platform");
+		string? repository = info.GetValue<string>("Repository");
+		string? registry = info.GetValue<string>("Registry");
+		string? tag = info.GetValue<string>("Tag");
+		string? digest = info.GetValue<string>("Digest");
+		string? platform = info.GetValue<string>("Platform");
 		Image = new DockerImage(repository!, registry, tag, digest, platform);
 	}
 

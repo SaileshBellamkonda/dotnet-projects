@@ -28,16 +28,10 @@ internal sealed class ConfluentConfiguration : IKafkaVendorConfiguration
 		=> KafkaVendor.Confluent;
 
 	/// <inheritdoc />
-	public ConsensusProtocol GetConsensusProtocol(IImage image)
-	{
-		return IsEarlierThanVersion8(image) ? ConsensusProtocol.ZooKeeper : ConsensusProtocol.KRaft;
-	}
+	public ConsensusProtocol GetConsensusProtocol(IImage image) => IsEarlierThanVersion8(image) ? ConsensusProtocol.ZooKeeper : ConsensusProtocol.KRaft;
 
 	/// <inheritdoc />
-	public bool IsImageFromVendor(IImage image)
-	{
-		return image.Repository.Contains("confluentinc", StringComparison.Ordinal);
-	}
+	public bool IsImageFromVendor(IImage image) => image.Repository.Contains("confluentinc", StringComparison.Ordinal);
 
 	/// <inheritdoc />
 	public void Validate(KafkaConfiguration resourceConfiguration)
@@ -46,10 +40,10 @@ internal sealed class ConfluentConfiguration : IKafkaVendorConfiguration
 
 		const string zooKeeperMessage = "ZooKeeper is not supported for Confluent Platform images with versions 8.0.0 and later. Use KRaft instead.";
 
-		Predicate<KafkaConfiguration> isUnsupportedKRaftImage = value => value.ConsensusProtocol == ConsensusProtocol.KRaft
+		bool isUnsupportedKRaftImage(KafkaConfiguration value) => value.ConsensusProtocol == ConsensusProtocol.KRaft
 			&& IsImageFromVendor(value.Image) && value.Image.MatchVersion(v => v.Major < 7);
 
-		Predicate<KafkaConfiguration> isUnsupportedZooKeeperImage = value => value.ConsensusProtocol == ConsensusProtocol.ZooKeeper
+		bool isUnsupportedZooKeeperImage(KafkaConfiguration value) => value.ConsensusProtocol == ConsensusProtocol.ZooKeeper
 			&& IsImageFromVendor(value.Image) && IsVersion8OrLater(value.Image);
 
 		_ = Guard.Argument(resourceConfiguration, nameof(IContainerConfiguration.Image))
@@ -60,14 +54,16 @@ internal sealed class ConfluentConfiguration : IKafkaVendorConfiguration
 	/// <inheritdoc />
 	public string CreateStartupScript(KafkaConfiguration resourceConfiguration, KafkaContainer container)
 	{
-		var advertisedListeners = new List<string>();
-		advertisedListeners.Add("PLAINTEXT://" + container.Hostname + ":" + container.GetMappedPublicPort(KafkaBuilder.KAFKA_PORT));
-		advertisedListeners.Add("BROKER://" + container.IpAddress + ":" + KafkaBuilder.BROKER_PORT);
-		advertisedListeners.AddRange(container.AdvertisedListeners ?? Array.Empty<string>());
+		var advertisedListeners = new List<string>
+		{
+			"PLAINTEXT://" + container.Hostname + ":" + container.GetMappedPublicPort(KafkaBuilder.KAFKA_PORT),
+			"BROKER://" + container.IpAddress + ":" + KafkaBuilder.BROKER_PORT
+		};
+		advertisedListeners.AddRange(container.AdvertisedListeners ?? []);
 
-		var isZooKeeperConsensus = resourceConfiguration.ConsensusProtocol == ConsensusProtocol.ZooKeeper;
+		bool isZooKeeperConsensus = resourceConfiguration.ConsensusProtocol == ConsensusProtocol.ZooKeeper;
 
-		var hasLocalZooKeeper = isZooKeeperConsensus && resourceConfiguration.Environments.TryGetValue("KAFKA_ZOOKEEPER_CONNECT", out var connectionString) && connectionString.StartsWith("localhost", StringComparison.Ordinal);
+		bool hasLocalZooKeeper = isZooKeeperConsensus && resourceConfiguration.Environments.TryGetValue("KAFKA_ZOOKEEPER_CONNECT", out string? connectionString) && connectionString.StartsWith("localhost", StringComparison.Ordinal);
 
 		using var startupScript = new StringWriter();
 		startupScript.NewLine = "\n";
@@ -95,10 +91,7 @@ internal sealed class ConfluentConfiguration : IKafkaVendorConfiguration
 	/// </summary>
 	/// <param name="image">The Docker image.</param>
 	/// <returns><c>true</c> if the tag is a version earlier than 8.0.0; otherwise, <c>false</c>.</returns>
-	private static bool IsEarlierThanVersion8(IImage image)
-	{
-		return image.MatchVersion(v => v.Major < 8);
-	}
+	private static bool IsEarlierThanVersion8(IImage image) => image.MatchVersion(v => v.Major < 8);
 
 	/// <summary>
 	/// Determines whether the image tag is known to point to Confluent Platform
@@ -107,8 +100,5 @@ internal sealed class ConfluentConfiguration : IKafkaVendorConfiguration
 	/// </summary>
 	/// <param name="image">The Docker image.</param>
 	/// <returns><c>true</c> if the tag points to 8.0.0 or later; otherwise, <c>false</c>.</returns>
-	private static bool IsVersion8OrLater(IImage image)
-	{
-		return image.MatchVersion(v => v.Major >= 8) || image.MatchVersion((string? tag) => tag != null && tag.StartsWith("latest", StringComparison.Ordinal));
-	}
+	private static bool IsVersion8OrLater(IImage image) => image.MatchVersion(v => v.Major >= 8) || image.MatchVersion(tag => tag?.StartsWith("latest", StringComparison.Ordinal) == true);
 }

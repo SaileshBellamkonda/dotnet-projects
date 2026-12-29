@@ -78,98 +78,50 @@ internal class EnvironmentConfiguration : CustomConfiguration, ICustomConfigurat
 		= new EnvironmentConfiguration();
 
 	/// <inheritdoc />
-	public Version? GetDockerApiVersion()
-	{
-		return GetDockerApiVersion(DOCKER_API_VERSION);
-	}
+	public Version? GetDockerApiVersion() => GetDockerApiVersion(DOCKER_API_VERSION);
 
 	/// <inheritdoc />
-	public string? GetDockerConfig()
-	{
-		return GetDockerConfig(DOCKER_CONFIG);
-	}
+	public string? GetDockerConfig() => GetDockerConfig(DOCKER_CONFIG);
 
 	/// <inheritdoc />
-	public Uri? GetDockerHost()
-	{
-		return GetDockerHost(DOCKER_HOST);
-	}
+	public Uri? GetDockerHost() => GetDockerHost(DOCKER_HOST);
 
 	/// <inheritdoc />
-	public string? GetDockerContext()
-	{
-		return GetDockerContext(DOCKER_CONTEXT);
-	}
+	public string? GetDockerContext() => GetDockerContext(DOCKER_CONTEXT);
 
 	/// <inheritdoc />
-	public string? GetDockerHostOverride()
-	{
-		return GetDockerHostOverride(DOCKER_HOST_OVERRIDE);
-	}
+	public string? GetDockerHostOverride() => GetDockerHostOverride(DOCKER_HOST_OVERRIDE);
 
 	/// <inheritdoc />
-	public string? GetDockerSocketOverride()
-	{
-		return GetDockerSocketOverride(DOCKER_SOCKET_OVERRIDE);
-	}
+	public string? GetDockerSocketOverride() => GetDockerSocketOverride(DOCKER_SOCKET_OVERRIDE);
 
 	/// <inheritdoc />
-	public JsonDocument? GetDockerAuthConfig()
-	{
-		return GetDockerAuthConfig(DOCKER_AUTH_CONFIG);
-	}
+	public JsonDocument? GetDockerAuthConfig() => GetDockerAuthConfig(DOCKER_AUTH_CONFIG);
 
 	/// <inheritdoc />
-	public string? GetDockerCertPath()
-	{
-		return GetDockerCertPath(DOCKER_CERT_PATH);
-	}
+	public string? GetDockerCertPath() => GetDockerCertPath(DOCKER_CERT_PATH);
 
 	/// <inheritdoc />
-	public bool GetDockerTls()
-	{
-		return GetDockerTls(DOCKER_TLS);
-	}
+	public bool GetDockerTls() => GetDockerTls(DOCKER_TLS);
 
 	/// <inheritdoc />
-	public bool GetDockerTlsVerify()
-	{
-		return GetDockerTlsVerify(DOCKER_TLS_VERIFY);
-	}
+	public bool GetDockerTlsVerify() => GetDockerTlsVerify(DOCKER_TLS_VERIFY);
 
 	/// <inheritdoc />
-	public bool GetCleanupDisabled()
-	{
-		return GetCleanupDisabled(CLEANUP_DISABLED);
-	}
+	public bool GetCleanupDisabled() => GetCleanupDisabled(CLEANUP_DISABLED);
 
 	/// <inheritdoc />
-	public string? GetHubImageNamePrefix()
-	{
-		return GetHubImageNamePrefix(HUB_IMAGE_NAME_PREFIX);
-	}
+	public string? GetHubImageNamePrefix() => GetHubImageNamePrefix(HUB_IMAGE_NAME_PREFIX);
 
 	/// <inheritdoc />
-	public ushort? GetWaitStrategyRetries()
-	{
-		return GetWaitStrategyRetries(WAIT_STRATEGY_RETRIES);
-	}
+	public ushort? GetWaitStrategyRetries() => GetWaitStrategyRetries(WAIT_STRATEGY_RETRIES);
 
 	/// <inheritdoc />
-	public TimeSpan? GetWaitStrategyInterval()
-	{
-		return GetWaitStrategyInterval(WAIT_STRATEGY_INTERVAL);
-	}
+	public TimeSpan? GetWaitStrategyInterval() => GetWaitStrategyInterval(WAIT_STRATEGY_INTERVAL);
 
 	/// <inheritdoc />
-	public TimeSpan? GetWaitStrategyTimeout()
-	{
-		return GetWaitStrategyTimeout(WAIT_STRATEGY_TIMEOUT);
-	}
+	public TimeSpan? GetWaitStrategyTimeout() => GetWaitStrategyTimeout(WAIT_STRATEGY_TIMEOUT);
 
 	/// <inheritdoc />
-	public TimeSpan? GetNamedPipeConnectionTimeout()
-	{
-		return GetWaitStrategyTimeout(NAMED_PIPE_CONNECTION_TIMEOUT);
-	}
+	public TimeSpan? GetNamedPipeConnectionTimeout() => GetWaitStrategyTimeout(NAMED_PIPE_CONNECTION_TIMEOUT);
 }

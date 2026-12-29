@@ -4,22 +4,16 @@
 namespace GoldBull.Berth.Modules.MySql;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="MySqlContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class MySqlContainer : DockerContainer, IDatabaseContainer
+public sealed class MySqlContainer(MySqlConfiguration configuration) : DockerContainer(configuration), IDatabaseContainer
 {
-	private static readonly string[] CreateFilesDirectoryCommand = ["mkdir", "/var/lib/mysql-files"];
+	private static readonly string[] _createFilesDirectoryCommand = ["mkdir", "/var/lib/mysql-files"];
 
-	private readonly MySqlConfiguration _configuration;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="MySqlContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public MySqlContainer(MySqlConfiguration configuration)
-		: base(configuration)
-	{
-		_configuration = configuration;
-	}
+	private readonly MySqlConfiguration _configuration = configuration;
 
 	/// <summary>
 	/// Gets the MySql connection string.
@@ -27,12 +21,14 @@ public sealed class MySqlContainer : DockerContainer, IDatabaseContainer
 	/// <returns>The MySql connection string.</returns>
 	public string GetConnectionString()
 	{
-		var properties = new Dictionary<string, string>();
-		properties.Add("Server", Hostname);
-		properties.Add("Port", GetMappedPublicPort(MySqlBuilder.MY_SQL_PORT).ToString(CultureInfo.InvariantCulture));
-		properties.Add("Database", _configuration.Database);
-		properties.Add("Uid", _configuration.Username);
-		properties.Add("Pwd", _configuration.Password);
+		var properties = new Dictionary<string, string>
+		{
+			{ "Server", Hostname },
+			{ "Port", GetMappedPublicPort(MySqlBuilder.MY_SQL_PORT).ToString(CultureInfo.InvariantCulture) },
+			{ "Database", _configuration.Database },
+			{ "Uid", _configuration.Username },
+			{ "Pwd", _configuration.Password }
+		};
 		return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
 	}
 
@@ -45,10 +41,7 @@ public sealed class MySqlContainer : DockerContainer, IDatabaseContainer
 	/// <param name="scriptContent">The content of the SQL script to execute.</param>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the SQL script has been executed.</returns>
-	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default)
-	{
-		return ExecScriptAsync(scriptContent, Encoding.Default, ct);
-	}
+	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default) => ExecScriptAsync(scriptContent, Encoding.Default, ct);
 
 	/// <summary>
 	/// Executes the SQL script in the MySql container.
@@ -61,7 +54,7 @@ public sealed class MySqlContainer : DockerContainer, IDatabaseContainer
 	{
 		ArgumentNullException.ThrowIfNull(encoding);
 
-		var scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
+		string scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
 
 		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
@@ -79,10 +72,7 @@ public sealed class MySqlContainer : DockerContainer, IDatabaseContainer
 	/// </remarks>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the directory has been created.</returns>
-	internal Task CreateMySqlFilesDirectoryAsync(CancellationToken ct = default)
-	{
-		return ExecAsync(CreateFilesDirectoryCommand, ct);
-	}
+	internal Task CreateMySqlFilesDirectoryAsync(CancellationToken ct = default) => ExecAsync(_createFilesDirectoryCommand, ct);
 
 	/// <summary>
 	/// Writes an unobfuscated MySql configuration file that configures the client

@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.RavenDb;
 internal sealed class RavenDbConnectionStringProvider : ContainerConnectionStringProvider<RavenDbContainer, RavenDbConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

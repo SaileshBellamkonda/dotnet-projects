@@ -11,7 +11,7 @@ namespace GoldBull.Berth.Runtimes.Cli;
 [SupportedOSPlatform("windows")]
 internal static class WindowsProcess
 {
-	private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(15);
+	private static readonly TimeSpan _pollInterval = TimeSpan.FromMilliseconds(15);
 
 	/// <summary>
 	/// Runs a command and waits for its process to end.
@@ -34,7 +34,7 @@ internal static class WindowsProcess
 		{
 			while (NativeMethods.WaitForSingleObject(process, 0) != NativeMethods.WAIT_OBJECT0)
 			{
-				await Task.Delay(PollInterval, cancellationToken)
+				await Task.Delay(_pollInterval, cancellationToken)
 					.ConfigureAwait(false);
 			}
 		}

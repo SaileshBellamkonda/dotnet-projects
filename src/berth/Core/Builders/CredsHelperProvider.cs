@@ -4,11 +4,17 @@
 namespace GoldBull.Berth.Builders;
 
 /// <inheritdoc cref="IDockerRegistryAuthenticationProvider" />
-internal sealed class CredsHelperProvider : IDockerRegistryAuthenticationProvider
+/// <remarks>
+/// Initializes a new instance of the <see cref="CredsHelperProvider" /> class.
+/// </remarks>
+/// <param name="jsonElement">The JSON element that holds the Docker config credsHelper node.</param>
+/// <param name="logger">The logger.</param>
+[method: PublicAPI]
+internal sealed class CredsHelperProvider(JsonElement jsonElement, ILogger logger) : IDockerRegistryAuthenticationProvider
 {
-	private readonly JsonElement _rootElement;
+	private readonly JsonElement _rootElement = jsonElement.TryGetProperty("credHelpers", out JsonElement credHelpers) ? credHelpers : default;
 
-	private readonly ILogger _logger;
+	private readonly ILogger _logger = logger;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="CredsHelperProvider" /> class.
@@ -21,23 +27,8 @@ internal sealed class CredsHelperProvider : IDockerRegistryAuthenticationProvide
 	{
 	}
 
-	/// <summary>
-	/// Initializes a new instance of the <see cref="CredsHelperProvider" /> class.
-	/// </summary>
-	/// <param name="jsonElement">The JSON element that holds the Docker config credsHelper node.</param>
-	/// <param name="logger">The logger.</param>
-	[PublicAPI]
-	public CredsHelperProvider(JsonElement jsonElement, ILogger logger)
-	{
-		_rootElement = jsonElement.TryGetProperty("credHelpers", out var credHelpers) ? credHelpers : default;
-		_logger = logger;
-	}
-
 	/// <inheritdoc />
-	public bool IsApplicable(string hostname)
-	{
-		return !JsonValueKind.Undefined.Equals(_rootElement.ValueKind) && !JsonValueKind.Null.Equals(_rootElement.ValueKind) && _rootElement.EnumerateObject().Any(property => Base64Provider.HasDockerRegistryName(property, hostname));
-	}
+	public bool IsApplicable(string hostname) => !JsonValueKind.Undefined.Equals(_rootElement.ValueKind) && !JsonValueKind.Null.Equals(_rootElement.ValueKind) && _rootElement.EnumerateObject().Any(property => Base64Provider.HasDockerRegistryName(property, hostname));
 
 	/// <inheritdoc />
 	public IDockerRegistryAuthenticationConfiguration? GetAuthConfig(string hostname)
@@ -49,21 +40,21 @@ internal sealed class CredsHelperProvider : IDockerRegistryAuthenticationProvide
 			return null;
 		}
 
-		var registryEndpointProperty = _rootElement.EnumerateObject().LastOrDefault(property => Base64Provider.HasDockerRegistryName(property, hostname));
+		JsonProperty registryEndpointProperty = _rootElement.EnumerateObject().LastOrDefault(property => Base64Provider.HasDockerRegistryName(property, hostname));
 
 		if (!JsonValueKind.String.Equals(registryEndpointProperty.Value.ValueKind))
 		{
 			return null;
 		}
 
-		var credentialHelper = registryEndpointProperty.Value.GetString();
+		string? credentialHelper = registryEndpointProperty.Value.GetString();
 
 		if (string.IsNullOrEmpty(credentialHelper))
 		{
 			return null;
 		}
 
-		var credentialProviderOutput = DockerCredentialProcess.Get(credentialHelper, hostname);
+		string? credentialProviderOutput = DockerCredentialProcess.Get(credentialHelper, hostname);
 		if (string.IsNullOrEmpty(credentialProviderOutput))
 		{
 			return null;

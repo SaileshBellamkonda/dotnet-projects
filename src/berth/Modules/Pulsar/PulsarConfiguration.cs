@@ -61,8 +61,8 @@ public sealed class PulsarConfiguration : ContainerConfiguration
 		ArgumentNullException.ThrowIfNull(oldValue);
 		ArgumentNullException.ThrowIfNull(newValue);
 
-		AuthenticationEnabled = (oldValue.AuthenticationEnabled.HasValue && oldValue.AuthenticationEnabled.Value) || (newValue.AuthenticationEnabled.HasValue && newValue.AuthenticationEnabled.Value);
-		FunctionsWorkerEnabled = (oldValue.FunctionsWorkerEnabled.HasValue && oldValue.FunctionsWorkerEnabled.Value) || (newValue.FunctionsWorkerEnabled.HasValue && newValue.FunctionsWorkerEnabled.Value);
+		AuthenticationEnabled = (oldValue.AuthenticationEnabled == true) || (newValue.AuthenticationEnabled == true);
+		FunctionsWorkerEnabled = (oldValue.FunctionsWorkerEnabled == true) || (newValue.FunctionsWorkerEnabled == true);
 	}
 
 	/// <summary>

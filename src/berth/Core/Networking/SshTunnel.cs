@@ -9,9 +9,9 @@ namespace GoldBull.Berth.Networking;
 /// </summary>
 internal sealed class SshTunnel : IAsyncDisposable
 {
-	private static readonly TimeSpan ReadyTimeout = TimeSpan.FromMinutes(2);
+	private static readonly TimeSpan _readyTimeout = TimeSpan.FromMinutes(2);
 
-	private static readonly TimeSpan ReadyInterval = TimeSpan.FromMilliseconds(500);
+	private static readonly TimeSpan _readyInterval = TimeSpan.FromMilliseconds(500);
 
 	private readonly SshClient _client;
 
@@ -98,7 +98,7 @@ internal sealed class SshTunnel : IAsyncDisposable
 	// The port answers before the server listens, so a connection is tried until one succeeds.
 	private static async Task<SshClient> ConnectAsync(int port, string password, CancellationToken cancellationToken)
 	{
-		long deadline = Environment.TickCount64 + (long)ReadyTimeout.TotalMilliseconds;
+		long deadline = Environment.TickCount64 + (long)_readyTimeout.TotalMilliseconds;
 
 		while (true)
 		{
@@ -117,7 +117,7 @@ internal sealed class SshTunnel : IAsyncDisposable
 			}
 			catch (Exception exception) when (exception is SshException or SocketException && Environment.TickCount64 < deadline)
 			{
-				await Task.Delay(ReadyInterval, cancellationToken)
+				await Task.Delay(_readyInterval, cancellationToken)
 					.ConfigureAwait(false);
 			}
 			finally

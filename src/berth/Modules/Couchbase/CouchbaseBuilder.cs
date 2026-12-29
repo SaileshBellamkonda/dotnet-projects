@@ -91,34 +91,34 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 	/// </summary>
 	public const string DEFAULT_PASSWORD = "password";
 
-	private static readonly KeyValuePair<string, string> BasicAuthenticationHeader = new KeyValuePair<string, string>("Authorization", "Basic " + Convert.ToBase64String(Encoding.GetEncoding("ISO-8859-1").GetBytes(string.Join(":", DEFAULT_USERNAME, DEFAULT_PASSWORD))));
+	private static readonly KeyValuePair<string, string> _basicAuthenticationHeader = new("Authorization", "Basic " + Convert.ToBase64String(Encoding.GetEncoding("ISO-8859-1").GetBytes(string.Join(":", DEFAULT_USERNAME, DEFAULT_PASSWORD))));
 
 	// An unprovisioned node answers /pools without credentials, but once the
 	// cluster is provisioned the same request returns 401. Sending the
 	// credentials keeps this probe a check for "is the management API up" in
 	// both states instead of stalling on a reused container:
 	// https://github.com/testcontainers/testcontainers-dotnet/issues/1337.
-	private static readonly HttpWaitStrategy WaitUntilNodeIsReady = new HttpWaitStrategy()
+	private static readonly HttpWaitStrategy _waitUntilNodeIsReady = new HttpWaitStrategy()
 		.ForPath("/pools")
 		.ForPort(MGMT_PORT)
-		.WithHeader(BasicAuthenticationHeader.Key, BasicAuthenticationHeader.Value);
+		.WithHeader(_basicAuthenticationHeader.Key, _basicAuthenticationHeader.Value);
 
 	// /pools/default does not exist until the cluster has been provisioned. A
 	// successful authenticated request means the startup callback has already
 	// run against this container.
-	private static readonly HttpWaitStrategy WaitUntilClusterIsProvisioned = new HttpWaitStrategy()
+	private static readonly HttpWaitStrategy _waitUntilClusterIsProvisioned = new HttpWaitStrategy()
 		.ForPath("/pools/default")
 		.ForPort(MGMT_PORT)
-		.WithHeader(BasicAuthenticationHeader.Key, BasicAuthenticationHeader.Value);
+		.WithHeader(_basicAuthenticationHeader.Key, _basicAuthenticationHeader.Value);
 
-	private static readonly HashSet<CouchbaseService> EnabledServices = new HashSet<CouchbaseService>();
+	private static readonly HashSet<CouchbaseService> _enabledServices = [];
 
 	static CouchbaseBuilder()
 	{
-		EnabledServices.Add(CouchbaseService.Data);
-		EnabledServices.Add(CouchbaseService.Index);
-		EnabledServices.Add(CouchbaseService.Query);
-		EnabledServices.Add(CouchbaseService.Search);
+		_enabledServices.Add(CouchbaseService.Data);
+		_enabledServices.Add(CouchbaseService.Index);
+		_enabledServices.Add(CouchbaseService.Query);
+		_enabledServices.Add(CouchbaseService.Search);
 	}
 
 	/// <summary>
@@ -170,53 +170,51 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 	{
 		Validate();
 
-		var waitStrategy = Wait.ForUnixContainer();
+		IWaitForContainerOS waitStrategy = Wait.ForUnixContainer();
 
-		if (EnabledServices.Count > 0)
+		if (_enabledServices.Count > 0)
 		{
 			waitStrategy = waitStrategy.UntilHttpRequestIsSucceeded(request
 				=> request
 					.ForPath("/pools/default")
 					.ForPort(MGMT_PORT)
 					.ForResponseMessageMatching(IsNodeHealthyAsync)
-					.WithHeader(BasicAuthenticationHeader.Key, BasicAuthenticationHeader.Value));
+					.WithHeader(_basicAuthenticationHeader.Key, _basicAuthenticationHeader.Value));
 		}
 
-		if (EnabledServices.Contains(CouchbaseService.Query))
+		if (_enabledServices.Contains(CouchbaseService.Query))
 		{
 			waitStrategy = waitStrategy.UntilHttpRequestIsSucceeded(request
 				=> request
 					.ForPath("/admin/ping")
 					.ForPort(QUERY_PORT)
-					.WithHeader(BasicAuthenticationHeader.Key, BasicAuthenticationHeader.Value));
+					.WithHeader(_basicAuthenticationHeader.Key, _basicAuthenticationHeader.Value));
 		}
 
-		if (EnabledServices.Contains(CouchbaseService.Analytics))
+		if (_enabledServices.Contains(CouchbaseService.Analytics))
 		{
 			waitStrategy = waitStrategy.UntilHttpRequestIsSucceeded(request
 				=> request
 					.ForPath("/admin/ping")
 					.ForPort(ANALYTICS_PORT)
-					.WithHeader(BasicAuthenticationHeader.Key, BasicAuthenticationHeader.Value));
+					.WithHeader(_basicAuthenticationHeader.Key, _basicAuthenticationHeader.Value));
 		}
 
-		if (EnabledServices.Contains(CouchbaseService.Eventing))
+		if (_enabledServices.Contains(CouchbaseService.Eventing))
 		{
 			waitStrategy = waitStrategy.UntilHttpRequestIsSucceeded(request
 				=> request
 					.ForPath("/api/v1/config")
 					.ForPort(EVENTING_PORT)
-					.WithHeader(BasicAuthenticationHeader.Key, BasicAuthenticationHeader.Value));
+					.WithHeader(_basicAuthenticationHeader.Key, _basicAuthenticationHeader.Value));
 		}
 
-		var couchbaseBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? this : WithWaitStrategy(waitStrategy);
+		CouchbaseBuilder couchbaseBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? this : WithWaitStrategy(waitStrategy);
 		return new CouchbaseContainer(couchbaseBuilder.DockerResourceConfiguration);
 	}
 
 	/// <inheritdoc />
-	protected override CouchbaseBuilder Init()
-	{
-		return base.Init()
+	protected override CouchbaseBuilder Init() => base.Init()
 			.WithPortBinding(MGMT_PORT, true)
 			.WithPortBinding(MGMT_SSL_PORT, true)
 			.WithPortBinding(VIEW_PORT, true)
@@ -234,35 +232,22 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 			.WithBucket(CouchbaseBucket.Default)
 			.WithConnectionStringProvider(() => new CouchbaseConnectionStringProvider())
 			.WithStartupCallback(ConfigureCouchbaseAsync);
-	}
 
 	/// <inheritdoc />
-	protected override CouchbaseBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new CouchbaseConfiguration(resourceConfiguration));
-	}
+	protected override CouchbaseBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new CouchbaseConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override CouchbaseBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new CouchbaseConfiguration(resourceConfiguration));
-	}
+	protected override CouchbaseBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new CouchbaseConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override CouchbaseBuilder Merge(CouchbaseConfiguration oldValue, CouchbaseConfiguration newValue)
-	{
-		return new CouchbaseBuilder(new CouchbaseConfiguration(oldValue, newValue));
-	}
+	protected override CouchbaseBuilder Merge(CouchbaseConfiguration oldValue, CouchbaseConfiguration newValue) => new(new CouchbaseConfiguration(oldValue, newValue));
 
 	/// <summary>
 	/// Adds a Couchbase bucket.
 	/// </summary>
 	/// <param name="bucket">The Couchbase bucket.</param>
 	/// <returns>A configured instance of <see cref="CouchbaseBuilder" />.</returns>
-	private CouchbaseBuilder WithBucket(params CouchbaseBucket[] bucket)
-	{
-		return Merge(DockerResourceConfiguration, new CouchbaseConfiguration(buckets: bucket));
-	}
+	private CouchbaseBuilder WithBucket(params CouchbaseBucket[] bucket) => Merge(DockerResourceConfiguration, new CouchbaseConfiguration(buckets: bucket));
 
 	/// <summary>
 	/// Configures the Couchbase node.
@@ -272,7 +257,7 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The client and the delegating handler own and dispose their inner handler.")]
 	private async Task ConfigureCouchbaseAsync(IContainer container, CancellationToken ct = default)
 	{
-		await WaitStrategy.WaitUntilAsync(() => WaitUntilNodeIsReady.UntilAsync(container), TimeSpan.FromSeconds(2), TimeSpan.FromMinutes(5), -1, ct)
+		await WaitStrategy.WaitUntilAsync(() => _waitUntilNodeIsReady.UntilAsync(container), TimeSpan.FromSeconds(2), TimeSpan.FromMinutes(5), -1, ct)
 			.ConfigureAwait(false);
 
 		// The startup callback runs on every start, so a restarted or reused
@@ -280,92 +265,76 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 		// requests below are unauthenticated by design, which an
 		// already-provisioned node rejects, so running them again cannot
 		// succeed.
-		var provisioned = await WaitUntilClusterIsProvisioned.UntilAsync(container)
+		bool provisioned = await _waitUntilClusterIsProvisioned.UntilAsync(container)
 			.ConfigureAwait(false);
 
 		if (!provisioned)
 		{
-			using (var httpClient = new HttpClient(new RetryHandler()))
+			using var httpClient = new HttpClient(new RetryHandler());
+			httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, container.Hostname, container.GetMappedPublicPort(MGMT_PORT)).Uri;
+
+			using (var request = new RenameNodeRequest(container))
 			{
-				httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, container.Hostname, container.GetMappedPublicPort(MGMT_PORT)).Uri;
+				using HttpResponseMessage response = await httpClient.SendAsync(request, ct)
+					.ConfigureAwait(false);
+				await EnsureSuccessStatusCodeAsync(response)
+					.ConfigureAwait(false);
+			}
 
-				using (var request = new RenameNodeRequest(container))
-				{
-					using (var response = await httpClient.SendAsync(request, ct)
-						.ConfigureAwait(false))
-					{
-						await EnsureSuccessStatusCodeAsync(response)
-							.ConfigureAwait(false);
-					}
-				}
+			using (var request = new SetupNodeServicesRequest([.. _enabledServices]))
+			{
+				using HttpResponseMessage response = await httpClient.SendAsync(request, ct)
+					.ConfigureAwait(false);
+				await EnsureSuccessStatusCodeAsync(response)
+					.ConfigureAwait(false);
+			}
 
-				using (var request = new SetupNodeServicesRequest(EnabledServices.ToArray()))
-				{
-					using (var response = await httpClient.SendAsync(request, ct)
-						.ConfigureAwait(false))
-					{
-						await EnsureSuccessStatusCodeAsync(response)
-							.ConfigureAwait(false);
-					}
-				}
+			using (var request = new SetupMemoryQuotasRequest([.. _enabledServices]))
+			{
+				using HttpResponseMessage response = await httpClient.SendAsync(request, ct)
+					.ConfigureAwait(false);
+				await EnsureSuccessStatusCodeAsync(response)
+					.ConfigureAwait(false);
+			}
 
-				using (var request = new SetupMemoryQuotasRequest(EnabledServices.ToArray()))
-				{
-					using (var response = await httpClient.SendAsync(request, ct)
-						.ConfigureAwait(false))
-					{
-						await EnsureSuccessStatusCodeAsync(response)
-							.ConfigureAwait(false);
-					}
-				}
+			using (var request = new ConfigureExternalAddressesRequest(container, [.. _enabledServices]))
+			{
+				using HttpResponseMessage response = await httpClient.SendAsync(request, ct)
+					.ConfigureAwait(false);
+				await EnsureSuccessStatusCodeAsync(response)
+					.ConfigureAwait(false);
+			}
 
-				using (var request = new ConfigureExternalAddressesRequest(container, EnabledServices.ToArray()))
-				{
-					using (var response = await httpClient.SendAsync(request, ct)
-						.ConfigureAwait(false))
-					{
-						await EnsureSuccessStatusCodeAsync(response)
-							.ConfigureAwait(false);
-					}
-				}
+			foreach (CouchbaseBucket bucket in DockerResourceConfiguration.Buckets)
+			{
+				using var request = new CreateBucketRequest(bucket);
+				using HttpResponseMessage response = await httpClient.SendAsync(request, ct)
+					.ConfigureAwait(false);
+				await EnsureSuccessStatusCodeAsync(response)
+					.ConfigureAwait(false);
+			}
 
-				foreach (var bucket in DockerResourceConfiguration.Buckets)
-				{
-					using (var request = new CreateBucketRequest(bucket))
-					{
-						using (var response = await httpClient.SendAsync(request, ct)
-							.ConfigureAwait(false))
-						{
-							await EnsureSuccessStatusCodeAsync(response)
-								.ConfigureAwait(false);
-						}
-					}
-				}
-
-				// This HTTP request initiates the provisioning of the single-node cluster.
-				// All subsequent requests following this HTTP request require credentials.
-				// Setting the credentials upfront interfere with other HTTP requests.
-				// We got frequently: System.IO.IOException The response ended prematurely.
-				using (var request = new SetupCredentialsRequest())
-				{
-					using (var response = await httpClient.SendAsync(request, ct)
-						.ConfigureAwait(false))
-					{
-						await EnsureSuccessStatusCodeAsync(response)
-							.ConfigureAwait(false);
-					}
-				}
+			// This HTTP request initiates the provisioning of the single-node cluster.
+			// All subsequent requests following this HTTP request require credentials.
+			// Setting the credentials upfront interfere with other HTTP requests.
+			// We got frequently: System.IO.IOException The response ended prematurely.
+			using (var request = new SetupCredentialsRequest())
+			{
+				using HttpResponseMessage response = await httpClient.SendAsync(request, ct)
+					.ConfigureAwait(false);
+				await EnsureSuccessStatusCodeAsync(response)
+					.ConfigureAwait(false);
 			}
 		}
 
 		// As long as we do not expose the bucket API, we do not need to iterate over all of them.
-		var waitUntilBucketIsCreated = DockerResourceConfiguration.Buckets.Aggregate(Wait.ForUnixContainer(), (waitStrategy, bucket)
+		WaitStrategy waitUntilBucketIsCreated = DockerResourceConfiguration.Buckets.Aggregate(Wait.ForUnixContainer(), (waitStrategy, bucket)
 			=> waitStrategy.UntilHttpRequestIsSucceeded(request
 				=> request
 					.ForPath("/pools/default/buckets/" + bucket.Name)
 					.ForPort(MGMT_PORT)
 					.ForResponseMessageMatching(AllServicesEnabledAsync)
-					.WithHeader(BasicAuthenticationHeader.Key, BasicAuthenticationHeader.Value)))
+					.WithHeader(_basicAuthenticationHeader.Key, _basicAuthenticationHeader.Value)))
 			.Build()
 			.Last();
 
@@ -383,12 +352,12 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 	/// <returns>A value indicating whether the single-node is healthy or not.</returns>
 	private static async Task<bool> IsNodeHealthyAsync(HttpResponseMessage response)
 	{
-		var jsonString = await response.Content.ReadAsStringAsync()
+		string jsonString = await response.Content.ReadAsStringAsync()
 			.ConfigureAwait(false);
 
 		try
 		{
-			var status = JsonDocument.Parse(jsonString)
+			string? status = JsonDocument.Parse(jsonString)
 				.RootElement
 				.GetProperty("nodes")
 				.EnumerateArray()
@@ -416,12 +385,12 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 	/// <returns>A value indicating whether all services are enabled for a bucket or not.</returns>
 	private static async Task<bool> AllServicesEnabledAsync(HttpResponseMessage response)
 	{
-		var jsonString = await response.Content.ReadAsStringAsync()
+		string jsonString = await response.Content.ReadAsStringAsync()
 			.ConfigureAwait(false);
 
 		try
 		{
-			var services = JsonDocument.Parse(jsonString)
+			IEnumerable<string?> services = JsonDocument.Parse(jsonString)
 				.RootElement
 				.GetProperty("nodes")
 				.EnumerateArray()
@@ -431,7 +400,7 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 				.Select(service => service.GetString())
 				.Where(service => service != null);
 
-			return EnabledServices.All(enabledService => services.Any(service => service!.StartsWith(enabledService.Identifier, StringComparison.Ordinal)));
+			return _enabledServices.All(enabledService => services.Any(service => service!.StartsWith(enabledService.Identifier, StringComparison.Ordinal)));
 		}
 #pragma warning disable CA1031 // A response that cannot be read means not ready yet.
 		catch
@@ -454,7 +423,7 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 		}
 		catch (Exception e)
 		{
-			var content = await response.Content.ReadAsStringAsync()
+			string content = await response.Content.ReadAsStringAsync()
 				.ConfigureAwait(false);
 
 			throw new InvalidOperationException(content, e);
@@ -476,8 +445,10 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 		public RenameNodeRequest(IContainer container)
 			: base(HttpMethod.Post, "/node/controller/rename")
 		{
-			Dictionary<string, string> content = new Dictionary<string, string>();
-			content.Add("hostname", container.IpAddress);
+			Dictionary<string, string> content = new()
+			{
+				{ "hostname", container.IpAddress }
+			};
 			Content = new FormUrlEncodedContent(content);
 		}
 	}
@@ -497,8 +468,10 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 		public SetupNodeServicesRequest(params CouchbaseService[] enabledServices)
 			: base(HttpMethod.Post, "/node/controller/setupServices")
 		{
-			Dictionary<string, string> content = new Dictionary<string, string>();
-			content.Add("services", string.Join(",", enabledServices.Select(enabledService => enabledService.Identifier)));
+			Dictionary<string, string> content = new()
+			{
+				{ "services", string.Join(",", enabledServices.Select(enabledService => enabledService.Identifier)) }
+			};
 			Content = new FormUrlEncodedContent(content);
 		}
 	}
@@ -518,9 +491,9 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 		public SetupMemoryQuotasRequest(params CouchbaseService[] enabledServices)
 			: base(HttpMethod.Post, "/pools/default")
 		{
-			Dictionary<string, string> content = new Dictionary<string, string>();
+			Dictionary<string, string> content = [];
 
-			foreach (var enabledService in enabledServices)
+			foreach (CouchbaseService enabledService in enabledServices)
 			{
 				if (!enabledService.HasQuota)
 				{
@@ -557,11 +530,12 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 		public ConfigureExternalAddressesRequest(IContainer container, params CouchbaseService[] enabledServices)
 			: base(HttpMethod.Put, "/node/controller/setupAlternateAddresses/external")
 		{
-			Dictionary<string, string> content = new Dictionary<string, string>();
-
-			content.Add("hostname", container.Hostname);
-			content.Add("mgmt", container.GetMappedPublicPort(MGMT_PORT).ToString(CultureInfo.InvariantCulture));
-			content.Add("mgmtSSL", container.GetMappedPublicPort(MGMT_SSL_PORT).ToString(CultureInfo.InvariantCulture));
+			Dictionary<string, string> content = new()
+			{
+				{ "hostname", container.Hostname },
+				{ "mgmt", container.GetMappedPublicPort(MGMT_PORT).ToString(CultureInfo.InvariantCulture) },
+				{ "mgmtSSL", container.GetMappedPublicPort(MGMT_SSL_PORT).ToString(CultureInfo.InvariantCulture) }
+			};
 
 			if (enabledServices.Contains(CouchbaseService.Data))
 			{
@@ -613,10 +587,12 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 		public SetupCredentialsRequest()
 			: base(HttpMethod.Post, "/settings/web")
 		{
-			Dictionary<string, string> content = new Dictionary<string, string>();
-			content.Add("username", DEFAULT_USERNAME);
-			content.Add("password", DEFAULT_PASSWORD);
-			content.Add("port", "SAME");
+			Dictionary<string, string> content = new()
+			{
+				{ "username", DEFAULT_USERNAME },
+				{ "password", DEFAULT_PASSWORD },
+				{ "port", "SAME" }
+			};
 			Content = new FormUrlEncodedContent(content);
 		}
 	}
@@ -636,11 +612,13 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 		public CreateBucketRequest(CouchbaseBucket bucket)
 			: base(HttpMethod.Post, "/pools/default/buckets")
 		{
-			Dictionary<string, string> content = new Dictionary<string, string>();
-			content.Add("name", bucket.Name);
-			content.Add("flushEnabled", bucket.FlushEnabled ? "1" : "0");
-			content.Add("ramQuota", bucket.QuotaMiB.ToString(CultureInfo.InvariantCulture));
-			content.Add("replicaNumber", bucket.ReplicaNumber.ToString(CultureInfo.InvariantCulture));
+			Dictionary<string, string> content = new()
+			{
+				{ "name", bucket.Name },
+				{ "flushEnabled", bucket.FlushEnabled ? "1" : "0" },
+				{ "ramQuota", bucket.QuotaMiB.ToString(CultureInfo.InvariantCulture) },
+				{ "replicaNumber", bucket.ReplicaNumber.ToString(CultureInfo.InvariantCulture) }
+			};
 			Content = new FormUrlEncodedContent(content);
 		}
 	}
@@ -655,23 +633,16 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 	/// It is likely that the API is not yet ready to process HTTP requests.
 	/// Typically, trying it again resolves the issue.
 	/// </remarks>
-	private sealed class RetryHandler : DelegatingHandler
+	/// Initializes a new instance of the <see cref="RetryHandler" /> class.
+	[method: SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The client and the delegating handler own and dispose their inner handler.")]
+	private sealed class RetryHandler() : DelegatingHandler(new HttpClientHandler())
 	{
 		private const int MAX_RETRIES = 5;
-
-		/// <summary>
-		/// Initializes a new instance of the <see cref="RetryHandler" /> class.
-		/// </summary>
-		[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The client and the delegating handler own and dispose their inner handler.")]
-		public RetryHandler()
-			: base(new HttpClientHandler())
-		{
-		}
 
 		/// <inheritdoc />
 		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 		{
-			for (var _ = 0; _ < MAX_RETRIES; _++)
+			for (int _ = 0; _ < MAX_RETRIES; _++)
 			{
 				try
 				{

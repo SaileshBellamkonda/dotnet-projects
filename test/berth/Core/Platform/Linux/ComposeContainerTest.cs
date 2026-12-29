@@ -16,9 +16,9 @@ public sealed class ComposeContainerTest : IAsyncLifetime
 	{
 		RuntimeSkips.IfNoNetworkAliases();
 
-		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
+		string composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
-		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
+		string composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
 
 		// The service publishes its port to a random host port to cover the readiness
 		// check that waits until the port bindings are mapped.
@@ -37,17 +37,11 @@ public sealed class ComposeContainerTest : IAsyncLifetime
 			.Build();
 	}
 
-	public async ValueTask InitializeAsync()
-	{
-		await _composeContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _composeContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public async ValueTask DisposeAsync()
-	{
-		await _composeContainer.DisposeAsync()
+	public async ValueTask DisposeAsync() => await _composeContainer.DisposeAsync()
 			.ConfigureAwait(false);
-	}
 
 	[Fact]
 	public async Task EstablishesConnectionToExposedService()
@@ -57,7 +51,7 @@ public sealed class ComposeContainerTest : IAsyncLifetime
 		httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, _composeContainer.GetServiceHost(SERVICE_NAME, SERVICE_PORT), _composeContainer.GetServicePort(SERVICE_NAME, SERVICE_PORT)).Uri;
 
 		// When
-		using var httpResponse = await httpClient.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken)
+		using HttpResponseMessage httpResponse = await httpClient.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -68,10 +62,10 @@ public sealed class ComposeContainerTest : IAsyncLifetime
 	public void ReturnsServiceContainer()
 	{
 		// Given
-		var serviceContainer = _composeContainer.GetServiceContainer(SERVICE_NAME);
+		IContainer serviceContainer = _composeContainer.GetServiceContainer(SERVICE_NAME);
 
 		// When
-		var mappedPublicPort = serviceContainer.GetMappedPublicPort(SERVICE_PORT);
+		ushort mappedPublicPort = serviceContainer.GetMappedPublicPort(SERVICE_PORT);
 
 		// Then
 		Assert.Equal(ContainerStates.Running, serviceContainer.State);
@@ -93,9 +87,9 @@ public sealed class ComposeContainerScaledServiceTest : IAsyncLifetime
 	{
 		RuntimeSkips.IfNoNetworkAliases();
 
-		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
+		string composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
-		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
+		string composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
 
 		File.WriteAllText(composeFilePath, $"""
 			services:
@@ -103,7 +97,7 @@ public sealed class ComposeContainerScaledServiceTest : IAsyncLifetime
 					image: "{CommonImages.Nginx.FullName}"
 			""".Replace("\t", "  ", StringComparison.Ordinal));
 
-		var composeBuilder = new ComposeBuilder()
+		ComposeBuilder composeBuilder = new ComposeBuilder()
 			.WithComposeFile(composeFilePath)
 			.WithScaledService(SERVICE_NAME, INSTANCES);
 
@@ -115,27 +109,21 @@ public sealed class ComposeContainerScaledServiceTest : IAsyncLifetime
 		_composeContainer = composeBuilder.Build();
 	}
 
-	public async ValueTask InitializeAsync()
-	{
-		await _composeContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _composeContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public async ValueTask DisposeAsync()
-	{
-		await _composeContainer.DisposeAsync()
+	public async ValueTask DisposeAsync() => await _composeContainer.DisposeAsync()
 			.ConfigureAwait(false);
-	}
 
 	[Fact]
 	public void ResolvesEachServiceInstanceIndividually()
 	{
 		// Given
-		var containerIds = Enumerable.Range(1, INSTANCES)
+		IEnumerable<string> containerIds = Enumerable.Range(1, INSTANCES)
 			.Select(instance => _composeContainer.GetServiceInstanceContainer(SERVICE_NAME, (ushort)instance).Id);
 
 		// When
-		var servicePorts = Enumerable.Range(1, INSTANCES)
+		IEnumerable<ushort> servicePorts = Enumerable.Range(1, INSTANCES)
 			.Select(instance => _composeContainer.GetServiceInstancePort(SERVICE_NAME, (ushort)instance, SERVICE_PORT));
 
 		// Then
@@ -147,12 +135,12 @@ public sealed class ComposeContainerScaledServiceTest : IAsyncLifetime
 	public void ResolvesServiceNameToFirstInstance()
 	{
 		// Given
-		var serviceInstanceContainer = _composeContainer.GetServiceInstanceContainer(SERVICE_NAME, 1);
-		var serviceInstancePort = _composeContainer.GetServiceInstancePort(SERVICE_NAME, 1, SERVICE_PORT);
+		IContainer serviceInstanceContainer = _composeContainer.GetServiceInstanceContainer(SERVICE_NAME, 1);
+		ushort serviceInstancePort = _composeContainer.GetServiceInstancePort(SERVICE_NAME, 1, SERVICE_PORT);
 
 		// When
-		var serviceContainer = _composeContainer.GetServiceContainer(SERVICE_NAME);
-		var servicePort = _composeContainer.GetServicePort(SERVICE_NAME, SERVICE_PORT);
+		IContainer serviceContainer = _composeContainer.GetServiceContainer(SERVICE_NAME);
+		ushort servicePort = _composeContainer.GetServicePort(SERVICE_NAME, SERVICE_PORT);
 
 		// Then
 		Assert.Equal(serviceInstanceContainer.Id, serviceContainer.Id);
@@ -169,7 +157,7 @@ public sealed class ComposeContainerScaledServiceTest : IAsyncLifetime
 		httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, _composeContainer.GetServiceInstanceHost(SERVICE_NAME, instance, SERVICE_PORT), _composeContainer.GetServiceInstancePort(SERVICE_NAME, instance, SERVICE_PORT)).Uri;
 
 		// When
-		using var httpResponse = await httpClient.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken)
+		using HttpResponseMessage httpResponse = await httpClient.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -190,9 +178,9 @@ public sealed class ComposeContainerServiceNameWithInstanceSuffixTest : IAsyncLi
 	{
 		RuntimeSkips.IfNoNetworkAliases();
 
-		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
+		string composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
-		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
+		string composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
 
 		File.WriteAllText(composeFilePath, $"""
 			services:
@@ -207,26 +195,20 @@ public sealed class ComposeContainerServiceNameWithInstanceSuffixTest : IAsyncLi
 			.Build();
 	}
 
-	public async ValueTask InitializeAsync()
-	{
-		await _composeContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _composeContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public async ValueTask DisposeAsync()
-	{
-		await _composeContainer.DisposeAsync()
+	public async ValueTask DisposeAsync() => await _composeContainer.DisposeAsync()
 			.ConfigureAwait(false);
-	}
 
 	[Fact]
 	public void ResolvesServiceNameThatEndsWithInstanceNumber()
 	{
 		// Given
-		var serviceContainer = _composeContainer.GetServiceContainer(SERVICE_NAME);
+		IContainer serviceContainer = _composeContainer.GetServiceContainer(SERVICE_NAME);
 
 		// When
-		var state = serviceContainer.State;
+		ContainerStates state = serviceContainer.State;
 
 		// Then
 		Assert.Equal(ContainerStates.Running, state);
@@ -245,9 +227,9 @@ public sealed class ComposeContainerServiceNotFoundTest
 	public async Task ThrowsWhenWaitStrategyReferencesUnknownService()
 	{
 		// Given
-		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
+		string composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
-		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
+		string composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
 
 		File.WriteAllText(composeFilePath, $"""
 			services:
@@ -256,13 +238,13 @@ public sealed class ComposeContainerServiceNotFoundTest
 					command: ["/bin/sh", "-c", "sleep infinity"]
 			""".Replace("\t", "  ", StringComparison.Ordinal));
 
-		await using var composeContainer = new ComposeBuilder()
+		await using ComposeContainer composeContainer = new ComposeBuilder()
 			.WithComposeFile(composeFilePath)
 			.WaitingFor("aap", Wait.ForUnixContainer().UntilMessageIsLogged("Ready"))
 			.Build();
 
 		// When
-		var exception = await Assert.ThrowsAsync<ComposeServiceNotFoundException>(() => composeContainer.StartAsync(TestContext.Current.CancellationToken))
+		ComposeServiceNotFoundException exception = await Assert.ThrowsAsync<ComposeServiceNotFoundException>(() => composeContainer.StartAsync(TestContext.Current.CancellationToken))
 			.ConfigureAwait(true);
 
 		// Then
@@ -278,9 +260,9 @@ public sealed class ComposeContainerWaitingForTest : IAsyncLifetime
 	{
 		RuntimeSkips.IfNoNetworkAliases();
 
-		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
+		string composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
-		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
+		string composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
 
 		// The service does not publish or expose a port. Its readiness is only
 		// observable through its log message.
@@ -297,26 +279,20 @@ public sealed class ComposeContainerWaitingForTest : IAsyncLifetime
 			.Build();
 	}
 
-	public async ValueTask InitializeAsync()
-	{
-		await _composeContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _composeContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public async ValueTask DisposeAsync()
-	{
-		await _composeContainer.DisposeAsync()
+	public async ValueTask DisposeAsync() => await _composeContainer.DisposeAsync()
 			.ConfigureAwait(false);
-	}
 
 	[Fact]
 	public async Task WaitsForServiceWithoutExposedPort()
 	{
 		// Given
-		var serviceContainer = _composeContainer.GetServiceContainer("app");
+		IContainer serviceContainer = _composeContainer.GetServiceContainer("app");
 
 		// When
-		var (stdout, _) = await serviceContainer.GetLogsAsync(ct: TestContext.Current.CancellationToken)
+		(string? stdout, string _) = await serviceContainer.GetLogsAsync(ct: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -334,9 +310,9 @@ public sealed class ComposeContainerExitedServiceTest
 
 	private static ComposeContainer BuildComposeContainer(int exitCode)
 	{
-		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
+		string composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
-		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
+		string composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
 
 		// The app service depends on the completion of the migration service. Docker
 		// Compose does not wait for a service that no other service depends on. It
@@ -361,9 +337,9 @@ public sealed class ComposeContainerExitedServiceTest
 
 	private static ComposeContainer BuildComposeContainer(int migrationExitCode, int seedingExitCode)
 	{
-		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
+		string composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
-		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
+		string composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
 
 		// The app service depends on the completion of both services. Docker Compose
 		// starts them at the same time, which lets both of them fail.
@@ -394,7 +370,7 @@ public sealed class ComposeContainerExitedServiceTest
 	public async Task StartsWhenServiceRanToCompletion()
 	{
 		// Given
-		await using var composeContainer = BuildComposeContainer(0);
+		await using ComposeContainer composeContainer = BuildComposeContainer(0);
 
 		// When
 		await composeContainer.StartAsync(TestContext.Current.CancellationToken)
@@ -409,10 +385,10 @@ public sealed class ComposeContainerExitedServiceTest
 	public async Task ThrowsWhenServiceExitedUnsuccessfully()
 	{
 		// Given
-		await using var composeContainer = BuildComposeContainer(1);
+		await using ComposeContainer composeContainer = BuildComposeContainer(1);
 
 		// When
-		var exception = await Assert.ThrowsAsync<ComposeServiceFailedException>(() => composeContainer.StartAsync(TestContext.Current.CancellationToken))
+		ComposeServiceFailedException exception = await Assert.ThrowsAsync<ComposeServiceFailedException>(() => composeContainer.StartAsync(TestContext.Current.CancellationToken))
 			.ConfigureAwait(true);
 
 		// Then
@@ -424,10 +400,10 @@ public sealed class ComposeContainerExitedServiceTest
 	public async Task ThrowsWhenMultipleServicesExitedUnsuccessfully()
 	{
 		// Given
-		await using var composeContainer = BuildComposeContainer(1, 2);
+		await using ComposeContainer composeContainer = BuildComposeContainer(1, 2);
 
 		// When
-		var exception = await Assert.ThrowsAsync<ComposeServiceFailedException>(() => composeContainer.StartAsync(TestContext.Current.CancellationToken))
+		ComposeServiceFailedException exception = await Assert.ThrowsAsync<ComposeServiceFailedException>(() => composeContainer.StartAsync(TestContext.Current.CancellationToken))
 			.ConfigureAwait(true);
 
 		// Then
@@ -448,12 +424,12 @@ public sealed class ComposeContainerRelativeBindMountTest : IAsyncLifetime
 	{
 		RuntimeSkips.IfNoNetworkAliases();
 
-		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
+		string composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
 		_ = Directory.CreateDirectory(Path.Combine(composeFileDirectoryPath, "data"));
 		File.WriteAllText(Path.Combine(composeFileDirectoryPath, "data", "bind-mount.txt"), FILE_CONTENT);
 
-		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
+		string composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
 
 		File.WriteAllText(composeFilePath, $"""
 			services:
@@ -469,26 +445,20 @@ public sealed class ComposeContainerRelativeBindMountTest : IAsyncLifetime
 			.Build();
 	}
 
-	public async ValueTask InitializeAsync()
-	{
-		await _composeContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _composeContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public async ValueTask DisposeAsync()
-	{
-		await _composeContainer.DisposeAsync()
+	public async ValueTask DisposeAsync() => await _composeContainer.DisposeAsync()
 			.ConfigureAwait(false);
-	}
 
 	[Fact]
 	public async Task ResolvesRelativeBindMountToTestHostPath()
 	{
 		// Given
-		var serviceContainer = _composeContainer.GetServiceContainer("app");
+		IContainer serviceContainer = _composeContainer.GetServiceContainer("app");
 
 		// When
-		var fileContent = await serviceContainer.ReadFileAsync("/data/bind-mount.txt", TestContext.Current.CancellationToken)
+		byte[] fileContent = await serviceContainer.ReadFileAsync("/data/bind-mount.txt", TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -503,7 +473,7 @@ public sealed class ComposeContainerPathSeparatorTest : IAsyncLifetime
 	// A colon is a valid character in a Unix path, but it is the default path
 	// separator that Docker Compose splits COMPOSE_FILE on. Windows does not allow
 	// it in a path, there a Docker Compose file path cannot contain it.
-	private static readonly string DirectoryNameSuffix = OperatingSystem.IsWindows() ? string.Empty : ":1";
+	private static readonly string _directoryNameSuffix = OperatingSystem.IsWindows() ? string.Empty : ":1";
 
 	private readonly ComposeContainer _composeContainer;
 
@@ -511,9 +481,9 @@ public sealed class ComposeContainerPathSeparatorTest : IAsyncLifetime
 	{
 		RuntimeSkips.IfNoNetworkAliases();
 
-		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D") + DirectoryNameSuffix)).FullName;
+		string composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D") + _directoryNameSuffix)).FullName;
 
-		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
+		string composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
 
 		File.WriteAllText(composeFilePath, $"""
 			services:
@@ -527,26 +497,20 @@ public sealed class ComposeContainerPathSeparatorTest : IAsyncLifetime
 			.Build();
 	}
 
-	public async ValueTask InitializeAsync()
-	{
-		await _composeContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _composeContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public async ValueTask DisposeAsync()
-	{
-		await _composeContainer.DisposeAsync()
+	public async ValueTask DisposeAsync() => await _composeContainer.DisposeAsync()
 			.ConfigureAwait(false);
-	}
 
 	[Fact]
 	public void StartsWhenComposeFilePathContainsPathSeparator()
 	{
 		// Given
-		var serviceContainer = _composeContainer.GetServiceContainer(SERVICE_NAME);
+		IContainer serviceContainer = _composeContainer.GetServiceContainer(SERVICE_NAME);
 
 		// When
-		var state = serviceContainer.State;
+		ContainerStates state = serviceContainer.State;
 
 		// Then
 		Assert.Equal(ContainerStates.Running, state);

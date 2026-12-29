@@ -83,7 +83,7 @@ public sealed class SeqBuilder : ContainerBuilder<SeqBuilder, SeqContainer, SeqC
 	/// <returns>A configured instance of <see cref="SeqBuilder" />.</returns>
 	public override SeqBuilder WithAcceptLicenseAgreement(bool acceptLicenseAgreement)
 	{
-		var licenseAgreement = acceptLicenseAgreement ? AcceptLicenseAgreement : DeclineLicenseAgreement;
+		string licenseAgreement = acceptLicenseAgreement ? AcceptLicenseAgreement : DeclineLicenseAgreement;
 		return WithEnvironment(AcceptLicenseAgreementEnvVar, licenseAgreement);
 	}
 
@@ -97,31 +97,19 @@ public sealed class SeqBuilder : ContainerBuilder<SeqBuilder, SeqContainer, SeqC
 	}
 
 	/// <inheritdoc />
-	protected override SeqBuilder Init()
-	{
-		return base.Init()
+	protected override SeqBuilder Init() => base.Init()
 			.WithPortBinding(SEQ_PORT, true)
 			.WithEnvironment("SEQ_FIRSTRUN_NOAUTHENTICATION", "true")
 			.WithConnectionStringProvider(() => new SeqConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPort(SEQ_PORT).ForPath("/health")));
-	}
 
 	/// <inheritdoc />
-	protected override SeqBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new SeqConfiguration(resourceConfiguration));
-	}
+	protected override SeqBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new SeqConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override SeqBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new SeqConfiguration(resourceConfiguration));
-	}
+	protected override SeqBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new SeqConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override SeqBuilder Merge(SeqConfiguration oldValue, SeqConfiguration newValue)
-	{
-		return new SeqBuilder(new SeqConfiguration(oldValue, newValue));
-	}
+	protected override SeqBuilder Merge(SeqConfiguration oldValue, SeqConfiguration newValue) => new(new SeqConfiguration(oldValue, newValue));
 }

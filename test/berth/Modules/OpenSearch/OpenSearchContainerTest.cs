@@ -16,11 +16,8 @@ public abstract class OpenSearchContainerTest : IAsyncLifetime
 		_openSearchContainer = openSearchContainer;
 	}
 
-	public async ValueTask InitializeAsync()
-	{
-		await _openSearchContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _openSearchContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -37,10 +34,10 @@ public abstract class OpenSearchContainerTest : IAsyncLifetime
 	public async Task PingReturnsValidResponse()
 	{
 		// Given
-		var client = CreateClient();
+		OpenSearchClient client = CreateClient();
 
 		// When
-		var response = await client.PingAsync(ct: TestContext.Current.CancellationToken)
+		PingResponse response = await client.PingAsync(ct: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -55,17 +52,17 @@ public abstract class OpenSearchContainerTest : IAsyncLifetime
 	public async Task ShouldCreateIndexAndAlias()
 	{
 		// Given
-		var client = CreateClient();
+		OpenSearchClient client = CreateClient();
 
-		var index = Indices.Index(INDEX_NAME);
+		IndexName index = Indices.Index(INDEX_NAME);
 
 		var alias = new Name(INDEX_NAME + "-alias");
 
 		// When
-		var createIndexResponse = await CreateIndexAsync(client)
+		CreateIndexResponse createIndexResponse = await CreateIndexAsync(client)
 			.ConfigureAwait(true);
 
-		var createAliasResponse = await client.Indices.PutAliasAsync(index, alias, ct: TestContext.Current.CancellationToken)
+		PutAliasResponse createAliasResponse = await client.Indices.PutAliasAsync(index, alias, ct: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -80,24 +77,24 @@ public abstract class OpenSearchContainerTest : IAsyncLifetime
 	public async Task ShouldIndexAndSearchForDocument()
 	{
 		// Given
-		var client = CreateClient();
+		OpenSearchClient client = CreateClient();
 
 		var document = new Document(Guid.NewGuid().ToString("D"), Guid.NewGuid().ToString("D"));
 
 		// When
-		Func<IndexDescriptor<Document>, IIndexRequest<Document>> indexRequest = i =>
+		IIndexRequest<Document> indexRequest(IndexDescriptor<Document> i) =>
 			i.Index(INDEX_NAME).Id(document.Id).Refresh(Refresh.True);
 
-		Func<SearchDescriptor<Document>, ISearchRequest> searchRequest = s =>
+		ISearchRequest searchRequest(SearchDescriptor<Document> s) =>
 			s.Index(INDEX_NAME).Query(q => q.Match(m => m.Field("title").Query(document.Title)));
 
-		var createIndexResponse = await CreateIndexAsync(client)
+		CreateIndexResponse createIndexResponse = await CreateIndexAsync(client)
 			.ConfigureAwait(true);
 
-		var indexResponse = await client.IndexAsync(document, indexRequest, TestContext.Current.CancellationToken)
+		IndexResponse indexResponse = await client.IndexAsync(document, indexRequest, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var searchResponse = await client.SearchAsync(searchRequest, TestContext.Current.CancellationToken)
+		ISearchResponse<Document> searchResponse = await client.SearchAsync((Func<SearchDescriptor<Document>, ISearchRequest>)searchRequest, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -114,27 +111,24 @@ public abstract class OpenSearchContainerTest : IAsyncLifetime
 	// <!-- -8<- [start:CreateIndexImplementation] -->
 	private static Task<CreateIndexResponse> CreateIndexAsync(OpenSearchClient client)
 	{
-		Func<CreateIndexDescriptor, ICreateIndexRequest> createIndexRequest = c =>
+		static ICreateIndexRequest createIndexRequest(CreateIndexDescriptor c) =>
 			c.Settings(s => s.NumberOfReplicas(0).NumberOfShards(1)).Map<Document>(m => m.AutoMap());
 
 		return client.Indices.CreateAsync(Indices.Index(INDEX_NAME), createIndexRequest, TestContext.Current.CancellationToken);
 	}
 	// <!-- -8<- [end:CreateIndexImplementation] -->
 
-	protected virtual ValueTask DisposeAsyncCore()
-	{
-		return _openSearchContainer.DisposeAsync();
-	}
+	protected virtual ValueTask DisposeAsyncCore() => _openSearchContainer.DisposeAsync();
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The returned client uses the settings for as long as the test runs.")]
 	protected virtual OpenSearchClient CreateClient()
 	{
-		var credentials = _openSearchContainer.GetCredentials();
+		NetworkCredential credentials = _openSearchContainer.GetCredentials();
 
 		var connectionString = new Uri(_openSearchContainer.GetConnectionString());
 		Assert.Equal(Uri.UriSchemeHttps, connectionString.Scheme);
 
-		var connectionSettings = new ConnectionSettings(connectionString)
+		ConnectionSettings connectionSettings = new ConnectionSettings(connectionString)
 			.BasicAuthentication(credentials.UserName, credentials.Password)
 			.ServerCertificateValidationCallback((_, _, _, _) => true);
 
@@ -180,7 +174,7 @@ public abstract class OpenSearchContainerTest : IAsyncLifetime
 	{
 		public SslBasicAuthCustomCredentialsConfiguration()
 			: base(new OpenSearchBuilder(TestSession.GetImageFromDockerfile())
-				.WithPassword(new string(OpenSearchBuilder.DEFAULT_PASSWORD.Reverse().ToArray()))
+				.WithPassword(new string([.. OpenSearchBuilder.DEFAULT_PASSWORD.Reverse()]))
 				.Build())
 		{
 		}

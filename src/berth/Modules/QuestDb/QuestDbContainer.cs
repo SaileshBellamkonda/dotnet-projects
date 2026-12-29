@@ -4,20 +4,14 @@
 namespace GoldBull.Berth.Modules.QuestDb;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="QuestDbContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class QuestDbContainer : DockerContainer, IDatabaseContainer
+public sealed class QuestDbContainer(QuestDbConfiguration configuration) : DockerContainer(configuration), IDatabaseContainer
 {
-	private readonly QuestDbConfiguration _configuration;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="QuestDbContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public QuestDbContainer(QuestDbConfiguration configuration)
-		: base(configuration)
-	{
-		_configuration = configuration;
-	}
+	private readonly QuestDbConfiguration _configuration = configuration;
 
 	/// <summary>
 	/// Gets the QuestDb connection string.
@@ -28,13 +22,15 @@ public sealed class QuestDbContainer : DockerContainer, IDatabaseContainer
 	/// <returns>The QuestDb connection string.</returns>
 	public string GetConnectionString()
 	{
-		var properties = new Dictionary<string, string>();
-		properties.Add("Host", Hostname);
-		properties.Add("Port", GetMappedPublicPort(QuestDbBuilder.QUEST_DB_PG_PORT).ToString(CultureInfo.InvariantCulture));
-		properties.Add("Database", QuestDbBuilder.DEFAULT_DATABASE);
-		properties.Add("Username", _configuration.Username);
-		properties.Add("Password", _configuration.Password);
-		properties.Add("Server Compatibility Mode", "NoTypeLoading");
+		var properties = new Dictionary<string, string>
+		{
+			{ "Host", Hostname },
+			{ "Port", GetMappedPublicPort(QuestDbBuilder.QUEST_DB_PG_PORT).ToString(CultureInfo.InvariantCulture) },
+			{ "Database", QuestDbBuilder.DEFAULT_DATABASE },
+			{ "Username", _configuration.Username },
+			{ "Password", _configuration.Password },
+			{ "Server Compatibility Mode", "NoTypeLoading" }
+		};
 		return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
 	}
 
@@ -45,10 +41,7 @@ public sealed class QuestDbContainer : DockerContainer, IDatabaseContainer
 	/// QuestDb serves the REST API and the Web Console on this address.
 	/// </remarks>
 	/// <returns>The QuestDb base address.</returns>
-	public string GetBaseAddress()
-	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(QuestDbBuilder.QUEST_DB_HTTP_PORT)).ToString();
-	}
+	public string GetBaseAddress() => new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(QuestDbBuilder.QUEST_DB_HTTP_PORT)).ToString();
 
 	/// <summary>
 	/// Gets the QuestDb ILP address.
@@ -57,8 +50,5 @@ public sealed class QuestDbContainer : DockerContainer, IDatabaseContainer
 	/// QuestDb ingests the InfluxDB Line Protocol (ILP) over TCP on this address.
 	/// </remarks>
 	/// <returns>The QuestDb ILP address.</returns>
-	public string GetIlpAddress()
-	{
-		return new UriBuilder("tcp", Hostname, GetMappedPublicPort(QuestDbBuilder.QUEST_DB_INFLUX_LINE_PORT)).ToString();
-	}
+	public string GetIlpAddress() => new UriBuilder("tcp", Hostname, GetMappedPublicPort(QuestDbBuilder.QUEST_DB_INFLUX_LINE_PORT)).ToString();
 }

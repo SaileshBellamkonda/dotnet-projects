@@ -60,15 +60,10 @@ public sealed class KurrentDbBuilder : ContainerBuilder<KurrentDbBuilder, Kurren
 	protected override KurrentDbConfiguration DockerResourceConfiguration { get; }
 
 	/// <inheritdoc />
-	public override KurrentDbContainer Build()
-	{
-		return new KurrentDbContainer(DockerResourceConfiguration);
-	}
+	public override KurrentDbContainer Build() => new(DockerResourceConfiguration);
 
 	/// <inheritdoc />
-	protected override KurrentDbBuilder Init()
-	{
-		return base.Init()
+	protected override KurrentDbBuilder Init() => base.Init()
 			.WithPortBinding(KURRENT_DB_PORT, true)
 			.WithEnvironment("KURRENTDB_CLUSTER_SIZE", "1")
 			.WithEnvironment("KURRENTDB_RUN_PROJECTIONS", "All")
@@ -76,23 +71,13 @@ public sealed class KurrentDbBuilder : ContainerBuilder<KurrentDbBuilder, Kurren
 			.WithEnvironment("KURRENTDB_INSECURE", "true")
 			.WithConnectionStringProvider(() => new KurrentDbConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilContainerIsHealthy());
-	}
 
 	/// <inheritdoc />
-	protected override KurrentDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new KurrentDbConfiguration(resourceConfiguration));
-	}
+	protected override KurrentDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new KurrentDbConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override KurrentDbBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new KurrentDbConfiguration(resourceConfiguration));
-	}
+	protected override KurrentDbBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new KurrentDbConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override KurrentDbBuilder Merge(KurrentDbConfiguration oldValue, KurrentDbConfiguration newValue)
-	{
-		return new KurrentDbBuilder(new KurrentDbConfiguration(oldValue, newValue));
-	}
+	protected override KurrentDbBuilder Merge(KurrentDbConfiguration oldValue, KurrentDbConfiguration newValue) => new(new KurrentDbConfiguration(oldValue, newValue));
 }

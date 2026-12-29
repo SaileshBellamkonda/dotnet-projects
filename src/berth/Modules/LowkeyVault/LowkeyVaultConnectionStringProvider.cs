@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.LowkeyVault;
 internal sealed class LowkeyVaultConnectionStringProvider : ContainerConnectionStringProvider<LowkeyVaultContainer, LowkeyVaultConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetBaseAddress();
-	}
+	protected override string GetHostConnectionString() => Container.GetBaseAddress();
 }

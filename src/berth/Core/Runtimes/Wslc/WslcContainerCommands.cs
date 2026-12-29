@@ -12,13 +12,13 @@ internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunne
 	private const int START_ATTEMPTS = 3;
 
 	// Without the type, inspect also answers with an image, network or volume of the same name.
-	private static readonly string[] Inspect = ["inspect", "--type", "container"];
+	private static readonly string[] _inspect = ["inspect", "--type", "container"];
 
-	private static readonly TimeSpan StartPollInterval = TimeSpan.FromMilliseconds(50);
+	private static readonly TimeSpan _startPollInterval = TimeSpan.FromMilliseconds(50);
 
-	private static readonly TimeSpan StartRetryDelay = TimeSpan.FromMilliseconds(500);
+	private static readonly TimeSpan _startRetryDelay = TimeSpan.FromMilliseconds(500);
 
-	private static readonly TimeSpan WaitPollInterval = TimeSpan.FromMilliseconds(200);
+	private static readonly TimeSpan _waitPollInterval = TimeSpan.FromMilliseconds(200);
 
 	// An attached command ends with the exit code of its container, which an auto-removed container no longer tells.
 	private readonly ConcurrentDictionary<string, Task<int>> _attached = new(StringComparer.Ordinal);
@@ -26,7 +26,7 @@ internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunne
 	/// <inheritdoc />
 	public async Task<IReadOnlyList<Models.ContainerListResponse>> ListAsync(FilterByProperty? filters, CancellationToken cancellationToken = default)
 	{
-		IReadOnlyList<string> inspections = await WslcCli.InspectListedAsync(runner, ["list", "--all", "--quiet", "--no-trunc"], Inspect, filters, CliResource.Container, cancellationToken)
+		IReadOnlyList<string> inspections = await WslcCli.InspectListedAsync(runner, ["list", "--all", "--quiet", "--no-trunc"], _inspect, filters, CliResource.Container, cancellationToken)
 			.ConfigureAwait(false);
 
 		return [.. inspections.SelectMany(WslcContainerJson.ParseList)];
@@ -35,7 +35,7 @@ internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunne
 	/// <inheritdoc />
 	public async Task<Models.ContainerInspectResponse> InspectAsync(string id, CancellationToken cancellationToken = default)
 	{
-		CliResult result = await RunAsync([.. Inspect, id], cancellationToken)
+		CliResult result = await RunAsync([.. _inspect, id], cancellationToken)
 			.ConfigureAwait(false);
 
 		return WslcContainerJson.ParseInspect(result.OutputText);
@@ -91,7 +91,7 @@ internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunne
 					throw;
 				}
 
-				await Task.Delay(StartRetryDelay, cancellationToken)
+				await Task.Delay(_startRetryDelay, cancellationToken)
 					.ConfigureAwait(false);
 			}
 		}
@@ -175,7 +175,7 @@ internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunne
 			}
 			else
 			{
-				_ = await Task.WhenAny(attached, Task.Delay(StartPollInterval, cancellationToken))
+				_ = await Task.WhenAny(attached, Task.Delay(_startPollInterval, cancellationToken))
 					.ConfigureAwait(false);
 
 				cancellationToken.ThrowIfCancellationRequested();
@@ -244,7 +244,7 @@ internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunne
 		{
 			try
 			{
-				CliResult result = await RunAsync([.. Inspect, id], cancellationToken)
+				CliResult result = await RunAsync([.. _inspect, id], cancellationToken)
 					.ConfigureAwait(false);
 
 				(string? status, long exitCode) = WslcContainerJson.ParseState(result.OutputText);
@@ -260,7 +260,7 @@ internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunne
 					.ConfigureAwait(false);
 			}
 
-			await Task.Delay(WaitPollInterval, cancellationToken)
+			await Task.Delay(_waitPollInterval, cancellationToken)
 				.ConfigureAwait(false);
 		}
 	}

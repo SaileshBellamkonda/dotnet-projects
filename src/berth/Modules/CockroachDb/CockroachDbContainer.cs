@@ -4,20 +4,14 @@
 namespace GoldBull.Berth.Modules.CockroachDb;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="CockroachDbContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
 [PublicAPI]
-public sealed class CockroachDbContainer : DockerContainer, IDatabaseContainer
+public sealed class CockroachDbContainer(CockroachDbConfiguration configuration) : DockerContainer(configuration), IDatabaseContainer
 {
-	private readonly CockroachDbConfiguration _configuration;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="CockroachDbContainer" /> class.
-	/// </summary>
-	/// <param name="configuration">The container configuration.</param>
-	public CockroachDbContainer(CockroachDbConfiguration configuration)
-		: base(configuration)
-	{
-		_configuration = configuration;
-	}
+	private readonly CockroachDbConfiguration _configuration = configuration;
 
 	/// <summary>
 	/// Gets the CockroachDb connection string.
@@ -25,12 +19,14 @@ public sealed class CockroachDbContainer : DockerContainer, IDatabaseContainer
 	/// <returns>The CockroachDb connection string.</returns>
 	public string GetConnectionString()
 	{
-		var properties = new Dictionary<string, string>();
-		properties.Add("Host", Hostname);
-		properties.Add("Port", GetMappedPublicPort(CockroachDbBuilder.COCKROACH_DB_PORT).ToString(CultureInfo.InvariantCulture));
-		properties.Add("Database", _configuration.Database);
-		properties.Add("Username", _configuration.Username);
-		properties.Add("Password", _configuration.Password);
+		var properties = new Dictionary<string, string>
+		{
+			{ "Host", Hostname },
+			{ "Port", GetMappedPublicPort(CockroachDbBuilder.COCKROACH_DB_PORT).ToString(CultureInfo.InvariantCulture) },
+			{ "Database", _configuration.Database },
+			{ "Username", _configuration.Username },
+			{ "Password", _configuration.Password }
+		};
 		return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
 	}
 
@@ -43,10 +39,7 @@ public sealed class CockroachDbContainer : DockerContainer, IDatabaseContainer
 	/// <param name="scriptContent">The content of the SQL script to execute.</param>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the SQL script has been executed.</returns>
-	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default)
-	{
-		return ExecScriptAsync(scriptContent, Encoding.Default, ct);
-	}
+	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default) => ExecScriptAsync(scriptContent, Encoding.Default, ct);
 
 	/// <summary>
 	/// Executes the SQL script in the CockroachDb container.
@@ -59,7 +52,7 @@ public sealed class CockroachDbContainer : DockerContainer, IDatabaseContainer
 	{
 		ArgumentNullException.ThrowIfNull(encoding);
 
-		var scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
+		string scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
 
 		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);

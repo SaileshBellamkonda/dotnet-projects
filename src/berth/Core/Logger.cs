@@ -77,15 +77,9 @@ public sealed class ConsoleLogger : ILogger, IDisposable
 	/// </summary>
 	public bool DebugLogLevelEnabled
 	{
-		get
-		{
-			return LogLevel.Debug.Equals(_minLogLevel);
-		}
+		get => LogLevel.Debug.Equals(_minLogLevel);
 
-		set
-		{
-			_minLogLevel = value ? LogLevel.Debug : LogLevel.Information;
-		}
+		set => _minLogLevel = value ? LogLevel.Debug : LogLevel.Information;
 	}
 
 	/// <inheritdoc />
@@ -101,21 +95,15 @@ public sealed class ConsoleLogger : ILogger, IDisposable
 
 		if (IsEnabled(logLevel))
 		{
-			var message = exception == null ? formatter.Invoke(state, null) : string.Join(Environment.NewLine, formatter.Invoke(state, exception), exception);
+			string message = exception == null ? formatter.Invoke(state, null) : string.Join(Environment.NewLine, formatter.Invoke(state, exception), exception);
 			Console.Out.WriteLine("[gb-berth {0:hh\\:mm\\:ss\\.ff}] {1}", _stopwatch.Elapsed, message);
 		}
 	}
 
 	/// <inheritdoc />
-	public bool IsEnabled(LogLevel logLevel)
-	{
-		return logLevel >= _minLogLevel;
-	}
+	public bool IsEnabled(LogLevel logLevel) => logLevel >= _minLogLevel;
 
 	/// <inheritdoc />
 	public IDisposable BeginScope<TState>(TState state)
-		where TState : notnull
-	{
-		return this;
-	}
+		where TState : notnull => this;
 }

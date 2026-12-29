@@ -15,8 +15,5 @@ public sealed class AlphabeticalTestMethodOrderer : ITestMethodOrderer
 {
 	/// <inheritdoc />
 	public IReadOnlyCollection<TTestMethod?> OrderTestMethods<TTestMethod>(IReadOnlyCollection<TTestMethod?> testMethods)
-		where TTestMethod : notnull, ITestMethod
-	{
-		return testMethods.OrderBy(testMethod => testMethod?.MethodName, StringComparer.Ordinal).ToImmutableList();
-	}
+		where TTestMethod : notnull, ITestMethod => [.. testMethods.OrderBy(testMethod => testMethod?.MethodName, StringComparer.Ordinal)];
 }

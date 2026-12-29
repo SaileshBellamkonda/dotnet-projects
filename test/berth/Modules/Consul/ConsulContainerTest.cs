@@ -7,16 +7,10 @@ public sealed class ConsulContainerTest : IAsyncLifetime
 {
 	private readonly ConsulContainer _consulContainer = new ConsulBuilder(TestSession.GetImageFromDockerfile()).Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _consulContainer.StartAsync()
+	public async ValueTask InitializeAsync() => await _consulContainer.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _consulContainer.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _consulContainer.DisposeAsync();
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
@@ -27,13 +21,17 @@ public sealed class ConsulContainerTest : IAsyncLifetime
 
 		string key = Guid.NewGuid().ToString("D");
 
-		KVPair expected = new KVPair(key);
-		expected.Value = Encoding.Default.GetBytes(helloWorld);
+		KVPair expected = new(key)
+		{
+			Value = Encoding.Default.GetBytes(helloWorld)
+		};
 
-		ConsulClientConfiguration consulClientConfiguration = new ConsulClientConfiguration();
-		consulClientConfiguration.Address = new Uri(_consulContainer.GetBaseAddress());
+		ConsulClientConfiguration consulClientConfiguration = new()
+		{
+			Address = new Uri(_consulContainer.GetBaseAddress())
+		};
 
-		using ConsulClient consulClient = new ConsulClient(consulClientConfiguration);
+		using ConsulClient consulClient = new(consulClientConfiguration);
 
 		// When
 		_ = await consulClient.KV.Put(expected, TestContext.Current.CancellationToken)

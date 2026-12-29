@@ -6,9 +6,13 @@ namespace GoldBull.Berth.Configurations;
 /// <summary>
 /// Unix operating system.
 /// </summary>
+/// <remarks>
+/// Initializes a new instance of the <see cref="Unix" /> class.
+/// </remarks>
 [PublicAPI]
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
-public sealed class Unix : IOperatingSystem
+[method: PublicAPI]
+public sealed class Unix() : IOperatingSystem
 {
 	/// <summary>
 	/// Represents the Unix file mode 600, which grants read and write permissions to the user and no permissions to the group and others.
@@ -76,14 +80,6 @@ public sealed class Unix : IOperatingSystem
 	}
 
 	/// <summary>
-	/// Initializes a new instance of the <see cref="Unix" /> class.
-	/// </summary>
-	[PublicAPI]
-	public Unix()
-	{
-	}
-
-	/// <summary>
 	/// Gets the <see cref="IOperatingSystem" /> instance.
 	/// </summary>
 	public static IOperatingSystem Instance { get; }
@@ -91,8 +87,5 @@ public sealed class Unix : IOperatingSystem
 
 	/// <inheritdoc />
 	[return: NotNullIfNotNull(nameof(path))]
-	public string? NormalizePath(string? path)
-	{
-		return path?.Replace('\\', '/');
-	}
+	public string? NormalizePath(string? path) => path?.Replace('\\', '/');
 }

@@ -28,19 +28,13 @@ public sealed class WebDriverContainer : DockerContainer
 	/// Gets the Selenium Grid connection string.
 	/// </summary>
 	/// <returns>The Selenium Grid connection string.</returns>
-	public string GetConnectionString()
-	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(WebDriverBuilder.WEB_DRIVER_PORT)).ToString();
-	}
+	public string GetConnectionString() => new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(WebDriverBuilder.WEB_DRIVER_PORT)).ToString();
 
 	/// <summary>
 	/// Gets the Selenium Grid network.
 	/// </summary>
 	/// <returns>The Selenium Grid network.</returns>
-	public INetwork GetNetwork()
-	{
-		return _configuration.Networks.Single();
-	}
+	public INetwork GetNetwork() => _configuration.Networks.Single();
 
 	/// <summary>
 	/// Exports the recorded video.
@@ -59,7 +53,7 @@ public sealed class WebDriverContainer : DockerContainer
 		Guard.Argument(_ffmpegContainer.State, nameof(_ffmpegContainer.State))
 			.ThrowIf(argument => !ContainerStates.Exited.Equals(argument.Value), _ => new InvalidOperationException("Could not export video. Please stop the WebDriver container first."));
 
-		var bytes = await _ffmpegContainer.ReadFileAsync(WebDriverBuilder.VideoFilePath, ct)
+		byte[] bytes = await _ffmpegContainer.ReadFileAsync(WebDriverBuilder.VideoFilePath, ct)
 			.ConfigureAwait(false);
 
 #if NETSTANDARD2_1_OR_GREATER || NET6_0_OR_GREATER
@@ -81,10 +75,7 @@ public sealed class WebDriverContainer : DockerContainer
 	}
 
 	/// <inheritdoc />
-	protected override Task UnsafeDeleteAsync(CancellationToken ct = default)
-	{
-		return Task.WhenAll(_ffmpegContainer.DisposeAsync().AsTask(), base.UnsafeDeleteAsync(ct));
-	}
+	protected override Task UnsafeDeleteAsync(CancellationToken ct = default) => Task.WhenAll(_ffmpegContainer.DisposeAsync().AsTask(), base.UnsafeDeleteAsync(ct));
 
 	/// <inheritdoc />
 	protected override async Task UnsafeStartAsync(CancellationToken ct = default)
@@ -130,15 +121,9 @@ public sealed class WebDriverContainer : DockerContainer
 			= new FFmpegContainer();
 
 		/// <inheritdoc />
-		public override Task StartAsync(CancellationToken ct = default)
-		{
-			return Task.CompletedTask;
-		}
+		public override Task StartAsync(CancellationToken ct = default) => Task.CompletedTask;
 
 		/// <inheritdoc />
-		public override Task StopAsync(CancellationToken ct = default)
-		{
-			return Task.CompletedTask;
-		}
+		public override Task StopAsync(CancellationToken ct = default) => Task.CompletedTask;
 	}
 }

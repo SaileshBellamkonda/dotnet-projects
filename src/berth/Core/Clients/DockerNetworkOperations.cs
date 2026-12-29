@@ -3,30 +3,16 @@
 
 namespace GoldBull.Berth.Clients;
 
-internal sealed class DockerNetworkOperations : RuntimeClient, IDockerNetworkOperations
+internal sealed class DockerNetworkOperations(IContainerRuntime runtime, ILogger logger) : RuntimeClient(runtime, logger), IDockerNetworkOperations
 {
-	public DockerNetworkOperations(IContainerRuntime runtime, ILogger logger)
-		: base(runtime, logger)
-	{
-	}
-
-	public async Task<IEnumerable<NetworkResponse>> GetAllAsync(CancellationToken ct = default)
-	{
-		return await Runtime.Networks.ListAsync(null, ct)
+	public async Task<IEnumerable<NetworkResponse>> GetAllAsync(CancellationToken ct = default) => await Runtime.Networks.ListAsync(null, ct)
 			.ConfigureAwait(false);
-	}
 
-	public async Task<IEnumerable<NetworkResponse>> GetAllAsync(FilterByProperty filters, CancellationToken ct = default)
-	{
-		return await Runtime.Networks.ListAsync(filters, ct)
+	public async Task<IEnumerable<NetworkResponse>> GetAllAsync(FilterByProperty filters, CancellationToken ct = default) => await Runtime.Networks.ListAsync(filters, ct)
 			.ConfigureAwait(false);
-	}
 
-	public async Task<NetworkResponse> ByIdAsync(string id, CancellationToken ct = default)
-	{
-		return await Runtime.Networks.InspectAsync(id, ct)
+	public async Task<NetworkResponse> ByIdAsync(string id, CancellationToken ct = default) => await Runtime.Networks.InspectAsync(id, ct)
 			.ConfigureAwait(false);
-	}
 
 	public async Task<bool> ExistsWithIdAsync(string id, CancellationToken ct = default)
 	{
@@ -53,20 +39,20 @@ internal sealed class DockerNetworkOperations : RuntimeClient, IDockerNetworkOpe
 			Labels = configuration.Labels.ToDictionary(item => item.Key, item => item.Value),
 		};
 
-		if (configuration.Reuse.HasValue && configuration.Reuse.Value)
+		if (configuration.Reuse == true)
 		{
 			createParameters.Labels.Add(BerthClient.BERTH_REUSE_HASH_LABEL, configuration.GetReuseHash());
 		}
 
 		if (configuration.ParameterModifiers != null)
 		{
-			foreach (var parameterModifier in configuration.ParameterModifiers)
+			foreach (Action<NetworksCreateParameters> parameterModifier in configuration.ParameterModifiers)
 			{
 				parameterModifier(createParameters);
 			}
 		}
 
-		var id = await Runtime.Networks.CreateAsync(createParameters, ct)
+		string id = await Runtime.Networks.CreateAsync(createParameters, ct)
 			.ConfigureAwait(false);
 
 		Logger.DockerNetworkCreated(id);

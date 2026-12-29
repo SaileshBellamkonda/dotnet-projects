@@ -9,23 +9,16 @@ namespace GoldBull.Berth.Configurations;
 /// </summary>
 /// <typeparam name="TKey">The type of keys in the dictionary.</typeparam>
 /// <typeparam name="TValue">The type of values in the dictionary.</typeparam>
+/// <remarks>
+/// Initializes a new instance of the <see cref="OverwriteDictionary{TKey, TValue}" /> class.
+/// </remarks>
+/// <param name="dictionary">The dictionary whose elements are copied to the new dictionary.</param>
 [PublicAPI]
-public sealed class OverwriteDictionary<TKey, TValue> : ComposableDictionary<TKey, TValue>
+public sealed class OverwriteDictionary<TKey, TValue>(IReadOnlyDictionary<TKey, TValue>? dictionary) : ComposableDictionary<TKey, TValue>(dictionary)
 	where TKey : notnull
 {
-	/// <summary>
-	/// Initializes a new instance of the <see cref="OverwriteDictionary{TKey, TValue}" /> class.
-	/// </summary>
-	/// <param name="dictionary">The dictionary whose elements are copied to the new dictionary.</param>
-	public OverwriteDictionary(IReadOnlyDictionary<TKey, TValue>? dictionary)
-		: base(dictionary)
-	{
-	}
-
 	/// <inheritdoc />
-	public override ComposableDictionary<TKey, TValue> Compose(IReadOnlyDictionary<TKey, TValue> other)
-	{
+	public override ComposableDictionary<TKey, TValue> Compose(IReadOnlyDictionary<TKey, TValue> other) =>
 		// Ignores all previous configurations.
-		return this;
-	}
+		this;
 }

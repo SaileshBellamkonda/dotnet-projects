@@ -70,14 +70,12 @@ public sealed class PlaywrightBuilder : ContainerBuilder<PlaywrightBuilder, Play
 		Validate();
 
 		// Made here, so that the network follows the runtime that the builder names.
-		var builder = DockerResourceConfiguration.Networks.Any() ? this : WithNetwork(CreateSidecarNetwork());
+		PlaywrightBuilder builder = DockerResourceConfiguration.Networks.Any() ? this : WithNetwork(CreateSidecarNetwork());
 		return new PlaywrightContainer(builder.DockerResourceConfiguration);
 	}
 
 	/// <inheritdoc />
-	protected override PlaywrightBuilder Init()
-	{
-		return base.Init()
+	protected override PlaywrightBuilder Init() => base.Init()
 			.WithNetworkAliases(PLAYWRIGHT_NETWORK_ALIAS)
 			.WithPortBinding(PLAYWRIGHT_PORT, true)
 			.WithEntrypoint("/bin/sh", "-c")
@@ -85,23 +83,13 @@ public sealed class PlaywrightBuilder : ContainerBuilder<PlaywrightBuilder, Play
 			.WithCommand("npx -y playwright@$(sed --quiet 's/.*\\\"driverVersion\\\": *\"\\([^\"]*\\)\".*/\\1/p' ms-playwright/.docker-info) run-server --host 0.0.0.0 --port " + PLAYWRIGHT_PORT)
 				.WithConnectionStringProvider(() => new PlaywrightConnectionStringProvider())
 				.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Listening on ws://.*:" + PLAYWRIGHT_PORT + "/"));
-	}
 
 	/// <inheritdoc />
-	protected override PlaywrightBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new PlaywrightConfiguration(resourceConfiguration));
-	}
+	protected override PlaywrightBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new PlaywrightConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override PlaywrightBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new PlaywrightConfiguration(resourceConfiguration));
-	}
+	protected override PlaywrightBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new PlaywrightConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override PlaywrightBuilder Merge(PlaywrightConfiguration oldValue, PlaywrightConfiguration newValue)
-	{
-		return new PlaywrightBuilder(new PlaywrightConfiguration(oldValue, newValue));
-	}
+	protected override PlaywrightBuilder Merge(PlaywrightConfiguration oldValue, PlaywrightConfiguration newValue) => new(new PlaywrightConfiguration(oldValue, newValue));
 }

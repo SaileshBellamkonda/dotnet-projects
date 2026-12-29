@@ -47,7 +47,7 @@ public sealed class ContainerNotRunningExceptionTest
 		ArgumentNullException.ThrowIfNull(serializable);
 
 		// Given
-		var (id, stdout, stderr, exitCode) = serializable.ToTuple();
+		(string? id, string? stdout, string? stderr, long exitCode) = serializable.ToTuple();
 
 		// When
 		var exception = new ContainerNotRunningException(id, stdout, stderr, exitCode, null);
@@ -79,10 +79,7 @@ public sealed class ContainerNotRunningExceptionTest
 			_exitCode = exitCode;
 		}
 
-		public (string Id, string Stdout, string Stderr, long ExitCode) ToTuple()
-		{
-			return (_id, _stdout, _stderr, _exitCode);
-		}
+		public (string Id, string Stdout, string Stderr, long ExitCode) ToTuple() => (_id, _stdout, _stderr, _exitCode);
 
 		public void Deserialize(IXunitSerializationInfo info)
 		{

@@ -64,10 +64,10 @@ public sealed class SocatContainerTest : IAsyncLifetime
 		httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, _socatContainer.Hostname, _socatContainer.GetMappedPublicPort(containerPort)).Uri;
 
 		// When
-		using var httpResponse = await httpClient.GetAsync(new Uri("/ping", UriKind.Relative), TestContext.Current.CancellationToken)
+		using HttpResponseMessage httpResponse = await httpClient.GetAsync(new Uri("/ping", UriKind.Relative), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var response = await httpResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
+		string response = await httpResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then

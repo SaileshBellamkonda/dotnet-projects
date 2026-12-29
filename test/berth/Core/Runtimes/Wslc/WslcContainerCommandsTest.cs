@@ -268,8 +268,8 @@ public sealed class WslcContainerCommandsTest
 		FakeCliRunner runner = new(new CliResult(5, Encoding.UTF8.GetBytes("out\n"), Encoding.UTF8.GetBytes("err\n")), new CliResult(1, default, default));
 		IRuntimeContainerOperations containers = new WslcRuntime(runner).Containers;
 
-		var result = await containers.ExecAsync("c", ["sh", "-c", "exit 5"], TestContext.Current.CancellationToken);
-		var silent = await containers.ExecAsync("c", ["false"], TestContext.Current.CancellationToken);
+		ExecResult result = await containers.ExecAsync("c", ["sh", "-c", "exit 5"], TestContext.Current.CancellationToken);
+		ExecResult silent = await containers.ExecAsync("c", ["false"], TestContext.Current.CancellationToken);
 
 		Assert.Equal((5L, "out\n", "err\n"), (result.ExitCode, result.Stdout, result.Stderr));
 		Assert.Equal(1L, silent.ExitCode);

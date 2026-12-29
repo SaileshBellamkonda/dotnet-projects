@@ -12,7 +12,7 @@ public sealed partial class DeclineLicenseAgreementTest
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public void WithoutAcceptingLicenseAgreementThrowsArgumentException()
 	{
-		var exception = Assert.Throws<ArgumentException>(() => new ServiceBusBuilder(TestSession.GetImageFromDockerfile()).Build());
+		ArgumentException exception = Assert.Throws<ArgumentException>(() => new ServiceBusBuilder(TestSession.GetImageFromDockerfile()).Build());
 		Assert.Matches(LicenseAgreementNotAccepted(), exception.Message);
 	}
 
@@ -20,7 +20,7 @@ public sealed partial class DeclineLicenseAgreementTest
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public void WithLicenseAgreementDeclinedThrowsArgumentException()
 	{
-		var exception = Assert.Throws<ArgumentException>(() => new ServiceBusBuilder(TestSession.GetImageFromDockerfile()).WithAcceptLicenseAgreement(false).Build());
+		ArgumentException exception = Assert.Throws<ArgumentException>(() => new ServiceBusBuilder(TestSession.GetImageFromDockerfile()).WithAcceptLicenseAgreement(false).Build());
 		Assert.Matches(LicenseAgreementNotAccepted(), exception.Message);
 	}
 }

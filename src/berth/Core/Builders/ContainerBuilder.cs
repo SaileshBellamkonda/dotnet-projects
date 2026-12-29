@@ -72,26 +72,14 @@ public class ContainerBuilder : ContainerBuilder<ContainerBuilder, IContainer, I
 	}
 
 	/// <inheritdoc />
-	protected sealed override ContainerBuilder Init()
-	{
-		return base.Init();
-	}
+	protected sealed override ContainerBuilder Init() => base.Init();
 
 	/// <inheritdoc />
-	protected override ContainerBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new ContainerConfiguration(resourceConfiguration));
-	}
+	protected override ContainerBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new ContainerConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override ContainerBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new ContainerConfiguration(resourceConfiguration));
-	}
+	protected override ContainerBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new ContainerConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override ContainerBuilder Merge(IContainerConfiguration oldValue, IContainerConfiguration newValue)
-	{
-		return new ContainerBuilder(new ContainerConfiguration(oldValue, newValue));
-	}
+	protected override ContainerBuilder Merge(IContainerConfiguration oldValue, IContainerConfiguration newValue) => new(new ContainerConfiguration(oldValue, newValue));
 }

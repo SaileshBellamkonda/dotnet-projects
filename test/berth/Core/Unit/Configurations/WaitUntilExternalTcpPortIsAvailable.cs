@@ -20,16 +20,10 @@ public sealed class WaitUntilExternalTcpPortIsAvailable : IAsyncLifetime
 		.WithWaitStrategy(Wait.ForUnixContainer().UntilExternalTcpPortIsAvailable(LISTENING_PORT))
 		.Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await _container.StartAsync()
+	public async ValueTask InitializeAsync() => await _container.StartAsync()
 			.ConfigureAwait(false);
-	}
 
-	public ValueTask DisposeAsync()
-	{
-		return _container.DisposeAsync();
-	}
+	public ValueTask DisposeAsync() => _container.DisposeAsync();
 
 	[Fact]
 	public async Task SucceedsWhenPortIsMappedAndListening()
@@ -38,7 +32,7 @@ public sealed class WaitUntilExternalTcpPortIsAvailable : IAsyncLifetime
 		var waitStrategy = new UntilExternalTcpPortIsAvailable(LISTENING_PORT);
 
 		// When
-		var success = await waitStrategy.UntilAsync(_container)
+		bool success = await waitStrategy.UntilAsync(_container)
 			.ConfigureAwait(true);
 
 		// Then
@@ -54,7 +48,7 @@ public sealed class WaitUntilExternalTcpPortIsAvailable : IAsyncLifetime
 		var waitStrategy = new UntilExternalTcpPortIsAvailable(MAPPED_PORT);
 
 		// When
-		var success = await waitStrategy.UntilAsync(_container)
+		bool success = await waitStrategy.UntilAsync(_container)
 			.ConfigureAwait(true);
 
 		// Then

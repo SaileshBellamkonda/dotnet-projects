@@ -6,7 +6,7 @@ namespace GoldBull.Berth.Configurations;
 /// <inheritdoc cref="IWaitForContainerOS" />
 internal abstract class WaitForContainerOS : IWaitForContainerOS
 {
-	private readonly List<WaitStrategy> _waitStrategies = new List<WaitStrategy>();
+	private readonly List<WaitStrategy> _waitStrategies = [];
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="WaitForContainerOS" /> class.
@@ -36,63 +36,36 @@ internal abstract class WaitForContainerOS : IWaitForContainerOS
 	{
 		var waitStrategy = new WaitStrategy(waitUntil);
 
-		if (waitStrategyModifier != null)
-		{
-			waitStrategyModifier(waitStrategy);
-		}
+		waitStrategyModifier?.Invoke(waitStrategy);
 
 		_waitStrategies.Add(waitStrategy);
 		return this;
 	}
 
 	/// <inheritdoc />
-	public IWaitForContainerOS UntilExternalTcpPortIsAvailable(int containerPort, Action<IWaitStrategy>? waitStrategyModifier = null)
-	{
-		return AddCustomWaitStrategy(new UntilExternalTcpPortIsAvailable(containerPort), waitStrategyModifier);
-	}
+	public IWaitForContainerOS UntilExternalTcpPortIsAvailable(int containerPort, Action<IWaitStrategy>? waitStrategyModifier = null) => AddCustomWaitStrategy(new UntilExternalTcpPortIsAvailable(containerPort), waitStrategyModifier);
 
 	/// <inheritdoc />
-	public IWaitForContainerOS UntilFileExists(string filePath, FileSystem fileSystem = FileSystem.Host, Action<IWaitStrategy>? waitStrategyModifier = null)
+	public IWaitForContainerOS UntilFileExists(string filePath, FileSystem fileSystem = FileSystem.Host, Action<IWaitStrategy>? waitStrategyModifier = null) => fileSystem switch
 	{
-		switch (fileSystem)
-		{
-			case FileSystem.Container:
-				return AddCustomWaitStrategy(new UntilFileExistsInContainer(filePath), waitStrategyModifier);
-			case FileSystem.Host:
-			default:
-				return AddCustomWaitStrategy(new UntilFileExistsOnHost(filePath), waitStrategyModifier);
-		}
-	}
+		FileSystem.Container => AddCustomWaitStrategy(new UntilFileExistsInContainer(filePath), waitStrategyModifier),
+		_ => AddCustomWaitStrategy(new UntilFileExistsOnHost(filePath), waitStrategyModifier),
+	};
 
 	/// <inheritdoc />
-	public IWaitForContainerOS UntilMessageIsLogged(string pattern, Action<IWaitStrategy>? waitStrategyModifier = null)
-	{
-		return AddCustomWaitStrategy(new UntilMessageIsLogged(pattern), waitStrategyModifier);
-	}
+	public IWaitForContainerOS UntilMessageIsLogged(string pattern, Action<IWaitStrategy>? waitStrategyModifier = null) => AddCustomWaitStrategy(new UntilMessageIsLogged(pattern), waitStrategyModifier);
 
 	/// <inheritdoc />
-	public IWaitForContainerOS UntilMessageIsLogged(Regex pattern, Action<IWaitStrategy>? waitStrategyModifier = null)
-	{
-		return AddCustomWaitStrategy(new UntilMessageIsLogged(pattern), waitStrategyModifier);
-	}
+	public IWaitForContainerOS UntilMessageIsLogged(Regex pattern, Action<IWaitStrategy>? waitStrategyModifier = null) => AddCustomWaitStrategy(new UntilMessageIsLogged(pattern), waitStrategyModifier);
 
 	/// <inheritdoc />
-	public IWaitForContainerOS UntilHttpRequestIsSucceeded(Func<HttpWaitStrategy, HttpWaitStrategy> request, Action<IWaitStrategy>? waitStrategyModifier = null)
-	{
-		return AddCustomWaitStrategy(request.Invoke(new HttpWaitStrategy()), waitStrategyModifier);
-	}
+	public IWaitForContainerOS UntilHttpRequestIsSucceeded(Func<HttpWaitStrategy, HttpWaitStrategy> request, Action<IWaitStrategy>? waitStrategyModifier = null) => AddCustomWaitStrategy(request.Invoke(new HttpWaitStrategy()), waitStrategyModifier);
 
 	/// <inheritdoc />
-	public IWaitForContainerOS UntilContainerIsHealthy(long failingStreak = 3, Action<IWaitStrategy>? waitStrategyModifier = null)
-	{
-		return AddCustomWaitStrategy(new UntilContainerIsHealthy(failingStreak), waitStrategyModifier);
-	}
+	public IWaitForContainerOS UntilContainerIsHealthy(long failingStreak = 3, Action<IWaitStrategy>? waitStrategyModifier = null) => AddCustomWaitStrategy(new UntilContainerIsHealthy(failingStreak), waitStrategyModifier);
 
 	/// <inheritdoc />
-	public IWaitForContainerOS UntilDatabaseIsAvailable(DbProviderFactory dbProviderFactory, Action<IWaitStrategy>? waitStrategyModifier = null)
-	{
-		return AddCustomWaitStrategy(new UntilDatabaseIsAvailable(dbProviderFactory), waitStrategyModifier);
-	}
+	public IWaitForContainerOS UntilDatabaseIsAvailable(DbProviderFactory dbProviderFactory, Action<IWaitStrategy>? waitStrategyModifier = null) => AddCustomWaitStrategy(new UntilDatabaseIsAvailable(dbProviderFactory), waitStrategyModifier);
 
 	/// <summary>
 	/// Adds strategies that were built apart, each of which keeps its own settings.
@@ -106,8 +79,5 @@ internal abstract class WaitForContainerOS : IWaitForContainerOS
 	}
 
 	/// <inheritdoc />
-	public IEnumerable<WaitStrategy> Build()
-	{
-		return _waitStrategies;
-	}
+	public IEnumerable<WaitStrategy> Build() => _waitStrategies;
 }

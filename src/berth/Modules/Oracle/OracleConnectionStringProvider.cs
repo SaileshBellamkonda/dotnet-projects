@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Oracle;
 internal sealed class OracleConnectionStringProvider : ContainerConnectionStringProvider<OracleContainer, OracleConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

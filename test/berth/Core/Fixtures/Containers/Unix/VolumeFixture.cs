@@ -12,15 +12,9 @@ public sealed class VolumeFixture : IAsyncLifetime
 			.WithName(Guid.NewGuid().ToString("D"))
 			.Build();
 
-	public async ValueTask InitializeAsync()
-	{
-		await Volume.CreateAsync()
+	public async ValueTask InitializeAsync() => await Volume.CreateAsync()
 			.ConfigureAwait(false);
-	}
 
-	public async ValueTask DisposeAsync()
-	{
-		await Volume.DeleteAsync()
+	public async ValueTask DisposeAsync() => await Volume.DeleteAsync()
 			.ConfigureAwait(false);
-	}
 }

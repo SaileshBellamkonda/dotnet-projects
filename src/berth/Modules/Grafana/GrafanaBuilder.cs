@@ -77,11 +77,8 @@ public sealed class GrafanaBuilder : ContainerBuilder<GrafanaBuilder, GrafanaCon
 	/// </remarks>
 	/// <param name="username">The Grafana username.</param>
 	/// <returns>A configured instance of <see cref="GrafanaBuilder" />.</returns>
-	public GrafanaBuilder WithUsername(string username)
-	{
-		return Merge(DockerResourceConfiguration, new GrafanaConfiguration(username: username))
+	public GrafanaBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new GrafanaConfiguration(username: username))
 			.WithEnvironment("GF_SECURITY_ADMIN_USER", username);
-	}
 
 	/// <summary>
 	/// Sets the Grafana password.
@@ -91,21 +88,15 @@ public sealed class GrafanaBuilder : ContainerBuilder<GrafanaBuilder, GrafanaCon
 	/// </remarks>
 	/// <param name="password">The Grafana password.</param>
 	/// <returns>A configured instance of <see cref="GrafanaBuilder" />.</returns>
-	public GrafanaBuilder WithPassword(string password)
-	{
-		return Merge(DockerResourceConfiguration, new GrafanaConfiguration(password: password))
+	public GrafanaBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new GrafanaConfiguration(password: password))
 			.WithEnvironment("GF_SECURITY_ADMIN_PASSWORD", password);
-	}
 
 	/// <summary>
 	/// Enables the anonymous access.
 	/// </summary>
 	/// <returns>A configured instance of <see cref="GrafanaBuilder" />.</returns>
-	public GrafanaBuilder WithAnonymousAccessEnabled()
-	{
-		return WithEnvironment("GF_AUTH_ANONYMOUS_ENABLED", "true")
+	public GrafanaBuilder WithAnonymousAccessEnabled() => WithEnvironment("GF_AUTH_ANONYMOUS_ENABLED", "true")
 			.WithEnvironment("GF_AUTH_ANONYMOUS_ORG_ROLE", "Admin");
-	}
 
 	/// <inheritdoc />
 	public override GrafanaContainer Build()
@@ -115,32 +106,20 @@ public sealed class GrafanaBuilder : ContainerBuilder<GrafanaBuilder, GrafanaCon
 	}
 
 	/// <inheritdoc />
-	protected override GrafanaBuilder Init()
-	{
-		return base.Init()
+	protected override GrafanaBuilder Init() => base.Init()
 			.WithPortBinding(GRAFANA_PORT, true)
 			.WithUsername(DEFAULT_USERNAME)
 			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new GrafanaConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPath("/api/health").ForPort(GRAFANA_PORT)));
-	}
 
 	/// <inheritdoc />
-	protected override GrafanaBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new GrafanaConfiguration(resourceConfiguration));
-	}
+	protected override GrafanaBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new GrafanaConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override GrafanaBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new GrafanaConfiguration(resourceConfiguration));
-	}
+	protected override GrafanaBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new GrafanaConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override GrafanaBuilder Merge(GrafanaConfiguration oldValue, GrafanaConfiguration newValue)
-	{
-		return new GrafanaBuilder(new GrafanaConfiguration(oldValue, newValue));
-	}
+	protected override GrafanaBuilder Merge(GrafanaConfiguration oldValue, GrafanaConfiguration newValue) => new(new GrafanaConfiguration(oldValue, newValue));
 }

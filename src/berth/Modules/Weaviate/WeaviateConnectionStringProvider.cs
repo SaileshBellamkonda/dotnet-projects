@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.Weaviate;
 internal sealed class WeaviateConnectionStringProvider : ContainerConnectionStringProvider<WeaviateContainer, WeaviateConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetBaseAddress();
-	}
+	protected override string GetHostConnectionString() => Container.GetBaseAddress();
 }

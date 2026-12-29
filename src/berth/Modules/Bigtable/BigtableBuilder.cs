@@ -67,31 +67,19 @@ public sealed class BigtableBuilder : ContainerBuilder<BigtableBuilder, Bigtable
 	}
 
 	/// <inheritdoc />
-	protected override BigtableBuilder Init()
-	{
-		return base.Init()
+	protected override BigtableBuilder Init() => base.Init()
 			.WithPortBinding(BIGTABLE_PORT, true)
 			.WithEntrypoint("gcloud")
 			.WithCommand("beta", "emulators", "bigtable", "start", "--host-port", "0.0.0.0:" + BIGTABLE_PORT)
 			.WithConnectionStringProvider(() => new BigtableConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("(?s).*running.*$"));
-	}
 
 	/// <inheritdoc />
-	protected override BigtableBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new BigtableConfiguration(resourceConfiguration));
-	}
+	protected override BigtableBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new BigtableConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override BigtableBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new BigtableConfiguration(resourceConfiguration));
-	}
+	protected override BigtableBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new BigtableConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override BigtableBuilder Merge(BigtableConfiguration oldValue, BigtableConfiguration newValue)
-	{
-		return new BigtableBuilder(new BigtableConfiguration(oldValue, newValue));
-	}
+	protected override BigtableBuilder Merge(BigtableConfiguration oldValue, BigtableConfiguration newValue) => new(new BigtableConfiguration(oldValue, newValue));
 }

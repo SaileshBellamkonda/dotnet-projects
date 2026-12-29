@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.MongoDb;
 internal sealed class MongoDbConnectionStringProvider : ContainerConnectionStringProvider<MongoDbContainer, MongoDbConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

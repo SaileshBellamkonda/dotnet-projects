@@ -13,7 +13,7 @@ public sealed class WindowsHostTest
 
 	private const string REPORT_VARIABLE = "GB_BERTH_HOST_REPORT";
 
-	private static readonly string[] Kinds = ["containers", "networks", "volumes", "images"];
+	private static readonly string[] _kinds = ["containers", "networks", "volumes", "images"];
 
 	private readonly List<string> _report = [];
 
@@ -189,7 +189,7 @@ public sealed class WindowsHostTest
 	private static string Nothing { get; } = Describe(WslcRuntime.RUNTIME_NAME, [0, 0, 0, 0]) + "; " + Describe(WslRuntime.RUNTIME_NAME, [0, 0, 0, 0]);
 
 	private static string Describe(string engine, IEnumerable<int> counts)
-		=> $"{engine}: " + string.Join(", ", Kinds.Zip(counts, static (kind, count) => count < 0 ? $"{kind} unknown" : $"{kind} {count}"));
+		=> $"{engine}: " + string.Join(", ", _kinds.Zip(counts, static (kind, count) => count < 0 ? $"{kind} unknown" : $"{kind} {count}"));
 
 	private static async Task<string> DescribeAsync(CleanupEngine wslc, CleanupEngine wsl, string label, CancellationToken cancellationToken)
 		=> Describe(WslcRuntime.RUNTIME_NAME, await CountAsync(wslc, label, cancellationToken).ConfigureAwait(true))
@@ -199,11 +199,11 @@ public sealed class WindowsHostTest
 	// -1 where the engine gives no answer, which must not look like nothing left.
 	private static async Task<int[]> CountAsync(CleanupEngine engine, string label, CancellationToken cancellationToken)
 	{
-		int[] counts = new int[Kinds.Length];
+		int[] counts = new int[_kinds.Length];
 
-		for (int index = 0; index < Kinds.Length; index++)
+		for (int index = 0; index < _kinds.Length; index++)
 		{
-			string[] list = Kinds[index] switch
+			string[] list = _kinds[index] switch
 			{
 				"containers" => [engine.ContainerListVerb, "--all", "--quiet", "--no-trunc"],
 				"networks" => ["network", "ls", "--quiet"],

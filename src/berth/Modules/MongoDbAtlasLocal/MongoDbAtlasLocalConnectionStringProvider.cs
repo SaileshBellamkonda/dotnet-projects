@@ -9,8 +9,5 @@ namespace GoldBull.Berth.Modules.MongoDbAtlasLocal;
 internal sealed class MongoDbAtlasLocalConnectionStringProvider : ContainerConnectionStringProvider<MongoDbAtlasLocalContainer, MongoDbAtlasLocalConfiguration>
 {
 	/// <inheritdoc />
-	protected override string GetHostConnectionString()
-	{
-		return Container.GetConnectionString();
-	}
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
 }

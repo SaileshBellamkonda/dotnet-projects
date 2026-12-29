@@ -82,11 +82,8 @@ public sealed class ArtemisBuilder : ContainerBuilder<ArtemisBuilder, ArtemisCon
 	/// </remarks>
 	/// <param name="username">The Artemis username.</param>
 	/// <returns>A configured instance of <see cref="ArtemisBuilder" />.</returns>
-	public ArtemisBuilder WithUsername(string username)
-	{
-		return Merge(DockerResourceConfiguration, new ActiveMqConfiguration(username: username))
+	public ArtemisBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new ActiveMqConfiguration(username: username))
 			.WithEnvironment("ARTEMIS_USER", username);
-	}
 
 	/// <summary>
 	/// Sets the Artemis password.
@@ -96,11 +93,8 @@ public sealed class ArtemisBuilder : ContainerBuilder<ArtemisBuilder, ArtemisCon
 	/// </remarks>
 	/// <param name="password">The Artemis password.</param>
 	/// <returns>A configured instance of <see cref="ArtemisBuilder" />.</returns>
-	public ArtemisBuilder WithPassword(string password)
-	{
-		return Merge(DockerResourceConfiguration, new ActiveMqConfiguration(password: password))
+	public ArtemisBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new ActiveMqConfiguration(password: password))
 			.WithEnvironment("ARTEMIS_PASSWORD", password);
-	}
 
 	/// <inheritdoc />
 	public override ArtemisContainer Build()
@@ -110,16 +104,13 @@ public sealed class ArtemisBuilder : ContainerBuilder<ArtemisBuilder, ArtemisCon
 	}
 
 	/// <inheritdoc />
-	protected override ArtemisBuilder Init()
-	{
-		return base.Init()
+	protected override ArtemisBuilder Init() => base.Init()
 			.WithPortBinding(ARTEMIS_MAIN_PORT, true)
 			.WithPortBinding(ARTEMIS_CONSOLE_PORT, true)
 			.WithUsername(DEFAULT_USERNAME)
 			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new ActiveMqConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("HTTP Server started"));
-	}
 
 	/// <inheritdoc />
 	protected override void Validate()
@@ -136,20 +127,11 @@ public sealed class ArtemisBuilder : ContainerBuilder<ArtemisBuilder, ArtemisCon
 	}
 
 	/// <inheritdoc />
-	protected override ArtemisBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new ActiveMqConfiguration(resourceConfiguration));
-	}
+	protected override ArtemisBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new ActiveMqConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override ArtemisBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new ActiveMqConfiguration(resourceConfiguration));
-	}
+	protected override ArtemisBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new ActiveMqConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override ArtemisBuilder Merge(ActiveMqConfiguration oldValue, ActiveMqConfiguration newValue)
-	{
-		return new ArtemisBuilder(new ActiveMqConfiguration(oldValue, newValue));
-	}
+	protected override ArtemisBuilder Merge(ActiveMqConfiguration oldValue, ActiveMqConfiguration newValue) => new(new ActiveMqConfiguration(oldValue, newValue));
 }

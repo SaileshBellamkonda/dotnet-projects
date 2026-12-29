@@ -67,31 +67,19 @@ public sealed class ChromaBuilder : ContainerBuilder<ChromaBuilder, ChromaContai
 	}
 
 	/// <inheritdoc />
-	protected override ChromaBuilder Init()
-	{
-		return base.Init()
+	protected override ChromaBuilder Init() => base.Init()
 			.WithPortBinding(CHROMA_PORT, true)
 			.WithConnectionStringProvider(() => new ChromaConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new WaitUntil()));
-	}
 
 	/// <inheritdoc />
-	protected override ChromaBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new ChromaConfiguration(resourceConfiguration));
-	}
+	protected override ChromaBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new ChromaConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override ChromaBuilder Clone(IContainerConfiguration resourceConfiguration)
-	{
-		return Merge(DockerResourceConfiguration, new ChromaConfiguration(resourceConfiguration));
-	}
+	protected override ChromaBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new ChromaConfiguration(resourceConfiguration));
 
 	/// <inheritdoc />
-	protected override ChromaBuilder Merge(ChromaConfiguration oldValue, ChromaConfiguration newValue)
-	{
-		return new ChromaBuilder(new ChromaConfiguration(oldValue, newValue));
-	}
+	protected override ChromaBuilder Merge(ChromaConfiguration oldValue, ChromaConfiguration newValue) => new(new ChromaConfiguration(oldValue, newValue));
 
 	/// <summary>
 	/// Waits until the heartbeat endpoint responds successfully.
@@ -104,18 +92,18 @@ public sealed class ChromaBuilder : ContainerBuilder<ChromaBuilder, ChromaContai
 	/// </remarks>
 	private sealed class WaitUntil : IWaitUntil
 	{
-		private static readonly HttpWaitStrategy WaitUntilV2HeartbeatIsSucceeded = new HttpWaitStrategy()
+		private static readonly HttpWaitStrategy _waitUntilV2HeartbeatIsSucceeded = new HttpWaitStrategy()
 			.ForPath("/api/v2/heartbeat")
 			.ForPort(CHROMA_PORT);
 
-		private static readonly HttpWaitStrategy WaitUntilV1HeartbeatIsSucceeded = new HttpWaitStrategy()
+		private static readonly HttpWaitStrategy _waitUntilV1HeartbeatIsSucceeded = new HttpWaitStrategy()
 			.ForPath("/api/v1/heartbeat")
 			.ForPort(CHROMA_PORT);
 
 		/// <inheritdoc />
 		public async Task<bool> UntilAsync(IContainer container)
 		{
-			var v2HeartbeatSucceeded = await WaitUntilV2HeartbeatIsSucceeded.UntilAsync(container)
+			bool v2HeartbeatSucceeded = await _waitUntilV2HeartbeatIsSucceeded.UntilAsync(container)
 				.ConfigureAwait(false);
 
 			if (v2HeartbeatSucceeded)
@@ -123,7 +111,7 @@ public sealed class ChromaBuilder : ContainerBuilder<ChromaBuilder, ChromaContai
 				return true;
 			}
 
-			return await WaitUntilV1HeartbeatIsSucceeded.UntilAsync(container)
+			return await _waitUntilV1HeartbeatIsSucceeded.UntilAsync(container)
 				.ConfigureAwait(false);
 		}
 	}

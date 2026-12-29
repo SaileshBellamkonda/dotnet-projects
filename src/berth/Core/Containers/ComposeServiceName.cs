@@ -35,8 +35,5 @@ internal static class ComposeServiceName
 	/// <param name="serviceName">The Docker Compose service name.</param>
 	/// <param name="instance">The number of the container within the Docker Compose service.</param>
 	/// <returns>The display name of the Docker Compose service instance.</returns>
-	public static string GetDisplayName(string serviceName, ushort instance)
-	{
-		return serviceName + "-" + instance.ToString(CultureInfo.InvariantCulture);
-	}
+	public static string GetDisplayName(string serviceName, ushort instance) => serviceName + "-" + instance.ToString(CultureInfo.InvariantCulture);
 }

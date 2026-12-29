@@ -3,24 +3,16 @@
 
 namespace GoldBull.Berth;
 
-internal readonly struct TruncatedId
+internal readonly struct TruncatedId(string id)
 {
-	private readonly string _id;
+	private readonly string _id = id;
 
-	public TruncatedId(string id)
-	{
-		_id = id;
-	}
-
-	public override string ToString()
-	{
-		return _id.Substring(0, Math.Min(12, _id.Length));
-	}
+	public override string ToString() => _id[..Math.Min(12, _id.Length)];
 }
 
 internal static partial class Logging
 {
-	private static readonly string[] LineEndings = { "\r\n", "\n" };
+	private static readonly string[] _lineEndings = ["\r\n", "\n"];
 
 	[LoggerMessage(Level = LogLevel.Information, Message = "Pattern {IgnorePattern} added to the regex cache")]
 	private static partial void IgnorePatternAddedCore(ILogger logger, Regex ignorePattern);
@@ -160,102 +152,51 @@ internal static partial class Logging
 	[LoggerMessage(Level = LogLevel.Information, Message = "Reusable resource not found, create resource")]
 	private static partial void ReusableResourceNotFoundCore(ILogger logger);
 
-	public static void IgnorePatternAdded(this ILogger logger, Regex ignorePattern)
-	{
-		IgnorePatternAddedCore(logger, ignorePattern);
-	}
+	public static void IgnorePatternAdded(this ILogger logger, Regex ignorePattern) => IgnorePatternAddedCore(logger, ignorePattern);
 
-	public static void DockerContainerCreated(this ILogger logger, string id)
-	{
-		DockerContainerCreatedCore(logger, new TruncatedId(id));
-	}
+	public static void DockerContainerCreated(this ILogger logger, string id) => DockerContainerCreatedCore(logger, new TruncatedId(id));
 
-	public static void StartDockerContainer(this ILogger logger, string id)
-	{
-		StartDockerContainerCore(logger, new TruncatedId(id));
-	}
+	public static void StartDockerContainer(this ILogger logger, string id) => StartDockerContainerCore(logger, new TruncatedId(id));
 
-	public static void StopDockerContainer(this ILogger logger, string id)
-	{
-		StopDockerContainerCore(logger, new TruncatedId(id));
-	}
+	public static void StopDockerContainer(this ILogger logger, string id) => StopDockerContainerCore(logger, new TruncatedId(id));
 
-	public static void PauseDockerContainer(this ILogger logger, string id)
-	{
-		PauseDockerContainerCore(logger, new TruncatedId(id));
-	}
+	public static void PauseDockerContainer(this ILogger logger, string id) => PauseDockerContainerCore(logger, new TruncatedId(id));
 
-	public static void UnpauseDockerContainer(this ILogger logger, string id)
-	{
-		UnpauseDockerContainerCore(logger, new TruncatedId(id));
-	}
+	public static void UnpauseDockerContainer(this ILogger logger, string id) => UnpauseDockerContainerCore(logger, new TruncatedId(id));
 
-	public static void DeleteDockerContainer(this ILogger logger, string id)
-	{
-		DeleteDockerContainerCore(logger, new TruncatedId(id));
-	}
+	public static void DeleteDockerContainer(this ILogger logger, string id) => DeleteDockerContainerCore(logger, new TruncatedId(id));
 
-	public static void StartReadinessCheck(this ILogger logger, string id)
-	{
-		StartReadinessCheckCore(logger, new TruncatedId(id));
-	}
+	public static void StartReadinessCheck(this ILogger logger, string id) => StartReadinessCheckCore(logger, new TruncatedId(id));
 
-	public static void CompleteReadinessCheck(this ILogger logger, string id)
-	{
-		CompleteReadinessCheckCore(logger, new TruncatedId(id));
-	}
+	public static void CompleteReadinessCheck(this ILogger logger, string id) => CompleteReadinessCheckCore(logger, new TruncatedId(id));
 
-	public static void CopyArchiveToDockerContainer(this ILogger logger, string id, long length)
-	{
-		CopyArchiveToDockerContainerCore(logger, length, new TruncatedId(id));
-	}
+	public static void CopyArchiveToDockerContainer(this ILogger logger, string id, long length) => CopyArchiveToDockerContainerCore(logger, length, new TruncatedId(id));
 
-	public static void ReadArchiveFromDockerContainer(this ILogger logger, string id, string path)
-	{
-		ReadArchiveFromDockerContainerCore(logger, path, new TruncatedId(id));
-	}
+	public static void ReadArchiveFromDockerContainer(this ILogger logger, string id, string path) => ReadArchiveFromDockerContainerCore(logger, path, new TruncatedId(id));
 
-	public static void AttachToDockerContainer(this ILogger logger, string id, Type type)
-	{
-		AttachToDockerContainerCore(logger, type, new TruncatedId(id));
-	}
+	public static void AttachToDockerContainer(this ILogger logger, string id, Type type) => AttachToDockerContainerCore(logger, type, new TruncatedId(id));
 
-	public static void CanNotReadDockerContainerOutput(this ILogger logger, string id, Exception e)
-	{
-		CanNotReadDockerContainerOutputCore(logger, new TruncatedId(id), e);
-	}
+	public static void CanNotReadDockerContainerOutput(this ILogger logger, string id, Exception e) => CanNotReadDockerContainerOutputCore(logger, new TruncatedId(id), e);
 
-	public static void ConnectToDockerNetwork(this ILogger logger, string networkId, string containerId)
-	{
-		ConnectToDockerNetworkCore(logger, new TruncatedId(containerId), new TruncatedId(networkId));
-	}
+	public static void ConnectToDockerNetwork(this ILogger logger, string networkId, string containerId) => ConnectToDockerNetworkCore(logger, new TruncatedId(containerId), new TruncatedId(networkId));
 
 	public static void ExecuteCommandInDockerContainer(this ILogger logger, string id, IEnumerable<string> command)
 	{
-		var commandLine = string.Join(" ", command);
+		string commandLine = string.Join(" ", command);
 		ExecuteCommandInDockerContainerCore(logger, commandLine, new TruncatedId(id));
 	}
 
-	public static void DockerImageCreated(this ILogger logger, IImage image)
-	{
-		DockerImageCreatedCore(logger, image.FullName);
-	}
+	public static void DockerImageCreated(this ILogger logger, IImage image) => DockerImageCreatedCore(logger, image.FullName);
 
-	public static void RetryCreateDockerImage(this ILogger logger, IImage image, int attempt, int maxAttempts, TimeSpan delay, string reason)
-	{
-		RetryCreateDockerImageCore(logger, image.FullName, attempt, maxAttempts, (int)delay.TotalMilliseconds, reason);
-	}
+	public static void RetryCreateDockerImage(this ILogger logger, IImage image, int attempt, int maxAttempts, TimeSpan delay, string reason) => RetryCreateDockerImageCore(logger, image.FullName, attempt, maxAttempts, (int)delay.TotalMilliseconds, reason);
 
-	public static void DockerImageBuilt(this ILogger logger, IImage image)
-	{
-		DockerImageBuiltCore(logger, image.FullName);
-	}
+	public static void DockerImageBuilt(this ILogger logger, IImage image) => DockerImageBuiltCore(logger, image.FullName);
 
 	public static void BuildDockerImage(this ILogger logger, IImage image, IEnumerable<string> command)
 	{
 		if (logger.IsEnabled(LogLevel.Debug))
 		{
-			var commandLine = string.Join(" ", command);
+			string commandLine = string.Join(" ", command);
 			BuildDockerImageCore(logger, image.FullName, commandLine);
 		}
 	}
@@ -264,45 +205,24 @@ internal static partial class Logging
 	{
 		if (logger.IsEnabled(LogLevel.Debug))
 		{
-			var output = GetOutput(execResult);
+			string output = GetOutput(execResult);
 			DockerImageBuildOutputCore(logger, image.FullName, output);
 		}
 	}
 
-	public static void ImageBuildParameterNotSupported(this ILogger logger, string parameterName)
-	{
-		ImageBuildParameterNotSupportedCore(logger, parameterName);
-	}
+	public static void ImageBuildParameterNotSupported(this ILogger logger, string parameterName) => ImageBuildParameterNotSupportedCore(logger, parameterName);
 
-	public static void DeleteDockerImage(this ILogger logger, IImage image)
-	{
-		DeleteDockerImageCore(logger, image.FullName);
-	}
+	public static void DeleteDockerImage(this ILogger logger, IImage image) => DeleteDockerImageCore(logger, image.FullName);
 
-	public static void DockerNetworkCreated(this ILogger logger, string id)
-	{
-		DockerNetworkCreatedCore(logger, new TruncatedId(id));
-	}
+	public static void DockerNetworkCreated(this ILogger logger, string id) => DockerNetworkCreatedCore(logger, new TruncatedId(id));
 
-	public static void DeleteDockerNetwork(this ILogger logger, string id)
-	{
-		DeleteDockerNetworkCore(logger, new TruncatedId(id));
-	}
+	public static void DeleteDockerNetwork(this ILogger logger, string id) => DeleteDockerNetworkCore(logger, new TruncatedId(id));
 
-	public static void DockerVolumeCreated(this ILogger logger, string name)
-	{
-		DockerVolumeCreatedCore(logger, name);
-	}
+	public static void DockerVolumeCreated(this ILogger logger, string name) => DockerVolumeCreatedCore(logger, name);
 
-	public static void DeleteDockerVolume(this ILogger logger, string name)
-	{
-		DeleteDockerVolumeCore(logger, name);
-	}
+	public static void DeleteDockerVolume(this ILogger logger, string name) => DeleteDockerVolumeCore(logger, name);
 
-	public static void DockerRuntimeInfo(this ILogger logger, string runtimeInfo)
-	{
-		DockerRuntimeInfoCore(logger, runtimeInfo);
-	}
+	public static void DockerRuntimeInfo(this ILogger logger, string runtimeInfo) => DockerRuntimeInfoCore(logger, runtimeInfo);
 
 	public static void DockerRuntimeInfoFailed(this ILogger logger, Exception exception) => DockerRuntimeInfoFailedCore(logger, exception);
 
@@ -317,70 +237,31 @@ internal static partial class Logging
 
 	public static void EngineAuxiliaryData(this ILogger logger, string extensionData) => EngineAuxiliaryDataCore(logger, extensionData);
 
-	public static void AddFileToTarArchive(this ILogger logger, long length, string target, int uid, int gid, string mode)
-	{
-		AddFileToTarArchiveCore(logger, length, target, uid, gid, mode);
-	}
+	public static void AddFileToTarArchive(this ILogger logger, long length, string target, int uid, int gid, string mode) => AddFileToTarArchiveCore(logger, length, target, uid, gid, mode);
 
-	public static void AddFileToTarArchive(this ILogger logger, string source, string target, int uid, int gid, string mode)
-	{
-		AddFileToTarArchiveCore(logger, source, target, uid, gid, mode);
-	}
+	public static void AddFileToTarArchive(this ILogger logger, string source, string target, int uid, int gid, string mode) => AddFileToTarArchiveCore(logger, source, target, uid, gid, mode);
 
-	public static void DockerConfigFileNotFound(this ILogger logger, string dockerConfigFilePath)
-	{
-		DockerConfigFileNotFoundCore(logger, dockerConfigFilePath);
-	}
+	public static void DockerConfigFileNotFound(this ILogger logger, string dockerConfigFilePath) => DockerConfigFileNotFoundCore(logger, dockerConfigFilePath);
 
-	public static void SearchingDockerRegistryCredential(this ILogger logger, string credentialStore)
-	{
-		SearchingDockerRegistryCredentialCore(logger, credentialStore);
-	}
+	public static void SearchingDockerRegistryCredential(this ILogger logger, string credentialStore) => SearchingDockerRegistryCredentialCore(logger, credentialStore);
 
-	public static void DockerRegistryAuthPropertyValueKindInvalid(this ILogger logger, string dockerRegistry, JsonValueKind valueKind)
-	{
-		DockerRegistryAuthPropertyValueKindInvalidCore(logger, dockerRegistry, valueKind);
-	}
+	public static void DockerRegistryAuthPropertyValueKindInvalid(this ILogger logger, string dockerRegistry, JsonValueKind valueKind) => DockerRegistryAuthPropertyValueKindInvalidCore(logger, dockerRegistry, valueKind);
 
-	public static void DockerRegistryAuthPropertyValueNotFound(this ILogger logger, string dockerRegistry)
-	{
-		DockerRegistryAuthPropertyValueNotFoundCore(logger, dockerRegistry);
-	}
+	public static void DockerRegistryAuthPropertyValueNotFound(this ILogger logger, string dockerRegistry) => DockerRegistryAuthPropertyValueNotFoundCore(logger, dockerRegistry);
 
-	public static void DockerRegistryAuthPropertyValueInvalidBase64(this ILogger logger, string dockerRegistry, Exception e)
-	{
-		DockerRegistryAuthPropertyValueInvalidBase64Core(logger, dockerRegistry, e);
-	}
+	public static void DockerRegistryAuthPropertyValueInvalidBase64(this ILogger logger, string dockerRegistry, Exception e) => DockerRegistryAuthPropertyValueInvalidBase64Core(logger, dockerRegistry, e);
 
-	public static void DockerRegistryAuthPropertyValueInvalidBasicAuthenticationFormat(this ILogger logger, string dockerRegistry)
-	{
-		DockerRegistryAuthPropertyValueInvalidBasicAuthenticationFormatCore(logger, dockerRegistry);
-	}
+	public static void DockerRegistryAuthPropertyValueInvalidBasicAuthenticationFormat(this ILogger logger, string dockerRegistry) => DockerRegistryAuthPropertyValueInvalidBasicAuthenticationFormatCore(logger, dockerRegistry);
 
-	public static void DockerRegistryCredentialNotFound(this ILogger logger, string dockerRegistry)
-	{
-		DockerRegistryCredentialNotFoundCore(logger, dockerRegistry);
-	}
+	public static void DockerRegistryCredentialNotFound(this ILogger logger, string dockerRegistry) => DockerRegistryCredentialNotFoundCore(logger, dockerRegistry);
 
-	public static void DockerRegistryCredentialFound(this ILogger logger, string dockerRegistry)
-	{
-		DockerRegistryCredentialFoundCore(logger, dockerRegistry);
-	}
+	public static void DockerRegistryCredentialFound(this ILogger logger, string dockerRegistry) => DockerRegistryCredentialFoundCore(logger, dockerRegistry);
 
-	public static void ReusableExperimentalFeature(this ILogger logger)
-	{
-		ReusableExperimentalFeatureCore(logger);
-	}
+	public static void ReusableExperimentalFeature(this ILogger logger) => ReusableExperimentalFeatureCore(logger);
 
-	public static void ReusableResourceFound(this ILogger logger)
-	{
-		ReusableResourceFoundCore(logger);
-	}
+	public static void ReusableResourceFound(this ILogger logger) => ReusableResourceFoundCore(logger);
 
-	public static void ReusableResourceNotFound(this ILogger logger)
-	{
-		ReusableResourceNotFoundCore(logger);
-	}
+	public static void ReusableResourceNotFound(this ILogger logger) => ReusableResourceNotFoundCore(logger);
 
 	private static string GetOutput(ExecResult execResult)
 	{
@@ -397,12 +278,12 @@ internal static partial class Logging
 			return;
 		}
 
-		var lines = value
-			.Split(LineEndings, StringSplitOptions.RemoveEmptyEntries)
+		IEnumerable<string> lines = value
+			.Split(_lineEndings, StringSplitOptions.RemoveEmptyEntries)
 			.Select(line => "    " + line);
 
 		output.AppendLine();
 		output.AppendLine(CultureInfo.CurrentCulture, $"  {name}: ");
-		output.Append(string.Join(Environment.NewLine, lines));
+		output.AppendJoin(Environment.NewLine, lines);
 	}
 }
