@@ -32,6 +32,42 @@ public class CiJobTests
 
 	private const string OTHER_PLATFORMS_MESSAGE = "build-other-os: step 'Sample' is not a test step this job may hold";
 
+	// Three workflows of the shape the gate rule expects: the publishing one, the one of the branches and the called one.
+	private static readonly string _publishSample = string.Join(
+		'\n',
+		"jobs:",
+		"  test-berth:",
+		"    needs: build",
+		"  berth-runtimes:",
+		"    needs: validate-format",
+		"    uses: ./.github/workflows/berth-runtimes.yml",
+		"  pack:",
+		"    needs:",
+		"      - test-berth",
+		"      - berth-runtimes",
+		"    runs-on: ubuntu-24.04");
+
+	private static readonly string _branchSample = string.Join(
+		'\n',
+		"jobs:",
+		"  docker:",
+		"    runs-on: ubuntu-24.04",
+		"  runtimes:",
+		"    uses: ./.github/workflows/berth-runtimes.yml");
+
+	private static readonly string _runtimesSample = string.Join(
+		'\n',
+		"on:",
+		"  workflow_call:",
+		"jobs:",
+		"  wslc:",
+		"    runs-on: windows-2025",
+		"    steps:",
+		"      - name: Test",
+		"        if: always()",
+		"  wsl:",
+		"    runs-on: windows-2025");
+
 	/// <summary>
 	/// Verifies that every test step of the real workflow sits in the job of its product and that every test project of the Linux
 	/// solution filter has a step.
@@ -311,7 +347,7 @@ public class CiJobTests
 	public void ModuleLegs_OfTheRealBerthWorkflow_HoldEveryModuleThatCiMayRun()
 	{
 		// Arrange
-		string workflow = RepositoryFiles.ReadText(ProjectReferenceGraph.Instance.RepositoryRoot, CiJobRules.BERTH_WORKFLOW) ?? string.Empty;
+		string workflow = ReadWorkflow(CiJobRules.BERTH_RUNTIMES_WORKFLOW);
 		List<string> testProjects = ReadTestProjects(LINUX_FILTER_PATH);
 
 		// Act
@@ -376,7 +412,82 @@ public class CiJobTests
 			violations);
 	}
 
-	private static string ReadWorkflow() => RepositoryFiles.ReadText(ProjectReferenceGraph.Instance.RepositoryRoot, CiTimeoutRules.WORKFLOW) ?? string.Empty;
+	/// <summary>
+	/// Verifies that every job of Berth gates the packages: pack needs the call of the workflow of the runtimes and the job that runs what
+	/// the docker job runs, and no other workflow holds a job of Berth.
+	/// </summary>
+	[Fact]
+	public void BerthJobs_OfTheRealWorkflows_GatePack()
+	{
+		// Arrange
+		string publish = ReadWorkflow();
+		string branch = ReadWorkflow(CiJobRules.BERTH_WORKFLOW);
+		string runtimes = ReadWorkflow(CiJobRules.BERTH_RUNTIMES_WORKFLOW);
+		string folder = Path.Combine(ProjectReferenceGraph.Instance.RepositoryRoot, ".github", "workflows");
+
+		// Act
+		List<string> violations = CiJobRules.FindBerthGateViolations(publish, branch, runtimes);
+		List<string> berthWorkflows = [.. Directory.EnumerateFiles(folder, "berth*").Select(static file => Path.GetFileName(file)).Order(StringComparer.Ordinal)];
+
+		// Assert
+		Assert.Equal(["berth-runtimes.yml", "berth.yml"], berthWorkflows);
+		int jobs = CiTimeoutRules.ReadJobs(runtimes).Count;
+		Assert.True(jobs >= 8, $"The workflow of the runtimes has only {jobs} jobs.");
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("jobs of Berth that do not gate pack", violations));
+	}
+
+	/// <summary>Verifies that jobs that pack needs pass, with the needs of pack written as a block or in one line.</summary>
+	[Fact]
+	public void Rules_AcceptBerthJobsThatPackNeeds()
+	{
+		// Arrange
+		string inline = _publishSample.Replace("    needs:\n      - test-berth\n      - berth-runtimes", "    needs: [test-berth, berth-runtimes]", StringComparison.Ordinal);
+
+		// Act
+		List<string> block = CiJobRules.FindBerthGateViolations(_publishSample, _branchSample, _runtimesSample);
+		List<string> line = CiJobRules.FindBerthGateViolations(inline, _branchSample, _runtimesSample);
+
+		// Assert
+		Assert.NotEqual(_publishSample, inline);
+		Assert.Empty(block);
+		Assert.Empty(line);
+	}
+
+	/// <summary>Verifies that each way in which a job of Berth stops gating the packages is reported.</summary>
+	/// <param name="sample">The sample that is changed: <c>publish</c>, <c>branch</c> or <c>runtimes</c>.</param>
+	/// <param name="old">The text of the sample that is replaced.</param>
+	/// <param name="replacement">What replaces it.</param>
+	/// <param name="expected">The start of the one message.</param>
+	[Theory]
+	[InlineData("publish", "      - berth-runtimes\n", "", "pack: does not need berth-runtimes")]
+	[InlineData("publish", "      - test-berth\n", "", "pack: does not need test-berth")]
+	[InlineData("publish", "    uses: ./.github/workflows/berth-runtimes.yml", "    runs-on: ubuntu-24.04", ".github/workflows/build-and-publish.yml: no job calls")]
+	[InlineData("publish", "  pack:", "  publish:", "pack: the job is missing")]
+	[InlineData("publish", "  pack:", "  pack:\n    if: ${{ !cancelled() }}", "pack: has an if:")]
+	[InlineData("publish", "    needs: validate-format", "    needs: validate-format\n    if: github.event_name != 'release'", "berth-runtimes: has an if:")]
+	[InlineData("publish", "    needs: build", "    needs: build\n    if: false", "test-berth: has an if:")]
+	[InlineData("runtimes", "  wsl:", "  wsl:\n    if: github.event_name != 'release'", ".github/workflows/berth-runtimes.yml: the job wsl has an if:")]
+	[InlineData("runtimes", "        if: always()", "        continue-on-error: true", ".github/workflows/berth-runtimes.yml: continue-on-error")]
+	[InlineData("branch", "  docker:", "  extra:\n    runs-on: ubuntu-24.04\n  docker:", ".github/workflows/berth.yml: the job extra does not gate pack")]
+	public void Rules_ReportABerthJobThatDoesNotGatePack(string sample, string old, string replacement, string expected)
+	{
+		// Arrange
+		string Change(string name, string text) => name == sample ? text.Replace(old, replacement, StringComparison.Ordinal) : text;
+		string publish = Change("publish", _publishSample);
+		string branch = Change("branch", _branchSample);
+		string runtimes = Change("runtimes", _runtimesSample);
+
+		// Act
+		List<string> violations = CiJobRules.FindBerthGateViolations(publish, branch, runtimes);
+
+		// Assert
+		Assert.NotEqual(_publishSample + _branchSample + _runtimesSample, publish + branch + runtimes);
+		Assert.StartsWith(expected, Assert.Single(violations), StringComparison.Ordinal);
+	}
+
+	private static string ReadWorkflow() => ReadWorkflow(CiTimeoutRules.WORKFLOW);
+
+	private static string ReadWorkflow(string path) => RepositoryFiles.ReadText(ProjectReferenceGraph.Instance.RepositoryRoot, path) ?? string.Empty;
 
 	private static List<string> ReadTestProjects(string filterPath)
 	{

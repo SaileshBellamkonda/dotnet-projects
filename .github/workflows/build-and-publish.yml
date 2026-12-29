@@ -12,7 +12,8 @@ name: Build and publish
 # with --no-build, one test project at a time; the NetTiller projects run one trait category at a time (hermetic, Slow,
 # Docker), and the ContainerLab tier is split by lab family into jobs of its own (trait `Lab`), so no hosted runner runs two
 # test hosts or two lab families at once and no job has to fit the whole tier in its timeout. The `pack` job creates the
-# NuGet packages only after every other job has passed. Each job has its own timeout; the ContainerLab values are starting
+# NuGet packages only after every other job has passed, the jobs of Berth on its other runtimes included (job
+# `berth-runtimes`, which calls berth-runtimes.yml). Each job has its own timeout; the ContainerLab values are starting
 # points to be tuned from real runs (docs/dev/containerlab/integration-tier.md section 10.5). The hermetic legs of the NetTiller libraries, of the
 # TextExtract engine and of the TextExtract converter switch code coverage on (input `coverage: true` of the dotnet-test
 # action); the `coverage-gate` job gates the Cobertura files they write against coverage-thresholds.json
@@ -3486,6 +3487,14 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # The tests of Berth on the runtimes that test-berth does not cover. pack needs the call, so every job of the called
+  # workflow gates the packages: a failed or cancelled one fails the call, pack is then skipped, and publish with it. A
+  # hosted Windows runner that freezes is cancelled at the job's limit: run the failed jobs again.
+  berth-runtimes:
+    name: Runtimes
+    needs: validate-format
+    uses: ./.github/workflows/berth-runtimes.yml
+
   # The coverage gate: the Cobertura files of the legs that feed coverage-thresholds.json against its minimums (scripts/pwsh/Test-CoverageGate.ps1).
   # On a pull request the minimums of the base branch are the ratchet baseline: a lowered minimum fails.
   coverage-gate:
@@ -3547,6 +3556,7 @@ jobs:
       - test-logmgmt
       - test-servicenow
       - test-berth
+      - berth-runtimes
       - test-nettiller
       - test-nettiller-drivers
       - test-nettiller-engines
@@ -3604,9 +3614,10 @@ jobs:
         shell: pwsh
         run: ./scripts/pwsh/Test-PackageContent.ps1 -PackageDirectory artifacts/nupkg
 
-      # Not on pull requests: the token of a fork cannot write an attestation.
+      # Only for what comes from main, a release branch or a release: an attestation stays in a public log, so a manual run
+      # from another branch writes none. A pull request never does, as the token of a fork cannot write one.
       - name: Attest the build provenance of the packages
-        if: ${{ github.event_name != 'pull_request' }}
+        if: ${{ github.event_name == 'release' || (github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))) }}
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-path: artifacts/nupkg/*.nupkg
