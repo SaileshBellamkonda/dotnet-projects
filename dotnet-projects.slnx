@@ -45,6 +45,7 @@
     <Project Path="src/workflow/Abstractions/Workflow.Abstractions.csproj" />
     <Project Path="src/workflow/Workflow/Workflow.csproj" />
     <Project Path="src/workflow/Testing/Workflow.Testing.csproj" />
+    <Project Path="src/workflow/Triggers/Workflow.Triggers.csproj" />
     <Project Path="src/workflow/Analyzers/Workflow.Analyzers.csproj" />
   </Folder>
   <Folder Name="/src/workflow/Api/">
@@ -604,6 +605,7 @@
     <Project Path="test/workflow/Workflow.Tests.csproj" />
     <Project Path="test/workflow/Api/Workflow.Api.Tests.csproj" />
     <Project Path="test/workflow/Testing/Workflow.Testing.Tests.csproj" />
+    <Project Path="test/workflow/Triggers/Workflow.Triggers.Tests.csproj" />
     <Project Path="test/workflow/Analyzers/Workflow.Analyzers.Tests.csproj" />
   </Folder>
   <Folder Name="/test/workflow/Steps/">

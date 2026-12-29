@@ -706,6 +706,7 @@ jobs:
             test/workflow/Store/InMemory/Workflow.Store.InMemory.Tests.csproj
             test/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Tests.csproj
             test/workflow/Testing/Workflow.Testing.Tests.csproj
+            test/workflow/Triggers/Workflow.Triggers.Tests.csproj
             test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj
             test/workflow/Ui/Workflow.Ui.Tests.csproj
             test/workflow/Workflow.Tests.csproj
@@ -1579,6 +1580,14 @@ jobs:
         with:
           project: test/workflow/Testing/Workflow.Testing.Tests.csproj
           name: workflow-testing
+
+      - name: Workflow.Triggers.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Triggers/Workflow.Triggers.Tests.csproj
+          name: workflow-triggers
+          coverage: true
 
       - name: Workflow.Analyzers.Tests
         if: ${{ !cancelled() }}

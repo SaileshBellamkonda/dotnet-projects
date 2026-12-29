@@ -565,6 +565,7 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-ui-approvals` | `test-workflow` | `Workflow.Ui.Approvals.Tests` | the whole project |
 | `workflow-store-http` | `test-workflow-api` | `Workflow.Store.Http.Tests` | the whole project |
 | `workflow-store-inmemory` | `test-workflow` | `Workflow.Store.InMemory.Tests` | the whole project |
+| `workflow-triggers` | `test-workflow` | `Workflow.Triggers.Tests` | the whole project |
 | `workflow-api` | `test-workflow-api` | `Workflow.Api.Tests` | the whole project |
 | `workflow-analyzers` | `test-workflow` | `Workflow.Analyzers.Tests` | the whole project |
 | `dtfx-core` | `test-dtfx` | `DTFx.Core.Tests` | the whole project |
@@ -746,6 +747,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg workflow-ui-approvals test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj
   leg workflow-store-http test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj
   leg workflow-store-inmemory test/workflow/Store/InMemory/Workflow.Store.InMemory.Tests.csproj
+  leg workflow-triggers test/workflow/Triggers/Workflow.Triggers.Tests.csproj
   leg workflow-api test/workflow/Api/Workflow.Api.Tests.csproj
   leg workflow-analyzers test/workflow/Analyzers/Workflow.Analyzers.Tests.csproj
   leg dtfx-core test/dtfx/Core/DTFx.Core.Tests.csproj
