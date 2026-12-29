@@ -23,7 +23,9 @@ internal static class WorkflowApiSecurityExtensions
 	/// <param name="environment">The host environment, used to confine the authorization bypass to Development.</param>
 	/// <returns>The service collection, for chaining.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="services"/>, <paramref name="options"/>, or <paramref name="environment"/> is <see langword="null"/>.</exception>
-	/// <exception cref="InvalidOperationException">Authorization is disabled outside Development, or enabled without an authority.</exception>
+	/// <exception cref="InvalidOperationException">
+	/// Authorization is disabled outside Development, or enabled without an authority, or a setting cannot work.
+	/// </exception>
 	/// <remarks>
 	/// <strong>Both misconfigurations fail at startup rather than at request time.</strong> An API that boots with
 	/// every endpoint anonymous emits no error, no log line, and no symptom until someone notices the data is
@@ -41,7 +43,10 @@ internal static class WorkflowApiSecurityExtensions
 
 		// Registered even without authorization, where the decision route still records who decided. TryAdd, so a host's
 		// own registration wins whether it comes before or after this one.
-		services.TryAddSingleton<IWorkflowApprovalUserResolver, SubjectWorkflowApprovalUserResolver>();
+		services.TryAddSingleton<IWorkflowApprovalUserResolver>(new SubjectWorkflowApprovalUserResolver(options.Authentication));
+
+		// Also without authorization, where the claims still name who decided.
+		ValidateUserClaimTypes(options.Authentication);
 
 		if (options.Authentication.DisableAuthorization)
 		{
@@ -154,6 +159,39 @@ internal static class WorkflowApiSecurityExtensions
 		services.AddAuthorizationBuilder().AddPolicies(assertScopes: true);
 
 		return services;
+	}
+
+	/// <summary>
+	/// Refuses claim settings that would give nobody, or the wrong people, an approver id.
+	/// </summary>
+	/// <param name="authentication">The authentication options.</param>
+	/// <exception cref="InvalidOperationException">A claim type is blank or listed twice, or the approver id takes <c>oid</c> without <c>tid</c>.</exception>
+	private static void ValidateUserClaimTypes(WorkflowApiAuthenticationOptions authentication)
+	{
+		const string SECTION = WorkflowApiOptions.SECTION_NAME + ":Authentication";
+		ValidateClaimTypes(authentication.ApproverIdClaimTypes, $"{SECTION}:{nameof(WorkflowApiAuthenticationOptions.ApproverIdClaimTypes)}");
+		ValidateClaimTypes(authentication.RequiredUserClaimTypes, $"{SECTION}:{nameof(WorkflowApiAuthenticationOptions.RequiredUserClaimTypes)}");
+
+		// Claim types compare without regard to case, as a principal finds them.
+		if (authentication.ApproverIdClaimTypes.Contains("oid", StringComparer.OrdinalIgnoreCase)
+			&& !authentication.ApproverIdClaimTypes.Contains("tid", StringComparer.OrdinalIgnoreCase))
+		{
+			throw new InvalidOperationException(
+				$"{SECTION}:{nameof(WorkflowApiAuthenticationOptions.ApproverIdClaimTypes)} has oid without tid. An object id means something only inside its tenant, so list both.");
+		}
+	}
+
+	private static void ValidateClaimTypes(IReadOnlyList<string> claimTypes, string setting)
+	{
+		if (claimTypes.Any(string.IsNullOrWhiteSpace))
+		{
+			throw new InvalidOperationException($"{setting} holds a blank claim type. Name the claims, or leave the list empty.");
+		}
+
+		if (claimTypes.Distinct(StringComparer.OrdinalIgnoreCase).Count() != claimTypes.Count)
+		{
+			throw new InvalidOperationException($"{setting} lists a claim type twice.");
+		}
 	}
 
 	/// <summary>

@@ -1,0 +1,31 @@
+{
+  "version": "4",
+  "groupKey": "{}:{alertname=\"HighLatency\"}",
+  "truncatedAlerts": 0,
+  "status": "firing",
+  "receiver": "oncall",
+  "groupLabels": { "alertname": "HighLatency" },
+  "commonLabels": { "alertname": "HighLatency" },
+  "commonAnnotations": {},
+  "externalURL": "http://alertmanager.example:9093",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": { "alertname": "HighLatency", "severity": "low", "team": "web", "ticket": "INC0001" },
+      "annotations": {},
+      "startsAt": "2026-03-01T10:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://prometheus.example/graph",
+      "fingerprint": "3333333333333333"
+    },
+    {
+      "status": "resolved",
+      "labels": { "alertname": "HighLatency", "severity": "critical", "team": "db" },
+      "annotations": {},
+      "startsAt": "2026-03-01T09:00:00Z",
+      "endsAt": "2026-03-01T09:30:00Z",
+      "generatorURL": "http://prometheus.example/graph",
+      "fingerprint": "4444444444444444"
+    }
+  ]
+}

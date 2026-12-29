@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Configuration" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\foundation\Connections\Connections.csproj" />
+		<ProjectReference Include="..\..\..\..\src\workflow\Steps\Teams\Workflow.Steps.Teams.csproj" />
+		<ProjectReference Include="..\..\..\..\src\workflow\Store\ConformanceKit\Workflow.Store.ConformanceKit.csproj" />
+		<ProjectReference Include="..\Testing\Workflow.Steps.Testing.csproj" />
+	</ItemGroup>
+</Project>

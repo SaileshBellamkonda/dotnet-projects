@@ -42,6 +42,15 @@ internal static class WorkflowNameAccess
 		return patterns;
 	}
 
+	/// <summary>Drops what is kept for a request, for one whose caller is replaced.</summary>
+	/// <param name="context">The request.</param>
+	public static void Forget(HttpContext context)
+	{
+		ArgumentNullException.ThrowIfNull(context);
+
+		context.Items.Remove(ITEM);
+	}
+
 	private static async Task<IReadOnlyList<string>> ReadAsync(HttpContext context, string taskHub, CancellationToken cancellationToken)
 	{
 		if (context.RequestServices.GetService<WorkflowApiOptions>() is { Authentication.DisableAuthorization: true })

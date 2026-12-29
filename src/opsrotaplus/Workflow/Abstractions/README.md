@@ -1,7 +1,7 @@
 # GoldBull.OpsRotaPlus.Workflow.Abstractions
 
 The step contracts of an on-call workflow: which automation rule applies to a ticket, who is available next, which
-escalation level applies, how to notify on each channel, and the steps of the escalation workflow.
+escalation level applies, how to notify on each channel, and the steps of the escalation and alert intake workflows.
 `GoldBull.OpsRotaPlus.Workflow` implements them.
 
 In the namespace `GoldBull.OpsRotaPlus.Workflow`:
@@ -13,6 +13,7 @@ In the namespace `GoldBull.OpsRotaPlus.Workflow`:
 - `IOpsRotaPlusSmsStatusSteps`: the SMS status lookup, apart from the send steps, because not every SMS vendor can report
   a status.
 - `IOpsRotaPlusEscalationSteps`: the steps of the escalation workflow.
+- `IOpsRotaPlusIntakeSteps`: the steps of the alert intake workflow.
 
 Every method is a `V1` step of the Workflow engine, named `OpsRotaPlus/` and the method name without `Async`, so this
 package depends on `GoldBull.Workflow`.

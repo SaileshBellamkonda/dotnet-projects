@@ -1,0 +1,17 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Workflow.Steps.GitHub;
+
+/// <summary>The result of <c>GitHub/UpdateIssue</c>.</summary>
+/// <param name="Number">The number of the issue in the repository.</param>
+/// <param name="Url">The address of the issue in the browser.</param>
+/// <param name="State">The state of the issue, <c>open</c> or <c>closed</c>.</param>
+[SuppressMessage("Design", "CA1056:URI-like properties should not be strings", Justification = "Text that GitHub sent, with secrets taken out, which need not parse.")]
+[SuppressMessage("Design", "CA1054:URI-like parameters should not be strings", Justification = "Text that GitHub sent, with secrets taken out, which need not parse.")]
+public sealed record GitHubUpdateIssueResultV1(
+	long Number,
+	string Url,
+	string State) : BaseResult;

@@ -101,7 +101,8 @@ never copied into a delivery. `CheckHeaders` refuses a delivery before its secre
 
 ## Senders
 
-Senders must post JSON. A body that is not JSON, form encoding included, answers `415`.
+Senders must post JSON. A body that is not JSON, form encoding included, answers `415`. Half of a UTF-16 surrogate
+pair, as a text cut inside an emoji leaves, is read as `U+FFFD`. The signature is checked over the body as sent.
 
 ### GitHub
 

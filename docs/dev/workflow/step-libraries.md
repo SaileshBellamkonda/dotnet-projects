@@ -87,6 +87,9 @@ Rules for a library whose steps reach an external service. What a user of a conn
   `GoldBull.Connections.Abstractions`; the host registers the implementation. `Workflow.Steps.Connections` is the
   example. `Workflow.Steps.Ftp` shows a library whose client opens its own connections, so the address rules and limits
   of a connection do not reach it.
+- Call a vendor's REST API without its SDK: a thin client over the `HttpClient` of the connection, with source-generated
+  JSON. An SDK sends requests of its own, which pass by the authentication, limits and address rules of the connection.
+  The Slack, Teams, GitHub, GitLab, Azure DevOps and Jira libraries are built this way and add no package reference.
 - Mark every input member that names a connection with `[ConnectionName("<type>")]` and every secret one with
   `[SecretValue]`, then set `ConnectionsMarked = true` on `[Step]` or `[Workflow]`. The worker publishes it as true only
   when the derived input schema shows each mark. It is kept in the worker registry; the REST API does not return it and

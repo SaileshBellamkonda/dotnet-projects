@@ -40,5 +40,17 @@
   href: file-transfer.md
 - name: Running programs
   href: script.md
+- name: Slack messages and approval cards
+  href: collaboration-slack.md
+- name: Teams messages and approval cards
+  href: collaboration-teams.md
+- name: Approve from chat
+  href: collaboration-approvals.md
+- name: GitHub and GitLab steps
+  href: collaboration-source-control.md
+- name: Azure DevOps steps
+  href: collaboration-azure-devops.md
+- name: Jira steps
+  href: collaboration-jira.md
 - name: Store and observability
   href: store-and-observability.md

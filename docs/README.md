@@ -26,6 +26,12 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | [Workflow file steps](guide/workflow/files.md) | Read, change, pack and unpack files below configured roots |
 | [Workflow mail steps](guide/workflow/mail.md) | Send through SMTP or MailKit, sign in with OAuth2, search, read and move messages over IMAP |
 | [Workflow file transfer](guide/workflow/file-transfer.md) | SFTP and FTPS steps, host keys and certificates, what a retry and a link do |
+| [Workflow Slack steps](guide/workflow/collaboration-slack.md) | Create the Slack app, post messages, show approvals as cards |
+| [Workflow Teams steps](guide/workflow/collaboration-teams.md) | Set up a bot or a webhook, post messages, show approvals as cards |
+| [Workflow chat approvals](guide/workflow/collaboration-approvals.md) | Decide approvals from Slack or Teams: the user mapper, refusals, claims |
+| [Workflow GitHub and GitLab steps](guide/workflow/collaboration-source-control.md) | Least privilege connections, the steps, which calls may repeat |
+| [Workflow Azure DevOps steps](guide/workflow/collaboration-azure-devops.md) | Sign-in, limits, the steps, what Azure DevOps does with their text |
+| [Workflow Jira steps](guide/workflow/collaboration-jira.md) | Issues and service desk requests, sign-in, who sees a comment |
 | [Workflow script step](guide/workflow/script.md) | Run configured programs without a shell, and what that does not protect against |
 | [DTFx](guide/dtfx/index.md) | The Durable Task Framework stack: when to use it, authoring activities and orchestrations |
 | [NetTiller](guide/nettiller/index.md) | Network-device automation: core engine, drivers, transports, workflow steps, third-party packages |
@@ -36,7 +42,7 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | [ContainerLab](guide/containerlab/index.md) | Multi-node network test labs with containerlab |
 | [ITSM ticket dedup](guide/itsm-ticket-dedup/index.md) | Comparison rules, resolution, the ServiceNow adapter |
 | [LogMgmt](guide/logmgmt/index.md) | gRPC log service, PostgreSQL store, Serilog sink |
-| [OpsRotaPlus](guide/opsrotaplus/index.md) | On-call rota store, notification vendor adapters and the escalation workflow |
+| [OpsRotaPlus](guide/opsrotaplus/index.md) | On-call rota store, notification vendor adapters, the escalation workflow and the on-call service |
 | [SSH](guide/ssh/index.md) | Overview of the SSH libraries, their pages and their limits |
 | [SFTP over SSH](guide/ssh/sftp.md) | The SFTP client and server, their experimental diagnostic id and path rules |
 

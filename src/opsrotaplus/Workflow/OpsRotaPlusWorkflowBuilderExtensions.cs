@@ -5,6 +5,7 @@
 
 using GoldBull.Connections;
 using GoldBull.OpsRotaPlus.Workflow.Escalation;
+using GoldBull.OpsRotaPlus.Workflow.Intake;
 using GoldBull.OpsRotaPlus.Workflow.Internal;
 using GoldBull.Workflow;
 
@@ -118,6 +119,76 @@ public static class OpsRotaPlusWorkflowBuilderExtensions
 		services.AddSharedServices(configure);
 		services.TryAddTransient<IOpsRotaPlusAlertService, OpsRotaPlusAlertService>();
 		return services;
+	}
+
+	/// <summary>
+	/// Adds the intake workflow <c>OpsRotaPlus/IntakeAlert</c>, which turns a webhook delivery into alerts, and its steps.
+	/// </summary>
+	/// <param name="builder">The worker builder.</param>
+	/// <param name="configure">Sets the sources by hook name; wrong values stop the host at start.</param>
+	/// <returns>The <paramref name="builder"/>.</returns>
+	/// <remarks>
+	/// <para>
+	/// The host also calls <see cref="AddOpsRotaPlusSteps"/> and <see cref="AddOpsRotaPlusEscalationWorkflow"/>, which run
+	/// what the intake opens, and registers <see cref="IOpsRotaPlusDataOperations"/>, <see cref="IOpsRotaPlusAlertStore"/>,
+	/// <see cref="IOpsRotaPlusAlertIntakeStore"/>, <see cref="IOpsRotaPlusSlaStore"/> and a workflow client.
+	/// <see cref="IOpsRotaPlusAlertService"/> is added here.
+	/// </para>
+	/// <para>
+	/// A delivery that cannot be applied opens an alert in <see cref="OpsRotaPlusIntakeOptions.FailureAssignmentGroupId"/>.
+	/// Its dedup key is <c>intake:{hook}:{reason}:{yyyy-MM-dd}</c> with the UTC day of the failure, so there is at most one
+	/// for a hook and reason on a day, and an earlier one that is still unresolved does not take in today's failures.
+	/// Without one it is only logged, so the start fails when it is not set, unless
+	/// <see cref="OpsRotaPlusStepsOptions.AllowNoFallbackGroup"/> is set.
+	/// </para>
+	/// </remarks>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> or <paramref name="configure"/> is <see langword="null"/>.</exception>
+	public static IWorkflowWorkerBuilder AddOpsRotaPlusAlertIntake(this IWorkflowWorkerBuilder builder, Action<OpsRotaPlusIntakeOptions> configure)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentNullException.ThrowIfNull(configure);
+
+		IServiceCollection services = builder.Services;
+		services.AddOpsRotaPlusAlertService();
+		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<OpsRotaPlusIntakeOptions>, OpsRotaPlusIntakeOptionsValidator>());
+		services.AddOptions<OpsRotaPlusIntakeOptions>().Configure(configure).ValidateOnStart();
+		services.TryAddTransient<IOpsRotaPlusIntakeSteps, OpsRotaPlusIntakeSteps>();
+
+		return builder
+			.AddAnnotatedStepsFromInterface<IOpsRotaPlusIntakeSteps>()
+			.AddAnnotatedWorkflowsFrom(typeof(IntakeWorkflow));
+	}
+
+	/// <summary>
+	/// Puts a single use acknowledge link into pages, in place of the default message composer.
+	/// </summary>
+	/// <param name="builder">The worker builder.</param>
+	/// <param name="configure">Sets the public address and the channels; wrong values stop the host at start.</param>
+	/// <returns>The <paramref name="builder"/>.</returns>
+	/// <remarks>
+	/// <para>
+	/// The host registers <see cref="IOpsRotaPlusAcknowledgeTokenStore"/>. A link goes to one user by e-mail, SMS or push,
+	/// and on the channels of <see cref="OpsRotaPlusAcknowledgeLinkOptions.AcknowledgeLinkChannels"/>, while the alert is not
+	/// acknowledged. It works once, for 24 hours. The store holds only the hash of its token.
+	/// </para>
+	/// <para>
+	/// The call replaces whatever message composer is registered at this point, so a host with a composer of its own does not
+	/// call it. It may come before or after the other calls of this class.
+	/// </para>
+	/// </remarks>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> or <paramref name="configure"/> is <see langword="null"/>.</exception>
+	public static IWorkflowWorkerBuilder AddOpsRotaPlusAcknowledgeLinks(this IWorkflowWorkerBuilder builder, Action<OpsRotaPlusAcknowledgeLinkOptions> configure)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentNullException.ThrowIfNull(configure);
+
+		IServiceCollection services = builder.Services;
+		services.AddLogging();
+		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<OpsRotaPlusAcknowledgeLinkOptions>, OpsRotaPlusAcknowledgeLinkOptionsValidator>());
+		services.AddOptions<OpsRotaPlusAcknowledgeLinkOptions>().Configure(configure).ValidateOnStart();
+		services.Replace(ServiceDescriptor.Singleton<IOpsRotaPlusMessageComposer, AcknowledgeLinkComposer>());
+
+		return builder;
 	}
 
 	private static void AddSharedServices(this IServiceCollection services, Action<OpsRotaPlusStepsOptions>? configure)

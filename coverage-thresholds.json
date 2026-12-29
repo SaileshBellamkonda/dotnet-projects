@@ -8,6 +8,7 @@
     "*.Designer.cs"
   ],
   "ignoredPackages": [
+    "GoldBull.Apps.OpsRotaPlus.Server",
     "GoldBull.Apps.Workflow.Server",
     "GoldBull.Apps.Workflow.Wasm",
     "GoldBull.ContainerLab.Testing",
@@ -1290,6 +1291,64 @@
         }
       }
     },
+    "GoldBull.OpsRotaPlus.Alerts": {
+      "root": "src/opsrotaplus/Alerts",
+      "feeds": [
+        "opsrotaplus-alerts"
+      ],
+      "line": 98.3,
+      "branch": 99.2,
+      "folders": {
+        "(root)": {
+          "line": 97.1,
+          "branch": 100.0
+        },
+        "Internal": {
+          "line": 100.0,
+          "branch": 98.5
+        }
+      }
+    },
+    "GoldBull.OpsRotaPlus.Api": {
+      "root": "src/opsrotaplus/Api",
+      "feeds": [
+        "opsrotaplus-api"
+      ],
+      "line": 83.6,
+      "branch": 80.3,
+      "folders": {
+        "(root)": {
+          "line": 94.9,
+          "branch": 82.3
+        },
+        "Endpoints": {
+          "line": 85.6,
+          "branch": 78.0
+        },
+        "Internal": {
+          "line": 74.4,
+          "branch": 86.8
+        },
+        "Security": {
+          "line": 99.0,
+          "branch": 99.0
+        }
+      }
+    },
+    "GoldBull.OpsRotaPlus.Api.Client": {
+      "root": "src/opsrotaplus/Api/Client",
+      "feeds": [
+        "opsrotaplus-api"
+      ],
+      "line": 95.2,
+      "branch": 49.0,
+      "folders": {
+        "(root)": {
+          "line": 95.2,
+          "branch": 49.0
+        }
+      }
+    },
     "GoldBull.OpsRotaPlus.Notifications.AzureNotificationHubs": {
       "root": "src/opsrotaplus/Notifications/AzureNotificationHubs",
       "feeds": [
@@ -1473,6 +1532,10 @@
         "Escalation": {
           "line": 96.9,
           "branch": 94.8
+        },
+        "Intake": {
+          "line": 93.5,
+          "branch": 93.0
         },
         "Internal": {
           "line": 95.9,
@@ -1836,6 +1899,10 @@
           "line": 97.8,
           "branch": 89.0
         },
+        "Chat": {
+          "line": 96.9,
+          "branch": 89.7
+        },
         "Configuration": {
           "line": 99.0,
           "branch": 99.0
@@ -1873,6 +1940,24 @@
         "(root)": {
           "line": 93.8,
           "branch": 89.2
+        }
+      }
+    },
+    "GoldBull.Workflow.Steps.AzureDevOps": {
+      "root": "src/workflow/Steps/AzureDevOps",
+      "feeds": [
+        "workflow-steps-azuredevops"
+      ],
+      "line": 97.1,
+      "branch": 86.5,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Internal": {
+          "line": 96.8,
+          "branch": 85.9
         }
       }
     },
@@ -1968,6 +2053,42 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.GitHub": {
+      "root": "src/workflow/Steps/GitHub",
+      "feeds": [
+        "workflow-steps-github"
+      ],
+      "line": 94.5,
+      "branch": 79.9,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Internal": {
+          "line": 93.7,
+          "branch": 79.0
+        }
+      }
+    },
+    "GoldBull.Workflow.Steps.GitLab": {
+      "root": "src/workflow/Steps/GitLab",
+      "feeds": [
+        "workflow-steps-gitlab"
+      ],
+      "line": 97.4,
+      "branch": 85.7,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Internal": {
+          "line": 97.0,
+          "branch": 85.0
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Http": {
       "root": "src/workflow/Steps/Http",
       "feeds": [
@@ -1983,6 +2104,24 @@
         "Internal": {
           "line": 95.2,
           "branch": 91.3
+        }
+      }
+    },
+    "GoldBull.Workflow.Steps.Jira": {
+      "root": "src/workflow/Steps/Jira",
+      "feeds": [
+        "workflow-steps-jira"
+      ],
+      "line": 96.4,
+      "branch": 86.8,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Internal": {
+          "line": 95.9,
+          "branch": 86.1
         }
       }
     },
@@ -2041,6 +2180,24 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.Slack": {
+      "root": "src/workflow/Steps/Slack",
+      "feeds": [
+        "workflow-steps-slack"
+      ],
+      "line": 94.0,
+      "branch": 73.7,
+      "folders": {
+        "(root)": {
+          "line": 93.1,
+          "branch": 92.1
+        },
+        "Internal": {
+          "line": 94.4,
+          "branch": 69.5
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Ssh": {
       "root": "src/workflow/Steps/Ssh",
       "feeds": [
@@ -2057,6 +2214,24 @@
         "Internal": {
           "line": 47.5,
           "branch": 41.1
+        }
+      }
+    },
+    "GoldBull.Workflow.Steps.Teams": {
+      "root": "src/workflow/Steps/Teams",
+      "feeds": [
+        "workflow-steps-teams"
+      ],
+      "line": 96.0,
+      "branch": 90.0,
+      "folders": {
+        "(root)": {
+          "line": 93.5,
+          "branch": null
+        },
+        "Internal": {
+          "line": 97.0,
+          "branch": null
         }
       }
     },

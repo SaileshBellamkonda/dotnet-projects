@@ -71,7 +71,7 @@ internal static class WorkflowApprovalEndpoints
 					return WorkflowEndpoints.NameFilteringUnavailable();
 				}
 
-				IReadOnlyList<string> groups = await ReadCallerGroupsAsync(context, taskHub, cancellationToken).ConfigureAwait(false);
+				IReadOnlyList<string> groups = await WorkflowApprovalService.ReadCallerGroupsAsync(context, taskHub, cancellationToken).ConfigureAwait(false);
 
 				// A requested group only ever narrows the caller's own.
 				IReadOnlyList<string> wanted = groupName is { Length: > 0 }
@@ -108,7 +108,7 @@ internal static class WorkflowApprovalEndpoints
 				return TypedResults.Ok(new WorkflowApprovalPageResponse
 				{
 					// Checked again, so that a provider which ignored the filter cannot show another group's approval.
-					Approvals = [.. result.Approvals.Where(approval => IsAmong(wanted, approval)).Select(WorkflowApprovalResponse.From)],
+					Approvals = [.. result.Approvals.Where(approval => WorkflowApprovalService.IsAmong(wanted, approval)).Select(WorkflowApprovalResponse.From)],
 					ContinuationToken = result.ContinuationToken,
 				});
 			})
@@ -130,7 +130,7 @@ internal static class WorkflowApprovalEndpoints
 					return context.LacksApprovalStore(taskHub) ? ApprovalFacetUnavailable() : TypedResults.NotFound();
 				}
 
-				WorkflowApproval? approval = await FindForCallerAsync(context, taskHub, approvals, approvalId, cancellationToken).ConfigureAwait(false);
+				WorkflowApproval? approval = await WorkflowApprovalService.FindForCallerAsync(context, taskHub, approvals, approvalId, cancellationToken).ConfigureAwait(false);
 				return approval is null ? TypedResults.NotFound() : TypedResults.Ok(WorkflowApprovalResponse.From(approval));
 			})
 			.WithName("GetApproval")
@@ -160,12 +160,12 @@ internal static class WorkflowApprovalEndpoints
 						statusCode: StatusCodes.Status400BadRequest);
 				}
 
-				if (decision == ApprovalDecision.Deny && string.IsNullOrWhiteSpace(request.Reason))
+				if (WorkflowApprovalService.LacksRequiredReason(decision, request.Reason))
 				{
 					return TypedResults.Problem("A Deny decision requires a reason.", statusCode: StatusCodes.Status400BadRequest);
 				}
 
-				string? decidedBy = context.RequestServices.GetService<IWorkflowApprovalUserResolver>()?.GetUserId(context.User);
+				string? decidedBy = WorkflowApprovalService.GetDecider(context);
 
 				return await ResolveAsync(context, taskHub, approvals, approvalId, new ApprovalResult(decision, request.Reason), decidedBy, cancellationToken)
 					.ConfigureAwait(false);
@@ -196,13 +196,7 @@ internal static class WorkflowApprovalEndpoints
 		string? decidedBy,
 		CancellationToken cancellationToken)
 	{
-		// The group never changes, so checking it before the compare-and-set below leaves no gap.
-		if (await FindForCallerAsync(context, taskHub, approvals, approvalId, cancellationToken).ConfigureAwait(false) is null)
-		{
-			return TypedResults.NotFound();
-		}
-
-		WorkflowApprovalResolveResult outcome = await approvals.ResolveApprovalAsync(approvalId, result, decidedBy, cancellationToken)
+		WorkflowApprovalResolveResult outcome = await WorkflowApprovalService.ResolveAsync(context, taskHub, approvals, approvalId, result, decidedBy, cancellationToken)
 			.ConfigureAwait(false);
 
 		return outcome switch
@@ -220,71 +214,6 @@ internal static class WorkflowApprovalEndpoints
 				statusCode: StatusCodes.Status403Forbidden),
 		};
 	}
-
-	/// <summary>Reads an approval, if there is one with this id in one of the caller's groups.</summary>
-	/// <returns>A task completing with the approval, or <see langword="null"/>, which never says which of the two was missing.</returns>
-	private static async Task<WorkflowApproval?> FindForCallerAsync(
-		HttpContext context,
-		string taskHub,
-		IWorkflowApprovalClient approvals,
-		string approvalId,
-		CancellationToken cancellationToken)
-	{
-		if (string.IsNullOrWhiteSpace(approvalId))
-		{
-			return null;
-		}
-
-		IReadOnlyList<string> groups = await ReadCallerGroupsAsync(context, taskHub, cancellationToken).ConfigureAwait(false);
-		if (groups.Count == 0)
-		{
-			return null;
-		}
-
-		WorkflowApproval? approval = await approvals.GetApprovalAsync(approvalId, cancellationToken).ConfigureAwait(false);
-		if (approval is null || !IsAmong(groups, approval))
-		{
-			return null;
-		}
-
-		// The group rule came first and both must allow: an approval outside the caller's groups and one whose execution
-		// is hidden, missing or gone answer the same, so neither proves that the approval exists.
-		if (await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false) is { } patterns
-			&& (context.ResolveState(taskHub) is not { } state
-				|| !await WorkflowEndpoints.IsExecutionVisibleAsync(state, patterns, approval.Request.InstanceId, approval.Request.ExecutionId, cancellationToken).ConfigureAwait(false)))
-		{
-			return null;
-		}
-
-		return approval;
-	}
-
-	/// <summary>Asks the host's authorizer which groups the caller is in.</summary>
-	/// <returns>A task completing with the groups; none when no authorizer is registered.</returns>
-	private static async Task<IReadOnlyList<string>> ReadCallerGroupsAsync(HttpContext context, string taskHub, CancellationToken cancellationToken)
-	{
-		// Approvals stay closed until a host says who may decide them.
-		if (context.RequestServices.GetService<IWorkflowApprovalAuthorizer>() is not { } authorizer)
-		{
-			return [];
-		}
-
-		IReadOnlyList<string>? groups = await authorizer.GetGroupsAsync(context.User, taskHub, cancellationToken).ConfigureAwait(false);
-		return groups is null ? [] : [.. groups.Where(static name => !string.IsNullOrWhiteSpace(name))];
-	}
-
-	private static bool IsAmong(IReadOnlyList<string> groups, WorkflowApproval approval)
-		=> groups.Contains(approval.Request.GroupName, StringComparer.OrdinalIgnoreCase);
-
-	/// <summary>Resolves the hub's approval client, when the hub exists and its store keeps approvals.</summary>
-	private static IWorkflowApprovalClient? ResolveApprovals(this HttpContext context, string taskHub)
-		=> context.RequestServices.GetKeyedService<IWorkflowStore>(taskHub) is IWorkflowApprovalStore
-			? context.RequestServices.GetKeyedService<IWorkflowApprovalClient>(taskHub)
-			: null;
-
-	/// <summary>Tells a hub whose store keeps no approvals from a hub that is not there.</summary>
-	private static bool LacksApprovalStore(this HttpContext context, string taskHub)
-		=> context.RequestServices.GetKeyedService<IWorkflowStore>(taskHub) is not (null or IWorkflowApprovalStore);
 
 	private static ProblemHttpResult ApprovalFacetUnavailable()
 		=> TypedResults.Problem(

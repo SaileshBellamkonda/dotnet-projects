@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	OpsRotaPlus.Api.Tests
+	Tests of the API routes and their policies over in-memory fakes of the store and alert service, and of the client.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+		<PackageReference Include="Microsoft.AspNetCore.TestHost" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\opsrotaplus\Api\OpsRotaPlus.Api.csproj" />
+		<ProjectReference Include="..\..\..\src\opsrotaplus\Api\Client\OpsRotaPlus.Api.Client.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="Goldens/OpenApiContract.txt" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.AspNetCore.Builder" />
+		<Using Include="Microsoft.AspNetCore.Http" />
+		<Using Include="Microsoft.AspNetCore.Routing" />
+		<Using Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.OpsRotaPlus.Api.Security" />
+	</ItemGroup>
+</Project>

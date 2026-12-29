@@ -198,6 +198,14 @@ All three answer `501` when the hub's store does not implement `IWorkflowApprova
 They need a keyed `IWorkflowApprovalClient` per hub, which `AddWorkflowClient` registers. They honour the same opt-in
 CORS policy as the control plane.
 
+### Chat approval routes (opt-in)
+
+Mapped by `MapWorkflowChatApprovalApi` after `AddWorkflowChatApprovals`: `POST {prefix}/chat/slack` and
+`POST {prefix}/chat/teams`, for the buttons of an approval card. The routes ask for no credential of this API, also
+under a fallback policy. Their handlers verify the Slack signature or the Bot Connector token, and disabling
+authorization does not switch those checks off. The user that an `IWorkflowChatUserMapper` gives is then judged as the
+caller of `DecideApproval` is. See [Approve from chat](collaboration-approvals.md).
+
 ### Schedule routes (opt-in)
 
 Mapped when a host calls `MapWorkflowScheduleApi` (§1), for the people and services that manage
@@ -248,8 +256,8 @@ per route group above. Each requires a scope claim of the same name. Control-pla
 operation. The store and admin planes each have a single policy, because their caller is a worker's or provisioner's
 credential and not a varying human or service scope. `EndpointPolicyCoverageTests` enumerates
 every mapped endpoint and asserts it carries a policy, since the cost of fine-grained policies is that a new
-endpoint which forgets one would otherwise ship unprotected silently. The webhook route is the exception it accepts:
-it carries no policy, because its receiver verifies the sender.
+endpoint which forgets one would otherwise ship unprotected silently. The webhook route and the chat approval routes
+are the exceptions it accepts: they carry no policy, because their handlers verify the sender.
 
 Two server-side authentication handlers are implemented, selected per request by a policy scheme
 (`WorkflowApiSecurityExtensions.AddWorkflowApiSecurity`,
@@ -299,7 +307,10 @@ key with `workflow.store` alone is `403` on the instance's.
 **A decision needs a signed-in user.** An application's own token is a JWT too, so `workflow.approvals.decide` also asks
 `IWorkflowApprovalUserResolver` who the user is. The default takes the `sub` claim and refuses a token with
 `idtyp: app`, or whose subject is its own `client_id`, `azp`, `appid` or `cid`. Issuers differ in how they mark such a
-token: register a resolver of the host's own where the default would take one for a user.
+token: register a resolver of the host's own where the default would take one for a user. The default can also
+[name approvers by other claims](collaboration-approvals.md#4-name-approvers-by-claims) than `sub`
+(`ApproverIdClaimTypes`) and ask for claims that only a user token has (`RequiredUserClaimTypes`). With Microsoft Entra
+ID list `scp` there.
 
 **Approval groups.** A scope opens an approval route; `IWorkflowApprovalAuthorizer.GetGroupsAsync(caller, taskHub)` says
 which approvals it shows. It fails closed: with none registered every caller is in no group, and one that throws fails

@@ -34,7 +34,7 @@ public static class WorkflowObservabilityExtensions
 	/// plus ASP.NET Core request spans when <see cref="WorkflowObservabilityOptions.IncludeAspNetCoreInstrumentation"/>
 	/// is set (the default). Metrics collects both engine meters: <see cref="GoldBull.Workflow.Engine.WorkflowEngineMeter"/>
 	/// (dispatch/turn/step/entity instruments) and <see cref="GoldBull.Workflow.WorkflowInfrastructureMeter"/> (the
-	/// pre-built step libraries'). Neither provider exports anywhere unless
+	/// pre-built step libraries'), and the API's own meter, which counts refused chat decisions. Neither provider exports anywhere unless
 	/// <see cref="WorkflowObservabilityOptions.OtlpEndpoint"/> is set — an unconfigured call still lets an
 	/// in-process test listener (<see cref="System.Diagnostics.ActivityListener"/>/
 	/// <see cref="System.Diagnostics.Metrics.MeterListener"/>) observe the same signals without a live collector.
@@ -66,7 +66,7 @@ public static class WorkflowObservabilityExtensions
 			})
 			.WithMetrics(metrics =>
 			{
-				metrics.AddMeter(WorkflowEngineMeter.Instance.Name, WorkflowInfrastructureMeter.Instance.Name);
+				metrics.AddMeter(WorkflowEngineMeter.Instance.Name, WorkflowInfrastructureMeter.Instance.Name, WorkflowChatApprovalService.METER_NAME);
 
 				if (options.IncludeAspNetCoreInstrumentation)
 				{

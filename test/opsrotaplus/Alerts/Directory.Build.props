@@ -1,0 +1,17 @@
+<!--
+	test/opsrotaplus/Alerts/Directory.Build.props
+
+	Purpose:
+	- Imports the parent Directory.Build.props chain for shared/global settings.
+	- Sets the name the root namespace is derived from, GoldBull.OpsRotaPlus.Alerts.
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props chain.
+-->
+<Project>
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>OpsRotaPlus.Alerts</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>

@@ -165,9 +165,9 @@ public sealed class ClientContractParityTests
 	private static bool IsControlPlaneRoute(string route)
 		=> !route.Contains("/store/", StringComparison.Ordinal) && !IsAdminPlaneRoute(route) && !IsApprovalRoute(route) && !IsScheduleRoute(route) && !IsWebhookRoute(route);
 
-	/// <summary>Whether a published route receives webhooks, which outside senders call and no client of this API does.</summary>
+	/// <summary>Whether a published route receives webhooks or chat callbacks, which outside senders call and no client of this API does.</summary>
 	private static bool IsWebhookRoute(string route)
-		=> route.Contains("/{taskHub}/webhooks", StringComparison.Ordinal);
+		=> route.Contains("/{taskHub}/webhooks", StringComparison.Ordinal) || route.Contains("/api/chat/", StringComparison.Ordinal);
 
 	/// <summary>Whether a published route belongs to the admin plane.</summary>
 	private static bool IsAdminPlaneRoute(string route)

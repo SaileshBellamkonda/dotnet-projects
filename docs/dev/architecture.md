@@ -48,8 +48,8 @@ benchmark/         # Mirrors test/: benchmarks of the libraries, run by hand
 `TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the nine
 product folders holds that product's own contracts, implementations, and (where applicable) presentation
 projects. For example, `src/workflow/` alone contains the engine (`Workflow`, `Workflow.Abstractions`), its REST
-API and client (`Workflow.Api`, `Workflow.Api.Client`), eleven step libraries
-(`Workflow.Steps.{Connections,Crypto,Data,Files,Ftp,Http,Mail,Script,Ssh,Transform,Webhook}`), three storage providers (`Workflow.Store.{PostgreSQL,Http,InMemory}`, plus the
+API and client (`Workflow.Api`, `Workflow.Api.Client`), the step libraries
+(`Workflow.Steps.{AzureDevOps,Connections,Crypto,Data,Files,Ftp,GitHub,GitLab,Http,Jira,Mail,Script,Slack,Ssh,Teams,Transform,Webhook}`), three storage providers (`Workflow.Store.{PostgreSQL,Http,InMemory}`, plus the
 test-only `Workflow.Store.ConformanceKit`, a shared behavioural-contract suite run against each, not a provider
 itself), and two presentation projects (`Workflow.Ui`, the Blazor screens as a UI module for any shell, and
 `Workflow.Ui.Approvals`, the approval inbox that a host adds explicitly).
@@ -110,7 +110,7 @@ one only an `Apps.*` host consumes.
 | `nettiller` | `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Protocol.{NetConf,RestConf,Ssh,Telnet}`, `NetTiller.Templates.TextExtract`, `NetTiller.Drivers`, `NetTiller.Drivers.{Arista,Cisco,Fortinet,Frr,Huawei,Juniper,Linux,MikroTik,Nokia,PaloAlto,Vyos}`, `NetTiller.Health`, `NetTiller.Inventory`, `NetTiller.Inventory.Nautobot`, `NetTiller.Inventory.NetBox`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Management.Archive`, `NetTiller.Management.Archive.PostgreSQL`, `NetTiller.Management.Compliance`, `NetTiller.Management.Compliance.Baselines`, `NetTiller.Management.Compliance.Workflow`, `NetTiller.Management.Compliance.Workflow.{Abstractions,Steps}`, `NetTiller.Management.Compliance.DTFx`, `NetTiller.Management.Compliance.DTFx.{Abstractions,Activities}`, `NetTiller.Governance.{Approval,AuditChain,DenyLists,PolicyEngine}`, `NetTiller.Testing`, `NetTiller.ContainerLab`, `NetTiller.Workflow`, `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow.Steps`, `NetTiller.DTFx`, `NetTiller.DTFx.Abstractions`, `NetTiller.DTFx.Activities`, `NetTiller.Protocol.RestConf.Workflow.{Abstractions,Steps}`, `NetTiller.Protocol.RestConf.DTFx.{Abstractions,Activities}` |
 | `berth` | `Berth`, `Berth.Modules.<Name>`, `Berth.Xunit`, `Berth.XunitV3` |
 | `ssh` | `Ssh.Abstractions`, `Ssh.Protocol`, `Ssh.Client`, `Ssh.Server`, `Ssh.Sftp.Client`, `Ssh.Tunnels.Tcp`, `Ssh.Carriers.Tls`, `Ssh.Server.Policy` ([all of them](ssh/README.md)) |
-| `apps` | `Apps.Cli.MemoryCleaner`, `Apps.Cli.TextExtract`, `Apps.Workflow.Server`, `Apps.Workflow.Wasm` |
+| `apps` | `Apps.Cli.MemoryCleaner`, `Apps.Cli.TextExtract`, `Apps.OpsRotaPlus.Server`, `Apps.Workflow.Server`, `Apps.Workflow.Wasm` |
 
 Inside `nettiller`, a project that belongs to a family is named `NetTiller.<Area>.<Name>`: `NetTiller.Protocol.<Name>`,
 `NetTiller.Drivers.<Vendor>`, `NetTiller.Governance.<Feature>`, `NetTiller.Leasing.<Store>`,
@@ -390,7 +390,8 @@ the outer project, in `src/` and in `test/`.
   SDKs share) are shared plumbing and are not counted.
 - `ServiceNow.Api.Client` never references the workflow or the DTFx product, keeping it usable without pulling in either
   engine.
-- `Workflow.Api.Client` declares **no** `ProjectReference` at all: a thin, independently publishable Refit client.
+- `Workflow.Api.Client` and `OpsRotaPlus.Api.Client` declare **no** `ProjectReference` at all: thin, independently
+  publishable Refit clients.
 - No project under `src/berth` or `test/berth` reaches a `Docker.DotNet` or `Testcontainers` package
   (`BerthClientRuleTests`).
 - A database client whose licence is not permissive is reached by test projects only (`RestrictedClientRuleTests`).

@@ -8,8 +8,8 @@ using System.Security.Claims;
 namespace GoldBull.Web.WorkflowDemo;
 
 /// <summary>
-/// Who may decide an approval in the demo: whoever calls is in the one group that approves returns, in the orders hub
-/// only.
+/// Who may decide an approval in the demo: whoever calls, and whoever the chat table names, is in the one group that
+/// approves returns, in the orders hub only.
 /// </summary>
 /// <remarks>
 /// <strong>Do not use it in a real host</strong>, where it would hand the approvals of the group to everybody who gets
@@ -26,14 +26,22 @@ internal sealed class DemoApprovalAuthorizer : IWorkflowApprovalAuthorizer
 		=> Task.FromResult<IReadOnlyList<string>>(string.Equals(taskHub, DemoHubs.ORDERS, StringComparison.OrdinalIgnoreCase) ? [RETURNS_GROUP] : []);
 }
 
-/// <summary>Names the demo's one user on a decision, because its calls carry no identity.</summary>
+/// <summary>
+/// Names who decided: the demo user of a mapped chat user, and the demo's one user for everything else, because the
+/// calls of the screens and the REST API carry no identity.
+/// </summary>
 internal sealed class DemoApprovalUserResolver : IWorkflowApprovalUserResolver
 {
-	/// <summary>Who the demo records as the approver.</summary>
+	/// <summary>Who the demo records as the approver of a call without identity.</summary>
 	public const string USER_ID = "demo-user";
 
 	/// <inheritdoc/>
-	public string? GetUserId(ClaimsPrincipal caller) => USER_ID;
+	public string? GetUserId(ClaimsPrincipal caller)
+	{
+		ArgumentNullException.ThrowIfNull(caller);
+
+		return caller.Identity?.AuthenticationType == DemoChatUserMapper.AUTHENTICATION_TYPE ? caller.FindFirstValue("sub") : USER_ID;
+	}
 }
 
 /// <summary>

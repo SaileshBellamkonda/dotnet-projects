@@ -173,7 +173,7 @@ internal sealed class AlertServiceHost : IAsyncDisposable
 	}
 
 	// The first group has one level for one user, or none at all; the other group always has one.
-	private static IOpsRotaPlusDataOperations Data(bool withPolicy)
+	internal static IOpsRotaPlusDataOperations Data(bool withPolicy, IReadOnlySet<Guid>? assignmentGroups = null)
 	{
 		EscalationMatrix Level(Guid group) => new()
 		{
@@ -209,6 +209,19 @@ internal sealed class AlertServiceHost : IAsyncDisposable
 				["GetUserByIdAsync"] = _ => Task.FromResult<User?>(user),
 				["GetActiveUsersInGroupAsync"] = _ => Task.FromResult<IReadOnlyList<User>>([user]),
 				["GetActiveAutomationRulesAsync"] = _ => Task.FromResult<IReadOnlyList<AutomationRule>>([]),
+				["GetAssignmentGroupByIdAsync"] = arguments => Task.FromResult(assignmentGroups?.Contains((Guid)arguments[0]!) == false
+					? null
+					: new AssignmentGroup
+					{
+						Id = (Guid)arguments[0]!,
+						GroupId = "group",
+						GroupName = "Group",
+						Metadata = new JsonObject(),
+						IsActive = true,
+						LastRrIndex = 0,
+						CreatedAt = DateTime.UnixEpoch,
+						UpdatedAt = DateTime.UnixEpoch,
+					}),
 			},
 			out _);
 	}

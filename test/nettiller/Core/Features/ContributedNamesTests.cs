@@ -235,6 +235,20 @@ public sealed partial class ContributedNamesTests
 	[InlineData("crypto")]
 	[InlineData("Webhook")]
 	[InlineData("WEBHOOK")]
+	[InlineData("Slack")]
+	[InlineData("SLACK")]
+	[InlineData("Teams")]
+	[InlineData("TEAMS")]
+	[InlineData("GitHub")]
+	[InlineData("GITHUB")]
+	[InlineData("GitLab")]
+	[InlineData("GITLAB")]
+	[InlineData("AzureDevOps")]
+	[InlineData("AZUREDEVOPS")]
+	[InlineData("Jira")]
+	[InlineData("JIRA")]
+	[InlineData("JiraServiceDesk")]
+	[InlineData("JIRASERVICEDESK")]
 	public void Validate_WithAReservedPack_FindsTheReservedProblemOnly(string pack)
 	{
 		// Act

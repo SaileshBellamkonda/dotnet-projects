@@ -60,7 +60,7 @@ public sealed class SchemaVersionCheckDatabaseTests(OpsRotaPlusPostgreSqlContain
 			InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(() => host.StartAsync(ct)).ConfigureAwait(true);
 
 			Assert.Contains("version 0", exception.Message, StringComparison.Ordinal);
-			Assert.Contains("version 2", exception.Message, StringComparison.Ordinal);
+			Assert.Contains("version 3", exception.Message, StringComparison.Ordinal);
 			Assert.Contains("database/postgresql/opsrotaplus", exception.Message, StringComparison.Ordinal);
 			Assert.DoesNotContain("prerelease", exception.Message, StringComparison.OrdinalIgnoreCase);
 			Assert.DoesNotContain("rebuilt", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -68,23 +68,29 @@ public sealed class SchemaVersionCheckDatabaseTests(OpsRotaPlusPostgreSqlContain
 		}
 	}
 
-	// The store needs the alert objects and the on-call column of 00002-alerts.pgsql.
-	[Fact]
-	public async Task Host_AndHealthCheck_OnABaselineOnlyDatabase_RefuseIt()
+	// The store needs the objects of every script: the alerts of 00002 and the tokens of 00003.
+	[Theory]
+	[InlineData(1)]
+	[InlineData(2)]
+	public async Task Host_AndHealthCheck_OnADatabaseAtAnEarlierVersion_RefuseIt(int version)
 	{
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		ScratchDatabase database = await ScratchDatabase.CreateAsync(fixture.ConnectionString, ct).ConfigureAwait(true);
 		await using (database.ConfigureAwait(true))
 		{
 			await SchemaScripts.ReapplyAsync(database.DataSource, "core", ct).ConfigureAwait(true);
-			await SchemaScripts.RunAsync(database.DataSource, await File.ReadAllTextAsync(SchemaScripts.List("opsrotaplus")[0].Path, ct).ConfigureAwait(true), ct).ConfigureAwait(true);
+			foreach ((int _, string path) in SchemaScripts.List("opsrotaplus").Take(version))
+			{
+				await SchemaScripts.RunAsync(database.DataSource, await File.ReadAllTextAsync(path, ct).ConfigureAwait(true), ct).ConfigureAwait(true);
+			}
+
 			using SchemaCheckHost host = new(database.DataSource, static services => Register(services));
 
 			InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(() => host.StartAsync(ct)).ConfigureAwait(true);
 
 			Assert.Contains("'opsrotaplus'", exception.Message, StringComparison.Ordinal);
-			Assert.Contains("version 1", exception.Message, StringComparison.Ordinal);
-			Assert.Contains("version 2", exception.Message, StringComparison.Ordinal);
+			Assert.Contains($"version {version}", exception.Message, StringComparison.Ordinal);
+			Assert.Contains("version 3", exception.Message, StringComparison.Ordinal);
 			Assert.False(host.WorkerStarted);
 
 			ServiceCollection services = [];

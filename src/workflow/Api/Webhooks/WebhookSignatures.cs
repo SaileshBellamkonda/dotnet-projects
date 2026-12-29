@@ -56,7 +56,8 @@ internal static class WebhookSignatures
 		}
 		catch (Exception exception) when (exception is JsonException or InvalidOperationException)
 		{
-			// Not JSON, or an identifier that is no text: the receiver refuses such a body after this.
+			// Not JSON, which the receiver refuses, or a lone surrogate, where the body names the delivery: two identifiers
+			// that differ only in it would read the same.
 		}
 
 		return body;

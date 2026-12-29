@@ -147,7 +147,8 @@ Apps.*           → anything                    ✅  composition roots wire DI 
   - `Logging.Abstractions`, `Compliance.Abstractions`: exactly one (the matching `Microsoft.Extensions` abstractions
     package), no `ProjectReference`.
   - Each `OpsRotaPlus.Notifications.<Vendor>`: at most one vendor SDK.
-  - `ServiceNow.Api.Client` never references an engine product; `Workflow.Api.Client` has no `ProjectReference`.
+  - `ServiceNow.Api.Client` never references an engine product; `Workflow.Api.Client` and `OpsRotaPlus.Api.Client`
+    have no `ProjectReference`.
   - Under `src/berth` and `test/berth`: no `Docker.DotNet` or `Testcontainers` package, not even indirectly.
   - Database clients without a permissive licence (Db2, Oracle, Kusto, Firebird, SqlClient): test projects only.
   - `NetTiller.Core`: exactly four `Microsoft.Extensions` packages, one `InternalsVisibleTo`, no SSH library (only

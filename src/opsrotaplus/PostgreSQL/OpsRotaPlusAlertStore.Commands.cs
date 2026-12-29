@@ -35,7 +35,16 @@ internal sealed partial class OpsRotaPlusAlertStore
 		_ => throw new InvalidDataException($"A severity column of schema opsrotaplus holds the unrecognized label '{label}'."),
 	};
 
-	private static AlertStatus ParseStatus(string label) => label switch
+	private static string ToLabel(AlertStatus status) => status switch
+	{
+		AlertStatus.Open => "open",
+		AlertStatus.Acknowledged => "acknowledged",
+		AlertStatus.Unacknowledged => "unacknowledged",
+		AlertStatus.Resolved => "resolved",
+		_ => throw new ArgumentOutOfRangeException(nameof(status), status, "Unrecognized alert status."),
+	};
+
+	internal static AlertStatus ParseStatus(string label) => label switch
 	{
 		"open" => AlertStatus.Open,
 		"acknowledged" => AlertStatus.Acknowledged,
@@ -172,8 +181,6 @@ internal sealed partial class OpsRotaPlusAlertStore
 		return prior.Count == 0 ? null : ParseStatus(prior[0]);
 	}
 
-	[SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities",
-		Justification = "Every caller passes a literal statement of this class; values travel as parameters.")]
 	private async Task<TResult> ExecuteCommandAsync<TResult>(
 		string sql,
 		Action<NpgsqlParameterCollection> bind,
@@ -181,19 +188,14 @@ internal sealed partial class OpsRotaPlusAlertStore
 		string failureMessage,
 		CancellationToken cancellationToken)
 	{
-		NpgsqlCommand command = DataSource.CreateCommand(sql);
-		await using (command.ConfigureAwait(false))
+		try
 		{
-			bind(command.Parameters);
-			try
-			{
-				return await run(command).ConfigureAwait(false);
-			}
-			catch (Exception ex)
-			{
-				_logger?.LogException(failureMessage, ex);
-				throw;
-			}
+			return await OpsRotaPlusCommands.ExecuteAsync(DataSource, sql, bind, run, cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception ex)
+		{
+			_logger?.LogException(failureMessage, ex);
+			throw;
 		}
 	}
 

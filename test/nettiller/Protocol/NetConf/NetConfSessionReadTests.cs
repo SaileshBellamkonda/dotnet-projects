@@ -121,11 +121,19 @@ public sealed class NetConfSessionReadTests
 			connector.Server.Inject(NetConfServerFault.NoReply);
 		}
 
+		static bool IsClose(NetConfServerMessage entry) => entry.FromClient && entry.Text.Contains("close-session", StringComparison.Ordinal);
 		Task close = session.CloseAsync().AsTask();
+
+		// The server reads on its own thread, so the close must not time out before the request has arrived there.
+		while (!connector.Server.Log.Any(IsClose))
+		{
+			await Task.Delay(10, Token);
+		}
+
 		await time.AdvanceUntilCompletedAsync(close, TimeSpan.FromSeconds(1), maxSteps: 100);
 		await close;
 
-		Assert.Contains(connector.Server.Log, static entry => entry.FromClient && entry.Text.Contains("close-session", StringComparison.Ordinal));
+		Assert.Contains(connector.Server.Log, IsClose);
 		_ = await Assert.ThrowsAsync<DeviceConnectionException>(() => session.GetAsync(cancellationToken: Token));
 	}
 

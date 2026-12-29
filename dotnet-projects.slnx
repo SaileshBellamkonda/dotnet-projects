@@ -15,6 +15,9 @@
     <Project Path="src/apps/Cli/Ssh/Apps.Cli.Ssh.csproj" />
     <Project Path="src/apps/Cli/TextExtract/Apps.Cli.TextExtract.csproj" />
   </Folder>
+  <Folder Name="/src/apps/OpsRotaPlus/">
+    <Project Path="src/apps/OpsRotaPlus/Server/Apps.OpsRotaPlus.Server.csproj" />
+  </Folder>
   <Folder Name="/src/apps/Workflow/">
     <Project Path="src/apps/Workflow/Server/Apps.Workflow.Server.csproj" />
     <Project Path="src/apps/Workflow/Wasm/Apps.Workflow.Wasm.csproj" />
@@ -129,16 +132,22 @@
     <Project Path="src/workflow/Store/InMemory/Workflow.Store.InMemory.csproj" />
   </Folder>
   <Folder Name="/src/workflow/Steps/">
+    <Project Path="src/workflow/Steps/AzureDevOps/Workflow.Steps.AzureDevOps.csproj" />
     <Project Path="src/workflow/Steps/Connections/Workflow.Steps.Connections.csproj" />
     <Project Path="src/workflow/Steps/Crypto/Workflow.Steps.Crypto.csproj" />
     <Project Path="src/workflow/Steps/Data/Workflow.Steps.Data.csproj" />
     <Project Path="src/workflow/Steps/Files/Workflow.Steps.Files.csproj" />
     <Project Path="src/workflow/Steps/Ftp/Workflow.Steps.Ftp.csproj" />
+    <Project Path="src/workflow/Steps/GitHub/Workflow.Steps.GitHub.csproj" />
+    <Project Path="src/workflow/Steps/GitLab/Workflow.Steps.GitLab.csproj" />
     <Project Path="src/workflow/Steps/Http/Workflow.Steps.Http.csproj" />
+    <Project Path="src/workflow/Steps/Jira/Workflow.Steps.Jira.csproj" />
     <Project Path="src/workflow/Steps/Mail/Workflow.Steps.Mail.csproj" />
     <Project Path="src/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.csproj" />
     <Project Path="src/workflow/Steps/Script/Workflow.Steps.Script.csproj" />
+    <Project Path="src/workflow/Steps/Slack/Workflow.Steps.Slack.csproj" />
     <Project Path="src/workflow/Steps/Ssh/Workflow.Steps.Ssh.csproj" />
+    <Project Path="src/workflow/Steps/Teams/Workflow.Steps.Teams.csproj" />
     <Project Path="src/workflow/Steps/Transform/Workflow.Steps.Transform.csproj" />
     <Project Path="src/workflow/Steps/Webhook/Workflow.Steps.Webhook.csproj" />
   </Folder>
@@ -260,6 +269,9 @@
   </Folder>
   <Folder Name="/src/opsrotaplus/">
     <Project Path="src/opsrotaplus/Abstractions/OpsRotaPlus.Abstractions.csproj" />
+    <Project Path="src/opsrotaplus/Alerts/OpsRotaPlus.Alerts.csproj" />
+    <Project Path="src/opsrotaplus/Api/OpsRotaPlus.Api.csproj" />
+    <Project Path="src/opsrotaplus/Api/Client/OpsRotaPlus.Api.Client.csproj" />
     <Project Path="src/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.csproj" />
   </Folder>
   <Folder Name="/src/opsrotaplus/Workflow/">
@@ -403,6 +415,9 @@
     <Project Path="test/apps/Cli/Database/Apps.Cli.Database.Tests.csproj" />
     <Project Path="test/apps/Cli/Ssh/Apps.Cli.Ssh.Tests.csproj" />
     <Project Path="test/apps/Cli/TextExtract/Apps.Cli.TextExtract.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/apps/OpsRotaPlus/">
+    <Project Path="test/apps/OpsRotaPlus/Server/Apps.OpsRotaPlus.Server.Tests.csproj" />
   </Folder>
   <Folder Name="/test/apps/Workflow/">
     <Project Path="test/apps/Workflow/Server/Apps.Workflow.Server.Tests.csproj" />
@@ -611,6 +626,8 @@
     <Project Path="test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj" />
   </Folder>
   <Folder Name="/test/opsrotaplus/">
+    <Project Path="test/opsrotaplus/Alerts/OpsRotaPlus.Alerts.Tests.csproj" />
+    <Project Path="test/opsrotaplus/Api/OpsRotaPlus.Api.Tests.csproj" />
     <Project Path="test/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.Tests.csproj" />
   </Folder>
   <Folder Name="/test/opsrotaplus/Notifications/">
@@ -742,17 +759,23 @@
     <Project Path="test/workflow/Analyzers/Workflow.Analyzers.Tests.csproj" />
   </Folder>
   <Folder Name="/test/workflow/Steps/">
+    <Project Path="test/workflow/Steps/AzureDevOps/Workflow.Steps.AzureDevOps.Tests.csproj" />
     <Project Path="test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj" />
     <Project Path="test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj" />
     <Project Path="test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj" />
     <Project Path="test/workflow/Steps/Files/Workflow.Steps.Files.Tests.csproj" />
     <Project Path="test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj" />
+    <Project Path="test/workflow/Steps/GitHub/Workflow.Steps.GitHub.Tests.csproj" />
+    <Project Path="test/workflow/Steps/GitLab/Workflow.Steps.GitLab.Tests.csproj" />
     <Project Path="test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj" />
+    <Project Path="test/workflow/Steps/Jira/Workflow.Steps.Jira.Tests.csproj" />
     <Project Path="test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj" />
     <Project Path="test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj" />
     <Project Path="test/workflow/Steps/Mail/Testing/Workflow.Steps.Mail.Testing.csproj" />
     <Project Path="test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj" />
+    <Project Path="test/workflow/Steps/Slack/Workflow.Steps.Slack.Tests.csproj" />
     <Project Path="test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj" />
+    <Project Path="test/workflow/Steps/Teams/Workflow.Steps.Teams.Tests.csproj" />
     <Project Path="test/workflow/Steps/Transform/Workflow.Steps.Transform.Tests.csproj" />
     <Project Path="test/workflow/Steps/Webhook/Workflow.Steps.Webhook.Tests.csproj" />
     <Project Path="test/workflow/Steps/Testing/Workflow.Steps.Testing.csproj" />
