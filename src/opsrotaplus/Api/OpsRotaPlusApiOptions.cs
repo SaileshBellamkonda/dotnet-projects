@@ -23,6 +23,6 @@ public sealed class OpsRotaPlusApiOptions
 	public int AcknowledgeRequestsPerAddressPerMinute { get; set; } = 30;
 
 	/// <summary>Gets or sets how many requests the acknowledge link answers in a minute, from all addresses together.</summary>
-	/// <value>The limit for all addresses. The default is 600.</value>
-	public int AcknowledgeRequestsPerMinute { get; set; } = 600;
+	/// <value>The limit for all addresses. The default is 6000.</value>
+	public int AcknowledgeRequestsPerMinute { get; set; } = 6000;
 }

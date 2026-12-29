@@ -338,6 +338,23 @@ public sealed class AcknowledgeRouteTests : IDisposable
 		Assert.Empty(_tokens.Calls);
 	}
 
+	// Twenty addresses that each use their own limit must not use up what everybody shares.
+	[Fact]
+	public async Task ByDefault_AFloodFromManyAddresses_LeavesAPagedPersonTheLink()
+	{
+		using ApiHost host = await StartAsync().ConfigureAwait(true);
+		using HttpClient client = host.Client();
+
+		for (int request = 0; request < 600; request++)
+		{
+			await FromAsync(client, $"192.0.2.{1 + (request % 20)}").ConfigureAwait(true);
+		}
+
+		Assert.Equal(HttpStatusCode.OK, await FromAsync(client, "198.51.100.1").ConfigureAwait(true));
+		OpsRotaPlusApiOptions defaults = new();
+		Assert.Equal((30, 6000), (defaults.AcknowledgeRequestsPerAddressPerMinute, defaults.AcknowledgeRequestsPerMinute));
+	}
+
 	// Instrumentation writes the path, and so the token, into the request's activity before the route runs.
 	[Fact]
 	public async Task TheToken_IsInNoLogOfThisLibraryNoActivityTagAndNoAnswer()
