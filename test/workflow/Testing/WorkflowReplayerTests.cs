@@ -70,6 +70,22 @@ public sealed class WorkflowReplayerTests
 		Assert.Equal(WorkflowReplayOutcome.Replayed, replayer.Replay(history).Outcome);
 	}
 
+	// A host that resolves steps by a prefix or lists them from a source hands the replayer the same registrations.
+	[Fact]
+	public async Task Replay_WithAStepPrefixAndACatalogueSource_NeverBuildsThem()
+	{
+		WorkflowHistory history = await ReplayWorkflows.RecordAsync(Ct).ConfigureAwait(true);
+		WorkflowReplayer replayer = new(builder =>
+		{
+			ReplayWorkflows.Register()(builder);
+			builder
+				.AddStepPrefix("Tools/", static (_, _) => throw new InvalidOperationException("A prefixed step was built."))
+				.AddStepCatalogSource(static (_, _) => throw new InvalidOperationException("A catalogue source was built."));
+		});
+
+		Assert.Equal(WorkflowReplayOutcome.Replayed, replayer.Replay(history).Outcome);
+	}
+
 	[Fact]
 	public async Task Replay_AHistoryOfAHostWithItsOwnSerializer_ReadsItWithThatSerializer()
 	{
