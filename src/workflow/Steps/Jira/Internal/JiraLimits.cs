@@ -17,4 +17,7 @@ internal static class JiraLimits
 
 	/// <summary>The most items that one list of a result holds.</summary>
 	public const int MAX_ITEMS = 100;
+
+	/// <summary>The longest token of a next page that a result holds; one is never cut.</summary>
+	public const int MAX_TOKEN_LENGTH = 4096;
 }

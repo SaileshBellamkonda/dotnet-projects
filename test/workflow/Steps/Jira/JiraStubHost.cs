@@ -48,6 +48,14 @@ internal sealed class JiraStubHost : IDisposable, IConnectionSource, IConnection
 
 	public JiraClient Client { get; }
 
+	public IJiraSteps Steps => _services.GetRequiredService<IJiraSteps>();
+
+	/// <summary>Sets the base address of the connection, before the first request.</summary>
+	public string Address
+	{
+		set => _client.BaseAddress = new Uri(value);
+	}
+
 	public List<StubReply> Replies { get; }
 
 	/// <summary>Gets the requests that reached the service.</summary>
@@ -66,6 +74,8 @@ internal sealed class JiraStubHost : IDisposable, IConnectionSource, IConnection
 	public Exception? Failure { get; set; }
 
 	public static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+	public static StepRunContext Context(string stepName) => new() { Instance = new WorkflowInstanceId { InstanceId = "test" }, StepName = stepName };
 
 	public ValueTask<string?> ReadAsync(ConnectionDefinition connection, string key, CancellationToken cancellationToken)
 		=> ValueTask.FromResult(connection.GetOptional(key));

@@ -73,6 +73,10 @@ On an issue of a service management project, the customer can see a comment that
 
 ## Behavior
 
+- With an `IdempotencyKey`, `Jira/CreateIssue` gives the issue a label made from the key, and first searches the project
+  for an issue with it that the account of the connection created. The issue type needs the Labels field. The search of
+  Jira can lag behind a new issue, so a repeat soon after can still create a second one, and so can runs at the same
+  time.
 - A write is sent again only when Jira refuses it for its rate. A delay that the step cannot wait out fails the step
   with the failure property `retryAfterSeconds`.
 - A credential that Jira does not take fails the step, also when Jira answers with status 200.

@@ -111,6 +111,36 @@ public sealed class JiraRedactionTests
 		AssertNotLogged(host);
 	}
 
+	// Every text of an issue that the steps return, sent back as the secret itself. A secret that a document splits in two is whole again in the text.
+	[Fact]
+	public async Task ASecretInAnIssue_LeavesNoResultOfTheSteps()
+	{
+		string issue = $$$"""
+			{"id":"1","key":"OPS-12","fields":{"summary":"{{{TOKEN}}}","issuetype":{"name":"{{{BASIC}}}"},"status":{"name":"{{{TOKEN}}}"},
+			"labels":["{{{TOKEN}}}"],"description":{"type":"doc","version":1,"content":[{"type":"paragraph","content":[
+				{"type":"text","text":"{{{TOKEN[..4]}}}"},{"type":"text","text":"{{{TOKEN[4..]}}}","marks":[{"type":"strong"} ]} ]} ]} } }
+			""";
+		string found = $$$"""{"issues":[{{{issue}}}],"isLast":true}""";
+		using JiraStepsServer server = new(
+			JiraStepsServer.Reply("200 OK", issue, ECHO_HEADER), JiraStepsServer.Reply("200 OK", found, ECHO_HEADER));
+		using JiraConnectionHost host = new(server.Address);
+
+		JiraGetIssueResultV1 read = await host.Steps.GetIssueV1Async(
+			new JiraGetIssueRequestV1("jira", "OPS-12"), JiraStubHost.Context("Jira/GetIssue"), JiraConnectionHost.Cancel).ConfigureAwait(true);
+		JiraSearchIssuesResultV1 searched = await host.Steps.SearchIssuesV1Async(
+			new JiraSearchIssuesRequestV1("jira", "project = OPS"), JiraStubHost.Context("Jira/SearchIssues"), JiraConnectionHost.Cancel).ConfigureAwait(true);
+
+		Assert.Equal(REDACTED, read.Summary);
+		Assert.Equal(REDACTED, read.Description);
+		Assert.Equal(REDACTED, read.IssueType);
+		Assert.Equal(REDACTED, read.Status);
+		Assert.Equal([REDACTED], read.Labels);
+		Assert.Equal(REDACTED, Assert.Single(searched.Issues).Summary);
+		AssertHidden(JsonSerializer.Serialize(read));
+		AssertHidden(JsonSerializer.Serialize(searched));
+		AssertNotLogged(host);
+	}
+
 	private static void AssertHidden(string text)
 	{
 		Assert.DoesNotContain(TOKEN, text, StringComparison.Ordinal);

@@ -19,4 +19,8 @@ internal sealed record JiraErrorReply(JsonElement ErrorMessages, JsonElement Err
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(JiraErrorReply))]
 [JsonSerializable(typeof(JiraNode))]
+[JsonSerializable(typeof(JiraUserReply))]
+[JsonSerializable(typeof(JiraIssueReply))]
+[JsonSerializable(typeof(JiraSearchReply))]
+[JsonSerializable(typeof(JiraIssueWrite))]
 internal sealed partial class JiraJsonContext : JsonSerializerContext;

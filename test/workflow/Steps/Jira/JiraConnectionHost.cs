@@ -70,6 +70,8 @@ internal sealed class JiraConnectionHost : IDisposable
 
 	public JiraClient Client { get; }
 
+	public IJiraSteps Steps => _services.GetRequiredService<IJiraSteps>();
+
 	public static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
 	public Task<JiraReply<IssueReply>> ReadAsync()

@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
+
 using GoldBull.Workflow.Steps.Jira.Internal;
 
 namespace GoldBull.Workflow.Steps.Jira;
@@ -32,7 +34,11 @@ public static class WorkflowStepsJiraWorkerBuilderExtensions
 		ArgumentNullException.ThrowIfNull(builder);
 
 		string? key = Register(builder, serviceKey, STEP_PREFIX);
-		builder.Services.TryAddKeyedTransient<IJiraSteps>(key, static (provider, _) => new JiraSteps(Client<JiraSteps>(provider)));
+		builder.Services.TryAddKeyedTransient<IJiraSteps>(key, static (provider, _) => new JiraSteps(
+			Client<JiraSteps>(provider),
+			provider.GetRequiredService<JiraIdentities>(),
+			provider.GetRequiredService<JiraRecentIssues>(),
+			provider.GetService<IMeterFactory>()));
 
 		return builder.AddAnnotatedStepsFromInterface<IJiraSteps>(serviceKey);
 	}
@@ -82,6 +88,10 @@ public static class WorkflowStepsJiraWorkerBuilderExtensions
 			static provider => new JiraConnectionTester(
 				provider.GetRequiredService<IConnectionHttpClientProvider>(),
 				provider.GetService<TimeProvider>() ?? TimeProvider.System)));
+
+		// One of each, so that a connection is asked who it is once and every registration knows the new issues
+		builder.Services.TryAddSingleton(static provider => new JiraIdentities(provider.GetRequiredService<IConnectionSource>()));
+		builder.Services.TryAddSingleton<JiraRecentIssues>();
 
 		return key;
 	}

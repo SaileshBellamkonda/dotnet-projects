@@ -15,8 +15,13 @@ internal readonly record struct JiraCall(string Step, string Connection, string?
 /// <typeparam name="T">The type of the body.</typeparam>
 /// <param name="Body">The body as Jira sent it. Its strings go into a result only through <see cref="Text"/>.</param>
 /// <param name="Redaction">Takes the secrets of the connection out of what Jira sent.</param>
-internal sealed record JiraReply<T>(T Body, IConnectionRedaction Redaction)
+/// <param name="BaseAddress">The base address of the connection.</param>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Matches this repo's UPPER_SNAKE_CASE convention for const fields.")]
+internal sealed record JiraReply<T>(T Body, IConnectionRedaction Redaction, Uri BaseAddress)
 {
+	// Where a token with scopes goes, which says nothing about the address of the site
+	private const string GATEWAY_HOST = "api.atlassian.com";
+
 	/// <summary>Makes a string of the body fit for a result: the secrets of the connection are taken out and it is cut.</summary>
 	/// <param name="value">The string, or <see langword="null"/>.</param>
 	/// <param name="maxLength">The most UTF-16 characters to keep.</param>
@@ -24,4 +29,12 @@ internal sealed record JiraReply<T>(T Body, IConnectionRedaction Redaction)
 	public string? Text(string? value, int maxLength = JiraLimits.MAX_TEXT_LENGTH)
 		// Redacted before it is cut, so that half a secret does not survive
 		=> string.IsNullOrEmpty(value) ? null : JiraText.Cut(Redaction.Redact(value), maxLength);
+
+	/// <summary>Writes the address of an issue in the browser.</summary>
+	/// <param name="issueKey">The key of the issue, as <see cref="Text"/> gave it.</param>
+	/// <returns>The address, or <see langword="null"/> when the connection goes through the gateway, which does not say where the site is.</returns>
+	public string? BrowseUrl(string issueKey)
+		=> BaseAddress.Host.Equals(GATEWAY_HOST, StringComparison.OrdinalIgnoreCase)
+			? null
+			: Redaction.Redact($"{BaseAddress.AbsoluteUri.TrimEnd('/')}/browse/{Uri.EscapeDataString(issueKey)}");
 }

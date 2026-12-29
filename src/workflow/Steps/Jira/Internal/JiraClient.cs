@@ -49,7 +49,7 @@ internal sealed partial class JiraClient(
 		where TReply : class
 	{
 		Answer answer = await ExchangeAsync(call, HttpMethod.Get, path, content: null, cancellationToken).ConfigureAwait(false);
-		return new JiraReply<TReply>(Read(answer.Body, replyType) ?? throw NoResult(call), answer.Redaction);
+		return new JiraReply<TReply>(Read(answer.Body, replyType) ?? throw NoResult(call), answer.Redaction, answer.BaseAddress);
 	}
 
 	/// <summary>Changes something.</summary>
@@ -74,7 +74,7 @@ internal sealed partial class JiraClient(
 
 		Answer answer = await ExchangeAsync(call, method, path, content, cancellationToken).ConfigureAwait(false);
 		return new JiraReply<TReply?>(
-			answer.Body.Length == 0 ? null : Read(answer.Body, replyType) ?? throw NoResult(call), answer.Redaction);
+			answer.Body.Length == 0 ? null : Read(answer.Body, replyType) ?? throw NoResult(call), answer.Redaction, answer.BaseAddress);
 	}
 
 	/// <summary>The failure of an answer that does not hold what was asked for.</summary>
@@ -121,7 +121,7 @@ internal sealed partial class JiraClient(
 			IConnectionRedaction redaction = await redactor.CreateAsync(connection, request, cancellationToken).ConfigureAwait(false);
 
 			return response.IsSuccessStatusCode && !JiraRequestHeaders.NotSignedIn(response)
-				? new Answer(body, redaction)
+				? new Answer(body, redaction, client.BaseAddress!)
 				: throw Refusal(call, response, body, redaction);
 		}
 		catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException
@@ -241,5 +241,5 @@ internal sealed partial class JiraClient(
 	[LoggerMessage(EventId = 2431, Level = LogLevel.Warning, Message = "{Step} through the connection '{Connection}' failed: {Error}")]
 	private static partial void LogFailedCall(ILogger logger, string step, string connection, string error);
 
-	private sealed record Answer(byte[] Body, IConnectionRedaction Redaction);
+	private sealed record Answer(byte[] Body, IConnectionRedaction Redaction, Uri BaseAddress);
 }
