@@ -15,11 +15,15 @@ namespace GoldBull.Berth.Builders
 	using System.Threading;
 	using System.Threading.Tasks;
 
+	using GoldBull.Berth.Clients;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Images;
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Networks;
+	using GoldBull.Berth.Runtimes.Cli;
+	using GoldBull.Berth.Runtimes.Selection;
+	using GoldBull.Berth.Runtimes.Wslc;
 	using GoldBull.Berth.Volumes;
 
 	using JetBrains.Annotations;
@@ -543,6 +547,45 @@ namespace GoldBull.Berth.Builders
 			return WithConnectionStringProvider(new ConnectionStringProviderFactory<TContainerEntity, TConfigurationEntity>(connectionStringProviderFactory));
 		}
 
+		/// <summary>
+		/// Creates a network for a container of this builder, on the engine that this builder names.
+		/// </summary>
+		/// <remarks>
+		/// A module calls this in <see cref="AbstractBuilder{TBuilderEntity, TResourceEntity, TCreateResourceEntity, TConfigurationEntity}.Build" />,
+		/// when the configuration is complete. The network takes the runtime, the logger and the cleanup setting of this builder.
+		/// </remarks>
+		/// <returns>The network, which is not created yet.</returns>
+		protected INetwork CreateSidecarNetwork()
+		{
+			return WithSettingsOfThisBuilder(new NetworkBuilder()).Build();
+		}
+
+		/// <summary>
+		/// Configures the builder of a container that a module runs beside its own, so that both run on the same engine.
+		/// </summary>
+		/// <remarks>
+		/// A module calls this in <see cref="AbstractBuilder{TBuilderEntity, TResourceEntity, TCreateResourceEntity, TConfigurationEntity}.Build" />,
+		/// when the configuration is complete. The sidecar takes the runtime, the logger and the cleanup setting of this
+		/// builder. It takes pause support when this builder declares it, or when the container of this builder needs another
+		/// engine than <c>wslc</c> for another reason. Labels, parameter modifiers, the image pull policy and reuse stay with
+		/// the container of this builder.
+		/// </remarks>
+		/// <typeparam name="TSidecarBuilder">The type of the sidecar builder.</typeparam>
+		/// <typeparam name="TSidecarContainer">The type of the sidecar container.</typeparam>
+		/// <typeparam name="TSidecarConfiguration">The type of the sidecar configuration.</typeparam>
+		/// <param name="sidecar">The builder of the sidecar.</param>
+		/// <returns>The configured builder.</returns>
+		protected TSidecarBuilder ConfigureSidecar<TSidecarBuilder, TSidecarContainer, TSidecarConfiguration>(IContainerBuilder<TSidecarBuilder, TSidecarContainer, TSidecarConfiguration> sidecar)
+			where TSidecarBuilder : IContainerBuilder<TSidecarBuilder, TSidecarContainer, TSidecarConfiguration>
+			where TSidecarContainer : IContainer
+			where TSidecarConfiguration : IContainerConfiguration
+		{
+			ArgumentNullException.ThrowIfNull(sidecar);
+
+			var configured = WithSettingsOfThisBuilder(sidecar);
+			return NeedsPauseSupportOnSidecar() ? configured.WithPauseSupport() : configured;
+		}
+
 		/// <inheritdoc />
 		protected override TBuilderEntity Init()
 		{
@@ -620,6 +663,42 @@ namespace GoldBull.Berth.Builders
 		/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 		protected abstract TBuilderEntity Clone(IContainerConfiguration resourceConfiguration);
+
+		private TBuilder WithSettingsOfThisBuilder<TBuilder, TResource, TCreateResource>(IAbstractBuilder<TBuilder, TResource, TCreateResource> builder)
+			where TBuilder : IAbstractBuilder<TBuilder, TResource, TCreateResource>
+		{
+			var configuration = DockerResourceConfiguration;
+			var configured = builder.WithLogger(configuration.Logger);
+
+			if (configuration.Runtime != null)
+			{
+				configured = configured.WithRuntime(configuration.Runtime);
+			}
+
+			// A reused container has no session. What a module runs beside it keeps the default one, or nothing would remove it.
+			return configuration.Reuse == true
+				? configured
+				: configured.WithLabel(ResourceReaper.ResourceReaperSessionLabel, configuration.SessionId.ToString("D"));
+		}
+
+		// Pause support only chooses the engine, so it also carries the other reasons that move a container from wslc.
+		private bool NeedsPauseSupportOnSidecar()
+		{
+			var configuration = DockerResourceConfiguration;
+
+			if (configuration.PauseSupport == true)
+			{
+				return true;
+			}
+
+			if (RuntimeProvider.Get(configuration.Runtime).Name != WslcRuntime.RuntimeName)
+			{
+				return false;
+			}
+
+			var parameters = DockerContainerOperations.GetCreateParameters(configuration, includeEngineResources: false);
+			return RuntimeRouting.GetReasons(parameters, pauseSupport: false).Count > 0;
+		}
 
 		private TBuilderEntity WithPortForwarding()
 		{

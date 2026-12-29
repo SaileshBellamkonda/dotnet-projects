@@ -202,10 +202,13 @@ namespace GoldBull.Berth.Clients
 		/// Gets the container as it would be created, after the parameter modifiers of the builder.
 		/// </summary>
 		/// <param name="configuration">The container configuration.</param>
+		/// <param name="includeEngineResources">
+		/// <see langword="false" /> leaves out the networks, the mounts and the reuse hash, which need resources that exist.
+		/// </param>
 		/// <returns>The parameters.</returns>
-		internal static CreateContainerParameters GetCreateParameters(IContainerConfiguration configuration)
+		internal static CreateContainerParameters GetCreateParameters(IContainerConfiguration configuration, bool includeEngineResources = true)
 		{
-			var converter = new ContainerConfigurationConverter(configuration);
+			var converter = new ContainerConfigurationConverter(configuration, includeEngineResources);
 
 			var hostConfig = new HostConfig
 			{
@@ -237,7 +240,7 @@ namespace GoldBull.Berth.Clients
 				NetworkingConfig = networkingConfig,
 			};
 
-			if (configuration.Reuse.HasValue && configuration.Reuse.Value)
+			if (includeEngineResources && configuration.Reuse.HasValue && configuration.Reuse.Value)
 			{
 				createParameters.Labels.Add(TestcontainersClient.TestcontainersReuseHashLabel, configuration.GetReuseHash());
 			}

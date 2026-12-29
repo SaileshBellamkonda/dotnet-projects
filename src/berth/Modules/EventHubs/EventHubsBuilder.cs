@@ -165,10 +165,9 @@ public sealed class EventHubsBuilder : ContainerBuilder<EventHubsBuilder, EventH
 
 		// If the user has not provided an existing Azurite container instance,
 		// we configure one.
-		var network = new NetworkBuilder()
-			.Build();
+		var network = CreateSidecarNetwork();
 
-		var container = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.28.0")
+		var container = ConfigureSidecar(new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.28.0"))
 			.WithNetwork(network)
 			.WithNetworkAliases(AzuriteNetworkAlias)
 			.Build();

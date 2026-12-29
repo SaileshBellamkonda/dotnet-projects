@@ -85,14 +85,16 @@ public sealed class PlaywrightBuilder : ContainerBuilder<PlaywrightBuilder, Play
 	public override PlaywrightContainer Build()
 	{
 		Validate();
-		return new PlaywrightContainer(DockerResourceConfiguration);
+
+		// Made here, so that the network follows the runtime that the builder names.
+		var builder = DockerResourceConfiguration.Networks.Any() ? this : WithNetwork(CreateSidecarNetwork());
+		return new PlaywrightContainer(builder.DockerResourceConfiguration);
 	}
 
 	/// <inheritdoc />
 	protected override PlaywrightBuilder Init()
 	{
 		return base.Init()
-			.WithNetwork(new NetworkBuilder().Build())
 			.WithNetworkAliases(PlaywrightNetworkAlias)
 			.WithPortBinding(PlaywrightPort, true)
 			.WithEntrypoint("/bin/sh", "-c")

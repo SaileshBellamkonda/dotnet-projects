@@ -13,9 +13,11 @@ public sealed class WebDriverConfiguration : ContainerConfiguration
 	/// Initializes a new instance of the <see cref="WebDriverConfiguration" /> class.
 	/// </summary>
 	/// <param name="ffmpegContainer">The ffmpeg container.</param>
-	public WebDriverConfiguration(IContainer? ffmpegContainer = null)
+	/// <param name="ffmpegImage">The image of the container that records the video.</param>
+	public WebDriverConfiguration(IContainer? ffmpegContainer = null, string? ffmpegImage = null)
 	{
 		FFmpegContainer = ffmpegContainer;
+		FFmpegImage = ffmpegImage;
 	}
 
 	/// <summary>
@@ -58,10 +60,16 @@ public sealed class WebDriverConfiguration : ContainerConfiguration
 		: base(oldValue, newValue)
 	{
 		FFmpegContainer = BuildConfiguration.Combine(oldValue.FFmpegContainer, newValue.FFmpegContainer);
+		FFmpegImage = BuildConfiguration.Combine(oldValue.FFmpegImage, newValue.FFmpegImage);
 	}
 
 	/// <summary>
 	/// Gets the FFmpeg container.
 	/// </summary>
 	public IContainer? FFmpegContainer { get; }
+
+	/// <summary>
+	/// Gets the image of the container that records the video, or <see langword="null" /> without recording.
+	/// </summary>
+	public string? FFmpegImage { get; }
 }

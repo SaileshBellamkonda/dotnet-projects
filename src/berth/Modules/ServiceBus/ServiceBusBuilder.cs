@@ -167,10 +167,9 @@ public sealed class ServiceBusBuilder : ContainerBuilder<ServiceBusBuilder, Serv
 
 		// If the user has not provided an existing MSSQL container instance,
 		// we configure one.
-		var network = new NetworkBuilder()
-			.Build();
+		var network = CreateSidecarNetwork();
 
-		var container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04")
+		var container = ConfigureSidecar(new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04"))
 			.WithNetwork(network)
 			.WithNetworkAliases(DatabaseNetworkAlias)
 			.Build();

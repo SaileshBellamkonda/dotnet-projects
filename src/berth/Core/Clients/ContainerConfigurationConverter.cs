@@ -26,7 +26,7 @@ namespace GoldBull.Berth.Clients
 
 		private static readonly string[] Protocols = new[] { UdpProtocolSuffix, TcpProtocolSuffix, SctpProtocolSuffix };
 
-		public ContainerConfigurationConverter(IContainerConfiguration configuration)
+		public ContainerConfigurationConverter(IContainerConfiguration configuration, bool includeEngineResources = true)
 		{
 			Entrypoint = new ToCollection().Convert(configuration.Entrypoint)?.ToList();
 			Command = new ToCollection().Convert(configuration.Command)?.ToList();
@@ -35,8 +35,9 @@ namespace GoldBull.Berth.Clients
 			Labels = new ToDictionary().Convert(configuration.Labels)?.ToDictionary(item => item.Key, item => item.Value);
 			ExposedPorts = new ToExposedPorts().Convert(configuration.ExposedPorts)?.ToDictionary(item => item.Key, item => item.Value);
 			PortBindings = new ToPortBindings().Convert(configuration.PortBindings)?.ToDictionary(item => item.Key, item => item.Value);
-			Mounts = new ToMounts().Convert(configuration.Mounts)?.ToList();
-			Networks = new ToNetworks(configuration).Convert(configuration.Networks)?.ToDictionary(item => item.Key, item => item.Value);
+			// A network and a volume have a name only after they were created.
+			Mounts = new ToMounts().Convert(includeEngineResources ? configuration.Mounts : [])?.ToList();
+			Networks = new ToNetworks(configuration).Convert(includeEngineResources ? configuration.Networks : [])?.ToDictionary(item => item.Key, item => item.Value);
 		}
 
 		public IList<string>? Entrypoint { get; }

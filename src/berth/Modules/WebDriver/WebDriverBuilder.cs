@@ -168,23 +168,32 @@ public sealed class WebDriverBuilder : ContainerBuilder<WebDriverBuilder, WebDri
 	/// <returns>A configured instance of <see cref="WebDriverBuilder" />.</returns>
 	public WebDriverBuilder WithRecording(string ffmpegImage = FFmpegImage)
 	{
-		var ffmpegContainer = new ContainerBuilder(ffmpegImage)
-			.WithNetwork(DockerResourceConfiguration.Networks.Single())
-#pragma warning disable CS0618 // The copied code uses the obsolete member.
-			.WithNetworkAliases(FFmpegNetworkAlias)
-#pragma warning restore CS0618
-			.WithEnvironment("FILE_NAME", Path.GetFileName(VideoFilePath))
-			.WithEnvironment("DISPLAY_CONTAINER_NAME", WebDriverNetworkAlias)
-			.Build();
-
-		return Merge(DockerResourceConfiguration, new WebDriverConfiguration(ffmpegContainer: ffmpegContainer));
+		return Merge(DockerResourceConfiguration, new WebDriverConfiguration(ffmpegImage: ffmpegImage));
 	}
 
 	/// <inheritdoc />
 	public override WebDriverContainer Build()
 	{
 		Validate();
-		return new WebDriverContainer(DockerResourceConfiguration);
+
+		// The network and the recording container are made here, so that they follow the complete configuration.
+		var builder = DockerResourceConfiguration.Networks.Any() ? this : WithNetwork(CreateSidecarNetwork());
+
+		if (builder.DockerResourceConfiguration.FFmpegImage is { } ffmpegImage)
+		{
+			var ffmpegContainer = builder.ConfigureSidecar(new ContainerBuilder(ffmpegImage))
+				.WithNetwork(builder.DockerResourceConfiguration.Networks.Single())
+#pragma warning disable CS0618 // The copied code uses the obsolete member.
+				.WithNetworkAliases(FFmpegNetworkAlias)
+#pragma warning restore CS0618
+				.WithEnvironment("FILE_NAME", Path.GetFileName(VideoFilePath))
+				.WithEnvironment("DISPLAY_CONTAINER_NAME", WebDriverNetworkAlias)
+				.Build();
+
+			builder = Merge(builder.DockerResourceConfiguration, new WebDriverConfiguration(ffmpegContainer: ffmpegContainer));
+		}
+
+		return new WebDriverContainer(builder.DockerResourceConfiguration);
 	}
 
 	/// <inheritdoc />
@@ -194,7 +203,6 @@ public sealed class WebDriverBuilder : ContainerBuilder<WebDriverBuilder, WebDri
 #pragma warning disable CS0618 // The copied code uses the obsolete member.
 			.WithBrowser(WebDriverBrowser.Chrome)
 #pragma warning restore CS0618
-			.WithNetwork(new NetworkBuilder().Build())
 			.WithNetworkAliases(WebDriverNetworkAlias)
 			.WithPortBinding(WebDriverPort, true)
 			.WithPortBinding(VncServerPort, true)
