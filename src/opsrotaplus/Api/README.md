@@ -63,3 +63,7 @@ The token is in the path, so the host has to keep it out of logs:
 
 The route replaces the path tags of the request activity (`url.path`, `url.full` and the older names) with the route
 template.
+
+## Documentation
+
+[OpsRotaPlus on-call service](https://saileshbellamkonda.github.io/dotnet-projects/opsrotaplus/service.html)

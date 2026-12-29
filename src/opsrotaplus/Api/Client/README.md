@@ -34,3 +34,7 @@ if (open.IsSuccessStatusCode)
 - No authentication is added for you.
 - A refused or failed request is a response with its status code, not an exception.
 - Without a host's container, `OpsRotaPlusApiClientFactory.Create(httpClient)` makes a client over your own `HttpClient`.
+
+## Documentation
+
+[Calling the API](https://saileshbellamkonda.github.io/dotnet-projects/opsrotaplus/alert-sources.html#calling-the-api)

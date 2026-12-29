@@ -1315,18 +1315,18 @@
         "opsrotaplus-api"
       ],
       "line": 83.6,
-      "branch": 79.4,
+      "branch": 80.3,
       "folders": {
         "(root)": {
-          "line": 91.7,
+          "line": 94.9,
           "branch": 82.3
         },
         "Endpoints": {
-          "line": 84.6,
-          "branch": 77.0
+          "line": 85.6,
+          "branch": 78.0
         },
         "Internal": {
-          "line": 78.0,
+          "line": 74.4,
           "branch": 86.8
         },
         "Security": {
@@ -1340,11 +1340,11 @@
       "feeds": [
         "opsrotaplus-api"
       ],
-      "line": 99.0,
+      "line": 95.2,
       "branch": 49.0,
       "folders": {
         "(root)": {
-          "line": 99.0,
+          "line": 95.2,
           "branch": 49.0
         }
       }

@@ -98,13 +98,15 @@ internal static class AlertEndpoints
 		AlertSeverity? severity = errors.Name<AlertSeverity>("severity", request.Severity);
 
 		// A body can give null for a required member.
-		if (request.DedupKey is { Length: > MAX_DEDUP_KEY_LENGTH })
+		string dedupKey = request.DedupKey ?? string.Empty;
+
+		if (dedupKey.Length > MAX_DEDUP_KEY_LENGTH)
 		{
 			errors.Add("dedupKey", $"The value is longer than {MAX_DEDUP_KEY_LENGTH.ToString(CultureInfo.InvariantCulture)} characters.");
 		}
 
 		// The service reports its own failures under these keys, and an alert opened first would take such a report in.
-		if (request.DedupKey?.StartsWith(RESERVED_DEDUP_KEY_PREFIX, StringComparison.OrdinalIgnoreCase) == true)
+		if (dedupKey.StartsWith(RESERVED_DEDUP_KEY_PREFIX, StringComparison.OrdinalIgnoreCase))
 		{
 			errors.Add("dedupKey", $"Keys that start with '{RESERVED_DEDUP_KEY_PREFIX}' are reserved for the service.");
 		}
@@ -123,7 +125,7 @@ internal static class AlertEndpoints
 			new AlertOpenRequest
 			{
 				AssignmentGroupId = request.AssignmentGroupId,
-				DedupKey = request.DedupKey,
+				DedupKey = dedupKey,
 				Data = request.Data ?? new JsonObject(),
 				Severity = severity
 			},
