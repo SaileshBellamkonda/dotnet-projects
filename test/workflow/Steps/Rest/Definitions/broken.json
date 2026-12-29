@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "name": "broken",
+  "version": 1,
+  "connectionType": "http",
+  "owner": "nobody",
+  "operations": { "get": { "method": "GET", "path": "v1" } }
+}
