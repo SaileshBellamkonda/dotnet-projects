@@ -19,14 +19,15 @@ namespace GoldBull.Workflow.Steps.Mail.Internal;
 ///   <item>SMTP email delivery with SSL/TLS encryption support</item>
 ///   <item>HTML-to-plain-text conversion using configurable options</item>
 ///   <item>OpenTelemetry metrics for email send operations and conversions</item>
-///   <item>Support for To, CC, and Reply-To recipients</item>
+///   <item>Support for To, CC, and Reply-To recipients, and in version 2 for Bcc recipients and attachments</item>
 ///   <item>Automatic exception handling with conversion to <see cref="StepFailureException"/></item>
 /// </list>
 /// </para>
 /// <para>
 /// Exception handling:
 /// All SMTP errors (authentication failures, network errors, server rejections) are caught, logged, and re-thrown as
-/// <see cref="StepFailureException"/> to enable workflow error handling and retry policies.
+/// <see cref="StepFailureException"/> to enable workflow error handling and retry policies. The password of the credential is
+/// taken out of what is logged and thrown.
 /// </para>
 /// <para>
 /// Telemetry:
@@ -40,7 +41,7 @@ namespace GoldBull.Workflow.Steps.Mail.Internal;
 /// <seealso href="https://learn.microsoft.com/en-us/dotnet/api/system.net.mail.smtpclient"/>
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes",
 	Justification = "This class is instantiated via reflection by the Workflow runtime and used as the implementation of IEmailSteps, so it is not actually unused.")]
-internal sealed class SmtpEmailSteps : IEmailSteps
+internal sealed partial class SmtpEmailSteps : IEmailSteps
 {
 	/// <summary>
 	/// Gets the meter instance for collecting telemetry metrics across all email operations.
@@ -78,14 +79,17 @@ internal sealed class SmtpEmailSteps : IEmailSteps
 	/// </summary>
 	private readonly UpDownCounter<long> _activeEmailToTextV1;
 
-	/// <summary>
-	/// Gets the shared HTML-to-text conversion options used for all conversion operations.
-	/// </summary>
-	private static readonly HtmlToTextOptions _htmlToTextOptions = new()
-	{
-		Wordwrap = 1024,
-		PreserveNewlines = false
-	};
+	/// <summary>Gets the meter instance of the instruments of <see cref="SendEmailV2Async"/>.</summary>
+	private readonly Meter _meterV2;
+
+	/// <summary>Counts the <see cref="SendEmailV2Async"/> attempts, on the instrument name of version 1.</summary>
+	private readonly Counter<long> _sendEmailRunCountV2;
+
+	/// <summary>Counts the <see cref="SendEmailV2Async"/> attempts that failed, on the instrument name of version 1.</summary>
+	private readonly Counter<long> _sendEmailFailureCountV2;
+
+	/// <summary>Tracks the <see cref="SendEmailV2Async"/> operations in progress, on the instrument name of version 1.</summary>
+	private readonly UpDownCounter<long> _activeSendEmailV2;
 
 	/// <summary>
 	/// Gets the SMTP server configuration settings.
@@ -135,26 +139,10 @@ internal sealed class SmtpEmailSteps : IEmailSteps
 		_emailToTextCountV1 = _meterV1.CreateCounter<long>("step.email_to_text.runs");
 		_activeEmailToTextV1 = _meterV1.CreateUpDownCounter<long>("step.email_to_text.active");
 		_activeSendEmailV1 = _meterV1.CreateUpDownCounter<long>("step.send_email.active");
-	}
-
-	/// <summary>
-	/// Initializes static members of the <see cref="SmtpEmailSteps"/> class, configuring HTML-to-text conversion options.
-	/// </summary>
-	/// <remarks>
-	/// <para>
-	/// This static constructor configures the shared <see cref="_htmlToTextOptions"/> instance with formatting rules
-	/// for converting HTML email content to plain text, including paragraph formatting, horizontal rules, and table handling.
-	/// </para>
-	/// </remarks>
-	static SmtpEmailSteps()
-	{
-		_htmlToTextOptions.P.Options.LeadingLineBreaks = 1;
-		_htmlToTextOptions.P.Options.TrimEmptyLines = true;
-		_htmlToTextOptions.P.Options.TrailingLineBreaks = 0;
-		_htmlToTextOptions.Hr.Options.Length = 10;
-		_htmlToTextOptions.Hr.Options.LeadingLineBreaks = 1;
-		_htmlToTextOptions.Hr.Options.TrailingLineBreaks = 0;
-		_htmlToTextOptions.Table.Format = "dataTable";
+		_meterV2 = meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V2") ?? WorkflowInfrastructureMeter.Instance;
+		_sendEmailRunCountV2 = _meterV2.CreateCounter<long>("step.send_email.runs");
+		_sendEmailFailureCountV2 = _meterV2.CreateCounter<long>("step.send_email.failures");
+		_activeSendEmailV2 = _meterV2.CreateUpDownCounter<long>("step.send_email.active");
 	}
 
 	/// <inheritdoc/>
@@ -164,27 +152,7 @@ internal sealed class SmtpEmailSteps : IEmailSteps
 		try
 		{
 			_emailToTextCountV1.Add(1);
-			StringBuilder stringBuilder = new();
-			// Add sender information
-			stringBuilder.AppendFormat(CultureInfo.CurrentCulture, "From: {0}\n", request.From);
-			// Add recipient information
-			stringBuilder.AppendFormat(CultureInfo.CurrentCulture, "To: {0}\n", string.Join(", ", request.To));
-			// Add CC information if present
-			if (request.Cc?.Any() == true)
-			{
-				stringBuilder.AppendFormat(CultureInfo.CurrentCulture, "CC: {0}\n", string.Join(", ", request.Cc));
-			}
-			// Add subject
-			stringBuilder.AppendFormat(CultureInfo.CurrentCulture, "Subject: {0}\n", request.Subject);
-			stringBuilder.AppendLine();
-			// Add body, converting HTML to text if necessary
-			if (!string.IsNullOrWhiteSpace(request.Body))
-			{
-				HtmlToTextConverter converter = new();
-				string message = request.IsBodyHtml ? converter.Convert(request.Body, _htmlToTextOptions) : request.Body;
-				stringBuilder.AppendLine(message);
-			}
-			return Task.FromResult(stringBuilder.ToString());
+			return Task.FromResult(EmailText.Format(request));
 		}
 		finally
 		{
@@ -231,7 +199,7 @@ internal sealed class SmtpEmailSteps : IEmailSteps
 	/// <exception cref="OperationCanceledException">
 	/// Thrown, unwrapped, when the <paramref name="cancellationToken"/> is canceled, so the dispatcher can tell an abort or attempt timeout from a step failure.
 	/// </exception>
-	public async Task SendEmailV1Async(EmailNotificationDataV1 request, CancellationToken cancellationToken = default)
+	public async Task SendEmailV1Async(EmailNotificationDataV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
 		_activeSendEmailV1.Add(1);
 		_sendEmailRunCountV1.Add(1);
@@ -293,8 +261,10 @@ internal sealed class SmtpEmailSteps : IEmailSteps
 		{
 			// Count, log and rethrow as step failure
 			_sendEmailFailureCountV1.Add(1);
-			_logger?.LogException(ex.Message, ex);
-			throw new StepFailureException(ex.Message, ex);
+			StepFailureException failure = EmailSendFailure.Create(ex, _smtpSettings.Credential);
+			// Without the inner exception, which is left out when it holds the password, the redacted failure is logged
+			_logger?.LogException(failure.Message, failure.InnerException ?? failure);
+			throw failure;
 		}
 		finally
 		{

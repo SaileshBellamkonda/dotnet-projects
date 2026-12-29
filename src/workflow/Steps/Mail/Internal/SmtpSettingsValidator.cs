@@ -6,7 +6,8 @@
 namespace GoldBull.Workflow.Steps.Mail.Internal;
 
 /// <summary>
-/// Validates <see cref="SmtpSettings"/>: refuses a <see cref="SmtpSettings.Credential"/> on a connection that does not use TLS (<see cref="SmtpSettings.UseSSL"/>), because the credential would cross the wire in clear text.
+/// Validates <see cref="SmtpSettings"/>: refuses a <see cref="SmtpSettings.Credential"/> on a connection that does not use TLS (<see cref="SmtpSettings.UseSSL"/>), because the credential would cross the wire in clear text,
+/// and an entry of <see cref="SmtpSettings.AllowedRoots"/> that is not an absolute path, because it would name another folder for each working directory.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -22,14 +23,21 @@ internal sealed class SmtpSettingsValidator : IValidateOptions<SmtpSettings>
 	internal const string CREDENTIAL_WITHOUT_TLS_MESSAGE =
 		"SmtpSettings.Credential is configured while SmtpSettings.UseSSL is false, which would send the credential in clear text. Set UseSSL to true, or remove the Credential for an unauthenticated relay.";
 
+	private const string RELATIVE_ROOT_MESSAGE = "SmtpSettings.AllowedRoots must hold absolute paths.";
+
 	/// <inheritdoc/>
 	public ValidateOptionsResult Validate(string? name, SmtpSettings options)
 	{
 		ArgumentNullException.ThrowIfNull(options);
 
-		return IsCredentialWithoutTls(options)
-			? ValidateOptionsResult.Fail(CREDENTIAL_WITHOUT_TLS_MESSAGE)
-			: ValidateOptionsResult.Success;
+		if (IsCredentialWithoutTls(options))
+		{
+			return ValidateOptionsResult.Fail(CREDENTIAL_WITHOUT_TLS_MESSAGE);
+		}
+
+		return options.AllowedRoots.All(static root => Path.IsPathFullyQualified(root))
+			? ValidateOptionsResult.Success
+			: ValidateOptionsResult.Fail(RELATIVE_ROOT_MESSAGE);
 	}
 
 	/// <summary>

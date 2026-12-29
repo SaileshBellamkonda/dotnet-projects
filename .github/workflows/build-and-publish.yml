@@ -680,8 +680,10 @@ jobs:
             test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj
             test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj
             test/workflow/Steps/Files/Workflow.Steps.Files.Tests.csproj
+            test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj
             test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
             test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
+            test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj
             test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj
             test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
             test/workflow/Steps/Transform/Workflow.Steps.Transform.Tests.csproj
@@ -869,6 +871,7 @@ jobs:
             test/opsrotaplus/Notifications/Testing/OpsRotaPlus.Notifications.Testing.csproj
             test/servicenow/Testing/ServiceNow.Testing.csproj
             test/ssh/TestKit/Ssh.TestKit.csproj
+            test/workflow/Steps/Mail/Testing/Workflow.Steps.Mail.Testing.csproj
             test/workflow/Steps/Testing/Workflow.Steps.Testing.csproj
           )
           # Libraries and programs that only SSH test projects use (not test projects either): carried by that archive alone.
@@ -1379,6 +1382,24 @@ jobs:
           name: workflow-steps-files
           coverage: true
 
+      - name: Workflow.Steps.Ftp.Tests (hermetic)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj
+          filter: --filter-not-trait Category=Docker
+          name: workflow-steps-ftp-hermetic
+          coverage: true
+
+      - name: Workflow.Steps.Ftp.Tests (Docker)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj
+          filter: --filter-trait Category=Docker
+          name: workflow-steps-ftp-docker
+          coverage: true
+
       - name: Workflow.Steps.Http.Tests
         if: ${{ !cancelled() }}
         uses: ./.github/actions/dotnet-test
@@ -1395,6 +1416,24 @@ jobs:
           name: workflow-steps-mail
           coverage: true
 
+      - name: Workflow.Steps.Mail.MailKit.Tests (hermetic)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj
+          filter: --filter-not-trait Category=Docker
+          name: workflow-steps-mail-mailkit-hermetic
+          coverage: true
+
+      - name: Workflow.Steps.Mail.MailKit.Tests (Docker)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj
+          filter: --filter-trait Category=Docker
+          name: workflow-steps-mail-mailkit-docker
+          coverage: true
+
       - name: Workflow.Steps.Script.Tests
         if: ${{ !cancelled() }}
         uses: ./.github/actions/dotnet-test
@@ -1403,12 +1442,22 @@ jobs:
           name: workflow-steps-script
           coverage: true
 
-      - name: Workflow.Steps.Ssh.Tests
+      - name: Workflow.Steps.Ssh.Tests (hermetic)
         if: ${{ !cancelled() }}
         uses: ./.github/actions/dotnet-test
         with:
           project: test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
-          name: workflow-steps-ssh
+          filter: --filter-not-trait Category=Docker
+          name: workflow-steps-ssh-hermetic
+          coverage: true
+
+      - name: Workflow.Steps.Ssh.Tests (Docker)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
+          filter: --filter-trait Category=Docker
+          name: workflow-steps-ssh-docker
           coverage: true
 
       - name: Workflow.Steps.Transform.Tests

@@ -71,6 +71,9 @@ edge back to the workflow engine.
    (`test/workflow/Steps/{X}/`, or `test/servicenow/Workflow/{,Abstractions}/`-style split for a cross-product one),
    written with xUnit, with NSubstitute where a dependency needs replacing, and following the repository's testing
    rules in `docs/dev/code-standards.md` (SSH's own connection-building logic needed no substitutes, being pure/hermetic).
+   A library that talks to a server also tests against a real one in a container (`Category=Docker`), as the SFTP tests
+   do with OpenSSH and the FTP tests with pure-ftpd and vsftpd. `test/workflow/Steps/Ftp` has a fake server as well, for
+   replies that a real server cannot be made to send.
 5. **XML docs**: every public interface, method, and DTO needs full XML documentation per the `dotnet:csharp` skill's
    XML documentation profile; the existing libraries are dense with `<remarks>`/`<example>` blocks worth matching for
    consistency.
@@ -82,7 +85,8 @@ Rules for a library whose steps reach an external service. What a user of a conn
 
 - Take the name of a connection as input, never an address or a credential. Reference
   `GoldBull.Connections.Abstractions`; the host registers the implementation. `Workflow.Steps.Connections` is the
-  example.
+  example. `Workflow.Steps.Ftp` shows a library whose client opens its own connections, so the address rules and limits
+  of a connection do not reach it.
 - Mark every input member that names a connection with `[ConnectionName("<type>")]` and every secret one with
   `[SecretValue]`, then set `ConnectionsMarked = true` on `[Step]` or `[Workflow]`. The worker publishes it as true only
   when the derived input schema shows each mark. It is kept in the worker registry; the REST API does not return it and

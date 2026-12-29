@@ -42,7 +42,7 @@ public static class WorkflowStepsMailWorkerBuilderExtensions
 	/// Thrown when <paramref name="builder"/> is <see langword="null"/>.
 	/// </exception>
 	/// <exception cref="OptionsValidationException">
-	/// Thrown when the host starts or the steps are resolved and the <see cref="SmtpSettings"/> have no <see cref="SmtpSettings.Host"/>, or carry a <see cref="SmtpSettings.Credential"/> while <see cref="SmtpSettings.UseSSL"/> is <see langword="false"/>.
+	/// Thrown when the host starts or the steps are resolved and the <see cref="SmtpSettings"/> have no <see cref="SmtpSettings.Host"/>, carry a <see cref="SmtpSettings.Credential"/> while <see cref="SmtpSettings.UseSSL"/> is <see langword="false"/>, or name a relative folder in <see cref="SmtpSettings.AllowedRoots"/>.
 	/// </exception>
 	/// <remarks>
 	/// <para>
@@ -83,24 +83,15 @@ public static class WorkflowStepsMailWorkerBuilderExtensions
 		// Ensure the builder argument is not null
 		ArgumentNullException.ThrowIfNull(builder);
 
-		// Refuse settings that carry a credential without TLS when the options are resolved, before any connection is made
-		builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<SmtpSettings>, SmtpSettingsValidator>());
-
-		// The [Required] attribute is not evaluated by the options system itself: validate the same rule when the host starts
-		// (the credential validator above runs for the same options at that point).
-		_ = builder.Services.AddOptions<SmtpSettings>(string.IsNullOrWhiteSpace(serviceKey) ? Microsoft.Extensions.Options.Options.DefaultName : serviceKey)
-			.Validate(static settings => !string.IsNullOrWhiteSpace(settings.Host), "SmtpSettings.Host is required.")
-			.ValidateOnStart();
+		EmailSenderRegistration.Claim(builder.Services, serviceKey, nameof(AddSmtpEmailSteps));
+		SmtpSettingsRegistration.Add(builder.Services, serviceKey);
 
 		// A null key is the unkeyed registration.
 		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
 
-		// The default instance keeps IOptions<SmtpSettings>, which never reloads.
 		builder.Services.TryAddKeyedTransient<IEmailSteps>(key, (provider, _) =>
 		{
-			SmtpSettings smtpSettings = key is null
-				? provider.GetRequiredService<IOptions<SmtpSettings>>().Value
-				: provider.GetRequiredService<IOptionsMonitor<SmtpSettings>>().Get(key);
+			SmtpSettings smtpSettings = SmtpSettingsRegistration.Resolve(provider, key);
 			ILogger<SmtpEmailSteps>? logger = provider.GetService<ILogger<SmtpEmailSteps>>();
 			IMeterFactory? meterFactory = provider.GetService<IMeterFactory>();
 			return new SmtpEmailSteps(smtpSettings, logger, meterFactory);

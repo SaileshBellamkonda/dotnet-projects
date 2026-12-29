@@ -14,11 +14,25 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\..\..\foundation\Utils\Utils.csproj" />
 		<ProjectReference Include="..\..\Workflow\Workflow.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Mail.MailKit$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Mail.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<!--
+		MailKit/ is a separate project (Workflow.Steps.Mail.MailKit) nested under this one, so it must be removed from every
+		default item glob. Without this, this assembly would compile its sources into itself as well.
+	-->
+	<ItemGroup>
+		<Compile Remove="MailKit\**\*" />
+		<Content Remove="MailKit\**\*" />
+		<EmbeddedResource Remove="MailKit\**\*" />
+		<None Remove="MailKit\**\*" />
+		<Resource Remove="MailKit\**\*" />
 	</ItemGroup>
 
 	<ItemGroup Label="System Usings">

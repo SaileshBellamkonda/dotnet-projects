@@ -28,12 +28,16 @@
   href: database.md
 - name: HTTP requests
   href: http.md
+- name: Sending and reading mail
+  href: mail.md
 - name: Data transforms
   href: transform.md
 - name: Cryptography and signed webhooks
   href: crypto-and-webhook-send.md
 - name: Working with files
   href: files.md
+- name: Transferring files with SFTP and FTPS
+  href: file-transfer.md
 - name: Running programs
   href: script.md
 - name: Store and observability

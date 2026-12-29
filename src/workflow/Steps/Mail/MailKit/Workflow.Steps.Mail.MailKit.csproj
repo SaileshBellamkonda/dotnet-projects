@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Sends email notifications through MailKit as workflow steps, with the same step names as the SmtpClient sender, and works on a mailbox over IMAP.</Description>
+		<UseOptions>true</UseOptions>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="MailKit" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\foundation\Connections\Abstractions\Connections.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\..\foundation\Utils\Utils.csproj" />
+		<ProjectReference Include="..\Workflow.Steps.Mail.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Using Include="GoldBull.Connections" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Mail.MailKit.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>
