@@ -2045,6 +2045,15 @@ Rodricks and FluentFTP Contributors. It is a NuGet dependency with no package de
 files is copied into a package of this repository. It is licensed under the MIT License, which its NuGet package declares
 and whose text it carries.
 
+## Microsoft.OpenApi and YamlDotNet (repository only, not packaged)
+
+The OpenAPI importer of the workflow REST steps reads documents with the library Microsoft.OpenApi
+(https://github.com/microsoft/OpenAPI.NET), Copyright (c) Microsoft Corporation, and reads YAML with the library
+YamlDotNet (https://github.com/aaubry/YamlDotNet), Copyright (c) Antoine Aubry and contributors. Both are NuGet
+dependencies with no package dependencies of their own for .NET 10, and none of their files is copied into a package of
+this repository. They are licensed under the MIT License, which their NuGet packages declare; the license text is in the
+upstream repositories.
+
 ## ntc-templates test fixtures (repository only, not packaged)
 
 The directory test/nettiller/Templates/TextExtract/Fixtures holds 112 .raw device-output files and 112 .yml expected-record files copied

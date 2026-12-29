@@ -138,6 +138,11 @@
 		<PackageVersion Include="Microsoft.Extensions.Options" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Graph" Version="6.12.0" />
+		<!--
+			The OpenAPI reader of the REST steps' importer (MIT, no package dependencies for net10.0; license verified in the
+			restored package 2026-12-30). Stay within [2.13.0, 3.0.0): Microsoft.AspNetCore.OpenApi 10 requires it.
+		-->
+		<PackageVersion Include="Microsoft.OpenApi" Version="2.13.0" />
 		<PackageVersion Include="Microsoft.Playwright" Version="1.62.0" />
 		<!-- The package names no licence; the LICENSE file at the commit it records is Apache-2.0. -->
 		<PackageVersion Include="Milvus.Client" Version="2.3.0-preview.1" />
@@ -177,6 +182,12 @@
 		<PackageVersion Include="UnDotNet.HtmlToText" Version="1.3.1" />
 		<!-- Ui.Shell.Server forwards browser calls with its IHttpForwarder (MIT, Microsoft; latest release verified on nuget.org 2026-11-26). -->
 		<PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
+		<!--
+			The YAML event parser of the REST steps' OpenAPI importer, and the reader of the YAML-encoded ntc-templates
+			conformance fixtures of TextExtract.Tests and NetTiller.Templates.TextExtract.Tests (MIT, no package dependencies
+			for net10.0; license verified in the restored package 2026-12-30).
+		-->
+		<PackageVersion Include="YamlDotNet" Version="18.1.2" />
 	</ItemGroup>
 
 	<ItemGroup Label="Dev Dependencies">
@@ -315,8 +326,6 @@
 		<PackageVersion Include="xunit.v3.mtp-v2" Version="$(NuGet_XUnit_V3_Version)" />
 		<!-- A dependency of the Berth.Xunit package, the base classes for xunit v2 tests (Apache-2.0). -->
 		<PackageVersion Include="xunit.extensibility.execution" Version="2.9.3" />
-		<!-- TextExtract.Tests and NetTiller.Templates.TextExtract.Tests: YAML-encoded ntc-templates conformance fixtures (MIT). -->
-		<PackageVersion Include="YamlDotNet" Version="18.1.2" />
 	</ItemGroup>
 
 	<ItemGroup Label="Transitive">
