@@ -24,6 +24,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<!-- AddConnectionSecrets, which reads the secret of the demo's webhook. -->
+		<ProjectReference Include="..\..\..\src\foundation\Connections\Connections.csproj" />
 		<ProjectReference Include="..\..\..\src\foundation\Ui\Shell\Ui.Shell.csproj" />
 		<ProjectReference Include="..\..\..\src\foundation\Ui\Shell\Server\Ui.Shell.Server.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Api\Workflow.Api.csproj" />
@@ -32,6 +34,8 @@
 		<ProjectReference Include="..\..\..\src\workflow\Workflow\Workflow.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Store\InMemory\Workflow.Store.InMemory.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Store\PostgreSQL\Workflow.Store.PostgreSQL.csproj" />
+		<!-- Checks the workflows of this sample at build time. An application references the GoldBull.Workflow.Analyzers package with PrivateAssets="all". -->
+		<ProjectReference Include="..\..\..\src\workflow\Analyzers\Workflow.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
 	</ItemGroup>
 
 	<!-- The scripts the demo applies to the container it starts. It runs none against a database it is given. -->

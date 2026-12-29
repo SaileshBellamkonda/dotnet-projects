@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Contracts and models that SSH clients and servers share: algorithms, keys, carriers, channels, forwarding and audit.</Description>
+	</PropertyGroup>
+</Project>

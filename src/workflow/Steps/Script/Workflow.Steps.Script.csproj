@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Runs configured programs without a shell as a workflow step.</Description>
+		<UseOptions>true</UseOptions>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Utils\Utils.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Script.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Workflow.Steps.Script" />
+	</ItemGroup>
+</Project>

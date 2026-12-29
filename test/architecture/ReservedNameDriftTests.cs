@@ -21,7 +21,7 @@ namespace GoldBull.Architecture;
 /// name that cannot be resolved, or whose constant has two different values, is a finding and never a skip.
 /// </para>
 /// <para>
-/// The core table holds eight words. Two more that first-party work uses, <c>Ssh</c> and <c>Sftp</c>, are not in it because the vocabulary rule of the core forbids them as words in the core sources; this file holds them instead, outside that scan,
+/// The core table holds seventeen words. Two more that first-party work uses, <c>Ssh</c> and <c>Sftp</c>, are not in it because the vocabulary rule of the core forbids them as words in the core sources; this file holds them instead, outside that scan,
 /// and a first-party name under one of them is accepted only when it is listed, by kind and exact name. The list also holds the bare names that no pack leads (the HTTP steps and activities, the clean-up workflow and orchestration). The list must
 /// shrink: an entry that no source declares any more is a finding, and so is an entry that a reserved word already covers.
 /// </para>
@@ -48,14 +48,14 @@ public partial class ReservedNameDriftTests
 	private static readonly FrozenSet<string> _kinds = FrozenSet.Create(StringComparer.Ordinal, "Step", "Activity", "Workflow", "Orchestration");
 
 	// The reserved first segments that the table of the core holds, compared without regard to case as the core does.
-	private static readonly string[] _coreWords = ["NetTiller", "ITSM", "ServiceNow", "Workflow", "Orchestration", "Database", "Email", "DTFx", "Connections"];
+	private static readonly string[] _coreWords = ["NetTiller", "ITSM", "ServiceNow", "Workflow", "Orchestration", "Database", "Email", "DTFx", "Connections", "Http", "OpsRotaPlus", "Transform", "Files", "Ftp", "Script", "Crypto", "Webhook"];
 
-	// The reserved first segments that the core cannot hold: its vocabulary rule forbids Ssh and Sftp as words, and holding RestConf would make the own registration of that protocol pack, which goes through the contributed-step helpers, fail the
-	// name policy for third parties (a name that starts with a reserved word is refused).
-	private static readonly string[] _unenforcedWords = ["Ssh", "Sftp", "RestConf"];
+	// The reserved first segments that the core cannot hold: its vocabulary rule forbids Ssh and Sftp as words, and holding RestConf or ManagementCompliance would make the own registration of that first-party pack, which goes through the
+	// contributed-step helpers, fail the name policy for third parties (a name that starts with a reserved word is refused).
+	private static readonly string[] _unenforcedWords = ["Ssh", "Sftp", "RestConf", "ManagementCompliance"];
 
-	// The names that exist before the policy: five steps and five activities under two of the words the core cannot enforce, then the bare names that no pack leads, and the six steps and six activities of a protocol pack whose own registration
-	// goes through the contributed-step and contributed-activity helpers (the pack is listed here exactly as the two words are, because the core cannot reserve its word).
+	// The names that exist before the policy: ten steps and five activities under two of the words the core cannot enforce, then the bare names that no pack leads, and the names of first-party packs whose own registration goes through the
+	// contributed-step and contributed-activity helpers (a pack is listed here exactly as the two words are, because the core cannot reserve its word): a protocol pack and the compliance pack.
 	private static readonly (string Kind, string Name)[] _grandfathered =
 	[
 		("Step", "Ssh/ExecuteCommand"),
@@ -63,6 +63,11 @@ public partial class ReservedNameDriftTests
 		("Step", "Ssh/TestConnection"),
 		("Step", "Sftp/Upload"),
 		("Step", "Sftp/Download"),
+		("Step", "Sftp/List"),
+		("Step", "Sftp/Exists"),
+		("Step", "Sftp/Move"),
+		("Step", "Sftp/Delete"),
+		("Step", "Sftp/CreateDirectory"),
 		("Activity", "Ssh/ExecuteCommand"),
 		("Activity", "Ssh/ExecuteScript"),
 		("Activity", "Ssh/TestConnection"),
@@ -80,6 +85,18 @@ public partial class ReservedNameDriftTests
 		("Activity", "RestConf/Post"),
 		("Activity", "RestConf/Delete"),
 		("Activity", "RestConf/GetCapabilities"),
+		("Step", "ManagementCompliance/ListDevices"),
+		("Step", "ManagementCompliance/ReadBaseline"),
+		("Step", "ManagementCompliance/Scan"),
+		("Workflow", "ManagementCompliance/DeviceScan"),
+		("Workflow", "ManagementCompliance/FleetScan"),
+		("Workflow", "ManagementCompliance/FleetScheduledScan"),
+		("Activity", "ManagementCompliance/ListDevices"),
+		("Activity", "ManagementCompliance/ReadBaseline"),
+		("Activity", "ManagementCompliance/Scan"),
+		("Orchestration", "ManagementCompliance/DeviceScan"),
+		("Orchestration", "ManagementCompliance/FleetScan"),
+		("Orchestration", "ManagementCompliance/FleetScheduledScan"),
 		("Step", "JsonHttpGet"),
 		("Step", "JsonHttpPost"),
 		("Step", "JsonHttpPut"),
@@ -213,7 +230,7 @@ public partial class ReservedNameDriftTests
 	}
 
 	/// <summary>
-	/// Verifies that the table of reserved first segments in the source of the core holds exactly the eight words that this file holds as fixed literals, so a word added to or dropped from the table fails here until this file changes with it.
+	/// Verifies that the table of reserved first segments in the source of the core holds exactly the seventeen words that this file holds as fixed literals, so a word added to or dropped from the table fails here until this file changes with it.
 	/// </summary>
 	[Fact]
 	public void CoreReservedTable_ShouldHoldExactlyTheWordsThisTestHolds()

@@ -97,7 +97,8 @@ public static partial class ConfigRedactor
 			{
 				foreach (Capture capture in match.Groups["secret"].Captures)
 				{
-					if (IsMaskable(capture))
+					// Two quotes count here: the line is over-long and nothing else scans it, so a rule that hits it at all has it masked.
+					if (IsReplaceable(capture))
 					{
 						return true;
 					}
@@ -108,7 +109,10 @@ public static partial class ConfigRedactor
 		return false;
 	}
 
-	private static bool IsMaskable(Capture capture) => capture.Length != 0 && !capture.ValueSpan.SequenceEqual(MASK) && !IsDeviceMask(capture.ValueSpan);
+	private static bool IsReplaceable(Capture capture) => capture.Length != 0 && !capture.ValueSpan.SequenceEqual(MASK) && !IsDeviceMask(capture.ValueSpan);
+
+	// An empty quoted value holds nothing: VyOS prints plaintext-password "" once it has hashed a password, which a reader has to tell from a password in clear.
+	private static bool IsMaskable(Capture capture) => IsReplaceable(capture) && capture.ValueSpan is not ("\"\"" or "''");
 
 	private static string ApplyRule(RedactionRule rule, string line)
 	{
@@ -211,18 +215,22 @@ public static partial class ConfigRedactor
 		return !identifier.IsEmpty && identifier.IndexOfAnyExcept(_digits) < 0;
 	}
 
-	// VyOS brace format: a "trap-target <address> {" header opens a block that ends at the first later line indented no deeper than the header (a sibling, or the closing brace).
-	private static void UpdateTrapTargetContext(string line, int indent, LineState state)
+	// A block is open from its header to the first later line that is indented no deeper than the header (a sibling, the closing brace, or "end").
+	private static void UpdateOpenBlocks(string line, int indent, LineState state)
 	{
-		if (state.TrapTargetIndent >= 0 && indent <= state.TrapTargetIndent)
-		{
-			state.TrapTargetIndent = -1;
-		}
-
 		ReadOnlySpan<char> trimmed = line.AsSpan().Trim();
-		if (trimmed.StartsWith("trap-target ", StringComparison.OrdinalIgnoreCase) && trimmed[^1] == '{')
-		{
-			state.TrapTargetIndent = indent;
-		}
+		state.TrapTargetIndent = OpenBlock(state.TrapTargetIndent, indent, trimmed.StartsWith("trap-target ", StringComparison.OrdinalIgnoreCase) && trimmed[^1] == '{');
+		state.FortiSnmpIndent = OpenBlock(state.FortiSnmpIndent, indent, trimmed.Equals("config system snmp community", StringComparison.OrdinalIgnoreCase));
+		state.HsrpIndent = OpenBlock(state.HsrpIndent, indent, trimmed.Length > 5 && trimmed.StartsWith("hsrp ", StringComparison.OrdinalIgnoreCase) && char.IsAsciiDigit(trimmed[5]));
+		state.SnmpBlockIndent = OpenBlock(state.SnmpBlockIndent, indent, IsSnmpBlockHeader(trimmed));
 	}
+
+	// The indentation of the header of the block that is open after a line, or -1.
+	private static int OpenBlock(int open, int indent, bool isHeader) => isHeader ? indent : indent > open ? open : -1;
+
+	// Junos puts "inactive:" or "protect:" in front of a block that is switched off or locked.
+	private static bool IsSnmpBlockHeader(ReadOnlySpan<char> trimmed) =>
+		trimmed.Equals("snmp {", StringComparison.OrdinalIgnoreCase)
+		|| trimmed.Equals("inactive: snmp {", StringComparison.OrdinalIgnoreCase)
+		|| trimmed.Equals("protect: snmp {", StringComparison.OrdinalIgnoreCase);
 }

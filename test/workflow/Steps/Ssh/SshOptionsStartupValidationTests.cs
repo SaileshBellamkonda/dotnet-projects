@@ -48,6 +48,23 @@ public sealed class SshOptionsStartupValidationTests
 		Assert.Null(exception);
 	}
 
+	[Theory]
+	[InlineData(nameof(SshOptions.MaxListEntries), 0)]
+	[InlineData(nameof(SshOptions.MaxListVisitedEntries), -1)]
+	[InlineData(nameof(SshOptions.MaxDeleteEntries), 0)]
+	public void StartupValidation_WithAListLimitBelowOne_ThrowsOptionsValidationException(string option, int value)
+	{
+		using ServiceProvider provider = Register(serviceKey: null, options =>
+		{
+			options.Username = "user";
+			typeof(SshOptions).GetProperty(option)!.SetValue(options, value);
+		});
+
+		OptionsValidationException exception = Assert.Throws<OptionsValidationException>(() => Start(provider));
+
+		Assert.Contains($"SshOptions.{option}", string.Join(", ", exception.Failures), StringComparison.Ordinal);
+	}
+
 	/// <summary>Runs the startup validation a host performs when it starts, when one is registered.</summary>
 	private static void Start(ServiceProvider provider) => provider.GetService<IStartupValidator>()?.Validate();
 

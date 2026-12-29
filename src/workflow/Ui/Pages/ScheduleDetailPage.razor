@@ -1,0 +1,17 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+<WorkflowHubScope Hub="@Hub" Requires="@_requires">
+	<ScheduleDetailView ScheduleId="@ScheduleId" />
+</WorkflowHubScope>
+
+@code {
+	private static readonly string[] _requires = [WorkflowApiPolicyNames.SCHEDULES_READ];
+
+	/// <summary>Gets or sets the task hub from the route.</summary>
+	[Parameter]
+	public string? Hub { get; set; }
+
+	/// <summary>Gets or sets the schedule id from the route.</summary>
+	[Parameter]
+	public required string ScheduleId { get; set; }
+}

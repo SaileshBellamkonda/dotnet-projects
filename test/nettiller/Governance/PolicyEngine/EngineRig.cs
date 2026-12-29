@@ -27,6 +27,7 @@ internal sealed class EngineRig : IDisposable
 		ServiceCollection services = new();
 		_ = services.AddSingleton<TimeProvider>(Time);
 		_ = services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+		_ = services.Configure<PolicyEngineOptions>(static options => options.MatchTimeout = PolicyRules.MATCH_TIMEOUT);
 		configure?.Invoke(services);
 		_ = services.AddNetTillerWithDefaultDrivers(Domain).UseCustomProtocol(OWNER, TransportDescriptor.ForSshLike(), Ssh).ConfigureGovernance(governance);
 		_ = services.AddNetTiller(Domain, LAB).UseCustomProtocol(OWNER, TransportDescriptor.ForTelnetLike(), Telnet);

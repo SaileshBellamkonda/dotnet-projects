@@ -10,8 +10,9 @@ namespace GoldBull.Workflow.Engine;
 /// </summary>
 /// <remarks>
 /// Every method is one <see cref="IWorkflowStore"/> call plus serialization, except
-/// <see cref="ResolveApprovalAsync"/>, which first reads the approval it addresses; the client holds no state and
-/// runs no loops apart from <see cref="WaitForCompletionAsync"/>'s poll.
+/// <see cref="ResolveApprovalAsync"/>, which first reads the approval it addresses, and the schedule members that
+/// first read the schedule they act on; the client holds no state and runs no loops apart from
+/// <see cref="WaitForCompletionAsync"/>'s poll.
 /// <para>
 /// Covers start, terminate, suspend, resume, raise-event, rewind, force-release-entity-lock, entity signal,
 /// state/history reads, wait-for-completion, purge, and, over a store that implements
@@ -146,36 +147,9 @@ public sealed partial class WorkflowClient : IWorkflowClient, IWorkflowApprovalC
 		activity?.SetTag(EngineTracing.EXECUTION_ID_ATTRIBUTE, instance.ExecutionId);
 
 		(string? traceParent, string? traceState) = EngineTracing.CaptureCurrent();
-		ExecutionStartedRecord started = new()
-		{
-			EventId = -1,
-			Name = name,
-			Version = version,
-			Input = SerializeInput(input),
-			Instance = instance,
-			Timestamp = TimeProvider.GetUtcNow().UtcDateTime,
-			Tags = options?.Tags,
-			ScheduledStartTime = options?.StartAt,
-			Deadline = options?.Deadline,
-			IsHidden = options?.IsHidden ?? false,
-			TraceParent = traceParent,
-			TraceState = traceState,
-		};
-
 		await _store.CreateWorkflowAsync(
-			new CreateWorkflowRequest
-			{
-				InstanceId = instanceId,
-				ExecutionId = instance.ExecutionId,
-				ExecutionCreatedAt = TimeProvider.GetUtcNow().UtcDateTime,
-				Name = name,
-				Version = version ?? string.Empty,
-				StartMessagePayload = Envelope(started, instance),
-				Tags = options?.Tags,
-				ScheduledStartTime = options?.StartAt,
-				IsHidden = options?.IsHidden ?? false,
-				DedupeStatuses = options?.ReuseIfStatus is { } reuseIfStatus ? [reuseIfStatus] : [],
-			},
+			WorkflowStartRequestFactory.Create(
+				instance, name, version, SerializeInput(input), options, TimeProvider.GetUtcNow().UtcDateTime, traceParent, traceState),
 			cancellationToken).ConfigureAwait(false);
 
 		return instance;
@@ -357,6 +331,6 @@ public sealed partial class WorkflowClient : IWorkflowClient, IWorkflowApprovalC
 	/// A bare event would deserialize to a message with no instance, which nothing can deliver. Always the
 	/// engine's fixed JSON format, never the injected payload serializer.
 	/// </remarks>
-	private static string Envelope(WorkflowEvent workflowEvent, WorkflowInstanceId instance)
+	internal static string Envelope(WorkflowEvent workflowEvent, WorkflowInstanceId instance)
 		=> JsonPayloadSerializer.Default.Serialize(new WorkflowMessage { Event = workflowEvent, Instance = instance })!;
 }

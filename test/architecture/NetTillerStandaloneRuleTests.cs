@@ -38,7 +38,11 @@ namespace GoldBull.Architecture;
 /// <item>the Nautobot inventory source (<c>NetTiller.Inventory.Nautobot</c>) references only <c>NetTiller.Core</c> and <c>NetTiller.Inventory</c> and declares no package;</item>
 /// <item>the NetBox inventory source (<c>NetTiller.Inventory.NetBox</c>) references only <c>NetTiller.Core</c> and <c>NetTiller.Inventory</c> and declares no package;</item>
 /// <item>the in-memory lease store package (<c>NetTiller.Leasing.InMemory</c>) is a standalone project too, references only <c>NetTiller.Core</c> and declares no package, so it adds nothing to the weight of a consumer that the core does not already carry;</item>
+/// <item>the configuration archive package (<c>NetTiller.Management.Archive</c>) is a standalone project too, references only <c>NetTiller.Core</c> and declares no package, so archiving needs no database and no engine;</item>
 /// <item>the PostgreSQL lease store package (<c>NetTiller.Leasing.PostgreSQL</c>) is a standalone project too, references only <c>NetTiller.Core</c> and the foundation <c>PostgreSQL</c> project and declares no package of its own;</item>
+/// <item>the PostgreSQL store of the configuration archive (<c>NetTiller.Management.Archive.PostgreSQL</c>) is a standalone project too, references only <c>NetTiller.Core</c>, the archive package and the foundation <c>PostgreSQL</c> project and declares no package of its own;</item>
+/// <item>the compliance package (<c>NetTiller.Management.Compliance</c>) is a standalone project too, references only <c>NetTiller.Core</c> and the archive package and declares no package, so checking a configuration needs no database, engine or parser library;</item>
+/// <item>the baseline rules package (<c>NetTiller.Management.Compliance.Baselines</c>) is a standalone project too, references only the compliance package and declares no package, so the rules are a choice of the consumer and add nothing else;</item>
 /// <item>the health package (<c>NetTiller.Health</c>) is a standalone project too, references only <c>NetTiller.Core</c> and declares exactly one package, the abstractions of the health checks, so a consumer that does not add it does not carry that package;</item>
 /// <item>the resilience package (<c>NetTiller.Resilience</c>) is a standalone project too, references only <c>NetTiller.Core</c> and declares no package, so it adds nothing to the weight of a consumer that the core does not already carry;</item>
 /// <item>the test-support package (<c>NetTiller.Testing</c>) is a standalone project too, references only <c>NetTiller.Core</c> and declares exactly one package, the abstractions of dependency injection, so a test project that adds it carries no test framework, protocol package or wire library;</item>
@@ -88,6 +92,18 @@ public partial class NetTillerStandaloneRuleTests
 
 	private const string LEASING_POSTGRESQL_PROJECT_NAME = "NetTiller.Leasing.PostgreSQL";
 
+	private const string CONFIG_ARCHIVE_PROJECT_NAME = "NetTiller.Management.Archive";
+
+	private const string CONFIG_ARCHIVE_POSTGRESQL_PROJECT_NAME = "NetTiller.Management.Archive.PostgreSQL";
+
+	private const string COMPLIANCE_PROJECT_NAME = "NetTiller.Management.Compliance";
+
+	private const string COMPLIANCE_BASELINES_PROJECT_NAME = "NetTiller.Management.Compliance.Baselines";
+
+	private const string COMPLIANCE_WORKFLOW_PROJECT_NAME = "NetTiller.Management.Compliance.Workflow";
+
+	private const string COMPLIANCE_DTFX_PROJECT_NAME = "NetTiller.Management.Compliance.DTFx";
+
 	private const string HEALTH_PROJECT_NAME = "NetTiller.Health";
 
 	private const string INVENTORY_PROJECT_NAME = "NetTiller.Inventory";
@@ -125,6 +141,32 @@ public partial class NetTillerStandaloneRuleTests
 	private static readonly ImmutableArray<string> AllowedLeasingInMemoryReferences = ["NetTiller.Core"];
 
 	private static readonly ImmutableArray<string> AllowedLeasingPostgreSqlReferences = ["NetTiller.Core", "PostgreSQL"];
+
+	private static readonly ImmutableArray<string> AllowedConfigArchiveReferences = ["NetTiller.Core"];
+
+	private static readonly ImmutableArray<string> AllowedConfigArchivePostgreSqlReferences = ["NetTiller.Core", CONFIG_ARCHIVE_PROJECT_NAME, "PostgreSQL"];
+
+	private static readonly ImmutableArray<string> AllowedComplianceReferences = ["NetTiller.Core", CONFIG_ARCHIVE_PROJECT_NAME];
+
+	private static readonly ImmutableArray<string> AllowedComplianceBaselinesReferences = [COMPLIANCE_PROJECT_NAME];
+
+	private static readonly ImmutableArray<string> AllowedComplianceWorkflowAbstractionsReferences = ["NetTiller.Workflow.Abstractions"];
+
+	private static readonly ImmutableArray<string> AllowedComplianceWorkflowReferences = [COMPLIANCE_WORKFLOW_PROJECT_NAME + ".Abstractions", "Workflow"];
+
+	private static readonly ImmutableArray<string> AllowedComplianceWorkflowStepsReferences =
+	[
+		COMPLIANCE_PROJECT_NAME, COMPLIANCE_WORKFLOW_PROJECT_NAME, COMPLIANCE_WORKFLOW_PROJECT_NAME + ".Abstractions", "NetTiller.Core", "NetTiller.Workflow.Abstractions", "NetTiller.Workflow.Steps", "Workflow",
+	];
+
+	private static readonly ImmutableArray<string> AllowedComplianceDtfxAbstractionsReferences = ["DTFx.Core", "NetTiller.DTFx.Abstractions"];
+
+	private static readonly ImmutableArray<string> AllowedComplianceDtfxReferences = [COMPLIANCE_DTFX_PROJECT_NAME + ".Abstractions", "DTFx.Core"];
+
+	private static readonly ImmutableArray<string> AllowedComplianceDtfxActivitiesReferences =
+	[
+		COMPLIANCE_PROJECT_NAME, COMPLIANCE_DTFX_PROJECT_NAME, COMPLIANCE_DTFX_PROJECT_NAME + ".Abstractions", "NetTiller.Core", "NetTiller.DTFx.Abstractions", "NetTiller.DTFx.Activities", "DTFx.Core",
+	];
 
 	private static readonly ImmutableArray<string> AllowedHealthReferences = ["NetTiller.Core"];
 
@@ -167,7 +209,7 @@ public partial class NetTillerStandaloneRuleTests
 	private static readonly ImmutableArray<string> AllowedTestKitReferences = ["ContainerLab.Testing", "NetTiller.Core", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Drivers", TESTING_PROJECT_NAME];
 
 	/// <summary>
-	/// Verifies that the standalone NetTiller projects are derived from the project files: at least the core, the health package, the inventory package, the in-memory and PostgreSQL lease store packages, the profiles package, the template package, the two protocol plugins, the container-lab
+	/// Verifies that the standalone NetTiller projects are derived from the project files: at least the core, the health package, the inventory package, the in-memory and PostgreSQL lease store packages, the compliance package and its baseline rules, the configuration archive package, the profiles package, the template package, the two protocol plugins, the container-lab
 	/// bridge, the test-support package, the governance packages, and none of the engine-facing projects. Without this guard, a rename or a move would leave every rule below iterating an empty set and passing vacuously.
 	/// </summary>
 	[Fact]
@@ -177,7 +219,7 @@ public partial class NetTillerStandaloneRuleTests
 		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
 
 		// Act
-		string[] required = ["NetTiller.Core", HEALTH_PROJECT_NAME, INVENTORY_PROJECT_NAME, INVENTORY_NAUTOBOT_PROJECT_NAME, INVENTORY_NETBOX_PROJECT_NAME, RESILIENCE_PROJECT_NAME, APPROVAL_PROJECT_NAME, AUDIT_CHAIN_PROJECT_NAME, DENY_LISTS_PROJECT_NAME, POLICY_ENGINE_PROJECT_NAME, LEASING_IN_MEMORY_PROJECT_NAME, LEASING_POSTGRESQL_PROJECT_NAME, PROFILES_PROJECT_NAME, TEMPLATES_PROJECT_NAME, SSH_PROTOCOL_NAME, TELNET_PROTOCOL_NAME, "NetTiller.ContainerLab", TESTING_PROJECT_NAME];
+		string[] required = ["NetTiller.Core", HEALTH_PROJECT_NAME, INVENTORY_PROJECT_NAME, INVENTORY_NAUTOBOT_PROJECT_NAME, INVENTORY_NETBOX_PROJECT_NAME, RESILIENCE_PROJECT_NAME, APPROVAL_PROJECT_NAME, AUDIT_CHAIN_PROJECT_NAME, DENY_LISTS_PROJECT_NAME, POLICY_ENGINE_PROJECT_NAME, LEASING_IN_MEMORY_PROJECT_NAME, LEASING_POSTGRESQL_PROJECT_NAME, CONFIG_ARCHIVE_PROJECT_NAME, COMPLIANCE_PROJECT_NAME, COMPLIANCE_BASELINES_PROJECT_NAME, PROFILES_PROJECT_NAME, TEMPLATES_PROJECT_NAME, SSH_PROTOCOL_NAME, TELNET_PROTOCOL_NAME, "NetTiller.ContainerLab", TESTING_PROJECT_NAME];
 		List<string> violations =
 		[
 			.. required

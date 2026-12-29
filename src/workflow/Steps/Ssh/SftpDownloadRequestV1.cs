@@ -38,7 +38,10 @@ public record SftpDownloadRequestV1(
 	/// <summary>
 	/// Gets or sets whether an existing file at <see cref="LocalPath"/> may be overwritten.
 	/// </summary>
-	/// <value><see langword="true"/> to overwrite an existing local file; otherwise, <see langword="false"/>. Defaults to <see langword="true"/>.</value>
+	/// <value>
+	/// <see langword="true"/> to overwrite an existing local file, which keeps its permission bits; otherwise, <see langword="false"/>.
+	/// Defaults to <see langword="true"/>.
+	/// </value>
 	public bool Overwrite { get; init; } = true;
 
 	/// <summary>

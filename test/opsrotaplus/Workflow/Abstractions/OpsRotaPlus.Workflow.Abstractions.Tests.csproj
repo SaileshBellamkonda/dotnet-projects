@@ -7,6 +7,7 @@
 	<!-- RootNamespace is derived via MSBuildProjectNameForNamespace - see test/opsrotaplus/Workflow/Directory.Build.props. -->
 
 	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\workflow\Store\InMemory\Workflow.Store.InMemory.csproj" />
 		<ProjectReference Include="..\..\..\..\src\opsrotaplus\Workflow\Abstractions\OpsRotaPlus.Workflow.Abstractions.csproj" />
 	</ItemGroup>
 </Project>

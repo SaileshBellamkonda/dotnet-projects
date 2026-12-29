@@ -29,13 +29,19 @@
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Integration.Standalone.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Integration.Workflow.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Leasing.PostgreSQL.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Management.Archive.PostgreSQL.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Protocol.RestConf.Live.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Protocol.Ssh.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.TestKit$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)OpsRotaPlus.PostgreSQL.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)PostgreSQL.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ssh.Interop.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ui.ShellApp.Selenium.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Web.WorkflowDemo.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Data.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Ftp.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Mail.MailKit.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Ssh.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Store.PostgreSQL.Tests$(AssemblyNameSuffix)" />
 	</ItemGroup>
 </Project>

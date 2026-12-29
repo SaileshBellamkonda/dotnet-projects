@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Management.Compliance.DTFx.Abstractions
+	The contract layer of the Durable Task satellite of the compliance pack: the activity interface, the name constants and the requests and results. It references DTFx.Core and the Durable Task contracts of NetTiller and nothing else, so a
+	client can start an orchestration without the implementation.
+	IsAotCompatible: false. The contract is an activity interface of DTFx.Core, which proxies it with Castle DynamicProxy and cannot satisfy the trim and NativeAOT analyzers.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Contracts of the NetTiller compliance orchestrations: the activity interface, its name constants, and the requests and results of the activities and orchestrations.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\dtfx\Core\DTFx.Core.csproj" />
+		<ProjectReference Include="..\..\..\..\DTFx\Abstractions\NetTiller.DTFx.Abstractions.csproj" />
+	</ItemGroup>
+</Project>

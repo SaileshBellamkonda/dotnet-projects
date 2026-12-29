@@ -19,6 +19,7 @@
 		<Using Include="GoldBull.Workflow" />
 		<Using Include="GoldBull.Workflow.ApiKeys" />
 		<Using Include="GoldBull.Workflow.History" />
+		<Using Include="GoldBull.Workflow.Schedules" />
 		<Using Include="GoldBull.Workflow.Serializing" />
 		<Using Include="GoldBull.Workflow.Store" />
 		<Using Include="GoldBull.Workflow.Store.Exceptions" />

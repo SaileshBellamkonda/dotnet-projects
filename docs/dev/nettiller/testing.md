@@ -57,8 +57,8 @@ dotnet test --project test/architecture/Architecture.Tests.csproj       # the la
 ```
 
 The default run of a unit-test project makes no network connection beyond loopback and starts no external process
-(scripted transports, in-process servers and fakes stand in), and takes its time from a fake clock wherever the code under
-test accepts a `TimeProvider`. The workflow replay harness of
+(scripted transports, in-process servers and fakes stand in; the Git store of the configuration archive, below, is the
+exception), and takes its time from a fake clock wherever the code under test accepts a `TimeProvider`. The workflow replay harness of
 [section 13.4](#134-the-workflow-replay-harness-testnettillerworkflowharness) runs on a virtual
 clock of its own: a timer jumps straight to its fire instant. The integration projects differ on purpose: their default
 run opens loopback sockets (scripted SSH servers, Kestrel) and, when a Docker engine answers, starts containers. Every
@@ -80,6 +80,12 @@ There is no switch for the container tiers: each fixture asks the Docker engine 
 `--filter-not-trait "Category=Docker"` leaves the Docker tier out without touching Docker, and
 `DOCKER_HOST=unix:///nonexistent.sock` makes no engine answer, so the tier skips. Where the Docker socket is exposed to
 WSL by Rancher Desktop, set `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` first ([Rancher Desktop and WSL2](../containerlab/testing.md#15-rancher-desktop-and-wsl2)).
+
+The tests of the Git store in `NetTiller.Management.Archive.Tests` run a real `git` (2.28 or later) in temporary
+directories and fail when there is none. One of them plants hooks and a filter in such a directory, each of which only
+writes a marker file, and checks that the store runs none of them. Its control runs plain `git` against the same traps,
+to show that they are live. The control runs only when `NETTILLER_RUN_GIT_HOOK_CONTROL` is `1` and is skipped otherwise;
+it needs a Unix shell.
 
 CI runs each project and each tier as its own step from one Release build, with `--no-build` ([the CI pipeline](../ci.md#ci-pipeline)):
 

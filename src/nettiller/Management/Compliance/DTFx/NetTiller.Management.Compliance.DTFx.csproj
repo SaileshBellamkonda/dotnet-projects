@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Management.Compliance.DTFx
+	The orchestration bodies of the compliance pack. A body is replayed, so it references the contracts and the engine only and reaches no library; the verb that registers the orchestrations is in the Activities project.
+	IsAotCompatible: false. The orchestrations run on DTFx.Core (Castle DynamicProxy activity clients, reflective dispatch), so this project cannot satisfy the trim and NativeAOT analyzers.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Durable Task orchestrations that scan network devices for configuration compliance and drift, on demand, over a fleet and on a schedule.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<!-- Abstractions\ and Activities\ are projects of their own, so no default item glob may pick up their files. -->
+	<ItemGroup>
+		<Compile Remove="Abstractions\**\*;Activities\**\*" />
+		<Content Remove="Abstractions\**\*;Activities\**\*" />
+		<EmbeddedResource Remove="Abstractions\**\*;Activities\**\*" />
+		<None Remove="Abstractions\**\*;Activities\**\*" />
+		<Resource Remove="Abstractions\**\*;Activities\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\dtfx\Core\DTFx.Core.csproj" />
+		<ProjectReference Include="Abstractions\NetTiller.Management.Compliance.DTFx.Abstractions.csproj" />
+	</ItemGroup>
+
+	<!-- The verb that registers the orchestrations is in the Activities project. -->
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Management.Compliance.DTFx.Activities$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

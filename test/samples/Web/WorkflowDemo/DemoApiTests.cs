@@ -50,5 +50,6 @@ public sealed class DemoApiTests(DemoFixture fixture)
 		JsonElement features = entry.RootElement.GetProperty("features");
 		Assert.True(features.GetProperty("admin").GetBoolean());
 		Assert.True(features.GetProperty("approvals").GetBoolean());
+		Assert.True(features.GetProperty("workflow.schedules").GetBoolean());
 	}
 }

@@ -67,6 +67,14 @@
 		-->
 		<ProjectReference Include="..\Workflow\Workflow.csproj" />
 		<ProjectReference Include="..\Abstractions\Workflow.Abstractions.csproj" />
+
+		<!--
+			The secrets of the webhooks are read through the connection contracts, their expressions are JMESPath, and the
+			Standard Webhooks signature comes from Utils.
+		-->
+		<ProjectReference Include="..\..\foundation\Connections\Abstractions\Connections.Abstractions.csproj" />
+		<ProjectReference Include="..\..\foundation\Json\Json.csproj" />
+		<ProjectReference Include="..\..\foundation\Utils\Utils.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -82,5 +90,6 @@
 		<Using Include="GoldBull.Workflow.Api.Contracts" />
 		<Using Include="GoldBull.Workflow.Api.Endpoints" />
 		<Using Include="GoldBull.Workflow.Api.Security" />
+		<Using Include="GoldBull.Workflow.Api.Webhooks" />
 	</ItemGroup>
 </Project>

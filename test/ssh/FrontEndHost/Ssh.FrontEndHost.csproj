@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ssh.FrontEndHost: a web server in front of a separated server, which the front end tests start under an account of its own. Not a test project. -->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\ssh\Server\Ssh.Server.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Carriers\WebSocket\Ssh.Carriers.WebSocket.csproj" />
+	</ItemGroup>
+</Project>

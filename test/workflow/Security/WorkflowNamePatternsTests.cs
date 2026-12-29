@@ -90,10 +90,14 @@ public sealed class WorkflowNamePatternsTests
 		Assert.True(WorkflowNamePatterns.IsAllowed([null!, "*"], "Orders"));
 	}
 
-	// The reserved name is repeated in the contract assembly, which cannot reference the engine.
+	// The reserved names are repeated in the contract assembly, which cannot reference the engine.
 	[Fact]
 	public void EntityCallWorkflowName_EqualsTheEngineConstant()
 		=> Assert.Equal(WorkflowConstants.WORKFLOW_ENTITY_CALL_NAME, WorkflowNamePatterns.ENTITY_CALL_WORKFLOW_NAME);
+
+	[Fact]
+	public void EventRelayWorkflowName_EqualsTheEngineConstant()
+		=> Assert.Equal(WorkflowConstants.WORKFLOW_EVENT_RELAY_NAME, WorkflowNamePatterns.EVENT_RELAY_WORKFLOW_NAME);
 
 	[Fact]
 	public void Methods_NullArguments_Throw()

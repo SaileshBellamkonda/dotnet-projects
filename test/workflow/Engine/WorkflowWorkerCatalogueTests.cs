@@ -84,6 +84,16 @@ public sealed partial class WorkflowWorkerCatalogueTests
 		Assert.False(workflow.ConnectionsMarked);
 	}
 
+	// The registry is how a host learns that the relay is served, so a worker that registers it has to list it.
+	[Fact]
+	public async Task TheEventRelay_IsPublishedUnderItsReservedNameAndVersion()
+	{
+		WorkflowWorkerRegistration registration = await RegisterAsync(static builder => builder.AddEventRelayWorkflow()).ConfigureAwait(true);
+
+		WorkflowDefinitionDescriptor relay = Assert.Single(registration.Definitions);
+		Assert.Equal((WorkflowDefinitionKind.Workflow, "Workflow/EventRelay", "V1"), (relay.Kind, relay.Name, relay.Version));
+	}
+
 	[Fact]
 	public async Task AnnotatedWorkflow_IsPublishedWithTheLabelAndDescriptionOfItsAttribute()
 	{

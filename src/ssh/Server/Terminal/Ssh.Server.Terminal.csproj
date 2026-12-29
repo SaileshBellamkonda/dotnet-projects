@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Shell and command handlers for an SSH server on Linux and Windows.</Description>
+		<!-- The source generator of LibraryImport needs it for the calls to the C library. -->
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ssh.Server.Terminal.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Protocol\Ssh.Protocol.csproj" />
+		<ProjectReference Include="..\Abstractions\Ssh.Server.Abstractions.csproj" />
+		<ProjectReference Include="..\Ssh.Server.csproj" />
+	</ItemGroup>
+</Project>

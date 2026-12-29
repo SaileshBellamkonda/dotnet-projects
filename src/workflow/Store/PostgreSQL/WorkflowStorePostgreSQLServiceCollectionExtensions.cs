@@ -17,7 +17,7 @@ namespace GoldBull.Workflow.Store;
 /// that same instance. One object satisfies <see cref="IWorkflowStore"/>, <see cref="IWorkAvailableSignal"/>,
 /// <see cref="IWorkflowStoreMaintenance"/>, <see cref="IWorkflowEntityStore"/>, <see cref="IWorkflowInsightsStore"/>,
 /// <see cref="IWorkflowApprovalStore"/>, <see cref="IWorkflowStepQueueStore"/>, <see cref="IWorkflowLogStore"/>,
-/// <see cref="IWorkflowWorkerRegistry"/> and <see cref="IWorkflowChangeFeed"/> at once, so a caller holding the store
+/// <see cref="IWorkflowWorkerRegistry"/>, <see cref="IWorkflowChangeFeed"/> and <see cref="IWorkflowScheduleStore"/> at once, so a caller holding the store
 /// discovers the optional capabilities by pattern-matching it
 /// (<c>store is IWorkAvailableSignal</c>) rather than by resolving a second
 /// service — exactly as <see cref="IWorkAvailableSignal"/>'s own remarks describe.

@@ -6,7 +6,7 @@
 namespace GoldBull.Workflow.Steps.Ssh.Internal;
 
 /// <summary>
-/// Builds the text of a <see cref="StepFailureException"/> raised for a failed remote command.
+/// Builds the text of a <see cref="StepFailureException"/> raised for a failed remote command or a refused local path.
 /// </summary>
 /// <remarks>
 /// A <see cref="StepFailureException"/> message is persisted in the workflow history. The command line can carry
@@ -47,6 +47,27 @@ internal static class SshFailureMessages
 			? $"Command on host '{host}'"
 			: $"Script execution failed on host '{host}': command {commandNumber.Value.ToString(CultureInfo.InvariantCulture)}";
 		return $"{subject} timed out after {commandTimeout.ToString("c", CultureInfo.InvariantCulture)}.";
+	}
+
+	/// <summary>Builds the message for a <c>LocalPath</c> that is not allowed.</summary>
+	/// <param name="localPath">The path of the request.</param>
+	/// <param name="refusal">Why it was refused.</param>
+	/// <returns>The failure message.</returns>
+	public static string LocalPathRejected(string localPath, ConfinedPathException refusal)
+	{
+		ArgumentNullException.ThrowIfNull(refusal);
+
+		string reason = refusal.Reason switch
+		{
+			ConfinedPathReason.NoRoots => "no SshOptions.AllowedLocalRoots are configured, so every LocalPath is rejected",
+			ConfinedPathReason.NotAbsolute => "it is not an absolute path",
+			ConfinedPathReason.TooManyLinks => "it resolves through too many nested symlinks",
+			ConfinedPathReason.UnresolvableLink => $"'{refusal.Component}' is a reparse point this provider cannot resolve",
+			// The steps configure no read-only root, so what is left is a path outside the roots.
+			_ => "it does not resolve inside any configured SshOptions.AllowedLocalRoots",
+		};
+
+		return $"LocalPath '{localPath}' is not allowed: {reason}.";
 	}
 
 	/// <summary>Builds the message for a script whose commands did not all succeed.</summary>

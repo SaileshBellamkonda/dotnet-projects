@@ -12,9 +12,33 @@
   href: rest-api-and-clients-planes-and-authorization.md
 - name: REST API 4-7 Hosting and the Refit client
   href: rest-api-and-clients-hosting-and-the-refit-client.md
+- name: Webhooks
+  href: webhooks.md
+- name: Schedules
+  href: schedules.md
+- name: Testing
+  href: testing.md
+- name: Analyzers
+  href: analyzers.md
 - name: Step libraries
   href: step-libraries.md
 - name: Connections
   href: connections.md
+- name: Database steps
+  href: database.md
+- name: HTTP requests
+  href: http.md
+- name: Sending and reading mail
+  href: mail.md
+- name: Data transforms
+  href: transform.md
+- name: Cryptography and signed webhooks
+  href: crypto-and-webhook-send.md
+- name: Working with files
+  href: files.md
+- name: Transferring files with SFTP and FTPS
+  href: file-transfer.md
+- name: Running programs
+  href: script.md
 - name: Store and observability
   href: store-and-observability.md

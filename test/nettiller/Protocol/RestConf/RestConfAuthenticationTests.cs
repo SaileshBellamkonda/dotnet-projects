@@ -6,6 +6,7 @@
 using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
@@ -193,6 +194,81 @@ public sealed class RestConfAuthenticationTests : IDisposable
 	}
 
 	/// <summary>
+	/// Verifies that the certificate that Windows loads again holds its key, and that the copy of the PEM texts is disposed.
+	/// </summary>
+	/// <remarks>Every system loads it, but only Windows can show that the key is in a key file that cannot be exported: elsewhere the flags of the load change nothing.</remarks>
+	[Fact]
+	public void TheCertificateLoadedAgainForWindows_HoldsItsKey_AndTheFirstCopyIsDisposed()
+	{
+		X509Certificate2 client = _certificates.Client("netops");
+		X509Certificate2 pem = X509Certificate2.CreateFromPem(client.ExportCertificatePem(), TestCertificates.KeyPem(client));
+
+		using X509Certificate2 loaded = RestConfAuthentication.LoadIntoKeyFile(pem);
+
+		Assert.Equal(IntPtr.Zero, pem.Handle);
+		Assert.Equal(client.Thumbprint, loaded.Thumbprint);
+		Assert.True(loaded.HasPrivateKey);
+		AssertKeyFile(loaded);
+	}
+
+	/// <summary>
+	/// Verifies that the certificate of the handshake comes from a key file on Windows, whose TLS stack cannot use a key that is in memory only.
+	/// </summary>
+	[Fact]
+	public void TheCertificateOfThePemTexts_HasAKeyThatTheSystemCanUse()
+	{
+		using RestConfAuthentication authentication = RestConfAuthentication.Create(RestConfAuthenticationMode.Certificate, Credentials("c"));
+
+		AssertKeyFile(authentication.Certificate!);
+	}
+
+	/// <summary>
+	/// Verifies that the client certificate and the rest of its chain arrive, also when the server names issuers that did not sign it.
+	/// </summary>
+	/// <param name="namesAnotherIssuer">Whether the server names an issuer that is not that of the client.</param>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task AClientCertificateOfAChain_ArrivesWithItsIntermediate(bool namesAnotherIssuer)
+	{
+		// The TLS stack of Windows cannot be made to name the issuers that a server trusts.
+		Assert.SkipWhen(namesAnotherIssuer && OperatingSystem.IsWindows(), "Windows sends no list of trusted issuers from a server.");
+
+		X509Certificate2 intermediate = _certificates.Authority("intermediate", _certificates.Authority("root"));
+		X509Certificate2 client = _certificates.Server("netops", intermediate, usage: "1.3.6.1.5.5.7.3.2");
+		X509Certificate2 server = _certificates.SelfSigned("localhost");
+		SslCertificateTrust? trust = namesAnotherIssuer && !OperatingSystem.IsWindows()
+			? SslCertificateTrust.CreateForX509Collection([_certificates.Authority("another")], sendTrustInHandshake: true)
+			: null;
+		string? presented = null;
+		List<string> sent = [];
+#pragma warning disable CA5359 // The server of the test takes any client certificate, to see which one came.
+		SslServerAuthenticationOptions settings = new()
+		{
+			ServerCertificateContext = SslStreamCertificateContext.Create(server, additionalCertificates: null, offline: true, trust),
+			ClientCertificateRequired = true,
+			RemoteCertificateValidationCallback = (_, certificate, chain, _) =>
+			{
+				presented = (certificate as X509Certificate2)?.Thumbprint;
+				sent.AddRange(chain?.ChainPolicy.ExtraStore.Select(static one => one.Thumbprint) ?? []);
+				return true;
+			},
+		};
+#pragma warning restore CA5359
+		using TcpListener listener = new(IPAddress.Loopback, 0);
+		listener.Start();
+		Task answered = AnswerAsync(listener, settings, Token);
+
+		await SendAsync(
+			listener, server,
+			new() { ClientCertificatePem = $"{client.ExportCertificatePem()}\n{intermediate.ExportCertificatePem()}", ClientCertificateKeyPem = TestCertificates.KeyPem(client) });
+		await answered;
+
+		Assert.Equal(client.Thumbprint, presented);
+		Assert.Contains(intermediate.Thumbprint, sent);
+	}
+
+	/// <summary>
 	/// Verifies that the client certificate is presented in the handshake, and that it is disposed with the connection.
 	/// </summary>
 	[Fact]
@@ -218,6 +294,39 @@ public sealed class RestConfAuthenticationTests : IDisposable
 
 		Assert.Equal(client.Thumbprint, await presented);
 		Assert.Equal(IntPtr.Zero, held.Handle);
+	}
+
+	private static void AssertKeyFile(X509Certificate2 certificate)
+	{
+		using ECDsa key = certificate.GetECDsaPrivateKey()!;
+		if (OperatingSystem.IsWindows())
+		{
+			CngKey held = Assert.IsAssignableFrom<ECDsaCng>(key).Key;
+			Assert.False(held.IsEphemeral);
+			Assert.Equal(CngExportPolicies.None, held.ExportPolicy);
+		}
+	}
+
+	private static async Task SendAsync(TcpListener listener, X509Certificate2 server, DeviceCredentials credentials)
+	{
+		RestConfOptions options = new();
+		options.Tls.TrustMode = RestConfTrustMode.PinnedOnly;
+		options.Tls.ServerCertificatePins.Add(TestCertificates.Pin(server));
+		using RestConfHttpExchange exchange = new(options, TimeProvider.System, RestConfAuthentication.Create(RestConfAuthenticationMode.Certificate, credentials));
+		_ = await exchange.SendAsync(
+			new() { Method = HttpMethod.Get, Address = new Uri($"https://localhost:{((IPEndPoint)listener.LocalEndpoint).Port}/restconf"), Headers = RestConfMessage.HeadersOf() }, Token);
+	}
+
+	// Takes one request over TLS and answers it without a body.
+	private static async Task AnswerAsync(TcpListener listener, SslServerAuthenticationOptions settings, CancellationToken cancellationToken)
+	{
+		using Socket socket = await listener.AcceptSocketAsync(cancellationToken);
+		await using NetworkStream network = new(socket, ownsSocket: false);
+		await using SslStream tls = new(network, leaveInnerStreamOpen: true);
+		await tls.AuthenticateAsServerAsync(settings, cancellationToken);
+		_ = await tls.ReadAtLeastAsync(new byte[4096], 1, cancellationToken: cancellationToken);
+		await tls.WriteAsync("HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n"u8.ToArray(), cancellationToken);
+		await tls.FlushAsync(cancellationToken);
 	}
 
 	// Asks for a client certificate and returns the thumbprint of the one that came.

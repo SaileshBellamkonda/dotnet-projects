@@ -55,6 +55,16 @@ public sealed class ConfigRedactionRuleRowsTests
 		("fortios.snmp-community-name", "config system snmp community\n    edit 1\n        set name \"comm1\"\n    next\nend", "config system snmp community\n    edit 1\n        set name <redacted>\n    next\nend", "config system interface\n    edit \"port1\"\n        set name \"port1\"\n    next\nend", null),
 		("key.indented", "radius server rtr-one\n key 12345", "radius server rtr-one\n key <redacted>", "key chain KC1\n key 1", null),
 		("vyos.trap-target-community", "trap-target 192.0.2.5 {\n    community TrapSecret1\n}", "trap-target 192.0.2.5 {\n    community <redacted>\n}", "        community StrayLeaf", null),
+		("vrp.mode-plain", " ospf authentication-mode md5 1 plain RowPlain1", " ospf authentication-mode md5 1 plain <redacted>", " ospf authentication-mode keychain KC1", " ospf authentication-mode md5 1 plain RowPlain1"),
+		("vrp.trap-securityname", "snmp-agent target-host trap params securityname rowComm1 v2c", "snmp-agent target-host trap params securityname <redacted> v2c", "snmp-agent target-host trap params securityname admin v3 privacy", "snmp-agent target-host trap params securityname rowComm1 v2c"),
+		("vrp.ipsec-sa-key", " sa string-key outbound esp cipher RowSaKey1", " sa string-key outbound esp cipher <redacted>", " sa spi inbound esp 4096", " sa string-key outbound esp cipher RowSaKey1"),
+		("eigrp.authentication", "  authentication mode hmac-sha-256 7 RowEigrp1", "  authentication mode hmac-sha-256 7 <redacted>", " ip authentication mode eigrp 1 md5", "  authentication mode hmac-sha-256 7 RowEigrp1"),
+		("cts.sap-pmk", " sap pmk RowPmk1 mode-list gcm-encrypt", " sap pmk <redacted> mode-list gcm-encrypt", " sap mode-list gcm-encrypt", " sap pmk RowPmk1 mode-list gcm-encrypt"),
+		("routing.pim-hello", " ip pim hello-authentication ah-md5 3 RowPim1", " ip pim hello-authentication ah-md5 3 <redacted>", " ip pim hello-interval 1000", " ip pim hello-authentication ah-md5 3 RowPim1"),
+		("crypto.macsec-cak", "   key 0a1b2c3d 7 RowCak1", "   key 0a1b2c3d 7 <redacted>", "key chain KC1", "   key 0a1b2c3d 7 RowCak1"),
+		("routing.peer-password", "mpls ldp password option 1 for ACL1 7 RowLdp1", "mpls ldp password <redacted> 1 for ACL1 7 <redacted>", "ip msdp peer 192.0.2.1", "mpls ldp password option 1 for ACL1 7 RowLdp1"),
+		("hsrp.group-authentication", "hsrp 10\n    authentication RowHsrp1", "hsrp 10\n    authentication <redacted>", "interface Vlan10\n    authentication open", null),
+		("junos.snmp-bare-name", "snmp {\n    community rowComm2;\n}", "snmp {\n    community <redacted>;\n}", "policy-options {\n    community customer;\n}", null),
 	];
 
 	/// <summary>Gets one row per rule: its identifier, the text with a secret, the text after redaction, the look-alike without a secret, and the line the expression of the rule is run on, or <see langword="null"/>.</summary>
@@ -71,7 +81,7 @@ public sealed class ConfigRedactionRuleRowsTests
 	}
 
 	private static RedactionRule[] AllRules() =>
-		[.. BuiltInRedactionRules.All, BuiltInRedactionRules.FortiOsSnmpCommunityName, BuiltInRedactionRules.IndentedKey, BuiltInRedactionRules.VyosTrapTargetCommunity];
+		[.. BuiltInRedactionRules.All, BuiltInRedactionRules.FortiOsSnmpCommunityName, BuiltInRedactionRules.IndentedKey, BuiltInRedactionRules.VyosTrapTargetCommunity, BuiltInRedactionRules.HsrpGroupAuthentication, BuiltInRedactionRules.JunosSnmpBareName];
 
 	/// <summary>
 	/// Verifies that the table has a row for every built-in rule and for no other identifier, so a rule cannot be added or renamed without a row of its own.

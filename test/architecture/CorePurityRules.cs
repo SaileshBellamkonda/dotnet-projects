@@ -37,7 +37,7 @@ internal readonly record struct PurityHit(int Line, string Word, PurityWordClass
 /// One entry of the allow-list: a file that still holds vocabulary words, and how many.
 /// </summary>
 /// <param name="Path">The repository-relative path of the file.</param>
-/// <param name="MaxHits">The number of hits the file may hold; more fails, fewer fails too, so the entry only shrinks.</param>
+/// <param name="MaxHits">The number of hits the file may hold; more fails, fewer fails too, and a raise needs the maintainer's decision.</param>
 /// <param name="Remover">A neutral label for what removes the hits: a target project or a short description.</param>
 /// <param name="Reason">Why the hits are tolerated for now.</param>
 internal sealed record PurityAllowance(string Path, int MaxHits, string Remover, string Reason);
@@ -80,8 +80,8 @@ internal sealed record PurityBudgetEntry(string Name, string? Remover, string Re
 /// <b>Allow-list.</b> <see cref="CorePurityAllowList.Entries"/> records, per file, the most hits it may hold. The list only
 /// shrinks: a file above its entry fails, a file below it fails too (lower the entry, or remove it when the file is clean),
 /// an entry for a file that is gone fails, and a file with hits and no entry fails. The change that removes a vendor or
-/// protocol name from the core therefore lowers or deletes its entries in the same commit, and none is ever added or
-/// raised. Findings name the file, the line and the check and give the vocabulary word; they never quote the literal. A file
+/// protocol name from the core therefore lowers or deletes its entries in the same commit, and only the maintainer's
+/// decision adds or raises one. Findings name the file, the line and the check and give the vocabulary word; they never quote the literal. A file
 /// lists its first <see cref="MAX_FINDINGS_PER_FILE"/> hits and one more finding that counts the rest.
 /// </para>
 /// <para>

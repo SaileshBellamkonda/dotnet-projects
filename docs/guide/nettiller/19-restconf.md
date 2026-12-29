@@ -118,7 +118,7 @@ reported at once, with the name of the option and never its value.
 | `Tls.TrustMode` | `System` | `System`, `PinnedOnly` or `SystemAndPinned`. |
 | `Tls.ServerCertificatePins` | empty | Empty with `System`, at least one with the other two modes. Each pin is the canonical base64 text of 32 bytes. |
 | `Tls.AllowUntrustedServerCertificate` | `false` | Allowed with `System` only. |
-| `Tls.CheckRevocation` | `false` | Part of the platform validation, so it does nothing with `PinnedOnly`. |
+| `Tls.CheckRevocation` | `true` | A status that cannot be learned refuses the server; see [section 19.3](#193-tls-trust-modes-and-pins). Not used for a pin on the server certificate. |
 
 A call reaches the host of its `DeviceTarget`, on the port of the target, else the port that the platform of the device states
 ([section 19.9](#199-device-types-hints-and-detection)), else 443. A host that is not a host name or an address is refused before
@@ -132,7 +132,7 @@ certificate of the server:
 
 | `TrustMode` | The server is trusted when |
 |---|---|
-| `System` (default) | The platform validates the chain to a trusted root, the validity period and the host name. A server that nothing vouches for, such as a self-signed one, fails closed. |
+| `System` (default) | The platform validates the chain to a trusted root, the validity period, revocation and the host name. A server that nothing vouches for, such as a self-signed one, fails closed. |
 | `PinnedOnly` | A pin matches. The trust store of the platform is not asked. |
 | `SystemAndPinned` | The platform validation succeeds **and** a pin matches. |
 
@@ -141,11 +141,25 @@ renewed certificate with the same key keeps its pin.
 
 - **A pin on the certificate of the server** identifies its key. Its host name and its validity period are not judged,
   because the handshake proved that the server holds the key.
-- **A pin on an issuer** needs the server to send that certificate, and a verified path from the certificate of the server to
-  it (signatures, validity periods, basic constraints and the server-authentication usage), and then the server certificate
-  must name the host of the device. A .NET server never sends its self-signed root, and many servers leave their root out,
-  so a pin on a root does not work against them. **Pin an intermediate, or the server certificate itself.**
-- **`CheckRevocation`** does nothing with `PinnedOnly`, because the revocation check belongs to the platform validation.
+- **A pin on an issuer** needs that certificate to be at hand, sent by the server or held in a certificate store of the
+  system, and a verified path from the certificate of the server to it (signatures, validity periods, basic constraints and
+  the server-authentication usage), and then the server certificate must name the host of the device. A .NET server on Linux
+  never sends its self-signed root, and many servers leave their root out, so a pin on a root works against them only where
+  the root is installed. **Pin an intermediate, or the server certificate itself.**
+- **A pinned issuer is trusted until you remove its pin.** `CheckRevocation` checks the certificate of the server, but it
+  cannot be relied on to notice that the pinned authority itself was revoked. Remove the pin when the authority is
+  compromised.
+- **The host name** has to be in the subject alternative names of the certificate, as a DNS name or an IP address. A name in
+  the Common Name of the subject only is refused. Only a pin on the server certificate skips the name.
+- **`CheckRevocation`** is on by default (RFC 7589 section 5, RFC 5280 section 6.1.3). A revoked certificate is refused, and
+  so is one whose status cannot be learned: it names no revocation list and no responder, or the one that it names does not
+  answer within 10 seconds. The client asks those addresses over the network of the process, so it has to reach them. A pin
+  on the server certificate itself needs no check.
+- **A private authority** has to publish revocation lists or run a responder, and name them in the certificates that it
+  issues, its intermediates included; many lab and appliance authorities do neither, and their servers are then refused.
+  Under a pin on an issuer the client can check only when it has the root as well: sent by the server, or in the certificate
+  store of the system. Without it the server is refused. For such a device pin the server certificate itself, or set
+  `CheckRevocation` to `false` and keep revocation by other means.
 - **`AllowUntrustedServerCertificate`** accepts any certificate, and the credential of the call goes to whoever answers. It
   is allowed with `System` only (a pin that nothing reads, or a mode with nothing to compare with, would look like a
   protection that is not there), it is off by default, and each connection logs warning 7202 with the endpoint. RFC 8040
@@ -224,8 +238,12 @@ private static (DeviceTarget Basic, DeviceTarget Bearer, DeviceTarget Certificat
   `DeviceAuthenticationException` **before the device is connected**. The message is fixed and holds no part of a secret.
 - The `Authorization` header is set on each request and is never part of the address. The client follows no redirect, so
   the credential cannot be taken to another address.
-- The key of a client certificate stays in memory and is never written to disk. The TLS stack of Windows usually cannot use
-  such a key; the certificate mode has not been run on Windows.
+- On Linux and macOS the client writes the key of a client certificate to no file of its own. On Windows, whose TLS stack
+  cannot use a key that is only in memory, the client loads the certificate again, and its key sits in a key file of the
+  user that runs the process for as long as the client keeps the connection. The file is removed when the client disposes
+  the certificate; a process that ends without that, by a crash or a kill, can leave it behind.
+- On Windows the handshake can also add the intermediate certificates of the PEM text to the `CA` certificate store of the
+  machine, or of the user, where they stay. They hold public data only.
 - The password, the token, the PEM texts and the base64 form of the basic pair are masked in failure texts, logs and
   transcripts ([section 9](09-security-model.md#9-security-model)). A connection of the client is shared only by calls with
   the same credentials.
@@ -829,7 +847,7 @@ What RESTCONF in this release does not do, and what the chapter does not claim:
   does not give for the case, or a library with no revision; the client maps by the status first and tolerates what it can.
   The deviations of a particular device are **not documented here**: no device of a vendor has been run against the package
   yet, and a deviation will be written down when a run shows it.
-- **Windows and client certificates.** The key of a client certificate stays in memory, and the certificate mode has not been
-  run on Windows.
+- **Windows and client certificates.** The key of a client certificate is in a user key file while the connection lives
+  ([section 19.4](#194-authentication)), so the account of the process needs a place to keep user keys.
 - **A redirect is never followed**, root discovery included, and the root pin of [section 19.3](#193-tls-trust-modes-and-pins)
   works only against a server that sends its root.

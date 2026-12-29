@@ -86,6 +86,7 @@ public sealed class ProjectClosureTests : IDisposable
 		Assert.DoesNotContain(closure.Projects, static name => name.StartsWith("NetTiller.Protocol.", StringComparison.Ordinal) && name != "NetTiller.Protocol.RestConf" && !name.StartsWith("NetTiller.Protocol.RestConf.", StringComparison.Ordinal));
 		Assert.Equal(
 			[
+				"Cronos",
 				"Microsoft.Extensions.DependencyInjection.Abstractions",
 				"Microsoft.Extensions.Diagnostics.HealthChecks",
 				"Microsoft.Extensions.Hosting",

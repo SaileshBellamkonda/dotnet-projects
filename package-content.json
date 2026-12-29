@@ -29,14 +29,24 @@
 			"project": "src/nettiller/Leasing/PostgreSQL/NetTiller.Leasing.PostgreSQL.csproj",
 			"files": [
 				"database/postgresql/core/00001-baseline.pgsql",
-				"database/postgresql/nettiller/00001-baseline.pgsql"
+				"database/postgresql/nettiller/00001-baseline.pgsql",
+				"database/postgresql/nettiller/00002-config-archive.pgsql"
+			]
+		},
+		"GoldBull.NetTiller.Management.Archive.PostgreSQL": {
+			"project": "src/nettiller/Management/Archive/PostgreSQL/NetTiller.Management.Archive.PostgreSQL.csproj",
+			"files": [
+				"database/postgresql/core/00001-baseline.pgsql",
+				"database/postgresql/nettiller/00001-baseline.pgsql",
+				"database/postgresql/nettiller/00002-config-archive.pgsql"
 			]
 		},
 		"GoldBull.OpsRotaPlus.PostgreSQL": {
 			"project": "src/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.csproj",
 			"files": [
 				"database/postgresql/core/00001-baseline.pgsql",
-				"database/postgresql/opsrotaplus/00001-baseline.pgsql"
+				"database/postgresql/opsrotaplus/00001-baseline.pgsql",
+				"database/postgresql/opsrotaplus/00002-alerts.pgsql"
 			]
 		},
 		"GoldBull.Ui": {
@@ -115,6 +125,13 @@
 				"staticwebassets/shell.js"
 			]
 		},
+		"GoldBull.Workflow.Analyzers": {
+			"project": "src/workflow/Analyzers/Workflow.Analyzers.csproj",
+			"files": [
+				"analyzers/dotnet/cs/GoldBull.Workflow.Analyzers.dll",
+				"analyzers/dotnet/cs/GoldBull.Workflow.Analyzers.pdb"
+			]
+		},
 		"GoldBull.Workflow.Ui": {
 			"project": "src/workflow/Ui/Workflow.Ui.csproj",
 			"readme": "README.md",
@@ -135,7 +152,12 @@
 				"database/postgresql/workflow/00001-baseline.pgsql",
 				"database/postgresql/workflow/00002-signals-after-commit.pgsql",
 				"database/postgresql/workflow/00003-workflow-name-filters.pgsql",
-				"database/postgresql/workflow/00004-step-catalog.pgsql"
+				"database/postgresql/workflow/00004-step-catalog.pgsql",
+				"database/postgresql/workflow/00005-schedules.pgsql",
+				"database/postgresql/workflow/00006-schedule-revision-fences.pgsql",
+				"database/postgresql/workflow/00007-schedule-revision-floors.pgsql",
+				"database/postgresql/workflow/00008-entity-cleanup-every-run.pgsql",
+				"database/postgresql/workflow/00009-event-relay-name.pgsql"
 			]
 		},
 		"GoldBull.Berth.Modules.ActiveMq": {

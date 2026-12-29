@@ -1,0 +1,55 @@
+@inject IServiceProvider Services
+
+@*
+	The range of past due times to start, entered in the user's local time and handed on in UTC.
+*@
+
+<div class="wf-fields wf-note">
+	<div class="wf-field">
+		<Label For="@($"{_id}-from")">Backfill from</Label>
+		<Input id="@($"{_id}-from")" type="datetime-local" Value="@_from" ValueChanged="@(value => _from = value)" data-testid="wf-schedule-backfill-from" />
+	</div>
+	<div class="wf-field">
+		<Label For="@($"{_id}-to")">to</Label>
+		<Input id="@($"{_id}-to")" type="datetime-local" Value="@_to" ValueChanged="@(value => _to = value)" data-testid="wf-schedule-backfill-to" />
+	</div>
+	<Button Variant="Button.ButtonVariant.Outline" OnClick="SubmitAsync" Disabled="Disabled" data-testid="wf-schedule-backfill">Backfill</Button>
+</div>
+<p class="ui-text-muted wf-field-hint">@($"Starts the due times of a past range, in your local time ({Zone.Id}).")</p>
+@if (_error is not null)
+{
+	<p class="wf-field-error" role="alert">@_error</p>
+}
+
+@code {
+	private readonly string _id = $"wf-backfill-{Guid.NewGuid():N}";
+	private string? _from;
+	private string? _to;
+	private string? _error;
+
+	/// <summary>Gets or sets whether the button is out of reach, while another action runs.</summary>
+	[Parameter]
+	public bool Disabled { get; set; }
+
+	/// <summary>Gets or sets what takes a range that was entered.</summary>
+	[Parameter]
+	public EventCallback<BackfillWorkflowScheduleRequest> OnBackfill { get; set; }
+
+	[CascadingParameter(Name = BrowserTimeZone.CASCADE_NAME)]
+	private TimeZoneInfo? BrowserZone { get; set; }
+
+	private TimeZoneInfo Zone => WorkflowLocalTime.ZoneOf(BrowserZone, Services);
+
+	private Task SubmitAsync()
+	{
+		if (!WorkflowLocalTime.TryToUtc(_from, Zone, out DateTimeOffset? from) || !WorkflowLocalTime.TryToUtc(_to, Zone, out DateTimeOffset? to)
+			|| from is not { } start || to is not { } end || end < start)
+		{
+			_error = "Enter a start and an end that does not come before it.";
+			return Task.CompletedTask;
+		}
+
+		_error = null;
+		return OnBackfill.InvokeAsync(new BackfillWorkflowScheduleRequest { From = start.UtcDateTime, To = end.UtcDateTime });
+	}
+}

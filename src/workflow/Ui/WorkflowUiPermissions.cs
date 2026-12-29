@@ -32,6 +32,9 @@ public static class WorkflowUiPermissions
 	/// <summary>The grid of recent runs: the list and read policies, on a deployment whose store can list runs.</summary>
 	public const string RUNS = "ui.runs";
 
+	/// <summary>The schedule screens and listing schedules: the schedule read policy, on a hub whose store keeps schedules.</summary>
+	public const string SCHEDULES = "ui.schedules";
+
 	/// <summary>Listing workers: the worker read policy, on a deployment whose store keeps a worker registry.</summary>
 	public const string WORKERS = "ui.workers";
 
@@ -75,6 +78,11 @@ public static class WorkflowUiPermissions
 		if (granted.Contains(WorkflowApiPolicyNames.ENTITIES_READ) && granted.Contains(WorkflowApiFeatureNames.ENTITY_QUERY))
 		{
 			granted.Add(ENTITIES);
+		}
+
+		if (granted.Contains(WorkflowApiPolicyNames.SCHEDULES_READ) && granted.Contains(WorkflowApiFeatureNames.SCHEDULES))
+		{
+			granted.Add(SCHEDULES);
 		}
 
 		if (granted.Contains(WorkflowApiPolicyNames.WORKERS_READ) && granted.Contains(WorkflowApiFeatureNames.WORKER_LIST))

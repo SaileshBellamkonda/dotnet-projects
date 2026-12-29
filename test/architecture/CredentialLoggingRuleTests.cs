@@ -15,7 +15,7 @@ namespace GoldBull.Architecture;
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public class CredentialLoggingRuleTests
+public partial class CredentialLoggingRuleTests
 {
 	/// <summary>
 	/// The path that the samples of the controls claim to have; it lies in a scanned folder.

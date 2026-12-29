@@ -23,10 +23,12 @@ namespace GoldBull.Architecture;
 /// drivers and NetTiller on the orchestration engines have their own jobs, and so do the browser tests of the WebAssembly host.
 /// </para>
 /// <para>
-/// The job that builds the other platforms (<c>build-other-os</c>) holds two test steps at most, for tests that behave
-/// differently on Windows: <c>WinNative.Tests</c> without a filter, and the path guard classes of <c>NetTiller.Core.Tests</c>.
-/// For a project of the Linux solution filter such a step comes on top of the step in the job of the product and does not
-/// replace it; a test project that only the Windows CI solution filter holds has no other job (<see cref="FindWindowsOnlyViolations"/>).
+/// The job that builds the other platforms (<c>build-other-os</c>) holds only the test steps that Windows needs:
+/// <c>WinNative.Tests</c> and <c>NetTiller.Protocol.RestConf.Tests</c> without a filter, the path guard classes of
+/// <c>NetTiller.Core.Tests</c>, and the SSH test projects, the SSH command-line tool's included, without the pending cases, because that product is supported on Windows as well as on
+/// Linux. Each SSH test project of the Linux solution filter must have such a step, unless all of its tests need Linux
+/// containers. For a project of the Linux solution filter a step of this job comes on top of
+/// the step in the job of the product and does not replace it; a test project that only the Windows CI solution filter holds has no other job (<see cref="FindWindowsOnlyViolations"/>).
 /// The step rules do not read the <c>if:</c> of a step, so they do not tell on which leg of the matrix a step runs;
 /// <see cref="FindUnknownLegViolations"/> checks that a compared value names a leg.
 /// </para>
@@ -75,11 +77,14 @@ internal static class CiJobRules
 		RegexOptions.CultureInvariant,
 		TimeSpan.FromSeconds(5));
 
+	private const string SYSTEM_EXCLUSION = " --filter-not-trait Category=WindowsSystem";
+
 	// The exact filter of each, empty for none. The test action splits it at white space and keeps quotes as part of a value.
 	private static readonly (string Project, string Filter)[] _windowsSteps =
 	[
 		("test/foundation/WinNative/WinNative.Tests.csproj", string.Empty),
 		("test/nettiller/Core/NetTiller.Core.Tests.csproj", "--filter-class *LocalPathGuard*"),
+		("test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj", string.Empty),
 	];
 
 	// Test projects of the Windows CI filter alone that no step runs: CI does not test Sap.GuiScripting or its testing package.
@@ -89,7 +94,6 @@ internal static class CiJobRules
 		"test/sap/Testing/Sap.GuiScripting.Testing.Tests.csproj",
 	];
 
-	// Test projects that CI builds, as part of their archive, and that no step may run. mongot in the image of the Atlas
 	// Test projects that CI builds, as part of their archive, and that no step may run. mongot in the image of the Atlas
 	// Local module is licensed to holders of a bought MongoDB Atlas subscription only. Running the Couchbase Server, Db2
 	// or Seq image accepts its agreement, as does using the RavenDB image, and the free Seq tier may not be used on behalf
@@ -101,6 +105,12 @@ internal static class CiJobRules
 		"test/berth/Modules/MongoDbAtlasLocal/Berth.Modules.MongoDbAtlasLocal.Tests.csproj",
 		"test/berth/Modules/RavenDb/Berth.Modules.RavenDb.Tests.csproj",
 		"test/berth/Modules/Seq/Berth.Modules.Seq.Tests.csproj",
+	];
+
+	// SSH test projects whose every test needs Linux containers, which the Windows runner cannot run.
+	private static readonly string[] _sshProjectsNotRunOnWindows =
+	[
+		"test/ssh/Interop/Ssh.Interop.Tests.csproj",
 	];
 
 	// Longest prefix first where one is below another.
@@ -119,6 +129,7 @@ internal static class CiJobRules
 		("test/logmgmt/", "test-logmgmt"),
 		("test/servicenow/", "test-servicenow"),
 		("test/berth/", "test-berth"),
+		(CiTestSelectionRules.SSH_TEST_FOLDER, "test-ssh"),
 		("test/nettiller/Drivers/", "test-nettiller-drivers"),
 		("test/nettiller/Workflow/", "test-nettiller-engines"),
 		("test/nettiller/DTFx/", "test-nettiller-engines"),
@@ -163,7 +174,8 @@ internal static class CiJobRules
 
 	/// <summary>
 	/// Judges the test steps of a workflow: each runs a project of the product of its job, the job of the other platforms holds
-	/// no step but the Windows ones, and each test project has a step in a job of its product.
+	/// no step but the Windows ones, each test project has a step in a job of its product, and each SSH test project also has one
+	/// in the job of the other platforms.
 	/// </summary>
 	/// <param name="workflow">The text of the workflow file.</param>
 	/// <param name="testProjects">The test projects of the Linux solution filter, as paths from the root of the repository.</param>
@@ -196,6 +208,13 @@ internal static class CiJobRules
 		violations.AddRange(run.Where(static project => _projectsNeverRun.Contains(project, StringComparer.Ordinal))
 			.Select(static project => $"{project}: a step runs it, and CI may not."));
 		violations.AddRange(testProjects.Where(project => !run.Contains(project) && !_projectsNeverRun.Contains(project, StringComparer.Ordinal)).Select(project => $"{project}: no step runs it; it belongs to {Describe(JobsFor(project))}."));
+
+		HashSet<string> runOnOtherPlatforms = steps.Where(static step => string.Equals(step.Job, OTHER_PLATFORMS_JOB, StringComparison.Ordinal))
+			.Select(static step => step.Project).OfType<string>().ToHashSet(StringComparer.Ordinal);
+		violations.AddRange(testProjects
+			.Where(project => CiTestSelectionRules.IsSshTestProject(project)
+				&& !runOnOtherPlatforms.Contains(project) && !_sshProjectsNotRunOnWindows.Contains(project, StringComparer.Ordinal))
+			.Select(static project => $"{project}: no step of {OTHER_PLATFORMS_JOB} runs it; the SSH tests run on Windows too."));
 
 		return [.. violations.Distinct(StringComparer.Ordinal)];
 	}
@@ -359,11 +378,18 @@ internal static class CiJobRules
 	}
 
 	private static bool IsWindowsStep(WorkflowTestStep step)
-		=> !step.Direct && _windowsSteps.Any(allowed => string.Equals(step.Project, allowed.Project, StringComparison.Ordinal)
-			&& string.Equals(step.Options ?? string.Empty, allowed.Filter, StringComparison.Ordinal));
+		=> !step.Direct && (IsSshStep(step) || _windowsSteps.Any(allowed => string.Equals(step.Project, allowed.Project, StringComparison.Ordinal)
+			&& string.Equals(step.Options ?? string.Empty, allowed.Filter, StringComparison.Ordinal)));
+
+	private static bool IsSshStep(WorkflowTestStep step)
+		=> step.Project is { } project && CiTestSelectionRules.IsSshTestProject(project)
+			// An SSH project with tests that need SYSTEM leaves those to the step that runs them as SYSTEM.
+			&& (string.Equals(step.Options, CiTestSelectionRules.PENDING_EXCLUSION, StringComparison.Ordinal)
+				|| string.Equals(step.Options, CiTestSelectionRules.PENDING_EXCLUSION + SYSTEM_EXCLUSION, StringComparison.Ordinal));
 
 	private static string DescribeWindowsSteps()
-		=> string.Join(" and ", _windowsSteps.Select(static allowed => allowed.Project + (allowed.Filter.Length == 0 ? " without a filter" : $" with the filter '{allowed.Filter}'")));
+		=> string.Join(", ", _windowsSteps.Select(static allowed => allowed.Project + (allowed.Filter.Length == 0 ? " without a filter" : $" with the filter '{allowed.Filter}'")))
+			+ $" and the SSH test projects (below {CiTestSelectionRules.SSH_TEST_FOLDER}, and the SSH command-line tool's) with the filter '{CiTestSelectionRules.PENDING_EXCLUSION}'";
 
 	private static string Describe(IReadOnlyList<string> jobs)
 		=> jobs.Count == 0 ? "no job (its folder is not mapped to a product)" : string.Join(" or ", jobs);

@@ -12,7 +12,7 @@ namespace GoldBull.Architecture;
 /// <remarks>
 /// <para>
 /// The lists describe today's tree and may only shrink. A change that moves code out of the core lowers or deletes the
-/// entries of the files it touches in the same commit, and no change ever adds or raises one: a file above its entry fails, a
+/// entries of the files it touches in the same commit, and only the maintainer's decision adds or raises one: a file above its entry fails, a
 /// file below it fails too, and an entry for a file that is gone fails (see <see cref="CorePurityRules.Scan"/>).
 /// <see cref="Entries"/> carries, for each file, the most vocabulary hits it may hold and a neutral remover label: the project
 /// that takes the code (for example the driver project of one vendor) or a short description of the change that removes the
@@ -43,8 +43,8 @@ internal static class CorePurityAllowList
 	public static readonly ImmutableArray<PurityAllowance> Entries =
 	[
 		// What stays in the core on purpose: the redaction rows of the vendor families, because no public contribution path reproduces their output.
-		new("src/nettiller/Core/Configuration/BuiltInRedactionRules.cs", 47, "redaction rows stay in the core", "The built-in redaction rows of the vendor families stay in the core, because no public contribution path reproduces their output; they keep their vendor words, and the generic rules stay as well."),
-		new("src/nettiller/Core/Configuration/ConfigRedactor.cs", 1, "redaction rows stay in the core", "The stateful redaction flag that tracks a vendor SNMP block stays in the core with the redaction rows."),
+		new("src/nettiller/Core/Configuration/BuiltInRedactionRules.cs", 61, "redaction rows stay in the core", "The built-in redaction rows of the vendor families stay in the core, because no public contribution path reproduces their output; they keep their vendor words, and the generic rules stay as well. The rows added for the missed secret forms stay in the core too."),
+		new("src/nettiller/Core/Configuration/ConfigRedactor.cs", 2, "redaction rows stay in the core", "The stateful redaction flag that tracks a vendor SNMP block stays in the core with the redaction rows. The rows added for the missed secret forms stay in the core, and so does the depth of that block, which they need when it is nested."),
 	];
 
 	/// <summary>

@@ -106,7 +106,7 @@ What choosing another hub does depends on the page:
 
 | The user is on | Choosing another hub |
 |---|---|
-| A page below `hubs/{hub}` | Opens the same kind of page of the chosen hub, and drops the query, because a filter or an id of one hub means nothing in another. An instance leads to the instance list and an entity to the entity list; the instance list, the runs grid, the start form, the workers, the entity cleanup and the approval inbox lead to their own page; anything else leads to the dashboard. |
+| A page below `hubs/{hub}` | Opens the same kind of page of the chosen hub, and drops the query, because a filter or an id of one hub means nothing in another. An instance leads to the instance list, an entity to the entity list and a schedule to the schedule list; the instance list, the runs grid, the start form, the schedule list, the workers, the entity cleanup and the approval inbox lead to their own page; anything else leads to the dashboard. |
 | Any other page (the administration pages, a page of a host) | Selects the hub for the tab and remembers it for the user. Nothing navigates. |
 
 #### Access to a hub
@@ -178,6 +178,8 @@ custom host links to it.
 | `<base>/hubs/{hub}/entities` | `EntityListPage` | Durable entities. Query: `prefix` (of the instance id), `locked`. |
 | `<base>/hubs/{hub}/entities/{EntityName}/{*EntityKey}` | `EntityDetailPage` | State; for a locked entity, its pending operations and a confirmed force release; signalling and calling it. |
 | `<base>/hubs/{hub}/entities/cleanup` | `EntityCleanupPage` | Scan, then apply: reports entities holding a lock and empty idle entities; a confirmed apply deletes the empty ones left ticked, and only those. |
+| `<base>/hubs/{hub}/schedules` | `ScheduleListPage` | The [schedules](../workflow/schedules.md) of the hub, 50 at a time, with workflow, timing, state, next run and last error; **New schedule** opens the form. |
+| `<base>/hubs/{hub}/schedules/{*ScheduleId}` | `ScheduleDetailPage` | One schedule: its fields, last error, the next and recent runs and the input; pause or resume, edit, trigger now, backfill, and delete after a confirmation. |
 | `<base>/hubs/{hub}/workers` | `WorkerListPage` | The workers of the hub, each healthy or stale, with its heartbeat and definitions. |
 | `<base>/admin/hubs` | `AdminHubsPage` | Initializes and deletes the task hubs the API serves. |
 | `<base>/admin/keys` | `AdminKeysPage` | Creates, lists and revokes the hub's API keys. |
@@ -256,6 +258,8 @@ grant. A control is hidden, not disabled. This hides markup only: the API checks
 | Signal an entity | `entity.signal` | `entities.signal` |
 | Call an entity | `entity.call` | `entities.signal` and `workflows.create` |
 | Workers page and dashboard tiles | `worker.list` | `workers.read` |
+| Schedules entry and pages | `workflow.schedules` | `schedules.read` |
+| Create, edit, pause, resume, trigger, backfill and delete a schedule | `workflow.schedules` | `schedules.manage` |
 | Administration | `admin`; keys `admin.apiKeys`, maintenance `admin.maintenance` | `admin` |
 
 - Bulk actions leave out the instances they do not apply to, take at most 100 per request and report what the API did
@@ -267,6 +271,9 @@ grant. A control is hidden, not disabled. This hides markup only: the API checks
 - A form made from an input schema supports a subset of JSON Schema (`SchemaForm`); anything else is edited as JSON.
   A `pattern` is read in .NET's ECMAScript mode, which does not know all of JavaScript: one with `\p{Letter}`,
   `\p{Script=Greek}` or `\u{1F600}`, for example, makes the whole schema unsupported.
+- The schedule form takes a cron expression with a time zone or an interval written `[d.]hh:mm:ss`, and local times for
+  the start and the end. The screens start nothing by themselves: the host of the API has to run a
+  [scheduler](../workflow/schedules.md#1-what-has-to-be-in-place).
 - An entity that does not exist yet can still be signalled and called. A call is read until its instance finishes.
 - A cleanup apply names exactly the ticked entities, with the idle window the scan used, and deletes only those that
   still qualify. The API requires that list: it answers `400` to an apply without ids or with none, so the page offers
@@ -293,11 +300,12 @@ query of the address the list had, so only its filter values are kept.
   user. A user nothing identifies has no saved filters.
 - Nothing secret is kept, and nothing is sent to the API.
 - Bounded: 25 filters, names of 64 characters, queries of 600.
-- Text that cannot be understood counts as no filter. A store that fails shows a note and leaves the list working. The
-  default store does not fail: where the browser blocks or has filled its storage, a change lasts for the circuit or the
-  tab, without a message.
-- Filters that an earlier version kept in `localStorage` are carried over to the preferences once, and the old key is
-  removed.
+- Text that cannot be understood counts as no filter. A store that fails shows a note and leaves the list working.
+- Where the browser blocks its storage, the list says that saved filters are not available in this browser. Where the
+  storage is full, a saved change lasts for the circuit or the tab, and a message says that the browser did not keep it.
+  A store of your own is asked the same way when it implements `IUiPreferencePersistence`.
+- Filters that an earlier version kept in `localStorage` are carried over to the preferences once. The old key is removed
+  only after the store has kept them.
 
 ### Command palette
 

@@ -32,12 +32,13 @@ namespace GoldBull.Ui.Browser;
 /// read is answered from what the scope holds, then, for a server-visible key, from the request. A write is held by the
 /// scope and not persisted. That scope is discarded with the page it rendered (on a server the request has one and the
 /// circuit another; with WebAssembly it is another process), so a component writes after its first interactive render.
-/// A browser that blocks local storage leaves the store working for the scope alone.
+/// A browser that blocks local storage, or has filled it up, leaves the store working for the scope alone, which
+/// <see cref="IUiPreferencePersistence"/> tells a caller that asks.
 /// </para>
 /// </remarks>
 [SuppressMessage("Performance", "CA1812", Justification = "Instantiated via dependency injection.")]
 internal sealed class UiBrowserPreferenceStore(IJSRuntime runtime, IUiRequestPreferences? requestPreferences = null)
-	: IUiPreferenceStore, IAsyncDisposable, IDisposable
+	: IUiPreferenceStore, IUiPreferencePersistence, IAsyncDisposable, IDisposable
 {
 	private const string KEY_PREFIX = "ui.pref.";
 
@@ -119,6 +120,10 @@ internal sealed class UiBrowserPreferenceStore(IJSRuntime runtime, IUiRequestPre
 
 	/// <inheritdoc/>
 	public async ValueTask SetAsync<T>(UiPreferenceKey<T> key, T value, CancellationToken cancellationToken = default)
+		=> _ = await TrySetAsync(key, value, cancellationToken).ConfigureAwait(true);
+
+	/// <inheritdoc/>
+	public async ValueTask<bool> TrySetAsync<T>(UiPreferenceKey<T> key, T value, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(key);
 		cancellationToken.ThrowIfCancellationRequested();
@@ -137,7 +142,30 @@ internal sealed class UiBrowserPreferenceStore(IJSRuntime runtime, IUiRequestPre
 		_values[storageKey] = json;
 		Changed?.Invoke(this, new UiPreferenceChangedEventArgs(key.Namespace, key.Name, removed: false, external: false));
 
-		await PersistAsync(storageKey, key.ServerVisible ? key.CookieName : null, json, cancellationToken).ConfigureAwait(true);
+		return await PersistAsync(storageKey, key.ServerVisible ? key.CookieName : null, json, cancellationToken).ConfigureAwait(true);
+	}
+
+	/// <inheritdoc/>
+	public async ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+
+		IJSObjectReference? module = await GetModuleAsync(cancellationToken).ConfigureAwait(true);
+
+		// Only the browser can say that its storage is blocked. While it cannot be asked, nothing is known against it.
+		if (module is null)
+		{
+			return true;
+		}
+
+		try
+		{
+			return await module.InvokeAsync<bool>("isStorageAvailable", cancellationToken).ConfigureAwait(true);
+		}
+		catch (Exception exception) when (IsUnavailable(exception, cancellationToken))
+		{
+			return true;
+		}
 	}
 
 	/// <inheritdoc/>
@@ -270,13 +298,14 @@ internal sealed class UiBrowserPreferenceStore(IJSRuntime runtime, IUiRequestPre
 		}
 	}
 
-	private async ValueTask PersistAsync(string storageKey, string? cookieName, string? json, CancellationToken cancellationToken)
+	// Answers whether local storage took the value; a removal is not reported.
+	private async ValueTask<bool> PersistAsync(string storageKey, string? cookieName, string? json, CancellationToken cancellationToken)
 	{
 		IJSObjectReference? module = await GetModuleAsync(cancellationToken).ConfigureAwait(true);
 
 		if (module is null)
 		{
-			return;
+			return false;
 		}
 
 		// Writes that waited for the script together must leave the newest value behind, whichever goes on first.
@@ -293,15 +322,27 @@ internal sealed class UiBrowserPreferenceStore(IJSRuntime runtime, IUiRequestPre
 				await InvokeBrowserAsync(module, "removeCookie", cancellationToken, cookieName).ConfigureAwait(true);
 			}
 
-			return;
+			// The value was removed meanwhile, so there was nothing left for the browser to refuse.
+			return true;
 		}
 
-		await InvokeBrowserAsync(module, "writeStorage", cancellationToken, storageKey, latest).ConfigureAwait(true);
+		bool kept = false;
+
+		try
+		{
+			kept = await module.InvokeAsync<bool>("writeStorage", cancellationToken, storageKey, latest).ConfigureAwait(true);
+		}
+		catch (Exception exception) when (IsUnavailable(exception, cancellationToken))
+		{
+			// The scope still holds the value.
+		}
 
 		if (cookieName is not null && FitsCookie(latest))
 		{
 			await InvokeBrowserAsync(module, "writeCookie", cancellationToken, cookieName, latest).ConfigureAwait(true);
 		}
+
+		return kept;
 	}
 
 	// Calls that arrive together share one import. A failed one is forgotten, so that a later call tries again.

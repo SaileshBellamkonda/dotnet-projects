@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\ssh\Tunnels\Socks5\Ssh.Tunnels.Socks5.csproj" />
+		<ProjectReference Include="..\..\TestKit\Ssh.TestKit.csproj" />
+	</ItemGroup>
+</Project>

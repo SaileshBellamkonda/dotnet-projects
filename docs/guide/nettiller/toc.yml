@@ -68,5 +68,7 @@
   href: 19-restconf.md
 - name: 20. Inventory
   href: 20-inventory.md
+- name: 21-22. Configuration archive and compliance
+  href: 21-archive-and-compliance.md
 - name: Durable Task
   href: durable-task/toc.yml

@@ -275,6 +275,9 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   ([section 15.7](#157-extension-seams-and-absent-features)). A multi-line banner is sent one element per line, and a
   banner whose delimiter is a raw ETX character cannot be sent through NetTiller (use a printable delimiter, or
   `DeviceSession.WriteAsync` for raw keystrokes) ([section 4.2](04a-client-and-sessions.md#42-command-options-and-results)).
+- **Compliance reads redacted text.** A rule cannot test the value of a secret, and no rule of the baseline pack has
+  been checked on a real device ([section 22](21-archive-and-compliance.md#22-compliance-and-fleet-scans)). On Durable
+  Task, a fleet scan does not finish when a credential domain of the inventory has no registered worker.
 
 ### 15.5 File transfer
 
@@ -455,9 +458,10 @@ the features that do not exist.
 
 ### 15.8 Native AOT and trimming
 
-`NetTiller.Core`, the protocol, driver, profile, template, health, lease, resilience, governance and testing packages are
-marked AOT-compatible. `NetTiller.ContainerLab`, which brings Testcontainers, the three packages of the workflow
-layer and the four step and activity packages of RESTCONF, whose engines create step clients at run time and serialise by reflection, are not. The smoke host references `NetTiller.Core`, `NetTiller.Protocol.RestConf`, `NetTiller.Protocol.Ssh`, `NetTiller.Protocol.Telnet`,
+`NetTiller.Core`, the protocol, driver, profile, template, health, inventory, lease, resilience, governance and testing
+packages, the configuration archive with its PostgreSQL store, and compliance with its baseline rules are marked
+AOT-compatible. `NetTiller.ContainerLab`, which brings Testcontainers, the three packages of the workflow
+layer, the four step and activity packages of RESTCONF and the six engine layers of the compliance pack, whose engines create step clients at run time and serialise by reflection, are not. The smoke host references `NetTiller.Core`, `NetTiller.Protocol.RestConf`, `NetTiller.Protocol.Ssh`, `NetTiller.Protocol.Telnet`,
 the umbrella package of the drivers (and through it every vendor package), `NetTiller.Health`,
 `NetTiller.Leasing.InMemory`, `NetTiller.Resilience` and the four governance packages. It registers the client and the
 protocol verbs, binds and validates options, resolves every device type, runs commands, configuration and detection
@@ -468,8 +472,8 @@ ci.md (`docs/dev/ci.md`)).
 
 What the host does not cover is stated there and repeated in the table of [section 15.1](#151-what-is-not-verified):
 the SSH carrier against a real server, file transfer beyond compilation and analysis, other operating systems and
-architectures, the template and testing packages (analyzed in their builds; the host references neither), and the
-reading of a port-state profile. The Durable Task projects opt out of AOT compatibility
+architectures, the template, testing, inventory, configuration archive and compliance packages (analyzed in their builds;
+the host references none of them), and the reading of a port-state profile. The Durable Task projects opt out of AOT compatibility
 ([the DTFx guide](../dtfx/index.md)). A type you pass to a generic verb that the container constructs
 (`UseOutputParser<T>`, `UseCredentialProvider<T>`, `UseLeaseCoordinator<T>`, `UseLeaseStore<T>`,
 `UseActorProvider<T>`, `UseConnectRetryPolicy<T>`, `UseSessionFactory<T>`, `UseDeviceTypeDetector<T>`,

@@ -70,6 +70,14 @@ internal sealed partial class WorkflowBrowser
 		WaitUntil(() => !IsShown(Spinner), "the page to be read");
 	}
 
+	/// <summary>
+	/// Waits until the dialog that was just opened has taken the focus. Its buttons are there before that, and the focus it
+	/// then takes moves it off whatever the keyboard had reached. A dialog that is closing also stays on the page for a
+	/// moment, inert, so that its buttons are found although nothing can focus them.
+	/// </summary>
+	public void WaitForFocusInDialog()
+		=> WaitUntil(() => (bool)Script("return document.activeElement?.closest('[role=dialog]') != null;")!, "the focus in the dialog");
+
 	/// <summary>Waits until the run graph is interactive.</summary>
 	public void WaitForInteractiveGraph() => WaitUntil(() => IsShown(ReadyGraph), "the run graph to be interactive");
 

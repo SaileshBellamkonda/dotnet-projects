@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Text.Json;
+
 namespace GoldBull.Workflow;
 
 /// <summary>
@@ -18,6 +20,9 @@ namespace GoldBull.Workflow;
 /// At-least-once means a step can run twice: after a lease lapses mid-run, its message is redelivered. A step
 /// whose effect is not idempotent needs its own guard — <see cref="WorkflowRunContext.NewGuid"/> gives a
 /// workflow a replay-stable key to pass in for exactly this.
+/// </para>
+/// <para>
+/// A workflow passes the step exactly one argument, its <typeparamref name="TInput"/>.
 /// </para>
 /// </remarks>
 /// <typeparam name="TInput">The step's input type.</typeparam>
@@ -41,14 +46,33 @@ public abstract class StepBase<TInput, TResult> : StepDefinition
 	}
 
 	/// <inheritdoc/>
+	/// <exception cref="ArgumentNullException"><paramref name="context"/> is <see langword="null"/>.</exception>
+	/// <exception cref="InvalidOperationException">The step was scheduled with no argument or with more than one.</exception>
 	public sealed override async Task<string?> Run(StepRunContext context, string? input)
 	{
 		ArgumentNullException.ThrowIfNull(context);
 
 		IPayloadSerializer serializer = _serializer ?? context.PayloadSerializer;
-		TResult result = await RunAsync(context, (TInput)serializer.Deserialize(input, typeof(TInput))!).ConfigureAwait(false);
+		TResult result = await RunAsync(context, (TInput)serializer.Deserialize(ReadArgument(input), typeof(TInput))!).ConfigureAwait(false);
 
 		return serializer.Serialize(result);
+	}
+
+	/// <summary>Gets the payload of the input from the argument array a workflow schedules a step with.</summary>
+	/// <remarks>Text that is not an array is the input itself, as a direct caller of <see cref="Run"/> passes it.</remarks>
+	private static string? ReadArgument(string? input)
+	{
+		if (input is null || !input.AsSpan().TrimStart().StartsWith('['))
+		{
+			return input;
+		}
+
+		using JsonDocument arguments = JsonDocument.Parse(input);
+		int count = arguments.RootElement.GetArrayLength();
+
+		return count == 1
+			? arguments.RootElement[0].GetRawText()
+			: throw new InvalidOperationException($"A step with input '{typeof(TInput).Name}' takes one argument, but {count} were provided.");
 	}
 
 	/// <summary>Runs the step.</summary>

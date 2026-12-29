@@ -224,18 +224,19 @@ public sealed class NettillerSchemaTests(NetTillerPostgreSqlContainerFixture fix
 		Assert.Equal(1L, await CountAsync(live));
 	}
 
-	// The hot-path list of docs/dev/sql.md: no update trigger. The schema holds no other table.
+	// The hot-path list of docs/dev/sql.md: no update trigger. The other table of the schema is that of the configuration archive.
 	[Fact]
-	public async Task Schema_HoldsOneTable_WhichIsHotPathAndHasNoTrigger()
+	public async Task Schema_HoldsTheLeaseTable_WhichIsHotPathAndHasNoTrigger()
 	{
-		Assert.Equal("device_leases", await ReadAsync<string>("SELECT string_agg(tablename::TEXT, ',') FROM pg_tables WHERE schemaname = 'nettiller'"));
+		Assert.Equal("config_versions,device_leases",
+			await ReadAsync<string>("SELECT string_agg(tablename::TEXT, ',' ORDER BY tablename) FROM pg_tables WHERE schemaname = 'nettiller'"));
 		Assert.Equal(0L, await ReadAsync<long>("SELECT count(*) FROM pg_trigger WHERE tgrelid = 'nettiller.device_leases'::REGCLASS AND NOT tgisinternal"));
 	}
 
 	[Fact]
 	public async Task Routines_BelongToTheOwnerRole_AndPublicCannotExecuteThem()
 	{
-		Assert.Equal(5L, await ReadAsync<long>("""
+		Assert.Equal(11L, await ReadAsync<long>("""
 			SELECT count(*) FROM pg_proc p
 			WHERE p.pronamespace = 'nettiller'::REGNAMESPACE AND p.prosecdef
 				AND pg_get_userbyid(p.proowner) = 'goldbull_owner' AND NOT has_function_privilege('public', p.oid, 'EXECUTE')

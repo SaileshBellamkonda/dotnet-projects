@@ -18,6 +18,7 @@ src/
 ├── servicenow/   # standalone REST client + workflow and Durable Task layers
 ├── nettiller/    # network-device automation: core, vendor drivers, protocols, workflow and Durable Task layers
 ├── sap/          # SAP GUI scripting and SAP .NET Connector helpers
+├── ssh/          # SSH-2 client and server, from specifications only (docs/dev/ssh/README.md)
 ├── berth/        # throwaway test containers over engine CLIs; a changed copy of testcontainers-dotnet
 └── apps/         # composition roots only; every project is runnable
 
@@ -125,8 +126,12 @@ git ls-files --eol -m | rg 'w/(mixed|lf)'                                       
 foundation/      → foundation/ only
 any project      → foundation/                 ✅
 within a product → any tier                    ✅  but a DTFx-named project never reaches a Workflow-named one, or back
-across products  → ❌  except the engine edge: a nettiller/servicenow project with a Workflow name segment below a
-                   Workflow folder → Workflow; with a DTFx segment below a DTFx folder → DTFx.Core; never both
+across products  → ❌  except the engine edge: a nettiller/servicenow/opsrotaplus project with a Workflow name
+                   segment below a Workflow folder → Workflow; a nettiller/servicenow project with a DTFx segment
+                   below a DTFx folder → DTFx.Core; never both
+                   (that Workflow layer may also run Workflow.Analyzers, as an analyzer-only reference)
+ssh/               → ssh/ and foundation/ only; never referenced by another product (Apps.* exempt); no SSH
+                     library; no third-party cryptography package under src/ssh/
 protocol packages  ❌  under src/, except from Apps.* and from NetTiller.Protocol.<X>.Workflow.Steps /
                    .DTFx.Activities (their own NetTiller.Protocol.<X> only)
 Apps.*           → anything                    ✅  composition roots wire DI across products
@@ -147,14 +152,21 @@ Apps.*           → anything                    ✅  composition roots wire DI 
   - Database clients without a permissive licence (Db2, Oracle, Kusto, Firebird, SqlClient): test projects only.
   - `NetTiller.Core`: exactly four `Microsoft.Extensions` packages, one `InternalsVisibleTo`, no SSH library (only
     `NetTiller.Protocol.Ssh` has one).
-  - `NetTiller.Profiles`, `NetTiller.Resilience`, `NetTiller.Inventory`, `NetTiller.Leasing.InMemory`, each
-    `NetTiller.Governance.*`: only `NetTiller.Core`, no packages.
+  - `NetTiller.Profiles`, `NetTiller.Resilience`, `NetTiller.Inventory`, `NetTiller.Leasing.InMemory`,
+    `NetTiller.Management.Archive`, each `NetTiller.Governance.*`: only `NetTiller.Core`, no packages.
   - `NetTiller.Protocol.RestConf`: only `NetTiller.Core`, no packages, and `IsAotCompatible` never anything but `true`.
   - `NetTiller.Health`, `NetTiller.Testing`: only `NetTiller.Core`, exactly one package.
   - `NetTiller.Drivers.<Vendor>`: only `NetTiller.Core` and `NetTiller.Profiles`; umbrella `NetTiller.Drivers`: only
     `NetTiller.Core` and vendors, referenced under `src/` by `Apps.*` only; both no packages.
   - `NetTiller.Leasing.PostgreSQL`: only `NetTiller.Core` and `foundation/PostgreSQL`, no `PackageReference` (no test
     checks this).
+  - `NetTiller.Management.Archive.PostgreSQL`: only `NetTiller.Core`, `NetTiller.Management.Archive` and
+    `foundation/PostgreSQL`, no `PackageReference`.
+  - `NetTiller.Inventory.NetBox`, `NetTiller.Inventory.Nautobot`: only `NetTiller.Core` and `NetTiller.Inventory`, no
+    packages.
+  - `NetTiller.Management.Compliance`: only `NetTiller.Core` and `NetTiller.Management.Archive`, no packages; its
+    `.Baselines`, `.Workflow*` and `.DTFx*` projects have their own rows in the full table, no packages.
+  - `Connections.Abstractions`: no `PackageReference`, no `ProjectReference` (no test checks this).
 
 **Details**: [`architecture.md`](docs/dev/architecture.md#dependency--layering-conventions)
 

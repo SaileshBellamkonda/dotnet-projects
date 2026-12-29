@@ -22,12 +22,14 @@ What is left out, from which filter (in brackets), and why:
 - `WinNative.Tests` (`test/foundation/WinNative`, Linux filter) targets `-windows` and tests the P/Invoke declarations of
   `WinNative`; its privilege lookup round trip runs on Windows only. The `windows-x64` leg runs it. `WinNative` itself is
   in both filters.
-- `NetTiller.Integration.AotSmoke` (`test/nettiller/Integration/AotSmoke`) and `Json.AotSmoke` (`test/foundation/JsonAotSmoke`)
-  (Linux filter) are executables, not test projects, and are not packable. The `aot-smoke` job publishes each native and
-  runs it; the `windows-x64` leg only compiles them as managed code.
+- `NetTiller.Integration.AotSmoke` (`test/nettiller/Integration/AotSmoke`), `Json.AotSmoke` (`test/foundation/JsonAotSmoke`)
+  and `Ssh.AotSmoke` (`test/ssh/AotSmoke`) (Linux filter) are executables, not test projects, and are not packable. The
+  `aot-smoke` job publishes each native and runs it; the `windows-x64` leg only compiles them as managed code, except
+  `Ssh.AotSmoke`, which it also publishes native and runs.
 
 The `windows-x64` leg also runs the `LocalPathGuard` classes of `NetTiller.Core.Tests`, whose Windows-specific cases skip
-elsewhere.
+elsewhere, `NetTiller.Protocol.RestConf.Tests`, because the TLS stack of Windows differs, and the SSH test projects (`test/ssh`), because the SSH libraries are supported on Windows and Linux.
+`Ssh.Interop.Tests` is the exception: all of its tests need Linux containers, so `test-ssh` alone runs it.
 
 The benchmark projects under `benchmark/` are in all three filters: every build compiles them, and no job runs, tests or
 packs one, nor carries its output to another job.
@@ -60,13 +62,14 @@ file format once, builds once, tests from that build output, packs, and for a re
 ([Releases and publishing](#releases-and-publishing)):
 
 ```
-validate-format ─┬─► build-other-os  (the other OS/arch legs; build, and on windows-x64 the Windows tests)
+validate-format ─┬─► build-other-os  (the other OS/arch legs; build, and on windows-x64 the Windows and SSH tests)
                  ├─► berth-runtimes  (the Berth tests on the other runtimes; builds for itself; pack needs it)
                  └─► release-version ─► build   (ubuntu-x64; Release, archived)
                        ├─► test-foundation ─────────────────────────────┬─► coverage-gate ┐
                        ├─► test-nettiller, -drivers, -engines ──────────┤                 │
                        ├─► test-<product> (workflow, dtfx, opsrotaplus, │                 │
                        │                   logmgmt, servicenow, berth) ─┘                 │
+                       ├─► test-ssh ──────────────────────────────────────────────────────┤
                        ├─► test-architecture ─────────────────────────────────────────────┤
                        ├─► test-browser, test-browser-wasm ───────────────────────────────┤
                        ├─► test-nettiller-standalone ─────────────────────────────────────┼─► pack  (needs every other job:
@@ -83,13 +86,13 @@ pack ─► publish   (a published release only)
 |---|---|
 | `validate-format` | Runs `scripts/pwsh/Validate-FileFormat.ps1` once (encoding/BOM, line endings, indentation, final newline); every other job waits for it. |
 | `release-version` | Waits for `validate-format`; `build` waits for it. For a release it reads the version from the tag and fails when the release does not fit it ([Releases and publishing](#releases-and-publishing)); otherwise its outputs are empty. |
-| `build` | `ubuntu-x64` only. Runs the self-tests of the coverage gate script (`Test-CoverageGate.ps1 -SelfTest`), the release version script (`Get-ReleaseVersion.ps1 -SelfTest`), the package content check (`Test-PackageContent.ps1 -SelfTest`) and the frozen script manifest script (`Update-FrozenScripts.ps1 -SelfTest`) and of the expected-skip check (`Test-ExpectedSkips.ps1 -SelfTest`, see [Berth tests and expected skips](#berth-tests-and-expected-skips)), checks the database scripts against the manifest (`Update-FrozenScripts.ps1 -Check`; on a pull request also against the manifest of the base branch, whose entries may not change or vanish), restores and builds `dotnet-projects.linux.slnf` once in **Release** with `ContinuousIntegrationBuild=true` (warnings are errors, see `Directory.Build.props`), lists what each build archive holds, with a guard (every test project of the filter must land in exactly one archive), then packs, uploads and deletes the archives one at a time (`upload-build`). Last, it publishes the workflow WebAssembly client and Server host and uploads them as `publish-workflow`. |
-| `build-other-os` | The other OS/arch legs: restore and build, to catch platform-specific breakage. The `windows-x64` leg builds `dotnet-projects.windows-ci.slnf`, the others `dotnet-projects.linux.slnf`. Only `windows-x64` also tests: it runs `WinNative.Tests` and the `LocalPathGuard` classes of `NetTiller.Core.Tests` with `dotnet-test` and uploads the reports. The other legs test and upload nothing. |
+| `build` | `ubuntu-x64` only. Runs the self-tests of the coverage gate script (`Test-CoverageGate.ps1 -SelfTest`), the release version script (`Get-ReleaseVersion.ps1 -SelfTest`), the package content check (`Test-PackageContent.ps1 -SelfTest`), the frozen script manifest script (`Update-FrozenScripts.ps1 -SelfTest`) the container image script (`Get-ContainerImage.ps1 -SelfTest`, [Container images](#container-images)) and the expected-skip check (`Test-ExpectedSkips.ps1 -SelfTest`, see [Berth tests and expected skips](#berth-tests-and-expected-skips)), checks the database scripts against the manifest (`Update-FrozenScripts.ps1 -Check`; on a pull request also against the manifest of the base branch, whose entries may not change or vanish), restores and builds `dotnet-projects.linux.slnf` once in **Release** with `ContinuousIntegrationBuild=true` (warnings are errors, see `Directory.Build.props`), lists what each build archive holds, with a guard (every test project of the filter must land in exactly one archive), then packs, uploads and deletes the archives one at a time (`upload-build`). Last, it publishes the workflow WebAssembly client and Server host and uploads them as `publish-workflow`. Its last step runs the SSH tests that need root (`Category=Root`) with `scripts/pwsh/Invoke-SshRootTests.ps1`, in a throwaway container, and fails on a skipped test ([tests that need root](development-process.md#tests-that-need-root)). 50-minute timeout, 20 for that step. |
+| `build-other-os` | The other OS/arch legs: restore and build, to catch platform-specific breakage. The `windows-x64` leg builds `dotnet-projects.windows-ci.slnf`, the others `dotnet-projects.linux.slnf`. Only `windows-x64` also tests: it runs `WinNative.Tests`, the `LocalPathGuard` classes of `NetTiller.Core.Tests`, `NetTiller.Protocol.RestConf.Tests` and the SSH test projects with `dotnet-test` and uploads the reports. The other legs test and upload nothing. The `windows-x64` leg also publishes the SSH command-line tool native for `win-x64` and runs the same script, and publishes `Ssh.AotSmoke` native for `win-x64`, runs it and compares its output with its `expected-output.txt`. |
 | `test-<product>*`, `test-browser*`, `test-nettiller-standalone`, `test-nettiller-workflow*`, `test-nettiller-dtfx*` | The test jobs ([which job runs which project](#which-job-runs-which-project)). Each checks out the same commit, fetches the archive it needs (`fetch-build`), and runs its projects with `dotnet-test`, one project and one trait category per step. A job whose tests start containers first requires `docker info` to succeed, so that they cannot all skip. |
 | `test-clab` | Matrix over the lab families of the `ContainerLab/` folder of `NetTiller.Integration.Workflow.Tests`, one runner per leg: `Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik` (`mikrotik`, a real RouterOS 7 Cloud Hosted Router with no data link), and `other` (every other `Category=ContainerLab` class; it excludes the four named families and `Lab=Gated` by `--filter-not-trait`, and `CiTimeoutTests` fails when a leg and an exclusion do not pair up). Each leg has a `timeout-minutes` of its own ([Timeouts of the lab jobs](#timeouts-of-the-lab-jobs)). The VyOS and Mixed legs first pull the VyOS image and the `mikrotik` leg the RouterOS image, and say in the job summary when that fails, because those tests then skip. |
 | `test-clab-dtfx` | The same lab-family matrix for the `ContainerLab/` folder of `NetTiller.Integration.DTFx.Tests`: `Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik` and `other`, one runner per leg. |
 | `test-live` | Matrix over the lab families of the router classes of the live tier of `NetTiller.Integration.Standalone.Tests` (`Category=ContainerLab`), one runner per leg: `Lab=MikroTik` (`mikrotik`, a real RouterOS 7 Cloud Hosted Router) and `other` (every other `Category=ContainerLab` class, a real FRRouting, Nokia SR Linux and VyOS node; it excludes the RouterOS family and the Gated tier by `--filter-not-trait`). Each node is deployed by ContainerLab and driven through the public NetTiller API only. (The Linux sshd class of the tier carries `Category=Docker` alone and runs in `test-nettiller-standalone`.) The `other` leg checks that the VyOS image can be pulled and the `mikrotik` leg that the RouterOS image can, and each says so in the job summary when it cannot, because the class then skips and does not cover its platform. 25-minute timeout, one literal for both legs. |
-| `aot-smoke` | Publishes `NetTiller.Integration.AotSmoke` and `Json.AotSmoke` native for `linux-x64` from source (trimming and AOT warnings are errors), runs each native binary and the same program as managed code, and compares both outputs of each with its `expected-output.txt`. It first checks for `clang` and the zlib headers and fails with the reason when the runner lacks them. Both projects are left out of the Linux solution filter because this job builds them. 30-minute timeout; details in [Native-AOT smoke host](#native-aot-smoke-host). |
+| `aot-smoke` | Publishes `NetTiller.Integration.AotSmoke`, `Json.AotSmoke` and `Ssh.AotSmoke` native for `linux-x64` from source (trimming and AOT warnings are errors), runs each native binary and the same program as managed code, and compares both outputs of each with its `expected-output.txt`. It first checks for `clang` and the zlib headers and fails with the reason when the runner lacks them. The three projects are left out of the Linux solution filter because this job builds them. 30-minute timeout; details in [Native-AOT smoke host](#native-aot-smoke-host). It also publishes the SSH command-line tool (`Apps.Cli.Ssh`) native and runs each of its commands (`test/apps/Cli/Ssh/Invoke-PublishSmoke.ps1`). |
 | `berth-runtimes` | Waits for `validate-format` only and builds for itself. Calls `berth-runtimes.yml`: the Berth tests on every runtime but the Docker of Ubuntu ([Berth tests](#berth-tests-and-expected-skips)). `pack` needs it. |
 | `coverage-gate` | Runs after `test-foundation`, `test-nettiller`, `test-nettiller-drivers`, `test-nettiller-engines`, `test-workflow`, `test-dtfx`, `test-opsrotaplus`, `test-logmgmt`, `test-servicenow` and `test-berth`; the legs listed in [Coverage gate](#coverage-gate) collect coverage, and it gates the Cobertura files they upload against `coverage-thresholds.json`, see [Coverage gate](#coverage-gate). |
 | `pack` | Runs after every other job passes, the coverage gate included: `dotnet pack … -c Release --no-build` over the build output, checks the packages with `Test-PackageContent.ps1` (the files that `package-content.json` lists, such as the fonts, style sheets and scripts of the UI packages and the schema scripts of the store packages; a read-me and the icon `package-icon.png` in every package; the license expression `MIT`, the `LICENSE` file, and the tag `GoldBull` with at least one more tag) and that every `GoldBull.*.dll` under `lib/` and `analyzers/` of every package has a non-empty PDB beside it (third-party and satellite assemblies are not checked). For a build of `main`, a release branch or a release it then attests the build provenance of each package. It writes an SBOM and uploads the packages and the SBOM ([Releases and publishing](#releases-and-publishing)). They include the tool package of one application, `GoldBull.Apps.Cli.TextExtract` (command `textextract`; [architecture](architecture.md#package-management-rules)). |
@@ -102,21 +105,24 @@ which: the folder below `test/` names the product, while an app or a sample belo
 demonstrates. Hermetic and Docker tests share a job. Two kinds of test have jobs of their own, because their runners
 differ: the browser tests, and the integration hosts of NetTiller with their ContainerLab labs.
 
-**A job that runs longer than 30 minutes is cancelled.** Work that does not fit with room to spare is split further, by
+**A job that runs longer than 30 minutes is cancelled** (`build` has 40; the `windows-x64` leg of `build-other-os`, which also
+tests and publishes, has 60, and each of its test runs is ended after 10; the `macos-x64` leg, whose build alone
+takes over 20 minutes, has 60 too). Work that does not fit with room to spare is split further, by
 folder (or, for one integration project, by tier), and the new job gets a row here. `CiJobTests` (`test/architecture`)
-fails when a step sits in another job than its folder's (the Windows steps of `build-other-os` excepted), when a test project of the Linux solution filter has no step, or when one that only the Windows CI filter holds has none in `build-other-os` (the tests of the two SAP GUI scripting packages excepted). The projects it may not run are listed in `CiJobRules` ([Berth tests](#berth-tests-and-expected-skips));
+fails when a step sits in another job than its folder's (the Windows steps of `build-other-os` excepted), when a test project of the Linux solution filter has no step, when an SSH test project has none in `build-other-os` (`Ssh.Interop.Tests` excepted), or when one that only the Windows CI filter holds has none in `build-other-os` (the tests of the two SAP GUI scripting packages excepted). The projects it may not run are listed in `CiJobRules` ([Berth tests](#berth-tests-and-expected-skips));
 `CiJobRules` there holds the folder-to-job map, so a new top-level folder under `test/` needs an entry.
 
 | Job | Test projects |
 |---|---|
 | `test-architecture` | `Architecture.Tests`: the rules of the repository itself, which no product owns. |
-| `build-other-os` | `WinNative.Tests` and the `LocalPathGuard` classes of `NetTiller.Core.Tests`, on the `windows-x64` leg only. |
+| `build-other-os` | `WinNative.Tests`, the `LocalPathGuard` classes of `NetTiller.Core.Tests`, `NetTiller.Protocol.RestConf.Tests` and the SSH test projects (`Apps.Cli.Ssh.Tests` included, `Ssh.Interop.Tests` excepted), on the `windows-x64` leg only. The SSH tests that need SYSTEM (`Category=WindowsSystem`) are filtered out of the ordinary step and run by `scripts/pwsh/Invoke-SshSystemTests.ps1` through a scheduled task; a skip fails that step. |
 | `test-foundation` | `test/foundation` (`ContainerLab.Tests` included, `WinNative.Tests` excepted), the database deployment tool (`Apps.Cli.Database.Tests`, `Docker` classes included) and the TextExtract converter app (`Apps.Cli.TextExtract.Tests`, followed by the lint of the bundled templates). `PostgreSQL.Tests` and `ContainerLab.Tests` run hermetic first, then `Category=Docker`. Feeds the coverage gate. |
 | `test-workflow` | `test/workflow` (store, API and UI included), `Apps.Workflow.Server.Tests`, the agent samples (`test/samples/Agents`) and the workflow demo (`test/samples/Web`, hermetic then Docker). Feeds the coverage gate. |
 | `test-dtfx` | `test/dtfx` and the DTFx agent samples (`test/samples/DTFx`). Feeds the coverage gate. |
 | `test-opsrotaplus` | `test/opsrotaplus`. Feeds the coverage gate. |
 | `test-logmgmt` | `test/logmgmt`. Feeds the coverage gate. |
 | `test-servicenow` | `test/servicenow`. Feeds the coverage gate. |
+| `test-ssh` | `test/ssh`, without the pending cases (see below the table). `Ssh.Interop.Tests` starts an OpenSSH container, so the job first requires a Docker engine. |
 | `test-berth` | `test/berth` on the Docker of Ubuntu, one leg per batch of modules ([Berth tests](#berth-tests-and-expected-skips)). |
 | `berth-runtimes` | `Berth.Tests` and module tests again, on the other runtimes. |
 | `test-nettiller-drivers` | `test/nettiller/Drivers`: the vendor driver packages. Feeds the coverage gate. |
@@ -130,7 +136,12 @@ fails when a step sits in another job than its folder's (the Windows steps of `b
 | `test-clab` | `NetTiller.Integration.Workflow.Tests`, the `Category=ContainerLab` tier only, one lab family per leg. |
 | `test-clab-dtfx` | `NetTiller.Integration.DTFx.Tests`, the `Category=ContainerLab` tier only, one lab family per leg. |
 | `test-live` | `NetTiller.Integration.Standalone.Tests`, `Category=ContainerLab` only (the router classes of its `Live/` folder, the Gated tier excepted), one lab family per leg. |
-| `aot-smoke` | `NetTiller.Integration.AotSmoke` and `Json.AotSmoke`, which are not test projects: executables that are published native, run, and compared with their `expected-output.txt`. |
+| `aot-smoke` | `NetTiller.Integration.AotSmoke`, `Json.AotSmoke` and `Ssh.AotSmoke`, which are not test projects: executables that are published native, run, and compared with their `expected-output.txt`. |
+
+An SSH test that is written before its code carries the trait `Category=Pending`. Every SSH test step, in `test-ssh`
+and in `build-other-os`, passes `--filter-not-trait Category=Pending`, and `CiTestSelectionTests` (`test/architecture`)
+fails when one does not. The runner fails a project in which no test is left to run, so each project keeps at least one
+test without the trait.
 
 The `build` job and the test jobs share three composite actions:
 
@@ -200,6 +211,21 @@ The RouterOS lab of the standalone live tier works the same way: its image
 (`evilfreelancer/docker-routeros@sha256:f8a8fd412668f5e995d239621caa98b70ba178d2fb0f6eb938fe977e97b166d9`, unless
 `NETTILLER_IT_MIKROTIK_IMAGE` names another) is anonymously pullable, and one the registry denies or does not know makes the
 RouterOS class skip, not fail.
+
+#### Container images
+
+containerlab and Testcontainers pull an image once, so a registry that limits pulls (`toomanyrequests`) or does not
+answer for a moment fails a lab or a test. A job whose tests start containers therefore first pulls their images with
+`scripts/pwsh/Get-ContainerImage.ps1`: five attempts, the wait doubling from 15 seconds with jitter; a refusal that a
+retry cannot change (denied, unknown image) is not retried. An image that is still missing fails the job, except the
+VyOS and RouterOS images above, whose tests skip.
+
+- A step names its images (`-Name Postgres, ClabHelper`); the lab matrices list them in the `images` key of each leg.
+- The script holds no tag. Each name lists the source files that declare the image and reads the reference from them, and
+  it fails when those files differ. The `build` job runs `-SelfTest`, which resolves every name.
+- A test that starts a new image adds its source file to the script's table and its name to the jobs that run the test.
+  No check finds a job that lacks a name: the image is then pulled by the test itself, without retries.
+- The images are not cached between runs, and the Testcontainers resource reaper's image is not pulled ahead.
 
 #### Timeouts of the lab jobs
 
@@ -465,26 +491,41 @@ artifacts/json-aot-smoke/GoldBull.Json.AotSmoke expect-native > actual.txt
 diff --strip-trailing-cr test/foundation/JsonAotSmoke/expected-output.txt actual.txt
 ```
 
+`Ssh.AotSmoke` (`test/ssh/AotSmoke`) is the same kind of program for the SSH libraries: a server and a client over the
+loopback interface, with commands, SFTP and forwarding. It follows the same rules (exit code `0` every check held, `1` a
+check failed, `3` `expect-native` without a native build). The `aot-smoke` job publishes, runs and compares it like the
+other two, and the `windows-x64` leg of `build-other-os` publishes it native for `win-x64`, runs it and compares the
+native output only. To run it locally:
+
+```bash
+dotnet publish test/ssh/AotSmoke -c Release -f net10.0 -r linux-x64 -o artifacts/ssh-aot-smoke
+artifacts/ssh-aot-smoke/GoldBull.Ssh.AotSmoke expect-native > actual.txt
+diff --strip-trailing-cr test/ssh/AotSmoke/expected-output.txt actual.txt
+```
+
 ### Coverage gate
 
 The gate measures line and branch coverage of the packages that `coverage-thresholds.json` lists:
 
-- every NetTiller package except the lab bridge `NetTiller.ContainerLab` and the PostgreSQL lease store
-  `NetTiller.Leasing.PostgreSQL` (the group `NetTiller*` of the file names them);
+- every NetTiller package except the lab bridge `NetTiller.ContainerLab` and the two PostgreSQL stores
+  `NetTiller.Leasing.PostgreSQL` and `NetTiller.Management.Archive.PostgreSQL` (the group `NetTiller*` of the file names
+  them);
 - the Workflow, DTFx, LogMgmt and ServiceNow packages, the LogMgmt and Workflow PostgreSQL stores excepted;
-- the twelve `OpsRotaPlus.Notifications.<Vendor>` packages;
+- the twelve `OpsRotaPlus.Notifications.<Vendor>` packages, `OpsRotaPlus.Workflow` and
+  `OpsRotaPlus.Workflow.Abstractions`, the last two fed by the `opsrotaplus-workflow` leg;
 - the foundation libraries `GoldBull.CodeTools` (the log-message generator), `GoldBull.Compliance.Abstractions`,
   `GoldBull.Http`, `GoldBull.Json`, `GoldBull.Logging.Abstractions`, `GoldBull.PostgreSQL`, `GoldBull.TextExtract`,
   `GoldBull.Ui`, `GoldBull.Ui.Abstractions`, `GoldBull.Ui.Shell` and `GoldBull.Ui.Shell.Server`;
+- the connection libraries `GoldBull.Connections`, `GoldBull.Connections.Abstractions` and
+  `GoldBull.Connections.PostgreSQL`, the last fed by its hermetic and its Docker leg;
 - the database deployment tool `GoldBull.Apps.Cli.Database` and the converter app `GoldBull.Apps.Cli.TextExtract`.
 
 These are not gated:
 
 | Not gated | Reason |
 |---|---|
-| `Workflow.Store.PostgreSQL`, `OpsRotaPlus.PostgreSQL`, `LogMgmt.PostgreSQL`, `NetTiller.Leasing.PostgreSQL` | their tests need a database, in the Docker tier |
+| `Workflow.Store.PostgreSQL`, `OpsRotaPlus.PostgreSQL`, `LogMgmt.PostgreSQL`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Management.Archive.PostgreSQL` | their tests need a database, in the Docker tier |
 | `OpsRotaPlus.Abstractions` | only interfaces and data types |
-| `OpsRotaPlus.Workflow`, `OpsRotaPlus.Workflow.Abstractions` | no leg collects their coverage |
 | `Apps.Workflow.Server`, `Apps.Workflow.Wasm`, the samples | apps and demos, not libraries |
 | the test libraries and `Workflow.Store.ConformanceKit` | they serve tests |
 | `Apps.Cli.MemoryCleaner` | no leg collects its coverage |
@@ -492,10 +533,13 @@ These are not gated:
 
 The assemblies of this table that appear in a report are named under `ignoredPackages`. The run fails when a minimum is
 missed. The minimums outside NetTiller were first measured without the Docker tiers, except `GoldBull.PostgreSQL`, which
-is mostly tested in its Docker tier and is fed by both of its legs. The `workflow-api` and `workflow-store-http` legs run
-their whole project in CI, `Docker` classes included, and so does `apps-cli-database`, whose minimums were measured
-with them and leave a few points of room. The other legs, the integration projects and the ContainerLab tiers
-do not add a Docker-backed figure to the gate.
+is mostly tested in its Docker tier and is fed by both of its legs. `GoldBull.Workflow.Steps.Data` is fed by both of its
+legs too, since its transaction step is tested against PostgreSQL, and so is `GoldBull.Workflow.Steps.Mail.MailKit`,
+whose mailbox steps are tested against an IMAP server, `GoldBull.Workflow.Steps.Ssh`, whose SFTP file steps are tested
+against an OpenSSH server, and `GoldBull.Workflow.Steps.Ftp`, whose steps are tested against two FTP servers. The
+`workflow-api` and `workflow-store-http` legs run their whole project in CI, `Docker` classes included, and so does
+`apps-cli-database`, whose minimums were measured with them and leave a few points of room. The other legs, the
+integration projects and the ContainerLab tiers do not add a Docker-backed figure to the gate.
 
 | Leg (`name` of the step) | Job | Test project | Selection |
 |---|---|---|---|
@@ -504,6 +548,9 @@ do not add a Docker-backed figure to the gate.
 | `codetools-generator` | `test-foundation` | `CodeTools.Tests` | the whole project |
 | `compliance-abstractions` | `test-foundation` | `Compliance.Abstractions.Tests` | the whole project |
 | `logging-abstractions` | `test-foundation` | `Logging.Abstractions.Tests` | the whole project |
+| `connections` | `test-foundation` | `Connections.Tests` | the whole project |
+| `connections-postgresql-hermetic` | `test-foundation` | `Connections.PostgreSQL.Tests` | `--filter-not-trait Category=Docker` |
+| `connections-postgresql-docker` | `test-foundation` | `Connections.PostgreSQL.Tests` | `--filter-trait Category=Docker` |
 | `textextract-engine` | `test-foundation` | `TextExtract.Tests` | the whole project |
 | `nettiller-acme` | `test-nettiller` | `NetTiller.Acme.Tests` | the whole project |
 | `nettiller-dtfx` | `test-nettiller-engines` | `NetTiller.DTFx.Tests` | the whole project |
@@ -529,6 +576,11 @@ do not add a Docker-backed figure to the gate.
 | `nettiller-inventory-nautobot` | `test-nettiller` | `NetTiller.Inventory.Nautobot.Tests` | the whole project |
 | `nettiller-inventory-netbox` | `test-nettiller` | `NetTiller.Inventory.NetBox.Tests` | the whole project |
 | `nettiller-leasing-inmemory` | `test-nettiller` | `NetTiller.Leasing.InMemory.Tests` | the whole project |
+| `nettiller-management-archive` | `test-nettiller` | `NetTiller.Management.Archive.Tests` | the whole project |
+| `nettiller-management-compliance` | `test-nettiller` | `NetTiller.Management.Compliance.Tests` | the whole project |
+| `nettiller-management-compliance-baselines` | `test-nettiller` | `NetTiller.Management.Compliance.Baselines.Tests` | the whole project |
+| `nettiller-management-compliance-workflow-steps` | `test-nettiller` | `NetTiller.Management.Compliance.Workflow.Steps.Tests` | the whole project |
+| `nettiller-management-compliance-dtfx-activities` | `test-nettiller` | `NetTiller.Management.Compliance.DTFx.Activities.Tests` | the whole project |
 | `nettiller-profiles` | `test-nettiller` | `NetTiller.Profiles.Tests` | the whole project |
 | `nettiller-telnet` | `test-nettiller` | `NetTiller.Protocol.Telnet.Tests` | the whole project |
 | `nettiller-restconf` | `test-nettiller` | `NetTiller.Protocol.RestConf.Tests` | the whole project |
@@ -550,15 +602,28 @@ do not add a Docker-backed figure to the gate.
 | `ui-shell` | `test-foundation` | `Ui.Shell.Tests` | the whole project |
 | `ui-shell-server` | `test-foundation` | `Ui.Shell.Server.Tests` | the whole project |
 | `workflow` | `test-workflow` | `Workflow.Tests` | the whole project |
-| `workflow-steps-data` | `test-workflow` | `Workflow.Steps.Data.Tests` | the whole project |
+| `workflow-steps-connections` | `test-workflow` | `Workflow.Steps.Connections.Tests` | the whole project |
+| `workflow-steps-crypto` | `test-workflow` | `Workflow.Steps.Crypto.Tests` | the whole project |
+| `workflow-steps-data-hermetic` | `test-workflow` | `Workflow.Steps.Data.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-data-docker` | `test-workflow` | `Workflow.Steps.Data.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-files` | `test-workflow` | `Workflow.Steps.Files.Tests` | the whole project |
+| `workflow-steps-ftp-hermetic` | `test-workflow` | `Workflow.Steps.Ftp.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-ftp-docker` | `test-workflow` | `Workflow.Steps.Ftp.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-http` | `test-workflow` | `Workflow.Steps.Http.Tests` | the whole project |
 | `workflow-steps-mail` | `test-workflow` | `Workflow.Steps.Mail.Tests` | the whole project |
-| `workflow-steps-ssh` | `test-workflow` | `Workflow.Steps.Ssh.Tests` | the whole project |
+| `workflow-steps-mail-mailkit-hermetic` | `test-workflow` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-mail-mailkit-docker` | `test-workflow` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-script` | `test-workflow` | `Workflow.Steps.Script.Tests` | the whole project |
+| `workflow-steps-ssh-hermetic` | `test-workflow` | `Workflow.Steps.Ssh.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-ssh-docker` | `test-workflow` | `Workflow.Steps.Ssh.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-transform` | `test-workflow` | `Workflow.Steps.Transform.Tests` | the whole project |
+| `workflow-steps-webhook` | `test-workflow` | `Workflow.Steps.Webhook.Tests` | the whole project |
 | `workflow-ui` | `test-workflow` | `Workflow.Ui.Tests` | the whole project |
 | `workflow-ui-approvals` | `test-workflow` | `Workflow.Ui.Approvals.Tests` | the whole project |
 | `workflow-store-http` | `test-workflow` | `Workflow.Store.Http.Tests` | the whole project |
 | `workflow-store-inmemory` | `test-workflow` | `Workflow.Store.InMemory.Tests` | the whole project |
 | `workflow-api` | `test-workflow` | `Workflow.Api.Tests` | the whole project |
+| `workflow-analyzers` | `test-workflow` | `Workflow.Analyzers.Tests` | the whole project |
 | `dtfx-core` | `test-dtfx` | `DTFx.Core.Tests` | the whole project |
 | `dtfx-activities-data` | `test-dtfx` | `DTFx.Activities.Data.Tests` | the whole project |
 | `dtfx-activities-http` | `test-dtfx` | `DTFx.Activities.Http.Tests` | the whole project |
@@ -576,6 +641,7 @@ do not add a Docker-backed figure to the gate.
 | `opsrotaplus-notifications-twilio` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.Twilio.Tests` | the whole project |
 | `opsrotaplus-notifications-vonage` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.Vonage.Tests` | the whole project |
 | `opsrotaplus-notifications-webhook` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.Webhook.Tests` | the whole project |
+| `opsrotaplus-workflow` | `test-opsrotaplus` | `OpsRotaPlus.Workflow.Tests` | the whole project |
 | `logmgmt-grpc` | `test-logmgmt` | `LogMgmt.Grpc.Tests` | the whole project |
 | `logmgmt-serilog` | `test-logmgmt` | `LogMgmt.Serilog.Tests` | the whole project |
 | `servicenow-api-client` | `test-servicenow` | `ServiceNow.Api.Client.Tests` | the whole project |
@@ -642,6 +708,8 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   CI and need a Docker engine for their `Docker` classes; without one, add `--filter-not-trait Category=Docker` to those
   lines (`GoldBull.Apps.Cli.Database` then misses its minimum).
   `postgresql-docker` needs the engine too, and without it `GoldBull.PostgreSQL` misses its minimum.
+  `workflow-steps-data-docker`, `workflow-steps-ftp-docker`, `workflow-steps-mail-mailkit-docker` and
+  `workflow-steps-ssh-docker` need it as well.
 
   ```bash
   dotnet build dotnet-projects.linux.slnf -c Release
@@ -680,6 +748,11 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg nettiller-inventory-nautobot test/nettiller/Inventory/Nautobot/NetTiller.Inventory.Nautobot.Tests.csproj
   leg nettiller-inventory-netbox test/nettiller/Inventory/NetBox/NetTiller.Inventory.NetBox.Tests.csproj
   leg nettiller-leasing-inmemory test/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.Tests.csproj
+  leg nettiller-management-archive test/nettiller/Management/Archive/NetTiller.Management.Archive.Tests.csproj
+  leg nettiller-management-compliance test/nettiller/Management/Compliance/NetTiller.Management.Compliance.Tests.csproj
+  leg nettiller-management-compliance-baselines test/nettiller/Management/Compliance/Baselines/NetTiller.Management.Compliance.Baselines.Tests.csproj
+  leg nettiller-management-compliance-workflow-steps test/nettiller/Management/Compliance/Workflow/Steps/NetTiller.Management.Compliance.Workflow.Steps.Tests.csproj
+  leg nettiller-management-compliance-dtfx-activities test/nettiller/Management/Compliance/DTFx/Activities/NetTiller.Management.Compliance.DTFx.Activities.Tests.csproj
   leg nettiller-profiles test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj
   leg nettiller-telnet test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj
   leg nettiller-restconf test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj
@@ -701,15 +774,28 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg ui-shell test/foundation/Ui/Shell/Ui.Shell.Tests.csproj
   leg ui-shell-server test/foundation/Ui/Shell/Server/Ui.Shell.Server.Tests.csproj
   leg workflow test/workflow/Workflow.Tests.csproj
-  leg workflow-steps-data test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj
+  leg workflow-steps-connections test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj
+  leg workflow-steps-crypto test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj
+  leg workflow-steps-data-hermetic test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj --filter-not-trait Category=Docker
+  leg workflow-steps-data-docker test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj --filter-trait Category=Docker
+  leg workflow-steps-files test/workflow/Steps/Files/Workflow.Steps.Files.Tests.csproj
+  leg workflow-steps-ftp-hermetic test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj --filter-not-trait Category=Docker
+  leg workflow-steps-ftp-docker test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj --filter-trait Category=Docker
   leg workflow-steps-http test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
   leg workflow-steps-mail test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
-  leg workflow-steps-ssh test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
+  leg workflow-steps-mail-mailkit-hermetic test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj --filter-not-trait Category=Docker
+  leg workflow-steps-mail-mailkit-docker test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj --filter-trait Category=Docker
+  leg workflow-steps-script test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj
+  leg workflow-steps-ssh-hermetic test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj --filter-not-trait Category=Docker
+  leg workflow-steps-ssh-docker test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj --filter-trait Category=Docker
+  leg workflow-steps-transform test/workflow/Steps/Transform/Workflow.Steps.Transform.Tests.csproj
+  leg workflow-steps-webhook test/workflow/Steps/Webhook/Workflow.Steps.Webhook.Tests.csproj
   leg workflow-ui test/workflow/Ui/Workflow.Ui.Tests.csproj
   leg workflow-ui-approvals test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj
   leg workflow-store-http test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj
   leg workflow-store-inmemory test/workflow/Store/InMemory/Workflow.Store.InMemory.Tests.csproj
   leg workflow-api test/workflow/Api/Workflow.Api.Tests.csproj
+  leg workflow-analyzers test/workflow/Analyzers/Workflow.Analyzers.Tests.csproj
   leg dtfx-core test/dtfx/Core/DTFx.Core.Tests.csproj
   leg dtfx-activities-data test/dtfx/Activities/Data/DTFx.Activities.Data.Tests.csproj
   leg dtfx-activities-http test/dtfx/Activities/Http/DTFx.Activities.Http.Tests.csproj
@@ -727,6 +813,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg opsrotaplus-notifications-twilio test/opsrotaplus/Notifications/Twilio/OpsRotaPlus.Notifications.Twilio.Tests.csproj
   leg opsrotaplus-notifications-vonage test/opsrotaplus/Notifications/Vonage/OpsRotaPlus.Notifications.Vonage.Tests.csproj
   leg opsrotaplus-notifications-webhook test/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.Tests.csproj
+  leg opsrotaplus-workflow test/opsrotaplus/Workflow/OpsRotaPlus.Workflow.Tests.csproj
   leg logmgmt-grpc test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj
   leg logmgmt-serilog test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj
   leg servicenow-api-client test/servicenow/Api/Client/ServiceNow.Api.Client.Tests.csproj

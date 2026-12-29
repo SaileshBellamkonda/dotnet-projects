@@ -185,6 +185,11 @@ internal static partial class WorkflowEndpoints
 					return RestartConflict($"Instance '{instanceId}' made an entity call; call the entity again instead.");
 				}
 
+				if (IsEventRelayName(source.Name))
+				{
+					return RestartConflict($"Instance '{instanceId}' relayed an event; raise the event on the instance instead.");
+				}
+
 				// The history holds what the instance was actually started with.
 				ExecutionStartedRecord? started = await ReadExecutionStartedAsync(store, instanceId, source.Instance.ExecutionId, cancellationToken)
 					.ConfigureAwait(false);

@@ -78,7 +78,7 @@ internal static partial class WorkflowEndpoints
 	/// A worker whose definitions are all cut stays listed, with none: a worker is a host, not a workflow name, and the
 	/// list of workers is not the place that says which names exist. Every list built from the workers, the definitions
 	/// and the number of workers behind each, is built from the cut ones, so none can count a name the caller may not see.
-	/// The reserved entity call name is never allowed to a restricted caller.
+	/// The reserved entity call and event relay names are never allowed to a restricted caller.
 	/// </remarks>
 	private static async Task<IReadOnlyList<WorkflowWorkerInfo>> ForCallerAsync(
 		HttpContext context,
@@ -112,13 +112,14 @@ internal static partial class WorkflowEndpoints
 			.ThenBy(static worker => worker.WorkerId, StringComparer.Ordinal);
 
 	/// <summary>Merges what the healthy workers publish, one entry per kind, name and version, ordered by them.</summary>
-	/// <remarks>The built-in entity call workflow is left out, since it cannot be started as the others can.</remarks>
+	/// <remarks>The built-in entity call and event relay workflows are left out, since neither can be started as the others can.</remarks>
 	private static List<DefinitionResponse> DescribeDefinitions(IReadOnlyList<WorkflowWorkerInfo> workers)
 		=>
 		[
 			.. Healthy(workers)
 				.SelectMany(static worker => worker.Definitions.Select(definition => (worker.WorkerId, Definition: definition)))
-				.Where(static entry => entry.Definition.Kind != WorkflowDefinitionKind.Workflow || !IsEntityCallName(entry.Definition.Name))
+				.Where(static entry => entry.Definition.Kind != WorkflowDefinitionKind.Workflow
+					|| !(IsEntityCallName(entry.Definition.Name) || IsEventRelayName(entry.Definition.Name)))
 				.GroupBy(static entry => (entry.Definition.Kind, entry.Definition.Name, Version: entry.Definition.Version ?? string.Empty))
 				.OrderBy(static group => group.Key.Kind)
 				.ThenBy(static group => group.Key.Name, StringComparer.Ordinal)

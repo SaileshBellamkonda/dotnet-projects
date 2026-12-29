@@ -1,0 +1,2 @@
+# The tool the tests that need root start as a program of its own.
+src/apps/Cli/Ssh/Apps.Cli.Ssh.csproj

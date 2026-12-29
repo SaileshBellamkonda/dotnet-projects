@@ -6,7 +6,7 @@
 namespace GoldBull.Workflow.Steps.Ssh.Internal;
 
 /// <summary>
-/// Provides SFTP file transfer step implementations for workflows, backed by SSH.NET.
+/// Provides the SFTP step implementations for workflows, backed by SSH.NET.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -24,26 +24,29 @@ namespace GoldBull.Workflow.Steps.Ssh.Internal;
 /// <seealso cref="SshOptions"/>
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes",
 	Justification = "This class is instantiated via reflection by the Workflow runtime and used as the implementation of ISftpSteps, so it is not actually unused.")]
-internal sealed class SftpSteps : ISftpSteps
+internal sealed partial class SftpSteps : ISftpSteps
 {
 	private const int STREAM_BUFFER_SIZE = 81_920;
+
+	private const UnixFileMode PERMISSION_BITS =
+		UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+		| UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
+		| UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute;
 
 	#region Meters
 	private readonly Meter _meterV1;
 	#endregion
 
 	#region Meter V1 Counters
-	private readonly Counter<long> _uploadCountV1;
-	private readonly Counter<long> _uploadFailureCountV1;
-	private readonly UpDownCounter<long> _activeUploadV1;
-	private readonly Histogram<double> _uploadDurationV1;
+	private readonly Instruments _upload;
 	private readonly Histogram<long> _uploadBytesV1;
-
-	private readonly Counter<long> _downloadCountV1;
-	private readonly Counter<long> _downloadFailureCountV1;
-	private readonly UpDownCounter<long> _activeDownloadV1;
-	private readonly Histogram<double> _downloadDurationV1;
+	private readonly Instruments _download;
 	private readonly Histogram<long> _downloadBytesV1;
+	private readonly Instruments _list;
+	private readonly Instruments _exists;
+	private readonly Instruments _move;
+	private readonly Instruments _delete;
+	private readonly Instruments _createDirectory;
 	#endregion
 
 	private readonly SshOptions _sshOptions;
@@ -65,105 +68,28 @@ internal sealed class SftpSteps : ISftpSteps
 
 		_meterV1 = meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance;
 
-		_uploadCountV1 = _meterV1.CreateCounter<long>("step.sftp.upload.runs");
-		_uploadFailureCountV1 = _meterV1.CreateCounter<long>("step.sftp.upload.failures");
-		_activeUploadV1 = _meterV1.CreateUpDownCounter<long>("step.sftp.upload.active");
-		_uploadDurationV1 = _meterV1.CreateHistogram<double>("step.sftp.upload.duration", "ms");
+		_upload = Instruments.Create(_meterV1, "upload");
 		_uploadBytesV1 = _meterV1.CreateHistogram<long>("step.sftp.upload.bytes", "By");
-
-		_downloadCountV1 = _meterV1.CreateCounter<long>("step.sftp.download.runs");
-		_downloadFailureCountV1 = _meterV1.CreateCounter<long>("step.sftp.download.failures");
-		_activeDownloadV1 = _meterV1.CreateUpDownCounter<long>("step.sftp.download.active");
-		_downloadDurationV1 = _meterV1.CreateHistogram<double>("step.sftp.download.duration", "ms");
+		_download = Instruments.Create(_meterV1, "download");
 		_downloadBytesV1 = _meterV1.CreateHistogram<long>("step.sftp.download.bytes", "By");
+		_list = Instruments.Create(_meterV1, "list");
+		_exists = Instruments.Create(_meterV1, "exists");
+		_move = Instruments.Create(_meterV1, "move");
+		_delete = Instruments.Create(_meterV1, "delete");
+		_createDirectory = Instruments.Create(_meterV1, "createdirectory");
 	}
 
-	/// <summary>
-	/// Resolves a connection, connects an <see cref="SftpClient"/>, runs <paramref name="operation"/>, and records telemetry.
-	/// </summary>
-	/// <param name="connection">The per-request connection override, if any.</param>
-	/// <param name="operation">The transfer operation to run against the connected client.</param>
-	/// <param name="runCounter">The counter incremented once per invocation.</param>
-	/// <param name="failureCounter">The counter incremented once per failed invocation.</param>
-	/// <param name="activeCounter">The up-down counter tracking concurrently active invocations.</param>
-	/// <param name="durationHistogram">The histogram recording invocation duration in milliseconds.</param>
-	/// <param name="bytesHistogram">The histogram recording bytes transferred.</param>
-	/// <param name="cancellationToken">The token of the step, observed by the connect.</param>
-	/// <returns>The result of <paramref name="operation"/>.</returns>
-	/// <exception cref="StepFailureException">
-	/// Thrown when connection resolution fails, when the connection or transfer fails, or when <paramref name="operation"/> itself raises one.
-	/// </exception>
-	/// <exception cref="OperationCanceledException">Thrown, unwrapped, when <paramref name="cancellationToken"/> is canceled.</exception>
-	[SuppressMessage("Design", "CA1031:Do not catch general exception types",
-		Justification = "General exception handling is required so every SSH.NET and filesystem failure mode is converted to a StepFailureException for workflow error handling.")]
-	private async Task<SftpTransferResultV1> ExecuteAsync(
-		SshConnectionOverrideV1? connection,
-		Func<SftpClient, Task<SftpTransferResultV1>> operation,
-		Counter<long> runCounter,
-		Counter<long> failureCounter,
-		UpDownCounter<long> activeCounter,
-		Histogram<double> durationHistogram,
+	private async Task<SftpTransferResultV1> TransferAsync(
+		SshConnectionContext context,
+		Func<SftpClient, Task<SftpTransferResultV1>> transfer,
 		Histogram<long> bytesHistogram,
 		CancellationToken cancellationToken)
 	{
-		activeCounter.Add(1);
-		runCounter.Add(1);
-		long startTimestamp = Stopwatch.GetTimestamp();
-
-		SshConnectionContext? context = null;
-		try
-		{
-			context = SshConnectionFactory.Create(_sshOptions, connection, _logger);
-
-			using SftpClient client = new(context.ConnectionInfo)
-			{
-				OperationTimeout = _sshOptions.SftpOperationTimeout,
-			};
-			client.KeepAliveInterval = _sshOptions.KeepAliveInterval;
-			client.HostKeyReceived += context.OnHostKeyReceived;
-			SftpTransferResultV1 result;
-			try
-			{
-				await client.ConnectAsync(cancellationToken).ConfigureAwait(false);
-				result = await operation(client).ConfigureAwait(false);
-			}
-			finally
-			{
-				client.HostKeyReceived -= context.OnHostKeyReceived;
-			}
-
-			bytesHistogram.Record(result.ByteCount);
-			return result;
-		}
-		catch (SshConnectionException ex) when (context?.HostKeyRejectionReason is not null)
-		{
-			failureCounter.Add(1);
-			_logger?.LogException(context.HostKeyRejectionReason, ex);
-			throw new StepFailureException(context.HostKeyRejectionReason, ex);
-		}
-		catch (StepFailureException)
-		{
-			failureCounter.Add(1);
-			throw;
-		}
-		// A cancellation requested through the step's own token is the dispatcher's signal (a lost lease, a pump abort or an
-		// attempt timeout) and must reach it as a cancellation, not as a step failure.
-		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-		{
-			throw;
-		}
-		catch (Exception ex)
-		{
-			failureCounter.Add(1);
-			_logger?.LogException(ex.Message, ex);
-			throw new StepFailureException(ex.Message, ex);
-		}
-		finally
-		{
-			context?.Dispose();
-			activeCounter.Add(-1);
-			durationHistogram.Record(Stopwatch.GetElapsedTime(startTimestamp, Stopwatch.GetTimestamp()).TotalMilliseconds);
-		}
+		using SftpClient client = CreateClient(context);
+		await client.ConnectAsync(cancellationToken).ConfigureAwait(false);
+		SftpTransferResultV1 result = await transfer(client).ConfigureAwait(false);
+		bytesHistogram.Record(result.ByteCount);
+		return result;
 	}
 
 	/// <inheritdoc/>
@@ -196,13 +122,17 @@ internal sealed class SftpSteps : ISftpSteps
 		// reaching the remote host.
 		if (hasLocalPath)
 		{
-			request = request with { LocalPath = SftpLocalPathPolicy.ResolveAllowedLocalPath(request.LocalPath!, _sshOptions.AllowedLocalRoots) };
+			request = request with { LocalPath = ResolveLocalPath(request.LocalPath!, _sshOptions.AllowedLocalRoots, ConfinedPathIntent.Read) };
 		}
 
 		return ExecuteAsync(
 			request.Connection,
-			client => hasLocalPath ? UploadFromLocalPathAsync(client, request, cancellationToken) : UploadFromInlineContentAsync(client, request, cancellationToken),
-			_uploadCountV1, _uploadFailureCountV1, _activeUploadV1, _uploadDurationV1, _uploadBytesV1, cancellationToken);
+			context => TransferAsync(
+				context,
+				client => hasLocalPath ? UploadFromLocalPathAsync(client, request, cancellationToken) : UploadFromInlineContentAsync(client, request, cancellationToken),
+				_uploadBytesV1,
+				cancellationToken),
+			_upload, cancellationToken);
 	}
 
 	private static async Task<SftpTransferResultV1> UploadFromLocalPathAsync(SftpClient client, SftpUploadRequestV1 request, CancellationToken cancellationToken)
@@ -316,24 +246,28 @@ internal sealed class SftpSteps : ISftpSteps
 		// reaching the remote host.
 		if (hasLocalPath)
 		{
-			request = request with { LocalPath = SftpLocalPathPolicy.ResolveAllowedLocalPath(request.LocalPath!, _sshOptions.AllowedLocalRoots) };
+			request = request with { LocalPath = ResolveLocalPath(request.LocalPath!, _sshOptions.AllowedLocalRoots, ConfinedPathIntent.Write) };
 		}
 
 		return ExecuteAsync(
 			request.Connection,
-			client => hasLocalPath ? DownloadToLocalPathAsync(client, request, cancellationToken) : DownloadInlineAsync(client, request, cancellationToken),
-			_downloadCountV1, _downloadFailureCountV1, _activeDownloadV1, _downloadDurationV1, _downloadBytesV1, cancellationToken);
+			context => TransferAsync(
+				context,
+				client => hasLocalPath ? DownloadToLocalPathAsync(client, request, cancellationToken) : DownloadInlineAsync(client, request, cancellationToken),
+				_downloadBytesV1,
+				cancellationToken),
+			_download, cancellationToken);
 	}
 
-	private static async Task<SftpTransferResultV1> DownloadToLocalPathAsync(SftpClient client, SftpDownloadRequestV1 request, CancellationToken cancellationToken)
+	private async Task<SftpTransferResultV1> DownloadToLocalPathAsync(SftpClient client, SftpDownloadRequestV1 request, CancellationToken cancellationToken)
 	{
 		long startTimestamp = Stopwatch.GetTimestamp();
-		// Written to a temporary file next to the target and moved over it only on success, so a failed transfer
-		// never destroys an existing file.
-		long byteCount = await SftpLocalFileWriter.WriteAsync(
+		long byteCount = await WriteDownloadAsync(
 			request.LocalPath!,
+			_sshOptions.AllowedLocalRoots,
 			request.Overwrite,
-			target => client.DownloadFileAsync(request.RemotePath, target, cancellationToken)).ConfigureAwait(false);
+			(target, token) => client.DownloadFileAsync(request.RemotePath, target, token),
+			cancellationToken).ConfigureAwait(false);
 
 		string? sha256 = null;
 		if (request.ComputeSha256)
@@ -365,13 +299,14 @@ internal sealed class SftpSteps : ISftpSteps
 			throw InlineDownloadTooLarge(request.RemotePath, $"is {attributes.Size} bytes, which exceeds");
 		}
 
-		// That size can be stale by the time the file is read (a file still being written), so the buffer enforces the limit too.
-		using CappedMemoryStream buffer = new(_sshOptions.MaxInlineTransferBytes);
+		// That size can be stale by the time the file is read (a file still being written), so the target enforces the limit too.
+		using MemoryStream buffer = new();
+		using CappedStream target = new(buffer, _sshOptions.MaxInlineTransferBytes, leaveOpen: true);
 		try
 		{
-			await client.DownloadFileAsync(request.RemotePath, buffer, cancellationToken).ConfigureAwait(false);
+			await client.DownloadFileAsync(request.RemotePath, target, cancellationToken).ConfigureAwait(false);
 		}
-		catch (IOException) when (buffer.LimitExceeded)
+		catch (IOException) when (target.LimitExceeded)
 		{
 			throw InlineDownloadTooLarge(request.RemotePath, "exceeds");
 		}
@@ -387,6 +322,62 @@ internal sealed class SftpSteps : ISftpSteps
 			sha256,
 			ContentBase64: Convert.ToBase64String(content),
 			Duration: Stopwatch.GetElapsedTime(startTimestamp, Stopwatch.GetTimestamp()));
+	}
+
+	/// <summary>Writes a download to its local file.</summary>
+	/// <param name="destination">The path that <see cref="ResolveLocalPath"/> returned for the request.</param>
+	/// <param name="allowedRoots"><see cref="SshOptions.AllowedLocalRoots"/>.</param>
+	/// <param name="overwrite">Whether an existing file may be replaced.</param>
+	/// <param name="download">Writes the content of the remote file to the stream it is given.</param>
+	/// <param name="cancellationToken">The token of the step.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the number of bytes written.</returns>
+	/// <remarks>A replaced file keeps its permission bits.</remarks>
+	/// <exception cref="StepFailureException">Thrown when the path is no longer the one that was checked before connecting.</exception>
+	internal static Task<long> WriteDownloadAsync(
+		string destination, IList<string> allowedRoots, bool overwrite, Func<Stream, CancellationToken, Task> download, CancellationToken cancellationToken)
+		// Written to a temporary file next to the target and moved over it only on success, so a failed transfer
+		// never destroys an existing file.
+		=> AtomicFileWriter.WriteAsync(
+			destination,
+			overwrite,
+			newFile => ReplacedMode(destination, newFile),
+			(target, token) =>
+			{
+				// Resolved again once the temporary file exists, so that a folder that became a link since the first check gets no content
+				return string.Equals(ResolveLocalPath(destination, allowedRoots, ConfinedPathIntent.Write), destination, StringComparison.Ordinal)
+					? download(target, token)
+					: throw new StepFailureException($"LocalPath '{destination}' is not allowed: it changed while the step ran.", failureDetails: null);
+			},
+			cancellationToken);
+
+	// A replaced file keeps its permissions, so that the download is no wider than what was there
+	private static UnixFileMode ReplacedMode(string destination, UnixFileMode newFile)
+		=> !OperatingSystem.IsWindows() && File.Exists(destination) ? File.GetUnixFileMode(destination) & PERMISSION_BITS : newFile;
+
+	/// <summary>Confines a <c>LocalPath</c> to the allowed roots, before any connection is opened.</summary>
+	/// <param name="localPath">The path of the request, which can come from a workflow start payload.</param>
+	/// <param name="allowedRoots"><see cref="SshOptions.AllowedLocalRoots"/>.</param>
+	/// <param name="intent">Whether the transfer reads or writes the file.</param>
+	/// <returns>The canonical path, with links followed, that the transfer may open.</returns>
+	/// <exception cref="StepFailureException">Thrown when the path is not allowed, or names a folder or a root that a download would write to.</exception>
+	internal static string ResolveLocalPath(string localPath, IList<string> allowedRoots, ConfinedPathIntent intent)
+	{
+		// A blank entry names no directory, so it allows nothing.
+		ConfinedPathResolver resolver = new(allowedRoots.Where(static root => !string.IsNullOrWhiteSpace(root)));
+		string resolved;
+		try
+		{
+			resolved = resolver.Resolve(localPath, intent);
+		}
+		catch (ConfinedPathException refusal)
+		{
+			throw new StepFailureException(SshFailureMessages.LocalPathRejected(localPath, refusal), failureDetails: null);
+		}
+
+		// A download writes its temporary file beside the target, which for a root is outside every root
+		return intent == ConfinedPathIntent.Write && (resolver.IsRoot(resolved) || Directory.Exists(resolved))
+			? throw new StepFailureException($"LocalPath '{localPath}' is not allowed: it is a folder or a configured root, where no file is written.", failureDetails: null)
+			: resolved;
 	}
 
 	/// <summary>Builds the failure of an inline download whose file is larger than <see cref="SshOptions.MaxInlineTransferBytes"/>.</summary>

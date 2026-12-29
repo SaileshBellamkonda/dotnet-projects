@@ -306,12 +306,12 @@ public sealed class KeyboardTests
 
 		By delete = By.CssSelector("button[aria-label='Delete saved filter Mine']");
 		page.TabToAndPress(delete, "the button that deletes", Keys.Enter);
-		page.WaitUntil(() => page.IsEnabled(WorkflowBrowser.DialogButton("Cancel")), "the confirmation to say no to");
+		page.WaitForFocusInDialog();
 		page.TabToAndPress(WorkflowBrowser.DialogButton("Cancel"), "the button that cancels", Keys.Enter);
 		page.WaitUntil(() => page.HasFocus(delete), "the focus back on the button that deletes");
 
 		page.Press(Keys.Enter);
-		page.WaitUntil(() => page.IsEnabled(WorkflowBrowser.DialogButton("Delete")), "the confirmation");
+		page.WaitForFocusInDialog();
 		page.TabToAndPress(WorkflowBrowser.DialogButton("Delete"), "the button that confirms", Keys.Enter);
 
 		// The button that was pressed is gone with its filter, and there is none left, so saving is what comes next.
@@ -336,7 +336,7 @@ public sealed class KeyboardTests
 		page.TabToAndPress(WorkflowBrowser.Button("Terminate"), "the Terminate button", Keys.Enter);
 
 		// Activating it only opens a confirmation, and the dialog keeps the focus inside itself.
-		page.WaitUntil(() => page.IsEnabled(WorkflowBrowser.DialogButton("Terminate")), "the confirmation");
+		page.WaitForFocusInDialog();
 		page.TabToAndPress(WorkflowBrowser.DialogButton("Terminate"), "the button that confirms", Keys.Enter);
 
 		page.WaitForText("Termination requested.");
@@ -379,7 +379,7 @@ public sealed class KeyboardTests
 		page.WaitForText("1 selected");
 
 		page.TabToAndPress(WorkflowBrowser.Button("Terminate selected"), "the button that terminates the selection", Keys.Enter);
-		page.WaitUntil(() => page.IsEnabled(WorkflowBrowser.DialogButton("Terminate")), "the confirmation");
+		page.WaitForFocusInDialog();
 		page.TabToAndPress(WorkflowBrowser.DialogButton("Terminate"), "the button that confirms", Keys.Enter);
 
 		page.WaitForText("Termination requested for 1 instance(s).");

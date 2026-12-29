@@ -66,7 +66,7 @@ public sealed class RestConfOptions
 	/// <value><see cref="RestConfAuthenticationMode.Auto"/> by default.</value>
 	/// <remarks>
 	/// The credentials are those of the target, of a credential provider or of the domain. A call whose credentials hold no secret of the mode fails before the device is connected. A client certificate comes from
-	/// <c>ClientCertificatePem</c> and <c>ClientCertificateKeyPem</c>, one of which may hold both; its key stays in memory, which the TLS stack of Windows does not accept.
+	/// <c>ClientCertificatePem</c> and <c>ClientCertificateKeyPem</c>, one of which may hold both; its key stays in memory, except on Windows, whose TLS stack needs it in a user key file while the connection lives.
 	/// </remarks>
 	public RestConfAuthenticationMode AuthenticationMode { get; set; }
 

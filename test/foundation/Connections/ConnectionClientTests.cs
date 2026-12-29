@@ -149,6 +149,33 @@ public sealed class ConnectionClientTests : IDisposable
 		Assert.Empty(server.Requests);
 	}
 
+	// A body without a length can only be buffered to learn its size, and what was read of it then cannot be sent again.
+	[Fact]
+	public async Task Send_ARepeatableBodyOfUnknownLengthOverTheBufferCap_IsRefusedAndNotSent()
+	{
+		using TokenServer server = new();
+		using ConnectionHost host = Host(Base(server));
+		HttpClient client = await ClientAsync(host);
+		using HttpRequestMessage request = new(HttpMethod.Post, Relative("things")) { Content = new UnsizedContent((4 * 1024 * 1024) + 1) };
+		request.Options.Set(ConnectionRequestOptions.IdempotencyKey, "k");
+
+		ConnectionException exception = await Assert.ThrowsAsync<ConnectionException>(() => client.SendAsync(request, _limit.Token));
+
+		Assert.Equal(ConnectionFailureReason.RequestRefused, exception.Reason);
+		Assert.Empty(server.Requests);
+	}
+
+	private sealed class UnsizedContent(int length) : HttpContent
+	{
+		protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) => stream.WriteAsync(new byte[length]).AsTask();
+
+		protected override bool TryComputeLength(out long computed)
+		{
+			computed = 0;
+			return false;
+		}
+	}
+
 	// An exception of a host's authenticator can quote a header value, so neither its text nor the exception goes on.
 	[Fact]
 	public async Task Send_WhenTheAuthenticatorThrows_GivesNeitherItsTextNorItsException()

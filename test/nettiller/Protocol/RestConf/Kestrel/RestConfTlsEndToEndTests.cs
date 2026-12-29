@@ -95,7 +95,7 @@ public sealed class RestConfTlsEndToEndTests : IDisposable
 	{
 		(RestConfKestrelOptions options, X509Certificate2 issuer) = Chained("127.0.0.1");
 		await using RestConfKestrelFixture fixture = await StartAsync(options);
-		await using RestConfContractHarness harness = Harness(Pinned(TestCertificates.Pin(issuer)));
+		await using RestConfContractHarness harness = Harness(PinnedIssuer(issuer));
 
 		Assert.Equal(200, (await GetAsync(harness, fixture)).StatusCode);
 	}
@@ -108,12 +108,19 @@ public sealed class RestConfTlsEndToEndTests : IDisposable
 	{
 		(RestConfKestrelOptions options, X509Certificate2 issuer) = Chained("other.invalid");
 		await using RestConfKestrelFixture fixture = await StartAsync(options);
-		await using RestConfContractHarness harness = Harness(Pinned(TestCertificates.Pin(issuer)));
+		await using RestConfContractHarness harness = Harness(PinnedIssuer(issuer));
 
 		_ = await Assert.ThrowsAsync<DeviceHostKeyException>(() => GetAsync(harness, fixture));
 
 		Assert.Empty(fixture.Server.Received);
 	}
+
+	// The server leaves its root out, so the revocation of its certificates cannot be checked.
+	private static Action<RestConfOptions> PinnedIssuer(X509Certificate2 issuer) => options =>
+	{
+		Pinned(TestCertificates.Pin(issuer))(options);
+		options.Tls.CheckRevocation = false;
+	};
 
 	private (RestConfKestrelOptions Options, X509Certificate2 Issuer) Chained(string name)
 	{

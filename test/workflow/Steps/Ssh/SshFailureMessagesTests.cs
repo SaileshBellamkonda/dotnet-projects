@@ -70,4 +70,36 @@ public sealed class SshFailureMessagesTests
 
 		Assert.Contains("did not complete", message, StringComparison.Ordinal);
 	}
+
+	[Fact]
+	public void ScriptFailed_CommandWithoutAStatus_SaysSo()
+	{
+		SshCommandResultV1 failure = new("echo " + MARKER, ExitStatus: null, ExitSignal: "KILL");
+
+		string message = SshFailureMessages.ScriptFailed(HOST, failure, commandNumber: 1);
+
+		Assert.Equal($"Script execution failed on host '{HOST}': command 1 exited with status null.", message);
+	}
+
+	[Fact]
+	public void CommandFailed_OptedInWithoutStandardError_AppendsNothing()
+	{
+		SshCommandResultV1 result = new("echo " + MARKER, ExitStatus: 1, Error: string.Empty);
+
+		string message = SshFailureMessages.CommandFailed(HOST, result, includeStandardError: true);
+
+		Assert.Equal($"Command on host '{HOST}' exited with status 1.", message);
+	}
+
+	[Fact]
+	public void LocalPathRejected_UnresolvableLink_NamesTheComponent()
+	{
+		ConfinedPathException refusal = new(ConfinedPathReason.UnresolvableLink, "/data/junction");
+
+		string message = SshFailureMessages.LocalPathRejected("/data/junction/file.txt", refusal);
+
+		Assert.Equal(
+			"LocalPath '/data/junction/file.txt' is not allowed: '/data/junction' is a reparse point this provider cannot resolve.",
+			message);
+	}
 }

@@ -82,6 +82,12 @@ internal static class WorkflowApiPolicies
 	/// </remarks>
 	public const string APPROVALS_DECIDE = "workflow.approvals.decide";
 
+	/// <summary>Lists, reads and previews schedules.</summary>
+	public const string SCHEDULES_READ = "workflow.schedules.read";
+
+	/// <summary>Creates, changes, deletes, pauses, resumes and runs schedules.</summary>
+	public const string SCHEDULES_MANAGE = "workflow.schedules.manage";
+
 	/// <summary>
 	/// Claims, leases, checkpoints, and reads state on the store plane — the complete engine-facing
 	/// <c>IWorkflowStore</c> surface, a worker's credential rather than a caller's.
@@ -130,6 +136,8 @@ internal static class WorkflowApiPolicies
 		WORKERS_READ,
 		APPROVALS_READ,
 		APPROVALS_DECIDE,
+		SCHEDULES_READ,
+		SCHEDULES_MANAGE,
 		STORE,
 		ADMIN,
 	];

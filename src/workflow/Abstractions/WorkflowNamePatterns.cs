@@ -15,8 +15,8 @@ namespace GoldBull.Workflow;
 /// case-sensitive.
 /// <para>
 /// A list that holds the pattern <c>*</c> is unrestricted and allows every name. An empty list allows nothing. A
-/// restricted list never allows <see cref="ENTITY_CALL_WORKFLOW_NAME"/>, whatever its patterns say, because that name
-/// does not tell which entity an instance serves.
+/// restricted list never allows <see cref="ENTITY_CALL_WORKFLOW_NAME"/> or <see cref="EVENT_RELAY_WORKFLOW_NAME"/>,
+/// whatever its patterns say, because neither name tells which entity or instance an execution acts on.
 /// </para>
 /// <para>
 /// A <see langword="null"/> entry in a list is not a pattern: it matches nothing and is skipped wherever it stands, so the
@@ -28,6 +28,9 @@ public static class WorkflowNamePatterns
 {
 	/// <summary>The built-in workflow name of an entity call, which no restricted list allows.</summary>
 	public const string ENTITY_CALL_WORKFLOW_NAME = "Workflow/EntityCall";
+
+	/// <summary>The built-in workflow name of the event relay, which no restricted list allows.</summary>
+	public const string EVENT_RELAY_WORKFLOW_NAME = "Workflow/EventRelay";
 
 	/// <summary>Reports whether a list of patterns places no restriction on names.</summary>
 	/// <param name="patterns">The name patterns.</param>
@@ -63,7 +66,7 @@ public static class WorkflowNamePatterns
 			return true;
 		}
 
-		if (string.Equals(name, ENTITY_CALL_WORKFLOW_NAME, StringComparison.Ordinal))
+		if (name is ENTITY_CALL_WORKFLOW_NAME or EVENT_RELAY_WORKFLOW_NAME)
 		{
 			return false;
 		}

@@ -11,9 +11,12 @@ using System.Text;
 namespace GoldBull.NetTiller.Protocol.RestConf;
 
 /// <summary>
-/// What authenticates the requests of one connection: the value of the <c>Authorization</c> header (RFC 6750, RFC 7617) or a client certificate, whose key stays in memory.
+/// What authenticates the requests of one connection: the value of the <c>Authorization</c> header (RFC 6750, RFC 7617) or a client certificate.
 /// </summary>
-/// <remarks>Every failure has a fixed message and no inner exception, so that no part of a secret leaves with it.</remarks>
+/// <remarks>
+/// <para>Every failure has a fixed message and no inner exception, so that no part of a secret leaves with it.</para>
+/// <para>The key of a client certificate stays in memory, except on Windows, where it is in a user key file until this object is disposed.</para>
+/// </remarks>
 internal sealed class RestConfAuthentication : IDisposable
 {
 	private const string MISSING = "The credentials hold no secret for the authentication mode (RestConfOptions.AuthenticationMode).";
@@ -23,6 +26,8 @@ internal sealed class RestConfAuthentication : IDisposable
 	private const string BAD_PAIR = "The user name and password cannot be sent with basic authentication: both are needed, without a control character, and the user name without ':'.";
 
 	private const string BAD_CERTIFICATE = "The client certificate and its key cannot be read from the PEM texts of the credentials.";
+
+	private const string NO_KEY_FILE = "The key of the client certificate cannot be stored in a user key file, which the TLS stack of Windows needs.";
 
 	private readonly X509Certificate2Collection _intermediates;
 
@@ -104,11 +109,40 @@ internal sealed class RestConfAuthentication : IDisposable
 			chain.ImportFromPem(certificate);
 			chain[0].Dispose();
 			chain.RemoveAt(0);
-			return new(authorization: null, own, chain);
+
+			// Last, so that PEM texts that cannot be read leave no key file.
+			return new(authorization: null, OperatingSystem.IsWindows() ? LoadIntoKeyFile(own) : own, chain);
 		}
 		catch (Exception ex) when (ex is CryptographicException or ArgumentException)
 		{
 			throw Failure(BAD_CERTIFICATE);
+		}
+	}
+
+	/// <summary>Loads a certificate again through PKCS #12, which gives its key the key file that the TLS stack of Windows needs.</summary>
+	/// <param name="certificate">The certificate with a key in memory, which is disposed.</param>
+	/// <returns>The loaded certificate, whose key file lives as long as it does and is left behind when the process ends without disposing it.</returns>
+	/// <exception cref="DeviceAuthenticationException">The key cannot be stored.</exception>
+	internal static X509Certificate2 LoadIntoKeyFile(X509Certificate2 certificate)
+	{
+		using (certificate)
+		{
+			byte[] exported = [];
+			try
+			{
+				exported = certificate.Export(X509ContentType.Pkcs12);
+
+				// Neither persisted nor exportable: the key file goes when the certificate is disposed.
+				return X509CertificateLoader.LoadPkcs12(exported, password: null, X509KeyStorageFlags.UserKeySet);
+			}
+			catch (CryptographicException)
+			{
+				throw Failure(NO_KEY_FILE);
+			}
+			finally
+			{
+				CryptographicOperations.ZeroMemory(exported);
+			}
 		}
 	}
 

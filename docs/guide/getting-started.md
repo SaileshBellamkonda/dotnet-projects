@@ -53,7 +53,7 @@ gh run download <run-id> --repo <owner>/<repository> --name sbom
 | Product | Main packages | Read |
 |---|---|---|
 | Workflow | `GoldBull.Workflow`, a store (`GoldBull.Workflow.Store.PostgreSQL` or `GoldBull.Workflow.Store.Http`; `GoldBull.Workflow.Store.InMemory` for demos and tests), `GoldBull.Workflow.Api`, `GoldBull.Workflow.Api.Client` | [Workflow overview](workflow/index.md) |
-| Workflow step libraries | `GoldBull.Workflow.Steps.Data`, `GoldBull.Workflow.Steps.Http`, `GoldBull.Workflow.Steps.Mail`, `GoldBull.Workflow.Steps.Ssh`, `GoldBull.ServiceNow.Workflow` | [Step libraries](workflow/step-libraries.md) |
+| Workflow step libraries | `GoldBull.Workflow.Steps.Data`, `GoldBull.Workflow.Steps.Http`, `GoldBull.Workflow.Steps.Mail`, `GoldBull.Workflow.Steps.Mail.MailKit`, `GoldBull.Workflow.Steps.Ssh`, `GoldBull.Workflow.Steps.Ftp`, `GoldBull.Workflow.Steps.Files`, `GoldBull.Workflow.Steps.Script`, `GoldBull.Workflow.Steps.Transform`, `GoldBull.Workflow.Steps.Crypto`, `GoldBull.Workflow.Steps.Webhook`, `GoldBull.Workflow.Steps.Connections`, `GoldBull.ServiceNow.Workflow` | [Step libraries](workflow/step-libraries.md) |
 | DTFx | `GoldBull.DTFx.Core`, `GoldBull.DTFx.Activities.Data`, `GoldBull.DTFx.Activities.Http`, `GoldBull.DTFx.Activities.Mail`, `GoldBull.DTFx.Activities.Ssh` | [DTFx overview](dtfx/index.md) |
 | NetTiller | `GoldBull.NetTiller.Core`, `GoldBull.NetTiller.Protocol.Ssh`, `GoldBull.NetTiller.Drivers.<Vendor>` (or `GoldBull.NetTiller.Drivers`), `GoldBull.NetTiller.Templates.TextExtract` | [NetTiller overview](nettiller/index.md) |
 | NetTiller workflows | `GoldBull.NetTiller.Workflow.Steps`, `GoldBull.NetTiller.Workflow` | [Workflow steps](nettiller/11a-registration-and-step-catalogue.md) |
@@ -66,11 +66,12 @@ gh run download <run-id> --repo <owner>/<repository> --name sbom
 | ITSM ticket dedup | `GoldBull.ServiceNow.Workflow`, `GoldBull.ServiceNow.DTFx` | [ITSM ticket dedup](itsm-ticket-dedup/index.md) |
 | Logging | `GoldBull.CodeTools` and `GoldBull.Logging.Abstractions` | [Logging](logging.md#outside-this-repository) |
 | LogMgmt | `GoldBull.LogMgmt.Grpc` (server), `GoldBull.LogMgmt.PostgreSQL` (store), `GoldBull.LogMgmt.Serilog` (sink); contracts in `GoldBull.LogMgmt.Abstractions` | [LogMgmt](logmgmt/index.md) |
-| OpsRotaPlus | `GoldBull.OpsRotaPlus.PostgreSQL` (store) and `GoldBull.OpsRotaPlus.Notifications.<Vendor>` (adapters); contracts in `GoldBull.OpsRotaPlus.Abstractions` | [OpsRotaPlus](opsrotaplus/index.md) |
+| OpsRotaPlus | `GoldBull.OpsRotaPlus.PostgreSQL` (store), `GoldBull.OpsRotaPlus.Notifications.<Vendor>` (adapters) and `GoldBull.OpsRotaPlus.Workflow` (escalation); contracts in `GoldBull.OpsRotaPlus.Abstractions` | [OpsRotaPlus](opsrotaplus/index.md) |
 | Compliance | `GoldBull.Compliance.Abstractions` | [Compliance](compliance/index.md) |
 | SAP GUI scripting | `GoldBull.Sap.GuiScripting`; for unit tests `GoldBull.Sap.GuiScripting.Testing` | Package read-mes (`src/sap/GuiScripting/README.md`, `src/sap/Testing/README.md`) |
 | SAP RFC and BAPIs (built from source) | `GoldBull.Sap.NCo` | [SAP RFC](sap/index.md) |
 | ServiceNow REST client | `GoldBull.ServiceNow.Api.Client` | Package read-me (`src/servicenow/Api/Client/README.md`) |
+| SSH (built from source, not published yet) | `GoldBull.Ssh.Client`, `GoldBull.Ssh.Server` and the feature packages | [SSH overview](ssh/index.md) |
 | JSON | `GoldBull.Json` | [JSON](json/index.md) |
 | Shared libraries | `GoldBull.Http`, `GoldBull.PostgreSQL`, `GoldBull.Utils`, `GoldBull.Cli`, `GoldBull.WinNative` | The read-me of each package (sources, `src/foundation`) |
 
@@ -81,7 +82,7 @@ The database-backed packages need their schema scripts first: see [Database setu
 Every library package claims to be trimmable and AOT-compatible except these:
 
 - every `GoldBull.Workflow*`, `GoldBull.DTFx.*` and `GoldBull.Berth*` package
-- the NetTiller and ServiceNow packages with `Workflow` or `DTFx` in their name
+- the NetTiller, OpsRotaPlus and ServiceNow packages with `Workflow` or `DTFx` in their name
 - `GoldBull.Cli`, `GoldBull.CodeTools`, `GoldBull.ContainerLab`, `GoldBull.NetTiller.ContainerLab`, `GoldBull.Json`,
   `GoldBull.Sap.GuiScripting`, `GoldBull.Sap.GuiScripting.Testing`, `GoldBull.Sap.NCo` and `GoldBull.Ui.Shell.Server`
 - the `GoldBull.OpsRotaPlus.Notifications` adapters `AzureNotificationHubs`, `Gmail`, `Plivo`, `Sinch`, `Telnyx`,

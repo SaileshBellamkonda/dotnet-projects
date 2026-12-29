@@ -33,12 +33,13 @@ public sealed class HttpWorkflowStoreNameFilteringTests
 			typeof(HttpWorkflowStoreNameFilteringTests).Assembly,
 		];
 
-		// The API tests declare two doubles that filter on purpose, so that the name handling of the routes can be proved
+		// The API tests declare three doubles that filter on purpose, so that the name handling of the routes can be proved
 		// against a store that promises it. They are named here, so any other type that declares the marker still fails.
 		string[] intentionalDoubles =
 		[
 			"GoldBull.Workflow.Api.NameFilteringWorkflowStore",
 			"GoldBull.Workflow.Api.NameFilteringApprovalWorkflowStore",
+			"GoldBull.Workflow.Api.NameFilteringScheduleWorkflowStore",
 		];
 
 		string[] declaring = [.. assemblies

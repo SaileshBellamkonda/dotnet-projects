@@ -38,8 +38,10 @@ internal sealed partial class Evaluator
 	/// <param name="options">The limits.</param>
 	/// <param name="functions">The custom functions by name.</param>
 	/// <param name="document">The document.</param>
-	public Evaluator(JmesPathOptions options, IReadOnlyDictionary<string, IJmesPathFunction> functions, JsonElement document)
+	/// <param name="work">The work that earlier evaluations did against the same limit.</param>
+	public Evaluator(JmesPathOptions options, IReadOnlyDictionary<string, IJmesPathFunction> functions, JsonElement document, long work = 0)
 	{
+		_work = work;
 		_options = options;
 		_functions = functions;
 		_document = Value.From(document);
@@ -50,6 +52,12 @@ internal sealed partial class Evaluator
 	/// </summary>
 	/// <value>The number of levels.</value>
 	public int MaxValueDepth => (int)Math.Min((long)_options.MaxDocumentDepth + _options.MaxDepth, int.MaxValue);
+
+	/// <summary>
+	/// Gets the work counted so far.
+	/// </summary>
+	/// <value>The number of units.</value>
+	public long Work => _work;
 
 	/// <summary>
 	/// Evaluates the root of a tree against the document.

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Configuration archive for NetTiller: captures the redacted configuration of a network device, keeps its versions in a store and reports how they drift.</Description>
+		<IsAotCompatible>true</IsAotCompatible>
+	</PropertyGroup>
+
+	<!-- PostgreSQL\ holds a project of its own, so no default item glob may pick up its files. -->
+	<ItemGroup>
+		<Compile Remove="PostgreSQL\**\*" />
+		<Content Remove="PostgreSQL\**\*" />
+		<EmbeddedResource Remove="PostgreSQL\**\*" />
+		<None Remove="PostgreSQL\**\*" />
+		<Resource Remove="PostgreSQL\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Core\NetTiller.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Management.Archive.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.NetTiller.Management.Archive" />
+	</ItemGroup>
+</Project>

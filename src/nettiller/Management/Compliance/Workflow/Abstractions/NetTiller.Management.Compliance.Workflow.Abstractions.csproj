@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Management.Compliance.Workflow.Abstractions
+	The contract layer of the workflow satellite of the compliance pack: the step interface, the name constants and the requests and results. It references the workflow contracts of NetTiller, which bring the engine, and nothing else, so a
+	client can start a workflow without the implementation.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Contracts of the NetTiller compliance workflows: the step interface, its name constants, and the requests and results of the steps and workflows.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\Workflow\Abstractions\NetTiller.Workflow.Abstractions.csproj" />
+	</ItemGroup>
+</Project>

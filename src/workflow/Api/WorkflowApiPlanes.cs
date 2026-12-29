@@ -21,4 +21,7 @@ internal sealed class WorkflowApiPlanes
 
 	/// <summary>Gets or sets a value indicating whether the approval routes are mapped.</summary>
 	public bool ApprovalsMapped { get; set; }
+
+	/// <summary>Gets or sets a value indicating whether the schedule routes are mapped.</summary>
+	public bool SchedulesMapped { get; set; }
 }

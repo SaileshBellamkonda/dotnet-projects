@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Management.Compliance.DTFx.Activities.Tests
+	Tests of the activities and the orchestration bodies of the compliance pack, run the way a host that adds the pack runs them.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<!-- The in-process engine that the orchestration tests run on. -->
+		<PackageReference Include="LLL.DurableTask.EFCore.InMemory" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\..\src\nettiller\Management\Compliance\DTFx\Activities\NetTiller.Management.Compliance.DTFx.Activities.csproj" />
+		<!-- The scripted devices: the fake protocol and clock, and the driver that reads their configuration. -->
+		<ProjectReference Include="..\..\..\..\..\..\src\nettiller\Testing\NetTiller.Testing.csproj" />
+		<ProjectReference Include="..\..\..\..\..\..\src\nettiller\Drivers\Cisco\NetTiller.Drivers.Cisco.csproj" />
+	</ItemGroup>
+</Project>

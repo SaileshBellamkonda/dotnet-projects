@@ -6,7 +6,7 @@
 namespace GoldBull.Workflow.Steps.Data.Internal;
 
 /// <summary>
-/// Provides database step implementations for workflows, supporting parameterized query, non-query, and scalar command execution.
+/// Provides database step implementations for workflows, supporting parameterized query, non-query, scalar, transaction, bulk insert and export execution.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -26,7 +26,8 @@ namespace GoldBull.Workflow.Steps.Data.Internal;
 /// <para>
 /// Exception handling:
 /// All database exceptions are caught, logged, and re-thrown as <see cref="StepFailureException"/> to enable workflow
-/// error handling and retry policies. Network timeouts, connection failures, and SQL errors are all handled consistently.
+/// error handling and retry policies. The message of a failed command is kept. A failure to open the connection holds only the type and the SQL state
+/// of the provider's error, since its message can quote the connection string, and so does a failed bulk insert or export, since the message can quote row values.
 /// </para>
 /// <para>
 /// Telemetry:
@@ -113,6 +114,54 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 	/// A <see cref="Histogram{T}"/> of <see langword="double"/> measuring durations in milliseconds.
 	/// </value>
 	private readonly Histogram<double> _scalarDurationV1;
+
+	/// <summary>
+	/// Gets the up-down counter for tracking the number of active transactions.
+	/// </summary>
+	/// <value>
+	/// An <see cref="UpDownCounter{T}"/> of <see langword="long"/> tracking concurrent transactions.
+	/// </value>
+	private readonly UpDownCounter<long> _transactionCountV1;
+
+	/// <summary>
+	/// Gets the histogram for recording transaction durations.
+	/// </summary>
+	/// <value>
+	/// A <see cref="Histogram{T}"/> of <see langword="double"/> measuring durations in milliseconds.
+	/// </value>
+	private readonly Histogram<double> _transactionDurationV1;
+
+	/// <summary>
+	/// Gets the up-down counter for tracking the number of active bulk inserts.
+	/// </summary>
+	/// <value>
+	/// An <see cref="UpDownCounter{T}"/> of <see langword="long"/> tracking concurrent bulk inserts.
+	/// </value>
+	private readonly UpDownCounter<long> _bulkInsertCountV1;
+
+	/// <summary>
+	/// Gets the histogram for recording bulk insert durations.
+	/// </summary>
+	/// <value>
+	/// A <see cref="Histogram{T}"/> of <see langword="double"/> measuring durations in milliseconds.
+	/// </value>
+	private readonly Histogram<double> _bulkInsertDurationV1;
+
+	/// <summary>
+	/// Gets the up-down counter for tracking the number of active exports.
+	/// </summary>
+	/// <value>
+	/// An <see cref="UpDownCounter{T}"/> of <see langword="long"/> tracking concurrent exports.
+	/// </value>
+	private readonly UpDownCounter<long> _exportCountV1;
+
+	/// <summary>
+	/// Gets the histogram for recording export durations.
+	/// </summary>
+	/// <value>
+	/// A <see cref="Histogram{T}"/> of <see langword="double"/> measuring durations in milliseconds.
+	/// </value>
+	private readonly Histogram<double> _exportDurationV1;
 	#endregion
 
 	/// <summary>
@@ -137,7 +186,7 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 	/// <param name="databaseOptions">The database configuration options containing provider and connection settings.</param>
 	/// <param name="logger">The logger instance for recording operation details and errors.</param>
 	/// <param name="meterFactory">The optional meter factory for creating custom telemetry metrics. If <see langword="null"/>, uses <see cref="WorkflowInfrastructureMeter.Instance"/>.</param>
-	/// <exception cref="ArgumentOutOfRangeException">Thrown when <see cref="DatabaseOptions.MaxRows"/> is below 1.</exception>
+	/// <exception cref="ArgumentOutOfRangeException">Thrown when <see cref="DatabaseOptions.MaxRows"/>, <see cref="DatabaseOptions.MaxBulkRows"/> or <see cref="DatabaseOptions.MaxExportBytes"/> is below 1.</exception>
 	/// <remarks>
 	/// <para>
 	/// This constructor initializes the telemetry infrastructure by creating OpenTelemetry counters and histograms for tracking
@@ -152,6 +201,12 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 	///   <item>step.db.execute.query.duration - Histogram for query durations in milliseconds</item>
 	///   <item>step.db.execute.scalar.active - UpDownCounter for active scalar operations</item>
 	///   <item>step.db.execute.scalar.duration - Histogram for scalar durations in milliseconds</item>
+	///   <item>step.db.execute.transaction.active - UpDownCounter for active transactions</item>
+	///   <item>step.db.execute.transaction.duration - Histogram for transaction durations in milliseconds</item>
+	///   <item>step.db.execute.bulk_insert.active - UpDownCounter for active bulk inserts</item>
+	///   <item>step.db.execute.bulk_insert.duration - Histogram for bulk insert durations in milliseconds</item>
+	///   <item>step.db.execute.export.active - UpDownCounter for active exports</item>
+	///   <item>step.db.execute.export.duration - Histogram for export durations in milliseconds</item>
 	/// </list>
 	/// </para>
 	/// </remarks>
@@ -165,6 +220,16 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 			throw new ArgumentOutOfRangeException(nameof(databaseOptions), databaseOptions.MaxRows, "DatabaseOptions.MaxRows must be at least 1, or null for no limit.");
 		}
 
+		if (databaseOptions.MaxBulkRows is < 1)
+		{
+			throw new ArgumentOutOfRangeException(nameof(databaseOptions), databaseOptions.MaxBulkRows, "DatabaseOptions.MaxBulkRows must be at least 1, or null for no limit.");
+		}
+
+		if (databaseOptions.MaxExportBytes is < 1)
+		{
+			throw new ArgumentOutOfRangeException(nameof(databaseOptions), databaseOptions.MaxExportBytes, "DatabaseOptions.MaxExportBytes must be at least 1, or null for no limit.");
+		}
+
 		_databaseOptions = databaseOptions;
 		_logger = logger;
 
@@ -176,6 +241,12 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 		_nonQueryDurationV1 = _meterV1.CreateHistogram<double>("step.db.execute.non_query.duration", "ms");
 		_queryDurationV1 = _meterV1.CreateHistogram<double>("step.db.execute.query.duration", "ms");
 		_scalarDurationV1 = _meterV1.CreateHistogram<double>("step.db.execute.scalar.duration", "ms");
+		_transactionCountV1 = _meterV1.CreateUpDownCounter<long>("step.db.execute.transaction.active");
+		_transactionDurationV1 = _meterV1.CreateHistogram<double>("step.db.execute.transaction.duration", "ms");
+		_bulkInsertCountV1 = _meterV1.CreateUpDownCounter<long>("step.db.execute.bulk_insert.active");
+		_bulkInsertDurationV1 = _meterV1.CreateHistogram<double>("step.db.execute.bulk_insert.duration", "ms");
+		_exportCountV1 = _meterV1.CreateUpDownCounter<long>("step.db.execute.export.active");
+		_exportDurationV1 = _meterV1.CreateHistogram<double>("step.db.execute.export.duration", "ms");
 	}
 
 	/// <summary>
@@ -206,6 +277,7 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 	/// <inheritdoc/>
 	/// <exception cref="StepFailureException">
 	/// Thrown when a database error occurs, including connection failures, syntax errors, constraint violations, or timeout errors.
+	/// A failure to open the connection does not hold the message of the provider.
 	/// </exception>
 	/// <exception cref="OperationCanceledException">
 	/// Thrown, unwrapped, when the <paramref name="cancellationToken"/> is canceled, so the dispatcher can tell an abort or attempt timeout from a step failure.
@@ -227,8 +299,7 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 			DbConnection connection = factory.CreateConnection()!;
 			await using (connection.ConfigureAwait(false))
 			{
-				connection.ConnectionString = _databaseOptions.ConnectionString;
-				await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+				await OpenWithoutSecretsAsync(connection, cancellationToken).ConfigureAwait(false);
 
 				// Create and configure the command
 				DbCommand dbCommand = connection.CreateCommand();
@@ -250,9 +321,9 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 						}
 					}
 
-					if (_databaseOptions.CommandTimeout is { } commandTimeout)
+					if (CommandTimeoutSeconds is { } commandTimeout)
 					{
-						dbCommand.CommandTimeout = (int)commandTimeout.TotalSeconds;
+						dbCommand.CommandTimeout = commandTimeout;
 					}
 
 					_databaseOptions.ConfigureDbCommand?.Invoke(dbCommand);
@@ -270,7 +341,8 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 		{
 			throw;
 		}
-		catch (Exception ex)
+		// A StepFailureException is passed on as it is: the one of a failed open is logged already, without the text of the provider
+		catch (Exception ex) when (ex is not StepFailureException)
 		{
 			// Log exception and rethrow as step failure
 			_logger.LogException(ex.Message, ex);
@@ -288,6 +360,7 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 	/// <inheritdoc/>
 	/// <exception cref="StepFailureException">
 	/// Thrown when a database error occurs, including connection failures, syntax errors, or timeout errors, or when the result has more rows than <see cref="DatabaseOptions.MaxRows"/>.
+	/// A failure to open the connection does not hold the message of the provider.
 	/// </exception>
 	/// <exception cref="OperationCanceledException">
 	/// Thrown, unwrapped, when the <paramref name="cancellationToken"/> is canceled, so the dispatcher can tell an abort or attempt timeout from a step failure.
@@ -309,8 +382,7 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 			DbConnection connection = factory.CreateConnection()!;
 			await using (connection.ConfigureAwait(false))
 			{
-				connection.ConnectionString = _databaseOptions.ConnectionString;
-				await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+				await OpenWithoutSecretsAsync(connection, cancellationToken).ConfigureAwait(false);
 
 				// Create and configure the command
 				DbCommand dbCommand = connection.CreateCommand();
@@ -332,9 +404,9 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 						}
 					}
 
-					if (_databaseOptions.CommandTimeout is { } commandTimeout)
+					if (CommandTimeoutSeconds is { } commandTimeout)
 					{
-						dbCommand.CommandTimeout = (int)commandTimeout.TotalSeconds;
+						dbCommand.CommandTimeout = commandTimeout;
 					}
 
 					_databaseOptions.ConfigureDbCommand?.Invoke(dbCommand);
@@ -380,7 +452,8 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 		{
 			throw;
 		}
-		catch (Exception ex)
+		// A StepFailureException is passed on as it is: the one of a failed open is logged already, without the text of the provider
+		catch (Exception ex) when (ex is not StepFailureException)
 		{
 			// Log exception and rethrow as step failure
 			_logger.LogException(ex.Message, ex);
@@ -398,6 +471,7 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 	/// <inheritdoc/>
 	/// <exception cref="StepFailureException">
 	/// Thrown when a database error occurs, including connection failures, syntax errors, or timeout errors.
+	/// A failure to open the connection does not hold the message of the provider.
 	/// </exception>
 	/// <exception cref="OperationCanceledException">
 	/// Thrown, unwrapped, when the <paramref name="cancellationToken"/> is canceled, so the dispatcher can tell an abort or attempt timeout from a step failure.
@@ -419,8 +493,7 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 			DbConnection connection = factory.CreateConnection()!;
 			await using (connection.ConfigureAwait(false))
 			{
-				connection.ConnectionString = _databaseOptions.ConnectionString;
-				await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+				await OpenWithoutSecretsAsync(connection, cancellationToken).ConfigureAwait(false);
 
 				// Create and configure the command
 				DbCommand dbCommand = connection.CreateCommand();
@@ -442,9 +515,9 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 						}
 					}
 
-					if (_databaseOptions.CommandTimeout is { } commandTimeout)
+					if (CommandTimeoutSeconds is { } commandTimeout)
 					{
-						dbCommand.CommandTimeout = (int)commandTimeout.TotalSeconds;
+						dbCommand.CommandTimeout = commandTimeout;
 					}
 
 					_databaseOptions.ConfigureDbCommand?.Invoke(dbCommand);
@@ -464,7 +537,8 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 		{
 			throw;
 		}
-		catch (Exception ex)
+		// A StepFailureException is passed on as it is: the one of a failed open is logged already, without the text of the provider
+		catch (Exception ex) when (ex is not StepFailureException)
 		{
 			// Log exception and rethrow as step failure
 			_logger.LogException(ex.Message, ex);

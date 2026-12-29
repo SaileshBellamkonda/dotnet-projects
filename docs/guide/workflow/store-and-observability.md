@@ -242,6 +242,31 @@ in-memory store (§9) implement it.
   and `WorkflowApprovalGateConformanceTests`, which a gate's own test project derives from. The first two are test
   doubles for approvals only; a whole store in memory is the package of §9.
 
+**Schedules** (`IWorkflowScheduleStore`): an optional facet for workflows that start on a cron expression or at an
+interval. `IWorkflowScheduleClient` (also registered by `AddWorkflowClient`) manages them and `AddWorkflowScheduler`
+starts their instances; [Workflow schedules](schedules.md) describes what a schedule does. The interface's XML
+documentation states the rules of a store.
+
+- **Clocks.** The client computes the next due time on create, update and resume from the clock of its host, and the
+  store claims schedules by its own clock, so keep the two synchronized. A client ahead of the store leaves out a due
+  time that falls into the difference. A client behind it can compute a time that is already past, which starts at once,
+  or counts as missed when it is older than the catch-up window. Backfill ranges follow the client's clock.
+- **Intervals without a start** are counted from the next due time of the schedule, or from the last one when it is
+  paused or has ended. A schedule with neither is counted from its creation.
+
+**The engine's clock.** The worker and the client take the `TimeProvider` registered in the host, without a service key,
+and the system clock when none is registered. It drives polling, lease renewal, step attempt timeouts, heartbeats and
+`WaitForCompletionAsync`, sets the due times of timers, retries and schedules, and stamps new instances and turns. The
+approval gate, maintenance and scheduler services use the same registration.
+
+A host that already registers a `TimeProvider` for its own code now drives the engine with it too:
+
+- A fake clock that nobody advances stops the workers, because polling and lease renewal wait on its timers.
+- A clock with an offset skews due times against the database clock, which the PostgreSQL store claims work by.
+
+In either case, register `TimeProvider.System` for the host that runs the engine, or remove the registration.
+A test of your workflows needs no clock of its own: [the test environment](testing.md#skip-time) brings one.
+
 ## 6. The PostgreSQL provider
 
 Contributor material, moved to `docs/dev/workflow/engine-and-storage.md`.
@@ -354,6 +379,11 @@ that clears the providers afterwards, or uses a logger factory that ignores prov
   Stopping the worker gently gives the queue a few seconds.
 - The dispatch log scope carries `InstanceId` and `ExecutionId`, and for a step `TaskId` and `StepName`.
 
+**Scheduler.** The scheduler of `AddWorkflowScheduler` logs, by schedule id and workflow name, the instances a round
+started, the due times it skipped or missed (a warning), a start whose instance id another instance holds, a schedule it
+could not evaluate and a failed store call (all three warnings), and a round that was not applied because its lease was
+lost. Its log events are 1601 to 1608. No message holds the input or the tags of a schedule.
+
 **Metrics** (`Engine/EngineMetrics.cs`): one instrument set per `Meter`, cached in a
 `ConditionalWeakTable<Meter, Lazy<EngineMetrics>>` so a dispatcher and the pump it owns never publish duplicate
 same-named instruments. Every instrument lives under `workflow.engine.*`:
@@ -361,7 +391,12 @@ same-named instruments. Every instrument lives under `workflow.engine.*`:
 `step.count`/`step.duration`, `message.dispatched`, `lock.renewal.count`, `entity.batch.count`/`entity.batch.duration`,
 `entity.operation.count`, `global_step.count` (the [global step](authoring-guide.md#global-steps-hashasync) results
 computed, tagged by workflow and step name), and the gauge `instances.by_status` (where `CollectInstanceCountMetrics`
-is on), which counts hidden instances too. Durations are milliseconds, matching the repo's only other duration
+is on), which counts hidden instances too. The scheduler adds `schedule.round.count`, tagged `workflow.outcome`
+(`completed`, `evaluation_failed`, `lease_lost`, or `store_failed`, which counts a failed claim too),
+`schedule.start.count`, tagged `workflow.outcome` with what the store answered for a start (`created`,
+`already_started` or `taken_by_another`, the last of which started nothing), and `schedule.skipped.count` and
+`schedule.missed.count`; none of them is tagged with a schedule id or a workflow name, and the missed count of one round
+stops at 10000. Durations are milliseconds, matching the repo's only other duration
 histograms, not OpenTelemetry's seconds convention, a deliberate, documented exception to keep the repo internally consistent.
 
 **Tracing** (`Engine/EngineTracing.cs`): one `ActivitySource` (`"GoldBull.Workflow.Engine"`), a span-name

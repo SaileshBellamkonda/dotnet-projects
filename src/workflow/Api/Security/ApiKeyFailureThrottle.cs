@@ -115,6 +115,52 @@ internal sealed class ApiKeyFailureThrottle
 		}
 	}
 
+	/// <summary>Asks whether a request of an address may go on to be checked for one scope, such as one webhook.</summary>
+	/// <param name="address">The client address, or <see langword="null"/> when it is not known.</param>
+	/// <param name="scope">What is being tried. Failures of one scope never block another.</param>
+	/// <returns>The decision.</returns>
+	public ApiKeyThrottleDecision TryAcquireScope(IPAddress? address, string scope)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+
+		if (!_options.Enabled)
+		{
+			return ApiKeyThrottleDecision.Allow;
+		}
+
+		long now = _timeProvider.GetUtcNow().UtcTicks;
+		TimeSpan retryAfter = TimeSpan.Zero;
+
+		lock (_gate)
+		{
+			return CheckBucket(ScopeBucketKey(address, scope), _options.MaxFailuresPerAddress, now, _options.Window.Ticks, ref retryAfter)
+				? new ApiKeyThrottleDecision(false, retryAfter)
+				: ApiKeyThrottleDecision.Allow;
+		}
+	}
+
+	/// <summary>Counts a failure of an address for one scope.</summary>
+	/// <param name="address">The client address, or <see langword="null"/> when it is not known.</param>
+	/// <param name="scope">What was tried.</param>
+	public void RecordScopeFailure(IPAddress? address, string scope)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+
+		if (!_options.Enabled)
+		{
+			return;
+		}
+
+		long now = _timeProvider.GetUtcNow().UtcTicks;
+
+		lock (_gate)
+		{
+			Record(ScopeBucketKey(address, scope), _options.MaxFailuresPerAddress, now, _options.Window.Ticks);
+		}
+	}
+
+	private static string ScopeBucketKey(IPAddress? address, string scope) => $"s:{AddressBucketKey(address)}|{scope}";
+
 	/// <summary>Names the bucket of a client address.</summary>
 	/// <param name="address">The address, or <see langword="null"/>.</param>
 	/// <returns>The name of the address bucket: the address, or the /64 prefix of an IPv6 address.</returns>

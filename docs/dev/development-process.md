@@ -292,6 +292,7 @@ or build the image, and the variable that names another tag).
 
 | Project | What its Docker-backed tests start |
 |---|---|
+| `Ssh.Interop.Tests` (`test/ssh/Interop`) | An OpenSSH container as the peer of the interoperability tests (`OpenSshServerFixture`), with keys made for each run |
 | `NetTiller.Core.Tests` (`test/nettiller/Core`) | An OpenSSH container for the `Docker` classes of its `Integration/` folder |
 | `NetTiller.Protocol.Ssh.Tests` (`test/nettiller/Protocol/Ssh`) | An OpenSSH container for the classes of its `Docker/` folder (authentication, channels, host keys, jump host, probe, server limits, the channel-provider contract) |
 | `NetTiller.Integration.Standalone.Tests` (`test/nettiller/Integration/Standalone`) | OpenSSH and telnet containers (`Docker/` folder, the governance rows included: denied commands, the `linux` deny list, the lockout row of the authentication matrix), and in its `Live/` folder a real Linux sshd and, one lab per router class, a real FRRouting, Nokia SR Linux, VyOS or RouterOS node that ContainerLab deploys, and, in the opt-in Gated tier, an Arista cEOS or Cisco IOL node from an image the user supplies |
@@ -303,6 +304,10 @@ or build the image, and the variable that names another tag).
 | `PostgreSQL.Tests` (`test/foundation/PostgreSQL`) | A PostgreSQL container without a schema script (`PostgreSqlContainerFixture`) |
 | `Ui.ShellApp.Selenium.Tests` (`test/samples/Ui/ShellApp`) | A PostgreSQL container for the approval demo of the samples (`ShellApprovalTests`), which also needs Chrome; the other classes need no container |
 | `Workflow.Store.PostgreSQL.Tests` (`test/workflow/Store/PostgreSQL`) | One PostgreSQL container with the core and workflow schemas (`PostgreSqlContainerFixture`) |
+| `Workflow.Steps.Data.Tests` (`test/workflow/Steps/Data`) | A PostgreSQL container without a schema script (`PostgreSqlServerFixture`) for the transaction step |
+| `Workflow.Steps.Ftp.Tests` (`test/workflow/Steps/Ftp`) | A pure-ftpd container (`PureFtpdFixture`) and a vsftpd container (`VsftpdFixture`), whose image is built on the first run, which needs the network |
+| `Workflow.Steps.Mail.MailKit.Tests` (`test/workflow/Steps/Mail/MailKit`) | A GreenMail IMAP server container (`GreenMailFixture`) for the mailbox steps |
+| `Workflow.Steps.Ssh.Tests` (`test/workflow/Steps/Ssh`) | An OpenSSH container (`SftpServerFixture`) for the SFTP file steps |
 | `Workflow.Store.Http.Tests` (`test/workflow/Store/Http`) | A PostgreSQL container (`PostgreSqlContainerFixture`) behind an in-process workflow API |
 | `Workflow.Api.Tests` (`test/workflow/Api`) | A PostgreSQL container (`PostgreSqlContainerFixture`) for the round-trip classes of its `Integration/` folder |
 | `OpsRotaPlus.PostgreSQL.Tests` (`test/opsrotaplus/PostgreSQL`) | A PostgreSQL container with the OpsRotaPlus schema (`OpsRotaPlusPostgreSqlContainerFixture`) |
@@ -347,7 +352,7 @@ tier, as in the commands above.
 
 ### Testcontainers and Docker
 
-The PostgreSQL test projects (the foundation `PostgreSQL`, workflow store, workflow API, OpsRotaPlus, LogMgmt and sample agent projects) start a
+The PostgreSQL test projects (the foundation `PostgreSQL`, workflow store, workflow API, database steps, OpsRotaPlus, LogMgmt and sample agent projects) start a
 real `postgres:16-alpine` container via `Testcontainers.PostgreSql`, and need a working Docker daemon to do it. They
 follow the [Docker-backed test tiers](#docker-backed-test-tiers) rule: their container classes carry `Category=Docker`
 and their fixtures ask the engine first, so without a Docker engine those tests **skip** with the reason, and with an
@@ -391,6 +396,21 @@ System.TimeoutException: Timeout during connection attempt
 start many file watchers. On a Linux host where `fs.inotify.max_user_instances` is at its default of 128, hosts then fail
 to start with "The configured user limit (128) on the number of inotify instances has been reached". Set
 `DOTNET_USE_POLLING_FILE_WATCHER=1` in the environment for those runs, or raise the limit of the host; the tests set neither.
+
+### Tests that need root
+
+SSH tests that change accounts or read other processes carry `[Trait("Category", "Root")]`. Without root they skip, so an
+ordinary `dotnet test` does not run them. Run them with the script, which needs a Docker engine and network access:
+
+```bash
+./scripts/pwsh/Invoke-SshRootTests.ps1                              # every SSH test project that has such a test
+./scripts/pwsh/Invoke-SshRootTests.ps1 -Filter "*IdentityDrop*"     # one test class
+```
+
+It copies the repository into a `mcr.microsoft.com/dotnet/sdk` container, publishes the test projects there and runs them
+as root with `--fail-skips on`, so a skip is a failure. A `container-setup.sh` beside a test project prepares accounts and
+files in the container. Nothing changes on the host. `DOCKER` names the docker command when it is not on the path. CI runs
+the script as the last step of the `build` job ([CI pipeline](ci.md#ci-pipeline)).
 
 ### ContainerLab tiers
 

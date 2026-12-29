@@ -299,6 +299,63 @@ public sealed partial class UiBrowserPreferenceStoreTests : BunitContext
 		Assert.Empty(_script.Invocations["writeCookie"]);
 	}
 
+	// The script answers whether the browser took a value; blocked and full storage both refuse it.
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task TrySet_TellsWhetherTheBrowserKeptTheValue(bool kept)
+	{
+		_script.Setup<bool>("writeStorage", static _ => true).SetResult(kept);
+		UiBrowserPreferenceStore store = new(_runtime);
+
+		Assert.Equal(kept, await store.TrySetAsync(_filter, new Filter("Failed", 20), Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true));
+
+		// Refused or not, the value holds for the scope.
+		Assert.Equal(new Filter("Failed", 20), await store.GetAsync(_filter, Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true));
+	}
+
+	[Fact]
+	public async Task Set_DoesNotThrowWhenTheBrowserRefusesTheValue()
+	{
+		_script.Setup<bool>("writeStorage", static _ => true).SetResult(false);
+		UiBrowserPreferenceStore store = new(_runtime);
+
+		await store.SetAsync(_filter, new Filter("Failed", 20), Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+		Assert.Equal(new Filter("Failed", 20), await store.GetAsync(_filter, Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true));
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task IsAvailable_TellsWhetherTheBrowserLetsItsStorageBeRead(bool readable)
+	{
+		_script.Setup<bool>("isStorageAvailable").SetResult(readable);
+		UiBrowserPreferenceStore store = new(_runtime);
+
+		Assert.Equal(readable, await store.IsAvailableAsync(Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true));
+	}
+
+	// With no browser to ask, nothing is kept, but nothing says that the storage is blocked either.
+	[Fact]
+	public async Task WhileThePageIsRenderedAhead_NothingIsKept_AndNothingSaysTheStorageIsBlocked()
+	{
+		_runtime.Interactive = false;
+		UiBrowserPreferenceStore store = new(_runtime);
+
+		Assert.False(await store.TrySetAsync(_filter, new Filter("Failed", 20), Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true));
+		Assert.True(await store.IsAvailableAsync(Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true));
+	}
+
+	[Fact]
+	public async Task AQuestionTheScriptFailsOn_DoesNotSayThatTheStorageIsBlocked()
+	{
+		_script.Setup<bool>("isStorageAvailable").SetException(new JSException("The script failed."));
+		UiBrowserPreferenceStore store = new(_runtime);
+
+		Assert.True(await store.IsAvailableAsync(Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true));
+	}
+
 	private static List<(string, string, bool, bool)> Record(UiBrowserPreferenceStore store)
 	{
 		List<(string, string, bool, bool)> changes = [];

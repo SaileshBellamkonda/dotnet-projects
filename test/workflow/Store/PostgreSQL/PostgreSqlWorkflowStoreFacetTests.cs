@@ -31,6 +31,7 @@ public sealed partial class PostgreSqlWorkflowStoreFacetTests(PostgreSqlContaine
 	[InlineData(typeof(IWorkflowLogStore))]
 	[InlineData(typeof(IWorkflowWorkerRegistry))]
 	[InlineData(typeof(IWorkflowChangeFeed))]
+	[InlineData(typeof(IWorkflowScheduleStore))]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public void TheStore_DeclaresTheFacet(Type facet)
 	{

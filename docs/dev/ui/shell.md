@@ -46,11 +46,18 @@ The kit (`Ui`), the shell, `Workflow.Ui` and `Workflow.Ui.Approvals` are built o
   says "Access denied" and "You do not have permission to open this page."; the workflow module's own pages and words are in
   [the workflow hub gate](workflow-screens.md#the-hub-gate).
 
+- **The drawer holds the keyboard only while it covers the page.** `ShellLayout` asks `holdDrawer` in `shell.js` for that
+  when the screen is narrow and the navigation is open, and releases it otherwise. Lumeo's mobile sheet handles neither
+  Escape nor focus. The script leaves a key alone when it comes from inside a dialog, menu or list, or while a modal
+  dialog is open.
+
 ## Preferences
 
 The contract is `IUiPreferenceStore` and `UiPreferenceKey<T>` in `Ui.Abstractions`; the browser store is
 `UiBrowserPreferenceStore` in `Ui`, registered with `TryAdd` so that a host's store wins in either order
-(`UiPreferencesRegistrationTests`). The keys in use:
+(`UiPreferencesRegistrationTests`). `IUiPreferencePersistence` is an optional facet for a refused write: the browser
+store implements it, `IUiPreferenceStore` has no member for it, and a caller tests the store it was given for it. The
+keys in use:
 
 | Key | Server-visible | Owner |
 |---|---|---|

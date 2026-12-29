@@ -9,10 +9,12 @@
 		<PackageReference Include="AngleSharp" />
 		<PackageReference Include="Azure.Identity" />
 		<PackageReference Include="BenchmarkDotNet" />
+		<PackageReference Include="BouncyCastle.Cryptography" />
 		<PackageReference Include="bunit" />
 		<PackageReference Include="Castle.Core" />
 		<PackageReference Include="Consul" />
 		<PackageReference Include="CouchbaseNetClient" />
+		<PackageReference Include="Cronos" />
 		<PackageReference Include="Deque.AxeCore.Selenium" />
 		<PackageReference Include="Docker.DotNet.Enhanced" />
 		<PackageReference Include="DotPulsar" />
@@ -20,6 +22,7 @@
 		<PackageReference Include="MQTTnet" />
 		<PackageReference Include="NATS.Client" />
 		<PackageReference Include="Duende.AccessTokenManagement.OpenIdConnect" />
+		<PackageReference Include="FluentFTP" />
 		<PackageReference Include="FxSsh" />
 		<PackageReference Include="Google.Apis.Gmail.v1" />
 		<PackageReference Include="Google.Cloud.BigQuery.V2" />
@@ -51,6 +54,7 @@
 		<PackageReference Include="Lumeo.CodeEditor" />
 		<PackageReference Include="Lumeo.Flow" />
 		<PackageReference Include="Lumeo.Icons.MaterialSymbols" />
+		<PackageReference Include="MailKit" />
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
 		<PackageReference Include="Microsoft.AspNetCore.Components.Authorization" />

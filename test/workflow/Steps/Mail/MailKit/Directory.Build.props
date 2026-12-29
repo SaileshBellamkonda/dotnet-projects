@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Purpose: the tests share files with the Mail tests, so they use the same namespace.
+	Import Logic: imports the parent Directory.Build.props first.
+-->
+<Project>
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>Workflow.Steps.Mail</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>

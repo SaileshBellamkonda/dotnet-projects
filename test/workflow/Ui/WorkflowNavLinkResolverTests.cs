@@ -147,7 +147,7 @@ public sealed class WorkflowNavLinkResolverTests : WorkflowUiTestContext
 
 		Assert.All(resolved.Where(static href => !href.Contains("/admin/", StringComparison.Ordinal)), static href => Assert.StartsWith("workflow/hubs/h2", href, StringComparison.Ordinal));
 		Assert.Equal(["workflow/admin/hubs", "workflow/admin/keys", "workflow/admin/maintenance"], resolved.Where(static href => href.Contains("/admin/", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
-		Assert.Equal(9, resolved.Count(static href => href.StartsWith("workflow/hubs/h2", StringComparison.Ordinal)));
+		Assert.Equal(10, resolved.Count(static href => href.StartsWith("workflow/hubs/h2", StringComparison.Ordinal)));
 	}
 
 	[Fact]

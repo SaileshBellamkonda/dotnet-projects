@@ -65,6 +65,17 @@ public static class WorkflowApiClientFactory
 		return RestService.ForGenerated<IWorkflowApprovalApiClient>(httpClient, CreateSettings());
 	}
 
+	/// <summary>Builds a client of the schedule routes.</summary>
+	/// <param name="httpClient">The client that sends the requests. It needs a base address before the first call.</param>
+	/// <returns>The schedule API client.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="httpClient"/> is <see langword="null"/>.</exception>
+	public static IWorkflowScheduleApiClient CreateSchedules(HttpClient httpClient)
+	{
+		ArgumentNullException.ThrowIfNull(httpClient);
+
+		return RestService.ForGenerated<IWorkflowScheduleApiClient>(httpClient, CreateSettings());
+	}
+
 	/// <summary>Builds the settings every workflow API client uses.</summary>
 	/// <returns>New settings.</returns>
 	/// <remarks>

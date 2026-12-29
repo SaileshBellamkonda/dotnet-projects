@@ -1993,6 +1993,14 @@ carries a native library built from the Temporal SDK core. Its dependencies are 
 (BSD-3-Clause) and Microsoft.Extensions.Logging.Abstractions. They are dependencies of a test project only: no package of
 this repository references or contains them.
 
+## .NET libraries of the SSH packages (repository only, not packaged)
+
+Some SSH packages depend on Microsoft.Extensions.DependencyInjection, Microsoft.Extensions.DependencyInjection.Abstractions,
+Microsoft.Extensions.Hosting.Abstractions, Microsoft.Extensions.Logging.Abstractions and Microsoft.Extensions.Options
+(https://github.com/dotnet/dotnet). They are NuGet dependencies, and none of their files is copied into a package of this
+repository. These libraries, and the .NET libraries they depend on, are licensed under the MIT License, which their NuGet
+packages declare; the license text is in the upstream repository.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages
@@ -2006,6 +2014,12 @@ The icons come from the NuGet package Lumeo.Icons.MaterialSymbols, which holds t
 NuGet dependency, and none of its icons is copied into a package of this repository. The package is licensed under the
 Apache License, Version 2.0, and carries its own notice file; the license text is the one given above under Scripts.
 
+## Cronos (repository only, not packaged)
+
+The workflow engine reads cron expressions with the library Cronos (https://github.com/HangfireIO/Cronos), Copyright (c)
+2017 Hangfire OÜ. It is a NuGet dependency, and none of its files is copied into a package of this repository. Cronos is
+licensed under the MIT License, which its NuGet package declares and whose text it carries.
+
 ## Polly (repository only, not packaged)
 
 The HTTP resilience of some packages comes from the NuGet package Microsoft.Extensions.Http.Resilience (MIT), which
@@ -2013,6 +2027,22 @@ depends on the library Polly (https://github.com/App-vNext/Polly), Copyright (c)
 Polly.Core, Polly.Extensions and Polly.RateLimiting. They are NuGet dependencies, and none of their files is copied into
 a package of this repository. They are licensed under the BSD 3-Clause License, which their NuGet packages declare; the
 license text is in the upstream repository.
+
+## MailKit (repository only, not packaged)
+
+The MailKit sender of the workflow mail steps uses the library MailKit (https://github.com/jstedfast/MailKit), which
+depends on the library MimeKit (https://github.com/jstedfast/MimeKit), as the package MimeKit.Core, both Copyright (c)
+.NET Foundation and Contributors. For target frameworks that do not include it, they also use the package
+System.Formats.Asn1 (https://github.com/dotnet/dotnet), Copyright (c) Microsoft Corporation. All three are NuGet
+dependencies, and none of their files is copied into a package of this repository. They are licensed under the MIT
+License, which their NuGet packages declare; the license text is in the upstream repositories.
+
+## FluentFTP (repository only, not packaged)
+
+The workflow FTP steps use the library FluentFTP (https://github.com/robinrodricks/FluentFTP), Copyright (c) 2015 Robin
+Rodricks and FluentFTP Contributors. It is a NuGet dependency with no package dependencies of its own, and none of its
+files is copied into a package of this repository. It is licensed under the MIT License, which its NuGet package declares
+and whose text it carries.
 
 ## ntc-templates test fixtures (repository only, not packaged)
 
@@ -2028,3 +2058,17 @@ the rest of the file is under this repository's license.
 
 The files of test/foundation/TextExtract/Conformance/Golden are generated from the converted templates and quote their
 patterns, so the same license applies to what they quote. They too are used only by the test projects.
+
+## NIST ACVP-Server test vectors (repository only, not packaged)
+
+The directory test/ssh/Protocol/Vectors/AesGcm/NistAcvp holds the AES-GCM files prompt.json and expectedResults.json of
+the repository usnistgov/ACVP-Server, unmodified. The National Institute of Standards and Technology is their source. They
+are used only by the repository's test projects and are not part of any package. The SOURCE.md file beside them records
+the commit and reproduces the licence notice of that repository.
+
+## Wycheproof test vectors (repository only, not packaged)
+
+The directory test/ssh/Protocol/Vectors/AesGcm/Wycheproof holds the file aes_gcm_test.json of Wycheproof
+(https://github.com/C2SP/wycheproof), unmodified. It is used only by the repository's test projects and is not part of any
+package. Wycheproof is licensed under the Apache License, Version 2.0; its upstream LICENSE file is kept beside the file,
+and the full license text is also reproduced in the ntc-templates section above.

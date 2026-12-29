@@ -3,6 +3,8 @@
 	{ "case": "star alone allows the entity call name", "patterns": [ "*" ], "name": "Workflow/EntityCall", "allowed": true },
 	{ "case": "star among other patterns lifts the restriction", "patterns": [ "Billing", "*" ], "name": "Orders", "allowed": true },
 	{ "case": "star among other patterns allows the entity call name", "patterns": [ "Billing", "*" ], "name": "Workflow/EntityCall", "allowed": true },
+	{ "case": "star alone allows the event relay name", "patterns": [ "*" ], "name": "Workflow/EventRelay", "allowed": true },
+	{ "case": "star among other patterns allows the event relay name", "patterns": [ "Billing", "*" ], "name": "Workflow/EventRelay", "allowed": true },
 	{ "case": "star among other patterns allows any entity", "patterns": [ "Billing", "*" ], "name": "Ledger", "instanceId": "@counter@1", "allowed": true },
 
 	{ "case": "empty list allows nothing", "patterns": [], "name": "Orders", "allowed": false },
@@ -50,6 +52,11 @@
 	{ "case": "entity call name is never matched by its own text", "patterns": [ "Workflow/EntityCall" ], "name": "Workflow/EntityCall", "allowed": false },
 	{ "case": "entity call name is never matched by a wildcard", "patterns": [ "Workflow/*" ], "name": "Workflow/EntityCall", "allowed": false },
 	{ "case": "entity call reservation is case-sensitive", "patterns": [ "Workflow/*" ], "name": "Workflow/entitycall", "allowed": true },
+
+	{ "case": "double star never matches the event relay name", "patterns": [ "**" ], "name": "Workflow/EventRelay", "allowed": false },
+	{ "case": "event relay name is never matched by its own text", "patterns": [ "Workflow/EventRelay" ], "name": "Workflow/EventRelay", "allowed": false },
+	{ "case": "event relay name is never matched by a wildcard", "patterns": [ "Workflow/*" ], "name": "Workflow/EventRelay", "allowed": false },
+	{ "case": "event relay reservation is case-sensitive", "patterns": [ "Workflow/*" ], "name": "Workflow/eventrelay", "allowed": true },
 
 	{ "case": "entity id needs the name and the entity name", "patterns": [ "counter" ], "name": "counter", "instanceId": "@counter@1", "allowed": true },
 	{ "case": "entity id with an entity name that is not allowed", "patterns": [ "counter" ], "name": "counter", "instanceId": "@ledger@1", "allowed": false },

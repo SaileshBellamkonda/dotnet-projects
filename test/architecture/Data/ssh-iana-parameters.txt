@@ -1,0 +1,228 @@
+# IANA Secure Shell (SSH) Protocol Parameters: the registries of names.
+# Source: https://www.iana.org/assignments/ssh-parameters/ssh-parameters.xhtml
+# Retrieved: 2026-12-22
+# Registry last updated: 2026-09-08
+# A section for each registry. A line is the name and the other columns of its row, separated by tabs.
+# A name that ends in * stands for a family of names.
+# The agent key constraint extension names registry has no registration. Number registries are left out.
+
+[Service Names]
+ssh-userauth	RFC 4252
+ssh-connection	RFC 4254
+
+[Authentication Method Names]
+publickey	RFC 4252	Section 7
+password	RFC 4252	Section 8
+hostbased	RFC 4252	Section 9
+none	RFC 4252	Section 5.2
+keyboard-interactive	RFC 4256
+gssapi-with-mic	RFC 4462
+gssapi-keyex	RFC 4462
+gssapi	RFC 4462
+external-keyx	RFC 4462
+
+[Connection Protocol Channel Types]
+session	RFC 4254	Section 6.1
+x11	RFC 4254	Section 6.3.2
+forwarded-tcpip	RFC 4254	Section 7.2
+direct-tcpip	RFC 4254	Section 7.2
+agent-connect	RFC 9987	Section 7.3
+
+[Connection Protocol Global Request Names]
+tcpip-forward	RFC 4254	Section 7.1
+cancel-tcpip-forward	RFC 4254	Section 7.1
+
+[Connection Protocol Channel Request Names]
+pty-req	RFC 4254	Section 6.2
+x11-req	RFC 4254	Section 6.3.1
+env	RFC 4254	Section 6.4
+shell	RFC 4254	Section 6.5
+exec	RFC 4254	Section 6.5
+subsystem	RFC 4254	Section 6.5
+window-change	RFC 4254	Section 6.7
+xon-xoff	RFC 4254	Section 6.8
+signal	RFC 4254	Section 6.9
+exit-status	RFC 4254	Section 6.10
+exit-signal	RFC 4254	Section 6.10
+break	RFC 4335
+agent-req	RFC 9987	Section 7.2
+
+[Signal Names]
+ABRT	RFC 4254
+ALRM	RFC 4254
+FPE	RFC 4254
+HUP	RFC 4254
+ILL	RFC 4254
+INT	RFC 4254
+KILL	RFC 4254
+PIPE	RFC 4254
+QUIT	RFC 4254
+SEGV	RFC 4254
+TERM	RFC 4254
+USR1	RFC 4254
+USR2	RFC 4254
+
+[Connection Protocol Subsystem Names]
+publickey	RFC 4819
+snmp	RFC 5592
+netconf	RFC 6242
+rpki-rtr	RFC 6810
+
+[Key Exchange Method Names]
+diffie-hellman-group-exchange-sha1	RFC 4419; RFC 8270	Section 4.1	SHOULD NOT
+diffie-hellman-group-exchange-sha256	RFC 4419; RFC 8270	Section 4.2	MAY
+diffie-hellman-group1-sha1	RFC 4253	Section 8.1	SHOULD NOT
+diffie-hellman-group14-sha1	RFC 4253	Section 8.2	MAY
+diffie-hellman-group14-sha256	RFC 8268		MUST
+diffie-hellman-group15-sha512	RFC 8268		MAY
+diffie-hellman-group16-sha512	RFC 8268		SHOULD
+diffie-hellman-group17-sha512	RFC 8268		MAY
+diffie-hellman-group18-sha512	RFC 8268		MAY
+ecdh-sha2-*	RFC 5656		MAY
+ecmqv-sha2	RFC 5656		MAY
+gss-group1-sha1-*	RFC 4462; RFC 8732		SHOULD NOT
+gss-group14-sha1-*	RFC 4462; RFC 8732		SHOULD NOT
+gss-gex-sha1-*	RFC 4462; RFC 8732		SHOULD NOT
+gss-	RFC 4462	Section 2.6	reserved
+rsa1024-sha1	RFC 4432		MUST NOT
+rsa2048-sha256	RFC 4432		MAY
+ext-info-s	RFC 8308	Section 2	SHOULD
+ext-info-c	RFC 8308	Section 2	SHOULD
+gss-group14-sha256-*	RFC 8732		SHOULD
+gss-group15-sha512-*	RFC 8732		MAY
+gss-group16-sha512-*	RFC 8732		MAY
+gss-group17-sha512-*	RFC 8732		MAY
+gss-group18-sha512-*	RFC 8732		MAY
+gss-nistp256-sha256-*	RFC 8732		SHOULD
+gss-nistp384-sha384-*	RFC 8732		SHOULD
+gss-nistp521-sha512-*	RFC 8732		SHOULD
+gss-curve25519-sha256-*	RFC 8732		SHOULD
+gss-curve448-sha512-*	RFC 8732		MAY
+curve25519-sha256	RFC 8731		SHOULD
+curve448-sha512	RFC 8731		MAY
+ecdh-sha2-nistp256	RFC 5656		SHOULD
+ecdh-sha2-nistp384	RFC 5656		SHOULD
+ecdh-sha2-nistp521	RFC 5656		SHOULD
+sntrup761x25519-sha512	RFC 9941		SHOULD
+mlkem768nistp256-sha256	RFC 10042		SHOULD
+mlkem1024nistp384-sha384	RFC 10042		SHOULD
+mlkem768x25519-sha256	RFC 10042		SHOULD
+mlkem512-sha256	draft-harrison-mlkem-ssh-01		MAY
+mlkem768-sha256	draft-harrison-mlkem-ssh-01		MAY
+mlkem1024-sha384	draft-harrison-mlkem-ssh-01		MAY
+
+[Encryption Algorithm Names]
+3des-cbc	RFC 4253	Section 6.3
+blowfish-cbc	RFC 4253	Section 6.3
+twofish256-cbc	RFC 4253	Section 6.3
+twofish-cbc	RFC 4253	Section 6.3
+twofish192-cbc	RFC 4253	Section 6.3
+twofish128-cbc	RFC 4253	Section 6.3
+aes256-cbc	RFC 4253	Section 6.3
+aes192-cbc	RFC 4253	Section 6.3
+aes128-cbc	RFC 4253	Section 6.3
+serpent256-cbc	RFC 4253	Section 6.3
+serpent192-cbc	RFC 4253	Section 6.3
+serpent128-cbc	RFC 4253	Section 6.3
+arcfour	RFC 8758	HISTORIC
+idea-cbc	RFC 4253	Section 6.3
+cast128-cbc	RFC 4253	Section 6.3
+none	RFC 4253	Section 6.3
+des-cbc	FIPS-46-3	HISTORIC, See page 4
+arcfour128	RFC 8758	HISTORIC
+arcfour256	RFC 8758	HISTORIC
+aes128-ctr	RFC 4344
+aes192-ctr	RFC 4344
+aes256-ctr	RFC 4344
+3des-ctr	RFC 4344
+blowfish-ctr	RFC 4344
+twofish128-ctr	RFC 4344
+twofish192-ctr	RFC 4344
+twofish256-ctr	RFC 4344
+serpent128-ctr	RFC 4344
+serpent192-ctr	RFC 4344
+serpent256-ctr	RFC 4344
+idea-ctr	RFC 4344
+cast128-ctr	RFC 4344
+AEAD_AES_128_GCM	RFC 5647	Section 6.1
+AEAD_AES_256_GCM	RFC 5647	Section 6.2
+chacha20-poly1305	draft-josefsson-ssh-chacha20-poly1305-openssh-01
+
+[MAC Algorithm Names]
+hmac-sha1	RFC 4253	Section 6.4
+hmac-sha1-96	RFC 4253	Section 6.4
+hmac-md5	RFC 4253	Section 6.4
+hmac-md5-96	RFC 4253	Section 6.4
+none	RFC 4253	Section 6.4
+AEAD_AES_128_GCM	RFC 5647	Section 6.1
+AEAD_AES_256_GCM	RFC 5647	Section 6.2
+hmac-sha2-256	RFC 6668	Section 2
+hmac-sha2-512	RFC 6668	Section 2
+
+[Public Key Algorithm Names]
+ssh-dss	ssh-dss	RFC 4253	Section 6.6
+ssh-rsa	ssh-rsa	RFC 4253	Section 6.6
+rsa-sha2-256	ssh-rsa	RFC 8332	Section 3
+rsa-sha2-512	ssh-rsa	RFC 8332	Section 3
+spki-sign-rsa	spki-sign-rsa	RFC 4253	Section 6.6
+spki-sign-dss	spki-sign-dss	RFC 4253	Section 6.6
+pgp-sign-rsa	pgp-sign-rsa	RFC 4253	Section 6.6
+pgp-sign-dss	pgp-sign-dss	RFC 4253	Section 6.6
+null	null	RFC 4462	Section 5
+ecdsa-sha2-*	ecdsa-sha2-*	RFC 5656
+x509v3-ssh-dss	x509v3-ssh-dss	RFC 6187
+x509v3-ssh-rsa	x509v3-ssh-rsa	RFC 6187
+x509v3-rsa2048-sha256	x509v3-rsa2048-sha256	RFC 6187
+x509v3-ecdsa-sha2-*	x509v3-ecdsa-sha2-*	RFC 6187
+ssh-ed25519	ssh-ed25519	RFC 8709
+ssh-ed448	ssh-ed448	RFC 8709
+ssh-mldsa-44	ssh-mldsa-44	draft-sfluhrer-ssh-mldsa-08
+ssh-mldsa-65	ssh-mldsa-65	draft-sfluhrer-ssh-mldsa-08
+ssh-mldsa-87	ssh-mldsa-87	draft-sfluhrer-ssh-mldsa-08
+ssh-mldsa44-ed25519	ssh-mldsa44-ed25519	draft-ietf-sshm-composite-sigs-00
+ssh-mldsa87-p384	ssh-mldsa87-p384	draft-ietf-sshm-composite-sigs-00
+
+[Compression Algorithm Names]
+none	RFC 4253	Section 6.2
+zlib	RFC 4253	Section 6.2
+
+[SSH Public-Key File Header Tags]
+subject	RFC 4716	Section 3.3.1
+comment	RFC 4716	Section 3.3.2
+
+[Publickey Subsystem Request Names]
+version	RFC 4819
+add	RFC 4819
+remove	RFC 4819
+list	RFC 4819
+listattributes	RFC 4819
+
+[Publickey Subsystem Response Names]
+version	RFC 4819
+status	RFC 4819
+publickey	RFC 4819
+attribute	RFC 4819
+
+[Publickey Subsystem Attributes]
+comment	RFC 4819
+comment-language	RFC 4819
+command-override	RFC 4819
+subsystem	RFC 4819
+x11	RFC 4819
+shell	RFC 4819
+exec	RFC 4819
+agent	RFC 4819
+env	RFC 4819
+from	RFC 4819
+port-forward	RFC 4819
+reverse-forward	RFC 4819
+
+[Extension Names]
+server-sig-algs	RFC 8308	Section 3.1
+delay-compression	RFC 8308	Section 3.2
+no-flow-control	RFC 8308	Section 3.3
+elevation	RFC 8308	Section 3.4
+agent-forward	RFC 9987	Section 7.1
+
+[SSH Agent Extension Request Names]
+query	RFC 9987, Section 5.8.1

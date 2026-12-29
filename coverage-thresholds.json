@@ -15,17 +15,22 @@
     "GoldBull.Logging.Testing",
     "GoldBull.LogMgmt.PostgreSQL",
     "GoldBull.NetTiller.Leasing.PostgreSQL",
+    "GoldBull.NetTiller.Management.Archive.PostgreSQL",
     "GoldBull.NetTiller.TestKit",
     "GoldBull.OpsRotaPlus.Abstractions",
     "GoldBull.OpsRotaPlus.Notifications.Testing",
     "GoldBull.OpsRotaPlus.PostgreSQL",
     "GoldBull.ServiceNow.Testing",
     "GoldBull.Ui.TestIdentityProvider",
+    "GoldBull.Utils",
     "GoldBull.Web.WorkflowApi",
     "GoldBull.Workflow.Api.Tests",
+    "GoldBull.Workflow.Steps.Mail.Testing",
+    "GoldBull.Workflow.Steps.Testing",
     "GoldBull.Workflow.Store.ConformanceKit",
     "GoldBull.Workflow.Store.PostgreSQL",
     "GoldBull.Workflow.Store.PostgreSQL.Tests",
+    "GoldBull.Workflow.Testing",
     "GoldBull.Workflow.Ui.Tests"
   ],
   "packages": {
@@ -134,6 +139,25 @@
         "(root)": {
           "line": 90.0,
           "branch": 80.0
+        }
+      }
+    },
+    "GoldBull.Connections.PostgreSQL": {
+      "root": "src/foundation/Connections/PostgreSQL",
+      "feeds": [
+        "connections-postgresql-hermetic",
+        "connections-postgresql-docker"
+      ],
+      "line": 95.2,
+      "branch": 83.0,
+      "folders": {
+        "(root)": {
+          "line": 96.4,
+          "branch": 81.1
+        },
+        "Internal": {
+          "line": 93.3,
+          "branch": 85.3
         }
       }
     },
@@ -813,6 +837,132 @@
         }
       }
     },
+    "GoldBull.NetTiller.Management.Archive": {
+      "root": "src/nettiller/Management/Archive",
+      "feeds": [
+        "nettiller-management-archive"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Management.Compliance": {
+      "root": "src/nettiller/Management/Compliance",
+      "feeds": [
+        "nettiller-management-compliance"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Management.Compliance.Baselines": {
+      "root": "src/nettiller/Management/Compliance/Baselines",
+      "feeds": [
+        "nettiller-management-compliance-baselines"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Management.Compliance.DTFx": {
+      "root": "src/nettiller/Management/Compliance/DTFx",
+      "feeds": [
+        "nettiller-management-compliance-dtfx-activities"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Management.Compliance.DTFx.Abstractions": {
+      "root": "src/nettiller/Management/Compliance/DTFx/Abstractions",
+      "feeds": [
+        "nettiller-management-compliance-dtfx-activities"
+      ],
+      "line": 90.0,
+      "branch": null,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": null
+        }
+      }
+    },
+    "GoldBull.NetTiller.Management.Compliance.DTFx.Activities": {
+      "root": "src/nettiller/Management/Compliance/DTFx/Activities",
+      "feeds": [
+        "nettiller-management-compliance-dtfx-activities"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Management.Compliance.Workflow": {
+      "root": "src/nettiller/Management/Compliance/Workflow",
+      "feeds": [
+        "nettiller-management-compliance-workflow-steps"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Management.Compliance.Workflow.Abstractions": {
+      "root": "src/nettiller/Management/Compliance/Workflow/Abstractions",
+      "feeds": [
+        "nettiller-management-compliance-workflow-steps"
+      ],
+      "line": 90.0,
+      "branch": null,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": null
+        }
+      }
+    },
+    "GoldBull.NetTiller.Management.Compliance.Workflow.Steps": {
+      "root": "src/nettiller/Management/Compliance/Workflow/Steps",
+      "feeds": [
+        "nettiller-management-compliance-workflow-steps"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
     "GoldBull.NetTiller.Profiles": {
       "root": "src/nettiller/Profiles",
       "feeds": [
@@ -1212,6 +1362,42 @@
         }
       }
     },
+    "GoldBull.OpsRotaPlus.Workflow": {
+      "root": "src/opsrotaplus/Workflow",
+      "feeds": [
+        "opsrotaplus-workflow"
+      ],
+      "line": 96.7,
+      "branch": 94.9,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Escalation": {
+          "line": 96.9,
+          "branch": 94.8
+        },
+        "Internal": {
+          "line": 95.9,
+          "branch": 95.2
+        }
+      }
+    },
+    "GoldBull.OpsRotaPlus.Workflow.Abstractions": {
+      "root": "src/opsrotaplus/Workflow/Abstractions",
+      "feeds": [
+        "opsrotaplus-workflow"
+      ],
+      "line": 90.1,
+      "branch": 72.3,
+      "folders": {
+        "(root)": {
+          "line": 90.1,
+          "branch": 72.3
+        }
+      }
+    },
     "GoldBull.PostgreSQL": {
       "root": "src/foundation/PostgreSQL",
       "feeds": [
@@ -1513,6 +1699,10 @@
           "line": 99.0,
           "branch": null
         },
+        "Schedules": {
+          "line": 99.0,
+          "branch": 99.0
+        },
         "Serializing": {
           "line": 96.9,
           "branch": 92.2
@@ -1520,6 +1710,20 @@
         "Store": {
           "line": 35.4,
           "branch": 39.9
+        }
+      }
+    },
+    "GoldBull.Workflow.Analyzers": {
+      "root": "src/workflow/Analyzers",
+      "feeds": [
+        "workflow-analyzers"
+      ],
+      "line": 97.8,
+      "branch": 90.2,
+      "folders": {
+        "(root)": {
+          "line": 97.8,
+          "branch": 90.2
         }
       }
     },
@@ -1555,6 +1759,10 @@
         "Security": {
           "line": 96.7,
           "branch": 91.2
+        },
+        "Webhooks": {
+          "line": 96.4,
+          "branch": 93.1
         }
       }
     },
@@ -1572,21 +1780,95 @@
         }
       }
     },
-    "GoldBull.Workflow.Steps.Data": {
-      "root": "src/workflow/Steps/Data",
+    "GoldBull.Workflow.Steps.Connections": {
+      "root": "src/workflow/Steps/Connections",
       "feeds": [
-        "workflow-steps-data"
+        "workflow-steps-connections"
       ],
-      "line": 55.7,
-      "branch": 30.4,
+      "line": 99.0,
+      "branch": 86.5,
       "folders": {
         "(root)": {
-          "line": 65.6,
+          "line": 99.0,
+          "branch": null
+        },
+        "Internal": {
+          "line": 99.0,
+          "branch": 86.5
+        }
+      }
+    },
+    "GoldBull.Workflow.Steps.Crypto": {
+      "root": "src/workflow/Steps/Crypto",
+      "feeds": [
+        "workflow-steps-crypto"
+      ],
+      "line": 95.7,
+      "branch": 91.3,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
           "branch": 99.0
         },
         "Internal": {
-          "line": 54.3,
-          "branch": 24.2
+          "line": 94.9,
+          "branch": 88.3
+        }
+      }
+    },
+    "GoldBull.Workflow.Steps.Data": {
+      "root": "src/workflow/Steps/Data",
+      "feeds": [
+        "workflow-steps-data-hermetic",
+        "workflow-steps-data-docker"
+      ],
+      "line": 94.6,
+      "branch": 90.5,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Internal": {
+          "line": 94.5,
+          "branch": 90.3
+        }
+      }
+    },
+    "GoldBull.Workflow.Steps.Files": {
+      "root": "src/workflow/Steps/Files",
+      "feeds": [
+        "workflow-steps-files"
+      ],
+      "line": 86.0,
+      "branch": 88.4,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Internal": {
+          "line": 85.1,
+          "branch": 87.9
+        }
+      }
+    },
+    "GoldBull.Workflow.Steps.Ftp": {
+      "root": "src/workflow/Steps/Ftp",
+      "feeds": [
+        "workflow-steps-ftp-hermetic",
+        "workflow-steps-ftp-docker"
+      ],
+      "line": 92.2,
+      "branch": 84.5,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Internal": {
+          "line": 91.4,
+          "branch": 83.7
         }
       }
     },
@@ -1595,16 +1877,16 @@
       "feeds": [
         "workflow-steps-http"
       ],
-      "line": 94.4,
-      "branch": 82.3,
+      "line": 95.6,
+      "branch": 91.1,
       "folders": {
         "(root)": {
-          "line": 96.2,
-          "branch": 65.6
+          "line": 98.2,
+          "branch": 79.0
         },
         "Internal": {
-          "line": 93.6,
-          "branch": 85.1
+          "line": 95.2,
+          "branch": 91.3
         }
       }
     },
@@ -1626,10 +1908,48 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.Mail.MailKit": {
+      "root": "src/workflow/Steps/Mail/MailKit",
+      "feeds": [
+        "workflow-steps-mail-mailkit-hermetic",
+        "workflow-steps-mail-mailkit-docker"
+      ],
+      "line": 96.6,
+      "branch": 81.5,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 49.0
+        },
+        "Internal": {
+          "line": 96.3,
+          "branch": 83.2
+        }
+      }
+    },
+    "GoldBull.Workflow.Steps.Script": {
+      "root": "src/workflow/Steps/Script",
+      "feeds": [
+        "workflow-steps-script"
+      ],
+      "line": 96.8,
+      "branch": 93.2,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 95.4
+        },
+        "Internal": {
+          "line": 95.8,
+          "branch": 92.0
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Ssh": {
       "root": "src/workflow/Steps/Ssh",
       "feeds": [
-        "workflow-steps-ssh"
+        "workflow-steps-ssh-hermetic",
+        "workflow-steps-ssh-docker"
       ],
       "line": 61.0,
       "branch": 57.1,
@@ -1641,6 +1961,42 @@
         "Internal": {
           "line": 47.5,
           "branch": 41.1
+        }
+      }
+    },
+    "GoldBull.Workflow.Steps.Transform": {
+      "root": "src/workflow/Steps/Transform",
+      "feeds": [
+        "workflow-steps-transform"
+      ],
+      "line": 93.2,
+      "branch": 90.7,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Internal": {
+          "line": 92.9,
+          "branch": 90.4
+        }
+      }
+    },
+    "GoldBull.Workflow.Steps.Webhook": {
+      "root": "src/workflow/Steps/Webhook",
+      "feeds": [
+        "workflow-steps-webhook"
+      ],
+      "line": 92.0,
+      "branch": 86.9,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Internal": {
+          "line": 90.7,
+          "branch": 85.1
         }
       }
     },
@@ -1769,6 +2125,15 @@
         "GoldBull.NetTiller.Inventory.Nautobot",
         "GoldBull.NetTiller.Inventory.NetBox",
         "GoldBull.NetTiller.Leasing.InMemory",
+        "GoldBull.NetTiller.Management.Archive",
+        "GoldBull.NetTiller.Management.Compliance",
+        "GoldBull.NetTiller.Management.Compliance.Baselines",
+        "GoldBull.NetTiller.Management.Compliance.DTFx",
+        "GoldBull.NetTiller.Management.Compliance.DTFx.Abstractions",
+        "GoldBull.NetTiller.Management.Compliance.DTFx.Activities",
+        "GoldBull.NetTiller.Management.Compliance.Workflow",
+        "GoldBull.NetTiller.Management.Compliance.Workflow.Abstractions",
+        "GoldBull.NetTiller.Management.Compliance.Workflow.Steps",
         "GoldBull.NetTiller.Profiles",
         "GoldBull.NetTiller.Protocol.RestConf",
         "GoldBull.NetTiller.Protocol.RestConf.DTFx.Abstractions",

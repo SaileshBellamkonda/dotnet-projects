@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>A chained audit trail for SSH clients and servers, queued to your sinks.</Description>
+	</PropertyGroup>
+
+	<!-- Syslog/ is a project of its own inside this folder. -->
+	<ItemGroup>
+		<Compile Remove="Syslog\**\*" />
+		<Content Remove="Syslog\**\*" />
+		<EmbeddedResource Remove="Syslog\**\*" />
+		<None Remove="Syslog\**\*" />
+		<Resource Remove="Syslog\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Protocol\Ssh.Protocol.csproj" />
+	</ItemGroup>
+</Project>

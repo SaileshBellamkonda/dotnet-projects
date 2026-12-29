@@ -107,21 +107,26 @@ public sealed class ConfigStatefulRelocationTests
 
 	#endregion
 
-	// The rule that the redactor carries for the block that a line of indentation zero opens, written as a contributed rule: the state is whether the last line of indentation zero is the trigger, and the rule masks the name field
-	// of a line while it is.
+	// The rule that the redactor carries for the block that the trigger line opens, written as a contributed rule: the state is the indentation of the open trigger, which the first later line indented no deeper closes, and the rule
+	// masks the name field of a line while it is open.
 	private sealed class CommunityBlockScan : IStatefulSecretLineScan
 	{
-		private bool _inBlock;
+		private int _headerIndent = -1;
 
 		public void Observe(string line, int indent)
 		{
-			if (indent == 0)
+			if (_headerIndent >= 0 && indent <= _headerIndent)
 			{
-				_inBlock = line.AsSpan().TrimEnd().Equals(COMMUNITY_BLOCK_TRIGGER, StringComparison.OrdinalIgnoreCase);
+				_headerIndent = -1;
+			}
+
+			if (line.AsSpan().Trim().Equals(COMMUNITY_BLOCK_TRIGGER, StringComparison.OrdinalIgnoreCase))
+			{
+				_headerIndent = indent;
 			}
 		}
 
-		public string Redact(string line, int indent) => _inBlock ? MaskSecretGroup(BuiltInRedactionRules.FortiOsSnmpCommunityName, line) : line;
+		public string Redact(string line, int indent) => _headerIndent >= 0 ? MaskSecretGroup(BuiltInRedactionRules.FortiOsSnmpCommunityName, line) : line;
 	}
 
 	// The rule that the redactor carries for the brace block that a header line opens, written as a contributed rule: the state is the indentation of the open header, and the rule masks the community of a line deeper than the header.

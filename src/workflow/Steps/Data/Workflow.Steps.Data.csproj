@@ -5,12 +5,13 @@
 		the IOptions/IOptionsMonitor binding the worker-builder extensions use.
 	-->
 	<PropertyGroup>
-		<Description>Provides parameterized, provider-agnostic ADO.NET query, non-query, and scalar database operations as workflow steps.</Description>
+		<Description>Provides parameterized, provider-agnostic ADO.NET database operations as workflow steps: query, non-query, scalar, transaction, bulk insert and export to a file.</Description>
 		<UseOptions>true</UseOptions>
 	</PropertyGroup>
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Utils\Utils.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

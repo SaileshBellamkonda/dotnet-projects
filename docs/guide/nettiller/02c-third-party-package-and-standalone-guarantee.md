@@ -292,6 +292,16 @@ NetTiller.Core + Drivers.<Vendor>
 NetTiller.Core + Profiles + Templates.TextExtract
   <- Workflow.Steps          (also NetTiller.Workflow.Abstractions and the workflow engine)
   <- DTFx.Activities         (also NetTiller.DTFx.Abstractions and the DTFx.Core project of the repository)
+NetTiller.Core
+  <- Management.Archive
+NetTiller.Core + Management.Archive + the foundation PostgreSQL project
+  <- Management.Archive.PostgreSQL
+NetTiller.Core + Management.Archive
+  <- Management.Compliance <- Management.Compliance.Baselines
+Management.Compliance + Workflow.Steps
+  <- Management.Compliance.Workflow.Steps  (also its own Workflow and Workflow.Abstractions, and the workflow engine)
+Management.Compliance + DTFx.Activities
+  <- Management.Compliance.DTFx.Activities (also its own DTFx and DTFx.Abstractions, and the DTFx.Core project)
 NetTiller.Core + Protocol.RestConf
   <- Protocol.RestConf.Workflow.Steps  (also Workflow.Steps, Workflow.Abstractions, its own Workflow.Abstractions and the workflow engine)
   <- Protocol.RestConf.DTFx.Activities (also DTFx.Activities, DTFx.Abstractions, its own DTFx.Abstractions and the DTFx.Core project of the repository)

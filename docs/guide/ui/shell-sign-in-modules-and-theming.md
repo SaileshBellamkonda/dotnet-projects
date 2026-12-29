@@ -177,7 +177,9 @@ or cannot be asked (a `UiCommand` needs all of its `RequiredPermissions`). Arrow
 and returns the focus. A shell of your own may ignore the commands.
 
 **Narrow screens.** Below 768 px the shell takes its phone layout: the navigation is a drawer over the page, opened with
-the button of the top bar.
+the button of the top bar. Opening it moves the focus into the drawer, and Tab and Shift+Tab stay there while it covers
+the page. Escape closes it and returns the focus to the button; a click beside it or choosing a page closes it too. These
+keys are left alone while the focus is inside a dialog, menu or list, and while a modal dialog is open.
 
 ## 7. Component kit
 
@@ -297,7 +299,10 @@ internal static class ReportPreferences
 - While a page is only rendered ahead there is no browser: a read is answered from what the scope holds, then, for a
   server-visible key, from the request, and a write stays in that scope and is not persisted. Write after the first
   interactive render.
-- A browser that blocks or has filled local storage raises no error: the value lasts for the circuit or the tab.
+- A browser that blocks or has filled local storage raises no error: the value lasts for the circuit or the tab. A caller
+  that has to know asks the store whether it implements `IUiPreferencePersistence`, as the default one does.
+  `IsAvailableAsync` answers `false` only when the browser says that its storage is blocked; where it cannot be asked, it
+  answers `true`. `TrySetAsync` answers `false` when the value was not kept.
 
 **Stored values are input from outside the application**: a user or a script can change them. A value that cannot be read
 as the type of its key counts as not there, but one that can be read may still be anything of that type. Check it against
@@ -305,7 +310,8 @@ what the application allows before it decides something or is rendered.
 
 **Your own store**, for example in a database, implements `IUiPreferenceStore` and is registered as a scoped service.
 The shell's appearance menu logs a failure of the store and keeps the page as it is; other components do not all catch
-one, so a store handles what it can itself.
+one, so a store handles what it can itself. A store that can fail to keep a value without throwing implements
+`IUiPreferencePersistence` as well, so that the workflow screens can tell the user.
 Register it with `Add...` before or after the calls above: they add the default only when no store is there, and a store
 added later wins.
 

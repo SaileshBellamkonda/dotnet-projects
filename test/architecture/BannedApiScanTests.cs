@@ -68,6 +68,7 @@ public partial class BannedApiScanTests
 		Assert.Contains("src/nettiller/Governance/AuditChain/AuditChainBuilderExtensions.cs", files);
 		Assert.Contains("src/nettiller/Governance/DenyLists/DenyListsBuilderExtensions.cs", files);
 		Assert.Contains("src/nettiller/Governance/PolicyEngine/PolicyEngineBuilderExtensions.cs", files);
+		Assert.Contains("src/nettiller/Management/Archive/ConfigArchiver.cs", files);
 		Assert.Contains("src/nettiller/Profiles/Port/PortStateExtensions.cs", files);
 		Assert.Contains("src/nettiller/Testing/TestProtocolBuilderExtensions.cs", files);
 		Assert.Contains("src/nettiller/Workflow/Steps/Internal/NetTillerStepExecutor.cs", files);

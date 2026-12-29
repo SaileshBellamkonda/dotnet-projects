@@ -103,7 +103,7 @@
   connection. The client follows no redirect (a credential never reaches another address; warning 7208), uses no
   proxy unless `UseProxy` is set, and keeps no cookie. The credential is a client certificate, a bearer token or a
   user name with a password; one that is missing or cannot be sent fails before the device is connected, with a fixed
-  message. The key of a client certificate stays in memory. Details: [section 19.3](19-restconf.md#193-tls-trust-modes-and-pins)
+  message. The key of a client certificate stays in memory, except on Windows, where it is in a user key file ([section 19.4](19-restconf.md#194-authentication)). Details: [section 19.3](19-restconf.md#193-tls-trust-modes-and-pins)
   and [section 19.4](19-restconf.md#194-authentication).
 - **Credentials of endpoints.** The [endpoint model](04e-sessions-leases-and-filters.md#endpoint-leases) adds `Token`,
   `ClientCertificatePem`, `ClientCertificateKeyPem` and `Additional` to `DeviceCredentials`. `Additional` is a set of further secrets under keys that the protocol package chooses. Each value may be a

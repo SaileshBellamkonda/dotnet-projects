@@ -150,6 +150,35 @@ public sealed partial class ConfigRedactorTests
 	}
 
 	/// <summary>
+	/// Verifies that <c>password minimum length</c> is masked wherever it stands. On an IOS terminal line the words after <c>password</c> are the password itself, and
+	/// nothing in the text says for certain that a line is the EOS setting for the shortest password.
+	/// </summary>
+	[Theory]
+	[InlineData("line vty 0 4\r\n password minimum length 12", "line vty 0 4\r\n password <redacted> length 12")]
+	[InlineData("management security\r\n   password minimum length 1", "management security\r\n   password <redacted> length 1")]
+	[InlineData("password minimum length 12", "password <redacted> length 12")]
+	public void Redact_PasswordThatReadsAsAMinimumLength_IsMasked(string input, string expected) => Assert.Equal(expected, ConfigRedactor.Redact(input));
+
+	/// <summary>
+	/// Verifies that an over-long line that a pattern of the host takes a value from is masked whole when that value is two quotes: the rest of the line is not
+	/// scanned, and could hold what the pattern was written to hide.
+	/// </summary>
+	[Theory]
+	[InlineData("\"\"")]
+	[InlineData("''")]
+	public void Redact_OverLongLineWhereAHostPatternTakesAnEmptyValue_IsMaskedWhole(string value)
+	{
+		// Arrange
+		string input = "api-blob " + value + " " + new string('x', 9000) + " InventedTail99";
+
+		// Act
+		string redacted = ConfigRedactor.Redact(input, [@"api-blob (?<secret>\S+)"]);
+
+		// Assert
+		Assert.Equal(ConfigRedactor.MASK, redacted);
+	}
+
+	/// <summary>
 	/// Verifies that lines on which masking one token exposes another (the masked token was the anchor of a second match) are
 	/// redacted until stable, so that redacting the result again changes nothing.
 	/// </summary>

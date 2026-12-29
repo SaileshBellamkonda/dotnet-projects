@@ -69,8 +69,20 @@ public sealed class WorkflowHubAddressTests
 	[InlineData("entities/cleanup/x", "entities")]
 	[InlineData("approvals", "approvals")]
 	[InlineData("approvals/a-1", "approvals")]
+	[InlineData("schedules", "schedules")]
+	[InlineData("schedules/s-1", "schedules")]
+	[InlineData("Schedules/a%2Fb", "schedules")]
 	[InlineData("INSTANCES/i-1", "instances")]
 	[InlineData("nonsense/here", "dashboard")]
+	// A name that only resembles a screen is not one.
+	[InlineData("run", "dashboard")]
+	[InlineData("starts", "dashboard")]
+	[InlineData("worker", "dashboard")]
+	[InlineData("instanced", "dashboard")]
+	[InlineData("schedule", "dashboard")]
+	[InlineData("schedulez", "dashboard")]
+	[InlineData("entitled", "dashboard")]
+	[InlineData("approval", "dashboard")]
 	public void ASwitch_LeadsToTheMatchingPageOfTheOtherHub(string tail, string page)
 	{
 		WorkflowHubUrls other = new WorkflowUiUrls("ops/wf").ForHub("my hub#1");

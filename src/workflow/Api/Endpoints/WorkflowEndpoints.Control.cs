@@ -47,8 +47,15 @@ internal static partial class WorkflowEndpoints
 					statusCode: StatusCodes.Status400BadRequest);
 			}
 
+			if (IsEventRelayName(request.Name))
+			{
+				return TypedResults.Problem(
+					$"'{request.Name}' is reserved for the event relay; raise the event on the instance instead.",
+					statusCode: StatusCodes.Status400BadRequest);
+			}
+
 			// Before anything else is read or created: a name outside the caller's patterns cannot be started, and the
-			// reserved entity call name was refused above.
+			// reserved names were refused above.
 			IReadOnlyList<string>? patterns = await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false);
 			if (patterns is not null && !WorkflowNamePatterns.IsAllowed(patterns, request.Name))
 			{

@@ -1,0 +1,115 @@
+@implements IDisposable
+@inject IWorkflowScheduleApiClient ScheduleApiClient
+@inject WorkflowHubSelection Hubs
+@inject WorkflowUiUrls Urls
+@inject WorkflowPermissionProvider Permissions
+@inject IOverlayService Overlays
+@inject NavigationManager Navigation
+
+@*
+	One schedule: its definition, its next due times, the instances it started last and, for a user who may manage
+	schedules, its actions.
+*@
+
+<PageTitle>@($"{ScheduleId} - Schedule")</PageTitle>
+
+<Lumeo.Link Href="@Links.Schedules">&larr; Schedules</Lumeo.Link>
+
+@if (_state is { } state)
+{
+	<StateView Kind="state" Message="@_stateMessage" OnRetry="@(state == ViewStateKind.Error ? EventCallback.Factory.Create(this, LoadAsync) : default)" />
+}
+else if (_schedule is not { } schedule)
+{
+	<div class="wf-follow">
+		<Spinner AriaLabel="Loading the schedule" />
+	</div>
+}
+else
+{
+	<PageHeader Title="@schedule.Definition.Id" Class="wf-follow" />
+
+	@if (_actionError is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-section" data-testid="wf-alert">@_actionError</Alert>
+	}
+	else if (_actionMessage is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Success" Class="wf-section" data-testid="wf-alert">@_actionMessage</Alert>
+	}
+
+	@if (_canManage)
+	{
+		<div class="wf-actions wf-section">
+			@if (schedule.Paused)
+			{
+				<Button Variant="Button.ButtonVariant.Outline" OnClick="ResumeAsync" Disabled="_busy" data-testid="wf-schedule-resume">Resume</Button>
+			}
+			else
+			{
+				<Button Variant="Button.ButtonVariant.Outline" OnClick="PauseAsync" Disabled="_busy" data-testid="wf-schedule-pause">Pause</Button>
+			}
+			<Button Variant="Button.ButtonVariant.Outline" OnClick="EditAsync" Disabled="_busy" data-testid="wf-schedule-edit">Edit</Button>
+			<Button OnClick="TriggerAsync" Disabled="_busy" data-testid="wf-schedule-trigger">Trigger now</Button>
+			<Button Variant="Button.ButtonVariant.Destructive" OnClick="DeleteAsync" Disabled="_busy" data-testid="wf-schedule-delete">Delete</Button>
+		</div>
+		<div class="wf-section">
+			<ScheduleBackfillForm Disabled="_busy" OnBackfill="BackfillAsync" />
+		</div>
+	}
+
+	<Card Class="wf-section">
+		<CardContent>
+			<div class="wf-note">@ScheduleText.State(schedule.Paused)</div>
+			<KeyValueGrid Items="Details(schedule)" />
+			@if (schedule.LastError is { Length: > 0 } lastError)
+			{
+				<Alert Variant="Alert.AlertVariant.Warning" Class="wf-follow" data-testid="wf-schedule-last-error">@lastError</Alert>
+			}
+		</CardContent>
+	</Card>
+
+	<h2 class="wf-heading wf-note">Next runs</h2>
+	@if (_previewError is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Warning" Class="wf-section" data-testid="wf-alert">@_previewError</Alert>
+	}
+	else if (_next.Count == 0)
+	{
+		<p>No run is due.</p>
+	}
+	else
+	{
+		<ul class="wf-section" data-testid="wf-schedule-next-times">
+			@foreach (DateTime due in _next)
+			{
+				<li><LocalTime Value="@due" /></li>
+			}
+		</ul>
+	}
+
+	<h2 class="wf-heading wf-note">Recent runs</h2>
+	@if (schedule.RecentInstanceIds.Count == 0)
+	{
+		<p>No run yet.</p>
+	}
+	else
+	{
+		<ul class="wf-section" data-testid="wf-schedule-runs">
+			@foreach (string instanceId in schedule.RecentInstanceIds)
+			{
+				<li><Lumeo.Link Href="@Links.Instance(instanceId)">@instanceId</Lumeo.Link></li>
+			}
+		</ul>
+	}
+
+	@if (schedule.Definition.Input is { } input)
+	{
+		<h2 class="wf-heading wf-note">Input</h2>
+		<Card Class="wf-section">
+			<CardContent>
+				<pre class="ui-mono">@input</pre>
+			</CardContent>
+		</Card>
+	}
+}

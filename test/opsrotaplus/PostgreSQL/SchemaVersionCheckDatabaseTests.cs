@@ -8,6 +8,7 @@ using System.Net;
 using System.Net.Sockets;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -59,11 +60,44 @@ public sealed class SchemaVersionCheckDatabaseTests(OpsRotaPlusPostgreSqlContain
 			InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(() => host.StartAsync(ct)).ConfigureAwait(true);
 
 			Assert.Contains("version 0", exception.Message, StringComparison.Ordinal);
-			Assert.Contains("version 1", exception.Message, StringComparison.Ordinal);
+			Assert.Contains("version 2", exception.Message, StringComparison.Ordinal);
 			Assert.Contains("database/postgresql/opsrotaplus", exception.Message, StringComparison.Ordinal);
 			Assert.DoesNotContain("prerelease", exception.Message, StringComparison.OrdinalIgnoreCase);
 			Assert.DoesNotContain("rebuilt", exception.Message, StringComparison.OrdinalIgnoreCase);
 			Assert.False(host.WorkerStarted);
+		}
+	}
+
+	// The store needs the alert objects and the on-call column of 00002-alerts.pgsql.
+	[Fact]
+	public async Task Host_AndHealthCheck_OnABaselineOnlyDatabase_RefuseIt()
+	{
+		CancellationToken ct = TestContext.Current.CancellationToken;
+		ScratchDatabase database = await ScratchDatabase.CreateAsync(fixture.ConnectionString, ct).ConfigureAwait(true);
+		await using (database.ConfigureAwait(true))
+		{
+			await SchemaScripts.ReapplyAsync(database.DataSource, "core", ct).ConfigureAwait(true);
+			await SchemaScripts.RunAsync(database.DataSource, await File.ReadAllTextAsync(SchemaScripts.List("opsrotaplus")[0].Path, ct).ConfigureAwait(true), ct).ConfigureAwait(true);
+			using SchemaCheckHost host = new(database.DataSource, static services => Register(services));
+
+			InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(() => host.StartAsync(ct)).ConfigureAwait(true);
+
+			Assert.Contains("'opsrotaplus'", exception.Message, StringComparison.Ordinal);
+			Assert.Contains("version 1", exception.Message, StringComparison.Ordinal);
+			Assert.Contains("version 2", exception.Message, StringComparison.Ordinal);
+			Assert.False(host.WorkerStarted);
+
+			ServiceCollection services = [];
+			services.AddSingleton(database.DataSource);
+			services.AddLogging();
+			_ = services.AddHealthChecks().AddOpsRotaPlusHealthChecks("opsrotaplus-database");
+			ServiceProvider provider = services.BuildServiceProvider();
+			await using (provider.ConfigureAwait(true))
+			{
+				HealthReport report = await provider.GetRequiredService<HealthCheckService>().CheckHealthAsync(ct).ConfigureAwait(true);
+
+				Assert.Equal(HealthStatus.Unhealthy, report.Status);
+			}
 		}
 	}
 

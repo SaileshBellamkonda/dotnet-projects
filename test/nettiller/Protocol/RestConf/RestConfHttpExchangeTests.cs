@@ -130,6 +130,7 @@ public sealed class RestConfHttpExchangeTests
 
 		Assert.True(handler.SslOptions.CertificateChainPolicy!.DisableCertificateDownloads);
 		Assert.Equal(mode, handler.SslOptions.CertificateChainPolicy.RevocationMode);
+		Assert.Equal(TimeSpan.FromSeconds(10), handler.SslOptions.CertificateChainPolicy.UrlRetrievalTimeout);
 		Assert.Equal(SslProtocols.Tls12 | SslProtocols.Tls13, handler.SslOptions.EnabledSslProtocols);
 		Assert.Null(handler.ActivityHeadersPropagator);
 

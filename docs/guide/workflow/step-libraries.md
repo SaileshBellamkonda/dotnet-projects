@@ -1,14 +1,15 @@
 # Workflow step libraries
 
 > **Scope**: the pre-built, reusable step libraries a workflow author plugs in to call HTTP, send mail, run generic
-> data operations, run remote commands/file transfers over SSH, integrate with ServiceNow, and automate network
+> data operations, run remote commands over SSH, transfer files over SFTP and FTPS, integrate with ServiceNow, and automate network
 > devices via NetTiller, without writing that integration code themselves. Covers what exists in
 > `src/workflow/Steps/{Data,Http,Mail,Ssh}/`, `src/servicenow/Workflow/`, and `src/nettiller/Workflow/Steps/` today,
 > library by library, plus how to add a new one following the same pattern. NetTiller's own steps and workflows are
 > covered in full, catalogue and all, by [NetTiller workflow steps](../nettiller/11a-registration-and-step-catalogue.md#11-workflow-steps); this doc only places
 > it in the cross-product-exception pattern. General workflow/step/entity authoring is in
 > [Workflow authoring guide](authoring-guide.md). Engine, storage and the REST API are covered by the other docs in
-> this folder.
+> this folder. See also [Database steps](database.md), [Transforming data in a workflow](transform.md), [Working with files](files.md),
+> [Transferring files with SFTP and FTPS](file-transfer.md) and [Running programs](script.md).
 
 ## Table of Contents
 1. [The plug-in pattern](#1-the-plug-in-pattern)
@@ -18,7 +19,7 @@
 5. [ServiceNow](#5-servicenow)
 6. [SSH](#6-ssh)
 7. [NetTiller](#7-nettiller)
-8. [OpsRotaPlus step contracts — no implementation yet](#8-opsrotaplus-step-contracts--no-implementation-yet)
+8. [OpsRotaPlus steps](#8-opsrotaplus-steps)
 9. [Adding a new step library](#9-adding-a-new-step-library)
 10. [Connections](#10-connections)
 11. [The step catalogue](#11-the-step-catalogue)
@@ -32,8 +33,9 @@ Data, Http, Mail and SSH are each a single merged project, `Workflow.Steps.{X}` 
 `[Step(Name = "...", Version = "...")]` plus their request/response DTOs, `internal sealed` implementation class(es)
 under `Internal/` wrapping whatever external dependency the library integrates (`DbProviderFactory`, `SmtpClient`,
 this repo's generic JSON `HttpClient` wrapper, `SSH.NET`), and the DI extension, all in one project, referencing
-`Workflow` (the engine) directly. SSH is the only one of the four with two interfaces in its one project
-(`ISshSteps`/`ISftpSteps`, see [§6](#6-ssh)); ServiceNow and NetTiller are the exceptions to the merged-project
+`Workflow` (the engine) directly. Mail has a second project for [MailKit](#4-mail). Http and SSH have two interfaces in
+their one project (`IJsonHttpSteps`/`IHttpSteps`, see [§3](#3-http), and `ISshSteps`/`ISftpSteps`, see
+[§6](#6-ssh)); ServiceNow and NetTiller are the exceptions to the merged-project
 shape itself, each needing a sanctioned cross-product edge from its own product back to the workflow engine.
 ServiceNow splits across two projects, `ServiceNow.Workflow.Abstractions` (contracts) and `ServiceNow.Workflow`
 (implementation); see [§5](#5-servicenow). NetTiller splits across three, because its workflow layer separates
@@ -56,15 +58,15 @@ and invokes methods on the returned proxy exactly as if it held a real `IXSteps`
 `WorkflowRunContext.ScheduleStep<TResult>` invocation keyed off the method's `[Step]` name/version,
 with no hand-written step name strings or manual parameter serialization at the call site.
 
-There are seven implemented libraries: Data, Http, Mail, SSH and [Connections](#10-connections) here, ServiceNow's and
-NetTiller's. The Data steps and
+There are fourteen implemented libraries: Data, Http, Mail, SSH, [FTP](file-transfer.md), [Transform](transform.md), [Files](files.md), [Script](script.md), [Crypto and Webhook](crypto-and-webhook-send.md) and [Connections](#10-connections) here,
+[OpsRotaPlus's](#8-opsrotaplus-steps), ServiceNow's and NetTiller's. The Data steps and
 ServiceNow's Table and Import Set API steps return `StepResponse` / `StepResponse<T>`
 (`src/workflow/Workflow/StepResponse.cs`): a required `StepCode`, an optional `Error`, and (for the generic form) typed
 `Data`. Every other step interface returns its own result records or primitives directly.
-Every implementation converts an unhandled exception into `StepFailureException` so the workflow observes a
+Every implementation except OpsRotaPlus's converts an unhandled exception into `StepFailureException` so the workflow observes a
 structured failure rather than an arbitrary CLR exception (a cancellation requested through the step's own
 `CancellationToken`, a lost lease, a worker abort or the attempt timeout, is the exception: it propagates as an
-`OperationCanceledException` so the engine can tell an abort or timeout from a failure), and every library instruments itself with
+`OperationCanceledException` so the engine can tell an abort or timeout from a failure), and every library except OpsRotaPlus's instruments itself with
 `Meter`/`Counter`/`UpDownCounter`/`Histogram` via `WorkflowInfrastructureMeter`
 (`src/workflow/Abstractions/WorkflowInfrastructureMeter.cs`) or an injected `IMeterFactory`.
 
@@ -72,7 +74,7 @@ structured failure rather than an arbitrary CLR exception (a cancellation reques
 
 **`Workflow.Steps.Data`** (`GoldBull.Workflow.Steps.Data`, under `src/workflow/Steps/Data/`) is a single project
 combining the contract and the implementation. It defines `IDatabaseSteps`
-(`src/workflow/Steps/Data/IDatabaseSteps.cs`): three provider-agnostic database operations, all parameterized
+(`src/workflow/Steps/Data/IDatabaseSteps.cs`): provider-agnostic database operations, all parameterized
 to prevent SQL injection.
 
 **The command text is trusted input.** The parameterization covers parameter values only: each is bound through a
@@ -81,7 +83,7 @@ to the database provider as given, so a workflow must never build them from untr
 an HTTP response or a message. Whoever controls them runs SQL, or any stored procedure, with the rights of the
 connection, so give the account of the connection string only the rights the workflows need.
 
-The operations:
+[Database steps](database.md) covers all six, with transactions, bulk inserts and exports. The first three:
 
 - `ExecuteQueryV2Async(command, parameters?, commandType = Text)` → `StepResponse<JsonArray>`: one `JsonObject`
   per result row.
@@ -127,7 +129,8 @@ StepResponse<JsonArray> result = await db.ExecuteQueryV2Async(
 ## 3. Http
 
 **`Workflow.Steps.Http`** (`GoldBull.Workflow.Steps.Http`, under `src/workflow/Steps/Http/`) is a single project
-combining the contract and the implementation. It defines `IJsonHttpSteps`
+combining the contract and the implementation. It defines `IHttpSteps`, whose `Http/Send` step calls an HTTP API through
+a named connection and is described in [HTTP requests from a workflow](http.md), and `IJsonHttpSteps`
 (`src/workflow/Steps/Http/IJsonHttpSteps.cs`): `GetV1Async`/`PostV1Async`/`PutV1Async`/`PatchV1Async`/
 `DeleteV1Async`, each taking a `JsonHttpRequestV1` (`Path`, optional JMESPath `PathExpression` to extract from the
 response, optional JSON `Body`, `Query`, `Headers`, and a `JsonHttpRequestOptions` flags value: `SkipContent`,
@@ -177,11 +180,21 @@ JsonHttpResponseV1 response = await http.PostV1Async(new JsonHttpRequestV1(
 
 ## 4. Mail
 
-**`Workflow.Steps.Mail`** (`GoldBull.Workflow.Steps.Mail`, under `src/workflow/Steps/Mail/`) is a single project
-combining the contract and the implementation. It defines `IEmailSteps`
-(`src/workflow/Steps/Mail/IEmailSteps.cs`): `SendEmailV1Async(EmailNotificationDataV1)` and
+[Sending and reading mail](mail.md) covers both mail packages: the send steps, OAuth2, attachments, the mailbox steps
+and their limits.
+
+**`Workflow.Steps.Mail`** (`GoldBull.Workflow.Steps.Mail`, under `src/workflow/Steps/Mail/`) combines the contract and
+the implementation. It defines `IEmailSteps`
+(`src/workflow/Steps/Mail/IEmailSteps.cs`): `SendEmailV1Async(EmailNotificationDataV1)`,
+`SendEmailV2Async(EmailNotificationDataV2)` and
 `EmailDataToTextV1Async(EmailNotificationDataV1)` (renders the same data as plain text, for audit logging/preview).
-`EmailNotificationDataV1` carries `From`, `To`, `Subject`, optional `Body`/`IsBodyHtml`, `Cc`, `ReplyTo`.
+`EmailNotificationDataV1` carries `From`, `To`, `Subject`, optional `Body`/`IsBodyHtml`, `Cc`, `ReplyTo`; `V2` adds
+`Bcc`, `Attachments` and `MessageId`.
+
+**`Workflow.Steps.Mail.MailKit`** (`GoldBull.Workflow.Steps.Mail.MailKit`, under `src/workflow/Steps/Mail/MailKit/`)
+sends the same steps through MailKit, registered with `AddMailKitEmailSteps` in place of `AddSmtpEmailSteps`, and adds
+`IMailboxSteps` (`Email/Search`, `Email/Read`, `Email/SaveAttachment`, `Email/Move`), registered with
+`AddMailKitMailboxSteps`.
 
 It implements the interface in `SmtpEmailSteps` (`src/workflow/Steps/Mail/Internal/SmtpEmailSteps.cs`), built on
 `System.Net.Mail.SmtpClient`, configured by `SmtpSettings` (`Host`, `Port`, `UseSSL`, optional `Credential`, falling
@@ -191,7 +204,7 @@ failure, and an `InvalidOperationException` from `SmtpEmailSteps`), so credentia
 unauthenticated relay (no `Credential`, for example port 25 inside a trusted network) may stay without TLS. HTML bodies are converted to plain text via
 `UnDotNet.HtmlToText` for `EmailDataToTextV1Async`.
 
-An address that appears twice in `To`, `Cc` or `ReplyTo`, in any letter case, is added to that list once. A failed send
+An address that appears twice in `To`, `Cc`, `Bcc` or `ReplyTo`, in any letter case, is added to that list once. A failed send
 counts on the `step.send_email.failures` counter; a canceled step does not.
 
 Register with `AddSmtpEmailSteps(string? serviceKey = null)`
@@ -342,22 +355,25 @@ say, with `Command on host '<host>' timed out after <timeout>.` or, in a script,
 '<host>': command <number> timed out after <timeout>.` The cause is a `TimeoutException`; neither carries the command
 line.
 
-`ISftpSteps` (`src/workflow/Steps/Ssh/ISftpSteps.cs`):
+`ISftpSteps` (`src/workflow/Steps/Ssh/ISftpSteps.cs`) has seven operations. [Transferring files with SFTP and
+FTPS](file-transfer.md) describes them, the host key check and the FTPS library, `Workflow.Steps.Ftp`.
+- `ListV1Async`, `ExistsV1Async`, `MoveV1Async`, `DeleteV1Async` and `CreateDirectoryV1Async` list a folder, test a path,
+  move a file, delete a file, link or folder, and create a folder.
 - `UploadV1Async(SftpUploadRequestV1, CancellationToken)` → `SftpTransferResultV1`: uploads from a local path or inline
   base64 content, optionally creating the remote directory first and computing a SHA-256 of the uploaded bytes.
 - `DownloadV1Async(SftpDownloadRequestV1, CancellationToken)` → `SftpTransferResultV1`: downloads to a local path, or
   returns the content inline as base64 subject to `SshOptions.MaxInlineTransferBytes`, which is checked against the
   reported file size and again while the content arrives. A download to a local path is written to a temporary file next
   to the target and moved over it only after the transfer succeeded, so a failed transfer leaves an existing target
-  intact.
+  intact. The path is resolved again during that write, and the step fails if it changed. A replaced file keeps only its
+  permission bits, not its owner, group or access lists.
 
 **`LocalPath` is confined to `SshOptions.AllowedLocalRoots` by default.** Both requests' `LocalPath` is step
 input, which can originate from a workflow start payload. Unrestricted, it would let a caller read or write any
-file the worker process can reach. `SftpLocalPathPolicy`
-(`src/workflow/Steps/Ssh/Internal/SftpLocalPathPolicy.cs`) resolves and validates `LocalPath` against
-`AllowedLocalRoots` *before* `UploadV1Async`/`DownloadV1Async` open any connection: it requires an absolute path
-that resolves inside one of the configured roots, and walks every path segment below the matched root resolving
-(and re-validating) any symlink it finds, up to 40 hops. `AllowedLocalRoots` is empty by default, which rejects
+file the worker process can reach. `LocalPath` is resolved and checked against
+`AllowedLocalRoots` *before* `UploadV1Async`/`DownloadV1Async` open any connection, by the `ConfinedPathResolver` of
+`GoldBull.Utils`: it requires an absolute path that resolves inside one of the configured roots, and walks every path
+segment below the root resolving (and re-validating) any symlink it finds, up to 40 hops. `AllowedLocalRoots` is empty by default, which rejects
 every `LocalPath`: a deployment that uses `LocalPath` at all must configure at least one directory. This is not a
 defense against every attacker with filesystem access: a symlink created after the check but before the transfer
 opens the file (a check-then-open race), or a hard link already present inside an allowed root, are both outside
@@ -458,9 +474,13 @@ commit-model safety guarantees) lives in [NetTiller guide](../nettiller/index.md
 [§11 Workflow steps](../nettiller/11a-registration-and-step-catalogue.md#11-workflow-steps) and [§12 Workflows](../nettiller/12a-catalogue-replay-and-push-flow.md#12-workflows). This doc
 does not duplicate it.
 
-## 8. OpsRotaPlus step contracts — no implementation yet
+## 8. OpsRotaPlus steps
 
-Contributor material, moved to `docs/dev/workflow/step-libraries.md`.
+**`GoldBull.OpsRotaPlus.Workflow`** has steps that select an on-call rule, person and escalation level and notify by
+email, SMS, phone call, push, Slack, Teams and webhook, registered with `AddOpsRotaPlusSteps`.
+`AddOpsRotaPlusEscalationWorkflow` adds the escalation workflow on top. The names that begin with `OpsRotaPlus` are
+reserved. See [OpsRotaPlus](../opsrotaplus/index.md#workflow-step-contracts) for the steps and
+[OpsRotaPlus escalation](../opsrotaplus/escalation.md) for the workflow.
 
 ## 9. Adding a new step library
 
@@ -471,8 +491,9 @@ Contributor material, moved to `docs/dev/workflow/step-libraries.md`.
 **`Workflow.Steps.Connections`** (`GoldBull.Workflow.Steps.Connections`) has one step, `Connections/Test`, and the
 workflow `Connections/TestWorkflow` that runs it. Register them with
 `AddConnectionSteps().AddConnectionTestWorkflow()` beside `AddConnections`. The names that begin with `Connections`
-are reserved. The other libraries on this page do not read connections. [Workflow connections](connections.md) says
-how to declare, test and use one.
+are reserved. `Http/Send`, `Http/Download`, `Http/Upload`, `Http/GraphQL` and `Http/Soap` also [read a connection](http.md), as does [`Webhook/Send`](crypto-and-webhook-send.md), and so do the OpsRotaPlus webhook steps, the [FTP steps](file-transfer.md#the-ftp-connection)
+and the [mailbox steps](mail.md#7-work-on-a-mailbox).
+[Workflow connections](connections.md) says how to declare, test and use one.
 
 ## 11. The step catalogue
 

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Management.Compliance.Workflow.Steps.Tests
+	Tests of the steps and the workflow bodies of the compliance pack, run the way a host that adds the pack runs them.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+		<PackageReference Include="Npgsql" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\..\src\nettiller\Management\Compliance\Workflow\Steps\NetTiller.Management.Compliance.Workflow.Steps.csproj" />
+		<!-- The scripted devices: the fake protocol and clock, and the driver that reads their configuration. -->
+		<ProjectReference Include="..\..\..\..\..\..\src\nettiller\Testing\NetTiller.Testing.csproj" />
+		<ProjectReference Include="..\..\..\..\..\..\src\nettiller\Drivers\Cisco\NetTiller.Drivers.Cisco.csproj" />
+		<!-- The workflow tests run a worker over PostgreSQL, in the container that the store tests start. -->
+		<ProjectReference Include="..\..\..\..\..\..\src\workflow\Store\PostgreSQL\Workflow.Store.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\..\..\workflow\Store\PostgreSQL\Workflow.Store.PostgreSQL.Tests.csproj" />
+	</ItemGroup>
+</Project>

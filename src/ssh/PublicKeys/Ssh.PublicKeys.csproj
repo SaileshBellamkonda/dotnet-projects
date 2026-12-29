@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>The SSH publickey subsystem: users manage their authorized keys over a connection.</Description>
+		<UseLogging>true</UseLogging>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Protocol\Ssh.Protocol.csproj" />
+		<ProjectReference Include="..\Server\Abstractions\Ssh.Server.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ssh.Fuzz.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

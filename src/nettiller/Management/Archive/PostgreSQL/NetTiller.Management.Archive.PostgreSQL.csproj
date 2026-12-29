@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>PostgreSQL store for the NetTiller configuration archive: keeps the versions of device configurations in a database that several worker processes share.</Description>
+		<IsAotCompatible>true</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\foundation\PostgreSQL\PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\Core\NetTiller.Core.csproj" />
+		<ProjectReference Include="..\NetTiller.Management.Archive.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The scripts the store's tables and routines come from, one folder per schema: run core first, and each folder's scripts in number order (docs/guide/database-setup.md). -->
+		<None Include="..\..\..\..\..\database\postgresql\core\*.pgsql" Pack="true" PackagePath="database/postgresql/core/" Visible="false" />
+		<None Include="..\..\..\..\..\database\postgresql\nettiller\*.pgsql" Pack="true" PackagePath="database/postgresql/nettiller/" Visible="false" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Management.Archive.PostgreSQL.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.NetTiller.Management.Archive.PostgreSQL" />
+	</ItemGroup>
+</Project>

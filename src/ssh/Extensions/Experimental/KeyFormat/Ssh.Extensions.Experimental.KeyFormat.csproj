@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Public key files of the draft revision of RFC 4716.</Description>
+	</PropertyGroup>
+
+	<!-- The revision of RFC 4716: specified by an Internet-Draft only, so the whole assembly is experimental. -->
+	<ItemGroup>
+		<AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExperimentalAttribute">
+			<_Parameter1>GBSSH011</_Parameter1>
+			<UrlFormat>https://saileshbellamkonda.github.io/dotnet-projects/ssh/draft-extensions.html</UrlFormat>
+		</AssemblyAttribute>
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\Protocol\Ssh.Protocol.csproj" />
+	</ItemGroup>
+</Project>

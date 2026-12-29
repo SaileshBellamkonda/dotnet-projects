@@ -58,6 +58,15 @@ internal sealed class StoreMetrics(IMeterFactory? meterFactory)
 	internal const string OPERATION_HEARTBEAT_WORKER = "heartbeat_worker";
 	internal const string OPERATION_REMOVE_WORKER = "remove_worker";
 	internal const string OPERATION_LIST_WORKERS = "list_workers";
+	internal const string OPERATION_CREATE_SCHEDULE = "create_schedule";
+	internal const string OPERATION_GET_SCHEDULE = "get_schedule";
+	internal const string OPERATION_QUERY_SCHEDULES = "query_schedules";
+	internal const string OPERATION_UPDATE_SCHEDULE = "update_schedule";
+	internal const string OPERATION_PAUSE_SCHEDULE = "pause_schedule";
+	internal const string OPERATION_DELETE_SCHEDULE = "delete_schedule";
+	internal const string OPERATION_CLAIM_SCHEDULE = "claim_schedule";
+	internal const string OPERATION_COMPLETE_SCHEDULE_ROUND = "complete_schedule_round";
+	internal const string OPERATION_START_SCHEDULED = "start_scheduled";
 
 	private readonly Histogram<double> _commandDuration = (meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance)
 		.CreateHistogram<double>("workflow.store.postgresql.command.duration", "ms");

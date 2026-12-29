@@ -4,8 +4,9 @@ A connection is a named set of settings and secret references for one external s
 gets an HTTP client that already authenticates, retries, keeps to the permitted paths and refuses internal addresses.
 Workflow input and history carry the name, not the credential.
 
-The step libraries of this repository do not read connections. What uses them today is the test step `Connections/Test`
-and the steps that you write.
+In this repository the steps [`Http/Send`, `Http/Download`, `Http/Upload`, `Http/GraphQL` and `Http/Soap`](http.md), the
+OpsRotaPlus [webhook steps](../opsrotaplus/escalation.md#webhook-connections) and the test step `Connections/Test` read
+connections, beside the steps that you write.
 
 ## 1. Packages
 
@@ -142,8 +143,8 @@ otherwise, and then reports the result as truncated.
 `AllowedSteps` lists step names, with `*` for any characters. Names are compared with case, and a step registered under a
 service key has the key in its name (`key/Name`). A step library can also **guard** its connection type: then a step
 outside that library gets the connection only when `AllowedSteps` names it. The guard exists only on a worker that
-registers the library, so give a guarded connection to those workers only, or list `AllowedSteps`. No library in this
-repository guards a type today.
+registers the library, so give a guarded connection to those workers only, or list `AllowedSteps`. In this repository
+the OpsRotaPlus steps guard the type `opsrotaplus-webhook`.
 
 - **The restriction is per step, not per workflow.** A workflow that takes the connection name from its input lets
   whoever starts it pick any connection that admits the step.

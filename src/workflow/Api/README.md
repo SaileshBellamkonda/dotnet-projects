@@ -55,6 +55,9 @@ app.Run();
 Routes start at `/v1/api/{taskHub}`. A hub is created in the store when a worker starts against it. Also available:
 `MapWorkflowStoreApi`, `MapWorkflowAdminApi` and `MapWorkflowApprovalApi`, each opt-in.
 
+`MapWorkflowWebhookApi` receives webhooks: a verified delivery to a hook of `WorkflowApi:Webhooks` starts a workflow or
+raises an event, once. A host with hooks also registers the connection services, which read the secrets.
+
 Failed API keys are throttled: 10 failures per client address and 50 per key prefix in a one-minute window end in
 `429 Too Many Requests` with `Retry-After`, even for a valid key. Set it under
 `WorkflowApi:Authentication:ApiKeyFailureThrottle`, or switch it off with `Enabled = false`. Behind a reverse proxy call
@@ -68,4 +71,5 @@ Failed API keys are throttled: 10 failures per client address and 50 per key pre
 
 ## Documentation
 
-[REST API and clients](https://saileshbellamkonda.github.io/dotnet-projects/workflow/rest-api-and-clients.html)
+[REST API and clients](https://saileshbellamkonda.github.io/dotnet-projects/workflow/rest-api-and-clients.html),
+[Workflow webhooks](https://saileshbellamkonda.github.io/dotnet-projects/workflow/webhooks.html)

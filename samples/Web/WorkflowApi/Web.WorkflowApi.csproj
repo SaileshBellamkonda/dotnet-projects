@@ -25,5 +25,7 @@
 		<ProjectReference Include="..\..\..\src\workflow\Api\Workflow.Api.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Workflow\Workflow.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Store\PostgreSQL\Workflow.Store.PostgreSQL.csproj" />
+		<!-- AddConnectionSecrets, which reads the secrets of the configured webhooks. -->
+		<ProjectReference Include="..\..\..\src\foundation\Connections\Connections.csproj" />
 	</ItemGroup>
 </Project>

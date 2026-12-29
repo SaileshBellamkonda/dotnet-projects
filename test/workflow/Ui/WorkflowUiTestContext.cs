@@ -17,8 +17,8 @@ namespace GoldBull.Workflow.Ui;
 /// <summary>
 /// Shared bUnit setup for every workflow page and component test: the Lumeo services, loose JS interop (bUnit runs no
 /// JS, and Lumeo calls into it during render), a signed-in user, the workflow module registered as a host
-/// registers it, and a <see cref="FakeWorkflowApiClient"/> and a <see cref="FakeWorkflowAdminApiClient"/> in place of the
-/// module's clients.
+/// registers it, and fakes such as <see cref="FakeWorkflowApiClient"/> in place of the module's
+/// clients.
 /// </summary>
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal",
 	Justification = "Base class for public xUnit test classes; must be public so they can derive from it.")]
@@ -49,6 +49,7 @@ public abstract class WorkflowUiTestContext : BunitContext
 		Services.AddWorkflowUi(Configuration(settings));
 		Services.AddSingleton<IWorkflowApiClient>(ApiClient);
 		Services.AddSingleton<IWorkflowAdminApiClient>(AdminClient);
+		Services.AddSingleton<IWorkflowScheduleApiClient>(ScheduleClient);
 	}
 
 	/// <summary>Gets the fake the component under test resolves for <see cref="IWorkflowApiClient"/>.</summary>
@@ -59,6 +60,9 @@ public abstract class WorkflowUiTestContext : BunitContext
 
 	/// <summary>Gets the fake the component under test resolves for <see cref="IWorkflowAdminApiClient"/>.</summary>
 	protected FakeWorkflowAdminApiClient AdminClient { get; } = new();
+
+	/// <summary>Gets the fake the component under test resolves for <see cref="IWorkflowScheduleApiClient"/>.</summary>
+	protected FakeWorkflowScheduleApiClient ScheduleClient { get; } = new();
 
 	/// <summary>Gets the signed-in user of the test.</summary>
 	private protected BunitAuthorizationContext Authorization { get; }

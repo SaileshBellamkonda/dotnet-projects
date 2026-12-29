@@ -197,7 +197,8 @@ public static class WorkflowWorkerRegistrationExtensions
 	/// calls both still gets a single client over a single store. Whichever registration runs first, the client
 	/// is built with the container's <see cref="IPayloadSerializer"/> (else <see cref="JsonPayloadSerializer.Default"/>),
 	/// the same one <see cref="WorkflowServiceCollectionExtensions.AddWorkflowClient"/> gives it, so registration order
-	/// never changes how the purge and query steps serialize.
+	/// never changes how the purge and query steps serialize. The client likewise takes a registered
+	/// <see cref="TimeProvider"/>, else <see cref="TimeProvider.System"/>.
 	/// </para>
 	/// <para>
 	/// When <paramref name="serviceKey"/> is provided, both the client and the steps are registered keyed, over the
@@ -218,7 +219,10 @@ public static class WorkflowWorkerRegistrationExtensions
 			// The client these steps read and purge through. Registered here rather than assumed, because
 			// AddWorkflowClient is a separate opt-in call — a host that registers these steps without it would
 			// otherwise fail to resolve one at the first dispatch of the purge step, long after configuration.
-			builder.Services.TryAddKeyedSingleton(serviceKey, (a, key) => new WorkflowClient(a.GetRequiredKeyedService<IWorkflowStore>(key), a.GetService<IPayloadSerializer>()));
+			builder.Services.TryAddKeyedSingleton(serviceKey, (a, key) => new WorkflowClient(a.GetRequiredKeyedService<IWorkflowStore>(key), a.GetService<IPayloadSerializer>())
+			{
+				TimeProvider = a.GetService<TimeProvider>() ?? TimeProvider.System,
+			});
 
 			// Register keyed transient for workflow steps
 			builder.Services.TryAddKeyedTransient<IWorkflowMaintenanceSteps>(serviceKey, (a, key) =>
@@ -226,7 +230,10 @@ public static class WorkflowWorkerRegistrationExtensions
 		}
 		else
 		{
-			builder.Services.TryAddSingleton(a => new WorkflowClient(a.GetRequiredService<IWorkflowStore>(), a.GetService<IPayloadSerializer>()));
+			builder.Services.TryAddSingleton(a => new WorkflowClient(a.GetRequiredService<IWorkflowStore>(), a.GetService<IPayloadSerializer>())
+			{
+				TimeProvider = a.GetService<TimeProvider>() ?? TimeProvider.System,
+			});
 
 			// Register transient for workflow steps (non-keyed DI)
 			builder.Services.TryAddTransient<IWorkflowMaintenanceSteps>(a =>
@@ -274,4 +281,25 @@ public static class WorkflowWorkerRegistrationExtensions
 	/// </remarks>
 	public static IWorkflowWorkerBuilder AddEntityCallWorkflow(this IWorkflowWorkerBuilder builder)
 		=> builder.AddAnnotatedWorkflowsFrom(typeof(EntityCallWorkflow));
+
+	/// <summary>
+	/// Registers the built-in workflow that sends one event to a workflow instance, for host code that can start an
+	/// instance and cannot raise the event itself.
+	/// </summary>
+	/// <param name="builder">The workflow worker builder to configure.</param>
+	/// <returns>The <paramref name="builder"/> instance for method chaining.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="builder"/> is <see langword="null"/>.</exception>
+	/// <remarks>
+	/// <para>
+	/// Its name is <see cref="WorkflowConstants.WORKFLOW_EVENT_RELAY_NAME"/> and its input an
+	/// <see cref="EventRelayWorkflowInput"/>. The input names the target, so start it hidden, and only from trusted host
+	/// code that chose the target. <see cref="EventRelay.IsServedAsync"/> tells whether a worker can run it.
+	/// </para>
+	/// <para>
+	/// Upgrade the API hosts of the task hub before a worker registers it: an API host that does not know the name lets
+	/// a caller who may start any workflow choose the target.
+	/// </para>
+	/// </remarks>
+	public static IWorkflowWorkerBuilder AddEventRelayWorkflow(this IWorkflowWorkerBuilder builder)
+		=> builder.AddAnnotatedWorkflowsFrom(typeof(EventRelayWorkflow));
 }

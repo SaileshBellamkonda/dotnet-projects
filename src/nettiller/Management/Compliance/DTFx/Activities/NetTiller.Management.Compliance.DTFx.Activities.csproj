@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Management.Compliance.DTFx.Activities
+	The activities of the compliance pack over NetTiller.Management.Compliance and the facade of NetTiller.DTFx.Activities, and the one verb that registers them and the orchestrations.
+	IsAotCompatible: false. The activities are registered through DTFx.Core (Castle DynamicProxy clients, reflective activity dispatch), so this project cannot satisfy the trim and NativeAOT analyzers.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Durable Task activities that run NetTiller compliance scans, and the verb that registers them and the scan orchestrations.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\dtfx\Core\DTFx.Core.csproj" />
+		<ProjectReference Include="..\Abstractions\NetTiller.Management.Compliance.DTFx.Abstractions.csproj" />
+		<ProjectReference Include="..\NetTiller.Management.Compliance.DTFx.csproj" />
+		<ProjectReference Include="..\..\NetTiller.Management.Compliance.csproj" />
+		<ProjectReference Include="..\..\..\..\DTFx\Activities\NetTiller.DTFx.Activities.csproj" />
+		<ProjectReference Include="..\..\..\..\DTFx\Abstractions\NetTiller.DTFx.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\..\Core\NetTiller.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Management.Compliance.DTFx.Activities.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

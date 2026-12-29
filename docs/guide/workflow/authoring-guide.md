@@ -58,6 +58,8 @@ random number, a static field or an I/O call." (remarks of `WorkflowBase.Execute
   be deterministic; a step is not replayed, runs at-least-once, and may freely call the outside world. That is
   why I/O belongs here and never in a workflow body." (remarks of `StepBase`).
 
+[The workflow analyzer](analyzers.md) is an opt-in package that reports breaches of this rule while you write the code.
+
 Because a step runs at least once, "a step can run twice: after a lease lapses mid-run, its message is
 redelivered. A step whose effect is not idempotent needs its own guard — `WorkflowRunContext.NewGuid()` gives a
 workflow a replay-stable key to pass in for exactly this." (remarks of `StepBase`).
@@ -74,7 +76,8 @@ the engine dispatches (`StepBase.Run`; `MethodStep.Run`).
 
 ### `StepBase<TInput, TResult>` — subclass directly
 
-Override `protected abstract Task<TResult> RunAsync(StepRunContext context, TInput input)` (`StepBase`).
+Override `protected abstract Task<TResult> RunAsync(StepRunContext context, TInput input)` (`StepBase`). A workflow passes it exactly one
+argument, its input: `context.ScheduleStep<TResult>(name, version, input)`.
 `StepRunContext` is deliberately minimal: `Instance` (the calling workflow's `WorkflowInstanceId`), a cancellation
 token and the worker's `IPayloadSerializer`, because
 "a step is not replayed, so it needs none of the determinism machinery `WorkflowRunContext` carries"

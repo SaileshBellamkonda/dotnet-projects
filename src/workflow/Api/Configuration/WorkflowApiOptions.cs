@@ -45,6 +45,10 @@ public sealed class WorkflowApiOptions
 	/// </remarks>
 	public IReadOnlyDictionary<string, TaskHubOptions> TaskHubs { get; set; } = new Dictionary<string, TaskHubOptions>(StringComparer.OrdinalIgnoreCase);
 
+	/// <summary>Gets the webhooks the API receives, keyed by the name that appears in the <c>webhooks/{hook}</c> route segment.</summary>
+	/// <remarks>Empty by default. A host that maps them calls <c>MapWorkflowWebhookApi</c> and registers the connection services, which read the secrets.</remarks>
+	public IReadOnlyDictionary<string, WorkflowWebhookOptions> Webhooks { get; set; } = new Dictionary<string, WorkflowWebhookOptions>(StringComparer.OrdinalIgnoreCase);
+
 	/// <summary>Gets how callers authenticate.</summary>
 	public WorkflowApiAuthenticationOptions Authentication { get; set; } = new();
 
@@ -79,6 +83,13 @@ public sealed class WorkflowApiOptions
 	/// which every caller belongs to no approval group.
 	/// </remarks>
 	public bool EnableApprovals { get; set; }
+
+	/// <summary>Gets or sets a value indicating whether the host serves the schedule routes. Off by default.</summary>
+	/// <remarks>
+	/// The host reads this to decide whether to call <c>MapWorkflowScheduleApi</c>. The routes only manage schedules; a
+	/// scheduler (<c>AddWorkflowScheduler</c>) has to run for them to start anything.
+	/// </remarks>
+	public bool EnableSchedules { get; set; }
 
 	/// <summary>Gets how long an events stream may be quiet before the API writes a comment line to it.</summary>
 	/// <value>Defaults to 15 seconds. Must be above zero and at most 60 seconds, or <c>AddWorkflowApi</c> refuses it.</value>

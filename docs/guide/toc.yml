@@ -30,6 +30,8 @@
     href: logmgmt/
   - name: OpsRotaPlus
     href: opsrotaplus/
+  - name: SSH
+    href: ssh/
   - name: ITSM ticket dedup
     href: itsm-ticket-dedup/
 - name: Testing

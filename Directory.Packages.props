@@ -64,12 +64,23 @@
 		<PackageVersion Include="Azure.Storage.Queues" Version="12.27.1" />
 		<PackageVersion Include="Castle.Core" Version="5.2.1" />
 		<!--
+			The cron parser of the workflow engine's schedules (MIT, no dependency on .NET 6 or later; license verified in the
+			restored package 2026-12-25).
+		-->
+		<PackageVersion Include="Cronos" Version="0.13.0" />
+		<!--
 			Ui.Shell.Server refreshes the signed-in user's access token with it (Apache-2.0, as are its dependencies
 			Duende.AccessTokenManagement and Duende.IdentityModel; licenses verified in the restored packages 2026-12-16, source
 			at github.com/DuendeSoftware/foss). It asks for Microsoft.Extensions and OpenIdConnect 10.0.13 or later, which the
 			version bands above satisfy. Duende.BFF is commercial and must not be used.
 		-->
 		<PackageVersion Include="Duende.AccessTokenManagement.OpenIdConnect" Version="4.3.0" />
+		<!--
+			The FTP and FTPS client of the workflow FTP steps (MIT, no package dependencies; license verified in the restored
+			package 2026-12-28). Stay at 55.1.0 or later: earlier versions accept any certificate on FTPS data connections
+			(GHSA-7vvr-w3q4-373p).
+		-->
+		<PackageVersion Include="FluentFTP" Version="55.1.0" />
 		<PackageVersion Include="Google.Apis.Gmail.v1" Version="1.79.0.4352" />
 		<PackageVersion Include="Google.Protobuf" Version="3.37.0" />
 		<PackageVersion Include="Grpc.AspNetCore" Version="$(NuGet_Grpc_Version)" />
@@ -91,6 +102,12 @@
 		<PackageVersion Include="Lumeo.CodeEditor" Version="$(NuGet_Lumeo_Version)" />
 		<PackageVersion Include="Lumeo.Flow" Version="$(NuGet_Lumeo_Version)" />
 		<PackageVersion Include="Lumeo.Icons.MaterialSymbols" Version="$(NuGet_Lumeo_Version)" />
+		<!--
+			The MailKit sender of the workflow mail steps (MIT, and so are MimeKit.Core, which it brings, and System.Formats.Asn1,
+			which targets before .NET 10 take as a package; licenses verified in the restored packages 2026-12-28). Do not
+			reference MimeKit instead of MimeKit.Core: it adds cryptography dependencies.
+		-->
+		<PackageVersion Include="MailKit" Version="5.2.0" />
 		<PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
 		<PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
 		<PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
@@ -178,14 +195,15 @@
 		<PackageVersion Include="InfluxDB.Client" Version="5.1.0" />
 		<PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
 		<!--
-			CodeTools is a Roslyn source generator and loads into whatever compiler runs the build. A generator compiled
-			against a newer Microsoft.CodeAnalysis than the host compiler does not load (CS9057), and every generated
-			partial method then fails with CS8795. It therefore compiles against the 4.4 API, the same floor Microsoft's own
-			logging generator ships under analyzers/dotnet/roslyn4.4. Every other project (Architecture.Tests, the
-			CodeTools.Tests harness) parses and compiles in-process and is free to use the current package.
+			CodeTools is a Roslyn source generator and Workflow.Analyzers a Roslyn analyzer, and both load into whatever
+			compiler runs the build. One compiled against a newer Microsoft.CodeAnalysis than the host compiler does not load
+			(CS9057), and every method the generator writes then fails with CS8795. They therefore compile against the 4.4
+			API, the same floor Microsoft's own logging generator ships under analyzers/dotnet/roslyn4.4. Every other project
+			(Architecture.Tests, the CodeTools.Tests and Workflow.Analyzers.Tests harnesses) parses and compiles in-process and
+			is free to use the current package.
 		-->
-		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.4.0" Condition=" '$(MSBuildProjectName)' == 'CodeTools' " />
-		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" Condition=" '$(MSBuildProjectName)' != 'CodeTools' " />
+		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.4.0" Condition=" '$(MSBuildProjectName)' == 'CodeTools' Or '$(MSBuildProjectName)' == 'Workflow.Analyzers' " />
+		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" Condition=" '$(MSBuildProjectName)' != 'CodeTools' And '$(MSBuildProjectName)' != 'Workflow.Analyzers' " />
 		<!-- The SourceLink bundled in SDK 10.0.x rejects the 64-character commit hash of a SHA-256 repository (build/BeforeMicrosoftNETSdkTargets.props references this package for every project). -->
 		<PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.101" />
 		<PackageVersion Include="Roslynator.Analyzers" Version="$(NuGet_Roslynator_Version)" />
@@ -193,6 +211,16 @@
 		<PackageVersion Include="Roslynator.CodeFixes" Version="$(NuGet_Roslynator_Version)" />
 		<PackageVersion Include="Roslynator.Formatting.Analyzers" Version="$(NuGet_Roslynator_Version)" />
 		<PackageVersion Include="Roslynator.Refactorings" Version="$(NuGet_Roslynator_Version)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Sample Dependencies">
+		<!--
+			The SSH sample plugs its primitives in (MIT: licence expression and LICENSE.md of the restored 2.7.0 package,
+			no package dependencies for net6.0; latest stable on nuget.org, looked up 2026-12-22). Only the projects named here
+			see the version: with transitive pinning on, an entry for every project would make BouncyCastle a declared
+			dependency of the packages that get it transitively. DependabotDiscovery is there so that it stays updated.
+		-->
+		<PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" Condition=" '$(MSBuildProjectName)' == 'Ssh.BouncyCastleAlgorithms' Or '$(MSBuildProjectName)' == 'DependabotDiscovery' " />
 	</ItemGroup>
 
 	<ItemGroup Label="Benchmark Dependencies">

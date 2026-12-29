@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Access rules for an SSH server: sessions, forwarding and file paths, with approval.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Protocol\Ssh.Protocol.csproj" />
+		<ProjectReference Include="..\Abstractions\Ssh.Server.Abstractions.csproj" />
+		<ProjectReference Include="..\Ssh.Server.csproj" />
+	</ItemGroup>
+</Project>

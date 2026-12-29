@@ -89,9 +89,9 @@ schema       installed  available
 core                 0          1
 connections          0          1
 logging              0          1
-nettiller            0          1
-opsrotaplus          0          1
-workflow             0          4
+nettiller            0          2
+opsrotaplus          0          2
+workflow             0          9
 ```
 
 and `plan` prints:
@@ -101,11 +101,18 @@ core/00001-baseline.pgsql
 connections/00001-baseline.pgsql
 logging/00001-baseline.pgsql
 nettiller/00001-baseline.pgsql
+nettiller/00002-config-archive.pgsql
 opsrotaplus/00001-baseline.pgsql
+opsrotaplus/00002-alerts.pgsql
 workflow/00001-baseline.pgsql
 workflow/00002-signals-after-commit.pgsql
 workflow/00003-workflow-name-filters.pgsql
 workflow/00004-step-catalog.pgsql
+workflow/00005-schedules.pgsql
+workflow/00006-schedule-revision-fences.pgsql
+workflow/00007-schedule-revision-floors.pgsql
+workflow/00008-entity-cleanup-every-run.pgsql
+workflow/00009-event-relay-name.pgsql
 ```
 
 When nothing is pending, `plan` and `apply` print `No pending scripts.` Otherwise `apply` prints an `applied <script>`
@@ -298,11 +305,18 @@ psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/core/0000
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/connections/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00002-config-archive.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotaplus/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotaplus/00002-alerts.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00002-signals-after-commit.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00003-workflow-name-filters.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00004-step-catalog.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00005-schedules.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00006-schedule-revision-fences.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00007-schedule-revision-floors.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00008-entity-cleanup-every-run.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00009-event-relay-name.pgsql
 ```
 
 The official `postgres` image runs only `*.sql`, `*.sql.gz` and `*.sh` files from `/docker-entrypoint-initdb.d`, so a
@@ -409,12 +423,71 @@ Name matching counts a character as one code point only in a database with a `UT
 ### Workflow script 00004: step catalogue
 
 `workflow/00004-step-catalog.pgsql` takes the workflow schema to version 4 and requires version 3, so it runs after
-script 00003. **Apply it before you start upgraded workers or any other host that uses a PostgreSQL workflow store or
-API key store:** a store of this version refuses to start on version 3 or older ([Startup check](#startup-check)).
+script 00003. **Apply it, and the five scripts below, before you start upgraded workers or any other host that uses a
+PostgreSQL workflow store or API key store:** a store of this version refuses to start on version 8 or older
+([Startup check](#startup-check)).
 
 The script adds the steps of a worker to the worker registry. It recreates `sp_register_worker` and
 `fn_list_workers`, and each takes the `EXECUTE` grants of the routine it replaces. Workers of an older version keep
 working on the upgraded schema and register no steps.
+
+### Workflow script 00005: schedules
+
+`workflow/00005-schedules.pgsql` takes the workflow schema to version 5 and requires version 4, so it runs after
+script 00004; it needs only `core` at version 1. **Run it, and scripts
+[00006](#workflow-script-00006-schedule-revision-fences), [00007](#workflow-script-00007-schedule-revision-floors),
+[00008](#workflow-script-00008-entity-cleanup-judges-every-run) and
+[00009](#workflow-script-00009-the-event-relay-name-is-reserved), before you upgrade any host that uses a PostgreSQL workflow store or API key store, whether or not it uses
+[schedules](workflow/schedules.md):** a store of this version refuses to start on version 8 or older
+([Startup check](#startup-check)).
+
+The script adds the table `workflow.schedules` and the routines that manage and start schedules, and recreates
+`sp_delete_hub` so that it deletes a hub's schedules. [Grant again](#routine-privileges) after it: the new routines
+have no earlier grant. A store of an older version keeps working on the upgraded schema.
+
+### Workflow script 00006: schedule revision fences
+
+`workflow/00006-schedule-revision-fences.pgsql` takes the workflow schema to version 6 and requires version 5, so it
+runs after script 00005; it needs only `core` at version 1. It recreates `sp_delete_schedule` and `sp_start_scheduled`
+with the schedule revision the caller decided on. Their `EXECUTE` grants are copied to the new signatures, and a call
+with the old arguments keeps working.
+
+### Workflow script 00007: schedule revision floors
+
+`workflow/00007-schedule-revision-floors.pgsql` takes the workflow schema to version 7 and requires version 6, so it
+runs after script 00006; it needs only `core` at version 1. It adds the table `workflow.schedule_revision_floors` and
+two triggers of `workflow.schedules`, so that a schedule created under the id of a deleted one does not repeat its
+revisions. The table keeps one number for each hub that has had a schedule deleted, also after the hub is deleted.
+
+### Workflow script 00008: entity cleanup judges every run
+
+`workflow/00008-entity-cleanup-every-run.pgsql` takes the workflow schema to version 8 and requires version 7, so it
+runs after script 00007; it needs only `core` at version 1. It recreates `fn_list_entities_for_cleanup` and
+`sp_apply_entity_cleanup` with the same arguments, so their grants stay. Under a name restriction, an entity is now
+reported and deleted only when every run of its instance is allowed, not only the current one, because removing an
+entity removes all of them. Without a restriction nothing changes.
+
+### Workflow script 00009: the event relay name is reserved
+
+`workflow/00009-event-relay-name.pgsql` takes the workflow schema to version 9 and requires version 8, so it runs after
+script 00008; it needs only `core` at version 1. It replaces `fn_name_allowed` with the same arguments, so its grants
+stay. A name restriction now never allows `Workflow/EventRelay`, the built-in workflow whose input chooses the instance
+that receives an event, as it never allows `Workflow/EntityCall`. Without a restriction nothing changes.
+
+### OpsRotaPlus script 00002: alerts and SLA targets
+
+`opsrotaplus/00002-alerts.pgsql` takes the opsrotaplus schema to version 2 and requires version 1; it needs only `core`
+at version 1. Run it before or with the package upgrade: a store of this version refuses to start on version 1
+([Startup check](#startup-check)).
+
+The script adds the tables `alerts`, `alert_events`, `notifications`, `alert_automations` and `sla_targets`, the routines
+`fn_on_call_candidates`, `fn_take_on_call_turn` and `sp_assign_alert`, and the column
+`escalation_matrix.target_on_call`, with which a level pages the person on call. Existing escalation entries keep their
+target and are not on call. [Grant again](#routine-privileges) after it: the new tables and `sp_assign_alert` have no
+earlier grant.
+
+A store of an older version keeps working on the upgraded schema. During a rolling upgrade, such a process reads an
+on-call level as having no target.
 
 ## Startup check
 
@@ -432,13 +505,21 @@ The check reads `<schema>.get_version()` through the data source of the registra
 that function does not exist, which counts as version 0, or when the version is older than the store needs:
 
 ```text
-The 'workflow' schema of the PostgreSQL database is at version 0; the workflow store requires version 4. Run the scripts ...
+The 'workflow' schema of the PostgreSQL database is at version 0; the workflow store requires version 9. Run the scripts ...
 ```
 
-A workflow schema at version 1, 2 or 3 is refused the same way, with that version in the message: the store needs the
+The rota store requires `opsrotaplus` version 2
+([alerts script](#opsrotaplus-script-00002-alerts-and-sla-targets)).
+
+A workflow schema at version 1 to 8 is refused the same way, with that version in the message: the store needs the
 [signals script](#workflow-script-00002-signals-after-commit), the
-[name filter script](#workflow-script-00003-workflow-name-filters) and the
-[step catalogue script](#workflow-script-00004-step-catalogue) first.
+[name filter script](#workflow-script-00003-workflow-name-filters), the
+[step catalogue script](#workflow-script-00004-step-catalogue), the
+[schedules script](#workflow-script-00005-schedules), the
+[schedule revision script](#workflow-script-00006-schedule-revision-fences), the
+[revision floor script](#workflow-script-00007-schedule-revision-floors), the
+[entity cleanup script](#workflow-script-00008-entity-cleanup-judges-every-run) and the
+[relay name script](#workflow-script-00009-the-event-relay-name-is-reserved) first.
 
 The error names the schema, the version found and the version required, and the service key of a keyed data source. It is
 a `WorkflowStoreConfigurationException` for the workflow store and an `InvalidOperationException` for the others. To
@@ -509,6 +590,7 @@ When the database cannot be asked, the result has no `version`.
 | `GoldBull.LogMgmt.PostgreSQL` | `core/`, `logging/` |
 | `GoldBull.OpsRotaPlus.PostgreSQL` | `core/`, `opsrotaplus/` |
 | `GoldBull.NetTiller.Leasing.PostgreSQL` | `core/`, `nettiller/` |
+| `GoldBull.NetTiller.Management.Archive.PostgreSQL` | `core/`, `nettiller/` |
 
 The packages carry the numbered scripts only, not the full-install scripts in `<schema>/full/`
 ([Adding a schema after a break](#adding-a-schema-after-a-break)). Take one from the repository or use `goldbull-db`.
@@ -583,10 +665,17 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON core.users, core.groups TO app_role;
 GRANT SELECT, INSERT, DELETE ON core.group_members TO app_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON opsrotaplus.assignment_groups, opsrotaplus.shift_roster,
     opsrotaplus.escalation_matrix, opsrotaplus.automation_rules TO app_role;
+GRANT SELECT, INSERT, UPDATE ON opsrotaplus.alerts, opsrotaplus.notifications TO app_role;
+GRANT SELECT, INSERT ON opsrotaplus.alert_automations TO app_role;
+GRANT INSERT ON opsrotaplus.alert_events TO app_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON opsrotaplus.sla_targets TO app_role;
+GRANT EXECUTE ON PROCEDURE opsrotaplus.sp_assign_alert(UUID, UUID, INTEGER, UUID) TO app_role;
 ```
 
 The trigger that checks the target of an escalation runs as the writing role, which is why `SELECT` on `core.groups` and
 `opsrotaplus.assignment_groups` is part of this set even for a role that only writes escalation matrices.
+
+The store only adds to `alert_events`; give `SELECT` on it to whoever reads the history.
 
 A role that uses the OAuth2 token store needs these grants and no right on its table:
 
@@ -608,6 +697,35 @@ GRANT EXECUTE ON PROCEDURE nettiller.sp_release_lease(TEXT, BIGINT) TO app_role;
 
 The store does not call `nettiller.fn_purge_expired_leases()`, which removes the lapsed rows of keys that are not claimed
 again. To schedule that housekeeping, grant `EXECUTE` on it to the role that runs it.
+
+A role that uses the NetTiller PostgreSQL configuration archive needs `USAGE` on the `nettiller` schema and `EXECUTE` on
+the archive routines. It needs no right on the table, and none on `core`:
+
+```sql
+GRANT USAGE ON SCHEMA nettiller TO app_role;
+GRANT EXECUTE ON FUNCTION nettiller.get_version(),
+    nettiller.fn_add_config_version(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TIMESTAMPTZ, TEXT),
+    nettiller.fn_get_latest_config_version(TEXT, TEXT),
+    nettiller.fn_get_config_version(BIGINT),
+    nettiller.fn_list_config_versions(TEXT, TEXT, INTEGER),
+    nettiller.fn_list_config_devices(),
+    nettiller.fn_purge_config_versions(TEXT, INTEGER) TO app_role;
+```
+
+The functions that return a version record the access in `core`, so they need a primary server: a read-only transaction
+refuses them.
+
+The store sends the configuration text, which the archive has redacted, as a bound parameter, and the PostgreSQL server
+log can receive it:
+
+- `log_parameter_max_length_on_error` controls the parameter values that are logged with a failing statement. Its default,
+  `0`, logs none. Keep it at `0`.
+- `log_parameter_max_length` controls the values that `log_statement`, `log_min_duration_statement` and related settings
+  log with a statement that did not fail. Its default, `-1`, logs them in full. Where such logging is on, set it to `0`.
+- The `DETAIL` line of an error can quote part of a row. `log_error_verbosity = terse` leaves that line out.
+
+A superuser can set these for the role of the application alone, for example
+`ALTER ROLE app_role SET log_parameter_max_length = 0;`.
 
 Grant the narrowest set the application needs. The routines of a schema that a later script creates are not covered by a
 grant that ran earlier: grant again after each script.

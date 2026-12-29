@@ -1,0 +1,2 @@
+# The web server the front end tests start under an account of its own.
+test/ssh/FrontEndHost/Ssh.FrontEndHost.csproj

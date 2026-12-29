@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+	<ItemGroup Label="System Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.Ssh.Protocol.Algorithms" />
+		<Using Include="GoldBull.Ssh.Protocol.Authentication" />
+		<Using Include="GoldBull.Ssh.Protocol.Connection" />
+		<Using Include="GoldBull.Ssh.Protocol.Features" />
+		<Using Include="GoldBull.Ssh.Protocol.KeyExchange" />
+		<Using Include="GoldBull.Ssh.Protocol.Keys" />
+		<Using Include="GoldBull.Ssh.Protocol.Negotiation" />
+		<Using Include="GoldBull.Ssh.Protocol.Packets" />
+		<Using Include="GoldBull.Ssh.Protocol.Registry" />
+		<Using Include="GoldBull.Ssh.Protocol.Transport" />
+	</ItemGroup>
+</Project>

@@ -5,88 +5,38 @@
 
 namespace GoldBull.OpsRotaPlus.Workflow;
 
-/// <summary>
-/// Defines steps for sending push notifications within the OpsRotaPlus system.
-/// </summary>
+/// <summary>Defines the step that sends a push notification to a user.</summary>
 /// <remarks>
 /// <para>
-/// Provides a contract for durable, auditable, and platform-agnostic push notification delivery as part of OpsRotaPlus workflows.
-/// </para>
-/// <para>
-/// <list type="bullet">
-///   <item>Supports integration with multiple push notification providers (e.g., FCM, APNS, Azure Notification Hubs).</item>
-///   <item>Ensures delivery tracking, error handling, and retry logic as required by workflows.</item>
-///   <item>Enables notification payload customization and metadata enrichment for audit and compliance.</item>
-/// </list>
-/// </para>
-/// <para>
-/// Usage scenarios:
-/// <list type="bullet">
-///   <item>Escalation alerts to on-call engineers or assignment groups.</item>
-///   <item>Automated reminders for schedule changes or incident updates.</item>
-///   <item>Critical system health notifications to mobile devices.</item>
-/// </list>
-/// </para>
-/// <para>
-/// Implementations must:
-/// <list type="number">
-///   <item>Validate recipient identity and device registration before dispatch.</item>
-///   <item>Log delivery attempts and outcomes for traceability.</item>
-///   <item>Handle platform-specific throttling, failures, and retries according to OpsRotaPlus reliability standards.</item>
-/// </list>
-/// </para>
-/// <para>
-/// Security considerations:
-/// <list type="bullet">
-///   <item>All payloads must be sanitized to prevent injection attacks.</item>
-///   <item>Personally identifiable information (PII) must not be included in notification content.</item>
-///   <item>Notification tokens and credentials must be securely managed and rotated regularly.</item>
-/// </list>
-/// </para>
-/// <para>
-/// For workflow and step design guidelines, see <c>WorkflowConstants</c> and OpsRotaPlus Workflow documentation.
+/// The step takes a user id and looks the push recipient up in the metadata of the user.
 /// </para>
 /// </remarks>
 public interface IOpsRotaPlusPushNotificationSteps
 {
 	/// <summary>
-	/// Sends a push notification asynchronously to a specified recipient in the OpsRotaPlus system.
+	/// Sends a push notification to the recipient named by the <c>pushRecipientId</c> metadata of a user.
 	/// </summary>
-	/// <param name="recipientId">The unique identifier of the recipient device or user. Must be a valid, registered push notification target.</param>
-	/// <param name="message">The content of the push notification to be delivered. Should be concise and free of sensitive information.</param>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A <see cref="Task{TResult}"/> that returns <see langword="true"/> if the notification was sent successfully; otherwise, <see langword="false"/>.</returns>
+	/// <param name="userId">The user to notify.</param>
+	/// <param name="message">The text of the notification.</param>
+	/// <param name="cancellationToken">
+	/// A <see cref="CancellationToken"/> to observe while waiting for the task to complete.
+	/// </param>
+	/// <returns>
+	/// A <see cref="Task{TResult}"/> that returns <see langword="true"/> if the notification was sent;
+	/// <see langword="false"/> means it was not sent.
+	/// </returns>
 	/// <remarks>
 	/// <para>
-	/// This method is intended for use within workflows and steps, supporting durable, auditable notification workflows.
+	/// An unknown or inactive user, or a user without a push recipient, answers <see langword="false"/> and nothing is
+	/// sent.
 	/// </para>
 	/// <para>
-	/// <list type="bullet">
-	///   <item>Implements retry logic and exponential backoff for transient failures.</item>
-	///   <item>Logs all delivery attempts, including payload, recipient, and outcome, for compliance and troubleshooting.</item>
-	///   <item>Supports integration with multiple notification providers and adapts payloads as required.</item>
-	/// </list>
-	/// </para>
-	/// <para>
-	/// Usage notes:
-	/// <list type="bullet">
-	///   <item>Should be invoked only after validating recipient eligibility and notification content.</item>
-	///   <item>May be subject to rate limits and platform-specific restrictions; see provider documentation.</item>
-	///   <item>Returns <see langword="false"/> if delivery fails after all retry attempts.</item>
-	/// </list>
-	/// </para>
-	/// <para>
-	/// For workflow integration, see <c>WorkflowConstants</c> and OpsRotaPlus workflow samples.
+	/// The text is recorded in workflow history. E-mail addresses and phone numbers are masked only when the value is
+	/// passed as <see cref="MaskedText"/>, which a <see langword="string"/> converts to; a step called by name with plain
+	/// JSON records it as given. It must therefore hold no contact detail or URL.
 	/// </para>
 	/// </remarks>
-	/// <example>
-	/// <code>
-	/// // Example usage in a workflow step
-	/// bool sent = await pushNotificationSteps.SendPushNotificationAsync(
-	///     recipientId: &quot;user-1234&quot;,
-	///     message: &quot;You have a new on-call assignment.&quot;,
-	///     cancellationToken: cancellationToken);
-	/// </code>
-	/// </example>
-	Task<bool> SendPushNotificationAsync(string recipientId, string message, CancellationToken cancellationToken = default);
+	[Step(Name = "OpsRotaPlus/SendPushNotification", Version = "V1", Label = "Send a push notification",
+		Description = "Sends a push notification to a user.", ConnectionsMarked = true)]
+	Task<bool> SendPushNotificationAsync(Guid userId, MaskedText message, CancellationToken cancellationToken = default);
 }

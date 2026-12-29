@@ -30,6 +30,8 @@
 
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Extensions.Hosting" />
+		<!-- The parser of five-field cron expressions, with time zone and daylight saving rules. -->
+		<PackageReference Include="Cronos" />
 		<!-- Needed for the scope-aware instance factory. Declared per project rather than injected centrally, since this is its single consumer solution-wide. -->
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
 		<!-- WorkflowWorkerOptions: named options resolved via IOptionsMonitor, validated with AddOptions(...).Validate(...).ValidateOnStart(). -->
@@ -40,10 +42,14 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Abstractions\Workflow.Abstractions.csproj" />
+		<!-- Checks the workflow code at build time. Private, so the package gains no dependency. -->
+		<ProjectReference Include="..\Analyzers\Workflow.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Tests$(AssemblyNameSuffix)" />
+		<!-- The test environment drives the hosted services and reads pending event names. -->
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Testing$(AssemblyNameSuffix)" />
 	</ItemGroup>
 
 	<ItemGroup Label="System Usings">

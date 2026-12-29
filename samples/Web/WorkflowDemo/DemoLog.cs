@@ -31,4 +31,7 @@ internal static partial class DemoLog
 
 	[LoggerMessage(EventId = 8, Level = LogLevel.Warning, Message = "The demo keeps its workflows in the memory of this process: nothing survives a stop.")]
 	public static partial void StoreInMemory(ILogger logger);
+
+	[LoggerMessage(EventId = 9, Level = LogLevel.Information, Message = "Created the schedule {ScheduleId} of {Workflow} to have something to look at.")]
+	public static partial void Scheduled(ILogger logger, string scheduleId, string workflow);
 }

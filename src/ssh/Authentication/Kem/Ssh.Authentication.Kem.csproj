@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Draft KEM authentication for SSH, the client half.</Description>
+	</PropertyGroup>
+
+	<!-- KEM authentication: specified by Internet-Drafts only, so the whole assembly is experimental. -->
+	<ItemGroup>
+		<AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExperimentalAttribute">
+			<_Parameter1>GBSSH008</_Parameter1>
+			<UrlFormat>https://saileshbellamkonda.github.io/dotnet-projects/ssh/kem-authentication.html</UrlFormat>
+		</AssemblyAttribute>
+	</ItemGroup>
+
+	<!-- Server/ is a project of its own inside this folder. -->
+	<ItemGroup>
+		<Compile Remove="Server\**\*" />
+		<Content Remove="Server\**\*" />
+		<EmbeddedResource Remove="Server\**\*" />
+		<None Remove="Server\**\*" />
+		<Resource Remove="Server\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Client\Abstractions\Ssh.Client.Abstractions.csproj" />
+		<ProjectReference Include="..\..\Protocol\Ssh.Protocol.csproj" />
+	</ItemGroup>
+</Project>

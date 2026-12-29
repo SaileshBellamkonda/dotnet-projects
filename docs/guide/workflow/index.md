@@ -17,6 +17,8 @@
 | Understand how the engine dispatches/replays work, or how the PostgreSQL provider persists it | `docs/dev/workflow/engine-and-storage.md` |
 | Implement or consume the store contract, or watch the engine's telemetry | [Workflow store and observability](store-and-observability.md) |
 | Call the REST API, host it, or consume it from .NET code | [Workflow REST API and clients](rest-api-and-clients.md) |
+| Start a workflow on a cron expression or at an interval | [Workflow schedules](schedules.md) |
+| Test workflows: skip time, fake steps, replay a history | [Testing workflows](testing.md) |
 | Use a pre-built step (HTTP, mail, generic data, ServiceNow, NetTiller) instead of writing one | [Workflow step libraries](step-libraries.md) |
 | Give steps named connections to external services, with secrets and limits | [Workflow connections](connections.md) |
 | Work on the UI, including the run graph, logs and the approval inbox | [Workflow UI guide](../ui/workflow-screens.md) · [WebAssembly render mode](../ui/webassembly.md) (WebAssembly render mode) |
@@ -35,6 +37,7 @@
 | Library | `Workflow.Store.Http` | The second storage provider: an `IWorkflowStore` that forwards onto a remote deployment's store plane over HTTP, for a worker that can't reach PostgreSQL directly. |
 | Library | `Workflow.Store.InMemory` | A storage provider that keeps everything in [process memory](store-and-observability.md#9-the-in-memory-store): for demos and tests, not for production. |
 | Library | `Workflow.Store.ConformanceKit` | The shared test-only suite that runs the same behavioural contract against every storage provider. |
+| Library | `Workflow.Testing` | A [test environment and a replayer](testing.md) for the workflows of an application. |
 | Library | `Workflow.Api.Client` | The hand-written Refit client for the REST API. Declares no `ProjectReference` at all. |
 | Library | `Workflow.Steps.Data`, `Workflow.Steps.Http`, `Workflow.Steps.Mail`, `Workflow.Steps.Ssh` | Pre-built step libraries a workflow can plug in instead of writing its own integration. |
 | Contract / Library | `ServiceNow.Workflow.Abstractions`, `ServiceNow.Workflow` (in `servicenow/`) | The ServiceNow step library and the ITSM ticket-dedup workflow ([ITSM ticket dedup guide](../itsm-ticket-dedup/index.md)), one of the sanctioned cross-product exceptions that references `Workflow` for `[Step]`/`StepResponse<T>`/worker-builder types. |

@@ -139,6 +139,13 @@ internal sealed partial class InMemoryWorkflowStore
 		}
 	}
 
+	/// <summary>Tells whether a claim of its kind would take an instance.</summary>
+	private static bool IsClaimable(InMemoryInstance instance, DateTime now)
+		=> instance.VisibleAt <= now && (instance.LockToken is null || instance.LockedUntil <= now);
+
+	/// <summary>Tells whether a claim would take a step. A leased one is not visible until its lease ends.</summary>
+	private static bool IsClaimable(InMemoryStepMessage step, DateTime now) => step.VisibleAt <= now;
+
 	/// <summary>Claims the instance that has been claimable longest, with every message of it that is due.</summary>
 	private WorkflowClaim? TryClaimWorkflow(InMemoryHub hub, bool isEntity, DateTime now)
 	{
@@ -146,8 +153,7 @@ internal sealed partial class InMemoryWorkflowStore
 		foreach (InMemoryInstance instance in hub.Instances.Values)
 		{
 			if (instance.IsEntity == isEntity
-				&& instance.VisibleAt <= now
-				&& (instance.LockToken is null || instance.LockedUntil <= now)
+				&& IsClaimable(instance, now)
 				&& (next is null || instance.VisibleAt < next.VisibleAt))
 			{
 				next = instance;
@@ -191,7 +197,7 @@ internal sealed partial class InMemoryWorkflowStore
 		InMemoryStepMessage? next = null;
 		foreach (InMemoryStepMessage step in hub.StepMessages.Values)
 		{
-			if (step.VisibleAt <= now && (next is null || step.VisibleAt < next.VisibleAt))
+			if (IsClaimable(step, now) && (next is null || step.VisibleAt < next.VisibleAt))
 			{
 				next = step;
 			}

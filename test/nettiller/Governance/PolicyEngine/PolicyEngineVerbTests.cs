@@ -249,7 +249,7 @@ public sealed class PolicyEngineVerbTests
 		// Assert
 		Assert.Null(thrown);
 		Assert.Equal(256, options.MaxPatternLength);
-		Assert.Equal(TimeSpan.FromMilliseconds(100), options.MatchTimeout);
+		Assert.Equal(TimeSpan.FromSeconds(1), options.MatchTimeout);
 	}
 
 	/// <summary>

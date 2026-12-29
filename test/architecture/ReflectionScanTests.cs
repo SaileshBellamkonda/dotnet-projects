@@ -11,7 +11,7 @@ namespace GoldBull.Architecture;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The scope is every file below <c>src/nettiller/Core</c>, <c>src/nettiller/Governance/Approval</c>, <c>src/nettiller/Governance/AuditChain</c>, <c>src/nettiller/Governance/DenyLists</c>, <c>src/nettiller/Governance/PolicyEngine</c>, <c>src/nettiller/Health</c>, <c>src/nettiller/Inventory</c>, <c>src/nettiller/Leasing</c>, <c>src/nettiller/Profiles</c>, <c>src/nettiller/Protocol</c>, <c>src/nettiller/Resilience</c> and <c>src/nettiller/Testing</c>, plus <c>src/foundation/TextExtract</c>
+/// The scope is every file below <c>src/nettiller/Core</c>, <c>src/nettiller/Governance/Approval</c>, <c>src/nettiller/Governance/AuditChain</c>, <c>src/nettiller/Governance/DenyLists</c>, <c>src/nettiller/Governance/PolicyEngine</c>, <c>src/nettiller/Health</c>, <c>src/nettiller/Inventory</c>, <c>src/nettiller/Leasing</c>, <c>src/nettiller/Management</c>, <c>src/nettiller/Profiles</c>, <c>src/nettiller/Protocol</c>, <c>src/nettiller/Resilience</c> and <c>src/nettiller/Testing</c>, plus <c>src/foundation/TextExtract</c>
 /// once that folder exists, except the files below a folder that holds the project of an engine-facing layer of a pack (a project with a <c>Workflow</c> or <c>DTFx</c> name segment). The template-parsing projects are not scanned. The controls below feed samples to the same rule
 /// function, so a pattern that stopped matching turns the suite red.
 /// </para>
@@ -47,7 +47,7 @@ public partial class ReflectionScanTests
 	}
 
 	/// <summary>
-	/// Verifies that the scan sees the Core, Drivers, Governance, Health, Leasing, Profiles, Protocol, Resilience and Testing sources and leaves the template-parsing projects out, so that a moved
+	/// Verifies that the scan sees the Core, Drivers, Governance, Health, Leasing, Management, Profiles, Protocol, Resilience and Testing sources and leaves the template-parsing projects out, so that a moved
 	/// folder cannot make the rule pass on an empty set.
 	/// </summary>
 	[Fact]
@@ -71,6 +71,7 @@ public partial class ReflectionScanTests
 		Assert.Contains("src/nettiller/Governance/DenyLists/DenyListsBuilderExtensions.cs", sources.Keys);
 		Assert.Contains("src/nettiller/Governance/PolicyEngine/PolicyEngineBuilderExtensions.cs", sources.Keys);
 		Assert.Contains("src/nettiller/Leasing/InMemory/InMemoryLeaseStore.cs", sources.Keys);
+		Assert.Contains("src/nettiller/Management/Archive/ConfigArchiver.cs", sources.Keys);
 		Assert.Contains("src/nettiller/Profiles/Port/PortStateProfile.cs", sources.Keys);
 		Assert.Contains("src/nettiller/Protocol/Ssh/SshOptions.cs", sources.Keys);
 		Assert.Contains("src/nettiller/Protocol/Telnet/TelnetCodec.cs", sources.Keys);
@@ -83,6 +84,7 @@ public partial class ReflectionScanTests
 		Assert.Contains("src/nettiller/Governance/DenyLists/NetTiller.Governance.DenyLists.csproj", projectFiles.Keys);
 		Assert.Contains("src/nettiller/Governance/PolicyEngine/NetTiller.Governance.PolicyEngine.csproj", projectFiles.Keys);
 		Assert.Contains("src/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.csproj", projectFiles.Keys);
+		Assert.Contains("src/nettiller/Management/Archive/NetTiller.Management.Archive.csproj", projectFiles.Keys);
 		Assert.Contains("src/nettiller/Profiles/NetTiller.Profiles.csproj", projectFiles.Keys);
 		Assert.Contains("src/nettiller/Testing/NetTiller.Testing.csproj", projectFiles.Keys);
 		Assert.DoesNotContain(sources.Keys, static path => path.StartsWith("src/nettiller/Templates/", StringComparison.Ordinal));

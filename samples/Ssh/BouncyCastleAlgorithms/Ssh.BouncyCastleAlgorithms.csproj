@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Ssh.BouncyCastleAlgorithms
+	Algorithms the SSH libraries do not ship, supplied the way another company would: the project references Ssh.Abstractions, Ssh.Protocol and BouncyCastle.Cryptography, and every SSH type it uses is public.
+	Only the primitives of BouncyCastle are used; the SSH formats are written from their specifications. It is a sample, not reviewed cryptography, and not a package.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Sample SSH algorithms on BouncyCastle primitives: curve25519-sha256, diffie-hellman-group14-sha256, ssh-ed25519 and chacha20-poly1305.</Description>
+		<!-- samples/Directory.Build.props makes every sample a runnable host; this one is a library whose verbs a host calls on the SSH builder. -->
+		<OutputType>Library</OutputType>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="BouncyCastle.Cryptography" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\ssh\Abstractions\Ssh.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Protocol\Ssh.Protocol.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Ssh.BouncyCastleAlgorithms" />
+	</ItemGroup>
+</Project>

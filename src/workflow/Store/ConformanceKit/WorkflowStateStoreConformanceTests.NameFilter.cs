@@ -19,7 +19,7 @@ public abstract partial class WorkflowStateStoreConformanceTests
 	private const string NAME_FILTER_SKIP = "The store does not declare IWorkflowNameFilteringStore, so it promises no name filtering.";
 
 	/// <summary>Gets the pattern lists the restricted cases run under, with the patterns joined by <c>|</c> and no text for an empty list.</summary>
-	/// <value>One row per list: single and several patterns, <c>?</c>, a list that allows the entity call name, one that never can, none that match, an empty one and the unrestricted one.</value>
+	/// <value>One row per list: single and several patterns, <c>?</c>, lists that name the entity call or the event relay and so must not allow it, a wildcard over both, none that match, an empty one and the unrestricted one.</value>
 	public static TheoryData<string> NamePatternLists =>
 	[
 		"Orders/*",
@@ -29,6 +29,7 @@ public abstract partial class WorkflowStateStoreConformanceTests
 		"Workflow/*",
 		"**",
 		"Workflow/EntityCall|Orders/*",
+		"Workflow/EventRelay|Orders/*",
 		"Nothing",
 		string.Empty,
 		"*",
@@ -135,6 +136,7 @@ public abstract partial class WorkflowStateStoreConformanceTests
 			("Orders/Ship", $"nf-approval-orders-{Guid.NewGuid():N}"),
 			("Billing/Invoice", $"nf-approval-billing-{Guid.NewGuid():N}"),
 			(WorkflowNamePatterns.ENTITY_CALL_WORKFLOW_NAME, $"nf-approval-call-{Guid.NewGuid():N}"),
+			(WorkflowNamePatterns.EVENT_RELAY_WORKFLOW_NAME, $"nf-approval-relay-{Guid.NewGuid():N}"),
 			("counter", $"@counter@{Guid.NewGuid():N}"),
 		];
 		Dictionary<string, (string Name, string InstanceId)> byApproval = [];
@@ -310,8 +312,8 @@ public abstract partial class WorkflowStateStoreConformanceTests
 	}
 
 	/// <summary>
-	/// Seeds completed instances of known names: workflows of several names, one named like the entity call, and two
-	/// entities, each created a few seconds after the last so that the default order is the order of the list.
+	/// Seeds completed instances of known names: workflows of several names, one named like the entity call, one like the
+	/// event relay, and two entities, each created a few seconds after the last so that the default order is the order of the list.
 	/// </summary>
 	private async Task<List<NamedSeed>> SeedNamedInstancesAsync()
 	{
@@ -325,6 +327,7 @@ public abstract partial class WorkflowStateStoreConformanceTests
 			("Billing/Invoice", $"nf-billing-2-{tag}"),
 			("Ledger/Sync", $"nf-ledger-1-{tag}"),
 			(WorkflowNamePatterns.ENTITY_CALL_WORKFLOW_NAME, $"nf-call-1-{tag}"),
+			(WorkflowNamePatterns.EVENT_RELAY_WORKFLOW_NAME, $"nf-relay-1-{tag}"),
 			("counter", $"@counter@{tag}"),
 			("ledger", $"@ledger@{tag}"),
 			("counter", $"@counter@live-{tag}"),

@@ -75,6 +75,7 @@ public sealed partial class WorkflowUiRegistrationTests
 				"workflow/hubs/default/instances",
 				"workflow/hubs/default/runs",
 				"workflow/hubs/default/entities",
+				"workflow/hubs/default/schedules",
 				"workflow/hubs/default/workers",
 				"workflow/admin/hubs",
 				"workflow/admin/keys",
@@ -87,13 +88,14 @@ public sealed partial class WorkflowUiRegistrationTests
 				WorkflowUiPermissions.INSTANCES,
 				WorkflowUiPermissions.RUNS,
 				WorkflowUiPermissions.ENTITIES,
+				WorkflowUiPermissions.SCHEDULES,
 				WorkflowUiPermissions.WORKERS,
 				WorkflowUiPermissions.ADMIN_HUBS,
 				WorkflowUiPermissions.ADMIN_KEYS,
 				WorkflowUiPermissions.ADMIN_MAINTENANCE,
 			],
 			module.NavItems.Select(static item => item.RequiredPermission));
-		Assert.Equal([true, false, false, false, false, false, false, false], module.NavItems.Select(static item => item.MatchExact));
+		Assert.Equal([true, false, false, false, false, false, false, false, false], module.NavItems.Select(static item => item.MatchExact));
 		Assert.Equal(["_content/GoldBull.Workflow.Ui/workflow-ui.css"], module.StyleSheets);
 	}
 
@@ -128,6 +130,8 @@ public sealed partial class WorkflowUiRegistrationTests
 				"/ops/wf/hubs/{Hub}/instances",
 				"/ops/wf/hubs/{Hub}/instances/{*InstanceId}",
 				"/ops/wf/hubs/{Hub}/runs",
+				"/ops/wf/hubs/{Hub}/schedules",
+				"/ops/wf/hubs/{Hub}/schedules/{*ScheduleId}",
 				"/ops/wf/hubs/{Hub}/start",
 				"/ops/wf/hubs/{Hub}/workers",
 			],
@@ -152,7 +156,7 @@ public sealed partial class WorkflowUiRegistrationTests
 		Assert.Contains("/hubs", templates);
 		Assert.Contains("/hubs/{Hub}", templates);
 		Assert.DoesNotContain("/", templates);
-		Assert.Equal(13, templates.Length);
+		Assert.Equal(15, templates.Length);
 	}
 
 	[Fact]
@@ -200,6 +204,7 @@ public sealed partial class WorkflowUiRegistrationTests
 				"ops/wf/hubs/default/instances",
 				"ops/wf/hubs/default/runs",
 				"ops/wf/hubs/default/entities",
+				"ops/wf/hubs/default/schedules",
 				"ops/wf/hubs/default/workers",
 				"ops/wf/admin/hubs",
 				"ops/wf/admin/keys",
@@ -341,7 +346,7 @@ public sealed partial class WorkflowUiRegistrationTests
 		UiModule module = Assert.Single(provider.GetServices<UiModule>());
 
 		Assert.Equal(
-			["workflow", "workflow", "workflow", "workflow", "workflow", "workflow/admin/hubs", "workflow/admin/keys", "workflow/admin/maintenance"],
+			["workflow", "workflow", "workflow", "workflow", "workflow", "workflow", "workflow/admin/hubs", "workflow/admin/keys", "workflow/admin/maintenance"],
 			module.NavItems.Select(static item => item.Href));
 		Assert.All(module.Commands, static command => Assert.Equal("workflow", command.Href));
 	}

@@ -12,7 +12,8 @@ namespace GoldBull.Workflow.Store;
 /// (inherited from <see cref="PostgreSqlWorkflowStateStore"/>) with dispatch/queue mechanics, plus the optional
 /// <see cref="IWorkAvailableSignal"/>, <see cref="IWorkflowStoreMaintenance"/>,
 /// <see cref="IWorkflowApprovalStore"/>, <see cref="IWorkflowStepQueueStore"/>, <see cref="IWorkflowLogStore"/>,
-/// <see cref="IWorkflowWorkerRegistry"/> and <see cref="IWorkflowChangeFeed"/> capabilities.
+/// <see cref="IWorkflowWorkerRegistry"/>, <see cref="IWorkflowChangeFeed"/> and <see cref="IWorkflowScheduleStore"/>
+/// capabilities.
 /// </summary>
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes",
 	Justification = "This class is instantiated via dependency injection and registered as IWorkflowStore, so it is not actually unused.")]

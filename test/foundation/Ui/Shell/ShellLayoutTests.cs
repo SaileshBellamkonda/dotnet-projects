@@ -10,6 +10,7 @@ using Lumeo.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 
 namespace GoldBull.Ui.Shell;
 
@@ -260,6 +261,105 @@ public sealed class ShellLayoutTests : ShellTestContext
 		AssertNavigation(layout, open: true);
 	}
 
+	// The script holds the keyboard only for a drawer that covers the page. What it does with it needs a browser.
+	[Fact]
+	public async Task TheScript_HoldsTheDrawer_OnlyWhileItCoversThePage()
+	{
+		SetRendererInfo(new RendererInfo("Server", isInteractive: true));
+		IRenderedComponent<ShellLayout> layout = RenderLayout();
+		await ResizeAsync(layout, 1200).ConfigureAwait(true);
+		Assert.Empty(Script.Invocations["holdDrawer"]);
+
+		await ResizeAsync(layout, 400).ConfigureAwait(true);
+		await layout.Find("[data-testid=nav-toggle]").ClickAsync(new()).ConfigureAwait(true);
+		await layout.WaitForAssertionAsync(() => Assert.Single(Script.Invocations["holdDrawer"])).ConfigureAwait(true);
+
+		// What the script calls for Escape.
+		await layout.InvokeAsync(layout.Instance.CloseNavigationAsync).ConfigureAwait(true);
+		await layout.WaitForAssertionAsync(() => AssertNavigation(layout, open: false)).ConfigureAwait(true);
+	}
+
+	[Fact]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Releasing the module is what the component under test has to do.")]
+	public async Task AScriptThatArrivesAfterTheLayoutIsGone_IsReleasedAndAskedNothing()
+	{
+		ImportHandler import = new();
+		JSInterop.AddInvocationHandler(import);
+		SetRendererInfo(new RendererInfo("Server", isInteractive: true));
+		IRenderedComponent<ShellLayout> layout = RenderLayout();
+		await ResizeAsync(layout, 400).ConfigureAwait(true);
+		await layout.Find("[data-testid=nav-toggle]").ClickAsync(new()).ConfigureAwait(true);
+		await DisposeComponentsAsync().ConfigureAwait(true);
+		RecordingModule module = new();
+
+		import.SetResult(module);
+
+		await module.Released.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true);
+		Assert.DoesNotContain("holdDrawer", module.Calls);
+	}
+
+	[Fact]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Releasing them is what the component under test has to do.")]
+	public async Task DisposingTheLayout_ReleasesTheHeldDrawerAndTheScript_Once()
+	{
+		RecordingModule hold = new();
+		RecordingModule module = new() { Hold = hold };
+		IRenderedComponent<ShellLayout> layout = await HoldTheDrawerAsync(module).ConfigureAwait(true);
+
+		await layout.InvokeAsync(async () => await layout.Instance.DisposeAsync().ConfigureAwait(true)).ConfigureAwait(true);
+		await layout.InvokeAsync(async () => await layout.Instance.DisposeAsync().ConfigureAwait(true)).ConfigureAwait(true);
+
+		Assert.Equal(["dispose"], hold.Calls);
+		Assert.True(hold.Released.IsCompletedSuccessfully);
+		Assert.True(module.Released.IsCompletedSuccessfully);
+	}
+
+	[Fact]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Releasing them is what the component under test has to do.")]
+	public async Task DisposingTheLayout_AfterTheCircuitIsGone_DoesNotFail()
+	{
+		RecordingModule hold = new() { Failure = new JSDisconnectedException("gone") };
+		IRenderedComponent<ShellLayout> layout = await HoldTheDrawerAsync(new() { Hold = hold }).ConfigureAwait(true);
+
+		await layout.InvokeAsync(async () => await layout.Instance.DisposeAsync().ConfigureAwait(true)).ConfigureAwait(true);
+
+		Assert.Equal(["dispose"], hold.Calls);
+	}
+
+	[Fact]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "bUnit keeps the handler as long as the test context lives.")]
+	public async Task AScriptThatFailsToLoad_LeavesTheDrawerToItsButton()
+	{
+		ImportHandler import = new();
+		JSInterop.AddInvocationHandler(import);
+		import.SetException(new JSException("no script"));
+		SetRendererInfo(new RendererInfo("Server", isInteractive: true));
+		IRenderedComponent<ShellLayout> layout = RenderLayout();
+		await ResizeAsync(layout, 400).ConfigureAwait(true);
+
+		await layout.Find("[data-testid=nav-toggle]").ClickAsync(new()).ConfigureAwait(true);
+		AssertNavigation(layout, open: true);
+		await layout.Find("[data-testid=nav-toggle]").ClickAsync(new()).ConfigureAwait(true);
+
+		AssertNavigation(layout, open: false);
+	}
+
+	// Opens the drawer of a narrow screen, so that the layout asks the module to hold it.
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "bUnit keeps the handler as long as the test context lives.")]
+	private async Task<IRenderedComponent<ShellLayout>> HoldTheDrawerAsync(RecordingModule module)
+	{
+		ImportHandler import = new();
+		JSInterop.AddInvocationHandler(import);
+		import.SetResult(module);
+		SetRendererInfo(new RendererInfo("Server", isInteractive: true));
+		IRenderedComponent<ShellLayout> layout = RenderLayout();
+		await ResizeAsync(layout, 400).ConfigureAwait(true);
+		await layout.Find("[data-testid=nav-toggle]").ClickAsync(new()).ConfigureAwait(true);
+		await layout.WaitForAssertionAsync(() => Assert.Contains("holdDrawer", module.Calls)).ConfigureAwait(true);
+
+		return layout;
+	}
+
 	// The sidebar of Lumeo would take Ctrl+B, which a text field uses.
 	[Fact]
 	public void TheLayout_TakesNoShortcutForTheNavigation()
@@ -351,6 +451,48 @@ public sealed class ShellLayoutTests : ShellTestContext
 	}
 
 	private sealed class PlainShell : ShellTestContext;
+
+	// bUnit sets up a module only with its import already done, so the import gets a handler that waits for the test.
+	private sealed class ImportHandler() : JSRuntimeInvocationHandler<IJSObjectReference>(
+		static invocation => invocation.Identifier == "import" && Equals(invocation.Arguments[0], "./_content/GoldBull.Ui.Shell/shell.js"),
+		isCatchAllHandler: false);
+
+	// Stands for the module of the script: notes what it is asked, and says when it was released.
+	private sealed class RecordingModule : IJSObjectReference
+	{
+		private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public Task Released => _released.Task;
+
+		public ConcurrentQueue<string> Calls { get; } = new();
+
+		// What holdDrawer answers with, and what every call fails with.
+		public IJSObjectReference? Hold { get; init; }
+
+		public Exception? Failure { get; init; }
+
+		public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
+		{
+			Calls.Enqueue(identifier);
+
+			if (Failure is not null)
+			{
+				return ValueTask.FromException<TValue>(Failure);
+			}
+
+			return ValueTask.FromResult(identifier == "holdDrawer" ? (TValue)Hold! : default!);
+		}
+
+		public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+			=> InvokeAsync<TValue>(identifier, args);
+
+		public ValueTask DisposeAsync()
+		{
+			_released.TrySetResult();
+
+			return ValueTask.CompletedTask;
+		}
+	}
 
 	[SuppressMessage("Performance", "CA1812", Justification = "Named by the tests.")]
 	private sealed class ItemA : ComponentBase
