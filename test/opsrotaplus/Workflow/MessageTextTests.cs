@@ -97,6 +97,7 @@ public sealed class MessageTextTests
 	}
 
 	[Theory]
+	[InlineData("""["alertname"]""")]
 	[InlineData("""{"host":"db-1","summary":"not where a source writes it"}""")]
 	[InlineData("""{"labels":"alertname","annotations":[1],"members":{"status":"firing"}}""")]
 	[InlineData("""{"labels":{"alertname":5},"annotations":{"summary":" "},"members":[1,{"status":"firing","labels":null}]}""")]
@@ -116,6 +117,37 @@ public sealed class MessageTextTests
 		AlertMessage message = await ComposeDataAsync(channel, new JsonObject { ["labels"] = new JsonObject { ["alertname"] = name } }).ConfigureAwait(true);
 
 		Assert.EndsWith(": " + expected, message.Subject, StringComparison.Ordinal);
+	}
+
+	// Only what fakes a line, a direction or a voice call is replaced; a name in any script stays as it is.
+	[Fact]
+	public async Task ANameInAnotherScript_IsKept()
+	{
+		const string name = "Диск заполнен 磁盘已满 \u3000 قرص";
+
+		AlertMessage message = await ComposeDataAsync(NotificationType.Sms, new JsonObject { ["labels"] = new JsonObject { ["alertname"] = name } }).ConfigureAwait(true);
+
+		Assert.EndsWith(": " + name, message.Subject, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task APurposeThatIsNone_IsRefused()
+	{
+		Alert alert = new()
+		{
+			Id = Guid.CreateVersion7(),
+			AssignmentGroupId = Guid.CreateVersion7(),
+			DedupKey = "disk-full",
+			Status = AlertStatus.Open,
+			RunNumber = 1,
+			Severity = AlertSeverity.High,
+			Data = new JsonObject(),
+			OpenedAt = DateTime.UnixEpoch,
+		};
+
+		await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => new OpsRotaPlusMessageComposer()
+			.ComposeAsync(alert, 1, Guid.Empty, NotificationType.Email, (AlertNotificationPurpose)int.MaxValue, TestContext.Current.CancellationToken))
+			.ConfigureAwait(true);
 	}
 
 	[Fact]
