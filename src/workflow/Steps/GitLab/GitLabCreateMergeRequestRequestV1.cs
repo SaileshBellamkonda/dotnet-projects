@@ -14,10 +14,15 @@ namespace GoldBull.Workflow.Steps.GitLab;
 /// <param name="SourceBranch">The branch with the changes.</param>
 /// <param name="TargetBranch">The branch that the changes go into.</param>
 /// <param name="Description">The text of the merge request as Markdown.</param>
+/// <param name="AllowQuickActions">
+/// Whether a line of the text that starts with <c>/</c> is sent as it is, so that GitLab runs it as a quick action with the rights of the token.
+/// Without it such a line is sent with <c>\</c> before the <c>/</c> and shows as text.
+/// </param>
 public sealed record GitLabCreateMergeRequestRequestV1(
 	[ConnectionName("gitlab")] string Connection,
 	string Project,
 	string Title,
 	string SourceBranch,
 	string TargetBranch,
-	string? Description = null) : BaseInput;
+	string? Description = null,
+	bool AllowQuickActions = false) : BaseInput;

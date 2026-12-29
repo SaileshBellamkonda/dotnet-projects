@@ -68,9 +68,12 @@ internal sealed partial class GitLabSteps
 			return Opened(new GitLabReply<GitLabMergeReply>(found, open.Redaction), call, alreadyExisted: true);
 		}
 
+		string? description = request.Description is null
+			? null
+			: GitLabQuickActions.Apply(request.Description, request.AllowQuickActions);
 		GitLabReply<GitLabMergeReply?> created = await Client.SendAsync(
 			call, HttpMethod.Post, merges,
-			new GitLabNewMerge(request.Title, request.SourceBranch, request.TargetBranch, request.Description),
+			new GitLabNewMerge(request.Title, request.SourceBranch, request.TargetBranch, description),
 			GitLabJsonContext.Default.GitLabNewMerge, GitLabJsonContext.Default.GitLabMergeReply, cancellationToken).ConfigureAwait(false);
 		return created.Body is { } merge
 			? Opened(new GitLabReply<GitLabMergeReply>(merge, created.Redaction), call, alreadyExisted: false)

@@ -16,10 +16,15 @@ namespace GoldBull.Workflow.Steps.GitLab;
 /// <param name="IdempotencyKey">
 /// A key that names this note, or <see langword="null"/> for none. With one, a later run of the step finds what it created before and creates nothing.
 /// </param>
+/// <param name="AllowQuickActions">
+/// Whether a line of the text that starts with <c>/</c> is sent as it is, so that GitLab runs it as a quick action with the rights of the token.
+/// Without it such a line is sent with <c>\</c> before the <c>/</c> and shows as text.
+/// </param>
 public sealed record GitLabAddNoteRequestV1(
 	[ConnectionName("gitlab")] string Connection,
 	string Project,
 	GitLabNoteTarget Target,
 	long Iid,
 	string Body,
-	string? IdempotencyKey = null) : BaseInput;
+	string? IdempotencyKey = null,
+	bool AllowQuickActions = false) : BaseInput;

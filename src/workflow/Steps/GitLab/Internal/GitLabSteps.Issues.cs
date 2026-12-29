@@ -90,7 +90,9 @@ internal sealed partial class GitLabSteps
 		ArgumentException.ThrowIfNullOrWhiteSpace(request.Title);
 		string issues = GitLabPaths.Project(request.Project) + "/issues";
 		string? labels = Joined(request.Labels);
-		string? description = request.Description is null ? null : GitLabMarker.Break(request.Description);
+		string? description = request.Description is null
+			? null
+			: GitLabQuickActions.Apply(GitLabMarker.Break(request.Description), request.AllowQuickActions);
 
 		if (request.IdempotencyKey is { } key)
 		{
@@ -166,7 +168,7 @@ internal sealed partial class GitLabSteps
 			_ => throw new ArgumentException("A note is added to an issue or a merge request.", nameof(request)),
 		};
 		string notes = ItemPath(request.Project, kind, request.Iid) + "/notes";
-		string body = GitLabMarker.Break(request.Body);
+		string body = GitLabQuickActions.Apply(GitLabMarker.Break(request.Body), request.AllowQuickActions);
 
 		if (request.IdempotencyKey is { } key)
 		{
