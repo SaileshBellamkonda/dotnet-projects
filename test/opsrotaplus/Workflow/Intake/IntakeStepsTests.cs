@@ -303,6 +303,30 @@ public sealed class IntakeStepsTests
 		Assert.Equal(3, alert.Data["memberCount"]!.GetValue<int>());
 	}
 
+	// With one alert per item, an item the delivery lists as resolved is resolved; only the items it cut are unknown.
+	[Fact]
+	public async Task ATruncatedResolvedDelivery_WithOneAlertPerItem_ResolvesWhatItLists()
+	{
+		IntakeHost host = await HostAsync(intake: options =>
+		{
+			AlertSourceOptions source = IntakeHost.Source(IntakeHost.GroupId);
+			source.GroupBy = AlertGrouping.Alert;
+			options.Sources["split"] = source;
+		});
+		await using ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
+		await host.DeliverAsync(Deliveries.Group(Deliveries.Member("a"), Deliveries.Member("b")), "split");
+
+		ApplyAlertResultV1 result = await host.DeliverAsync(Deliveries.Group(2, Deliveries.Member("a", firing: false)), "split");
+		ApplyAlertResultV1 late = await host.DeliverAsync(Deliveries.Group(2, Deliveries.Member("a")), "split");
+
+		Assert.Equal(1, result.Resolved);
+		Assert.Equal((0, 1), (late.Opened, late.Ignored));
+		Alert resolved = Assert.Single(host.Alerts.Alerts, alert => alert.Status == AlertStatus.Resolved);
+		Assert.Equal(1, resolved.Data["memberCount"]!.GetValue<int>());
+		Assert.False(resolved.Data["truncated"]!.GetValue<bool>());
+		Assert.Single(host.Alerts.Alerts, alert => alert.Status == AlertStatus.Open);
+	}
+
 	[Fact]
 	public async Task AnUnroutableFiringAlert_FailsAfterTheRoutableOnesAreOpened()
 	{

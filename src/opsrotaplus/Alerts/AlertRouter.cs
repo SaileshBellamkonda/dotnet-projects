@@ -23,7 +23,8 @@ public static class AlertRouter
 	/// <returns>The alerts and the rules that could not be evaluated.</returns>
 	/// <remarks>
 	/// The rules read <c>{"labels": {...}}</c>, the same path as in the alert data. A rule that cannot be evaluated
-	/// matches nothing.
+	/// matches nothing. With <see cref="AlertGrouping.Alert"/> no alert counts the ones the sender cut from the delivery
+	/// (<see cref="AlertSignalV1.TruncatedCount"/>), so what the delivery lists as resolved can be resolved.
 	/// </remarks>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="signal"/> or <paramref name="source"/> is <see langword="null"/>.</exception>
 	public static AlertRouteResultV1 Route(AlertSignalV1 signal, AlertSourceOptions source)
@@ -54,7 +55,10 @@ public static class AlertRouter
 					Status = first.Status,
 					Labels = first.Labels,
 					Annotations = first.Annotations,
-					Members = [.. alert]
+					Members = [.. alert],
+
+					// The alerts the sender cut are others; counted here, what this delivery resolves would never be resolved.
+					TruncatedCount = 0
 				};
 
 				routes.Add(RouteOne(part, DedupKey("member", signal.Source, alert.Key), source, rules, invalid));

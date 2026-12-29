@@ -126,6 +126,19 @@ public sealed class AlertRouterTests
 		Assert.NotEqual(routes[0].DedupKey, routes[1].DedupKey);
 	}
 
+	// The cut alerts are others; an alert of its own holds its member in full, so nothing of it was lost.
+	[Fact]
+	public void Route_GroupByAlert_NoAlertCountsTheAlertsTheSenderCut()
+	{
+		AlertSignalV1 signal = Signal("alertmanager-mixed") with { TruncatedCount = 7 };
+
+		IReadOnlyList<AlertRouteV1> split = AlertRouter.Route(signal, new() { GroupBy = AlertGrouping.Alert }).Routes;
+		AlertRouteV1 grouped = Assert.Single(AlertRouter.Route(signal, new()).Routes);
+
+		Assert.All(split, route => Assert.Equal(0, route.Signal.TruncatedCount));
+		Assert.Equal(7, grouped.Signal.TruncatedCount);
+	}
+
 	[Fact]
 	public void Route_GroupByAlert_MembersWithOneFingerprintShareAnAlert()
 	{

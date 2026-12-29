@@ -69,10 +69,15 @@ Use the hook above with a source of format `Alertmanager` (payload version 4).
 A body above `MaxBodyBytes` of the hook (1 MiB, at most 4 MiB) is refused with `413` and not sent again, so the alert is
 lost. Set `max_alerts` so that a full group stays below it, and set it above the largest group you expect.
 
-**A resolved delivery that says alerts were cut keeps the alert open.** Alertmanager works out the status after it cut the
-group, so an alert that was cut may still be firing. If every delivery of a group is cut, somebody has to resolve its
-alert by hand. The same holds for a delivery with more than 500 alerts, of which the service keeps 500. Group by more
-labels when groups get that large.
+**With `GroupBy: Group`, a resolved delivery that says alerts were cut keeps the alert open.** Alertmanager works out the
+status after it cut the group, so an alert that was cut may still be firing. If every delivery of a group is cut, somebody
+has to resolve its alert by hand.
+
+**With `GroupBy: Alert`, a cut delivery resolves the alerts it lists as resolved.** An alert that was cut stays open until
+a delivery lists it as resolved, or somebody resolves it.
+
+The same holds for a delivery with more than 500 alerts, of which the service keeps 500. Group by more labels when groups
+get that large.
 
 ## Grafana
 
