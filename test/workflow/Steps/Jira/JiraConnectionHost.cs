@@ -53,7 +53,7 @@ internal sealed class JiraConnectionHost : IDisposable
 		services.AddSingleton<IConfiguration>(configuration);
 		services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(new QueueLogger(Logs)));
 		services.AddConnections(configuration);
-		new RecordingStepWorkerBuilder(services).AddJiraSteps();
+		new RecordingStepWorkerBuilder(services).AddJiraSteps().AddJiraServiceDeskSteps();
 		_services = services.BuildServiceProvider();
 		Client = new JiraClient(
 			_services.GetRequiredService<IConnectionSource>(),
@@ -71,6 +71,8 @@ internal sealed class JiraConnectionHost : IDisposable
 	public JiraClient Client { get; }
 
 	public IJiraSteps Steps => _services.GetRequiredService<IJiraSteps>();
+
+	public IJiraServiceDeskSteps ServiceDesk => _services.GetRequiredService<IJiraServiceDeskSteps>();
 
 	public static CancellationToken Cancel => TestContext.Current.CancellationToken;
 

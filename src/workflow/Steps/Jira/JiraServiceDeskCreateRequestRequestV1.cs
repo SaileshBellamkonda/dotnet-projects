@@ -13,8 +13,9 @@ namespace GoldBull.Workflow.Steps.Jira;
 /// <param name="RequestTypeId">The id of the request type.</param>
 /// <param name="Summary">The summary, of one line.</param>
 /// <param name="Description">The description as plain text, or <see langword="null"/> for none.</param>
-/// <param name="IdempotencyKey">A key that names this request, or <see langword="null"/> for none. With one, a later run of the step finds what it
-/// created before and creates nothing.</param>
+/// <param name="IdempotencyKey">A key that names this request of the service desk, or <see langword="null"/> for none. With one, the request type
+/// needs the field <c>Labels</c>, and a later run of the step returns the request it created before. A run right after one whose answer was lost
+/// can miss that request, because the search of Jira can lag behind.</param>
 public sealed record JiraServiceDeskCreateRequestRequestV1(
 	[ConnectionName("jira")] string Connection,
 	string ServiceDeskId,

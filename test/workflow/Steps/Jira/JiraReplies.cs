@@ -35,6 +35,9 @@ internal sealed partial class TestJsonContext : JsonSerializerContext;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Matches this repo's UPPER_SNAKE_CASE convention for const fields.")]
 internal static class JiraReplies
 {
+	/// <summary>The name of the connection of the test hosts.</summary>
+	public const string CONNECTION = "jira";
+
 	public const string ISSUE_PATH = "rest/api/3/issue/OPS-12";
 
 	public const string ISSUE = """{"id":"10012","key":"OPS-12","fields":{"summary":"Found a bug"}}""";

@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Text;
-
 namespace GoldBull.Workflow.Steps.Jira.Internal;
 
 /// <summary>The issue and search steps.</summary>
@@ -17,11 +15,6 @@ internal sealed partial class JiraSteps
 	private const string UPDATE_ISSUE_STEP = "Jira/UpdateIssue";
 
 	private const string SEARCH_ISSUES_STEP = "Jira/SearchIssues";
-
-	private const string SEARCH_PATH = "rest/api/3/search/jql?jql=";
-
-	// The most issues with the label of one key that are looked at
-	private const int MARKED_ISSUES = 50;
 
 	/// <inheritdoc />
 	public Task<JiraCreateIssueResultV1> CreateIssueV1Async(
@@ -58,12 +51,6 @@ internal sealed partial class JiraSteps
 		JiraCall call = new(SEARCH_ISSUES_STEP, request.Connection, context?.StepName);
 		return RunAsync(call, "step.jira_search_issues", () => SearchAsync(request, call, cancellationToken), cancellationToken);
 	}
-
-	// A text of workflow input inside a JQL string, which it cannot end
-	private static string Quoted(string value)
-		=> $"\"{value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal)}\"";
-
-	private static string Required(string? value, JiraCall call) => string.IsNullOrEmpty(value) ? throw JiraClient.NoResult(call) : value;
 
 	private async Task<JiraCreateIssueResultV1> CreateAsync(
 		JiraCreateIssueRequestV1 request, JiraCall call, CancellationToken cancellationToken)
@@ -107,24 +94,9 @@ internal sealed partial class JiraSteps
 	// The issue of the project that the account of the connection created with the label of a key, or null
 	private async Task<JiraCreateIssueResultV1?> FindAsync(string project, string marker, JiraCall call, CancellationToken cancellationToken)
 	{
-		string account = await Identities.GetAsync(Client, call, cancellationToken).ConfigureAwait(false);
-		string jql = $"project = {Quoted(project)} AND labels = {Quoted(marker)} AND creator = currentUser() ORDER BY created ASC";
-		StringBuilder path = new(SEARCH_PATH + Uri.EscapeDataString(jql));
-		_ = path.Append(CultureInfo.InvariantCulture, $"&maxResults={MARKED_ISSUES}&fields=summary,status,labels,creator");
-		foreach (long id in Recent.Get(call.Connection))
-		{
-			_ = path.Append(CultureInfo.InvariantCulture, $"&reconcileIssues={id}");
-		}
-
-		JiraReply<JiraSearchReply> reply = await Client
-			.GetAsync(call, path.ToString(), JiraJsonContext.Default.JiraSearchReply, cancellationToken)
-			.ConfigureAwait(false);
-
-		// The query is checked against what each issue says, since only an own issue may stand for the one to create
-		JiraIssueReply? found = (reply.Body.Issues ?? throw JiraClient.NoResult(call)).FirstOrDefault(issue
-			=> string.Equals(issue.Fields?.Creator?.AccountId, account, StringComparison.Ordinal)
-				&& issue.Fields?.Labels?.Contains(marker, StringComparer.Ordinal) == true);
-		if (found is null)
+		JiraReply<JiraIssueReply?> reply = await FindMarkedAsync(
+			$"project = {Quoted(project)} AND ", marker, "summary,status,labels,creator", call, cancellationToken).ConfigureAwait(false);
+		if (reply.Body is not { } found)
 		{
 			return null;
 		}
@@ -196,7 +168,7 @@ internal sealed partial class JiraSteps
 
 		int most = Math.Min(request.MaxResults, JiraLimits.MAX_ITEMS);
 		string path = string.Create(
-			CultureInfo.InvariantCulture, $"{SEARCH_PATH}{Uri.EscapeDataString(request.Jql)}&maxResults={most}&fields=summary,status");
+			CultureInfo.InvariantCulture, $"rest/api/3/search/jql?jql={Uri.EscapeDataString(request.Jql)}&maxResults={most}&fields=summary,status");
 		if (request.NextPageToken is { Length: > 0 } token)
 		{
 			path += "&nextPageToken=" + Uri.EscapeDataString(token);

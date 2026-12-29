@@ -79,7 +79,8 @@ internal sealed record JiraPropertyReply(string? Key);
 /// <param name="Id">The id.</param>
 /// <param name="Author">The account that added it.</param>
 /// <param name="Properties">Its properties, which only <c>comment/list</c> gives.</param>
-internal sealed record JiraCommentReply(string? Id, JiraUserReply? Author, List<JiraPropertyReply>? Properties);
+/// <param name="JsdPublic">Whether a customer of a service desk sees it.</param>
+internal sealed record JiraCommentReply(string? Id, JiraUserReply? Author, List<JiraPropertyReply>? Properties, bool? JsdPublic);
 
 /// <summary>A page of the comments of an issue.</summary>
 /// <param name="Comments">The comments.</param>

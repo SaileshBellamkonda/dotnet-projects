@@ -60,8 +60,11 @@ public static class WorkflowStepsJiraWorkerBuilderExtensions
 		ArgumentNullException.ThrowIfNull(builder);
 
 		string? key = Register(builder, serviceKey, SERVICE_DESK_STEP_PREFIX);
-		builder.Services.TryAddKeyedTransient<IJiraServiceDeskSteps>(
-			key, static (provider, _) => new JiraServiceDeskSteps(Client<JiraServiceDeskSteps>(provider)));
+		builder.Services.TryAddKeyedTransient<IJiraServiceDeskSteps>(key, static (provider, _) => new JiraServiceDeskSteps(
+			Client<JiraServiceDeskSteps>(provider),
+			provider.GetRequiredService<JiraIdentities>(),
+			provider.GetRequiredService<JiraRecentIssues>(),
+			provider.GetService<IMeterFactory>()));
 
 		return builder.AddAnnotatedStepsFromInterface<IJiraServiceDeskSteps>(serviceKey);
 	}

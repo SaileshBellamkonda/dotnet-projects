@@ -45,7 +45,7 @@ public interface IJiraServiceDeskSteps
 	Task<JiraServiceDeskAddCommentResultV1> AddCommentV1Async(
 		JiraServiceDeskAddCommentRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default);
 
-	/// <summary>Moves a customer request through one of its transitions.</summary>
+	/// <summary>Moves a customer request through one of its customer transitions.</summary>
 	/// <param name="request">The input of the step.</param>
 	/// <param name="context">The context of the step run, whose step name the connection is checked against, or <see langword="null"/>.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>

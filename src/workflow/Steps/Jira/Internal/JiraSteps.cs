@@ -13,48 +13,5 @@ namespace GoldBull.Workflow.Steps.Jira.Internal;
 /// <param name="recent">Knows the issues that this process created, for that search.</param>
 /// <param name="meterFactory">Makes the meter of the counters, or <see langword="null"/> for the shared one.</param>
 internal sealed partial class JiraSteps(
-	JiraClient client, JiraIdentities identities, JiraRecentIssues recent, IMeterFactory? meterFactory) : IJiraSteps
-{
-	private readonly Meter _meter = meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance;
-
-	internal JiraClient Client { get; } = client;
-
-	internal JiraIdentities Identities { get; } = identities;
-
-	internal JiraRecentIssues Recent { get; } = recent;
-
-	// The path of an issue, with its key or id as one segment
-	private static string IssuePath(string issueKey) => "rest/api/3/issue/" + JiraPaths.Segment(issueKey);
-
-	private async Task<TResult> RunAsync<TResult>(JiraCall call, string counter, Func<Task<TResult>> run, CancellationToken cancellationToken)
-	{
-		UpDownCounter<long> active = _meter.CreateUpDownCounter<long>(counter + ".active");
-		_meter.CreateCounter<long>(counter + ".runs").Add(1);
-		active.Add(1);
-		try
-		{
-			return await run().ConfigureAwait(false);
-		}
-		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-		{
-			throw;
-		}
-		catch (Exception exception) when (exception is not (OutOfMemoryException or StackOverflowException))
-		{
-			_meter.CreateCounter<long>(counter + ".failures").Add(1);
-			if (exception is StepFailureException)
-			{
-				throw;
-			}
-
-			// These are written here or by the connection and quote nothing of the service; of any other only the type goes on.
-			throw exception is ConnectionException or ArgumentException or InvalidOperationException
-				? new StepFailureException(exception.Message, exception)
-				: new StepFailureException($"{call.Step} failed with {exception.GetType().Name}.", (FailureDetails?)null);
-		}
-		finally
-		{
-			active.Add(-1);
-		}
-	}
-}
+	JiraClient client, JiraIdentities identities, JiraRecentIssues recent, IMeterFactory? meterFactory)
+	: JiraStepsBase(client, identities, recent, meterFactory), IJiraSteps;

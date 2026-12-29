@@ -32,33 +32,6 @@ internal sealed partial class JiraSteps
 
 	private static string TransitionsPath(string issueKey) => IssuePath(issueKey) + "/transitions";
 
-	// The transition with this id, or else the only one with this name
-	private static JiraTransitionReply Picked(
-		IReadOnlyList<JiraTransitionReply> transitions, string named, JiraCall call, IConnectionRedaction redaction)
-	{
-		if (transitions.FirstOrDefault(transition => string.Equals(transition.Id, named, StringComparison.Ordinal)) is { } byId)
-		{
-			return byId;
-		}
-
-		List<JiraTransitionReply> byName = [.. transitions.Where(transition => string.Equals(transition.Name, named, StringComparison.OrdinalIgnoreCase))];
-		if (byName.Count == 1)
-		{
-			return byName[0];
-		}
-
-		// The ids and names are text of Jira: redacted before they are cut
-		string what = byName.Count == 0
-			? $"found no transition '{JiraText.Cut(named, JiraLimits.MAX_TEXT_LENGTH)}' that the issue can make. It can make: "
-				+ Listed(transitions.Select(static transition => $"{transition.Name} ({transition.Id})"))
-			: $"found more than one transition '{JiraText.Cut(named, JiraLimits.MAX_TEXT_LENGTH)}'. Give the id: "
-				+ Listed(byName.Select(static transition => transition.Id));
-		throw new StepFailureException($"{call.Step} through the connection '{call.Connection}' {what}.", (FailureDetails?)null);
-
-		string Listed(IEnumerable<string?> items)
-			=> string.Join(", ", items) is { Length: > 0 } list ? JiraText.Cut(redaction.Redact(list), JiraLimits.MAX_TEXT_LENGTH) : "none";
-	}
-
 	// The transitions that the account of the connection can make from the status of the issue
 	private async Task<JiraReply<IReadOnlyList<JiraTransitionReply>>> AvailableAsync(
 		string issueKey, JiraCall call, CancellationToken cancellationToken)

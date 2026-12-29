@@ -42,13 +42,15 @@ internal sealed class JiraStubHost : IDisposable, IConnectionSource, IConnection
 		services.AddSingleton<IConnectionHttpClientProvider>(this);
 		services.AddSingleton<IConnectionRedactor>(this);
 		services.AddSingleton<IConnectionSecrets>(this);
-		new RecordingStepWorkerBuilder(services).AddJiraSteps();
+		new RecordingStepWorkerBuilder(services).AddJiraSteps().AddJiraServiceDeskSteps();
 		_services = services.BuildServiceProvider();
 	}
 
 	public JiraClient Client { get; }
 
 	public IJiraSteps Steps => _services.GetRequiredService<IJiraSteps>();
+
+	public IJiraServiceDeskSteps ServiceDesk => _services.GetRequiredService<IJiraServiceDeskSteps>();
 
 	/// <summary>Sets the base address of the connection, before the first request.</summary>
 	public string Address

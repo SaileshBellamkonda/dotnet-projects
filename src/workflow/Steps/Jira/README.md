@@ -67,9 +67,22 @@ A connection test reads `rest/api/3/myself`, or the path that `TestPath` names.
 | `JiraServiceDesk/CreateRequest` | Creates a customer request. |
 | `JiraServiceDesk/GetRequest` | Reads a customer request. |
 | `JiraServiceDesk/AddComment` | Adds a comment to a request, which only agents see unless it is public. |
-| `JiraServiceDesk/Transition` | Moves a request through a transition. |
+| `JiraServiceDesk/Transition` | Moves a request through a customer transition. |
 
-On an issue of a service management project, the customer can see a comment that `Jira/AddComment` adds.
+On an issue of a service management project, the customer can see a comment that `Jira/AddComment` adds. For an
+internal note, use `JiraServiceDesk/AddComment`.
+
+## Text that Jira reads as markup
+
+Every description and comment is plain text. The platform API and the description of a new customer request take it as a
+document, so Jira shows it as it is written. A comment of the service desk API is read as wiki markup, so
+`JiraServiceDesk/AddComment` escapes it, which is not complete:
+
+- An address stays as it is and becomes a link to where it shows.
+- An emoticon without brackets, such as `:D`, and an issue key can be shown as a picture or a link.
+- The escaping follows the converter that Atlassian publishes for wiki markup. A site can read markup differently.
+
+The escaped text can hold the invisible character U+2060.
 
 ## Behavior
 
@@ -78,8 +91,15 @@ On an issue of a service management project, the customer can see a comment that
   Jira can lag behind a new issue, so a repeat soon after can still create a second one, and so can runs at the same
   time.
 - With an `IdempotencyKey`, `Jira/AddComment` looks for its comment among the 100 newest comments of the issue.
-- `Jira/Transition` takes the id of a transition or its name. A name that two transitions share is refused, and so is
-  one that the issue cannot make from its status.
+- With an `IdempotencyKey`, `JiraServiceDesk/CreateRequest` gives the request a label made from the service desk and
+  the key, and returns a request with that label that the account of the connection created. The request type needs the
+  field Labels, else the step fails and creates nothing. The search of Jira can lag behind a new request here too.
+- `JiraServiceDesk/AddComment` writes the label of an `IdempotencyKey` onto the comment after it added it, as the
+  service desk API takes none. A run whose answer was lost in between can add the comment again, as can one whose
+  account may not edit its own comments.
+- A comment that was to be internal and that Jira shows to the customer fails the step.
+- `Jira/Transition` and `JiraServiceDesk/Transition` take the id of a transition or its name. A name that two
+  transitions share is refused, and so is one that the issue cannot make from its status.
 - A write is sent again only when Jira refuses it for its rate. A delay that the step cannot wait out fails the step
   with the failure property `retryAfterSeconds`.
 - A credential that Jira does not take fails the step, also when Jira answers with status 200.
