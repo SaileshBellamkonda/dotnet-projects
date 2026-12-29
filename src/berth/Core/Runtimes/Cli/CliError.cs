@@ -131,7 +131,7 @@ internal static partial class CliError
 	[GeneratedRegex(@"no such network|network not found|network \S+ not found", OPTIONS)]
 	private static partial Regex MissingNetwork();
 
-	[GeneratedRegex(@"no such image|image '[^']*' not found|manifest unknown|manifest for \S+ not found|failed to resolve reference .*: not found|repository does not exist", OPTIONS)]
+	[GeneratedRegex(@"no such image|image '[^']*' not found|manifest unknown|manifest for \S+ not found|failed to resolve reference .*: not found|repository does not exist|image not available", OPTIONS)]
 	private static partial Regex MissingImage();
 
 	[GeneratedRegex(@"no such container|container '[^']*' not found|WSLC_E_CONTAINER_NOT_FOUND", OPTIONS)]

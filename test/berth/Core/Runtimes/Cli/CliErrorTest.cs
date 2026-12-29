@@ -20,6 +20,7 @@ public sealed class CliErrorTest
 	[InlineData(nameof(CliResource.Container), "Error response from daemon: No such image: alpine:3", typeof(GoldBull.Berth.Models.DockerImageNotFoundException))]
 	[InlineData(nameof(CliResource.Image), "Error: No such object: alpine:3", typeof(GoldBull.Berth.Models.DockerImageNotFoundException))]
 	[InlineData(nameof(CliResource.Image), "Image 'alpine:3' not found.", typeof(GoldBull.Berth.Models.DockerImageNotFoundException))]
+	[InlineData(nameof(CliResource.Container), "level=fatal msg=\"image not available: \\\"alpine:3\\\"\"", typeof(GoldBull.Berth.Models.DockerImageNotFoundException))]
 	[InlineData(nameof(CliResource.Image), "Error response from daemon: manifest for alpine:none not found: manifest unknown", typeof(GoldBull.Berth.Models.DockerImageNotFoundException))]
 	[InlineData(nameof(CliResource.Image), "Error response from daemon: pull access denied for x, repository does not exist or may require 'docker login'", typeof(GoldBull.Berth.Models.DockerImageNotFoundException))]
 	[InlineData(nameof(CliResource.Network), "Error response from daemon: network abc not found", typeof(GoldBull.Berth.Models.DockerNetworkNotFoundException))]

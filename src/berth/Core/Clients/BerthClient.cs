@@ -324,8 +324,22 @@ internal sealed class BerthClient : IBerthClient
 				.ConfigureAwait(false);
 		}
 
-		var id = await Container.RunAsync(configuration, ct)
-			.ConfigureAwait(false);
+		string id;
+
+		try
+		{
+			id = await Container.RunAsync(configuration, ct)
+				.ConfigureAwait(false);
+		}
+		catch (DockerImageNotFoundException) when (cachedImage is not null && configuration.ImagePullPolicy(null))
+		{
+			// nerdctl finds an image by its digest under another reference, but creates from the pulled one only.
+			await PullImageAsync(configuration.Image, ct)
+				.ConfigureAwait(false);
+
+			id = await Container.RunAsync(configuration, ct)
+				.ConfigureAwait(false);
+		}
 
 		// A runtime that cannot connect later has been given the network when the container was created.
 		if (!_runtime.Capabilities.HasFlag(RuntimeCapabilities.NetworksAtCreationOnly)
