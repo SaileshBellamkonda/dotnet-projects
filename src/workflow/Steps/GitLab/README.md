@@ -70,6 +70,14 @@ A step names a project by its id or by its path, such as `group/project`.
   key, among the newest 300 issues or notes, and report `AlreadyExisted`. Only an item that the connection's own user
   made counts. The search and the create are not one operation, so this covers a repeated step run, not two runs at
   the same time.
+- `GitLab/CreateMergeRequest` returns an open merge request of the same source and target branch of the project, with
+  `AlreadyExisted`, instead of opening one. A merge request from a fork does not count.
+- `GitLab/GetFile` and `GitLab/CommitFile` take UTF-8 text of at most 1 MiB. Reading a file over about 700 KiB also
+  needs a larger `MaxResponseBytes` on the connection, because the answer carries the file as base64.
+  `GitLab/CommitFile` needs the `LastCommitId` of the file that it replaces.
+- A secret of the connection that stands in a file is `[redacted]` in the result of `GitLab/GetFile`, so writing that
+  text back changes the file.
+- `GitLab/RunPipeline` starts a pipeline each time the step runs.
 - The search asks `GET /user` once for each connection. A connection whose limits name path prefixes has to allow
   `user`.
 - GitLab runs a line of an issue text or a note that starts with `/` as a quick action, with the rights of the token.

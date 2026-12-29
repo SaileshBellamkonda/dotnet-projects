@@ -19,36 +19,6 @@ internal sealed partial class GitLabSteps(GitLabClient client, GitLabIdentities 
 
 	internal GitLabIdentities Identities { get; } = identities;
 
-	/// <inheritdoc />
-	public Task<GitLabCreateMergeRequestResultV1> CreateMergeRequestV1Async(
-		GitLabCreateMergeRequestRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc />
-	public Task<GitLabGetMergeRequestResultV1> GetMergeRequestV1Async(
-		GitLabGetMergeRequestRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc />
-	public Task<GitLabGetFileResultV1> GetFileV1Async(
-		GitLabGetFileRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc />
-	public Task<GitLabCommitFileResultV1> CommitFileV1Async(
-		GitLabCommitFileRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc />
-	public Task<GitLabRunPipelineResultV1> RunPipelineV1Async(
-		GitLabRunPipelineRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc />
-	public Task<GitLabGetPipelineResultV1> GetPipelineV1Async(
-		GitLabGetPipelineRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
 	private async Task<TResult> RunAsync<TResult>(GitLabCall call, string counter, Func<Task<TResult>> run, CancellationToken cancellationToken)
 	{
 		UpDownCounter<long> active = _meter.CreateUpDownCounter<long>(counter + ".active");

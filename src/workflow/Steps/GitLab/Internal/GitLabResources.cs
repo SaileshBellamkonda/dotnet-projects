@@ -49,3 +49,73 @@ internal sealed record GitLabIssueChange(string? Title, string? StateEvent, stri
 /// <summary>The body of a request that adds a note.</summary>
 /// <param name="Body">The text.</param>
 internal sealed record GitLabNewNote(string Body);
+
+/// <summary>The members of a merge request that the steps read.</summary>
+/// <param name="Iid">The number in the project.</param>
+/// <param name="WebUrl">The address in the browser.</param>
+/// <param name="State">The state.</param>
+/// <param name="Title">The title.</param>
+/// <param name="Draft">Whether it is a draft.</param>
+/// <param name="SourceBranch">The branch with the changes.</param>
+/// <param name="TargetBranch">The branch that the changes go into.</param>
+/// <param name="SourceProjectId">The project of the source branch, which for a fork is another one.</param>
+/// <param name="TargetProjectId">The project of the target branch.</param>
+internal sealed record GitLabMergeReply(
+	long Iid,
+	string? WebUrl,
+	string? State,
+	string? Title,
+	bool Draft,
+	string? SourceBranch,
+	string? TargetBranch,
+	long SourceProjectId,
+	long TargetProjectId);
+
+/// <summary>The body of a request that opens a merge request.</summary>
+/// <param name="Title">The title.</param>
+/// <param name="SourceBranch">The branch with the changes.</param>
+/// <param name="TargetBranch">The branch that the changes go into.</param>
+/// <param name="Description">The text, or <see langword="null"/> for none.</param>
+internal sealed record GitLabNewMerge(string Title, string SourceBranch, string TargetBranch, string? Description);
+
+/// <summary>The members of a file of a repository that the steps read.</summary>
+/// <param name="FilePath">The path in the repository.</param>
+/// <param name="LastCommitId">The last commit that changed the file.</param>
+/// <param name="Size">The size in bytes.</param>
+/// <param name="Encoding">How <paramref name="Content"/> is written, which is <c>base64</c>.</param>
+/// <param name="Content">The content.</param>
+internal sealed record GitLabFileReply(string? FilePath, string? LastCommitId, long Size, string? Encoding, string? Content);
+
+/// <summary>One change of a commit.</summary>
+/// <param name="Action"><c>create</c> or <c>update</c>.</param>
+/// <param name="FilePath">The path of the file.</param>
+/// <param name="Content">The content.</param>
+/// <param name="Encoding">How <paramref name="Content"/> is written.</param>
+/// <param name="LastCommitId">The last commit that the changed file is expected to have, or <see langword="null"/> for a new file.</param>
+internal sealed record GitLabCommitAction(string Action, string FilePath, string Content, string Encoding, string? LastCommitId);
+
+/// <summary>The body of a request that makes a commit.</summary>
+/// <param name="Branch">The branch that gets the commit.</param>
+/// <param name="CommitMessage">The message.</param>
+/// <param name="Actions">The changes.</param>
+internal sealed record GitLabNewCommit(string Branch, string CommitMessage, IReadOnlyList<GitLabCommitAction> Actions);
+
+/// <summary>A commit that was made.</summary>
+/// <param name="Id">The hash of the commit.</param>
+internal sealed record GitLabCommitReply(string? Id);
+
+/// <summary>A variable of a pipeline.</summary>
+/// <param name="Key">The name.</param>
+/// <param name="Value">The value.</param>
+internal sealed record GitLabVariable(string Key, string Value);
+
+/// <summary>The body of a request that starts a pipeline.</summary>
+/// <param name="Ref">The branch or tag to run on.</param>
+/// <param name="Variables">The variables, or <see langword="null"/> for none.</param>
+internal sealed record GitLabNewPipeline(string Ref, IReadOnlyList<GitLabVariable>? Variables);
+
+/// <summary>The members of a pipeline that the steps read.</summary>
+/// <param name="Id">The id.</param>
+/// <param name="WebUrl">The address in the browser.</param>
+/// <param name="Status">Where the pipeline is.</param>
+internal sealed record GitLabPipelineReply(long Id, string? WebUrl, string? Status);

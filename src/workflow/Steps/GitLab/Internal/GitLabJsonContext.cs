@@ -25,4 +25,12 @@ internal sealed record GitLabErrorReply(JsonElement Message, JsonElement Error, 
 [JsonSerializable(typeof(GitLabNewIssue))]
 [JsonSerializable(typeof(GitLabIssueChange))]
 [JsonSerializable(typeof(GitLabNewNote))]
+[JsonSerializable(typeof(GitLabMergeReply))]
+[JsonSerializable(typeof(List<GitLabMergeReply>))]
+[JsonSerializable(typeof(GitLabNewMerge))]
+[JsonSerializable(typeof(GitLabFileReply))]
+[JsonSerializable(typeof(GitLabNewCommit))]
+[JsonSerializable(typeof(GitLabCommitReply))]
+[JsonSerializable(typeof(GitLabNewPipeline))]
+[JsonSerializable(typeof(GitLabPipelineReply))]
 internal sealed partial class GitLabJsonContext : JsonSerializerContext;

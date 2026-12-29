@@ -22,4 +22,19 @@ internal static class GitLabPaths
 		// The path of a project cannot hold '%', so one in the input is an escape that is already there
 		return "projects/" + Uri.EscapeDataString(Uri.UnescapeDataString(project));
 	}
+
+	/// <summary>Refuses a path that does not name a file below the root of a repository.</summary>
+	/// <param name="file">The path of the file, with <c>/</c> between its parts.</param>
+	/// <exception cref="ArgumentException">
+	/// The path is <see langword="null"/>, empty or blank, or has a part that is empty, <c>.</c> or <c>..</c>, also when written with <c>%</c>.
+	/// </exception>
+	public static void CheckFile(string file)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(file);
+		if (Uri.UnescapeDataString(file).Split('/').Any(static part => part is "" or "." or ".."))
+		{
+			throw new ArgumentException(
+				"The path of a file starts at the root without '/', does not end with one and has no part that is empty, '.' or '..'.", nameof(file));
+		}
+	}
 }
