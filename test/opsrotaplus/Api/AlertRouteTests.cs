@@ -11,6 +11,7 @@ using System.Text.Json.Nodes;
 using GoldBull.OpsRotaPlus.Api.Client;
 
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Logging;
 
 namespace GoldBull.OpsRotaPlus.Api;
 
@@ -108,6 +109,30 @@ public sealed class AlertRouteTests
 
 		Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 		Assert.Empty(_queries.Calls);
+	}
+
+	// The caller learns only that the request is not valid, so the log has to say where the refusal came from.
+	[Fact]
+	public async Task AnArgumentThatTheStoreRefuses_IsLoggedByTypeAndRoute_WithNothingOfTheRequest()
+	{
+		_queries.Returns(nameof(IOpsRotaPlusAlertQueries.ListAsync), _ => throw new ArgumentOutOfRangeException("continuationToken", "bad S3CRET"));
+		using CapturedLogs logs = new();
+		using ApiHost host = await ApiHost.StartAsync(configureBuilder: builder =>
+		{
+			builder.Logging.AddProvider(logs);
+			builder.Services.AddSingleton(_service.Instance).AddSingleton(_queries.Instance).AddSingleton(_data.Instance);
+		}).ConfigureAwait(true);
+		using HttpClient client = host.Client("alice", ALL_SCOPES);
+
+		using HttpResponseMessage response = await client
+			.GetAsync(new Uri($"{BASE}?continuationToken=S3CRET", UriKind.Relative), TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+		Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+		(_, LogLevel level, string text) = Assert.Single(logs.Entries, static entry => entry.Category.StartsWith("GoldBull", StringComparison.Ordinal));
+		Assert.Equal(LogLevel.Warning, level);
+		Assert.Contains(nameof(ArgumentOutOfRangeException), text, StringComparison.Ordinal);
+		Assert.Contains("/opsrotaplus/v1/alerts", text, StringComparison.Ordinal);
+		Assert.DoesNotContain("S3CRET", text, StringComparison.Ordinal);
 	}
 
 	[Fact]
