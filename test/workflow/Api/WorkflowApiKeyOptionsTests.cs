@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Net;
+
 using GoldBull.Workflow.Api.Configuration;
 using GoldBull.Workflow.Api.Security;
 
@@ -74,6 +76,77 @@ public sealed class WorkflowApiKeyOptionsTests
 			new WorkflowApiKeyOptions { Key = "secret", Scopes = "workflow.workflows.read" });
 
 		Assert.Null(Record.Exception(() => new ServiceCollection().AddWorkflowApiSecurity(options, new TestEnvironment())));
+	}
+
+	[Theory]
+	[InlineData("HubNames")]
+	[InlineData("WorkflowNames")]
+	public void Security_ABlankName_StopsTheHostAndNamesTheList(string list)
+	{
+		WorkflowApiKeyOptions key = new() { Key = "secret", Scopes = "workflow.workflows.read" };
+		if (list == "HubNames")
+		{
+			key.HubNames = ["orders", " "];
+		}
+		else
+		{
+			key.WorkflowNames = ["Orders", ""];
+		}
+
+		InvalidOperationException failure = Assert.Throws<InvalidOperationException>(
+			() => new ServiceCollection().AddWorkflowApiSecurity(Options(key), new TestEnvironment()));
+
+		Assert.Contains($"ApiKeys:0:{list} holds a blank name", failure.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void Security_NamedHubsAndWorkflows_AreAccepted()
+	{
+		WorkflowApiOptions options = Options(
+			new WorkflowApiKeyOptions { Key = "secret", Scopes = "workflow.workflows.read", HubNames = ["orders"], WorkflowNames = ["Orders/*"] });
+
+		Assert.Null(Record.Exception(() => new ServiceCollection().AddWorkflowApiSecurity(options, new TestEnvironment())));
+	}
+
+	[Fact]
+	public void Security_TheThrottleOfKeys_ReadsTheClockOfTheHost()
+	{
+		ManualTimeProvider clock = new();
+		using ServiceProvider services = Throttled(clock);
+		ApiKeyFailureThrottle throttle = services.GetRequiredService<ApiKeyFailureThrottle>();
+
+		throttle.RecordFailure(IPAddress.Loopback, "wrong");
+		Assert.False(throttle.TryAcquire(IPAddress.Loopback, "wrong").Allowed);
+
+		// Only the clock of the host has moved, so the window is over only for a throttle that reads it
+		clock.Advance(TimeSpan.FromHours(1));
+
+		Assert.True(throttle.TryAcquire(IPAddress.Loopback, "wrong").Allowed);
+	}
+
+	[Fact]
+	public void Security_TheThrottleOfKeys_WorksForAHostWithoutAClock()
+	{
+		using ServiceProvider services = Throttled(clock: null);
+		ApiKeyFailureThrottle throttle = services.GetRequiredService<ApiKeyFailureThrottle>();
+
+		throttle.RecordFailure(IPAddress.Loopback, "wrong");
+
+		Assert.False(throttle.TryAcquire(IPAddress.Loopback, "wrong").Allowed);
+	}
+
+	private static ServiceProvider Throttled(TimeProvider? clock)
+	{
+		WorkflowApiOptions options = Options();
+		options.Authentication.ApiKeyFailureThrottle.MaxFailuresPerAddress = 1;
+		ServiceCollection services = new();
+		if (clock is not null)
+		{
+			services.AddSingleton(clock);
+		}
+
+		services.AddWorkflowApiSecurity(options, new TestEnvironment());
+		return services.BuildServiceProvider();
 	}
 
 	private static WorkflowApiKeyOptions Bind(string keyJson)

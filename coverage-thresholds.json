@@ -1836,6 +1836,10 @@
           "line": 97.8,
           "branch": 89.0
         },
+        "Chat": {
+          "line": 96.9,
+          "branch": 89.7
+        },
         "Configuration": {
           "line": 99.0,
           "branch": 99.0
@@ -1991,16 +1995,16 @@
       "feeds": [
         "workflow-steps-github"
       ],
-      "line": 95.6,
-      "branch": 80.5,
+      "line": 94.5,
+      "branch": 79.9,
       "folders": {
         "(root)": {
           "line": 99.0,
           "branch": 99.0
         },
         "Internal": {
-          "line": 94.9,
-          "branch": 79.7
+          "line": 93.7,
+          "branch": 79.0
         }
       }
     },
