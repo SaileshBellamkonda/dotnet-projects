@@ -40,5 +40,7 @@
   href: file-transfer.md
 - name: Running programs
   href: script.md
+- name: Slack messages and approval cards
+  href: collaboration-slack.md
 - name: Store and observability
   href: store-and-observability.md

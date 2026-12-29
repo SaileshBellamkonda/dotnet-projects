@@ -38,7 +38,8 @@ The connection holds the address of the Slack Web API and the bot token as a `se
 }
 ```
 
-Without `AllowedSteps`, only the Slack steps may use a connection of this type. With it, only the steps it names may.
+Without `AllowedSteps`, only the Slack steps and the approval gate may use a connection of this type. With it, only the
+names it lists may; list `Connections/Test` there to test the connection.
 
 ## Steps
 
@@ -77,3 +78,8 @@ restart, or with several workers, a card can stay open; a click then answers wit
   the failure property `retryAfterSeconds`.
 - A repeated step run posts its message again.
 - A secret of the connection that Slack sends back is written as `[redacted]`.
+
+## Guide
+
+[Slack messages and approval cards](https://saileshbellamkonda.github.io/dotnet-projects/workflow/collaboration-slack.html)
+says how to create the Slack app, which scopes it needs and what an approval card sends to Slack.

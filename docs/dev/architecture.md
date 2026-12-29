@@ -46,8 +46,8 @@ benchmark/         # Mirrors test/: benchmarks of the libraries, run by hand
 `TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the eight
 product folders holds that product's own contracts, implementations, and (where applicable) presentation
 projects. For example, `src/workflow/` alone contains the engine (`Workflow`, `Workflow.Abstractions`), its REST
-API and client (`Workflow.Api`, `Workflow.Api.Client`), eleven step libraries
-(`Workflow.Steps.{Connections,Crypto,Data,Files,Ftp,Http,Mail,Script,Ssh,Transform,Webhook}`), three storage providers (`Workflow.Store.{PostgreSQL,Http,InMemory}`, plus the
+API and client (`Workflow.Api`, `Workflow.Api.Client`), twelve step libraries
+(`Workflow.Steps.{Connections,Crypto,Data,Files,Ftp,Http,Mail,Script,Slack,Ssh,Transform,Webhook}`), three storage providers (`Workflow.Store.{PostgreSQL,Http,InMemory}`, plus the
 test-only `Workflow.Store.ConformanceKit`, a shared behavioural-contract suite run against each, not a provider
 itself), and two presentation projects (`Workflow.Ui`, the Blazor screens as a UI module for any shell, and
 `Workflow.Ui.Approvals`, the approval inbox that a host adds explicitly).
