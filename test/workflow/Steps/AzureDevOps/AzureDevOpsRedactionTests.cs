@@ -113,6 +113,23 @@ public sealed class AzureDevOpsRedactionTests
 		AssertNotLogged(host);
 	}
 
+	// The content of a file is what a result holds, so it is redacted too; the file in the repository stays as it is.
+	[Fact]
+	public async Task ASecretInAFile_IsRedactedInTheResult()
+	{
+		JsonObject file = AzureDevOpsItems.File($"/{TOKEN}.txt", TOKEN, $"key={TOKEN} basic={BASIC}");
+		using AzureDevOpsStepsServer server = new(AzureDevOpsStepsServer.Reply("200 OK", file.ToJsonString(), ECHO_HEADER));
+		using AzureDevOpsConnectionHost host = new(server.Address);
+
+		AzureDevOpsGetFileResultV1 result = await host.Services.GetRequiredService<IAzureDevOpsSteps>().GetFileV1Async(
+			new("azuredevops", "web", "app", "a.txt"), AzureDevOpsStubHost.Context("AzureDevOps/GetFile"), AzureDevOpsConnectionHost.Cancel)
+			.ConfigureAwait(true);
+
+		AssertHidden(JsonSerializer.Serialize(result));
+		Assert.Equal("key=[redacted] basic=[redacted]", result.Content);
+		AssertNotLogged(host);
+	}
+
 	private static void AssertHidden(string text)
 	{
 		Assert.DoesNotContain(TOKEN, text, StringComparison.Ordinal);

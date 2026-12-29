@@ -108,6 +108,20 @@ internal static class AzureDevOpsItems
 	public static string List(params JsonObject[] items)
 		=> new JsonObject { ["value"] = new JsonArray([.. items]), ["count"] = items.Length }.ToJsonString();
 
+	/// <summary>A text file of a repository, as it was read at a commit.</summary>
+	public static JsonObject File(string path, string commitId, string content = "text")
+		=> new()
+		{
+			["objectId"] = "61a86fdaa79e5c6f5fb6e4026508489feb6ed92c",
+			["gitObjectType"] = "blob",
+			["commitId"] = commitId,
+			["path"] = path,
+			["content"] = content,
+			["contentMetadata"] = new JsonObject { ["encoding"] = 65001, ["contentType"] = "text/plain" },
+		};
+
+	public static JsonObject Ref(string name, string objectId) => new() { ["name"] = name, ["objectId"] = objectId };
+
 	/// <summary>A thread of a pull request with its first comment.</summary>
 	public static JsonObject Thread(long id, string content, string author = ME, bool isDeleted = false)
 		=> new()

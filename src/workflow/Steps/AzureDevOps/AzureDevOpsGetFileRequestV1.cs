@@ -11,7 +11,7 @@ namespace GoldBull.Workflow.Steps.AzureDevOps;
 /// <param name="Connection">The name of an <c>azuredevops</c> connection.</param>
 /// <param name="Project">The name or id of the project.</param>
 /// <param name="Repository">The name or id of the repository in the project.</param>
-/// <param name="Path">The path of the file from the root of the repository.</param>
+/// <param name="Path">The path of the file from the root of the repository, with or without the first <c>/</c>.</param>
 /// <param name="Branch">The name of the branch, or <see langword="null"/> for the default branch.</param>
 public sealed record AzureDevOpsGetFileRequestV1(
 	[ConnectionName("azuredevops")] string Connection,

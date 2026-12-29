@@ -51,6 +51,26 @@ internal sealed partial class AzureDevOpsClient(
 			Read(answer.Body, replyType) ?? throw NoResult(call), answer.Redaction, BaseAddress: answer.BaseAddress);
 	}
 
+	/// <summary>Reads one resource that need not be there.</summary>
+	/// <typeparam name="TReply">The type of the answer.</typeparam>
+	/// <param name="call">The call.</param>
+	/// <param name="path">The path below the base address of the connection, with every value escaped.</param>
+	/// <param name="replyType">The JSON metadata of the answer.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the call.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the answer, or <see langword="null"/> when Azure DevOps answers with status 404.</returns>
+	/// <exception cref="StepFailureException">The call cannot be made or has no usable answer.</exception>
+	public async Task<AzureDevOpsReply<TReply>?> FindAsync<TReply>(
+		AzureDevOpsCall call, string path, JsonTypeInfo<TReply> replyType, CancellationToken cancellationToken)
+		where TReply : class
+	{
+		Answer answer = await ExchangeAsync(call, HttpMethod.Get, path, content: null, cancellationToken, mayBeMissing: true)
+			.ConfigureAwait(false);
+		return answer.Missing
+			? null
+			: new AzureDevOpsReply<TReply>(
+				Read(answer.Body, replyType) ?? throw NoResult(call), answer.Redaction, BaseAddress: answer.BaseAddress);
+	}
+
 	/// <summary>Changes something.</summary>
 	/// <typeparam name="TBody">The type of the body.</typeparam>
 	/// <typeparam name="TReply">The type of the answer.</typeparam>
@@ -161,7 +181,8 @@ internal sealed partial class AzureDevOpsClient(
 	}
 
 	private async Task<Answer> ExchangeAsync(
-		AzureDevOpsCall call, HttpMethod method, string path, HttpContent? content, CancellationToken cancellationToken)
+		AzureDevOpsCall call, HttpMethod method, string path, HttpContent? content, CancellationToken cancellationToken,
+		bool mayBeMissing = false)
 	{
 		try
 		{
@@ -181,7 +202,7 @@ internal sealed partial class AzureDevOpsClient(
 				request.Options.Set(ConnectionRequestOptions.RetryMode, ConnectionRetryMode.RateLimitOnly);
 			}
 
-			return await SendRequestAsync(call, connection, client, request, cancellationToken).ConfigureAwait(false);
+			return await SendRequestAsync(call, connection, client, request, mayBeMissing, cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception) when (exception is ConnectionException or ArgumentException or InvalidOperationException)
 		{
@@ -191,7 +212,7 @@ internal sealed partial class AzureDevOpsClient(
 	}
 
 	private async Task<Answer> SendRequestAsync(
-		AzureDevOpsCall call, ConnectionDefinition connection, HttpClient client, HttpRequestMessage request,
+		AzureDevOpsCall call, ConnectionDefinition connection, HttpClient client, HttpRequestMessage request, bool mayBeMissing,
 		CancellationToken cancellationToken)
 	{
 		try
@@ -199,6 +220,11 @@ internal sealed partial class AzureDevOpsClient(
 			using HttpResponseMessage response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
 			byte[] body = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
 			IConnectionRedaction redaction = await redactor.CreateAsync(connection, request, cancellationToken).ConfigureAwait(false);
+
+			if (mayBeMissing && response.StatusCode == HttpStatusCode.NotFound)
+			{
+				return new Answer([], ContinuationToken: null, redaction, client.BaseAddress!, Missing: true);
+			}
 
 			// The status 203 is a successful one, and carries the sign-in page for a credential that is not taken
 			return response.IsSuccessStatusCode && response.StatusCode != HttpStatusCode.NonAuthoritativeInformation
@@ -296,5 +322,6 @@ internal sealed partial class AzureDevOpsClient(
 	[LoggerMessage(EventId = 2421, Level = LogLevel.Warning, Message = "{Step} through the connection '{Connection}' failed: {Error}")]
 	private static partial void LogFailedCall(ILogger logger, string step, string connection, string error);
 
-	private sealed record Answer(byte[] Body, string? ContinuationToken, IConnectionRedaction Redaction, Uri BaseAddress);
+	private sealed record Answer(
+		byte[] Body, string? ContinuationToken, IConnectionRedaction Redaction, Uri BaseAddress, bool Missing = false);
 }

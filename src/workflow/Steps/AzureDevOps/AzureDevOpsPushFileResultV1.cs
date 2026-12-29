@@ -6,7 +6,7 @@
 namespace GoldBull.Workflow.Steps.AzureDevOps;
 
 /// <summary>The result of <c>AzureDevOps/PushFile</c>.</summary>
-/// <param name="Path">The path of the file from the root of the repository.</param>
+/// <param name="Path">The path of the file from the root of the repository, which starts with <c>/</c>.</param>
 /// <param name="CommitId">The commit that wrote the file.</param>
 public sealed record AzureDevOpsPushFileResultV1(
 	string Path,

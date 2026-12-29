@@ -21,6 +21,9 @@ internal static class AzureDevOpsLimits
 	/// <summary>The longest text of a work item that a result holds, in UTF-16 characters.</summary>
 	public const int MAX_DESCRIPTION_LENGTH = 65_536;
 
+	/// <summary>The largest file that a step reads or writes, in bytes.</summary>
+	public const int MAX_FILE_BYTES = 1024 * 1024;
+
 	/// <summary>The most tags that a result holds.</summary>
 	public const int MAX_TAGS = 100;
 

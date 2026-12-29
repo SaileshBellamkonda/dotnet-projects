@@ -11,9 +11,11 @@ namespace GoldBull.Workflow.Steps.AzureDevOps;
 /// <param name="Connection">The name of an <c>azuredevops</c> connection.</param>
 /// <param name="Project">The name or id of the project.</param>
 /// <param name="Repository">The name or id of the repository in the project.</param>
-/// <param name="Path">The path of the file from the root of the repository.</param>
-/// <param name="Content">The new content, which is written as UTF-8.</param>
-/// <param name="Message">The message of the commit.</param>
+/// <param name="Path">The path of the file from the root of the repository, with or without the first <c>/</c>.</param>
+/// <param name="Content">The new content, which is written as UTF-8 and is at most 1 MiB.</param>
+/// <param name="Message">
+/// The message of the commit. It is sent as written, so Azure DevOps acts on what it holds, such as <c>#123</c> or <c>[skip ci]</c>.
+/// </param>
 /// <param name="Branch">The name of the branch that gets the commit, with or without <c>refs/heads/</c>.</param>
 /// <param name="OldObjectId">
 /// The commit that the branch is expected to be at, so that a later change is not overwritten; <see langword="null"/> for the commit it is at now.

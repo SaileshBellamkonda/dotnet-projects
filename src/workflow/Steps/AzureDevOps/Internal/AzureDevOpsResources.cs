@@ -140,3 +140,96 @@ internal sealed record AzureDevOpsThreadCommentReply(string? Content, AzureDevOp
 /// <param name="Comments">The comments.</param>
 /// <param name="IsDeleted">Whether it was deleted.</param>
 internal sealed record AzureDevOpsThreadReply(long Id, List<AzureDevOpsThreadCommentReply>? Comments, bool IsDeleted);
+
+/// <summary>What Azure DevOps knows about the content of a file.</summary>
+/// <param name="IsBinary">Whether it is not text.</param>
+internal sealed record AzureDevOpsContentMetadataReply(bool IsBinary);
+
+/// <summary>A file or folder of a repository.</summary>
+/// <param name="CommitId">The commit it was read at.</param>
+/// <param name="Path">The path from the root.</param>
+/// <param name="Content">The content, when the request asks for it.</param>
+/// <param name="IsFolder">Whether it is a folder.</param>
+/// <param name="ContentMetadata">What the content is, when the request asks for it.</param>
+internal sealed record AzureDevOpsItemReply(
+	string? CommitId, string? Path, string? Content, bool IsFolder, AzureDevOpsContentMetadataReply? ContentMetadata);
+
+/// <summary>A ref of a repository, such as a branch.</summary>
+/// <param name="Name">The full name.</param>
+/// <param name="ObjectId">The commit it is at.</param>
+internal sealed record AzureDevOpsRefReply(string? Name, string? ObjectId);
+
+/// <summary>The branch of a push.</summary>
+/// <param name="Name">The ref of the branch.</param>
+/// <param name="OldObjectId">The commit that the branch is expected to be at.</param>
+internal sealed record AzureDevOpsRefUpdate(string Name, string OldObjectId);
+
+/// <summary>The item of a change.</summary>
+/// <param name="Path">The path from the root.</param>
+internal sealed record AzureDevOpsItemName(string Path);
+
+/// <summary>The content of a change.</summary>
+/// <param name="Content">The content.</param>
+/// <param name="ContentType">How <paramref name="Content"/> is written.</param>
+internal sealed record AzureDevOpsNewContent(string Content, string ContentType);
+
+/// <summary>One change of a commit.</summary>
+/// <param name="ChangeType"><c>add</c> or <c>edit</c>.</param>
+/// <param name="Item">The file.</param>
+/// <param name="NewContent">Its content.</param>
+internal sealed record AzureDevOpsChange(string ChangeType, AzureDevOpsItemName Item, AzureDevOpsNewContent NewContent);
+
+/// <summary>A commit of a push.</summary>
+/// <param name="Comment">The message.</param>
+/// <param name="Changes">The changes.</param>
+internal sealed record AzureDevOpsNewCommit(string Comment, IReadOnlyList<AzureDevOpsChange> Changes);
+
+/// <summary>The body of a request that pushes.</summary>
+/// <param name="RefUpdates">The branches that move.</param>
+/// <param name="Commits">The commits.</param>
+internal sealed record AzureDevOpsNewPush(IReadOnlyList<AzureDevOpsRefUpdate> RefUpdates, IReadOnlyList<AzureDevOpsNewCommit> Commits);
+
+/// <summary>A commit that was pushed.</summary>
+/// <param name="CommitId">The hash of the commit.</param>
+internal sealed record AzureDevOpsCommitReply(string? CommitId);
+
+/// <summary>A push that was made.</summary>
+/// <param name="Commits">The commits.</param>
+internal sealed record AzureDevOpsPushReply(List<AzureDevOpsCommitReply>? Commits);
+
+/// <summary>The branch of the repository of a pipeline that a run takes.</summary>
+/// <param name="RefName">The ref of the branch.</param>
+internal sealed record AzureDevOpsRunRepository(string RefName);
+
+/// <summary>The repositories of a run.</summary>
+/// <param name="Self">The repository of the pipeline.</param>
+internal sealed record AzureDevOpsRunRepositories(AzureDevOpsRunRepository Self);
+
+/// <summary>What a run takes.</summary>
+/// <param name="Repositories">The repositories.</param>
+internal sealed record AzureDevOpsRunResources(AzureDevOpsRunRepositories Repositories);
+
+/// <summary>A variable of a run.</summary>
+/// <param name="Value">The value.</param>
+internal sealed record AzureDevOpsRunVariable(string Value);
+
+/// <summary>The body of a request that starts a run.</summary>
+/// <param name="Resources">The branch, or <see langword="null"/> for the default one.</param>
+/// <param name="TemplateParameters">The parameters of the pipeline, or <see langword="null"/> for none.</param>
+/// <param name="Variables">The variables, or <see langword="null"/> for none.</param>
+internal sealed record AzureDevOpsNewRun(
+	AzureDevOpsRunResources? Resources,
+	IReadOnlyDictionary<string, string>? TemplateParameters,
+	IReadOnlyDictionary<string, AzureDevOpsRunVariable>? Variables);
+
+/// <summary>The links of a run of a pipeline.</summary>
+/// <param name="Web">The page in the browser.</param>
+internal sealed record AzureDevOpsRunLinksReply(AzureDevOpsLinkReply? Web);
+
+/// <summary>A run of a pipeline.</summary>
+/// <param name="Id">The id.</param>
+/// <param name="State">Where the run is.</param>
+/// <param name="Result">How it ended.</param>
+/// <param name="Links">The links.</param>
+internal sealed record AzureDevOpsRunReply(
+	long Id, string? State, string? Result, [property: JsonPropertyName("_links")] AzureDevOpsRunLinksReply? Links);
