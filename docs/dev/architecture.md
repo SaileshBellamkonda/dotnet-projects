@@ -787,6 +787,11 @@ without that line was written for Berth and has no upstream counterpart.
 - The repository rules apply: tabs, CRLF, nullable annotations, XML documentation and the analyzers. Where a fix would
   change upstream's behaviour or public API, a suppression with its reason stays instead. The test assets keep LF line
   endings (`test/berth/Core/Assets/.gitattributes`), and the shell scripts among them are executable.
+- Namespaces are file-scoped, with the `using` directives above them and no `#nullable enable`. There is no
+  `Usings.cs`: common namespaces are `Using` items in `{src,test}/berth/Directory.Build.props` and the project files.
+- What upstream marks `[Obsolete]` is left out: a builder always takes an image, and the xunit base classes have an
+  abstract `Configure()`.
+- `wslc`, `wsl` and `windows` carry `SupportedOSPlatform("windows")` and are refused on another host.
 - `Docker.DotNet` is gone. `Runtimes/` drives each engine through its command line, and `Models/` holds own types with
   the names that `Docker.DotNet.Models` had, so copied code that only reads them changes its `using` lines alone.
 - `WithRuntime` replaces `WithDockerEndpoint` and the endpoint authentication providers.
