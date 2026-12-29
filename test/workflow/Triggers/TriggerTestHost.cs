@@ -3,6 +3,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
+
+using Microsoft.Extensions.Logging;
+
 namespace GoldBull.Workflow.Triggers;
 
 /// <summary>
@@ -27,6 +31,11 @@ internal sealed class TriggerTestHost : IAsyncDisposable
 	/// <summary>Gets the faults of the store. They act only in a host without a worker.</summary>
 	public StoreFaults Faults { get; }
 
+	/// <summary>Gets what the counters of the host counted.</summary>
+	public MetricRecorder Metrics => _provider.GetRequiredService<MetricRecorder>();
+
+	public IWorkflowTriggerProcessor Processor => _provider.GetRequiredService<IWorkflowTriggerProcessor>();
+
 	/// <summary>Gets the token of the test, which also ends a test that hangs.</summary>
 	public CancellationToken Token => _limit.Token;
 
@@ -41,17 +50,27 @@ internal sealed class TriggerTestHost : IAsyncDisposable
 	/// Whether a host without a worker gets the store itself: it takes no faults, but it has a worker registry, which then
 	/// lists nobody.
 	/// </param>
+	/// <param name="logs">Where the log entries go, or <see langword="null"/> to drop them.</param>
 	/// <returns>A task completing with the host.</returns>
 	public static async Task<TriggerTestHost> CreateAsync(
 		Action<WorkflowTriggerOptions>? configure = null,
 		bool withWorker = false,
 		Func<MethodInfo, object?[]?, Exception?>? clientFault = null,
 		TimeProvider? time = null,
-		bool bareStore = false)
+		bool bareStore = false,
+		ILoggerProvider? logs = null)
 	{
 		StoreFaults faults = new();
 		ServiceCollection services = new();
-		services.AddLogging();
+		services.AddLogging(builder =>
+		{
+			if (logs is not null)
+			{
+				builder.AddProvider(logs);
+			}
+		});
+		services.AddSingleton<MetricRecorder>();
+		services.AddSingleton<IMeterFactory>(static provider => provider.GetRequiredService<MetricRecorder>());
 		if (time is not null)
 		{
 			services.AddSingleton(time);
@@ -147,6 +166,9 @@ internal sealed class TriggerTestHost : IAsyncDisposable
 
 	public Task<WorkflowTriggerResult> DispatchUntilAsync(WorkflowTriggerMessage message, CancellationToken stop)
 		=> _provider.GetRequiredService<IWorkflowTriggerDispatcher>().DispatchAsync(SUBSCRIPTION, message, stop);
+
+	public Task<WorkflowTriggerResult> ProcessAsync(WorkflowTriggerMessage message)
+		=> Processor.ProcessAsync(SUBSCRIPTION, message, Token);
 
 	public Task<WorkflowSnapshot?> StateAsync(string instanceId)
 		=> Client.GetStateAsync(instanceId, executionId: null, Token);

@@ -198,9 +198,7 @@ internal sealed class WorkflowTriggerRaiseAction(IJmesPathEngine engine, IServic
 			}
 
 			await Task.Delay(delay < left ? delay : left, time, cancellationToken).ConfigureAwait(false);
-
-			// Compared by half, so that doubling a long delay cannot overflow.
-			delay = delay < options.Backoff.MaxDelay / 2 ? delay * 2 : options.Backoff.MaxDelay;
+			delay = options.Backoff.After(delay);
 		}
 	}
 

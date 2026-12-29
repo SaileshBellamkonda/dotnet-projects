@@ -29,11 +29,13 @@ public static class WorkflowTriggerServiceCollectionExtensions
 			.Configure(configure)
 			.ValidateOnStart();
 
+		_ = services.AddLogging();
 		_ = services.AddJmesPath();
 		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<WorkflowTriggerOptions>, WorkflowTriggerOptionsValidator>());
 		services.TryAddSingleton<WorkflowTriggerMessageParser>();
 		services.TryAddSingleton<WorkflowTriggerStartAction>();
 		services.TryAddSingleton<WorkflowTriggerRaiseAction>();
+		services.TryAddSingleton<WorkflowTriggerMetrics>();
 		services.TryAddSingleton<IWorkflowTriggerDispatcher, WorkflowTriggerDispatcher>();
 		services.TryAddSingleton<IWorkflowTriggerProcessor, WorkflowTriggerProcessor>();
 
