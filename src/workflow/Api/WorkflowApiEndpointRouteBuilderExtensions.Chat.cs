@@ -61,6 +61,7 @@ public static partial class WorkflowApiEndpointRouteBuilderExtensions
 			chat.MapTeamsChatEndpoint(new TeamsChatCallback(
 				teams,
 				apiOptions,
+				app.Services.GetRequiredService<WorkflowChatApprovalService>(),
 				app.Services.GetService<TimeProvider>() ?? TimeProvider.System,
 				app.Services.GetRequiredService<ILogger<TeamsChatCallback>>()));
 		}

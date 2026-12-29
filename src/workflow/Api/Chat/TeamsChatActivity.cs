@@ -7,15 +7,28 @@ using System.Text.Json;
 
 namespace GoldBull.Workflow.Api.Chat;
 
-/// <summary>What an activity of the Bot Connector says about where it comes from.</summary>
+/// <summary>An activity of the Bot Connector, as far as the Teams callback reads it.</summary>
 /// <param name="ServiceUrl">The service address, or <see langword="null"/>.</param>
 /// <param name="ChannelId">The channel, or <see langword="null"/>.</param>
 /// <param name="TenantId">The tenant, or <see langword="null"/> when the activity names none or two different ones.</param>
+/// <param name="UserId">The Microsoft Entra ID object id of the sender as Teams names it; empty when the activity has none.</param>
+/// <param name="ConversationId">The conversation, or <see langword="null"/>.</param>
+/// <param name="IsInstall">Whether it tells that the app was installed in the conversation.</param>
+/// <param name="IsCardAction">Whether it is the invoke <c>adaptiveCard/action</c>, an action of a card.</param>
+/// <param name="Click">The button of an approval card that was clicked, or <see langword="null"/> for any other action.</param>
 /// <remarks>
 /// The token proves that the Connector sent the request and for which service address, not the body. Every part is data a
 /// user can influence.
 /// </remarks>
-internal sealed record TeamsChatActivity(string? ServiceUrl, string? ChannelId, string? TenantId)
+internal sealed record TeamsChatActivity(
+	string? ServiceUrl,
+	string? ChannelId,
+	string? TenantId,
+	string UserId,
+	string? ConversationId,
+	bool IsInstall,
+	bool IsCardAction,
+	TeamsChatClick? Click)
 {
 	// A repeated member would let two readers see two different values
 	private static readonly JsonDocumentOptions _strict = new() { AllowDuplicateProperties = false };
@@ -28,16 +41,28 @@ internal sealed record TeamsChatActivity(string? ServiceUrl, string? ChannelId, 
 		try
 		{
 			using JsonDocument document = JsonDocument.Parse(body, _strict);
-			JsonElement root = document.RootElement;
-			return root.ValueKind == JsonValueKind.Object
-				? new TeamsChatActivity(Text(root, "serviceUrl"), Text(root, "channelId"), Tenant(root))
-				: null;
+			return document.RootElement.ValueKind == JsonValueKind.Object ? Read(document.RootElement) : null;
 		}
 		catch (Exception exception) when (exception is JsonException or InvalidOperationException or ArgumentException)
 		{
 			// Not JSON, or a text with half a surrogate pair
 			return null;
 		}
+	}
+
+	private static TeamsChatActivity Read(JsonElement root)
+	{
+		string? type = Text(root, "type");
+		bool isCardAction = type is "invoke" && Text(root, "name") is "adaptiveCard/action";
+		return new TeamsChatActivity(
+			Text(root, "serviceUrl"),
+			Text(root, "channelId"),
+			Tenant(root),
+			Text(Member(root, "from"), "aadObjectId") ?? string.Empty,
+			Text(Member(root, "conversation"), "id"),
+			type is "installationUpdate" && Text(root, "action") is "add" or "add-upgrade",
+			isCardAction,
+			isCardAction ? TeamsChatClick.Read(Member(root, "value")) : null);
 	}
 
 	// Teams names the tenant in up to three places. In a shared channel they could name different ones, and which of them is
@@ -69,9 +94,17 @@ internal sealed record TeamsChatActivity(string? ServiceUrl, string? ChannelId, 
 		return tenant;
 	}
 
-	private static JsonElement? Member(JsonElement? element, string name)
+	/// <summary>Gets a member of a JSON object.</summary>
+	/// <param name="element">The element, which may be anything or nothing.</param>
+	/// <param name="name">The name of the member.</param>
+	/// <returns>The member, or <see langword="null"/> when the element is no object or has none of that name.</returns>
+	internal static JsonElement? Member(JsonElement? element, string name)
 		=> element is { ValueKind: JsonValueKind.Object } found && found.TryGetProperty(name, out JsonElement member) ? member : null;
 
-	private static string? Text(JsonElement? element, string name)
+	/// <summary>Gets a member of a JSON object that is a string.</summary>
+	/// <param name="element">The element, which may be anything or nothing.</param>
+	/// <param name="name">The name of the member.</param>
+	/// <returns>The string, or <see langword="null"/> when there is no such member or it is no string.</returns>
+	internal static string? Text(JsonElement? element, string name)
 		=> Member(element, name) is { ValueKind: JsonValueKind.String } member ? member.GetString() : null;
 }

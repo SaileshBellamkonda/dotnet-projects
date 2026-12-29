@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json.Nodes;
 
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -147,6 +148,12 @@ internal sealed class TeamsConnectorStandIn : HttpMessageHandler
 			["n"] = Base64UrlEncoder.Encode(parameters.Modulus),
 			["e"] = Base64UrlEncoder.Encode(parameters.Exponent),
 		};
+
+		// The published keys carry their certificate as well, from which the signing key may then be made.
+		CertificateRequest request = new("CN=Bot Connector test", _rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+		using X509Certificate2 certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+		key["x5t"] = Base64UrlEncoder.Encode(certificate.GetCertHash());
+		key["x5c"] = new JsonArray(Convert.ToBase64String(certificate.RawData));
 		if (Endorsements is not null)
 		{
 			key["endorsements"] = new JsonArray([.. Endorsements.Select(static channel => (JsonNode)JsonValue.Create(channel))]);

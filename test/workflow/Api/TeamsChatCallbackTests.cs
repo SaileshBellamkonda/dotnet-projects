@@ -264,6 +264,18 @@ public sealed partial class TeamsChatCallbackTests
 		Assert.Equal(HttpStatusCode.Unauthorized, none.StatusCode);
 	}
 
+	// The scheme of the bot is then the default of the host, so ASP.NET Core has authenticated with it before the handler does.
+	[Fact]
+	public async Task WithAuthorizationDisabled_AGoodTokenStillDecides()
+	{
+		using ChatTestHost host = TeamsHost(secured: false);
+		string approvalId = host.Store.Open(ChatTestHost.OPERATIONS);
+
+		_ = await AnswerAsync(host, Invoke(approvalId)).ConfigureAwait(true);
+
+		Assert.Equal(WorkflowApprovalStatus.Approved, (await host.Store.ReadAsync(approvalId).ConfigureAwait(true)).Status);
+	}
+
 	/// <summary>
 	/// The scheme of the bot is the only one of this host, which would make ASP.NET Core run it for every request. It
 	/// answers on its own route only, so no other request is judged by it or makes it fetch the keys of the Connector.
