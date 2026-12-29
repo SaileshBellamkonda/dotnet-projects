@@ -190,6 +190,8 @@
   <Folder Name="/src/opsrotaplus/">
     <Project Path="src/opsrotaplus/Abstractions/OpsRotaPlus.Abstractions.csproj" />
     <Project Path="src/opsrotaplus/Alerts/OpsRotaPlus.Alerts.csproj" />
+    <Project Path="src/opsrotaplus/Api/OpsRotaPlus.Api.csproj" />
+    <Project Path="src/opsrotaplus/Api/Client/OpsRotaPlus.Api.Client.csproj" />
     <Project Path="src/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.csproj" />
   </Folder>
   <Folder Name="/src/opsrotaplus/Workflow/">
@@ -472,6 +474,7 @@
   </Folder>
   <Folder Name="/test/opsrotaplus/">
     <Project Path="test/opsrotaplus/Alerts/OpsRotaPlus.Alerts.Tests.csproj" />
+    <Project Path="test/opsrotaplus/Api/OpsRotaPlus.Api.Tests.csproj" />
     <Project Path="test/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.Tests.csproj" />
   </Folder>
   <Folder Name="/test/opsrotaplus/Notifications/">

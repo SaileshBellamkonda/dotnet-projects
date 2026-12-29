@@ -381,7 +381,8 @@ the outer project, in `src/` and in `test/`.
   SDKs share) are shared plumbing and are not counted.
 - `ServiceNow.Api.Client` never references the workflow or the DTFx product, keeping it usable without pulling in either
   engine.
-- `Workflow.Api.Client` declares **no** `ProjectReference` at all: a thin, independently publishable Refit client.
+- `Workflow.Api.Client` and `OpsRotaPlus.Api.Client` declare **no** `ProjectReference` at all: thin, independently
+  publishable Refit clients.
 - `Logging.Abstractions` and `Compliance.Abstractions` each declare **exactly one** `PackageReference`
   (`Microsoft.Extensions.Logging.Abstractions` and `Microsoft.Extensions.Compliance.Abstractions`) and **no**
   `ProjectReference` of their own, so the log-message generator's runtime support and the redaction taxonomy stay cheap to

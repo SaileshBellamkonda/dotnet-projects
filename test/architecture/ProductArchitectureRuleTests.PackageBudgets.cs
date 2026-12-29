@@ -114,6 +114,27 @@ public partial class ProductArchitectureRuleTests
 	}
 
 	/// <summary>
+	/// Verifies that the OpsRotaPlus API client declares no <c>ProjectReference</c> at all, so a user interface takes it
+	/// without the product's other packages.
+	/// </summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void OpsRotaPlusApiClient_ShouldDeclareNoProjectReference()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+
+		// Act
+		ProjectNode? client = graph.Find("OpsRotaPlus.Api.Client");
+		List<string> violations = client is null
+			? ["OpsRotaPlus.Api.Client: not found in the graph"]
+			: [.. client.References.Select(static edge => $"OpsRotaPlus.Api.Client -> {edge.Name}")];
+
+		// Assert
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("OpsRotaPlus.Api.Client declaring a ProjectReference", violations));
+	}
+
+	/// <summary>
 	/// Verifies that the workflow test package declares no <c>PackageReference</c>, so it brings no test framework and no
 	/// third-party package into a test project, and references only the engine, its contracts and the in-memory store.
 	/// </summary>

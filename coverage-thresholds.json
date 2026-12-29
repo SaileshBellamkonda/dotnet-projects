@@ -1308,6 +1308,46 @@
         }
       }
     },
+    "GoldBull.OpsRotaPlus.Api": {
+      "root": "src/opsrotaplus/Api",
+      "feeds": [
+        "opsrotaplus-api"
+      ],
+      "line": 83.6,
+      "branch": 79.4,
+      "folders": {
+        "(root)": {
+          "line": 91.7,
+          "branch": 82.3
+        },
+        "Endpoints": {
+          "line": 84.6,
+          "branch": 77.0
+        },
+        "Internal": {
+          "line": 78.0,
+          "branch": 86.8
+        },
+        "Security": {
+          "line": 99.0,
+          "branch": 99.0
+        }
+      }
+    },
+    "GoldBull.OpsRotaPlus.Api.Client": {
+      "root": "src/opsrotaplus/Api/Client",
+      "feeds": [
+        "opsrotaplus-api"
+      ],
+      "line": 99.0,
+      "branch": 49.0,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 49.0
+        }
+      }
+    },
     "GoldBull.OpsRotaPlus.Notifications.AzureNotificationHubs": {
       "root": "src/opsrotaplus/Notifications/AzureNotificationHubs",
       "feeds": [
