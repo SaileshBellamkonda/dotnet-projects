@@ -73,8 +73,14 @@ internal sealed class SshTunnel : IAsyncDisposable
 	/// <inheritdoc />
 	public ValueTask DisposeAsync()
 	{
-		// The stand-in may be gone already, so the forwards are not stopped one by one over the connection.
-		_client.Dispose();
+		// Stopping a forward tells the server, which fails when the server is gone. A forward that failed counts as
+		// stopped, so the client, which stops those still started, then disposes without sending anything.
+		foreach (ForwardedPortRemote forward in _forwards)
+		{
+			IgnoreLostConnection(forward.Stop);
+		}
+
+		IgnoreLostConnection(_client.Dispose);
 
 		foreach (ForwardedPortRemote forward in _forwards)
 		{
@@ -83,6 +89,18 @@ internal sealed class SshTunnel : IAsyncDisposable
 
 		_forwards.Clear();
 		return ValueTask.CompletedTask;
+	}
+
+	private static void IgnoreLostConnection(Action action)
+	{
+		try
+		{
+			action();
+		}
+		catch (Exception exception) when (exception is SshException or SocketException)
+		{
+			// The server is gone, and with it everything it was to be told about.
+		}
 	}
 
 	// The port answers before the server listens, so a connection is tried until one succeeds.

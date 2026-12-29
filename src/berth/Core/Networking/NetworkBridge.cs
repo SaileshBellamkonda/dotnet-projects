@@ -262,13 +262,26 @@ internal sealed class NetworkBridge : IAsyncDisposable
 		{
 			if (!started)
 			{
-				if (id is not null)
-				{
-					await RemoveContainerAsync(engine, id)
-						.ConfigureAwait(false);
-				}
+				await RemoveStandInAsync(engine, id, resources)
+					.ConfigureAwait(false);
+			}
+		}
+	}
 
-				await DisposeResourcesAsync(resources)
+	// What runs outside the container may talk to it until it is released, so the container goes last, and goes even when
+	// the release fails.
+	private static async Task RemoveStandInAsync(IContainerRuntime runtime, string? container, IReadOnlyList<IAsyncDisposable> resources)
+	{
+		try
+		{
+			await DisposeResourcesAsync(resources)
+				.ConfigureAwait(false);
+		}
+		finally
+		{
+			if (container is not null)
+			{
+				await RemoveContainerAsync(runtime, container)
 					.ConfigureAwait(false);
 			}
 		}
@@ -364,13 +377,10 @@ internal sealed class NetworkBridge : IAsyncDisposable
 		{
 			(IContainerRuntime runtime, string container, IReadOnlyList<IAsyncDisposable> resources) = _standIns[key];
 
-			await RemoveContainerAsync(runtime, container)
-				.ConfigureAwait(false);
-
-			await DisposeResourcesAsync(resources)
-				.ConfigureAwait(false);
-
 			_ = _standIns.Remove(key);
+
+			await RemoveStandInAsync(runtime, container, resources)
+				.ConfigureAwait(false);
 		}
 	}
 }

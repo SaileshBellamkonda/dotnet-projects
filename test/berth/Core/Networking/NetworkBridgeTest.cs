@@ -152,6 +152,35 @@ public sealed class NetworkBridgeTest : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task WhatUsesAStandInIsReleasedWhileItsContainerStillRuns()
+	{
+		List<int> containersAtRelease = [];
+		_route.ConnectPort = 2222;
+		_route.Connection.Released = () => containersAtRelease.Add(_windows.Existing.Count);
+		await JoinAsync(Member("a", _linux, ["db"], Tcp(5432)));
+		await JoinAsync(Member("b", _windows, ["client"]));
+
+		await _bridge.LeaveAsync("a", TestContext.Current.CancellationToken);
+
+		Assert.Equal([1], containersAtRelease);
+		Assert.Empty(_windows.Existing);
+	}
+
+	[Fact]
+	public async Task AStandInIsRemovedWhenReleasingWhatUsesItFails()
+	{
+		_route.ConnectPort = 2222;
+		await JoinAsync(Member("a", _linux, ["db"], Tcp(5432)));
+		await JoinAsync(Member("b", _windows, ["client"]));
+		_route.Connection.Released = static () => throw new IOException("The connection is gone.");
+
+		_ = await Assert.ThrowsAsync<IOException>(() => _bridge.LeaveAsync("a", TestContext.Current.CancellationToken));
+
+		Assert.Empty(_windows.Existing);
+		_route.Connection.Released = null;
+	}
+
+	[Fact]
 	public async Task AStandInIsAwaitedUntilItSaysItListens()
 	{
 		_route.ReadyMessage = "listening";
@@ -298,8 +327,11 @@ public sealed class NetworkBridgeTest : IAsyncLifetime
 	{
 		public bool Disposed { get; private set; }
 
+		public Action? Released { get; set; }
+
 		public ValueTask DisposeAsync()
 		{
+			Released?.Invoke();
 			Disposed = true;
 			return ValueTask.CompletedTask;
 		}
