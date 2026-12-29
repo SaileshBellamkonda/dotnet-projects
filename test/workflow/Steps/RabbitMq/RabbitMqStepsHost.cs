@@ -78,5 +78,11 @@ internal static class RabbitMqStepsHost
 		return services.BuildServiceProvider();
 	}
 
-	public static IRabbitMqSteps Steps(this IServiceProvider provider) => provider.GetRequiredService<IRabbitMqSteps>();
+	/// <summary>The context the engine gives a step of this name.</summary>
+	public static StepRunContext Context(string stepName = "RabbitMq/Publish")
+		=> new() { Instance = new WorkflowInstanceId { InstanceId = "test" }, StepName = stepName };
+
+	/// <summary>Publishes the way the engine calls the step.</summary>
+	public static Task<RabbitMqPublishResultV1> PublishAsync(this IServiceProvider provider, RabbitMqPublishRequestV1 request)
+		=> provider.GetRequiredService<IRabbitMqSteps>().PublishV1Async(request, Context(), TestContext.Current.CancellationToken);
 }

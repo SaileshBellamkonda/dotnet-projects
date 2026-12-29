@@ -43,7 +43,7 @@ public static class RabbitMqServiceCollectionExtensions
 
 		_ = services.AddWorkflowTrigger(name, trigger => configure(new RabbitMqConsumerOptions(trigger)));
 
-		RabbitMqRegistration.AddShared(services, name);
+		RabbitMqRegistration.AddShared(services, name, RabbitMqRegistration.STEP_PREFIX);
 		_ = services.AddSingleton<IHostedService>(provider => new RabbitMqConsumer(
 			name,
 			provider.GetRequiredService<IOptionsMonitor<RabbitMqConsumerOptions>>(),

@@ -19,7 +19,7 @@ public sealed class RabbitMqPublishBrokerTests(RabbitMqBrokerFixture server) : I
 	private static CancellationToken Token => TestContext.Current.CancellationToken;
 
 	[Fact]
-	public async Task PublishAsync_ToAnExistingQueue_PutsTheMessageThereWithItsId()
+	public async Task PublishV1Async_ToAnExistingQueue_PutsTheMessageThereWithItsId()
 	{
 		Uri address = server.RequireAddress();
 		ConnectionFactory factory = new() { Uri = address };
@@ -27,19 +27,10 @@ public sealed class RabbitMqPublishBrokerTests(RabbitMqBrokerFixture server) : I
 		using IChannel channel = await connection.CreateChannelAsync(cancellationToken: Token).ConfigureAwait(true);
 		string queue = Guid.NewGuid().ToString("N");
 		_ = await channel.QueueDeclareAsync(queue, durable: true, exclusive: false, autoDelete: false, cancellationToken: Token).ConfigureAwait(true);
-		using ServiceProvider provider = RabbitMqStepsHost.Services(
-			broker: null,
-			options => options.AllowedDestinations.Add($"/{queue}"),
-			RabbitMqStepsHost.Connection(
-				("Host", address.Host),
-				("Port", address.Port.ToString(CultureInfo.InvariantCulture)),
-				("Tls", "false"),
-				("Auth:UserName", RabbitMqBrokerFixture.USER),
-				("Auth:Password", server.Password)));
+		using ServiceProvider provider = Services(address, server.Password);
 
-		_ = await provider.Steps().PublishAsync(
-			new RabbitMqPublishRequestV1(RabbitMqStepsHost.NAME, "", queue, "{\"order\":1}", "id-1", "application/json"),
-			cancellationToken: Token).ConfigureAwait(true);
+		_ = await provider.PublishAsync(
+			new RabbitMqPublishRequestV1(RabbitMqStepsHost.NAME, "", queue, "{\"order\":1}", "id-1", "application/json")).ConfigureAwait(true);
 
 		BasicGetResult? message = await channel.BasicGetAsync(queue, autoAck: true, Token).ConfigureAwait(true);
 		Assert.NotNull(message);
@@ -47,4 +38,87 @@ public sealed class RabbitMqPublishBrokerTests(RabbitMqBrokerFixture server) : I
 		Assert.Equal("application/json", message.BasicProperties.ContentType);
 		Assert.Equal("{\"order\":1}", Encoding.UTF8.GetString(message.Body.Span));
 	}
+
+	[Fact]
+	public async Task PublishV1Async_ThatNoQueueTakes_FailsNamingTheConnection()
+	{
+		Uri address = server.RequireAddress();
+		using ServiceProvider provider = Services(address, server.Password);
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
+			() => provider.PublishAsync(Message(exchange: "", "no-such-queue"))).ConfigureAwait(true);
+
+		Assert.Contains(RabbitMqStepsHost.NAME, failure.Message, StringComparison.Ordinal);
+		Assert.Contains("route", failure.Message, StringComparison.Ordinal);
+	}
+
+	// A full queue with the overflow behaviour reject-publish makes the broker answer with a negative acknowledgement.
+	[Fact]
+	public async Task PublishV1Async_ThatTheBrokerDoesNotAccept_Fails()
+	{
+		Uri address = server.RequireAddress();
+		ConnectionFactory factory = new() { Uri = address };
+		using IConnection connection = await factory.CreateConnectionAsync(Token).ConfigureAwait(true);
+		using IChannel channel = await connection.CreateChannelAsync(cancellationToken: Token).ConfigureAwait(true);
+		string queue = Guid.NewGuid().ToString("N");
+		Dictionary<string, object?> full = new() { ["x-max-length"] = 1, ["x-overflow"] = "reject-publish" };
+		_ = await channel.QueueDeclareAsync(queue, durable: true, exclusive: false, autoDelete: false, full, cancellationToken: Token).ConfigureAwait(true);
+		using ServiceProvider provider = Services(address, server.Password);
+		_ = await provider.PublishAsync(Message(exchange: "", queue)).ConfigureAwait(true);
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
+			() => provider.PublishAsync(Message(exchange: "", queue))).ConfigureAwait(true);
+
+		Assert.Contains("did not accept", failure.Message, StringComparison.Ordinal);
+		Assert.Equal(1u, await channel.MessageCountAsync(queue, Token).ConfigureAwait(true));
+	}
+
+	// The broker closes the channel for an unknown exchange; the shared connection stays usable.
+	[Fact]
+	public async Task PublishV1Async_ToAnUnknownExchange_FailsAndTheNextPublishWorks()
+	{
+		Uri address = server.RequireAddress();
+		ConnectionFactory factory = new() { Uri = address };
+		using IConnection connection = await factory.CreateConnectionAsync(Token).ConfigureAwait(true);
+		using IChannel channel = await connection.CreateChannelAsync(cancellationToken: Token).ConfigureAwait(true);
+		string queue = Guid.NewGuid().ToString("N");
+		_ = await channel.QueueDeclareAsync(queue, durable: true, exclusive: false, autoDelete: false, cancellationToken: Token).ConfigureAwait(true);
+		using ServiceProvider provider = Services(address, server.Password);
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
+			() => provider.PublishAsync(Message("no-such-exchange", "key"))).ConfigureAwait(true);
+		_ = await provider.PublishAsync(Message(exchange: "", queue)).ConfigureAwait(true);
+
+		Assert.Contains("no-such-exchange", failure.Message, StringComparison.Ordinal);
+		Assert.Equal(1u, await channel.MessageCountAsync(queue, Token).ConfigureAwait(true));
+	}
+
+	[Fact]
+	public async Task PublishV1Async_WithAWrongPassword_SaysThatTheSignInWasRefused()
+	{
+		const string WRONG = "zq9-wrong-password";
+		using ServiceProvider provider = Services(server.RequireAddress(), WRONG);
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
+			() => provider.PublishAsync(Message(exchange: "", "orders"))).ConfigureAwait(true);
+
+		Assert.Contains("sign-in", failure.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain(WRONG, failure.ToString(), StringComparison.Ordinal);
+	}
+
+	private static RabbitMqPublishRequestV1 Message(string exchange, string routingKey) => new(RabbitMqStepsHost.NAME, exchange, routingKey, "{}", "id-1");
+
+	private static ServiceProvider Services(Uri address, string password) => RabbitMqStepsHost.Services(
+		broker: null,
+		static options =>
+		{
+			options.AllowedDestinations.Add("*");
+			options.AllowPlaintext = true;
+		},
+		RabbitMqStepsHost.Connection(
+			("Host", address.Host),
+			("Port", address.Port.ToString(CultureInfo.InvariantCulture)),
+			("Tls", "false"),
+			("Auth:UserName", RabbitMqBrokerFixture.USER),
+			("Auth:Password", password)));
 }

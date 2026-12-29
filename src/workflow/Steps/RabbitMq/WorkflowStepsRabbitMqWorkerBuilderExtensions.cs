@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
+
 using GoldBull.Workflow.Steps.RabbitMq.Internal;
 
 namespace GoldBull.Workflow.Steps.RabbitMq;
@@ -32,13 +34,15 @@ public static class WorkflowStepsRabbitMqWorkerBuilderExtensions
 
 		_ = builder.Services.AddOptions<RabbitMqStepOptions>(optionsName).ValidateOnStart();
 
-		RabbitMqRegistration.AddShared(builder.Services, optionsName);
+		RabbitMqRegistration.AddShared(
+			builder.Services, optionsName, key is null ? RabbitMqRegistration.STEP_PREFIX : $"{key}/{RabbitMqRegistration.STEP_PREFIX}");
 		builder.Services.TryAddKeyedTransient<IRabbitMqSteps>(key, (provider, _) => new RabbitMqSteps(
 			provider.GetRequiredService<IConnectionSource>(),
 			provider.GetRequiredService<IConnectionRedactor>(),
 			provider.GetRequiredService<RabbitMqConnector>(),
 			provider.GetRequiredService<IOptionsMonitor<RabbitMqStepOptions>>().Get(optionsName),
-			provider.GetService<ILogger<RabbitMqSteps>>()));
+			provider.GetService<ILogger<RabbitMqSteps>>(),
+			provider.GetService<IMeterFactory>()));
 
 		return builder.AddAnnotatedStepsFromInterface<IRabbitMqSteps>(serviceKey);
 	}

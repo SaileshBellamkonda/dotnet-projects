@@ -26,4 +26,11 @@ internal sealed class RabbitMqConnectionSettings
 
 	/// <summary>Gets the password.</summary>
 	public required string Password { get; init; }
+
+	/// <summary>Says whether a link opened with other settings still matches these.</summary>
+	/// <param name="other">The settings the link was opened with.</param>
+	/// <returns><see langword="true"/> when every value is the same.</returns>
+	public bool SameAs(RabbitMqConnectionSettings? other)
+		=> other is not null
+			&& (Host, Port, VirtualHost, Tls, UserName, Password) == (other.Host, other.Port, other.VirtualHost, other.Tls, other.UserName, other.Password);
 }

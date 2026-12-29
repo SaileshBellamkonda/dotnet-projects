@@ -9,6 +9,9 @@ namespace GoldBull.Workflow.Steps.RabbitMq.Internal;
 /// <remarks>The seam of the client library: a test stands in a link that answers what a real broker cannot be made to answer.</remarks>
 internal interface IRabbitMqLink : IAsyncDisposable
 {
+	/// <summary>Gets whether the connection can still be used.</summary>
+	bool IsOpen { get; }
+
 	/// <summary>Publishes a message as mandatory and waits for the confirmation of the broker.</summary>
 	/// <param name="request">The destination and the message.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>

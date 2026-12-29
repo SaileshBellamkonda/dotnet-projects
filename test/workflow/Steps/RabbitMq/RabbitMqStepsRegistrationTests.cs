@@ -58,7 +58,45 @@ public sealed class RabbitMqStepsRegistrationTests
 	}
 
 	[Fact]
-	public void RabbitMqStepOptions_ByDefault_AllowNoDestination() => Assert.Empty(new RabbitMqStepOptions().AllowedDestinations);
+	public void RabbitMqStepOptions_ByDefault_AllowNoDestinationAndNoPlaintext()
+	{
+		RabbitMqStepOptions options = new();
+
+		Assert.Empty(options.AllowedDestinations);
+		Assert.False(options.AllowPlaintext);
+	}
+
+	// Section 10 of the step library page: a library with allow lists of its own guards its connection type.
+	[Theory]
+	[InlineData(null, "RabbitMq/")]
+	[InlineData(SERVICE_KEY, "tenant-a/RabbitMq/")]
+	public void AddRabbitMqSteps_GuardsTheConnectionTypeWithItsStepPrefix(string? serviceKey, string prefix)
+	{
+		ServiceCollection services = new();
+
+		_ = new RecordingStepWorkerBuilder(services).AddRabbitMqSteps(serviceKey);
+
+		Assert.Equal([prefix], Guard(services));
+	}
+
+	[Fact]
+	public void AddRabbitMqWorkflowConsumer_GuardsTheConnectionType()
+	{
+		ServiceCollection services = new();
+
+		_ = services.AddRabbitMqWorkflowConsumer(SUBSCRIPTION, static options => options.Queue = "orders.in");
+
+		Assert.Equal(["RabbitMq/"], Guard(services));
+	}
+
+	private static IEnumerable<string> Guard(ServiceCollection services)
+	{
+		using ServiceProvider provider = services.BuildServiceProvider();
+		return [.. provider.GetServices<GuardedConnectionType>()
+			.Where(static guard => guard.Type == "rabbitmq")
+			.SelectMany(static guard => guard.OwnerStepPrefixes)
+			.Distinct(StringComparer.Ordinal)];
+	}
 
 	[Fact]
 	public void AddRabbitMqWorkflowConsumer_RegistersOneHostedServiceAndItsTriggerOptions()

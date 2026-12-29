@@ -12,21 +12,18 @@ namespace GoldBull.Workflow.Steps.RabbitMq;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class RabbitMqPublishValidationTests
 {
-	private static CancellationToken Token => TestContext.Current.CancellationToken;
-
 	[Theory]
 	[InlineData("", "created", "id-1")]
 	[InlineData("broker", "created", "")]
 	[InlineData("broker", "created", "  ")]
 	[InlineData("broker", "", "id-1")]
-	public async Task PublishAsync_IncompleteRequest_FailsBeforeAnyConnection(string connection, string routingKey, string messageId)
+	public async Task PublishV1Async_IncompleteRequest_FailsBeforeAnyConnection(string connection, string routingKey, string messageId)
 	{
 		// An empty routing key on the default exchange names no queue.
 		FakeRabbitMqBroker broker = new();
 		using ServiceProvider provider = RabbitMqStepsHost.Services(broker, static options => options.AllowedDestinations.Add("*"));
 
-		_ = await Assert.ThrowsAsync<StepFailureException>(() => provider.Steps().PublishAsync(
-			new RabbitMqPublishRequestV1(connection, "", routingKey, "{}", messageId), cancellationToken: Token)).ConfigureAwait(true);
+		_ = await Assert.ThrowsAsync<StepFailureException>(() => provider.PublishAsync(new RabbitMqPublishRequestV1(connection, "", routingKey, "{}", messageId))).ConfigureAwait(true);
 
 		Assert.Empty(broker.Connections);
 	}
@@ -37,7 +34,9 @@ public sealed class RabbitMqPublishValidationTests
 	[InlineData("orders/created", "Orders", "created")]
 	[InlineData("/orders", "orders", "")]
 	[InlineData("billing/*", "orders", "created")]
-	public async Task PublishAsync_DestinationNotAllowed_FailsBeforeAnyConnection(string? allowed, string exchange, string routingKey)
+	// An exchange name with a slash could pass for another exchange and a longer routing key.
+	[InlineData("orders/*", "orders/audit", "created")]
+	public async Task PublishV1Async_DestinationNotAllowed_FailsBeforeAnyConnection(string? allowed, string exchange, string routingKey)
 	{
 		FakeRabbitMqBroker broker = new();
 		using ServiceProvider provider = RabbitMqStepsHost.Services(broker, options =>
@@ -48,8 +47,7 @@ public sealed class RabbitMqPublishValidationTests
 			}
 		});
 
-		_ = await Assert.ThrowsAsync<StepFailureException>(() => provider.Steps().PublishAsync(
-			new RabbitMqPublishRequestV1(RabbitMqStepsHost.NAME, exchange, routingKey, "{}", "id-1"), cancellationToken: Token)).ConfigureAwait(true);
+		_ = await Assert.ThrowsAsync<StepFailureException>(() => provider.PublishAsync(new RabbitMqPublishRequestV1(RabbitMqStepsHost.NAME, exchange, routingKey, "{}", "id-1"))).ConfigureAwait(true);
 
 		Assert.Empty(broker.Connections);
 	}
@@ -58,13 +56,13 @@ public sealed class RabbitMqPublishValidationTests
 	[InlineData("orders/created", "orders", "created")]
 	[InlineData("orders/*", "orders", "created")]
 	[InlineData("/orders.in", "", "orders.in")]
-	public async Task PublishAsync_AllowedDestination_PublishesTheRequest(string allowed, string exchange, string routingKey)
+	public async Task PublishV1Async_AllowedDestination_PublishesTheRequest(string allowed, string exchange, string routingKey)
 	{
 		FakeRabbitMqBroker broker = new();
 		using ServiceProvider provider = RabbitMqStepsHost.Services(broker, options => options.AllowedDestinations.Add(allowed));
 		RabbitMqPublishRequestV1 request = new(RabbitMqStepsHost.NAME, exchange, routingKey, "{}", "id-1");
 
-		RabbitMqPublishResultV1 result = await provider.Steps().PublishAsync(request, cancellationToken: Token).ConfigureAwait(true);
+		RabbitMqPublishResultV1 result = await provider.PublishAsync(request).ConfigureAwait(true);
 
 		Assert.Equal((exchange, routingKey, "id-1"), (result.Exchange, result.RoutingKey, result.MessageId));
 		Assert.Same(request, Assert.Single(broker.Published));

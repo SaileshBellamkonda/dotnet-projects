@@ -14,4 +14,11 @@ public sealed class RabbitMqStepOptions
 	/// prefix. Empty by default, which refuses every destination.
 	/// </value>
 	public IList<string> AllowedDestinations { get; } = [];
+
+	/// <summary>Gets or sets whether a connection may say that it uses AMQP without TLS.</summary>
+	/// <value>
+	/// <see langword="false"/> by default: a connection with the setting <c>Tls</c> set to <c>false</c> is then refused. Without TLS the password and
+	/// every message cross the network as they are. The unkeyed options also decide this for the consumers and the connection tester.
+	/// </value>
+	public bool AllowPlaintext { get; set; }
 }

@@ -21,7 +21,7 @@ public sealed class RabbitMqPublishRedactionTests
 	[InlineData(false, true)]
 	[InlineData(true, false)]
 	[InlineData(true, true)]
-	public async Task PublishAsync_SecretRepeatedByTheBroker_IsNotInTheFailureOrTheLog(bool atConnect, bool fromReference)
+	public async Task PublishV1Async_SecretRepeatedByTheBroker_IsNotInTheFailureOrTheLog(bool atConnect, bool fromReference)
 	{
 		string secret = fromReference ? REFERENCED : RabbitMqStepsHost.PASSWORD;
 		InvalidOperationException failure = new($"ACCESS_REFUSED for password '{secret}'");
@@ -30,8 +30,7 @@ public sealed class RabbitMqPublishRedactionTests
 		using ServiceProvider provider = RabbitMqStepsHost.Services(
 			broker, static options => options.AllowedDestinations.Add("*"), Settings(fromReference), log);
 
-		StepFailureException thrown = await Assert.ThrowsAsync<StepFailureException>(() => provider.Steps().PublishAsync(
-			new RabbitMqPublishRequestV1(RabbitMqStepsHost.NAME, "", "orders", "{}", "id-1"), cancellationToken: Token)).ConfigureAwait(true);
+		StepFailureException thrown = await Assert.ThrowsAsync<StepFailureException>(() => provider.PublishAsync(new RabbitMqPublishRequestV1(RabbitMqStepsHost.NAME, "", "orders", "{}", "id-1"))).ConfigureAwait(true);
 
 		Assert.Contains(RabbitMqStepsHost.NAME, thrown.Message, StringComparison.Ordinal);
 		Assert.DoesNotContain(secret, thrown.ToString(), StringComparison.Ordinal);
@@ -47,7 +46,8 @@ public sealed class RabbitMqPublishRedactionTests
 		using ServiceProvider provider = RabbitMqStepsHost.Services(broker, settings: Settings(fromReference: true), log: log);
 		IConnectionTester tester = provider.GetServices<IConnectionTester>().Single(static candidate => candidate.Type == "rabbitmq");
 		ConnectionDefinition connection = await provider.GetRequiredService<IConnectionSource>()
-			.GetForStepAsync(RabbitMqStepsHost.NAME, stepName: null, Token).ConfigureAwait(true);
+			.GetAsync(RabbitMqStepsHost.NAME, Token).ConfigureAwait(true)
+			?? throw new InvalidOperationException("The host configures the connection.");
 
 		ConnectionTestResult result = await tester.TestAsync(connection, Token).ConfigureAwait(true);
 
