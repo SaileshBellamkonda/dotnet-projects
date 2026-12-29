@@ -209,7 +209,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithResourceMapping(byte[] resourceContent, FileInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
+	public TBuilderEntity WithResourceMapping(byte[] resourceContent, FileInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644)
 	{
 		ArgumentNullException.ThrowIfNull(target);
 
@@ -217,13 +217,13 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithResourceMapping(byte[] resourceContent, FilePath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
+	public TBuilderEntity WithResourceMapping(byte[] resourceContent, FilePath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644)
 	{
 		return WithResourceMapping(new BinaryResourceMapping(resourceContent, target.Value, uid, gid, fileMode));
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithResourceMapping(DirectoryInfo source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
+	public TBuilderEntity WithResourceMapping(DirectoryInfo source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644)
 	{
 		ArgumentNullException.ThrowIfNull(source);
 		ArgumentNullException.ThrowIfNull(target);
@@ -232,13 +232,13 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithResourceMapping(DirectoryPath source, DirectoryPath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
+	public TBuilderEntity WithResourceMapping(DirectoryPath source, DirectoryPath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644)
 	{
 		return WithResourceMapping(new FileResourceMapping(source.Value, target.Value, uid, gid, fileMode));
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithResourceMapping(FileInfo source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
+	public TBuilderEntity WithResourceMapping(FileInfo source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644)
 	{
 		ArgumentNullException.ThrowIfNull(source);
 		ArgumentNullException.ThrowIfNull(target);
@@ -247,7 +247,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithResourceMapping(FilePath source, DirectoryPath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
+	public TBuilderEntity WithResourceMapping(FilePath source, DirectoryPath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644)
 	{
 		var fileName = Path.GetFileName(source.Value);
 		var filePath = FilePath.Of(Path.Combine(target.Value, fileName));
@@ -255,7 +255,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithResourceMapping(FileInfo source, FileInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
+	public TBuilderEntity WithResourceMapping(FileInfo source, FileInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644)
 	{
 		ArgumentNullException.ThrowIfNull(source);
 		ArgumentNullException.ThrowIfNull(target);
@@ -264,7 +264,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithResourceMapping(FilePath source, FilePath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
+	public TBuilderEntity WithResourceMapping(FilePath source, FilePath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644)
 	{
 		using (var fileStream = new FileInfo(source.Value).Open(FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
 		{
@@ -277,7 +277,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithResourceMapping(Uri source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
+	public TBuilderEntity WithResourceMapping(Uri source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644)
 	{
 		ArgumentNullException.ThrowIfNull(target);
 
@@ -285,7 +285,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithResourceMapping(Uri source, DirectoryPath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
+	public TBuilderEntity WithResourceMapping(Uri source, DirectoryPath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644)
 	{
 		ArgumentNullException.ThrowIfNull(source);
 
@@ -301,7 +301,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithResourceMapping(Uri source, FileInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
+	public TBuilderEntity WithResourceMapping(Uri source, FileInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644)
 	{
 		ArgumentNullException.ThrowIfNull(target);
 
@@ -309,7 +309,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	public TBuilderEntity WithResourceMapping(Uri source, FilePath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
+	public TBuilderEntity WithResourceMapping(Uri source, FilePath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644)
 	{
 		ArgumentNullException.ThrowIfNull(source);
 
@@ -570,10 +570,10 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 			.WithCommand(new OverwriteEnumerable<string>(new[] { startupCommand }))
 			.WithStartupCallback(async (container, ct) =>
 			{
-				await container.CopyAsync(Encoding.Default.GetBytes(startupScript(container)), startupScriptFilePath, fileMode: Unix.FileMode755, ct: ct)
+				await container.CopyAsync(Encoding.Default.GetBytes(startupScript(container)), startupScriptFilePath, fileMode: Unix.FILE_MODE755, ct: ct)
 					.ConfigureAwait(false);
 
-				await container.CopyAsync(new byte[] { 1 }, startupReadyFilePath, fileMode: Unix.FileMode666, ct: ct)
+				await container.CopyAsync(new byte[] { 1 }, startupReadyFilePath, fileMode: Unix.FILE_MODE666, ct: ct)
 					.ConfigureAwait(false);
 			});
 	}
@@ -599,7 +599,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 		// A reused container has no session. What a module runs beside it keeps the default one, or nothing would remove it.
 		return configuration.Reuse == true
 			? configured
-			: configured.WithLabel(ResourceCleanup.CleanupSessionLabel, configuration.SessionId.ToString("D"));
+			: configured.WithLabel(ResourceCleanup.CLEANUP_SESSION_LABEL, configuration.SessionId.ToString("D"));
 	}
 
 	// Pause support only chooses the engine, so it also carries the other reasons that move a container from wslc.
@@ -612,7 +612,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 			return true;
 		}
 
-		if (RuntimeProvider.Get(configuration.Runtime).Name != WslcRuntime.RuntimeName)
+		if (RuntimeProvider.Get(configuration.Runtime).Name != WslcRuntime.RUNTIME_NAME)
 		{
 			return false;
 		}

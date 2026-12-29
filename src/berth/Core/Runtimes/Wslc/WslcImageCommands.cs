@@ -12,7 +12,7 @@ namespace GoldBull.Berth.Runtimes.Wslc;
 /// <param name="runner">The runner that starts the commands.</param>
 internal sealed class WslcImageCommands(IContainerRuntime runtime, ICliRunner runner) : IRuntimeImageOperations, IImageSaver
 {
-	private const string Executable = WslcCli.Executable;
+	private const string EXECUTABLE = WslcCli.EXECUTABLE;
 
 	// Without the type, inspect also answers with a container, network or volume of the same name.
 	private static readonly string[] Inspect = ["inspect", "--type", "image"];
@@ -98,7 +98,7 @@ internal sealed class WslcImageCommands(IContainerRuntime runtime, ICliRunner ru
 			using LineStream progressLines = new(line => progress?.Report(new Models.JSONMessage { Stream = line }));
 			using TailStream error = new(progressLines);
 
-			CliCommand command = new(Executable, WslcBuildArguments.Build(request, secretPaths)) { StandardInput = request.Context };
+			CliCommand command = new(EXECUTABLE, WslcBuildArguments.Build(request, secretPaths)) { StandardInput = request.Context };
 
 			int exitCode = await runner.RunAsync(command, Stream.Null, error, cancellationToken)
 				.ConfigureAwait(false);
@@ -150,7 +150,7 @@ internal sealed class WslcImageCommands(IContainerRuntime runtime, ICliRunner ru
 		using LineStream output = new(line => progress?.Report(new Models.JSONMessage { Status = line }));
 		using MemoryStream error = new();
 
-		int exitCode = await runner.RunAsync(new CliCommand(Executable, ["pull", image]), output, error, cancellationToken)
+		int exitCode = await runner.RunAsync(new CliCommand(EXECUTABLE, ["pull", image]), output, error, cancellationToken)
 			.ConfigureAwait(false);
 
 		output.Complete();

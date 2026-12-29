@@ -5,27 +5,28 @@ namespace GoldBull.Berth.Modules.MySql;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class MySqlBuilder : ContainerBuilder<MySqlBuilder, MySqlContainer, MySqlConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
-	public const ushort MySqlPort = 3306;
+	public const ushort MY_SQL_PORT = 3306;
 
 	/// <summary>
 	/// The database that is created when none is set.
 	/// </summary>
-	public const string DefaultDatabase = "test";
+	public const string DEFAULT_DATABASE = "test";
 
 	/// <summary>
 	/// The user that is created when none is set.
 	/// </summary>
-	public const string DefaultUsername = "mysql";
+	public const string DEFAULT_USERNAME = "mysql";
 
 	/// <summary>
 	/// The password that is set when none is set.
 	/// </summary>
-	public const string DefaultPassword = "mysql";
+	public const string DEFAULT_PASSWORD = "mysql";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="MySqlBuilder" /> class.
@@ -134,10 +135,10 @@ public sealed class MySqlBuilder : ContainerBuilder<MySqlBuilder, MySqlContainer
 	protected override MySqlBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(MySqlPort, true)
-			.WithDatabase(DefaultDatabase)
-			.WithUsername(DefaultUsername)
-			.WithPassword(DefaultPassword)
+			.WithPortBinding(MY_SQL_PORT, true)
+			.WithDatabase(DEFAULT_DATABASE)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new MySqlConnectionStringProvider())
 			.WithStartupCallback((container, ct) => Task.WhenAll(container.CreateMySqlFilesDirectoryAsync(ct), container.WriteConfigurationFileAsync(ct)));
 	}

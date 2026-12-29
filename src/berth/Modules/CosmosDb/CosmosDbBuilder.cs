@@ -5,17 +5,18 @@ namespace GoldBull.Berth.Modules.CosmosDb;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class CosmosDbBuilder : ContainerBuilder<CosmosDbBuilder, CosmosDbContainer, CosmosDbConfiguration>
 {
 	/// <summary>
 	/// The port that the emulator listens on in the container.
 	/// </summary>
-	public const ushort CosmosDbPort = 8081;
+	public const ushort COSMOS_DB_PORT = 8081;
 
 	/// <summary>
 	/// The published account key of the emulator.
 	/// </summary>
-	public const string DefaultAccountKey = "C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw==";
+	public const string DEFAULT_ACCOUNT_KEY = "C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw==";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="CosmosDbBuilder" /> class.
@@ -74,7 +75,7 @@ public sealed class CosmosDbBuilder : ContainerBuilder<CosmosDbBuilder, CosmosDb
 	protected override CosmosDbBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(CosmosDbPort, true)
+			.WithPortBinding(COSMOS_DB_PORT, true)
 			.WithEnvironment("ENABLE_EXPLORER", "false")
 			.WithEnvironment("ENABLE_TELEMETRY", "false")
 			.WithConnectionStringProvider(() => new CosmosDbConnectionStringProvider())

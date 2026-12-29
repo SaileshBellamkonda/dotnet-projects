@@ -4,13 +4,13 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>9092</c> (see <see cref="F:GoldBull.Berth.Modules.Kafka.KafkaBuilder.KafkaPort" />)</description>
+		<description>Port: <c>9092</c> (see <see cref="F:GoldBull.Berth.Modules.Kafka.KafkaBuilder.KAFKA_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>9093</c> (see <see cref="F:GoldBull.Berth.Modules.Kafka.KafkaBuilder.BrokerPort" />)</description>
+		<description>Port: <c>9093</c> (see <see cref="F:GoldBull.Berth.Modules.Kafka.KafkaBuilder.BROKER_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>2181</c> (see <see cref="F:GoldBull.Berth.Modules.Kafka.KafkaBuilder.ZooKeeperPort" />)</description>
+		<description>Port: <c>2181</c> (see <see cref="F:GoldBull.Berth.Modules.Kafka.KafkaBuilder.ZOO_KEEPER_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Environment variable: <c>KAFKA_LISTENERS=PLAINTEXT://:9092,BROKER://:9093,CONTROLLER://:9094</c></description>

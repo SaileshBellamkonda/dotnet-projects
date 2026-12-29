@@ -22,6 +22,6 @@ public sealed class KustoContainer : DockerContainer
 	/// <returns>The Kusto connection string.</returns>
 	public string GetConnectionString()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(KustoBuilder.KustoPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(KustoBuilder.KUSTO_PORT)).ToString();
 	}
 }

@@ -4,7 +4,7 @@
 		<para>The builder applies the following default configuration:</para>
 		<list type="bullet">
 			<item>
-				<description>Port: <c>8200</c> (see <see cref="F:GoldBull.Berth.Modules.Vault.VaultBuilder.VaultPort" />)</description>
+				<description>Port: <c>8200</c> (see <see cref="F:GoldBull.Berth.Modules.Vault.VaultBuilder.VAULT_PORT" />)</description>
 			</item>
 			<item>
 				<description>Environment variable: <c>VAULT_DEV_ROOT_TOKEN_ID=root</c> (see <see cref="M:GoldBull.Berth.Modules.Vault.VaultBuilder.WithRootToken(System.String)" />)</description>

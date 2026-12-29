@@ -18,9 +18,9 @@ internal sealed class WslRuntime : IContainerRuntime
 	/// <summary>
 	/// The name under which the runtime is registered.
 	/// </summary>
-	public const string RuntimeName = "wsl";
+	public const string RUNTIME_NAME = "wsl";
 
-	private const string Endpoint = "unix:///var/run/docker.sock";
+	private const string ENDPOINT = "unix:///var/run/docker.sock";
 
 	private readonly ICliRunner _runner;
 
@@ -56,14 +56,14 @@ internal sealed class WslRuntime : IContainerRuntime
 		Containers = new DockerContainerCommands(this, docker);
 
 		// The variables of the host name engines of the host, so only the socket of the distribution is told.
-		Images = new DockerImageCommands(this, docker, static name => name == "DOCKER_HOST" ? Endpoint : null);
+		Images = new DockerImageCommands(this, docker, static name => name == "DOCKER_HOST" ? ENDPOINT : null);
 		Networks = new DockerNetworkCommands(docker);
 		Volumes = new DockerVolumeCommands(docker);
 		System = new DockerSystemCommands(docker);
 	}
 
 	/// <inheritdoc />
-	public string Name => RuntimeName;
+	public string Name => RUNTIME_NAME;
 
 	/// <inheritdoc />
 	public RuntimeCapabilities Capabilities
@@ -76,7 +76,7 @@ internal sealed class WslRuntime : IContainerRuntime
 			| RuntimeCapabilities.EngineSocket;
 
 	/// <inheritdoc />
-	public Uri? EngineEndpoint { get; } = new(Endpoint);
+	public Uri? EngineEndpoint { get; } = new(ENDPOINT);
 
 	/// <inheritdoc />
 	public IRuntimeContainerOperations Containers { get; }
@@ -128,7 +128,7 @@ internal sealed class WslRuntime : IContainerRuntime
 			return $"/mnt/{char.ToLowerInvariant(hostPath[0])}/{hostPath[3..].Replace('\\', '/')}";
 		}
 
-		throw new RuntimeSettingNotSupportedException(RuntimeName, new SettingRejection($"Path[{hostPath}]", SupportedByAnotherRuntime: true));
+		throw new RuntimeSettingNotSupportedException(RUNTIME_NAME, new SettingRejection($"Path[{hostPath}]", SupportedByAnotherRuntime: true));
 	}
 
 	/// <inheritdoc />

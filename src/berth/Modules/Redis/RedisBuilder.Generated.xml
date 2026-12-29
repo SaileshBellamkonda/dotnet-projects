@@ -4,7 +4,7 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>6379</c> (see <see cref="F:GoldBull.Berth.Modules.Redis.RedisBuilder.RedisPort" />)</description>
+		<description>Port: <c>6379</c> (see <see cref="F:GoldBull.Berth.Modules.Redis.RedisBuilder.REDIS_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Wait strategy: Waits until the command <c>redis-cli ping</c> is completed successfully.</description>

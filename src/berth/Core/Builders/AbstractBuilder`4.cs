@@ -93,7 +93,7 @@ public abstract class AbstractBuilder<TBuilderEntity, TResourceEntity, TCreateRe
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 	protected TBuilderEntity WithCleanupSessionId(Guid cleanupSessionId)
 	{
-		return WithLabel(ResourceCleanup.CleanupSessionLabel, cleanupSessionId.ToString("D"));
+		return WithLabel(ResourceCleanup.CLEANUP_SESSION_LABEL, cleanupSessionId.ToString("D"));
 	}
 
 	/// <summary>

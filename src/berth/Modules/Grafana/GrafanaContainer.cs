@@ -22,6 +22,6 @@ public sealed class GrafanaContainer : DockerContainer
 	/// <returns>The Grafana base address.</returns>
 	public string GetBaseAddress()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(GrafanaBuilder.GrafanaPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(GrafanaBuilder.GRAFANA_PORT)).ToString();
 	}
 }

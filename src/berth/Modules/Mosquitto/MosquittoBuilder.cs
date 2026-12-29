@@ -5,37 +5,38 @@ namespace GoldBull.Berth.Modules.Mosquitto;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class MosquittoBuilder : ContainerBuilder<MosquittoBuilder, MosquittoContainer, MosquittoConfiguration>
 {
 	/// <summary>
 	/// The port for MQTT in the container.
 	/// </summary>
-	public const ushort MqttPort = 1883;
+	public const ushort MQTT_PORT = 1883;
 
 	/// <summary>
 	/// The port for MQTT over TLS in the container.
 	/// </summary>
-	public const ushort MqttTlsPort = 8883;
+	public const ushort MQTT_TLS_PORT = 8883;
 
 	/// <summary>
 	/// The port for MQTT over WebSockets in the container.
 	/// </summary>
-	public const ushort MqttWsPort = 8080;
+	public const ushort MQTT_WS_PORT = 8080;
 
 	/// <summary>
 	/// The port for MQTT over secure WebSockets in the container.
 	/// </summary>
-	public const ushort MqttWssPort = 8081;
+	public const ushort MQTT_WSS_PORT = 8081;
 
 	/// <summary>
 	/// The path of the server certificate in the container.
 	/// </summary>
-	public const string CertificateFilePath = "/etc/mosquitto/certs/server.crt";
+	public const string CERTIFICATE_FILE_PATH = "/etc/mosquitto/certs/server.crt";
 
 	/// <summary>
 	/// The path of the server key in the container.
 	/// </summary>
-	public const string CertificateKeyFilePath = "/etc/mosquitto/certs/server.key";
+	public const string CERTIFICATE_KEY_FILE_PATH = "/etc/mosquitto/certs/server.key";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="MosquittoBuilder" /> class.
@@ -95,10 +96,10 @@ public sealed class MosquittoBuilder : ContainerBuilder<MosquittoBuilder, Mosqui
 		ArgumentNullException.ThrowIfNull(certificateKey);
 
 		return Merge(DockerResourceConfiguration, new MosquittoConfiguration(certificate: certificate, certificateKey: certificateKey))
-			.WithPortBinding(MqttTlsPort, true)
-			.WithPortBinding(MqttWssPort, true)
-			.WithResourceMapping(Encoding.Default.GetBytes(certificate), FilePath.Of(CertificateFilePath))
-			.WithResourceMapping(Encoding.Default.GetBytes(certificateKey), FilePath.Of(CertificateKeyFilePath));
+			.WithPortBinding(MQTT_TLS_PORT, true)
+			.WithPortBinding(MQTT_WSS_PORT, true)
+			.WithResourceMapping(Encoding.Default.GetBytes(certificate), FilePath.Of(CERTIFICATE_FILE_PATH))
+			.WithResourceMapping(Encoding.Default.GetBytes(certificateKey), FilePath.Of(CERTIFICATE_KEY_FILE_PATH));
 	}
 
 	/// <inheritdoc />
@@ -122,13 +123,13 @@ public sealed class MosquittoBuilder : ContainerBuilder<MosquittoBuilder, Mosqui
 
 		mosquittoConfig.WriteLine();
 		mosquittoConfig.WriteLine("# MQTT, unencrypted, unauthenticated");
-		mosquittoConfig.WriteLine($"listener {MqttPort} 0.0.0.0");
+		mosquittoConfig.WriteLine($"listener {MQTT_PORT} 0.0.0.0");
 		mosquittoConfig.WriteLine("protocol mqtt");
 		mosquittoConfig.WriteLine(allowAnonymous);
 
 		mosquittoConfig.WriteLine();
 		mosquittoConfig.WriteLine("# MQTT over WebSockets, unencrypted, unauthenticated");
-		mosquittoConfig.WriteLine($"listener {MqttWsPort} 0.0.0.0");
+		mosquittoConfig.WriteLine($"listener {MQTT_WS_PORT} 0.0.0.0");
 		mosquittoConfig.WriteLine("protocol websockets");
 		mosquittoConfig.WriteLine(allowAnonymous);
 
@@ -136,21 +137,21 @@ public sealed class MosquittoBuilder : ContainerBuilder<MosquittoBuilder, Mosqui
 		{
 			mosquittoConfig.WriteLine();
 			mosquittoConfig.WriteLine("# MQTT, encrypted, unauthenticated");
-			mosquittoConfig.WriteLine($"listener {MqttTlsPort} 0.0.0.0");
+			mosquittoConfig.WriteLine($"listener {MQTT_TLS_PORT} 0.0.0.0");
 			mosquittoConfig.WriteLine("protocol mqtt");
 			mosquittoConfig.WriteLine(allowAnonymous);
 			mosquittoConfig.WriteLine("tls_version tlsv1.2");
-			mosquittoConfig.WriteLine($"certfile {CertificateFilePath}");
-			mosquittoConfig.WriteLine($"keyfile {CertificateKeyFilePath}");
+			mosquittoConfig.WriteLine($"certfile {CERTIFICATE_FILE_PATH}");
+			mosquittoConfig.WriteLine($"keyfile {CERTIFICATE_KEY_FILE_PATH}");
 
 			mosquittoConfig.WriteLine();
 			mosquittoConfig.WriteLine("# MQTT over WebSockets, encrypted, unauthenticated");
-			mosquittoConfig.WriteLine($"listener {MqttWssPort} 0.0.0.0");
+			mosquittoConfig.WriteLine($"listener {MQTT_WSS_PORT} 0.0.0.0");
 			mosquittoConfig.WriteLine("protocol websockets");
 			mosquittoConfig.WriteLine(allowAnonymous);
 			mosquittoConfig.WriteLine("tls_version tlsv1.2");
-			mosquittoConfig.WriteLine($"certfile {CertificateFilePath}");
-			mosquittoConfig.WriteLine($"keyfile {CertificateKeyFilePath}");
+			mosquittoConfig.WriteLine($"certfile {CERTIFICATE_FILE_PATH}");
+			mosquittoConfig.WriteLine($"keyfile {CERTIFICATE_KEY_FILE_PATH}");
 		}
 
 		var mosquittoBuilder = WithResourceMapping(Encoding.Default.GetBytes(mosquittoConfig.ToString()), FilePath.Of("/mosquitto/config/mosquitto.conf"));
@@ -161,8 +162,8 @@ public sealed class MosquittoBuilder : ContainerBuilder<MosquittoBuilder, Mosqui
 	protected override MosquittoBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(MqttPort, true)
-			.WithPortBinding(MqttWsPort, true)
+			.WithPortBinding(MQTT_PORT, true)
+			.WithPortBinding(MQTT_WS_PORT, true)
 			.WithConnectionStringProvider(() => new MosquittoConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("mosquitto.*running"));
 	}

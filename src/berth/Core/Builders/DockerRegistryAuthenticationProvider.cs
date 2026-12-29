@@ -6,7 +6,7 @@ namespace GoldBull.Berth.Builders;
 /// <inheritdoc cref="IDockerRegistryAuthenticationProvider" />
 internal sealed class DockerRegistryAuthenticationProvider : IDockerRegistryAuthenticationProvider
 {
-	private const string DockerHub = "https://index.docker.io/v1/";
+	private const string DOCKER_HUB = "https://index.docker.io/v1/";
 
 	private static readonly ConcurrentDictionary<string, Lazy<IDockerRegistryAuthenticationConfiguration>> Credentials = new ConcurrentDictionary<string, Lazy<IDockerRegistryAuthenticationConfiguration>>();
 
@@ -45,7 +45,7 @@ internal sealed class DockerRegistryAuthenticationProvider : IDockerRegistryAuth
 	/// <inheritdoc />
 	public IDockerRegistryAuthenticationConfiguration GetAuthConfig(string? hostname)
 	{
-		var lazyAuthConfig = Credentials.GetOrAdd(hostname ?? DockerHub, key => new Lazy<IDockerRegistryAuthenticationConfiguration>(() => GetUncachedAuthConfig(key)));
+		var lazyAuthConfig = Credentials.GetOrAdd(hostname ?? DOCKER_HUB, key => new Lazy<IDockerRegistryAuthenticationConfiguration>(() => GetUncachedAuthConfig(key)));
 		return lazyAuthConfig.Value;
 	}
 

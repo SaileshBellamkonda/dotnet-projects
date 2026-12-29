@@ -21,7 +21,7 @@ internal static partial class SessionCleanup
 	/// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task" /> that represents the asynchronous operation.</returns>
 	public static Task StartAsync(Guid sessionId, IContainerRuntime runtime, ILogger logger, CancellationToken cancellationToken = default)
-		=> StartAsync(sessionId, runtime, $"{ResourceCleanup.CleanupSessionLabel}={ResourceCleanup.DefaultSessionId:D}", logger, cancellationToken);
+		=> StartAsync(sessionId, runtime, $"{ResourceCleanup.CLEANUP_SESSION_LABEL}={ResourceCleanup.DefaultSessionId:D}", logger, cancellationToken);
 
 	/// <summary>
 	/// As the other overload, for what carries a label of its own, such as the project of a compose file.

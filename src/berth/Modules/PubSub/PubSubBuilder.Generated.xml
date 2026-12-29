@@ -4,7 +4,7 @@
 		<para>The builder applies the following default configuration:</para>
 		<list type="bullet">
 			<item>
-				<description>Port: <c>8085</c> (see <see cref="F:GoldBull.Berth.Modules.PubSub.PubSubBuilder.PubSubPort" />)</description>
+				<description>Port: <c>8085</c> (see <see cref="F:GoldBull.Berth.Modules.PubSub.PubSubBuilder.PUB_SUB_PORT" />)</description>
 			</item>
 			<item>
 				<description>Entrypoint: <c>gcloud</c></description>

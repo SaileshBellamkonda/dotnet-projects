@@ -169,12 +169,12 @@ public class IgnoreFile
 	/// </summary>
 	private readonly struct PrepareNonRecursiveWildcards : ISearchAndReplace<string>
 	{
-		private const string MatchAllExceptPathSeparator = "([^\\\\\\/]*)";
+		private const string MATCH_ALL_EXCEPT_PATH_SEPARATOR = "([^\\\\\\/]*)";
 
 		/// <inheritdoc />
 		public string Replace(string input)
 		{
-			return input.Replace("*", MatchAllExceptPathSeparator, StringComparison.Ordinal);
+			return input.Replace("*", MATCH_ALL_EXCEPT_PATH_SEPARATOR, StringComparison.Ordinal);
 		}
 	}
 

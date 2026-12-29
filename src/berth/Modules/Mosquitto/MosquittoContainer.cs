@@ -22,12 +22,12 @@ public sealed class MosquittoContainer : DockerContainer
 	/// <summary>
 	/// Gets the MQTT port.
 	/// </summary>
-	public ushort MqttPort => GetMappedPublicPort(MosquittoBuilder.MqttPort);
+	public ushort MqttPort => GetMappedPublicPort(MosquittoBuilder.MQTT_PORT);
 
 	/// <summary>
 	/// Gets the secure MQTT port.
 	/// </summary>
-	public ushort MqttTlsPort => GetMappedPublicPort(MosquittoBuilder.MqttTlsPort);
+	public ushort MqttTlsPort => GetMappedPublicPort(MosquittoBuilder.MQTT_TLS_PORT);
 
 	/// <summary>
 	/// Gets the MQTT connection string.
@@ -55,7 +55,7 @@ public sealed class MosquittoContainer : DockerContainer
 	/// <returns>A WebSocket connection string in the format: <c>ws://hostname:port</c>.</returns>
 	public string GetWsConnectionString()
 	{
-		return new UriBuilder("ws", Hostname, GetMappedPublicPort(MosquittoBuilder.MqttWsPort)).ToString();
+		return new UriBuilder("ws", Hostname, GetMappedPublicPort(MosquittoBuilder.MQTT_WS_PORT)).ToString();
 	}
 
 	/// <summary>
@@ -66,7 +66,7 @@ public sealed class MosquittoContainer : DockerContainer
 	public string GetWssConnectionString()
 	{
 		ThrowIfTlsNotEnabled();
-		return new UriBuilder("wss", Hostname, GetMappedPublicPort(MosquittoBuilder.MqttWssPort)).ToString();
+		return new UriBuilder("wss", Hostname, GetMappedPublicPort(MosquittoBuilder.MQTT_WSS_PORT)).ToString();
 	}
 
 	/// <summary>

@@ -5,12 +5,13 @@ namespace GoldBull.Berth.Modules.KurrentDb;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class KurrentDbBuilder : ContainerBuilder<KurrentDbBuilder, KurrentDbContainer, KurrentDbConfiguration>
 {
 	/// <summary>
 	/// The port of the gRPC and HTTP endpoint in the container.
 	/// </summary>
-	public const ushort KurrentDbPort = 2113;
+	public const ushort KURRENT_DB_PORT = 2113;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="KurrentDbBuilder" /> class.
@@ -68,7 +69,7 @@ public sealed class KurrentDbBuilder : ContainerBuilder<KurrentDbBuilder, Kurren
 	protected override KurrentDbBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(KurrentDbPort, true)
+			.WithPortBinding(KURRENT_DB_PORT, true)
 			.WithEnvironment("KURRENTDB_CLUSTER_SIZE", "1")
 			.WithEnvironment("KURRENTDB_RUN_PROJECTIONS", "All")
 			.WithEnvironment("KURRENTDB_START_STANDARD_PROJECTIONS", "true")

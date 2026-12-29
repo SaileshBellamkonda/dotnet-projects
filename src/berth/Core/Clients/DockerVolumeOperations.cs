@@ -53,7 +53,7 @@ internal sealed class DockerVolumeOperations : RuntimeClient, IDockerVolumeOpera
 
 		if (configuration.Reuse.HasValue && configuration.Reuse.Value)
 		{
-			createParameters.Labels.Add(BerthClient.BerthReuseHashLabel, configuration.GetReuseHash());
+			createParameters.Labels.Add(BerthClient.BERTH_REUSE_HASH_LABEL, configuration.GetReuseHash());
 		}
 
 		if (configuration.ParameterModifiers != null)

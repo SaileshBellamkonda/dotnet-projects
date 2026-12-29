@@ -13,7 +13,7 @@ namespace GoldBull.Berth.Networking;
 internal sealed partial class HostRoute : IStandInRoute
 {
 	// The port of the SSH server of a tunnel stand-in, or the next one that the service does not use.
-	private const ushort TunnelPort = 2222;
+	private const ushort TUNNEL_PORT = 2222;
 
 	private readonly ILogger _logger;
 
@@ -78,7 +78,7 @@ internal sealed partial class HostRoute : IStandInRoute
 			FindPrefixLength,
 			static (address, target) =>
 			{
-				TcpRelay relay = TcpRelay.Start(address, WindowsFirewall.FirstPort, WindowsFirewall.PortCount, target);
+				TcpRelay relay = TcpRelay.Start(address, WindowsFirewall.FIRST_PORT, WindowsFirewall.PORT_COUNT, target);
 				return (relay.Port, relay);
 			},
 			static () => WindowsHostImage.TagFor(Environment.OSVersion.Version),
@@ -109,23 +109,23 @@ internal sealed partial class HostRoute : IStandInRoute
 		ArgumentNullException.ThrowIfNull(engine);
 		ArgumentException.ThrowIfNullOrEmpty(network);
 
-		if (engine.Name == WindowsRuntime.RuntimeName)
+		if (engine.Name == WindowsRuntime.RUNTIME_NAME)
 		{
 			return await CreateWindowsStandInAsync(service, engine, network, cancellationToken)
 				.ConfigureAwait(false);
 		}
 
 		// A wslc container publishes on the loopback address of the host, which a wsl container cannot call.
-		return engine.Name == WslRuntime.RuntimeName && service.Runtime.Name == WslcRuntime.RuntimeName
+		return engine.Name == WslRuntime.RUNTIME_NAME && service.Runtime.Name == WslcRuntime.RUNTIME_NAME
 			? await CreateTunnelStandInAsync(service, engine, cancellationToken).ConfigureAwait(false)
 			: await CreateLinuxStandInAsync(service, engine, cancellationToken).ConfigureAwait(false);
 	}
 
-	private static bool IsLinux(IContainerRuntime runtime) => runtime.Name is WslcRuntime.RuntimeName or WslRuntime.RuntimeName;
+	private static bool IsLinux(IContainerRuntime runtime) => runtime.Name is WslcRuntime.RUNTIME_NAME or WslRuntime.RUNTIME_NAME;
 
 	// The routes go through this machine, so a Windows engine elsewhere has none.
 	private static bool IsLocalWindows(IContainerRuntime runtime)
-		=> runtime.Name == WindowsRuntime.RuntimeName && runtime.EngineEndpoint is null or { Scheme: "npipe" };
+		=> runtime.Name == WindowsRuntime.RUNTIME_NAME && runtime.EngineEndpoint is null or { Scheme: "npipe" };
 
 	private static IPAddress? FindHostAddress()
 		=> NetworkInterface.GetAllNetworkInterfaces()
@@ -161,7 +161,7 @@ internal sealed partial class HostRoute : IStandInRoute
 	{
 		// Never the address of the container: the Windows engine takes the subnet of its network at random from
 		// 172.16.0.0/12, where it can lie in the subnet of a wslc network, whose containers then look for it there.
-		string host = engine.Name == WslcRuntime.RuntimeName
+		string host = engine.Name == WslcRuntime.RUNTIME_NAME
 			? _getWslcHostName()
 				?? throw new InvalidOperationException($"A 'wslc' container reaches a container of another engine through the host loopback name of wslc, which its settings turn off or set to no host name: remove 'session.hostLoopback' from '{WslcSettings.DefaultPath}'.")
 			: _getHostAddress()?.ToString()
@@ -169,12 +169,12 @@ internal sealed partial class HostRoute : IStandInRoute
 
 		IEnumerable<(ushort, string, ushort)> forwards = service.Ports.Select(port => (port.ContainerPort, host, port.HostPort));
 
-		await PullIfMissingAsync(engine, StandInCommands.LinuxImage, cancellationToken)
+		await PullIfMissingAsync(engine, StandInCommands.LINUX_IMAGE, cancellationToken)
 			.ConfigureAwait(false);
 
 		return new StandIn(new CreateContainerParameters
 		{
-			Image = StandInCommands.LinuxImage,
+			Image = StandInCommands.LINUX_IMAGE,
 			Entrypoint = ["/bin/sh", "-c"],
 			Cmd = [StandInCommands.Linux(forwards)],
 		});
@@ -183,7 +183,7 @@ internal sealed partial class HostRoute : IStandInRoute
 	// The host opens the tunnel, so that nothing on it has to listen for the container and no firewall rule is needed.
 	private async Task<StandIn> CreateTunnelStandInAsync(ServiceMember service, IContainerRuntime engine, CancellationToken cancellationToken)
 	{
-		ushort port = TunnelPort;
+		ushort port = TUNNEL_PORT;
 
 		while (service.Ports.Any(item => item.ContainerPort == port))
 		{
@@ -197,13 +197,13 @@ internal sealed partial class HostRoute : IStandInRoute
 
 		(ushort, ushort)[] forwards = [.. service.Ports.Select(static item => (item.ContainerPort, item.HostPort))];
 
-		await PullIfMissingAsync(engine, StandInCommands.SshImage, cancellationToken)
+		await PullIfMissingAsync(engine, StandInCommands.SSH_IMAGE, cancellationToken)
 			.ConfigureAwait(false);
 
 		return new StandIn(
 			new CreateContainerParameters
 			{
-				Image = StandInCommands.SshImage,
+				Image = StandInCommands.SSH_IMAGE,
 				Entrypoint = ["/bin/sh", "-c"],
 				Cmd = [StandInCommands.SshServer(port)],
 				Env = [$"PASSWORD={password}"],
@@ -232,7 +232,7 @@ internal sealed partial class HostRoute : IStandInRoute
 		await _allowInbound(gateway, subnet, cancellationToken)
 			.ConfigureAwait(false);
 
-		if (service.Runtime.Name == WslcRuntime.RuntimeName && _getWslcBinding() is { } binding && !(IPAddress.TryParse(binding, out IPAddress? bound) && IPAddress.IsLoopback(bound)))
+		if (service.Runtime.Name == WslcRuntime.RUNTIME_NAME && _getWslcBinding() is { } binding && !(IPAddress.TryParse(binding, out IPAddress? bound) && IPAddress.IsLoopback(bound)))
 		{
 			LogWideBinding(_logger, binding);
 		}
@@ -249,7 +249,7 @@ internal sealed partial class HostRoute : IStandInRoute
 				Cmd = ["powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", Convert.ToBase64String(Encoding.Unicode.GetBytes(script))],
 			},
 			relays,
-			StandInCommands.ReadyMessage);
+			StandInCommands.READY_MESSAGE);
 	}
 
 	// The Windows engine reports 0.0.0.0/0 for a network made without a subnet, which a firewall rule would take as no

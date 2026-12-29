@@ -215,8 +215,8 @@ public sealed class CleanupTest
 			{
 				output = "[" + string.Join(',', containers.Where(container => command.Arguments.Contains(container.Id)).Select(static container =>
 				{
-					string owner = container.Owner is null ? string.Empty : string.Create(CultureInfo.InvariantCulture, $",\"{ResourceCleanup.SessionOwnerLabel}\":\"{container.Owner}\"");
-					return $"{{\"Id\":\"{container.Id}\",\"Name\":\"/{container.Id}\",\"Config\":{{\"Labels\":{{\"{ResourceCleanup.CleanupSessionLabel}\":\"{container.Session}\"{owner}}}}}}}";
+					string owner = container.Owner is null ? string.Empty : string.Create(CultureInfo.InvariantCulture, $",\"{ResourceCleanup.SESSION_OWNER_LABEL}\":\"{container.Owner}\"");
+					return $"{{\"Id\":\"{container.Id}\",\"Name\":\"/{container.Id}\",\"Config\":{{\"Labels\":{{\"{ResourceCleanup.CLEANUP_SESSION_LABEL}\":\"{container.Session}\"{owner}}}}}}}";
 				})) + "]";
 			}
 			else if (command.Arguments[0] == "rm")

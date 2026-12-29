@@ -8,7 +8,7 @@ JanusGraphContainer janusGraph = new JanusGraphBuilder("janusgraph/janusgraph:1.
 
 await janusGraph.StartAsync(cancellationToken);
 
-int port = janusGraph.GetMappedPublicPort(JanusGraphBuilder.JanusGraphPort);
+int port = janusGraph.GetMappedPublicPort(JanusGraphBuilder.JANUS_GRAPH_PORT);
 ```
 
 The package needs a

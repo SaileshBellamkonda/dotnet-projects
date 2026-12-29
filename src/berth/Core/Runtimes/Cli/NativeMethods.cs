@@ -8,19 +8,19 @@ namespace GoldBull.Berth.Runtimes.Cli;
 [SupportedOSPlatform("windows")]
 internal static class NativeMethods
 {
-	internal const int HandleFlagInherit = 1;
+	internal const int HANDLE_FLAG_INHERIT = 1;
 
-	internal const uint ExtendedStartupInfoPresent = 0x00080000;
+	internal const uint EXTENDED_STARTUP_INFO_PRESENT = 0x00080000;
 
-	internal const uint CreateNoWindow = 0x08000000;
+	internal const uint CREATE_NO_WINDOW = 0x08000000;
 
-	internal const int StartfUseStdHandles = 0x100;
+	internal const int STARTF_USE_STD_HANDLES = 0x100;
 
-	internal const int ProcThreadAttributeHandleList = 0x00020002;
+	internal const int PROC_THREAD_ATTRIBUTE_HANDLE_LIST = 0x00020002;
 
-	internal const uint WaitObject0 = 0;
+	internal const uint WAIT_OBJECT0 = 0;
 
-	internal const uint Infinite = 0xFFFFFFFF;
+	internal const uint INFINITE = 0xFFFFFFFF;
 
 	[StructLayout(LayoutKind.Sequential)]
 	internal struct StartupInfoEx

@@ -8,7 +8,7 @@ namespace GoldBull.Berth.Tests.Unit;
 [SuppressMessage("Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Inline expected values keep each test readable.")]
 public sealed class RetryStrategyTest
 {
-	private const int MaxAttempts = 3;
+	private const int MAX_ATTEMPTS = 3;
 
 	[Fact]
 	public async Task DoesNotRetrySuccessfulAction()
@@ -20,7 +20,7 @@ public sealed class RetryStrategyTest
 
 		var retryStrategy = new NoDelayRetryStrategy();
 		_ = retryStrategy
-			.WithMaxAttempts(MaxAttempts)
+			.WithMaxAttempts(MAX_ATTEMPTS)
 			.WithRetryOn(_ => true)
 			.WithOnRetry((_, _, _) => retries++);
 
@@ -46,7 +46,7 @@ public sealed class RetryStrategyTest
 
 		var retryStrategy = new NoDelayRetryStrategy();
 		_ = retryStrategy
-			.WithMaxAttempts(MaxAttempts)
+			.WithMaxAttempts(MAX_ATTEMPTS)
 			.WithRetryOn(exception => exception is InvalidOperationException);
 
 		// When
@@ -71,7 +71,7 @@ public sealed class RetryStrategyTest
 
 		var retryStrategy = new NoDelayRetryStrategy();
 		_ = retryStrategy
-			.WithMaxAttempts(MaxAttempts)
+			.WithMaxAttempts(MAX_ATTEMPTS)
 			.WithRetryOn(_ => false);
 
 		// When
@@ -98,7 +98,7 @@ public sealed class RetryStrategyTest
 
 		var retryStrategy = new NoDelayRetryStrategy();
 		_ = retryStrategy
-			.WithMaxAttempts(MaxAttempts)
+			.WithMaxAttempts(MAX_ATTEMPTS)
 			.WithRetryOn(_ => true)
 			.WithOnRetry((attempt, _, _) => retryAttempts.Add(attempt));
 
@@ -106,12 +106,12 @@ public sealed class RetryStrategyTest
 		await retryStrategy.ExecuteAsync(_ =>
 			{
 				attempts++;
-				return attempts < MaxAttempts ? Task.FromException(new InvalidOperationException()) : Task.CompletedTask;
+				return attempts < MAX_ATTEMPTS ? Task.FromException(new InvalidOperationException()) : Task.CompletedTask;
 			}, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
-		Assert.Equal(MaxAttempts, attempts);
+		Assert.Equal(MAX_ATTEMPTS, attempts);
 		Assert.Equal(new[] { 2, 3 }, retryAttempts);
 	}
 
@@ -125,7 +125,7 @@ public sealed class RetryStrategyTest
 
 		var retryStrategy = new NoDelayRetryStrategy();
 		_ = retryStrategy
-			.WithMaxAttempts(MaxAttempts)
+			.WithMaxAttempts(MAX_ATTEMPTS)
 			.WithRetryOn(_ => true);
 
 		// When
@@ -138,7 +138,7 @@ public sealed class RetryStrategyTest
 
 		// Then
 		Assert.Same(exception, actualException);
-		Assert.Equal(MaxAttempts, attempts);
+		Assert.Equal(MAX_ATTEMPTS, attempts);
 	}
 
 	[Fact]
@@ -147,7 +147,7 @@ public sealed class RetryStrategyTest
 		// Given
 		var retryStrategy = new NoDelayRetryStrategy();
 		_ = retryStrategy
-			.WithMaxAttempts(MaxAttempts)
+			.WithMaxAttempts(MAX_ATTEMPTS)
 			.WithInterval(TimeSpan.FromSeconds(1))
 			.WithRetryOn(_ => true);
 
@@ -175,7 +175,7 @@ public sealed class RetryStrategyTest
 
 		var retryStrategy = new NoDelayRetryStrategy();
 		_ = retryStrategy
-			.WithMaxAttempts(MaxAttempts)
+			.WithMaxAttempts(MAX_ATTEMPTS)
 			.WithRetryOn(_ => true);
 
 		// When
@@ -200,7 +200,7 @@ public sealed class RetryStrategyTest
 
 		var retryStrategy = new NoDelayRetryStrategy();
 		_ = retryStrategy
-			.WithMaxAttempts(MaxAttempts)
+			.WithMaxAttempts(MAX_ATTEMPTS)
 			.WithRetryOn(_ => true);
 
 		// When
@@ -227,7 +227,7 @@ public sealed class RetryStrategyTest
 
 		var retryStrategy = new NoDelayRetryStrategy(cts);
 		_ = retryStrategy
-			.WithMaxAttempts(MaxAttempts)
+			.WithMaxAttempts(MAX_ATTEMPTS)
 			.WithRetryOn(_ => true);
 
 		// When

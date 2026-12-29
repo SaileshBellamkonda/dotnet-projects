@@ -11,7 +11,7 @@ SftpContainer sftp = new SftpBuilder("atmoz/sftp:alpine@sha256:cf3fbb95fb4577657
 await sftp.StartAsync(cancellationToken);
 
 string host = sftp.Hostname;
-ushort port = sftp.GetMappedPublicPort(SftpBuilder.SftpPort);
+ushort port = sftp.GetMappedPublicPort(SftpBuilder.SFTP_PORT);
 ```
 
 The user is `sftp` with the password `sftp`, and can upload into the directory `upload`; `WithUsername`, `WithPassword`

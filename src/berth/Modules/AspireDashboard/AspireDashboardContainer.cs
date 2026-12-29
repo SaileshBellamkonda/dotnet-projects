@@ -22,7 +22,7 @@ public sealed class AspireDashboardContainer : DockerContainer
 	/// <returns>The Aspire dashboard address.</returns>
 	public string GetDashboardAddress()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(AspireDashboardBuilder.AspireDashboardHttpPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(AspireDashboardBuilder.ASPIRE_DASHBOARD_HTTP_PORT)).ToString();
 	}
 
 	/// <summary>
@@ -31,7 +31,7 @@ public sealed class AspireDashboardContainer : DockerContainer
 	/// <returns>The OTLP gRPC endpoint address.</returns>
 	public string GetOtlpGrpcAddress()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(AspireDashboardBuilder.AspireDashboardOtlpGrpcPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(AspireDashboardBuilder.ASPIRE_DASHBOARD_OTLP_GRPC_PORT)).ToString();
 	}
 
 	/// <summary>
@@ -40,6 +40,6 @@ public sealed class AspireDashboardContainer : DockerContainer
 	/// <returns>The OTLP HTTP endpoint address.</returns>
 	public string GetOtlpHttpAddress()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(AspireDashboardBuilder.AspireDashboardOtlpHttpPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(AspireDashboardBuilder.ASPIRE_DASHBOARD_OTLP_HTTP_PORT)).ToString();
 	}
 }

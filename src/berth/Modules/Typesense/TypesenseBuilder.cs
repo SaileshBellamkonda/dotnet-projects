@@ -5,22 +5,23 @@ namespace GoldBull.Berth.Modules.Typesense;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class TypesenseBuilder : ContainerBuilder<TypesenseBuilder, TypesenseContainer, TypesenseConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
-	public const ushort TypesensePort = 8108;
+	public const ushort TYPESENSE_PORT = 8108;
 
 	/// <summary>
 	/// The directory in the container that holds the data when none is set.
 	/// </summary>
-	public const string DefaultDataDirectory = "/tmp";
+	public const string DEFAULT_DATA_DIRECTORY = "/tmp";
 
 	/// <summary>
 	/// The API key that is set when none is set.
 	/// </summary>
-	public const string DefaultApiKey = "gb-berth";
+	public const string DEFAULT_API_KEY = "gb-berth";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="TypesenseBuilder" /> class.
@@ -105,12 +106,12 @@ public sealed class TypesenseBuilder : ContainerBuilder<TypesenseBuilder, Typese
 	protected override TypesenseBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(TypesensePort, true)
-			.WithDataDirectory(DefaultDataDirectory)
-			.WithApiKey(DefaultApiKey)
+			.WithPortBinding(TYPESENSE_PORT, true)
+			.WithDataDirectory(DEFAULT_DATA_DIRECTORY)
+			.WithApiKey(DEFAULT_API_KEY)
 			.WithConnectionStringProvider(() => new TypesenseConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPath("/health").ForPort(TypesensePort).ForResponseMessageMatching(IsNodeReadyAsync)));
+				request.ForPath("/health").ForPort(TYPESENSE_PORT).ForResponseMessageMatching(IsNodeReadyAsync)));
 	}
 
 	/// <inheritdoc />

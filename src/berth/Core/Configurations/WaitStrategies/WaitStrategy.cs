@@ -7,7 +7,7 @@ namespace GoldBull.Berth.Configurations;
 [PublicAPI]
 public class WaitStrategy : IWaitStrategy
 {
-	private const string MaximumRetryExceededException = "The maximum number of retries has been exceeded.";
+	private const string MAXIMUM_RETRY_EXCEEDED_EXCEPTION = "The maximum number of retries has been exceeded.";
 
 	private IWaitWhile? _waitWhile;
 
@@ -219,7 +219,7 @@ public class WaitStrategy : IWaitStrategy
 
 				if (retries > 0 && ++actualRetries > retries)
 				{
-					throw new RetryLimitExceededException(MaximumRetryExceededException);
+					throw new RetryLimitExceededException(MAXIMUM_RETRY_EXCEEDED_EXCEPTION);
 				}
 
 				await Task.Delay(interval, linkedCt)

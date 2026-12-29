@@ -10,7 +10,7 @@ internal sealed class RuntimeRegistry
 	/// <summary>
 	/// The environment variable that names the runtime for every Linux container.
 	/// </summary>
-	public const string OverrideVariable = "GB_BERTH_RUNTIME";
+	public const string OVERRIDE_VARIABLE = "GB_BERTH_RUNTIME";
 
 	private readonly Dictionary<string, Func<ICliRunner, IContainerRuntime>> _factories = new(StringComparer.OrdinalIgnoreCase);
 
@@ -32,11 +32,11 @@ internal sealed class RuntimeRegistry
 	/// </summary>
 	/// <value>The registry. Each runtime adds its registration here.</value>
 	public static RuntimeRegistry Default { get; } = new(
-		(DockerRuntime.RuntimeName, static runner => DockerEngineEnvironment.CreateRuntime(runner)),
-		(WslcRuntime.RuntimeName, static runner => OperatingSystem.IsWindows() ? new WslcRuntime(runner) : throw NeedsWindows(WslcRuntime.RuntimeName)),
-		(WslRuntime.RuntimeName, static runner => OperatingSystem.IsWindows() ? new WslRuntime(runner) : throw NeedsWindows(WslRuntime.RuntimeName)),
-		(WindowsRuntime.RuntimeName, static runner => OperatingSystem.IsWindows() ? new WindowsRuntime(runner) : throw NeedsWindows(WindowsRuntime.RuntimeName)),
-		(NerdctlRuntime.RuntimeName, static runner => new NerdctlRuntime(runner)));
+		(DockerRuntime.RUNTIME_NAME, static runner => DockerEngineEnvironment.CreateRuntime(runner)),
+		(WslcRuntime.RUNTIME_NAME, static runner => OperatingSystem.IsWindows() ? new WslcRuntime(runner) : throw NeedsWindows(WslcRuntime.RUNTIME_NAME)),
+		(WslRuntime.RUNTIME_NAME, static runner => OperatingSystem.IsWindows() ? new WslRuntime(runner) : throw NeedsWindows(WslRuntime.RUNTIME_NAME)),
+		(WindowsRuntime.RUNTIME_NAME, static runner => OperatingSystem.IsWindows() ? new WindowsRuntime(runner) : throw NeedsWindows(WindowsRuntime.RUNTIME_NAME)),
+		(NerdctlRuntime.RUNTIME_NAME, static runner => new NerdctlRuntime(runner)));
 
 	/// <summary>
 	/// Returns a value indicating whether a runtime is registered.
@@ -80,7 +80,7 @@ internal sealed class RuntimeRegistry
 			return name;
 		}
 
-		string? variable = getEnvironmentVariable(OverrideVariable)?.Trim();
+		string? variable = getEnvironmentVariable(OVERRIDE_VARIABLE)?.Trim();
 
 		if (string.IsNullOrEmpty(variable))
 		{
@@ -89,7 +89,7 @@ internal sealed class RuntimeRegistry
 
 		return Contains(variable)
 			? variable
-			: throw new InvalidOperationException($"{OverrideVariable} names the unknown runtime '{variable}'. Registered runtimes: {KnownNames()}.");
+			: throw new InvalidOperationException($"{OVERRIDE_VARIABLE} names the unknown runtime '{variable}'. Registered runtimes: {KnownNames()}.");
 	}
 
 	private static PlatformNotSupportedException NeedsWindows(string name) => new($"The '{name}' runtime runs on a Windows host only.");

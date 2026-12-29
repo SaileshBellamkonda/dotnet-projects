@@ -169,7 +169,7 @@ public sealed class BuildKitImageFromDockerfileBuilder : AbstractBuilder<BuildKi
 	/// <returns>A configured instance of <see cref="BuildKitImageFromDockerfileBuilder" />.</returns>
 	public BuildKitImageFromDockerfileBuilder WithSecret(string id, string value)
 	{
-		var secrets = new Dictionary<string, IResourceMapping> { { id, new BinaryResourceMapping(Encoding.Default.GetBytes(value), GetSecretFilePath(id), 0, 0, Unix.FileMode600) } };
+		var secrets = new Dictionary<string, IResourceMapping> { { id, new BinaryResourceMapping(Encoding.Default.GetBytes(value), GetSecretFilePath(id), 0, 0, Unix.FILE_MODE600) } };
 		return Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(secrets: secrets));
 	}
 
@@ -191,7 +191,7 @@ public sealed class BuildKitImageFromDockerfileBuilder : AbstractBuilder<BuildKi
 	/// <returns>A configured instance of <see cref="BuildKitImageFromDockerfileBuilder" />.</returns>
 	public BuildKitImageFromDockerfileBuilder WithSecret(string id, FilePath source)
 	{
-		var secrets = new Dictionary<string, IResourceMapping> { { id, new FileResourceMapping(Path.GetFullPath(source.Value), GetSecretFilePath(id), 0, 0, Unix.FileMode600) } };
+		var secrets = new Dictionary<string, IResourceMapping> { { id, new FileResourceMapping(Path.GetFullPath(source.Value), GetSecretFilePath(id), 0, 0, Unix.FILE_MODE600) } };
 		return Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(secrets: secrets));
 	}
 

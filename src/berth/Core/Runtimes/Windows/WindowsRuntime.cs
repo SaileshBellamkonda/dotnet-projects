@@ -9,7 +9,7 @@ internal sealed class WindowsRuntime : IContainerRuntime
 	/// <summary>
 	/// The name under which the runtime is registered.
 	/// </summary>
-	public const string RuntimeName = "windows";
+	public const string RUNTIME_NAME = "windows";
 
 	private readonly WindowsEngine _engine;
 
@@ -46,7 +46,7 @@ internal sealed class WindowsRuntime : IContainerRuntime
 	public string HostImageTag => _hostImageTag.Value;
 
 	/// <inheritdoc />
-	public string Name => RuntimeName;
+	public string Name => RUNTIME_NAME;
 
 	/// <inheritdoc />
 	public RuntimeCapabilities Capabilities
@@ -74,7 +74,7 @@ internal sealed class WindowsRuntime : IContainerRuntime
 
 	/// <inheritdoc />
 	public CleanupEngine GetCleanupEngine()
-		=> new(WindowsEngine.Executable, [])
+		=> new(WindowsEngine.EXECUTABLE, [])
 		{
 			Environment = _engine.GetHostVariable() is { Length: > 0 } host
 				? new Dictionary<string, string>(StringComparer.Ordinal) { ["DOCKER_HOST"] = host }

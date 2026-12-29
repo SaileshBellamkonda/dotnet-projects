@@ -22,6 +22,6 @@ public sealed class DynamoDbContainer : DockerContainer
 	/// <returns>The DynamoDb connection string.</returns>
 	public string GetConnectionString()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(DynamoDbBuilder.DynamoDbPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(DynamoDbBuilder.DYNAMO_DB_PORT)).ToString();
 	}
 }

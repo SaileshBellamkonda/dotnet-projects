@@ -22,6 +22,6 @@ public sealed class ArangoDbContainer : DockerContainer
 	/// <returns>The transport address.</returns>
 	public string GetTransportAddress()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(ArangoDbBuilder.ArangoDbPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(ArangoDbBuilder.ARANGO_DB_PORT)).ToString();
 	}
 }

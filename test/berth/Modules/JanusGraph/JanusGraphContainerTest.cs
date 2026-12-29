@@ -25,7 +25,7 @@ public sealed class JanusGraphContainerTest : IAsyncLifetime
 		// Given
 		string label = Guid.NewGuid().ToString("D");
 
-		using GremlinClient client = new GremlinClient(new GremlinServer(_janusGraphContainer.Hostname, _janusGraphContainer.GetMappedPublicPort(JanusGraphBuilder.JanusGraphPort)), new JanusGraphGraphSONMessageSerializer());
+		using GremlinClient client = new GremlinClient(new GremlinServer(_janusGraphContainer.Hostname, _janusGraphContainer.GetMappedPublicPort(JanusGraphBuilder.JANUS_GRAPH_PORT)), new JanusGraphGraphSONMessageSerializer());
 
 		using DriverRemoteConnection connection = new DriverRemoteConnection(client);
 

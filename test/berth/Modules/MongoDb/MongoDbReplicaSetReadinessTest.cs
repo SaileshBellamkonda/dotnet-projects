@@ -5,13 +5,13 @@ namespace GoldBull.Berth.Modules.MongoDb;
 
 public sealed class MongoDbReplicaSetReadinessTest : IAsyncLifetime
 {
-	private const string ReadinessMessagesScriptContent = "#!/bin/sh\necho 'Waiting for connections'\necho 'Waiting for connections'\n";
+	private const string READINESS_MESSAGES_SCRIPT_CONTENT = "#!/bin/sh\necho 'Waiting for connections'\necho 'Waiting for connections'\n";
 
-	private const string ReadinessMessagesScriptFilePath = "/docker-entrypoint-initdb.d/00-readiness-messages.sh";
+	private const string READINESS_MESSAGES_SCRIPT_FILE_PATH = "/docker-entrypoint-initdb.d/00-readiness-messages.sh";
 
 	private readonly MongoDbContainer _mongoDbContainer = new MongoDbBuilder(TestSession.GetImageFromDockerfile())
 		.WithReplicaSet()
-		.WithResourceMapping(Encoding.Default.GetBytes(ReadinessMessagesScriptContent), FilePath.Of(ReadinessMessagesScriptFilePath), fileMode: Unix.FileMode755)
+		.WithResourceMapping(Encoding.Default.GetBytes(READINESS_MESSAGES_SCRIPT_CONTENT), FilePath.Of(READINESS_MESSAGES_SCRIPT_FILE_PATH), fileMode: Unix.FILE_MODE755)
 		.Build();
 
 	public async ValueTask InitializeAsync()

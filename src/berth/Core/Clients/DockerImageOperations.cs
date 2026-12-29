@@ -5,7 +5,7 @@ namespace GoldBull.Berth.Clients;
 
 internal sealed class DockerImageOperations : RuntimeClient, IDockerImageOperations
 {
-	private const int MaxCreateAttempts = 3;
+	private const int MAX_CREATE_ATTEMPTS = 3;
 
 	public DockerImageOperations(IContainerRuntime runtime, ILogger logger)
 		: base(runtime, logger)
@@ -64,9 +64,9 @@ internal sealed class DockerImageOperations : RuntimeClient, IDockerImageOperati
 		};
 
 		var createImageRetryStrategy = new RetryStrategy()
-			.WithMaxAttempts(MaxCreateAttempts)
+			.WithMaxAttempts(MAX_CREATE_ATTEMPTS)
 			.WithRetryOn(DockerApiError.IsTransient)
-			.WithOnRetry((attempt, delay, exception) => Logger.RetryCreateDockerImage(image, attempt, MaxCreateAttempts, delay, DockerApiError.GetReason(exception)));
+			.WithOnRetry((attempt, delay, exception) => Logger.RetryCreateDockerImage(image, attempt, MAX_CREATE_ATTEMPTS, delay, DockerApiError.GetReason(exception)));
 
 		await createImageRetryStrategy.ExecuteAsync(token => Runtime.Images.PullAsync(createParameters, authConfig, traceProgress, token), ct)
 			.ConfigureAwait(false);

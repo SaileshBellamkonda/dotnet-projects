@@ -5,17 +5,18 @@ namespace GoldBull.Berth.Modules.K3s;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class K3sBuilder : ContainerBuilder<K3sBuilder, K3sContainer, K3sConfiguration>
 {
 	/// <summary>
 	/// The port of the Kubernetes API server in the container.
 	/// </summary>
-	public const ushort KubeSecurePort = 6443;
+	public const ushort KUBE_SECURE_PORT = 6443;
 
 	/// <summary>
 	/// The port of the Rancher webhook in the container.
 	/// </summary>
-	public const ushort RancherWebhookPort = 8443;
+	public const ushort RANCHER_WEBHOOK_PORT = 8443;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="K3sBuilder" /> class.
@@ -75,8 +76,8 @@ public sealed class K3sBuilder : ContainerBuilder<K3sBuilder, K3sContainer, K3sC
 	{
 		return base.Init()
 			.WithPrivileged(true)
-			.WithPortBinding(KubeSecurePort, true)
-			.WithPortBinding(RancherWebhookPort, true)
+			.WithPortBinding(KUBE_SECURE_PORT, true)
+			.WithPortBinding(RANCHER_WEBHOOK_PORT, true)
 			.WithBindMount("/sys/fs/cgroup", "/sys/fs/cgroup", AccessMode.ReadWrite)
 			.WithTmpfsMount("/run")
 			.WithTmpfsMount("/var/run")

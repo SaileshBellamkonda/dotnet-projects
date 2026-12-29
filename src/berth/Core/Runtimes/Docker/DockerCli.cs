@@ -8,10 +8,10 @@ internal static class DockerCli
 	/// <summary>
 	/// The command.
 	/// </summary>
-	public const string Executable = "docker";
+	public const string EXECUTABLE = "docker";
 
 	// Windows limits a command line to 32767 characters, and a shell in between adds its own.
-	private const int MaxBatchLength = 8000;
+	private const int MAX_BATCH_LENGTH = 8000;
 
 	/// <summary>
 	/// Runs the command and throws if it fails.
@@ -23,7 +23,7 @@ internal static class DockerCli
 	/// <returns>A <see cref="Task{TResult}" /> that returns the result.</returns>
 	public static async Task<CliResult> RunAsync(ICliRunner runner, IReadOnlyList<string> arguments, CliResource resource, CancellationToken cancellationToken)
 	{
-		CliResult result = await runner.CaptureAsync(new CliCommand(Executable, arguments), cancellationToken)
+		CliResult result = await runner.CaptureAsync(new CliCommand(EXECUTABLE, arguments), cancellationToken)
 			.ConfigureAwait(false);
 
 		return result.EnsureSuccess(resource);
@@ -65,7 +65,7 @@ internal static class DockerCli
 
 		foreach (string[] batch in Batches(ids))
 		{
-			CliResult inspected = await runner.CaptureAsync(new CliCommand(Executable, [.. inspect, .. batch]), cancellationToken)
+			CliResult inspected = await runner.CaptureAsync(new CliCommand(EXECUTABLE, [.. inspect, .. batch]), cancellationToken)
 				.ConfigureAwait(false);
 
 			// A resource that was removed since the listing is left out; any other failure, also a silent one, counts.
@@ -100,7 +100,7 @@ internal static class DockerCli
 
 		foreach (string id in ids)
 		{
-			if (batch.Count > 0 && length + id.Length + 1 > MaxBatchLength)
+			if (batch.Count > 0 && length + id.Length + 1 > MAX_BATCH_LENGTH)
 			{
 				yield return [.. batch];
 				batch.Clear();

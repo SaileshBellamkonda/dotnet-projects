@@ -25,7 +25,7 @@ public sealed partial class PulsarContainer : DockerContainer
 	/// <returns>The Pulsar broker address.</returns>
 	public string GetBrokerAddress()
 	{
-		return new UriBuilder("pulsar", Hostname, GetMappedPublicPort(PulsarBuilder.PulsarBrokerDataPort)).ToString();
+		return new UriBuilder("pulsar", Hostname, GetMappedPublicPort(PulsarBuilder.PULSAR_BROKER_DATA_PORT)).ToString();
 	}
 
 	/// <summary>
@@ -34,7 +34,7 @@ public sealed partial class PulsarContainer : DockerContainer
 	/// <returns>The Pulsar web service address.</returns>
 	public string GetServiceAddress()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(PulsarBuilder.PulsarWebServicePort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(PulsarBuilder.PULSAR_WEB_SERVICE_PORT)).ToString();
 	}
 
 	/// <summary>
@@ -57,9 +57,9 @@ public sealed partial class PulsarContainer : DockerContainer
 			"tokens",
 			"create",
 			"--secret-key",
-			PulsarBuilder.SecretKeyFilePath,
+			PulsarBuilder.SECRET_KEY_FILE_PATH,
 			"--subject",
-			PulsarBuilder.Username,
+			PulsarBuilder.USERNAME,
 		};
 
 		if (!Timeout.InfiniteTimeSpan.Equals(expiryTime))
@@ -103,7 +103,7 @@ public sealed partial class PulsarContainer : DockerContainer
 
 		if (_configuration.AuthenticationEnabled.HasValue && _configuration.AuthenticationEnabled.Value)
 		{
-			startupScript.WriteLine("bin/pulsar tokens create-secret-key --output " + PulsarBuilder.SecretKeyFilePath);
+			startupScript.WriteLine("bin/pulsar tokens create-secret-key --output " + PulsarBuilder.SECRET_KEY_FILE_PATH);
 			startupScript.WriteLine("export brokerClientAuthenticationParameters=token:$(bin/pulsar tokens create --secret-key $PULSAR_PREFIX_tokenSecretKey --subject $superUserRoles)");
 			startupScript.WriteLine("export CLIENT_PREFIX_authParams=$brokerClientAuthenticationParameters");
 			startupScript.WriteLine("bin/apply-config-from-env.py conf/standalone.conf");

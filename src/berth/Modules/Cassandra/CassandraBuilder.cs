@@ -5,17 +5,18 @@ namespace GoldBull.Berth.Modules.Cassandra;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class CassandraBuilder : ContainerBuilder<CassandraBuilder, CassandraContainer, CassandraConfiguration>
 {
 	/// <summary>
 	/// The port of the CQL native transport in the container.
 	/// </summary>
-	public const ushort CqlPort = 9042;
+	public const ushort CQL_PORT = 9042;
 
 	/// <summary>
 	/// The name of the datacenter of the node.
 	/// </summary>
-	public const string DefaultDatacenterName = "dc1";
+	public const string DEFAULT_DATACENTER_NAME = "dc1";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="CassandraBuilder" /> class.
@@ -74,13 +75,13 @@ public sealed class CassandraBuilder : ContainerBuilder<CassandraBuilder, Cassan
 	protected override CassandraBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(CqlPort, true)
+			.WithPortBinding(CQL_PORT, true)
 			.WithEnvironment("JVM_OPTS", "-Dcassandra.skip_wait_for_gossip_to_settle=0 -Dcassandra.initial_token=0")
 			.WithEnvironment("HEAP_NEWSIZE", "128M")
 			.WithEnvironment("MAX_HEAP_SIZE", "1024M")
 			.WithEnvironment("CASSANDRA_SNITCH", "GossipingPropertyFileSnitch")
 			.WithEnvironment("CASSANDRA_ENDPOINT_SNITCH", "GossipingPropertyFileSnitch")
-			.WithEnvironment("CASSANDRA_DC", DefaultDatacenterName)
+			.WithEnvironment("CASSANDRA_DC", DEFAULT_DATACENTER_NAME)
 			.WithConnectionStringProvider(() => new CassandraConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Startup complete"));
 	}

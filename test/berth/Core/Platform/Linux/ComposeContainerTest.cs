@@ -6,9 +6,9 @@ namespace GoldBull.Berth.Tests;
 
 public sealed class ComposeContainerTest : IAsyncLifetime
 {
-	private const string ServiceName = "web";
+	private const string SERVICE_NAME = "web";
 
-	private const ushort ServicePort = 80;
+	private const ushort SERVICE_PORT = 80;
 
 	private readonly ComposeContainer _composeContainer;
 
@@ -24,16 +24,16 @@ public sealed class ComposeContainerTest : IAsyncLifetime
 		// check that waits until the port bindings are mapped.
 		File.WriteAllText(composeFilePath, $"""
 			services:
-				{ServiceName}:
+				{SERVICE_NAME}:
 					image: "{CommonImages.Nginx.FullName}"
 					ports:
-						- "{ServicePort}"
+						- "{SERVICE_PORT}"
 			""".Replace("\t", "  ", StringComparison.Ordinal));
 
 		_composeContainer = new ComposeBuilder()
 			.WithComposeFile(composeFilePath)
-			.WithExposedService(ServiceName, ServicePort, Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPath("/").ForPort(ServicePort)))
+			.WithExposedService(SERVICE_NAME, SERVICE_PORT, Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
+				request.ForPath("/").ForPort(SERVICE_PORT)))
 			.Build();
 	}
 
@@ -54,7 +54,7 @@ public sealed class ComposeContainerTest : IAsyncLifetime
 	{
 		// Given
 		using var httpClient = new HttpClient();
-		httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, _composeContainer.GetServiceHost(ServiceName, ServicePort), _composeContainer.GetServicePort(ServiceName, ServicePort)).Uri;
+		httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, _composeContainer.GetServiceHost(SERVICE_NAME, SERVICE_PORT), _composeContainer.GetServicePort(SERVICE_NAME, SERVICE_PORT)).Uri;
 
 		// When
 		using var httpResponse = await httpClient.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken)
@@ -68,24 +68,24 @@ public sealed class ComposeContainerTest : IAsyncLifetime
 	public void ReturnsServiceContainer()
 	{
 		// Given
-		var serviceContainer = _composeContainer.GetServiceContainer(ServiceName);
+		var serviceContainer = _composeContainer.GetServiceContainer(SERVICE_NAME);
 
 		// When
-		var mappedPublicPort = serviceContainer.GetMappedPublicPort(ServicePort);
+		var mappedPublicPort = serviceContainer.GetMappedPublicPort(SERVICE_PORT);
 
 		// Then
 		Assert.Equal(ContainerStates.Running, serviceContainer.State);
-		Assert.Equal(_composeContainer.GetServicePort(ServiceName, ServicePort), mappedPublicPort);
+		Assert.Equal(_composeContainer.GetServicePort(SERVICE_NAME, SERVICE_PORT), mappedPublicPort);
 	}
 }
 
 public sealed class ComposeContainerScaledServiceTest : IAsyncLifetime
 {
-	private const string ServiceName = "web";
+	private const string SERVICE_NAME = "web";
 
-	private const ushort ServicePort = 80;
+	private const ushort SERVICE_PORT = 80;
 
-	private const ushort Instances = 2;
+	private const ushort INSTANCES = 2;
 
 	private readonly ComposeContainer _composeContainer;
 
@@ -99,18 +99,18 @@ public sealed class ComposeContainerScaledServiceTest : IAsyncLifetime
 
 		File.WriteAllText(composeFilePath, $"""
 			services:
-				{ServiceName}:
+				{SERVICE_NAME}:
 					image: "{CommonImages.Nginx.FullName}"
 			""".Replace("\t", "  ", StringComparison.Ordinal));
 
 		var composeBuilder = new ComposeBuilder()
 			.WithComposeFile(composeFilePath)
-			.WithScaledService(ServiceName, Instances);
+			.WithScaledService(SERVICE_NAME, INSTANCES);
 
 		// Each instance gets its own ambassador port, and each instance runs its own
 		// readiness check.
-		composeBuilder = Enumerable.Range(1, Instances)
-			.Aggregate(composeBuilder, (builder, instance) => builder.WithExposedServiceInstance(ServiceName, (ushort)instance, ServicePort));
+		composeBuilder = Enumerable.Range(1, INSTANCES)
+			.Aggregate(composeBuilder, (builder, instance) => builder.WithExposedServiceInstance(SERVICE_NAME, (ushort)instance, SERVICE_PORT));
 
 		_composeContainer = composeBuilder.Build();
 	}
@@ -131,28 +131,28 @@ public sealed class ComposeContainerScaledServiceTest : IAsyncLifetime
 	public void ResolvesEachServiceInstanceIndividually()
 	{
 		// Given
-		var containerIds = Enumerable.Range(1, Instances)
-			.Select(instance => _composeContainer.GetServiceInstanceContainer(ServiceName, (ushort)instance).Id);
+		var containerIds = Enumerable.Range(1, INSTANCES)
+			.Select(instance => _composeContainer.GetServiceInstanceContainer(SERVICE_NAME, (ushort)instance).Id);
 
 		// When
-		var servicePorts = Enumerable.Range(1, Instances)
-			.Select(instance => _composeContainer.GetServiceInstancePort(ServiceName, (ushort)instance, ServicePort));
+		var servicePorts = Enumerable.Range(1, INSTANCES)
+			.Select(instance => _composeContainer.GetServiceInstancePort(SERVICE_NAME, (ushort)instance, SERVICE_PORT));
 
 		// Then
-		Assert.Equal(Instances, containerIds.Distinct().Count());
-		Assert.Equal(Instances, servicePorts.Distinct().Count());
+		Assert.Equal(INSTANCES, containerIds.Distinct().Count());
+		Assert.Equal(INSTANCES, servicePorts.Distinct().Count());
 	}
 
 	[Fact]
 	public void ResolvesServiceNameToFirstInstance()
 	{
 		// Given
-		var serviceInstanceContainer = _composeContainer.GetServiceInstanceContainer(ServiceName, 1);
-		var serviceInstancePort = _composeContainer.GetServiceInstancePort(ServiceName, 1, ServicePort);
+		var serviceInstanceContainer = _composeContainer.GetServiceInstanceContainer(SERVICE_NAME, 1);
+		var serviceInstancePort = _composeContainer.GetServiceInstancePort(SERVICE_NAME, 1, SERVICE_PORT);
 
 		// When
-		var serviceContainer = _composeContainer.GetServiceContainer(ServiceName);
-		var servicePort = _composeContainer.GetServicePort(ServiceName, ServicePort);
+		var serviceContainer = _composeContainer.GetServiceContainer(SERVICE_NAME);
+		var servicePort = _composeContainer.GetServicePort(SERVICE_NAME, SERVICE_PORT);
 
 		// Then
 		Assert.Equal(serviceInstanceContainer.Id, serviceContainer.Id);
@@ -166,7 +166,7 @@ public sealed class ComposeContainerScaledServiceTest : IAsyncLifetime
 	{
 		// Given
 		using var httpClient = new HttpClient();
-		httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, _composeContainer.GetServiceInstanceHost(ServiceName, instance, ServicePort), _composeContainer.GetServiceInstancePort(ServiceName, instance, ServicePort)).Uri;
+		httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, _composeContainer.GetServiceInstanceHost(SERVICE_NAME, instance, SERVICE_PORT), _composeContainer.GetServiceInstancePort(SERVICE_NAME, instance, SERVICE_PORT)).Uri;
 
 		// When
 		using var httpResponse = await httpClient.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken)
@@ -182,7 +182,7 @@ public sealed class ComposeContainerServiceNameWithInstanceSuffixTest : IAsyncLi
 	// A Docker Compose service name may end with a dash and a number. It addresses
 	// the service that carries the name, not the second instance of a service that
 	// is named "web".
-	private const string ServiceName = "web-2";
+	private const string SERVICE_NAME = "web-2";
 
 	private readonly ComposeContainer _composeContainer;
 
@@ -196,14 +196,14 @@ public sealed class ComposeContainerServiceNameWithInstanceSuffixTest : IAsyncLi
 
 		File.WriteAllText(composeFilePath, $"""
 			services:
-				{ServiceName}:
+				{SERVICE_NAME}:
 					image: "{CommonImages.Alpine.FullName}"
 					command: ["/bin/sh", "-c", "echo Ready; sleep infinity"]
 			""".Replace("\t", "  ", StringComparison.Ordinal));
 
 		_composeContainer = new ComposeBuilder()
 			.WithComposeFile(composeFilePath)
-			.WaitingFor(ServiceName, Wait.ForUnixContainer().UntilMessageIsLogged("Ready"))
+			.WaitingFor(SERVICE_NAME, Wait.ForUnixContainer().UntilMessageIsLogged("Ready"))
 			.Build();
 	}
 
@@ -223,7 +223,7 @@ public sealed class ComposeContainerServiceNameWithInstanceSuffixTest : IAsyncLi
 	public void ResolvesServiceNameThatEndsWithInstanceNumber()
 	{
 		// Given
-		var serviceContainer = _composeContainer.GetServiceContainer(ServiceName);
+		var serviceContainer = _composeContainer.GetServiceContainer(SERVICE_NAME);
 
 		// When
 		var state = serviceContainer.State;
@@ -440,7 +440,7 @@ public sealed class ComposeContainerExitedServiceTest
 
 public sealed class ComposeContainerRelativeBindMountTest : IAsyncLifetime
 {
-	private const string FileContent = "Docker Compose resolves the bind mount source on the test host.";
+	private const string FILE_CONTENT = "Docker Compose resolves the bind mount source on the test host.";
 
 	private readonly ComposeContainer _composeContainer;
 
@@ -451,7 +451,7 @@ public sealed class ComposeContainerRelativeBindMountTest : IAsyncLifetime
 		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
 		_ = Directory.CreateDirectory(Path.Combine(composeFileDirectoryPath, "data"));
-		File.WriteAllText(Path.Combine(composeFileDirectoryPath, "data", "bind-mount.txt"), FileContent);
+		File.WriteAllText(Path.Combine(composeFileDirectoryPath, "data", "bind-mount.txt"), FILE_CONTENT);
 
 		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
 
@@ -492,13 +492,13 @@ public sealed class ComposeContainerRelativeBindMountTest : IAsyncLifetime
 			.ConfigureAwait(true);
 
 		// Then
-		Assert.Equal(FileContent, Encoding.Default.GetString(fileContent));
+		Assert.Equal(FILE_CONTENT, Encoding.Default.GetString(fileContent));
 	}
 }
 
 public sealed class ComposeContainerPathSeparatorTest : IAsyncLifetime
 {
-	private const string ServiceName = "app";
+	private const string SERVICE_NAME = "app";
 
 	// A colon is a valid character in a Unix path, but it is the default path
 	// separator that Docker Compose splits COMPOSE_FILE on. Windows does not allow
@@ -517,7 +517,7 @@ public sealed class ComposeContainerPathSeparatorTest : IAsyncLifetime
 
 		File.WriteAllText(composeFilePath, $"""
 			services:
-				{ServiceName}:
+				{SERVICE_NAME}:
 					image: "{CommonImages.Alpine.FullName}"
 					command: ["/bin/sh", "-c", "sleep infinity"]
 			""".Replace("\t", "  ", StringComparison.Ordinal));
@@ -543,7 +543,7 @@ public sealed class ComposeContainerPathSeparatorTest : IAsyncLifetime
 	public void StartsWhenComposeFilePathContainsPathSeparator()
 	{
 		// Given
-		var serviceContainer = _composeContainer.GetServiceContainer(ServiceName);
+		var serviceContainer = _composeContainer.GetServiceContainer(SERVICE_NAME);
 
 		// When
 		var state = serviceContainer.State;

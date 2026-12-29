@@ -6,7 +6,7 @@ namespace GoldBull.Berth.Tests;
 [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
 public sealed class SocatContainerTest : IAsyncLifetime
 {
-	private const string HelloWorldAlias = "hello-world-container";
+	private const string HELLO_WORLD_ALIAS = "hello-world-container";
 
 	private readonly INetwork _network;
 
@@ -23,13 +23,13 @@ public sealed class SocatContainerTest : IAsyncLifetime
 
 		_helloWorldContainer = new ContainerBuilder(CommonImages.HelloWorld)
 			.WithNetwork(_network)
-			.WithNetworkAliases(HelloWorldAlias)
+			.WithNetworkAliases(HELLO_WORLD_ALIAS)
 			.Build();
 
 		_socatContainer = new SocatBuilder(CommonImages.Socat)
 			.WithNetwork(_network)
-			.WithTarget(8080, HelloWorldAlias)
-			.WithTarget(8081, HelloWorldAlias, 8080)
+			.WithTarget(8080, HELLO_WORLD_ALIAS)
+			.WithTarget(8081, HELLO_WORLD_ALIAS, 8080)
 			.Build();
 	}
 

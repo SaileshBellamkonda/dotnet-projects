@@ -5,27 +5,28 @@ namespace GoldBull.Berth.Modules.MariaDb;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class MariaDbBuilder : ContainerBuilder<MariaDbBuilder, MariaDbContainer, MariaDbConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
-	public const ushort MariaDbPort = 3306;
+	public const ushort MARIA_DB_PORT = 3306;
 
 	/// <summary>
 	/// The database that is created when none is set.
 	/// </summary>
-	public const string DefaultDatabase = "mariadb";
+	public const string DEFAULT_DATABASE = "mariadb";
 
 	/// <summary>
 	/// The user that is created when none is set.
 	/// </summary>
-	public const string DefaultUsername = "mariadb";
+	public const string DEFAULT_USERNAME = "mariadb";
 
 	/// <summary>
 	/// The password that is set when none is set.
 	/// </summary>
-	public const string DefaultPassword = "mariadb";
+	public const string DEFAULT_PASSWORD = "mariadb";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="MariaDbBuilder" /> class.
@@ -134,10 +135,10 @@ public sealed class MariaDbBuilder : ContainerBuilder<MariaDbBuilder, MariaDbCon
 	protected override MariaDbBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(MariaDbPort, true)
-			.WithDatabase(DefaultDatabase)
-			.WithUsername(DefaultUsername)
-			.WithPassword(DefaultPassword)
+			.WithPortBinding(MARIA_DB_PORT, true)
+			.WithDatabase(DEFAULT_DATABASE)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new MariaDbConnectionStringProvider())
 			.WithStartupCallback((container, ct) => container.WriteConfigurationFileAsync(ct));
 	}

@@ -5,32 +5,33 @@ namespace GoldBull.Berth.Modules.OpenSearch;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class OpenSearchBuilder : ContainerBuilder<OpenSearchBuilder, OpenSearchContainer, OpenSearchConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on for the REST API in the container.
 	/// </summary>
-	public const ushort OpenSearchRestApiPort = 9200;
+	public const ushort OPEN_SEARCH_REST_API_PORT = 9200;
 
 	/// <summary>
 	/// The port that the server listens on for the transport protocol in the container.
 	/// </summary>
-	public const ushort OpenSearchTransportPort = 9300;
+	public const ushort OPEN_SEARCH_TRANSPORT_PORT = 9300;
 
 	/// <summary>
 	/// The port of the performance analyzer in the container.
 	/// </summary>
-	public const ushort OpenSearchPerformanceAnalyzerPort = 9600;
+	public const ushort OPEN_SEARCH_PERFORMANCE_ANALYZER_PORT = 9600;
 
 	/// <summary>
 	/// The name of the built-in administrator.
 	/// </summary>
-	public const string DefaultUsername = "admin";
+	public const string DEFAULT_USERNAME = "admin";
 
 	/// <summary>
 	/// The password that is set when none is set, on images from 2.12.0.
 	/// </summary>
-	public const string DefaultPassword = "yourStrong(!)P@ssw0rd";
+	public const string DEFAULT_PASSWORD = "yourStrong(!)P@ssw0rd";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="OpenSearchBuilder" /> class.
@@ -167,13 +168,13 @@ public sealed class OpenSearchBuilder : ContainerBuilder<OpenSearchBuilder, Open
 	protected override OpenSearchBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(OpenSearchRestApiPort, true)
-			.WithPortBinding(OpenSearchTransportPort, true)
-			.WithPortBinding(OpenSearchPerformanceAnalyzerPort, true)
+			.WithPortBinding(OPEN_SEARCH_REST_API_PORT, true)
+			.WithPortBinding(OPEN_SEARCH_TRANSPORT_PORT, true)
+			.WithPortBinding(OPEN_SEARCH_PERFORMANCE_ANALYZER_PORT, true)
 			.WithEnvironment("discovery.type", "single-node")
 			.WithSecurityEnabled()
-			.WithUsername(DefaultUsername)
-			.WithPassword(DefaultPassword)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new OpenSearchConnectionStringProvider());
 	}
 
@@ -251,7 +252,7 @@ public sealed class OpenSearchBuilder : ContainerBuilder<OpenSearchBuilder, Open
 				.UsingHttpMessageHandler(httpMessageHandler)
 				.UsingTls(_tlsEnabled)
 				.WithBasicAuthentication(_username, _password)
-				.ForPort(OpenSearchRestApiPort);
+				.ForPort(OPEN_SEARCH_REST_API_PORT);
 
 			return await httpWaitStrategy.UntilAsync(container)
 				.ConfigureAwait(false);

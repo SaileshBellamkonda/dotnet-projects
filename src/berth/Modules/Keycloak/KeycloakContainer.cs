@@ -22,6 +22,6 @@ public sealed class KeycloakContainer : DockerContainer
 	/// <returns>The Keycloak base address.</returns>
 	public string GetBaseAddress()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(KeycloakBuilder.KeycloakPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(KeycloakBuilder.KEYCLOAK_PORT)).ToString();
 	}
 }

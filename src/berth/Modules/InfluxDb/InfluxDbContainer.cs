@@ -22,6 +22,6 @@ public sealed class InfluxDbContainer : DockerContainer
 	/// <returns>The InfluxDb address.</returns>
 	public string GetAddress()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(InfluxDbBuilder.InfluxDbPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(InfluxDbBuilder.INFLUX_DB_PORT)).ToString();
 	}
 }

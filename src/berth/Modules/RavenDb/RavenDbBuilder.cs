@@ -5,12 +5,13 @@ namespace GoldBull.Berth.Modules.RavenDb;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class RavenDbBuilder : ContainerBuilder<RavenDbBuilder, RavenDbContainer, RavenDbConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
-	public const ushort RavenDbPort = 8080;
+	public const ushort RAVEN_DB_PORT = 8080;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="RavenDbBuilder" /> class.
@@ -69,7 +70,7 @@ public sealed class RavenDbBuilder : ContainerBuilder<RavenDbBuilder, RavenDbCon
 	protected override RavenDbBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(RavenDbPort, true)
+			.WithPortBinding(RAVEN_DB_PORT, true)
 			.WithConnectionStringProvider(() => new RavenDbConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Server started"));
 	}

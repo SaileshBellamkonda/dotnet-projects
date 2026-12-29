@@ -27,7 +27,7 @@ public sealed class MariaDbContainer : DockerContainer, IDatabaseContainer
 	{
 		var properties = new Dictionary<string, string>();
 		properties.Add("Server", Hostname);
-		properties.Add("Port", GetMappedPublicPort(MariaDbBuilder.MariaDbPort).ToString(CultureInfo.InvariantCulture));
+		properties.Add("Port", GetMappedPublicPort(MariaDbBuilder.MARIA_DB_PORT).ToString(CultureInfo.InvariantCulture));
 		properties.Add("Database", _configuration.Database);
 		properties.Add("Uid", _configuration.Username);
 		properties.Add("Pwd", _configuration.Password);
@@ -61,7 +61,7 @@ public sealed class MariaDbContainer : DockerContainer, IDatabaseContainer
 
 		var scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
 
-		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FileMode644, ct: ct)
+		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
 
 		return await ExecAsync(new[] { "mariadb", _configuration.Database, $"--execute=source {scriptFilePath};" }, ct)

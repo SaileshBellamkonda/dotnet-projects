@@ -56,6 +56,6 @@ public sealed class FilterByReuseHash : FilterByProperty
 
 	private FilterByReuseHash(string hash)
 	{
-		Add("label", string.Join("=", BerthClient.BerthReuseHashLabel, hash));
+		Add("label", string.Join("=", BerthClient.BERTH_REUSE_HASH_LABEL, hash));
 	}
 }

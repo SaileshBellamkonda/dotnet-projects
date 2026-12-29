@@ -9,12 +9,12 @@ namespace GoldBull.Berth.Tests.Runtimes.Docker;
 [Trait("Category", "Docker")]
 public sealed class DockerEngineIntegrationTest : IAsyncLifetime
 {
-	private const string Image = "alpine:3.20.0@sha256:77726ef6b57ddf65bb551896826ec38bc3e53f75cdde31354fbffb4f25238ebd";
+	private const string IMAGE = "alpine:3.20.0@sha256:77726ef6b57ddf65bb551896826ec38bc3e53f75cdde31354fbffb4f25238ebd";
 
-	private const string RegistryImage = "registry:2.8.3";
+	private const string REGISTRY_IMAGE = "registry:2.8.3";
 
 	// The bcrypt line for the user "berth" with the password "berth-test-password", for a registry that only this test runs.
-	private const string PasswordLine = "berth:$2y$05$v18X01jAQisKVR9.zHZDFOfsE9nB6n.zKmRR8scyBK0BjpdFVNUFq\n";
+	private const string PASSWORD_LINE = "berth:$2y$05$v18X01jAQisKVR9.zHZDFOfsE9nB6n.zKmRR8scyBK0BjpdFVNUFq\n";
 
 	private readonly DockerRuntime _runtime = new(new CliRunner());
 
@@ -31,7 +31,7 @@ public sealed class DockerEngineIntegrationTest : IAsyncLifetime
 	/// <inheritdoc />
 	public async ValueTask InitializeAsync()
 	{
-		await _runtime.Images.PullAsync(new() { FromImage = Image }, null, null, Token)
+		await _runtime.Images.PullAsync(new() { FromImage = IMAGE }, null, null, Token)
 			.ConfigureAwait(false);
 	}
 
@@ -78,7 +78,7 @@ public sealed class DockerEngineIntegrationTest : IAsyncLifetime
 		Assert.Equal(volume, Assert.Single(await _runtime.Volumes.ListAsync(Filter, Token)).Name);
 		Assert.Equal(_id, (await _runtime.Volumes.InspectAsync(volume, Token)).Labels!["berth.test"]);
 
-		GoldBull.Berth.Models.CreateContainerParameters parameters = new() { Image = Image, Cmd = ["sleep", "600"], Labels = Labels };
+		GoldBull.Berth.Models.CreateContainerParameters parameters = new() { Image = IMAGE, Cmd = ["sleep", "600"], Labels = Labels };
 		parameters.HostConfig.Mounts = [new() { Type = "volume", Source = volume, Target = "/v" }];
 		string container = await _runtime.Containers.CreateAsync(parameters, Token);
 		await _runtime.Networks.ConnectAsync(networkId, container, Token);
@@ -106,7 +106,7 @@ public sealed class DockerEngineIntegrationTest : IAsyncLifetime
 		string reference = Name + ":1";
 		Mock<IResourceMapping> secret = new();
 		secret.Setup(item => item.GetAllBytesAsync(It.IsAny<CancellationToken>())).ReturnsAsync("hidden"u8.ToArray());
-		using MemoryStream context = Archive("Dockerfile", $"FROM {Image}\nRUN --mount=type=secret,id=key test \"$(cat /run/secrets/key)\" = hidden\n");
+		using MemoryStream context = Archive("Dockerfile", $"FROM {IMAGE}\nRUN --mount=type=secret,id=key test \"$(cat /run/secrets/key)\" = hidden\n");
 
 		ImageBuildRequest request = new(new() { Dockerfile = "Dockerfile", Tags = [reference], Labels = Labels }, context)
 		{
@@ -122,7 +122,7 @@ public sealed class DockerEngineIntegrationTest : IAsyncLifetime
 		await _runtime.Images.DeleteAsync(reference, Token);
 		await Assert.ThrowsAsync<GoldBull.Berth.Models.DockerImageNotFoundException>(() => _runtime.Images.InspectAsync(reference, Token));
 
-		using MemoryStream broken = Archive("Dockerfile", $"FROM {Image}\nRUN exit 7\n");
+		using MemoryStream broken = Archive("Dockerfile", $"FROM {IMAGE}\nRUN exit 7\n");
 		await Assert.ThrowsAsync<GoldBull.Berth.Models.DockerApiException>(
 			() => _runtime.Images.BuildAsync(new(new() { Tags = [reference], Labels = Labels }, broken), null, Token));
 	}
@@ -137,18 +137,18 @@ public sealed class DockerEngineIntegrationTest : IAsyncLifetime
 		string userConfiguration = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".docker", "config.json");
 		byte[]? before = File.Exists(userConfiguration) ? await File.ReadAllBytesAsync(userConfiguration, Token) : null;
 
-		await _runtime.Images.PullAsync(new() { FromImage = RegistryImage }, null, null, Token);
+		await _runtime.Images.PullAsync(new() { FromImage = REGISTRY_IMAGE }, null, null, Token);
 
 		GoldBull.Berth.Models.CreateContainerParameters parameters = new()
 		{
-			Image = RegistryImage,
+			Image = REGISTRY_IMAGE,
 			Labels = Labels,
 			Env = ["REGISTRY_AUTH=htpasswd", "REGISTRY_AUTH_HTPASSWD_REALM=berth", "REGISTRY_AUTH_HTPASSWD_PATH=/htpasswd"],
 		};
 		parameters.HostConfig.PortBindings = new Dictionary<string, IList<GoldBull.Berth.Models.PortBinding>> { ["5000/tcp"] = [new()] };
 
 		string container = await _runtime.Containers.CreateAsync(parameters, Token);
-		using (MemoryStream archive = Archive("htpasswd", PasswordLine))
+		using (MemoryStream archive = Archive("htpasswd", PASSWORD_LINE))
 		{
 			await _runtime.Containers.CopyToAsync(container, "/", archive, Token);
 		}

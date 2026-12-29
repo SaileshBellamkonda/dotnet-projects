@@ -4,46 +4,46 @@
 		<para>The builder applies the following default configuration:</para>
 		<list type="bullet">
 			<item>
-				<description>Port: <c>8091</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.MgmtPort" />)</description>
+				<description>Port: <c>8091</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.MGMT_PORT" />)</description>
 			</item>
 			<item>
-				<description>Port: <c>18091</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.MgmtSslPort" />)</description>
+				<description>Port: <c>18091</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.MGMT_SSL_PORT" />)</description>
 			</item>
 			<item>
-				<description>Port: <c>8092</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.ViewPort" />)</description>
+				<description>Port: <c>8092</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.VIEW_PORT" />)</description>
 			</item>
 			<item>
-				<description>Port: <c>18092</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.ViewSslPort" />)</description>
+				<description>Port: <c>18092</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.VIEW_SSL_PORT" />)</description>
 			</item>
 			<item>
-				<description>Port: <c>8093</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.QueryPort" />)</description>
+				<description>Port: <c>8093</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.QUERY_PORT" />)</description>
 			</item>
 			<item>
-				<description>Port: <c>18093</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.QuerySslPort" />)</description>
+				<description>Port: <c>18093</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.QUERY_SSL_PORT" />)</description>
 			</item>
 			<item>
-				<description>Port: <c>8094</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.SearchPort" />)</description>
+				<description>Port: <c>8094</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.SEARCH_PORT" />)</description>
 			</item>
 			<item>
-				<description>Port: <c>18094</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.SearchSslPort" />)</description>
+				<description>Port: <c>18094</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.SEARCH_SSL_PORT" />)</description>
 			</item>
 			<item>
-				<description>Port: <c>8095</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.AnalyticsPort" />)</description>
+				<description>Port: <c>8095</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.ANALYTICS_PORT" />)</description>
 			</item>
 			<item>
-				<description>Port: <c>18095</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.AnalyticsSslPort" />)</description>
+				<description>Port: <c>18095</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.ANALYTICS_SSL_PORT" />)</description>
 			</item>
 			<item>
-				<description>Port: <c>8096</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.EventingPort" />)</description>
+				<description>Port: <c>8096</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.EVENTING_PORT" />)</description>
 			</item>
 			<item>
-				<description>Port: <c>18096</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.EventingSslPort" />)</description>
+				<description>Port: <c>18096</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.EVENTING_SSL_PORT" />)</description>
 			</item>
 			<item>
-				<description>Port: <c>11210</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.KvPort" />)</description>
+				<description>Port: <c>11210</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.KV_PORT" />)</description>
 			</item>
 			<item>
-				<description>Port: <c>11207</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.KvSslPort" />)</description>
+				<description>Port: <c>11207</c> (see <see cref="F:GoldBull.Berth.Modules.Couchbase.CouchbaseBuilder.KV_SSL_PORT" />)</description>
 			</item>
 			<item>
 				<description>Wait strategy: Waits until the HTTP request <c>GET /pools/default</c> to port <c>8091</c> is completed successfully.</description>

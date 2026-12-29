@@ -6,20 +6,20 @@ namespace GoldBull.Berth.Networking;
 internal static class StandInCommands
 {
 	/// <summary>The Linux image, which holds <c>socat</c> (GPL-2.0 with the OpenSSL exception).</summary>
-	public const string LinuxImage = "alpine/socat:1.8.0.3@sha256:beb4a68d9e4fe6b0f21ea774a0fde6c31f580dde6368939ed70100c5385b015e";
+	public const string LINUX_IMAGE = "alpine/socat:1.8.0.3@sha256:beb4a68d9e4fe6b0f21ea774a0fde6c31f580dde6368939ed70100c5385b015e";
 
 	/// <summary>The Linux image with the SSH server that forwarded ports and tunnels go through.</summary>
-	public const string SshImage = "testcontainers/sshd:1.4.0@sha256:bdae17f702908bee93c877ab3e97eddd782e2fb5bdd23a9f29869b9a87b30acd";
+	public const string SSH_IMAGE = "testcontainers/sshd:1.4.0@sha256:bdae17f702908bee93c877ab3e97eddd782e2fb5bdd23a9f29869b9a87b30acd";
 
 	/// <summary>The text a Windows stand-in writes once it listens.</summary>
-	public const string ReadyMessage = "berth-stand-in-ready";
+	public const string READY_MESSAGE = "berth-stand-in-ready";
 
 	// socat closes the whole connection this long after one side ends its sending, by default after 0.5 s, which loses a
 	// reply that takes longer; ten minutes outlasts any request of a test.
-	private const int HalfCloseSeconds = 600;
+	private const int HALF_CLOSE_SECONDS = 600;
 
 	// The stock Windows image has no forwarder, so one is compiled from this C# source when the container starts.
-	private const string ForwarderResource = "Berth/StandInForwarder";
+	private const string FORWARDER_RESOURCE = "Berth/StandInForwarder";
 
 	/// <summary>
 	/// Gets the Windows image for a host, by the tag of its release.
@@ -40,7 +40,7 @@ internal static class StandInCommands
 	/// <param name="forwards">Each port to listen on, with where its connections go.</param>
 	/// <returns>The script.</returns>
 	public static string Linux(IEnumerable<(ushort Listen, string Host, ushort Port)> forwards)
-		=> string.Join(" ", forwards.Select(static forward => string.Create(CultureInfo.InvariantCulture, $"socat -t {HalfCloseSeconds} TCP-LISTEN:{forward.Listen},fork,reuseaddr TCP:{forward.Host}:{forward.Port} &"))) + " wait";
+		=> string.Join(" ", forwards.Select(static forward => string.Create(CultureInfo.InvariantCulture, $"socat -t {HALF_CLOSE_SECONDS} TCP-LISTEN:{forward.Listen},fork,reuseaddr TCP:{forward.Host}:{forward.Port} &"))) + " wait";
 
 	/// <summary>
 	/// Gets the shell script of a stand-in that is reached through a tunnel: an SSH server that accepts remote forwards on
@@ -66,13 +66,13 @@ internal static class StandInCommands
 			_ = script.Append(CultureInfo.InvariantCulture, $"$listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Any, {listen})\n$listener.Start()\n$tasks += [Forwarder]::Listen($listener, '{host}', {port})\n");
 		}
 
-		return script.Append("Write-Output '").Append(ReadyMessage).Append("'\n[System.Threading.Tasks.Task]::WaitAll($tasks)\n").ToString();
+		return script.Append("Write-Output '").Append(READY_MESSAGE).Append("'\n[System.Threading.Tasks.Task]::WaitAll($tasks)\n").ToString();
 	}
 
 	private static string ReadForwarder()
 	{
-		using Stream source = typeof(StandInCommands).Assembly.GetManifestResourceStream(ForwarderResource)
-			?? throw new InvalidOperationException($"The assembly holds no resource '{ForwarderResource}'.");
+		using Stream source = typeof(StandInCommands).Assembly.GetManifestResourceStream(FORWARDER_RESOURCE)
+			?? throw new InvalidOperationException($"The assembly holds no resource '{FORWARDER_RESOURCE}'.");
 		using StreamReader reader = new(source);
 
 		return reader.ReadToEnd().ReplaceLineEndings("\n").TrimEnd('\n');

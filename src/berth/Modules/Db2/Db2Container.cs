@@ -26,7 +26,7 @@ public sealed class Db2Container : DockerContainer, IDatabaseContainer
 	public string GetConnectionString()
 	{
 		Dictionary<string, string> properties = new();
-		properties.Add("Server", Hostname + ":" + GetMappedPublicPort(Db2Builder.Db2Port));
+		properties.Add("Server", Hostname + ":" + GetMappedPublicPort(Db2Builder.DB2_PORT));
 		properties.Add("Database", _configuration.Database);
 		properties.Add("UID", _configuration.Username);
 		properties.Add("PWD", _configuration.Password);
@@ -64,7 +64,7 @@ public sealed class Db2Container : DockerContainer, IDatabaseContainer
 
 		string db2ShellCommand = string.Format(CultureInfo.InvariantCulture, db2ShellCommandFormat, _configuration.Database, _configuration.Username, scriptFilePath);
 
-		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FileMode644, ct: ct)
+		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
 
 		return await ExecAsync(["/bin/sh", "-c", db2ShellCommand], ct)

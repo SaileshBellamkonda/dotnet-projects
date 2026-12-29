@@ -5,32 +5,33 @@ namespace GoldBull.Berth.Modules.CockroachDb;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class CockroachDbBuilder : ContainerBuilder<CockroachDbBuilder, CockroachDbContainer, CockroachDbConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on for SQL connections in the container.
 	/// </summary>
-	public const ushort CockroachDbPort = 26257;
+	public const ushort COCKROACH_DB_PORT = 26257;
 
 	/// <summary>
 	/// The port that the server listens on for HTTP requests in the container.
 	/// </summary>
-	public const ushort CockroachDbRestPort = 8080;
+	public const ushort COCKROACH_DB_REST_PORT = 8080;
 
 	/// <summary>
 	/// The database that is used when none is set.
 	/// </summary>
-	public const string DefaultDatabase = "defaultdb";
+	public const string DEFAULT_DATABASE = "defaultdb";
 
 	/// <summary>
 	/// The user that is used when none is set.
 	/// </summary>
-	public const string DefaultUsername = "root";
+	public const string DEFAULT_USERNAME = "root";
 
 	/// <summary>
 	/// The password that is used when none is set.
 	/// </summary>
-	public const string DefaultPassword = "";
+	public const string DEFAULT_PASSWORD = "";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="CockroachDbBuilder" /> class.
@@ -135,17 +136,17 @@ public sealed class CockroachDbBuilder : ContainerBuilder<CockroachDbBuilder, Co
 		// first start can take longer than that, so the client gets more time. The server is ready once it accepts SQL, which
 		// is later than the moment its health endpoint answers.
 		return base.Init()
-			.WithPortBinding(CockroachDbPort, true)
-			.WithPortBinding(CockroachDbRestPort, true)
-			.WithDatabase(DefaultDatabase)
-			.WithUsername(DefaultUsername)
-			.WithPassword(DefaultPassword)
+			.WithPortBinding(COCKROACH_DB_PORT, true)
+			.WithPortBinding(COCKROACH_DB_REST_PORT, true)
+			.WithDatabase(DEFAULT_DATABASE)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
 			.WithEnvironment("COCKROACH_CONNECT_TIMEOUT", "120")
 			.WithCommand("start-single-node")
 			.WithCommand("--insecure")
 			.WithConnectionStringProvider(() => new CockroachDbConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPath("/health?ready=1").ForPort(CockroachDbRestPort)));
+				request.ForPath("/health?ready=1").ForPort(COCKROACH_DB_REST_PORT)));
 	}
 
 	/// <inheritdoc />

@@ -5,10 +5,10 @@ namespace GoldBull.Berth.Configurations;
 
 internal class UntilContainerIsRunning : IWaitUntil
 {
-	private const ContainerStates ContainerHasBeenRunningStates = ContainerStates.Running | ContainerStates.Exited;
+	private const ContainerStates CONTAINER_HAS_BEEN_RUNNING_STATES = ContainerStates.Running | ContainerStates.Exited;
 
 	public Task<bool> UntilAsync(IContainer container)
 	{
-		return Task.FromResult(ContainerHasBeenRunningStates.HasFlag(container.State));
+		return Task.FromResult(CONTAINER_HAS_BEEN_RUNNING_STATES.HasFlag(container.State));
 	}
 }

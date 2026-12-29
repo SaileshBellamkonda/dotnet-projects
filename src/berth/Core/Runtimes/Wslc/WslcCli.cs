@@ -8,10 +8,10 @@ internal static partial class WslcCli
 	/// <summary>
 	/// The name of the command.
 	/// </summary>
-	public const string Executable = "wslc";
+	public const string EXECUTABLE = "wslc";
 
 	// Windows limits a command line to 32767 characters.
-	private const int MaxBatchLength = 8000;
+	private const int MAX_BATCH_LENGTH = 8000;
 
 	/// <summary>
 	/// Runs a command and fails when it does not succeed.
@@ -24,7 +24,7 @@ internal static partial class WslcCli
 	/// <exception cref="Models.DockerApiException">Thrown when the command fails.</exception>
 	public static async Task<CliResult> RunAsync(ICliRunner runner, IReadOnlyList<string> arguments, CliResource resource, CancellationToken cancellationToken = default)
 	{
-		CliResult result = await runner.CaptureAsync(new CliCommand(Executable, arguments), cancellationToken)
+		CliResult result = await runner.CaptureAsync(new CliCommand(EXECUTABLE, arguments), cancellationToken)
 			.ConfigureAwait(false);
 
 		return result.EnsureSuccess(resource);
@@ -62,7 +62,7 @@ internal static partial class WslcCli
 
 		foreach (string id in Lines(listed.OutputText).Distinct(StringComparer.Ordinal))
 		{
-			if (batch.Count > 0 && length + id.Length + 1 > MaxBatchLength)
+			if (batch.Count > 0 && length + id.Length + 1 > MAX_BATCH_LENGTH)
 			{
 				await InspectBatchAsync().ConfigureAwait(false);
 				batch.Clear();
@@ -82,7 +82,7 @@ internal static partial class WslcCli
 
 		async Task InspectBatchAsync()
 		{
-			CliResult inspected = await runner.CaptureAsync(new CliCommand(Executable, [.. inspect, .. batch]), cancellationToken)
+			CliResult inspected = await runner.CaptureAsync(new CliCommand(EXECUTABLE, [.. inspect, .. batch]), cancellationToken)
 				.ConfigureAwait(false);
 
 			// A resource that was removed since the listing is left out; any other failure, also a silent one, counts.

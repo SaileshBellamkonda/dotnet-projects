@@ -7,7 +7,7 @@ namespace GoldBull.Berth.Modules.Elasticsearch;
 [PublicAPI]
 public sealed class ElasticsearchConfiguration : ContainerConfiguration
 {
-	private const string FalseString = "false";
+	private const string FALSE_STRING = "false";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ElasticsearchConfiguration" /> class.
@@ -94,8 +94,8 @@ public sealed class ElasticsearchConfiguration : ContainerConfiguration
 			var httpsDisabled =
 				hasSecurityEnabled &&
 				hasHttpSslEnabled &&
-				FalseString.Equals(securityEnabled, StringComparison.OrdinalIgnoreCase) &&
-				FalseString.Equals(httpSslEnabled, StringComparison.OrdinalIgnoreCase);
+				FALSE_STRING.Equals(securityEnabled, StringComparison.OrdinalIgnoreCase) &&
+				FALSE_STRING.Equals(httpSslEnabled, StringComparison.OrdinalIgnoreCase);
 
 			return !httpsDisabled;
 		}
@@ -117,14 +117,14 @@ public sealed class ElasticsearchConfiguration : ContainerConfiguration
 
 			var stackTemplatesDisabled =
 				hasStackTemplatesEnabled &&
-				FalseString.Equals(stackTemplatesEnabled, StringComparison.OrdinalIgnoreCase);
+				FALSE_STRING.Equals(stackTemplatesEnabled, StringComparison.OrdinalIgnoreCase);
 
 			var hasOtelDataRegistryEnabled = Environments
 				.TryGetValue("xpack.otel_data.registry.enabled", out var otelDataRegistryEnabled);
 
 			var otelDataRegistryDisabled =
 				hasOtelDataRegistryEnabled &&
-				FalseString.Equals(otelDataRegistryEnabled, StringComparison.OrdinalIgnoreCase);
+				FALSE_STRING.Equals(otelDataRegistryEnabled, StringComparison.OrdinalIgnoreCase);
 
 			var supportsOtlp =
 				Image.MatchLatestOrNightly() ||

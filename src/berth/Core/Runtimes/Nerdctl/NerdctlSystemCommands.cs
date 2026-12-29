@@ -6,7 +6,7 @@ namespace GoldBull.Berth.Runtimes.Nerdctl;
 /// <param name="runner">The runner that starts the commands.</param>
 internal sealed class NerdctlSystemCommands(ICliRunner runner) : IRuntimeSystemOperations
 {
-	private const string DefaultRegistry = "https://index.docker.io/v1/";
+	private const string DEFAULT_REGISTRY = "https://index.docker.io/v1/";
 
 	private readonly DockerSystemCommands _docker = new(runner);
 
@@ -22,7 +22,7 @@ internal sealed class NerdctlSystemCommands(ICliRunner runner) : IRuntimeSystemO
 		// The credentials of the default registry are looked up by this address.
 		if (string.IsNullOrEmpty(info.IndexServerAddress))
 		{
-			info.IndexServerAddress = DefaultRegistry;
+			info.IndexServerAddress = DEFAULT_REGISTRY;
 		}
 
 		return info;

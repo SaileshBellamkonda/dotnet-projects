@@ -28,7 +28,7 @@ public sealed class NatsContainer : DockerContainer
 	/// <returns>A Nats connection string in the format: <c>nats://hostname:port</c>.</returns>
 	public string GetConnectionString()
 	{
-		var endpoint = new UriBuilder("nats", Hostname, GetMappedPublicPort(NatsBuilder.NatsClientPort));
+		var endpoint = new UriBuilder("nats", Hostname, GetMappedPublicPort(NatsBuilder.NATS_CLIENT_PORT));
 		endpoint.UserName = Uri.EscapeDataString(_configuration.Username);
 		endpoint.Password = Uri.EscapeDataString(_configuration.Password);
 		return endpoint.ToString();
@@ -40,6 +40,6 @@ public sealed class NatsContainer : DockerContainer
 	/// <returns>An HTTP address in the format: <c>http://hostname:port</c>.</returns>
 	public string GetManagementEndpoint()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(NatsBuilder.NatsHttpManagementPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(NatsBuilder.NATS_HTTP_MANAGEMENT_PORT)).ToString();
 	}
 }

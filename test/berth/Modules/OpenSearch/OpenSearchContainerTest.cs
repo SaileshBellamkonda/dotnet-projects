@@ -7,7 +7,7 @@ namespace GoldBull.Berth.Modules.OpenSearch;
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
 public abstract class OpenSearchContainerTest : IAsyncLifetime
 {
-	private const string IndexName = "gb-berth";
+	private const string INDEX_NAME = "gb-berth";
 
 	private readonly OpenSearchContainer _openSearchContainer;
 
@@ -57,9 +57,9 @@ public abstract class OpenSearchContainerTest : IAsyncLifetime
 		// Given
 		var client = CreateClient();
 
-		var index = Indices.Index(IndexName);
+		var index = Indices.Index(INDEX_NAME);
 
-		var alias = new Name(IndexName + "-alias");
+		var alias = new Name(INDEX_NAME + "-alias");
 
 		// When
 		var createIndexResponse = await CreateIndexAsync(client)
@@ -86,10 +86,10 @@ public abstract class OpenSearchContainerTest : IAsyncLifetime
 
 		// When
 		Func<IndexDescriptor<Document>, IIndexRequest<Document>> indexRequest = i =>
-			i.Index(IndexName).Id(document.Id).Refresh(Refresh.True);
+			i.Index(INDEX_NAME).Id(document.Id).Refresh(Refresh.True);
 
 		Func<SearchDescriptor<Document>, ISearchRequest> searchRequest = s =>
-			s.Index(IndexName).Query(q => q.Match(m => m.Field("title").Query(document.Title)));
+			s.Index(INDEX_NAME).Query(q => q.Match(m => m.Field("title").Query(document.Title)));
 
 		var createIndexResponse = await CreateIndexAsync(client)
 			.ConfigureAwait(true);
@@ -117,7 +117,7 @@ public abstract class OpenSearchContainerTest : IAsyncLifetime
 		Func<CreateIndexDescriptor, ICreateIndexRequest> createIndexRequest = c =>
 			c.Settings(s => s.NumberOfReplicas(0).NumberOfShards(1)).Map<Document>(m => m.AutoMap());
 
-		return client.Indices.CreateAsync(Indices.Index(IndexName), createIndexRequest, TestContext.Current.CancellationToken);
+		return client.Indices.CreateAsync(Indices.Index(INDEX_NAME), createIndexRequest, TestContext.Current.CancellationToken);
 	}
 	// <!-- -8<- [end:CreateIndexImplementation] -->
 
@@ -180,7 +180,7 @@ public abstract class OpenSearchContainerTest : IAsyncLifetime
 	{
 		public SslBasicAuthCustomCredentialsConfiguration()
 			: base(new OpenSearchBuilder(TestSession.GetImageFromDockerfile())
-				.WithPassword(new string(OpenSearchBuilder.DefaultPassword.Reverse().ToArray()))
+				.WithPassword(new string(OpenSearchBuilder.DEFAULT_PASSWORD.Reverse().ToArray()))
 				.Build())
 		{
 		}

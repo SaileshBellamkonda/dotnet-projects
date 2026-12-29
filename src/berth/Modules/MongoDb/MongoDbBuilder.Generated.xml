@@ -4,7 +4,7 @@
 		<para>The builder applies the following default configuration:</para>
 		<list type="bullet">
 			<item>
-				<description>Port: <c>27017</c> (see <see cref="F:GoldBull.Berth.Modules.MongoDb.MongoDbBuilder.MongoDbPort" />)</description>
+				<description>Port: <c>27017</c> (see <see cref="F:GoldBull.Berth.Modules.MongoDb.MongoDbBuilder.MONGO_DB_PORT" />)</description>
 			</item>
 			<item>
 				<description>Environment variable: <c>MONGO_INITDB_ROOT_USERNAME=mongo</c> (see <see cref="M:GoldBull.Berth.Modules.MongoDb.MongoDbBuilder.WithUsername(System.String)" />)</description>

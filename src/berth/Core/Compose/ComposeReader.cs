@@ -9,9 +9,9 @@ namespace GoldBull.Berth.Compose;
 internal sealed class ComposeReader(IContainerRuntime runtime, ICliRunner runner, IReadOnlyDictionary<string, string> labels)
 {
 	/// <summary>The image of the container, which holds the Docker command line and Compose (Apache-2.0).</summary>
-	public const string CliImage = "docker:29-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439";
+	public const string CLI_IMAGE = "docker:29-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439";
 
-	private const string ProjectFolder = "/project";
+	private const string PROJECT_FOLDER = "/project";
 
 	/// <summary>
 	/// Reads the project of compose files.
@@ -43,9 +43,9 @@ internal sealed class ComposeReader(IContainerRuntime runtime, ICliRunner runner
 		string folder = Path.GetDirectoryName(paths[0])!;
 
 		// The Windows runtime cannot run the Linux image, and "config" needs no engine.
-		string json = runtime.Name is DockerRuntime.RuntimeName or WindowsRuntime.RuntimeName
+		string json = runtime.Name is DockerRuntime.RUNTIME_NAME or WindowsRuntime.RUNTIME_NAME
 			? await RunOnHostAsync(Arguments(projectName, folder, paths), environment, cancellationToken).ConfigureAwait(false)
-			: await RunInContainerAsync(Arguments(projectName, ProjectFolder, paths.Select(path => InContainer(folder, path))), folder, environment, cancellationToken).ConfigureAwait(false);
+			: await RunInContainerAsync(Arguments(projectName, PROJECT_FOLDER, paths.Select(path => InContainer(folder, path))), folder, environment, cancellationToken).ConfigureAwait(false);
 
 		return ComposeParser.Parse(json, folder);
 	}
@@ -71,7 +71,7 @@ internal sealed class ComposeReader(IContainerRuntime runtime, ICliRunner runner
 
 		return Path.IsPathRooted(relative) || relative == ".." || relative.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
 			? throw new NotSupportedException($"The compose file '{file}' is outside the project folder '{folder}', which is all that the Compose container sees.")
-			: $"{ProjectFolder}/{relative.Replace('\\', '/')}";
+			: $"{PROJECT_FOLDER}/{relative.Replace('\\', '/')}";
 	}
 
 	private static InvalidOperationException Failed(string error)
@@ -79,7 +79,7 @@ internal sealed class ComposeReader(IContainerRuntime runtime, ICliRunner runner
 
 	private async Task<string> RunOnHostAsync(List<string> arguments, IReadOnlyDictionary<string, string> environment, CancellationToken cancellationToken)
 	{
-		CliResult result = await runner.CaptureAsync(new CliCommand(DockerCli.Executable, arguments) { Environment = environment }, cancellationToken)
+		CliResult result = await runner.CaptureAsync(new CliCommand(DockerCli.EXECUTABLE, arguments) { Environment = environment }, cancellationToken)
 			.ConfigureAwait(false);
 
 		return result.ExitCode == 0 ? result.OutputText : throw Failed(result.ErrorText);
@@ -89,24 +89,24 @@ internal sealed class ComposeReader(IContainerRuntime runtime, ICliRunner runner
 	{
 		try
 		{
-			_ = await runtime.Images.InspectAsync(CliImage, cancellationToken)
+			_ = await runtime.Images.InspectAsync(CLI_IMAGE, cancellationToken)
 				.ConfigureAwait(false);
 		}
 		catch (DockerImageNotFoundException)
 		{
-			await runtime.Images.PullAsync(new ImagesCreateParameters { FromImage = CliImage }, null, null, cancellationToken)
+			await runtime.Images.PullAsync(new ImagesCreateParameters { FromImage = CLI_IMAGE }, null, null, cancellationToken)
 				.ConfigureAwait(false);
 		}
 
 		CreateContainerParameters parameters = new()
 		{
-			Image = CliImage,
+			Image = CLI_IMAGE,
 			Entrypoint = ["docker"],
 			Cmd = arguments,
 			Env = [.. environment.Select(static variable => $"{variable.Key}={variable.Value}")],
 			HostConfig = new HostConfig
 			{
-				Mounts = [new Mount { Type = "bind", Source = folder, Target = ProjectFolder, ReadOnly = true }],
+				Mounts = [new Mount { Type = "bind", Source = folder, Target = PROJECT_FOLDER, ReadOnly = true }],
 			},
 		};
 

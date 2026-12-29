@@ -206,9 +206,9 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 
 	public static class UnsupportedBuilderConfigurationTest
 	{
-		private const string EnabledCleanUpExceptionMessage = "Reuse cannot be used in conjunction with WithCleanUp(true). (Parameter 'Reuse')";
+		private const string ENABLED_CLEAN_UP_EXCEPTION_MESSAGE = "Reuse cannot be used in conjunction with WithCleanUp(true). (Parameter 'Reuse')";
 
-		private const string EnabledAutoRemoveExceptionMessage = "Reuse cannot be used in conjunction with WithAutoRemove(true). (Parameter 'Reuse')";
+		private const string ENABLED_AUTO_REMOVE_EXCEPTION_MESSAGE = "Reuse cannot be used in conjunction with WithAutoRemove(true). (Parameter 'Reuse')";
 
 		public sealed class ContainerBuilderTest
 		{
@@ -225,7 +225,7 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 				var exception = Assert.Throws<ArgumentException>(containerBuilder.Build);
 
 				// Then
-				Assert.Equal(EnabledCleanUpExceptionMessage, exception.Message);
+				Assert.Equal(ENABLED_CLEAN_UP_EXCEPTION_MESSAGE, exception.Message);
 			}
 
 			[Fact]
@@ -239,7 +239,7 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 				var exception = Assert.Throws<ArgumentException>(containerBuilder.Build);
 
 				// Then
-				Assert.Equal(EnabledAutoRemoveExceptionMessage, exception.Message);
+				Assert.Equal(ENABLED_AUTO_REMOVE_EXCEPTION_MESSAGE, exception.Message);
 			}
 		}
 
@@ -258,7 +258,7 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 				var exception = Assert.Throws<ArgumentException>(networkBuilder.Build);
 
 				// Then
-				Assert.Equal(EnabledCleanUpExceptionMessage, exception.Message);
+				Assert.Equal(ENABLED_CLEAN_UP_EXCEPTION_MESSAGE, exception.Message);
 			}
 		}
 
@@ -277,7 +277,7 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 				var exception = Assert.Throws<ArgumentException>(volumeBuilder.Build);
 
 				// Then
-				Assert.Equal(EnabledCleanUpExceptionMessage, exception.Message);
+				Assert.Equal(ENABLED_CLEAN_UP_EXCEPTION_MESSAGE, exception.Message);
 			}
 		}
 	}

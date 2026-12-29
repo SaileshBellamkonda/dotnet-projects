@@ -7,7 +7,7 @@ namespace GoldBull.Berth.Runtimes.Docker;
 internal sealed class RegistryConfigFolder : IDisposable
 {
 	// An entry keeps the command from picking the credential store of the platform on its own.
-	private const string Placeholder = "berth.invalid";
+	private const string PLACEHOLDER = "berth.invalid";
 
 	private readonly DirectoryInfo _folder;
 
@@ -35,7 +35,7 @@ internal sealed class RegistryConfigFolder : IDisposable
 
 			writer.WriteStartObject();
 			writer.WriteStartObject("auths");
-			writer.WriteStartObject(Placeholder);
+			writer.WriteStartObject(PLACEHOLDER);
 			writer.WriteEndObject();
 
 			if (!string.IsNullOrEmpty(authConfig?.IdentityToken) && !string.IsNullOrEmpty(authConfig.ServerAddress))

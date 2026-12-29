@@ -4,7 +4,7 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>8000</c> (see <see cref="F:GoldBull.Berth.Modules.Chroma.ChromaBuilder.ChromaPort" />)</description>
+		<description>Port: <c>8000</c> (see <see cref="F:GoldBull.Berth.Modules.Chroma.ChromaBuilder.CHROMA_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Wait strategy: Waits until the heartbeat endpoint responds successfully.</description>

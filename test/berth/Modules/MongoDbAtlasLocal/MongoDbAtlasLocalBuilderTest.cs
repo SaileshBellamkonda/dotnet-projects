@@ -17,8 +17,8 @@ public sealed class MongoDbAtlasLocalBuilderTest
 
 	[Theory]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
-	[InlineData("", MongoDbAtlasLocalBuilder.DefaultPassword)]
-	[InlineData(MongoDbAtlasLocalBuilder.DefaultUsername, "")]
+	[InlineData("", MongoDbAtlasLocalBuilder.DEFAULT_PASSWORD)]
+	[InlineData(MongoDbAtlasLocalBuilder.DEFAULT_USERNAME, "")]
 	public void ThrowsArgumentExceptionWhenCredentialsAreIncomplete(string username, string password)
 	{
 		var mongoDbAtlasLocalBuilder = new MongoDbAtlasLocalBuilder(TestSession.GetImageFromDockerfile()).WithUsername(username).WithPassword(password);

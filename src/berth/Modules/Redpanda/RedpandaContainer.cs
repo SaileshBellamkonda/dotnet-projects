@@ -22,7 +22,7 @@ public sealed class RedpandaContainer : DockerContainer
 	/// <returns>The Schema Registry address.</returns>
 	public string GetSchemaRegistryAddress()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(RedpandaBuilder.SchemaRegistryPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(RedpandaBuilder.SCHEMA_REGISTRY_PORT)).ToString();
 	}
 
 	/// <summary>
@@ -31,6 +31,6 @@ public sealed class RedpandaContainer : DockerContainer
 	/// <returns>The bootstrap address.</returns>
 	public string GetBootstrapAddress()
 	{
-		return new UriBuilder("PLAINTEXT", Hostname, GetMappedPublicPort(RedpandaBuilder.RedpandaPort)).ToString();
+		return new UriBuilder("PLAINTEXT", Hostname, GetMappedPublicPort(RedpandaBuilder.REDPANDA_PORT)).ToString();
 	}
 }

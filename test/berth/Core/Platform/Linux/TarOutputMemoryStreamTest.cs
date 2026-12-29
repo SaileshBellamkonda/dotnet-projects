@@ -9,9 +9,9 @@ namespace GoldBull.Berth.Tests;
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
 public abstract class TarOutputMemoryStreamTest : IDisposable
 {
-	private const string TargetDirectoryPath = "/tmp";
+	private const string TARGET_DIRECTORY_PATH = "/tmp";
 
-	private readonly TarOutputMemoryStream _tarOutputMemoryStream = new TarOutputMemoryStream(TargetDirectoryPath, NullLogger.Instance);
+	private readonly TarOutputMemoryStream _tarOutputMemoryStream = new TarOutputMemoryStream(TARGET_DIRECTORY_PATH, NullLogger.Instance);
 
 	private readonly FileInfo _testFile = new FileInfo(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"), Path.GetRandomFileName()));
 
@@ -91,7 +91,7 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 			=> string.Empty;
 
 		public string Target
-			=> string.Join("/", TargetDirectoryPath, _testFile.Name);
+			=> string.Join("/", TARGET_DIRECTORY_PATH, _testFile.Name);
 
 		public uint UserId
 			=> 0;
@@ -100,7 +100,7 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 			=> 0;
 
 		public UnixFileModes FileMode
-			=> Unix.FileMode644;
+			=> Unix.FILE_MODE644;
 
 		public async ValueTask InitializeAsync()
 		{
@@ -257,7 +257,7 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 			const uint nobody = 65534;
 			const uint uid = nobody;
 			const uint gid = nobody;
-			const UnixFileModes mode = Unix.FileMode755;
+			const UnixFileModes mode = Unix.FILE_MODE755;
 
 			var modeOctal = Convert.ToString((int)mode, 8).PadLeft(4, '0');
 			var expected = uid + ":" + gid + " " + modeOctal;
@@ -293,18 +293,18 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 		[UsedImplicitly]
 		public sealed class HttpFixture : IAsyncLifetime
 		{
-			private const ushort HttpPort = 80;
+			private const ushort HTTP_PORT = 80;
 
 			private readonly IContainer _container = new ContainerBuilder(CommonImages.Socat)
 				.WithCommand("-v")
-				.WithCommand($"TCP-LISTEN:{HttpPort},crlf,reuseaddr,fork")
+				.WithCommand($"TCP-LISTEN:{HTTP_PORT},crlf,reuseaddr,fork")
 				.WithCommand("SYSTEM:'while read line; do [ -z \"$line\" ] && break; done; printf \"HTTP/1.1 200 OK\\nContent-Length: 0\\n\\n\"'")
-				.WithPortBinding(HttpPort, true)
+				.WithPortBinding(HTTP_PORT, true)
 				.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request))
 				.Build();
 
 			public string BaseAddress
-				=> new UriBuilder(Uri.UriSchemeHttp, _container.Hostname, _container.GetMappedPublicPort(HttpPort)).ToString();
+				=> new UriBuilder(Uri.UriSchemeHttp, _container.Hostname, _container.GetMappedPublicPort(HTTP_PORT)).ToString();
 
 			public ValueTask InitializeAsync()
 			{
@@ -323,7 +323,7 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 	{
 		public async ValueTask InitializeAsync()
 		{
-			await _tarOutputMemoryStream.AddAsync(_testFile, 0, 0, Unix.FileMode644)
+			await _tarOutputMemoryStream.AddAsync(_testFile, 0, 0, Unix.FILE_MODE644)
 				.ConfigureAwait(false);
 		}
 
@@ -338,7 +338,7 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 	{
 		public async ValueTask InitializeAsync()
 		{
-			await _tarOutputMemoryStream.AddAsync(_testFile.Directory!, true, 0, 0, Unix.FileMode644)
+			await _tarOutputMemoryStream.AddAsync(_testFile.Directory!, true, 0, 0, Unix.FILE_MODE644)
 				.ConfigureAwait(false);
 		}
 
@@ -351,12 +351,12 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 	public sealed class UnixFileModeTest
 	{
 		[Theory]
-		[InlineData(Unix.FileMode600, "600")]
-		[InlineData(Unix.FileMode644, "644")]
-		[InlineData(Unix.FileMode666, "666")]
-		[InlineData(Unix.FileMode700, "700")]
-		[InlineData(Unix.FileMode755, "755")]
-		[InlineData(Unix.FileMode777, "777")]
+		[InlineData(Unix.FILE_MODE600, "600")]
+		[InlineData(Unix.FILE_MODE644, "644")]
+		[InlineData(Unix.FILE_MODE666, "666")]
+		[InlineData(Unix.FILE_MODE700, "700")]
+		[InlineData(Unix.FILE_MODE755, "755")]
+		[InlineData(Unix.FILE_MODE777, "777")]
 		[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 		public void UnixFileModeResolvesToPosixFilePermission(UnixFileModes fileMode, string posixFilePermission)
 		{

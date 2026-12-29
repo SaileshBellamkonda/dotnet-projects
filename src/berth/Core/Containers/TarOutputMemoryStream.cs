@@ -30,7 +30,7 @@ public sealed class TarOutputMemoryStream : TarOutputStream
 	/// </summary>
 	/// <param name="logger">The logger.</param>
 	public TarOutputMemoryStream(ILogger logger)
-		: base(new MemoryStream(), TarArchiveDefaults.TarBlockFactor, Encoding.Default)
+		: base(new MemoryStream(), TarArchiveDefaults.TAR_BLOCK_FACTOR, Encoding.Default)
 	{
 		_logger = logger;
 		IsStreamOwner = false;

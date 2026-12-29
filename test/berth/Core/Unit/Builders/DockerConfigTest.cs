@@ -164,9 +164,9 @@ public static class DockerConfigTests
 
 	private sealed class ConfigMetaFile : IDisposable
 	{
-		private const string ConfigFileJson = "{{\"currentContext\":\"{0}\"}}";
+		private const string CONFIG_FILE_JSON = "{{\"currentContext\":\"{0}\"}}";
 
-		private const string MetaFileJson = "{{\"Name\":\"{0}\",\"Metadata\":{{}},\"Endpoints\":{{\"docker\":{{\"Host\":\"{1}\",\"SkipTLSVerify\":false}}}}}}";
+		private const string META_FILE_JSON = "{{\"Name\":\"{0}\",\"Metadata\":{{}},\"Endpoints\":{{\"docker\":{{\"Host\":\"{1}\",\"SkipTLSVerify\":false}}}}}}";
 
 		public ConfigMetaFile(string context, Uri? endpoint, [CallerMemberName] string caller = "")
 		{
@@ -174,8 +174,8 @@ public static class DockerConfigTests
 			var dockerContextHash = Convert.ToHexString(SHA256.HashData(Encoding.Default.GetBytes(context))).ToLowerInvariant();
 			var dockerContextMetaDirectoryPath = Path.Combine(DockerConfigDirectoryPath, "contexts", "meta", dockerContextHash);
 			_ = Directory.CreateDirectory(dockerContextMetaDirectoryPath);
-			File.WriteAllText(Path.Combine(DockerConfigDirectoryPath, "config.json"), string.Format(CultureInfo.CurrentCulture, ConfigFileJson, context));
-			File.WriteAllText(Path.Combine(dockerContextMetaDirectoryPath, "meta.json"), endpoint == null ? "{}" : string.Format(CultureInfo.CurrentCulture, MetaFileJson, context, endpoint.AbsoluteUri));
+			File.WriteAllText(Path.Combine(DockerConfigDirectoryPath, "config.json"), string.Format(CultureInfo.CurrentCulture, CONFIG_FILE_JSON, context));
+			File.WriteAllText(Path.Combine(dockerContextMetaDirectoryPath, "meta.json"), endpoint == null ? "{}" : string.Format(CultureInfo.CurrentCulture, META_FILE_JSON, context, endpoint.AbsoluteUri));
 		}
 
 		public string DockerConfigDirectoryPath { get; }

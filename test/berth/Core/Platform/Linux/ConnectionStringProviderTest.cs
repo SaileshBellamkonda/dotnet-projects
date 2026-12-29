@@ -7,7 +7,7 @@ namespace GoldBull.Berth.Tests;
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
 public static class ConnectionStringProviderTests
 {
-	private const string ExpectedConnectionString = "connection string";
+	private const string EXPECTED_CONNECTION_STRING = "connection string";
 
 	public sealed class Configured : IAsyncLifetime
 	{
@@ -40,8 +40,8 @@ public static class ConnectionStringProviderTests
 		{
 			IConnectionStringProvider connectionStringProvider = _container;
 			Assert.True(_connectionStringProvider.IsConfigured, "Configure should have been called during container startup.");
-			Assert.Equal(ExpectedConnectionString, connectionStringProvider.GetConnectionString());
-			Assert.Equal(ExpectedConnectionString, connectionStringProvider.GetConnectionString("name"));
+			Assert.Equal(EXPECTED_CONNECTION_STRING, connectionStringProvider.GetConnectionString());
+			Assert.Equal(EXPECTED_CONNECTION_STRING, connectionStringProvider.GetConnectionString("name"));
 		}
 	}
 
@@ -146,12 +146,12 @@ public static class ConnectionStringProviderTests
 
 		public string GetConnectionString(ConnectionMode connectionMode = ConnectionMode.Host)
 		{
-			return ExpectedConnectionString;
+			return EXPECTED_CONNECTION_STRING;
 		}
 
 		public string GetConnectionString(string name, ConnectionMode connectionMode = ConnectionMode.Host)
 		{
-			return ExpectedConnectionString;
+			return EXPECTED_CONNECTION_STRING;
 		}
 	}
 }

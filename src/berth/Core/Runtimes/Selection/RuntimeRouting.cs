@@ -8,7 +8,7 @@ internal static partial class RuntimeRouting
 	/// <summary>
 	/// The reason a container with a pause opt-in is moved.
 	/// </summary>
-	public const string Pause = "pause support";
+	public const string PAUSE = "pause support";
 
 	private static readonly ConcurrentDictionary<string, IContainerRuntime> BuiltImages = new(StringComparer.Ordinal);
 
@@ -42,7 +42,7 @@ internal static partial class RuntimeRouting
 
 		if (pauseSupport)
 		{
-			reasons.Add(Pause);
+			reasons.Add(PAUSE);
 		}
 
 		return reasons;
@@ -66,21 +66,21 @@ internal static partial class RuntimeRouting
 		ArgumentNullException.ThrowIfNull(get);
 		ArgumentNullException.ThrowIfNull(logger);
 
-		if (reasons.Count == 0 || runtime.Name != WslcRuntime.RuntimeName)
+		if (reasons.Count == 0 || runtime.Name != WslcRuntime.RUNTIME_NAME)
 		{
 			return runtime;
 		}
 
 		string settings = string.Join(", ", reasons);
-		Exception? failure = getUnavailableReason(WslRuntime.RuntimeName);
+		Exception? failure = getUnavailableReason(WslRuntime.RUNTIME_NAME);
 
 		if (failure is not null)
 		{
-			throw new InvalidOperationException($"The '{WslcRuntime.RuntimeName}' runtime cannot apply: {settings}. The '{WslRuntime.RuntimeName}' runtime, which can, is not available: {failure.Message}", failure);
+			throw new InvalidOperationException($"The '{WslcRuntime.RUNTIME_NAME}' runtime cannot apply: {settings}. The '{WslRuntime.RUNTIME_NAME}' runtime, which can, is not available: {failure.Message}", failure);
 		}
 
 		LogRouted(logger, settings);
-		return get(WslRuntime.RuntimeName);
+		return get(WslRuntime.RUNTIME_NAME);
 	}
 
 	/// <summary>

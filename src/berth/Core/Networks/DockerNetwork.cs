@@ -111,11 +111,11 @@ internal sealed class DockerNetwork : Resource, INetwork, IEngineLocalResource
 	/// </returns>
 	internal bool IsSharedAcrossEngines(IContainerRuntime runtime)
 		=> runtime.Name != _runtime.Name
-			&& (runtime.Name == WindowsRuntime.RuntimeName || _runtime.Name == WindowsRuntime.RuntimeName
+			&& (runtime.Name == WindowsRuntime.RUNTIME_NAME || _runtime.Name == WindowsRuntime.RUNTIME_NAME
 				|| (IsWslEngine(runtime) && IsWslEngine(_runtime)));
 
 	private static bool IsWslEngine(IContainerRuntime runtime)
-		=> runtime.Name is WslcRuntime.RuntimeName or WslRuntime.RuntimeName;
+		=> runtime.Name is WslcRuntime.RUNTIME_NAME or WslRuntime.RUNTIME_NAME;
 
 	/// <summary>
 	/// Lets the containers of other engines reach a started container, and it them.
@@ -200,7 +200,7 @@ internal sealed class DockerNetwork : Resource, INetwork, IEngineLocalResource
 	// The driver that translates addresses is "nat" on the Windows engine and "bridge" on the others.
 	private INetworkConfiguration ConfigurationFor(IContainerRuntime runtime)
 	{
-		var (from, to) = runtime.Name == WindowsRuntime.RuntimeName
+		var (from, to) = runtime.Name == WindowsRuntime.RUNTIME_NAME
 			? (NetworkDriver.Bridge, NetworkDriver.Nat)
 			: (NetworkDriver.Nat, NetworkDriver.Bridge);
 

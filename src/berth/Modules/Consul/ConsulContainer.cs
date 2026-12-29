@@ -22,6 +22,6 @@ public sealed class ConsulContainer : DockerContainer
 	/// <returns>The Consul base address.</returns>
 	public string GetBaseAddress()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(ConsulBuilder.ConsulHttpPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(ConsulBuilder.CONSUL_HTTP_PORT)).ToString();
 	}
 }

@@ -24,7 +24,7 @@ public sealed class HostRouteTest
 			(address, target) =>
 			{
 				_relays.Add((address, target));
-				return (WindowsFirewall.FirstPort + _relays.Count - 1, new Relay());
+				return (WindowsFirewall.FIRST_PORT + _relays.Count - 1, new Relay());
 			},
 			static () => "ltsc2025",
 			static () => null,
@@ -68,9 +68,9 @@ public sealed class HostRouteTest
 
 		StandIn standIn = await _route.CreateStandInAsync(Service(new FakeEngine("windows")), linux, "net", TestContext.Current.CancellationToken);
 
-		Assert.Equal(StandInCommands.LinuxImage, standIn.Parameters.Image);
+		Assert.Equal(StandInCommands.LINUX_IMAGE, standIn.Parameters.Image);
 		Assert.Equal([script], standIn.Parameters.Cmd);
-		Assert.Equal([StandInCommands.LinuxImage], linux.Pulled);
+		Assert.Equal([StandInCommands.LINUX_IMAGE], linux.Pulled);
 		Assert.Empty(_powershell.Commands);
 		Assert.Empty(_relays);
 	}
@@ -114,7 +114,7 @@ public sealed class HostRouteTest
 		Assert.Contains("[Forwarder]::Listen($listener, '172.20.0.1', 42800)", script, StringComparison.Ordinal);
 		Assert.Contains("TcpListener([System.Net.IPAddress]::Any, 80)", script, StringComparison.Ordinal);
 		Assert.Single(_powershell.Commands);
-		Assert.Equal(StandInCommands.ReadyMessage, standIn.ReadyMessage);
+		Assert.Equal(StandInCommands.READY_MESSAGE, standIn.ReadyMessage);
 		Assert.NotNull(standIn.Resources);
 	}
 
@@ -166,9 +166,9 @@ public sealed class HostRouteTest
 
 		StandIn standIn = await _route.CreateStandInAsync(Service(new FakeEngine("wslc")), wsl, "net", TestContext.Current.CancellationToken);
 
-		Assert.Equal(StandInCommands.SshImage, standIn.Parameters.Image);
-		Assert.Contains("@sha256:", StandInCommands.SshImage, StringComparison.Ordinal);
-		Assert.Equal([StandInCommands.SshImage], wsl.Pulled);
+		Assert.Equal(StandInCommands.SSH_IMAGE, standIn.Parameters.Image);
+		Assert.Contains("@sha256:", StandInCommands.SSH_IMAGE, StringComparison.Ordinal);
+		Assert.Equal([StandInCommands.SSH_IMAGE], wsl.Pulled);
 		Assert.Equal(["/bin/sh", "-c"], standIn.Parameters.Entrypoint);
 		string command = Assert.Single(standIn.Parameters.Cmd!);
 		Assert.Contains("-p 2222 ", command, StringComparison.Ordinal);
@@ -212,7 +212,7 @@ public sealed class HostRouteTest
 	public void TheStandInImagesArePinnedByDigest(string tag)
 	{
 		Assert.Contains("@sha256:", StandInCommands.WindowsImage(tag), StringComparison.Ordinal);
-		Assert.Contains("@sha256:", StandInCommands.LinuxImage, StringComparison.Ordinal);
+		Assert.Contains("@sha256:", StandInCommands.LINUX_IMAGE, StringComparison.Ordinal);
 	}
 
 	private static ServiceMember Service(IContainerRuntime runtime)

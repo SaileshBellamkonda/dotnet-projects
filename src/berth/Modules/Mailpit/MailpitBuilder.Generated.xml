@@ -4,10 +4,10 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>1025</c> (see <see cref="F:GoldBull.Berth.Modules.Mailpit.MailpitBuilder.SmtpPort" />)</description>
+		<description>Port: <c>1025</c> (see <see cref="F:GoldBull.Berth.Modules.Mailpit.MailpitBuilder.SMTP_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>8025</c> (see <see cref="F:GoldBull.Berth.Modules.Mailpit.MailpitBuilder.WebPort" />)</description>
+		<description>Port: <c>8025</c> (see <see cref="F:GoldBull.Berth.Modules.Mailpit.MailpitBuilder.WEB_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Wait strategy: Waits until the HTTP request <c>GET /readyz</c> to port <c>8025</c> is completed successfully.</description>

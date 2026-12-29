@@ -10,7 +10,7 @@ namespace GoldBull.Berth.Configurations;
 /// </summary>
 internal sealed class JsonIgnoreRuntimeExtraHosts : JsonConverter<IEnumerable<string>>
 {
-	private const string PortForwardingHostEntry = "host.gb-berth.internal:";
+	private const string PORT_FORWARDING_HOST_ENTRY = "host.gb-berth.internal:";
 
 	public override IEnumerable<string>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
 	{
@@ -19,7 +19,7 @@ internal sealed class JsonIgnoreRuntimeExtraHosts : JsonConverter<IEnumerable<st
 
 	public override void Write(Utf8JsonWriter writer, IEnumerable<string> value, JsonSerializerOptions options)
 	{
-		var extraHosts = value.Where(host => !host.StartsWith(PortForwardingHostEntry, StringComparison.OrdinalIgnoreCase)).OrderBy(host => host);
+		var extraHosts = value.Where(host => !host.StartsWith(PORT_FORWARDING_HOST_ENTRY, StringComparison.OrdinalIgnoreCase)).OrderBy(host => host);
 		JsonSerializer.Serialize(writer, extraHosts, options);
 	}
 }

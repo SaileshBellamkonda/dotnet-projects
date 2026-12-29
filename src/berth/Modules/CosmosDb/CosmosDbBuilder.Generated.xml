@@ -4,7 +4,7 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>8081</c> (see <see cref="F:GoldBull.Berth.Modules.CosmosDb.CosmosDbBuilder.CosmosDbPort" />)</description>
+		<description>Port: <c>8081</c> (see <see cref="F:GoldBull.Berth.Modules.CosmosDb.CosmosDbBuilder.COSMOS_DB_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Environment variable: <c>ENABLE_EXPLORER=false</c></description>

@@ -26,7 +26,7 @@ public sealed class CouchbaseContainerTest : IAsyncLifetime
 		// Given
 		var clusterOptions = new ClusterOptions();
 		clusterOptions.ConnectionString = _couchbaseContainer.GetConnectionString();
-		_ = clusterOptions.WithPasswordAuthentication(CouchbaseBuilder.DefaultUsername, CouchbaseBuilder.DefaultPassword);
+		_ = clusterOptions.WithPasswordAuthentication(CouchbaseBuilder.DEFAULT_USERNAME, CouchbaseBuilder.DEFAULT_PASSWORD);
 
 		var cluster = await Cluster.ConnectAsync(clusterOptions, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);

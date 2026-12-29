@@ -64,7 +64,7 @@ public abstract class VaultContainerTest : IAsyncLifetime
 	public sealed class VaultDefaultConfiguration : VaultContainerTest
 	{
 		public VaultDefaultConfiguration()
-			: base(new VaultBuilder(TestSession.GetImageFromDockerfile()).Build(), VaultBuilder.DefaultRootToken)
+			: base(new VaultBuilder(TestSession.GetImageFromDockerfile()).Build(), VaultBuilder.DEFAULT_ROOT_TOKEN)
 		{
 		}
 	}

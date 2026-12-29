@@ -5,27 +5,28 @@ namespace GoldBull.Berth.Modules.ServiceBus;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class ServiceBusBuilder : ContainerBuilder<ServiceBusBuilder, ServiceBusContainer, ServiceBusConfiguration>
 {
 	/// <summary>
 	/// The network alias of the emulator container.
 	/// </summary>
-	public const string ServiceBusNetworkAlias = "servicebus-container";
+	public const string SERVICE_BUS_NETWORK_ALIAS = "servicebus-container";
 
 	/// <summary>
 	/// The network alias of the SQL Server container that the builder creates.
 	/// </summary>
-	public const string DatabaseNetworkAlias = "database-container";
+	public const string DATABASE_NETWORK_ALIAS = "database-container";
 
 	/// <summary>
 	/// The port of the AMQP endpoint in the container.
 	/// </summary>
-	public const ushort ServiceBusPort = 5672;
+	public const ushort SERVICE_BUS_PORT = 5672;
 
 	/// <summary>
 	/// The port of the HTTP endpoint in the container.
 	/// </summary>
-	public const ushort ServiceBusHttpPort = 5300;
+	public const ushort SERVICE_BUS_HTTP_PORT = 5300;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ServiceBusBuilder" /> class.
@@ -113,12 +114,12 @@ public sealed class ServiceBusBuilder : ContainerBuilder<ServiceBusBuilder, Serv
 		INetwork network,
 		MsSqlContainer container,
 		string networkAlias,
-		string password = MsSqlBuilder.DefaultPassword)
+		string password = MsSqlBuilder.DEFAULT_PASSWORD)
 	{
 		return Merge(DockerResourceConfiguration, new ServiceBusConfiguration(databaseContainer: container))
 			.DependsOn(container)
 			.WithNetwork(network)
-			.WithNetworkAliases(ServiceBusNetworkAlias)
+			.WithNetworkAliases(SERVICE_BUS_NETWORK_ALIAS)
 			.WithEnvironment("SQL_SERVER", networkAlias)
 			.WithEnvironment("MSSQL_SA_PASSWORD", password);
 	}
@@ -151,12 +152,12 @@ public sealed class ServiceBusBuilder : ContainerBuilder<ServiceBusBuilder, Serv
 		// we configure one.
 		var network = CreateSidecarNetwork();
 
-		var container = ConfigureSidecar(new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04@sha256:c1aa8afe9b06eab64c9774a4802dcd032205d1be785b1fd51e1c0151e7586b74"))
+		MsSqlContainer container = ConfigureSidecar(new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04@sha256:c1aa8afe9b06eab64c9774a4802dcd032205d1be785b1fd51e1c0151e7586b74"))
 			.WithNetwork(network)
-			.WithNetworkAliases(DatabaseNetworkAlias)
+			.WithNetworkAliases(DATABASE_NETWORK_ALIAS)
 			.Build();
 
-		var serviceBusBuilder = WithMsSqlContainer(network, container, DatabaseNetworkAlias);
+		var serviceBusBuilder = WithMsSqlContainer(network, container, DATABASE_NETWORK_ALIAS);
 		return new ServiceBusContainer(serviceBusBuilder.DockerResourceConfiguration);
 	}
 
@@ -164,15 +165,15 @@ public sealed class ServiceBusBuilder : ContainerBuilder<ServiceBusBuilder, Serv
 	protected override ServiceBusBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(ServiceBusPort, true)
-			.WithPortBinding(ServiceBusHttpPort, true)
+			.WithPortBinding(SERVICE_BUS_PORT, true)
+			.WithPortBinding(SERVICE_BUS_HTTP_PORT, true)
 			.WithEnvironment("SQL_WAIT_INTERVAL", "0")
 			.WithConnectionStringProvider(() => new ServiceBusConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer()
 				// https://github.com/Azure/azure-event-hubs-emulator-installer/issues/69#issuecomment-3762895979.
 				.UntilMessageIsLogged("Emulator Service is Successfully Up!")
 				.UntilHttpRequestIsSucceeded(request =>
-					request.ForPort(ServiceBusHttpPort).ForPath("/health")));
+					request.ForPort(SERVICE_BUS_HTTP_PORT).ForPath("/health")));
 	}
 
 	/// <inheritdoc />

@@ -8,7 +8,7 @@ namespace GoldBull.Berth.Clients;
 /// </summary>
 internal static class DockerApiError
 {
-	private const int TooManyRequests = 429;
+	private const int TOO_MANY_REQUESTS = 429;
 
 	/// <summary>
 	/// Gets a value indicating whether the exception represents a transient error that is worth retrying.
@@ -24,7 +24,7 @@ internal static class DockerApiError
 		if (exception is DockerApiException dockerApiException)
 		{
 			var statusCode = (int)dockerApiException.StatusCode;
-			return statusCode == (int)HttpStatusCode.RequestTimeout || statusCode == TooManyRequests || (statusCode >= 500 && statusCode < 600);
+			return statusCode == (int)HttpStatusCode.RequestTimeout || statusCode == TOO_MANY_REQUESTS || (statusCode >= 500 && statusCode < 600);
 		}
 
 		return exception is OperationCanceledException

@@ -12,7 +12,7 @@ string baseAddress = weaviate.GetBaseAddress();
 ```
 
 Anonymous access is turned on, so use the server for tests only. The gRPC interface listens on
-`WeaviateBuilder.WeaviateGrpcPort`. The package needs a
+`WeaviateBuilder.WEAVIATE_GRPC_PORT`. The package needs a
 [container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

@@ -16,14 +16,14 @@ public sealed class CrossEngineNetworkTest
 	/// </summary>
 	/// <returns>A task that represents the asynchronous test.</returns>
 	[Fact(Explicit = true)]
-	public Task WslcAndWindowsContainersReachEachOtherByName() => ReachEachOtherAsync(WslcRuntime.RuntimeName);
+	public Task WslcAndWindowsContainersReachEachOtherByName() => ReachEachOtherAsync(WslcRuntime.RUNTIME_NAME);
 
 	/// <summary>
 	/// A Linux service on <c>wsl</c> and a Windows service reach each other by their names.
 	/// </summary>
 	/// <returns>A task that represents the asynchronous test.</returns>
 	[Fact(Explicit = true)]
-	public Task WslAndWindowsContainersReachEachOtherByName() => ReachEachOtherAsync(WslRuntime.RuntimeName);
+	public Task WslAndWindowsContainersReachEachOtherByName() => ReachEachOtherAsync(WslRuntime.RUNTIME_NAME);
 
 	/// <summary>
 	/// Containers on <c>wslc</c> and on <c>wsl</c>, one of them moved there by the library, reach each other by their names.
@@ -41,26 +41,26 @@ public sealed class CrossEngineNetworkTest
 		string networkName = "berth-cross-" + Guid.NewGuid().ToString("N");
 
 		INetwork network = new NetworkBuilder()
-			.WithRuntime(WslcRuntime.RuntimeName)
+			.WithRuntime(WslcRuntime.RUNTIME_NAME)
 			.WithName(networkName)
 			.Build();
 
 		IContainer wslcService = new ContainerBuilder(CommonImages.HelloWorld)
-			.WithRuntime(WslcRuntime.RuntimeName)
+			.WithRuntime(WslcRuntime.RUNTIME_NAME)
 			.WithNetwork(network)
 			.WithNetworkAliases("wslc-service")
 			.WithPortBinding(8080, true)
 			.Build();
 
 		IContainer wslcClient = new ContainerBuilder(CommonImages.Alpine)
-			.WithRuntime(WslcRuntime.RuntimeName)
+			.WithRuntime(WslcRuntime.RUNTIME_NAME)
 			.WithNetwork(network)
 			.WithEntrypoint(CommonCommands.SleepInfinity)
 			.Build();
 
 		// Privileged, so that the library moves it to wsl.
 		IContainer wslService = new ContainerBuilder(CommonImages.HelloWorld)
-			.WithRuntime(WslcRuntime.RuntimeName)
+			.WithRuntime(WslcRuntime.RUNTIME_NAME)
 			.WithPrivileged(true)
 			.WithNetwork(network)
 			.WithNetworkAliases("wsl-service")
@@ -68,7 +68,7 @@ public sealed class CrossEngineNetworkTest
 			.Build();
 
 		IContainer wslClient = new ContainerBuilder(CommonImages.Alpine)
-			.WithRuntime(WslRuntime.RuntimeName)
+			.WithRuntime(WslRuntime.RUNTIME_NAME)
 			.WithNetwork(network)
 			.WithEntrypoint(CommonCommands.SleepInfinity)
 			.Build();
@@ -133,13 +133,13 @@ public sealed class CrossEngineNetworkTest
 			.Build();
 
 		IContainer windowsService = new ContainerBuilder(windowsImage)
-			.WithRuntime(WindowsRuntime.RuntimeName)
+			.WithRuntime(WindowsRuntime.RUNTIME_NAME)
 			.WithNetwork(network)
 			.WithNetworkAliases("windows-service")
 			.WithPortBinding(80, true)
 			.WithEntrypoint("powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand")
 			.WithCommand(Convert.ToBase64String(Encoding.Unicode.GetBytes(CrossEngineFixture.WindowsService())))
-			.WithWaitStrategy(Wait.ForWindowsContainer().UntilMessageIsLogged(CrossEngineFixture.WindowsReady))
+			.WithWaitStrategy(Wait.ForWindowsContainer().UntilMessageIsLogged(CrossEngineFixture.WINDOWS_READY))
 			.Build();
 
 		// Disposed in the reverse order: the containers leave the network before it is deleted.
@@ -161,7 +161,7 @@ public sealed class CrossEngineNetworkTest
 			_fixture.Note("The Windows service runs, and the stand-ins were started.");
 
 			await _fixture.AssertReachesAsync(windowsService, "Windows -> Linux", ["curl.exe", "--silent", "--show-error", "--max-time", "20", "http://linux-service:8080/ping"], "PONG", token).ConfigureAwait(true);
-			await _fixture.AssertReachesAsync(linuxClient, "Linux -> Windows", ["wget", "-q", "-O", "-", "-T", "20", "http://windows-service:80/"], CrossEngineFixture.WindowsGreeting, token).ConfigureAwait(true);
+			await _fixture.AssertReachesAsync(linuxClient, "Linux -> Windows", ["wget", "-q", "-O", "-", "-T", "20", "http://windows-service:80/"], CrossEngineFixture.WINDOWS_GREETING, token).ConfigureAwait(true);
 
 			await _fixture.DescribeEnginesAsync(linux, networkName).ConfigureAwait(true);
 		}

@@ -5,7 +5,7 @@ namespace GoldBull.Berth.Modules.Kafka;
 
 public sealed class KafkaContainerRegistryTest : IAsyncLifetime
 {
-	private const string Schema = @"
+	private const string SCHEMA = @"
 	{
 		""$schema"": ""http://json-schema.org/draft-04/schema#"",
 		""title"": ""User"",
@@ -21,11 +21,11 @@ public sealed class KafkaContainerRegistryTest : IAsyncLifetime
 		}
 	}";
 
-	private const ushort RestPort = 8085;
+	private const ushort REST_PORT = 8085;
 
-	private const string SchemaRegistryNetworkAlias = "schema-registry";
+	private const string SCHEMA_REGISTRY_NETWORK_ALIAS = "schema-registry";
 
-	private const string Listener = "kafka:19092";
+	private const string LISTENER = "kafka:19092";
 
 	private readonly INetwork _network;
 
@@ -40,19 +40,19 @@ public sealed class KafkaContainerRegistryTest : IAsyncLifetime
 
 		_kafkaContainer = new KafkaBuilder("confluentinc/cp-kafka:6.1.9@sha256:96954c63c443ea33a3e36a00a8ebcfe43d2b52cc58da1222bf48ba2bd87da61f")
 			.WithNetwork(_network)
-			.WithListener(Listener)
+			.WithListener(LISTENER)
 			.Build();
 
 		_schemaRegistryContainer = new ContainerBuilder("confluentinc/cp-schema-registry:6.1.9@sha256:910a2f0b74b4b4155edb63bf7955b81b3998e5fddd5fb06bc671034f83cf7a2d")
-			.WithPortBinding(RestPort, true)
+			.WithPortBinding(REST_PORT, true)
 			.WithNetwork(_network)
-			.WithNetworkAliases(SchemaRegistryNetworkAlias)
-			.WithEnvironment("SCHEMA_REGISTRY_LISTENERS", "http://0.0.0.0:" + RestPort)
+			.WithNetworkAliases(SCHEMA_REGISTRY_NETWORK_ALIAS)
+			.WithEnvironment("SCHEMA_REGISTRY_LISTENERS", "http://0.0.0.0:" + REST_PORT)
 			.WithEnvironment("SCHEMA_REGISTRY_KAFKASTORE_SECURITY_PROTOCOL", "PLAINTEXT")
-			.WithEnvironment("SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS", "PLAINTEXT://" + Listener)
-			.WithEnvironment("SCHEMA_REGISTRY_HOST_NAME", SchemaRegistryNetworkAlias)
+			.WithEnvironment("SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS", "PLAINTEXT://" + LISTENER)
+			.WithEnvironment("SCHEMA_REGISTRY_HOST_NAME", SCHEMA_REGISTRY_NETWORK_ALIAS)
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPort(RestPort).ForPath("/subjects")))
+				request.ForPort(REST_PORT).ForPath("/subjects")))
 			.Build();
 	}
 
@@ -104,11 +104,11 @@ public sealed class KafkaContainerRegistryTest : IAsyncLifetime
 		message.Value = new User("John", "Doe");
 
 		var schemaRegistryConfig = new SchemaRegistryConfig();
-		schemaRegistryConfig.Url = new UriBuilder(Uri.UriSchemeHttp, _schemaRegistryContainer.Hostname, _schemaRegistryContainer.GetMappedPublicPort(RestPort)).ToString();
+		schemaRegistryConfig.Url = new UriBuilder(Uri.UriSchemeHttp, _schemaRegistryContainer.Hostname, _schemaRegistryContainer.GetMappedPublicPort(REST_PORT)).ToString();
 
 		// When
 		using var schemaRegistry = new CachedSchemaRegistryClient(schemaRegistryConfig);
-		_ = await schemaRegistry.RegisterSchemaAsync(subject, new Schema(Schema, SchemaType.Json))
+		_ = await schemaRegistry.RegisterSchemaAsync(subject, new Schema(SCHEMA, SchemaType.Json))
 			.ConfigureAwait(true);
 
 		using var producer = new ProducerBuilder<string, User>(producerConfig)

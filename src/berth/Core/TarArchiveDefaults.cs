@@ -25,5 +25,5 @@ internal static class TarArchiveDefaults
 	// FileStream on disk: at 512 B per record, SharpZipLib flushes on every
 	// block, which regresses image build performance. That path intentionally
 	// keeps SharpZipLib's default block factor.
-	internal const int TarBlockFactor = 1;
+	internal const int TAR_BLOCK_FACTOR = 1;
 }

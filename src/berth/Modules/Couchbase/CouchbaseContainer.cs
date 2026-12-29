@@ -20,7 +20,7 @@ public sealed partial class CouchbaseContainer : DockerContainer
 		Starting += (_, _) => LogStarting(Logger);
 		Started += (_, _) =>
 		{
-			UriBuilder url = new(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(CouchbaseBuilder.MgmtPort));
+			UriBuilder url = new(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(CouchbaseBuilder.MGMT_PORT));
 			LogReady(Logger, url);
 		};
 	}
@@ -36,7 +36,7 @@ public sealed partial class CouchbaseContainer : DockerContainer
 	/// <returns>The Couchbase connection string.</returns>
 	public string GetConnectionString()
 	{
-		return new UriBuilder("couchbase", Hostname, GetMappedPublicPort(CouchbaseBuilder.KvPort)).Uri.Authority;
+		return new UriBuilder("couchbase", Hostname, GetMappedPublicPort(CouchbaseBuilder.KV_PORT)).Uri.Authority;
 	}
 
 	[LoggerMessage(Level = LogLevel.Information, Message = "Couchbase container is starting, performing configuration.")]

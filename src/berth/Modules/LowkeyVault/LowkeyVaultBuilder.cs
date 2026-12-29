@@ -5,6 +5,7 @@ namespace GoldBull.Berth.Modules.LowkeyVault;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class LowkeyVaultBuilder : ContainerBuilder<LowkeyVaultBuilder, LowkeyVaultContainer, LowkeyVaultConfiguration>
 {
 	private static readonly string[] RelaxedPortsArguments = ["--LOWKEY_VAULT_RELAXED_PORTS=true"];
@@ -12,12 +13,12 @@ public sealed class LowkeyVaultBuilder : ContainerBuilder<LowkeyVaultBuilder, Lo
 	/// <summary>
 	/// The port that the vault listens on in the container.
 	/// </summary>
-	public const ushort LowkeyVaultPort = 8443;
+	public const ushort LOWKEY_VAULT_PORT = 8443;
 
 	/// <summary>
 	/// The port of the token and metadata endpoints in the container.
 	/// </summary>
-	public const ushort LowkeyVaultTokenPort = 8080;
+	public const ushort LOWKEY_VAULT_TOKEN_PORT = 8080;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="LowkeyVaultBuilder" /> class.
@@ -92,8 +93,8 @@ public sealed class LowkeyVaultBuilder : ContainerBuilder<LowkeyVaultBuilder, Lo
 	protected override LowkeyVaultBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(LowkeyVaultPort, true)
-			.WithPortBinding(LowkeyVaultTokenPort, true)
+			.WithPortBinding(LOWKEY_VAULT_PORT, true)
+			.WithPortBinding(LOWKEY_VAULT_TOKEN_PORT, true)
 			.WithArguments(RelaxedPortsArguments)
 			.WithConnectionStringProvider(() => new LowkeyVaultConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("(?s).*Started LowkeyVaultApp.*$"));

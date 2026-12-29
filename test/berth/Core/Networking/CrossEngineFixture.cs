@@ -7,19 +7,19 @@ namespace GoldBull.Berth.Tests.Networking;
 internal sealed class CrossEngineFixture
 {
 	/// <summary>What the Windows service writes once it listens.</summary>
-	public const string WindowsReady = "windows-service-ready";
+	public const string WINDOWS_READY = "windows-service-ready";
 
 	/// <summary>What the Windows service answers.</summary>
-	public const string WindowsGreeting = "hello from windows";
+	public const string WINDOWS_GREETING = "hello from windows";
 
-	private const string ReportVariable = "GB_BERTH_NETWORK_REPORT";
+	private const string REPORT_VARIABLE = "GB_BERTH_NETWORK_REPORT";
 
 	// Answers every request on port 80 with the greeting.
-	private const string Serve = $$"""
+	private const string SERVE = $$"""
 		$listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Any, 80)
 		$listener.Start()
-		Write-Output '{{WindowsReady}}'
-		$body = '{{WindowsGreeting}}'
+		Write-Output '{{WINDOWS_READY}}'
+		$body = '{{WINDOWS_GREETING}}'
 		$answer = [System.Text.Encoding]::ASCII.GetBytes("HTTP/1.1 200 OK`r`nContent-Length: $($body.Length)`r`nConnection: close`r`n`r`n$body")
 		while ($true) {
 			$client = $listener.AcceptTcpClient()
@@ -38,7 +38,7 @@ internal sealed class CrossEngineFixture
 		""";
 
 	// What the host did for the stand-ins: the rule, the relays that listen and the addresses they could use.
-	private const string HostState = """
+	private const string HOST_STATE = """
 		Get-NetFirewallRule -Name 'GoldBull.Berth-NAT-*' -ErrorAction SilentlyContinue | ForEach-Object {
 			$_ | Format-List Name, Enabled, Direction, Action, Profile, PrimaryStatus
 			$_ | Get-NetFirewallAddressFilter | Format-List LocalAddress, RemoteAddress
@@ -49,7 +49,7 @@ internal sealed class CrossEngineFixture
 		""";
 
 	// Written as the test goes, so that a run that is killed leaves what it saw.
-	private readonly string? _reportPath = Environment.GetEnvironmentVariable(ReportVariable);
+	private readonly string? _reportPath = Environment.GetEnvironmentVariable(REPORT_VARIABLE);
 
 	private readonly Stopwatch _elapsed = Stopwatch.StartNew();
 
@@ -58,7 +58,7 @@ internal sealed class CrossEngineFixture
 	/// </summary>
 	/// <param name="atStart">What the service does before it listens.</param>
 	/// <returns>The script.</returns>
-	public static string WindowsService(string atStart = "") => $"$ErrorActionPreference = 'Stop'\n{atStart}\n{Serve}";
+	public static string WindowsService(string atStart = "") => $"$ErrorActionPreference = 'Stop'\n{atStart}\n{SERVE}";
 
 	/// <summary>
 	/// Adds a line with the time since the test began to the report.
@@ -106,16 +106,16 @@ internal sealed class CrossEngineFixture
 	/// <returns>A <see cref="Task" /> that represents the asynchronous operation.</returns>
 	public async Task DescribeEnginesAsync(string linux, string networkName)
 	{
-		string label = $"label={ResourceCleanup.CleanupSessionLabel}={ResourceCleanup.DefaultSessionId:D}";
+		string label = $"label={ResourceCleanup.CLEANUP_SESSION_LABEL}={ResourceCleanup.DefaultSessionId:D}";
 
-		foreach (string name in (string[])[linux, WindowsRuntime.RuntimeName])
+		foreach (string name in (string[])[linux, WindowsRuntime.RUNTIME_NAME])
 		{
 			CleanupEngine engine = RuntimeProvider.Get(name).GetCleanupEngine()!;
 			string[] list = [engine.ContainerListVerb, "--all", "--no-trunc", "--filter", label];
 
 			_ = await DescribeAsync(name, engine, list).ConfigureAwait(true);
 			// The library inspects the networks of wslc by type.
-			string[] inspectNetwork = name == WslcRuntime.RuntimeName ? ["inspect", "--type", "network"] : ["network", "inspect"];
+			string[] inspectNetwork = name == WslcRuntime.RUNTIME_NAME ? ["inspect", "--type", "network"] : ["network", "inspect"];
 			_ = await DescribeAsync(name, engine, [.. inspectNetwork, networkName]).ConfigureAwait(true);
 
 			string ids = await DescribeAsync(name, engine, [.. list, "--quiet"]).ConfigureAwait(true);
@@ -127,7 +127,7 @@ internal sealed class CrossEngineFixture
 			}
 		}
 
-		_ = await DescribeAsync("host", new CleanupEngine("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command"]), [HostState]).ConfigureAwait(true);
+		_ = await DescribeAsync("host", new CleanupEngine("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command"]), [HOST_STATE]).ConfigureAwait(true);
 	}
 
 	/// <summary>

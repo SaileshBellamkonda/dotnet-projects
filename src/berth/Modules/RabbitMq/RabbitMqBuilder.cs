@@ -5,22 +5,23 @@ namespace GoldBull.Berth.Modules.RabbitMq;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class RabbitMqBuilder : ContainerBuilder<RabbitMqBuilder, RabbitMqContainer, RabbitMqConfiguration>
 {
 	/// <summary>
 	/// The port of the AMQP protocol in the container.
 	/// </summary>
-	public const ushort RabbitMqPort = 5672;
+	public const ushort RABBIT_MQ_PORT = 5672;
 
 	/// <summary>
 	/// The default name of the user.
 	/// </summary>
-	public const string DefaultUsername = "rabbitmq";
+	public const string DEFAULT_USERNAME = "rabbitmq";
 
 	/// <summary>
 	/// The default password of the user.
 	/// </summary>
-	public const string DefaultPassword = "rabbitmq";
+	public const string DEFAULT_PASSWORD = "rabbitmq";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="RabbitMqBuilder" /> class.
@@ -107,9 +108,9 @@ public sealed class RabbitMqBuilder : ContainerBuilder<RabbitMqBuilder, RabbitMq
 	protected override RabbitMqBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(RabbitMqPort, true)
-			.WithUsername(DefaultUsername)
-			.WithPassword(DefaultPassword)
+			.WithPortBinding(RABBIT_MQ_PORT, true)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new RabbitMqConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Server startup complete"));
 	}

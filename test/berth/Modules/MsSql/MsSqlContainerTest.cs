@@ -96,7 +96,7 @@ public abstract class MsSqlContainerTest(MsSqlContainerTest.MsSqlDefaultFixture 
 			=> SqlClientFactory.Instance;
 
 		public virtual string Database
-			=> MsSqlBuilder.DefaultDatabase;
+			=> MsSqlBuilder.DEFAULT_DATABASE;
 	}
 
 	[UsedImplicitly]

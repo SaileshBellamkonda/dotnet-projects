@@ -5,19 +5,19 @@ namespace GoldBull.Berth.Tests.Unit;
 
 public sealed class WaitUntilExternalTcpPortIsAvailable : IAsyncLifetime
 {
-	private const ushort ListeningPort = 49152;
+	private const ushort LISTENING_PORT = 49152;
 
-	private const ushort MappedPort = 49153;
+	private const ushort MAPPED_PORT = 49153;
 
-	private const ushort UnmappedPort = 49154;
+	private const ushort UNMAPPED_PORT = 49154;
 
 	private readonly IContainer _container = new ContainerBuilder(CommonImages.Socat)
 		.WithCommand("-v")
-		.WithCommand($"TCP-LISTEN:{ListeningPort},crlf,reuseaddr,fork")
+		.WithCommand($"TCP-LISTEN:{LISTENING_PORT},crlf,reuseaddr,fork")
 		.WithCommand("EXEC:cat")
-		.WithPortBinding(ListeningPort, true)
-		.WithPortBinding(MappedPort, true)
-		.WithWaitStrategy(Wait.ForUnixContainer().UntilExternalTcpPortIsAvailable(ListeningPort))
+		.WithPortBinding(LISTENING_PORT, true)
+		.WithPortBinding(MAPPED_PORT, true)
+		.WithWaitStrategy(Wait.ForUnixContainer().UntilExternalTcpPortIsAvailable(LISTENING_PORT))
 		.Build();
 
 	public async ValueTask InitializeAsync()
@@ -35,7 +35,7 @@ public sealed class WaitUntilExternalTcpPortIsAvailable : IAsyncLifetime
 	public async Task SucceedsWhenPortIsMappedAndListening()
 	{
 		// Given
-		var waitStrategy = new UntilExternalTcpPortIsAvailable(ListeningPort);
+		var waitStrategy = new UntilExternalTcpPortIsAvailable(LISTENING_PORT);
 
 		// When
 		var success = await waitStrategy.UntilAsync(_container)
@@ -51,7 +51,7 @@ public sealed class WaitUntilExternalTcpPortIsAvailable : IAsyncLifetime
 		RuntimeSkips.IfNoUserlandProxy();
 
 		// Given
-		var waitStrategy = new UntilExternalTcpPortIsAvailable(MappedPort);
+		var waitStrategy = new UntilExternalTcpPortIsAvailable(MAPPED_PORT);
 
 		// When
 		var success = await waitStrategy.UntilAsync(_container)
@@ -64,7 +64,7 @@ public sealed class WaitUntilExternalTcpPortIsAvailable : IAsyncLifetime
 	[Fact]
 	public Task ThrowsWhenPortIsNotMapped()
 	{
-		var waitStrategy = new UntilExternalTcpPortIsAvailable(UnmappedPort);
+		var waitStrategy = new UntilExternalTcpPortIsAvailable(UNMAPPED_PORT);
 		return Assert.ThrowsAsync<InvalidOperationException>(() => waitStrategy.UntilAsync(_container));
 	}
 }

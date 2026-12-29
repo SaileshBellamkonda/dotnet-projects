@@ -5,22 +5,23 @@ namespace GoldBull.Berth.Modules.Milvus;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class MilvusBuilder : ContainerBuilder<MilvusBuilder, MilvusContainer, MilvusConfiguration>
 {
 	/// <summary>
 	/// The path in the container of the configuration of the embedded etcd.
 	/// </summary>
-	public const string MilvusEtcdConfigFilePath = "/milvus/configs/embedEtcd.yaml";
+	public const string MILVUS_ETCD_CONFIG_FILE_PATH = "/milvus/configs/embedEtcd.yaml";
 
 	/// <summary>
 	/// The port that the server listens on for management requests in the container.
 	/// </summary>
-	public const ushort MilvusManagementPort = 9091;
+	public const ushort MILVUS_MANAGEMENT_PORT = 9091;
 
 	/// <summary>
 	/// The port that the server listens on for gRPC requests in the container.
 	/// </summary>
-	public const ushort MilvusGrpcPort = 19530;
+	public const ushort MILVUS_GRPC_PORT = 19530;
 
 	private static readonly byte[] EtcdConfig = Encoding.Default.GetBytes(string.Join("\n", "advertise-client-urls: http://0.0.0.0:2379", "listen-client-urls: http://0.0.0.0:2379"));
 
@@ -94,16 +95,16 @@ public sealed class MilvusBuilder : ContainerBuilder<MilvusBuilder, MilvusContai
 	protected override MilvusBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(MilvusManagementPort, true)
-			.WithPortBinding(MilvusGrpcPort, true)
+			.WithPortBinding(MILVUS_MANAGEMENT_PORT, true)
+			.WithPortBinding(MILVUS_GRPC_PORT, true)
 			.WithCommand("milvus", "run", "standalone")
 			.WithEnvironment("DEPLOY_MODE", "STANDALONE")
 			.WithEnvironment("COMMON_STORAGETYPE", "local")
 			// For embedded etcd only; see WithEtcdEndpoint(string) for using an external etcd.
 			.WithEnvironment("ETCD_USE_EMBED", "true")
-			.WithEnvironment("ETCD_CONFIG_PATH", MilvusEtcdConfigFilePath)
+			.WithEnvironment("ETCD_CONFIG_PATH", MILVUS_ETCD_CONFIG_FILE_PATH)
 			.WithEnvironment("ETCD_DATA_DIR", "/var/lib/milvus/etcd")
-			.WithResourceMapping(EtcdConfig, FilePath.Of(MilvusEtcdConfigFilePath))
+			.WithResourceMapping(EtcdConfig, FilePath.Of(MILVUS_ETCD_CONFIG_FILE_PATH))
 			.WithConnectionStringProvider(() => new MilvusConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilContainerIsHealthy())
 			.WithCreateParameterModifier(parameterModifier =>
@@ -136,7 +137,7 @@ public sealed class MilvusBuilder : ContainerBuilder<MilvusBuilder, MilvusContai
 	{
 		private Healthcheck()
 		{
-			Test = ["CMD-SHELL", $"curl -f http://localhost:{MilvusManagementPort}/healthz"];
+			Test = ["CMD-SHELL", $"curl -f http://localhost:{MILVUS_MANAGEMENT_PORT}/healthz"];
 			Interval = TimeSpan.FromSeconds(30);
 			Timeout = TimeSpan.FromSeconds(20);
 			StartPeriod = TimeSpan.FromSeconds(90);

@@ -27,7 +27,7 @@ public class ResourceConfiguration<TCreateResourceEntity> : IResourceConfigurati
 		Func<IResourceConfiguration<TCreateResourceEntity>, string>? reuseHashProvider = null,
 		ILogger? logger = null)
 	{
-		SessionId = labels != null && labels.TryGetValue(ResourceCleanup.CleanupSessionLabel, out var cleanupSessionId) && Guid.TryParseExact(cleanupSessionId, "D", out var sessionId) ? sessionId : Guid.Empty;
+		SessionId = labels != null && labels.TryGetValue(ResourceCleanup.CLEANUP_SESSION_LABEL, out var cleanupSessionId) && Guid.TryParseExact(cleanupSessionId, "D", out var sessionId) ? sessionId : Guid.Empty;
 		Runtime = runtime;
 		Labels = labels!;
 		ParameterModifiers = parameterModifiers!;

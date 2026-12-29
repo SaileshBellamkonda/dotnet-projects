@@ -5,7 +5,7 @@ namespace GoldBull.Berth.Tests.Unit;
 
 public sealed class BerthNetworkTest : IClassFixture<NetworkFixture>, IAsyncLifetime
 {
-	private const string AliasSuffix = "-alias";
+	private const string ALIAS_SUFFIX = "-alias";
 
 	private readonly IContainer _container1;
 
@@ -22,11 +22,11 @@ public sealed class BerthNetworkTest : IClassFixture<NetworkFixture>, IAsyncLife
 			.WithNetwork(networkFixture.Network.Name);
 
 		_container1 = containerBuilder
-			.WithNetworkAliases(nameof(_container1) + AliasSuffix)
+			.WithNetworkAliases(nameof(_container1) + ALIAS_SUFFIX)
 			.Build();
 
 		_container2 = containerBuilder
-			.WithNetworkAliases(nameof(_container2) + AliasSuffix)
+			.WithNetworkAliases(nameof(_container2) + ALIAS_SUFFIX)
 			.Build();
 	}
 
@@ -46,7 +46,7 @@ public sealed class BerthNetworkTest : IClassFixture<NetworkFixture>, IAsyncLife
 	public async Task PingContainer()
 	{
 		// Given
-		const string destination = nameof(_container2) + AliasSuffix;
+		const string destination = nameof(_container2) + ALIAS_SUFFIX;
 
 		// When
 		var execResult = await _container1.ExecAsync(new[] { "ping", "-c", "1", destination }, TestContext.Current.CancellationToken)

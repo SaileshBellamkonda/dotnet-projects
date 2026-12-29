@@ -6,7 +6,7 @@ namespace GoldBull.Berth.Runtimes.Cli;
 /// </summary>
 internal static partial class CliError
 {
-	private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+	private const RegexOptions OPTIONS = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
 	/// <summary>
 	/// Returns the result of a command that succeeded, and throws for one that failed.
@@ -122,48 +122,48 @@ internal static partial class CliError
 		return ServerFailure().IsMatch(message) ? HttpStatusCode.InternalServerError : HttpStatusCode.BadRequest;
 	}
 
-	[GeneratedRegex("""(?<=://)[^/\s"']*@""", Options)]
+	[GeneratedRegex("""(?<=://)[^/\s"']*@""", OPTIONS)]
 	private static partial Regex UrlUser();
 
-	[GeneratedRegex(@"authorization failed|no basic auth credentials", Options)]
+	[GeneratedRegex(@"authorization failed|no basic auth credentials", OPTIONS)]
 	private static partial Regex Refused();
 
-	[GeneratedRegex(@"no such network|network not found|network \S+ not found", Options)]
+	[GeneratedRegex(@"no such network|network not found|network \S+ not found", OPTIONS)]
 	private static partial Regex MissingNetwork();
 
-	[GeneratedRegex(@"no such image|image '[^']*' not found|manifest unknown|manifest for \S+ not found|failed to resolve reference .*: not found|repository does not exist", Options)]
+	[GeneratedRegex(@"no such image|image '[^']*' not found|manifest unknown|manifest for \S+ not found|failed to resolve reference .*: not found|repository does not exist", OPTIONS)]
 	private static partial Regex MissingImage();
 
-	[GeneratedRegex(@"no such container|container '[^']*' not found|WSLC_E_CONTAINER_NOT_FOUND", Options)]
+	[GeneratedRegex(@"no such container|container '[^']*' not found|WSLC_E_CONTAINER_NOT_FOUND", OPTIONS)]
 	private static partial Regex MissingContainer();
 
-	[GeneratedRegex(@"no such volume|volume '[^']*' not found", Options)]
+	[GeneratedRegex(@"no such volume|volume '[^']*' not found", OPTIONS)]
 	private static partial Regex MissingVolume();
 
-	[GeneratedRegex(@"could not find the file \S+ in container", Options)]
+	[GeneratedRegex(@"could not find the file \S+ in container", OPTIONS)]
 	private static partial Regex MissingFile();
 
-	[GeneratedRegex(@"no such object|object not found", Options)]
+	[GeneratedRegex(@"no such object|object not found", OPTIONS)]
 	private static partial Regex MissingObject();
 
-	[GeneratedRegex(@"already in progress|already in use|already exists|is not running|is not paused|is already paused|is paused|port is already allocated|has active endpoints|volume is in use|\bconflict\b", Options)]
+	[GeneratedRegex(@"already in progress|already in use|already exists|is not running|is not paused|is already paused|is paused|port is already allocated|has active endpoints|volume is in use|\bconflict\b", OPTIONS)]
 	private static partial Regex Conflict();
 
-	[GeneratedRegex(@"toomanyrequests|too many requests|rate limit", Options)]
+	[GeneratedRegex(@"toomanyrequests|too many requests|rate limit", OPTIONS)]
 	private static partial Regex TooManyRequests();
 
-	[GeneratedRegex(@"unauthorized|authentication required|authorization failed|incorrect username or password", Options)]
+	[GeneratedRegex(@"unauthorized|authentication required|authorization failed|incorrect username or password", OPTIONS)]
 	private static partial Regex Unauthorized();
 
-	[GeneratedRegex(@"cannot connect to the docker daemon|failed to connect to the docker API|error during connect|is the docker daemon running", Options)]
+	[GeneratedRegex(@"cannot connect to the docker daemon|failed to connect to the docker API|error during connect|is the docker daemon running", OPTIONS)]
 	private static partial Regex Unavailable();
 
-	[GeneratedRegex(@"permission denied|access denied|denied:", Options)]
+	[GeneratedRegex(@"permission denied|access denied|denied:", OPTIONS)]
 	private static partial Regex Forbidden();
 
-	[GeneratedRegex(@"i/o timeout|TLS handshake timeout|context deadline exceeded|Client\.Timeout", Options)]
+	[GeneratedRegex(@"i/o timeout|TLS handshake timeout|context deadline exceeded|Client\.Timeout", OPTIONS)]
 	private static partial Regex Timeout();
 
-	[GeneratedRegex(@"connection reset by peer|unexpected EOF|internal server error|bad gateway|service unavailable|gateway time-?out", Options)]
+	[GeneratedRegex(@"connection reset by peer|unexpected EOF|internal server error|bad gateway|service unavailable|gateway time-?out", OPTIONS)]
 	private static partial Regex ServerFailure();
 }

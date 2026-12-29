@@ -21,12 +21,12 @@ internal static class SessionSweep
 		ArgumentNullException.ThrowIfNull(runtime);
 		ArgumentNullException.ThrowIfNull(isOwnerGone);
 
-		FilterByProperty filters = new FilterByProperty().Add("label", ResourceCleanup.SessionOwnerLabel);
+		FilterByProperty filters = new FilterByProperty().Add("label", ResourceCleanup.SESSION_OWNER_LABEL);
 
 		bool IsLeftOver(IDictionary<string, string>? labels)
 			=> labels is not null
-				&& labels.TryGetValue(ResourceCleanup.SessionOwnerLabel, out string? owner)
-				&& labels.TryGetValue(ResourceCleanup.CleanupSessionLabel, out string? session)
+				&& labels.TryGetValue(ResourceCleanup.SESSION_OWNER_LABEL, out string? owner)
+				&& labels.TryGetValue(ResourceCleanup.CLEANUP_SESSION_LABEL, out string? session)
 				&& Guid.TryParseExact(session, "D", out Guid id)
 				&& id != Guid.Empty
 				&& isOwnerGone(owner);

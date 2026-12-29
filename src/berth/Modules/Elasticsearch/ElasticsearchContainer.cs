@@ -30,7 +30,7 @@ public sealed class ElasticsearchContainer : DockerContainer
 	public string GetConnectionString()
 	{
 		var scheme = _configuration.TlsEnabled ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
-		var endpoint = new UriBuilder(scheme, Hostname, GetMappedPublicPort(ElasticsearchBuilder.ElasticsearchHttpsPort));
+		var endpoint = new UriBuilder(scheme, Hostname, GetMappedPublicPort(ElasticsearchBuilder.ELASTICSEARCH_HTTPS_PORT));
 		endpoint.UserName = _configuration.Username;
 		endpoint.Password = _configuration.Password;
 		return endpoint.ToString();
@@ -68,7 +68,7 @@ public sealed class ElasticsearchContainer : DockerContainer
 	{
 		const string otlpPath = "/_otlp/";
 		var scheme = _configuration.TlsEnabled ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
-		return new UriBuilder(scheme, Hostname, GetMappedPublicPort(ElasticsearchBuilder.ElasticsearchHttpsPort), otlpPath).ToString();
+		return new UriBuilder(scheme, Hostname, GetMappedPublicPort(ElasticsearchBuilder.ELASTICSEARCH_HTTPS_PORT), otlpPath).ToString();
 	}
 
 	/// <summary>
@@ -84,7 +84,7 @@ public sealed class ElasticsearchContainer : DockerContainer
 	/// <returns>Task that completes when the certificate has been read, returning the Elasticsearch HTTP certificate authority (CA).</returns>
 	public async Task<X509Certificate2> GetCertificateAsync(CancellationToken ct = default)
 	{
-		var certificateBytes = await ReadFileAsync(ElasticsearchBuilder.ElasticsearchHttpCaCertificateFilePath, ct)
+		var certificateBytes = await ReadFileAsync(ElasticsearchBuilder.ELASTICSEARCH_HTTP_CA_CERTIFICATE_FILE_PATH, ct)
 			.ConfigureAwait(false);
 
 		return X509Certificate2.CreateFromPem(Encoding.Default.GetString(certificateBytes));

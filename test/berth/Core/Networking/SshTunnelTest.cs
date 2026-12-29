@@ -5,13 +5,13 @@ namespace GoldBull.Berth.Tests.Networking;
 /// </summary>
 public sealed class SshTunnelTest
 {
-	private const ushort ServerPort = 2222;
+	private const ushort SERVER_PORT = 2222;
 
-	private const ushort ForwardedPort = 8080;
+	private const ushort FORWARDED_PORT = 8080;
 
-	private const string Password = "tunnel-test";
+	private const string PASSWORD = "tunnel-test";
 
-	private const string Greeting = "hello from the test";
+	private const string GREETING = "hello from the test";
 
 	/// <summary>
 	/// A call from inside the container arrives at the test, and the tunnel is disposed while the server runs.
@@ -37,11 +37,11 @@ public sealed class SshTunnelTest
 		listener.Start();
 		ushort target = (ushort)((IPEndPoint)listener.LocalEndpoint).Port;
 
-		IContainer server = new ContainerBuilder(StandInCommands.SshImage)
+		IContainer server = new ContainerBuilder(StandInCommands.SSH_IMAGE)
 			.WithEntrypoint("/bin/sh", "-c")
-			.WithCommand(StandInCommands.SshServer(ServerPort))
-			.WithEnvironment("PASSWORD", Password)
-			.WithPortBinding(ServerPort, true)
+			.WithCommand(StandInCommands.SshServer(SERVER_PORT))
+			.WithEnvironment("PASSWORD", PASSWORD)
+			.WithPortBinding(SERVER_PORT, true)
 			.Build();
 
 		SshTunnel? tunnel = null;
@@ -50,13 +50,13 @@ public sealed class SshTunnelTest
 		{
 			await server.StartAsync(token).ConfigureAwait(true);
 
-			tunnel = await SshTunnel.OpenAsync(server.GetMappedPublicPort(ServerPort), Password, [(ForwardedPort, target)], token).ConfigureAwait(true);
+			tunnel = await SshTunnel.OpenAsync(server.GetMappedPublicPort(SERVER_PORT), PASSWORD, [(FORWARDED_PORT, target)], token).ConfigureAwait(true);
 
 			Task answering = AnswerAsync(listener, token);
 
-			ExecResult result = await server.ExecAsync(["wget", "-q", "-O", "-", "-T", "20", string.Create(CultureInfo.InvariantCulture, $"http://127.0.0.1:{ForwardedPort}/")], token).ConfigureAwait(true);
+			ExecResult result = await server.ExecAsync(["wget", "-q", "-O", "-", "-T", "20", string.Create(CultureInfo.InvariantCulture, $"http://127.0.0.1:{FORWARDED_PORT}/")], token).ConfigureAwait(true);
 
-			Assert.Equal(Greeting, result.Stdout);
+			Assert.Equal(GREETING, result.Stdout);
 			await answering.ConfigureAwait(true);
 
 			if (removeServerFirst)
@@ -89,7 +89,7 @@ public sealed class SshTunnelTest
 		// The request fits one read.
 		_ = await stream.ReadAsync(new byte[4096], cancellationToken).ConfigureAwait(false);
 
-		byte[] response = Encoding.ASCII.GetBytes(string.Create(CultureInfo.InvariantCulture, $"HTTP/1.1 200 OK\r\nContent-Length: {Greeting.Length}\r\nConnection: close\r\n\r\n{Greeting}"));
+		byte[] response = Encoding.ASCII.GetBytes(string.Create(CultureInfo.InvariantCulture, $"HTTP/1.1 200 OK\r\nContent-Length: {GREETING.Length}\r\nConnection: close\r\n\r\n{GREETING}"));
 		await stream.WriteAsync(response, cancellationToken).ConfigureAwait(false);
 	}
 }

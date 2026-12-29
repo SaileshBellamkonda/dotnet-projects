@@ -9,9 +9,9 @@ namespace GoldBull.Berth.Configurations;
 [PublicAPI]
 public sealed class HttpWaitStrategy : IWaitUntil
 {
-	private const ushort HttpPort = 80;
+	private const ushort HTTP_PORT = 80;
 
-	private const ushort HttpsPort = 443;
+	private const ushort HTTPS_PORT = 443;
 
 	private static readonly char[] QuerySeparator = ['?'];
 
@@ -52,7 +52,7 @@ public sealed class HttpWaitStrategy : IWaitUntil
 		ArgumentNullException.ThrowIfNull(container);
 
 		// Java falls back to the first exposed port. The .NET wait strategies do not have access to the exposed port information yet.
-		var containerPort = _portNumber.GetValueOrDefault(Uri.UriSchemeHttp.Equals(_schemeName, StringComparison.OrdinalIgnoreCase) ? HttpPort : HttpsPort);
+		var containerPort = _portNumber.GetValueOrDefault(Uri.UriSchemeHttp.Equals(_schemeName, StringComparison.OrdinalIgnoreCase) ? HTTP_PORT : HTTPS_PORT);
 
 		string host;
 
@@ -185,7 +185,7 @@ public sealed class HttpWaitStrategy : IWaitUntil
 	/// Waits for the port.
 	/// </summary>
 	/// <remarks>
-	/// <see cref="HttpPort" /> default value.
+	/// <see cref="HTTP_PORT" /> default value.
 	/// </remarks>
 	/// <param name="port">The port to check.</param>
 	/// <returns>A configured instance of <see cref="HttpWaitStrategy" />.</returns>

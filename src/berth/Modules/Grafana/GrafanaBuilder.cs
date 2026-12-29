@@ -5,22 +5,23 @@ namespace GoldBull.Berth.Modules.Grafana;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class GrafanaBuilder : ContainerBuilder<GrafanaBuilder, GrafanaContainer, GrafanaConfiguration>
 {
 	/// <summary>
 	/// The port of the web interface and the HTTP API in the container.
 	/// </summary>
-	public const ushort GrafanaPort = 3000;
+	public const ushort GRAFANA_PORT = 3000;
 
 	/// <summary>
 	/// The default name of the administrator.
 	/// </summary>
-	public const string DefaultUsername = "admin";
+	public const string DEFAULT_USERNAME = "admin";
 
 	/// <summary>
 	/// The default password of the administrator.
 	/// </summary>
-	public const string DefaultPassword = "admin";
+	public const string DEFAULT_PASSWORD = "admin";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="GrafanaBuilder" /> class.
@@ -117,12 +118,12 @@ public sealed class GrafanaBuilder : ContainerBuilder<GrafanaBuilder, GrafanaCon
 	protected override GrafanaBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(GrafanaPort, true)
-			.WithUsername(DefaultUsername)
-			.WithPassword(DefaultPassword)
+			.WithPortBinding(GRAFANA_PORT, true)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new GrafanaConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPath("/api/health").ForPort(GrafanaPort)));
+				request.ForPath("/api/health").ForPort(GRAFANA_PORT)));
 	}
 
 	/// <inheritdoc />

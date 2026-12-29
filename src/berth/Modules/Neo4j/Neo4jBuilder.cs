@@ -5,17 +5,18 @@ namespace GoldBull.Berth.Modules.Neo4j;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class Neo4jBuilder : ContainerBuilder<Neo4jBuilder, Neo4jContainer, Neo4jConfiguration>
 {
 	/// <summary>
 	/// The port of the HTTP interface in the container.
 	/// </summary>
-	public const ushort Neo4jHttpPort = 7474;
+	public const ushort NEO4J_HTTP_PORT = 7474;
 
 	/// <summary>
 	/// The port of the Bolt protocol in the container.
 	/// </summary>
-	public const ushort Neo4jBoltPort = 7687;
+	public const ushort NEO4J_BOLT_PORT = 7687;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="Neo4jBuilder" /> class.
@@ -154,12 +155,12 @@ public sealed class Neo4jBuilder : ContainerBuilder<Neo4jBuilder, Neo4jContainer
 	protected override Neo4jBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(Neo4jHttpPort, true)
-			.WithPortBinding(Neo4jBoltPort, true)
+			.WithPortBinding(NEO4J_HTTP_PORT, true)
+			.WithPortBinding(NEO4J_BOLT_PORT, true)
 			.WithEnvironment("NEO4J_AUTH", "none")
 			.WithConnectionStringProvider(() => new Neo4jConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPath("/").ForPort(Neo4jHttpPort)));
+				request.ForPath("/").ForPort(NEO4J_HTTP_PORT)));
 	}
 
 	/// <inheritdoc />

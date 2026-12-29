@@ -4,7 +4,7 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>22</c> (see <see cref="F:GoldBull.Berth.Modules.Sftp.SftpBuilder.SftpPort" />)</description>
+		<description>Port: <c>22</c> (see <see cref="F:GoldBull.Berth.Modules.Sftp.SftpBuilder.SFTP_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Command: <c>sftp:sftp:::upload</c></description>

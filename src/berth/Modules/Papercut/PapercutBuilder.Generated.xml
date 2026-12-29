@@ -4,10 +4,10 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>2525</c> (see <see cref="F:GoldBull.Berth.Modules.Papercut.PapercutBuilder.SmtpPort" />)</description>
+		<description>Port: <c>2525</c> (see <see cref="F:GoldBull.Berth.Modules.Papercut.PapercutBuilder.SMTP_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>8080</c> (see <see cref="F:GoldBull.Berth.Modules.Papercut.PapercutBuilder.HttpPort" />)</description>
+		<description>Port: <c>8080</c> (see <see cref="F:GoldBull.Berth.Modules.Papercut.PapercutBuilder.HTTP_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Wait strategy: Waits until the HTTP request <c>GET /health</c> to port <c>8080</c> is completed successfully.</description>

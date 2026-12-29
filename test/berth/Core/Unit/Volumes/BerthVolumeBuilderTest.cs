@@ -10,9 +10,9 @@ public sealed class BerthVolumeBuilderTest : IClassFixture<BerthVolumeBuilderTes
 {
 	private static readonly string VolumeName = Guid.NewGuid().ToString("D");
 
-	private static readonly KeyValuePair<string, string> Label = new KeyValuePair<string, string>(BerthClient.BerthLabel + ".volume.test", Guid.NewGuid().ToString("D"));
+	private static readonly KeyValuePair<string, string> Label = new KeyValuePair<string, string>(BerthClient.BERTH_LABEL + ".volume.test", Guid.NewGuid().ToString("D"));
 
-	private static readonly KeyValuePair<string, string> ParameterModifier = new KeyValuePair<string, string>(BerthClient.BerthLabel + ".parameter.modifier", Guid.NewGuid().ToString("D"));
+	private static readonly KeyValuePair<string, string> ParameterModifier = new KeyValuePair<string, string>(BerthClient.BERTH_LABEL + ".parameter.modifier", Guid.NewGuid().ToString("D"));
 
 	private readonly IVolume _volume;
 

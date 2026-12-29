@@ -6,7 +6,7 @@ namespace GoldBull.Berth.Runtimes.Cli;
 /// <param name="temporaryFolder">The folder of the files of <see cref="CliCommand.InputFromFile" />; the temporary folder of the user by default.</param>
 internal sealed class CliRunner(string? temporaryFolder = null) : ICliRunner
 {
-	private const int BufferSize = 81920;
+	private const int BUFFER_SIZE = 81920;
 
 	/// <summary>
 	/// Gets the lock that every start of a process by this library takes.
@@ -125,7 +125,7 @@ internal sealed class CliRunner(string? temporaryFolder = null) : ICliRunner
 		return Task.Factory.StartNew(
 			() =>
 			{
-				byte[] buffer = new byte[BufferSize];
+				byte[] buffer = new byte[BUFFER_SIZE];
 				int read;
 
 				while ((read = source.Read(buffer, 0, buffer.Length)) > 0)
@@ -181,7 +181,7 @@ internal sealed class CliRunner(string? temporaryFolder = null) : ICliRunner
 				return;
 			}
 
-			byte[] buffer = new byte[BufferSize];
+			byte[] buffer = new byte[BUFFER_SIZE];
 			int read;
 
 			while ((read = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)

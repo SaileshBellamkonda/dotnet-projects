@@ -5,12 +5,13 @@ namespace GoldBull.Berth.Modules.JanusGraph;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class JanusGraphBuilder : ContainerBuilder<JanusGraphBuilder, JanusGraphContainer, JanusGraphConfiguration>
 {
 	/// <summary>
 	/// The port of the Gremlin server in the container.
 	/// </summary>
-	public const ushort JanusGraphPort = 8182;
+	public const ushort JANUS_GRAPH_PORT = 8182;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="JanusGraphBuilder" /> class.
@@ -69,7 +70,7 @@ public sealed class JanusGraphBuilder : ContainerBuilder<JanusGraphBuilder, Janu
 	protected override JanusGraphBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(JanusGraphPort, true)
+			.WithPortBinding(JANUS_GRAPH_PORT, true)
 			.WithEnvironment("janusgraph.storage.backend", "inmemory")
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Channel started at port"));
 	}

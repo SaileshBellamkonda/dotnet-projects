@@ -22,14 +22,14 @@ public sealed class CosmosDbContainer : DockerContainer
 	/// <remarks>
 	/// The connection string includes the emulator account endpoint and
 	/// the default account key permitted by the emulator, which is also
-	/// available through <see cref="CosmosDbBuilder.DefaultAccountKey" />.
+	/// available through <see cref="CosmosDbBuilder.DEFAULT_ACCOUNT_KEY" />.
 	/// </remarks>
 	/// <returns>The CosmosDb connection string.</returns>
 	public string GetConnectionString()
 	{
 		var properties = new Dictionary<string, string>();
 		properties.Add("AccountEndpoint", GetAccountEndpoint());
-		properties.Add("AccountKey", CosmosDbBuilder.DefaultAccountKey);
+		properties.Add("AccountKey", CosmosDbBuilder.DEFAULT_ACCOUNT_KEY);
 		return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
 	}
 
@@ -47,13 +47,13 @@ public sealed class CosmosDbContainer : DockerContainer
 	/// <returns>The CosmosDb account endpoint.</returns>
 	public string GetAccountEndpoint()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(CosmosDbBuilder.CosmosDbPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(CosmosDbBuilder.COSMOS_DB_PORT)).ToString();
 	}
 
 	/// <summary>
 	/// Gets a configured HTTP message handler that automatically trusts the CosmosDb Emulator's certificate.
 	/// </summary>
-	public HttpMessageHandler HttpMessageHandler => new UriRewriter(Hostname, GetMappedPublicPort(CosmosDbBuilder.CosmosDbPort));
+	public HttpMessageHandler HttpMessageHandler => new UriRewriter(Hostname, GetMappedPublicPort(CosmosDbBuilder.COSMOS_DB_PORT));
 
 	/// <summary>
 	/// Gets a configured HTTP client that automatically trusts the CosmosDb Emulator's certificate.

@@ -5,17 +5,18 @@ namespace GoldBull.Berth.Modules.Papercut;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class PapercutBuilder : ContainerBuilder<PapercutBuilder, PapercutContainer, PapercutConfiguration>
 {
 	/// <summary>
 	/// The port of the SMTP server in the container.
 	/// </summary>
-	public const ushort SmtpPort = 2525;
+	public const ushort SMTP_PORT = 2525;
 
 	/// <summary>
 	/// The port of the web interface and the API in the container.
 	/// </summary>
-	public const ushort HttpPort = 8080;
+	public const ushort HTTP_PORT = 8080;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="PapercutBuilder" /> class.
@@ -74,11 +75,11 @@ public sealed class PapercutBuilder : ContainerBuilder<PapercutBuilder, Papercut
 	protected override PapercutBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(SmtpPort, true)
-			.WithPortBinding(HttpPort, true)
+			.WithPortBinding(SMTP_PORT, true)
+			.WithPortBinding(HTTP_PORT, true)
 			.WithConnectionStringProvider(() => new PapercutConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPath("/health").ForPort(HttpPort).ForResponseMessageMatching(IsInstanceHealthyAsync)));
+				request.ForPath("/health").ForPort(HTTP_PORT).ForResponseMessageMatching(IsInstanceHealthyAsync)));
 	}
 
 	/// <inheritdoc />

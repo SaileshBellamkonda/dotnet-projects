@@ -5,17 +5,18 @@ namespace GoldBull.Berth.Modules.Consul;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class ConsulBuilder : ContainerBuilder<ConsulBuilder, ConsulContainer, ConsulConfiguration>
 {
 	/// <summary>
 	/// The port of the HTTP API in the container.
 	/// </summary>
-	public const int ConsulHttpPort = 8500;
+	public const int CONSUL_HTTP_PORT = 8500;
 
 	/// <summary>
 	/// The port of the gRPC API in the container.
 	/// </summary>
-	public const int ConsulGrpcPort = 8502;
+	public const int CONSUL_GRPC_PORT = 8502;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ConsulBuilder" /> class.
@@ -74,13 +75,13 @@ public sealed class ConsulBuilder : ContainerBuilder<ConsulBuilder, ConsulContai
 	protected override ConsulBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(ConsulHttpPort, true)
-			.WithPortBinding(ConsulGrpcPort, true)
+			.WithPortBinding(CONSUL_HTTP_PORT, true)
+			.WithPortBinding(CONSUL_GRPC_PORT, true)
 			.WithCommand("agent", "-dev", "-client", "0.0.0.0")
 			.WithCreateParameterModifier(cmd => cmd.HostConfig.CapAdd = ["IPC_LOCK"])
 			.WithConnectionStringProvider(() => new ConsulConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPath("/v1/status/leader").ForPort(ConsulHttpPort)));
+				request.ForPath("/v1/status/leader").ForPort(CONSUL_HTTP_PORT)));
 	}
 
 	/// <inheritdoc />

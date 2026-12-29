@@ -22,6 +22,6 @@ public sealed class FakeGcsServerContainer : DockerContainer
 	/// <returns>The FakeGcsServer connection string.</returns>
 	public string GetConnectionString()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(FakeGcsServerBuilder.FakeGcsServerPort), "/storage/v1/").ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(FakeGcsServerBuilder.FAKE_GCS_SERVER_PORT), "/storage/v1/").ToString();
 	}
 }

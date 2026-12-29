@@ -11,7 +11,7 @@ namespace GoldBull.Berth.Runtimes.Wsl;
 /// <param name="distribution">The distribution, which is made and started before the first command.</param>
 internal sealed class WslDockerRunner(ICliRunner runner, WslDistribution distribution) : ICliRunner
 {
-	private const string Client = "/usr/bin/docker";
+	private const string CLIENT = "/usr/bin/docker";
 
 	/// <inheritdoc />
 	public async Task<int> RunAsync(CliCommand command, Stream standardOutput, Stream standardError, CancellationToken cancellationToken = default)
@@ -25,13 +25,13 @@ internal sealed class WslDockerRunner(ICliRunner runner, WslDistribution distrib
 
 		if (unlisted is not null)
 		{
-			throw new RuntimeSettingNotSupportedException(WslRuntime.RuntimeName, new SettingRejection($"Env[{unlisted}]", SupportedByAnotherRuntime: true));
+			throw new RuntimeSettingNotSupportedException(WslRuntime.RUNTIME_NAME, new SettingRejection($"Env[{unlisted}]", SupportedByAnotherRuntime: true));
 		}
 
 		await distribution.EnsureStartedAsync(cancellationToken)
 			.ConfigureAwait(false);
 
-		CliCommand inside = WslCli.Exec(distribution.Name, [Client, .. command.Arguments]);
+		CliCommand inside = WslCli.Exec(distribution.Name, [CLIENT, .. command.Arguments]);
 		Dictionary<string, string> environment = new(inside.Environment!, StringComparer.Ordinal);
 
 		foreach ((string name, string value) in variables)

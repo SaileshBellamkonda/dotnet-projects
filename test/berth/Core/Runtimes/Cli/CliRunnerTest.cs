@@ -443,7 +443,7 @@ public sealed class CliRunnerTest : IDisposable
 
 		protected override void OnEventSourceCreated(EventSource eventSource)
 		{
-			if (CliEventSource.SourceName.Equals(eventSource.Name, StringComparison.Ordinal))
+			if (CliEventSource.SOURCE_NAME.Equals(eventSource.Name, StringComparison.Ordinal))
 			{
 				EnableEvents(eventSource, EventLevel.Informational);
 			}

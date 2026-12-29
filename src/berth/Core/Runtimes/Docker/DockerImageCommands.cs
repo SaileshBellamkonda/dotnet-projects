@@ -79,7 +79,7 @@ internal sealed class DockerImageCommands : IRuntimeImageOperations, IImageLoade
 		using LineStream output = new(line => progress?.Report(new Models.JSONMessage { Status = line }));
 		using MemoryStream error = new();
 
-		int exitCode = await _runner.RunAsync(new CliCommand(DockerCli.Executable, arguments) { Environment = environment }, output, error, cancellationToken)
+		int exitCode = await _runner.RunAsync(new CliCommand(DockerCli.EXECUTABLE, arguments) { Environment = environment }, output, error, cancellationToken)
 			.ConfigureAwait(false);
 
 		output.Complete();
@@ -131,7 +131,7 @@ internal sealed class DockerImageCommands : IRuntimeImageOperations, IImageLoade
 			using LineStream progressLines = new(line => progress?.Report(new Models.JSONMessage { Stream = line }));
 			using TailStream error = new(progressLines);
 
-			CliCommand command = new(DockerCli.Executable, DockerBuildArguments.Build(request, secretPaths))
+			CliCommand command = new(DockerCli.EXECUTABLE, DockerBuildArguments.Build(request, secretPaths))
 			{
 				Environment = DockerBuildArguments.Variables(request.Parameters),
 				StandardInput = request.Context,
@@ -209,7 +209,7 @@ internal sealed class DockerImageCommands : IRuntimeImageOperations, IImageLoade
 
 		using MemoryStream password = new(Encoding.UTF8.GetBytes(authConfig.Password!)); // Checked by the caller.
 
-		CliResult result = await _runner.CaptureAsync(new CliCommand(DockerCli.Executable, arguments) { Environment = environment, StandardInput = password }, cancellationToken)
+		CliResult result = await _runner.CaptureAsync(new CliCommand(DockerCli.EXECUTABLE, arguments) { Environment = environment, StandardInput = password }, cancellationToken)
 			.ConfigureAwait(false);
 
 		result.EnsureSuccess(CliResource.Image);
@@ -221,7 +221,7 @@ internal sealed class DockerImageCommands : IRuntimeImageOperations, IImageLoade
 		// On standard input, so that a client inside a WSL distribution needs no path of the host.
 		using FileStream input = File.OpenRead(filePath);
 
-		CliResult result = await _runner.CaptureAsync(new CliCommand(DockerCli.Executable, ["image", "load"]) { StandardInput = input }, cancellationToken)
+		CliResult result = await _runner.CaptureAsync(new CliCommand(DockerCli.EXECUTABLE, ["image", "load"]) { StandardInput = input }, cancellationToken)
 			.ConfigureAwait(false);
 
 		_ = result.EnsureSuccess(CliResource.Image);

@@ -28,7 +28,7 @@ internal sealed partial class NerdctlRunner(ICliRunner runner, Func<ProtocolType
 	/// <summary>
 	/// The name of the command.
 	/// </summary>
-	public const string Executable = "nerdctl";
+	public const string EXECUTABLE = "nerdctl";
 
 	private static readonly string[] Switches = ["--rm", "--privileged", "--no-healthcheck"];
 
@@ -53,7 +53,7 @@ internal sealed partial class NerdctlRunner(ICliRunner runner, Func<ProtocolType
 			arguments.RemoveRange(0, 2);
 		}
 
-		command = command with { FileName = Executable, Environment = environment };
+		command = command with { FileName = EXECUTABLE, Environment = environment };
 
 		switch (arguments)
 		{
@@ -117,7 +117,7 @@ internal sealed partial class NerdctlRunner(ICliRunner runner, Func<ProtocolType
 	}
 
 	private static RuntimeSettingNotSupportedException Rejected(string setting)
-		=> new(NerdctlRuntime.RuntimeName, new SettingRejection(setting, SupportedByAnotherRuntime: true));
+		=> new(NerdctlRuntime.RUNTIME_NAME, new SettingRejection(setting, SupportedByAnotherRuntime: true));
 
 	private static string Reword(string group, string error)
 	{

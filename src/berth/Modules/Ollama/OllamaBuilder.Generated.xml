@@ -4,7 +4,7 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>11434</c> (see <see cref="F:GoldBull.Berth.Modules.Ollama.OllamaBuilder.OllamaPort" />)</description>
+		<description>Port: <c>11434</c> (see <see cref="F:GoldBull.Berth.Modules.Ollama.OllamaBuilder.OLLAMA_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Wait strategy: Waits until the HTTP request <c>GET /api/version</c> to port <c>11434</c> is completed successfully.</description>

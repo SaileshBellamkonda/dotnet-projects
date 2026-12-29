@@ -4,7 +4,7 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>1521</c> (see <see cref="F:GoldBull.Berth.Modules.Oracle.OracleBuilder.OraclePort" />)</description>
+		<description>Port: <c>1521</c> (see <see cref="F:GoldBull.Berth.Modules.Oracle.OracleBuilder.ORACLE_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Environment variable: <c>APP_USER=oracle</c> (see <see cref="M:GoldBull.Berth.Modules.Oracle.OracleBuilder.WithUsername(System.String)" />)</description>

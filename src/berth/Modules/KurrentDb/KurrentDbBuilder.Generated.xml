@@ -4,7 +4,7 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>2113</c> (see <see cref="F:GoldBull.Berth.Modules.KurrentDb.KurrentDbBuilder.KurrentDbPort" />)</description>
+		<description>Port: <c>2113</c> (see <see cref="F:GoldBull.Berth.Modules.KurrentDb.KurrentDbBuilder.KURRENT_DB_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Environment variable: <c>KURRENTDB_CLUSTER_SIZE=1</c></description>

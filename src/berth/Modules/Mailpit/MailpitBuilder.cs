@@ -5,17 +5,18 @@ namespace GoldBull.Berth.Modules.Mailpit;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class MailpitBuilder : ContainerBuilder<MailpitBuilder, MailpitContainer, MailpitConfiguration>
 {
 	/// <summary>
 	/// The port of the SMTP server in the container.
 	/// </summary>
-	public const ushort SmtpPort = 1025;
+	public const ushort SMTP_PORT = 1025;
 
 	/// <summary>
 	/// The port of the web interface and the API in the container.
 	/// </summary>
-	public const ushort WebPort = 8025;
+	public const ushort WEB_PORT = 8025;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="MailpitBuilder" /> class.
@@ -137,10 +138,10 @@ public sealed class MailpitBuilder : ContainerBuilder<MailpitBuilder, MailpitCon
 	protected override MailpitBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(SmtpPort, true)
-			.WithPortBinding(WebPort, true)
+			.WithPortBinding(SMTP_PORT, true)
+			.WithPortBinding(WEB_PORT, true)
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPath("/readyz").ForPort(WebPort)));
+				request.ForPath("/readyz").ForPort(WEB_PORT)));
 	}
 
 	/// <inheritdoc />

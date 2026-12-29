@@ -26,7 +26,7 @@ public sealed class OracleContainer : DockerContainer, IDatabaseContainer
 	public string GetConnectionString()
 	{
 		const string dataSource = "Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={0})(PORT={1}))(CONNECT_DATA=(SERVICE_NAME={2})));User Id={3};Password={4};";
-		return string.Format(CultureInfo.InvariantCulture, dataSource, Hostname, GetMappedPublicPort(OracleBuilder.OraclePort), _configuration.Database, _configuration.Username, _configuration.Password);
+		return string.Format(CultureInfo.InvariantCulture, dataSource, Hostname, GetMappedPublicPort(OracleBuilder.ORACLE_PORT), _configuration.Database, _configuration.Username, _configuration.Password);
 	}
 
 	/// <summary>
@@ -56,7 +56,7 @@ public sealed class OracleContainer : DockerContainer, IDatabaseContainer
 
 		var scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
 
-		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FileMode644, ct: ct)
+		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
 
 		return await ExecAsync(new[] { "/bin/sh", "-c", $"exit | sqlplus -LOGON -SILENT {_configuration.Username}/{_configuration.Password}@localhost:1521/{_configuration.Database} @{scriptFilePath}" }, ct)

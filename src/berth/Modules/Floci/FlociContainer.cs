@@ -22,6 +22,6 @@ public sealed class FlociContainer : DockerContainer
 	/// <returns>The Floci connection string.</returns>
 	public string GetConnectionString()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(FlociBuilder.FlociPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(FlociBuilder.FLOCI_PORT)).ToString();
 	}
 }

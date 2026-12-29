@@ -19,7 +19,7 @@ public sealed class MailpitContainer : DockerContainer
 	/// <summary>
 	/// Gets the SMTP port.
 	/// </summary>
-	public ushort SmtpPort => GetMappedPublicPort(MailpitBuilder.SmtpPort);
+	public ushort SmtpPort => GetMappedPublicPort(MailpitBuilder.SMTP_PORT);
 
 	/// <summary>
 	/// Gets the Mailpit web server address.
@@ -30,6 +30,6 @@ public sealed class MailpitContainer : DockerContainer
 	/// <returns>The Mailpit web server address.</returns>
 	public string GetWebAddress()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(MailpitBuilder.WebPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(MailpitBuilder.WEB_PORT)).ToString();
 	}
 }

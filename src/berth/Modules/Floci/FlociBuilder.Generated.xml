@@ -4,7 +4,7 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>4566</c> (see <see cref="F:GoldBull.Berth.Modules.Floci.FlociBuilder.FlociPort" />)</description>
+		<description>Port: <c>4566</c> (see <see cref="F:GoldBull.Berth.Modules.Floci.FlociBuilder.FLOCI_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Wait strategy: Waits until the HTTP request <c>GET /_floci/health</c> to port <c>4566</c> is completed successfully.</description>

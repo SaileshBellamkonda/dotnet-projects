@@ -5,12 +5,13 @@ namespace GoldBull.Berth.Modules.Redis;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class RedisBuilder : ContainerBuilder<RedisBuilder, RedisContainer, RedisConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
-	public const ushort RedisPort = 6379;
+	public const ushort REDIS_PORT = 6379;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="RedisBuilder" /> class.
@@ -69,7 +70,7 @@ public sealed class RedisBuilder : ContainerBuilder<RedisBuilder, RedisContainer
 	protected override RedisBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(RedisPort, true)
+			.WithPortBinding(REDIS_PORT, true)
 			.WithConnectionStringProvider(() => new RedisConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilCommandIsCompleted("redis-cli", "ping"));
 	}

@@ -84,6 +84,7 @@ one test method. Tests that depend on the order of the methods of a class need `
   on `Docker.DotNet`.
 - No Ryuk container runs. [A watchdog process](runtimes.md#cleanup) removes what a test run leaves.
 - A setting that a runtime cannot apply throws a `NotSupportedException` that names it.
+- Constants are `UPPER_SNAKE_CASE`: `RedisPort` of a builder is `RedisBuilder.REDIS_PORT`.
 - Pausing a container on `wslc` needs [`WithPauseSupport()`](across-engines.md#pause).
 - [`ComposeBuilder` changed](compose.md#differences-from-testcontainers-for-net).
 

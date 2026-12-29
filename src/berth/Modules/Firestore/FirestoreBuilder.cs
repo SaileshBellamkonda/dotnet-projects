@@ -5,12 +5,13 @@ namespace GoldBull.Berth.Modules.Firestore;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class FirestoreBuilder : ContainerBuilder<FirestoreBuilder, FirestoreContainer, FirestoreConfiguration>
 {
 	/// <summary>
 	/// The port of the emulator in the container.
 	/// </summary>
-	public const ushort FirestorePort = 8080;
+	public const ushort FIRESTORE_PORT = 8080;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="FirestoreBuilder" /> class.
@@ -69,9 +70,9 @@ public sealed class FirestoreBuilder : ContainerBuilder<FirestoreBuilder, Firest
 	protected override FirestoreBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(FirestorePort, true)
+			.WithPortBinding(FIRESTORE_PORT, true)
 			.WithEntrypoint("gcloud")
-			.WithCommand("beta", "emulators", "firestore", "start", "--host-port", "0.0.0.0:" + FirestorePort)
+			.WithCommand("beta", "emulators", "firestore", "start", "--host-port", "0.0.0.0:" + FIRESTORE_PORT)
 			.WithConnectionStringProvider(() => new FirestoreConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("(?s).*running.*$"));
 	}

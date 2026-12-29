@@ -5,12 +5,13 @@ namespace GoldBull.Berth.Testing;
 
 [SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The expected value is in lower case.")]
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public static class DockerCli
 {
 	/// <summary>
 	/// The distribution that the <c>wsl</c> runtime makes; a test holds it to the library.
 	/// </summary>
-	public const string WslDistributionName = "berth-alpine-3.22.8";
+	public const string WSL_DISTRIBUTION_NAME = "berth-alpine-3.22.8";
 
 	[PublicAPI]
 	public enum DockerPlatform
@@ -80,7 +81,7 @@ public static class DockerCli
 	{
 		if (RuntimeUnderTest.IsWsl)
 		{
-			return ("wsl.exe", ["--distribution", WslDistributionName, "--user", "root", "--exec", "/usr/bin/docker", .. arguments]);
+			return ("wsl.exe", ["--distribution", WSL_DISTRIBUTION_NAME, "--user", "root", "--exec", "/usr/bin/docker", .. arguments]);
 		}
 
 		if (RuntimeUnderTest.IsNerdctl)

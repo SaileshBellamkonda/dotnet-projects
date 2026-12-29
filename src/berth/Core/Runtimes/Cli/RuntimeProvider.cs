@@ -43,7 +43,7 @@ internal static class RuntimeProvider
 			return name;
 		}
 
-		string? variable = Environment.GetEnvironmentVariable(RuntimeRegistry.OverrideVariable)?.Trim();
+		string? variable = Environment.GetEnvironmentVariable(RuntimeRegistry.OVERRIDE_VARIABLE)?.Trim();
 		return string.IsNullOrEmpty(variable) ? "chosen by probing" : variable;
 	}
 

@@ -5,44 +5,45 @@ namespace GoldBull.Berth.Modules.Kafka;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class KafkaBuilder : ContainerBuilder<KafkaBuilder, KafkaContainer, KafkaConfiguration>
 {
 	/// <summary>
 	/// The port of the listener for clients on the host.
 	/// </summary>
-	public const ushort KafkaPort = 9092;
+	public const ushort KAFKA_PORT = 9092;
 
 	/// <summary>
 	/// The port of the listener between brokers.
 	/// </summary>
-	public const ushort BrokerPort = 9093;
+	public const ushort BROKER_PORT = 9093;
 
 	/// <summary>
 	/// The port of the controller listener in KRaft mode.
 	/// </summary>
-	public const ushort ControllerPort = 9094;
+	public const ushort CONTROLLER_PORT = 9094;
 
 	/// <summary>
 	/// The port of the ZooKeeper that runs in the container.
 	/// </summary>
-	public const ushort ZooKeeperPort = 2181;
+	public const ushort ZOO_KEEPER_PORT = 2181;
 
 	/// <summary>
 	/// The cluster id of the broker.
 	/// </summary>
-	public const string ClusterId = "4L6g3nShT-eMCtK--X86sw";
+	public const string CLUSTER_ID = "4L6g3nShT-eMCtK--X86sw";
 
 	/// <summary>
 	/// The node id of the broker.
 	/// </summary>
-	public const string NodeId = "1";
+	public const string NODE_ID = "1";
 
 	/// <summary>
 	/// The path of the startup script in the container.
 	/// </summary>
-	public const string StartupScriptFilePath = "/gb-berth.sh";
+	public const string STARTUP_SCRIPT_FILE_PATH = "/gb-berth.sh";
 
-	private const string ProtocolPrefix = "TC";
+	private const string PROTOCOL_PREFIX = "TC";
 
 	private static readonly IKafkaVendorConfiguration[] VendorConfigurations = new[] { ApacheConfiguration.Instance, ConfluentConfiguration.Instance };
 
@@ -135,7 +136,7 @@ public sealed class KafkaBuilder : ContainerBuilder<KafkaBuilder, KafkaContainer
 		ArgumentNullException.ThrowIfNull(kafka);
 
 		var index = DockerResourceConfiguration.Listeners == null ? 0 : DockerResourceConfiguration.Listeners.Count();
-		var protocol = $"{ProtocolPrefix}-{index}";
+		var protocol = $"{PROTOCOL_PREFIX}-{index}";
 		var listener = $"{protocol}://{kafka}";
 		var listenerSecurityProtocolMap = $"{protocol}:PLAINTEXT";
 
@@ -188,8 +189,8 @@ public sealed class KafkaBuilder : ContainerBuilder<KafkaBuilder, KafkaContainer
 	public KafkaBuilder WithZooKeeper(string? connectionString = null)
 	{
 		return WithConsensusProtocol(ConsensusProtocol.ZooKeeper)
-			.WithPortBinding(ZooKeeperPort, connectionString == null)
-			.WithEnvironment("KAFKA_ZOOKEEPER_CONNECT", connectionString ?? $"localhost:{ZooKeeperPort}")
+			.WithPortBinding(ZOO_KEEPER_PORT, connectionString == null)
+			.WithEnvironment("KAFKA_ZOOKEEPER_CONNECT", connectionString ?? $"localhost:{ZOO_KEEPER_PORT}")
 			.WithEnvironment("KAFKA_CONTROLLED_SHUTDOWN_RETRY_BACKOFF_MS", "0")
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("\\[KafkaServer id=\\d+\\] started"));
 	}
@@ -262,21 +263,21 @@ public sealed class KafkaBuilder : ContainerBuilder<KafkaBuilder, KafkaContainer
 	protected override KafkaBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(KafkaPort, true)
-			.WithPortBinding(BrokerPort, true)
-			.WithEnvironment("KAFKA_LISTENERS", $"PLAINTEXT://:{KafkaPort},BROKER://:{BrokerPort},CONTROLLER://:{ControllerPort}")
+			.WithPortBinding(KAFKA_PORT, true)
+			.WithPortBinding(BROKER_PORT, true)
+			.WithEnvironment("KAFKA_LISTENERS", $"PLAINTEXT://:{KAFKA_PORT},BROKER://:{BROKER_PORT},CONTROLLER://:{CONTROLLER_PORT}")
 			.WithEnvironment("KAFKA_LISTENER_SECURITY_PROTOCOL_MAP", "BROKER:PLAINTEXT,CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT")
 			.WithEnvironment("KAFKA_INTER_BROKER_LISTENER_NAME", "BROKER")
 			.WithEnvironment("KAFKA_BROKER_ID", "1")
-			.WithEnvironment("KAFKA_NODE_ID", NodeId)
-			.WithEnvironment("KAFKA_CONTROLLER_QUORUM_VOTERS", $"{NodeId}@localhost:{ControllerPort}")
+			.WithEnvironment("KAFKA_NODE_ID", NODE_ID)
+			.WithEnvironment("KAFKA_CONTROLLER_QUORUM_VOTERS", $"{NODE_ID}@localhost:{CONTROLLER_PORT}")
 			.WithEnvironment("KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR", "1")
 			.WithEnvironment("KAFKA_OFFSETS_TOPIC_NUM_PARTITIONS", "1")
 			.WithEnvironment("KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR", "1")
 			.WithEnvironment("KAFKA_TRANSACTION_STATE_LOG_MIN_ISR", "1")
 			.WithEnvironment("KAFKA_LOG_FLUSH_INTERVAL_MESSAGES", long.MaxValue.ToString(CultureInfo.InvariantCulture))
 			.WithEnvironment("KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS", "0")
-			.WithEnvironment("CLUSTER_ID", ClusterId)
+			.WithEnvironment("CLUSTER_ID", CLUSTER_ID)
 			.WithConnectionStringProvider(() => new KafkaConnectionStringProvider());
 	}
 

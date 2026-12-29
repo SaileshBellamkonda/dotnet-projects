@@ -61,8 +61,8 @@ internal sealed class ConfluentConfiguration : IKafkaVendorConfiguration
 	public string CreateStartupScript(KafkaConfiguration resourceConfiguration, KafkaContainer container)
 	{
 		var advertisedListeners = new List<string>();
-		advertisedListeners.Add("PLAINTEXT://" + container.Hostname + ":" + container.GetMappedPublicPort(KafkaBuilder.KafkaPort));
-		advertisedListeners.Add("BROKER://" + container.IpAddress + ":" + KafkaBuilder.BrokerPort);
+		advertisedListeners.Add("PLAINTEXT://" + container.Hostname + ":" + container.GetMappedPublicPort(KafkaBuilder.KAFKA_PORT));
+		advertisedListeners.Add("BROKER://" + container.IpAddress + ":" + KafkaBuilder.BROKER_PORT);
 		advertisedListeners.AddRange(container.AdvertisedListeners ?? Array.Empty<string>());
 
 		var isZooKeeperConsensus = resourceConfiguration.ConsensusProtocol == ConsensusProtocol.ZooKeeper;
@@ -76,7 +76,7 @@ internal sealed class ConfluentConfiguration : IKafkaVendorConfiguration
 		if (isZooKeeperConsensus && hasLocalZooKeeper)
 		{
 			startupScript.WriteLine("echo '' > /etc/confluent/docker/ensure");
-			startupScript.WriteLine("echo 'clientPort=" + KafkaBuilder.ZooKeeperPort + "' > zookeeper.properties");
+			startupScript.WriteLine("echo 'clientPort=" + KafkaBuilder.ZOO_KEEPER_PORT + "' > zookeeper.properties");
 			startupScript.WriteLine("echo 'dataDir=/var/lib/zookeeper/data' >> zookeeper.properties");
 			startupScript.WriteLine("echo 'dataLogDir=/var/lib/zookeeper/log' >> zookeeper.properties");
 			startupScript.WriteLine("zookeeper-server-start zookeeper.properties &");

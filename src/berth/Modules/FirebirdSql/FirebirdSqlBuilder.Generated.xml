@@ -4,7 +4,7 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>3050</c> (see <see cref="F:GoldBull.Berth.Modules.FirebirdSql.FirebirdSqlBuilder.FirebirdSqlPort" />)</description>
+		<description>Port: <c>3050</c> (see <see cref="F:GoldBull.Berth.Modules.FirebirdSql.FirebirdSqlBuilder.FIREBIRD_SQL_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Environment variable: <c>FIREBIRD_DATABASE=test</c> (see <see cref="M:GoldBull.Berth.Modules.FirebirdSql.FirebirdSqlBuilder.WithDatabase(System.String)" />)</description>

@@ -9,7 +9,7 @@ namespace GoldBull.Berth.Tests;
 [Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 public sealed class CopyArchiveTest : IAsyncLifetime
 {
-	private const uint Owner = 1000;
+	private const uint OWNER = 1000;
 
 	// More than one write of the library puts into a pipe.
 	private readonly byte[] _content = RandomNumberGenerator.GetBytes(200_000);
@@ -38,7 +38,7 @@ public sealed class CopyArchiveTest : IAsyncLifetime
 
 		await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 			.WithEntrypoint(CommonCommands.SleepInfinity)
-			.WithResourceMapping(_content, FilePath.Of("/before/" + name), Owner, Owner, Unix.FileMode755)
+			.WithResourceMapping(_content, FilePath.Of("/before/" + name), OWNER, OWNER, Unix.FILE_MODE755)
 			.Build();
 
 		await container.StartAsync(TestContext.Current.CancellationToken);
@@ -52,7 +52,7 @@ public sealed class CopyArchiveTest : IAsyncLifetime
 	{
 		string name = NameOf(kind);
 
-		await _container.CopyAsync(_content, "/after/" + name, Owner, Owner, Unix.FileMode755, TestContext.Current.CancellationToken);
+		await _container.CopyAsync(_content, "/after/" + name, OWNER, OWNER, Unix.FILE_MODE755, TestContext.Current.CancellationToken);
 
 		await AssertFilesAsync(_container, "/after", [name]);
 	}
@@ -62,7 +62,7 @@ public sealed class CopyArchiveTest : IAsyncLifetime
 	{
 		string[] names = [.. Enumerable.Range(0, 16).Select(static index => index.ToString("D2", CultureInfo.InvariantCulture))];
 
-		await Task.WhenAll(names.Select(name => _container.CopyAsync(_content, "/together/" + name, Owner, Owner, Unix.FileMode755, TestContext.Current.CancellationToken)));
+		await Task.WhenAll(names.Select(name => _container.CopyAsync(_content, "/together/" + name, OWNER, OWNER, Unix.FILE_MODE755, TestContext.Current.CancellationToken)));
 
 		await AssertFilesAsync(_container, "/together", names);
 	}
@@ -90,7 +90,7 @@ public sealed class CopyArchiveTest : IAsyncLifetime
 		await File.WriteAllBytesAsync(Path.Combine(folder.FullName, "file"), _content, TestContext.Current.CancellationToken);
 		_ = File.CreateSymbolicLink(Path.Combine(folder.FullName, "link"), "file");
 
-		await _container.CopyAsync(folder, "/host", Owner, Owner, Unix.FileMode755, TestContext.Current.CancellationToken);
+		await _container.CopyAsync(folder, "/host", OWNER, OWNER, Unix.FILE_MODE755, TestContext.Current.CancellationToken);
 
 		await AssertFilesAsync(_container, "/host", ["file", "link"]);
 	}
@@ -141,7 +141,7 @@ public sealed class CopyArchiveTest : IAsyncLifetime
 			TestContext.Current.CancellationToken).ConfigureAwait(true);
 
 		string hash = Convert.ToHexStringLower(SHA256.HashData(_content));
-		IEnumerable<string> expected = names.SelectMany(name => new[] { $"{Owner}:{Owner} 755 {folder}/{name}", $"{hash}  {folder}/{name}" });
+		IEnumerable<string> expected = names.SelectMany(name => new[] { $"{OWNER}:{OWNER} 755 {folder}/{name}", $"{hash}  {folder}/{name}" });
 
 		Assert.Equal(expected.Order(StringComparer.Ordinal), result.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal));
 	}

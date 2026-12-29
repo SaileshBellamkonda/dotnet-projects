@@ -10,7 +10,7 @@ namespace GoldBull.Berth.Tests.Unit;
 [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
 public sealed class DockerRegistryAuthenticationProviderTest
 {
-	private const string DockerRegistry = "https://index.docker.io/v1/";
+	private const string DOCKER_REGISTRY = "https://index.docker.io/v1/";
 
 	[Theory]
 	[InlineData("baz/foo/bar:1.0.0", null)]
@@ -100,15 +100,15 @@ public sealed class DockerRegistryAuthenticationProviderTest
 		[InlineData("{\"auths\":null}", false, null)]
 		[InlineData("{\"auths\":{}}", false, null)]
 		[InlineData("{\"auths\":{\"ghcr.io\":{}}}", false, null)]
-		[InlineData("{\"auths\":{\"" + DockerRegistry + "\":{}}}", true, null)]
-		[InlineData("{\"auths\":{\"" + DockerRegistry + "\":{\"auth\":null}}}", true, "The \"auth\" property value for https://index.docker.io/v1/ not found")]
-		[InlineData("{\"auths\":{\"" + DockerRegistry + "\":{\"auth\":\"\"}}}", true, "The \"auth\" property value for https://index.docker.io/v1/ not found")]
-		[InlineData("{\"auths\":{\"" + DockerRegistry + "\":{\"auth\":{}}}}", true, "The \"auth\" property value kind for https://index.docker.io/v1/ is invalid: Object")]
-		[InlineData("{\"auths\":{\"" + DockerRegistry + "\":{\"auth\":\"Not_Base64_encoded\"}}}", true, "The \"auth\" property value for https://index.docker.io/v1/ is not a valid Base64 string")]
-		[InlineData("{\"auths\":{\"" + DockerRegistry + "\":{\"auth\":\"dXNlcm5hbWU=\"}}}", true, "The \"auth\" property value for https://index.docker.io/v1/ should contain one colon separating the username and the password (basic authentication)")]
-		[InlineData("{\"auths\":{\"" + DockerRegistry + "\":{\"identitytoken\":null}}}", true, null)]
-		[InlineData("{\"auths\":{\"" + DockerRegistry + "\":{\"identitytoken\":\"\"}}}", true, null)]
-		[InlineData("{\"auths\":{\"" + DockerRegistry + "\":{\"identitytoken\":{}}}}", true, null)]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{}}}", true, null)]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{\"auth\":null}}}", true, "The \"auth\" property value for https://index.docker.io/v1/ not found")]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{\"auth\":\"\"}}}", true, "The \"auth\" property value for https://index.docker.io/v1/ not found")]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{\"auth\":{}}}}", true, "The \"auth\" property value kind for https://index.docker.io/v1/ is invalid: Object")]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{\"auth\":\"Not_Base64_encoded\"}}}", true, "The \"auth\" property value for https://index.docker.io/v1/ is not a valid Base64 string")]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{\"auth\":\"dXNlcm5hbWU=\"}}}", true, "The \"auth\" property value for https://index.docker.io/v1/ should contain one colon separating the username and the password (basic authentication)")]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{\"identitytoken\":null}}}", true, null)]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{\"identitytoken\":\"\"}}}", true, null)]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{\"identitytoken\":{}}}}", true, null)]
 		public void ShouldGetNull(string jsonDocument, bool isApplicable, string? logMessage)
 		{
 			// Given
@@ -116,10 +116,10 @@ public sealed class DockerRegistryAuthenticationProviderTest
 
 			// When
 			var authenticationProvider = new Base64Provider(jsonElement, _warnLogger);
-			var authConfig = authenticationProvider.GetAuthConfig(DockerRegistry);
+			var authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
 
 			// Then
-			Assert.Equal(isApplicable, authenticationProvider.IsApplicable(DockerRegistry));
+			Assert.Equal(isApplicable, authenticationProvider.IsApplicable(DOCKER_REGISTRY));
 			Assert.Null(authConfig);
 
 			if (string.IsNullOrEmpty(logMessage))
@@ -133,8 +133,8 @@ public sealed class DockerRegistryAuthenticationProviderTest
 		}
 
 		[Theory]
-		[InlineData("{\"auths\":{\"" + DockerRegistry + "\":{\"auth\":\"dXNlcm5hbWU6cGFzc3dvcmQ=\"}}}", "username", "password", null)]
-		[InlineData("{\"auths\":{\"" + DockerRegistry + "\":{\"identitytoken\":\"identitytoken\"}}}", null, null, "identitytoken")]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{\"auth\":\"dXNlcm5hbWU6cGFzc3dvcmQ=\"}}}", "username", "password", null)]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{\"identitytoken\":\"identitytoken\"}}}", null, null, "identitytoken")]
 		public void ShouldGetAuthConfig(string jsonDocument, string? expectedUsername, string? expectedPassword, string? expectedIdentityToken)
 		{
 			// Given
@@ -142,12 +142,12 @@ public sealed class DockerRegistryAuthenticationProviderTest
 
 			// When
 			var authenticationProvider = new Base64Provider(jsonElement, NullLogger.Instance);
-			var authConfig = authenticationProvider.GetAuthConfig(DockerRegistry);
+			var authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
 
 			// Then
-			Assert.True(authenticationProvider.IsApplicable(DockerRegistry));
+			Assert.True(authenticationProvider.IsApplicable(DOCKER_REGISTRY));
 			Assert.NotNull(authConfig);
-			Assert.Equal(DockerRegistry, authConfig.RegistryEndpoint);
+			Assert.Equal(DOCKER_REGISTRY, authConfig.RegistryEndpoint);
 			Assert.Equal(expectedUsername, authConfig.Username);
 			Assert.Equal(expectedPassword, authConfig.Password);
 			Assert.Equal(expectedIdentityToken, authConfig.IdentityToken);
@@ -168,10 +168,10 @@ public sealed class DockerRegistryAuthenticationProviderTest
 
 			// When
 			var authenticationProvider = new CredsStoreProvider(jsonElement, NullLogger.Instance);
-			var authConfig = authenticationProvider.GetAuthConfig(DockerRegistry);
+			var authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
 
 			// Then
-			Assert.Equal(isApplicable, authenticationProvider.IsApplicable(DockerRegistry));
+			Assert.Equal(isApplicable, authenticationProvider.IsApplicable(DOCKER_REGISTRY));
 			Assert.Null(authConfig);
 		}
 
@@ -185,12 +185,12 @@ public sealed class DockerRegistryAuthenticationProviderTest
 
 			// When
 			var authenticationProvider = new CredsStoreProvider(jsonElement, NullLogger.Instance);
-			var authConfig = authenticationProvider.GetAuthConfig(DockerRegistry);
+			var authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
 
 			// Then
-			Assert.True(authenticationProvider.IsApplicable(DockerRegistry));
+			Assert.True(authenticationProvider.IsApplicable(DOCKER_REGISTRY));
 			Assert.NotNull(authConfig);
-			Assert.Equal(DockerRegistry, authConfig.RegistryEndpoint);
+			Assert.Equal(DOCKER_REGISTRY, authConfig.RegistryEndpoint);
 			Assert.Equal("username", authConfig.Username);
 			Assert.Equal("password", authConfig.Password);
 		}
@@ -203,10 +203,10 @@ public sealed class DockerRegistryAuthenticationProviderTest
 		[InlineData("{\"credHelpers\":null}", false)]
 		[InlineData("{\"credHelpers\":{}}", false)]
 		[InlineData("{\"credHelpers\":{\"ghcr.io\":{}}}", false)]
-		[InlineData("{\"credHelpers\":{\"" + DockerRegistry + "\":{}}}", true)]
-		[InlineData("{\"credHelpers\":{\"" + DockerRegistry + "\":null}}", true)]
-		[InlineData("{\"credHelpers\":{\"" + DockerRegistry + "\":\"\"}}", true)]
-		[InlineData("{\"credHelpers\":{\"" + DockerRegistry + "\":\"script.sh\"}}", true)]
+		[InlineData("{\"credHelpers\":{\"" + DOCKER_REGISTRY + "\":{}}}", true)]
+		[InlineData("{\"credHelpers\":{\"" + DOCKER_REGISTRY + "\":null}}", true)]
+		[InlineData("{\"credHelpers\":{\"" + DOCKER_REGISTRY + "\":\"\"}}", true)]
+		[InlineData("{\"credHelpers\":{\"" + DOCKER_REGISTRY + "\":\"script.sh\"}}", true)]
 		public void ShouldGetNull(string jsonDocument, bool isApplicable)
 		{
 			// Given
@@ -214,10 +214,10 @@ public sealed class DockerRegistryAuthenticationProviderTest
 
 			// When
 			var authenticationProvider = new CredsHelperProvider(jsonElement, NullLogger.Instance);
-			var authConfig = authenticationProvider.GetAuthConfig(DockerRegistry);
+			var authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
 
 			// Then
-			Assert.Equal(isApplicable, authenticationProvider.IsApplicable(DockerRegistry));
+			Assert.Equal(isApplicable, authenticationProvider.IsApplicable(DOCKER_REGISTRY));
 			Assert.Null(authConfig);
 		}
 
@@ -228,17 +228,17 @@ public sealed class DockerRegistryAuthenticationProviderTest
 		{
 			// Given
 			var credHelpersScriptName = Path.ChangeExtension(credHelperName, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "bat" : "sh");
-			var jsonDocument = "{\"credHelpers\":{\"" + DockerRegistry + "\":\"" + credHelpersScriptName + "\"}}";
+			var jsonDocument = "{\"credHelpers\":{\"" + DOCKER_REGISTRY + "\":\"" + credHelpersScriptName + "\"}}";
 			var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
 
 			// When
 			var authenticationProvider = new CredsHelperProvider(jsonElement, NullLogger.Instance);
-			var authConfig = authenticationProvider.GetAuthConfig(DockerRegistry);
+			var authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
 
 			// Then
-			Assert.True(authenticationProvider.IsApplicable(DockerRegistry));
+			Assert.True(authenticationProvider.IsApplicable(DOCKER_REGISTRY));
 			Assert.NotNull(authConfig);
-			Assert.Equal(DockerRegistry, authConfig.RegistryEndpoint);
+			Assert.Equal(DOCKER_REGISTRY, authConfig.RegistryEndpoint);
 			Assert.Equal(expectedUsername, authConfig.Username);
 			Assert.Equal(expectedPassword, authConfig.Password);
 			Assert.Equal(expectedIdentityToken, authConfig.IdentityToken);

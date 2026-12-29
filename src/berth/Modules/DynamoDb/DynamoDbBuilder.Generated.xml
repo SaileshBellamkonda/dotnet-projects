@@ -4,7 +4,7 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>8000</c> (see <see cref="F:GoldBull.Berth.Modules.DynamoDb.DynamoDbBuilder.DynamoDbPort" />)</description>
+		<description>Port: <c>8000</c> (see <see cref="F:GoldBull.Berth.Modules.DynamoDb.DynamoDbBuilder.DYNAMO_DB_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Wait strategy: Waits until the HTTP request <c>GET /</c> to port <c>8000</c> is completed successfully.</description>

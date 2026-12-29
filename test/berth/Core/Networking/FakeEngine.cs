@@ -17,7 +17,7 @@ internal sealed class FakeEngine(string name) : IContainerRuntime, IRuntimeConta
 	public bool FailStart { get; set; }
 
 	/// <summary>The host port the engine gives every published port.</summary>
-	public const ushort PublishedPort = 32768;
+	public const ushort PUBLISHED_PORT = 32768;
 
 	/// <summary>Gets the images that were pulled; an image that was pulled is present.</summary>
 	public List<string> Pulled { get; } = [];

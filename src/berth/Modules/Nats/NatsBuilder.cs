@@ -5,22 +5,23 @@ namespace GoldBull.Berth.Modules.Nats;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class NatsBuilder : ContainerBuilder<NatsBuilder, NatsContainer, NatsConfiguration>
 {
 	/// <summary>
 	/// The port for clients in the container.
 	/// </summary>
-	public const ushort NatsClientPort = 4222;
+	public const ushort NATS_CLIENT_PORT = 4222;
 
 	/// <summary>
 	/// The port for cluster routes in the container.
 	/// </summary>
-	public const ushort NatsClusterRoutingPort = 6222;
+	public const ushort NATS_CLUSTER_ROUTING_PORT = 6222;
 
 	/// <summary>
 	/// The port of the HTTP monitoring endpoint in the container.
 	/// </summary>
-	public const ushort NatsHttpManagementPort = 8222;
+	public const ushort NATS_HTTP_MANAGEMENT_PORT = 8222;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="NatsBuilder" /> class.
@@ -101,18 +102,18 @@ public sealed class NatsBuilder : ContainerBuilder<NatsBuilder, NatsContainer, N
 	protected override NatsBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(NatsClientPort, true)
-			.WithPortBinding(NatsHttpManagementPort, true)
-			.WithPortBinding(NatsClusterRoutingPort, true)
+			.WithPortBinding(NATS_CLIENT_PORT, true)
+			.WithPortBinding(NATS_HTTP_MANAGEMENT_PORT, true)
+			.WithPortBinding(NATS_CLUSTER_ROUTING_PORT, true)
 			.WithUsername(string.Empty)
 			.WithPassword(string.Empty)
-			.WithCommand("--http_port", NatsHttpManagementPort.ToString(CultureInfo.InvariantCulture))
+			.WithCommand("--http_port", NATS_HTTP_MANAGEMENT_PORT.ToString(CultureInfo.InvariantCulture))
 			.WithCommand("--jetstream")
 			.WithCommand("--debug")
 			.WithCommand("--trace")
 			.WithConnectionStringProvider(() => new NatsConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPath("/healthz").ForPort(NatsHttpManagementPort)));
+				request.ForPath("/healthz").ForPort(NATS_HTTP_MANAGEMENT_PORT)));
 	}
 
 	/// <inheritdoc />

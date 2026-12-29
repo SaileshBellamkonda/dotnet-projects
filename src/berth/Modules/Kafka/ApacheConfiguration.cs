@@ -56,8 +56,8 @@ internal sealed class ApacheConfiguration : IKafkaVendorConfiguration
 	public string CreateStartupScript(KafkaConfiguration resourceConfiguration, KafkaContainer container)
 	{
 		var advertisedListeners = new List<string>();
-		advertisedListeners.Add("PLAINTEXT://" + container.Hostname + ":" + container.GetMappedPublicPort(KafkaBuilder.KafkaPort));
-		advertisedListeners.Add("BROKER://" + container.IpAddress + ":" + KafkaBuilder.BrokerPort);
+		advertisedListeners.Add("PLAINTEXT://" + container.Hostname + ":" + container.GetMappedPublicPort(KafkaBuilder.KAFKA_PORT));
+		advertisedListeners.Add("BROKER://" + container.IpAddress + ":" + KafkaBuilder.BROKER_PORT);
 		advertisedListeners.AddRange(container.AdvertisedListeners ?? Array.Empty<string>());
 
 		using var startupScript = new StringWriter();

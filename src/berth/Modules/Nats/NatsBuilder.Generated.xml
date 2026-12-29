@@ -4,13 +4,13 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>4222</c> (see <see cref="F:GoldBull.Berth.Modules.Nats.NatsBuilder.NatsClientPort" />)</description>
+		<description>Port: <c>4222</c> (see <see cref="F:GoldBull.Berth.Modules.Nats.NatsBuilder.NATS_CLIENT_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>8222</c> (see <see cref="F:GoldBull.Berth.Modules.Nats.NatsBuilder.NatsHttpManagementPort" />)</description>
+		<description>Port: <c>8222</c> (see <see cref="F:GoldBull.Berth.Modules.Nats.NatsBuilder.NATS_HTTP_MANAGEMENT_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>6222</c> (see <see cref="F:GoldBull.Berth.Modules.Nats.NatsBuilder.NatsClusterRoutingPort" />)</description>
+		<description>Port: <c>6222</c> (see <see cref="F:GoldBull.Berth.Modules.Nats.NatsBuilder.NATS_CLUSTER_ROUTING_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Command: <c>--user  --pass  --http_port 8222 --jetstream --debug --trace</c></description>

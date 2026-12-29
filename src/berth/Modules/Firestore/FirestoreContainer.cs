@@ -22,6 +22,6 @@ public sealed class FirestoreContainer : DockerContainer
 	/// <returns>The Firestore emulator endpoint.</returns>
 	public string GetEmulatorEndpoint()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(FirestoreBuilder.FirestorePort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(FirestoreBuilder.FIRESTORE_PORT)).ToString();
 	}
 }

@@ -7,9 +7,9 @@ namespace GoldBull.Berth.Runtimes.Wslc;
 /// <param name="runner">The runner that starts the commands.</param>
 internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunner runner) : IRuntimeContainerOperations
 {
-	private const string Executable = WslcCli.Executable;
+	private const string EXECUTABLE = WslcCli.EXECUTABLE;
 
-	private const int StartAttempts = 3;
+	private const int START_ATTEMPTS = 3;
 
 	// Without the type, inspect also answers with an image, network or volume of the same name.
 	private static readonly string[] Inspect = ["inspect", "--type", "container"];
@@ -50,7 +50,7 @@ internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunne
 
 		using EnvironmentFile? file = environment.FileLines.Count > 0 ? EnvironmentFile.Create(environment.FileLines) : null;
 
-		CliCommand command = new(Executable, WslcCreateArguments.Build(parameters, runtime, environment, file?.Path))
+		CliCommand command = new(EXECUTABLE, WslcCreateArguments.Build(parameters, runtime, environment, file?.Path))
 		{
 			Environment = environment.PassedVariables,
 		};
@@ -80,7 +80,7 @@ internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunne
 
 				return;
 			}
-			catch (Models.DockerApiException exception) when (attempt < StartAttempts && exception.ResponseBody?.Contains("Error code: E_UNEXPECTED", StringComparison.Ordinal) == true)
+			catch (Models.DockerApiException exception) when (attempt < START_ATTEMPTS && exception.ResponseBody?.Contains("Error code: E_UNEXPECTED", StringComparison.Ordinal) == true)
 			{
 				Models.State? state = await FindStateAsync(id, cancellationToken)
 					.ConfigureAwait(false);
@@ -109,7 +109,7 @@ internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunne
 		TailStream error = new(standardError);
 
 #pragma warning disable CA2025 // The copy task, awaited or returned below, disposes both once the command has ended.
-		Task<int> attached = runner.RunAsync(new CliCommand(Executable, ["start", "--attach", id]), standardOutput, error, client.Token);
+		Task<int> attached = runner.RunAsync(new CliCommand(EXECUTABLE, ["start", "--attach", id]), standardOutput, error, client.Token);
 #pragma warning restore CA2025
 		_attached[id] = attached;
 
@@ -268,7 +268,7 @@ internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunne
 	/// <inheritdoc />
 	public async Task<ExecResult> ExecAsync(string id, IReadOnlyList<string> command, CancellationToken cancellationToken = default)
 	{
-		CliResult result = await runner.CaptureAsync(new CliCommand(Executable, ["exec", id, .. command]), cancellationToken)
+		CliResult result = await runner.CaptureAsync(new CliCommand(EXECUTABLE, ["exec", id, .. command]), cancellationToken)
 			.ConfigureAwait(false);
 
 		// The exit code is that of the command, unless wslc failed to run it.
@@ -296,7 +296,7 @@ internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunne
 	/// </remarks>
 	public async Task CopyToAsync(string id, string directory, Stream archive, CancellationToken cancellationToken = default)
 	{
-		CliCommand command = new(Executable, ["cp", "-", $"{id}:{directory}"]) { StandardInput = archive, InputFromFile = true };
+		CliCommand command = new(EXECUTABLE, ["cp", "-", $"{id}:{directory}"]) { StandardInput = archive, InputFromFile = true };
 
 		CliResult result = await runner.CaptureAsync(command, cancellationToken)
 			.ConfigureAwait(false);
@@ -318,7 +318,7 @@ internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunne
 		{
 			using MemoryStream error = new();
 
-			int exitCode = await runner.RunAsync(new CliCommand(Executable, ["cp", $"{id}:{path}", "-"]), archive, error, cancellationToken)
+			int exitCode = await runner.RunAsync(new CliCommand(EXECUTABLE, ["cp", $"{id}:{path}", "-"]), archive, error, cancellationToken)
 				.ConfigureAwait(false);
 
 			if (exitCode != 0)
@@ -340,7 +340,7 @@ internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunne
 
 	// Which builder setting moves a container to wsl is for the builder to name.
 	private static NotSupportedException PauseNotSupported()
-		=> new($"The '{WslcRuntime.RuntimeName}' runtime cannot pause a container. Declare it on the builder with WithPauseSupport(), so that the container is created on the 'wsl' runtime.");
+		=> new($"The '{WslcRuntime.RUNTIME_NAME}' runtime cannot pause a container. Declare it on the builder with WithPauseSupport(), so that the container is created on the 'wsl' runtime.");
 
 	private Task<CliResult> RunAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
 		=> WslcCli.RunAsync(runner, arguments, CliResource.Container, cancellationToken);

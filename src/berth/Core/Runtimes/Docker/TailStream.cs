@@ -6,7 +6,7 @@ namespace GoldBull.Berth.Runtimes.Docker;
 /// <param name="destination">The stream that receives everything.</param>
 internal sealed class TailStream(Stream destination) : Stream
 {
-	private const int Capacity = 4096;
+	private const int CAPACITY = 4096;
 
 	private byte[] _tail = [];
 
@@ -70,13 +70,13 @@ internal sealed class TailStream(Stream destination) : Stream
 
 	private void Keep(ReadOnlySpan<byte> written)
 	{
-		if (written.Length >= Capacity)
+		if (written.Length >= CAPACITY)
 		{
-			_tail = written[^Capacity..].ToArray();
+			_tail = written[^CAPACITY..].ToArray();
 			return;
 		}
 
-		int kept = Math.Min(_tail.Length, Capacity - written.Length);
+		int kept = Math.Min(_tail.Length, CAPACITY - written.Length);
 		_tail = [.. _tail.AsSpan(_tail.Length - kept), .. written];
 	}
 }

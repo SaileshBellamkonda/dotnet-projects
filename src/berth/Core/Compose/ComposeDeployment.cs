@@ -216,17 +216,17 @@ internal sealed class ComposeDeployment : IAsyncDisposable
 	{
 		if (names.FirstOrDefault(name => !_project.Services.ContainsKey(name)) is { } unknown)
 		{
-			throw new ComposeServiceNotFoundException(ComposeServiceName.GetDisplayName(unknown, ComposeServiceName.FirstInstance), _project.Name);
+			throw new ComposeServiceNotFoundException(ComposeServiceName.GetDisplayName(unknown, ComposeServiceName.FIRST_INSTANCE), _project.Name);
 		}
 	}
 
 	private ushort Count(string name)
-		=> _options.ScaledServices is { } scaled && scaled.TryGetValue(name, out ushort count) ? count : ComposeServiceName.FirstInstance;
+		=> _options.ScaledServices is { } scaled && scaled.TryGetValue(name, out ushort count) ? count : ComposeServiceName.FIRST_INSTANCE;
 
 	private void CreateService(ComposeService service, string linuxRuntime)
 	{
 		bool windows = service.Platform == ComposePlatform.Windows;
-		string runtime = windows ? WindowsRuntime.RuntimeName : linuxRuntime;
+		string runtime = windows ? WindowsRuntime.RUNTIME_NAME : linuxRuntime;
 		List<INetwork> networks = [];
 		List<string> externalNetworks = [];
 		bool acrossEngines = false;
@@ -258,7 +258,7 @@ internal sealed class ComposeDeployment : IAsyncDisposable
 
 			if (!_networks.TryGetValue((key, onWindows), out INetwork? resource))
 			{
-				resource = _resources.CreateNetwork(network, onWindows ? WindowsRuntime.RuntimeName : linuxRuntime, onWindows);
+				resource = _resources.CreateNetwork(network, onWindows ? WindowsRuntime.RUNTIME_NAME : linuxRuntime, onWindows);
 				_networks.Add((key, onWindows), resource);
 			}
 
@@ -287,7 +287,7 @@ internal sealed class ComposeDeployment : IAsyncDisposable
 			AwaitCompleted = dependents.Any(static dependency => dependency.Condition == ComposeCondition.CompletedSuccessfully),
 		};
 
-		for (ushort instance = ComposeServiceName.FirstInstance; instance <= Count(service.Name); instance++)
+		for (ushort instance = ComposeServiceName.FIRST_INSTANCE; instance <= Count(service.Name); instance++)
 		{
 			_services.Add((service.Name, instance), _resources.CreateContainer(Instance(plan, instance), networks));
 		}
@@ -349,7 +349,7 @@ internal sealed class ComposeDeployment : IAsyncDisposable
 			}
 		}
 
-		bool[] instances = await Task.WhenAll(Enumerable.Range(ComposeServiceName.FirstInstance, Count(service.Name))
+		bool[] instances = await Task.WhenAll(Enumerable.Range(ComposeServiceName.FIRST_INSTANCE, Count(service.Name))
 				.Select(instance => StartInstanceAsync(service.Name, (ushort)instance, cancellationToken)))
 			.ConfigureAwait(false);
 

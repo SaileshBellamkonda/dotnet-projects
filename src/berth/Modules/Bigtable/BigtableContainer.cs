@@ -22,6 +22,6 @@ public sealed class BigtableContainer : DockerContainer
 	/// <returns>The Bigtable emulator endpoint.</returns>
 	public string GetEmulatorEndpoint()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(BigtableBuilder.BigtablePort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(BigtableBuilder.BIGTABLE_PORT)).ToString();
 	}
 }

@@ -5,22 +5,23 @@ namespace GoldBull.Berth.Modules.Oracle;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContainer, OracleConfiguration>
 {
 	/// <summary>
 	/// The port that the listener listens on in the container.
 	/// </summary>
-	public const ushort OraclePort = 1521;
+	public const ushort ORACLE_PORT = 1521;
 
 	/// <summary>
 	/// The user that is created when none is set.
 	/// </summary>
-	public const string DefaultUsername = "oracle";
+	public const string DEFAULT_USERNAME = "oracle";
 
 	/// <summary>
 	/// The password that is set when none is set.
 	/// </summary>
-	public const string DefaultPassword = "oracle";
+	public const string DEFAULT_PASSWORD = "oracle";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="OracleBuilder" /> class.
@@ -137,9 +138,9 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 	protected override OracleBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(OraclePort, true)
-			.WithUsername(DefaultUsername)
-			.WithPassword(DefaultPassword)
+			.WithPortBinding(ORACLE_PORT, true)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new OracleConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged(READY_MESSAGE))
 			.WithStartupCallback(CreateApplicationUserAsync);
@@ -195,7 +196,7 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 
 		const string scriptFilePath = "/tmp/berth-create-user.sql";
 
-		await container.CopyAsync(Encoding.UTF8.GetBytes(script.ReplaceLineEndings("\n")), scriptFilePath, fileMode: Unix.FileMode644, ct: ct)
+		await container.CopyAsync(Encoding.UTF8.GetBytes(script.ReplaceLineEndings("\n")), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
 
 		_ = await container.ExecAsync(["/bin/sh", "-c", "exit | sqlplus -SILENT / as sysdba @" + scriptFilePath], ct)

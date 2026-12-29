@@ -16,8 +16,8 @@ internal static partial class RegexPatterns
 	/// <summary>
 	/// The pattern that matches the server address of the Kubeconfig cluster entry.
 	/// </summary>
-	private const string KubeconfigServerPattern = "server:\\s?[:/\\.\\d\\w]+";
+	private const string KUBECONFIG_SERVER_PATTERN = "server:\\s?[:/\\.\\d\\w]+";
 
-	[GeneratedRegex(KubeconfigServerPattern)]
+	[GeneratedRegex(KUBECONFIG_SERVER_PATTERN)]
 	public static partial Regex KubeconfigServer();
 }

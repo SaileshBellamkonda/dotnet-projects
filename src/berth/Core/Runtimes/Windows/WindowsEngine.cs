@@ -18,9 +18,9 @@ internal sealed class WindowsEngine(ICliRunner runner, Func<string, string?> get
 	/// <summary>
 	/// The name of the command.
 	/// </summary>
-	public const string Executable = "docker.exe";
+	public const string EXECUTABLE = "docker.exe";
 
-	private const string HostVariable = "DOCKER_HOST";
+	private const string HOST_VARIABLE = "DOCKER_HOST";
 
 	// Docker Desktop keeps its Windows engine on a pipe of its own; an engine installed as a service uses the second.
 	private static readonly string[] Pipes = ["npipe:////./pipe/dockerDesktopWindowsEngine", "npipe:////./pipe/docker_engine"];
@@ -39,7 +39,7 @@ internal sealed class WindowsEngine(ICliRunner runner, Func<string, string?> get
 
 		if (found.Pipe is not null)
 		{
-			environment[HostVariable] = found.Pipe;
+			environment[HOST_VARIABLE] = found.Pipe;
 		}
 
 		// The variables of a command win, such as the engine that a pull with its own configuration folder names.
@@ -48,7 +48,7 @@ internal sealed class WindowsEngine(ICliRunner runner, Func<string, string?> get
 			environment[name] = value;
 		}
 
-		return await runner.RunAsync(command with { FileName = Executable, Environment = environment }, standardOutput, standardError, cancellationToken)
+		return await runner.RunAsync(command with { FileName = EXECUTABLE, Environment = environment }, standardOutput, standardError, cancellationToken)
 			.ConfigureAwait(false);
 	}
 
@@ -77,7 +77,7 @@ internal sealed class WindowsEngine(ICliRunner runner, Func<string, string?> get
 	public string? GetHostVariable()
 	{
 		_ = GetEndpoint();
-		return _found?.Pipe ?? getEnvironmentVariable(HostVariable);
+		return _found?.Pipe ?? getEnvironmentVariable(HOST_VARIABLE);
 	}
 
 	private async Task<Found> FindAsync(CancellationToken cancellationToken)
@@ -109,7 +109,7 @@ internal sealed class WindowsEngine(ICliRunner runner, Func<string, string?> get
 
 	private async Task<string> GetConfiguredHostAsync(CancellationToken cancellationToken)
 	{
-		string? host = getEnvironmentVariable(HostVariable);
+		string? host = getEnvironmentVariable(HOST_VARIABLE);
 
 		if (!string.IsNullOrEmpty(host))
 		{
@@ -125,9 +125,9 @@ internal sealed class WindowsEngine(ICliRunner runner, Func<string, string?> get
 	// The error is what docker.exe wrote, so that the message of a failed search says why each engine did not answer.
 	private async Task<(int ExitCode, string Output, string Error)> AskAsync(string? pipe, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
 	{
-		CliCommand command = new(Executable, arguments)
+		CliCommand command = new(EXECUTABLE, arguments)
 		{
-			Environment = pipe is null ? null : new Dictionary<string, string>(StringComparer.Ordinal) { [HostVariable] = pipe },
+			Environment = pipe is null ? null : new Dictionary<string, string>(StringComparer.Ordinal) { [HOST_VARIABLE] = pipe },
 		};
 
 		using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -148,7 +148,7 @@ internal sealed class WindowsEngine(ICliRunner runner, Func<string, string?> get
 		}
 		catch (Win32Exception exception)
 		{
-			throw new InvalidOperationException($"{Executable} could not be started.", exception);
+			throw new InvalidOperationException($"{EXECUTABLE} could not be started.", exception);
 		}
 	}
 

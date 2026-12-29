@@ -12,12 +12,12 @@ internal sealed class DefaultLabels : ReadOnlyDictionary<string, string>
 	private DefaultLabels()
 		: base(new Dictionary<string, string>
 		{
-			{ BerthClient.BerthLabel, "true" },
-			{ BerthClient.BerthLangLabel, "dotnet" },
-			{ BerthClient.BerthVersionLabel, BerthClient.Version },
-			{ BerthClient.BerthSessionIdLabel, ResourceCleanup.DefaultSessionId.ToString("D") },
-			{ ResourceCleanup.CleanupSessionLabel, ResourceCleanup.DefaultSessionId.ToString("D") },
-			{ ResourceCleanup.SessionOwnerLabel, SessionOwner.Current },
+			{ BerthClient.BERTH_LABEL, "true" },
+			{ BerthClient.BERTH_LANG_LABEL, "dotnet" },
+			{ BerthClient.BERTH_VERSION_LABEL, BerthClient.Version },
+			{ BerthClient.BERTH_SESSION_ID_LABEL, ResourceCleanup.DefaultSessionId.ToString("D") },
+			{ ResourceCleanup.CLEANUP_SESSION_LABEL, ResourceCleanup.DefaultSessionId.ToString("D") },
+			{ ResourceCleanup.SESSION_OWNER_LABEL, SessionOwner.Current },
 		})
 	{
 	}

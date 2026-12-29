@@ -7,7 +7,7 @@ namespace GoldBull.Berth.Runtimes.Cli;
 internal sealed class ContainerEnvironment
 {
 	// The line reader of the env file gives up on a longer line.
-	private const int MaxLineBytes = 64 * 1024 - 1;
+	private const int MAX_LINE_BYTES = 64 * 1024 - 1;
 
 	private ContainerEnvironment(IReadOnlyList<string> fileLines, IReadOnlyDictionary<string, string> passedVariables)
 	{
@@ -80,7 +80,7 @@ internal sealed class ContainerEnvironment
 		=> name[0] != '#'
 			&& name.AsSpan().IndexOfAny(" \t\r\n") < 0
 			&& value.AsSpan().IndexOfAny('\r', '\n') < 0
-			&& Encoding.UTF8.GetByteCount(name) + 1 + Encoding.UTF8.GetByteCount(value) <= MaxLineBytes;
+			&& Encoding.UTF8.GetByteCount(name) + 1 + Encoding.UTF8.GetByteCount(value) <= MAX_LINE_BYTES;
 
 	/// <summary>
 	/// Returns a value indicating whether a variable of this name would change how a runtime command runs.

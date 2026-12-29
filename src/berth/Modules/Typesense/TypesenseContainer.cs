@@ -22,6 +22,6 @@ public sealed class TypesenseContainer : DockerContainer
 	/// <returns>The Typesense base address.</returns>
 	public string GetBaseAddress()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(TypesenseBuilder.TypesensePort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(TypesenseBuilder.TYPESENSE_PORT)).ToString();
 	}
 }

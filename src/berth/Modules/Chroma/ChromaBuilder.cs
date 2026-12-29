@@ -5,12 +5,13 @@ namespace GoldBull.Berth.Modules.Chroma;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class ChromaBuilder : ContainerBuilder<ChromaBuilder, ChromaContainer, ChromaConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
-	public const ushort ChromaPort = 8000;
+	public const ushort CHROMA_PORT = 8000;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ChromaBuilder" /> class.
@@ -69,7 +70,7 @@ public sealed class ChromaBuilder : ContainerBuilder<ChromaBuilder, ChromaContai
 	protected override ChromaBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(ChromaPort, true)
+			.WithPortBinding(CHROMA_PORT, true)
 			.WithConnectionStringProvider(() => new ChromaConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new WaitUntil()));
 	}
@@ -105,11 +106,11 @@ public sealed class ChromaBuilder : ContainerBuilder<ChromaBuilder, ChromaContai
 	{
 		private static readonly HttpWaitStrategy WaitUntilV2HeartbeatIsSucceeded = new HttpWaitStrategy()
 			.ForPath("/api/v2/heartbeat")
-			.ForPort(ChromaPort);
+			.ForPort(CHROMA_PORT);
 
 		private static readonly HttpWaitStrategy WaitUntilV1HeartbeatIsSucceeded = new HttpWaitStrategy()
 			.ForPath("/api/v1/heartbeat")
-			.ForPort(ChromaPort);
+			.ForPort(CHROMA_PORT);
 
 		/// <inheritdoc />
 		public async Task<bool> UntilAsync(IContainer container)

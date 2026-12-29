@@ -4,7 +4,7 @@
 		<para>The builder applies the following default configuration:</para>
 		<list type="bullet">
 			<item>
-				<description>Port: <c>50000</c> (see <see cref="F:GoldBull.Berth.Modules.Db2.Db2Builder.Db2Port" />)</description>
+				<description>Port: <c>50000</c> (see <see cref="F:GoldBull.Berth.Modules.Db2.Db2Builder.DB2_PORT" />)</description>
 			</item>
 			<item>
 				<description>Environment variable: <c>DBNAME=test</c> (see <see cref="M:GoldBull.Berth.Modules.Db2.Db2Builder.WithDatabase(System.String)" />)</description>

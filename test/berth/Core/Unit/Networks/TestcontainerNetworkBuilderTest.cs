@@ -12,9 +12,9 @@ public sealed class TestcontainerNetworkBuilderTest : IClassFixture<Testcontaine
 
 	private static readonly KeyValuePair<string, string> Option = new KeyValuePair<string, string>("mtu", "1350");
 
-	private static readonly KeyValuePair<string, string> Label = new KeyValuePair<string, string>(BerthClient.BerthLabel + ".network.test", Guid.NewGuid().ToString("D"));
+	private static readonly KeyValuePair<string, string> Label = new KeyValuePair<string, string>(BerthClient.BERTH_LABEL + ".network.test", Guid.NewGuid().ToString("D"));
 
-	private static readonly KeyValuePair<string, string> ParameterModifier = new KeyValuePair<string, string>(BerthClient.BerthLabel + ".parameter.modifier", Guid.NewGuid().ToString("D"));
+	private static readonly KeyValuePair<string, string> ParameterModifier = new KeyValuePair<string, string>(BerthClient.BERTH_LABEL + ".parameter.modifier", Guid.NewGuid().ToString("D"));
 
 	private readonly INetwork _network;
 

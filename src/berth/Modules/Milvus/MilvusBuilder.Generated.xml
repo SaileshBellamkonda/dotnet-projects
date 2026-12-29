@@ -4,10 +4,10 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>9091</c> (see <see cref="F:GoldBull.Berth.Modules.Milvus.MilvusBuilder.MilvusManagementPort" />)</description>
+		<description>Port: <c>9091</c> (see <see cref="F:GoldBull.Berth.Modules.Milvus.MilvusBuilder.MILVUS_MANAGEMENT_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>19530</c> (see <see cref="F:GoldBull.Berth.Modules.Milvus.MilvusBuilder.MilvusGrpcPort" />)</description>
+		<description>Port: <c>19530</c> (see <see cref="F:GoldBull.Berth.Modules.Milvus.MilvusBuilder.MILVUS_GRPC_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Environment variable: <c>DEPLOY_MODE=STANDALONE</c></description>

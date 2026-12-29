@@ -8,9 +8,9 @@ namespace GoldBull.Berth.Tests.Runtimes.Docker;
 [Trait("Category", "Docker")]
 public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 {
-	private const string Image = "alpine:3.20.0@sha256:77726ef6b57ddf65bb551896826ec38bc3e53f75cdde31354fbffb4f25238ebd";
+	private const string IMAGE = "alpine:3.20.0@sha256:77726ef6b57ddf65bb551896826ec38bc3e53f75cdde31354fbffb4f25238ebd";
 
-	private const string WebImage = "nginx:1.26.3-alpine3.20@sha256:1eadbb07820339e8bbfed18c771691970baee292ec4ab2558f1453d26153e22d";
+	private const string WEB_IMAGE = "nginx:1.26.3-alpine3.20@sha256:1eadbb07820339e8bbfed18c771691970baee292ec4ab2558f1453d26153e22d";
 
 	private readonly DockerRuntime _runtime = new(new CliRunner());
 
@@ -23,7 +23,7 @@ public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 	/// <inheritdoc />
 	public async ValueTask InitializeAsync()
 	{
-		await _runtime.Images.PullAsync(new() { FromImage = Image }, null, null, Token)
+		await _runtime.Images.PullAsync(new() { FromImage = IMAGE }, null, null, Token)
 			.ConfigureAwait(false);
 	}
 
@@ -90,9 +90,9 @@ public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 	[Fact]
 	public async Task PublishedPortIsReachable()
 	{
-		await _runtime.Images.PullAsync(new() { FromImage = WebImage }, null, null, Token);
+		await _runtime.Images.PullAsync(new() { FromImage = WEB_IMAGE }, null, null, Token);
 		GoldBull.Berth.Models.CreateContainerParameters parameters = Parameters();
-		parameters.Image = WebImage;
+		parameters.Image = WEB_IMAGE;
 		parameters.HostConfig.PortBindings = new Dictionary<string, IList<GoldBull.Berth.Models.PortBinding>> { ["80/tcp"] = [new()] };
 
 		string id = await Containers.CreateAsync(parameters, Token);
@@ -235,7 +235,7 @@ public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 	{
 		string[] label = _label.Split('=');
 
-		return new() { Image = Image, Cmd = command, Labels = new Dictionary<string, string> { [label[0]] = label[1] } };
+		return new() { Image = IMAGE, Cmd = command, Labels = new Dictionary<string, string> { [label[0]] = label[1] } };
 	}
 
 	private static MemoryStream Archive(string name, byte[] data)

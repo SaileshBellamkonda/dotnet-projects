@@ -4,7 +4,7 @@
 		<para>The builder applies the following default configuration:</para>
 		<list type="bullet">
 			<item>
-				<description>Port: <c>9050</c> (see <see cref="F:GoldBull.Berth.Modules.BigQuery.BigQueryBuilder.BigQueryPort" />)</description>
+				<description>Port: <c>9050</c> (see <see cref="F:GoldBull.Berth.Modules.BigQuery.BigQueryBuilder.BIG_QUERY_PORT" />)</description>
 			</item>
 			<item>
 				<description>Command: <c>--project default</c></description>

@@ -31,7 +31,7 @@ public sealed class MongoDbContainer : DockerContainer
 	public string GetConnectionString()
 	{
 		// The MongoDb documentation recommends to use percent-encoding for username and password: https://www.mongodb.com/docs/manual/reference/connection-string/.
-		var endpoint = new UriBuilder("mongodb", Hostname, GetMappedPublicPort(MongoDbBuilder.MongoDbPort));
+		var endpoint = new UriBuilder("mongodb", Hostname, GetMappedPublicPort(MongoDbBuilder.MONGO_DB_PORT));
 		endpoint.UserName = Uri.EscapeDataString(_configuration.Username);
 		endpoint.Password = Uri.EscapeDataString(_configuration.Password);
 		endpoint.Query = "?directConnection=true";
@@ -83,7 +83,7 @@ public sealed class MongoDbContainer : DockerContainer
 		var mongoDbShellFilePath = await GetMongoDbShellFilePathAsync(ct)
 			.ConfigureAwait(false);
 
-		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FileMode644, ct: ct)
+		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
 
 		var command = new[]

@@ -22,6 +22,6 @@ public sealed class VaultContainer : DockerContainer
 	/// <returns>The Vault base address.</returns>
 	public string GetBaseAddress()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(VaultBuilder.VaultPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(VaultBuilder.VAULT_PORT)).ToString();
 	}
 }

@@ -7,7 +7,7 @@ namespace GoldBull.Berth.Tests.Unit;
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
 public sealed class WaitUntilHttpRequestIsSucceededTest : IClassFixture<WaitUntilHttpRequestIsSucceededTest.HttpFixture>
 {
-	private const ushort HttpPort = 80;
+	private const ushort HTTP_PORT = 80;
 
 	private readonly IContainer _container;
 
@@ -22,7 +22,7 @@ public sealed class WaitUntilHttpRequestIsSucceededTest : IClassFixture<WaitUnti
 		= new TheoryData<HttpWaitStrategy>
 		{
 			new HttpWaitStrategy(),
-			new HttpWaitStrategy().ForPort(HttpPort),
+			new HttpWaitStrategy().ForPort(HTTP_PORT),
 			new HttpWaitStrategy().ForStatusCode(HttpStatusCode.OK),
 			new HttpWaitStrategy().ForStatusCodeMatching(statusCode => HttpStatusCode.OK.Equals(statusCode)),
 			new HttpWaitStrategy().ForResponseMessageMatching(response => Task.FromResult(response.IsSuccessStatusCode)),
@@ -146,9 +146,9 @@ public sealed class WaitUntilHttpRequestIsSucceededTest : IClassFixture<WaitUnti
 	{
 		public IContainer Container { get; } = new ContainerBuilder(CommonImages.Socat)
 			.WithCommand("-v")
-			.WithCommand($"TCP-LISTEN:{HttpPort},crlf,reuseaddr,fork")
+			.WithCommand($"TCP-LISTEN:{HTTP_PORT},crlf,reuseaddr,fork")
 			.WithCommand("SYSTEM:'while read line; do [ -z \"$line\" ] && break; done; printf \"HTTP/1.1 200 OK\\nContent-Length: 0\\n\\n\"'")
-			.WithPortBinding(HttpPort, true)
+			.WithPortBinding(HTTP_PORT, true)
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request))
 			.Build();
 

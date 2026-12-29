@@ -5,17 +5,18 @@ namespace GoldBull.Berth.Modules.BigQuery;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class BigQueryBuilder : ContainerBuilder<BigQueryBuilder, BigQueryContainer, BigQueryConfiguration>
 {
 	/// <summary>
 	/// The port of the REST API in the container.
 	/// </summary>
-	public const ushort BigQueryPort = 9050;
+	public const ushort BIG_QUERY_PORT = 9050;
 
 	/// <summary>
 	/// The project of the emulator unless another one is set.
 	/// </summary>
-	public const string DefaultProjectId = "default";
+	public const string DEFAULT_PROJECT_ID = "default";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="BigQueryBuilder" /> class.
@@ -84,8 +85,8 @@ public sealed class BigQueryBuilder : ContainerBuilder<BigQueryBuilder, BigQuery
 	protected override BigQueryBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(BigQueryPort, true)
-			.WithProject(DefaultProjectId)
+			.WithPortBinding(BIG_QUERY_PORT, true)
+			.WithProject(DEFAULT_PROJECT_ID)
 			.WithConnectionStringProvider(() => new BigQueryConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("(?s).*listening.*$"));
 	}

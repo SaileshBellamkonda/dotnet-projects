@@ -9,12 +9,12 @@ namespace GoldBull.Berth.Networking;
 internal sealed class WindowsFirewall(ICliRunner runner)
 {
 	/// <summary>The first port a relay may listen on.</summary>
-	public const int FirstPort = 42800;
+	public const int FIRST_PORT = 42800;
 
 	/// <summary>How many ports the relays share.</summary>
-	public const int PortCount = 100;
+	public const int PORT_COUNT = 100;
 
-	private const string Executable = "powershell.exe";
+	private const string EXECUTABLE = "powershell.exe";
 
 	/// <summary>
 	/// Adds the inbound allow rule of a NAT subnet unless it exists: TCP, from that subnet, to the gateway address of the
@@ -34,19 +34,19 @@ internal sealed class WindowsFirewall(ICliRunner runner)
 
 		// Both values are parsed addresses, so neither can add to the command.
 		string name = string.Create(CultureInfo.InvariantCulture, $"GoldBull.Berth-NAT-{subnet.BaseAddress}-{subnet.PrefixLength}");
-		string add = string.Create(CultureInfo.InvariantCulture, $"New-NetFirewallRule -Name '{name}' -DisplayName '{name}' -Direction Inbound -Action Allow -Protocol TCP -LocalAddress {gateway} -RemoteAddress {subnet} -LocalPort {FirstPort}-{FirstPort + PortCount - 1}");
+		string add = string.Create(CultureInfo.InvariantCulture, $"New-NetFirewallRule -Name '{name}' -DisplayName '{name}' -Direction Inbound -Action Allow -Protocol TCP -LocalAddress {gateway} -RemoteAddress {subnet} -LocalPort {FIRST_PORT}-{FIRST_PORT + PORT_COUNT - 1}");
 		string script = $"$ErrorActionPreference='Stop'; if (-not (Get-NetFirewallRule -Name '{name}' -ErrorAction SilentlyContinue)) {{ {add} | Out-Null }}";
 
 		CliResult result;
 
 		try
 		{
-			result = await runner.CaptureAsync(new CliCommand(Executable, ["-NoProfile", "-NonInteractive", "-Command", script]), cancellationToken)
+			result = await runner.CaptureAsync(new CliCommand(EXECUTABLE, ["-NoProfile", "-NonInteractive", "-Command", script]), cancellationToken)
 				.ConfigureAwait(false);
 		}
 		catch (Win32Exception exception)
 		{
-			throw new InvalidOperationException(Explain(add, $"{Executable} could not be started."), exception);
+			throw new InvalidOperationException(Explain(add, $"{EXECUTABLE} could not be started."), exception);
 		}
 
 		if (result.ExitCode != 0)

@@ -4,10 +4,10 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>8123</c> (see <see cref="F:GoldBull.Berth.Modules.ClickHouse.ClickHouseBuilder.HttpPort" />)</description>
+		<description>Port: <c>8123</c> (see <see cref="F:GoldBull.Berth.Modules.ClickHouse.ClickHouseBuilder.HTTP_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>9000</c> (see <see cref="F:GoldBull.Berth.Modules.ClickHouse.ClickHouseBuilder.NativePort" />)</description>
+		<description>Port: <c>9000</c> (see <see cref="F:GoldBull.Berth.Modules.ClickHouse.ClickHouseBuilder.NATIVE_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Environment variable: <c>CLICKHOUSE_DB=default</c> (see <see cref="M:GoldBull.Berth.Modules.ClickHouse.ClickHouseBuilder.WithDatabase(System.String)" />)</description>

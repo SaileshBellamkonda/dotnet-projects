@@ -47,9 +47,9 @@ internal static class ComposeSettings
 			parameters.Labels[name] = value;
 		}
 
-		parameters.Labels[ComposeContainer.ComposeProjectLabel] = plan.Project;
-		parameters.Labels[ComposeContainer.ComposeServiceLabel] = service.Name;
-		parameters.Labels[ComposeContainer.ComposeContainerNumberLabel] = plan.Instance.ToString(CultureInfo.InvariantCulture);
+		parameters.Labels[ComposeContainer.COMPOSE_PROJECT_LABEL] = plan.Project;
+		parameters.Labels[ComposeContainer.COMPOSE_SERVICE_LABEL] = service.Name;
+		parameters.Labels[ComposeContainer.COMPOSE_CONTAINER_NUMBER_LABEL] = plan.Instance.ToString(CultureInfo.InvariantCulture);
 
 		parameters.HostConfig ??= new HostConfig();
 
@@ -91,7 +91,7 @@ internal static class ComposeSettings
 		ArgumentNullException.ThrowIfNull(services);
 		ArgumentNullException.ThrowIfNull(runtime);
 
-		if (runtime.Name != WslcRuntime.RuntimeName)
+		if (runtime.Name != WslcRuntime.RUNTIME_NAME)
 		{
 			return runtime.Name;
 		}

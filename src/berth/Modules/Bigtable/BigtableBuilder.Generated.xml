@@ -4,7 +4,7 @@
 		<para>The builder applies the following default configuration:</para>
 		<list type="bullet">
 			<item>
-				<description>Port: <c>9000</c> (see <see cref="F:GoldBull.Berth.Modules.Bigtable.BigtableBuilder.BigtablePort" />)</description>
+				<description>Port: <c>9000</c> (see <see cref="F:GoldBull.Berth.Modules.Bigtable.BigtableBuilder.BIGTABLE_PORT" />)</description>
 			</item>
 			<item>
 				<description>Entrypoint: <c>gcloud</c></description>

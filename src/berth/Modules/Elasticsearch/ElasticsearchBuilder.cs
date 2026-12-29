@@ -5,47 +5,48 @@ namespace GoldBull.Berth.Modules.Elasticsearch;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class ElasticsearchBuilder : ContainerBuilder<ElasticsearchBuilder, ElasticsearchContainer, ElasticsearchConfiguration>
 {
 	/// <summary>
 	/// The directory in the container that holds additional JVM options.
 	/// </summary>
-	public const string ElasticsearchVmOptionsDirectoryPath = "/usr/share/elasticsearch/config/jvm.options.d/";
+	public const string ELASTICSEARCH_VM_OPTIONS_DIRECTORY_PATH = "/usr/share/elasticsearch/config/jvm.options.d/";
 
 	/// <summary>
 	/// The name of the file that sets the default heap size.
 	/// </summary>
-	public const string ElasticsearchDefaultMemoryVmOptionFileName = "elasticsearch-default-memory-vm.options";
+	public const string ELASTICSEARCH_DEFAULT_MEMORY_VM_OPTION_FILE_NAME = "elasticsearch-default-memory-vm.options";
 
 	/// <summary>
 	/// The path in the container of the file that sets the default heap size.
 	/// </summary>
-	public const string ElasticsearchDefaultMemoryVmOptionFilePath = ElasticsearchVmOptionsDirectoryPath + ElasticsearchDefaultMemoryVmOptionFileName;
+	public const string ELASTICSEARCH_DEFAULT_MEMORY_VM_OPTION_FILE_PATH = ELASTICSEARCH_VM_OPTIONS_DIRECTORY_PATH + ELASTICSEARCH_DEFAULT_MEMORY_VM_OPTION_FILE_NAME;
 
 	/// <summary>
 	/// The path in the container of the certificate authority of the HTTP interface.
 	/// </summary>
-	public const string ElasticsearchHttpCaCertificateFilePath = "/usr/share/elasticsearch/config/certs/http_ca.crt";
+	public const string ELASTICSEARCH_HTTP_CA_CERTIFICATE_FILE_PATH = "/usr/share/elasticsearch/config/certs/http_ca.crt";
 
 	/// <summary>
 	/// The port that the server listens on for HTTP requests in the container.
 	/// </summary>
-	public const ushort ElasticsearchHttpsPort = 9200;
+	public const ushort ELASTICSEARCH_HTTPS_PORT = 9200;
 
 	/// <summary>
 	/// The port that the server listens on for the transport protocol in the container.
 	/// </summary>
-	public const ushort ElasticsearchTcpPort = 9300;
+	public const ushort ELASTICSEARCH_TCP_PORT = 9300;
 
 	/// <summary>
 	/// The name of the built-in administrator.
 	/// </summary>
-	public const string DefaultUsername = "elastic";
+	public const string DEFAULT_USERNAME = "elastic";
 
 	/// <summary>
 	/// The password that is set when none is set.
 	/// </summary>
-	public const string DefaultPassword = "elastic";
+	public const string DEFAULT_PASSWORD = "elastic";
 
 	private static readonly byte[] DefaultMemoryVmOption = Encoding.Default.GetBytes(string.Join("\n", "-Xms2147483648", "-Xmx2147483648"));
 
@@ -122,13 +123,13 @@ public sealed class ElasticsearchBuilder : ContainerBuilder<ElasticsearchBuilder
 	protected override ElasticsearchBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(ElasticsearchHttpsPort, true)
-			.WithPortBinding(ElasticsearchTcpPort, true)
-			.WithUsername(DefaultUsername)
-			.WithPassword(DefaultPassword)
+			.WithPortBinding(ELASTICSEARCH_HTTPS_PORT, true)
+			.WithPortBinding(ELASTICSEARCH_TCP_PORT, true)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
 			.WithEnvironment("discovery.type", "single-node")
 			.WithEnvironment("ingest.geoip.downloader.enabled", "false")
-			.WithResourceMapping(DefaultMemoryVmOption, FilePath.Of(ElasticsearchDefaultMemoryVmOptionFilePath))
+			.WithResourceMapping(DefaultMemoryVmOption, FilePath.Of(ELASTICSEARCH_DEFAULT_MEMORY_VM_OPTION_FILE_PATH))
 			.WithConnectionStringProvider(() => new ElasticsearchConnectionStringProvider());
 	}
 
@@ -273,7 +274,7 @@ public sealed class ElasticsearchBuilder : ContainerBuilder<ElasticsearchBuilder
 			return new HttpWaitStrategy()
 				.UsingHttpMessageHandler(httpMessageHandler)
 				.UsingTls(_tlsEnabled)
-				.ForPort(ElasticsearchHttpsPort)
+				.ForPort(ELASTICSEARCH_HTTPS_PORT)
 				.WithHeader("Authorization", "Basic " + _authToken);
 		}
 	}

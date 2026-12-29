@@ -5,12 +5,13 @@ namespace GoldBull.Berth.Modules.Bigtable;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class BigtableBuilder : ContainerBuilder<BigtableBuilder, BigtableContainer, BigtableConfiguration>
 {
 	/// <summary>
 	/// The port of the emulator in the container.
 	/// </summary>
-	public const ushort BigtablePort = 9000;
+	public const ushort BIGTABLE_PORT = 9000;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="BigtableBuilder" /> class.
@@ -69,9 +70,9 @@ public sealed class BigtableBuilder : ContainerBuilder<BigtableBuilder, Bigtable
 	protected override BigtableBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(BigtablePort, true)
+			.WithPortBinding(BIGTABLE_PORT, true)
 			.WithEntrypoint("gcloud")
-			.WithCommand("beta", "emulators", "bigtable", "start", "--host-port", "0.0.0.0:" + BigtablePort)
+			.WithCommand("beta", "emulators", "bigtable", "start", "--host-port", "0.0.0.0:" + BIGTABLE_PORT)
 			.WithConnectionStringProvider(() => new BigtableConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("(?s).*running.*$"));
 	}

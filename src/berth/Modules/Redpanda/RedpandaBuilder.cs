@@ -5,22 +5,23 @@ namespace GoldBull.Berth.Modules.Redpanda;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class RedpandaBuilder : ContainerBuilder<RedpandaBuilder, RedpandaContainer, RedpandaConfiguration>
 {
 	/// <summary>
 	/// The port of the Kafka API for clients on the host.
 	/// </summary>
-	public const ushort RedpandaPort = 9092;
+	public const ushort REDPANDA_PORT = 9092;
 
 	/// <summary>
 	/// The port of the schema registry in the container.
 	/// </summary>
-	public const ushort SchemaRegistryPort = 8081;
+	public const ushort SCHEMA_REGISTRY_PORT = 8081;
 
 	/// <summary>
 	/// The path of the startup script in the container.
 	/// </summary>
-	public const string StartupScriptFilePath = "/gb-berth.sh";
+	public const string STARTUP_SCRIPT_FILE_PATH = "/gb-berth.sh";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="RedpandaBuilder" /> class.
@@ -79,8 +80,8 @@ public sealed class RedpandaBuilder : ContainerBuilder<RedpandaBuilder, Redpanda
 	protected override RedpandaBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(SchemaRegistryPort, true)
-			.WithPortBinding(RedpandaPort, true)
+			.WithPortBinding(SCHEMA_REGISTRY_PORT, true)
+			.WithPortBinding(REDPANDA_PORT, true)
 			.WithConnectionStringProvider(() => new RedpandaConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Started Kafka API server"))
 			.WithStartupScript(container =>
@@ -94,7 +95,7 @@ public sealed class RedpandaBuilder : ContainerBuilder<RedpandaBuilder, Redpanda
 				startupScript.Append("--smp 1 ");
 				startupScript.Append("--memory 1G ");
 				startupScript.Append("--kafka-addr PLAINTEXT://0.0.0.0:29092,OUTSIDE://0.0.0.0:9092 ");
-				startupScript.Append("--advertise-kafka-addr PLAINTEXT://127.0.0.1:29092,OUTSIDE://" + container.Hostname + ":" + container.GetMappedPublicPort(RedpandaPort));
+				startupScript.Append("--advertise-kafka-addr PLAINTEXT://127.0.0.1:29092,OUTSIDE://" + container.Hostname + ":" + container.GetMappedPublicPort(REDPANDA_PORT));
 				return startupScript.ToString();
 			});
 	}

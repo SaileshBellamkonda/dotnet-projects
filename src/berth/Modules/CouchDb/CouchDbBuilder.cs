@@ -5,22 +5,23 @@ namespace GoldBull.Berth.Modules.CouchDb;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class CouchDbBuilder : ContainerBuilder<CouchDbBuilder, CouchDbContainer, CouchDbConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
-	public const ushort CouchDbPort = 5984;
+	public const ushort COUCH_DB_PORT = 5984;
 
 	/// <summary>
 	/// The username unless another one is set.
 	/// </summary>
-	public const string DefaultUsername = "couchdb";
+	public const string DEFAULT_USERNAME = "couchdb";
 
 	/// <summary>
 	/// The password unless another one is set.
 	/// </summary>
-	public const string DefaultPassword = "couchdb";
+	public const string DEFAULT_PASSWORD = "couchdb";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="CouchDbBuilder" /> class.
@@ -107,12 +108,12 @@ public sealed class CouchDbBuilder : ContainerBuilder<CouchDbBuilder, CouchDbCon
 	protected override CouchDbBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(CouchDbPort, true)
-			.WithUsername(DefaultUsername)
-			.WithPassword(DefaultPassword)
+			.WithPortBinding(COUCH_DB_PORT, true)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new CouchDbConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPath("/").ForPort(CouchDbPort)));
+				request.ForPath("/").ForPort(COUCH_DB_PORT)));
 	}
 
 	/// <inheritdoc />

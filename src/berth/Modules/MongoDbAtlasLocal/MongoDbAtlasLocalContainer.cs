@@ -7,7 +7,7 @@ namespace GoldBull.Berth.Modules.MongoDbAtlasLocal;
 [PublicAPI]
 public sealed class MongoDbAtlasLocalContainer : DockerContainer
 {
-	private const string MongoDbShellFilePath = "mongosh";
+	private const string MONGO_DB_SHELL_FILE_PATH = "mongosh";
 
 	private readonly MongoDbAtlasLocalConfiguration _configuration;
 
@@ -28,7 +28,7 @@ public sealed class MongoDbAtlasLocalContainer : DockerContainer
 	public string GetConnectionString()
 	{
 		// The MongoDb documentation recommends to use percent-encoding for username and password: https://www.mongodb.com/docs/manual/reference/connection-string/.
-		var endpoint = new UriBuilder("mongodb", Hostname, GetMappedPublicPort(MongoDbAtlasLocalBuilder.MongoDbAtlasLocalPort));
+		var endpoint = new UriBuilder("mongodb", Hostname, GetMappedPublicPort(MongoDbAtlasLocalBuilder.MONGO_DB_ATLAS_LOCAL_PORT));
 		endpoint.UserName = Uri.EscapeDataString(_configuration.Username);
 		endpoint.Password = Uri.EscapeDataString(_configuration.Password);
 		endpoint.Query = "directConnection=true";
@@ -62,12 +62,12 @@ public sealed class MongoDbAtlasLocalContainer : DockerContainer
 
 		var scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
 
-		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FileMode644, ct: ct)
+		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
 
 		var command = new[]
 		{
-			MongoDbShellFilePath,
+			MONGO_DB_SHELL_FILE_PATH,
 			"--username", _configuration.Username,
 			"--password", _configuration.Password,
 			"--quiet",

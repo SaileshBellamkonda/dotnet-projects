@@ -11,10 +11,10 @@ internal sealed class JsonIgnoreRuntimeResourceLabels : JsonOrderedKeysConverter
 {
 	private static readonly HashSet<string> IgnoreLabels = new HashSet<string>
 	{
-		ResourceCleanup.CleanupSessionLabel,
-		ResourceCleanup.SessionOwnerLabel,
-		BerthClient.BerthVersionLabel,
-		BerthClient.BerthSessionIdLabel,
+		ResourceCleanup.CLEANUP_SESSION_LABEL,
+		ResourceCleanup.SESSION_OWNER_LABEL,
+		BerthClient.BERTH_VERSION_LABEL,
+		BerthClient.BERTH_SESSION_ID_LABEL,
 	};
 
 	public override void Write(Utf8JsonWriter writer, IReadOnlyDictionary<string, string> value, JsonSerializerOptions options)

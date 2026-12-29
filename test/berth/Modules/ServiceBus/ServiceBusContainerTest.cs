@@ -130,7 +130,7 @@ public abstract class ServiceBusContainerTest : IAsyncLifetime
 				.Build();
 		}
 
-		public static string DatabaseNetworkAlias => ServiceBusBuilder.DatabaseNetworkAlias;
+		public static string DatabaseNetworkAlias => ServiceBusBuilder.DATABASE_NETWORK_ALIAS;
 
 		public INetwork Network { get; }
 

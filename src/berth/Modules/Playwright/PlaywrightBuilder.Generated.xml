@@ -4,7 +4,7 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>8080</c> (see <see cref="F:GoldBull.Berth.Modules.Playwright.PlaywrightBuilder.PlaywrightPort" />)</description>
+		<description>Port: <c>8080</c> (see <see cref="F:GoldBull.Berth.Modules.Playwright.PlaywrightBuilder.PLAYWRIGHT_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Entrypoint: <c>/bin/sh -c</c></description>

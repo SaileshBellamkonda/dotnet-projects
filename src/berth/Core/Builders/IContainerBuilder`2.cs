@@ -275,7 +275,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// <param name="fileMode">The POSIX file mode permission.</param>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 	[PublicAPI]
-	TBuilderEntity WithResourceMapping(byte[] resourceContent, FileInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644);
+	TBuilderEntity WithResourceMapping(byte[] resourceContent, FileInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644);
 
 	/// <summary>
 	/// Copies the byte array content to the created container before it starts.
@@ -295,7 +295,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// </example>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 	[PublicAPI]
-	TBuilderEntity WithResourceMapping(byte[] resourceContent, FilePath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644);
+	TBuilderEntity WithResourceMapping(byte[] resourceContent, FilePath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644);
 
 	/// <summary>
 	/// Copies a test host directory or file to the container before it starts.
@@ -307,7 +307,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// <param name="fileMode">The POSIX file mode permission.</param>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 	[PublicAPI]
-	TBuilderEntity WithResourceMapping(DirectoryInfo source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644);
+	TBuilderEntity WithResourceMapping(DirectoryInfo source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644);
 
 	/// <summary>
 	/// Copies a test host directory or file to the container before it starts.
@@ -327,7 +327,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// </example>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 	[PublicAPI]
-	TBuilderEntity WithResourceMapping(DirectoryPath source, DirectoryPath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644);
+	TBuilderEntity WithResourceMapping(DirectoryPath source, DirectoryPath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644);
 
 	/// <summary>
 	/// Copies a test host directory or file to the given directory in the container before it starts.
@@ -339,7 +339,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// <param name="fileMode">The POSIX file mode permission.</param>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 	[PublicAPI]
-	TBuilderEntity WithResourceMapping(FileInfo source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644);
+	TBuilderEntity WithResourceMapping(FileInfo source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644);
 
 	/// <summary>
 	/// Copies a test host directory or file to the given directory in the container before it starts.
@@ -359,7 +359,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// </example>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 	[PublicAPI]
-	TBuilderEntity WithResourceMapping(FilePath source, DirectoryPath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644);
+	TBuilderEntity WithResourceMapping(FilePath source, DirectoryPath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644);
 
 	/// <summary>
 	/// Copies a test host file to the container before it starts.
@@ -371,7 +371,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// <param name="fileMode">The POSIX file mode permission.</param>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 	[PublicAPI]
-	TBuilderEntity WithResourceMapping(FileInfo source, FileInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644);
+	TBuilderEntity WithResourceMapping(FileInfo source, FileInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644);
 
 	/// <summary>
 	/// Copies a test host file to the container before it starts.
@@ -391,7 +391,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// </example>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 	[PublicAPI]
-	TBuilderEntity WithResourceMapping(FilePath source, FilePath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644);
+	TBuilderEntity WithResourceMapping(FilePath source, FilePath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644);
 
 	/// <summary>
 	/// Copies a file from a URL to the container before it starts.
@@ -413,7 +413,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// <param name="fileMode">The POSIX file mode permission.</param>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 	[PublicAPI]
-	TBuilderEntity WithResourceMapping(Uri source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644);
+	TBuilderEntity WithResourceMapping(Uri source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644);
 
 	/// <summary>
 	/// Copies a file from a URL to the container before it starts.
@@ -446,7 +446,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// </example>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 	[PublicAPI]
-	TBuilderEntity WithResourceMapping(Uri source, DirectoryPath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644);
+	TBuilderEntity WithResourceMapping(Uri source, DirectoryPath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644);
 
 	/// <summary>
 	/// Copies a file from a URL to the container before it starts.
@@ -465,7 +465,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// <param name="fileMode">The POSIX file mode permission.</param>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 	[PublicAPI]
-	TBuilderEntity WithResourceMapping(Uri source, FileInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644);
+	TBuilderEntity WithResourceMapping(Uri source, FileInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644);
 
 	/// <summary>
 	/// Copies a file from a URL to the container before it starts.
@@ -492,7 +492,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// </example>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 	[PublicAPI]
-	TBuilderEntity WithResourceMapping(Uri source, FilePath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644);
+	TBuilderEntity WithResourceMapping(Uri source, FilePath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644);
 
 	/// <summary>
 	/// Assigns the mount configuration to manage data in the container.

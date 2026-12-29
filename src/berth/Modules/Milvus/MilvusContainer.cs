@@ -22,6 +22,6 @@ public sealed class MilvusContainer : DockerContainer
 	/// <returns>The Milvus endpoint.</returns>
 	public Uri GetEndpoint()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(MilvusBuilder.MilvusGrpcPort)).Uri;
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(MilvusBuilder.MILVUS_GRPC_PORT)).Uri;
 	}
 }

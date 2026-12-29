@@ -12,8 +12,8 @@ await floci.StartAsync(cancellationToken);
 string serviceUrl = floci.GetConnectionString();
 ```
 
-`GetConnectionString` returns the service URL for the AWS SDK. `FlociBuilder.AccessKey`, `FlociBuilder.SecretKey` and
-`FlociBuilder.Region` hold values for a client. The package needs a
+`GetConnectionString` returns the service URL for the AWS SDK. `FlociBuilder.ACCESS_KEY`, `FlociBuilder.SECRET_KEY` and
+`FlociBuilder.REGION` hold values for a client. The package needs a
 [container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 **Licence:** the image is not covered by the licence of this package. The Floci source of version 1.5.13 is published

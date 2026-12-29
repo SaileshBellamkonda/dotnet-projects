@@ -195,7 +195,7 @@ public sealed class BuildKitImageFromDockerfileTest
 		// Then
 		Assert.Equal(buildArgumentValue, imageInspectResponse.Config!.Labels!["gb.berth.magic-number"]);
 		Assert.Equal(bool.TrueString.ToLowerInvariant(), imageInspectResponse.Config.Labels["gb.berth.buildkit"]);
-		Assert.Contains(ResourceCleanup.CleanupSessionLabel, imageInspectResponse.Config.Labels.Keys);
+		Assert.Contains(ResourceCleanup.CLEANUP_SESSION_LABEL, imageInspectResponse.Config.Labels.Keys);
 	}
 
 	[Fact]

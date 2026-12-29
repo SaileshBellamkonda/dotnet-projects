@@ -4,7 +4,7 @@
 		<para>The builder applies the following default configuration:</para>
 		<list type="bullet">
 			<item>
-				<description>Port: <c>5984</c> (see <see cref="F:GoldBull.Berth.Modules.CouchDb.CouchDbBuilder.CouchDbPort" />)</description>
+				<description>Port: <c>5984</c> (see <see cref="F:GoldBull.Berth.Modules.CouchDb.CouchDbBuilder.COUCH_DB_PORT" />)</description>
 			</item>
 			<item>
 				<description>Environment variable: <c>COUCHDB_USER=couchdb</c> (see <see cref="M:GoldBull.Berth.Modules.CouchDb.CouchDbBuilder.WithUsername(System.String)" />)</description>

@@ -27,7 +27,7 @@ public sealed class K3sContainer : DockerContainer
 
 		var kubeconfig = Encoding.Default.GetString(kubeconfigBytes);
 
-		var server = new UriBuilder(Uri.UriSchemeHttps, Hostname, GetMappedPublicPort(K3sBuilder.KubeSecurePort)).ToString();
+		var server = new UriBuilder(Uri.UriSchemeHttps, Hostname, GetMappedPublicPort(K3sBuilder.KUBE_SECURE_PORT)).ToString();
 
 		return RegexPatterns.KubeconfigServer().Replace(kubeconfig, "server: " + server);
 	}

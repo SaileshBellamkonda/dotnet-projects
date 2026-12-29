@@ -5,12 +5,13 @@ namespace GoldBull.Berth.Modules.Ollama;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class OllamaBuilder : ContainerBuilder<OllamaBuilder, OllamaContainer, OllamaConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
-	public const ushort OllamaPort = 11434;
+	public const ushort OLLAMA_PORT = 11434;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="OllamaBuilder" /> class.
@@ -69,10 +70,10 @@ public sealed class OllamaBuilder : ContainerBuilder<OllamaBuilder, OllamaContai
 	protected override OllamaBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(OllamaPort, true)
+			.WithPortBinding(OLLAMA_PORT, true)
 			.WithConnectionStringProvider(() => new OllamaConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPath("/api/version").ForPort(OllamaPort)));
+				request.ForPath("/api/version").ForPort(OLLAMA_PORT)));
 	}
 
 	/// <inheritdoc />

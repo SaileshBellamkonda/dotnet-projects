@@ -18,12 +18,12 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 	/// <summary>
 	/// The directory inside the Docker CLI container that contains the build context.
 	/// </summary>
-	private const string ContextDirectoryPath = "/gb-berth/context";
+	private const string CONTEXT_DIRECTORY_PATH = "/gb-berth/context";
 
 	/// <summary>
 	/// The tar archive inside the Docker CLI container that contains the build context.
 	/// </summary>
-	private const string ContextArchiveFilePath = "/gb-berth/context.tar";
+	private const string CONTEXT_ARCHIVE_FILE_PATH = "/gb-berth/context.tar";
 
 	private static readonly string[] BuildCommand = { "docker", "buildx", "build", "--load", "--progress", "plain" };
 
@@ -150,7 +150,7 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 	/// </remarks>
 	public ImageBuildParameters GetBuildParameters(IBuildKitImageFromDockerfileConfiguration configuration)
 	{
-		var dockerfileFilePath = string.Join("/", ContextDirectoryPath, Unix.Instance.NormalizePath(configuration.Dockerfile));
+		var dockerfileFilePath = string.Join("/", CONTEXT_DIRECTORY_PATH, Unix.Instance.NormalizePath(configuration.Dockerfile));
 
 		var buildParameters = new ImageBuildParameters
 		{
@@ -271,7 +271,7 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 			buildCommand.Add($"{ssh.Key}={string.Join(",", ssh.Value)}");
 		}
 
-		buildCommand.Add(ContextDirectoryPath);
+		buildCommand.Add(CONTEXT_DIRECTORY_PATH);
 
 		return buildCommand;
 	}
@@ -296,7 +296,7 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 			.WithEntrypoint("/bin/sh", "-c")
 			.WithCommand("trap 'exit 0' TERM; sleep infinity & wait $!")
 			.WithMount(new UnixSocketMount(RuntimeProvider.Get(configuration.Runtime).EngineEndpoint))
-			.WithResourceMapping(FilePath.Of(contextArchiveFilePath), FilePath.Of(ContextArchiveFilePath));
+			.WithResourceMapping(FilePath.Of(contextArchiveFilePath), FilePath.Of(CONTEXT_ARCHIVE_FILE_PATH));
 
 		// Bind-mount the SSH agent sockets and private keys, keeping the path they have
 		// on the test host. The Docker daemon resolves the mount source, which is the
@@ -341,7 +341,7 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 	/// <returns>Task that completes when the build context has been extracted.</returns>
 	private static async Task ExtractContextAsync(IContainer cliContainer, CancellationToken ct = default)
 	{
-		var extractContextCommand = new[] { "/bin/sh", "-c", $"mkdir -p '{ContextDirectoryPath}' && tar -xf '{ContextArchiveFilePath}' -C '{ContextDirectoryPath}' && rm '{ContextArchiveFilePath}'" };
+		var extractContextCommand = new[] { "/bin/sh", "-c", $"mkdir -p '{CONTEXT_DIRECTORY_PATH}' && tar -xf '{CONTEXT_ARCHIVE_FILE_PATH}' -C '{CONTEXT_DIRECTORY_PATH}' && rm '{CONTEXT_ARCHIVE_FILE_PATH}'" };
 
 		_ = await cliContainer.ExecAsync(extractContextCommand, ct)
 			.ThrowOnFailure()

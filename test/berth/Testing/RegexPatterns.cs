@@ -11,8 +11,8 @@ internal static partial class RegexPatterns
 	/// <summary>
 	/// The pattern that matches a Dockerfile <c>FROM</c> instruction.
 	/// </summary>
-	private const string DockerfileFromLinePattern = "^FROM\\s+(?<arg>--\\S+\\s)*(?<image>\\S+).*";
+	private const string DOCKERFILE_FROM_LINE_PATTERN = "^FROM\\s+(?<arg>--\\S+\\s)*(?<image>\\S+).*";
 
-	[GeneratedRegex(DockerfileFromLinePattern, RegexOptions.IgnoreCase)]
+	[GeneratedRegex(DOCKERFILE_FROM_LINE_PATTERN, RegexOptions.IgnoreCase)]
 	public static partial Regex DockerfileFromLine();
 }

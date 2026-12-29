@@ -5,45 +5,46 @@ namespace GoldBull.Berth.Modules.PostgreSql;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class PostgreSqlBuilder : ContainerBuilder<PostgreSqlBuilder, PostgreSqlContainer, PostgreSqlConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
-	public const ushort PostgreSqlPort = 5432;
+	public const ushort POSTGRESQL_PORT = 5432;
 
 	/// <summary>
 	/// The database that is created when none is set.
 	/// </summary>
-	public const string DefaultDatabase = "postgres";
+	public const string DEFAULT_DATABASE = "postgres";
 
 	/// <summary>
 	/// The user that is created when none is set.
 	/// </summary>
-	public const string DefaultUsername = "postgres";
+	public const string DEFAULT_USERNAME = "postgres";
 
 	/// <summary>
 	/// The password that is set when none is set.
 	/// </summary>
-	public const string DefaultPassword = "postgres";
+	public const string DEFAULT_PASSWORD = "postgres";
 
-	private const string MappedCertificateDirectoryPath = "/etc/ssl/postgresql";
+	private const string MAPPED_CERTIFICATE_DIRECTORY_PATH = "/etc/ssl/postgresql";
 
-	private const string MappedCertificateFilePath = MappedCertificateDirectoryPath + "/server.crt";
+	private const string MAPPED_CERTIFICATE_FILE_PATH = MAPPED_CERTIFICATE_DIRECTORY_PATH + "/server.crt";
 
-	private const string MappedCertificateKeyFilePath = MappedCertificateDirectoryPath + "/server.key";
+	private const string MAPPED_CERTIFICATE_KEY_FILE_PATH = MAPPED_CERTIFICATE_DIRECTORY_PATH + "/server.key";
 
-	private const string MappedCaCertificateFilePath = MappedCertificateDirectoryPath + "/root.crt";
+	private const string MAPPED_CA_CERTIFICATE_FILE_PATH = MAPPED_CERTIFICATE_DIRECTORY_PATH + "/root.crt";
 
-	private const string CertificateDirectoryPath = "/var/run/postgresql/ssl";
+	private const string CERTIFICATE_DIRECTORY_PATH = "/var/run/postgresql/ssl";
 
-	private const string CertificateFilePath = CertificateDirectoryPath + "/server.crt";
+	private const string CERTIFICATE_FILE_PATH = CERTIFICATE_DIRECTORY_PATH + "/server.crt";
 
-	private const string CertificateKeyFilePath = CertificateDirectoryPath + "/server.key";
+	private const string CERTIFICATE_KEY_FILE_PATH = CERTIFICATE_DIRECTORY_PATH + "/server.key";
 
-	private const string CaCertificateFilePath = CertificateDirectoryPath + "/root.crt";
+	private const string CA_CERTIFICATE_FILE_PATH = CERTIFICATE_DIRECTORY_PATH + "/root.crt";
 
-	private const string SslEntrypointScript = "install -d " + CertificateDirectoryPath + "; install -m 600 " + MappedCertificateDirectoryPath + "/* " + CertificateDirectoryPath + "; if [ \"$(id -u)\" = 0 ]; then chown -R postgres " + CertificateDirectoryPath + "; fi; exec docker-entrypoint.sh \"$@\"";
+	private const string SSL_ENTRYPOINT_SCRIPT = "install -d " + CERTIFICATE_DIRECTORY_PATH + "; install -m 600 " + MAPPED_CERTIFICATE_DIRECTORY_PATH + "/* " + CERTIFICATE_DIRECTORY_PATH + "; if [ \"$(id -u)\" = 0 ]; then chown -R postgres " + CERTIFICATE_DIRECTORY_PATH + "; fi; exec docker-entrypoint.sh \"$@\"";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="PostgreSqlBuilder" /> class.
@@ -182,18 +183,18 @@ public sealed class PostgreSqlBuilder : ContainerBuilder<PostgreSqlBuilder, Post
 		if (DockerResourceConfiguration.TlsEnabled)
 		{
 			postgreSqlBuilder = postgreSqlBuilder
-				.WithResourceMapping(sslCertificate!.CertificateFilePath, FilePath.Of(MappedCertificateFilePath))
-				.WithResourceMapping(sslCertificate.CertificateKeyFilePath, FilePath.Of(MappedCertificateKeyFilePath))
+				.WithResourceMapping(sslCertificate!.CertificateFilePath, FilePath.Of(MAPPED_CERTIFICATE_FILE_PATH))
+				.WithResourceMapping(sslCertificate.CertificateKeyFilePath, FilePath.Of(MAPPED_CERTIFICATE_KEY_FILE_PATH))
 				.WithCommand("-c", "ssl=on")
-				.WithCommand("-c", "ssl_cert_file=" + CertificateFilePath)
-				.WithCommand("-c", "ssl_key_file=" + CertificateKeyFilePath);
+				.WithCommand("-c", "ssl_cert_file=" + CERTIFICATE_FILE_PATH)
+				.WithCommand("-c", "ssl_key_file=" + CERTIFICATE_KEY_FILE_PATH);
 		}
 
 		if (DockerResourceConfiguration.TlsEnabled && sslCertificate!.CaCertificateFilePath.HasValue)
 		{
 			postgreSqlBuilder = postgreSqlBuilder
-				.WithResourceMapping(sslCertificate.CaCertificateFilePath.Value, FilePath.Of(MappedCaCertificateFilePath))
-				.WithCommand("-c", "ssl_ca_file=" + CaCertificateFilePath);
+				.WithResourceMapping(sslCertificate.CaCertificateFilePath.Value, FilePath.Of(MAPPED_CA_CERTIFICATE_FILE_PATH))
+				.WithCommand("-c", "ssl_ca_file=" + CA_CERTIFICATE_FILE_PATH);
 		}
 
 		if (DockerResourceConfiguration.TlsEnabled && DockerResourceConfiguration.Entrypoint == null)
@@ -208,7 +209,7 @@ public sealed class PostgreSqlBuilder : ContainerBuilder<PostgreSqlBuilder, Post
 			// to, and change the owner if the entrypoint of the image drops
 			// the root privileges.
 			postgreSqlBuilder = postgreSqlBuilder
-				.WithEntrypoint("/bin/sh", "-ec", SslEntrypointScript, "--");
+				.WithEntrypoint("/bin/sh", "-ec", SSL_ENTRYPOINT_SCRIPT, "--");
 		}
 
 		// By default, the base builder waits until the container is running. However, for PostgreSql, a more advanced waiting strategy is necessary that requires access to the configured database and username.
@@ -221,10 +222,10 @@ public sealed class PostgreSqlBuilder : ContainerBuilder<PostgreSqlBuilder, Post
 	protected override PostgreSqlBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(PostgreSqlPort, true)
-			.WithDatabase(DefaultDatabase)
-			.WithUsername(DefaultUsername)
-			.WithPassword(DefaultPassword)
+			.WithPortBinding(POSTGRESQL_PORT, true)
+			.WithDatabase(DEFAULT_DATABASE)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
 			// Disable durability: https://www.postgresql.org/docs/current/non-durability.html.
 			.WithCommand("-c", "fsync=off")
 			.WithCommand("-c", "full_page_writes=off")

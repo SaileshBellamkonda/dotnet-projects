@@ -18,15 +18,15 @@ namespace GoldBull.Berth.Runtimes.Cli;
 /// <c>--exec</c> it names the first four words after that, which say what runs in the distribution.
 /// </para>
 /// </remarks>
-[EventSource(Name = SourceName)]
+[EventSource(Name = SOURCE_NAME)]
 internal sealed class CliEventSource : EventSource
 {
 	/// <summary>
 	/// The name that a listener enables.
 	/// </summary>
-	public const string SourceName = "GoldBull-Berth-Cli";
+	public const string SOURCE_NAME = "GoldBull-Berth-Cli";
 
-	private const int NamedArguments = 3;
+	private const int NAMED_ARGUMENTS = 3;
 
 	private long _commands;
 
@@ -61,16 +61,16 @@ internal sealed class CliEventSource : EventSource
 
 	private static string CommandLine(string executable, IEnumerable<string> arguments)
 	{
-		if (string.Equals(executable, WslCli.Executable, StringComparison.OrdinalIgnoreCase))
+		if (string.Equals(executable, WslCli.EXECUTABLE, StringComparison.OrdinalIgnoreCase))
 		{
-			string[] program = [.. arguments.SkipWhile(static argument => argument != "--exec").Skip(1).Take(NamedArguments + 1)];
+			string[] program = [.. arguments.SkipWhile(static argument => argument != "--exec").Skip(1).Take(NAMED_ARGUMENTS + 1)];
 			if (program.Length > 0)
 			{
 				return string.Join(' ', program.Prepend(executable));
 			}
 		}
 
-		return string.Join(' ', arguments.Take(NamedArguments).Prepend(executable));
+		return string.Join(' ', arguments.Take(NAMED_ARGUMENTS).Prepend(executable));
 	}
 
 	/// <summary>

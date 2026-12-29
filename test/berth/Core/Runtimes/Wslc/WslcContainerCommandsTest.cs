@@ -7,7 +7,7 @@ namespace GoldBull.Berth.Tests.Runtimes.Wslc;
 public sealed class WslcContainerCommandsTest
 {
 	// What a command prints when two uses of the session's channel meet.
-	private const string SessionFailure = "Catastrophic failure\nError code: E_UNEXPECTED";
+	private const string SESSION_FAILURE = "Catastrophic failure\nError code: E_UNEXPECTED";
 
 	/// <summary>
 	/// The simple operations name their command and the container.
@@ -37,7 +37,7 @@ public sealed class WslcContainerCommandsTest
 	[Fact]
 	public async Task StartIsRunAgainAfterAFailureOfTheSession()
 	{
-		FakeCliRunner runner = new(FakeCliRunner.Failure(SessionFailure), FakeCliRunner.Success(Inspection("created")), FakeCliRunner.Success("c\n"));
+		FakeCliRunner runner = new(FakeCliRunner.Failure(SESSION_FAILURE), FakeCliRunner.Success(Inspection("created")), FakeCliRunner.Success("c\n"));
 
 		await new WslcRuntime(runner).Containers.StartAsync("c", TestContext.Current.CancellationToken);
 
@@ -51,7 +51,7 @@ public sealed class WslcContainerCommandsTest
 	[Fact]
 	public async Task StartGivesUpAfterThreeAttempts()
 	{
-		CliResult failed = FakeCliRunner.Failure(SessionFailure);
+		CliResult failed = FakeCliRunner.Failure(SESSION_FAILURE);
 		CliResult created = FakeCliRunner.Success(Inspection("created"));
 		FakeCliRunner runner = new(failed, created, failed, created, failed);
 
@@ -68,7 +68,7 @@ public sealed class WslcContainerCommandsTest
 	[Fact]
 	public async Task StartIsNotRunAgainForAContainerThatRan()
 	{
-		FakeCliRunner runner = new(FakeCliRunner.Failure(SessionFailure), FakeCliRunner.Success(Inspection("exited")));
+		FakeCliRunner runner = new(FakeCliRunner.Failure(SESSION_FAILURE), FakeCliRunner.Success(Inspection("exited")));
 
 		await Assert.ThrowsAsync<Models.DockerApiException>(() => new WslcRuntime(runner).Containers.StartAsync("c", TestContext.Current.CancellationToken));
 

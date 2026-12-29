@@ -4,7 +4,7 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>80</c> (see <see cref="F:GoldBull.Berth.Modules.Seq.SeqBuilder.SeqPort" />)</description>
+		<description>Port: <c>80</c> (see <see cref="F:GoldBull.Berth.Modules.Seq.SeqBuilder.SEQ_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Environment variable: <c>SEQ_FIRSTRUN_NOAUTHENTICATION=true</c></description>

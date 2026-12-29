@@ -12,7 +12,7 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 
 	private readonly string _password;
 
-	private KeycloakContainerTest(KeycloakContainer keycloakContainer, string username = KeycloakBuilder.DefaultUsername, string password = KeycloakBuilder.DefaultPassword)
+	private KeycloakContainerTest(KeycloakContainer keycloakContainer, string username = KeycloakBuilder.DEFAULT_USERNAME, string password = KeycloakBuilder.DEFAULT_PASSWORD)
 	{
 		_keycloakContainer = keycloakContainer;
 		_username = username;
@@ -89,9 +89,9 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 	[UsedImplicitly]
 	public sealed class KeycloakV25Configuration : KeycloakContainerTest
 	{
-		private const string Username = "keeper";
+		private const string USERNAME = "keeper";
 
-		private const string Password = "not in $HOME logs";
+		private const string PASSWORD = "not in $HOME logs";
 
 		private readonly FakeLogger _logger;
 
@@ -101,7 +101,7 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 		}
 
 		private KeycloakV25Configuration(FakeLogger logger)
-			: base(new KeycloakBuilder(TestSession.GetImageFromDockerfile(stage: "v25_0_6")).WithUsername(Username).WithPassword(Password).WithLogger(logger).Build(), Username, Password)
+			: base(new KeycloakBuilder(TestSession.GetImageFromDockerfile(stage: "v25_0_6")).WithUsername(USERNAME).WithPassword(PASSWORD).WithLogger(logger).Build(), USERNAME, PASSWORD)
 		{
 			_logger = logger;
 		}
@@ -109,7 +109,7 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 		protected override void AssertStartLoggedNoSecret()
 		{
 			// The library logs the command of every exec.
-			Assert.DoesNotContain(_logger.Collector.GetSnapshot(), record => record.Message.Contains(Password, StringComparison.Ordinal));
+			Assert.DoesNotContain(_logger.Collector.GetSnapshot(), record => record.Message.Contains(PASSWORD, StringComparison.Ordinal));
 		}
 	}
 
@@ -135,7 +135,7 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 		public async Task AllRealmsAreEnabled()
 		{
 			// Given
-			var keycloakClient = new KeycloakClient(_keycloakContainer.GetBaseAddress(), KeycloakBuilder.DefaultUsername, KeycloakBuilder.DefaultPassword);
+			var keycloakClient = new KeycloakClient(_keycloakContainer.GetBaseAddress(), KeycloakBuilder.DEFAULT_USERNAME, KeycloakBuilder.DEFAULT_PASSWORD);
 
 			// When
 			var realms = await keycloakClient.GetRealmsAsync("master", TestContext.Current.CancellationToken)

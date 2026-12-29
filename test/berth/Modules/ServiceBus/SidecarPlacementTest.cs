@@ -11,7 +11,7 @@ public sealed class SidecarPlacementTest
 		var runtime = SidecarInspection.RuntimeOf(new ContainerBuilder(CommonImages.Alpine).Build());
 
 		// Version 1.0.0, published on 2026-07-01.
-		var container = new ServiceBusBuilder("mcr.microsoft.com/azure-messaging/servicebus-emulator:latest@sha256:5a96d893b245031740f7d46e0fe5ff282d24b78c4b7d761dd57590f3f010a9b3")
+		ServiceBusContainer container = new ServiceBusBuilder("mcr.microsoft.com/azure-messaging/servicebus-emulator:latest@sha256:5a96d893b245031740f7d46e0fe5ff282d24b78c4b7d761dd57590f3f010a9b3")
 			.WithAcceptLicenseAgreement(true)
 			.WithRuntime(runtime)
 			.WithPauseSupport()
@@ -39,7 +39,7 @@ public sealed class SidecarPlacementTest
 		var runtime = SidecarInspection.RuntimeOf(new ContainerBuilder(CommonImages.Alpine).Build());
 
 		// Version 1.0.0, published on 2026-07-01.
-		var container = new ServiceBusBuilder("mcr.microsoft.com/azure-messaging/servicebus-emulator:latest@sha256:5a96d893b245031740f7d46e0fe5ff282d24b78c4b7d761dd57590f3f010a9b3")
+		ServiceBusContainer container = new ServiceBusBuilder("mcr.microsoft.com/azure-messaging/servicebus-emulator:latest@sha256:5a96d893b245031740f7d46e0fe5ff282d24b78c4b7d761dd57590f3f010a9b3")
 			.WithAcceptLicenseAgreement(true)
 			.WithPrivileged(true)
 			.Build();
@@ -54,10 +54,10 @@ public sealed class SidecarPlacementTest
 	public void SidecarOfTheUserStaysAsBuilt()
 	{
 		var network = new NetworkBuilder().Build();
-		var sidecar = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04@sha256:c1aa8afe9b06eab64c9774a4802dcd032205d1be785b1fd51e1c0151e7586b74").WithNetwork(network).Build();
+		MsSqlContainer sidecar = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04@sha256:c1aa8afe9b06eab64c9774a4802dcd032205d1be785b1fd51e1c0151e7586b74").WithNetwork(network).Build();
 
 		// Version 1.0.0, published on 2026-07-01.
-		var container = new ServiceBusBuilder("mcr.microsoft.com/azure-messaging/servicebus-emulator:latest@sha256:5a96d893b245031740f7d46e0fe5ff282d24b78c4b7d761dd57590f3f010a9b3")
+		ServiceBusContainer container = new ServiceBusBuilder("mcr.microsoft.com/azure-messaging/servicebus-emulator:latest@sha256:5a96d893b245031740f7d46e0fe5ff282d24b78c4b7d761dd57590f3f010a9b3")
 			.WithAcceptLicenseAgreement(true)
 			.WithMsSqlContainer(network, sidecar, "sidecar")
 			.WithPauseSupport()

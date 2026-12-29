@@ -5,17 +5,18 @@ namespace GoldBull.Berth.Modules.Vault;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class VaultBuilder : ContainerBuilder<VaultBuilder, VaultContainer, VaultConfiguration>
 {
 	/// <summary>
 	/// The port of the HTTP API in the container.
 	/// </summary>
-	public const ushort VaultPort = 8200;
+	public const ushort VAULT_PORT = 8200;
 
 	/// <summary>
 	/// The root token of the development server unless another one is set.
 	/// </summary>
-	public const string DefaultRootToken = "root";
+	public const string DEFAULT_ROOT_TOKEN = "root";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="VaultBuilder" /> class.
@@ -103,13 +104,13 @@ public sealed class VaultBuilder : ContainerBuilder<VaultBuilder, VaultContainer
 	protected override VaultBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(VaultPort, true)
-			.WithRootToken(DefaultRootToken)
-			.WithEnvironment("VAULT_ADDR", "http://0.0.0.0:" + VaultPort)
+			.WithPortBinding(VAULT_PORT, true)
+			.WithRootToken(DEFAULT_ROOT_TOKEN)
+			.WithEnvironment("VAULT_ADDR", "http://0.0.0.0:" + VAULT_PORT)
 			.WithCreateParameterModifier(parameterModifier => parameterModifier.HostConfig.CapAdd = ["IPC_LOCK"])
 			.WithConnectionStringProvider(() => new VaultConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPath("/v1/sys/health").ForPort(VaultPort)))
+				request.ForPath("/v1/sys/health").ForPort(VAULT_PORT)))
 			.WithStartupCallback(RunInitCommandsAsync);
 	}
 

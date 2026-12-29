@@ -5,22 +5,23 @@ namespace GoldBull.Berth.Modules.ArangoDb;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class ArangoDbBuilder : ContainerBuilder<ArangoDbBuilder, ArangoDbContainer, ArangoDbConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
-	public const ushort ArangoDbPort = 8529;
+	public const ushort ARANGO_DB_PORT = 8529;
 
 	/// <summary>
 	/// The name of the root user of the server.
 	/// </summary>
-	public const string DefaultUsername = "root";
+	public const string DEFAULT_USERNAME = "root";
 
 	/// <summary>
 	/// The password of the root user unless another one is set.
 	/// </summary>
-	public const string DefaultPassword = "root";
+	public const string DEFAULT_PASSWORD = "root";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ArangoDbBuilder" /> class.
@@ -93,8 +94,8 @@ public sealed class ArangoDbBuilder : ContainerBuilder<ArangoDbBuilder, ArangoDb
 	protected override ArangoDbBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(ArangoDbPort, true)
-			.WithPassword(DefaultPassword)
+			.WithPortBinding(ARANGO_DB_PORT, true)
+			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new ArangoDbConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Have fun!"));
 	}

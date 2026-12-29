@@ -22,7 +22,7 @@ public sealed class LowkeyVaultContainer : DockerContainer
 	/// <returns>The base address URL.</returns>
 	public string GetBaseAddress()
 	{
-		return new UriBuilder(Uri.UriSchemeHttps, Hostname, GetMappedPublicPort(LowkeyVaultBuilder.LowkeyVaultPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttps, Hostname, GetMappedPublicPort(LowkeyVaultBuilder.LOWKEY_VAULT_PORT)).ToString();
 	}
 
 	/// <summary>
@@ -33,7 +33,7 @@ public sealed class LowkeyVaultContainer : DockerContainer
 	public string GetAuthTokenUrl()
 	{
 		const string identityAuthTokenUriPath = "/metadata/identity/oauth2/token";
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(LowkeyVaultBuilder.LowkeyVaultTokenPort), identityAuthTokenUriPath).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(LowkeyVaultBuilder.LOWKEY_VAULT_TOKEN_PORT), identityAuthTokenUriPath).ToString();
 	}
 
 	/// <summary>
@@ -44,7 +44,7 @@ public sealed class LowkeyVaultContainer : DockerContainer
 	{
 		const string defaultCertFilePathUriPath = "/metadata/default-cert/lowkey-vault.p12";
 
-		var requestUri = new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(LowkeyVaultBuilder.LowkeyVaultTokenPort), defaultCertFilePathUriPath).Uri;
+		var requestUri = new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(LowkeyVaultBuilder.LOWKEY_VAULT_TOKEN_PORT), defaultCertFilePathUriPath).Uri;
 
 		using var httpClient = new HttpClient();
 
@@ -72,7 +72,7 @@ public sealed class LowkeyVaultContainer : DockerContainer
 	{
 		const string defaultCertPasswordUriPath = "/metadata/default-cert/password";
 
-		var requestUri = new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(LowkeyVaultBuilder.LowkeyVaultTokenPort), defaultCertPasswordUriPath).Uri;
+		var requestUri = new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(LowkeyVaultBuilder.LOWKEY_VAULT_TOKEN_PORT), defaultCertPasswordUriPath).Uri;
 
 		using var httpClient = new HttpClient();
 

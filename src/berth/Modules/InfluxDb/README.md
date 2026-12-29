@@ -11,7 +11,7 @@ await influxDb.StartAsync(cancellationToken);
 string address = influxDb.GetAddress();
 ```
 
-The server is set up with the user, password, organization and bucket of the `InfluxDbBuilder.Default*` constants until
+The server is set up with the user, password, organization and bucket of the `InfluxDbBuilder.DEFAULT_*` constants until
 the builder sets others. The module is made for InfluxDB 2 images. The package needs a
 [container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 

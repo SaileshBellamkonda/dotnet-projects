@@ -22,6 +22,6 @@ public sealed class Neo4jContainer : DockerContainer
 	/// <returns>The Neo4j connection string.</returns>
 	public string GetConnectionString()
 	{
-		return new UriBuilder("neo4j", Hostname, GetMappedPublicPort(Neo4jBuilder.Neo4jBoltPort)).ToString();
+		return new UriBuilder("neo4j", Hostname, GetMappedPublicPort(Neo4jBuilder.NEO4J_BOLT_PORT)).ToString();
 	}
 }

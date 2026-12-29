@@ -4,7 +4,7 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>8086</c> (see <see cref="F:GoldBull.Berth.Modules.InfluxDb.InfluxDbBuilder.InfluxDbPort" />)</description>
+		<description>Port: <c>8086</c> (see <see cref="F:GoldBull.Berth.Modules.InfluxDb.InfluxDbBuilder.INFLUX_DB_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Environment variable: <c>DOCKER_INFLUXDB_INIT_MODE=setup</c></description>

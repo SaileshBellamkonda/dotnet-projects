@@ -12,7 +12,7 @@ namespace GoldBull.Berth.Cleanup;
 /// </remarks>
 internal static class Watchdog
 {
-	private const string ShellScript = """
+	private const string SHELL_SCRIPT = """
 		owner=$1; filter=label=$2; list=$3; shift 3
 		set -f
 		while kill -0 "$owner" 2>/dev/null; do
@@ -32,12 +32,12 @@ internal static class Watchdog
 		if ids=$("$@" image ls --quiet --filter "$filter"); then for id in $(shaped "$ids"); do "$@" image rm --force "$id"; done; fi
 		""";
 
-	private const string ShellLauncher = """
+	private const string SHELL_LAUNCHER = """
 		if command -v setsid >/dev/null 2>&1; then detach=setsid; else detach=; fi
 		$detach sh -c "$GB_BERTH_WATCHDOG" berth-watchdog "$@" </dev/null >/dev/null 2>&1 &
 		""";
 
-	private const string PowerShellScript = """
+	private const string POWER_SHELL_SCRIPT = """
 		$ErrorActionPreference = 'SilentlyContinue'
 		$engine = @($env:GB_BERTH_ENGINE -split "`n")
 		$file = $engine[0]
@@ -57,7 +57,7 @@ internal static class Watchdog
 		foreach ($id in Select-Shaped $ids) { & $file @prefix image rm --force $id }
 		""";
 
-	private const string PowerShellLauncher = """
+	private const string POWER_SHELL_LAUNCHER = """
 		Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList '-NoProfile', '-NonInteractive', '-EncodedCommand', $env:GB_BERTH_WATCHDOG
 		""";
 
@@ -79,19 +79,19 @@ internal static class Watchdog
 
 		if (isWindows)
 		{
-			environment["GB_BERTH_WATCHDOG"] = Encode(PowerShellScript);
+			environment["GB_BERTH_WATCHDOG"] = Encode(POWER_SHELL_SCRIPT);
 			environment["GB_BERTH_OWNER"] = owner;
 			environment["GB_BERTH_FILTER"] = label;
 			environment["GB_BERTH_LIST"] = engine.ContainerListVerb;
 			environment["GB_BERTH_ENGINE"] = string.Join('\n', [engine.FileName, .. engine.Arguments]);
 
-			return new CliCommand("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", Encode(PowerShellLauncher)]) { Environment = environment };
+			return new CliCommand("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", Encode(POWER_SHELL_LAUNCHER)]) { Environment = environment };
 		}
 
 		// A carriage return is part of a word to the shell.
-		environment["GB_BERTH_WATCHDOG"] = ShellScript.ReplaceLineEndings("\n");
+		environment["GB_BERTH_WATCHDOG"] = SHELL_SCRIPT.ReplaceLineEndings("\n");
 
-		return new CliCommand("sh", ["-c", ShellLauncher.ReplaceLineEndings("\n"), "berth-launcher", owner, label, engine.ContainerListVerb, engine.FileName, .. engine.Arguments]) { Environment = environment };
+		return new CliCommand("sh", ["-c", SHELL_LAUNCHER.ReplaceLineEndings("\n"), "berth-launcher", owner, label, engine.ContainerListVerb, engine.FileName, .. engine.Arguments]) { Environment = environment };
 	}
 
 	/// <summary>

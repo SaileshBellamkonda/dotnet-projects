@@ -4,13 +4,13 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>10000</c> (see <see cref="F:GoldBull.Berth.Modules.Azurite.AzuriteBuilder.BlobPort" />)</description>
+		<description>Port: <c>10000</c> (see <see cref="F:GoldBull.Berth.Modules.Azurite.AzuriteBuilder.BLOB_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>10001</c> (see <see cref="F:GoldBull.Berth.Modules.Azurite.AzuriteBuilder.QueuePort" />)</description>
+		<description>Port: <c>10001</c> (see <see cref="F:GoldBull.Berth.Modules.Azurite.AzuriteBuilder.QUEUE_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>10002</c> (see <see cref="F:GoldBull.Berth.Modules.Azurite.AzuriteBuilder.TablePort" />)</description>
+		<description>Port: <c>10002</c> (see <see cref="F:GoldBull.Berth.Modules.Azurite.AzuriteBuilder.TABLE_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Entrypoint: <c>azurite</c></description>

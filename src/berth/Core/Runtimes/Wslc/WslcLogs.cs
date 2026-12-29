@@ -123,7 +123,7 @@ internal static class WslcLogs
 	{
 		using TailStream error = new(standardError);
 
-		int exitCode = await runner.RunAsync(new CliCommand(WslcCli.Executable, arguments), standardOutput, error, cancellationToken)
+		int exitCode = await runner.RunAsync(new CliCommand(WslcCli.EXECUTABLE, arguments), standardOutput, error, cancellationToken)
 			.ConfigureAwait(false);
 
 		if (exitCode != 0)

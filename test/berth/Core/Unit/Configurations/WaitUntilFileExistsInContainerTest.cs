@@ -5,14 +5,14 @@ namespace GoldBull.Berth.Tests.Unit;
 
 public sealed class WaitUntilFileExistsInContainerTest : IAsyncLifetime, IDisposable
 {
-	private const string ContainerFilePath = "/tmp/hostname";
+	private const string CONTAINER_FILE_PATH = "/tmp/hostname";
 
 	private readonly CancellationTokenSource _cts = new CancellationTokenSource(TimeSpan.FromMinutes(1));
 
 	private readonly IContainer _container = new ContainerBuilder(CommonImages.Alpine)
 		.WithEntrypoint("/bin/sh", "-c")
-		.WithCommand("hostname > " + ContainerFilePath + "; trap : TERM INT; sleep infinity & wait")
-		.WithWaitStrategy(Wait.ForUnixContainer().UntilFileExists(ContainerFilePath, FileSystem.Container))
+		.WithCommand("hostname > " + CONTAINER_FILE_PATH + "; trap : TERM INT; sleep infinity & wait")
+		.WithWaitStrategy(Wait.ForUnixContainer().UntilFileExists(CONTAINER_FILE_PATH, FileSystem.Container))
 		.Build();
 
 	public async ValueTask InitializeAsync()
@@ -34,7 +34,7 @@ public sealed class WaitUntilFileExistsInContainerTest : IAsyncLifetime, IDispos
 	[Fact]
 	public async Task ContainerIsRunning()
 	{
-		var execResult = await _container.ExecAsync(new List<string> { "test", "-f", ContainerFilePath }, TestContext.Current.CancellationToken)
+		var execResult = await _container.ExecAsync(new List<string> { "test", "-f", CONTAINER_FILE_PATH }, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		Assert.Equal(0, execResult.ExitCode);

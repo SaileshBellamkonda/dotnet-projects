@@ -30,7 +30,7 @@ public sealed class WebDriverContainer : DockerContainer
 	/// <returns>The Selenium Grid connection string.</returns>
 	public string GetConnectionString()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(WebDriverBuilder.WebDriverPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(WebDriverBuilder.WEB_DRIVER_PORT)).ToString();
 	}
 
 	/// <summary>

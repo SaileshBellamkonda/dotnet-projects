@@ -19,7 +19,7 @@ public sealed class PapercutContainer : DockerContainer
 	/// <summary>
 	/// Gets the SMTP port.
 	/// </summary>
-	public ushort SmtpPort => GetMappedPublicPort(PapercutBuilder.SmtpPort);
+	public ushort SmtpPort => GetMappedPublicPort(PapercutBuilder.SMTP_PORT);
 
 	/// <summary>
 	/// Gets the Papercut base address.
@@ -27,6 +27,6 @@ public sealed class PapercutContainer : DockerContainer
 	/// <returns>The Papercut base address.</returns>
 	public string GetBaseAddress()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(PapercutBuilder.HttpPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(PapercutBuilder.HTTP_PORT)).ToString();
 	}
 }

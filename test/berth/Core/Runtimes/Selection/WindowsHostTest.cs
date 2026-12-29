@@ -9,9 +9,9 @@ namespace GoldBull.Berth.Tests.Runtimes.Selection;
 /// </remarks>
 public sealed class WindowsHostTest
 {
-	private const string ReadyVariable = "GB_BERTH_HOST_READY";
+	private const string READY_VARIABLE = "GB_BERTH_HOST_READY";
 
-	private const string ReportVariable = "GB_BERTH_HOST_REPORT";
+	private const string REPORT_VARIABLE = "GB_BERTH_HOST_REPORT";
 
 	private static readonly string[] Kinds = ["containers", "networks", "volumes", "images"];
 
@@ -24,7 +24,7 @@ public sealed class WindowsHostTest
 	[Fact(Explicit = true)]
 	public async Task LeaveResourcesRunning()
 	{
-		string? ready = Environment.GetEnvironmentVariable(ReadyVariable);
+		string? ready = Environment.GetEnvironmentVariable(READY_VARIABLE);
 		Assert.SkipWhen(ready is null, "Only the host test starts this test, in a process that it then kills.");
 
 		CancellationToken token = TestContext.Current.CancellationToken;
@@ -74,11 +74,11 @@ public sealed class WindowsHostTest
 
 		try
 		{
-			Assert.Null(Environment.GetEnvironmentVariable(RuntimeRegistry.OverrideVariable));
-			Assert.Equal(WslcRuntime.RuntimeName, RuntimeProvider.ResolveName(null));
+			Assert.Null(Environment.GetEnvironmentVariable(RuntimeRegistry.OVERRIDE_VARIABLE));
+			Assert.Equal(WslcRuntime.RUNTIME_NAME, RuntimeProvider.ResolveName(null));
 
 			// Asked here for its failure, which the answer below does not give; both come from one probe.
-			Exception? windows = RuntimeProvider.GetUnavailableReason(WindowsRuntime.RuntimeName);
+			Exception? windows = RuntimeProvider.GetUnavailableReason(WindowsRuntime.RUNTIME_NAME);
 			Assert.True(windows is null, $"The windows runtime is not available: {windows}");
 			Assert.True(RuntimeProvider.SupportsWindowsContainers);
 
@@ -91,7 +91,7 @@ public sealed class WindowsHostTest
 				TestContext.Current.TestOutputHelper?.WriteLine(line);
 			}
 
-			if (Environment.GetEnvironmentVariable(ReportVariable) is { Length: > 0 } path)
+			if (Environment.GetEnvironmentVariable(REPORT_VARIABLE) is { Length: > 0 } path)
 			{
 				await File.WriteAllLinesAsync(path, _report, CancellationToken.None).ConfigureAwait(true);
 			}
@@ -100,12 +100,12 @@ public sealed class WindowsHostTest
 
 	private async Task KillAndVerifyAsync(CancellationToken token)
 	{
-		CleanupEngine wslc = RuntimeProvider.Get(WslcRuntime.RuntimeName).GetCleanupEngine()!;
-		CleanupEngine wsl = RuntimeProvider.Get(WslRuntime.RuntimeName).GetCleanupEngine()!;
+		CleanupEngine wslc = RuntimeProvider.Get(WslcRuntime.RUNTIME_NAME).GetCleanupEngine()!;
+		CleanupEngine wsl = RuntimeProvider.Get(WslRuntime.RUNTIME_NAME).GetCleanupEngine()!;
 		DirectoryInfo folder = Directory.CreateTempSubdirectory("berth-host-");
 		string ready = Path.Combine(folder.FullName, "ready");
 		ConcurrentQueue<string> output = new();
-		string left = $"{ResourceCleanup.CleanupSessionLabel}={Guid.NewGuid():D}";
+		string left = $"{ResourceCleanup.CLEANUP_SESSION_LABEL}={Guid.NewGuid():D}";
 		string session;
 
 		using (Process child = StartChild(ready, output))
@@ -124,7 +124,7 @@ public sealed class WindowsHostTest
 				Assert.True(File.Exists(ready), "The process to be killed did not make its resources; see its output.");
 
 				string[] facts = await File.ReadAllLinesAsync(ready, token).ConfigureAwait(true);
-				session = $"{ResourceCleanup.CleanupSessionLabel}={facts[0]}";
+				session = $"{ResourceCleanup.CLEANUP_SESSION_LABEL}={facts[0]}";
 
 				await AssertRoutedAsync(wslc, wsl, session, facts[1], facts[2], string.Join('\n', output), token).ConfigureAwait(true);
 				await LeaveWithoutWatchdogAsync(wslc, left, token).ConfigureAwait(true);
@@ -186,15 +186,15 @@ public sealed class WindowsHostTest
 			() => Assert.Equal(Nothing, afterStart));
 	}
 
-	private static string Nothing { get; } = Describe(WslcRuntime.RuntimeName, [0, 0, 0, 0]) + "; " + Describe(WslRuntime.RuntimeName, [0, 0, 0, 0]);
+	private static string Nothing { get; } = Describe(WslcRuntime.RUNTIME_NAME, [0, 0, 0, 0]) + "; " + Describe(WslRuntime.RUNTIME_NAME, [0, 0, 0, 0]);
 
 	private static string Describe(string engine, IEnumerable<int> counts)
 		=> $"{engine}: " + string.Join(", ", Kinds.Zip(counts, static (kind, count) => count < 0 ? $"{kind} unknown" : $"{kind} {count}"));
 
 	private static async Task<string> DescribeAsync(CleanupEngine wslc, CleanupEngine wsl, string label, CancellationToken cancellationToken)
-		=> Describe(WslcRuntime.RuntimeName, await CountAsync(wslc, label, cancellationToken).ConfigureAwait(true))
+		=> Describe(WslcRuntime.RUNTIME_NAME, await CountAsync(wslc, label, cancellationToken).ConfigureAwait(true))
 			+ "; "
-			+ Describe(WslRuntime.RuntimeName, await CountAsync(wsl, label, cancellationToken).ConfigureAwait(true));
+			+ Describe(WslRuntime.RUNTIME_NAME, await CountAsync(wsl, label, cancellationToken).ConfigureAwait(true));
 
 	// -1 where the engine gives no answer, which must not look like nothing left.
 	private static async Task<int[]> CountAsync(CleanupEngine engine, string label, CancellationToken cancellationToken)
@@ -222,7 +222,7 @@ public sealed class WindowsHostTest
 	{
 		int[] onWslc = await CountAsync(wslc, session, cancellationToken).ConfigureAwait(true);
 		int[] onWsl = await CountAsync(wsl, session, cancellationToken).ConfigureAwait(true);
-		_report.Add($"Before the kill: {Describe(WslcRuntime.RuntimeName, onWslc)}; {Describe(WslRuntime.RuntimeName, onWsl)}");
+		_report.Add($"Before the kill: {Describe(WslcRuntime.RUNTIME_NAME, onWslc)}; {Describe(WslRuntime.RUNTIME_NAME, onWsl)}");
 
 		Assert.Contains("Linux containers run on the wslc runtime: it is the first choice on this host", output, StringComparison.Ordinal);
 		Assert.Contains("The container needs HostConfig.Privileged, which wslc cannot do", output, StringComparison.Ordinal);
@@ -242,7 +242,7 @@ public sealed class WindowsHostTest
 	// A container, a network and a volume of an ended process, which no watchdog waits for.
 	private static async Task LeaveWithoutWatchdogAsync(CleanupEngine engine, string session, CancellationToken cancellationToken)
 	{
-		string[] labels = ["--label", $"{ResourceCleanup.SessionOwnerLabel}={SessionOwner.Machine};{int.MaxValue};1", "--label", session];
+		string[] labels = ["--label", $"{ResourceCleanup.SESSION_OWNER_LABEL}={SessionOwner.Machine};{int.MaxValue};1", "--label", session];
 		string name = $"berth-left-{Guid.NewGuid():N}";
 
 		string[][] commands =
@@ -275,7 +275,7 @@ public sealed class WindowsHostTest
 		arguments.AddRange(["--filter-method", $"{typeof(WindowsHostTest).FullName}.{nameof(LeaveResourcesRunning)}", "--explicit", "only"]);
 
 		ProcessStartInfo start = new(host, arguments) { RedirectStandardOutput = true, RedirectStandardError = true };
-		start.Environment[ReadyVariable] = ready;
+		start.Environment[READY_VARIABLE] = ready;
 
 		Process process = new() { StartInfo = start };
 

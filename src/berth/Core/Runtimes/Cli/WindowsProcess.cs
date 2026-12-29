@@ -32,7 +32,7 @@ internal static class WindowsProcess
 
 		try
 		{
-			while (NativeMethods.WaitForSingleObject(process, 0) != NativeMethods.WaitObject0)
+			while (NativeMethods.WaitForSingleObject(process, 0) != NativeMethods.WAIT_OBJECT0)
 			{
 				await Task.Delay(PollInterval, cancellationToken)
 					.ConfigureAwait(false);
@@ -41,7 +41,7 @@ internal static class WindowsProcess
 		catch
 		{
 			Kill(information.ProcessId);
-			_ = NativeMethods.WaitForSingleObject(process, NativeMethods.Infinite);
+			_ = NativeMethods.WaitForSingleObject(process, NativeMethods.INFINITE);
 			throw;
 		}
 
@@ -73,7 +73,7 @@ internal static class WindowsProcess
 				Marshal.WriteIntPtr(inherited, index * IntPtr.Size, handles[index].DangerousGetHandle());
 			}
 
-			if (!NativeMethods.UpdateProcThreadAttribute(attributes, 0, NativeMethods.ProcThreadAttributeHandleList, inherited, handles.Length * IntPtr.Size, IntPtr.Zero, IntPtr.Zero))
+			if (!NativeMethods.UpdateProcThreadAttribute(attributes, 0, NativeMethods.PROC_THREAD_ATTRIBUTE_HANDLE_LIST, inherited, handles.Length * IntPtr.Size, IntPtr.Zero, IntPtr.Zero))
 			{
 				throw new Win32Exception();
 			}
@@ -81,7 +81,7 @@ internal static class WindowsProcess
 			NativeMethods.StartupInfoEx startup = new()
 			{
 				Size = Marshal.SizeOf<NativeMethods.StartupInfoEx>(),
-				Flags = NativeMethods.StartfUseStdHandles,
+				Flags = NativeMethods.STARTF_USE_STD_HANDLES,
 				StandardInput = handles[0].DangerousGetHandle(),
 				StandardOutput = handles[1].DangerousGetHandle(),
 				StandardError = handles[2].DangerousGetHandle(),
@@ -112,7 +112,7 @@ internal static class WindowsProcess
 		{
 			foreach (SafeFileHandle handle in handles)
 			{
-				if (!NativeMethods.SetHandleInformation(handle, NativeMethods.HandleFlagInherit, NativeMethods.HandleFlagInherit))
+				if (!NativeMethods.SetHandleInformation(handle, NativeMethods.HANDLE_FLAG_INHERIT, NativeMethods.HANDLE_FLAG_INHERIT))
 				{
 					throw new Win32Exception();
 				}
@@ -124,7 +124,7 @@ internal static class WindowsProcess
 				IntPtr.Zero,
 				IntPtr.Zero,
 				inheritHandles: true,
-				NativeMethods.CreateNoWindow | NativeMethods.ExtendedStartupInfoPresent,
+				NativeMethods.CREATE_NO_WINDOW | NativeMethods.EXTENDED_STARTUP_INFO_PRESENT,
 				IntPtr.Zero,
 				null,
 				ref startup,
@@ -137,7 +137,7 @@ internal static class WindowsProcess
 			// Nothing is thrown here: it would lose a process that was just created.
 			foreach (SafeFileHandle handle in handles)
 			{
-				_ = NativeMethods.SetHandleInformation(handle, NativeMethods.HandleFlagInherit, 0);
+				_ = NativeMethods.SetHandleInformation(handle, NativeMethods.HANDLE_FLAG_INHERIT, 0);
 			}
 		}
 	}

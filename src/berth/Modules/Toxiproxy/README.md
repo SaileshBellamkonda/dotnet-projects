@@ -11,8 +11,8 @@ ToxiproxyContainer toxiproxy = new ToxiproxyBuilder("ghcr.io/shopify/toxiproxy:2
 
 await toxiproxy.StartAsync(cancellationToken);
 
-ushort controlPort = toxiproxy.GetMappedPublicPort(ToxiproxyBuilder.ToxiproxyControlPort);
-ushort proxyPort = toxiproxy.GetMappedPublicPort(ToxiproxyBuilder.FirstProxiedPort);
+ushort controlPort = toxiproxy.GetMappedPublicPort(ToxiproxyBuilder.TOXIPROXY_CONTROL_PORT);
+ushort proxyPort = toxiproxy.GetMappedPublicPort(ToxiproxyBuilder.FIRST_PROXIED_PORT);
 ```
 
 Configure proxies and faults through the HTTP API on the control port, for example with a Toxiproxy client package. The

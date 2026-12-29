@@ -4,7 +4,7 @@
 		<para>The builder applies the following default configuration:</para>
 		<list type="bullet">
 			<item>
-				<description>Port: <c>9042</c> (see <see cref="F:GoldBull.Berth.Modules.Cassandra.CassandraBuilder.CqlPort" />)</description>
+				<description>Port: <c>9042</c> (see <see cref="F:GoldBull.Berth.Modules.Cassandra.CassandraBuilder.CQL_PORT" />)</description>
 			</item>
 			<item>
 				<description>Environment variable: <c>JVM_OPTS=-Dcassandra.skip_wait_for_gossip_to_settle=0 -Dcassandra.initial_token=0</c></description>

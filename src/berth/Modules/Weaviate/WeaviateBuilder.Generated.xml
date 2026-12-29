@@ -4,10 +4,10 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>8080</c> (see <see cref="F:GoldBull.Berth.Modules.Weaviate.WeaviateBuilder.WeaviateHttpPort" />)</description>
+		<description>Port: <c>8080</c> (see <see cref="F:GoldBull.Berth.Modules.Weaviate.WeaviateBuilder.WEAVIATE_HTTP_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>50051</c> (see <see cref="F:GoldBull.Berth.Modules.Weaviate.WeaviateBuilder.WeaviateGrpcPort" />)</description>
+		<description>Port: <c>50051</c> (see <see cref="F:GoldBull.Berth.Modules.Weaviate.WeaviateBuilder.WEAVIATE_GRPC_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Environment variable: <c>AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED=true</c></description>

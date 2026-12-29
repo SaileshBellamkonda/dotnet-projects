@@ -15,19 +15,19 @@ internal static class ComposeServiceName
 	/// <summary>
 	/// The label that contains the Docker Compose service name.
 	/// </summary>
-	public const string ServiceLabel = "com.docker.compose.service";
+	public const string SERVICE_LABEL = "com.docker.compose.service";
 
 	/// <summary>
 	/// The label that contains the number of the container within the Docker
 	/// Compose service.
 	/// </summary>
-	public const string ContainerNumberLabel = "com.docker.compose.container-number";
+	public const string CONTAINER_NUMBER_LABEL = "com.docker.compose.container-number";
 
 	/// <summary>
 	/// The instance that a Docker Compose service name addresses if no instance is
 	/// set.
 	/// </summary>
-	public const ushort FirstInstance = 1;
+	public const ushort FIRST_INSTANCE = 1;
 
 	/// <summary>
 	/// Gets the display name of a Docker Compose service instance, e.g. <c>web-2</c>.

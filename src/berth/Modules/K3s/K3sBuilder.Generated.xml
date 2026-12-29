@@ -4,10 +4,10 @@
 		<para>The builder applies the following default configuration:</para>
 		<list type="bullet">
 			<item>
-				<description>Port: <c>6443</c> (see <see cref="F:GoldBull.Berth.Modules.K3s.K3sBuilder.KubeSecurePort" />)</description>
+				<description>Port: <c>6443</c> (see <see cref="F:GoldBull.Berth.Modules.K3s.K3sBuilder.KUBE_SECURE_PORT" />)</description>
 			</item>
 			<item>
-				<description>Port: <c>8443</c> (see <see cref="F:GoldBull.Berth.Modules.K3s.K3sBuilder.RancherWebhookPort" />)</description>
+				<description>Port: <c>8443</c> (see <see cref="F:GoldBull.Berth.Modules.K3s.K3sBuilder.RANCHER_WEBHOOK_PORT" />)</description>
 			</item>
 			<item>
 				<description>Command: <c>server --disable=traefik</c></description>

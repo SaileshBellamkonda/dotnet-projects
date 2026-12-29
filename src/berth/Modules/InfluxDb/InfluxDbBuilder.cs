@@ -5,32 +5,33 @@ namespace GoldBull.Berth.Modules.InfluxDb;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class InfluxDbBuilder : ContainerBuilder<InfluxDbBuilder, InfluxDbContainer, InfluxDbConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
-	public const ushort InfluxDbPort = 8086;
+	public const ushort INFLUX_DB_PORT = 8086;
 
 	/// <summary>
 	/// The user that is created when none is set.
 	/// </summary>
-	public const string DefaultUsername = "username";
+	public const string DEFAULT_USERNAME = "username";
 
 	/// <summary>
 	/// The password that is set when none is set.
 	/// </summary>
-	public const string DefaultPassword = "password";
+	public const string DEFAULT_PASSWORD = "password";
 
 	/// <summary>
 	/// The organization that is created when none is set.
 	/// </summary>
-	public const string DefaultOrganization = "organization";
+	public const string DEFAULT_ORGANIZATION = "organization";
 
 	/// <summary>
 	/// The bucket that is created when none is set.
 	/// </summary>
-	public const string DefaultBucket = "bucket";
+	public const string DEFAULT_BUCKET = "bucket";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="InfluxDbBuilder" /> class.
@@ -173,15 +174,15 @@ public sealed class InfluxDbBuilder : ContainerBuilder<InfluxDbBuilder, InfluxDb
 	protected override InfluxDbBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(InfluxDbPort, true)
+			.WithPortBinding(INFLUX_DB_PORT, true)
 			.WithEnvironment("DOCKER_INFLUXDB_INIT_MODE", "setup")
-			.WithUsername(DefaultUsername)
-			.WithPassword(DefaultPassword)
-			.WithOrganization(DefaultOrganization)
-			.WithBucket(DefaultBucket)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
+			.WithOrganization(DEFAULT_ORGANIZATION)
+			.WithBucket(DEFAULT_BUCKET)
 			.WithConnectionStringProvider(() => new InfluxDbConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPort(InfluxDbPort).ForPath("/ping").ForStatusCode(HttpStatusCode.NoContent)));
+				request.ForPort(INFLUX_DB_PORT).ForPath("/ping").ForStatusCode(HttpStatusCode.NoContent)));
 	}
 
 	/// <inheritdoc />

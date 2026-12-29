@@ -6,9 +6,9 @@ namespace GoldBull.Berth.Runtimes.Windows;
 /// <remarks>A container with process isolation needs an image that is not newer than the host.</remarks>
 internal static class WindowsHostImage
 {
-	private const int Server2022Build = 20348;
+	private const int SERVER2022_BUILD = 20348;
 
-	private const int Server2025Build = 26100;
+	private const int SERVER2025_BUILD = 26100;
 
 	/// <summary>
 	/// Gets the tag for a Windows build.
@@ -22,9 +22,9 @@ internal static class WindowsHostImage
 
 		return version.Build switch
 		{
-			>= Server2025Build => "ltsc2025",
-			>= Server2022Build => "ltsc2022",
-			_ => throw new NotSupportedException($"Windows build {version.Build} is older than {Server2022Build}, the oldest with a supported base image."),
+			>= SERVER2025_BUILD => "ltsc2025",
+			>= SERVER2022_BUILD => "ltsc2022",
+			_ => throw new NotSupportedException($"Windows build {version.Build} is older than {SERVER2022_BUILD}, the oldest with a supported base image."),
 		};
 	}
 }

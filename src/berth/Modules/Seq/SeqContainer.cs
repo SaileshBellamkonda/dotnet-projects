@@ -22,6 +22,6 @@ public sealed class SeqContainer : DockerContainer
 	/// <returns>The Seq endpoint.</returns>
 	public string GetEndpoint()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(SeqBuilder.SeqPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(SeqBuilder.SEQ_PORT)).ToString();
 	}
 }

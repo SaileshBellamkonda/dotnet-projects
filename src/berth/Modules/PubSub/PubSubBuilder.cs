@@ -5,12 +5,13 @@ namespace GoldBull.Berth.Modules.PubSub;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class PubSubBuilder : ContainerBuilder<PubSubBuilder, PubSubContainer, PubSubConfiguration>
 {
 	/// <summary>
 	/// The port of the emulator in the container.
 	/// </summary>
-	public const ushort PubSubPort = 8085;
+	public const ushort PUB_SUB_PORT = 8085;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="PubSubBuilder" /> class.
@@ -69,9 +70,9 @@ public sealed class PubSubBuilder : ContainerBuilder<PubSubBuilder, PubSubContai
 	protected override PubSubBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(PubSubPort, true)
+			.WithPortBinding(PUB_SUB_PORT, true)
 			.WithEntrypoint("gcloud")
-			.WithCommand("beta", "emulators", "pubsub", "start", "--host-port", "0.0.0.0:" + PubSubPort)
+			.WithCommand("beta", "emulators", "pubsub", "start", "--host-port", "0.0.0.0:" + PUB_SUB_PORT)
 			.WithConnectionStringProvider(() => new PubSubConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("(?s).*started.*$"));
 	}

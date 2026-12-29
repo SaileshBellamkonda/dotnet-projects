@@ -5,7 +5,7 @@ namespace GoldBull.Berth.Modules.Toxiproxy;
 
 public sealed class ToxiproxyContainerTest : IAsyncLifetime
 {
-	private const string RedisNetworkAlias = "redis-container";
+	private const string REDIS_NETWORK_ALIAS = "redis-container";
 
 	// # --8<-- [start:CreateToxiproxyContainer]
 	private readonly INetwork _network = new NetworkBuilder().Build();
@@ -18,7 +18,7 @@ public sealed class ToxiproxyContainerTest : IAsyncLifetime
 	{
 		_redisContainer = new RedisBuilder("redis:7.0")
 			.WithNetwork(_network)
-			.WithNetworkAliases(RedisNetworkAlias)
+			.WithNetworkAliases(REDIS_NETWORK_ALIAS)
 			.Build();
 
 		_toxiproxyContainer = new ToxiproxyBuilder(TestSession.GetImageFromDockerfile())
@@ -57,7 +57,7 @@ public sealed class ToxiproxyContainerTest : IAsyncLifetime
 
 		// The Toxiproxy module initializes 32 ports during startup that we can
 		// use to configure the proxy and redirect traffic.
-		const ushort redisProxyPort = ToxiproxyBuilder.FirstProxiedPort;
+		const ushort redisProxyPort = ToxiproxyBuilder.FIRST_PROXIED_PORT;
 
 		const string key = "key";
 
@@ -75,7 +75,7 @@ public sealed class ToxiproxyContainerTest : IAsyncLifetime
 		proxy.Name = "redis";
 		proxy.Enabled = true;
 		proxy.Listen = "0.0.0.0:" + redisProxyPort;
-		proxy.Upstream = RedisNetworkAlias + ":6379";
+		proxy.Upstream = REDIS_NETWORK_ALIAS + ":6379";
 
 		var redisProxy = await client.AddAsync(proxy)
 			.ConfigureAwait(true);

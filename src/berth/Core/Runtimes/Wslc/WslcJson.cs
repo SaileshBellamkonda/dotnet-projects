@@ -7,7 +7,7 @@ namespace GoldBull.Berth.Runtimes.Wslc;
 internal static class WslcJson
 {
 	// wslc does not report a registry; unqualified image names resolve to Docker Hub.
-	private const string DefaultRegistry = "https://index.docker.io/v1/";
+	private const string DEFAULT_REGISTRY = "https://index.docker.io/v1/";
 
 	/// <summary>
 	/// Splits the array an <c>inspect</c> command prints into its objects.
@@ -34,7 +34,7 @@ internal static class WslcJson
 
 		return new Models.SystemInfoResponse
 		{
-			IndexServerAddress = DefaultRegistry,
+			IndexServerAddress = DEFAULT_REGISTRY,
 			ServerVersion = DockerJson.String(server, "SessionManagerVersion"),
 			KernelVersion = DockerJson.String(client, "KernelVersion"),
 			Labels = [],

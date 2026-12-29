@@ -5,27 +5,28 @@ namespace GoldBull.Berth.Modules.Qdrant;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class QdrantBuilder : ContainerBuilder<QdrantBuilder, QdrantContainer, QdrantConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on for HTTP requests in the container.
 	/// </summary>
-	public const ushort QdrantHttpPort = 6333;
+	public const ushort QDRANT_HTTP_PORT = 6333;
 
 	/// <summary>
 	/// The port that the server listens on for gRPC requests in the container.
 	/// </summary>
-	public const ushort QdrantGrpcPort = 6334;
+	public const ushort QDRANT_GRPC_PORT = 6334;
 
 	/// <summary>
 	/// The path in the container of the TLS certificate.
 	/// </summary>
-	public const string CertificateFilePath = "/qdrant/tls/cert.pem";
+	public const string CERTIFICATE_FILE_PATH = "/qdrant/tls/cert.pem";
 
 	/// <summary>
 	/// The path in the container of the private key of the TLS certificate.
 	/// </summary>
-	public const string CertificateKeyFilePath = "/qdrant/tls/key.pem";
+	public const string CERTIFICATE_KEY_FILE_PATH = "/qdrant/tls/key.pem";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="QdrantBuilder" /> class.
@@ -97,10 +98,10 @@ public sealed class QdrantBuilder : ContainerBuilder<QdrantBuilder, QdrantContai
 	{
 		return Merge(DockerResourceConfiguration, new QdrantConfiguration(certificate: certificate, certificateKey: certificateKey))
 			.WithEnvironment("QDRANT__SERVICE__ENABLE_TLS", "1")
-			.WithEnvironment("QDRANT__TLS__CERT", CertificateFilePath)
-			.WithEnvironment("QDRANT__TLS__KEY", CertificateKeyFilePath)
-			.WithResourceMapping(Encoding.Default.GetBytes(certificate), FilePath.Of(CertificateFilePath))
-			.WithResourceMapping(Encoding.Default.GetBytes(certificateKey), FilePath.Of(CertificateKeyFilePath));
+			.WithEnvironment("QDRANT__TLS__CERT", CERTIFICATE_FILE_PATH)
+			.WithEnvironment("QDRANT__TLS__KEY", CERTIFICATE_KEY_FILE_PATH)
+			.WithResourceMapping(Encoding.Default.GetBytes(certificate), FilePath.Of(CERTIFICATE_FILE_PATH))
+			.WithResourceMapping(Encoding.Default.GetBytes(certificateKey), FilePath.Of(CERTIFICATE_KEY_FILE_PATH));
 	}
 
 	/// <inheritdoc />
@@ -118,8 +119,8 @@ public sealed class QdrantBuilder : ContainerBuilder<QdrantBuilder, QdrantContai
 	protected override QdrantBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(QdrantHttpPort, true)
-			.WithPortBinding(QdrantGrpcPort, true)
+			.WithPortBinding(QDRANT_HTTP_PORT, true)
+			.WithPortBinding(QDRANT_GRPC_PORT, true)
 			.WithConnectionStringProvider(() => new QdrantConnectionStringProvider());
 	}
 
@@ -166,7 +167,7 @@ public sealed class QdrantBuilder : ContainerBuilder<QdrantBuilder, QdrantContai
 			var httpWaitStrategy = new HttpWaitStrategy()
 				.UsingHttpMessageHandler(httpMessageHandler)
 				.UsingTls(_tlsEnabled)
-				.ForPort(QdrantHttpPort)
+				.ForPort(QDRANT_HTTP_PORT)
 				.ForPath("/readyz");
 
 			return await httpWaitStrategy.UntilAsync(container)

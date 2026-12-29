@@ -22,7 +22,7 @@ public sealed class KurrentDbContainer : DockerContainer
 	/// <returns>The KurrentDb connection string.</returns>
 	public string GetConnectionString()
 	{
-		var endpoint = new UriBuilder("kurrentdb", Hostname, GetMappedPublicPort(KurrentDbBuilder.KurrentDbPort));
+		var endpoint = new UriBuilder("kurrentdb", Hostname, GetMappedPublicPort(KurrentDbBuilder.KURRENT_DB_PORT));
 		endpoint.Query = "tls=false";
 		return endpoint.ToString();
 	}

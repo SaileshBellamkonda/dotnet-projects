@@ -13,7 +13,7 @@ internal static class WslcContainerJson
 	/// <summary>
 	/// The label that records auto-removal, which <c>wslc inspect</c> leaves out.
 	/// </summary>
-	public const string AutoRemoveLabel = BerthClient.BerthLabel + ".auto-remove";
+	public const string AUTO_REMOVE_LABEL = BerthClient.BERTH_LABEL + ".auto-remove";
 
 	/// <summary>
 	/// Reads one inspected container.
@@ -32,7 +32,7 @@ internal static class WslcContainerJson
 
 		network["Ports"] = container["Ports"]?.DeepClone();
 
-		bool autoRemove = (container["Config"]?["Labels"] as JsonObject)?.ContainsKey(AutoRemoveLabel) == true;
+		bool autoRemove = (container["Config"]?["Labels"] as JsonObject)?.ContainsKey(AUTO_REMOVE_LABEL) == true;
 		container["HostConfig"] = new JsonObject { ["AutoRemove"] = autoRemove };
 
 		return DockerContainerJson.ParseInspect(container.ToJsonString());

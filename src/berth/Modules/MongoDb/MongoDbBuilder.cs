@@ -5,28 +5,29 @@ namespace GoldBull.Berth.Modules.MongoDb;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbContainer, MongoDbConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
-	public const ushort MongoDbPort = 27017;
+	public const ushort MONGO_DB_PORT = 27017;
 
 	/// <summary>
 	/// The username unless another one is set.
 	/// </summary>
-	public const string DefaultUsername = "mongo";
+	public const string DEFAULT_USERNAME = "mongo";
 
 	/// <summary>
 	/// The password unless another one is set.
 	/// </summary>
-	public const string DefaultPassword = "mongo";
+	public const string DEFAULT_PASSWORD = "mongo";
 
-	private const string InitKeyFileScriptFilePath = "/docker-entrypoint-initdb.d/01-init-keyfile.sh";
+	private const string INIT_KEY_FILE_SCRIPT_FILE_PATH = "/docker-entrypoint-initdb.d/01-init-keyfile.sh";
 
-	private const string KeyFileFilePath = "/tmp/mongodb-keyfile";
+	private const string KEY_FILE_FILE_PATH = "/tmp/mongodb-keyfile";
 
-	private const string WaitForShutdownScriptFilePath = "/docker-entrypoint-initdb.d/00-wait-for-shutdown.sh";
+	private const string WAIT_FOR_SHUTDOWN_SCRIPT_FILE_PATH = "/docker-entrypoint-initdb.d/00-wait-for-shutdown.sh";
 
 	// The image's entrypoint sources this script and later runs "mongod --shutdown" on its temporary server, which
 	// returns before that process has ended. The final server then fails to listen now and then, with exit code 48.
@@ -132,12 +133,12 @@ public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbCon
 		using var initKeyFileScript = new StringWriter();
 		initKeyFileScript.NewLine = "\n";
 		initKeyFileScript.WriteLine("#!/bin/bash");
-		initKeyFileScript.WriteLine("openssl rand -base64 32 > \"" + KeyFileFilePath + "\"");
-		initKeyFileScript.WriteLine("chmod 600 \"" + KeyFileFilePath + "\"");
+		initKeyFileScript.WriteLine("openssl rand -base64 32 > \"" + KEY_FILE_FILE_PATH + "\"");
+		initKeyFileScript.WriteLine("chmod 600 \"" + KEY_FILE_FILE_PATH + "\"");
 
 		return Merge(DockerResourceConfiguration, new MongoDbConfiguration(replicaSetName: replicaSetName))
-			.WithCommand("--replSet", replicaSetName, "--keyFile", KeyFileFilePath, "--bind_ip_all")
-			.WithResourceMapping(Encoding.Default.GetBytes(initKeyFileScript.ToString()), FilePath.Of(InitKeyFileScriptFilePath), fileMode: Unix.FileMode755);
+			.WithCommand("--replSet", replicaSetName, "--keyFile", KEY_FILE_FILE_PATH, "--bind_ip_all")
+			.WithResourceMapping(Encoding.Default.GetBytes(initKeyFileScript.ToString()), FilePath.Of(INIT_KEY_FILE_SCRIPT_FILE_PATH), fileMode: Unix.FILE_MODE755);
 	}
 
 	/// <inheritdoc />
@@ -162,7 +163,7 @@ public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbCon
 		// neither would make it start one.
 		var builder = string.IsNullOrEmpty(DockerResourceConfiguration.Username) && string.IsNullOrEmpty(DockerResourceConfiguration.ReplicaSetName)
 			? this
-			: WithResourceMapping(Encoding.Default.GetBytes(WaitForShutdownScript), FilePath.Of(WaitForShutdownScriptFilePath), fileMode: Unix.FileMode755);
+			: WithResourceMapping(Encoding.Default.GetBytes(WaitForShutdownScript), FilePath.Of(WAIT_FOR_SHUTDOWN_SCRIPT_FILE_PATH), fileMode: Unix.FILE_MODE755);
 
 		// If the user does not provide a custom waiting strategy, append the default MongoDb waiting strategy.
 		var mongoDbBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? builder : builder.WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(waitUntil));
@@ -173,9 +174,9 @@ public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbCon
 	protected override MongoDbBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(MongoDbPort, true)
-			.WithUsername(DefaultUsername)
-			.WithPassword(DefaultPassword)
+			.WithPortBinding(MONGO_DB_PORT, true)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new MongoDbConnectionStringProvider())
 			.WithStartupCallback(InitiateReplicaSetAsync);
 	}

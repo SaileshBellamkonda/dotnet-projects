@@ -5,17 +5,18 @@ namespace GoldBull.Berth.Modules.Playwright;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class PlaywrightBuilder : ContainerBuilder<PlaywrightBuilder, PlaywrightContainer, PlaywrightConfiguration>
 {
 	/// <summary>
 	/// The network alias of the Playwright container.
 	/// </summary>
-	public const string PlaywrightNetworkAlias = "standalone-container";
+	public const string PLAYWRIGHT_NETWORK_ALIAS = "standalone-container";
 
 	/// <summary>
 	/// The port of the Playwright server in the container.
 	/// </summary>
-	public const ushort PlaywrightPort = 8080;
+	public const ushort PLAYWRIGHT_PORT = 8080;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="PlaywrightBuilder" /> class.
@@ -77,13 +78,13 @@ public sealed class PlaywrightBuilder : ContainerBuilder<PlaywrightBuilder, Play
 	protected override PlaywrightBuilder Init()
 	{
 		return base.Init()
-			.WithNetworkAliases(PlaywrightNetworkAlias)
-			.WithPortBinding(PlaywrightPort, true)
+			.WithNetworkAliases(PLAYWRIGHT_NETWORK_ALIAS)
+			.WithPortBinding(PLAYWRIGHT_PORT, true)
 			.WithEntrypoint("/bin/sh", "-c")
 			// Extract the Playwright version from the container at startup.
-			.WithCommand("npx -y playwright@$(sed --quiet 's/.*\\\"driverVersion\\\": *\"\\([^\"]*\\)\".*/\\1/p' ms-playwright/.docker-info) run-server --host 0.0.0.0 --port " + PlaywrightPort)
+			.WithCommand("npx -y playwright@$(sed --quiet 's/.*\\\"driverVersion\\\": *\"\\([^\"]*\\)\".*/\\1/p' ms-playwright/.docker-info) run-server --host 0.0.0.0 --port " + PLAYWRIGHT_PORT)
 				.WithConnectionStringProvider(() => new PlaywrightConnectionStringProvider())
-				.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Listening on ws://.*:" + PlaywrightPort + "/"));
+				.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Listening on ws://.*:" + PLAYWRIGHT_PORT + "/"));
 	}
 
 	/// <inheritdoc />

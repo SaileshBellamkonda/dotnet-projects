@@ -24,7 +24,7 @@ public sealed class RuntimeRoutingTest
 			HostConfig = new() { Privileged = true, ExtraHosts = ["a:127.0.0.1"], CgroupnsMode = "host" },
 		};
 
-		Assert.Equal(["HostConfig.Privileged", "HostConfig.ExtraHosts", "HostConfig.CgroupnsMode", RuntimeRouting.Pause], RuntimeRouting.GetReasons(parameters, pauseSupport: true));
+		Assert.Equal(["HostConfig.Privileged", "HostConfig.ExtraHosts", "HostConfig.CgroupnsMode", RuntimeRouting.PAUSE], RuntimeRouting.GetReasons(parameters, pauseSupport: true));
 		Assert.Empty(RuntimeRouting.GetReasons(new() { HostConfig = new() }, pauseSupport: false));
 	}
 

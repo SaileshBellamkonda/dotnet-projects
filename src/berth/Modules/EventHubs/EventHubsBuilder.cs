@@ -5,27 +5,28 @@ namespace GoldBull.Berth.Modules.EventHubs;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class EventHubsBuilder : ContainerBuilder<EventHubsBuilder, EventHubsContainer, EventHubsConfiguration>
 {
 	/// <summary>
 	/// The network alias of the emulator container.
 	/// </summary>
-	public const string EventHubsNetworkAlias = "eventhubs-container";
+	public const string EVENT_HUBS_NETWORK_ALIAS = "eventhubs-container";
 
 	/// <summary>
 	/// The network alias of the Azurite container that the builder creates.
 	/// </summary>
-	public const string AzuriteNetworkAlias = "azurite-container";
+	public const string AZURITE_NETWORK_ALIAS = "azurite-container";
 
 	/// <summary>
 	/// The port of the AMQP endpoint in the container.
 	/// </summary>
-	public const ushort EventHubsPort = 5672;
+	public const ushort EVENT_HUBS_PORT = 5672;
 
 	/// <summary>
 	/// The port of the HTTP endpoint in the container.
 	/// </summary>
-	public const ushort EventHubsHttpPort = 5300;
+	public const ushort EVENT_HUBS_HTTP_PORT = 5300;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="EventHubsBuilder" /> class.
@@ -116,7 +117,7 @@ public sealed class EventHubsBuilder : ContainerBuilder<EventHubsBuilder, EventH
 		return Merge(DockerResourceConfiguration, new EventHubsConfiguration(azuriteContainer: container))
 			.DependsOn(container)
 			.WithNetwork(network)
-			.WithNetworkAliases(EventHubsNetworkAlias)
+			.WithNetworkAliases(EVENT_HUBS_NETWORK_ALIAS)
 			.WithEnvironment("BLOB_SERVER", networkAlias)
 			.WithEnvironment("METADATA_SERVER", networkAlias);
 	}
@@ -150,12 +151,12 @@ public sealed class EventHubsBuilder : ContainerBuilder<EventHubsBuilder, EventH
 		// we configure one.
 		var network = CreateSidecarNetwork();
 
-		var container = ConfigureSidecar(new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.28.0@sha256:b2edf4c05060390f368fef3dde4b82981b7125c763a3c6fdeb16e74b20094375"))
+		AzuriteContainer container = ConfigureSidecar(new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.28.0@sha256:b2edf4c05060390f368fef3dde4b82981b7125c763a3c6fdeb16e74b20094375"))
 			.WithNetwork(network)
-			.WithNetworkAliases(AzuriteNetworkAlias)
+			.WithNetworkAliases(AZURITE_NETWORK_ALIAS)
 			.Build();
 
-		var eventHubsBuilder = WithAzuriteContainer(network, container, AzuriteNetworkAlias);
+		var eventHubsBuilder = WithAzuriteContainer(network, container, AZURITE_NETWORK_ALIAS);
 		return new EventHubsContainer(eventHubsBuilder.DockerResourceConfiguration);
 	}
 
@@ -174,14 +175,14 @@ public sealed class EventHubsBuilder : ContainerBuilder<EventHubsBuilder, EventH
 	protected override EventHubsBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(EventHubsPort, true)
-			.WithPortBinding(EventHubsHttpPort, true)
+			.WithPortBinding(EVENT_HUBS_PORT, true)
+			.WithPortBinding(EVENT_HUBS_HTTP_PORT, true)
 			.WithConnectionStringProvider(() => new EventHubsConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer()
 				// https://github.com/Azure/azure-event-hubs-emulator-installer/issues/69#issuecomment-3762895979.
 				.UntilMessageIsLogged("Emulator Service is Successfully Up!")
 				.UntilHttpRequestIsSucceeded(request =>
-					request.ForPort(EventHubsHttpPort).ForPath("/health")));
+					request.ForPort(EVENT_HUBS_HTTP_PORT).ForPath("/health")));
 	}
 
 	/// <inheritdoc />

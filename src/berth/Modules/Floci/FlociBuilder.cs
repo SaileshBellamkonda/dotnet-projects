@@ -5,27 +5,28 @@ namespace GoldBull.Berth.Modules.Floci;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class FlociBuilder : ContainerBuilder<FlociBuilder, FlociContainer, FlociConfiguration>
 {
 	/// <summary>
 	/// The port that Floci listens on in the container.
 	/// </summary>
-	public const ushort FlociPort = 4566;
+	public const ushort FLOCI_PORT = 4566;
 
 	/// <summary>
 	/// The access key that a client can use.
 	/// </summary>
-	public const string AccessKey = "test";
+	public const string ACCESS_KEY = "test";
 
 	/// <summary>
 	/// The secret key that a client can use.
 	/// </summary>
-	public const string SecretKey = "test";
+	public const string SECRET_KEY = "test";
 
 	/// <summary>
 	/// The region that a client can use.
 	/// </summary>
-	public const string Region = "us-east-1";
+	public const string REGION = "us-east-1";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="FlociBuilder" /> class.
@@ -84,10 +85,10 @@ public sealed class FlociBuilder : ContainerBuilder<FlociBuilder, FlociContainer
 	protected override FlociBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(FlociPort, true)
+			.WithPortBinding(FLOCI_PORT, true)
 			.WithConnectionStringProvider(() => new FlociConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPath("/_floci/health").ForPort(FlociPort)));
+				request.ForPath("/_floci/health").ForPort(FLOCI_PORT)));
 	}
 
 	/// <inheritdoc />

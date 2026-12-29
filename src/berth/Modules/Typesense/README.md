@@ -14,7 +14,7 @@ await typesense.StartAsync(cancellationToken);
 string baseAddress = typesense.GetBaseAddress();
 ```
 
-Send the API key, `TypesenseBuilder.DefaultApiKey` unless `WithApiKey` sets another, in the `X-TYPESENSE-API-KEY`
+Send the API key, `TypesenseBuilder.DEFAULT_API_KEY` unless `WithApiKey` sets another, in the `X-TYPESENSE-API-KEY`
 header. The package needs a
 [container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 

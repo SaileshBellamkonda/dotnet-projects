@@ -14,22 +14,23 @@ namespace GoldBull.Berth.Containers;
 /// case the containers are stopped only.
 /// </remarks>
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class ComposeContainer : Resource
 {
 	/// <summary>
 	/// The label that contains the Docker Compose project name.
 	/// </summary>
-	public const string ComposeProjectLabel = "com.docker.compose.project";
+	public const string COMPOSE_PROJECT_LABEL = "com.docker.compose.project";
 
 	/// <summary>
 	/// The label that contains the Docker Compose service name.
 	/// </summary>
-	public const string ComposeServiceLabel = ComposeServiceName.ServiceLabel;
+	public const string COMPOSE_SERVICE_LABEL = ComposeServiceName.SERVICE_LABEL;
 
 	/// <summary>
 	/// The label that contains the number of the container within the Docker Compose service.
 	/// </summary>
-	public const string ComposeContainerNumberLabel = ComposeServiceName.ContainerNumberLabel;
+	public const string COMPOSE_CONTAINER_NUMBER_LABEL = ComposeServiceName.CONTAINER_NUMBER_LABEL;
 
 	private readonly ComposeConfiguration _configuration;
 
@@ -103,7 +104,7 @@ public sealed class ComposeContainer : Resource
 	/// <returns>The host.</returns>
 	public string GetServiceHost(string serviceName, ushort servicePort)
 	{
-		return GetServiceInstanceHost(serviceName, ComposeServiceName.FirstInstance, servicePort);
+		return GetServiceInstanceHost(serviceName, ComposeServiceName.FIRST_INSTANCE, servicePort);
 	}
 
 	/// <summary>
@@ -127,7 +128,7 @@ public sealed class ComposeContainer : Resource
 	/// <returns>The host port.</returns>
 	public ushort GetServicePort(string serviceName, ushort servicePort)
 	{
-		return GetServiceInstancePort(serviceName, ComposeServiceName.FirstInstance, servicePort);
+		return GetServiceInstancePort(serviceName, ComposeServiceName.FIRST_INSTANCE, servicePort);
 	}
 
 	/// <summary>
@@ -150,7 +151,7 @@ public sealed class ComposeContainer : Resource
 	/// <returns>The container.</returns>
 	public IContainer GetServiceContainer(string serviceName)
 	{
-		return GetServiceInstanceContainer(serviceName, ComposeServiceName.FirstInstance);
+		return GetServiceInstanceContainer(serviceName, ComposeServiceName.FIRST_INSTANCE);
 	}
 
 	/// <summary>

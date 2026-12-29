@@ -8,7 +8,7 @@ namespace GoldBull.Berth.Tests.Unit;
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
 public static class ContainerConfigurationConverterTest
 {
-	private const string Port = "2375";
+	private const string PORT = "2375";
 
 	public sealed class ExposedPorts
 	{
@@ -16,13 +16,13 @@ public static class ContainerConfigurationConverterTest
 		public void ShouldAddTcpPortSuffix()
 		{
 			// Given
-			var containerConfiguration = new ContainerConfiguration(exposedPorts: new Dictionary<string, string> { { Port, null! } });
+			var containerConfiguration = new ContainerConfiguration(exposedPorts: new Dictionary<string, string> { { PORT, null! } });
 
 			// When
 			var exposedPort = new ContainerConfigurationConverter(containerConfiguration).ExposedPorts!.Single().Key;
 
 			// Then
-			Assert.Equal($"{Port}/tcp", exposedPort);
+			Assert.Equal($"{PORT}/tcp", exposedPort);
 		}
 
 		[Theory]
@@ -32,7 +32,7 @@ public static class ContainerConfigurationConverterTest
 		public void ShouldKeepPortSuffix(string portSuffix)
 		{
 			// Given
-			var qualifiedPort = $"{Port}/{portSuffix}";
+			var qualifiedPort = $"{PORT}/{portSuffix}";
 
 			var containerConfiguration = new ContainerConfiguration(exposedPorts: new Dictionary<string, string> { { qualifiedPort, null! } });
 
@@ -40,7 +40,7 @@ public static class ContainerConfigurationConverterTest
 			var exposedPort = new ContainerConfigurationConverter(containerConfiguration).ExposedPorts!.Single().Key;
 
 			// Then
-			Assert.Equal($"{Port}/{portSuffix}".ToLowerInvariant(), exposedPort);
+			Assert.Equal($"{PORT}/{portSuffix}".ToLowerInvariant(), exposedPort);
 		}
 	}
 
@@ -50,13 +50,13 @@ public static class ContainerConfigurationConverterTest
 		public void ShouldAddTcpPortSuffix()
 		{
 			// Given
-			var containerConfiguration = new ContainerConfiguration(portBindings: new Dictionary<string, string> { { Port, Port } });
+			var containerConfiguration = new ContainerConfiguration(portBindings: new Dictionary<string, string> { { PORT, PORT } });
 
 			// When
 			var portBinding = new ContainerConfigurationConverter(containerConfiguration).PortBindings!.Single().Key;
 
 			// Then
-			Assert.Equal($"{Port}/tcp", portBinding);
+			Assert.Equal($"{PORT}/tcp", portBinding);
 		}
 
 		[Theory]
@@ -66,15 +66,15 @@ public static class ContainerConfigurationConverterTest
 		public void ShouldKeepPortSuffix(string portSuffix)
 		{
 			// Given
-			var qualifiedPort = $"{Port}/{portSuffix}";
+			var qualifiedPort = $"{PORT}/{portSuffix}";
 
-			var containerConfiguration = new ContainerConfiguration(portBindings: new Dictionary<string, string> { { qualifiedPort, Port } });
+			var containerConfiguration = new ContainerConfiguration(portBindings: new Dictionary<string, string> { { qualifiedPort, PORT } });
 
 			// When
 			var portBinding = new ContainerConfigurationConverter(containerConfiguration).PortBindings!.Single().Key;
 
 			// Then
-			Assert.Equal($"{Port}/{portSuffix}".ToLowerInvariant(), portBinding);
+			Assert.Equal($"{PORT}/{portSuffix}".ToLowerInvariant(), portBinding);
 		}
 	}
 }

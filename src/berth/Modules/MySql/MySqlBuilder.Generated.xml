@@ -4,7 +4,7 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>3306</c> (see <see cref="F:GoldBull.Berth.Modules.MySql.MySqlBuilder.MySqlPort" />)</description>
+		<description>Port: <c>3306</c> (see <see cref="F:GoldBull.Berth.Modules.MySql.MySqlBuilder.MY_SQL_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Environment variable: <c>MYSQL_DATABASE=test</c> (see <see cref="M:GoldBull.Berth.Modules.MySql.MySqlBuilder.WithDatabase(System.String)" />)</description>

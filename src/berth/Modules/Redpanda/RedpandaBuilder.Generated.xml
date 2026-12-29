@@ -4,10 +4,10 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>8081</c> (see <see cref="F:GoldBull.Berth.Modules.Redpanda.RedpandaBuilder.SchemaRegistryPort" />)</description>
+		<description>Port: <c>8081</c> (see <see cref="F:GoldBull.Berth.Modules.Redpanda.RedpandaBuilder.SCHEMA_REGISTRY_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>9092</c> (see <see cref="F:GoldBull.Berth.Modules.Redpanda.RedpandaBuilder.RedpandaPort" />)</description>
+		<description>Port: <c>9092</c> (see <see cref="F:GoldBull.Berth.Modules.Redpanda.RedpandaBuilder.REDPANDA_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Startup script: Generates a script when the container starts and runs it as the main process.</description>

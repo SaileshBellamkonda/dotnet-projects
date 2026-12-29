@@ -22,6 +22,6 @@ public sealed class ChromaContainer : DockerContainer
 	/// <returns>The Chroma base address.</returns>
 	public string GetBaseAddress()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(ChromaBuilder.ChromaPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(ChromaBuilder.CHROMA_PORT)).ToString();
 	}
 }

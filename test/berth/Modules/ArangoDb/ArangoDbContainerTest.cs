@@ -25,7 +25,7 @@ public sealed class ArangoDbContainerTest : IAsyncLifetime
 		// Given
 		Uri address = new Uri(_arangoDbContainer.GetTransportAddress());
 
-		using HttpApiTransport transport = HttpApiTransport.UsingBasicAuth(address, ArangoDbBuilder.DefaultUsername, ArangoDbBuilder.DefaultPassword);
+		using HttpApiTransport transport = HttpApiTransport.UsingBasicAuth(address, ArangoDbBuilder.DEFAULT_USERNAME, ArangoDbBuilder.DEFAULT_PASSWORD);
 
 		using ArangoDBClient client = new ArangoDBClient(transport);
 

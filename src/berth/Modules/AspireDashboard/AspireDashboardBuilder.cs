@@ -5,22 +5,23 @@ namespace GoldBull.Berth.Modules.AspireDashboard;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class AspireDashboardBuilder : ContainerBuilder<AspireDashboardBuilder, AspireDashboardContainer, AspireDashboardConfiguration>
 {
 	/// <summary>
 	/// The port of the web interface in the container.
 	/// </summary>
-	public const ushort AspireDashboardHttpPort = 18888;
+	public const ushort ASPIRE_DASHBOARD_HTTP_PORT = 18888;
 
 	/// <summary>
 	/// The port of the OTLP endpoint over gRPC in the container.
 	/// </summary>
-	public const ushort AspireDashboardOtlpGrpcPort = 18889;
+	public const ushort ASPIRE_DASHBOARD_OTLP_GRPC_PORT = 18889;
 
 	/// <summary>
 	/// The port of the OTLP endpoint over HTTP in the container.
 	/// </summary>
-	public const ushort AspireDashboardOtlpHttpPort = 18890;
+	public const ushort ASPIRE_DASHBOARD_OTLP_HTTP_PORT = 18890;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="AspireDashboardBuilder" /> class.
@@ -79,13 +80,13 @@ public sealed class AspireDashboardBuilder : ContainerBuilder<AspireDashboardBui
 	protected override AspireDashboardBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(AspireDashboardHttpPort, true)
-			.WithPortBinding(AspireDashboardOtlpGrpcPort, true)
-			.WithPortBinding(AspireDashboardOtlpHttpPort, true)
+			.WithPortBinding(ASPIRE_DASHBOARD_HTTP_PORT, true)
+			.WithPortBinding(ASPIRE_DASHBOARD_OTLP_GRPC_PORT, true)
+			.WithPortBinding(ASPIRE_DASHBOARD_OTLP_HTTP_PORT, true)
 			.WithEnvironment("DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS", "true")
 			.WithConnectionStringProvider(() => new AspireDashboardConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPort(AspireDashboardHttpPort)));
+				request.ForPort(ASPIRE_DASHBOARD_HTTP_PORT)));
 	}
 
 	/// <inheritdoc />

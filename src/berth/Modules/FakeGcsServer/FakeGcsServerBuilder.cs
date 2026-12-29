@@ -5,17 +5,18 @@ namespace GoldBull.Berth.Modules.FakeGcsServer;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class FakeGcsServerBuilder : ContainerBuilder<FakeGcsServerBuilder, FakeGcsServerContainer, FakeGcsServerConfiguration>
 {
 	/// <summary>
 	/// The port of the server in the container.
 	/// </summary>
-	public const ushort FakeGcsServerPort = 4443;
+	public const ushort FAKE_GCS_SERVER_PORT = 4443;
 
 	/// <summary>
 	/// The path in the container of the script that starts the server.
 	/// </summary>
-	public const string StartupScriptFilePath = "/gb-berth.sh";
+	public const string STARTUP_SCRIPT_FILE_PATH = "/gb-berth.sh";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="FakeGcsServerBuilder" /> class.
@@ -74,7 +75,7 @@ public sealed class FakeGcsServerBuilder : ContainerBuilder<FakeGcsServerBuilder
 	protected override FakeGcsServerBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(FakeGcsServerPort, true)
+			.WithPortBinding(FAKE_GCS_SERVER_PORT, true)
 			.WithConnectionStringProvider(() => new FakeGcsServerConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("server started"))
 			.WithStartupScript(container =>
@@ -89,7 +90,7 @@ public sealed class FakeGcsServerBuilder : ContainerBuilder<FakeGcsServerBuilder
 				// If we do not remove the trailing slash, uploading an object will result in an
 				// error: HttpStatusCode.NotFound. The HTTP request appears incorrect. The
 				// container logs indicate the presence of an extra slash: `PUT //upload/storage/v1`.
-				startupScript.Append("-external-url " + new UriBuilder(Uri.UriSchemeHttp, container.Hostname, container.GetMappedPublicPort(FakeGcsServerPort)).ToString().Trim('/'));
+				startupScript.Append("-external-url " + new UriBuilder(Uri.UriSchemeHttp, container.Hostname, container.GetMappedPublicPort(FAKE_GCS_SERVER_PORT)).ToString().Trim('/'));
 				return startupScript.ToString();
 			});
 	}

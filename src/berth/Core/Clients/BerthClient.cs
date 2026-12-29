@@ -6,15 +6,15 @@ namespace GoldBull.Berth.Clients;
 /// <inheritdoc cref="IBerthClient" />
 internal sealed class BerthClient : IBerthClient
 {
-	public const string BerthLabel = "gb.berth";
+	public const string BERTH_LABEL = "gb.berth";
 
-	public const string BerthLangLabel = BerthLabel + ".lang";
+	public const string BERTH_LANG_LABEL = BERTH_LABEL + ".lang";
 
-	public const string BerthVersionLabel = BerthLabel + ".version";
+	public const string BERTH_VERSION_LABEL = BERTH_LABEL + ".version";
 
-	public const string BerthSessionIdLabel = BerthLabel + ".session-id";
+	public const string BERTH_SESSION_ID_LABEL = BERTH_LABEL + ".session-id";
 
-	public const string BerthReuseHashLabel = BerthLabel + ".reuse-hash";
+	public const string BERTH_REUSE_HASH_LABEL = BERTH_LABEL + ".reuse-hash";
 
 	public static readonly string Version = typeof(BerthClient).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
 

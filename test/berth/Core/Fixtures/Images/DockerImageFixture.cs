@@ -6,39 +6,39 @@ namespace GoldBull.Berth.Tests.Fixtures;
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit injects a class fixture into the constructor of public test classes, which forces its type to be public.")]
 public sealed class DockerImageFixture : TheoryData<DockerImageFixtureSerializable, string, string>
 {
-	private const string FooBarBaz = "foo/bar/baz";
-	private const string BarBaz = "bar/baz";
-	private const string Baz = "baz";
-	private const string FedoraHttpd = "fedora/httpd";
-	private const string LatestTag = "latest";
-	private const string SemVerTag = "1.0.0";
-	private const string CustomTag1 = "version1.0";
-	private const string CustomTag2 = "version1.0.test";
-	private const string DotSeparatorRegistry = "myregistry.azurecr.io";
-	private const string PortSeparatorRegistry = "myregistry:5000";
-	private const string Digest = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-	private const string HubImageNamePrefixImplicitLibrary = "myregistry.azurecr.io";
-	private const string HubImageNamePrefixExplicitLibrary = "myregistry.azurecr.io/library";
+	private const string FOO_BAR_BAZ = "foo/bar/baz";
+	private const string BAR_BAZ = "bar/baz";
+	private const string BAZ = "baz";
+	private const string FEDORA_HTTPD = "fedora/httpd";
+	private const string LATEST_TAG = "latest";
+	private const string SEM_VER_TAG = "1.0.0";
+	private const string CUSTOM_TAG1 = "version1.0";
+	private const string CUSTOM_TAG2 = "version1.0.test";
+	private const string DOT_SEPARATOR_REGISTRY = "myregistry.azurecr.io";
+	private const string PORT_SEPARATOR_REGISTRY = "myregistry:5000";
+	private const string DIGEST = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+	private const string HUB_IMAGE_NAME_PREFIX_IMPLICIT_LIBRARY = "myregistry.azurecr.io";
+	private const string HUB_IMAGE_NAME_PREFIX_EXPLICIT_LIBRARY = "myregistry.azurecr.io/library";
 
 	public DockerImageFixture()
 	{
-		Add(new DockerImageFixtureSerializable(new DockerImage(FooBarBaz, null, SemVerTag, null)), $"{FooBarBaz}:{SemVerTag}", $"{FooBarBaz}:{SemVerTag}");
-		Add(new DockerImageFixtureSerializable(new DockerImage(FooBarBaz, null, null, null)), FooBarBaz, $"{FooBarBaz}:{LatestTag}");
-		Add(new DockerImageFixtureSerializable(new DockerImage(FooBarBaz, null, null, null)), $"{FooBarBaz}:{LatestTag}", $"{FooBarBaz}:{LatestTag}");
-		Add(new DockerImageFixtureSerializable(new DockerImage(BarBaz, null, SemVerTag, null)), $"{BarBaz}:{SemVerTag}", $"{BarBaz}:{SemVerTag}");
-		Add(new DockerImageFixtureSerializable(new DockerImage(BarBaz, null, null, null)), BarBaz, $"{BarBaz}:{LatestTag}");
-		Add(new DockerImageFixtureSerializable(new DockerImage(BarBaz, null, null, null)), $"{BarBaz}:{LatestTag}", $"{BarBaz}:{LatestTag}");
-		Add(new DockerImageFixtureSerializable(new DockerImage(Baz, null, SemVerTag, null)), $"{Baz}:{SemVerTag}", $"{Baz}:{SemVerTag}");
-		Add(new DockerImageFixtureSerializable(new DockerImage(Baz, null, null, null)), $"{Baz}:{LatestTag}", $"{Baz}:{LatestTag}");
-		Add(new DockerImageFixtureSerializable(new DockerImage(FooBarBaz, DotSeparatorRegistry, SemVerTag, null)), $"{DotSeparatorRegistry}/{FooBarBaz}:{SemVerTag}", $"{DotSeparatorRegistry}/{FooBarBaz}:{SemVerTag}");
-		Add(new DockerImageFixtureSerializable(new DockerImage(FooBarBaz, DotSeparatorRegistry, null, null)), $"{DotSeparatorRegistry}/{FooBarBaz}", $"{DotSeparatorRegistry}/{FooBarBaz}:{LatestTag}");
-		Add(new DockerImageFixtureSerializable(new DockerImage(FooBarBaz, DotSeparatorRegistry, null, null)), $"{DotSeparatorRegistry}/{FooBarBaz}:{LatestTag}", $"{DotSeparatorRegistry}/{FooBarBaz}:{LatestTag}");
-		Add(new DockerImageFixtureSerializable(new DockerImage(FedoraHttpd, null, CustomTag1, null)), $"{FedoraHttpd}:{CustomTag1}", $"{FedoraHttpd}:{CustomTag1}");
-		Add(new DockerImageFixtureSerializable(new DockerImage(FedoraHttpd, null, CustomTag2, null)), $"{FedoraHttpd}:{CustomTag2}", $"{FedoraHttpd}:{CustomTag2}");
-		Add(new DockerImageFixtureSerializable(new DockerImage(FedoraHttpd, PortSeparatorRegistry, CustomTag1, null)), $"{PortSeparatorRegistry}/{FedoraHttpd}:{CustomTag1}", $"{PortSeparatorRegistry}/{FedoraHttpd}:{CustomTag1}");
-		Add(new DockerImageFixtureSerializable(new DockerImage(FooBarBaz, DotSeparatorRegistry, SemVerTag, Digest)), $"{DotSeparatorRegistry}/{FooBarBaz}:{SemVerTag}@{Digest}", $"{DotSeparatorRegistry}/{FooBarBaz}:{SemVerTag}@{Digest}");
-		Add(new DockerImageFixtureSerializable(new DockerImage(FooBarBaz, DotSeparatorRegistry, null, Digest)), $"{DotSeparatorRegistry}/{FooBarBaz}@{Digest}", $"{DotSeparatorRegistry}/{FooBarBaz}@{Digest}");
-		Add(new DockerImageFixtureSerializable(new DockerImage(BarBaz, null, null, null, null, HubImageNamePrefixImplicitLibrary)), $"{HubImageNamePrefixImplicitLibrary}/{BarBaz}", $"{HubImageNamePrefixImplicitLibrary}/{BarBaz}:{LatestTag}");
-		Add(new DockerImageFixtureSerializable(new DockerImage(BarBaz, null, null, null, null, HubImageNamePrefixExplicitLibrary)), $"{HubImageNamePrefixExplicitLibrary}/{BarBaz}", $"{HubImageNamePrefixExplicitLibrary}/{BarBaz}:{LatestTag}");
+		Add(new DockerImageFixtureSerializable(new DockerImage(FOO_BAR_BAZ, null, SEM_VER_TAG, null)), $"{FOO_BAR_BAZ}:{SEM_VER_TAG}", $"{FOO_BAR_BAZ}:{SEM_VER_TAG}");
+		Add(new DockerImageFixtureSerializable(new DockerImage(FOO_BAR_BAZ, null, null, null)), FOO_BAR_BAZ, $"{FOO_BAR_BAZ}:{LATEST_TAG}");
+		Add(new DockerImageFixtureSerializable(new DockerImage(FOO_BAR_BAZ, null, null, null)), $"{FOO_BAR_BAZ}:{LATEST_TAG}", $"{FOO_BAR_BAZ}:{LATEST_TAG}");
+		Add(new DockerImageFixtureSerializable(new DockerImage(BAR_BAZ, null, SEM_VER_TAG, null)), $"{BAR_BAZ}:{SEM_VER_TAG}", $"{BAR_BAZ}:{SEM_VER_TAG}");
+		Add(new DockerImageFixtureSerializable(new DockerImage(BAR_BAZ, null, null, null)), BAR_BAZ, $"{BAR_BAZ}:{LATEST_TAG}");
+		Add(new DockerImageFixtureSerializable(new DockerImage(BAR_BAZ, null, null, null)), $"{BAR_BAZ}:{LATEST_TAG}", $"{BAR_BAZ}:{LATEST_TAG}");
+		Add(new DockerImageFixtureSerializable(new DockerImage(BAZ, null, SEM_VER_TAG, null)), $"{BAZ}:{SEM_VER_TAG}", $"{BAZ}:{SEM_VER_TAG}");
+		Add(new DockerImageFixtureSerializable(new DockerImage(BAZ, null, null, null)), $"{BAZ}:{LATEST_TAG}", $"{BAZ}:{LATEST_TAG}");
+		Add(new DockerImageFixtureSerializable(new DockerImage(FOO_BAR_BAZ, DOT_SEPARATOR_REGISTRY, SEM_VER_TAG, null)), $"{DOT_SEPARATOR_REGISTRY}/{FOO_BAR_BAZ}:{SEM_VER_TAG}", $"{DOT_SEPARATOR_REGISTRY}/{FOO_BAR_BAZ}:{SEM_VER_TAG}");
+		Add(new DockerImageFixtureSerializable(new DockerImage(FOO_BAR_BAZ, DOT_SEPARATOR_REGISTRY, null, null)), $"{DOT_SEPARATOR_REGISTRY}/{FOO_BAR_BAZ}", $"{DOT_SEPARATOR_REGISTRY}/{FOO_BAR_BAZ}:{LATEST_TAG}");
+		Add(new DockerImageFixtureSerializable(new DockerImage(FOO_BAR_BAZ, DOT_SEPARATOR_REGISTRY, null, null)), $"{DOT_SEPARATOR_REGISTRY}/{FOO_BAR_BAZ}:{LATEST_TAG}", $"{DOT_SEPARATOR_REGISTRY}/{FOO_BAR_BAZ}:{LATEST_TAG}");
+		Add(new DockerImageFixtureSerializable(new DockerImage(FEDORA_HTTPD, null, CUSTOM_TAG1, null)), $"{FEDORA_HTTPD}:{CUSTOM_TAG1}", $"{FEDORA_HTTPD}:{CUSTOM_TAG1}");
+		Add(new DockerImageFixtureSerializable(new DockerImage(FEDORA_HTTPD, null, CUSTOM_TAG2, null)), $"{FEDORA_HTTPD}:{CUSTOM_TAG2}", $"{FEDORA_HTTPD}:{CUSTOM_TAG2}");
+		Add(new DockerImageFixtureSerializable(new DockerImage(FEDORA_HTTPD, PORT_SEPARATOR_REGISTRY, CUSTOM_TAG1, null)), $"{PORT_SEPARATOR_REGISTRY}/{FEDORA_HTTPD}:{CUSTOM_TAG1}", $"{PORT_SEPARATOR_REGISTRY}/{FEDORA_HTTPD}:{CUSTOM_TAG1}");
+		Add(new DockerImageFixtureSerializable(new DockerImage(FOO_BAR_BAZ, DOT_SEPARATOR_REGISTRY, SEM_VER_TAG, DIGEST)), $"{DOT_SEPARATOR_REGISTRY}/{FOO_BAR_BAZ}:{SEM_VER_TAG}@{DIGEST}", $"{DOT_SEPARATOR_REGISTRY}/{FOO_BAR_BAZ}:{SEM_VER_TAG}@{DIGEST}");
+		Add(new DockerImageFixtureSerializable(new DockerImage(FOO_BAR_BAZ, DOT_SEPARATOR_REGISTRY, null, DIGEST)), $"{DOT_SEPARATOR_REGISTRY}/{FOO_BAR_BAZ}@{DIGEST}", $"{DOT_SEPARATOR_REGISTRY}/{FOO_BAR_BAZ}@{DIGEST}");
+		Add(new DockerImageFixtureSerializable(new DockerImage(BAR_BAZ, null, null, null, null, HUB_IMAGE_NAME_PREFIX_IMPLICIT_LIBRARY)), $"{HUB_IMAGE_NAME_PREFIX_IMPLICIT_LIBRARY}/{BAR_BAZ}", $"{HUB_IMAGE_NAME_PREFIX_IMPLICIT_LIBRARY}/{BAR_BAZ}:{LATEST_TAG}");
+		Add(new DockerImageFixtureSerializable(new DockerImage(BAR_BAZ, null, null, null, null, HUB_IMAGE_NAME_PREFIX_EXPLICIT_LIBRARY)), $"{HUB_IMAGE_NAME_PREFIX_EXPLICIT_LIBRARY}/{BAR_BAZ}", $"{HUB_IMAGE_NAME_PREFIX_EXPLICIT_LIBRARY}/{BAR_BAZ}:{LATEST_TAG}");
 	}
 }

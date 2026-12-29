@@ -30,8 +30,8 @@ public sealed class QuestDbContainer : DockerContainer, IDatabaseContainer
 	{
 		var properties = new Dictionary<string, string>();
 		properties.Add("Host", Hostname);
-		properties.Add("Port", GetMappedPublicPort(QuestDbBuilder.QuestDbPgPort).ToString(CultureInfo.InvariantCulture));
-		properties.Add("Database", QuestDbBuilder.DefaultDatabase);
+		properties.Add("Port", GetMappedPublicPort(QuestDbBuilder.QUEST_DB_PG_PORT).ToString(CultureInfo.InvariantCulture));
+		properties.Add("Database", QuestDbBuilder.DEFAULT_DATABASE);
 		properties.Add("Username", _configuration.Username);
 		properties.Add("Password", _configuration.Password);
 		properties.Add("Server Compatibility Mode", "NoTypeLoading");
@@ -47,7 +47,7 @@ public sealed class QuestDbContainer : DockerContainer, IDatabaseContainer
 	/// <returns>The QuestDb base address.</returns>
 	public string GetBaseAddress()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(QuestDbBuilder.QuestDbHttpPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(QuestDbBuilder.QUEST_DB_HTTP_PORT)).ToString();
 	}
 
 	/// <summary>
@@ -59,6 +59,6 @@ public sealed class QuestDbContainer : DockerContainer, IDatabaseContainer
 	/// <returns>The QuestDb ILP address.</returns>
 	public string GetIlpAddress()
 	{
-		return new UriBuilder("tcp", Hostname, GetMappedPublicPort(QuestDbBuilder.QuestDbInfluxLinePort)).ToString();
+		return new UriBuilder("tcp", Hostname, GetMappedPublicPort(QuestDbBuilder.QUEST_DB_INFLUX_LINE_PORT)).ToString();
 	}
 }

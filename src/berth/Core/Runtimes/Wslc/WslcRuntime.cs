@@ -8,7 +8,7 @@ internal sealed class WslcRuntime : IContainerRuntime
 	/// <summary>
 	/// The name under which the runtime is registered.
 	/// </summary>
-	public const string RuntimeName = "wslc";
+	public const string RUNTIME_NAME = "wslc";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="WslcRuntime" /> class.
@@ -27,7 +27,7 @@ internal sealed class WslcRuntime : IContainerRuntime
 	}
 
 	/// <inheritdoc />
-	public string Name => RuntimeName;
+	public string Name => RUNTIME_NAME;
 
 	/// <inheritdoc />
 	public RuntimeCapabilities Capabilities => RuntimeCapabilities.None;
@@ -55,7 +55,7 @@ internal sealed class WslcRuntime : IContainerRuntime
 	public Task ProbeAsync(CancellationToken cancellationToken = default) => Containers.ListAsync(null, cancellationToken);
 
 	/// <inheritdoc />
-	public CleanupEngine GetCleanupEngine() => new(WslcCli.Executable, [], "list");
+	public CleanupEngine GetCleanupEngine() => new(WslcCli.EXECUTABLE, [], "list");
 
 	/// <inheritdoc />
 	public IReadOnlyList<SettingRejection> GetRejectedSettings(Models.CreateContainerParameters parameters)
@@ -76,6 +76,6 @@ internal sealed class WslcRuntime : IContainerRuntime
 
 		return WslcCreateArguments.IsWindowsPath(source)
 			? source
-			: throw new RuntimeSettingNotSupportedException(RuntimeName, WslcCreateArguments.BindSource);
+			: throw new RuntimeSettingNotSupportedException(RUNTIME_NAME, WslcCreateArguments.BindSource);
 	}
 }

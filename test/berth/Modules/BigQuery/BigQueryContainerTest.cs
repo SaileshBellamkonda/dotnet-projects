@@ -31,7 +31,7 @@ public sealed class BigQueryContainerTest : IAsyncLifetime
 
 		BigQueryClientBuilder bigQueryClientBuilder = new BigQueryClientBuilder();
 		bigQueryClientBuilder.BaseUri = _bigQueryContainer.GetEmulatorEndpoint();
-		bigQueryClientBuilder.ProjectId = BigQueryBuilder.DefaultProjectId;
+		bigQueryClientBuilder.ProjectId = BigQueryBuilder.DEFAULT_PROJECT_ID;
 		bigQueryClientBuilder.Credential = new Credential();
 
 		TableSchemaBuilder tableSchemaBuilder = new TableSchemaBuilder();

@@ -54,7 +54,7 @@ public sealed class WslRuntimeTest : IDisposable
 	/// </summary>
 	[Fact]
 	public void TestHelpersNameTheDistributionOfTheLibrary()
-		=> Assert.Equal(DockerCli.WslDistributionName, WslDistributionOptions.CreateDefault().Name);
+		=> Assert.Equal(DockerCli.WSL_DISTRIBUTION_NAME, WslDistributionOptions.CreateDefault().Name);
 
 	/// <summary>
 	/// A command of the docker runtime follows <c>--exec</c> argument by argument, without a shell.

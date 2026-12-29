@@ -8,29 +8,30 @@ namespace GoldBull.Berth.Modules.WebDriver;
 /// Find further information about the Selenium Grid image, including its configurations, here: https://github.com/SeleniumHQ/docker-selenium.
 /// </remarks>
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class WebDriverBuilder : ContainerBuilder<WebDriverBuilder, WebDriverContainer, WebDriverConfiguration>
 {
 	/// <summary>
 	/// The network alias of the WebDriver container.
 	/// </summary>
-	public const string WebDriverNetworkAlias = "standalone-container";
+	public const string WEB_DRIVER_NETWORK_ALIAS = "standalone-container";
 
-	private const string FFmpegNetworkAlias = "ffmpeg-container";
+	private const string FFMPEG_NETWORK_ALIAS = "ffmpeg-container";
 
 	/// <summary>
 	/// The default image of the recording container.
 	/// </summary>
-	public const string FFmpegImage = "selenium/video:ffmpeg-4.3.1-20230306@sha256:c9432066e752971bd32ac15effa66393ac0bfc1c63d6635e5de0f3aa36fcefb4";
+	public const string FFMPEG_IMAGE = "selenium/video:ffmpeg-4.3.1-20230306@sha256:c9432066e752971bd32ac15effa66393ac0bfc1c63d6635e5de0f3aa36fcefb4";
 
 	/// <summary>
 	/// The port of the WebDriver server in the container.
 	/// </summary>
-	public const ushort WebDriverPort = 4444;
+	public const ushort WEB_DRIVER_PORT = 4444;
 
 	/// <summary>
 	/// The port of the VNC server in the container.
 	/// </summary>
-	public const ushort VncServerPort = 5900;
+	public const ushort VNC_SERVER_PORT = 5900;
 
 	/// <summary>
 	/// The path of the video in the recording container.
@@ -148,7 +149,7 @@ public sealed class WebDriverBuilder : ContainerBuilder<WebDriverBuilder, WebDri
 	/// </summary>
 	/// <param name="ffmpegImage">The FFmpeg image to use for recording.</param>
 	/// <returns>A configured instance of <see cref="WebDriverBuilder" />.</returns>
-	public WebDriverBuilder WithRecording(string ffmpegImage = FFmpegImage)
+	public WebDriverBuilder WithRecording(string ffmpegImage = FFMPEG_IMAGE)
 	{
 		return Merge(DockerResourceConfiguration, new WebDriverConfiguration(ffmpegImage: ffmpegImage));
 	}
@@ -165,9 +166,9 @@ public sealed class WebDriverBuilder : ContainerBuilder<WebDriverBuilder, WebDri
 		{
 			var ffmpegContainer = builder.ConfigureSidecar(new ContainerBuilder(ffmpegImage))
 				.WithNetwork(builder.DockerResourceConfiguration.Networks.Single())
-				.WithNetworkAliases(FFmpegNetworkAlias)
+				.WithNetworkAliases(FFMPEG_NETWORK_ALIAS)
 				.WithEnvironment("FILE_NAME", Path.GetFileName(VideoFilePath))
-				.WithEnvironment("DISPLAY_CONTAINER_NAME", WebDriverNetworkAlias)
+				.WithEnvironment("DISPLAY_CONTAINER_NAME", WEB_DRIVER_NETWORK_ALIAS)
 				.Build();
 
 			builder = Merge(builder.DockerResourceConfiguration, new WebDriverConfiguration(ffmpegContainer: ffmpegContainer));
@@ -180,12 +181,12 @@ public sealed class WebDriverBuilder : ContainerBuilder<WebDriverBuilder, WebDri
 	protected override WebDriverBuilder Init()
 	{
 		return base.Init()
-			.WithNetworkAliases(WebDriverNetworkAlias)
-			.WithPortBinding(WebDriverPort, true)
-			.WithPortBinding(VncServerPort, true)
+			.WithNetworkAliases(WEB_DRIVER_NETWORK_ALIAS)
+			.WithPortBinding(WEB_DRIVER_PORT, true)
+			.WithPortBinding(VNC_SERVER_PORT, true)
 			.WithConnectionStringProvider(() => new WebDriverConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPath("/wd/hub/status").ForPort(WebDriverPort).ForResponseMessageMatching(IsGridReadyAsync)));
+				request.ForPath("/wd/hub/status").ForPort(WEB_DRIVER_PORT).ForResponseMessageMatching(IsGridReadyAsync)));
 	}
 
 	/// <inheritdoc />

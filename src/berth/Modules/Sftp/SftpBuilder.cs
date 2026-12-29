@@ -5,27 +5,28 @@ namespace GoldBull.Berth.Modules.Sftp;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class SftpBuilder : ContainerBuilder<SftpBuilder, SftpContainer, SftpConfiguration>
 {
 	/// <summary>
 	/// The port of the SFTP server in the container.
 	/// </summary>
-	public const ushort SftpPort = 22;
+	public const ushort SFTP_PORT = 22;
 
 	/// <summary>
 	/// The default user name.
 	/// </summary>
-	public const string DefaultUsername = "sftp";
+	public const string DEFAULT_USERNAME = "sftp";
 
 	/// <summary>
 	/// The default password.
 	/// </summary>
-	public const string DefaultPassword = "sftp";
+	public const string DEFAULT_PASSWORD = "sftp";
 
 	/// <summary>
 	/// The default directory of the user that accepts uploads.
 	/// </summary>
-	public const string DefaultUploadDirectory = "upload";
+	public const string DEFAULT_UPLOAD_DIRECTORY = "upload";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="SftpBuilder" /> class.
@@ -123,10 +124,10 @@ public sealed class SftpBuilder : ContainerBuilder<SftpBuilder, SftpContainer, S
 	protected override SftpBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(SftpPort, true)
-			.WithUsername(DefaultUsername)
-			.WithPassword(DefaultPassword)
-			.WithUploadDirectory(DefaultUploadDirectory)
+			.WithPortBinding(SFTP_PORT, true)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
+			.WithUploadDirectory(DEFAULT_UPLOAD_DIRECTORY)
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Server listening on .+"));
 	}
 

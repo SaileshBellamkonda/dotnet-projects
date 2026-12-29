@@ -5,7 +5,7 @@ namespace GoldBull.Berth.Runtimes.Docker;
 /// </summary>
 internal sealed class DockerContainerCommands : IRuntimeContainerOperations
 {
-	private const string Executable = DockerCli.Executable;
+	private const string EXECUTABLE = DockerCli.EXECUTABLE;
 
 	private static readonly string[] Inspect = ["container", "inspect", "--format", "{{json .}}"];
 
@@ -54,7 +54,7 @@ internal sealed class DockerContainerCommands : IRuntimeContainerOperations
 
 		using EnvironmentFile? file = environment.FileLines.Count > 0 ? EnvironmentFile.Create(environment.FileLines) : null;
 
-		CliCommand command = new(Executable, DockerCreateArguments.Build(parameters, _runtime, environment, file?.Path))
+		CliCommand command = new(EXECUTABLE, DockerCreateArguments.Build(parameters, _runtime, environment, file?.Path))
 		{
 			Environment = environment.PassedVariables,
 		};
@@ -80,7 +80,7 @@ internal sealed class DockerContainerCommands : IRuntimeContainerOperations
 		TailStream error = new(standardError);
 
 #pragma warning disable CA2025 // The copy task, awaited or returned below, disposes both once the command has ended.
-		Task<int> attached = _runner.RunAsync(new CliCommand(Executable, ["start", "--attach", id]), standardOutput, error, client.Token);
+		Task<int> attached = _runner.RunAsync(new CliCommand(EXECUTABLE, ["start", "--attach", id]), standardOutput, error, client.Token);
 #pragma warning restore CA2025
 
 		try
@@ -209,7 +209,7 @@ internal sealed class DockerContainerCommands : IRuntimeContainerOperations
 	/// <inheritdoc />
 	public async Task<ExecResult> ExecAsync(string id, IReadOnlyList<string> command, CancellationToken cancellationToken = default)
 	{
-		CliResult result = await _runner.CaptureAsync(new CliCommand(Executable, ["exec", id, .. command]), cancellationToken)
+		CliResult result = await _runner.CaptureAsync(new CliCommand(EXECUTABLE, ["exec", id, .. command]), cancellationToken)
 			.ConfigureAwait(false);
 
 		// The exit code is that of the command, unless the engine refused to run it.
@@ -258,7 +258,7 @@ internal sealed class DockerContainerCommands : IRuntimeContainerOperations
 		// The error output of the container and that of a failed command share one stream, so its end is kept.
 		using TailStream error = new(standardError);
 
-		int exitCode = await _runner.RunAsync(new CliCommand(Executable, arguments), standardOutput, error, cancellationToken)
+		int exitCode = await _runner.RunAsync(new CliCommand(EXECUTABLE, arguments), standardOutput, error, cancellationToken)
 			.ConfigureAwait(false);
 
 		if (exitCode != 0)
@@ -274,7 +274,7 @@ internal sealed class DockerContainerCommands : IRuntimeContainerOperations
 	/// <inheritdoc />
 	public async Task CopyToAsync(string id, string directory, Stream archive, CancellationToken cancellationToken = default)
 	{
-		CliCommand command = new(Executable, ["cp", "-", $"{id}:{directory}"]) { StandardInput = archive };
+		CliCommand command = new(EXECUTABLE, ["cp", "-", $"{id}:{directory}"]) { StandardInput = archive };
 
 		CliResult result = await _runner.CaptureAsync(command, cancellationToken)
 			.ConfigureAwait(false);
@@ -308,7 +308,7 @@ internal sealed class DockerContainerCommands : IRuntimeContainerOperations
 		{
 			using MemoryStream error = new();
 
-			int exitCode = await _runner.RunAsync(new CliCommand(Executable, ["cp", $"{id}:{path}", "-"]), archive, error, cancellationToken)
+			int exitCode = await _runner.RunAsync(new CliCommand(EXECUTABLE, ["cp", $"{id}:{path}", "-"]), archive, error, cancellationToken)
 				.ConfigureAwait(false);
 
 			if (exitCode != 0)

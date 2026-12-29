@@ -4,10 +4,10 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>5672</c> (see <see cref="F:GoldBull.Berth.Modules.EventHubs.EventHubsBuilder.EventHubsPort" />)</description>
+		<description>Port: <c>5672</c> (see <see cref="F:GoldBull.Berth.Modules.EventHubs.EventHubsBuilder.EVENT_HUBS_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>5300</c> (see <see cref="F:GoldBull.Berth.Modules.EventHubs.EventHubsBuilder.EventHubsHttpPort" />)</description>
+		<description>Port: <c>5300</c> (see <see cref="F:GoldBull.Berth.Modules.EventHubs.EventHubsBuilder.EVENT_HUBS_HTTP_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Wait strategy: Waits until a message matching <c>Emulator Service is Successfully Up!</c> is logged.</description>

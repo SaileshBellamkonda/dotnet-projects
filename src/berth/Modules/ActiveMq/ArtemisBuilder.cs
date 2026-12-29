@@ -5,27 +5,28 @@ namespace GoldBull.Berth.Modules.ActiveMq;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class ArtemisBuilder : ContainerBuilder<ArtemisBuilder, ArtemisContainer, ActiveMqConfiguration>
 {
 	/// <summary>
 	/// The port of the broker protocols in the container.
 	/// </summary>
-	public const ushort ArtemisMainPort = 61616;
+	public const ushort ARTEMIS_MAIN_PORT = 61616;
 
 	/// <summary>
 	/// The port of the web console in the container.
 	/// </summary>
-	public const ushort ArtemisConsolePort = 8161;
+	public const ushort ARTEMIS_CONSOLE_PORT = 8161;
 
 	/// <summary>
 	/// The default name of the user.
 	/// </summary>
-	public const string DefaultUsername = "artemis";
+	public const string DEFAULT_USERNAME = "artemis";
 
 	/// <summary>
 	/// The default password of the user.
 	/// </summary>
-	public const string DefaultPassword = "artemis";
+	public const string DEFAULT_PASSWORD = "artemis";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ArtemisBuilder" /> class.
@@ -112,10 +113,10 @@ public sealed class ArtemisBuilder : ContainerBuilder<ArtemisBuilder, ArtemisCon
 	protected override ArtemisBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(ArtemisMainPort, true)
-			.WithPortBinding(ArtemisConsolePort, true)
-			.WithUsername(DefaultUsername)
-			.WithPassword(DefaultPassword)
+			.WithPortBinding(ARTEMIS_MAIN_PORT, true)
+			.WithPortBinding(ARTEMIS_CONSOLE_PORT, true)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new ActiveMqConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("HTTP Server started"));
 	}

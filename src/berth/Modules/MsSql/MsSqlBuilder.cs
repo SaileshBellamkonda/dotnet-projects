@@ -5,27 +5,28 @@ namespace GoldBull.Berth.Modules.MsSql;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class MsSqlBuilder : ContainerBuilder<MsSqlBuilder, MsSqlContainer, MsSqlConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
-	public const ushort MsSqlPort = 1433;
+	public const ushort MS_SQL_PORT = 1433;
 
 	/// <summary>
 	/// The database that is used when none is set.
 	/// </summary>
-	public const string DefaultDatabase = "master";
+	public const string DEFAULT_DATABASE = "master";
 
 	/// <summary>
 	/// The user of the server.
 	/// </summary>
-	public const string DefaultUsername = "sa";
+	public const string DEFAULT_USERNAME = "sa";
 
 	/// <summary>
 	/// The password that is set when none is set.
 	/// </summary>
-	public const string DefaultPassword = "yourStrong(!)Password";
+	public const string DEFAULT_PASSWORD = "yourStrong(!)Password";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="MsSqlBuilder" /> class.
@@ -115,11 +116,11 @@ public sealed class MsSqlBuilder : ContainerBuilder<MsSqlBuilder, MsSqlContainer
 	protected override MsSqlBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(MsSqlPort, true)
+			.WithPortBinding(MS_SQL_PORT, true)
 			.WithEnvironment("ACCEPT_EULA", "Y")
-			.WithDatabase(DefaultDatabase)
-			.WithUsername(DefaultUsername)
-			.WithPassword(DefaultPassword)
+			.WithDatabase(DEFAULT_DATABASE)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new MsSqlConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new WaitUntil()))
 			.WithStartupCallback(CreateDatabaseAsync);
@@ -183,7 +184,7 @@ public sealed class MsSqlBuilder : ContainerBuilder<MsSqlBuilder, MsSqlContainer
 	/// <returns>Task that completes when the database has been created.</returns>
 	private static async Task CreateDatabaseAsync(MsSqlContainer container, MsSqlConfiguration configuration, CancellationToken ct)
 	{
-		if (DefaultDatabase.Equals(configuration.Database, StringComparison.Ordinal))
+		if (DEFAULT_DATABASE.Equals(configuration.Database, StringComparison.Ordinal))
 		{
 			return;
 		}
@@ -206,7 +207,7 @@ public sealed class MsSqlBuilder : ContainerBuilder<MsSqlBuilder, MsSqlContainer
 		var sqlCmdFilePath = await container.GetSqlCmdFilePathAsync(ct)
 			.ConfigureAwait(false);
 
-		_ = await container.ExecAsync(new[] { sqlCmdFilePath, "-C", "-b", "-r", "1", "-d", DefaultDatabase, "-Q", sqlStatement }, ct)
+		_ = await container.ExecAsync(new[] { sqlCmdFilePath, "-C", "-b", "-r", "1", "-d", DEFAULT_DATABASE, "-Q", sqlStatement }, ct)
 			.ThrowOnFailure()
 			.ConfigureAwait(false);
 	}
@@ -232,7 +233,7 @@ public sealed class MsSqlBuilder : ContainerBuilder<MsSqlBuilder, MsSqlContainer
 			var sqlCmdFilePath = await container.GetSqlCmdFilePathAsync()
 				.ConfigureAwait(false);
 
-			var execResult = await container.ExecAsync(new[] { sqlCmdFilePath, "-C", "-b", "-r", "1", "-d", DefaultDatabase, "-Q", "SELECT 1;" })
+			var execResult = await container.ExecAsync(new[] { sqlCmdFilePath, "-C", "-b", "-r", "1", "-d", DEFAULT_DATABASE, "-Q", "SELECT 1;" })
 				.ConfigureAwait(false);
 
 			return 0L.Equals(execResult.ExitCode);

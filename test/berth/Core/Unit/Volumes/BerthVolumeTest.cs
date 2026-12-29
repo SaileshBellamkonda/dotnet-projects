@@ -5,9 +5,9 @@ namespace GoldBull.Berth.Tests.Unit;
 
 public sealed class BerthVolumeTest : IClassFixture<VolumeFixture>, IAsyncLifetime
 {
-	private const string Destination = "/tmp/";
+	private const string DESTINATION = "/tmp/";
 
-	private const string TmpfsDestination = "/dev/shm";
+	private const string TMPFS_DESTINATION = "/dev/shm";
 
 	private readonly IContainer _testcontainer1;
 
@@ -20,8 +20,8 @@ public sealed class BerthVolumeTest : IClassFixture<VolumeFixture>, IAsyncLifeti
 		var berthBuilder = new ContainerBuilder(CommonImages.Alpine)
 			.WithEntrypoint("/bin/sh", "-c")
 			.WithCommand("touch /tmp/$(uname -n) && tail -f /dev/null")
-			.WithVolumeMount(volumeFixture.Volume.Name, Destination)
-			.WithTmpfsMount(TmpfsDestination);
+			.WithVolumeMount(volumeFixture.Volume.Name, DESTINATION)
+			.WithTmpfsMount(TMPFS_DESTINATION);
 
 		_testcontainer1 = berthBuilder
 			.WithHostname(nameof(_testcontainer1))
@@ -47,14 +47,14 @@ public sealed class BerthVolumeTest : IClassFixture<VolumeFixture>, IAsyncLifeti
 	[Fact]
 	public async Task WithVolumeMount()
 	{
-		Assert.Equal(0, (await _testcontainer1.ExecAsync(new[] { "test", "-f", Path.Combine(Destination, nameof(_testcontainer2)) }, TestContext.Current.CancellationToken)).ExitCode);
-		Assert.Equal(0, (await _testcontainer2.ExecAsync(new[] { "test", "-f", Path.Combine(Destination, nameof(_testcontainer1)) }, TestContext.Current.CancellationToken)).ExitCode);
+		Assert.Equal(0, (await _testcontainer1.ExecAsync(new[] { "test", "-f", Path.Combine(DESTINATION, nameof(_testcontainer2)) }, TestContext.Current.CancellationToken)).ExitCode);
+		Assert.Equal(0, (await _testcontainer2.ExecAsync(new[] { "test", "-f", Path.Combine(DESTINATION, nameof(_testcontainer1)) }, TestContext.Current.CancellationToken)).ExitCode);
 	}
 
 	[Fact]
 	public async Task WithTmpfsVolumeMount()
 	{
-		Assert.Equal(0, (await _testcontainer1.ExecAsync(new[] { "test", "-d", TmpfsDestination }, TestContext.Current.CancellationToken)).ExitCode);
-		Assert.Equal(0, (await _testcontainer2.ExecAsync(new[] { "test", "-d", TmpfsDestination }, TestContext.Current.CancellationToken)).ExitCode);
+		Assert.Equal(0, (await _testcontainer1.ExecAsync(new[] { "test", "-d", TMPFS_DESTINATION }, TestContext.Current.CancellationToken)).ExitCode);
+		Assert.Equal(0, (await _testcontainer2.ExecAsync(new[] { "test", "-d", TMPFS_DESTINATION }, TestContext.Current.CancellationToken)).ExitCode);
 	}
 }

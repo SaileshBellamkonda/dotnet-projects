@@ -8,7 +8,7 @@ namespace GoldBull.Berth.Clients;
 /// </summary>
 internal class RetryStrategy
 {
-	private const double JitterFactor = 0.25;
+	private const double JITTER_FACTOR = 0.25;
 
 	private Func<Exception, bool> _retryOn = _ => false;
 
@@ -115,7 +115,7 @@ internal class RetryStrategy
 	{
 		var backoff = Interval.TotalMilliseconds * Math.Pow(2, attempt - 1);
 
-		var jitter = JitterFactor * backoff * Random.Shared.NextDouble();
+		var jitter = JITTER_FACTOR * backoff * Random.Shared.NextDouble();
 
 		return TimeSpan.FromMilliseconds(backoff + jitter);
 	}

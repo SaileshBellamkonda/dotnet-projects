@@ -7,19 +7,20 @@ namespace GoldBull.Berth.Configurations;
 /// Unix operating system.
 /// </summary>
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class Unix : IOperatingSystem
 {
 	/// <summary>
 	/// Represents the Unix file mode 600, which grants read and write permissions to the user and no permissions to the group and others.
 	/// </summary>
-	public const UnixFileModes FileMode600 =
+	public const UnixFileModes FILE_MODE600 =
 		UnixFileModes.UserRead |
 		UnixFileModes.UserWrite;
 
 	/// <summary>
 	/// Represents the Unix file mode 644, which grants read and write permissions to the user and read permissions to the group and others.
 	/// </summary>
-	public const UnixFileModes FileMode644 =
+	public const UnixFileModes FILE_MODE644 =
 		UnixFileModes.UserRead |
 		UnixFileModes.UserWrite |
 		UnixFileModes.GroupRead |
@@ -28,7 +29,7 @@ public sealed class Unix : IOperatingSystem
 	/// <summary>
 	/// Represents the Unix file mode 666, which grants read and write permissions to the user, group, and others.
 	/// </summary>
-	public const UnixFileModes FileMode666 =
+	public const UnixFileModes FILE_MODE666 =
 		UnixFileModes.UserRead |
 		UnixFileModes.UserWrite |
 		UnixFileModes.GroupRead |
@@ -39,7 +40,7 @@ public sealed class Unix : IOperatingSystem
 	/// <summary>
 	/// Represents the Unix file mode 700, which grants read, write, and execute permissions to the user, and no permissions to the group and others.
 	/// </summary>
-	public const UnixFileModes FileMode700 =
+	public const UnixFileModes FILE_MODE700 =
 		UnixFileModes.UserRead |
 		UnixFileModes.UserWrite |
 		UnixFileModes.UserExecute;
@@ -47,7 +48,7 @@ public sealed class Unix : IOperatingSystem
 	/// <summary>
 	/// Represents the Unix file mode 755, which grants read, write, and execute permissions to the user, and read and execute permissions to the group and others.
 	/// </summary>
-	public const UnixFileModes FileMode755 =
+	public const UnixFileModes FILE_MODE755 =
 		UnixFileModes.UserRead |
 		UnixFileModes.UserWrite |
 		UnixFileModes.UserExecute |
@@ -59,7 +60,7 @@ public sealed class Unix : IOperatingSystem
 	/// <summary>
 	/// Represents the Unix file mode 777, which grants read, write, and execute permissions to the user, group, and others.
 	/// </summary>
-	public const UnixFileModes FileMode777 =
+	public const UnixFileModes FILE_MODE777 =
 		UnixFileModes.UserRead |
 		UnixFileModes.UserWrite |
 		UnixFileModes.UserExecute |

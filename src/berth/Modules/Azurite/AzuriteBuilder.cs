@@ -5,36 +5,37 @@ namespace GoldBull.Berth.Modules.Azurite;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class AzuriteBuilder : ContainerBuilder<AzuriteBuilder, AzuriteContainer, AzuriteConfiguration>
 {
 	/// <summary>
 	/// The port of the Blob service in the container.
 	/// </summary>
-	public const ushort BlobPort = 10000;
+	public const ushort BLOB_PORT = 10000;
 
 	/// <summary>
 	/// The port of the Queue service in the container.
 	/// </summary>
-	public const ushort QueuePort = 10001;
+	public const ushort QUEUE_PORT = 10001;
 
 	/// <summary>
 	/// The port of the Table service in the container.
 	/// </summary>
-	public const ushort TablePort = 10002;
+	public const ushort TABLE_PORT = 10002;
 
 	/// <summary>
 	/// The name of the development storage account of Azurite.
 	/// </summary>
-	public const string AccountName = "devstoreaccount1";
+	public const string ACCOUNT_NAME = "devstoreaccount1";
 
 	/// <summary>
 	/// The published key of the development storage account of Azurite.
 	/// </summary>
-	public const string AccountKey = "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==";
+	public const string ACCOUNT_KEY = "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==";
 
-	private const string CertificateFilePath = "/azurite/certs/server.crt";
+	private const string CERTIFICATE_FILE_PATH = "/azurite/certs/server.crt";
 
-	private const string CertificateKeyFilePath = "/azurite/certs/server.key";
+	private const string CERTIFICATE_KEY_FILE_PATH = "/azurite/certs/server.key";
 
 	private static readonly HashSet<AzuriteService> EnabledServices = new HashSet<AzuriteService>();
 
@@ -138,10 +139,10 @@ public sealed class AzuriteBuilder : ContainerBuilder<AzuriteBuilder, AzuriteCon
 		if (DockerResourceConfiguration.TlsEnabled)
 		{
 			azuriteBuilder = azuriteBuilder
-				.WithResourceMapping(sslCertificate.CertificateFilePath, FilePath.Of(CertificateFilePath), fileMode: Unix.FileMode600)
-				.WithResourceMapping(sslCertificate.CertificateKeyFilePath, FilePath.Of(CertificateKeyFilePath), fileMode: Unix.FileMode600)
-				.WithCommand("--cert", CertificateFilePath)
-				.WithCommand("--key", CertificateKeyFilePath);
+				.WithResourceMapping(sslCertificate.CertificateFilePath, FilePath.Of(CERTIFICATE_FILE_PATH), fileMode: Unix.FILE_MODE600)
+				.WithResourceMapping(sslCertificate.CertificateKeyFilePath, FilePath.Of(CERTIFICATE_KEY_FILE_PATH), fileMode: Unix.FILE_MODE600)
+				.WithCommand("--cert", CERTIFICATE_FILE_PATH)
+				.WithCommand("--key", CERTIFICATE_KEY_FILE_PATH);
 		}
 
 		var waitStrategy = Wait.ForUnixContainer();
@@ -171,9 +172,9 @@ public sealed class AzuriteBuilder : ContainerBuilder<AzuriteBuilder, AzuriteCon
 	protected override AzuriteBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(BlobPort, true)
-			.WithPortBinding(QueuePort, true)
-			.WithPortBinding(TablePort, true)
+			.WithPortBinding(BLOB_PORT, true)
+			.WithPortBinding(QUEUE_PORT, true)
+			.WithPortBinding(TABLE_PORT, true)
 			.WithEntrypoint("azurite")
 			.WithCommand("--blobHost", "0.0.0.0", "--queueHost", "0.0.0.0", "--tableHost", "0.0.0.0")
 			.WithConnectionStringProvider(() => new AzuriteConnectionStringProvider());

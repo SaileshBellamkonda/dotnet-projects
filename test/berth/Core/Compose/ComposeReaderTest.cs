@@ -2,7 +2,7 @@ namespace GoldBull.Berth.Tests.Compose;
 
 public sealed class ComposeReaderTest
 {
-	private const string Json = """{"name":"p","services":{"a":{"image":"x","volumes":[{"type":"bind","source":"./d","target":"/d"}]}}}""";
+	private const string JSON = """{"name":"p","services":{"a":{"image":"x","volumes":[{"type":"bind","source":"./d","target":"/d"}]}}}""";
 
 	private static readonly string Folder = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "project"));
 
@@ -17,7 +17,7 @@ public sealed class ComposeReaderTest
 	[InlineData("windows")]
 	public async Task TheHostDockerReadsTheFilesWhereTheyAre(string name)
 	{
-		FakeCliRunner runner = new(FakeCliRunner.Success(Json));
+		FakeCliRunner runner = new(FakeCliRunner.Success(JSON));
 		FakeComposeRuntime runtime = new(name);
 
 		ComposeProject project = await ReadAsync(runtime, runner, ComposeFile);
@@ -37,13 +37,13 @@ public sealed class ComposeReaderTest
 	public async Task WithoutAHostDockerAContainerReadsTheFiles(string name)
 	{
 		FakeCliRunner runner = new();
-		FakeComposeRuntime runtime = new(name) { Output = Json };
+		FakeComposeRuntime runtime = new(name) { Output = JSON };
 
 		ComposeProject project = await ReadAsync(runtime, runner, ComposeFile);
 
 		CreateContainerParameters container = runtime.Created!;
-		Assert.Equal(ComposeReader.CliImage, container.Image);
-		Assert.Equal([ComposeReader.CliImage], runtime.Pulled);
+		Assert.Equal(ComposeReader.CLI_IMAGE, container.Image);
+		Assert.Equal([ComposeReader.CLI_IMAGE], runtime.Pulled);
 		Assert.Equal(["docker"], container.Entrypoint);
 		Assert.Equal(["compose", "--project-name", "p", "--project-directory", "/project", "--file", "/project/compose.yaml", "config", "--no-path-resolution", "--format", "json"], container.Cmd);
 		Assert.Equal(["TAG=1"], container.Env);

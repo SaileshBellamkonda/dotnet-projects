@@ -113,7 +113,7 @@ public sealed class NetworkBridgeTest : IAsyncLifetime
 		await JoinAsync(Member("a", _linux, ["db"], Tcp(5432)));
 		await JoinAsync(Member("b", _windows, ["client"]));
 
-		Assert.Equal([(1, FakeEngine.PublishedPort)], _route.Connections);
+		Assert.Equal([(1, FakeEngine.PUBLISHED_PORT)], _route.Connections);
 		CreateContainerParameters standIn = Assert.Single(_windows.Existing).Value;
 		Assert.Equal(["5432/tcp", "2222/tcp"], standIn.ExposedPorts!.Keys);
 

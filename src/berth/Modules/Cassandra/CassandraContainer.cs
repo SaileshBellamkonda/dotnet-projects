@@ -22,7 +22,7 @@ public sealed class CassandraContainer : DockerContainer, IDatabaseContainer
 	/// <returns>The Cassandra connection string.</returns>
 	public string GetConnectionString()
 	{
-		string publicPort = GetMappedPublicPort(CassandraBuilder.CqlPort).ToString(CultureInfo.InvariantCulture);
+		string publicPort = GetMappedPublicPort(CassandraBuilder.CQL_PORT).ToString(CultureInfo.InvariantCulture);
 
 		Dictionary<string, string> properties = new();
 		properties.Add("Contact Points", Hostname);
@@ -58,7 +58,7 @@ public sealed class CassandraContainer : DockerContainer, IDatabaseContainer
 
 		string scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
 
-		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FileMode644, ct: ct)
+		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
 
 		return await ExecAsync(["cqlsh", "--file", scriptFilePath], ct)

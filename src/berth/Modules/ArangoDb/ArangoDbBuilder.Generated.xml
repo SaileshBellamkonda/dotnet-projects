@@ -4,7 +4,7 @@
 		<para>The builder applies the following default configuration:</para>
 		<list type="bullet">
 			<item>
-				<description>Port: <c>8529</c> (see <see cref="F:GoldBull.Berth.Modules.ArangoDb.ArangoDbBuilder.ArangoDbPort" />)</description>
+				<description>Port: <c>8529</c> (see <see cref="F:GoldBull.Berth.Modules.ArangoDb.ArangoDbBuilder.ARANGO_DB_PORT" />)</description>
 			</item>
 			<item>
 				<description>Environment variable: <c>ARANGO_ROOT_PASSWORD=root</c> (see <see cref="M:GoldBull.Berth.Modules.ArangoDb.ArangoDbBuilder.WithPassword(System.String)" />)</description>

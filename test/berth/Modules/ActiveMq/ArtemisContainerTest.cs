@@ -91,7 +91,7 @@ public abstract class ArtemisContainerTest : IAsyncLifetime
 	public sealed class DefaultCredentialsConfiguration : ArtemisContainerTest
 	{
 		public DefaultCredentialsConfiguration()
-			: base(new ArtemisBuilder(TestSession.GetImageFromDockerfile()).Build(), ArtemisBuilder.DefaultUsername, ArtemisBuilder.DefaultPassword)
+			: base(new ArtemisBuilder(TestSession.GetImageFromDockerfile()).Build(), ArtemisBuilder.DEFAULT_USERNAME, ArtemisBuilder.DEFAULT_PASSWORD)
 		{
 		}
 	}

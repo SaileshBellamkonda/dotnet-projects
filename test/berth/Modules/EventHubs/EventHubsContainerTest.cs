@@ -7,9 +7,9 @@ namespace GoldBull.Berth.Modules.EventHubs;
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit injects a class fixture into the constructor of public test classes, which forces its type to be public.")]
 public abstract class EventHubsContainerTest : IAsyncLifetime
 {
-	private const string EventHubsName = "eh-1";
+	private const string EVENT_HUBS_NAME = "eh-1";
 
-	private const string EventHubsConsumerGroupName = "cg-1";
+	private const string EVENT_HUBS_CONSUMER_GROUP_NAME = "cg-1";
 
 	private readonly EventHubsContainer _eventHubsContainer;
 
@@ -35,7 +35,7 @@ public abstract class EventHubsContainerTest : IAsyncLifetime
 
 	private static EventHubsServiceConfiguration GetServiceConfiguration()
 	{
-		return EventHubsServiceConfiguration.Create().WithEntity(EventHubsName, 2, EventHubConsumerClient.DefaultConsumerGroupName, EventHubsConsumerGroupName);
+		return EventHubsServiceConfiguration.Create().WithEntity(EVENT_HUBS_NAME, 2, EventHubConsumerClient.DefaultConsumerGroupName, EVENT_HUBS_CONSUMER_GROUP_NAME);
 	}
 
 	[Fact]
@@ -48,10 +48,10 @@ public abstract class EventHubsContainerTest : IAsyncLifetime
 		var readOptions = new ReadEventOptions();
 		readOptions.MaximumWaitTime = TimeSpan.FromSeconds(5);
 
-		var producer = new EventHubProducerClient(_eventHubsContainer.GetConnectionString(), EventHubsName);
+		var producer = new EventHubProducerClient(_eventHubsContainer.GetConnectionString(), EVENT_HUBS_NAME);
 		await using var producerDisposal = producer.ConfigureAwait(true);
 
-		var consumer = new EventHubConsumerClient(EventHubsConsumerGroupName, _eventHubsContainer.GetConnectionString(), EventHubsName);
+		var consumer = new EventHubConsumerClient(EVENT_HUBS_CONSUMER_GROUP_NAME, _eventHubsContainer.GetConnectionString(), EVENT_HUBS_NAME);
 		await using var consumerDisposal = consumer.ConfigureAwait(true);
 
 		// When
@@ -123,7 +123,7 @@ public abstract class EventHubsContainerTest : IAsyncLifetime
 				.Build();
 		}
 
-		public static string AzuriteNetworkAlias => EventHubsBuilder.AzuriteNetworkAlias;
+		public static string AzuriteNetworkAlias => EventHubsBuilder.AZURITE_NETWORK_ALIAS;
 
 		public INetwork Network { get; }
 

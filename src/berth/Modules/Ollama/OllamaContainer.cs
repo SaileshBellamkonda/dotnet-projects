@@ -22,6 +22,6 @@ public sealed class OllamaContainer : DockerContainer
 	/// <returns>The Ollama base address.</returns>
 	public string GetBaseAddress()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(OllamaBuilder.OllamaPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(OllamaBuilder.OLLAMA_PORT)).ToString();
 	}
 }

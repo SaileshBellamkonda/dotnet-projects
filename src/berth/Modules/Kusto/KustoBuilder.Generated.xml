@@ -4,7 +4,7 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>8080</c> (see <see cref="F:GoldBull.Berth.Modules.Kusto.KustoBuilder.KustoPort" />)</description>
+		<description>Port: <c>8080</c> (see <see cref="F:GoldBull.Berth.Modules.Kusto.KustoBuilder.KUSTO_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Environment variable: <c>ACCEPT_EULA=Y</c></description>

@@ -12,20 +12,20 @@ namespace GoldBull.Berth.Tests.Compose;
 public sealed class MixedComposeTest
 {
 	// PostgreSQL License, the image of the tests of the PostgreSql module.
-	private const string DatabaseImage = "postgres:15.17-alpine@sha256:09e4f20b14ddb3dfe3a0c825b206032aaf8f28300ba2070c0b60fc1c10c6abc7";
+	private const string DATABASE_IMAGE = "postgres:15.17-alpine@sha256:09e4f20b14ddb3dfe3a0c825b206032aaf8f28300ba2070c0b60fc1c10c6abc7";
 
-	private const string Database = "db";
+	private const string DATABASE = "db";
 
-	private const ushort DatabasePort = 5432;
+	private const ushort DATABASE_PORT = 5432;
 
-	private const string Application = "app";
+	private const string APPLICATION = "app";
 
-	private const ushort ApplicationPort = 80;
+	private const ushort APPLICATION_PORT = 80;
 
 	// One connection and no second try: the database has to answer by its name when the service starts. It sends the
 	// request for encryption of PostgreSQL, which a server without it answers with 'N' (78). A TCP connection alone would
 	// not tell, as a stand-in accepts one whether or not it reaches the database.
-	private const string ConnectOnce = """
+	private const string CONNECT_ONCE = """
 		try {
 			$database = New-Object System.Net.Sockets.TcpClient('db', 5432)
 			$stream = $database.GetStream()
@@ -45,44 +45,44 @@ public sealed class MixedComposeTest
 	/// </summary>
 	/// <returns>A task that represents the asynchronous test.</returns>
 	[Fact(Explicit = true)]
-	public Task ALinuxDatabaseAndAWindowsServiceWorkTogetherOnWslc() => WorkTogetherAsync(WslcRuntime.RuntimeName);
+	public Task ALinuxDatabaseAndAWindowsServiceWorkTogetherOnWslc() => WorkTogetherAsync(WslcRuntime.RUNTIME_NAME);
 
 	/// <summary>
 	/// The project works with its database on <c>wsl</c>.
 	/// </summary>
 	/// <returns>A task that represents the asynchronous test.</returns>
 	[Fact(Explicit = true)]
-	public Task ALinuxDatabaseAndAWindowsServiceWorkTogetherOnWsl() => WorkTogetherAsync(WslRuntime.RuntimeName);
+	public Task ALinuxDatabaseAndAWindowsServiceWorkTogetherOnWsl() => WorkTogetherAsync(WslRuntime.RUNTIME_NAME);
 
 	// The same image as the Windows stand-in, so that the run pulls only one Windows image.
 	private static string ProjectFile()
 	{
 		string windowsImage = StandInCommands.WindowsImage(WindowsHostImage.TagFor(Environment.OSVersion.Version));
-		string script = Convert.ToBase64String(Encoding.Unicode.GetBytes(CrossEngineFixture.WindowsService(ConnectOnce)));
+		string script = Convert.ToBase64String(Encoding.Unicode.GetBytes(CrossEngineFixture.WindowsService(CONNECT_ONCE)));
 
 		// YAML takes spaces, and this repository indents with tabs.
 		return $"""
 			services:
-				{Database}:
-					image: "{DatabaseImage}"
+				{DATABASE}:
+					image: "{DATABASE_IMAGE}"
 					environment:
 						POSTGRES_PASSWORD: postgres
 					ports:
-						- "{DatabasePort}"
+						- "{DATABASE_PORT}"
 					healthcheck:
 						test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1"]
 						interval: 2s
 						timeout: 5s
 						retries: 30
-				{Application}:
+				{APPLICATION}:
 					image: "{windowsImage}"
 					platform: windows/amd64
 					entrypoint: ["powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand"]
 					command: ["{script}"]
 					ports:
-						- "{ApplicationPort}"
+						- "{APPLICATION_PORT}"
 					depends_on:
-						{Database}:
+						{DATABASE}:
 							condition: service_healthy
 			""".Replace("\t", "  ", StringComparison.Ordinal);
 	}
@@ -116,8 +116,8 @@ public sealed class MixedComposeTest
 		ComposeContainer compose = new ComposeBuilder()
 			.WithRuntime(linux)
 			.WithComposeFile(file)
-			.WithExposedService(Database, DatabasePort)
-			.WithExposedService(Application, ApplicationPort, Wait.ForWindowsContainer().UntilMessageIsLogged(CrossEngineFixture.WindowsReady))
+			.WithExposedService(DATABASE, DATABASE_PORT)
+			.WithExposedService(APPLICATION, APPLICATION_PORT, Wait.ForWindowsContainer().UntilMessageIsLogged(CrossEngineFixture.WINDOWS_READY))
 			.Build();
 
 		await using ConfiguredAsyncDisposable disposal = compose.ConfigureAwait(true);
@@ -130,8 +130,8 @@ public sealed class MixedComposeTest
 			await compose.StartAsync(token).ConfigureAwait(true);
 			_fixture.Note($"The project runs, its database on {linux}.");
 
-			IContainer database = compose.GetServiceContainer(Database);
-			IContainer application = compose.GetServiceContainer(Application);
+			IContainer database = compose.GetServiceContainer(DATABASE);
+			IContainer application = compose.GetServiceContainer(APPLICATION);
 
 			await AssertRunsOnAsync(linux, compose.ProjectName, database.Id, token).ConfigureAwait(true);
 
@@ -139,14 +139,14 @@ public sealed class MixedComposeTest
 			_fixture.Note($"The Windows service logged: {log.Trim()} {errors.Trim()}");
 			Assert.Contains("database-answer=78", log, StringComparison.Ordinal);
 
-			await _fixture.AssertReachesAsync(database, "Linux -> Windows", ["wget", "-q", "-O", "-", "-T", "20", "http://app:80/"], CrossEngineFixture.WindowsGreeting, token).ConfigureAwait(true);
+			await _fixture.AssertReachesAsync(database, "Linux -> Windows", ["wget", "-q", "-O", "-", "-T", "20", "http://app:80/"], CrossEngineFixture.WINDOWS_GREETING, token).ConfigureAwait(true);
 
-			await AssertDatabaseAnswersAsync(compose.GetServiceHost(Database, DatabasePort), compose.GetServicePort(Database, DatabasePort), token).ConfigureAwait(true);
+			await AssertDatabaseAnswersAsync(compose.GetServiceHost(DATABASE, DATABASE_PORT), compose.GetServicePort(DATABASE, DATABASE_PORT), token).ConfigureAwait(true);
 			_fixture.Note("Host -> database: answered.");
 
 			using HttpClient client = new() { Timeout = TimeSpan.FromSeconds(20) };
-			Uri address = new($"http://{compose.GetServiceHost(Application, ApplicationPort)}:{compose.GetServicePort(Application, ApplicationPort)}/");
-			Assert.Equal(CrossEngineFixture.WindowsGreeting, await client.GetStringAsync(address, token).ConfigureAwait(true));
+			Uri address = new($"http://{compose.GetServiceHost(APPLICATION, APPLICATION_PORT)}:{compose.GetServicePort(APPLICATION, APPLICATION_PORT)}/");
+			Assert.Equal(CrossEngineFixture.WINDOWS_GREETING, await client.GetStringAsync(address, token).ConfigureAwait(true));
 			_fixture.Note("Host -> Windows service: answered.");
 
 			await _fixture.DescribeEnginesAsync(linux, networkName).ConfigureAwait(true);
@@ -156,8 +156,8 @@ public sealed class MixedComposeTest
 			_fixture.Note($"Failed: {exception}");
 
 			await _fixture.DescribeEnginesAsync(linux, networkName).ConfigureAwait(true);
-			await _fixture.DescribeContainerAsync(() => compose.GetServiceContainer(Application), "cmd", "/c", "ipconfig /all & nslookup db").ConfigureAwait(true);
-			await _fixture.DescribeContainerAsync(() => compose.GetServiceContainer(Database), "sh", "-c", "cat /etc/resolv.conf /etc/hosts; getent hosts app host.wslc.internal").ConfigureAwait(true);
+			await _fixture.DescribeContainerAsync(() => compose.GetServiceContainer(APPLICATION), "cmd", "/c", "ipconfig /all & nslookup db").ConfigureAwait(true);
+			await _fixture.DescribeContainerAsync(() => compose.GetServiceContainer(DATABASE), "sh", "-c", "cat /etc/resolv.conf /etc/hosts; getent hosts app host.wslc.internal").ConfigureAwait(true);
 
 			throw;
 		}
@@ -167,7 +167,7 @@ public sealed class MixedComposeTest
 	private static async Task AssertRunsOnAsync(string linux, string project, string id, CancellationToken cancellationToken)
 	{
 		CleanupEngine engine = RuntimeProvider.Get(linux).GetCleanupEngine()!;
-		string[] list = [engine.ContainerListVerb, "--quiet", "--no-trunc", "--filter", $"label={ComposeContainer.ComposeProjectLabel}={project}"];
+		string[] list = [engine.ContainerListVerb, "--quiet", "--no-trunc", "--filter", $"label={ComposeContainer.COMPOSE_PROJECT_LABEL}={project}"];
 
 		CliResult result = await new CliRunner()
 			.CaptureAsync(new CliCommand(engine.FileName, [.. engine.Arguments, .. list]) { Environment = engine.Environment }, cancellationToken)

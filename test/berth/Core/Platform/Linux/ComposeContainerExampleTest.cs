@@ -6,11 +6,11 @@ namespace GoldBull.Berth.Tests;
 
 public sealed class ComposeContainerExampleTest : IAsyncLifetime
 {
-	private const string WebServiceName = "web";
+	private const string WEB_SERVICE_NAME = "web";
 
-	private const string WorkerServiceName = "worker";
+	private const string WORKER_SERVICE_NAME = "worker";
 
-	private const ushort WebServicePort = 80;
+	private const ushort WEB_SERVICE_PORT = 80;
 
 	// # --8<-- [start:CreateComposeContainer]
 	private readonly ComposeContainer _composeContainer;
@@ -25,25 +25,25 @@ public sealed class ComposeContainerExampleTest : IAsyncLifetime
 
 		File.WriteAllText(composeFilePath, $"""
 			services:
-				{WebServiceName}:
+				{WEB_SERVICE_NAME}:
 					image: "{CommonImages.Nginx.FullName}"
 					ports:
-						- "{WebServicePort}"
-				{WorkerServiceName}:
+						- "{WEB_SERVICE_PORT}"
+				{WORKER_SERVICE_NAME}:
 					image: "{CommonImages.Alpine.FullName}"
 					command: ["/bin/sh", "-c", "echo Ready; sleep infinity"]
 			""".Replace("\t", "  ", StringComparison.Ordinal));
 
 		var webServiceIsReady = Wait.ForUnixContainer()
-			.UntilHttpRequestIsSucceeded(request => request.ForPath("/").ForPort(WebServicePort));
+			.UntilHttpRequestIsSucceeded(request => request.ForPath("/").ForPort(WEB_SERVICE_PORT));
 
 		var workerServiceIsReady = Wait.ForUnixContainer()
 			.UntilMessageIsLogged("Ready");
 
 		_composeContainer = new ComposeBuilder()
 			.WithComposeFile(composeFilePath)
-			.WithExposedService(WebServiceName, WebServicePort, webServiceIsReady)
-			.WaitingFor(WorkerServiceName, workerServiceIsReady)
+			.WithExposedService(WEB_SERVICE_NAME, WEB_SERVICE_PORT, webServiceIsReady)
+			.WaitingFor(WORKER_SERVICE_NAME, workerServiceIsReady)
 			.Build();
 	}
 	// # --8<-- [end:CreateComposeContainer]
@@ -64,9 +64,9 @@ public sealed class ComposeContainerExampleTest : IAsyncLifetime
 	public async Task EstablishesConnectionToExposedService()
 	{
 		// # --8<-- [start:ConnectToExposedService]
-		var serviceHost = _composeContainer.GetServiceHost(WebServiceName, WebServicePort);
+		var serviceHost = _composeContainer.GetServiceHost(WEB_SERVICE_NAME, WEB_SERVICE_PORT);
 
-		var servicePort = _composeContainer.GetServicePort(WebServiceName, WebServicePort);
+		var servicePort = _composeContainer.GetServicePort(WEB_SERVICE_NAME, WEB_SERVICE_PORT);
 
 		using var httpClient = new HttpClient();
 		httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, serviceHost, servicePort).Uri;
@@ -82,7 +82,7 @@ public sealed class ComposeContainerExampleTest : IAsyncLifetime
 	public async Task ReadsLogsOfNonExposedService()
 	{
 		// # --8<-- [start:GetServiceContainer]
-		var workerContainer = _composeContainer.GetServiceContainer(WorkerServiceName);
+		var workerContainer = _composeContainer.GetServiceContainer(WORKER_SERVICE_NAME);
 
 		var (stdout, _) = await workerContainer.GetLogsAsync(ct: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);

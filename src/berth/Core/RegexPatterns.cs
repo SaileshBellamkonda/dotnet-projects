@@ -15,35 +15,35 @@ internal static partial class RegexPatterns
 	/// The id is part of the path of the file that carries the build secret inside the
 	/// Docker CLI container, and part of the Docker CLI argument that references it.
 	/// </remarks>
-	private const string BuildSecretIdPattern = "^[A-Za-z0-9][A-Za-z0-9_.-]*$";
+	private const string BUILD_SECRET_ID_PATTERN = "^[A-Za-z0-9][A-Za-z0-9_.-]*$";
 
 	/// <summary>
 	/// The pattern that matches a valid Docker Compose project name.
 	/// </summary>
-	private const string ComposeProjectNamePattern = "^[a-z0-9][a-z0-9_-]*$";
+	private const string COMPOSE_PROJECT_NAME_PATTERN = "^[a-z0-9][a-z0-9_-]*$";
 
 	/// <summary>
 	/// The pattern that matches the leading current directory segment of a
 	/// relative path, e.g., <c>./</c> or <c>.\</c>.
 	/// </summary>
-	private const string CurrentDirectoryPrefixPattern = "^\\.(\\/|\\\\)";
+	private const string CURRENT_DIRECTORY_PREFIX_PATTERN = "^\\.(\\/|\\\\)";
 
 	/// <summary>
 	/// The pattern that matches a Dockerfile <c>ARG</c> instruction that
 	/// declares a default value.
 	/// </summary>
-	private const string DockerfileArgLinePattern = "^ARG\\s+(?<name>[A-Za-z_][A-Za-z0-9_]*)=(?:\"(?<value>[^\"]*)\"|'(?<value>[^']*)'|(?<value>\\S+))";
+	private const string DOCKERFILE_ARG_LINE_PATTERN = "^ARG\\s+(?<name>[A-Za-z_][A-Za-z0-9_]*)=(?:\"(?<value>[^\"]*)\"|'(?<value>[^']*)'|(?<value>\\S+))";
 
 	/// <summary>
 	/// The pattern that matches a Dockerfile <c>FROM</c> instruction.
 	/// </summary>
-	private const string DockerfileFromLinePattern = "^FROM\\s+(?<arg>--\\S+\\s)*(?<image>\\S+).*";
+	private const string DOCKERFILE_FROM_LINE_PATTERN = "^FROM\\s+(?<arg>--\\S+\\s)*(?<image>\\S+).*";
 
 	/// <summary>
 	/// The pattern that matches a Dockerfile variable reference,
 	/// e.g., <c>$name</c> or <c>${name}</c>.
 	/// </summary>
-	private const string DockerfileVariablePattern = "\\$(\\{(?<name>[A-Za-z_][A-Za-z0-9_]*)\\}|(?<name>[A-Za-z_][A-Za-z0-9_]*))";
+	private const string DOCKERFILE_VARIABLE_PATTERN = "\\$(\\{(?<name>[A-Za-z_][A-Za-z0-9_]*)\\}|(?<name>[A-Za-z_][A-Za-z0-9_]*))";
 
 	/// <summary>
 	/// The pattern that matches a Docker image reference.
@@ -52,52 +52,52 @@ internal static partial class RegexPatterns
 	/// The pattern is taken from the Go implementation:
 	/// https://github.com/distribution/reference/blob/8c942b0459dfdcc5b6685581dd0a5a470f615bff/reference.go.
 	/// </remarks>
-	private const string ImageReferencePattern = "^(?<remote_name>(?:(?:(?:[a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9])(?:\\.(?:[a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9]))*|\\[(?:[a-fA-F0-9:]+)\\])(?::[0-9]+)?\\/)?[a-z0-9]+(?:(?:[._]|__|[-]+)[a-z0-9]+)*(?:\\/[a-z0-9]+(?:(?:[._]|__|[-]+)[a-z0-9]+)*)*)(?::(?<tag>[\\w][\\w.-]{0,127}))?(?:@(?<digest>[A-Za-z][A-Za-z0-9]*(?:[-_+.][A-Za-z][A-Za-z0-9]*)*[:][0-9A-Fa-f]{32,}))?$";
+	private const string IMAGE_REFERENCE_PATTERN = "^(?<remote_name>(?:(?:(?:[a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9])(?:\\.(?:[a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9]))*|\\[(?:[a-fA-F0-9:]+)\\])(?::[0-9]+)?\\/)?[a-z0-9]+(?:(?:[._]|__|[-]+)[a-z0-9]+)*(?:\\/[a-z0-9]+(?:(?:[._]|__|[-]+)[a-z0-9]+)*)*)(?::(?<tag>[\\w][\\w.-]{0,127}))?(?:@(?<digest>[A-Za-z][A-Za-z0-9]*(?:[-_+.][A-Za-z][A-Za-z0-9]*)*[:][0-9A-Fa-f]{32,}))?$";
 
 	/// <summary>
 	/// The pattern that matches the leading numeric version of a Docker image tag,
 	/// e.g., <c>1.2.3</c> of <c>1.2.3-alpine</c>.
 	/// </summary>
-	private const string ImageTagVersionPattern = "^(\\d+)(\\.\\d+)?(\\.\\d+)?";
+	private const string IMAGE_TAG_VERSION_PATTERN = "^(\\d+)(\\.\\d+)?(\\.\\d+)?";
 
 	/// <summary>
 	/// The pattern that matches a character that is not an ASCII letter or digit.
 	/// </summary>
-	private const string NonAlphanumericCharacterPattern = "[^a-zA-Z0-9]";
+	private const string NON_ALPHANUMERIC_CHARACTER_PATTERN = "[^a-zA-Z0-9]";
 
 	/// <summary>
 	/// The pattern that matches a regular expression metacharacter
 	/// (-, [, ], /, {, }, (, ), +, ?, ., \, ^, $, |).
 	/// </summary>
-	private const string RegexMetacharacterPattern = "[\\-\\[\\]\\/\\{\\}\\(\\)\\+\\?\\.\\\\\\^\\$\\|]";
+	private const string REGEX_METACHARACTER_PATTERN = "[\\-\\[\\]\\/\\{\\}\\(\\)\\+\\?\\.\\\\\\^\\$\\|]";
 
-	[GeneratedRegex(BuildSecretIdPattern)]
+	[GeneratedRegex(BUILD_SECRET_ID_PATTERN)]
 	public static partial Regex BuildSecretId();
 
-	[GeneratedRegex(ComposeProjectNamePattern)]
+	[GeneratedRegex(COMPOSE_PROJECT_NAME_PATTERN)]
 	public static partial Regex ComposeProjectName();
 
-	[GeneratedRegex(CurrentDirectoryPrefixPattern)]
+	[GeneratedRegex(CURRENT_DIRECTORY_PREFIX_PATTERN)]
 	public static partial Regex CurrentDirectoryPrefix();
 
-	[GeneratedRegex(DockerfileArgLinePattern, RegexOptions.IgnoreCase)]
+	[GeneratedRegex(DOCKERFILE_ARG_LINE_PATTERN, RegexOptions.IgnoreCase)]
 	public static partial Regex DockerfileArgLine();
 
-	[GeneratedRegex(DockerfileFromLinePattern, RegexOptions.IgnoreCase)]
+	[GeneratedRegex(DOCKERFILE_FROM_LINE_PATTERN, RegexOptions.IgnoreCase)]
 	public static partial Regex DockerfileFromLine();
 
-	[GeneratedRegex(DockerfileVariablePattern)]
+	[GeneratedRegex(DOCKERFILE_VARIABLE_PATTERN)]
 	public static partial Regex DockerfileVariable();
 
-	[GeneratedRegex(ImageReferencePattern)]
+	[GeneratedRegex(IMAGE_REFERENCE_PATTERN)]
 	public static partial Regex ImageReference();
 
-	[GeneratedRegex(ImageTagVersionPattern)]
+	[GeneratedRegex(IMAGE_TAG_VERSION_PATTERN)]
 	public static partial Regex ImageTagVersion();
 
-	[GeneratedRegex(NonAlphanumericCharacterPattern)]
+	[GeneratedRegex(NON_ALPHANUMERIC_CHARACTER_PATTERN)]
 	public static partial Regex NonAlphanumericCharacter();
 
-	[GeneratedRegex(RegexMetacharacterPattern)]
+	[GeneratedRegex(REGEX_METACHARACTER_PATTERN)]
 	public static partial Regex RegexMetacharacter();
 }

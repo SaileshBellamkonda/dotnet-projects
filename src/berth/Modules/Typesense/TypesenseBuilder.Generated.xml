@@ -4,7 +4,7 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>8108</c> (see <see cref="F:GoldBull.Berth.Modules.Typesense.TypesenseBuilder.TypesensePort" />)</description>
+		<description>Port: <c>8108</c> (see <see cref="F:GoldBull.Berth.Modules.Typesense.TypesenseBuilder.TYPESENSE_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Environment variable: <c>TYPESENSE_DATA_DIR=/tmp</c> (see <see cref="M:GoldBull.Berth.Modules.Typesense.TypesenseBuilder.WithDataDirectory(System.String)" />)</description>

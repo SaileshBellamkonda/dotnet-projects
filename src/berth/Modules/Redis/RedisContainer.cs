@@ -22,7 +22,7 @@ public sealed class RedisContainer : DockerContainer
 	/// <returns>The Redis connection string.</returns>
 	public string GetConnectionString()
 	{
-		return new UriBuilder("redis", Hostname, GetMappedPublicPort(RedisBuilder.RedisPort)).Uri.Authority;
+		return new UriBuilder("redis", Hostname, GetMappedPublicPort(RedisBuilder.REDIS_PORT)).Uri.Authority;
 	}
 
 	/// <summary>
@@ -52,7 +52,7 @@ public sealed class RedisContainer : DockerContainer
 
 		var scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
 
-		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FileMode644, ct: ct)
+		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
 
 		return await ExecAsync(new[] { "redis-cli", "--eval", scriptFilePath, "0" }, ct)

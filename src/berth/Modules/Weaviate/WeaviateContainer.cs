@@ -22,6 +22,6 @@ public sealed class WeaviateContainer : DockerContainer
 	/// <returns>The Weaviate base address.</returns>
 	public string GetBaseAddress()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(WeaviateBuilder.WeaviateHttpPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(WeaviateBuilder.WEAVIATE_HTTP_PORT)).ToString();
 	}
 }

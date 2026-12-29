@@ -5,27 +5,28 @@ namespace GoldBull.Berth.Modules.Db2;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class Db2Builder : ContainerBuilder<Db2Builder, Db2Container, Db2Configuration>
 {
 	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
-	public const ushort Db2Port = 50000;
+	public const ushort DB2_PORT = 50000;
 
 	/// <summary>
 	/// The name of the database unless another one is set.
 	/// </summary>
-	public const string DefaultDatabase = "test";
+	public const string DEFAULT_DATABASE = "test";
 
 	/// <summary>
 	/// The name of the instance owner unless another one is set.
 	/// </summary>
-	public const string DefaultUsername = "db2inst1";
+	public const string DEFAULT_USERNAME = "db2inst1";
 
 	/// <summary>
 	/// The password of the instance owner unless another one is set.
 	/// </summary>
-	public const string DefaultPassword = "db2inst1";
+	public const string DEFAULT_PASSWORD = "db2inst1";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="Db2Builder" /> class.
@@ -144,10 +145,10 @@ public sealed class Db2Builder : ContainerBuilder<Db2Builder, Db2Container, Db2C
 
 	/// <inheritdoc />
 	protected override Db2Builder Init() => base.Init()
-		.WithPortBinding(Db2Port, true)
-		.WithDatabase(DefaultDatabase)
-		.WithUsername(DefaultUsername)
-		.WithPassword(DefaultPassword)
+		.WithPortBinding(DB2_PORT, true)
+		.WithDatabase(DEFAULT_DATABASE)
+		.WithUsername(DEFAULT_USERNAME)
+		.WithPassword(DEFAULT_PASSWORD)
 		.WithPrivileged(true)
 		.WithConnectionStringProvider(() => new Db2ConnectionStringProvider())
 		.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Setup has completed."));

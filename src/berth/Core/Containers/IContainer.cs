@@ -273,7 +273,7 @@ public interface IContainer : IConnectionStringProvider, IAsyncDisposable
 	/// <param name="fileMode">The POSIX file mode permission.</param>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>A task that completes when the byte array content has been copied.</returns>
-	Task CopyAsync(byte[] fileContent, string filePath, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644, CancellationToken ct = default);
+	Task CopyAsync(byte[] fileContent, string filePath, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644, CancellationToken ct = default);
 
 	/// <summary>
 	/// Copies a test host directory or file to the container.
@@ -285,7 +285,7 @@ public interface IContainer : IConnectionStringProvider, IAsyncDisposable
 	/// <param name="fileMode">The POSIX file mode permission.</param>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>A task that completes when the directory or file has been copied.</returns>
-	Task CopyAsync(string source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644, CancellationToken ct = default);
+	Task CopyAsync(string source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644, CancellationToken ct = default);
 
 	/// <summary>
 	/// Copies a test host directory to the container.
@@ -297,7 +297,7 @@ public interface IContainer : IConnectionStringProvider, IAsyncDisposable
 	/// <param name="fileMode">The POSIX file mode permission.</param>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>A task that completes when the directory has been copied.</returns>
-	Task CopyAsync(DirectoryInfo source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644, CancellationToken ct = default);
+	Task CopyAsync(DirectoryInfo source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644, CancellationToken ct = default);
 
 	/// <summary>
 	/// Copies a test host file to the container.
@@ -309,7 +309,7 @@ public interface IContainer : IConnectionStringProvider, IAsyncDisposable
 	/// <param name="fileMode">The POSIX file mode permission.</param>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>A task that completes when the file has been copied.</returns>
-	Task CopyAsync(FileInfo source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644, CancellationToken ct = default);
+	Task CopyAsync(FileInfo source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644, CancellationToken ct = default);
 
 	/// <summary>
 	/// Reads a file from the container.

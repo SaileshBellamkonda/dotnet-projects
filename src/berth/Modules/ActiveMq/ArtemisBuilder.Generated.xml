@@ -4,10 +4,10 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>61616</c> (see <see cref="F:GoldBull.Berth.Modules.ActiveMq.ArtemisBuilder.ArtemisMainPort" />)</description>
+		<description>Port: <c>61616</c> (see <see cref="F:GoldBull.Berth.Modules.ActiveMq.ArtemisBuilder.ARTEMIS_MAIN_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>8161</c> (see <see cref="F:GoldBull.Berth.Modules.ActiveMq.ArtemisBuilder.ArtemisConsolePort" />)</description>
+		<description>Port: <c>8161</c> (see <see cref="F:GoldBull.Berth.Modules.ActiveMq.ArtemisBuilder.ARTEMIS_CONSOLE_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Environment variable: <c>ARTEMIS_USER=artemis</c> (see <see cref="M:GoldBull.Berth.Modules.ActiveMq.ArtemisBuilder.WithUsername(System.String)" />)</description>

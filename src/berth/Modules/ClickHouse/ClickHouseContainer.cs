@@ -27,7 +27,7 @@ public sealed class ClickHouseContainer : DockerContainer, IDatabaseContainer
 	{
 		var properties = new Dictionary<string, string>();
 		properties.Add("Host", Hostname);
-		properties.Add("Port", GetMappedPublicPort(ClickHouseBuilder.HttpPort).ToString(CultureInfo.InvariantCulture));
+		properties.Add("Port", GetMappedPublicPort(ClickHouseBuilder.HTTP_PORT).ToString(CultureInfo.InvariantCulture));
 		properties.Add("Database", _configuration.Database);
 		properties.Add("Username", _configuration.Username);
 		properties.Add("Password", _configuration.Password);
@@ -61,7 +61,7 @@ public sealed class ClickHouseContainer : DockerContainer, IDatabaseContainer
 
 		var scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
 
-		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FileMode644, ct: ct)
+		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
 			.ConfigureAwait(false);
 
 		return await ExecAsync(new[] { "clickhouse-client", "--database", _configuration.Database, "--queries-file", scriptFilePath }, ct)

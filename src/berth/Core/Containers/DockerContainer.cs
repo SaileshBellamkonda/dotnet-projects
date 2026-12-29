@@ -7,9 +7,9 @@ namespace GoldBull.Berth.Containers;
 [PublicAPI]
 public class DockerContainer : Resource, IContainer
 {
-	private const ContainerStates ContainerHasBeenCreatedStates = ContainerStates.Created | ContainerStates.Running | ContainerStates.Paused | ContainerStates.Exited;
+	private const ContainerStates CONTAINER_HAS_BEEN_CREATED_STATES = ContainerStates.Created | ContainerStates.Running | ContainerStates.Paused | ContainerStates.Exited;
 
-	private const ContainerHealthStatus ContainerHasHealthCheck = ContainerHealthStatus.Starting | ContainerHealthStatus.Healthy | ContainerHealthStatus.Unhealthy;
+	private const ContainerHealthStatus CONTAINER_HAS_HEALTH_CHECK = ContainerHealthStatus.Starting | ContainerHealthStatus.Healthy | ContainerHealthStatus.Unhealthy;
 
 	private readonly IContainerRuntime _configuredRuntime;
 
@@ -226,7 +226,7 @@ public class DockerContainer : Resource, IContainer
 	{
 		get
 		{
-			return ContainerHasHealthCheck.HasFlag(Health) ? _container.State!.Health!.FailingStreak : 0;
+			return CONTAINER_HAS_HEALTH_CHECK.HasFlag(Health) ? _container.State!.Health!.FailingStreak : 0;
 		}
 	}
 
@@ -390,13 +390,13 @@ public class DockerContainer : Resource, IContainer
 	}
 
 	/// <inheritdoc />
-	public Task CopyAsync(byte[] fileContent, string filePath, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644, CancellationToken ct = default)
+	public Task CopyAsync(byte[] fileContent, string filePath, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644, CancellationToken ct = default)
 	{
 		return _client.CopyAsync(Id, new BinaryResourceMapping(fileContent, filePath, uid, gid, fileMode), ct);
 	}
 
 	/// <inheritdoc />
-	public Task CopyAsync(string source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644, CancellationToken ct = default)
+	public Task CopyAsync(string source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644, CancellationToken ct = default)
 	{
 		var fileAttributes = File.GetAttributes(source);
 
@@ -411,13 +411,13 @@ public class DockerContainer : Resource, IContainer
 	}
 
 	/// <inheritdoc />
-	public Task CopyAsync(FileInfo source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644, CancellationToken ct = default)
+	public Task CopyAsync(FileInfo source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644, CancellationToken ct = default)
 	{
 		return _client.CopyAsync(Id, source, target, uid, gid, fileMode, ct);
 	}
 
 	/// <inheritdoc />
-	public Task CopyAsync(DirectoryInfo source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644, CancellationToken ct = default)
+	public Task CopyAsync(DirectoryInfo source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644, CancellationToken ct = default)
 	{
 		return _client.CopyAsync(Id, source, target, uid, gid, fileMode, ct);
 	}
@@ -568,7 +568,7 @@ public class DockerContainer : Resource, IContainer
 	/// <returns>A <see cref="Task" /> that represents the asynchronous operation.</returns>
 	private protected virtual async Task RouteAsync(CancellationToken ct)
 	{
-		if (_configuredRuntime.Name != WslcRuntime.RuntimeName)
+		if (_configuredRuntime.Name != WslcRuntime.RUNTIME_NAME)
 		{
 			foreach (var network in _configuration.Networks.OfType<DockerNetwork>().Where(network => network.IsSharedAcrossEngines(_runtime)))
 			{
@@ -890,7 +890,7 @@ public class DockerContainer : Resource, IContainer
 	/// <inheritdoc />
 	protected override bool Exists()
 	{
-		return ContainerHasBeenCreatedStates.HasFlag(State);
+		return CONTAINER_HAS_BEEN_CREATED_STATES.HasFlag(State);
 	}
 
 	/// <summary>

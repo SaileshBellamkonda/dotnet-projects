@@ -5,32 +5,33 @@ namespace GoldBull.Berth.Modules.ClickHouse;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class ClickHouseBuilder : ContainerBuilder<ClickHouseBuilder, ClickHouseContainer, ClickHouseConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on for the HTTP interface in the container.
 	/// </summary>
-	public const ushort HttpPort = 8123;
+	public const ushort HTTP_PORT = 8123;
 
 	/// <summary>
 	/// The port that the server listens on for the native protocol in the container.
 	/// </summary>
-	public const ushort NativePort = 9000;
+	public const ushort NATIVE_PORT = 9000;
 
 	/// <summary>
 	/// The database that is used when none is set.
 	/// </summary>
-	public const string DefaultDatabase = "default";
+	public const string DEFAULT_DATABASE = "default";
 
 	/// <summary>
 	/// The user that is created when none is set.
 	/// </summary>
-	public const string DefaultUsername = "clickhouse";
+	public const string DEFAULT_USERNAME = "clickhouse";
 
 	/// <summary>
 	/// The password that is set when none is set.
 	/// </summary>
-	public const string DefaultPassword = "clickhouse";
+	public const string DEFAULT_PASSWORD = "clickhouse";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ClickHouseBuilder" /> class.
@@ -131,14 +132,14 @@ public sealed class ClickHouseBuilder : ContainerBuilder<ClickHouseBuilder, Clic
 	protected override ClickHouseBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(HttpPort, true)
-			.WithPortBinding(NativePort, true)
-			.WithDatabase(DefaultDatabase)
-			.WithUsername(DefaultUsername)
-			.WithPassword(DefaultPassword)
+			.WithPortBinding(HTTP_PORT, true)
+			.WithPortBinding(NATIVE_PORT, true)
+			.WithDatabase(DEFAULT_DATABASE)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
 			.WithConnectionStringProvider(() => new ClickHouseConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPort(HttpPort).ForResponseMessageMatching(IsNodeReadyAsync)));
+				request.ForPort(HTTP_PORT).ForResponseMessageMatching(IsNodeReadyAsync)));
 	}
 
 	/// <inheritdoc />

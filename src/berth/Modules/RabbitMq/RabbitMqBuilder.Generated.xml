@@ -4,7 +4,7 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>5672</c> (see <see cref="F:GoldBull.Berth.Modules.RabbitMq.RabbitMqBuilder.RabbitMqPort" />)</description>
+		<description>Port: <c>5672</c> (see <see cref="F:GoldBull.Berth.Modules.RabbitMq.RabbitMqBuilder.RABBIT_MQ_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Environment variable: <c>RABBITMQ_DEFAULT_USER=rabbitmq</c> (see <see cref="M:GoldBull.Berth.Modules.RabbitMq.RabbitMqBuilder.WithUsername(System.String)" />)</description>

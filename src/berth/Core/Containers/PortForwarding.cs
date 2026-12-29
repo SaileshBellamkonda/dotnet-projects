@@ -66,7 +66,7 @@ internal sealed class PortForwardingContainer : DockerContainer
 				// Ignore exception for connections that do not exist anymore.
 			}
 
-			_sshClient = new SshClient(Hostname, GetMappedPublicPort(PortForwardingBuilder.SshdPort), _configuration.Username!, _configuration.Password!); // The builder sets both.
+			_sshClient = new SshClient(Hostname, GetMappedPublicPort(PortForwardingBuilder.SSHD_PORT), _configuration.Username!, _configuration.Password!); // The builder sets both.
 			_sshClient.Connect();
 		}
 
@@ -87,9 +87,9 @@ internal sealed class PortForwardingContainer : DockerContainer
 	[PublicAPI]
 	private sealed class PortForwardingBuilder : ContainerBuilder<PortForwardingBuilder, PortForwardingContainer, PortForwardingConfiguration>
 	{
-		public const string SshdImage = StandInCommands.SshImage;
+		public const string SSHD_IMAGE = StandInCommands.SSH_IMAGE;
 
-		public const ushort SshdPort = 22;
+		public const ushort SSHD_PORT = 22;
 
 		/// <summary>
 		/// Initializes a new instance of the <see cref="PortForwardingConfiguration" /> class.
@@ -130,13 +130,13 @@ internal sealed class PortForwardingContainer : DockerContainer
 		protected override PortForwardingBuilder Init()
 		{
 			return base.Init()
-				.WithImage(SshdImage)
-				.WithPortBinding(SshdPort, true)
+				.WithImage(SSHD_IMAGE)
+				.WithPortBinding(SSHD_PORT, true)
 				.WithUsername("root")
 				.WithPassword("root")
 				.WithWaitStrategy(Wait.ForUnixContainer()
-					.UntilInternalTcpPortIsAvailable(SshdPort)
-					.UntilExternalTcpPortIsAvailable(SshdPort));
+					.UntilInternalTcpPortIsAvailable(SSHD_PORT)
+					.UntilExternalTcpPortIsAvailable(SSHD_PORT));
 		}
 
 		/// <inheritdoc />

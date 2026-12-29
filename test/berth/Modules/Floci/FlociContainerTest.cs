@@ -5,9 +5,9 @@ namespace GoldBull.Berth.Modules.Floci;
 
 public sealed class FlociContainerTest : IAsyncLifetime
 {
-	private const string AwsService = "Service";
+	private const string AWS_SERVICE = "Service";
 
-	private static readonly BasicAWSCredentials AwsCredentials = new BasicAWSCredentials(FlociBuilder.AccessKey, FlociBuilder.SecretKey);
+	private static readonly BasicAWSCredentials AwsCredentials = new BasicAWSCredentials(FlociBuilder.ACCESS_KEY, FlociBuilder.SECRET_KEY);
 
 	private readonly FlociContainer _flociContainer = new FlociBuilder(TestSession.GetImageFromDockerfile()).Build();
 
@@ -24,13 +24,13 @@ public sealed class FlociContainerTest : IAsyncLifetime
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
-	[Trait(AwsService, "cloudwatch")]
+	[Trait(AWS_SERVICE, "cloudwatch")]
 	public async Task CreateLogReturnsHttpStatusCodeOk()
 	{
 		// Given
 		var config = new AmazonCloudWatchLogsConfig();
 		config.ServiceURL = _flociContainer.GetConnectionString();
-		config.AuthenticationRegion = FlociBuilder.Region;
+		config.AuthenticationRegion = FlociBuilder.REGION;
 
 		using var client = new AmazonCloudWatchLogsClient(AwsCredentials, config);
 
@@ -47,7 +47,7 @@ public sealed class FlociContainerTest : IAsyncLifetime
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
-	[Trait(AwsService, "dynamodb")]
+	[Trait(AWS_SERVICE, "dynamodb")]
 	public async Task GetItemReturnsPutItem()
 	{
 		// Given
@@ -57,7 +57,7 @@ public sealed class FlociContainerTest : IAsyncLifetime
 
 		var config = new AmazonDynamoDBConfig();
 		config.ServiceURL = _flociContainer.GetConnectionString();
-		config.AuthenticationRegion = FlociBuilder.Region;
+		config.AuthenticationRegion = FlociBuilder.REGION;
 
 		using var client = new AmazonDynamoDBClient(AwsCredentials, config);
 
@@ -91,13 +91,13 @@ public sealed class FlociContainerTest : IAsyncLifetime
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
-	[Trait(AwsService, "s3")]
+	[Trait(AWS_SERVICE, "s3")]
 	public async Task ListBucketsReturnsHttpStatusCodeOk()
 	{
 		// Given
 		var config = new AmazonS3Config();
 		config.ServiceURL = _flociContainer.GetConnectionString();
-		config.AuthenticationRegion = FlociBuilder.Region;
+		config.AuthenticationRegion = FlociBuilder.REGION;
 
 		using var client = new AmazonS3Client(AwsCredentials, config);
 
@@ -111,13 +111,13 @@ public sealed class FlociContainerTest : IAsyncLifetime
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
-	[Trait(AwsService, "sns")]
+	[Trait(AWS_SERVICE, "sns")]
 	public async Task CreateTopicReturnsHttpStatusCodeOk()
 	{
 		// Given
 		var config = new AmazonSimpleNotificationServiceConfig();
 		config.ServiceURL = _flociContainer.GetConnectionString();
-		config.AuthenticationRegion = FlociBuilder.Region;
+		config.AuthenticationRegion = FlociBuilder.REGION;
 
 		using var client = new AmazonSimpleNotificationServiceClient(AwsCredentials, config);
 
@@ -131,13 +131,13 @@ public sealed class FlociContainerTest : IAsyncLifetime
 
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
-	[Trait(AwsService, "sqs")]
+	[Trait(AWS_SERVICE, "sqs")]
 	public async Task CreateQueueReturnsHttpStatusCodeOk()
 	{
 		// Given
 		var config = new AmazonSQSConfig();
 		config.ServiceURL = _flociContainer.GetConnectionString();
-		config.AuthenticationRegion = FlociBuilder.Region;
+		config.AuthenticationRegion = FlociBuilder.REGION;
 
 		using var client = new AmazonSQSClient(AwsCredentials, config);
 

@@ -5,24 +5,25 @@ namespace GoldBull.Berth.Modules.MongoDbAtlasLocal;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class MongoDbAtlasLocalBuilder : ContainerBuilder<MongoDbAtlasLocalBuilder, MongoDbAtlasLocalContainer, MongoDbAtlasLocalConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
-	public const ushort MongoDbAtlasLocalPort = 27017;
+	public const ushort MONGO_DB_ATLAS_LOCAL_PORT = 27017;
 
 	/// <summary>
 	/// The username unless another one is set.
 	/// </summary>
-	public const string DefaultUsername = "mongo";
+	public const string DEFAULT_USERNAME = "mongo";
 
 	/// <summary>
 	/// The password unless another one is set.
 	/// </summary>
-	public const string DefaultPassword = "mongo";
+	public const string DEFAULT_PASSWORD = "mongo";
 
-	private const string InitScriptsDirectoryPath = "/docker-entrypoint-initdb.d/";
+	private const string INIT_SCRIPTS_DIRECTORY_PATH = "/docker-entrypoint-initdb.d/";
 
 	private static readonly string[] InitScriptFileExtensions = { ".js", ".sh" };
 
@@ -163,11 +164,11 @@ public sealed class MongoDbAtlasLocalBuilder : ContainerBuilder<MongoDbAtlasLoca
 
 		mongoDbAtlasLocalBuilder = DockerResourceConfiguration.InitScriptFilePaths
 			.Aggregate(mongoDbAtlasLocalBuilder, (builder, scriptFilePath) =>
-				builder.WithResourceMapping(FilePath.Of(scriptFilePath), DirectoryPath.Of(InitScriptsDirectoryPath)));
+				builder.WithResourceMapping(FilePath.Of(scriptFilePath), DirectoryPath.Of(INIT_SCRIPTS_DIRECTORY_PATH)));
 
 		mongoDbAtlasLocalBuilder = DockerResourceConfiguration.InitScriptContents
 			.Aggregate(mongoDbAtlasLocalBuilder, (builder, initScriptContent) =>
-				builder.WithResourceMapping(Encoding.Default.GetBytes(initScriptContent.Value), FilePath.Of(InitScriptsDirectoryPath + initScriptContent.Key)));
+				builder.WithResourceMapping(Encoding.Default.GetBytes(initScriptContent.Value), FilePath.Of(INIT_SCRIPTS_DIRECTORY_PATH + initScriptContent.Key)));
 
 		return new MongoDbAtlasLocalContainer(mongoDbAtlasLocalBuilder.DockerResourceConfiguration);
 	}
@@ -179,9 +180,9 @@ public sealed class MongoDbAtlasLocalBuilder : ContainerBuilder<MongoDbAtlasLoca
 		// process) and that the init scripts have finished. We run it directly instead of
 		// waiting for the image's HEALTHCHECK, whose first probe runs 30 seconds after start.
 		return base.Init()
-			.WithPortBinding(MongoDbAtlasLocalPort, true)
-			.WithUsername(DefaultUsername)
-			.WithPassword(DefaultPassword)
+			.WithPortBinding(MONGO_DB_ATLAS_LOCAL_PORT, true)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
 			.WithEnvironment("DO_NOT_TRACK", "1")
 			.WithConnectionStringProvider(() => new MongoDbAtlasLocalConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilCommandIsCompleted("runner", "healthcheck"));

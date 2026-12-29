@@ -5,7 +5,7 @@ public sealed class ComposeParserTest
 	private static readonly string Folder = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "project"));
 
 	// The shape that "docker compose config --no-path-resolution --format json" writes.
-	private const string Project = """
+	private const string PROJECT = """
 		{
 			"name": "demo",
 			"networks": { "default": { "name": "demo_default", "ipam": {} } },
@@ -54,7 +54,7 @@ public sealed class ComposeParserTest
 	[Fact]
 	public void SupportedKeysBecomeTheModel()
 	{
-		ComposeProject project = ComposeParser.Parse(Project, Folder);
+		ComposeProject project = ComposeParser.Parse(PROJECT, Folder);
 
 		Assert.Equal("demo", project.Name);
 		Assert.Equal("demo_default", project.Networks["default"].Name);

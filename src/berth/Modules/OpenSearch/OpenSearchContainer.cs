@@ -36,6 +36,6 @@ public sealed class OpenSearchContainer : DockerContainer
 	public string GetConnectionString()
 	{
 		var schema = _configuration.TlsEnabled.GetValueOrDefault() ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
-		return new UriBuilder(schema, Hostname, GetMappedPublicPort(OpenSearchBuilder.OpenSearchRestApiPort)).ToString();
+		return new UriBuilder(schema, Hostname, GetMappedPublicPort(OpenSearchBuilder.OPEN_SEARCH_REST_API_PORT)).ToString();
 	}
 }

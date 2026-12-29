@@ -15,13 +15,13 @@ namespace GoldBull.Berth.Builders;
 [PublicAPI]
 public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeContainer, CreateContainerParameters, ComposeConfiguration>
 {
-	private const string DefaultProjectNamePrefix = "gb-berth-compose";
+	private const string DEFAULT_PROJECT_NAME_PREFIX = "gb-berth-compose";
 
-	private const ushort ProjectNameSuffixLength = 8;
+	private const ushort PROJECT_NAME_SUFFIX_LENGTH = 8;
 
-	private const ushort ProjectNameMaxLength = 63;
+	private const ushort PROJECT_NAME_MAX_LENGTH = 63;
 
-	private const ushort ProjectNamePrefixMaxLength = ProjectNameMaxLength - ProjectNameSuffixLength - 1;
+	private const ushort PROJECT_NAME_PREFIX_MAX_LENGTH = PROJECT_NAME_MAX_LENGTH - PROJECT_NAME_SUFFIX_LENGTH - 1;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ComposeBuilder" /> class.
@@ -117,7 +117,7 @@ public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeCont
 	/// <returns>A configured instance of <see cref="ComposeBuilder" />.</returns>
 	public ComposeBuilder WithExposedService(string serviceName, ushort port)
 	{
-		return WithExposedServiceInstance(serviceName, ComposeServiceName.FirstInstance, port);
+		return WithExposedServiceInstance(serviceName, ComposeServiceName.FIRST_INSTANCE, port);
 	}
 
 	/// <summary>
@@ -129,7 +129,7 @@ public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeCont
 	/// <returns>A configured instance of <see cref="ComposeBuilder" />.</returns>
 	public ComposeBuilder WithExposedService(string serviceName, ushort port, IWaitForContainerOS waitStrategy)
 	{
-		return WithExposedServiceInstance(serviceName, ComposeServiceName.FirstInstance, port, waitStrategy);
+		return WithExposedServiceInstance(serviceName, ComposeServiceName.FIRST_INSTANCE, port, waitStrategy);
 	}
 
 	/// <summary>
@@ -167,7 +167,7 @@ public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeCont
 	/// <returns>A configured instance of <see cref="ComposeBuilder" />.</returns>
 	public ComposeBuilder WaitingFor(string serviceName, IWaitForContainerOS waitStrategy)
 	{
-		return WaitingForInstance(serviceName, ComposeServiceName.FirstInstance, waitStrategy);
+		return WaitingForInstance(serviceName, ComposeServiceName.FIRST_INSTANCE, waitStrategy);
 	}
 
 	/// <summary>
@@ -188,7 +188,7 @@ public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeCont
 	{
 		Validate();
 
-		var projectName = $"{DockerResourceConfiguration.ProjectNamePrefix ?? DefaultProjectNamePrefix}-{Guid.NewGuid().ToString("D").Substring(0, ProjectNameSuffixLength)}";
+		var projectName = $"{DockerResourceConfiguration.ProjectNamePrefix ?? DEFAULT_PROJECT_NAME_PREFIX}-{Guid.NewGuid().ToString("D").Substring(0, PROJECT_NAME_SUFFIX_LENGTH)}";
 
 		var composeBuilder = Merge(DockerResourceConfiguration, new ComposeConfiguration(projectName: projectName));
 
@@ -220,14 +220,14 @@ public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeCont
 
 		const string projectNamePrefixTooLong = "The Docker Compose project name prefix must not exceed {0} characters, keeping the project name Docker Compose derives from it within the 63-character DNS label limit.";
 		_ = Guard.Argument(DockerResourceConfiguration.ProjectNamePrefix, nameof(DockerResourceConfiguration.ProjectNamePrefix))
-			.ThrowIf(argument => argument.Value != null && argument.Value.Length > ProjectNamePrefixMaxLength, argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, projectNamePrefixTooLong, ProjectNamePrefixMaxLength), argument.Name));
+			.ThrowIf(argument => argument.Value != null && argument.Value.Length > PROJECT_NAME_PREFIX_MAX_LENGTH, argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, projectNamePrefixTooLong, PROJECT_NAME_PREFIX_MAX_LENGTH), argument.Name));
 
 		const string serviceInstanceInvalid = "The Docker Compose service instance must be {0} or greater.";
 		_ = Guard.Argument(DockerResourceConfiguration.ExposedServices, nameof(DockerResourceConfiguration.ExposedServices))
-			.ThrowIf(argument => argument.Value != null && argument.Value.Any(exposedService => exposedService.Instance < ComposeServiceName.FirstInstance), argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, serviceInstanceInvalid, ComposeServiceName.FirstInstance), argument.Name));
+			.ThrowIf(argument => argument.Value != null && argument.Value.Any(exposedService => exposedService.Instance < ComposeServiceName.FIRST_INSTANCE), argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, serviceInstanceInvalid, ComposeServiceName.FIRST_INSTANCE), argument.Name));
 
 		_ = Guard.Argument(DockerResourceConfiguration.ServiceReadiness, nameof(DockerResourceConfiguration.ServiceReadiness))
-			.ThrowIf(argument => argument.Value != null && argument.Value.Any(serviceReadiness => serviceReadiness.Instance < ComposeServiceName.FirstInstance), argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, serviceInstanceInvalid, ComposeServiceName.FirstInstance), argument.Name));
+			.ThrowIf(argument => argument.Value != null && argument.Value.Any(serviceReadiness => serviceReadiness.Instance < ComposeServiceName.FIRST_INSTANCE), argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, serviceInstanceInvalid, ComposeServiceName.FIRST_INSTANCE), argument.Name));
 	}
 
 	/// <inheritdoc />

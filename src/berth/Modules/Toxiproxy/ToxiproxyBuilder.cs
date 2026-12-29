@@ -5,22 +5,23 @@ namespace GoldBull.Berth.Modules.Toxiproxy;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class ToxiproxyBuilder : ContainerBuilder<ToxiproxyBuilder, ToxiproxyContainer, ToxiproxyConfiguration>
 {
 	/// <summary>
 	/// The port of the HTTP API in the container.
 	/// </summary>
-	public const ushort ToxiproxyControlPort = 8474;
+	public const ushort TOXIPROXY_CONTROL_PORT = 8474;
 
 	/// <summary>
 	/// The first port that a proxy can listen on.
 	/// </summary>
-	public const ushort FirstProxiedPort = 8666;
+	public const ushort FIRST_PROXIED_PORT = 8666;
 
 	/// <summary>
 	/// The end of the range of proxy ports, which is not published itself.
 	/// </summary>
-	public const ushort LastProxiedPort = 8666 + 32;
+	public const ushort LAST_PROXIED_PORT = 8666 + 32;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ToxiproxyBuilder" /> class.
@@ -78,17 +79,17 @@ public sealed class ToxiproxyBuilder : ContainerBuilder<ToxiproxyBuilder, Toxipr
 	/// <inheritdoc />
 	protected override ToxiproxyBuilder Init()
 	{
-		const int count = LastProxiedPort - FirstProxiedPort;
+		const int count = LAST_PROXIED_PORT - FIRST_PROXIED_PORT;
 
 		var toxiproxyBuilder = base.Init()
-			.WithPortBinding(ToxiproxyControlPort, true)
+			.WithPortBinding(TOXIPROXY_CONTROL_PORT, true)
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPath("/version").ForPort(ToxiproxyControlPort)));
+				request.ForPath("/version").ForPort(TOXIPROXY_CONTROL_PORT)));
 
 		// Allows up to 32 ports to be proxied (arbitrary value). The ports are
 		// exposed here, but whether Toxiproxy listens on them is controlled at
 		// runtime when configuring the proxy.
-		return Enumerable.Range(FirstProxiedPort, count)
+		return Enumerable.Range(FIRST_PROXIED_PORT, count)
 			.Aggregate(toxiproxyBuilder, (builder, port) =>
 				builder.WithPortBinding(port, true));
 	}

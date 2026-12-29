@@ -4,10 +4,10 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>9200</c> (see <see cref="F:GoldBull.Berth.Modules.Elasticsearch.ElasticsearchBuilder.ElasticsearchHttpsPort" />)</description>
+		<description>Port: <c>9200</c> (see <see cref="F:GoldBull.Berth.Modules.Elasticsearch.ElasticsearchBuilder.ELASTICSEARCH_HTTPS_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>9300</c> (see <see cref="F:GoldBull.Berth.Modules.Elasticsearch.ElasticsearchBuilder.ElasticsearchTcpPort" />)</description>
+		<description>Port: <c>9300</c> (see <see cref="F:GoldBull.Berth.Modules.Elasticsearch.ElasticsearchBuilder.ELASTICSEARCH_TCP_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Environment variable: <c>ELASTIC_PASSWORD=elastic</c> (see <see cref="M:GoldBull.Berth.Modules.Elasticsearch.ElasticsearchBuilder.WithPassword(System.String)" />)</description>

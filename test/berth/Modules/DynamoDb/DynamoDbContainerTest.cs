@@ -12,8 +12,8 @@ public sealed class DynamoDbContainerTest : IAsyncLifetime
 
 	static DynamoDbContainerTest()
 	{
-		Environment.SetEnvironmentVariable("AWS_ACCESS_KEY_ID", CommonCredentials.AwsAccessKey);
-		Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", CommonCredentials.AwsSecretKey);
+		Environment.SetEnvironmentVariable("AWS_ACCESS_KEY_ID", CommonCredentials.AWS_ACCESS_KEY);
+		Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", CommonCredentials.AWS_SECRET_KEY);
 	}
 
 	public async ValueTask InitializeAsync()

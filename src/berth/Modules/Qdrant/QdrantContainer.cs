@@ -25,7 +25,7 @@ public sealed class QdrantContainer : DockerContainer
 	public string GetHttpConnectionString()
 	{
 		var scheme = _configuration.TlsEnabled ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
-		var endpoint = new UriBuilder(scheme, Hostname, GetMappedPublicPort(QdrantBuilder.QdrantHttpPort));
+		var endpoint = new UriBuilder(scheme, Hostname, GetMappedPublicPort(QdrantBuilder.QDRANT_HTTP_PORT));
 		return endpoint.ToString();
 	}
 
@@ -35,7 +35,7 @@ public sealed class QdrantContainer : DockerContainer
 	public string GetGrpcConnectionString()
 	{
 		var scheme = _configuration.TlsEnabled ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
-		var endpoint = new UriBuilder(scheme, Hostname, GetMappedPublicPort(QdrantBuilder.QdrantGrpcPort));
+		var endpoint = new UriBuilder(scheme, Hostname, GetMappedPublicPort(QdrantBuilder.QDRANT_GRPC_PORT));
 		return endpoint.ToString();
 	}
 }

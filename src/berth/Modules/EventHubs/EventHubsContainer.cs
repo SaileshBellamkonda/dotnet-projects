@@ -23,7 +23,7 @@ public sealed class EventHubsContainer : DockerContainer
 	public string GetConnectionString()
 	{
 		var properties = new Dictionary<string, string>();
-		properties.Add("Endpoint", new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(EventHubsBuilder.EventHubsPort)).ToString());
+		properties.Add("Endpoint", new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(EventHubsBuilder.EVENT_HUBS_PORT)).ToString());
 		properties.Add("DefaultEndpointsProtocol", Uri.UriSchemeHttp);
 		properties.Add("SharedAccessKeyName", "RootManageSharedAccessKey");
 		properties.Add("SharedAccessKey", "SAS_KEY_VALUE");

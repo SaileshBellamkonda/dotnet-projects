@@ -5,17 +5,18 @@ namespace GoldBull.Berth.Modules.Temporal;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class TemporalBuilder : ContainerBuilder<TemporalBuilder, TemporalContainer, TemporalConfiguration>
 {
 	/// <summary>
 	/// The port of the gRPC endpoint in the container.
 	/// </summary>
-	public const ushort TemporalGrpcPort = 7233;
+	public const ushort TEMPORAL_GRPC_PORT = 7233;
 
 	/// <summary>
 	/// The port of the web interface and the HTTP API in the container.
 	/// </summary>
-	public const ushort TemporalHttpPort = 8233;
+	public const ushort TEMPORAL_HTTP_PORT = 8233;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="TemporalBuilder" /> class.
@@ -74,15 +75,15 @@ public sealed class TemporalBuilder : ContainerBuilder<TemporalBuilder, Temporal
 	protected override TemporalBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(TemporalGrpcPort, true)
-			.WithPortBinding(TemporalHttpPort, true)
+			.WithPortBinding(TEMPORAL_GRPC_PORT, true)
+			.WithPortBinding(TEMPORAL_HTTP_PORT, true)
 			.WithCommand("server", "start-dev", "--ip", "0.0.0.0")
 			.WithConnectionStringProvider(() => new TemporalConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer()
-				.UntilExternalTcpPortIsAvailable(TemporalGrpcPort)
-				.UntilExternalTcpPortIsAvailable(TemporalHttpPort)
+				.UntilExternalTcpPortIsAvailable(TEMPORAL_GRPC_PORT)
+				.UntilExternalTcpPortIsAvailable(TEMPORAL_HTTP_PORT)
 				.UntilHttpRequestIsSucceeded(request =>
-					request.ForPath("/api/v1/system-info").ForPort(TemporalHttpPort)));
+					request.ForPath("/api/v1/system-info").ForPort(TEMPORAL_HTTP_PORT)));
 	}
 
 	/// <inheritdoc />

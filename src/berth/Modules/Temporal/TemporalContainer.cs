@@ -34,7 +34,7 @@ public sealed class TemporalContainer : DockerContainer
 	/// <returns>The Temporal gRPC address in <c>host:port</c> format.</returns>
 	public string GetGrpcAddress()
 	{
-		return Hostname + ":" + GetMappedPublicPort(TemporalBuilder.TemporalGrpcPort);
+		return Hostname + ":" + GetMappedPublicPort(TemporalBuilder.TEMPORAL_GRPC_PORT);
 	}
 
 	/// <summary>
@@ -43,6 +43,6 @@ public sealed class TemporalContainer : DockerContainer
 	/// <returns>The Temporal Web UI base address.</returns>
 	public string GetWebUiAddress()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(TemporalBuilder.TemporalHttpPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(TemporalBuilder.TEMPORAL_HTTP_PORT)).ToString();
 	}
 }

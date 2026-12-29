@@ -12,11 +12,11 @@ namespace GoldBull.Berth.Tests.Unit;
 [SuppressMessage("Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Inline expected values keep each test readable.")]
 public sealed class DockerEngineEnvironmentTest
 {
-	private const string DockerHost = "tcp://127.0.0.1:2375";
+	private const string DOCKER_HOST = "tcp://127.0.0.1:2375";
 
 	private static readonly ICustomConfiguration Empty = new PropertiesFileConfiguration(Array.Empty<string>());
 
-	private static readonly ICustomConfiguration DockerHostConfiguration = new PropertiesFileConfiguration(new[] { "docker.host=" + DockerHost });
+	private static readonly ICustomConfiguration DockerHostConfiguration = new PropertiesFileConfiguration(new[] { "docker.host=" + DOCKER_HOST });
 
 	[Fact]
 	public void NothingConfiguredSetsNoVariable()
@@ -27,8 +27,8 @@ public sealed class DockerEngineEnvironmentTest
 	[Fact]
 	public void DockerHostSetsTheHost()
 	{
-		Assert.Equal(DockerHost, DockerEngineEnvironment.Read(DockerHostConfiguration, Empty)["DOCKER_HOST"]);
-		Assert.Equal(DockerHost, DockerEngineEnvironment.Read(Empty, DockerHostConfiguration)["DOCKER_HOST"]);
+		Assert.Equal(DOCKER_HOST, DockerEngineEnvironment.Read(DockerHostConfiguration, Empty)["DOCKER_HOST"]);
+		Assert.Equal(DOCKER_HOST, DockerEngineEnvironment.Read(Empty, DockerHostConfiguration)["DOCKER_HOST"]);
 	}
 
 	[Fact]

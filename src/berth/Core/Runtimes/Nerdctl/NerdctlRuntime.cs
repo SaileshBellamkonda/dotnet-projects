@@ -9,7 +9,7 @@ internal sealed class NerdctlRuntime : IContainerRuntime
 	/// <summary>
 	/// The name under which the runtime is registered.
 	/// </summary>
-	public const string RuntimeName = "nerdctl";
+	public const string RUNTIME_NAME = "nerdctl";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="NerdctlRuntime" /> class.
@@ -31,7 +31,7 @@ internal sealed class NerdctlRuntime : IContainerRuntime
 	}
 
 	/// <inheritdoc />
-	public string Name => RuntimeName;
+	public string Name => RUNTIME_NAME;
 
 	/// <inheritdoc />
 	public RuntimeCapabilities Capabilities

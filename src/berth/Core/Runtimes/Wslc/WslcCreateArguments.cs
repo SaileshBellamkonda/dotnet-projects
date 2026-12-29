@@ -139,7 +139,7 @@ internal static class WslcCreateArguments
 
 		if (host.AutoRemove)
 		{
-			arguments.AddRange(["--rm", "--label", $"{WslcContainerJson.AutoRemoveLabel}=true"]);
+			arguments.AddRange(["--rm", "--label", $"{WslcContainerJson.AUTO_REMOVE_LABEL}=true"]);
 		}
 
 		foreach (string capability in host.CapAdd ?? [])

@@ -8,9 +8,9 @@ namespace GoldBull.Berth.Tests.Runtimes.Windows;
 /// </summary>
 public sealed class WindowsRuntimeTest
 {
-	private const string Desktop = "npipe:////./pipe/dockerDesktopWindowsEngine";
+	private const string DESKTOP = "npipe:////./pipe/dockerDesktopWindowsEngine";
 
-	private const string Service = "npipe:////./pipe/docker_engine";
+	private const string SERVICE = "npipe:////./pipe/docker_engine";
 
 	private readonly Docker _docker = new();
 
@@ -30,7 +30,7 @@ public sealed class WindowsRuntimeTest
 		Assert.Equal("docker.exe", command.FileName);
 		Assert.Equal(["volume", "rm", "a"], command.Arguments);
 		Assert.Empty(command.Environment!);
-		Assert.Equal(new Uri(Service), runtime.EngineEndpoint);
+		Assert.Equal(new Uri(SERVICE), runtime.EngineEndpoint);
 	}
 
 	/// <summary>
@@ -39,8 +39,8 @@ public sealed class WindowsRuntimeTest
 	/// <param name="pipe">The pipe on which the Windows engine listens.</param>
 	/// <returns>A task that represents the asynchronous test.</returns>
 	[Theory]
-	[InlineData(Desktop)]
-	[InlineData(Service)]
+	[InlineData(DESKTOP)]
+	[InlineData(SERVICE)]
 	public async Task WindowsEngineNextToALinuxOneIsFound(string pipe)
 	{
 		_docker.Engines[string.Empty] = "linux";
@@ -70,12 +70,12 @@ public sealed class WindowsRuntimeTest
 		InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(() => runtime.System.GetVersionAsync(TestContext.Current.CancellationToken));
 
 		Assert.Contains("server system 'linux'", exception.Message, StringComparison.Ordinal);
-		Assert.Contains(Service, exception.Message, StringComparison.Ordinal);
+		Assert.Contains(SERVICE, exception.Message, StringComparison.Ordinal);
 		Assert.Contains("no answer: open the pipe: not found", exception.Message, StringComparison.Ordinal);
 		Assert.Null(runtime.EngineEndpoint);
 
-		_docker.Engines[Service] = "windows";
-		Assert.Equal(new Uri(Service), runtime.EngineEndpoint);
+		_docker.Engines[SERVICE] = "windows";
+		Assert.Equal(new Uri(SERVICE), runtime.EngineEndpoint);
 	}
 
 	/// <summary>
@@ -169,7 +169,7 @@ public sealed class WindowsRuntimeTest
 			string output = command.Arguments[0] switch
 			{
 				"version" => system,
-				"context" => Service,
+				"context" => SERVICE,
 				_ => "0123456789abcdef",
 			};
 

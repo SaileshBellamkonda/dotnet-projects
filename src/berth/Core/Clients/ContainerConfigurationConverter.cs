@@ -5,13 +5,13 @@ namespace GoldBull.Berth.Clients;
 
 internal sealed class ContainerConfigurationConverter
 {
-	private const string UdpProtocolSuffix = "/udp";
+	private const string UDP_PROTOCOL_SUFFIX = "/udp";
 
-	private const string TcpProtocolSuffix = "/tcp";
+	private const string TCP_PROTOCOL_SUFFIX = "/tcp";
 
-	private const string SctpProtocolSuffix = "/sctp";
+	private const string SCTP_PROTOCOL_SUFFIX = "/sctp";
 
-	private static readonly string[] Protocols = new[] { UdpProtocolSuffix, TcpProtocolSuffix, SctpProtocolSuffix };
+	private static readonly string[] Protocols = new[] { UDP_PROTOCOL_SUFFIX, TCP_PROTOCOL_SUFFIX, SCTP_PROTOCOL_SUFFIX };
 
 	public ContainerConfigurationConverter(IContainerConfiguration configuration, bool includeEngineResources = true)
 	{
@@ -49,7 +49,7 @@ internal sealed class ContainerConfigurationConverter
 	public static string GetQualifiedPort(string containerPort)
 	{
 		return Array.Exists(Protocols, portSuffix => containerPort.EndsWith(portSuffix, StringComparison.OrdinalIgnoreCase))
-			? containerPort.ToLowerInvariant() : containerPort + TcpProtocolSuffix;
+			? containerPort.ToLowerInvariant() : containerPort + TCP_PROTOCOL_SUFFIX;
 	}
 
 	private sealed class ToCollection : CollectionConverter<string, string>

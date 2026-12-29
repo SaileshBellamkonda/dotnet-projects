@@ -66,7 +66,7 @@ public abstract class GrafanaContainerTest : IAsyncLifetime
 	public sealed class GrafanaDefaultConfiguration : GrafanaContainerTest
 	{
 		public GrafanaDefaultConfiguration()
-			: base(new GrafanaBuilder(TestSession.GetImageFromDockerfile()).Build(), GrafanaBuilder.DefaultUsername, GrafanaBuilder.DefaultPassword)
+			: base(new GrafanaBuilder(TestSession.GetImageFromDockerfile()).Build(), GrafanaBuilder.DEFAULT_USERNAME, GrafanaBuilder.DEFAULT_PASSWORD)
 		{
 		}
 	}

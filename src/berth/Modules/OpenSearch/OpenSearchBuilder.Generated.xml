@@ -4,13 +4,13 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>9200</c> (see <see cref="F:GoldBull.Berth.Modules.OpenSearch.OpenSearchBuilder.OpenSearchRestApiPort" />)</description>
+		<description>Port: <c>9200</c> (see <see cref="F:GoldBull.Berth.Modules.OpenSearch.OpenSearchBuilder.OPEN_SEARCH_REST_API_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>9300</c> (see <see cref="F:GoldBull.Berth.Modules.OpenSearch.OpenSearchBuilder.OpenSearchTransportPort" />)</description>
+		<description>Port: <c>9300</c> (see <see cref="F:GoldBull.Berth.Modules.OpenSearch.OpenSearchBuilder.OPEN_SEARCH_TRANSPORT_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>9600</c> (see <see cref="F:GoldBull.Berth.Modules.OpenSearch.OpenSearchBuilder.OpenSearchPerformanceAnalyzerPort" />)</description>
+		<description>Port: <c>9600</c> (see <see cref="F:GoldBull.Berth.Modules.OpenSearch.OpenSearchBuilder.OPEN_SEARCH_PERFORMANCE_ANALYZER_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Environment variable: <c>discovery.type=single-node</c></description>

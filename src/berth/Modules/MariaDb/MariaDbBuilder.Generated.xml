@@ -4,7 +4,7 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>3306</c> (see <see cref="F:GoldBull.Berth.Modules.MariaDb.MariaDbBuilder.MariaDbPort" />)</description>
+		<description>Port: <c>3306</c> (see <see cref="F:GoldBull.Berth.Modules.MariaDb.MariaDbBuilder.MARIA_DB_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Environment variable: <c>MARIADB_DATABASE=mariadb</c> (see <see cref="M:GoldBull.Berth.Modules.MariaDb.MariaDbBuilder.WithDatabase(System.String)" />)</description>

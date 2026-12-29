@@ -5,9 +5,9 @@ namespace GoldBull.Berth.Modules.InfluxDb;
 
 public sealed class InfluxDbContainerTest : IAsyncLifetime
 {
-	private const string AdminToken = "YOUR_API_TOKEN";
+	private const string ADMIN_TOKEN = "YOUR_API_TOKEN";
 
-	private readonly InfluxDbContainer _influxDbContainer = new InfluxDbBuilder(TestSession.GetImageFromDockerfile()).WithAdminToken(AdminToken).Build();
+	private readonly InfluxDbContainer _influxDbContainer = new InfluxDbBuilder(TestSession.GetImageFromDockerfile()).WithAdminToken(ADMIN_TOKEN).Build();
 
 	public async ValueTask InitializeAsync()
 	{
@@ -25,7 +25,7 @@ public sealed class InfluxDbContainerTest : IAsyncLifetime
 	public async Task PingReturnsTrue()
 	{
 		// Given
-		using var client = new InfluxDBClient(_influxDbContainer.GetAddress(), AdminToken);
+		using var client = new InfluxDBClient(_influxDbContainer.GetAddress(), ADMIN_TOKEN);
 
 		// When
 		var result = await client.PingAsync()
@@ -41,7 +41,7 @@ public sealed class InfluxDbContainerTest : IAsyncLifetime
 	public async Task PointQueryReturnsWrittenPoint()
 	{
 		// Given
-		const string query = "from(bucket:\"" + InfluxDbBuilder.DefaultBucket + "\") |> range(start: 0)";
+		const string query = "from(bucket:\"" + InfluxDbBuilder.DEFAULT_BUCKET + "\") |> range(start: 0)";
 
 		const string regionTagName = "region";
 
@@ -49,7 +49,7 @@ public sealed class InfluxDbContainerTest : IAsyncLifetime
 
 		const double temperature = 55d;
 
-		using var client = new InfluxDBClient(_influxDbContainer.GetAddress(), AdminToken);
+		using var client = new InfluxDBClient(_influxDbContainer.GetAddress(), ADMIN_TOKEN);
 		var queryApi = client.GetQueryApi();
 		var writeApi = client.GetWriteApiAsync();
 
@@ -60,10 +60,10 @@ public sealed class InfluxDbContainerTest : IAsyncLifetime
 			.Timestamp(DateTime.UtcNow, WritePrecision.Ns);
 
 		// When
-		await writeApi.WritePointAsync(point, InfluxDbBuilder.DefaultBucket, InfluxDbBuilder.DefaultOrganization, TestContext.Current.CancellationToken)
+		await writeApi.WritePointAsync(point, InfluxDbBuilder.DEFAULT_BUCKET, InfluxDbBuilder.DEFAULT_ORGANIZATION, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var fluxTables = await queryApi.QueryAsync(query, InfluxDbBuilder.DefaultOrganization, TestContext.Current.CancellationToken)
+		var fluxTables = await queryApi.QueryAsync(query, InfluxDbBuilder.DEFAULT_ORGANIZATION, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		var recordValues = fluxTables.Single().Records.Single().Values;

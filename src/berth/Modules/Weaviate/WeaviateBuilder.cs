@@ -5,17 +5,18 @@ namespace GoldBull.Berth.Modules.Weaviate;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class WeaviateBuilder : ContainerBuilder<WeaviateBuilder, WeaviateContainer, WeaviateConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on for HTTP requests in the container.
 	/// </summary>
-	public const ushort WeaviateHttpPort = 8080;
+	public const ushort WEAVIATE_HTTP_PORT = 8080;
 
 	/// <summary>
 	/// The port that the server listens on for gRPC requests in the container.
 	/// </summary>
-	public const ushort WeaviateGrpcPort = 50051;
+	public const ushort WEAVIATE_GRPC_PORT = 50051;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="WeaviateBuilder" /> class.
@@ -70,16 +71,16 @@ public sealed class WeaviateBuilder : ContainerBuilder<WeaviateBuilder, Weaviate
 	/// <inheritdoc />
 	protected override WeaviateBuilder Init()
 		=> base.Init()
-			.WithPortBinding(WeaviateHttpPort, true)
-			.WithPortBinding(WeaviateGrpcPort, true)
+			.WithPortBinding(WEAVIATE_HTTP_PORT, true)
+			.WithPortBinding(WEAVIATE_GRPC_PORT, true)
 			.WithEnvironment("AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED", "true")
 			.WithEnvironment("PERSISTENCE_DATA_PATH", "/var/lib/weaviate")
 			.WithConnectionStringProvider(() => new WeaviateConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer()
-				.UntilInternalTcpPortIsAvailable(WeaviateHttpPort)
-				.UntilInternalTcpPortIsAvailable(WeaviateGrpcPort)
+				.UntilInternalTcpPortIsAvailable(WEAVIATE_HTTP_PORT)
+				.UntilInternalTcpPortIsAvailable(WEAVIATE_GRPC_PORT)
 				.UntilHttpRequestIsSucceeded(request =>
-					request.ForPath("/v1/.well-known/ready").ForPort(WeaviateHttpPort)));
+					request.ForPath("/v1/.well-known/ready").ForPort(WEAVIATE_HTTP_PORT)));
 
 	/// <inheritdoc />
 	protected override WeaviateBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)

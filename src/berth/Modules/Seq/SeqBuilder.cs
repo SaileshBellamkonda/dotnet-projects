@@ -5,17 +5,18 @@ namespace GoldBull.Berth.Modules.Seq;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class SeqBuilder : ContainerBuilder<SeqBuilder, SeqContainer, SeqConfiguration>
 {
 	/// <summary>
 	/// The image of the obsolete parameterless constructor.
 	/// </summary>
-	public const string SeqImage = "datalust/seq:2025.2@sha256:868a12e93ec0b8c993767a7dd4cd6c8ebc441511c79e4cfac66c911f62d4db65";
+	public const string SEQ_IMAGE = "datalust/seq:2025.2@sha256:868a12e93ec0b8c993767a7dd4cd6c8ebc441511c79e4cfac66c911f62d4db65";
 
 	/// <summary>
 	/// The port of the web interface and the HTTP API in the container.
 	/// </summary>
-	public const ushort SeqPort = 80;
+	public const ushort SEQ_PORT = 80;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="SeqBuilder" /> class.
@@ -99,11 +100,11 @@ public sealed class SeqBuilder : ContainerBuilder<SeqBuilder, SeqContainer, SeqC
 	protected override SeqBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(SeqPort, true)
+			.WithPortBinding(SEQ_PORT, true)
 			.WithEnvironment("SEQ_FIRSTRUN_NOAUTHENTICATION", "true")
 			.WithConnectionStringProvider(() => new SeqConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPort(SeqPort).ForPath("/health")));
+				request.ForPort(SEQ_PORT).ForPath("/health")));
 	}
 
 	/// <inheritdoc />

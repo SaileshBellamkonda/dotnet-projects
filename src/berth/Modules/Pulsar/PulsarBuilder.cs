@@ -5,32 +5,33 @@ namespace GoldBull.Berth.Modules.Pulsar;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class PulsarBuilder : ContainerBuilder<PulsarBuilder, PulsarContainer, PulsarConfiguration>
 {
 	/// <summary>
 	/// The port of the binary protocol in the container.
 	/// </summary>
-	public const ushort PulsarBrokerDataPort = 6650;
+	public const ushort PULSAR_BROKER_DATA_PORT = 6650;
 
 	/// <summary>
 	/// The port of the admin API in the container.
 	/// </summary>
-	public const ushort PulsarWebServicePort = 8080;
+	public const ushort PULSAR_WEB_SERVICE_PORT = 8080;
 
 	/// <summary>
 	/// The path of the startup script in the container.
 	/// </summary>
-	public const string StartupScriptFilePath = "/gb-berth.sh";
+	public const string STARTUP_SCRIPT_FILE_PATH = "/gb-berth.sh";
 
 	/// <summary>
 	/// The path of the key that signs authentication tokens in the container.
 	/// </summary>
-	public const string SecretKeyFilePath = "/tmp/secret.key";
+	public const string SECRET_KEY_FILE_PATH = "/tmp/secret.key";
 
 	/// <summary>
 	/// The super user that authentication tokens are created for.
 	/// </summary>
-	public const string Username = "test-user";
+	public const string USERNAME = "test-user";
 
 	private static readonly IReadOnlyDictionary<string, string> AuthenticationEnvVars = InitAuthenticationEnvVars();
 
@@ -112,7 +113,7 @@ public sealed class PulsarBuilder : ContainerBuilder<PulsarBuilder, PulsarContai
 
 		if (DockerResourceConfiguration.AuthenticationEnabled.GetValueOrDefault())
 		{
-			waitStrategy = waitStrategy.UntilFileExists(SecretKeyFilePath, FileSystem.Container);
+			waitStrategy = waitStrategy.UntilFileExists(SECRET_KEY_FILE_PATH, FileSystem.Container);
 		}
 
 		if (DockerResourceConfiguration.FunctionsWorkerEnabled.GetValueOrDefault())
@@ -130,8 +131,8 @@ public sealed class PulsarBuilder : ContainerBuilder<PulsarBuilder, PulsarContai
 	protected override PulsarBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(PulsarBrokerDataPort, true)
-			.WithPortBinding(PulsarWebServicePort, true)
+			.WithPortBinding(PULSAR_BROKER_DATA_PORT, true)
+			.WithPortBinding(PULSAR_WEB_SERVICE_PORT, true)
 			.WithFunctionsWorker(false)
 			.WithConnectionStringProvider(() => new PulsarConnectionStringProvider())
 			.WithStartupScript(container => container.CreateStartupScript());
@@ -166,8 +167,8 @@ public sealed class PulsarBuilder : ContainerBuilder<PulsarBuilder, PulsarContai
 		authenticationEnvVars.Add("brokerClientAuthenticationPlugin", authenticationPlugin);
 		authenticationEnvVars.Add("CLIENT_PREFIX_authPlugin", authenticationPlugin);
 		authenticationEnvVars.Add("PULSAR_PREFIX_authenticationRefreshCheckSeconds", "5");
-		authenticationEnvVars.Add("PULSAR_PREFIX_tokenSecretKey", "file://" + SecretKeyFilePath);
-		authenticationEnvVars.Add("superUserRoles", Username);
+		authenticationEnvVars.Add("PULSAR_PREFIX_tokenSecretKey", "file://" + SECRET_KEY_FILE_PATH);
+		authenticationEnvVars.Add("superUserRoles", USERNAME);
 		return new ReadOnlyDictionary<string, string>(authenticationEnvVars);
 	}
 
@@ -179,7 +180,7 @@ public sealed class PulsarBuilder : ContainerBuilder<PulsarBuilder, PulsarContai
 	{
 		private readonly HttpWaitStrategy _httpWaitStrategy = new HttpWaitStrategy()
 			.ForPath("/admin/v2/namespaces/public/default")
-			.ForPort(PulsarWebServicePort);
+			.ForPort(PULSAR_WEB_SERVICE_PORT);
 
 		private readonly bool _authenticationEnabled;
 

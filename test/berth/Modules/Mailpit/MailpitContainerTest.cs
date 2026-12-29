@@ -12,9 +12,9 @@ public abstract partial class MailpitContainerTest(MailpitContainerTest.MailpitF
 	public async Task MailSentAndApiReturnsSuccessful()
 	{
 		// Given
-		var from = new MailboxAddress("The Sender", "sender@mailpit-berth.test");
+		MailboxAddress from = new("The Sender", "sender@mailpit-berth.test");
 
-		var to = new MailboxAddress("The Receiver", "receiver@mailpit-berth.test");
+		MailboxAddress to = new("The Receiver", "receiver@mailpit-berth.test");
 
 		using var mimePart = new TextPart();
 		mimePart.Text = "This is just a test message, it doesn't have much going on.\n\nCheers,\n\nSender";

@@ -9,7 +9,7 @@ internal sealed class DockerRuntime : IContainerRuntime
 	/// <summary>
 	/// The name under which the runtime is registered.
 	/// </summary>
-	public const string RuntimeName = "docker";
+	public const string RUNTIME_NAME = "docker";
 
 	private readonly Func<string, string?> _getEnvironmentVariable;
 
@@ -43,7 +43,7 @@ internal sealed class DockerRuntime : IContainerRuntime
 	}
 
 	/// <inheritdoc />
-	public string Name => RuntimeName;
+	public string Name => RUNTIME_NAME;
 
 	/// <inheritdoc />
 	public RuntimeCapabilities Capabilities
@@ -86,7 +86,7 @@ internal sealed class DockerRuntime : IContainerRuntime
 			}
 		}
 
-		return new CleanupEngine(DockerCli.Executable, []) { Environment = variables };
+		return new CleanupEngine(DockerCli.EXECUTABLE, []) { Environment = variables };
 	}
 
 	/// <inheritdoc />

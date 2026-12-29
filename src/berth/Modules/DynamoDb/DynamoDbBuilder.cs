@@ -5,12 +5,13 @@ namespace GoldBull.Berth.Modules.DynamoDb;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class DynamoDbBuilder : ContainerBuilder<DynamoDbBuilder, DynamoDbContainer, DynamoDbConfiguration>
 {
 	/// <summary>
 	/// The port that DynamoDB Local listens on in the container.
 	/// </summary>
-	public const ushort DynamoDbPort = 8000;
+	public const ushort DYNAMO_DB_PORT = 8000;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="DynamoDbBuilder" /> class.
@@ -69,10 +70,10 @@ public sealed class DynamoDbBuilder : ContainerBuilder<DynamoDbBuilder, DynamoDb
 	protected override DynamoDbBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(DynamoDbPort, true)
+			.WithPortBinding(DYNAMO_DB_PORT, true)
 			.WithConnectionStringProvider(() => new DynamoDbConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPath("/").ForPort(DynamoDbPort).ForStatusCode(HttpStatusCode.BadRequest)));
+				request.ForPath("/").ForPort(DYNAMO_DB_PORT).ForStatusCode(HttpStatusCode.BadRequest)));
 	}
 
 	/// <inheritdoc />

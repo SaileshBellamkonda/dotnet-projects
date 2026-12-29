@@ -6,7 +6,7 @@ namespace GoldBull.Berth.Configurations;
 /// <inheritdoc cref="IMount" />
 internal readonly struct UnixSocketMount : IMount
 {
-	private const string DockerSocketFilePath = "/var/run/docker.sock";
+	private const string DOCKER_SOCKET_FILE_PATH = "/var/run/docker.sock";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="UnixSocketMount" /> struct.
@@ -16,14 +16,14 @@ internal readonly struct UnixSocketMount : IMount
 	{
 		// If the Docker endpoint is a Unix socket, extract the socket path from the
 		// URI; otherwise, fallback to the default Unix socket path.
-		var source = "unix".Equals(dockerEndpoint?.Scheme, StringComparison.OrdinalIgnoreCase) ? dockerEndpoint.AbsolutePath : DockerSocketFilePath;
+		var source = "unix".Equals(dockerEndpoint?.Scheme, StringComparison.OrdinalIgnoreCase) ? dockerEndpoint.AbsolutePath : DOCKER_SOCKET_FILE_PATH;
 
 		Type = MountType.Bind;
 
 		// If the user has overridden the Docker socket path, use the user-specified
 		// path; otherwise, keep the previously determined source.
 		Source = !string.IsNullOrEmpty(BerthSettings.DockerSocketOverride) ? BerthSettings.DockerSocketOverride : source;
-		Target = DockerSocketFilePath;
+		Target = DOCKER_SOCKET_FILE_PATH;
 		AccessMode = AccessMode.ReadOnly;
 	}
 

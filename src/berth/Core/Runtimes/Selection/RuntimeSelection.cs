@@ -32,8 +32,8 @@ internal sealed partial class RuntimeSelection
 		_probe = probe;
 		_logger = logger;
 		_linuxCandidates = isWindows
-			? [WslcRuntime.RuntimeName, WslRuntime.RuntimeName]
-			: [DockerRuntime.RuntimeName, NerdctlRuntime.RuntimeName];
+			? [WslcRuntime.RUNTIME_NAME, WslRuntime.RUNTIME_NAME]
+			: [DockerRuntime.RUNTIME_NAME, NerdctlRuntime.RUNTIME_NAME];
 
 		// A search that fails stays failed, as the probes behind it do.
 		_linuxRuntime = new Lazy<string>(() => FindLinuxRuntime(isWindows), LazyThreadSafetyMode.ExecutionAndPublication);
@@ -74,7 +74,7 @@ internal sealed partial class RuntimeSelection
 
 		if (SupportsWindowsContainers)
 		{
-			message += $" A Windows engine answers: WithRuntime(\"{WindowsRuntime.RuntimeName}\") runs Windows containers.";
+			message += $" A Windows engine answers: WithRuntime(\"{WindowsRuntime.RUNTIME_NAME}\") runs Windows containers.";
 		}
 
 		throw new InvalidOperationException(message);
@@ -82,7 +82,7 @@ internal sealed partial class RuntimeSelection
 
 	private bool ProbeWindows()
 	{
-		Exception? failure = _probe(WindowsRuntime.RuntimeName);
+		Exception? failure = _probe(WindowsRuntime.RUNTIME_NAME);
 
 		// Nothing else tells why a host that should run Windows containers does not.
 		if (failure is not null)

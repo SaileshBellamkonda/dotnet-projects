@@ -20,14 +20,14 @@ internal sealed class WslDistribution
 	/// <summary>
 	/// The variable that names a local root file system.
 	/// </summary>
-	public const string RootfsVariable = "GB_BERTH_WSL_ROOTFS";
+	public const string ROOTFS_VARIABLE = "GB_BERTH_WSL_ROOTFS";
 
 	// Written last, so a distribution that has it is complete.
-	private const string Marker = "/etc/berth-ready";
+	private const string MARKER = "/etc/berth-ready";
 
-	private const string DaemonLog = "/var/log/dockerd.log";
+	private const string DAEMON_LOG = "/var/log/dockerd.log";
 
-	private const string SearchPath = "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
+	private const string SEARCH_PATH = "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
 
 	private readonly ICliRunner _runner;
 
@@ -116,7 +116,7 @@ internal sealed class WslDistribution
 	{
 		if (await IsRegisteredAsync(cancellationToken).ConfigureAwait(false))
 		{
-			CliResult marker = await _runner.CaptureAsync(WslCli.Exec(Name, "/usr/bin/test", "-f", Marker), cancellationToken)
+			CliResult marker = await _runner.CaptureAsync(WslCli.Exec(Name, "/usr/bin/test", "-f", MARKER), cancellationToken)
 				.ConfigureAwait(false);
 
 			if (marker.ExitCode == 0)
@@ -149,7 +149,7 @@ internal sealed class WslDistribution
 				.ConfigureAwait(false);
 		}
 
-		_ = await WslCli.RunAsync(_runner, WslCli.Exec(Name, "/bin/touch", Marker), "finish the distribution", cancellationToken)
+		_ = await WslCli.RunAsync(_runner, WslCli.Exec(Name, "/bin/touch", MARKER), "finish the distribution", cancellationToken)
 			.ConfigureAwait(false);
 	}
 
@@ -165,7 +165,7 @@ internal sealed class WslDistribution
 
 	private async Task<bool> HasAsync(string program, CancellationToken cancellationToken)
 	{
-		CliResult found = await _runner.CaptureAsync(WslCli.Exec(Name, "/usr/bin/env", SearchPath, "which", program), cancellationToken)
+		CliResult found = await _runner.CaptureAsync(WslCli.Exec(Name, "/usr/bin/env", SEARCH_PATH, "which", program), cancellationToken)
 			.ConfigureAwait(false);
 
 		return found.ExitCode == 0;
@@ -173,7 +173,7 @@ internal sealed class WslDistribution
 
 	private async Task<string> GetRootfsAsync(CancellationToken cancellationToken)
 	{
-		string? local = _options.GetEnvironmentVariable(RootfsVariable);
+		string? local = _options.GetEnvironmentVariable(ROOTFS_VARIABLE);
 
 		if (string.IsNullOrEmpty(local))
 		{
@@ -183,7 +183,7 @@ internal sealed class WslDistribution
 
 		return File.Exists(local)
 			? Path.GetFullPath(local)
-			: throw new InvalidOperationException($"{RootfsVariable} names a file that does not exist: {local}");
+			: throw new InvalidOperationException($"{ROOTFS_VARIABLE} names a file that does not exist: {local}");
 	}
 
 	private async Task StartDaemonAsync(CancellationToken cancellationToken)
@@ -200,7 +200,7 @@ internal sealed class WslDistribution
 		}
 
 		// The daemon writes into a file, so that nothing depends on the pipes of this process.
-		Task<int> daemon = Hold("/bin/sh", "-c", $"export {SearchPath}; exec dockerd >>{DaemonLog} 2>&1");
+		Task<int> daemon = Hold("/bin/sh", "-c", $"export {SEARCH_PATH}; exec dockerd >>{DAEMON_LOG} 2>&1");
 		_keepAlive = daemon;
 
 		long started = Stopwatch.GetTimestamp();
@@ -224,10 +224,10 @@ internal sealed class WslDistribution
 				.ConfigureAwait(false);
 		}
 
-		CliResult log = await _runner.CaptureAsync(WslCli.Exec(Name, "/usr/bin/tail", "-n", "20", DaemonLog), cancellationToken)
+		CliResult log = await _runner.CaptureAsync(WslCli.Exec(Name, "/usr/bin/tail", "-n", "20", DAEMON_LOG), cancellationToken)
 			.ConfigureAwait(false);
 
-		throw new InvalidOperationException($"Docker did not start in the WSL distribution '{Name}'. The last lines of {DaemonLog}: {log.OutputText.Trim()}");
+		throw new InvalidOperationException($"Docker did not start in the WSL distribution '{Name}'. The last lines of {DAEMON_LOG}: {log.OutputText.Trim()}");
 	}
 
 	// Not cancelled or awaited: ending the command would stop Docker under other processes that use it.
@@ -237,7 +237,7 @@ internal sealed class WslDistribution
 	private async Task<bool> IsAnsweringAsync(CancellationToken cancellationToken)
 	{
 		// It fails while no server answers, unlike docker info, which prints what the client knows.
-		CliResult version = await _runner.CaptureAsync(WslCli.Exec(Name, "/usr/bin/env", SearchPath, "docker", "version"), cancellationToken)
+		CliResult version = await _runner.CaptureAsync(WslCli.Exec(Name, "/usr/bin/env", SEARCH_PATH, "docker", "version"), cancellationToken)
 			.ConfigureAwait(false);
 
 		return version.ExitCode == 0;

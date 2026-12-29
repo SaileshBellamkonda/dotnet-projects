@@ -5,34 +5,35 @@ namespace GoldBull.Berth.Modules.FirebirdSql;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class FirebirdSqlBuilder : ContainerBuilder<FirebirdSqlBuilder, FirebirdSqlContainer, FirebirdSqlConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on in the container.
 	/// </summary>
-	public const ushort FirebirdSqlPort = 3050;
+	public const ushort FIREBIRD_SQL_PORT = 3050;
 
 	/// <summary>
 	/// The database that is created when none is set.
 	/// </summary>
-	public const string DefaultDatabase = "test";
+	public const string DEFAULT_DATABASE = "test";
 
 	/// <summary>
 	/// The user that is created when none is set.
 	/// </summary>
-	public const string DefaultUsername = "test";
+	public const string DEFAULT_USERNAME = "test";
 
 	/// <summary>
 	/// The password that is set when none is set.
 	/// </summary>
-	public const string DefaultPassword = "test";
+	public const string DEFAULT_PASSWORD = "test";
 
 	/// <summary>
 	/// The password of the administrator that the images set by default.
 	/// </summary>
-	public const string DefaultSysdbaPassword = "masterkey";
+	public const string DEFAULT_SYSDBA_PASSWORD = "masterkey";
 
-	private const string TestQueryString = "SELECT 1 FROM RDB$DATABASE;";
+	private const string TEST_QUERY_STRING = "SELECT 1 FROM RDB$DATABASE;";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="FirebirdSqlBuilder" /> class.
@@ -132,11 +133,11 @@ public sealed class FirebirdSqlBuilder : ContainerBuilder<FirebirdSqlBuilder, Fi
 	protected override FirebirdSqlBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(FirebirdSqlPort, true)
-			.WithDatabase(DefaultDatabase)
-			.WithUsername(DefaultUsername)
-			.WithPassword(DefaultPassword)
-			.WithResourceMapping(Encoding.Default.GetBytes(TestQueryString), FilePath.Of("/home/firebird_check.sql"))
+			.WithPortBinding(FIREBIRD_SQL_PORT, true)
+			.WithDatabase(DEFAULT_DATABASE)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
+			.WithResourceMapping(Encoding.Default.GetBytes(TEST_QUERY_STRING), FilePath.Of("/home/firebird_check.sql"))
 			.WithConnectionStringProvider(() => new FirebirdSqlConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilContainerIsHealthy());
 	}

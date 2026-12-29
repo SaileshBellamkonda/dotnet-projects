@@ -4,13 +4,13 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>18888</c> (see <see cref="F:GoldBull.Berth.Modules.AspireDashboard.AspireDashboardBuilder.AspireDashboardHttpPort" />)</description>
+		<description>Port: <c>18888</c> (see <see cref="F:GoldBull.Berth.Modules.AspireDashboard.AspireDashboardBuilder.ASPIRE_DASHBOARD_HTTP_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>18889</c> (see <see cref="F:GoldBull.Berth.Modules.AspireDashboard.AspireDashboardBuilder.AspireDashboardOtlpGrpcPort" />)</description>
+		<description>Port: <c>18889</c> (see <see cref="F:GoldBull.Berth.Modules.AspireDashboard.AspireDashboardBuilder.ASPIRE_DASHBOARD_OTLP_GRPC_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>18890</c> (see <see cref="F:GoldBull.Berth.Modules.AspireDashboard.AspireDashboardBuilder.AspireDashboardOtlpHttpPort" />)</description>
+		<description>Port: <c>18890</c> (see <see cref="F:GoldBull.Berth.Modules.AspireDashboard.AspireDashboardBuilder.ASPIRE_DASHBOARD_OTLP_HTTP_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Environment variable: <c>DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS=true</c></description>

@@ -4,7 +4,7 @@
 		<para>The builder applies the following default configuration:</para>
 		<list type="bullet">
 			<item>
-				<description>Port: <c>4443</c> (see <see cref="F:GoldBull.Berth.Modules.FakeGcsServer.FakeGcsServerBuilder.FakeGcsServerPort" />)</description>
+				<description>Port: <c>4443</c> (see <see cref="F:GoldBull.Berth.Modules.FakeGcsServer.FakeGcsServerBuilder.FAKE_GCS_SERVER_PORT" />)</description>
 			</item>
 			<item>
 				<description>Startup script: Generates a script when the container starts and runs it as the main process.</description>

@@ -4,13 +4,13 @@
 	<para>The builder applies the following default configuration:</para>
 	<list type="bullet">
 	  <item>
-		<description>Port: <c>8812</c> (see <see cref="F:GoldBull.Berth.Modules.QuestDb.QuestDbBuilder.QuestDbPgPort" />)</description>
+		<description>Port: <c>8812</c> (see <see cref="F:GoldBull.Berth.Modules.QuestDb.QuestDbBuilder.QUEST_DB_PG_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>9000</c> (see <see cref="F:GoldBull.Berth.Modules.QuestDb.QuestDbBuilder.QuestDbHttpPort" />)</description>
+		<description>Port: <c>9000</c> (see <see cref="F:GoldBull.Berth.Modules.QuestDb.QuestDbBuilder.QUEST_DB_HTTP_PORT" />)</description>
 	  </item>
 	  <item>
-		<description>Port: <c>9009</c> (see <see cref="F:GoldBull.Berth.Modules.QuestDb.QuestDbBuilder.QuestDbInfluxLinePort" />)</description>
+		<description>Port: <c>9009</c> (see <see cref="F:GoldBull.Berth.Modules.QuestDb.QuestDbBuilder.QUEST_DB_INFLUX_LINE_PORT" />)</description>
 	  </item>
 	  <item>
 		<description>Environment variable: <c>QDB_PG_USER=quest</c> (see <see cref="M:GoldBull.Berth.Modules.QuestDb.QuestDbBuilder.WithUsername(System.String)" />)</description>

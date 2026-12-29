@@ -8,89 +8,90 @@ namespace GoldBull.Berth.Modules.Couchbase;
 /// The Couchbase module runs the following services: Data, Index, Query, Search and creates the <see cref="CouchbaseBucket.Default" /> bucket during the start.
 /// </remarks>
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, CouchbaseContainer, CouchbaseConfiguration>
 {
 	/// <summary>
 	/// The port of the management REST API and web console.
 	/// </summary>
-	public const ushort MgmtPort = 8091;
+	public const ushort MGMT_PORT = 8091;
 
 	/// <summary>
 	/// The port of the management REST API over TLS.
 	/// </summary>
-	public const ushort MgmtSslPort = 18091;
+	public const ushort MGMT_SSL_PORT = 18091;
 
 	/// <summary>
 	/// The port of the view service.
 	/// </summary>
-	public const ushort ViewPort = 8092;
+	public const ushort VIEW_PORT = 8092;
 
 	/// <summary>
 	/// The port of the view service over TLS.
 	/// </summary>
-	public const ushort ViewSslPort = 18092;
+	public const ushort VIEW_SSL_PORT = 18092;
 
 	/// <summary>
 	/// The port of the query service.
 	/// </summary>
-	public const ushort QueryPort = 8093;
+	public const ushort QUERY_PORT = 8093;
 
 	/// <summary>
 	/// The port of the query service over TLS.
 	/// </summary>
-	public const ushort QuerySslPort = 18093;
+	public const ushort QUERY_SSL_PORT = 18093;
 
 	/// <summary>
 	/// The port of the search service.
 	/// </summary>
-	public const ushort SearchPort = 8094;
+	public const ushort SEARCH_PORT = 8094;
 
 	/// <summary>
 	/// The port of the search service over TLS.
 	/// </summary>
-	public const ushort SearchSslPort = 18094;
+	public const ushort SEARCH_SSL_PORT = 18094;
 
 	/// <summary>
 	/// The port of the analytics service.
 	/// </summary>
-	public const ushort AnalyticsPort = 8095;
+	public const ushort ANALYTICS_PORT = 8095;
 
 	/// <summary>
 	/// The port of the analytics service over TLS.
 	/// </summary>
-	public const ushort AnalyticsSslPort = 18095;
+	public const ushort ANALYTICS_SSL_PORT = 18095;
 
 	/// <summary>
 	/// The port of the eventing service.
 	/// </summary>
-	public const ushort EventingPort = 8096;
+	public const ushort EVENTING_PORT = 8096;
 
 	/// <summary>
 	/// The port of the eventing service over TLS.
 	/// </summary>
-	public const ushort EventingSslPort = 18096;
+	public const ushort EVENTING_SSL_PORT = 18096;
 
 	/// <summary>
 	/// The port of the key-value service.
 	/// </summary>
-	public const ushort KvPort = 11210;
+	public const ushort KV_PORT = 11210;
 
 	/// <summary>
 	/// The port of the key-value service over TLS.
 	/// </summary>
-	public const ushort KvSslPort = 11207;
+	public const ushort KV_SSL_PORT = 11207;
 
 	/// <summary>
 	/// The username of the administrator of the cluster.
 	/// </summary>
-	public const string DefaultUsername = "Administrator";
+	public const string DEFAULT_USERNAME = "Administrator";
 
 	/// <summary>
 	/// The password of the administrator of the cluster.
 	/// </summary>
-	public const string DefaultPassword = "password";
+	public const string DEFAULT_PASSWORD = "password";
 
-	private static readonly KeyValuePair<string, string> BasicAuthenticationHeader = new KeyValuePair<string, string>("Authorization", "Basic " + Convert.ToBase64String(Encoding.GetEncoding("ISO-8859-1").GetBytes(string.Join(":", DefaultUsername, DefaultPassword))));
+	private static readonly KeyValuePair<string, string> BasicAuthenticationHeader = new KeyValuePair<string, string>("Authorization", "Basic " + Convert.ToBase64String(Encoding.GetEncoding("ISO-8859-1").GetBytes(string.Join(":", DEFAULT_USERNAME, DEFAULT_PASSWORD))));
 
 	// An unprovisioned node answers /pools without credentials, but once the
 	// cluster is provisioned the same request returns 401. Sending the
@@ -99,7 +100,7 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 	// https://github.com/testcontainers/testcontainers-dotnet/issues/1337.
 	private static readonly HttpWaitStrategy WaitUntilNodeIsReady = new HttpWaitStrategy()
 		.ForPath("/pools")
-		.ForPort(MgmtPort)
+		.ForPort(MGMT_PORT)
 		.WithHeader(BasicAuthenticationHeader.Key, BasicAuthenticationHeader.Value);
 
 	// /pools/default does not exist until the cluster has been provisioned. A
@@ -107,7 +108,7 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 	// run against this container.
 	private static readonly HttpWaitStrategy WaitUntilClusterIsProvisioned = new HttpWaitStrategy()
 		.ForPath("/pools/default")
-		.ForPort(MgmtPort)
+		.ForPort(MGMT_PORT)
 		.WithHeader(BasicAuthenticationHeader.Key, BasicAuthenticationHeader.Value);
 
 	private static readonly HashSet<CouchbaseService> EnabledServices = new HashSet<CouchbaseService>();
@@ -176,7 +177,7 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 			waitStrategy = waitStrategy.UntilHttpRequestIsSucceeded(request
 				=> request
 					.ForPath("/pools/default")
-					.ForPort(MgmtPort)
+					.ForPort(MGMT_PORT)
 					.ForResponseMessageMatching(IsNodeHealthyAsync)
 					.WithHeader(BasicAuthenticationHeader.Key, BasicAuthenticationHeader.Value));
 		}
@@ -186,7 +187,7 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 			waitStrategy = waitStrategy.UntilHttpRequestIsSucceeded(request
 				=> request
 					.ForPath("/admin/ping")
-					.ForPort(QueryPort)
+					.ForPort(QUERY_PORT)
 					.WithHeader(BasicAuthenticationHeader.Key, BasicAuthenticationHeader.Value));
 		}
 
@@ -195,7 +196,7 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 			waitStrategy = waitStrategy.UntilHttpRequestIsSucceeded(request
 				=> request
 					.ForPath("/admin/ping")
-					.ForPort(AnalyticsPort)
+					.ForPort(ANALYTICS_PORT)
 					.WithHeader(BasicAuthenticationHeader.Key, BasicAuthenticationHeader.Value));
 		}
 
@@ -204,7 +205,7 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 			waitStrategy = waitStrategy.UntilHttpRequestIsSucceeded(request
 				=> request
 					.ForPath("/api/v1/config")
-					.ForPort(EventingPort)
+					.ForPort(EVENTING_PORT)
 					.WithHeader(BasicAuthenticationHeader.Key, BasicAuthenticationHeader.Value));
 		}
 
@@ -216,20 +217,20 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 	protected override CouchbaseBuilder Init()
 	{
 		return base.Init()
-			.WithPortBinding(MgmtPort, true)
-			.WithPortBinding(MgmtSslPort, true)
-			.WithPortBinding(ViewPort, true)
-			.WithPortBinding(ViewSslPort, true)
-			.WithPortBinding(QueryPort, true)
-			.WithPortBinding(QuerySslPort, true)
-			.WithPortBinding(SearchPort, true)
-			.WithPortBinding(SearchSslPort, true)
-			.WithPortBinding(AnalyticsPort, true)
-			.WithPortBinding(AnalyticsSslPort, true)
-			.WithPortBinding(EventingPort, true)
-			.WithPortBinding(EventingSslPort, true)
-			.WithPortBinding(KvPort, true)
-			.WithPortBinding(KvSslPort, true)
+			.WithPortBinding(MGMT_PORT, true)
+			.WithPortBinding(MGMT_SSL_PORT, true)
+			.WithPortBinding(VIEW_PORT, true)
+			.WithPortBinding(VIEW_SSL_PORT, true)
+			.WithPortBinding(QUERY_PORT, true)
+			.WithPortBinding(QUERY_SSL_PORT, true)
+			.WithPortBinding(SEARCH_PORT, true)
+			.WithPortBinding(SEARCH_SSL_PORT, true)
+			.WithPortBinding(ANALYTICS_PORT, true)
+			.WithPortBinding(ANALYTICS_SSL_PORT, true)
+			.WithPortBinding(EVENTING_PORT, true)
+			.WithPortBinding(EVENTING_SSL_PORT, true)
+			.WithPortBinding(KV_PORT, true)
+			.WithPortBinding(KV_SSL_PORT, true)
 			.WithBucket(CouchbaseBucket.Default)
 			.WithConnectionStringProvider(() => new CouchbaseConnectionStringProvider())
 			.WithStartupCallback(ConfigureCouchbaseAsync);
@@ -286,7 +287,7 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 		{
 			using (var httpClient = new HttpClient(new RetryHandler()))
 			{
-				httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, container.Hostname, container.GetMappedPublicPort(MgmtPort)).Uri;
+				httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, container.Hostname, container.GetMappedPublicPort(MGMT_PORT)).Uri;
 
 				using (var request = new RenameNodeRequest(container))
 				{
@@ -362,7 +363,7 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 			=> waitStrategy.UntilHttpRequestIsSucceeded(request
 				=> request
 					.ForPath("/pools/default/buckets/" + bucket.Name)
-					.ForPort(MgmtPort)
+					.ForPort(MGMT_PORT)
 					.ForResponseMessageMatching(AllServicesEnabledAsync)
 					.WithHeader(BasicAuthenticationHeader.Key, BasicAuthenticationHeader.Value)))
 			.Build()
@@ -559,39 +560,39 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 			Dictionary<string, string> content = new Dictionary<string, string>();
 
 			content.Add("hostname", container.Hostname);
-			content.Add("mgmt", container.GetMappedPublicPort(MgmtPort).ToString(CultureInfo.InvariantCulture));
-			content.Add("mgmtSSL", container.GetMappedPublicPort(MgmtSslPort).ToString(CultureInfo.InvariantCulture));
+			content.Add("mgmt", container.GetMappedPublicPort(MGMT_PORT).ToString(CultureInfo.InvariantCulture));
+			content.Add("mgmtSSL", container.GetMappedPublicPort(MGMT_SSL_PORT).ToString(CultureInfo.InvariantCulture));
 
 			if (enabledServices.Contains(CouchbaseService.Data))
 			{
-				content.Add("kv", container.GetMappedPublicPort(KvPort).ToString(CultureInfo.InvariantCulture));
-				content.Add("kvSSL", container.GetMappedPublicPort(KvSslPort).ToString(CultureInfo.InvariantCulture));
-				content.Add("capi", container.GetMappedPublicPort(ViewPort).ToString(CultureInfo.InvariantCulture));
-				content.Add("capiSSL", container.GetMappedPublicPort(ViewSslPort).ToString(CultureInfo.InvariantCulture));
+				content.Add("kv", container.GetMappedPublicPort(KV_PORT).ToString(CultureInfo.InvariantCulture));
+				content.Add("kvSSL", container.GetMappedPublicPort(KV_SSL_PORT).ToString(CultureInfo.InvariantCulture));
+				content.Add("capi", container.GetMappedPublicPort(VIEW_PORT).ToString(CultureInfo.InvariantCulture));
+				content.Add("capiSSL", container.GetMappedPublicPort(VIEW_SSL_PORT).ToString(CultureInfo.InvariantCulture));
 			}
 
 			if (enabledServices.Contains(CouchbaseService.Query))
 			{
-				content.Add("n1ql", container.GetMappedPublicPort(QueryPort).ToString(CultureInfo.InvariantCulture));
-				content.Add("n1qlSSL", container.GetMappedPublicPort(QuerySslPort).ToString(CultureInfo.InvariantCulture));
+				content.Add("n1ql", container.GetMappedPublicPort(QUERY_PORT).ToString(CultureInfo.InvariantCulture));
+				content.Add("n1qlSSL", container.GetMappedPublicPort(QUERY_SSL_PORT).ToString(CultureInfo.InvariantCulture));
 			}
 
 			if (enabledServices.Contains(CouchbaseService.Search))
 			{
-				content.Add("fts", container.GetMappedPublicPort(SearchPort).ToString(CultureInfo.InvariantCulture));
-				content.Add("ftsSSL", container.GetMappedPublicPort(SearchSslPort).ToString(CultureInfo.InvariantCulture));
+				content.Add("fts", container.GetMappedPublicPort(SEARCH_PORT).ToString(CultureInfo.InvariantCulture));
+				content.Add("ftsSSL", container.GetMappedPublicPort(SEARCH_SSL_PORT).ToString(CultureInfo.InvariantCulture));
 			}
 
 			if (enabledServices.Contains(CouchbaseService.Analytics))
 			{
-				content.Add("cbas", container.GetMappedPublicPort(AnalyticsPort).ToString(CultureInfo.InvariantCulture));
-				content.Add("cbasSSL", container.GetMappedPublicPort(AnalyticsSslPort).ToString(CultureInfo.InvariantCulture));
+				content.Add("cbas", container.GetMappedPublicPort(ANALYTICS_PORT).ToString(CultureInfo.InvariantCulture));
+				content.Add("cbasSSL", container.GetMappedPublicPort(ANALYTICS_SSL_PORT).ToString(CultureInfo.InvariantCulture));
 			}
 
 			if (enabledServices.Contains(CouchbaseService.Eventing))
 			{
-				content.Add("eventingAdminPort", container.GetMappedPublicPort(EventingPort).ToString(CultureInfo.InvariantCulture));
-				content.Add("eventingSSL", container.GetMappedPublicPort(EventingSslPort).ToString(CultureInfo.InvariantCulture));
+				content.Add("eventingAdminPort", container.GetMappedPublicPort(EVENTING_PORT).ToString(CultureInfo.InvariantCulture));
+				content.Add("eventingSSL", container.GetMappedPublicPort(EVENTING_SSL_PORT).ToString(CultureInfo.InvariantCulture));
 			}
 
 			Content = new FormUrlEncodedContent(content);
@@ -613,8 +614,8 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 			: base(HttpMethod.Post, "/settings/web")
 		{
 			Dictionary<string, string> content = new Dictionary<string, string>();
-			content.Add("username", DefaultUsername);
-			content.Add("password", DefaultPassword);
+			content.Add("username", DEFAULT_USERNAME);
+			content.Add("password", DEFAULT_PASSWORD);
 			content.Add("port", "SAME");
 			Content = new FormUrlEncodedContent(content);
 		}
@@ -656,7 +657,7 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 	/// </remarks>
 	private sealed class RetryHandler : DelegatingHandler
 	{
-		private const int MaxRetries = 5;
+		private const int MAX_RETRIES = 5;
 
 		/// <summary>
 		/// Initializes a new instance of the <see cref="RetryHandler" /> class.
@@ -670,7 +671,7 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 		/// <inheritdoc />
 		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 		{
-			for (var _ = 0; _ < MaxRetries; _++)
+			for (var _ = 0; _ < MAX_RETRIES; _++)
 			{
 				try
 				{

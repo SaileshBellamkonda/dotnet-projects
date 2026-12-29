@@ -14,9 +14,9 @@ namespace GoldBull.Berth.Testing;
 /// </remarks>
 internal sealed class CliTrace : EventListener
 {
-	private const string Variable = "GB_BERTH_TEST_CLI_TRACE";
+	private const string VARIABLE = "GB_BERTH_TEST_CLI_TRACE";
 
-	private const string SourceName = "GoldBull-Berth-Cli";
+	private const string SOURCE_NAME = "GoldBull-Berth-Cli";
 
 	private static readonly Lock Gate = new();
 
@@ -30,7 +30,7 @@ internal sealed class CliTrace : EventListener
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The listener lives as long as the process.")]
 	internal static void Start()
 	{
-		if (Environment.GetEnvironmentVariable(Variable) is { Length: > 0 } path)
+		if (Environment.GetEnvironmentVariable(VARIABLE) is { Length: > 0 } path)
 		{
 			_path = path;
 			_ = new CliTrace();
@@ -42,7 +42,7 @@ internal sealed class CliTrace : EventListener
 	{
 		ArgumentNullException.ThrowIfNull(eventSource);
 
-		if (SourceName.Equals(eventSource.Name, StringComparison.Ordinal))
+		if (SOURCE_NAME.Equals(eventSource.Name, StringComparison.Ordinal))
 		{
 			EnableEvents(eventSource, EventLevel.Informational);
 		}

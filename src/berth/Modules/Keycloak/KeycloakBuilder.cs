@@ -5,27 +5,28 @@ namespace GoldBull.Berth.Modules.Keycloak;
 
 /// <inheritdoc />
 [PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, KeycloakContainer, KeycloakConfiguration>
 {
 	/// <summary>
 	/// The port of the web interface and the API in the container.
 	/// </summary>
-	public const ushort KeycloakPort = 8080;
+	public const ushort KEYCLOAK_PORT = 8080;
 
 	/// <summary>
 	/// The port of the health endpoint from Keycloak 25 on.
 	/// </summary>
-	public const ushort KeycloakHealthPort = 9000;
+	public const ushort KEYCLOAK_HEALTH_PORT = 9000;
 
 	/// <summary>
 	/// The default name of the administrator.
 	/// </summary>
-	public const string DefaultUsername = "admin";
+	public const string DEFAULT_USERNAME = "admin";
 
 	/// <summary>
 	/// The default password of the administrator.
 	/// </summary>
-	public const string DefaultPassword = "admin";
+	public const string DEFAULT_PASSWORD = "admin";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="KeycloakBuilder" /> class.
@@ -158,7 +159,7 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 		var waitStrategy = Wait.ForUnixContainer()
 			.UntilMessageIsLogged("Added user '[^']+' to realm '[^']+'|Created temporary admin user with username \\S+")
 			.UntilHttpRequestIsSucceeded(request =>
-				request.ForPath("/health/ready").ForPort(isMajorVersionGreaterOrEqual25 ? KeycloakHealthPort : KeycloakPort))
+				request.ForPath("/health/ready").ForPort(isMajorVersionGreaterOrEqual25 ? KEYCLOAK_HEALTH_PORT : KEYCLOAK_PORT))
 			.AddCustomWaitStrategy(new WaitUntil());
 
 		var keycloakBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? this : WithWaitStrategy(waitStrategy);
@@ -170,10 +171,10 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 	{
 		return base.Init()
 			.WithCommand("start-dev")
-			.WithPortBinding(KeycloakPort, true)
-			.WithPortBinding(KeycloakHealthPort, true)
-			.WithUsername(DefaultUsername)
-			.WithPassword(DefaultPassword)
+			.WithPortBinding(KEYCLOAK_PORT, true)
+			.WithPortBinding(KEYCLOAK_HEALTH_PORT, true)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
 			.WithEnvironment("KC_HEALTH_ENABLED", "true")
 			.WithConnectionStringProvider(() => new KeycloakConnectionStringProvider());
 	}
@@ -215,9 +216,9 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 	/// </summary>
 	private sealed class WaitUntil : IWaitUntil
 	{
-		private const string AdminCli = "/opt/keycloak/bin/kcadm.sh";
+		private const string ADMIN_CLI = "/opt/keycloak/bin/kcadm.sh";
 
-		private const string AdminCliConfiguration = "/tmp/kcadm.config";
+		private const string ADMIN_CLI_CONFIGURATION = "/tmp/kcadm.config";
 
 		// The library logs the command of every exec, so the command names the variables that hold the administrator, which
 		// the builder sets for every version, and the shell in the container reads them. The CLI reaches the server over
@@ -226,7 +227,7 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 		[
 			"/bin/sh",
 			"-c",
-			AdminCli + " config credentials --config " + AdminCliConfiguration + " --server http://localhost:" + KeycloakPort.ToString(CultureInfo.InvariantCulture)
+			ADMIN_CLI + " config credentials --config " + ADMIN_CLI_CONFIGURATION + " --server http://localhost:" + KEYCLOAK_PORT.ToString(CultureInfo.InvariantCulture)
 				+ " --realm master --user \"$KEYCLOAK_ADMIN\" --password \"$KEYCLOAK_ADMIN_PASSWORD\"",
 		];
 
@@ -237,7 +238,7 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 
 			var request = new HttpWaitStrategy()
 				.ForPath("/realms/master/.well-known/openid-configuration")
-				.ForPort(KeycloakPort)
+				.ForPort(KEYCLOAK_PORT)
 				.ForStatusCodeMatching(statusCode =>
 				{
 					status = statusCode;
@@ -284,7 +285,7 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 
 		private static Task<ExecResult> RunAsync(IContainer container, params string[] arguments)
 		{
-			return container.ExecAsync([AdminCli, .. arguments, "--config", AdminCliConfiguration])
+			return container.ExecAsync([ADMIN_CLI, .. arguments, "--config", ADMIN_CLI_CONFIGURATION])
 				.ThrowOnFailure();
 		}
 	}

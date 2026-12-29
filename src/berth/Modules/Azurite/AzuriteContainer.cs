@@ -29,8 +29,8 @@ public sealed class AzuriteContainer : DockerContainer
 	{
 		var properties = new Dictionary<string, string>();
 		properties.Add("DefaultEndpointsProtocol", _scheme);
-		properties.Add("AccountName", AzuriteBuilder.AccountName);
-		properties.Add("AccountKey", AzuriteBuilder.AccountKey);
+		properties.Add("AccountName", AzuriteBuilder.ACCOUNT_NAME);
+		properties.Add("AccountKey", AzuriteBuilder.ACCOUNT_KEY);
 		properties.Add("BlobEndpoint", GetBlobEndpoint());
 		properties.Add("QueueEndpoint", GetQueueEndpoint());
 		properties.Add("TableEndpoint", GetTableEndpoint());
@@ -43,7 +43,7 @@ public sealed class AzuriteContainer : DockerContainer
 	/// <returns>The Azurite blob endpoint.</returns>
 	public string GetBlobEndpoint()
 	{
-		return new UriBuilder(_scheme, Hostname, GetMappedPublicPort(AzuriteBuilder.BlobPort), AzuriteBuilder.AccountName).ToString();
+		return new UriBuilder(_scheme, Hostname, GetMappedPublicPort(AzuriteBuilder.BLOB_PORT), AzuriteBuilder.ACCOUNT_NAME).ToString();
 	}
 
 	/// <summary>
@@ -52,7 +52,7 @@ public sealed class AzuriteContainer : DockerContainer
 	/// <returns>The Azurite queue endpoint.</returns>
 	public string GetQueueEndpoint()
 	{
-		return new UriBuilder(_scheme, Hostname, GetMappedPublicPort(AzuriteBuilder.QueuePort), AzuriteBuilder.AccountName).ToString();
+		return new UriBuilder(_scheme, Hostname, GetMappedPublicPort(AzuriteBuilder.QUEUE_PORT), AzuriteBuilder.ACCOUNT_NAME).ToString();
 	}
 
 	/// <summary>
@@ -61,6 +61,6 @@ public sealed class AzuriteContainer : DockerContainer
 	/// <returns>The Azurite table endpoint.</returns>
 	public string GetTableEndpoint()
 	{
-		return new UriBuilder(_scheme, Hostname, GetMappedPublicPort(AzuriteBuilder.TablePort), AzuriteBuilder.AccountName).ToString();
+		return new UriBuilder(_scheme, Hostname, GetMappedPublicPort(AzuriteBuilder.TABLE_PORT), AzuriteBuilder.ACCOUNT_NAME).ToString();
 	}
 }

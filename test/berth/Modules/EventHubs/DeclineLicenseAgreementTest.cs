@@ -5,9 +5,9 @@ namespace GoldBull.Berth.Modules.EventHubs;
 
 public sealed partial class DeclineLicenseAgreementTest
 {
-	private const string EventHubsName = "eh-1";
+	private const string EVENT_HUBS_NAME = "eh-1";
 
-	private const string EventHubsConsumerGroupName = "cg-1";
+	private const string EVENT_HUBS_CONSUMER_GROUP_NAME = "cg-1";
 
 	[GeneratedRegex("The image '.+' requires you to accept a license agreement\\.")]
 	private static partial Regex LicenseAgreementNotAccepted();
@@ -30,6 +30,6 @@ public sealed partial class DeclineLicenseAgreementTest
 
 	private static EventHubsServiceConfiguration GetServiceConfiguration()
 	{
-		return EventHubsServiceConfiguration.Create().WithEntity(EventHubsName, 2, EventHubConsumerClient.DefaultConsumerGroupName, EventHubsConsumerGroupName);
+		return EventHubsServiceConfiguration.Create().WithEntity(EVENT_HUBS_NAME, 2, EventHubConsumerClient.DefaultConsumerGroupName, EVENT_HUBS_CONSUMER_GROUP_NAME);
 	}
 }

@@ -7,7 +7,7 @@ namespace GoldBull.Berth.Tests.Runtimes.Docker;
 /// </summary>
 public sealed class DockerImageCommandsTest
 {
-	private const string Engine = "unix:///var/run/docker.sock";
+	private const string ENGINE = "unix:///var/run/docker.sock";
 
 	/// <summary>
 	/// A pull uses a configuration folder of its own, on the engine of the current context, and removes the folder.
@@ -16,7 +16,7 @@ public sealed class DockerImageCommandsTest
 	[Fact]
 	public async Task PullUsesItsOwnConfiguration()
 	{
-		FakeCliRunner runner = new(FakeCliRunner.Success("{\"Endpoints\":{\"docker\":{\"Host\":\"" + Engine + "\",\"SkipTLSVerify\":false}},\"TLSMaterial\":{}}"), FakeCliRunner.Success("one\ntwo"));
+		FakeCliRunner runner = new(FakeCliRunner.Success("{\"Endpoints\":{\"docker\":{\"Host\":\"" + ENGINE + "\",\"SkipTLSVerify\":false}},\"TLSMaterial\":{}}"), FakeCliRunner.Success("one\ntwo"));
 		List<string?> progress = [];
 		Mock<IProgress<GoldBull.Berth.Models.JSONMessage>> receiver = new();
 		receiver.Setup(item => item.Report(It.IsAny<GoldBull.Berth.Models.JSONMessage>())).Callback<GoldBull.Berth.Models.JSONMessage>(message => progress.Add(message.Status));
@@ -26,7 +26,7 @@ public sealed class DockerImageCommandsTest
 		Assert.Equal(["context", "inspect", "--format", "{{json .}}"], runner.Commands[0].Arguments);
 		CliCommand pull = runner.Commands[1];
 		Assert.Equal(["--config", pull.Arguments[1], "pull", "--platform", "linux/amd64", "alpine:3"], pull.Arguments);
-		Assert.Equal(Engine, pull.Environment!["DOCKER_HOST"]);
+		Assert.Equal(ENGINE, pull.Environment!["DOCKER_HOST"]);
 		Assert.False(pull.Environment.ContainsKey("DOCKER_CERT_PATH"));
 		Assert.False(pull.Environment.ContainsKey("DOCKER_TLS_VERIFY"));
 		Assert.Equal("{\"auths\":{\"berth.invalid\":{}}}", Assert.Single(runner.Configurations));
@@ -64,7 +64,7 @@ public sealed class DockerImageCommandsTest
 		FakeCliRunner runner = new(FakeCliRunner.Success(string.Empty));
 		GoldBull.Berth.Models.AuthConfig credentials = new() { ServerAddress = "registry", IdentityToken = "token" };
 
-		await new DockerRuntime(runner, _ => Engine).Images.PullAsync(new() { FromImage = "registry/a:1" }, credentials, null, TestContext.Current.CancellationToken);
+		await new DockerRuntime(runner, _ => ENGINE).Images.PullAsync(new() { FromImage = "registry/a:1" }, credentials, null, TestContext.Current.CancellationToken);
 
 		Assert.Single(runner.Commands);
 		Assert.Contains("\"registry\":{\"identitytoken\":\"token\"}", Assert.Single(runner.Configurations), StringComparison.Ordinal);
@@ -290,7 +290,7 @@ public sealed class DockerImageCommandsTest
 		secret.Setup(mapping => mapping.GetAllBytesAsync(It.IsAny<System.Threading.CancellationToken>())).ReturnsAsync("hidden"u8.ToArray());
 		using MemoryStream context = new();
 
-		await new DockerRuntime(runner, _ => Engine).Images.PullAsync(new() { FromImage = "alpine:3" }, null, null, TestContext.Current.CancellationToken);
+		await new DockerRuntime(runner, _ => ENGINE).Images.PullAsync(new() { FromImage = "alpine:3" }, null, null, TestContext.Current.CancellationToken);
 		await Runtime(runner).Images.BuildAsync(new(new(), context) { Secrets = new Dictionary<string, IResourceMapping> { ["key"] = secret.Object } }, null, TestContext.Current.CancellationToken);
 
 		const UnixFileMode file = UnixFileMode.UserRead | UnixFileMode.UserWrite;

@@ -7,9 +7,9 @@ namespace GoldBull.Berth.Images;
 [PublicAPI]
 public sealed class DockerImage : IImage
 {
-	private const string LatestTag = "latest";
+	private const string LATEST_TAG = "latest";
 
-	private const string NightlyTag = "nightly";
+	private const string NIGHTLY_TAG = "nightly";
 
 	private static readonly char[] TrimChars = [' ', ':', '/'];
 
@@ -84,7 +84,7 @@ public sealed class DockerImage : IImage
 		: this(
 			TrimOrDefault(repository),
 			TrimOrDefault(registry),
-			TrimOrDefault(tag, tag == null && digest == null ? LatestTag : null),
+			TrimOrDefault(tag, tag == null && digest == null ? LATEST_TAG : null),
 			TrimOrDefault(digest),
 			TrimOrDefault(platform),
 			hubImageNamePrefix == null ? [] : hubImageNamePrefix.Trim(TrimChars).Split(SlashChar, 2, StringSplitOptions.RemoveEmptyEntries))
@@ -166,7 +166,7 @@ public sealed class DockerImage : IImage
 	/// <inheritdoc />
 	public bool MatchLatestOrNightly()
 	{
-		return MatchVersion((string? tag) => LatestTag.Equals(tag, StringComparison.Ordinal) || NightlyTag.Equals(tag, StringComparison.Ordinal));
+		return MatchVersion((string? tag) => LATEST_TAG.Equals(tag, StringComparison.Ordinal) || NIGHTLY_TAG.Equals(tag, StringComparison.Ordinal));
 	}
 
 	/// <inheritdoc />

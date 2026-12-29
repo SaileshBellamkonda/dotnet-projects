@@ -22,6 +22,6 @@ public sealed class RavenDbContainer : DockerContainer
 	/// <returns>The RavenDb connection string.</returns>
 	public string GetConnectionString()
 	{
-		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(RavenDbBuilder.RavenDbPort)).ToString();
+		return new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(RavenDbBuilder.RAVEN_DB_PORT)).ToString();
 	}
 }
