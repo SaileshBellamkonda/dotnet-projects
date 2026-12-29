@@ -53,23 +53,24 @@ public sealed class ChatApprovalRegistrationTests
 	}
 
 	[Fact]
-	public void TeamsWithoutTheSchemeOfItsBot_FailsAtStart()
+	public void TeamsSetAfterTheRegistration_WhichLeavesNoSchemeForItsBot_FailsAtStart()
 	{
-		using ChatTestHost host = new();
-		SetTeams(host);
+		ChatTestHost? built = null;
+		using ChatTestHost host = new(services: _ => SetTeams(built!));
+		built = host;
 
 		AssertStartFails(host, WorkflowChatSchemes.TEAMS);
 	}
 
 	[Fact]
-	public void TeamsWithTheSchemeOfItsBot_Starts()
+	public async Task TeamsSetAtTheRegistration_StartsWithTheSchemeOfItsBot()
 	{
-		// Any handler will do: the start only asks whether the scheme is there.
-		using ChatTestHost host = new(services: static services => services.AddAuthentication()
-			.AddScheme<AuthenticationSchemeOptions, StandInHandler>(WorkflowChatSchemes.TEAMS, static _ => { }));
+		using ChatTestHost host = new();
 		SetTeams(host);
 
-		Assert.NotNull(host.Services);
+		IAuthenticationSchemeProvider schemes = host.Services.GetRequiredService<IAuthenticationSchemeProvider>();
+
+		Assert.NotNull(await schemes.GetSchemeAsync(WorkflowChatSchemes.TEAMS).ConfigureAwait(true));
 	}
 
 	private static void SetTeams(ChatTestHost host)
@@ -82,13 +83,5 @@ public sealed class ChatApprovalRegistrationTests
 	{
 		InvalidOperationException failure = Assert.Throws<InvalidOperationException>(() => host.Services);
 		Assert.Contains(named, failure.Message, StringComparison.Ordinal);
-	}
-
-	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes",
-		Justification = "Created by the authentication services from the scheme that names it.")]
-	internal sealed class StandInHandler(Microsoft.Extensions.Options.IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, System.Text.Encodings.Web.UrlEncoder encoder)
-		: AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
-	{
-		protected override Task<AuthenticateResult> HandleAuthenticateAsync() => Task.FromResult(AuthenticateResult.NoResult());
 	}
 }

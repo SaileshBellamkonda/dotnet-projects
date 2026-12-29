@@ -73,6 +73,7 @@ internal sealed class ChatTestHost : IDisposable
 		["Connections:slack:Type"] = "slack",
 		["Connections:slack:SigningSecret"] = "secret:config:Test:SigningSecret",
 		["Connections:teams:Type"] = "teamsbot",
+		["Connections:teams:Auth:ClientId"] = TeamsConnectorStandIn.APP_ID,
 		["Test:SigningSecret"] = SIGNING_SECRET,
 	};
 
@@ -86,6 +87,9 @@ internal sealed class ChatTestHost : IDisposable
 
 	/// <summary>Gets what was sent to Slack.</summary>
 	public SlackStandIn Slack { get; } = new();
+
+	/// <summary>Gets the issuer of the tokens of Teams, which also serves its keys.</summary>
+	public TeamsConnectorStandIn Connector { get; } = new();
 
 	public IServiceProvider Services => App.Services;
 
@@ -136,7 +140,11 @@ internal sealed class ChatTestHost : IDisposable
 	}
 
 	/// <inheritdoc/>
-	public void Dispose() => (_app as IDisposable)?.Dispose();
+	public void Dispose()
+	{
+		(_app as IDisposable)?.Dispose();
+		Connector.Dispose();
+	}
 
 	private WebApplication Start()
 	{
@@ -182,6 +190,7 @@ internal sealed class ChatTestHost : IDisposable
 
 		builder.Services.AddWorkflowChatApprovals(Options);
 		builder.Services.AddSingleton(_ => new SlackChatReplyClient(Slack));
+		builder.Services.Configure<JwtBearerOptions>(WorkflowChatSchemes.TEAMS, jwt => jwt.BackchannelHttpHandler = Connector);
 		if (RegisterMapper)
 		{
 			builder.Services.AddSingleton<IWorkflowChatUserMapper>(Mapper);

@@ -339,8 +339,7 @@ public sealed class SlackChatCallbackTests
 	[Fact]
 	public async Task WithoutSlackSettings_ThereIsNoRoute()
 	{
-		using ChatTestHost host = new(services: static services => services.AddAuthentication()
-			.AddScheme<AuthenticationSchemeOptions, ChatApprovalRegistrationTests.StandInHandler>(Chat.WorkflowChatSchemes.TEAMS, static _ => { }));
+		using ChatTestHost host = new();
 		host.Options.Slack = null;
 		host.Options.Teams = new WorkflowChatProviderOptions { Connection = "teams" };
 

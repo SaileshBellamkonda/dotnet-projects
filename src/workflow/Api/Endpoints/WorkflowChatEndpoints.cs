@@ -36,4 +36,30 @@ internal static class WorkflowChatEndpoints
 				StatusCodes.Status503ServiceUnavailable,
 			]);
 	}
+
+	/// <summary>Maps <c>POST teams</c>.</summary>
+	/// <param name="group">The <c>chat</c> route group.</param>
+	/// <param name="callback">What receives the activities.</param>
+	public static void MapTeamsChatEndpoint(this RouteGroupBuilder group, TeamsChatCallback callback)
+	{
+		// As a Delegate, for the reason given above.
+		Delegate receive = callback.ReceiveAsync;
+		group.MapPost("/teams", receive)
+			.WithName("ReceiveTeamsApprovalAction")
+			.WithSummary("Receives an activity of the Teams bot, verified by its Bot Connector token.")
+			.WithMetadata(WebhookEndpointMarker.Instance, TeamsChatEndpointMarker.Instance)
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
+			// The sender is verified by the handler with the scheme of the bot, which no credential of this API satisfies.
+			.AllowAnonymous()
+			.Produces(StatusCodes.Status200OK)
+			.ProducesProblemCodes(
+			[
+				StatusCodes.Status401Unauthorized,
+				StatusCodes.Status403Forbidden,
+				StatusCodes.Status408RequestTimeout,
+				StatusCodes.Status413PayloadTooLarge,
+				StatusCodes.Status429TooManyRequests,
+				StatusCodes.Status503ServiceUnavailable,
+			]);
+	}
 }

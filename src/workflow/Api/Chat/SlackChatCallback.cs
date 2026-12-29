@@ -9,7 +9,6 @@ using GoldBull.Connections;
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Extensions;
-using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace GoldBull.Workflow.Api.Chat;
 
@@ -46,7 +45,7 @@ internal sealed partial class SlackChatCallback
 	private readonly SlackChatReplyClient _replies;
 	private readonly TimeProvider _timeProvider;
 	private readonly BoundedBodyReader _bodies;
-	private readonly ApiKeyFailureThrottle _throttle;
+	private readonly ChatRefusals _refusals;
 	private readonly ILogger _logger;
 
 	/// <summary>Initializes a new instance of the <see cref="SlackChatCallback"/> class.</summary>
@@ -70,7 +69,7 @@ internal sealed partial class SlackChatCallback
 		_timeProvider = timeProvider;
 		_logger = logger;
 		_bodies = new BoundedBodyReader(new WebhookReadLimits(16L * 1024 * 1024, TimeSpan.FromSeconds(10)), timeProvider);
-		_throttle = new ApiKeyFailureThrottle(options.Authentication.ApiKeyFailureThrottle, timeProvider);
+		_refusals = new ChatRefusals(options, THROTTLE_SCOPE, timeProvider);
 	}
 
 	/// <summary>Receives the interaction of one request.</summary>
@@ -82,7 +81,7 @@ internal sealed partial class SlackChatCallback
 
 		if (!Uri.TryCreate(context.Request.GetEncodedUrl(), UriKind.Absolute, out Uri? url))
 		{
-			return Refuse(context);
+			return _refusals.Refuse(context);
 		}
 
 		WorkflowWebhookRequest request = new()
@@ -97,13 +96,13 @@ internal sealed partial class SlackChatCallback
 		// Headers that cannot verify are refused before a secret is read or a body arrives.
 		if (!_scheme.CheckHeaders(request))
 		{
-			return Refuse(context);
+			return _refusals.Refuse(context);
 		}
 
 		IReadOnlyList<string> secrets = await ReadSecretsAsync(context, cancellationToken).ConfigureAwait(false);
 		if (secrets.Count == 0)
 		{
-			return Refuse(context);
+			return _refusals.Refuse(context);
 		}
 
 		byte[] body;
@@ -117,7 +116,7 @@ internal sealed partial class SlackChatCallback
 			body = read.Bytes;
 			if (!_scheme.Verify(request.WithSecrets(secrets).WithBody(body)).IsVerified)
 			{
-				return Refuse(context);
+				return _refusals.Refuse(context);
 			}
 		}
 
@@ -201,20 +200,6 @@ internal sealed partial class SlackChatCallback
 		}
 
 		return secrets;
-	}
-
-	private ProblemHttpResult Refuse(HttpContext context)
-	{
-		System.Net.IPAddress? address = context.Connection.RemoteIpAddress;
-		ApiKeyThrottleDecision decision = _throttle.TryAcquireScope(address, THROTTLE_SCOPE);
-		if (!decision.Allowed)
-		{
-			context.Response.Headers.RetryAfter = Math.Max(1, (long)Math.Ceiling(decision.RetryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
-			return TypedResults.Problem(statusCode: StatusCodes.Status429TooManyRequests);
-		}
-
-		_throttle.RecordScopeFailure(address, THROTTLE_SCOPE);
-		return TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized);
 	}
 
 	[LoggerMessage(Level = LogLevel.Warning, Message = "Every Slack request is refused: connection '{Connection}' has no SigningSecret that is long enough.")]

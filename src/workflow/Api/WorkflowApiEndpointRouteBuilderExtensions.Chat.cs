@@ -16,7 +16,7 @@ public static partial class WorkflowApiEndpointRouteBuilderExtensions
 	/// <summary>
 	/// Maps the callback routes of the chat services set with
 	/// <see cref="WorkflowApiServiceCollectionExtensions.AddWorkflowChatApprovals"/>: <c>POST {prefix}/chat/slack</c> for
-	/// Slack. Opt-in: without this call no approval is decided from chat.
+	/// Slack and <c>POST {prefix}/chat/teams</c> for Teams. Opt-in: without this call no approval is decided from chat.
 	/// </summary>
 	/// <param name="app">The built application to map onto.</param>
 	/// <returns><paramref name="app"/>, for chaining.</returns>
@@ -26,9 +26,9 @@ public static partial class WorkflowApiEndpointRouteBuilderExtensions
 	/// <strong>Call after <see cref="MapWorkflowApi"/></strong>, for its exception handling and status code pages. Each task
 	/// hub needs the store and the approval client, as the approval routes do.
 	/// <para>
-	/// A route asks for no credential of this API, also under a fallback policy: the signature of the chat service is checked
-	/// by the handler, and <see cref="WorkflowApiAuthenticationOptions.DisableAuthorization"/> does not switch that check
-	/// off. Refused requests are counted per client address under
+	/// A route asks for no credential of this API, also under a fallback policy: the handler checks the signature of Slack and
+	/// the Bot Connector token of Teams, and <see cref="WorkflowApiAuthenticationOptions.DisableAuthorization"/> does not
+	/// switch those checks off. Refused requests are counted per client address under
 	/// <see cref="WorkflowApiAuthenticationOptions.ApiKeyFailureThrottle"/>; past the limit they answer 429. Who may then
 	/// decide is judged as for <see cref="MapWorkflowApprovalApi"/>, for the user an <see cref="IWorkflowChatUserMapper"/>
 	/// gives.
@@ -54,6 +54,15 @@ public static partial class WorkflowApiEndpointRouteBuilderExtensions
 				app.Services.GetRequiredService<SlackChatReplyClient>(),
 				app.Services.GetService<TimeProvider>() ?? TimeProvider.System,
 				app.Services.GetRequiredService<ILogger<SlackChatCallback>>()));
+		}
+
+		if (options.Teams is { } teams)
+		{
+			chat.MapTeamsChatEndpoint(new TeamsChatCallback(
+				teams,
+				apiOptions,
+				app.Services.GetService<TimeProvider>() ?? TimeProvider.System,
+				app.Services.GetRequiredService<ILogger<TeamsChatCallback>>()));
 		}
 
 		return app;
