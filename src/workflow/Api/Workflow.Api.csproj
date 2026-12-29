@@ -86,6 +86,7 @@
 		lookup, matching the pattern the Workflow and Workflow.Abstractions projects follow.
 	-->
 	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Workflow.Api.Chat" />
 		<Using Include="GoldBull.Workflow.Api.Configuration" />
 		<Using Include="GoldBull.Workflow.Api.Contracts" />
 		<Using Include="GoldBull.Workflow.Api.Endpoints" />
