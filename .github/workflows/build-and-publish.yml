@@ -676,6 +676,7 @@ jobs:
             test/samples/Web/WorkflowWorker/Web.WorkflowWorker.Tests.csproj
             test/workflow/Analyzers/Workflow.Analyzers.Tests.csproj
             test/workflow/Api/Workflow.Api.Tests.csproj
+            test/workflow/Steps/AzureDevOps/Workflow.Steps.AzureDevOps.Tests.csproj
             test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj
             test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj
             test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj
@@ -1342,6 +1343,14 @@ jobs:
         with:
           project: test/workflow/Workflow.Tests.csproj
           name: workflow
+          coverage: true
+
+      - name: Workflow.Steps.AzureDevOps.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/AzureDevOps/Workflow.Steps.AzureDevOps.Tests.csproj
+          name: workflow-steps-azuredevops
           coverage: true
 
       - name: Workflow.Steps.Connections.Tests

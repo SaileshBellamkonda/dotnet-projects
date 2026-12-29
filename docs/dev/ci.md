@@ -535,6 +535,7 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `ui-shell` | `test-foundation` | `Ui.Shell.Tests` | the whole project |
 | `ui-shell-server` | `test-foundation` | `Ui.Shell.Server.Tests` | the whole project |
 | `workflow` | `test-workflow` | `Workflow.Tests` | the whole project |
+| `workflow-steps-azuredevops` | `test-workflow` | `Workflow.Steps.AzureDevOps.Tests` | the whole project |
 | `workflow-steps-connections` | `test-workflow` | `Workflow.Steps.Connections.Tests` | the whole project |
 | `workflow-steps-crypto` | `test-workflow` | `Workflow.Steps.Crypto.Tests` | the whole project |
 | `workflow-steps-data-hermetic` | `test-workflow` | `Workflow.Steps.Data.Tests` | `--filter-not-trait Category=Docker` |
@@ -711,6 +712,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg ui-shell test/foundation/Ui/Shell/Ui.Shell.Tests.csproj
   leg ui-shell-server test/foundation/Ui/Shell/Server/Ui.Shell.Server.Tests.csproj
   leg workflow test/workflow/Workflow.Tests.csproj
+  leg workflow-steps-azuredevops test/workflow/Steps/AzureDevOps/Workflow.Steps.AzureDevOps.Tests.csproj
   leg workflow-steps-connections test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj
   leg workflow-steps-crypto test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj
   leg workflow-steps-data-hermetic test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj --filter-not-trait Category=Docker

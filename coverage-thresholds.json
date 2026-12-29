@@ -1780,6 +1780,24 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.AzureDevOps": {
+      "root": "src/workflow/Steps/AzureDevOps",
+      "feeds": [
+        "workflow-steps-azuredevops"
+      ],
+      "line": 0.0,
+      "branch": 0.0,
+      "folders": {
+        "(root)": {
+          "line": 0.0,
+          "branch": null
+        },
+        "Internal": {
+          "line": 0.0,
+          "branch": null
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Connections": {
       "root": "src/workflow/Steps/Connections",
       "feeds": [
