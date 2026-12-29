@@ -25,7 +25,8 @@ public static class WorkflowStepsGitHubWorkerBuilderExtensions
 	/// <exception cref="OptionsValidationException">Thrown when the host starts without the connection services.</exception>
 	/// <remarks>
 	/// The host registers the connection services, before or after this call, with <c>AddConnections</c>. Without <c>AllowedSteps</c>, a connection
-	/// of type <c>github</c> can be used by the GitHub steps only; with it, by the steps it names.
+	/// of type <c>github</c> can be used by the GitHub steps only; with it, by the steps it names. The call also registers the authentication kind
+	/// <c>GitHubApp</c>.
 	/// </remarks>
 	public static IWorkflowWorkerBuilder AddGitHubSteps(this IWorkflowWorkerBuilder builder, string? serviceKey = null)
 	{
@@ -45,6 +46,8 @@ public static class WorkflowStepsGitHubWorkerBuilderExtensions
 
 		// Not TryAdd: each registration adds its own prefix, and the connections join them.
 		_ = builder.Services.AddSingleton(new GuardedConnectionType(GitHubConnectionType.NAME, owners));
+		// The registration that AddConnectionAuthenticator makes, which is not in the contracts project
+		builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IConnectionAuthenticator, GitHubAppAuthenticator>());
 		builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IRateLimitHintParser, GitHubRateLimitHintParser>());
 		builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IConnectionTester, GitHubConnectionTester>(static provider => new GitHubConnectionTester(
 			provider.GetRequiredService<IConnectionHttpClientProvider>(),

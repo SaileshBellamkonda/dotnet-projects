@@ -8,6 +8,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\Workflow\Workflow.csproj" />
 		<ProjectReference Include="..\..\..\foundation\Connections\Abstractions\Connections.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Http\Http.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

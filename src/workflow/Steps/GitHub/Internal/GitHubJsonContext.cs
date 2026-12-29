@@ -13,7 +13,18 @@ namespace GoldBull.Workflow.Steps.GitHub.Internal;
 /// <param name="Errors">The parts that are wrong. GitHub sends objects and, for some requests, strings.</param>
 internal sealed record GitHubErrorReply(string? Message, JsonElement Errors);
 
+/// <summary>The answer that gives the token of an installation of a GitHub App.</summary>
+/// <param name="Token">The token.</param>
+/// <param name="ExpiresAt">When the token expires.</param>
+/// <remarks>Read only, and its text form is never written: the generated one would print the token.</remarks>
+internal sealed record GitHubInstallationToken(string? Token, DateTimeOffset? ExpiresAt)
+{
+	/// <inheritdoc />
+	public override string ToString() => nameof(GitHubInstallationToken);
+}
+
 /// <summary>The source generated JSON of the GitHub steps.</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower)]
 [JsonSerializable(typeof(GitHubErrorReply))]
+[JsonSerializable(typeof(GitHubInstallationToken))]
 internal sealed partial class GitHubJsonContext : JsonSerializerContext;

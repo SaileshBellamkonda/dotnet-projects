@@ -39,6 +39,23 @@ The connection holds the address of the GitHub REST API and a token as a `secret
 }
 ```
 
+A connection can also sign in as an installation of a GitHub App. `AddGitHubSteps` registers this kind of
+authentication:
+
+```json
+{
+  "Auth": {
+    "Kind": "GitHubApp",
+    "AppId": "12345",
+    "InstallationId": "67890",
+    "PrivateKey": "secret:env:GITHUB_APP_PRIVATE_KEY"
+  }
+}
+```
+
+`AppId` is the client id or the app id of the app. `PrivateKey` is a `secret:` reference to the unencrypted key as PEM; a key written into the settings is refused. The
+installation token is kept until five minutes before it expires and asked for again after a 401.
+
 Without `AllowedSteps`, only the GitHub steps may use a connection of this type. With it, only the steps it names may.
 
 `ApiVersion` sets the version of the REST API as a date; without it the connection uses `2026-03-10`. A connection test

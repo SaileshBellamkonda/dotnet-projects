@@ -19,6 +19,7 @@ internal sealed class GitHubStepsServer : IDisposable
 	private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
 	private readonly CancellationTokenSource _stop = new();
 	private readonly ConcurrentQueue<string> _requests = new();
+	private readonly ConcurrentQueue<string> _messages = new();
 	private readonly string?[] _replies;
 	private int _received;
 
@@ -33,6 +34,9 @@ internal sealed class GitHubStepsServer : IDisposable
 
 	/// <summary>Gets the first line of each request that arrived.</summary>
 	public IReadOnlyCollection<string> Requests => _requests;
+
+	/// <summary>Gets each request that arrived, with its headers and its body.</summary>
+	public IReadOnlyCollection<string> Messages => _messages;
 
 	/// <summary>Builds a reply with a status, a body and further header lines.</summary>
 	public static string Reply(string status, string body, params string[] headers) =>
@@ -104,6 +108,7 @@ internal sealed class GitHubStepsServer : IDisposable
 				}
 
 				int index = Interlocked.Increment(ref _received) - 1;
+				_messages.Enqueue(request);
 				_requests.Enqueue(request.Split("\r\n")[0]);
 				if (_replies[Math.Min(index, _replies.Length - 1)] is not { } reply)
 				{

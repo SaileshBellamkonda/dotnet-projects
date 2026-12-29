@@ -25,6 +25,12 @@ internal sealed class GitHubConnectionHost : IDisposable
 	private readonly ServiceProvider _services;
 
 	public GitHubConnectionHost(string address, params (string Key, string Value)[] settings)
+		: this(TimeProvider.System, address, settings)
+	{
+	}
+
+	/// <summary>A key that starts with <c>Keys:</c> is a secret of the host; any other is a setting of the connection.</summary>
+	public GitHubConnectionHost(TimeProvider clock, string address, params (string Key, string Value)[] settings)
 	{
 		Dictionary<string, string?> values = new()
 		{
@@ -40,12 +46,14 @@ internal sealed class GitHubConnectionHost : IDisposable
 		};
 		foreach ((string key, string value) in settings)
 		{
-			values["Connections:github:" + key] = value;
+			values[key.StartsWith("Keys:", StringComparison.Ordinal) ? key : "Connections:github:" + key] = value;
 		}
 
 		IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(values).Build();
 		ServiceCollection services = new();
 		services.AddSingleton<IConfiguration>(configuration);
+		services.AddSingleton(clock);
+		Configuration = configuration;
 		services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(new QueueLogger(Logs)));
 		services.AddConnections(configuration);
 		new RecordingStepWorkerBuilder(services).AddGitHubSteps();
@@ -62,6 +70,9 @@ internal sealed class GitHubConnectionHost : IDisposable
 	public ConcurrentQueue<string> Logs { get; } = new();
 
 	public IServiceProvider Services => _services;
+
+	/// <summary>Gets the configuration, which a test changes to change the connection.</summary>
+	public IConfiguration Configuration { get; }
 
 	public GitHubClient Client { get; }
 
