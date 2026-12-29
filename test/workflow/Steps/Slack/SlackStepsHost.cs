@@ -8,6 +8,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 
+using GoldBull.Workflow.Steps.Slack.Internal;
+
 namespace GoldBull.Workflow.Steps.Slack;
 
 /// <summary>A request as the service of the stub received it.</summary>
@@ -43,12 +45,16 @@ internal sealed class SlackStepsHost : IDisposable, IConnectionSource, IConnecti
 		services.AddSingleton<IConnectionSource>(this);
 		services.AddSingleton<IConnectionHttpClientProvider>(this);
 		services.AddSingleton<IConnectionRedactor>(this);
+		services.AddSingleton<ILogger<SlackSteps>>(new ListLogger(Logs));
 		new RecordingStepWorkerBuilder(services).AddSlackSteps();
 		_services = services.BuildServiceProvider();
 	}
 
 	/// <summary>Gets the requests that reached the service.</summary>
 	public List<SentRequest> Sent { get; } = [];
+
+	/// <summary>Gets what the steps logged.</summary>
+	public List<string> Logs { get; } = [];
 
 	/// <summary>Gets the step names that a client was asked for under.</summary>
 	public List<string?> ClientSteps { get; } = [];
@@ -104,6 +110,17 @@ internal sealed class SlackStepsHost : IDisposable, IConnectionSource, IConnecti
 	{
 		_client.Dispose();
 		_services.Dispose();
+	}
+
+	private sealed class ListLogger(List<string> entries) : ILogger<SlackSteps>
+	{
+		public IDisposable? BeginScope<TState>(TState state)
+			where TState : notnull => null;
+
+		public bool IsEnabled(LogLevel logLevel) => true;
+
+		public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+			=> entries.Add(formatter(state, exception));
 	}
 
 	private sealed class Handler(SlackStepsHost host) : HttpMessageHandler

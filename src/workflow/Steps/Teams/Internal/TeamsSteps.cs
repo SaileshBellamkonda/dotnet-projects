@@ -65,8 +65,8 @@ internal sealed class TeamsSteps(
 			: TeamsApi.ActivitiesPath(request.ConversationId);
 
 		(_, byte[] answer, IConnectionRedaction redaction) = await _api.SendAsync(
-			stepName, POST_STEP, request.Connection, HttpMethod.Post, path, TeamsActivity.OfBot(request.Text, request.Card), cancellationToken)
-			.ConfigureAwait(false);
+			stepName, POST_STEP, request.Connection, HttpMethod.Post, path, TeamsActivity.OfBot(request.Text, request.Card), cancellationToken,
+			TeamsConnectionTypes.BOT).ConfigureAwait(false);
 
 		return new TeamsPostMessageResultV1(request.ConversationId, TeamsApi.MessageId(answer, POST_STEP, request.Connection, redaction));
 	}
@@ -78,8 +78,8 @@ internal sealed class TeamsSteps(
 
 		// The service need not name the message again, so an accepted update is its result
 		_ = await _api.SendAsync(
-			stepName, UPDATE_STEP, request.Connection, HttpMethod.Put, path, TeamsActivity.OfBot(request.Text, request.Card), cancellationToken)
-			.ConfigureAwait(false);
+			stepName, UPDATE_STEP, request.Connection, HttpMethod.Put, path, TeamsActivity.OfBot(request.Text, request.Card), cancellationToken,
+			TeamsConnectionTypes.BOT).ConfigureAwait(false);
 
 		return new TeamsUpdateMessageResultV1(request.ConversationId, request.ActivityId);
 	}
@@ -95,7 +95,8 @@ internal sealed class TeamsSteps(
 		// The webhook is the whole address of the connection, so nothing is added to it
 		(int status, _, _) = await _api.SendAsync(
 			stepName, WEBHOOK_STEP, request.Connection, HttpMethod.Post, string.Empty,
-			TeamsActivity.OfWebhook(request.Card ?? TeamsTextCard.Create(request.Text!)), cancellationToken).ConfigureAwait(false);
+			TeamsActivity.OfWebhook(request.Card ?? TeamsTextCard.Create(request.Text!)), cancellationToken,
+			TeamsConnectionTypes.WEBHOOK).ConfigureAwait(false);
 
 		return new TeamsPostWebhookCardResultV1(status);
 	}

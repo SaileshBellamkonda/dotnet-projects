@@ -98,7 +98,8 @@ internal sealed partial class SlackApi(
 				? (reply, redaction)
 				: throw Refusal(name, connection.Name, response, reply?.Error, redaction);
 		}
-		catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException)
+		catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException
+			|| (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
 		{
 			if (logger is not null)
 			{
@@ -107,7 +108,8 @@ internal sealed partial class SlackApi(
 			}
 
 			// The exception of the client is not kept: its message can quote the service.
-			throw new ConnectionException(connection.Name, ConnectionFailureReason.Unreachable);
+			throw new ConnectionException(
+				connection.Name, exception is OperationCanceledException ? ConnectionFailureReason.Timeout : ConnectionFailureReason.Unreachable);
 		}
 	}
 

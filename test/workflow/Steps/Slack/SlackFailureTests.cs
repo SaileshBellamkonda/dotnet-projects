@@ -96,6 +96,18 @@ public sealed class SlackFailureTests
 		Assert.Single(host.Sent);
 	}
 
+	// A time limit of the client itself ends the request with this exception, not with the one of the pipeline.
+	[Fact]
+	public async Task ARequestThatTheClientGivesUp_FailsAsATimeoutAndIsLogged()
+	{
+		using SlackStepsHost host = new() { Failure = new TaskCanceledException("late", new TimeoutException()) };
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => host.PostAsync()).ConfigureAwait(true);
+
+		Assert.Contains(nameof(ConnectionFailureReason.Timeout), failure.Message, StringComparison.Ordinal);
+		Assert.Contains("Slack/PostMessage", Assert.Single(host.Logs), StringComparison.Ordinal);
+	}
+
 	[Fact]
 	public async Task ACancelledStep_IsNotReportedAsAFailure()
 	{

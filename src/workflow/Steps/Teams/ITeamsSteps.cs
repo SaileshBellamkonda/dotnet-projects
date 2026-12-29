@@ -8,7 +8,8 @@ namespace GoldBull.Workflow.Steps.Teams;
 /// <summary>Workflow steps that post to Microsoft Teams through a bot or a Workflows webhook.</summary>
 /// <remarks>
 /// The bot steps name a connection of type <c>teamsbot</c>, whose address is the configured service address of the bot; no input changes it. The
-/// webhook step names a connection of type <c>teamswebhook</c>, whose address is the webhook itself and is a secret. A write is sent again only when
+/// webhook step names a connection of type <c>teamswebhook</c>, whose address is the webhook itself and is a secret. A step fails, and sends nothing,
+/// when its connection is of another type. A write is sent again only when
 /// the service refuses it for its rate, and a refusal that the step cannot wait out fails the step with the delay in
 /// <see cref="WorkflowFailureProperties.RETRY_AFTER_SECONDS"/>. A repeated step run posts its message again.
 /// </remarks>

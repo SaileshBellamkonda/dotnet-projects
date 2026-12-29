@@ -93,11 +93,41 @@ public sealed class TeamsFailureTests
 	}
 
 	[Fact]
-	public async Task ATimeout_FailsTheStep()
+	public async Task ATimeout_FailsTheStepAsATimeoutAndIsLogged()
 	{
 		using TeamsStepsHost host = new() { Failure = new TaskCanceledException("late", new TimeoutException()) };
 
-		await Assert.ThrowsAsync<StepFailureException>(() => host.PostAsync()).ConfigureAwait(true);
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => host.PostAsync()).ConfigureAwait(true);
+
+		Assert.Contains(nameof(ConnectionFailureReason.Timeout), failure.Message, StringComparison.Ordinal);
+		Assert.Contains("Teams/PostMessage", Assert.Single(host.Logs), StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task ABotStepWithAWebhookConnection_FailsAndSendsNothing()
+	{
+		using TeamsStepsHost host = new();
+
+		StepFailureException post = await Assert.ThrowsAsync<StepFailureException>(
+			() => host.PostAsync(new(TeamsStepsHost.WEBHOOK, TeamsReplies.CONVERSATION, "text"))).ConfigureAwait(true);
+		StepFailureException update = await Assert.ThrowsAsync<StepFailureException>(
+			() => host.UpdateAsync(new(TeamsStepsHost.WEBHOOK, TeamsReplies.CONVERSATION, TeamsReplies.ACTIVITY_ID, "text"))).ConfigureAwait(true);
+
+		Assert.Contains("'teamsbot'", post.Message, StringComparison.Ordinal);
+		Assert.Contains("'teamsbot'", update.Message, StringComparison.Ordinal);
+		Assert.Empty(host.Sent);
+	}
+
+	[Fact]
+	public async Task AWebhookStepWithABotConnection_FailsAndSendsNothing()
+	{
+		using TeamsStepsHost host = new();
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
+			() => host.PostCardAsync(new(TeamsStepsHost.BOT, Text: "text"))).ConfigureAwait(true);
+
+		Assert.Contains("'teamswebhook'", failure.Message, StringComparison.Ordinal);
+		Assert.Empty(host.Sent);
 	}
 
 	[Fact]
