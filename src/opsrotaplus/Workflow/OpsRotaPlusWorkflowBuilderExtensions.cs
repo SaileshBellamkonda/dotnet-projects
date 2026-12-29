@@ -130,8 +130,9 @@ public static class OpsRotaPlusWorkflowBuilderExtensions
 	/// <remarks>
 	/// <para>
 	/// The host also calls <see cref="AddOpsRotaPlusSteps"/> and <see cref="AddOpsRotaPlusEscalationWorkflow"/>, which run
-	/// what the intake opens, and registers <see cref="IOpsRotaPlusAlertStore"/>, <see cref="IOpsRotaPlusAlertIntakeStore"/>,
-	/// <see cref="IOpsRotaPlusSlaStore"/> and a workflow client. <see cref="IOpsRotaPlusAlertService"/> is added here.
+	/// what the intake opens, and registers <see cref="IOpsRotaPlusDataOperations"/>, <see cref="IOpsRotaPlusAlertStore"/>,
+	/// <see cref="IOpsRotaPlusAlertIntakeStore"/>, <see cref="IOpsRotaPlusSlaStore"/> and a workflow client.
+	/// <see cref="IOpsRotaPlusAlertService"/> is added here.
 	/// </para>
 	/// <para>
 	/// A delivery that cannot be applied opens an alert in <see cref="OpsRotaPlusIntakeOptions.FailureAssignmentGroupId"/>.

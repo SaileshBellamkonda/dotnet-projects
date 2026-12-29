@@ -6,7 +6,7 @@
 namespace GoldBull.OpsRotaPlus.Workflow.Intake;
 
 /// <summary>
-/// A firing alert of a delivery has no assignment group.
+/// A firing alert of a delivery has no assignment group, or none that exists.
 /// </summary>
 /// <remarks>
 /// A step failure is recorded in workflow history and the workflow reads the type of it, so the message holds only the hook

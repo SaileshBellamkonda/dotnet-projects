@@ -106,11 +106,11 @@ public sealed class IntakeWorkflowTests
 		Assert.DoesNotContain(host.Logs.Lines, line => line.Contains(BODY_SECRET, StringComparison.Ordinal));
 	}
 
-	// The database refuses an alert of a group that does not exist, on every attempt: the retries must end in a page.
+	// The database refuses an alert of a group that does not exist on every attempt, so the page must not wait for retries.
 	[Theory]
 	[InlineData("default group")]
 	[InlineData("rule")]
-	public async Task AnAssignmentGroupThatDoesNotExist_EndsInAPage(string setting)
+	public async Task AnAssignmentGroupThatDoesNotExist_IsPagedAsUnroutable(string setting)
 	{
 		Guid unknown = Guid.Parse("00000000-0000-0000-0000-00000000dead");
 		IntakeHost host = await IntakeHost.StartAsync(intake: options =>
@@ -130,7 +130,7 @@ public sealed class IntakeWorkflowTests
 		Assert.Equal(WorkflowStatus.Failed, run.Status);
 		Alert alert = Assert.Single(host.Alerts.Alerts);
 		Assert.Equal(IntakeHost.FailureGroupId, alert.AssignmentGroupId);
-		Assert.Equal("intake:nowhere:failed", alert.DedupKey);
+		Assert.Equal("intake:nowhere:unroutable", alert.DedupKey);
 	}
 
 	[Fact]

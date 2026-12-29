@@ -106,6 +106,48 @@ public sealed partial class EndToEndTests(DatabaseFixture database)
 		Assert.Equal("intake:grafana:unreadable", Assert.Single(await host.AlertsAsync()).DedupKey);
 	}
 
+	// PostgreSQL refuses an alert of a group that does not exist, and retrying that would hold the page back for minutes.
+	[Theory]
+	[InlineData("rule")]
+	[InlineData("default group")]
+	public async Task AnAssignmentGroupThatDoesNotExist_PagesAtOnce_AfterTheRoutableAlertIsOpened(string setting)
+	{
+		RecordingEmail email = new();
+		await using ServiceHost host = await ServiceHost.StartAsync(database, services: services => services.AddSingleton<IOpsRotaPlusEmailNotificationService>(email));
+		AlertSourceOptions source = host.Services.GetRequiredService<IOptions<OpsRotaPlusIntakeOptions>>().Value.Sources["alertmanager"];
+		source.GroupBy = AlertGrouping.Alert;
+		bool byRule = setting == "rule";
+		source.Rules.Add(new AlertRoutingRule
+		{
+			Condition = byRule ? """{"==":[{"var":"labels.team"},"web"]}""" : """{"==":[{"var":"labels.team"},"db"]}""",
+			AssignmentGroupId = byRule ? Guid.NewGuid() : host.AssignmentGroupId,
+		});
+		source.DefaultAssignmentGroup = byRule ? host.AssignmentGroupId : Guid.NewGuid();
+
+		// The alert that cannot be routed comes first, so the other one has to be opened past it.
+		const string body = """
+			{
+				"version": "4", "groupKey": "unknown-group", "status": "firing", "alerts": [
+					{ "status": "firing", "labels": { "team": "web" }, "startsAt": "2026-03-01T10:00:00Z", "fingerprint": "2222222222222222" },
+					{ "status": "firing", "labels": { "team": "db" }, "startsAt": "2026-03-01T10:00:00Z", "fingerprint": "3333333333333333" }
+				]
+			}
+			""";
+
+		Assert.Equal(HttpStatusCode.Accepted, await host.SendAsync(Deliveries.Bearer("alertmanager", body, ServerFactory.HOOK_TOKEN)));
+
+		// Well under the minutes the retries of a failing store would take.
+		_ = await ServiceHost.WaitForAsync(
+			() => host.RunsAsync("OpsRotaPlus/IntakeAlert"), static runs => runs.Count == 1 && runs[0].Status == GoldBull.Workflow.WorkflowStatus.Failed);
+		IReadOnlyList<Alert> alerts = await host.AlertsAsync();
+		Assert.Equal(2, alerts.Count);
+		Assert.Single(alerts, static alert => alert.DedupKey.StartsWith("alert:", StringComparison.Ordinal));
+		Assert.Single(alerts, static alert => alert.DedupKey == "intake:alertmanager:unroutable");
+		_ = await ServiceHost.WaitForAsync(
+			() => Task.FromResult(email.Sent.ToList()),
+			static sent => sent.Any(static page => page.Subject.Contains("intake:alertmanager:unroutable", StringComparison.Ordinal)));
+	}
+
 	private static HttpRequestMessage Signed(string body, DateTimeOffset at) =>
 		Deliveries.Signed("grafana", body, SECRET, "X-Grafana-Alerting-Signature", "X-Grafana-Alerting-Timestamp", ':', at);
 

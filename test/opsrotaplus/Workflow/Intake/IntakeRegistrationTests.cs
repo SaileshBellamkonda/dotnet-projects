@@ -208,6 +208,7 @@ public sealed class IntakeRegistrationTests
 		services.AddSingleton(SingleMethodProxy.Create<IOpsRotaPlusAlertStore>("GetAsync", _ => Task.FromResult<Alert?>(null)));
 		services.AddSingleton(new SlaTable().Store);
 		services.AddSingleton(new FakeAlertStore().Intake);
+		services.AddSingleton(AlertServiceHost.Data(withPolicy: false));
 		services.Configure<OpsRotaPlusStepsOptions>(options => options.AllowNoFallbackGroup = true);
 		services.AddInMemoryWorkflowStore(static options => options.HubName = "default");
 		services.AddWorkflowWorker(builder => builder.AddOpsRotaPlusAlertIntake(options => options.Sources["hook"] = Source()));

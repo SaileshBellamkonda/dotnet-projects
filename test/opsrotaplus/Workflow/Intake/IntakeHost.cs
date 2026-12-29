@@ -97,7 +97,7 @@ internal sealed class IntakeHost : IAsyncDisposable
 		services.AddSingleton(alerts.Store);
 		services.AddSingleton(alerts.Intake);
 		services.AddSingleton(new SlaTable().Store);
-		services.AddSingleton(AlertServiceHost.Data(withPolicy: true));
+		services.AddSingleton(AlertServiceHost.Data(withPolicy: true, alerts.AssignmentGroups));
 		services.AddSingleton<IOpsRotaPlusEmailNotificationService>(new FakeProviders());
 		services.AddInMemoryWorkflowStore(static options => options.HubName = "default");
 		services.AddWorkflowWorker(builder => builder

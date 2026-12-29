@@ -23,6 +23,7 @@ namespace GoldBull.OpsRotaPlus.Workflow.Intake;
 internal sealed partial class OpsRotaPlusIntakeSteps(
 	IOpsRotaPlusAlertService alerts,
 	IOpsRotaPlusAlertIntakeStore store,
+	IOpsRotaPlusDataOperations data,
 	IOptions<OpsRotaPlusIntakeOptions> intake,
 	IOptions<OpsRotaPlusStepsOptions> options,
 	ILogger<OpsRotaPlusIntakeSteps> logger) : IOpsRotaPlusIntakeSteps
@@ -39,6 +40,7 @@ internal sealed partial class OpsRotaPlusIntakeSteps(
 		Updated,
 		Resolved,
 		Ignored,
+		Unroutable,
 	}
 
 	/// <inheritdoc/>
@@ -72,22 +74,21 @@ internal sealed partial class OpsRotaPlusIntakeSteps(
 	/// <inheritdoc/>
 	/// <remarks>
 	/// Every alert of the delivery is tried before the step fails for one that did not work or that has no assignment
-	/// group.
+	/// group. A new alert whose group does not exist counts as one without a group, so that it is not retried.
 	/// </remarks>
 	public async Task<ApplyAlertResultV1> ApplyAlertAsync(ApplyAlertRequestV1 request, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
 		AlertActor actor = new() { Name = $"source:{request.Hook}" };
-		int[] changes = new int[4];
+		int[] changes = new int[Enum.GetValues<Change>().Length];
 		List<string> failures = [];
-		int unroutable = 0;
 
 		foreach (IntakeAlertRouteV1 route in request.Routes)
 		{
 			if (route.Firing && route.AssignmentGroupId is null)
 			{
-				unroutable++;
+				changes[(int)Change.Unroutable]++;
 				continue;
 			}
 
@@ -116,7 +117,7 @@ internal sealed partial class OpsRotaPlusIntakeSteps(
 				$"Applying a delivery of hook {request.Hook} failed for {failures.Count} of {request.Routes.Count} alerts ({failures[0]}).");
 		}
 
-		if (unroutable > 0)
+		if (changes[(int)Change.Unroutable] is > 0 and int unroutable)
 		{
 			throw new IntakeUnroutableException($"{unroutable} firing alerts of hook {request.Hook} have no assignment group.");
 		}
@@ -207,11 +208,19 @@ internal sealed partial class OpsRotaPlusIntakeSteps(
 	{
 		for (int attempt = 0; attempt < OPEN_ATTEMPTS; attempt++)
 		{
-			if (await store.FindOpenAsync(route.DedupKey, cancellationToken).ConfigureAwait(false) is null
-				&& await store.FindLastResolvedAsync(route.DedupKey, cancellationToken).ConfigureAwait(false) is { } last
-				&& IntakeAlertData.WasResolved(last.Data, route))
+			if (await store.FindOpenAsync(route.DedupKey, cancellationToken).ConfigureAwait(false) is null)
 			{
-				return Change.Ignored;
+				if (await store.FindLastResolvedAsync(route.DedupKey, cancellationToken).ConfigureAwait(false) is { } last
+					&& IntakeAlertData.WasResolved(last.Data, route))
+				{
+					return Change.Ignored;
+				}
+
+				// The store refuses an alert of a group that does not exist, and every retry would only delay the failure page.
+				if (await data.GetAssignmentGroupByIdAsync(route.AssignmentGroupId!.Value, cancellationToken).ConfigureAwait(false) is null)
+				{
+					return Change.Unroutable;
+				}
 			}
 
 			AlertOpenResult result = await alerts.OpenAsync(
@@ -298,12 +307,12 @@ internal sealed partial class OpsRotaPlusIntakeSteps(
 
 		for (int attempt = 0; attempt < UPDATE_ATTEMPTS && current is not null; attempt++)
 		{
-			JsonObject data = IntakeAlertData.Compose(current.Data, route, options.Value.MaxAlertDataBytes);
+			JsonObject merged = IntakeAlertData.Compose(current.Data, route, options.Value.MaxAlertDataBytes);
 
-			if (JsonNode.DeepEquals(data, current.Data)
-				|| await store.UpdateDataAsync(current.Id, current.Data, data, cancellationToken).ConfigureAwait(false))
+			if (JsonNode.DeepEquals(merged, current.Data)
+				|| await store.UpdateDataAsync(current.Id, current.Data, merged, cancellationToken).ConfigureAwait(false))
 			{
-				return data;
+				return merged;
 			}
 
 			current = await store.FindOpenAsync(route.DedupKey, cancellationToken).ConfigureAwait(false);

@@ -19,7 +19,7 @@ public enum IntakeFailureReasonV1
 	/// <summary>The hook has no source settings.</summary>
 	Unconfigured = 1,
 
-	/// <summary>A firing alert has no assignment group.</summary>
+	/// <summary>A firing alert has no assignment group, or a new one names a group that does not exist.</summary>
 	Unroutable = 2,
 
 	/// <summary>The store or the engine failed, and kept failing through the retries.</summary>

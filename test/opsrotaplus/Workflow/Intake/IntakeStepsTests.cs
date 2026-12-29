@@ -324,6 +324,50 @@ public sealed class IntakeStepsTests
 		Assert.Single(host.Alerts.Alerts);
 	}
 
+	[Theory]
+	[InlineData("default group")]
+	[InlineData("rule")]
+	public async Task AnAlertForAGroupThatDoesNotExist_IsUnroutable_AfterTheRoutableOnesAreOpened(string setting)
+	{
+		bool byRule = setting == "rule";
+		Guid unknown = Guid.NewGuid();
+		IntakeHost host = await HostAsync(intake: options =>
+		{
+			AlertSourceOptions source = IntakeHost.Source(byRule ? IntakeHost.GroupId : unknown);
+			source.GroupBy = AlertGrouping.Alert;
+			source.Rules.Add(new AlertRoutingRule
+			{
+				Condition = byRule ? """{"==":[{"var":"labels.team"},"web"]}""" : """{"==":[{"var":"labels.team"},"db"]}""",
+				AssignmentGroupId = byRule ? unknown : IntakeHost.GroupId,
+			});
+			options.Sources["split"] = source;
+		});
+		await using ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
+		JsonObject body = Deliveries.Group(Deliveries.Member("a", team: "web"), Deliveries.Member("b", team: "db"));
+
+		await Assert.ThrowsAsync<IntakeUnroutableException>(() => host.DeliverAsync(body, "split"));
+
+		Assert.Equal(IntakeHost.GroupId, Assert.Single(host.Alerts.Alerts).AssignmentGroupId);
+	}
+
+	// Its alert exists and escalates, so the repeat still updates it; a failure page would hold the update back.
+	[Fact]
+	public async Task ARepeatOfAnOpenAlert_IsApplied_WhenItsRouteNowNamesNoExistingGroup()
+	{
+		IntakeHost host = await HostAsync();
+		await using ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
+		await host.DeliverAsync(Deliveries.Group(Deliveries.Member("a")));
+		ParseAlertResultV1 parsed = await host.Steps.ParseAlertAsync(
+			new ParseAlertRequestV1(Deliveries.HOOK, Deliveries.Group(Deliveries.Member("a"), Deliveries.Member("b"))), host.Token);
+
+		ApplyAlertResultV1 result = await host.Steps.ApplyAlertAsync(
+			new ApplyAlertRequestV1(Deliveries.HOOK, [.. parsed.Routes.Select(route => route with { AssignmentGroupId = Guid.NewGuid() })]),
+			host.Token);
+
+		Assert.Equal((0, 1), (result.Opened, result.Updated));
+		Assert.Equal(2, Members(Assert.Single(host.Alerts.Alerts)).Count);
+	}
+
 	[Fact]
 	public async Task AHookWithoutSourceSettings_FailsAndNamesTheHook()
 	{

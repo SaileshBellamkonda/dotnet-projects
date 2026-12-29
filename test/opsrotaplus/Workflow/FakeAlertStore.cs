@@ -152,11 +152,6 @@ internal sealed class FakeAlertStore
 			throw fault;
 		}
 
-		if (AssignmentGroups is { } groups && !groups.Contains(request.AssignmentGroupId))
-		{
-			throw new InvalidOperationException("The alert names no assignment group.");
-		}
-
 		lock (_gate)
 		{
 			DefaultSeverity = defaultSeverity;
@@ -167,6 +162,12 @@ internal sealed class FakeAlertStore
 				bool raised = request.Severity is { } named && named > Alerts[index].Severity;
 				Alerts[index] = raised ? Alerts[index] with { Severity = request.Severity!.Value } : Alerts[index];
 				return new AlertOpenResult { Alert = Alerts[index], Created = false, SeverityRaised = raised };
+			}
+
+			// The key is checked for a new row only: a report of an open alert is answered with it.
+			if (AssignmentGroups is { } groups && !groups.Contains(request.AssignmentGroupId))
+			{
+				throw new InvalidOperationException("The alert names no assignment group.");
 			}
 
 			Alert alert = new()
