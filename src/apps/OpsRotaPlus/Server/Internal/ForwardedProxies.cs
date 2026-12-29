@@ -25,6 +25,10 @@ internal static class ForwardedProxies
 		}
 
 		ForwardedHeadersOptions options = new() { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto };
+
+		// The defaults trust loopback, which is not a proxy the settings name.
+		options.KnownProxies.Clear();
+		options.KnownIPNetworks.Clear();
 		foreach (string proxy in proxies)
 		{
 			options.KnownProxies.Add(IPAddress.Parse(proxy));

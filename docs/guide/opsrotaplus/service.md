@@ -181,6 +181,8 @@ not cover:
 
 - Set `OpsRotaPlus:ForwardedHeaders` to your proxy's address or network. Without it all senders and all people share the
   proxy's address and its limits, and a `Bearer` or `Basic` hook behind a proxy that ends TLS refuses deliveries.
+- Only what you name is trusted, loopback included. For a proxy on the same machine, name the address it connects from,
+  `127.0.0.1` or `::1`.
 - One hop is read. With two proxies in a row, everybody behind the outer one shares one address.
 - **Restrict `/health`.** It needs no sign-in, has no rate limit and queries the database on each call.
 
