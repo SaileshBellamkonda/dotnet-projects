@@ -547,6 +547,7 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-steps-mail-mailkit-hermetic` | `test-workflow` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-not-trait Category=Docker` |
 | `workflow-steps-mail-mailkit-docker` | `test-workflow` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-script` | `test-workflow` | `Workflow.Steps.Script.Tests` | the whole project |
+| `workflow-steps-slack` | `test-workflow` | `Workflow.Steps.Slack.Tests` | the whole project |
 | `workflow-steps-ssh-hermetic` | `test-workflow` | `Workflow.Steps.Ssh.Tests` | `--filter-not-trait Category=Docker` |
 | `workflow-steps-ssh-docker` | `test-workflow` | `Workflow.Steps.Ssh.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-transform` | `test-workflow` | `Workflow.Steps.Transform.Tests` | the whole project |
@@ -719,6 +720,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg workflow-steps-mail-mailkit-hermetic test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj --filter-not-trait Category=Docker
   leg workflow-steps-mail-mailkit-docker test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj --filter-trait Category=Docker
   leg workflow-steps-script test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj
+  leg workflow-steps-slack test/workflow/Steps/Slack/Workflow.Steps.Slack.Tests.csproj
   leg workflow-steps-ssh-hermetic test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj --filter-not-trait Category=Docker
   leg workflow-steps-ssh-docker test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj --filter-trait Category=Docker
   leg workflow-steps-transform test/workflow/Steps/Transform/Workflow.Steps.Transform.Tests.csproj

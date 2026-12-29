@@ -1945,6 +1945,24 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.Slack": {
+      "root": "src/workflow/Steps/Slack",
+      "feeds": [
+        "workflow-steps-slack"
+      ],
+      "line": 0.0,
+      "branch": 0.0,
+      "folders": {
+        "(root)": {
+          "line": 0.0,
+          "branch": null
+        },
+        "Internal": {
+          "line": 0.0,
+          "branch": null
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Ssh": {
       "root": "src/workflow/Steps/Ssh",
       "feeds": [

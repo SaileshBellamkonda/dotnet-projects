@@ -1,0 +1,132 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Nodes;
+
+namespace GoldBull.Workflow.Steps.Slack;
+
+/// <summary>
+/// Covers what each Slack step sends and what it returns. The method names and the members of the bodies are those of the Slack Web API reference.
+/// </summary>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+public sealed class SlackRequestTests
+{
+	[Fact]
+	public async Task PostMessage_SendsTheChannelTheTextTheBlocksAndTheThread()
+	{
+		using SlackStepsHost host = new(SlackReplies.POSTED);
+		JsonArray blocks = [new JsonObject { ["type"] = "divider" }];
+
+		SlackPostMessageResultV1 result = await host.PostAsync(
+			new SlackPostMessageRequestV1(SlackStepsHost.CONNECTION, SlackReplies.CHANNEL, "Build finished", blocks, "1503435000.000100")).ConfigureAwait(true);
+
+		SentRequest sent = Assert.Single(host.Sent);
+		Assert.Equal(HttpMethod.Post, sent.Method);
+		Assert.Equal(SlackStepsHost.BASE_ADDRESS + "chat.postMessage", sent.Address.AbsoluteUri);
+		Assert.Equal("application/json", sent.ContentType?.MediaType);
+		Assert.Equal("utf-8", sent.ContentType?.CharSet);
+		AssertBody(
+			"""{"channel":"C123ABC456","text":"Build finished","blocks":[{"type":"divider"}],"thread_ts":"1503435000.000100"}""",
+			sent.Body);
+		Assert.Equal(SlackReplies.CHANNEL, result.Channel);
+		Assert.Equal(SlackReplies.POSTED_TIMESTAMP, result.Timestamp);
+	}
+
+	[Fact]
+	public async Task PostMessage_WithoutBlocksOrThread_SendsNeither()
+	{
+		using SlackStepsHost host = new(SlackReplies.POSTED);
+
+		await host.PostAsync().ConfigureAwait(true);
+
+		AssertBody("""{"channel":"C123ABC456","text":"Build finished"}""", Assert.Single(host.Sent).Body);
+	}
+
+	[Fact]
+	public async Task UpdateMessage_SendsTheTimestampAndReturnsTheNewOne()
+	{
+		using SlackStepsHost host = new(SlackReplies.UPDATED);
+
+		SlackUpdateMessageResultV1 result = await host.UpdateAsync().ConfigureAwait(true);
+
+		SentRequest sent = Assert.Single(host.Sent);
+		Assert.Equal(HttpMethod.Post, sent.Method);
+		Assert.Equal(SlackStepsHost.BASE_ADDRESS + "chat.update", sent.Address.AbsoluteUri);
+		AssertBody("""{"channel":"C123ABC456","ts":"1401383885.000061","text":"Build failed"}""", sent.Body);
+		Assert.Equal(SlackReplies.CHANNEL, result.Channel);
+		Assert.Equal(SlackReplies.UPDATED_TIMESTAMP, result.Timestamp);
+	}
+
+	// A write may be sent again only after a rate limit refusal, so it carries no key that would let a server error repeat it.
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task AWrite_AllowsARepeatForTheRateOnly(bool update)
+	{
+		using SlackStepsHost host = new(update ? SlackReplies.UPDATED : SlackReplies.POSTED);
+
+		if (update)
+		{
+			await host.UpdateAsync().ConfigureAwait(true);
+		}
+		else
+		{
+			await host.PostAsync().ConfigureAwait(true);
+		}
+
+		SentRequest sent = Assert.Single(host.Sent);
+		Assert.Equal(ConnectionRetryMode.RateLimitOnly, sent.RetryMode);
+		Assert.Null(sent.IdempotencyKey);
+	}
+
+	[Fact]
+	public async Task FindUser_AsksByAddressAndReturnsTheUser()
+	{
+		using SlackStepsHost host = new(SlackReplies.User());
+
+		SlackFindUserResultV1 result = await host.FindAsync().ConfigureAwait(true);
+
+		SentRequest sent = Assert.Single(host.Sent);
+		Assert.Equal(HttpMethod.Get, sent.Method);
+		Assert.Equal(SlackStepsHost.BASE_ADDRESS + "users.lookupByEmail", sent.Address.GetLeftPart(UriPartial.Path));
+		Assert.Null(sent.Body);
+		Assert.Equal(ConnectionRetryMode.Default, sent.RetryMode);
+		Assert.Equal(new SlackFindUserResultV1("W012A3CDE", "T012AB3C4", "spengler", IsBot: false, IsDeleted: false), result);
+	}
+
+	// Unescaped, '+' reads as a space and '&' starts another parameter.
+	[Theory]
+	[InlineData("a+b@example.com", "?email=a%2Bb%40example.com")]
+	[InlineData("a@example.com&x=1", "?email=a%40example.com%26x%3D1")]
+	public async Task FindUser_EscapesTheAddress(string email, string query)
+	{
+		using SlackStepsHost host = new(SlackReplies.User());
+
+		await host.FindAsync(email).ConfigureAwait(true);
+
+		Assert.Equal(query, Assert.Single(host.Sent).Address.Query);
+	}
+
+	[Fact]
+	public async Task EachStep_AsksForTheClientUnderItsStepName()
+	{
+		using SlackStepsHost host = new(SlackReplies.POSTED);
+
+		await host.PostAsync().ConfigureAwait(true);
+		host.Reply = SlackReplies.UPDATED;
+		await host.UpdateAsync().ConfigureAwait(true);
+		host.Reply = SlackReplies.User();
+		await host.FindAsync().ConfigureAwait(true);
+
+		Assert.Equal(["Slack/PostMessage", "Slack/UpdateMessage", "Slack/FindUser"], host.ClientSteps);
+	}
+
+	private static void AssertBody(string expected, string? body)
+	{
+		Assert.NotNull(body);
+		Assert.True(JsonNode.DeepEquals(JsonNode.Parse(expected), JsonNode.Parse(body)), $"The body was: {body}");
+	}
+}

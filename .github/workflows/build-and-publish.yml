@@ -685,6 +685,7 @@ jobs:
             test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
             test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj
             test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj
+            test/workflow/Steps/Slack/Workflow.Steps.Slack.Tests.csproj
             test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
             test/workflow/Steps/Transform/Workflow.Steps.Transform.Tests.csproj
             test/workflow/Steps/Webhook/Workflow.Steps.Webhook.Tests.csproj
@@ -1440,6 +1441,14 @@ jobs:
         with:
           project: test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj
           name: workflow-steps-script
+          coverage: true
+
+      - name: Workflow.Steps.Slack.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Slack/Workflow.Steps.Slack.Tests.csproj
+          name: workflow-steps-slack
           coverage: true
 
       - name: Workflow.Steps.Ssh.Tests (hermetic)
