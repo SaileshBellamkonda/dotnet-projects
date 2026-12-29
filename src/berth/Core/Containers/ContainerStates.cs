@@ -8,7 +8,7 @@ namespace GoldBull.Berth.Containers;
 /// </summary>
 [PublicAPI]
 [Flags]
-public enum TestcontainersStates
+public enum ContainerStates
 {
 	/// <summary>
 	/// Docker container has not been created.

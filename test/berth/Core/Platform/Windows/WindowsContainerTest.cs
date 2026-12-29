@@ -37,7 +37,7 @@ public abstract class WindowsContainerTest : IAsyncLifetime
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Windows))]
 	public void ContainerIsRunning()
 	{
-		Assert.Equal(TestcontainersStates.Running, _container.State);
+		Assert.Equal(ContainerStates.Running, _container.State);
 	}
 
 	protected virtual ValueTask DisposeAsyncCore()

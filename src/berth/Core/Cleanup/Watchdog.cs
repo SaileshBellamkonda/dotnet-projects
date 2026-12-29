@@ -34,20 +34,20 @@ internal static class Watchdog
 
 	private const string ShellLauncher = """
 		if command -v setsid >/dev/null 2>&1; then detach=setsid; else detach=; fi
-		$detach sh -c "$BERTH_WATCHDOG" berth-watchdog "$@" </dev/null >/dev/null 2>&1 &
+		$detach sh -c "$GB_BERTH_WATCHDOG" berth-watchdog "$@" </dev/null >/dev/null 2>&1 &
 		""";
 
 	private const string PowerShellScript = """
 		$ErrorActionPreference = 'SilentlyContinue'
-		$engine = @($env:BERTH_ENGINE -split "`n")
+		$engine = @($env:GB_BERTH_ENGINE -split "`n")
 		$file = $engine[0]
 		$prefix = @($engine | Select-Object -Skip 1)
-		$filter = "label=$($env:BERTH_FILTER)"
-		Wait-Process -Id ([int]$env:BERTH_OWNER)
+		$filter = "label=$($env:GB_BERTH_FILTER)"
+		Wait-Process -Id ([int]$env:GB_BERTH_OWNER)
 		function Select-Shaped($lines) {
 			if ($LASTEXITCODE -eq 0) { $lines | Where-Object { $_ -cmatch '\A(sha256:)?[A-Za-z0-9][A-Za-z0-9_.-]*\z' } }
 		}
-		$ids = & $file @prefix $env:BERTH_LIST --all --quiet --no-trunc --filter $filter
+		$ids = & $file @prefix $env:GB_BERTH_LIST --all --quiet --no-trunc --filter $filter
 		foreach ($id in Select-Shaped $ids) { & $file @prefix rm --force --volumes $id }
 		$ids = & $file @prefix network ls --quiet --filter $filter
 		foreach ($id in Select-Shaped $ids) { & $file @prefix network rm $id }
@@ -58,7 +58,7 @@ internal static class Watchdog
 		""";
 
 	private const string PowerShellLauncher = """
-		Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList '-NoProfile', '-NonInteractive', '-EncodedCommand', $env:BERTH_WATCHDOG
+		Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList '-NoProfile', '-NonInteractive', '-EncodedCommand', $env:GB_BERTH_WATCHDOG
 		""";
 
 	/// <summary>
@@ -79,17 +79,17 @@ internal static class Watchdog
 
 		if (isWindows)
 		{
-			environment["BERTH_WATCHDOG"] = Encode(PowerShellScript);
-			environment["BERTH_OWNER"] = owner;
-			environment["BERTH_FILTER"] = label;
-			environment["BERTH_LIST"] = engine.ContainerListVerb;
-			environment["BERTH_ENGINE"] = string.Join('\n', [engine.FileName, .. engine.Arguments]);
+			environment["GB_BERTH_WATCHDOG"] = Encode(PowerShellScript);
+			environment["GB_BERTH_OWNER"] = owner;
+			environment["GB_BERTH_FILTER"] = label;
+			environment["GB_BERTH_LIST"] = engine.ContainerListVerb;
+			environment["GB_BERTH_ENGINE"] = string.Join('\n', [engine.FileName, .. engine.Arguments]);
 
 			return new CliCommand("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", Encode(PowerShellLauncher)]) { Environment = environment };
 		}
 
 		// A carriage return is part of a word to the shell.
-		environment["BERTH_WATCHDOG"] = ShellScript.ReplaceLineEndings("\n");
+		environment["GB_BERTH_WATCHDOG"] = ShellScript.ReplaceLineEndings("\n");
 
 		return new CliCommand("sh", ["-c", ShellLauncher.ReplaceLineEndings("\n"), "berth-launcher", owner, label, engine.ContainerListVerb, engine.FileName, .. engine.Arguments]) { Environment = environment };
 	}

@@ -7,7 +7,7 @@ namespace GoldBull.Berth.Networks;
 [PublicAPI]
 internal sealed class DockerNetwork : Resource, INetwork, IEngineLocalResource
 {
-	private readonly TestcontainersClient _client;
+	private readonly BerthClient _client;
 
 	private readonly IContainerRuntime _runtime;
 
@@ -40,7 +40,7 @@ internal sealed class DockerNetwork : Resource, INetwork, IEngineLocalResource
 	internal DockerNetwork(INetworkConfiguration configuration, IContainerRuntime runtime)
 	{
 		_runtime = runtime;
-		_client = new TestcontainersClient(runtime, configuration.Logger);
+		_client = new BerthClient(runtime, configuration.Logger);
 		_configuration = configuration;
 	}
 
@@ -170,7 +170,7 @@ internal sealed class DockerNetwork : Resource, INetwork, IEngineLocalResource
 			await SessionCleanup.StartAsync(_configuration.SessionId, runtime, _configuration.Logger, cancellationToken)
 				.ConfigureAwait(false);
 
-			_ = await new TestcontainersClient(runtime, _configuration.Logger).Network.CreateAsync(ConfigurationFor(runtime), cancellationToken)
+			_ = await new BerthClient(runtime, _configuration.Logger).Network.CreateAsync(ConfigurationFor(runtime), cancellationToken)
 				.ConfigureAwait(false);
 
 			_mirrors.Add(runtime.Name, runtime);

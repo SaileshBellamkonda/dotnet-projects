@@ -15,7 +15,7 @@ public sealed class FakeGcsServerBuilder : ContainerBuilder<FakeGcsServerBuilder
 	/// <summary>
 	/// The path in the container of the script that starts the server.
 	/// </summary>
-	public const string StartupScriptFilePath = "/testcontainers.sh";
+	public const string StartupScriptFilePath = "/gb-berth.sh";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="FakeGcsServerBuilder" /> class.

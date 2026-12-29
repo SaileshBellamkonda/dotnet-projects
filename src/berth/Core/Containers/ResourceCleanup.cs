@@ -6,19 +6,19 @@ namespace GoldBull.Berth.Containers;
 /// <summary>
 /// The session whose resources are removed when the test process ends.
 /// </summary>
-/// <remarks>A script process on the host does the removal; see the on/off setting of the resource reaper.</remarks>
+/// <remarks>A script process on the host does the removal; see <see cref="Configurations.BerthSettings.CleanupEnabled" />.</remarks>
 [PublicAPI]
-public static class ResourceReaper
+public static class ResourceCleanup
 {
 	/// <summary>
 	/// The label that holds the session id of a resource.
 	/// </summary>
-	public const string ResourceReaperSessionLabel = TestcontainersClient.TestcontainersLabel + ".resource-reaper-session";
+	public const string CleanupSessionLabel = BerthClient.BerthLabel + ".cleanup-session";
 
 	/// <summary>
 	/// The label that names the process that owns the session of a resource.
 	/// </summary>
-	internal const string SessionOwnerLabel = TestcontainersClient.TestcontainersLabel + ".berth-owner";
+	internal const string SessionOwnerLabel = BerthClient.BerthLabel + ".owner";
 
 	/// <summary>
 	/// Gets the session id of this process.

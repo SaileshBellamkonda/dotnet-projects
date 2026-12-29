@@ -65,7 +65,7 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 		DockerResourceConfiguration = resourceConfiguration;
 	}
 
-	private const string ReadyMessage = "DATABASE IS READY TO USE!";
+	private const string READY_MESSAGE = "DATABASE IS READY TO USE!";
 
 	/// <inheritdoc />
 	protected override OracleConfiguration DockerResourceConfiguration { get; }
@@ -141,7 +141,7 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 			.WithUsername(DefaultUsername)
 			.WithPassword(DefaultPassword)
 			.WithConnectionStringProvider(() => new OracleConnectionStringProvider())
-			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged(ReadyMessage))
+			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged(READY_MESSAGE))
 			.WithStartupCallback(CreateApplicationUserAsync);
 	}
 
@@ -157,7 +157,8 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 	/// <returns>Task that completes when the user exists.</returns>
 	private static async Task CreateApplicationUserAsync(OracleContainer container, OracleConfiguration configuration, CancellationToken ct)
 	{
-		var username = configuration.Username!;
+		// Validate requires a user name and a password.
+		string username = configuration.Username!;
 
 		if ("system".Equals(username, StringComparison.OrdinalIgnoreCase) || "sys".Equals(username, StringComparison.OrdinalIgnoreCase))
 		{
@@ -165,17 +166,17 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 		}
 
 		// The startup callback runs before any wait strategy.
-		foreach (var readiness in Wait.ForUnixContainer().UntilMessageIsLogged(ReadyMessage).Build())
+		foreach (WaitStrategy readiness in Wait.ForUnixContainer().UntilMessageIsLogged(READY_MESSAGE).Build())
 		{
 			await WaitStrategy.WaitUntilAsync(() => readiness.UntilAsync(container, ct), readiness.Interval, readiness.Timeout, readiness.Retries, ct)
 				.ConfigureAwait(false);
 		}
 
-		var name = username.Replace("'", "''", StringComparison.Ordinal);
-		var password = configuration.Password!.Replace("'", "''", StringComparison.Ordinal);
+		string name = username.Replace("'", "''", StringComparison.Ordinal);
+		string password = configuration.Password!.Replace("'", "''", StringComparison.Ordinal);
 
 		// Oracle 18 and 21 have no CREATE USER IF NOT EXISTS.
-		var script = $"""
+		string script = $"""
 			SET DEFINE OFF
 			WHENEVER SQLERROR EXIT FAILURE
 			ALTER SESSION SET CONTAINER = {configuration.Database};
@@ -197,7 +198,7 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 		await container.CopyAsync(Encoding.UTF8.GetBytes(script.ReplaceLineEndings("\n")), scriptFilePath, fileMode: Unix.FileMode644, ct: ct)
 			.ConfigureAwait(false);
 
-		_ = await container.ExecAsync(new[] { "/bin/sh", "-c", "exit | sqlplus -SILENT / as sysdba @" + scriptFilePath }, ct)
+		_ = await container.ExecAsync(["/bin/sh", "-c", "exit | sqlplus -SILENT / as sysdba @" + scriptFilePath], ct)
 			.ThrowOnFailure()
 			.ConfigureAwait(false);
 	}

@@ -101,7 +101,7 @@ public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 
 		string port = container.NetworkSettings!.Ports!["80/tcp"][0].HostPort!;
 		// The configured override comes first, as it does for the library's containers.
-		string host = TestcontainersSettings.DockerHostOverride ?? _runtime.GetPublishedPortHost(container);
+		string host = BerthSettings.DockerHostOverride ?? _runtime.GetPublishedPortHost(container);
 		Uri address = new($"http://{host}:{port}/");
 
 		Assert.Contains("nginx", await GetWhenReadyAsync(address), StringComparison.Ordinal);

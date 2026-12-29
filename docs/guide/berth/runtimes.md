@@ -15,7 +15,7 @@ A runtime is one way of running containers.
 The first of these that applies decides:
 
 1. `WithRuntime("<name>")` on the builder of a container, network, volume, image or compose project.
-2. The environment variable `BERTH_RUNTIME`.
+2. The environment variable `GB_BERTH_RUNTIME`.
 3. Probing, which tries the runtimes of the host in order:
 
 | Host | First | Else |
@@ -78,7 +78,7 @@ WSL2; no Docker on Windows. The first command makes a distribution, which takes 
 The distribution is shared by all processes of the user and stays. Remove it with
 `wsl --unregister berth-alpine-3.22.8`.
 
-`BERTH_WSL_ROOTFS` names a local root file system to use instead of the download. It is not checked. If it already
+`GB_BERTH_WSL_ROOTFS` names a local root file system to use instead of the download. It is not checked. If it already
 holds `dockerd`, such as an export of the distribution, nothing is downloaded.
 
 Bind mounts and other host files have to be on a drive with a letter, which the distribution sees under `/mnt`; a
@@ -94,16 +94,20 @@ pipes of Docker Desktop's Windows engine and of the Windows service.
 
 ## Settings
 
-The environment variables and the file `~/.testcontainers.properties` of Testcontainers still apply.
+Settings come from environment variables or from the file `~/.gb-berth.properties`.
 
 | Property | Variable | Effect |
 |---|---|---|
-| `wait.strategy.timeout` | `TESTCONTAINERS_WAIT_STRATEGY_TIMEOUT` | Limit of a wait strategy, one hour by default |
-| `ryuk.disabled` | `TESTCONTAINERS_RYUK_DISABLED` | Turns [cleanup](#cleanup) off |
-| `hub.image.name.prefix` | `TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX` | Takes Docker Hub images from a mirror |
+| `wait.strategy.timeout` | `GB_BERTH_WAIT_STRATEGY_TIMEOUT` | Limit of a wait strategy, one hour by default |
+| `cleanup.disabled` | `GB_BERTH_CLEANUP_DISABLED` | Turns [cleanup](#cleanup) off |
+| `hub.image.name.prefix` | `GB_BERTH_HUB_IMAGE_NAME_PREFIX` | Takes Docker Hub images from a mirror |
 | `docker.host`, `docker.context` | `DOCKER_HOST`, `DOCKER_CONTEXT` | Engine of the `docker` runtime |
 
-The TLS properties, `docker.api.version` and `tc.host` of the file also apply to the `docker` runtime only.
+The TLS properties and `docker.api.version` of the file also apply to the `docker` runtime only.
+
+Every `DOCKER_*` variable can be given as `GB_BERTH_DOCKER_*`, which sets it for Berth alone and wins over the plain
+variable. Docker's own rules then apply: `DOCKER_HOST` wins over `DOCKER_CONTEXT`. `GB_BERTH_DOCKER_SOCKET_OVERRIDE` is
+a setting of Berth and is not translated.
 
 ## Cleanup
 

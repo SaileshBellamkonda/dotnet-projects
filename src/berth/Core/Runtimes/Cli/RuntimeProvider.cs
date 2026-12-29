@@ -17,8 +17,8 @@ internal static class RuntimeProvider
 	/// Gets the name of the runtime a resource uses.
 	/// </summary>
 	/// <param name="name">The name the resource was given, or <see langword="null" />.</param>
-	/// <returns>The given name, else that of <c>BERTH_RUNTIME</c>, else the runtime found by probing.</returns>
-	/// <exception cref="InvalidOperationException">Thrown when <c>BERTH_RUNTIME</c> names no runtime, or none works.</exception>
+	/// <returns>The given name, else that of <c>GB_BERTH_RUNTIME</c>, else the runtime found by probing.</returns>
+	/// <exception cref="InvalidOperationException">Thrown when <c>GB_BERTH_RUNTIME</c> names no runtime, or none works.</exception>
 	public static string ResolveName(string? name)
 	{
 		string named = RuntimeRegistry.Default.ResolveName(name, string.Empty, Environment.GetEnvironmentVariable);

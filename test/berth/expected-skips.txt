@@ -4,19 +4,19 @@
 # scripts/pwsh/Test-ExpectedSkips.ps1 fails on a skipped test that has no line for the runtime of the run.
 
 # Skipped on WSL only.
-GoldBull.Berth.Tests.Unit.TestcontainersContainerTest+WithConfiguration.StaticPortBinding | docker | On WSL with the engine in another distribution (Rancher Desktop), a published host port that the test process bound before gets no connection.
+GoldBull.Berth.Tests.Unit.BerthContainerTest+WithConfiguration.StaticPortBinding | docker | On WSL with the engine in another distribution (Rancher Desktop), a published host port that the test process bound before gets no connection.
 
 # Skipped when the engine runs no Windows containers.
 GoldBull.Berth.Tests.WindowsContainerTest+UntilCommandIsCompleted.ContainerIsRunning | docker | Docker Windows engine is not available.
 GoldBull.Berth.Tests.WindowsContainerTest+UntilInternalTcpPortIsAvailable.ContainerIsRunning | docker | Docker Windows engine is not available.
 GoldBull.Berth.Tests.WindowsContainerTest+UntilExternalTcpPortIsAvailable.ContainerIsRunning | docker | Docker Windows engine is not available.
 
-# Skipped when the resource reaper is turned off (TESTCONTAINERS_RYUK_DISABLED or ryuk.disabled).
+# Skipped when cleanup is turned off (GB_BERTH_CLEANUP_DISABLED or cleanup.disabled).
 GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+ContainerBuilderTest.EnabledCleanUpThrowsException | docker | WithCleanUp(true) asks for nothing.
 GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+NetworkBuilderTest.EnabledCleanUpThrowsException | docker | WithCleanUp(true) asks for nothing.
 GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+VolumeBuilderTest.EnabledCleanUpThrowsException | docker | WithCleanUp(true) asks for nothing.
 
-# Skipped when a Docker host or context is set in ~/.testcontainers.properties.
+# Skipped when a Docker host or context is set in ~/.gb-berth.properties.
 GoldBull.Berth.Tests.Unit.DockerConfigTests+DockerContextConfigurationTests.ReturnsActiveEndpointWhenDockerContextIsUnset | docker | The Docker CLI does not know about the properties file.
 
 # Skipped on Windows only.
@@ -39,7 +39,7 @@ GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.MountsBuildSecret | wslc | 
 GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.MountsBuildSecretFromFile | wslc | The test mounts the engine socket, which wslc cannot do.
 GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.RemovesDockerCliContainerWhenCleanUpIsDisabled | wslc | The test mounts the engine socket, which wslc cannot do.
 GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.ThrowsWhenBuildFails | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.Unit.TestcontainersContainerTest+WithConfiguration.MacAddress | wslc | wslc cannot set a MAC address.
+GoldBull.Berth.Tests.Unit.BerthContainerTest+WithConfiguration.MacAddress | wslc | wslc cannot set a MAC address.
 GoldBull.Berth.Tests.Unit.ImageFromDockerfileTest.BuildsImageForPlatform | wslc | wslc builds for the platform of its host only.
 GoldBull.Berth.Tests.WindowsContainerTest+UntilCommandIsCompleted.ContainerIsRunning | wslc | wslc runs no Windows containers.
 GoldBull.Berth.Tests.WindowsContainerTest+UntilExternalTcpPortIsAvailable.ContainerIsRunning | wslc | wslc runs no Windows containers.
@@ -83,7 +83,7 @@ GoldBull.Berth.Tests.ComposeContainerServiceNotFoundTest.ThrowsWhenWaitStrategyR
 GoldBull.Berth.Tests.ComposeContainerTest.EstablishesConnectionToExposedService | nerdctl | nerdctl has no network aliases.
 GoldBull.Berth.Tests.ComposeContainerTest.ReturnsServiceContainer | nerdctl | nerdctl has no network aliases.
 GoldBull.Berth.Tests.ComposeContainerWaitingForTest.WaitsForServiceWithoutExposedPort | nerdctl | nerdctl has no network aliases.
-GoldBull.Berth.Tests.Unit.TestcontainersNetworkTest.PingContainer | nerdctl | nerdctl has no network aliases.
+GoldBull.Berth.Tests.Unit.BerthNetworkTest.PingContainer | nerdctl | nerdctl has no network aliases.
 GoldBull.Berth.Tests.SocatContainerTest.RequestTargetContainer(containerPort: 8080) | nerdctl | nerdctl has no network aliases.
 GoldBull.Berth.Tests.SocatContainerTest.RequestTargetContainer(containerPort: 8081) | nerdctl | nerdctl has no network aliases.
 GoldBull.Berth.Tests.NetworkConnectTest.ConnectsRunningContainerToExistingNetworks | nerdctl | nerdctl cannot connect a running container to a network.

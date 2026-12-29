@@ -135,7 +135,7 @@ public sealed class WslcContainerCommandsTest
 	public async Task InspectReadsAutoRemovalFromTheLabel()
 	{
 		string recorded = Recorded.Text("inspect-exited.json");
-		string labelled = recorded.Replace("\"Labels\": {}", "\"Labels\": { \"org.testcontainers.auto-remove\": \"true\" }", StringComparison.Ordinal);
+		string labelled = recorded.Replace("\"Labels\": {}", "\"Labels\": { \"gb.berth.auto-remove\": \"true\" }", StringComparison.Ordinal);
 		FakeCliRunner runner = new(FakeCliRunner.Success(recorded), FakeCliRunner.Success(labelled));
 		IRuntimeContainerOperations containers = new WslcRuntime(runner).Containers;
 

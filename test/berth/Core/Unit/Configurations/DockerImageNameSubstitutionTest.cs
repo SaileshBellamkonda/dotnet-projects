@@ -40,8 +40,8 @@ public static class DockerImageNameSubstitutionTest
 
 		private static void Reset()
 		{
-			TestcontainersSettings.HubImageNamePrefix = string.Empty;
-			TestcontainersSettings.ImageNameSubstitution = null;
+			BerthSettings.HubImageNamePrefix = string.Empty;
+			BerthSettings.ImageNameSubstitution = null;
 		}
 	}
 
@@ -52,7 +52,7 @@ public static class DockerImageNameSubstitutionTest
 		public void SubstitutesImageNameForStringConfiguration()
 		{
 			// Given
-			TestcontainersSettings.ImageNameSubstitution = image => new DockerImage("my.proxy.com/mirror/" + image.FullName);
+			BerthSettings.ImageNameSubstitution = image => new DockerImage("my.proxy.com/mirror/" + image.FullName);
 
 			// When
 			IContainer container = new ContainerBuilder("bar:1.0.0")
@@ -66,7 +66,7 @@ public static class DockerImageNameSubstitutionTest
 		public void SubstitutesImageNameForObjectConfiguration()
 		{
 			// Given
-			TestcontainersSettings.ImageNameSubstitution = image => new DockerImage("my.proxy.com/mirror/" + image.FullName);
+			BerthSettings.ImageNameSubstitution = image => new DockerImage("my.proxy.com/mirror/" + image.FullName);
 
 			IImage image = new DockerImage("bar:1.0.0");
 
@@ -82,8 +82,8 @@ public static class DockerImageNameSubstitutionTest
 		public void SubstitutesImageNameBeforeHubImageNamePrefix()
 		{
 			// Given
-			TestcontainersSettings.HubImageNamePrefix = "my.proxy.com";
-			TestcontainersSettings.ImageNameSubstitution = image => new DockerImage("registry.azurecr.io/" + image.FullName);
+			BerthSettings.HubImageNamePrefix = "my.proxy.com";
+			BerthSettings.ImageNameSubstitution = image => new DockerImage("registry.azurecr.io/" + image.FullName);
 
 			// When
 			IContainer container = new ContainerBuilder("bar:1.0.0")
@@ -97,7 +97,7 @@ public static class DockerImageNameSubstitutionTest
 		public void KeepsOriginalImageWhenSubstitutionReturnsNull()
 		{
 			// Given
-			TestcontainersSettings.ImageNameSubstitution = _ => null!;
+			BerthSettings.ImageNameSubstitution = _ => null!;
 
 			// When
 			IContainer container = new ContainerBuilder("bar:1.0.0")
@@ -132,7 +132,7 @@ public static class DockerImageNameSubstitutionTest
 		public void PrependForStringConfiguration(string hubImageNamePrefix, string imageName, string expectedFullName)
 		{
 			// Given
-			TestcontainersSettings.HubImageNamePrefix = hubImageNamePrefix;
+			BerthSettings.HubImageNamePrefix = hubImageNamePrefix;
 
 			// When
 			IContainer container = new ContainerBuilder(imageName)
@@ -147,7 +147,7 @@ public static class DockerImageNameSubstitutionTest
 		public void PrependForObjectConfiguration(string hubImageNamePrefix, string imageName, string expectedFullName)
 		{
 			// Given
-			TestcontainersSettings.HubImageNamePrefix = hubImageNamePrefix;
+			BerthSettings.HubImageNamePrefix = hubImageNamePrefix;
 
 			IImage image = new DockerImage(imageName);
 

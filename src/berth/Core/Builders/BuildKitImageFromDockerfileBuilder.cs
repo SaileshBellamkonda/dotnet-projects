@@ -29,7 +29,7 @@ namespace GoldBull.Berth.Builders;
 ///     .WithImageBuildPolicy(PullPolicy.Always)
 ///     .WithDockerfile("Dockerfile")
 ///     .WithDockerfileDirectory(Directory.GetCurrentDirectory())
-///     .WithName(new DockerImage("localhost/testcontainers", Guid.NewGuid().ToString("D"), string.Empty))
+///     .WithName(new DockerImage("localhost/gb-berth", Guid.NewGuid().ToString("D"), string.Empty))
 ///     .Build();
 ///   </code>
 /// </example>
@@ -229,7 +229,7 @@ public sealed class BuildKitImageFromDockerfileBuilder : AbstractBuilder<BuildKi
 	/// <inheritdoc />
 	protected override BuildKitImageFromDockerfileBuilder Init()
 	{
-		return base.Init().WithImageBuildPolicy(PullPolicy.Always).WithDockerfile("Dockerfile").WithDockerfileDirectory(Directory.GetCurrentDirectory()).WithName(new DockerImage(string.Join("/", "localhost", "testcontainers", Guid.NewGuid().ToString("D"))));
+		return base.Init().WithImageBuildPolicy(PullPolicy.Always).WithDockerfile("Dockerfile").WithDockerfileDirectory(Directory.GetCurrentDirectory()).WithName(new DockerImage(string.Join("/", "localhost", "gb-berth", Guid.NewGuid().ToString("D"))));
 	}
 
 	/// <inheritdoc />
@@ -300,7 +300,7 @@ public sealed class BuildKitImageFromDockerfileBuilder : AbstractBuilder<BuildKi
 	/// <returns>The path of the file inside the Docker CLI container.</returns>
 	private static string GetSecretFilePath(string id)
 	{
-		return string.Join("/", string.Empty, "tmp", "testcontainers", "secrets", id);
+		return string.Join("/", string.Empty, "tmp", "gb-berth", "secrets", id);
 	}
 
 	/// <summary>

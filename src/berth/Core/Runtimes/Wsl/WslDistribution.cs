@@ -10,7 +10,7 @@ namespace GoldBull.Berth.Runtimes.Wsl;
 /// checks the signatures of the packages; its version is the one the release of Alpine currently serves.
 /// </para>
 /// <para>
-/// <c>BERTH_WSL_ROOTFS</c> names a local file that is used instead of the download. It is not checked. A root file
+/// <c>GB_BERTH_WSL_ROOTFS</c> names a local file that is used instead of the download. It is not checked. A root file
 /// system that already contains <c>dockerd</c>, such as an export of a distribution made before, is used as it is, and
 /// nothing is downloaded then.
 /// </para>
@@ -20,7 +20,7 @@ internal sealed class WslDistribution
 	/// <summary>
 	/// The variable that names a local root file system.
 	/// </summary>
-	public const string RootfsVariable = "BERTH_WSL_ROOTFS";
+	public const string RootfsVariable = "GB_BERTH_WSL_ROOTFS";
 
 	// Written last, so a distribution that has it is complete.
 	private const string Marker = "/etc/berth-ready";

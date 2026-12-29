@@ -27,7 +27,7 @@ public sealed class WaitUntilContainerIsHealthyTest : IClassFixture<HealthCheckF
 			.ConfigureAwait(true);
 
 		// Then
-		Assert.Equal(TestcontainersHealthStatus.Healthy, container.Health);
+		Assert.Equal(ContainerHealthStatus.Healthy, container.Health);
 	}
 
 	[Fact]
@@ -44,6 +44,6 @@ public sealed class WaitUntilContainerIsHealthyTest : IClassFixture<HealthCheckF
 			.ConfigureAwait(true);
 
 		// Then
-		Assert.Equal(TestcontainersHealthStatus.Unhealthy, container.Health);
+		Assert.Equal(ContainerHealthStatus.Unhealthy, container.Health);
 	}
 }

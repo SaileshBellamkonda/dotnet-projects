@@ -8,7 +8,7 @@ public sealed class ResourcePropertiesTest
 {
 	private static readonly string ResourceIdOrName = Guid.NewGuid().ToString("D");
 
-	private static readonly ITestcontainersClient Client = new TestcontainersClient(RuntimeProvider.Get(null), NullLogger.Instance);
+	private static readonly IBerthClient Client = new BerthClient(RuntimeProvider.Get(null), NullLogger.Instance);
 
 	[Fact]
 	public async Task QueryNotExistingDockerContainerById()
@@ -74,8 +74,8 @@ public sealed class ResourcePropertiesTest
 		Assert.Throws<InvalidOperationException>(() => container.IpAddress);
 		Assert.Throws<InvalidOperationException>(() => container.MacAddress);
 		Assert.Throws<InvalidOperationException>(() => container.GetMappedPublicPort(0));
-		Assert.Equal(TestcontainersStates.Undefined, container.State);
-		Assert.Equal(TestcontainersHealthStatus.Undefined, container.Health);
+		Assert.Equal(ContainerStates.Undefined, container.State);
+		Assert.Equal(ContainerHealthStatus.Undefined, container.Health);
 	}
 
 	[Fact]

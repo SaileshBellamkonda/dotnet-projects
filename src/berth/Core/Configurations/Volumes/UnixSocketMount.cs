@@ -22,7 +22,7 @@ internal readonly struct UnixSocketMount : IMount
 
 		// If the user has overridden the Docker socket path, use the user-specified
 		// path; otherwise, keep the previously determined source.
-		Source = !string.IsNullOrEmpty(TestcontainersSettings.DockerSocketOverride) ? TestcontainersSettings.DockerSocketOverride : source;
+		Source = !string.IsNullOrEmpty(BerthSettings.DockerSocketOverride) ? BerthSettings.DockerSocketOverride : source;
 		Target = DockerSocketFilePath;
 		AccessMode = AccessMode.ReadOnly;
 	}

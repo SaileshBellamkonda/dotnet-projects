@@ -10,7 +10,7 @@ namespace GoldBull.Berth.Configurations;
 public interface IImageFromDockerfileConfiguration : IResourceConfiguration<ImageBuildParameters>
 {
 	/// <summary>
-	/// Gets a value indicating whether Testcontainers removes an existing image or not.
+	/// Gets a value indicating whether Berth removes an existing image or not.
 	/// </summary>
 	bool? DeleteIfExists { get; }
 

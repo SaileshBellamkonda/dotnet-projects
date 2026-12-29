@@ -27,7 +27,7 @@ internal sealed class WindowsRuntime : IContainerRuntime
 	{
 		ArgumentNullException.ThrowIfNull(runner);
 
-		Func<string, string?> read = getEnvironmentVariable ?? Environment.GetEnvironmentVariable;
+		Func<string, string?> read = getEnvironmentVariable ?? DockerVariables.Read;
 
 		_engine = new WindowsEngine(runner, read, probeTimeout ?? TimeSpan.FromSeconds(10));
 		_hostImageTag = new Lazy<string>(() => WindowsHostImage.TagFor(hostVersion ?? Environment.OSVersion.Version));

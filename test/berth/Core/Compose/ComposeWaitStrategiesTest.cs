@@ -3,9 +3,9 @@ namespace GoldBull.Berth.Tests.Compose;
 public sealed class ComposeWaitStrategiesTest
 {
 	[Theory]
-	[InlineData(TestcontainersHealthStatus.Starting, false)]
-	[InlineData(TestcontainersHealthStatus.Healthy, true)]
-	public async Task HealthIsAwaited(TestcontainersHealthStatus health, bool ready)
+	[InlineData(ContainerHealthStatus.Starting, false)]
+	[InlineData(ContainerHealthStatus.Healthy, true)]
+	public async Task HealthIsAwaited(ContainerHealthStatus health, bool ready)
 	{
 		IContainer container = Mock.Of<IContainer>(instance => instance.Health == health);
 
@@ -13,9 +13,9 @@ public sealed class ComposeWaitStrategiesTest
 	}
 
 	[Theory]
-	[InlineData(TestcontainersHealthStatus.Unhealthy)]
-	[InlineData(TestcontainersHealthStatus.None)]
-	public async Task AContainerThatCannotBecomeHealthyFails(TestcontainersHealthStatus health)
+	[InlineData(ContainerHealthStatus.Unhealthy)]
+	[InlineData(ContainerHealthStatus.None)]
+	public async Task AContainerThatCannotBecomeHealthyFails(ContainerHealthStatus health)
 	{
 		IContainer container = Mock.Of<IContainer>(instance => instance.Health == health);
 
@@ -23,9 +23,9 @@ public sealed class ComposeWaitStrategiesTest
 	}
 
 	[Theory]
-	[InlineData(TestcontainersStates.Running, false)]
-	[InlineData(TestcontainersStates.Exited, true)]
-	public async Task TheEndOfAContainerIsAwaited(TestcontainersStates state, bool ready)
+	[InlineData(ContainerStates.Running, false)]
+	[InlineData(ContainerStates.Exited, true)]
+	public async Task TheEndOfAContainerIsAwaited(ContainerStates state, bool ready)
 	{
 		IContainer container = Mock.Of<IContainer>(instance => instance.State == state);
 

@@ -55,7 +55,7 @@ internal sealed class DockerNetworkOperations : RuntimeClient, IDockerNetworkOpe
 
 		if (configuration.Reuse.HasValue && configuration.Reuse.Value)
 		{
-			createParameters.Labels.Add(TestcontainersClient.TestcontainersReuseHashLabel, configuration.GetReuseHash());
+			createParameters.Labels.Add(BerthClient.BerthReuseHashLabel, configuration.GetReuseHash());
 		}
 
 		if (configuration.ParameterModifiers != null)

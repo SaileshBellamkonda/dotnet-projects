@@ -13,7 +13,7 @@ internal static class WslcContainerJson
 	/// <summary>
 	/// The label that records auto-removal, which <c>wslc inspect</c> leaves out.
 	/// </summary>
-	public const string AutoRemoveLabel = TestcontainersClient.TestcontainersLabel + ".auto-remove";
+	public const string AutoRemoveLabel = BerthClient.BerthLabel + ".auto-remove";
 
 	/// <summary>
 	/// Reads one inspected container.

@@ -366,7 +366,7 @@ internal sealed class ComposeDeployment : IAsyncDisposable
 			await container.StartAsync(cancellationToken)
 				.ConfigureAwait(false);
 
-			long exitCode = container.State == TestcontainersStates.Exited
+			long exitCode = container.State == ContainerStates.Exited
 				? await container.GetExitCodeAsync(cancellationToken).ConfigureAwait(false)
 				: 0;
 

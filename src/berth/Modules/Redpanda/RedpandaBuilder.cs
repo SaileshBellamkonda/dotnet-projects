@@ -20,7 +20,7 @@ public sealed class RedpandaBuilder : ContainerBuilder<RedpandaBuilder, Redpanda
 	/// <summary>
 	/// The path of the startup script in the container.
 	/// </summary>
-	public const string StartupScriptFilePath = "/testcontainers.sh";
+	public const string StartupScriptFilePath = "/gb-berth.sh";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="RedpandaBuilder" /> class.

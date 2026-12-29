@@ -21,7 +21,7 @@ internal class ImageFromDockerfileConfiguration : ResourceConfiguration<ImageBui
 	/// <param name="image">The image.</param>
 	/// <param name="imageBuildPolicy">The image build policy. The policy gets null if the engine does not have the image.</param>
 	/// <param name="buildArguments">A list of build arguments.</param>
-	/// <param name="deleteIfExists">A value indicating whether Testcontainers removes an existing image or not.</param>
+	/// <param name="deleteIfExists">A value indicating whether Berth removes an existing image or not.</param>
 	public ImageFromDockerfileConfiguration(
 		string? contextDirectory = null,
 		string? dockerfile = null,

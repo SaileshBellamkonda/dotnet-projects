@@ -248,7 +248,7 @@ public sealed class ComposeDeploymentTest
 					return name == FailingService ? Task.FromException(new InvalidOperationException("unhealthy")) : Task.CompletedTask;
 				});
 			mock.SetupGet(container => container.State)
-				.Returns(() => name == "init" ? TestcontainersStates.Exited : TestcontainersStates.Running);
+				.Returns(() => name == "init" ? ContainerStates.Exited : ContainerStates.Running);
 			mock.Setup(container => container.GetExitCodeAsync(It.IsAny<CancellationToken>()))
 				.ReturnsAsync(() => ExitCode);
 			mock.Setup(container => container.GetLogsAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))

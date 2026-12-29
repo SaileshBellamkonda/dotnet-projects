@@ -20,7 +20,7 @@ public sealed class TypesenseBuilder : ContainerBuilder<TypesenseBuilder, Typese
 	/// <summary>
 	/// The API key that is set when none is set.
 	/// </summary>
-	public const string DefaultApiKey = "testcontainers";
+	public const string DefaultApiKey = "gb-berth";
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="TypesenseBuilder" /> class.

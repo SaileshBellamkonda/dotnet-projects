@@ -7,14 +7,14 @@ namespace GoldBull.Berth.Containers;
 [PublicAPI]
 public class DockerContainer : Resource, IContainer
 {
-	private const TestcontainersStates ContainerHasBeenCreatedStates = TestcontainersStates.Created | TestcontainersStates.Running | TestcontainersStates.Paused | TestcontainersStates.Exited;
+	private const ContainerStates ContainerHasBeenCreatedStates = ContainerStates.Created | ContainerStates.Running | ContainerStates.Paused | ContainerStates.Exited;
 
-	private const TestcontainersHealthStatus ContainerHasHealthCheck = TestcontainersHealthStatus.Starting | TestcontainersHealthStatus.Healthy | TestcontainersHealthStatus.Unhealthy;
+	private const ContainerHealthStatus ContainerHasHealthCheck = ContainerHealthStatus.Starting | ContainerHealthStatus.Healthy | ContainerHealthStatus.Unhealthy;
 
 	private readonly IContainerRuntime _configuredRuntime;
 
 	// Those of the engine of the container, which routing may change when it is created.
-	private TestcontainersClient _client;
+	private BerthClient _client;
 
 	private IContainerRuntime _runtime;
 
@@ -38,7 +38,7 @@ public class DockerContainer : Resource, IContainer
 
 		_configuredRuntime = RuntimeProvider.Get(configuration.Runtime);
 		_runtime = _configuredRuntime;
-		_client = new TestcontainersClient(_runtime, configuration.Logger);
+		_client = new BerthClient(_runtime, configuration.Logger);
 		_configuration = configuration;
 	}
 
@@ -141,9 +141,9 @@ public class DockerContainer : Resource, IContainer
 	{
 		get
 		{
-			if (!string.IsNullOrEmpty(TestcontainersSettings.DockerHostOverride))
+			if (!string.IsNullOrEmpty(BerthSettings.DockerHostOverride))
 			{
-				return TestcontainersSettings.DockerHostOverride;
+				return BerthSettings.DockerHostOverride;
 			}
 
 			return GetEngineHostname(_runtime, Exists() ? _container : null);
@@ -174,49 +174,49 @@ public class DockerContainer : Resource, IContainer
 
 	/// <inheritdoc />
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A status the engine does not report, or that no value matches, reads as undefined.")]
-	public TestcontainersStates State
+	public ContainerStates State
 	{
 		get
 		{
 			if (_container.State == null)
 			{
-				return TestcontainersStates.Undefined;
+				return ContainerStates.Undefined;
 			}
 
 			try
 			{
-				return Enum.Parse<TestcontainersStates>(_container.State.Status!, true);
+				return Enum.Parse<ContainerStates>(_container.State.Status!, true);
 			}
 			catch (Exception)
 			{
-				return TestcontainersStates.Undefined;
+				return ContainerStates.Undefined;
 			}
 		}
 	}
 
 	/// <inheritdoc />
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A status the engine does not report, or that no value matches, reads as undefined.")]
-	public TestcontainersHealthStatus Health
+	public ContainerHealthStatus Health
 	{
 		get
 		{
 			if (_container.State == null)
 			{
-				return TestcontainersHealthStatus.Undefined;
+				return ContainerHealthStatus.Undefined;
 			}
 
 			if (_container.State.Health == null)
 			{
-				return TestcontainersHealthStatus.None;
+				return ContainerHealthStatus.None;
 			}
 
 			try
 			{
-				return Enum.Parse<TestcontainersHealthStatus>(_container.State.Health.Status!, true);
+				return Enum.Parse<ContainerHealthStatus>(_container.State.Health.Status!, true);
 			}
 			catch (Exception)
 			{
-				return TestcontainersHealthStatus.Undefined;
+				return ContainerHealthStatus.Undefined;
 			}
 		}
 	}
@@ -593,7 +593,7 @@ public class DockerContainer : Resource, IContainer
 		if (!ReferenceEquals(runtime, _runtime))
 		{
 			_runtime = runtime;
-			_client = new TestcontainersClient(runtime, Logger);
+			_client = new BerthClient(runtime, Logger);
 		}
 
 		var resources = _configuration.Networks.OfType<IEngineLocalResource>()
@@ -1019,7 +1019,7 @@ public class DockerContainer : Resource, IContainer
 	/// <exception cref="ContainerNotRunningException">The container exited unexpectedly.</exception>
 	private async Task ThrowIfContainerNotRunningAsync(WaitStrategyMode waitStrategyMode, [CanBeNull] Exception? innerException = null)
 	{
-		if (innerException == null && (TestcontainersStates.Exited != State || WaitStrategyMode.Running != waitStrategyMode))
+		if (innerException == null && (ContainerStates.Exited != State || WaitStrategyMode.Running != waitStrategyMode))
 		{
 			return;
 		}
@@ -1040,7 +1040,7 @@ public class DockerContainer : Resource, IContainer
 		_container = await _client.Container.ByIdAsync(_container.ID!, ct)
 			.ConfigureAwait(false);
 
-		if (TestcontainersStates.Exited != State)
+		if (ContainerStates.Exited != State)
 		{
 			return;
 		}

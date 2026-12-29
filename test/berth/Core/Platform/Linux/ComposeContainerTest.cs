@@ -74,7 +74,7 @@ public sealed class ComposeContainerTest : IAsyncLifetime
 		var mappedPublicPort = serviceContainer.GetMappedPublicPort(ServicePort);
 
 		// Then
-		Assert.Equal(TestcontainersStates.Running, serviceContainer.State);
+		Assert.Equal(ContainerStates.Running, serviceContainer.State);
 		Assert.Equal(_composeContainer.GetServicePort(ServiceName, ServicePort), mappedPublicPort);
 	}
 }
@@ -229,7 +229,7 @@ public sealed class ComposeContainerServiceNameWithInstanceSuffixTest : IAsyncLi
 		var state = serviceContainer.State;
 
 		// Then
-		Assert.Equal(TestcontainersStates.Running, state);
+		Assert.Equal(ContainerStates.Running, state);
 	}
 }
 
@@ -401,8 +401,8 @@ public sealed class ComposeContainerExitedServiceTest
 			.ConfigureAwait(true);
 
 		// Then
-		Assert.Equal(TestcontainersStates.Exited, composeContainer.GetServiceContainer("migration").State);
-		Assert.Equal(TestcontainersStates.Running, composeContainer.GetServiceContainer("app").State);
+		Assert.Equal(ContainerStates.Exited, composeContainer.GetServiceContainer("migration").State);
+		Assert.Equal(ContainerStates.Running, composeContainer.GetServiceContainer("app").State);
 	}
 
 	[Fact]
@@ -549,6 +549,6 @@ public sealed class ComposeContainerPathSeparatorTest : IAsyncLifetime
 		var state = serviceContainer.State;
 
 		// Then
-		Assert.Equal(TestcontainersStates.Running, state);
+		Assert.Equal(ContainerStates.Running, state);
 	}
 }

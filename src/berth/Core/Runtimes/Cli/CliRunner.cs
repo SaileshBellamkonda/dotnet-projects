@@ -161,6 +161,9 @@ internal sealed class CliRunner(string? temporaryFolder = null) : ICliRunner
 			startInfo.ArgumentList.Add(argument);
 		}
 
+		// The variables of the command come after, so they win.
+		DockerVariables.Translate(startInfo.Environment);
+
 		foreach ((string name, string value) in command.Environment ?? new Dictionary<string, string>())
 		{
 			startInfo.Environment[name] = value;

@@ -4,13 +4,13 @@
 namespace GoldBull.Berth.Configurations;
 
 /// <summary>
-/// Excludes the port-forwarding extra host entry (host.testcontainers.internal)
+/// Excludes the port-forwarding extra host entry (host.gb-berth.internal)
 /// from the reuse hash, its IP changes every test session, which would otherwise
 /// make identical configurations appear different.
 /// </summary>
 internal sealed class JsonIgnoreRuntimeExtraHosts : JsonConverter<IEnumerable<string>>
 {
-	private const string PortForwardingHostEntry = "host.testcontainers.internal:";
+	private const string PortForwardingHostEntry = "host.gb-berth.internal:";
 
 	public override IEnumerable<string>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
 	{

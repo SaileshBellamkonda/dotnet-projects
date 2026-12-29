@@ -48,19 +48,19 @@ public class WaitStrategy : IWaitStrategy
 	/// Gets the number of retries.
 	/// </summary>
 	public ushort Retries { get; private set; }
-		= TestcontainersSettings.WaitStrategyRetries ?? 0;
+		= BerthSettings.WaitStrategyRetries ?? 0;
 
 	/// <summary>
 	/// Gets the interval between retries.
 	/// </summary>
 	public TimeSpan Interval { get; private set; }
-		= TestcontainersSettings.WaitStrategyInterval ?? TimeSpan.FromSeconds(1);
+		= BerthSettings.WaitStrategyInterval ?? TimeSpan.FromSeconds(1);
 
 	/// <summary>
 	/// Gets the timeout.
 	/// </summary>
 	public TimeSpan Timeout { get; private set; }
-		= TestcontainersSettings.WaitStrategyTimeout ?? TimeSpan.FromHours(1);
+		= BerthSettings.WaitStrategyTimeout ?? TimeSpan.FromHours(1);
 
 	/// <inheritdoc />
 	public IWaitStrategy WithMode(WaitStrategyMode mode)

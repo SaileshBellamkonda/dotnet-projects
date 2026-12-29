@@ -97,13 +97,13 @@ public abstract class PortForwardingTest : IAsyncLifetime
 			_tcpListener.Start();
 		}
 
-		public static string Host => "host.testcontainers.internal";
+		public static string Host => "host.gb-berth.internal";
 
 		public ushort Port => Convert.ToUInt16(((IPEndPoint)_tcpListener.LocalEndpoint).Port);
 
 		public async ValueTask InitializeAsync()
 		{
-			await Task.WhenAny(TestcontainersSettings.ExposeHostPortsAsync(Port), AcceptSocketAsync())
+			await Task.WhenAny(BerthSettings.ExposeHostPortsAsync(Port), AcceptSocketAsync())
 				.ConfigureAwait(false);
 		}
 
@@ -132,7 +132,7 @@ public abstract class PortForwardingTest : IAsyncLifetime
 	{
 		public Task<bool> UntilAsync(IContainer container)
 		{
-			return Task.FromResult(TestcontainersStates.Exited.Equals(container.State));
+			return Task.FromResult(ContainerStates.Exited.Equals(container.State));
 		}
 	}
 }
@@ -148,11 +148,11 @@ public sealed class PortForwardingDuplicateHostPortTest
 		// Given
 		const ushort port = 8080;
 
-		await TestcontainersSettings.ExposeHostPortsAsync(port, TestContext.Current.CancellationToken)
+		await BerthSettings.ExposeHostPortsAsync(port, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// When
-		var exception = await Record.ExceptionAsync(() => TestcontainersSettings.ExposeHostPortsAsync(port, TestContext.Current.CancellationToken))
+		var exception = await Record.ExceptionAsync(() => BerthSettings.ExposeHostPortsAsync(port, TestContext.Current.CancellationToken))
 			.ConfigureAwait(true);
 
 		// Then

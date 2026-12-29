@@ -137,12 +137,12 @@ public interface IContainer : IConnectionStringProvider, IAsyncDisposable
 	/// <summary>
 	/// Gets the container state.
 	/// </summary>
-	TestcontainersStates State { get; }
+	ContainerStates State { get; }
 
 	/// <summary>
 	/// Gets the container health status.
 	/// </summary>
-	TestcontainersHealthStatus Health { get; }
+	ContainerHealthStatus Health { get; }
 
 	/// <summary>
 	/// Gets the container health check failing streak.
@@ -210,7 +210,7 @@ public interface IContainer : IConnectionStringProvider, IAsyncDisposable
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the container has been started.</returns>
 	/// <exception cref="OperationCanceledException">Thrown when a Docker API call gets canceled.</exception>
-	/// <exception cref="TaskCanceledException">Thrown when a Testcontainers task gets canceled.</exception>
+	/// <exception cref="TaskCanceledException">Thrown when a Berth task gets canceled.</exception>
 	/// <exception cref="TimeoutException">Thrown when the wait strategy timeout expires.</exception>
 	Task StartAsync(CancellationToken ct = default);
 
@@ -220,7 +220,7 @@ public interface IContainer : IConnectionStringProvider, IAsyncDisposable
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the container has been stopped.</returns>
 	/// <exception cref="OperationCanceledException">Thrown when a Docker API call gets canceled.</exception>
-	/// <exception cref="TaskCanceledException">Thrown when a Testcontainers task gets canceled.</exception>
+	/// <exception cref="TaskCanceledException">Thrown when a Berth task gets canceled.</exception>
 	Task StopAsync(CancellationToken ct = default);
 
 	/// <summary>
@@ -229,7 +229,7 @@ public interface IContainer : IConnectionStringProvider, IAsyncDisposable
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the container has been paused.</returns>
 	/// <exception cref="OperationCanceledException">Thrown when a Docker API call gets canceled.</exception>
-	/// <exception cref="TaskCanceledException">Thrown when a Testcontainers task gets canceled.</exception>
+	/// <exception cref="TaskCanceledException">Thrown when a Berth task gets canceled.</exception>
 	Task PauseAsync(CancellationToken ct = default);
 
 	/// <summary>
@@ -238,7 +238,7 @@ public interface IContainer : IConnectionStringProvider, IAsyncDisposable
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the container has been unpaused.</returns>
 	/// <exception cref="OperationCanceledException">Thrown when a Docker API call gets canceled.</exception>
-	/// <exception cref="TaskCanceledException">Thrown when a Testcontainers task gets canceled.</exception>
+	/// <exception cref="TaskCanceledException">Thrown when a Berth task gets canceled.</exception>
 	Task UnpauseAsync(CancellationToken ct = default);
 
 	/// <summary>
@@ -249,7 +249,7 @@ public interface IContainer : IConnectionStringProvider, IAsyncDisposable
 	/// <returns>Task that completes when the container has been connected to the network.</returns>
 	/// <exception cref="InvalidOperationException">Container has not been created.</exception>
 	/// <exception cref="OperationCanceledException">Thrown when a Docker API call gets canceled.</exception>
-	/// <exception cref="TaskCanceledException">Thrown when a Testcontainers task gets canceled.</exception>
+	/// <exception cref="TaskCanceledException">Thrown when a Berth task gets canceled.</exception>
 	Task ConnectAsync(string network, CancellationToken ct = default);
 
 	/// <summary>
@@ -260,7 +260,7 @@ public interface IContainer : IConnectionStringProvider, IAsyncDisposable
 	/// <returns>Task that completes when the container has been connected to the network.</returns>
 	/// <exception cref="InvalidOperationException">Container has not been created.</exception>
 	/// <exception cref="OperationCanceledException">Thrown when a Docker API call gets canceled.</exception>
-	/// <exception cref="TaskCanceledException">Thrown when a Testcontainers task gets canceled.</exception>
+	/// <exception cref="TaskCanceledException">Thrown when a Berth task gets canceled.</exception>
 	Task ConnectAsync(INetwork network, CancellationToken ct = default);
 
 	/// <summary>

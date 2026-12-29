@@ -3,7 +3,7 @@
 
 namespace GoldBull.Berth.Tests.Unit;
 
-public sealed class TestcontainersVolumeTest : IClassFixture<VolumeFixture>, IAsyncLifetime
+public sealed class BerthVolumeTest : IClassFixture<VolumeFixture>, IAsyncLifetime
 {
 	private const string Destination = "/tmp/";
 
@@ -13,21 +13,21 @@ public sealed class TestcontainersVolumeTest : IClassFixture<VolumeFixture>, IAs
 
 	private readonly IContainer _testcontainer2;
 
-	public TestcontainersVolumeTest(VolumeFixture volumeFixture)
+	public BerthVolumeTest(VolumeFixture volumeFixture)
 	{
 		ArgumentNullException.ThrowIfNull(volumeFixture);
 
-		var testcontainersBuilder = new ContainerBuilder(CommonImages.Alpine)
+		var berthBuilder = new ContainerBuilder(CommonImages.Alpine)
 			.WithEntrypoint("/bin/sh", "-c")
 			.WithCommand("touch /tmp/$(uname -n) && tail -f /dev/null")
 			.WithVolumeMount(volumeFixture.Volume.Name, Destination)
 			.WithTmpfsMount(TmpfsDestination);
 
-		_testcontainer1 = testcontainersBuilder
+		_testcontainer1 = berthBuilder
 			.WithHostname(nameof(_testcontainer1))
 			.Build();
 
-		_testcontainer2 = testcontainersBuilder
+		_testcontainer2 = berthBuilder
 			.WithHostname(nameof(_testcontainer2))
 			.Build();
 	}

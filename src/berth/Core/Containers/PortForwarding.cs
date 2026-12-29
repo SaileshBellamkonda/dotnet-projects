@@ -118,7 +118,7 @@ internal sealed class PortForwardingContainer : DockerContainer
 		{
 			// The port forwarding container only works in conjunction with the Docker host
 			// auto-discovery. It does not support configuring individual Docker hosts. If
-			// Testcontainers cannot detect a Docker host configuration, do not create an
+			// Berth cannot detect a Docker host configuration, do not create an
 			// instance of the port forwarding container. To improve the user experience, it
 			// is preferable to stop supporting `WithRuntime(string)` and instead rely
 			// on the environment variables or the properties file custom configurations.

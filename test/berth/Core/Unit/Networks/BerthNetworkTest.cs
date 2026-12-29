@@ -3,7 +3,7 @@
 
 namespace GoldBull.Berth.Tests.Unit;
 
-public sealed class TestcontainersNetworkTest : IClassFixture<NetworkFixture>, IAsyncLifetime
+public sealed class BerthNetworkTest : IClassFixture<NetworkFixture>, IAsyncLifetime
 {
 	private const string AliasSuffix = "-alias";
 
@@ -11,7 +11,7 @@ public sealed class TestcontainersNetworkTest : IClassFixture<NetworkFixture>, I
 
 	private readonly IContainer _container2;
 
-	public TestcontainersNetworkTest(NetworkFixture networkFixture)
+	public BerthNetworkTest(NetworkFixture networkFixture)
 	{
 		ArgumentNullException.ThrowIfNull(networkFixture);
 

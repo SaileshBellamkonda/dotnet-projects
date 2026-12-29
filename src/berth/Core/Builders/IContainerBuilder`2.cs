@@ -162,7 +162,6 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// with <see cref="OverwriteEnumerable{T}" />.
 	///
 	/// For more information and examples, see
-	/// <seealso href="https://dotnet.testcontainers.org/api/create_docker_container/#composing-command-arguments">Composing command arguments</seealso>.
 	/// </remarks>
 	/// <param name="command">A list of commands, "executable", "param1", "param2" or "param1", "param2".</param>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
@@ -180,7 +179,6 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// overwrite or replace an already pre-configured command.
 	///
 	/// For more information and examples, see
-	/// <seealso href="https://dotnet.testcontainers.org/api/create_docker_container/#composing-command-arguments">Composing command arguments</seealso>.
 	/// </remarks>
 	/// <param name="command">A list of commands, "executable", "param1", "param2" or "param1", "param2".</param>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
@@ -225,7 +223,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// Binds the container port to a random host port.
 	/// </summary>
 	/// <param name="port">The container port.</param>
-	/// <param name="assignRandomHostPort">Determines whether Testcontainers assigns a random host port or not.</param>
+	/// <param name="assignRandomHostPort">Determines whether Berth assigns a random host port or not.</param>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 	[PublicAPI]
 	TBuilderEntity WithPortBinding(int port, bool assignRandomHostPort = false);
@@ -243,7 +241,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// Binds the container port to a random host port.
 	/// </summary>
 	/// <param name="port">The container port.</param>
-	/// <param name="assignRandomHostPort">Determines whether Testcontainers assigns a random host port or not.</param>
+	/// <param name="assignRandomHostPort">Determines whether Berth assigns a random host port or not.</param>
 	/// <remarks>Append /tcp|udp|sctp to <paramref name="port" /> to change the protocol e.g. "53/udp".</remarks>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 	[PublicAPI]
@@ -623,7 +621,7 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	/// Cleans up the container after it exits.
 	/// </summary>
 	/// <remarks>
-	/// It is recommended to rely on the Resource Reaper to clean up resources: https://dotnet.testcontainers.org/api/resource_reaper/.
+	/// It is recommended to leave the removal of resources to the cleanup of the test session.
 	/// </remarks>
 	/// <param name="autoRemove">Determines whether Docker removes the container after it exits or not.</param>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>

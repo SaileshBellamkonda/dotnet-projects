@@ -54,10 +54,10 @@ public sealed class WebDriverContainer : DockerContainer
 	public async Task ExportVideoAsync(string target, CancellationToken ct = default)
 	{
 		Guard.Argument(_ffmpegContainer.State, nameof(_ffmpegContainer.State))
-			.ThrowIf(argument => TestcontainersStates.Undefined.Equals(argument.Value), _ => new InvalidOperationException("Could not export video. Please enable the video recording first."));
+			.ThrowIf(argument => ContainerStates.Undefined.Equals(argument.Value), _ => new InvalidOperationException("Could not export video. Please enable the video recording first."));
 
 		Guard.Argument(_ffmpegContainer.State, nameof(_ffmpegContainer.State))
-			.ThrowIf(argument => !TestcontainersStates.Exited.Equals(argument.Value), _ => new InvalidOperationException("Could not export video. Please stop the WebDriver container first."));
+			.ThrowIf(argument => !ContainerStates.Exited.Equals(argument.Value), _ => new InvalidOperationException("Could not export video. Please stop the WebDriver container first."));
 
 		var bytes = await _ffmpegContainer.ReadFileAsync(WebDriverBuilder.VideoFilePath, ct)
 			.ConfigureAwait(false);

@@ -38,7 +38,7 @@ public sealed class ImageFromDockerfileTest : IDisposable
 			new DockerImage("mcr.microsoft.com/dotnet/sdk:8.0.414"),
 		};
 
-		IImage image = new DockerImage("localhost/testcontainers", Guid.NewGuid().ToString("D"), string.Empty);
+		IImage image = new DockerImage("localhost/gb-berth", Guid.NewGuid().ToString("D"), string.Empty);
 
 		// The Dockerfile does not contain a default value.
 		var buildArguments = new Dictionary<string, string>();
@@ -75,7 +75,7 @@ public sealed class ImageFromDockerfileTest : IDisposable
 			new DockerImage("mcr.microsoft.com/dotnet/sdk:8.0.414", targetPlatform),
 		};
 
-		IImage image = new DockerImage("localhost/testcontainers", Guid.NewGuid().ToString("D"), string.Empty);
+		IImage image = new DockerImage("localhost/gb-berth", Guid.NewGuid().ToString("D"), string.Empty);
 
 		// The Dockerfile does not contain a default value.
 		var buildArguments = new Dictionary<string, string>();
@@ -94,7 +94,7 @@ public sealed class ImageFromDockerfileTest : IDisposable
 	public async Task DockerfileArchiveTar()
 	{
 		// Given
-		IImage image = new DockerImage("localhost/testcontainers", Guid.NewGuid().ToString("D"), string.Empty);
+		IImage image = new DockerImage("localhost/gb-berth", Guid.NewGuid().ToString("D"), string.Empty);
 
 		var expected = new SortedSet<string> { ".dockerignore", "Dockerfile", "setup/setup.sh" };
 
@@ -127,7 +127,7 @@ public sealed class ImageFromDockerfileTest : IDisposable
 	public async Task DockerfileArchiveTarCreatesUniqueFile()
 	{
 		// Given
-		IImage image = new DockerImage("localhost/testcontainers", Guid.NewGuid().ToString("D"), string.Empty);
+		IImage image = new DockerImage("localhost/gb-berth", Guid.NewGuid().ToString("D"), string.Empty);
 
 		var buildArguments = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>());
 
@@ -155,7 +155,7 @@ public sealed class ImageFromDockerfileTest : IDisposable
 		// This test ensures Dockerfiles in subdirectories are copied to the right paths
 		// in the tarball, instead of ending up at the root directory:
 		// https://github.com/testcontainers/testcontainers-dotnet/issues/1557.
-		IImage image = new DockerImage("localhost/testcontainers", Guid.NewGuid().ToString("D"), string.Empty);
+		IImage image = new DockerImage("localhost/gb-berth", Guid.NewGuid().ToString("D"), string.Empty);
 
 		var actual = new SortedSet<string>();
 
@@ -249,9 +249,9 @@ public sealed class ImageFromDockerfileTest : IDisposable
 	public async Task BuildsDockerAlpineImage(string dockerfile)
 	{
 		// Given
-		IImage tag1 = new DockerImage(new DockerImage(string.Join("/", "localhost", "testcontainers", Guid.NewGuid().ToString("D"))));
+		IImage tag1 = new DockerImage(new DockerImage(string.Join("/", "localhost", "gb-berth", Guid.NewGuid().ToString("D"))));
 
-		IImage tag2 = new DockerImage(new DockerImage(string.Join("/", "localhost", "testcontainers", Guid.NewGuid().ToString("D"))));
+		IImage tag2 = new DockerImage(new DockerImage(string.Join("/", "localhost", "gb-berth", Guid.NewGuid().ToString("D"))));
 
 		var imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
 			.WithName(tag1)

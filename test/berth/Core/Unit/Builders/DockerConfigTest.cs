@@ -155,7 +155,7 @@ public static class DockerConfigTests
 			[CallerLineNumber] int sourceLineNumber = -1)
 			: base(sourceFilePath, sourceLineNumber)
 		{
-			const string reason = "The Docker CLI doesn't know about ~/.testcontainers.properties file.";
+			const string reason = "The Docker CLI doesn't know about ~/.gb-berth.properties file.";
 			var dockerHost = PropertiesFileConfiguration.Instance.GetDockerHost();
 			var dockerContext = PropertiesFileConfiguration.Instance.GetDockerContext();
 			Skip = dockerHost != null || dockerContext != null ? reason : null;

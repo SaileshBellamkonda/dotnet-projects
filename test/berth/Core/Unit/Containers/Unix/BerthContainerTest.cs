@@ -6,7 +6,7 @@ namespace GoldBull.Berth.Tests.Unit;
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
 [SuppressMessage("Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Inline expected values keep each test readable.")]
-public static class TestcontainersContainerTest
+public static class BerthContainerTest
 {
 	public sealed class WithConfiguration
 	{
@@ -432,7 +432,7 @@ public static class TestcontainersContainerTest
 				.ConfigureAwait(true);
 
 			// Then
-			Assert.Equal(TestcontainersStates.Undefined, container.State);
+			Assert.Equal(ContainerStates.Undefined, container.State);
 		}
 
 		// The rows give the engine that a builder used to name; the runtime now takes it from DOCKER_HOST.

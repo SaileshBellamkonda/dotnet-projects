@@ -18,9 +18,9 @@ public abstract partial class ClickHouseContainerTest(ClickHouseContainerTest.Cl
 		connection.Open();
 
 		// The driver opens a connection without calling the server, so only a query proves the connection string.
-		using var command = connection.CreateCommand();
+		using DbCommand command = connection.CreateCommand();
 		command.CommandText = "SELECT 1";
-		var actual = command.ExecuteScalar();
+		object? actual = command.ExecuteScalar();
 
 		// Then
 		Assert.Equal(ConnectionState.Open, connection.State);

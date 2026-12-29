@@ -127,7 +127,7 @@ public sealed class WslDistributionTest : IDisposable
 		FakeWsl wsl = new() { RootfsHasDocker = true };
 		string local = Path.Combine(_folder.FullName, "export.tar");
 		await File.WriteAllTextAsync(local, "export", TestContext.Current.CancellationToken);
-		_variables["BERTH_WSL_ROOTFS"] = local;
+		_variables["GB_BERTH_WSL_ROOTFS"] = local;
 
 		await Distribution(wsl).EnsureStartedAsync(TestContext.Current.CancellationToken);
 
@@ -143,11 +143,11 @@ public sealed class WslDistributionTest : IDisposable
 	[Fact]
 	public async Task MissingLocalSourceFails()
 	{
-		_variables["BERTH_WSL_ROOTFS"] = Path.Combine(_folder.FullName, "absent.tar");
+		_variables["GB_BERTH_WSL_ROOTFS"] = Path.Combine(_folder.FullName, "absent.tar");
 
 		InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(() => Distribution(new FakeWsl()).EnsureStartedAsync(TestContext.Current.CancellationToken));
 
-		Assert.Contains("BERTH_WSL_ROOTFS", exception.Message, StringComparison.Ordinal);
+		Assert.Contains("GB_BERTH_WSL_ROOTFS", exception.Message, StringComparison.Ordinal);
 	}
 
 	/// <summary>

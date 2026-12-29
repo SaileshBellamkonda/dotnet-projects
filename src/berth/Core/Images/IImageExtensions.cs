@@ -18,7 +18,7 @@ internal static class IImageExtensions
 	/// </returns>
 	public static IImage ApplyImageNameSubstitution(this IImage image)
 	{
-		var substitution = TestcontainersSettings.ImageNameSubstitution;
+		var substitution = BerthSettings.ImageNameSubstitution;
 		var substitute = substitution == null ? image : substitution(image) ?? image;
 		return substitute.ApplyHubImageNamePrefix();
 	}
@@ -33,7 +33,7 @@ internal static class IImageExtensions
 	/// </returns>
 	public static IImage ApplyHubImageNamePrefix(this IImage image)
 	{
-		if (string.IsNullOrEmpty(TestcontainersSettings.HubImageNamePrefix))
+		if (string.IsNullOrEmpty(BerthSettings.HubImageNamePrefix))
 		{
 			return image;
 		}
@@ -43,6 +43,6 @@ internal static class IImageExtensions
 			return image;
 		}
 
-		return new DockerImage(image.Repository, image.Registry, image.Tag, image.Digest, image.Platform, TestcontainersSettings.HubImageNamePrefix);
+		return new DockerImage(image.Repository, image.Registry, image.Tag, image.Digest, image.Platform, BerthSettings.HubImageNamePrefix);
 	}
 }

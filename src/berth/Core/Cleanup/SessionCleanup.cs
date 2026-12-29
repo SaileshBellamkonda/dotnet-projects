@@ -14,14 +14,14 @@ internal static partial class SessionCleanup
 	/// <summary>
 	/// Prepares the cleanup of an engine for a resource of the session, once per engine and label.
 	/// </summary>
-	/// <remarks>Does nothing for a resource that is not cleaned up, or when the reaper is turned off.</remarks>
+	/// <remarks>Does nothing for a resource that is not cleaned up, or when cleanup is turned off.</remarks>
 	/// <param name="sessionId">The session id of the resource.</param>
 	/// <param name="runtime">The engine the resource is made on.</param>
 	/// <param name="logger">Receives failures, which do not stop the resource.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task" /> that represents the asynchronous operation.</returns>
 	public static Task StartAsync(Guid sessionId, IContainerRuntime runtime, ILogger logger, CancellationToken cancellationToken = default)
-		=> StartAsync(sessionId, runtime, $"{ResourceReaper.ResourceReaperSessionLabel}={ResourceReaper.DefaultSessionId:D}", logger, cancellationToken);
+		=> StartAsync(sessionId, runtime, $"{ResourceCleanup.CleanupSessionLabel}={ResourceCleanup.DefaultSessionId:D}", logger, cancellationToken);
 
 	/// <summary>
 	/// As the other overload, for what carries a label of its own, such as the project of a compose file.
@@ -36,7 +36,7 @@ internal static partial class SessionCleanup
 	{
 		ArgumentNullException.ThrowIfNull(runtime);
 
-		if (!TestcontainersSettings.ResourceReaperEnabled || sessionId != ResourceReaper.DefaultSessionId || runtime.GetCleanupEngine() is not { } engine)
+		if (!BerthSettings.CleanupEnabled || sessionId != ResourceCleanup.DefaultSessionId || runtime.GetCleanupEngine() is not { } engine)
 		{
 			return Task.CompletedTask;
 		}

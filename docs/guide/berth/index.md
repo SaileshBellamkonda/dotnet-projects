@@ -87,5 +87,17 @@ one test method. Tests that depend on the order of the methods of a class need `
 - Pausing a container on `wslc` needs [`WithPauseSupport()`](across-engines.md#pause).
 - [`ComposeBuilder` changed](compose.md#differences-from-testcontainers-for-net).
 
-The names `TestcontainersSettings`, `.testcontainers.properties`, `TESTCONTAINERS_*` and `host.testcontainers.internal`
-stay.
+Names that carried the Testcontainers brand changed:
+
+| Testcontainers | Berth |
+|---|---|
+| `TESTCONTAINERS_<NAME>` | `GB_BERTH_<NAME>` |
+| `TESTCONTAINERS_RYUK_DISABLED`, `ryuk.disabled` | `GB_BERTH_CLEANUP_DISABLED`, `cleanup.disabled` |
+| `~/.testcontainers.properties` | `~/.gb-berth.properties` |
+| `TestcontainersSettings`, `.ResourceReaperEnabled` | `BerthSettings`, `.CleanupEnabled` |
+| `TestcontainersStates`, `TestcontainersHealthStatus` | `ContainerStates`, `ContainerHealthStatus` |
+| `ResourceReaper` | `ResourceCleanup` |
+| `host.testcontainers.internal` | `host.gb-berth.internal` |
+| Labels `org.testcontainers.*` | Labels `gb.berth.*` |
+
+The old names are not read, and `tc.host` is gone.

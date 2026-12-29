@@ -33,7 +33,7 @@ jobs:
       matrix:
         suite: [core, modules]
     env:
-      BERTH_RUNTIME: nerdctl
+      GB_BERTH_RUNTIME: nerdctl
       NERDCTL_VERSION: '2.4.5'
       NERDCTL_SHA256: b1469806059d46646877fe02981a943d41a35c99cf87d1fc18966ac893bcf9b1
     steps:
@@ -63,7 +63,7 @@ jobs:
       # A wait that never succeeds has to fail its test while the job still runs; the default is one hour.
       - name: Configure the tests
         shell: pwsh
-        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'wait.strategy.timeout=00:05:00'
+        run: Set-Content -Path (Join-Path $HOME '.gb-berth.properties') -Value 'wait.strategy.timeout=00:05:00'
 
       - name: Build
         if: matrix.suite == 'core'
@@ -150,7 +150,7 @@ jobs:
     timeout-minutes: 30
     env:
       # The library picks the runtime from this variable, and the tests skip what wslc cannot do.
-      BERTH_RUNTIME: wslc
+      GB_BERTH_RUNTIME: wslc
       WSL_UTF8: '1'
     steps:
       - name: Checkout
@@ -170,11 +170,11 @@ jobs:
           wslc run --rm alpine:3.20.0 echo ready
 
       # A wait that never succeeds has to fail its test while the job still runs; the default is one hour. A properties file
-      # rather than a variable: a configuration test removes the TESTCONTAINERS_ variables of the test process, and another
+      # rather than a variable: a configuration test removes the GB_BERTH_ variables of the test process, and another
       # expects the timeout variable to be unset.
       - name: Configure the tests
         shell: pwsh
-        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'wait.strategy.timeout=00:05:00'
+        run: Set-Content -Path (Join-Path $HOME '.gb-berth.properties') -Value 'wait.strategy.timeout=00:05:00'
 
       - name: Build
         run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
@@ -310,7 +310,7 @@ jobs:
               test/berth/Modules/Consul/Berth.Modules.Consul.Tests.csproj
               test/berth/Modules/Vault/Berth.Modules.Vault.Tests.csproj
     env:
-      BERTH_RUNTIME: wslc
+      GB_BERTH_RUNTIME: wslc
       WSL_UTF8: '1'
       TEST_PROJECTS: ${{ matrix.projects }}
     steps:
@@ -334,7 +334,7 @@ jobs:
       # As the wslc job.
       - name: Configure the tests
         shell: pwsh
-        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'wait.strategy.timeout=00:05:00'
+        run: Set-Content -Path (Join-Path $HOME '.gb-berth.properties') -Value 'wait.strategy.timeout=00:05:00'
 
       - name: Build the module tests
         shell: pwsh
@@ -376,7 +376,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 30
     env:
-      BERTH_RUNTIME: wsl
+      GB_BERTH_RUNTIME: wsl
       WSL_UTF8: '1'
     steps:
       - name: Checkout
@@ -396,7 +396,7 @@ jobs:
       # A wait that never succeeds has to fail its test while the job still runs; the default is one hour.
       - name: Configure the tests
         shell: pwsh
-        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'wait.strategy.timeout=00:05:00'
+        run: Set-Content -Path (Join-Path $HOME '.gb-berth.properties') -Value 'wait.strategy.timeout=00:05:00'
 
       - name: Build
         run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
@@ -535,7 +535,7 @@ jobs:
               test/berth/Modules/Consul/Berth.Modules.Consul.Tests.csproj
               test/berth/Modules/Vault/Berth.Modules.Vault.Tests.csproj
     env:
-      BERTH_RUNTIME: wsl
+      GB_BERTH_RUNTIME: wsl
       WSL_UTF8: '1'
       TEST_PROJECTS: ${{ matrix.projects }}
     steps:
@@ -556,7 +556,7 @@ jobs:
       # As the wsl job.
       - name: Configure the tests
         shell: pwsh
-        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'wait.strategy.timeout=00:05:00'
+        run: Set-Content -Path (Join-Path $HOME '.gb-berth.properties') -Value 'wait.strategy.timeout=00:05:00'
 
       - name: Build the module tests
         shell: pwsh
@@ -603,7 +603,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # No BERTH_RUNTIME: the library chooses the runtime itself. The one test here is explicit, so no other job runs it. It
+  # No GB_BERTH_RUNTIME: the library chooses the runtime itself. The one test here is explicit, so no other job runs it. It
   # starts a second test process that makes resources on wslc and, with a privileged container, on wsl, kills that
   # process with everything it started, and looks at what is left on both engines.
   selection:
@@ -632,7 +632,7 @@ jobs:
 
       - name: Configure the tests
         shell: pwsh
-        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'wait.strategy.timeout=00:05:00'
+        run: Set-Content -Path (Join-Path $HOME '.gb-berth.properties') -Value 'wait.strategy.timeout=00:05:00'
 
       - name: Build
         run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
@@ -642,7 +642,7 @@ jobs:
         timeout-minutes: 16
         uses: ./.github/actions/dotnet-test-detached
         env:
-          BERTH_HOST_REPORT: ${{ runner.temp }}\host-report.txt
+          GB_BERTH_HOST_REPORT: ${{ runner.temp }}\host-report.txt
         with:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth-selection
@@ -746,7 +746,7 @@ jobs:
 
       - name: Configure the tests
         shell: pwsh
-        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'wait.strategy.timeout=00:05:00'
+        run: Set-Content -Path (Join-Path $HOME '.gb-berth.properties') -Value 'wait.strategy.timeout=00:05:00'
 
       - name: Build
         run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
@@ -761,7 +761,7 @@ jobs:
         timeout-minutes: 20
         uses: ./.github/actions/dotnet-test-detached
         env:
-          BERTH_NETWORK_REPORT: ${{ runner.temp }}\network-report.txt
+          GB_BERTH_NETWORK_REPORT: ${{ runner.temp }}\network-report.txt
         with:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth-network-${{ matrix.linux }}
@@ -773,7 +773,7 @@ jobs:
         timeout-minutes: 10
         uses: ./.github/actions/dotnet-test-detached
         env:
-          BERTH_NETWORK_REPORT: ${{ runner.temp }}\compose-report.txt
+          GB_BERTH_NETWORK_REPORT: ${{ runner.temp }}\compose-report.txt
         with:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth-compose-${{ matrix.linux }}
@@ -787,7 +787,7 @@ jobs:
         timeout-minutes: 18
         uses: ./.github/actions/dotnet-test-detached
         env:
-          BERTH_NETWORK_REPORT: ${{ runner.temp }}\wslc-wsl-report.txt
+          GB_BERTH_NETWORK_REPORT: ${{ runner.temp }}\wslc-wsl-report.txt
         with:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth-network-wslc-wsl
@@ -860,7 +860,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 30
     env:
-      BERTH_RUNTIME: windows
+      GB_BERTH_RUNTIME: windows
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -904,7 +904,7 @@ jobs:
 
       - name: Configure the tests
         shell: pwsh
-        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'wait.strategy.timeout=00:05:00'
+        run: Set-Content -Path (Join-Path $HOME '.gb-berth.properties') -Value 'wait.strategy.timeout=00:05:00'
 
       - name: Build
         run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true

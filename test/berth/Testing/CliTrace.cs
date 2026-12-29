@@ -5,7 +5,7 @@ using Xunit;
 namespace GoldBull.Berth.Testing;
 
 /// <summary>
-/// Appends the commands that the library runs to the file that <c>BERTH_TEST_CLI_TRACE</c> names, each with the test or
+/// Appends the commands that the library runs to the file that <c>GB_BERTH_TEST_CLI_TRACE</c> names, each with the test or
 /// fixture that ran it, so that a run that hangs shows which of both it waits on.
 /// </summary>
 /// <remarks>
@@ -14,7 +14,7 @@ namespace GoldBull.Berth.Testing;
 /// </remarks>
 internal sealed class CliTrace : EventListener
 {
-	private const string Variable = "BERTH_TEST_CLI_TRACE";
+	private const string Variable = "GB_BERTH_TEST_CLI_TRACE";
 
 	private const string SourceName = "GoldBull-Berth-Cli";
 

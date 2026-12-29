@@ -40,7 +40,7 @@ public sealed class KafkaBuilder : ContainerBuilder<KafkaBuilder, KafkaContainer
 	/// <summary>
 	/// The path of the startup script in the container.
 	/// </summary>
-	public const string StartupScriptFilePath = "/testcontainers.sh";
+	public const string StartupScriptFilePath = "/gb-berth.sh";
 
 	private const string ProtocolPrefix = "TC";
 

@@ -2,7 +2,7 @@
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
 // We cannot run these tests in parallel because they interfere with the port
-// forwarding tests. When the port forwarding container is running, Testcontainers
+// forwarding tests. When the port forwarding container is running, Berth
 // automatically inject the necessary extra hosts into the builder configuration
 // using `WithPortForwarding()` internally. Depending on when the test framework
 // starts the port forwarding container, these extra hosts can lead to flakiness.
@@ -70,7 +70,7 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 				// We do not want to leak resources, but `WithCleanUp(true)` cannot be used
 				// alongside `WithReuse(true)`. As a workaround, we set the `SessionId` using
 				// reflection afterward to delete the container, network, and volume.
-				disposable.AsDynamic()._configuration.SessionId = ResourceReaper.DefaultSessionId;
+				disposable.AsDynamic()._configuration.SessionId = ResourceCleanup.DefaultSessionId;
 				return disposable.DisposeAsync().AsTask();
 			}))
 			.ConfigureAwait(true);
@@ -137,8 +137,8 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 				//     "Labels": {
 				//         "labelA": "A",
 				//         "labelB": "B",
-				//         "org.testcontainers": "true",
-				//         "org.testcontainers.lang": "dotnet"
+				//         "gb.berth": "true",
+				//         "gb.berth.lang": "dotnet"
 				//     }
 				// }
 				Assert.Equal("Dtj7Jx6NVlbDUnA3vmH1nNZw+o8=", hash);
@@ -212,9 +212,9 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 
 		public sealed class ContainerBuilderTest
 		{
-			public static bool ResourceReaperIsDisabled => !TestcontainersSettings.ResourceReaperEnabled;
+			public static bool CleanupIsDisabled => !BerthSettings.CleanupEnabled;
 
-			[Fact(SkipWhen = nameof(ResourceReaperIsDisabled), Skip = "The resource reaper is turned off, so WithCleanUp(true) asks for nothing that reuse would conflict with.")]
+			[Fact(SkipWhen = nameof(CleanupIsDisabled), Skip = "Cleanup is turned off, so WithCleanUp(true) asks for nothing that reuse would conflict with.")]
 			[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 			public void EnabledCleanUpThrowsException()
 			{
@@ -245,9 +245,9 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 
 		public sealed class NetworkBuilderTest
 		{
-			public static bool ResourceReaperIsDisabled => !TestcontainersSettings.ResourceReaperEnabled;
+			public static bool CleanupIsDisabled => !BerthSettings.CleanupEnabled;
 
-			[Fact(SkipWhen = nameof(ResourceReaperIsDisabled), Skip = "The resource reaper is turned off, so WithCleanUp(true) asks for nothing that reuse would conflict with.")]
+			[Fact(SkipWhen = nameof(CleanupIsDisabled), Skip = "Cleanup is turned off, so WithCleanUp(true) asks for nothing that reuse would conflict with.")]
 			[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 			public void EnabledCleanUpThrowsException()
 			{
@@ -264,9 +264,9 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 
 		public sealed class VolumeBuilderTest
 		{
-			public static bool ResourceReaperIsDisabled => !TestcontainersSettings.ResourceReaperEnabled;
+			public static bool CleanupIsDisabled => !BerthSettings.CleanupEnabled;
 
-			[Fact(SkipWhen = nameof(ResourceReaperIsDisabled), Skip = "The resource reaper is turned off, so WithCleanUp(true) asks for nothing that reuse would conflict with.")]
+			[Fact(SkipWhen = nameof(CleanupIsDisabled), Skip = "Cleanup is turned off, so WithCleanUp(true) asks for nothing that reuse would conflict with.")]
 			[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 			public void EnabledCleanUpThrowsException()
 			{

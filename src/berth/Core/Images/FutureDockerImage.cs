@@ -7,7 +7,7 @@ namespace GoldBull.Berth.Images;
 [PublicAPI]
 internal sealed class FutureDockerImage : Resource, IFutureDockerImage
 {
-	private readonly TestcontainersClient _client;
+	private readonly BerthClient _client;
 
 	private readonly IImageFromDockerfileConfiguration _configuration;
 
@@ -19,7 +19,7 @@ internal sealed class FutureDockerImage : Resource, IFutureDockerImage
 	/// <param name="configuration">The image configuration.</param>
 	public FutureDockerImage(IImageFromDockerfileConfiguration configuration)
 	{
-		_client = new TestcontainersClient(RuntimeProvider.Get(configuration.Runtime), configuration.Logger);
+		_client = new BerthClient(RuntimeProvider.Get(configuration.Runtime), configuration.Logger);
 		_configuration = configuration;
 	}
 

@@ -1,7 +1,7 @@
 namespace GoldBull.Berth.Tests.Runtimes.Selection;
 
 /// <summary>
-/// Runs the library on a Windows host that has <c>wslc</c> and WSL, without <c>BERTH_RUNTIME</c>: the choice of the
+/// Runs the library on a Windows host that has <c>wslc</c> and WSL, without <c>GB_BERTH_RUNTIME</c>: the choice of the
 /// runtime, the move of a privileged container to <c>wsl</c> and the removal of what a killed test process left.
 /// </summary>
 /// <remarks>
@@ -9,9 +9,9 @@ namespace GoldBull.Berth.Tests.Runtimes.Selection;
 /// </remarks>
 public sealed class WindowsHostTest
 {
-	private const string ReadyVariable = "BERTH_HOST_READY";
+	private const string ReadyVariable = "GB_BERTH_HOST_READY";
 
-	private const string ReportVariable = "BERTH_HOST_REPORT";
+	private const string ReportVariable = "GB_BERTH_HOST_REPORT";
 
 	private static readonly string[] Kinds = ["containers", "networks", "volumes", "images"];
 
@@ -53,14 +53,14 @@ public sealed class WindowsHostTest
 		await plain.StartAsync(token).ConfigureAwait(true);
 		await privileged.StartAsync(token).ConfigureAwait(true);
 
-		await File.WriteAllLinesAsync(ready + ".part", [ResourceReaper.DefaultSessionId.ToString("D"), plain.Id, privileged.Id], token).ConfigureAwait(true);
+		await File.WriteAllLinesAsync(ready + ".part", [ResourceCleanup.DefaultSessionId.ToString("D"), plain.Id, privileged.Id], token).ConfigureAwait(true);
 		File.Move(ready + ".part", ready!);
 
 		await Task.Delay(TimeSpan.FromMinutes(10), token).ConfigureAwait(true);
 	}
 
 	/// <summary>
-	/// Without <c>BERTH_RUNTIME</c> a container runs on <c>wslc</c> and a privileged one on <c>wsl</c>. When the whole
+	/// Without <c>GB_BERTH_RUNTIME</c> a container runs on <c>wslc</c> and a privileged one on <c>wsl</c>. When the whole
 	/// process tree is killed, the watchdog removes what the process made on both engines, and the next start removes
 	/// what an ended session left without a watchdog.
 	/// </summary>
@@ -105,7 +105,7 @@ public sealed class WindowsHostTest
 		DirectoryInfo folder = Directory.CreateTempSubdirectory("berth-host-");
 		string ready = Path.Combine(folder.FullName, "ready");
 		ConcurrentQueue<string> output = new();
-		string left = $"{ResourceReaper.ResourceReaperSessionLabel}={Guid.NewGuid():D}";
+		string left = $"{ResourceCleanup.CleanupSessionLabel}={Guid.NewGuid():D}";
 		string session;
 
 		using (Process child = StartChild(ready, output))
@@ -124,7 +124,7 @@ public sealed class WindowsHostTest
 				Assert.True(File.Exists(ready), "The process to be killed did not make its resources; see its output.");
 
 				string[] facts = await File.ReadAllLinesAsync(ready, token).ConfigureAwait(true);
-				session = $"{ResourceReaper.ResourceReaperSessionLabel}={facts[0]}";
+				session = $"{ResourceCleanup.CleanupSessionLabel}={facts[0]}";
 
 				await AssertRoutedAsync(wslc, wsl, session, facts[1], facts[2], string.Join('\n', output), token).ConfigureAwait(true);
 				await LeaveWithoutWatchdogAsync(wslc, left, token).ConfigureAwait(true);
@@ -242,7 +242,7 @@ public sealed class WindowsHostTest
 	// A container, a network and a volume of an ended process, which no watchdog waits for.
 	private static async Task LeaveWithoutWatchdogAsync(CleanupEngine engine, string session, CancellationToken cancellationToken)
 	{
-		string[] labels = ["--label", $"{ResourceReaper.SessionOwnerLabel}={SessionOwner.Machine};{int.MaxValue};1", "--label", session];
+		string[] labels = ["--label", $"{ResourceCleanup.SessionOwnerLabel}={SessionOwner.Machine};{int.MaxValue};1", "--label", session];
 		string name = $"berth-left-{Guid.NewGuid():N}";
 
 		string[][] commands =

@@ -12,12 +12,12 @@ internal sealed class DefaultLabels : ReadOnlyDictionary<string, string>
 	private DefaultLabels()
 		: base(new Dictionary<string, string>
 		{
-			{ TestcontainersClient.TestcontainersLabel, "true" },
-			{ TestcontainersClient.TestcontainersLangLabel, "dotnet" },
-			{ TestcontainersClient.TestcontainersVersionLabel, TestcontainersClient.Version },
-			{ TestcontainersClient.TestcontainersSessionIdLabel, ResourceReaper.DefaultSessionId.ToString("D") },
-			{ ResourceReaper.ResourceReaperSessionLabel, ResourceReaper.DefaultSessionId.ToString("D") },
-			{ ResourceReaper.SessionOwnerLabel, SessionOwner.Current },
+			{ BerthClient.BerthLabel, "true" },
+			{ BerthClient.BerthLangLabel, "dotnet" },
+			{ BerthClient.BerthVersionLabel, BerthClient.Version },
+			{ BerthClient.BerthSessionIdLabel, ResourceCleanup.DefaultSessionId.ToString("D") },
+			{ ResourceCleanup.CleanupSessionLabel, ResourceCleanup.DefaultSessionId.ToString("D") },
+			{ ResourceCleanup.SessionOwnerLabel, SessionOwner.Current },
 		})
 	{
 	}

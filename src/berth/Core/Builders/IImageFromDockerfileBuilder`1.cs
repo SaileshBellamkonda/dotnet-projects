@@ -93,7 +93,7 @@ public interface IImageFromDockerfileBuilder<out TBuilderEntity>
 	/// <summary>
 	/// Removes an existing image before building it again.
 	/// </summary>
-	/// <param name="deleteIfExists">Determines whether Testcontainers removes an existing image or not.</param>
+	/// <param name="deleteIfExists">Determines whether Berth removes an existing image or not.</param>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 	[PublicAPI]
 	TBuilderEntity WithDeleteIfExists(bool deleteIfExists);

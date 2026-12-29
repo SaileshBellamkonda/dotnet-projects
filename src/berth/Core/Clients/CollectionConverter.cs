@@ -4,7 +4,7 @@
 namespace GoldBull.Berth.Clients;
 
 /// <summary>
-/// Converts or maps Testcontainers collection configurations to official Docker configurations.
+/// Converts or maps Berth collection configurations to official Docker configurations.
 /// </summary>
 /// <typeparam name="TSource">Testcontainer configuration type.</typeparam>
 /// <typeparam name="TTarget">Official Docker configuration type.</typeparam>

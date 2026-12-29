@@ -12,9 +12,9 @@ public sealed class TestcontainerNetworkBuilderTest : IClassFixture<Testcontaine
 
 	private static readonly KeyValuePair<string, string> Option = new KeyValuePair<string, string>("mtu", "1350");
 
-	private static readonly KeyValuePair<string, string> Label = new KeyValuePair<string, string>(TestcontainersClient.TestcontainersLabel + ".network.test", Guid.NewGuid().ToString("D"));
+	private static readonly KeyValuePair<string, string> Label = new KeyValuePair<string, string>(BerthClient.BerthLabel + ".network.test", Guid.NewGuid().ToString("D"));
 
-	private static readonly KeyValuePair<string, string> ParameterModifier = new KeyValuePair<string, string>(TestcontainersClient.TestcontainersLabel + ".parameter.modifier", Guid.NewGuid().ToString("D"));
+	private static readonly KeyValuePair<string, string> ParameterModifier = new KeyValuePair<string, string>(BerthClient.BerthLabel + ".parameter.modifier", Guid.NewGuid().ToString("D"));
 
 	private readonly INetwork _network;
 
@@ -44,7 +44,7 @@ public sealed class TestcontainerNetworkBuilderTest : IClassFixture<Testcontaine
 		RuntimeSkips.IfNoNetworkOptions();
 
 		// Given
-		var client = new TestcontainersClient(RuntimeProvider.Get(null), NullLogger.Instance);
+		var client = new BerthClient(RuntimeProvider.Get(null), NullLogger.Instance);
 
 		// When
 		var networkResponse = await client.Network.ByIdAsync(_network.Name, TestContext.Current.CancellationToken)
@@ -58,7 +58,7 @@ public sealed class TestcontainerNetworkBuilderTest : IClassFixture<Testcontaine
 	public async Task CreateNetworkAssignsLabels()
 	{
 		// Given
-		var client = new TestcontainersClient(RuntimeProvider.Get(null), NullLogger.Instance);
+		var client = new BerthClient(RuntimeProvider.Get(null), NullLogger.Instance);
 
 		// When
 		var networkResponse = await client.Network.ByIdAsync(_network.Name, TestContext.Current.CancellationToken)

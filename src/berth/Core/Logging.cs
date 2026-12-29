@@ -151,7 +151,7 @@ internal static partial class Logging
 	[LoggerMessage(Level = LogLevel.Information, Message = "Docker registry credential {DockerRegistry} found")]
 	private static partial void DockerRegistryCredentialFoundCore(ILogger logger, string dockerRegistry);
 
-	[LoggerMessage(Level = LogLevel.Warning, Message = "Reuse is an experimental feature. For more information, visit: https://dotnet.testcontainers.org/api/resource_reuse/")]
+	[LoggerMessage(Level = LogLevel.Warning, Message = "Reuse is an experimental feature.")]
 	private static partial void ReusableExperimentalFeatureCore(ILogger logger);
 
 	[LoggerMessage(Level = LogLevel.Information, Message = "Reusable resource found")]

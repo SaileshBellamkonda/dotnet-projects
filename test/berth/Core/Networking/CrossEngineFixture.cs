@@ -12,7 +12,7 @@ internal sealed class CrossEngineFixture
 	/// <summary>What the Windows service answers.</summary>
 	public const string WindowsGreeting = "hello from windows";
 
-	private const string ReportVariable = "BERTH_NETWORK_REPORT";
+	private const string ReportVariable = "GB_BERTH_NETWORK_REPORT";
 
 	// Answers every request on port 80 with the greeting.
 	private const string Serve = $$"""
@@ -106,7 +106,7 @@ internal sealed class CrossEngineFixture
 	/// <returns>A <see cref="Task" /> that represents the asynchronous operation.</returns>
 	public async Task DescribeEnginesAsync(string linux, string networkName)
 	{
-		string label = $"label={ResourceReaper.ResourceReaperSessionLabel}={ResourceReaper.DefaultSessionId:D}";
+		string label = $"label={ResourceCleanup.CleanupSessionLabel}={ResourceCleanup.DefaultSessionId:D}";
 
 		foreach (string name in (string[])[linux, WindowsRuntime.RuntimeName])
 		{

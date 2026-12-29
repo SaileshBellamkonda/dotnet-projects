@@ -194,7 +194,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	/// <inheritdoc />
 	public TBuilderEntity WithPortBinding(string hostPort, string containerPort)
 	{
-		// Remove this together with TestcontainersSettings.ResourceReaperPublicHostPort.
+		// Remove this together with BerthSettings.CleanupPublicHostPort.
 		hostPort = "0".Equals(hostPort, StringComparison.OrdinalIgnoreCase) ? string.Empty : hostPort;
 
 		var portBindings = new Dictionary<string, string> { { containerPort, hostPort } };
@@ -557,11 +557,11 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 	protected TBuilderEntity WithStartupScript(Func<TContainerEntity, string> startupScript)
 	{
-		const string startupScriptFilePath = "/testcontainers.sh";
+		const string startupScriptFilePath = "/gb-berth.sh";
 
 		// The container empties the ready file before it runs the startup script.
 		// After a restart, it waits until the ready file is copied again.
-		const string startupReadyFilePath = "/testcontainers.ready";
+		const string startupReadyFilePath = "/gb-berth.ready";
 
 		// exec lets the startup script receive the container's stop signal.
 		const string startupCommand = "while [ ! -s " + startupReadyFilePath + " ]; do sleep 0.1; done; true > " + startupReadyFilePath + "; exec " + startupScriptFilePath;
@@ -599,7 +599,7 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 		// A reused container has no session. What a module runs beside it keeps the default one, or nothing would remove it.
 		return configuration.Reuse == true
 			? configured
-			: configured.WithLabel(ResourceReaper.ResourceReaperSessionLabel, configuration.SessionId.ToString("D"));
+			: configured.WithLabel(ResourceCleanup.CleanupSessionLabel, configuration.SessionId.ToString("D"));
 	}
 
 	// Pause support only chooses the engine, so it also carries the other reasons that move a container from wslc.
@@ -623,8 +623,8 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 
 	private TBuilderEntity WithPortForwarding()
 	{
-		const string hostname = "host.testcontainers.internal";
-		return PortForwardingContainer.Instance != null && TestcontainersStates.Running.Equals(PortForwardingContainer.Instance.State) ? WithExtraHost(hostname, PortForwardingContainer.Instance.IpAddress) : Clone(new ContainerConfiguration());
+		const string hostname = "host.gb-berth.internal";
+		return PortForwardingContainer.Instance != null && ContainerStates.Running.Equals(PortForwardingContainer.Instance.State) ? WithExtraHost(hostname, PortForwardingContainer.Instance.IpAddress) : Clone(new ContainerConfiguration());
 	}
 
 	/// <inheritdoc cref="NetworkBuilder" />

@@ -12,9 +12,9 @@ internal sealed class UntilComposeServiceIsHealthy : IWaitUntil
 
 		return container.Health switch
 		{
-			TestcontainersHealthStatus.Healthy => Task.FromResult(true),
-			TestcontainersHealthStatus.Starting => Task.FromResult(false),
-			TestcontainersHealthStatus.Unhealthy => throw new InvalidOperationException("The health check of the container fails."),
+			ContainerHealthStatus.Healthy => Task.FromResult(true),
+			ContainerHealthStatus.Starting => Task.FromResult(false),
+			ContainerHealthStatus.Unhealthy => throw new InvalidOperationException("The health check of the container fails."),
 			_ => throw new InvalidOperationException("A service waits until the container is healthy, which has no health check."),
 		};
 	}
@@ -30,6 +30,6 @@ internal sealed class UntilComposeServiceHasEnded : IWaitUntil
 	{
 		ArgumentNullException.ThrowIfNull(container);
 
-		return Task.FromResult(container.State == TestcontainersStates.Exited);
+		return Task.FromResult(container.State == ContainerStates.Exited);
 	}
 }

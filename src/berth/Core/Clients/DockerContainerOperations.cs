@@ -163,7 +163,7 @@ internal sealed class DockerContainerOperations : RuntimeClient, IDockerContaine
 	{
 		var createParameters = GetCreateParameters(configuration);
 
-		AddForwardingNetwork(createParameters, Runtime, PortForwardingContainer.Instance != null && TestcontainersStates.Running.Equals(PortForwardingContainer.Instance.State));
+		AddForwardingNetwork(createParameters, Runtime, PortForwardingContainer.Instance != null && ContainerStates.Running.Equals(PortForwardingContainer.Instance.State));
 
 		// The engine used to refuse to create a container for a network it does not know; the command line only fails
 		// when the container starts.
@@ -224,7 +224,7 @@ internal sealed class DockerContainerOperations : RuntimeClient, IDockerContaine
 
 		if (includeEngineResources && configuration.Reuse.HasValue && configuration.Reuse.Value)
 		{
-			createParameters.Labels.Add(TestcontainersClient.TestcontainersReuseHashLabel, configuration.GetReuseHash());
+			createParameters.Labels.Add(BerthClient.BerthReuseHashLabel, configuration.GetReuseHash());
 		}
 
 		if (configuration.ParameterModifiers != null)

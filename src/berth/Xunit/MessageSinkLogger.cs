@@ -15,7 +15,7 @@ internal sealed class MessageSinkLogger(IMessageSink? messageSink) : Logger
 		}
 
 		var message = GetMessage(state, exception, formatter);
-		_messageSink.OnMessage(new DiagnosticMessage($"[testcontainers.org] {message}"));
+		_messageSink.OnMessage(new DiagnosticMessage($"[gb-berth] {message}"));
 	}
 
 	public override bool Equals(object? obj)

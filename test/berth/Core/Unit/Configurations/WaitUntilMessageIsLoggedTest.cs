@@ -37,6 +37,6 @@ public sealed class WaitUntilMessageIsLoggedTest : IAsyncLifetime, IDisposable
 	[Fact]
 	public void ContainerIsRunning()
 	{
-		Assert.Equal(TestcontainersStates.Running, _container.State);
+		Assert.Equal(ContainerStates.Running, _container.State);
 	}
 }

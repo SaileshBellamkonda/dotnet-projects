@@ -5,7 +5,7 @@ namespace GoldBull.Berth.Tests.Unit;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
-public sealed class TestcontainersImageTest
+public sealed class BerthImageTest
 {
 	[Fact]
 	public void ShouldThrowArgumentNullExceptionWhenInstantiateDockerImage()

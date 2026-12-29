@@ -7,7 +7,7 @@ namespace GoldBull.Berth.Volumes;
 [PublicAPI]
 internal sealed class DockerVolume : Resource, IVolume, IEngineLocalResource
 {
-	private readonly TestcontainersClient _client;
+	private readonly BerthClient _client;
 
 	private readonly IContainerRuntime _runtime;
 
@@ -27,7 +27,7 @@ internal sealed class DockerVolume : Resource, IVolume, IEngineLocalResource
 	{
 		var runtime = RuntimeProvider.Get(configuration.Runtime);
 		_runtime = runtime;
-		_client = new TestcontainersClient(runtime, configuration.Logger);
+		_client = new BerthClient(runtime, configuration.Logger);
 		_configuration = configuration;
 	}
 
@@ -85,7 +85,7 @@ internal sealed class DockerVolume : Resource, IVolume, IEngineLocalResource
 			await SessionCleanup.StartAsync(_configuration.SessionId, runtime, _configuration.Logger, cancellationToken)
 				.ConfigureAwait(false);
 
-			_ = await new TestcontainersClient(runtime, _configuration.Logger).Volume.CreateAsync(_configuration, cancellationToken)
+			_ = await new BerthClient(runtime, _configuration.Logger).Volume.CreateAsync(_configuration, cancellationToken)
 				.ConfigureAwait(false);
 
 			_mirrors.Add(runtime.Name, runtime);

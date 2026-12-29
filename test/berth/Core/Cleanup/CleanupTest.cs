@@ -76,18 +76,18 @@ public sealed class CleanupTest
 		CliCommand command = Watchdog.GetCommand(engine, Hostile, 1, isWindows);
 		CliCommand plain = Watchdog.GetCommand(new CleanupEngine("engine", []), "a=b", 1, isWindows);
 
-		Assert.Equal(plain.Environment!["BERTH_WATCHDOG"], command.Environment!["BERTH_WATCHDOG"]);
+		Assert.Equal(plain.Environment!["GB_BERTH_WATCHDOG"], command.Environment!["GB_BERTH_WATCHDOG"]);
 
 		if (isWindows)
 		{
 			Assert.Equal(plain.Arguments, command.Arguments);
-			Assert.Equal(Hostile, command.Environment["BERTH_FILTER"]);
+			Assert.Equal(Hostile, command.Environment["GB_BERTH_FILTER"]);
 		}
 		else
 		{
 			Assert.Equal(plain.Arguments[1], command.Arguments[1]);
 			Assert.Equal(2, command.Arguments.Count(static argument => argument == Hostile));
-			Assert.DoesNotContain('\r', command.Environment["BERTH_WATCHDOG"]);
+			Assert.DoesNotContain('\r', command.Environment["GB_BERTH_WATCHDOG"]);
 		}
 	}
 
@@ -215,8 +215,8 @@ public sealed class CleanupTest
 			{
 				output = "[" + string.Join(',', containers.Where(container => command.Arguments.Contains(container.Id)).Select(static container =>
 				{
-					string owner = container.Owner is null ? string.Empty : string.Create(CultureInfo.InvariantCulture, $",\"{ResourceReaper.SessionOwnerLabel}\":\"{container.Owner}\"");
-					return $"{{\"Id\":\"{container.Id}\",\"Name\":\"/{container.Id}\",\"Config\":{{\"Labels\":{{\"{ResourceReaper.ResourceReaperSessionLabel}\":\"{container.Session}\"{owner}}}}}}}";
+					string owner = container.Owner is null ? string.Empty : string.Create(CultureInfo.InvariantCulture, $",\"{ResourceCleanup.SessionOwnerLabel}\":\"{container.Owner}\"");
+					return $"{{\"Id\":\"{container.Id}\",\"Name\":\"/{container.Id}\",\"Config\":{{\"Labels\":{{\"{ResourceCleanup.CleanupSessionLabel}\":\"{container.Session}\"{owner}}}}}}}";
 				})) + "]";
 			}
 			else if (command.Arguments[0] == "rm")

@@ -146,7 +146,7 @@ public sealed class BuildKitImageFromDockerfileTest
 
 		var dockerfileDirectoryPath = CreateDockerfileDirectory($"""
 			FROM busybox:1.36.1@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
-			ENV TESTCONTAINERS_PLATFORM="{platform}"
+			ENV GB_BERTH_PLATFORM="{platform}"
 			""");
 
 		await using var image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
@@ -176,13 +176,13 @@ public sealed class BuildKitImageFromDockerfileTest
 		var dockerfileDirectoryPath = CreateDockerfileDirectory($"""
 			FROM {CommonImages.Alpine.FullName}
 			ARG MAGIC_NUMBER="0"
-			LABEL "org.testcontainers.magic-number"=$MAGIC_NUMBER
+			LABEL "gb.berth.magic-number"=$MAGIC_NUMBER
 			""");
 
 		await using var image = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli)
 			.WithDockerfileDirectory(dockerfileDirectoryPath)
 			.WithBuildArgument("MAGIC_NUMBER", buildArgumentValue)
-			.WithLabel("org.testcontainers.buildkit", bool.TrueString.ToLowerInvariant())
+			.WithLabel("gb.berth.buildkit", bool.TrueString.ToLowerInvariant())
 			.Build();
 
 		await image.CreateAsync(TestContext.Current.CancellationToken)
@@ -193,9 +193,9 @@ public sealed class BuildKitImageFromDockerfileTest
 			.ConfigureAwait(true);
 
 		// Then
-		Assert.Equal(buildArgumentValue, imageInspectResponse.Config!.Labels!["org.testcontainers.magic-number"]);
-		Assert.Equal(bool.TrueString.ToLowerInvariant(), imageInspectResponse.Config.Labels["org.testcontainers.buildkit"]);
-		Assert.Contains(ResourceReaper.ResourceReaperSessionLabel, imageInspectResponse.Config.Labels.Keys);
+		Assert.Equal(buildArgumentValue, imageInspectResponse.Config!.Labels!["gb.berth.magic-number"]);
+		Assert.Equal(bool.TrueString.ToLowerInvariant(), imageInspectResponse.Config.Labels["gb.berth.buildkit"]);
+		Assert.Contains(ResourceCleanup.CleanupSessionLabel, imageInspectResponse.Config.Labels.Keys);
 	}
 
 	[Fact]
@@ -218,8 +218,8 @@ public sealed class BuildKitImageFromDockerfileTest
 				parameters.Pull = bool.TrueString;
 				parameters.NetworkMode = "none";
 				parameters.ShmSize = 67108864;
-				parameters.ExtraHosts = new List<string> { "testcontainers.local:127.0.0.1" };
-				parameters.CacheFrom = new List<string> { "type=local,src=/tmp/testcontainers/cache" };
+				parameters.ExtraHosts = new List<string> { "gb-berth.local:127.0.0.1" };
+				parameters.CacheFrom = new List<string> { "type=local,src=/tmp/gb-berth/cache" };
 
 				// The legacy builder squashes the layers of the built image. BuildKit
 				// does not provide an equivalent.
@@ -240,8 +240,8 @@ public sealed class BuildKitImageFromDockerfileTest
 		Assert.Contains("--pull", buildCommand, StringComparison.CurrentCulture);
 		Assert.Contains("--network none", buildCommand, StringComparison.CurrentCulture);
 		Assert.Contains("--shm-size 67108864", buildCommand, StringComparison.CurrentCulture);
-		Assert.Contains("--add-host testcontainers.local:127.0.0.1", buildCommand, StringComparison.CurrentCulture);
-		Assert.Contains("--cache-from type=local,src=/tmp/testcontainers/cache", buildCommand, StringComparison.CurrentCulture);
+		Assert.Contains("--add-host gb-berth.local:127.0.0.1", buildCommand, StringComparison.CurrentCulture);
+		Assert.Contains("--cache-from type=local,src=/tmp/gb-berth/cache", buildCommand, StringComparison.CurrentCulture);
 		Assert.Contains(logRecords, logRecord => logRecord.Level == LogLevel.Warning && logRecord.Message.Contains(nameof(ImageBuildParameters.Squash), StringComparison.Ordinal));
 	}
 
@@ -376,7 +376,7 @@ public sealed class BuildKitImageFromDockerfileTest
 		await using var cliImage = new ImageFromDockerfileBuilder()
 			.WithDockerfileDirectory(CreateDockerfileDirectory($"""
 				FROM {CommonImages.DockerCli.FullName}
-				LABEL "org.testcontainers.docker-cli"="{labelValue}"
+				LABEL "gb.berth.docker-cli"="{labelValue}"
 				"""))
 			.Build();
 
@@ -417,7 +417,7 @@ public sealed class BuildKitImageFromDockerfileTest
 		}
 		finally
 		{
-			// Disabling the cleanup takes the built image out of the Resource Reaper
+			// Disabling the cleanup takes the built image out of the cleanup
 			// session, which makes this test responsible for it.
 			if (!string.IsNullOrEmpty(imageName))
 			{

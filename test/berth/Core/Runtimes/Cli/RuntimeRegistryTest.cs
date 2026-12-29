@@ -44,7 +44,7 @@ public sealed class RuntimeRegistryTest
 	[InlineData(" WSLC ", "wslc")]
 	public void VariablePicksTheRuntime(string value, string expected)
 	{
-		string name = _registry.ResolveName(null, "docker", variable => variable == "BERTH_RUNTIME" ? value : null);
+		string name = _registry.ResolveName(null, "docker", variable => variable == "GB_BERTH_RUNTIME" ? value : null);
 
 		Assert.Equal(expected, _registry.Create(name, _runner).Name);
 	}
@@ -70,7 +70,7 @@ public sealed class RuntimeRegistryTest
 	{
 		InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => _registry.ResolveName(null, "docker", _ => "podman"));
 
-		Assert.Equal("BERTH_RUNTIME names the unknown runtime 'podman'. Registered runtimes: docker, wslc.", exception.Message);
+		Assert.Equal("GB_BERTH_RUNTIME names the unknown runtime 'podman'. Registered runtimes: docker, wslc.", exception.Message);
 	}
 
 	/// <summary>

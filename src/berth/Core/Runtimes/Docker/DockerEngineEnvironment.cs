@@ -15,33 +15,27 @@ internal static class DockerEngineEnvironment
 	/// <returns>The runtime.</returns>
 	public static DockerRuntime CreateRuntime(ICliRunner runner)
 	{
-		IReadOnlyDictionary<string, string> variables = Read(new TestcontainersHostConfiguration(), EnvironmentConfiguration.Instance, PropertiesFileConfiguration.Instance);
+		IReadOnlyDictionary<string, string> variables = Read(EnvironmentConfiguration.Instance, PropertiesFileConfiguration.Instance);
 
 		return new DockerRuntime(
 			variables.Count == 0 ? runner : new Runner(runner, variables),
-			name => variables.TryGetValue(name, out string? value) ? value : Environment.GetEnvironmentVariable(name));
+			name => variables.TryGetValue(name, out string? value) ? value : DockerVariables.Read(name));
 	}
 
 	/// <summary>
 	/// Reads the variables to set for the command.
 	/// </summary>
-	/// <param name="testcontainers">The settings that win: the <c>tc.host</c> property, used when it is a TCP address.</param>
 	/// <param name="environment">The settings of the environment variables.</param>
 	/// <param name="properties">The settings of the properties file.</param>
 	/// <returns>The variables by name; empty when nothing is configured.</returns>
-	public static IReadOnlyDictionary<string, string> Read(ICustomConfiguration testcontainers, ICustomConfiguration environment, ICustomConfiguration properties)
+	public static IReadOnlyDictionary<string, string> Read(ICustomConfiguration environment, ICustomConfiguration properties)
 	{
-		ArgumentNullException.ThrowIfNull(testcontainers);
 		ArgumentNullException.ThrowIfNull(environment);
 		ArgumentNullException.ThrowIfNull(properties);
 
 		Dictionary<string, string> variables = new(StringComparer.Ordinal);
 
-		Uri? testcontainersHost = testcontainers.GetDockerHost();
-
-		Uri? host = "tcp".Equals(testcontainersHost?.Scheme, StringComparison.OrdinalIgnoreCase)
-			? testcontainersHost
-			: environment.GetDockerHost() ?? properties.GetDockerHost();
+		Uri? host = environment.GetDockerHost() ?? properties.GetDockerHost();
 
 		if (host is not null)
 		{

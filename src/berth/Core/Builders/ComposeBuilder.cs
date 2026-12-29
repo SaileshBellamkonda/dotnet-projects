@@ -15,7 +15,7 @@ namespace GoldBull.Berth.Builders;
 [PublicAPI]
 public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeContainer, CreateContainerParameters, ComposeConfiguration>
 {
-	private const string DefaultProjectNamePrefix = "testcontainers-compose";
+	private const string DefaultProjectNamePrefix = "gb-berth-compose";
 
 	private const ushort ProjectNameSuffixLength = 8;
 

@@ -4,7 +4,7 @@
 namespace GoldBull.Berth.Configurations;
 
 /// <summary>
-/// Reads and maps the custom configurations from the Testcontainers properties file.
+/// Reads and maps the custom configurations from the Berth properties file.
 /// </summary>
 internal class PropertiesFileConfiguration : CustomConfiguration, ICustomConfiguration
 {
@@ -18,7 +18,7 @@ internal class PropertiesFileConfiguration : CustomConfiguration, ICustomConfigu
 	/// Initializes a new instance of the <see cref="PropertiesFileConfiguration" /> class.
 	/// </summary>
 	public PropertiesFileConfiguration()
-		: this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".testcontainers.properties"))
+		: this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".gb-berth.properties"))
 	{
 	}
 
@@ -126,10 +126,10 @@ internal class PropertiesFileConfiguration : CustomConfiguration, ICustomConfigu
 	}
 
 	/// <inheritdoc />
-	public bool GetRyukDisabled()
+	public bool GetCleanupDisabled()
 	{
-		const string propertyName = "ryuk.disabled";
-		return GetRyukDisabled(propertyName);
+		const string propertyName = "cleanup.disabled";
+		return GetCleanupDisabled(propertyName);
 	}
 
 	/// <inheritdoc />

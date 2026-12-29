@@ -73,7 +73,7 @@ public abstract class WaitStrategyModeTest : IAsyncLifetime
 	{
 		public Task<bool> UntilAsync(IContainer container)
 		{
-			return Task.FromResult(TestcontainersStates.Exited.Equals(container.State));
+			return Task.FromResult(ContainerStates.Exited.Equals(container.State));
 		}
 	}
 }

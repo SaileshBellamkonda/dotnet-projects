@@ -34,7 +34,7 @@ public abstract partial class ClickHouseContainerTest
 			// When
 			connection.Open();
 
-			using var command = connection.CreateCommand();
+			using DbCommand command = connection.CreateCommand();
 			command.CommandText = "SELECT 1";
 
 			// Then

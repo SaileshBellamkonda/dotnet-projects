@@ -7,7 +7,7 @@ namespace GoldBull.Berth.Modules.OpenSearch;
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
 public abstract class OpenSearchContainerTest : IAsyncLifetime
 {
-	private const string IndexName = "testcontainers";
+	private const string IndexName = "gb-berth";
 
 	private readonly OpenSearchContainer _openSearchContainer;
 

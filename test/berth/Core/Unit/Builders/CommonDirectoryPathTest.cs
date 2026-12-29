@@ -7,8 +7,8 @@ public sealed class CommonDirectoryPathTest
 {
 	public static TheoryData<CommonDirectoryPath> CommonDirectoryPaths()
 	{
-		using var fsprojFileStream = File.Create(Path.Combine(TestSession.TempDirectoryPath, "Testcontainers.fsproj"));
-		using var vbprojFileStream = File.Create(Path.Combine(TestSession.TempDirectoryPath, "Testcontainers.vbproj"));
+		using var fsprojFileStream = File.Create(Path.Combine(TestSession.TempDirectoryPath, "Berth.fsproj"));
+		using var vbprojFileStream = File.Create(Path.Combine(TestSession.TempDirectoryPath, "Berth.vbproj"));
 		var theoryData = new TheoryData<CommonDirectoryPath>();
 		theoryData.Add(CommonDirectoryPath.GetBinDirectory());
 		theoryData.Add(CommonDirectoryPath.GetGitDirectory());

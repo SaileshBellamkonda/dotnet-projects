@@ -101,7 +101,7 @@ public sealed class RuntimeSelectionTest
 	}
 
 	/// <summary>
-	/// A named runtime, by the caller or by <c>BERTH_RUNTIME</c>, is described without a search.
+	/// A named runtime, by the caller or by <c>GB_BERTH_RUNTIME</c>, is described without a search.
 	/// </summary>
 	[Fact]
 	public void NamedRuntimeIsNotSearchedFor()

@@ -22,7 +22,7 @@ namespace GoldBull.Berth;
 ///   <br />
 ///     private const string ExeFileExtension = &quot;.exe&quot;;
 ///   <br />
-///     private const string ExecutorUri = &quot;executor://testcontainers.org/v1&quot;;
+///     private const string ExecutorUri = &quot;executor://berth/v1&quot;;
 ///   <br />
 ///     private const string Category = &quot;managed&quot;;
 ///   <br />
@@ -46,7 +46,7 @@ namespace GoldBull.Berth;
 ///   <br />
 ///     private static void SetLogger(IMessageLogger logger)
 ///     {
-///       // Set the TestcontainersSettings.Logger. Use a semaphore to block the test execution until the logger is set.
+///       // Set the BerthSettings.Logger. Use a semaphore to block the test execution until the logger is set.
 ///     }
 ///   }
 /// </code>
@@ -102,7 +102,7 @@ public sealed class ConsoleLogger : ILogger, IDisposable
 		if (IsEnabled(logLevel))
 		{
 			var message = exception == null ? formatter.Invoke(state, null) : string.Join(Environment.NewLine, formatter.Invoke(state, exception), exception);
-			Console.Out.WriteLine("[testcontainers.org {0:hh\\:mm\\:ss\\.ff}] {1}", _stopwatch.Elapsed, message);
+			Console.Out.WriteLine("[gb-berth {0:hh\\:mm\\:ss\\.ff}] {1}", _stopwatch.Elapsed, message);
 		}
 	}
 

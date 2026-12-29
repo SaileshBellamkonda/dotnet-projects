@@ -10,7 +10,7 @@
 		<description>Environment variable: <c>TYPESENSE_DATA_DIR=/tmp</c> (see <see cref="M:GoldBull.Berth.Modules.Typesense.TypesenseBuilder.WithDataDirectory(System.String)" />)</description>
 	  </item>
 	  <item>
-		<description>Environment variable: <c>TYPESENSE_API_KEY=testcontainers</c> (see <see cref="M:GoldBull.Berth.Modules.Typesense.TypesenseBuilder.WithApiKey(System.String)" />)</description>
+		<description>Environment variable: <c>TYPESENSE_API_KEY=gb-berth</c> (see <see cref="M:GoldBull.Berth.Modules.Typesense.TypesenseBuilder.WithApiKey(System.String)" />)</description>
 	  </item>
 	  <item>
 		<description>Wait strategy: Waits until the HTTP request <c>GET /health</c> to port <c>8108</c> is completed successfully.</description>

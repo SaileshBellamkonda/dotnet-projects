@@ -24,21 +24,21 @@ internal class EnvironmentConfiguration : CustomConfiguration, ICustomConfigurat
 
 	private const string DockerTlsVerify = "DOCKER_TLS_VERIFY";
 
-	private const string DockerHostOverride = "TESTCONTAINERS_HOST_OVERRIDE";
+	private const string DockerHostOverride = "GB_BERTH_HOST_OVERRIDE";
 
-	private const string DockerSocketOverride = "TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE";
+	private const string DockerSocketOverride = "GB_BERTH_DOCKER_SOCKET_OVERRIDE";
 
-	private const string RyukDisabled = "TESTCONTAINERS_RYUK_DISABLED";
+	private const string CleanupDisabled = "GB_BERTH_CLEANUP_DISABLED";
 
-	private const string HubImageNamePrefix = "TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX";
+	private const string HubImageNamePrefix = "GB_BERTH_HUB_IMAGE_NAME_PREFIX";
 
-	private const string WaitStrategyRetries = "TESTCONTAINERS_WAIT_STRATEGY_RETRIES";
+	private const string WaitStrategyRetries = "GB_BERTH_WAIT_STRATEGY_RETRIES";
 
-	private const string WaitStrategyInterval = "TESTCONTAINERS_WAIT_STRATEGY_INTERVAL";
+	private const string WaitStrategyInterval = "GB_BERTH_WAIT_STRATEGY_INTERVAL";
 
-	private const string WaitStrategyTimeout = "TESTCONTAINERS_WAIT_STRATEGY_TIMEOUT";
+	private const string WaitStrategyTimeout = "GB_BERTH_WAIT_STRATEGY_TIMEOUT";
 
-	private const string NamedPipeConnectionTimeout = "TESTCONTAINERS_NAMED_PIPE_CONNECTION_TIMEOUT";
+	private const string NamedPipeConnectionTimeout = "GB_BERTH_NAMED_PIPE_CONNECTION_TIMEOUT";
 
 	static EnvironmentConfiguration()
 	{
@@ -60,14 +60,14 @@ internal class EnvironmentConfiguration : CustomConfiguration, ICustomConfigurat
 				DockerTlsVerify,
 				DockerHostOverride,
 				DockerSocketOverride,
-				RyukDisabled,
+				CleanupDisabled,
 				HubImageNamePrefix,
 				WaitStrategyRetries,
 				WaitStrategyInterval,
 				WaitStrategyTimeout,
 				NamedPipeConnectionTimeout,
 			}
-			.ToDictionary(key => key, Environment.GetEnvironmentVariable))
+			.ToDictionary(key => key, DockerVariables.Read))
 	{
 	}
 
@@ -138,9 +138,9 @@ internal class EnvironmentConfiguration : CustomConfiguration, ICustomConfigurat
 	}
 
 	/// <inheritdoc />
-	public bool GetRyukDisabled()
+	public bool GetCleanupDisabled()
 	{
-		return GetRyukDisabled(RyukDisabled);
+		return GetCleanupDisabled(CleanupDisabled);
 	}
 
 	/// <inheritdoc />

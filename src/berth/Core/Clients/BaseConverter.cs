@@ -4,9 +4,9 @@
 namespace GoldBull.Berth.Clients;
 
 /// <summary>
-/// Converts or maps the Testcontainers configuration to the official Docker configuration.
+/// Converts or maps the Berth configuration to the official Docker configuration.
 /// </summary>
-/// <typeparam name="TSource">Testcontainers configuration type.</typeparam>
+/// <typeparam name="TSource">Berth configuration type.</typeparam>
 /// <typeparam name="TTarget">Official Docker configuration type.</typeparam>
 internal abstract class BaseConverter<TSource, TTarget>
 {
@@ -20,9 +20,9 @@ internal abstract class BaseConverter<TSource, TTarget>
 	}
 
 	/// <summary>
-	/// Converts or maps the Testcontainers configuration to the official Docker configuration.
+	/// Converts or maps the Berth configuration to the official Docker configuration.
 	/// </summary>
-	/// <param name="source">Testcontainers configuration.</param>
+	/// <param name="source">Berth configuration.</param>
 	/// <returns>Official Docker configuration.</returns>
 	[CanBeNull]
 	public abstract TTarget? Convert(TSource? source);

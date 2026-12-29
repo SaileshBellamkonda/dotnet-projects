@@ -17,23 +17,29 @@ public static class CustomConfigurationTest
 		static EnvironmentConfigurationTest()
 		{
 			EnvironmentVariables.Add("DOCKER_API_VERSION");
+			EnvironmentVariables.Add("GB_BERTH_DOCKER_API_VERSION");
 			EnvironmentVariables.Add("DOCKER_CONFIG");
+			EnvironmentVariables.Add("GB_BERTH_DOCKER_CONFIG");
 			EnvironmentVariables.Add("DOCKER_HOST");
+			EnvironmentVariables.Add("GB_BERTH_DOCKER_HOST");
 			EnvironmentVariables.Add("DOCKER_CONTEXT");
+			EnvironmentVariables.Add("GB_BERTH_DOCKER_CONTEXT");
 			EnvironmentVariables.Add("DOCKER_AUTH_CONFIG");
+			EnvironmentVariables.Add("GB_BERTH_DOCKER_AUTH_CONFIG");
 			EnvironmentVariables.Add("DOCKER_CERT_PATH");
+			EnvironmentVariables.Add("GB_BERTH_DOCKER_CERT_PATH");
 			EnvironmentVariables.Add("DOCKER_TLS");
+			EnvironmentVariables.Add("GB_BERTH_DOCKER_TLS");
 			EnvironmentVariables.Add("DOCKER_TLS_VERIFY");
-			EnvironmentVariables.Add("TESTCONTAINERS_HOST_OVERRIDE");
-			EnvironmentVariables.Add("TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE");
-			EnvironmentVariables.Add("TESTCONTAINERS_RYUK_DISABLED");
-			EnvironmentVariables.Add("TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED");
-			EnvironmentVariables.Add("TESTCONTAINERS_RYUK_CONTAINER_IMAGE");
-			EnvironmentVariables.Add("TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX");
-			EnvironmentVariables.Add("TESTCONTAINERS_WAIT_STRATEGY_RETRIES");
-			EnvironmentVariables.Add("TESTCONTAINERS_WAIT_STRATEGY_INTERVAL");
-			EnvironmentVariables.Add("TESTCONTAINERS_WAIT_STRATEGY_TIMEOUT");
-			EnvironmentVariables.Add("TESTCONTAINERS_NAMED_PIPE_CONNECTION_TIMEOUT");
+			EnvironmentVariables.Add("GB_BERTH_DOCKER_TLS_VERIFY");
+			EnvironmentVariables.Add("GB_BERTH_HOST_OVERRIDE");
+			EnvironmentVariables.Add("GB_BERTH_DOCKER_SOCKET_OVERRIDE");
+			EnvironmentVariables.Add("GB_BERTH_CLEANUP_DISABLED");
+			EnvironmentVariables.Add("GB_BERTH_HUB_IMAGE_NAME_PREFIX");
+			EnvironmentVariables.Add("GB_BERTH_WAIT_STRATEGY_RETRIES");
+			EnvironmentVariables.Add("GB_BERTH_WAIT_STRATEGY_INTERVAL");
+			EnvironmentVariables.Add("GB_BERTH_WAIT_STRATEGY_TIMEOUT");
+			EnvironmentVariables.Add("GB_BERTH_NAMED_PIPE_CONNECTION_TIMEOUT");
 		}
 
 		[Theory]
@@ -83,8 +89,8 @@ public static class CustomConfigurationTest
 
 		[Theory]
 		[InlineData("", "", null)]
-		[InlineData("TESTCONTAINERS_HOST_OVERRIDE", "", null)]
-		[InlineData("TESTCONTAINERS_HOST_OVERRIDE", "docker.svc.local", "docker.svc.local")]
+		[InlineData("GB_BERTH_HOST_OVERRIDE", "", null)]
+		[InlineData("GB_BERTH_HOST_OVERRIDE", "docker.svc.local", "docker.svc.local")]
 		public void GetDockerHostOverrideCustomConfiguration(string propertyName, string propertyValue, string? expected)
 		{
 			SetEnvironmentVariable(propertyName, propertyValue);
@@ -94,8 +100,8 @@ public static class CustomConfigurationTest
 
 		[Theory]
 		[InlineData("", "", null)]
-		[InlineData("TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE", "", null)]
-		[InlineData("TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE", "/var/run/docker.sock", "/var/run/docker.sock")]
+		[InlineData("GB_BERTH_DOCKER_SOCKET_OVERRIDE", "", null)]
+		[InlineData("GB_BERTH_DOCKER_SOCKET_OVERRIDE", "/var/run/docker.sock", "/var/run/docker.sock")]
 		public void GetDockerSocketOverrideCustomConfiguration(string propertyName, string propertyValue, string? expected)
 		{
 			SetEnvironmentVariable(propertyName, propertyValue);
@@ -163,20 +169,20 @@ public static class CustomConfigurationTest
 
 		[Theory]
 		[InlineData("", "", false)]
-		[InlineData("TESTCONTAINERS_RYUK_DISABLED", "", false)]
-		[InlineData("TESTCONTAINERS_RYUK_DISABLED", "false", false)]
-		[InlineData("TESTCONTAINERS_RYUK_DISABLED", "true", true)]
-		public void GetRyukDisabledCustomConfiguration(string propertyName, string propertyValue, bool expected)
+		[InlineData("GB_BERTH_CLEANUP_DISABLED", "", false)]
+		[InlineData("GB_BERTH_CLEANUP_DISABLED", "false", false)]
+		[InlineData("GB_BERTH_CLEANUP_DISABLED", "true", true)]
+		public void GetCleanupDisabledCustomConfiguration(string propertyName, string propertyValue, bool expected)
 		{
 			SetEnvironmentVariable(propertyName, propertyValue);
 			ICustomConfiguration customConfiguration = new EnvironmentConfiguration();
-			Assert.Equal(expected, customConfiguration.GetRyukDisabled());
+			Assert.Equal(expected, customConfiguration.GetCleanupDisabled());
 		}
 
 		[Theory]
 		[InlineData("", "", null)]
-		[InlineData("TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX", "", null)]
-		[InlineData("TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX", "my.proxy.com", "my.proxy.com")]
+		[InlineData("GB_BERTH_HUB_IMAGE_NAME_PREFIX", "", null)]
+		[InlineData("GB_BERTH_HUB_IMAGE_NAME_PREFIX", "my.proxy.com", "my.proxy.com")]
 		public void GetHubImageNamePrefixCustomConfiguration(string propertyName, string propertyValue, string? expected)
 		{
 			SetEnvironmentVariable(propertyName, propertyValue);
@@ -186,8 +192,8 @@ public static class CustomConfigurationTest
 
 		[Theory]
 		[InlineData("", "", null)]
-		[InlineData("TESTCONTAINERS_WAIT_STRATEGY_RETRIES", "", null)]
-		[InlineData("TESTCONTAINERS_WAIT_STRATEGY_RETRIES", "1", 1)]
+		[InlineData("GB_BERTH_WAIT_STRATEGY_RETRIES", "", null)]
+		[InlineData("GB_BERTH_WAIT_STRATEGY_RETRIES", "1", 1)]
 		public void GetWaitStrategyRetriesCustomConfiguration(string propertyName, string propertyValue, int? expected)
 		{
 			SetEnvironmentVariable(propertyName, propertyValue);
@@ -197,9 +203,9 @@ public static class CustomConfigurationTest
 
 		[Theory]
 		[InlineData("", "", null)]
-		[InlineData("TESTCONTAINERS_WAIT_STRATEGY_INTERVAL", "", null)]
-		[InlineData("TESTCONTAINERS_WAIT_STRATEGY_INTERVAL", "-00:00:00.001", null)]
-		[InlineData("TESTCONTAINERS_WAIT_STRATEGY_INTERVAL", "00:00:01", "00:00:01")]
+		[InlineData("GB_BERTH_WAIT_STRATEGY_INTERVAL", "", null)]
+		[InlineData("GB_BERTH_WAIT_STRATEGY_INTERVAL", "-00:00:00.001", null)]
+		[InlineData("GB_BERTH_WAIT_STRATEGY_INTERVAL", "00:00:01", "00:00:01")]
 		public void GetWaitStrategyIntervalCustomConfiguration(string propertyName, string propertyValue, string? expected)
 		{
 			SetEnvironmentVariable(propertyName, propertyValue);
@@ -209,9 +215,9 @@ public static class CustomConfigurationTest
 
 		[Theory]
 		[InlineData("", "", null)]
-		[InlineData("TESTCONTAINERS_WAIT_STRATEGY_TIMEOUT", "", null)]
-		[InlineData("TESTCONTAINERS_WAIT_STRATEGY_TIMEOUT", "-00:00:00.001", null)]
-		[InlineData("TESTCONTAINERS_WAIT_STRATEGY_TIMEOUT", "00:00:01", "00:00:01")]
+		[InlineData("GB_BERTH_WAIT_STRATEGY_TIMEOUT", "", null)]
+		[InlineData("GB_BERTH_WAIT_STRATEGY_TIMEOUT", "-00:00:00.001", null)]
+		[InlineData("GB_BERTH_WAIT_STRATEGY_TIMEOUT", "00:00:01", "00:00:01")]
 		public void GetWaitStrategyTimeoutCustomConfiguration(string propertyName, string propertyValue, string? expected)
 		{
 			SetEnvironmentVariable(propertyName, propertyValue);
@@ -221,9 +227,9 @@ public static class CustomConfigurationTest
 
 		[Theory]
 		[InlineData("", "", null)]
-		[InlineData("TESTCONTAINERS_NAMED_PIPE_CONNECTION_TIMEOUT", "", null)]
-		[InlineData("TESTCONTAINERS_NAMED_PIPE_CONNECTION_TIMEOUT", "-00:00:00.001", null)]
-		[InlineData("TESTCONTAINERS_NAMED_PIPE_CONNECTION_TIMEOUT", "00:00:01", "00:00:01")]
+		[InlineData("GB_BERTH_NAMED_PIPE_CONNECTION_TIMEOUT", "", null)]
+		[InlineData("GB_BERTH_NAMED_PIPE_CONNECTION_TIMEOUT", "-00:00:00.001", null)]
+		[InlineData("GB_BERTH_NAMED_PIPE_CONNECTION_TIMEOUT", "00:00:01", "00:00:01")]
 		public void GetNamedPipeConnectionTimeoutCustomConfiguration(string propertyName, string propertyValue, string? expected)
 		{
 			SetEnvironmentVariable(propertyName, propertyValue);
@@ -367,13 +373,13 @@ public static class CustomConfigurationTest
 
 		[Theory]
 		[InlineData("", false)]
-		[InlineData("ryuk.disabled=", false)]
-		[InlineData("ryuk.disabled=false", false)]
-		[InlineData("ryuk.disabled=true", true)]
-		public void GetRyukDisabledCustomConfiguration(string configuration, bool expected)
+		[InlineData("cleanup.disabled=", false)]
+		[InlineData("cleanup.disabled=false", false)]
+		[InlineData("cleanup.disabled=true", true)]
+		public void GetCleanupDisabledCustomConfiguration(string configuration, bool expected)
 		{
 			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
-			Assert.Equal(expected, customConfiguration.GetRyukDisabled());
+			Assert.Equal(expected, customConfiguration.GetCleanupDisabled());
 		}
 
 		[Theory]

@@ -37,7 +37,7 @@ public sealed class MongoDbReplicaSetReuseTest : IAsyncLifetime
 				// We do not want to leak resources, but `WithCleanUp(true)` cannot be used
 				// alongside `WithReuse(true)`. As a workaround, we set the `SessionId` using
 				// reflection afterward to delete the container.
-				container.AsDynamic()._configuration.SessionId = ResourceReaper.DefaultSessionId;
+				container.AsDynamic()._configuration.SessionId = ResourceCleanup.DefaultSessionId;
 				return container.DisposeAsync().AsTask();
 			}))
 			.ConfigureAwait(false);

@@ -4,16 +4,12 @@
 namespace GoldBull.Berth.Configurations;
 
 /// <summary>
-/// This class represents the Testcontainers settings.
+/// This class represents the Berth settings.
 /// </summary>
 [PublicAPI]
-public static class TestcontainersSettings
+public static class BerthSettings
 {
-	// The testcontainers host of the properties file wins and then ignores the overrides, as it did for the API client.
-	private static readonly bool UsesTestcontainersHost
-		= "tcp".Equals(new TestcontainersHostConfiguration().GetDockerHost()?.Scheme, StringComparison.OrdinalIgnoreCase);
-
-	static TestcontainersSettings()
+	static BerthSettings()
 	{
 	}
 
@@ -22,22 +18,20 @@ public static class TestcontainersSettings
 	/// </summary>
 	[CanBeNull]
 	public static string? DockerHostOverride { get; set; }
-		= UsesTestcontainersHost
-			? null : EnvironmentConfiguration.Instance.GetDockerHostOverride() ?? PropertiesFileConfiguration.Instance.GetDockerHostOverride();
+		= EnvironmentConfiguration.Instance.GetDockerHostOverride() ?? PropertiesFileConfiguration.Instance.GetDockerHostOverride();
 
 	/// <summary>
 	/// Gets or sets the Docker socket override value.
 	/// </summary>
 	[CanBeNull]
 	public static string? DockerSocketOverride { get; set; }
-		= UsesTestcontainersHost
-			? null : EnvironmentConfiguration.Instance.GetDockerSocketOverride() ?? PropertiesFileConfiguration.Instance.GetDockerSocketOverride();
+		= EnvironmentConfiguration.Instance.GetDockerSocketOverride() ?? PropertiesFileConfiguration.Instance.GetDockerSocketOverride();
 
 	/// <summary>
-	/// Gets or sets a value indicating whether the <see cref="ResourceReaper" /> is enabled or not.
+	/// Gets or sets a value indicating whether the <see cref="ResourceCleanup" /> is enabled or not.
 	/// </summary>
-	public static bool ResourceReaperEnabled { get; set; }
-		= !EnvironmentConfiguration.Instance.GetRyukDisabled() && !PropertiesFileConfiguration.Instance.GetRyukDisabled();
+	public static bool CleanupEnabled { get; set; }
+		= !EnvironmentConfiguration.Instance.GetCleanupDisabled() && !PropertiesFileConfiguration.Instance.GetCleanupDisabled();
 
 	/// <summary>
 	/// Gets or sets a prefix that applies to every image that is pulled from Docker Hub.
@@ -54,8 +48,7 @@ public static class TestcontainersSettings
 	/// </summary>
 	/// <remarks>
 	/// This property represents the default value and applies to all wait strategies.
-	/// Wait strategies can be configured individually using the wait strategy option callback:
-	/// https://dotnet.testcontainers.org/api/wait_strategies/.
+	/// Wait strategies can be configured individually using the wait strategy option callback.
 	/// </remarks>
 	[CanBeNull]
 	public static ushort? WaitStrategyRetries { get; set; }
@@ -66,8 +59,7 @@ public static class TestcontainersSettings
 	/// </summary>
 	/// <remarks>
 	/// This property represents the default value and applies to all wait strategies.
-	/// Wait strategies can be configured individually using the wait strategy option callback:
-	/// https://dotnet.testcontainers.org/api/wait_strategies/.
+	/// Wait strategies can be configured individually using the wait strategy option callback.
 	/// </remarks>
 	[CanBeNull]
 	public static TimeSpan? WaitStrategyInterval { get; set; }
@@ -78,8 +70,7 @@ public static class TestcontainersSettings
 	/// </summary>
 	/// <remarks>
 	/// This property represents the default value and applies to all wait strategies.
-	/// Wait strategies can be configured individually using the wait strategy option callback:
-	/// https://dotnet.testcontainers.org/api/wait_strategies/.
+	/// Wait strategies can be configured individually using the wait strategy option callback.
 	/// </remarks>
 	[CanBeNull]
 	public static TimeSpan? WaitStrategyTimeout { get; set; }

@@ -59,10 +59,10 @@ public sealed class KafkaContainerNetworkTest : IAsyncLifetime
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task ConsumesProducedKafkaMessage()
 	{
-		_ = await _kCatContainer.ExecAsync(new[] { "kcat", "-b", Listener, "-t", "msgs", "-P", "-l", DataFilePath }, TestContext.Current.CancellationToken)
+		_ = await _kCatContainer.ExecAsync(["kcat", "-b", Listener, "-t", "msgs", "-P", "-l", DataFilePath], TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var execResult = await _kCatContainer.ExecAsync(new[] { "kcat", "-b", Listener, "-C", "-t", "msgs", "-c", "1" }, TestContext.Current.CancellationToken)
+		ExecResult execResult = await _kCatContainer.ExecAsync(["kcat", "-b", Listener, "-C", "-t", "msgs", "-c", "1"], TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		Assert.Equal(Message, execResult.Stdout.Trim());

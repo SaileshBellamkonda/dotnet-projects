@@ -7,9 +7,9 @@ namespace GoldBull.Berth.Testing;
 public static class RuntimeUnderTest
 {
 	/// <summary>
-	/// Gets the name of the runtime: the <c>BERTH_RUNTIME</c> environment variable, which the library reads, or else <c>docker</c>.
+	/// Gets the name of the runtime: the <c>GB_BERTH_RUNTIME</c> environment variable, which the library reads, or else <c>docker</c>.
 	/// </summary>
-	public static string Name => Environment.GetEnvironmentVariable("BERTH_RUNTIME")?.Trim() is { Length: > 0 } name ? name : "docker";
+	public static string Name => Environment.GetEnvironmentVariable("GB_BERTH_RUNTIME")?.Trim() is { Length: > 0 } name ? name : "docker";
 
 	/// <summary>
 	/// Gets a value indicating whether the runtime is <c>wslc</c>.

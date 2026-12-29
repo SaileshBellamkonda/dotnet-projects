@@ -20,7 +20,7 @@ public sealed class PulsarBuilder : ContainerBuilder<PulsarBuilder, PulsarContai
 	/// <summary>
 	/// The path of the startup script in the container.
 	/// </summary>
-	public const string StartupScriptFilePath = "/testcontainers.sh";
+	public const string StartupScriptFilePath = "/gb-berth.sh";
 
 	/// <summary>
 	/// The path of the key that signs authentication tokens in the container.

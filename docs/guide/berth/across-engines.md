@@ -132,7 +132,7 @@ For image builds on `wslc`:
 - `BuildKitImageFromDockerfileBuilder` mounts the engine socket, so it runs on `docker` and `wsl`, not on `wslc` or
   `nerdctl`. `ImageFromDockerfileBuilder` runs on all of them.
 
-Exposing host ports to containers (`TestcontainersSettings.ExposeHostPortsAsync`) needs extra hosts, so on `wslc` it
+Exposing host ports to containers (`BerthSettings.ExposeHostPortsAsync`) needs extra hosts, so on `wslc` it
 moves containers to `wsl`.
 
 ## nerdctl

@@ -27,11 +27,11 @@ public sealed class PauseUnpauseTest : IAsyncLifetime
 	{
 		await _container.PauseAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
-		Assert.Equal(TestcontainersStates.Paused, _container.State);
+		Assert.Equal(ContainerStates.Paused, _container.State);
 
 		await _container.UnpauseAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
-		Assert.Equal(TestcontainersStates.Running, _container.State);
+		Assert.Equal(ContainerStates.Running, _container.State);
 	}
 
 	[Fact]

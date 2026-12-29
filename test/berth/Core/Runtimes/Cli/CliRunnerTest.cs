@@ -130,15 +130,38 @@ public sealed class CliRunnerTest : IDisposable
 	[Fact]
 	public async Task EnvironmentIsAddedForTheChild()
 	{
-		CliCommand command = Shell("printf %s \"$BERTH_RUNNER_TEST\"", "[Console]::Out.Write($env:BERTH_RUNNER_TEST)") with
+		CliCommand command = Shell("printf %s \"$GB_BERTH_RUNNER_TEST\"", "[Console]::Out.Write($env:GB_BERTH_RUNNER_TEST)") with
 		{
-			Environment = new Dictionary<string, string>(StringComparer.Ordinal) { ["BERTH_RUNNER_TEST"] = "first\nsecond" },
+			Environment = new Dictionary<string, string>(StringComparer.Ordinal) { ["GB_BERTH_RUNNER_TEST"] = "first\nsecond" },
 		};
 
 		CliResult result = await _runner.CaptureAsync(command, TestContext.Current.CancellationToken);
 
 		Assert.Equal("first\nsecond", result.OutputText);
-		Assert.Null(Environment.GetEnvironmentVariable("BERTH_RUNNER_TEST"));
+		Assert.Null(Environment.GetEnvironmentVariable("GB_BERTH_RUNNER_TEST"));
+	}
+
+	/// <summary>
+	/// The child gets a prefixed Docker variable of this process under the name Docker reads.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task PrefixedDockerVariableReachesTheChild()
+	{
+		Environment.SetEnvironmentVariable("GB_BERTH_DOCKER_RUNNER_TEST", "value");
+
+		try
+		{
+			CliCommand command = Shell("printf %s \"$DOCKER_RUNNER_TEST\"", "[Console]::Out.Write($env:DOCKER_RUNNER_TEST)");
+
+			CliResult result = await _runner.CaptureAsync(command, TestContext.Current.CancellationToken);
+
+			Assert.Equal("value", result.OutputText);
+		}
+		finally
+		{
+			Environment.SetEnvironmentVariable("GB_BERTH_DOCKER_RUNNER_TEST", null);
+		}
 	}
 
 	/// <summary>
@@ -263,7 +286,7 @@ public sealed class CliRunnerTest : IDisposable
 	{
 		CliCommand command = new("berth-no-such-executable", [])
 		{
-			Environment = new Dictionary<string, string>(StringComparer.Ordinal) { ["BERTH_RUNNER_TEST"] = "value" },
+			Environment = new Dictionary<string, string>(StringComparer.Ordinal) { ["GB_BERTH_RUNNER_TEST"] = "value" },
 			InputFromFile = true,
 		};
 

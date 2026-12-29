@@ -56,12 +56,12 @@ public abstract class NatsContainerTest : IAsyncLifetime
 
 		var message = Guid.NewGuid().ToString("D");
 
-		var client = new NatsClient(_natsContainer.GetConnectionString());
+		NatsClient client = new(_natsContainer.GetConnectionString());
 
 		await using ConfiguredAsyncDisposable clientDisposal = client.ConfigureAwait(true);
 
 		// The subscription exists on the server before the publish, which uses the same connection.
-		var subscription = await client.Connection.SubscribeCoreAsync<string>(subject, cancellationToken: TestContext.Current.CancellationToken)
+		INatsSub<string> subscription = await client.Connection.SubscribeCoreAsync<string>(subject, cancellationToken: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		await using ConfiguredAsyncDisposable subscriptionDisposal = subscription.ConfigureAwait(true);
@@ -70,7 +70,7 @@ public abstract class NatsContainerTest : IAsyncLifetime
 		await client.PublishAsync(subject, message, cancellationToken: TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var actualMessage = (await subscription.Msgs.ReadAsync(TestContext.Current.CancellationToken)
+		string? actualMessage = (await subscription.Msgs.ReadAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true)).Data;
 
 		// Then

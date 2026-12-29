@@ -42,7 +42,7 @@ public abstract class AbstractBuilder<TBuilderEntity, TResourceEntity, TCreateRe
 	/// <inheritdoc />
 	public TBuilderEntity WithCleanUp(bool cleanUp)
 	{
-		return WithResourceReaperSessionId(TestcontainersSettings.ResourceReaperEnabled && cleanUp ? ResourceReaper.DefaultSessionId : Guid.Empty);
+		return WithCleanupSessionId(BerthSettings.CleanupEnabled && cleanUp ? ResourceCleanup.DefaultSessionId : Guid.Empty);
 	}
 
 	/// <inheritdoc />
@@ -87,13 +87,13 @@ public abstract class AbstractBuilder<TBuilderEntity, TResourceEntity, TCreateRe
 	public abstract TResourceEntity Build();
 
 	/// <summary>
-	/// Sets the Resource Reaper session id.
+	/// Sets the cleanup session id.
 	/// </summary>
-	/// <param name="resourceReaperSessionId">The <see cref="ResourceReaper" /> session id.</param>
+	/// <param name="cleanupSessionId">The <see cref="ResourceCleanup" /> session id.</param>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
-	protected TBuilderEntity WithResourceReaperSessionId(Guid resourceReaperSessionId)
+	protected TBuilderEntity WithCleanupSessionId(Guid cleanupSessionId)
 	{
-		return WithLabel(ResourceReaper.ResourceReaperSessionLabel, resourceReaperSessionId.ToString("D"));
+		return WithLabel(ResourceCleanup.CleanupSessionLabel, cleanupSessionId.ToString("D"));
 	}
 
 	/// <summary>
@@ -167,8 +167,7 @@ public abstract class AbstractBuilder<TBuilderEntity, TResourceEntity, TCreateRe
 	{
 		var exceptionInfo = new StringBuilder(512);
 		exceptionInfo.AppendLine("Docker is either not running or misconfigured. Please ensure that Docker is running and that the runtime is properly configured.");
-		exceptionInfo.AppendLine("You can customize your configuration using either the environment variables or the ~/.testcontainers.properties file.");
-		exceptionInfo.AppendLine("For more information, visit: https://dotnet.testcontainers.org/custom_configuration/.");
+		exceptionInfo.AppendLine("You can customize your configuration using either the environment variables or the ~/.gb-berth.properties file.");
 		exceptionInfo.Append("  Runtime: ").AppendLine(runtime);
 		exceptionInfo.Append("  Details: ").Append(exception.Message);
 

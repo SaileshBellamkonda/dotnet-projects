@@ -16,7 +16,7 @@ namespace GoldBull.Berth.Builders;
 ///     .WithImageBuildPolicy(PullPolicy.Always)
 ///     .WithDockerfile("Dockerfile")
 ///     .WithDockerfileDirectory(Directory.GetCurrentDirectory())
-///     .WithName(new DockerImage("localhost/testcontainers", Guid.NewGuid().ToString("D"), string.Empty))
+///     .WithName(new DockerImage("localhost/gb-berth", Guid.NewGuid().ToString("D"), string.Empty))
 ///     .Build();
 ///   </code>
 /// </example>
@@ -124,7 +124,7 @@ public class ImageFromDockerfileBuilder : AbstractBuilder<ImageFromDockerfileBui
 	/// <inheritdoc />
 	protected sealed override ImageFromDockerfileBuilder Init()
 	{
-		return base.Init().WithImageBuildPolicy(PullPolicy.Always).WithDockerfile("Dockerfile").WithDockerfileDirectory(Directory.GetCurrentDirectory()).WithName(new DockerImage(string.Join("/", "localhost", "testcontainers", Guid.NewGuid().ToString("D"))));
+		return base.Init().WithImageBuildPolicy(PullPolicy.Always).WithDockerfile("Dockerfile").WithDockerfileDirectory(Directory.GetCurrentDirectory()).WithName(new DockerImage(string.Join("/", "localhost", "gb-berth", Guid.NewGuid().ToString("D"))));
 	}
 
 	/// <inheritdoc />

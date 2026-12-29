@@ -18,7 +18,7 @@ runs:
         ENGINE: ${{ inputs.engine }}
       run: |
         read -r -a engine <<< "$ENGINE"
-        label=org.testcontainers.resource-reaper-session
+        label=gb.berth.cleanup-session
         list() {
           case $1 in
             container) "${engine[@]}" ps --all --quiet --no-trunc --filter "label=$2" ;;

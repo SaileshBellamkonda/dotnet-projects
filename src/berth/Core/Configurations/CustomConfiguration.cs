@@ -77,7 +77,7 @@ internal abstract class CustomConfiguration
 		return GetPropertyValue<bool>(propertyName);
 	}
 
-	protected virtual bool GetRyukDisabled(string propertyName)
+	protected virtual bool GetCleanupDisabled(string propertyName)
 	{
 		return GetPropertyValue<bool>(propertyName);
 	}

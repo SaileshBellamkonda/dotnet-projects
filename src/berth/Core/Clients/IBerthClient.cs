@@ -4,9 +4,9 @@
 namespace GoldBull.Berth.Clients;
 
 /// <summary>
-/// This class represents a Testcontainers client.
+/// This class represents a Berth client.
 /// </summary>
-internal interface ITestcontainersClient
+internal interface IBerthClient
 {
 	/// <summary>
 	/// Gets the Docker container operations endpoint.

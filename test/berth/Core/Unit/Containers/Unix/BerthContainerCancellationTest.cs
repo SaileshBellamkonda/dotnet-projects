@@ -5,7 +5,7 @@ namespace GoldBull.Berth.Tests.Unit;
 
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
-public static class TestcontainersContainerCancellationTest
+public static class BerthContainerCancellationTest
 {
 	public sealed class Cancel : IClassFixture<AlpineFixture>
 	{

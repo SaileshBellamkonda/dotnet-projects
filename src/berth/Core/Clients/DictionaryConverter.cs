@@ -4,7 +4,7 @@
 namespace GoldBull.Berth.Clients;
 
 /// <summary>
-/// Converts or maps Testcontainers dictionary configurations to official Docker configurations.
+/// Converts or maps Berth dictionary configurations to official Docker configurations.
 /// </summary>
 /// <typeparam name="TTarget">Official Docker configuration type.</typeparam>
 internal abstract class DictionaryConverter<TTarget> : BaseConverter<IEnumerable<KeyValuePair<string, string>>, TTarget>

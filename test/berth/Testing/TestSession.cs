@@ -8,7 +8,7 @@ public static class TestSession
 {
 	private static readonly ConcurrentDictionary<string, Dictionary<string, string>> Stages = new ConcurrentDictionary<string, Dictionary<string, string>>();
 
-	public static readonly string TempDirectoryPath = Path.Combine(Path.GetTempPath(), "testcontainers-tests", Guid.NewGuid().ToString("D"));
+	public static readonly string TempDirectoryPath = Path.Combine(Path.GetTempPath(), "gb-berth-tests", Guid.NewGuid().ToString("D"));
 
 	static TestSession()
 	{

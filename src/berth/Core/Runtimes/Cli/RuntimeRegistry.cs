@@ -10,7 +10,7 @@ internal sealed class RuntimeRegistry
 	/// <summary>
 	/// The environment variable that names the runtime for every Linux container.
 	/// </summary>
-	public const string OverrideVariable = "BERTH_RUNTIME";
+	public const string OverrideVariable = "GB_BERTH_RUNTIME";
 
 	private readonly Dictionary<string, Func<ICliRunner, IContainerRuntime>> _factories = new(StringComparer.OrdinalIgnoreCase);
 

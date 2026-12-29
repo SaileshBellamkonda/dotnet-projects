@@ -16,7 +16,7 @@ public interface IAbstractBuilder<out TBuilderEntity, out TResourceEntity, TCrea
 	/// Sets the container runtime.
 	/// </summary>
 	/// <remarks>
-	/// The library uses the runtime the <c>BERTH_RUNTIME</c> environment variable names, or else <c>docker</c>.
+	/// The library uses the runtime the <c>GB_BERTH_RUNTIME</c> environment variable names, or else <c>docker</c>.
 	/// The <c>docker</c> runtime reaches the engine of <c>DOCKER_HOST</c> or of the current Docker context.
 	/// </remarks>
 	/// <param name="runtime">The name of the runtime, compared without case. Registered: <c>docker</c>.</param>
@@ -28,7 +28,7 @@ public interface IAbstractBuilder<out TBuilderEntity, out TResourceEntity, TCrea
 	/// <summary>
 	/// Cleans up the Docker resource after the tests are finished.
 	/// </summary>
-	/// <param name="cleanUp">Determines whether the <see cref="ResourceReaper" /> removes the Docker resource after the tests are finished or not.</param>
+	/// <param name="cleanUp">Determines whether the <see cref="ResourceCleanup" /> removes the Docker resource after the tests are finished or not.</param>
 	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 	[PublicAPI]
 	TBuilderEntity WithCleanUp(bool cleanUp);
@@ -37,15 +37,15 @@ public interface IAbstractBuilder<out TBuilderEntity, out TResourceEntity, TCrea
 	/// Reuses an existing Docker resource.
 	/// </summary>
 	/// <remarks>
-	/// If reuse is enabled, Testcontainers will label the resource with a hash value
-	/// according to the respective build/resource configuration. When Testcontainers finds a
+	/// If reuse is enabled, Berth will label the resource with a hash value
+	/// according to the respective build/resource configuration. When Berth finds a
 	/// matching resource, it will reuse this resource instead of creating a new one. Enabling
-	/// reuse will disable the resource reaper, meaning the resource will not be cleaned up
+	/// reuse will disable the cleanup, meaning the resource will not be cleaned up
 	/// after the tests are finished.
 	///
 	/// This is an <b>experimental</b> feature. Reuse does not take all builder
 	/// configurations into account when calculating the hash value. There might be configurations
-	/// where Testcontainers is not, or not yet, able to find a matching resource and
+	/// where Berth is not, or not yet, able to find a matching resource and
 	/// recreate the resource.
 	/// </remarks>
 	/// <param name="reuse">Determines whether to reuse an existing resource configuration or not.</param>
@@ -57,15 +57,15 @@ public interface IAbstractBuilder<out TBuilderEntity, out TResourceEntity, TCrea
 	/// Reuses an existing Docker resource with a custom reuse hash.
 	/// </summary>
 	/// <remarks>
-	/// If reuse is enabled, Testcontainers will label the resource with a hash value
-	/// according to the respective build/resource configuration. When Testcontainers finds a
+	/// If reuse is enabled, Berth will label the resource with a hash value
+	/// according to the respective build/resource configuration. When Berth finds a
 	/// matching resource, it will reuse this resource instead of creating a new one. Enabling
-	/// reuse will disable the resource reaper, meaning the resource will not be cleaned up
+	/// reuse will disable the cleanup, meaning the resource will not be cleaned up
 	/// after the tests are finished.
 	///
 	/// This is an <b>experimental</b> feature. Reuse does not take all builder
 	/// configurations into account when calculating the hash value. There might be configurations
-	/// where Testcontainers is not, or not yet, able to find a matching resource and
+	/// where Berth is not, or not yet, able to find a matching resource and
 	/// recreate the resource.
 	/// </remarks>
 	/// <param name="reuseHashProvider">A function that receives the resource configuration and returns the reuse hash, replacing the default SHA-1-based implementation.</param>

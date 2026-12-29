@@ -18,12 +18,12 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 	/// <summary>
 	/// The directory inside the Docker CLI container that contains the build context.
 	/// </summary>
-	private const string ContextDirectoryPath = "/testcontainers/context";
+	private const string ContextDirectoryPath = "/gb-berth/context";
 
 	/// <summary>
 	/// The tar archive inside the Docker CLI container that contains the build context.
 	/// </summary>
-	private const string ContextArchiveFilePath = "/testcontainers/context.tar";
+	private const string ContextArchiveFilePath = "/gb-berth/context.tar";
 
 	private static readonly string[] BuildCommand = { "docker", "buildx", "build", "--load", "--progress", "plain" };
 
@@ -83,7 +83,7 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 			// The tar archive is copied into the Docker CLI container when it starts, and
 			// the container carries the build secrets. Remove both, no matter whether the
 			// image build succeeded or not. The tar archive is removed first, because the
-			// Resource Reaper removes a container that is left behind, but no tar archive.
+			// The cleanup removes a container that is left behind, but no tar archive.
 			if (File.Exists(contextArchiveFilePath))
 			{
 				File.Delete(contextArchiveFilePath);
@@ -285,7 +285,7 @@ internal sealed class BuildKitImageOperations : IBuildKitImageOperations
 	private static IContainer CreateCliContainer(IBuildKitImageFromDockerfileConfiguration configuration, string contextArchiveFilePath)
 	{
 		// The Docker CLI container is an implementation detail of the image build. It
-		// keeps the default Resource Reaper session and the default logger, no matter
+		// keeps the default cleanup session and the default logger, no matter
 		// how the image is configured. Disabling the cleanup of the image keeps the
 		// built image, it does not keep the container that built it, which carries the
 		// build secrets. Not logging to the configured logger keeps the Docker CLI

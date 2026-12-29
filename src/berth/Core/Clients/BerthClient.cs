@@ -3,20 +3,20 @@
 
 namespace GoldBull.Berth.Clients;
 
-/// <inheritdoc cref="ITestcontainersClient" />
-internal sealed class TestcontainersClient : ITestcontainersClient
+/// <inheritdoc cref="IBerthClient" />
+internal sealed class BerthClient : IBerthClient
 {
-	public const string TestcontainersLabel = "org.testcontainers";
+	public const string BerthLabel = "gb.berth";
 
-	public const string TestcontainersLangLabel = TestcontainersLabel + ".lang";
+	public const string BerthLangLabel = BerthLabel + ".lang";
 
-	public const string TestcontainersVersionLabel = TestcontainersLabel + ".version";
+	public const string BerthVersionLabel = BerthLabel + ".version";
 
-	public const string TestcontainersSessionIdLabel = TestcontainersLabel + ".session-id";
+	public const string BerthSessionIdLabel = BerthLabel + ".session-id";
 
-	public const string TestcontainersReuseHashLabel = TestcontainersLabel + ".reuse-hash";
+	public const string BerthReuseHashLabel = BerthLabel + ".reuse-hash";
 
-	public static readonly string Version = typeof(TestcontainersClient).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
+	public static readonly string Version = typeof(BerthClient).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
 
 	private static readonly string OSRootDirectory = Path.GetPathRoot(Directory.GetCurrentDirectory())!;
 
@@ -29,11 +29,11 @@ internal sealed class TestcontainersClient : ITestcontainersClient
 	private readonly IContainerRuntime _runtime;
 
 	/// <summary>
-	/// Initializes a new instance of the <see cref="TestcontainersClient" /> class.
+	/// Initializes a new instance of the <see cref="BerthClient" /> class.
 	/// </summary>
 	/// <param name="runtime">The container runtime.</param>
 	/// <param name="logger">The logger.</param>
-	public TestcontainersClient(IContainerRuntime runtime, ILogger logger)
+	public BerthClient(IContainerRuntime runtime, ILogger logger)
 		: this(
 			runtime,
 			new DockerContainerOperations(runtime, logger),
@@ -46,7 +46,7 @@ internal sealed class TestcontainersClient : ITestcontainersClient
 	{
 	}
 
-	private TestcontainersClient(
+	private BerthClient(
 		IContainerRuntime runtime,
 		IDockerContainerOperations containerOperations,
 		IDockerImageOperations imageOperations,
@@ -329,7 +329,7 @@ internal sealed class TestcontainersClient : ITestcontainersClient
 
 		// A runtime that cannot connect later has been given the network when the container was created.
 		if (!_runtime.Capabilities.HasFlag(RuntimeCapabilities.NetworksAtCreationOnly)
-				&& configuration.Networks.Any() && PortForwardingContainer.Instance != null && TestcontainersStates.Running.Equals(PortForwardingContainer.Instance.State))
+				&& configuration.Networks.Any() && PortForwardingContainer.Instance != null && ContainerStates.Running.Equals(PortForwardingContainer.Instance.State))
 		{
 			await Network.ConnectAsync("bridge", id, ct)
 				.ConfigureAwait(false);

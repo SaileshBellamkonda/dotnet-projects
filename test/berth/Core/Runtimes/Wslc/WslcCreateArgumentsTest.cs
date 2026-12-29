@@ -51,7 +51,7 @@ public sealed class WslcCreateArgumentsTest
 			[
 				"create", "--pull", "never", "--name", "n", "--hostname", "h", "--user", "u", "--workdir", "/w", "--label", "k=v",
 				"--env-file", "<file>", "--env", "M",
-				"--rm", "--label", "org.testcontainers.auto-remove=true", "--cap-add", "NET_ADMIN", "--publish", "80/tcp",
+				"--rm", "--label", "gb.berth.auto-remove=true", "--cap-add", "NET_ADMIN", "--publish", "80/tcp",
 				"--mount", "type=bind,source=C:\\a b,target=/data,readonly",
 				"--health-cmd", "true", "--health-interval", "1000000000ns", "--health-retries", "3",
 				"--network", "name=net1,alias=db,alias=web", "--ip", "172.18.0.5",

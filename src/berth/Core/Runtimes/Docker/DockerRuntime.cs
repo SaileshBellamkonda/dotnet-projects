@@ -32,7 +32,7 @@ internal sealed class DockerRuntime : IContainerRuntime
 
 		// Reading the current context is local; a command that takes longer hangs.
 		_discoveryTimeout = discoveryTimeout ?? TimeSpan.FromSeconds(10);
-		_getEnvironmentVariable = getEnvironmentVariable ?? Environment.GetEnvironmentVariable;
+		_getEnvironmentVariable = getEnvironmentVariable ?? DockerVariables.Read;
 		_isInsideContainer = isInsideContainer ?? (static () => File.Exists("/.dockerenv"));
 		Containers = new DockerContainerCommands(this, runner);
 		Images = new DockerImageCommands(this, runner, _getEnvironmentVariable);
