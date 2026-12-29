@@ -151,7 +151,7 @@ internal sealed partial class OpsRotaPlusIntakeSteps(
 				new AlertOpenRequest
 				{
 					AssignmentGroupId = group,
-					DedupKey = $"intake:{request.Hook}:{reason}",
+					DedupKey = string.Create(CultureInfo.InvariantCulture, $"intake:{request.Hook}:{reason}:{request.Day:yyyy-MM-dd}"),
 					Severity = AlertSeverity.High,
 					Data = new JsonObject { ["hook"] = request.Hook, ["reason"] = reason },
 				},

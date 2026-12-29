@@ -103,7 +103,7 @@ public sealed partial class EndToEndTests(DatabaseFixture database)
 		(string To, string Subject, string Body) page = await ServiceHost.WaitForAsync(
 			() => Task.FromResult(email.Sent.FirstOrDefault()), static sent => sent.Body is not null);
 		Assert.Equal("ada@example.test", page.To);
-		Assert.Equal("intake:grafana:unreadable", Assert.Single(await host.AlertsAsync()).DedupKey);
+		Assert.StartsWith("intake:grafana:unreadable:", Assert.Single(await host.AlertsAsync()).DedupKey, StringComparison.Ordinal);
 	}
 
 	// PostgreSQL refuses an alert of a group that does not exist, and retrying that would hold the page back for minutes.
@@ -142,7 +142,7 @@ public sealed partial class EndToEndTests(DatabaseFixture database)
 		IReadOnlyList<Alert> alerts = await host.AlertsAsync();
 		Assert.Equal(2, alerts.Count);
 		Assert.Single(alerts, static alert => alert.DedupKey.StartsWith("alert:", StringComparison.Ordinal));
-		Assert.Single(alerts, static alert => alert.DedupKey == "intake:alertmanager:unroutable");
+		Assert.Single(alerts, static alert => alert.DedupKey.StartsWith("intake:alertmanager:unroutable:", StringComparison.Ordinal));
 		_ = await ServiceHost.WaitForAsync(
 			() => Task.FromResult(email.Sent.ToList()),
 			static sent => sent.Any(static page => page.Subject.Contains("intake:alertmanager:unroutable", StringComparison.Ordinal)));

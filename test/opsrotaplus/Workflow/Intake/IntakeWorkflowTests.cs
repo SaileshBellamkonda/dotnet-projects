@@ -85,12 +85,13 @@ public sealed class IntakeWorkflowTests
 				break;
 		}
 
+		string day = host.AdvanceToNoon();
 		WorkflowSnapshot run = await host.RunAsync(body, hook);
 
 		Assert.Equal(WorkflowStatus.Failed, run.Status);
 		Alert alert = Assert.Single(host.Alerts.Alerts);
 		Assert.Equal(IntakeHost.FailureGroupId, alert.AssignmentGroupId);
-		Assert.Equal($"intake:{hook}:{reason}", alert.DedupKey);
+		Assert.Equal($"intake:{hook}:{reason}:{day}", alert.DedupKey);
 		Assert.Equal(AlertSeverity.High, alert.Severity);
 		Assert.Equal($$"""{"hook":"{{hook}}","reason":"{{reason}}"}""", alert.Data.ToJsonString());
 		Assert.All(host.Alerts.Events, entry => Assert.Null(entry.Detail));
@@ -125,12 +126,55 @@ public sealed class IntakeWorkflowTests
 		});
 		await using ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
 
+		string day = host.AdvanceToNoon();
 		WorkflowSnapshot run = await host.RunAsync(Deliveries.Group(Deliveries.Member("a")), "nowhere");
 
 		Assert.Equal(WorkflowStatus.Failed, run.Status);
 		Alert alert = Assert.Single(host.Alerts.Alerts);
 		Assert.Equal(IntakeHost.FailureGroupId, alert.AssignmentGroupId);
-		Assert.Equal("intake:nowhere:unroutable", alert.DedupKey);
+		Assert.Equal($"intake:nowhere:unroutable:{day}", alert.DedupKey);
+	}
+
+	// A failure alert that is acknowledged and never resolved must not take in the failures of every later day.
+	[Fact]
+	public async Task AFailureOnALaterDay_IsPagedAgain_WhileTheEarlierAlertIsAcknowledged()
+	{
+		IntakeHost host = await IntakeHost.StartAsync();
+		await using ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
+		host.AdvanceToNoon();
+		await host.RunAsync(new JsonObject(), instanceId: "one");
+		await host.RunAsync(new JsonObject(), instanceId: "two");
+		host.Alerts.Set(Assert.Single(host.Alerts.Alerts).Id, AlertStatus.Acknowledged);
+
+		host.AdvanceToNoon();
+		await host.RunAsync(new JsonObject(), instanceId: "three");
+
+		Assert.Equal([AlertStatus.Acknowledged, AlertStatus.Open], host.Alerts.Alerts.Select(alert => alert.Status));
+	}
+
+	// The day is part of the run, not of the attempt: a report that is retried past midnight stays one alert.
+	[Fact]
+	public async Task AReportThatIsRetriedPastMidnight_KeepsTheDayOfTheFailure()
+	{
+		IntakeHost host = await IntakeHost.StartAsync();
+		await using ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
+		string day = host.AdvanceToNoon();
+		bool failed = false;
+		host.Alerts.CreateFault = _ =>
+		{
+			if (failed)
+			{
+				return null;
+			}
+
+			failed = true;
+			host.Advance(TimeSpan.FromDays(1));
+			return new TimeoutException();
+		};
+
+		await host.RunAsync(new JsonObject());
+
+		Assert.Equal($"intake:{Deliveries.HOOK}:unreadable:{day}", Assert.Single(host.Alerts.Alerts).DedupKey);
 	}
 
 	[Fact]

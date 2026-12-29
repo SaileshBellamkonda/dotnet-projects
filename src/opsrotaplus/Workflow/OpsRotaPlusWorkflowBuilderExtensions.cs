@@ -136,6 +136,8 @@ public static class OpsRotaPlusWorkflowBuilderExtensions
 	/// </para>
 	/// <para>
 	/// A delivery that cannot be applied opens an alert in <see cref="OpsRotaPlusIntakeOptions.FailureAssignmentGroupId"/>.
+	/// Its dedup key is <c>intake:{hook}:{reason}:{yyyy-MM-dd}</c> with the UTC day of the failure, so there is at most one
+	/// for a hook and reason on a day, and an earlier one that is still unresolved does not take in today's failures.
 	/// Without one it is only logged, so the start fails when it is not set, unless
 	/// <see cref="OpsRotaPlusStepsOptions.AllowNoFallbackGroup"/> is set.
 	/// </para>

@@ -50,6 +50,9 @@ For the intake and the links, add to the same worker builder:
     .AddOpsRotaPlusAcknowledgeLinks(options => options.PublicBaseAddress = new Uri("https://oncall.example"))
 ```
 
+A delivery that cannot be applied opens one alert for each hook, reason and UTC day, with the dedup key
+`intake:{hook}:{reason}:{yyyy-MM-dd}`.
+
 The host also registers a store (`GoldBull.OpsRotaPlus.PostgreSQL`), a notification adapter for each channel, a Workflow
 store and a workflow client. Every worker on the task hub needs the same registrations. The
 [escalation guide](https://saileshbellamkonda.github.io/dotnet-projects/opsrotaplus/escalation.html) has a complete host.

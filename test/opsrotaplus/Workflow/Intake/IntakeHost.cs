@@ -137,6 +137,14 @@ internal sealed class IntakeHost : IAsyncDisposable
 
 	public void Advance(TimeSpan time) => _clock.Advance(time);
 
+	/// <summary>Moves the clock to noon of the next day, so that no test runs over a midnight by chance.</summary>
+	/// <returns>That day, as a key writes it.</returns>
+	public string AdvanceToNoon()
+	{
+		_clock.Advance(TimeSpan.FromHours(36) - _clock.GetUtcNow().TimeOfDay);
+		return _clock.GetUtcNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+	}
+
 	/// <summary>Reads and applies a delivery with the two steps, as the workflow does.</summary>
 	public async Task<ApplyAlertResultV1> DeliverAsync(JsonNode body, string hook = Deliveries.HOOK)
 	{

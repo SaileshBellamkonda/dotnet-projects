@@ -10,4 +10,8 @@ namespace GoldBull.OpsRotaPlus.Workflow;
 /// </summary>
 /// <param name="Hook">The hook the delivery arrived on.</param>
 /// <param name="Reason">Why it was not applied.</param>
-public sealed record ReportIntakeFailureRequestV1(string Hook, IntakeFailureReasonV1 Reason);
+/// <param name="Day">
+/// The UTC day of the failure, which is part of the dedup key of the failure alert. The run takes it from its own time, so
+/// that a repeated or late attempt of the step keeps the key.
+/// </param>
+public sealed record ReportIntakeFailureRequestV1(string Hook, IntakeFailureReasonV1 Reason, DateOnly Day);
