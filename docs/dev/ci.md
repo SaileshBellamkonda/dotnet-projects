@@ -542,6 +542,7 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-steps-files` | `test-workflow` | `Workflow.Steps.Files.Tests` | the whole project |
 | `workflow-steps-ftp-hermetic` | `test-workflow` | `Workflow.Steps.Ftp.Tests` | `--filter-not-trait Category=Docker` |
 | `workflow-steps-ftp-docker` | `test-workflow` | `Workflow.Steps.Ftp.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-github` | `test-workflow` | `Workflow.Steps.GitHub.Tests` | the whole project |
 | `workflow-steps-http` | `test-workflow` | `Workflow.Steps.Http.Tests` | the whole project |
 | `workflow-steps-mail` | `test-workflow` | `Workflow.Steps.Mail.Tests` | the whole project |
 | `workflow-steps-mail-mailkit-hermetic` | `test-workflow` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-not-trait Category=Docker` |
@@ -715,6 +716,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg workflow-steps-files test/workflow/Steps/Files/Workflow.Steps.Files.Tests.csproj
   leg workflow-steps-ftp-hermetic test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj --filter-not-trait Category=Docker
   leg workflow-steps-ftp-docker test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj --filter-trait Category=Docker
+  leg workflow-steps-github test/workflow/Steps/GitHub/Workflow.Steps.GitHub.Tests.csproj
   leg workflow-steps-http test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
   leg workflow-steps-mail test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
   leg workflow-steps-mail-mailkit-hermetic test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj --filter-not-trait Category=Docker

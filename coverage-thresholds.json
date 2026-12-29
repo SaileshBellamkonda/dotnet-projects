@@ -1872,6 +1872,24 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.GitHub": {
+      "root": "src/workflow/Steps/GitHub",
+      "feeds": [
+        "workflow-steps-github"
+      ],
+      "line": 0.0,
+      "branch": 0.0,
+      "folders": {
+        "(root)": {
+          "line": 0.0,
+          "branch": null
+        },
+        "Internal": {
+          "line": 0.0,
+          "branch": null
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Http": {
       "root": "src/workflow/Steps/Http",
       "feeds": [

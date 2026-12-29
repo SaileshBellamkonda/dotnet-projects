@@ -1,0 +1,66 @@
+# GoldBull.Workflow.Steps.GitHub
+
+Workflow steps that work with GitHub issues, pull requests, files and workflow runs. Every step names a connection of
+type `github`.
+
+## Install
+
+```bash
+dotnet add package GoldBull.Workflow.Steps.GitHub
+```
+
+## Usage
+
+```csharp
+using GoldBull.Workflow.Steps.GitHub;
+
+builder.Services.AddConnections(builder.Configuration);
+builder.Services.AddWorkflowWorker(worker => worker.AddGitHubSteps());
+```
+
+The host also registers the connection services with `AddConnections`; it fails at start without them.
+
+## Connection
+
+The connection holds the address of the GitHub REST API and a token as a `secret:` reference:
+
+```json
+{
+  "Connections": {
+    "github": {
+      "Type": "github",
+      "BaseAddress": "https://api.github.com/",
+      "Auth": {
+        "Kind": "Bearer",
+        "Token": "secret:env:GITHUB_TOKEN"
+      }
+    }
+  }
+}
+```
+
+Without `AllowedSteps`, only the GitHub steps may use a connection of this type. With it, only the steps it names may.
+
+`ApiVersion` sets the version of the REST API as a date; without it the connection uses `2026-03-10`. A connection test
+reads `rate_limit`, or the path that `TestPath` names.
+
+## Steps
+
+| Step | What it does |
+|------|--------------|
+| `GitHub/CreateIssue` | Creates an issue. |
+| `GitHub/GetIssue` | Reads an issue. |
+| `GitHub/UpdateIssue` | Changes the title, the state or the labels of an issue. |
+| `GitHub/AddComment` | Adds a comment to an issue or a pull request. |
+| `GitHub/CreatePullRequest` | Opens a pull request. |
+| `GitHub/GetPullRequest` | Reads a pull request. |
+| `GitHub/GetFile` | Reads a file. |
+| `GitHub/PutFile` | Creates or replaces a file with a commit. |
+| `GitHub/DispatchWorkflow` | Starts a GitHub Actions workflow. |
+| `GitHub/GetWorkflowRun` | Reads the status of a workflow run. |
+
+## Behavior
+
+- A write is sent again only when GitHub refuses it for its rate. A delay that the step cannot wait out fails the step
+  with the failure property `retryAfterSeconds`.
+- A secret of the connection that GitHub sends back is written as `[redacted]`.
