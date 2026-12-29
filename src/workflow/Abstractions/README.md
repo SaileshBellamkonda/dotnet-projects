@@ -14,7 +14,7 @@ dotnet add package GoldBull.Workflow.Abstractions
 
 | Namespace | Main types |
 |---|---|
-| `GoldBull.Workflow` | `WorkflowSnapshot`, `WorkflowStatus`, `WorkflowInstanceId`, `IWorkflowApprovalGate`, `WorkflowInfrastructureMeter` |
+| `GoldBull.Workflow` | `WorkflowSnapshot`, `WorkflowStatus`, `WorkflowInstanceId`, `IWorkflowApprovalGate`, `IWorkflowChatMessageStore`, `WorkflowChatCardValue`, `WorkflowSlackCardIds`, `WorkflowTeamsCardIds`, `WorkflowFailureProperties`, `WorkflowInfrastructureMeter` |
 | `GoldBull.Workflow.Store` | `IWorkflowStore` and its optional facets, such as `IWorkflowEntityStore`, `IWorkflowApprovalStore` and `IWorkflowLogStore` |
 | `GoldBull.Workflow.History` | The history event records, such as `ExecutionStartedRecord` and `StepCompletedRecord` |
 | `GoldBull.Workflow.Serializing` | `IPayloadSerializer`, `JsonPayloadSerializer`, `WorkflowJson` |

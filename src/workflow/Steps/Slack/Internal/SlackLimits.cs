@@ -1,0 +1,14 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Workflow.Steps.Slack.Internal;
+
+/// <summary>Bounds of what the Slack steps take from an answer.</summary>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Matches this repo's UPPER_SNAKE_CASE convention for const fields.")]
+internal static class SlackLimits
+{
+	/// <summary>The longest text of an answer that a result or a failure holds, in UTF-16 characters.</summary>
+	public const int MAX_TEXT_LENGTH = 256;
+}

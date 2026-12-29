@@ -14,10 +14,13 @@ namespace GoldBull.Workflow.Api;
 /// Deciding an approval needs a person: the decision route accepts a bearer token only, and only one this resolves to a
 /// user. An application's own token is a bearer token too, so the authentication scheme alone cannot tell them apart.
 /// <para>
-/// The default takes the token's <c>sub</c> claim, and refuses a token marked as an application's (<c>idtyp</c> is
-/// <c>app</c>) or whose subject is the client's own identifier (<c>client_id</c>, <c>azp</c>, <c>appid</c> or
-/// <c>cid</c>). Issuers differ in how they mark an application's token: register another implementation in dependency
-/// injection, with any lifetime, where the default would take one for a user.
+/// The default takes the token's <c>sub</c> claim, or the claims of
+/// <see cref="WorkflowApiAuthenticationOptions.ApproverIdClaimTypes"/>, and refuses a token marked as an application's
+/// (<c>idtyp</c> is <c>app</c>), one whose subject or listed claim is the client's own identifier (<c>client_id</c>,
+/// <c>azp</c>, <c>appid</c> or <c>cid</c>) and one that lacks a claim of
+/// <see cref="WorkflowApiAuthenticationOptions.RequiredUserClaimTypes"/>. Issuers differ in how they mark an
+/// application's token: register another implementation in dependency injection, with any lifetime, where the default
+/// would take one for a user. The same user id names who changes a schedule.
 /// </para>
 /// </remarks>
 public interface IWorkflowApprovalUserResolver

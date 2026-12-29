@@ -2,7 +2,8 @@
 
 Small things many applications need: pulling valid email addresses out of free text, showing times in a chosen time
 zone, with a short zone name, through an injectable converter, handling files whose path or size comes from input,
-signing webhooks, reading and writing CSV within limits and running a program within limits.
+signing webhooks, marking items created for an idempotency key, reading and writing CSV within limits and running a
+program within limits.
 
 ## Install
 
@@ -70,6 +71,12 @@ A path check is not a sandbox: a link that another process creates between the c
 `GoldBull.Utils.Webhooks.StandardWebhookSignature` signs and verifies messages with the symmetric `v1` signature of the
 Standard Webhooks specification. `Verify` takes the `webhook-id`, `webhook-timestamp` and `webhook-signature` headers and
 the raw body. It does not look at the age of the message, so compare the timestamp with your clock as well.
+
+## Idempotency markers
+
+`GoldBull.Utils.Markers.IdempotencyMarker.For` turns an idempotency key into a short marker that fits in an HTML comment,
+a tag or a label. Store it with an item you create, and look for it before you create the item again. The same key always
+gives the same marker. The marker is not a secret, so check who created an item before you trust its marker.
 
 ## CSV
 

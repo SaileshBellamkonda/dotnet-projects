@@ -34,4 +34,7 @@ internal static partial class DemoLog
 
 	[LoggerMessage(EventId = 9, Level = LogLevel.Information, Message = "Created the schedule {ScheduleId} of {Workflow} to have something to look at.")]
 	public static partial void Scheduled(ILogger logger, string scheduleId, string workflow);
+
+	[LoggerMessage(EventId = 10, Level = LogLevel.Information, Message = "Chat approvals are on. Point the tunnel that Slack or Teams calls at {Address}, which serves the chat callbacks only.")]
+	public static partial void ChatReady(ILogger logger, string address);
 }

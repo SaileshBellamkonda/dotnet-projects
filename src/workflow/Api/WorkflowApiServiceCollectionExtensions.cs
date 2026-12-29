@@ -20,7 +20,7 @@ namespace GoldBull.Workflow.Api;
 /// route segment, before calling <see cref="WorkflowApiEndpointRouteBuilderExtensions.MapWorkflowApi"/>. See
 /// <c>samples/Web/WorkflowApi</c> for a host that does so against PostgreSQL.
 /// </remarks>
-public static class WorkflowApiServiceCollectionExtensions
+public static partial class WorkflowApiServiceCollectionExtensions
 {
 	/// <summary>The name of the CORS policy the control and admin planes and the approval routes require when origins are configured.</summary>
 	/// <remarks>

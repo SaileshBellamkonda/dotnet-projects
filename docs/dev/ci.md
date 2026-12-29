@@ -539,6 +539,7 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `ui-shell` | `test-foundation` | `Ui.Shell.Tests` | the whole project |
 | `ui-shell-server` | `test-foundation` | `Ui.Shell.Server.Tests` | the whole project |
 | `workflow` | `test-workflow` | `Workflow.Tests` | the whole project |
+| `workflow-steps-azuredevops` | `test-workflow` | `Workflow.Steps.AzureDevOps.Tests` | the whole project |
 | `workflow-steps-connections` | `test-workflow` | `Workflow.Steps.Connections.Tests` | the whole project |
 | `workflow-steps-crypto` | `test-workflow` | `Workflow.Steps.Crypto.Tests` | the whole project |
 | `workflow-steps-data-hermetic` | `test-workflow` | `Workflow.Steps.Data.Tests` | `--filter-not-trait Category=Docker` |
@@ -546,13 +547,18 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-steps-files` | `test-workflow` | `Workflow.Steps.Files.Tests` | the whole project |
 | `workflow-steps-ftp-hermetic` | `test-workflow` | `Workflow.Steps.Ftp.Tests` | `--filter-not-trait Category=Docker` |
 | `workflow-steps-ftp-docker` | `test-workflow` | `Workflow.Steps.Ftp.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-github` | `test-workflow` | `Workflow.Steps.GitHub.Tests` | the whole project |
+| `workflow-steps-gitlab` | `test-workflow` | `Workflow.Steps.GitLab.Tests` | the whole project |
 | `workflow-steps-http` | `test-workflow` | `Workflow.Steps.Http.Tests` | the whole project |
+| `workflow-steps-jira` | `test-workflow` | `Workflow.Steps.Jira.Tests` | the whole project |
 | `workflow-steps-mail` | `test-workflow` | `Workflow.Steps.Mail.Tests` | the whole project |
 | `workflow-steps-mail-mailkit-hermetic` | `test-workflow` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-not-trait Category=Docker` |
 | `workflow-steps-mail-mailkit-docker` | `test-workflow` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-script` | `test-workflow` | `Workflow.Steps.Script.Tests` | the whole project |
+| `workflow-steps-slack` | `test-workflow` | `Workflow.Steps.Slack.Tests` | the whole project |
 | `workflow-steps-ssh-hermetic` | `test-workflow` | `Workflow.Steps.Ssh.Tests` | `--filter-not-trait Category=Docker` |
 | `workflow-steps-ssh-docker` | `test-workflow` | `Workflow.Steps.Ssh.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-teams` | `test-workflow` | `Workflow.Steps.Teams.Tests` | the whole project |
 | `workflow-steps-transform` | `test-workflow` | `Workflow.Steps.Transform.Tests` | the whole project |
 | `workflow-steps-webhook` | `test-workflow` | `Workflow.Steps.Webhook.Tests` | the whole project |
 | `workflow-ui` | `test-workflow` | `Workflow.Ui.Tests` | the whole project |
@@ -714,6 +720,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg ui-shell test/foundation/Ui/Shell/Ui.Shell.Tests.csproj
   leg ui-shell-server test/foundation/Ui/Shell/Server/Ui.Shell.Server.Tests.csproj
   leg workflow test/workflow/Workflow.Tests.csproj
+  leg workflow-steps-azuredevops test/workflow/Steps/AzureDevOps/Workflow.Steps.AzureDevOps.Tests.csproj
   leg workflow-steps-connections test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj
   leg workflow-steps-crypto test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj
   leg workflow-steps-data-hermetic test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj --filter-not-trait Category=Docker
@@ -721,13 +728,18 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg workflow-steps-files test/workflow/Steps/Files/Workflow.Steps.Files.Tests.csproj
   leg workflow-steps-ftp-hermetic test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj --filter-not-trait Category=Docker
   leg workflow-steps-ftp-docker test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj --filter-trait Category=Docker
+  leg workflow-steps-github test/workflow/Steps/GitHub/Workflow.Steps.GitHub.Tests.csproj
+  leg workflow-steps-gitlab test/workflow/Steps/GitLab/Workflow.Steps.GitLab.Tests.csproj
   leg workflow-steps-http test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
+  leg workflow-steps-jira test/workflow/Steps/Jira/Workflow.Steps.Jira.Tests.csproj
   leg workflow-steps-mail test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
   leg workflow-steps-mail-mailkit-hermetic test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj --filter-not-trait Category=Docker
   leg workflow-steps-mail-mailkit-docker test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj --filter-trait Category=Docker
   leg workflow-steps-script test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj
+  leg workflow-steps-slack test/workflow/Steps/Slack/Workflow.Steps.Slack.Tests.csproj
   leg workflow-steps-ssh-hermetic test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj --filter-not-trait Category=Docker
   leg workflow-steps-ssh-docker test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj --filter-trait Category=Docker
+  leg workflow-steps-teams test/workflow/Steps/Teams/Workflow.Steps.Teams.Tests.csproj
   leg workflow-steps-transform test/workflow/Steps/Transform/Workflow.Steps.Transform.Tests.csproj
   leg workflow-steps-webhook test/workflow/Steps/Webhook/Workflow.Steps.Webhook.Tests.csproj
   leg workflow-ui test/workflow/Ui/Workflow.Ui.Tests.csproj

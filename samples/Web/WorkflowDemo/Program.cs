@@ -53,7 +53,8 @@ internal sealed class Program
 
 		#region demo-configuration
 		DemoOptions demo = DemoOptions.Read(builder.Configuration, builder.Environment);
-		builder.WebHost.UseUrls(demo.ApiUrl);
+		// The API's address stays first: it is the one that serves everything.
+		builder.WebHost.UseUrls(demo.Chat is null ? [demo.ApiUrl] : [demo.ApiUrl, demo.Chat.Url]);
 		#endregion
 
 		#region workflow-database
@@ -101,8 +102,13 @@ internal sealed class Program
 		builder.Services.AddSingleton<IWorkflowApprovalAuthorizer, DemoApprovalAuthorizer>();
 		builder.Services.AddSingleton<IWorkflowApprovalUserResolver, DemoApprovalUserResolver>();
 		builder.Services.AddWorkflowApprovalGate(
-			static provider => new DemoApprovalGate(provider.GetRequiredService<ILogger<DemoApprovalGate>>()),
+			provider => provider.WithChatCards(new DemoApprovalGate(provider.GetRequiredService<ILogger<DemoApprovalGate>>()), demo.Chat),
 			serviceKey: DemoHubs.ORDERS);
+		// Off unless Demo:Chat names Slack or Teams: then the cards of the gate above, and decisions from them.
+		if (demo.Chat is not null)
+		{
+			builder.AddDemoChatApprovals(demo.Chat);
+		}
 		#endregion
 
 		#region workflow-schedules
@@ -197,6 +203,11 @@ internal sealed class Program
 
 		#region workflow-approvals
 		app.MapWorkflowApprovalApi();
+		if (demo.Chat is not null)
+		{
+			app.UseDemoChatListener();
+			app.MapWorkflowChatApprovalApi();
+		}
 		#endregion
 
 		#region workflow-schedules
@@ -305,6 +316,12 @@ internal sealed class Program
 		string screens = demo.UiAddress.AbsoluteUri;
 		string rest = demo.ApiAddress.AbsoluteUri;
 		DemoLog.Ready(ui.Logger, screens, rest);
+		if (api.Urls.Count > 1)
+		{
+			string callbacks = api.Urls.Last();
+			DemoLog.ChatReady(ui.Logger, callbacks);
+		}
+
 		return demo;
 	}
 

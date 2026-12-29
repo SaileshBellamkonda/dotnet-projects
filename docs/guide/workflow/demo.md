@@ -5,7 +5,7 @@ runs the workflow product end to end on your machine, with a small online shop a
 apps: one serves the [REST API](rest-api-and-clients.md) of three task hubs and runs their workers, the other serves the
 [workflow screens](../ui/workflow-screens.md) and calls the first. The data is in PostgreSQL, or in the memory of the
 process if you [start it without a database](#start-it-without-a-database). Every step is a fake that calls nothing
-outside the process.
+outside the process. Only the opt-in [chat approval](#approve-from-slack-or-teams) calls a service outside.
 
 > [!WARNING]
 > It is for Development only. Nobody signs in, authorization is off and both apps listen on this machine only. Do not
@@ -60,6 +60,43 @@ the same as with PostgreSQL. All data is in the memory of the one process, so **
 demo also logs at startup. A connection string set together with `InMemory` is refused: remove one of the two. The
 store is not meant for production.
 
+## Approve from Slack or Teams
+
+The demo can post the approval of a return as a card in Slack or Teams and take the decision from its buttons. It is off
+unless `Demo:Chat:Slack` or `Demo:Chat:Teams` is set. Set up the app as the [Slack](collaboration-slack.md) or
+[Teams](collaboration-teams.md) page says, then give the demo the connection, the destination and the chat users who
+stand for demo users. For Slack:
+
+```bash
+export Connections__slack__Type=slack
+export Connections__slack__BaseAddress=https://slack.com/api/
+export Connections__slack__Auth__Kind=Bearer
+export Connections__slack__Auth__Token=secret:env:SLACK_BOT_TOKEN
+export Connections__slack__SigningSecret=secret:env:SLACK_SIGNING_SECRET
+export Demo__Chat__Slack__TeamId=T0123456789
+export Demo__Chat__Slack__Channel=C0123456789
+export Demo__Chat__Slack__Users__U0123456789=sam
+dotnet run --project samples/Web/WorkflowDemo
+```
+
+For Teams, declare a `teamsbot` connection named `teamsbot` and set `Demo:Chat:Teams:TenantId`,
+`Demo:Chat:Teams:ConversationId` and `Demo:Chat:Teams:Users:<Microsoft Entra ID object id>`.
+
+The card is for the group `returns-approvers`. A decision from it is recorded under the demo user of the chat user, and
+a chat user who is not listed decides nothing. The screens still decide as `demo-user`.
+
+Slack and Teams call from the internet, so they need a tunnel. Point it at `Demo:Chat:Url`, by default
+`http://localhost:5282`, which serves the two callback addresses and answers 404 to everything else:
+`{tunnel}/v1/api/chat/slack` and `{tunnel}/v1/api/chat/teams`. The demo answers the host names in `AllowedHosts` only,
+so let the tunnel send `localhost` as the host, or add its name there.
+
+> [!CAUTION]
+> Never point a tunnel at the API or the screens. They ask for no sign-in, so anyone who finds the tunnel could control
+> every workflow.
+
+A tunnel that records requests keeps the token of a Teams click, with which anyone can decide as a listed user until it
+expires. See [protect the routes](collaboration-approvals.md#5-protect-the-routes).
+
 ## Settings
 
 | Setting | Default | What it does |
@@ -69,12 +106,19 @@ store is not meant for production.
 | `Demo:Seed` | `true` | Starts a few instances at startup, each only when no instance has its id yet. |
 | `Demo:Api:Url` | `http://localhost:5280` | Where the API listens. A plain `http` address of this machine only: the host is `localhost` or a loopback IP address. |
 | `Demo:Ui:Url` | `http://localhost:5281` | Where the screens listen, with the same restriction. |
+| `Demo:Chat:Url` | `http://localhost:5282` | Where the chat callbacks listen, with the same restriction and a port of its own. |
+| `Demo:Chat:Slack:TeamId`, `:Channel` | none | The workspace whose users may decide, and where the card is posted. |
+| `Demo:Chat:Slack:Users:<user id>` | none | The demo user that a Slack user stands for. |
+| `Demo:Chat:Teams:TenantId`, `:ConversationId` | none | The tenant whose users may decide, and where the card is posted. |
+| `Demo:Chat:Teams:Users:<object id>` | none | The demo user that a Teams user stands for. |
+| `Demo:Chat:Slack:Connection`, `Demo:Chat:Teams:Connection` | `slack`, `teamsbot` | The connection of the app. |
 | `Observability:OtlpEndpoint` | none | Where to send telemetry over OTLP. |
 
 The API also answers `/health`. The demo stops with a message that says why when the environment is not Development (the
 launch profile sets it), when `Demo:Store` has another value, when a connection string is set together with `InMemory`,
 when PostgreSQL is chosen and no container engine answers and no connection string is set, when the given database cannot
-be used or has no workflow schema, and when an address is not one of this machine.
+be used or has no workflow schema, when an address is not one of this machine, when a chat service is set only in part,
+and when `Demo:Chat:Url` has the port of another address.
 
 An address is refused when its host is anything but `localhost` or a loopback IP address (`loopback` and `localhost.` are
 refused), and when it carries a user name, a path other than `/`, a query, a fragment, a scheme other than `http`, or
@@ -146,7 +190,7 @@ something to map or resolve, again after `Build()`.
 | `workflow-store` | One store for each task hub: PostgreSQL or in-memory. |
 | `workflow-client` | One client for each hub. |
 | `workflow-worker` | One worker for each hub, with its workflows, steps and entities. |
-| `workflow-approvals` | Who may decide, the approval notices and the approval routes. |
+| `workflow-approvals` | Who may decide, the approval notices, the approval routes and the opt-in chat approval. |
 | `workflow-maintenance` | The store maintenance of each hub. |
 | `workflow-api` | The REST API and the admin routes. |
 | `workflow-schedules` | The scheduler of each hub and the schedule routes. |
