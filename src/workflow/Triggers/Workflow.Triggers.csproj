@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Turns a broker message into a de-duplicated workflow start or event, with no broker SDK.</Description>
+		<UseOptions>true</UseOptions>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\foundation\Json\Json.csproj" />
+		<ProjectReference Include="..\..\foundation\Utils\Utils.csproj" />
+		<ProjectReference Include="..\Workflow\Workflow.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Triggers.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Workflow.Triggers" />
+		<Using Include="GoldBull.Workflow.Triggers.Internal" />
+	</ItemGroup>
+</Project>
