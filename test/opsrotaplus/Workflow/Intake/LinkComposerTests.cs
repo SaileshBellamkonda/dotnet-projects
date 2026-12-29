@@ -194,7 +194,7 @@ public sealed partial class LinkComposerTests
 		Assert.InRange(message.Body.Length, 1, 320);
 		Assert.Contains("nnnn", message.Body, StringComparison.Ordinal);
 		Assert.EndsWith(Link().Match(message.Body).Value, message.Body, StringComparison.Ordinal);
-		Assert.True(Link().IsMatch(message.Body));
+		Assert.Matches(Link(), message.Body);
 	}
 
 	// A page without a link still wakes somebody; a page that is not sent does not.
