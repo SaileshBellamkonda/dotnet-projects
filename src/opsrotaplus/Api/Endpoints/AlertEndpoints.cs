@@ -13,6 +13,7 @@ namespace GoldBull.OpsRotaPlus.Api.Endpoints;
 internal static class AlertEndpoints
 {
 	private const int MAX_DEDUP_KEY_LENGTH = 512;
+	private const string RESERVED_DEDUP_KEY_PREFIX = "intake:";
 
 	private const int MAX_TICKET_REFERENCE_LENGTH = 255;
 
@@ -100,6 +101,12 @@ internal static class AlertEndpoints
 		if (request.DedupKey is { Length: > MAX_DEDUP_KEY_LENGTH })
 		{
 			errors.Add("dedupKey", $"The value is longer than {MAX_DEDUP_KEY_LENGTH.ToString(CultureInfo.InvariantCulture)} characters.");
+		}
+
+		// The service reports its own failures under these keys, and an alert opened first would take such a report in.
+		if (request.DedupKey?.StartsWith(RESERVED_DEDUP_KEY_PREFIX, StringComparison.OrdinalIgnoreCase) == true)
+		{
+			errors.Add("dedupKey", $"Keys that start with '{RESERVED_DEDUP_KEY_PREFIX}' are reserved for the service.");
 		}
 
 		if (!errors.Any)

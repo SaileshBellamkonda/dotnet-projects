@@ -19,7 +19,10 @@ public sealed record OpenAlertRequest
 	public required Guid AssignmentGroupId { get; init; }
 
 	/// <summary>Gets the key that makes a repeated report the same alert, at most 512 characters.</summary>
-	/// <value>The key that makes a repeated report the same alert, at most 512 characters.</value>
+	/// <value>
+	/// The key that makes a repeated report the same alert, at most 512 characters. A key that starts with <c>intake:</c>,
+	/// in any case, is reserved for the service and refused.
+	/// </value>
 	public required string DedupKey { get; init; }
 
 	/// <summary>Gets the data of the alert, a JSON object.</summary>

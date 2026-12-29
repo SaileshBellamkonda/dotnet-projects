@@ -169,6 +169,9 @@ public sealed class AlertRouteTests
 	[InlineData("""{"assignmentGroupId":"11111111-2222-3333-4444-555555555555","dedupKey":"k","severity":"Urgent"}""")]
 	// Linking a ticket needs the manage scope and has its own route.
 	[InlineData("""{"assignmentGroupId":"11111111-2222-3333-4444-555555555555","dedupKey":"k","ticketReference":"INC1"}""")]
+	// The service reports its own failures under these keys, so a caller could otherwise take such a report in.
+	[InlineData("""{"assignmentGroupId":"11111111-2222-3333-4444-555555555555","dedupKey":"intake:alertmanager:failed:2026-03-01"}""")]
+	[InlineData("""{"assignmentGroupId":"11111111-2222-3333-4444-555555555555","dedupKey":"Intake:x"}""")]
 	public async Task AnOpenThatIsNotValid_IsRefused(string body)
 	{
 		using ApiHost host = await StartAsync().ConfigureAwait(true);
