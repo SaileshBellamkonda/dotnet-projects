@@ -50,8 +50,9 @@ Without `AllowedSteps`, only the Slack steps may use a connection of this type. 
 
 ## Behavior
 
-- `&`, `<` and `>` in the text of a message are escaped, so it holds no mention and no labelled link. Slack still formats
-  `*bold*` and the like and links a plain address. Blocks are sent as they are: do not put data you do not trust into them.
+- `&`, `<` and `>` in the text of a message are escaped, so it holds no mention and no labelled link. A posted text is not
+  formatted; in an updated one `*bold*` and the like still apply, because `chat.update` cannot switch them off. Slack can
+  still show a bare address as a link. Blocks are sent as they are: do not put data you do not trust into them.
 - A write is sent again only when Slack refuses it for its rate. A delay that the step cannot wait out fails the step with
   the failure property `retryAfterSeconds`.
 - A repeated step run posts its message again.

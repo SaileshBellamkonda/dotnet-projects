@@ -33,7 +33,7 @@ internal sealed partial class SlackSteps(
 
 	private const string FIND_USER_STEP = "Slack/FindUser";
 
-	// chat.update reads names in the text as mentions unless it is told not to
+	// chat.update reads names in the text as mentions unless it is told not to; "none" also asks for no links made from addresses
 	private const string NO_PARSING = "none";
 
 	private readonly SlackRateLimitHintParser _limits = new();
@@ -69,7 +69,8 @@ internal sealed partial class SlackSteps(
 		ArgumentException.ThrowIfNullOrWhiteSpace(request.Channel);
 		ArgumentNullException.ThrowIfNull(request.Text);
 
-		SlackMessageBody body = new(request.Channel, SlackText.Escape(request.Text), Ts: null, request.Blocks, request.ThreadTimestamp, Parse: null);
+		SlackMessageBody body = new(
+			request.Channel, SlackText.Escape(request.Text), Ts: null, request.Blocks, request.ThreadTimestamp, NO_PARSING, Mrkdwn: false);
 		(SlackMessageReply reply, IConnectionRedaction redaction) = await CallAsync(
 			POST_STEP, request.Connection, stepName, "chat.postMessage", body, SlackJsonContext.Default.SlackMessageReply, cancellationToken)
 			.ConfigureAwait(false);
@@ -85,7 +86,8 @@ internal sealed partial class SlackSteps(
 		ArgumentException.ThrowIfNullOrWhiteSpace(request.Timestamp);
 		ArgumentNullException.ThrowIfNull(request.Text);
 
-		SlackMessageBody body = new(request.Channel, SlackText.Escape(request.Text), request.Timestamp, request.Blocks, ThreadTs: null, NO_PARSING);
+		SlackMessageBody body = new(
+			request.Channel, SlackText.Escape(request.Text), request.Timestamp, request.Blocks, ThreadTs: null, NO_PARSING, Mrkdwn: null);
 		(SlackMessageReply reply, IConnectionRedaction redaction) = await CallAsync(
 			UPDATE_STEP, request.Connection, stepName, "chat.update", body, SlackJsonContext.Default.SlackMessageReply, cancellationToken)
 			.ConfigureAwait(false);

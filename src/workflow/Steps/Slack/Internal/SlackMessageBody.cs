@@ -13,5 +13,6 @@ namespace GoldBull.Workflow.Steps.Slack.Internal;
 /// <param name="Ts">The timestamp of the message that is changed.</param>
 /// <param name="Blocks">The blocks, as the author of the workflow wrote them.</param>
 /// <param name="ThreadTs">The timestamp of the message that is answered.</param>
-/// <param name="Parse">How Slack treats names in the text.</param>
-internal sealed record SlackMessageBody(string Channel, string Text, string? Ts, JsonArray? Blocks, string? ThreadTs, string? Parse);
+/// <param name="Parse">How Slack treats names and addresses in the text.</param>
+/// <param name="Mrkdwn">Whether Slack formats the text; only <c>chat.postMessage</c> takes it.</param>
+internal sealed record SlackMessageBody(string Channel, string Text, string? Ts, JsonArray? Blocks, string? ThreadTs, string? Parse, bool? Mrkdwn);

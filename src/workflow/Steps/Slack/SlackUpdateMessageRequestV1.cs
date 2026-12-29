@@ -15,7 +15,8 @@ namespace GoldBull.Workflow.Steps.Slack;
 /// <param name="Timestamp">The timestamp of the message, as <c>Slack/PostMessage</c> returned it.</param>
 /// <param name="Text">
 /// The new text of the message, which Slack also shows in notifications when there are blocks. <c>&amp;</c>, <c>&lt;</c> and <c>&gt;</c> are escaped,
-/// so it holds no mention and no labelled link; Slack still formats <c>*bold*</c> and the like and links a plain address.
+/// so it holds no mention and no labelled link. <c>chat.update</c> cannot switch formatting off, so <c>*bold*</c> and the like still apply, and
+/// Slack can still show a bare address as a link.
 /// </param>
 /// <param name="Blocks">
 /// The new Block Kit blocks of the message, or <see langword="null"/> for none, which removes the blocks the message had. They are sent as they are,
