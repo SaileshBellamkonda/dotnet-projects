@@ -48,6 +48,7 @@ public sealed class HookTests
 	[InlineData("WorkflowName", "OpsRotaPlus/Escalate")]
 	[InlineData("WorkflowVersion", "V2")]
 	[InlineData("Input", "body")]
+	[InlineData("Filter", "status == 'firing'")]
 	public void AHookThatDoesNotFeedTheIntake_IsRefused(string setting, string value)
 	{
 		// Each would leave a delivery answered 202 that nothing ever pages for.

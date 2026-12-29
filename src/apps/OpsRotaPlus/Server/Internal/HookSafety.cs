@@ -44,6 +44,7 @@ internal static class HookSafety
 			Require(hook.WorkflowName == HostSettings.IntakeWorkflowName, section, $"WorkflowName must be {HostSettings.IntakeWorkflowName}.");
 			Require(hook.WorkflowVersion == HostSettings.IntakeWorkflowVersion, section, $"WorkflowVersion must be {HostSettings.IntakeWorkflowVersion}.");
 			Require(hook.Input is null, section, "Input must not be set: the intake reads the delivery as it arrived.");
+			Require(hook.Filter is null, section, "Filter must not be set: a delivery it drops is answered 202 and never pages.");
 			Require(sources.Contains(name), section, $"{HostSettings.SECTION}:Intake:Sources has no source of this name.");
 			Require(isDevelopment || !hook.AllowInsecureTransport, section, "AllowInsecureTransport is for Development only: behind a proxy, configure forwarded headers.");
 			Require(
