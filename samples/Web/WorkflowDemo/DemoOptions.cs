@@ -62,13 +62,18 @@ internal sealed record DemoOptions
 	/// <value>A plain loopback authority such as <c>http://localhost:5280</c>, with no user name, path, query or fragment.</value>
 	public required string UiUrl { get; init; }
 
+	/// <summary>Gets the chat approval settings, or <see langword="null"/> without chat.</summary>
+	/// <value><see langword="null"/> unless a chat service is set under <c>Demo:Chat</c>.</value>
+	public DemoChatOptions? Chat { get; private init; }
+
 	/// <summary>Reads the settings, and refuses what would make the demo unsafe to run.</summary>
 	/// <param name="configuration">The configuration to read.</param>
 	/// <param name="environment">The environment the demo runs in.</param>
 	/// <returns>The settings.</returns>
 	/// <exception cref="DemoStartupException">
 	/// The environment is not Development, an address is not a plain loopback address, a Kestrel endpoint is configured, the
-	/// store is unknown, or a connection string is set together with the in-memory store.
+	/// store is unknown, a connection string is set together with the in-memory store, or the chat settings are not complete
+	/// or put the chat address on the port of another one.
 	/// </exception>
 	public static DemoOptions Read(IConfiguration configuration, IHostEnvironment environment)
 	{
@@ -98,13 +103,24 @@ internal sealed record DemoOptions
 				+ "Remove one of the two settings.");
 		}
 
+		string apiUrl = ReadLoopbackUrl(configuration, API_URL_KEY, DEFAULT_API_URL);
+		string uiUrl = ReadLoopbackUrl(configuration, UI_URL_KEY, DEFAULT_UI_URL);
+		DemoChatOptions? chat = DemoChatOptions.Read(configuration);
+
+		// The chat address is the one a tunnel reaches, so nothing else may answer there. Port 0 is a free port of its own.
+		if (chat is not null && new Uri(chat.Url).Port is > 0 and int port && (port == new Uri(apiUrl).Port || port == new Uri(uiUrl).Port))
+		{
+			throw new DemoStartupException($"{DemoChatOptions.URL_KEY} must have a port of its own, other than those of {API_URL_KEY} and {UI_URL_KEY}.");
+		}
+
 		return new DemoOptions
 		{
 			Store = store,
 			ConnectionString = connectionString,
 			Seed = configuration.GetValue("Demo:Seed", defaultValue: true),
-			ApiUrl = ReadLoopbackUrl(configuration, API_URL_KEY, DEFAULT_API_URL),
-			UiUrl = ReadLoopbackUrl(configuration, UI_URL_KEY, DEFAULT_UI_URL),
+			ApiUrl = apiUrl,
+			UiUrl = uiUrl,
+			Chat = chat,
 		};
 	}
 
@@ -124,7 +140,7 @@ internal sealed record DemoOptions
 
 	// Nobody has to sign in, so nothing outside this machine may reach either app. The value goes to Kestrel through UseUrls, which
 	// splits it at ';' and reads host and path its own way, so only a plain address is accepted, and Kestrel gets it rebuilt.
-	private static string ReadLoopbackUrl(IConfiguration configuration, string key, string fallback)
+	internal static string ReadLoopbackUrl(IConfiguration configuration, string key, string fallback)
 	{
 		string value = configuration[key] is { Length: > 0 } configured ? configured : fallback;
 
