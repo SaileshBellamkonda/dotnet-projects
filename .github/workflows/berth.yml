@@ -131,11 +131,10 @@ jobs:
           sudo nerdctl version
           sudo nerdctl run --rm alpine:3.20.0 echo ready
 
-      # nerdctl has no engine socket, which the resource reaper mounts. A wait that never succeeds has to fail its test while
-      # the job still runs; the default is one hour.
+      # A wait that never succeeds has to fail its test while the job still runs; the default is one hour.
       - name: Configure the tests
         shell: pwsh
-        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'ryuk.disabled=true', 'wait.strategy.timeout=00:05:00'
+        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'wait.strategy.timeout=00:05:00'
 
       - name: Build
         if: matrix.suite == 'core'
@@ -194,6 +193,35 @@ jobs:
           sudo nerdctl network ls || true
           sudo journalctl --no-pager --lines 50 --unit containerd --unit buildkit || true
 
+      # No test kills a test process on nerdctl, as the selection job does on wslc and wsl, so this looks at what the runs
+      # above left. The watchdog of a run removes, after the run ended, what carries its session id; in the core leg that
+      # includes the port forwarding container, which no test disposes. What was made without cleanup carries the id of
+      # zeros and stays.
+      - name: Check that the watchdog cleaned up
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          label=org.testcontainers.resource-reaper-session
+          list() {
+            case $1 in
+              container) sudo nerdctl ps --all --quiet --no-trunc --filter "label=$2" ;;
+              *) sudo nerdctl "$1" ls --quiet --filter "label=$2" ;;
+            esac
+          }
+          for attempt in $(seq 18); do
+            left=
+            for kind in container network volume image; do
+              all=$(list "$kind" "$label")
+              kept=$(list "$kind" "$label=00000000-0000-0000-0000-000000000000")
+              for id in $(comm -23 <(sort -u <<< "$all") <(sort -u <<< "$kept")); do left="$left $kind:$id"; done
+            done
+            if [ -z "$left" ]; then echo 'Nothing of a test run is left.'; exit 0; fi
+            sleep 5
+          done
+          echo "::error::The watchdog left:$left"
+          exit 1
+
       - name: Check the skipped tests
         if: ${{ !cancelled() }}
         shell: pwsh
@@ -233,12 +261,12 @@ jobs:
           wslc version
           wslc run --rm alpine:3.20.0 echo ready
 
-      # The resource reaper mounts the engine socket, which wslc cannot do. A wait that never succeeds has to fail its test
-      # while the job still runs; the default is one hour. A properties file rather than variables: a configuration test
-      # removes the TESTCONTAINERS_ variables of the test process, and another expects the timeout variable to be unset.
+      # A wait that never succeeds has to fail its test while the job still runs; the default is one hour. A properties file
+      # rather than a variable: a configuration test removes the TESTCONTAINERS_ variables of the test process, and another
+      # expects the timeout variable to be unset.
       - name: Configure the tests
         shell: pwsh
-        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'ryuk.disabled=true', 'wait.strategy.timeout=00:05:00'
+        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'wait.strategy.timeout=00:05:00'
 
       - name: Build
         run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
@@ -389,7 +417,7 @@ jobs:
       # As the wslc job.
       - name: Configure the tests
         shell: pwsh
-        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'ryuk.disabled=true', 'wait.strategy.timeout=00:05:00'
+        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'wait.strategy.timeout=00:05:00'
 
       - name: Build the module tests
         shell: pwsh

@@ -39,14 +39,11 @@ GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.MountsBuildSecret | wslc | 
 GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.MountsBuildSecretFromFile | wslc | The test mounts the engine socket, which wslc cannot do.
 GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.RemovesDockerCliContainerWhenCleanUpIsDisabled | wslc | The test mounts the engine socket, which wslc cannot do.
 GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.ThrowsWhenBuildFails | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+ContainerBuilderTest.EnabledCleanUpThrowsException | wslc | The resource reaper is turned off, because it mounts the engine socket.
-GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+NetworkBuilderTest.EnabledCleanUpThrowsException | wslc | The resource reaper is turned off, because it mounts the engine socket.
-GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+VolumeBuilderTest.EnabledCleanUpThrowsException | wslc | The resource reaper is turned off, because it mounts the engine socket.
-GoldBull.Berth.Tests.PortForwardingDuplicateHostPortTest.SkipsAlreadyForwardedHostPort | wslc | wslc cannot add an extra host, which port forwarding needs.
-GoldBull.Berth.Tests.PortForwardingTest+PortForwardingDefaultConfiguration.EstablishesHostConnection | wslc | wslc cannot add an extra host, which port forwarding needs.
-GoldBull.Berth.Tests.PortForwardingTest+PortForwardingNetworkConfiguration.EstablishesHostConnection | wslc | wslc cannot add an extra host, which port forwarding needs.
-GoldBull.Berth.Tests.PauseUnpauseTest.PausesAndUnpausesContainerSuccessfully | wslc | wslc cannot pause a container.
-GoldBull.Berth.Tests.PauseUnpauseTest.UnpausingRunningContainerThrowsDockerApiException | wslc | wslc cannot pause a container.
+GoldBull.Berth.Tests.PortForwardingDuplicateHostPortTest.SkipsAlreadyForwardedHostPort | wslc | The test skips, as wslc cannot add an extra host; the library would run its containers on wsl.
+GoldBull.Berth.Tests.PortForwardingTest+PortForwardingDefaultConfiguration.EstablishesHostConnection | wslc | The test skips, as wslc cannot add an extra host; the library would run its containers on wsl.
+GoldBull.Berth.Tests.PortForwardingTest+PortForwardingNetworkConfiguration.EstablishesHostConnection | wslc | The test skips, as wslc cannot add an extra host; the library would run its containers on wsl.
+GoldBull.Berth.Tests.PauseUnpauseTest.PausesAndUnpausesContainerSuccessfully | wslc | The test skips, as wslc cannot pause; it declares pause support, so the library would run it on wsl.
+GoldBull.Berth.Tests.PauseUnpauseTest.UnpausingRunningContainerThrowsDockerApiException | wslc | The test skips, as wslc cannot pause; it declares pause support, so the library would run it on wsl.
 GoldBull.Berth.Tests.Unit.TestcontainersContainerTest+WithConfiguration.MacAddress | wslc | wslc cannot set a MAC address.
 GoldBull.Berth.Tests.Unit.ImageFromDockerfileTest.BuildsImageForPlatform | wslc | wslc builds for the platform of its host only.
 GoldBull.Berth.Tests.WindowsContainerTest+UntilCommandIsCompleted.ContainerIsRunning | wslc | wslc runs no Windows containers.
@@ -91,9 +88,6 @@ GoldBull.Berth.Tests.ComposeContainerServiceNotFoundTest.ThrowsWhenWaitStrategyR
 GoldBull.Berth.Tests.ComposeContainerTest.EstablishesConnectionToExposedService | nerdctl | nerdctl has no network aliases.
 GoldBull.Berth.Tests.ComposeContainerTest.ReturnsServiceContainer | nerdctl | nerdctl has no network aliases.
 GoldBull.Berth.Tests.ComposeContainerWaitingForTest.WaitsForServiceWithoutExposedPort | nerdctl | nerdctl has no network aliases.
-GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+ContainerBuilderTest.EnabledCleanUpThrowsException | nerdctl | The resource reaper is turned off, because it mounts the engine socket.
-GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+NetworkBuilderTest.EnabledCleanUpThrowsException | nerdctl | The resource reaper is turned off, because it mounts the engine socket.
-GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+VolumeBuilderTest.EnabledCleanUpThrowsException | nerdctl | The resource reaper is turned off, because it mounts the engine socket.
 GoldBull.Berth.Tests.Unit.TestcontainersNetworkTest.PingContainer | nerdctl | nerdctl has no network aliases.
 GoldBull.Berth.Tests.SocatContainerTest.RequestTargetContainer(containerPort: 8080) | nerdctl | nerdctl has no network aliases.
 GoldBull.Berth.Tests.SocatContainerTest.RequestTargetContainer(containerPort: 8081) | nerdctl | nerdctl has no network aliases.
