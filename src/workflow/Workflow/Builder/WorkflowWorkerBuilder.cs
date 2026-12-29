@@ -28,6 +28,16 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 	private readonly Dictionary<(string Name, string Version), string?> _stepOwners = [];
 
 	/// <summary>
+	/// Step prefix registrations accumulated via <see cref="AddStepPrefix"/>.
+	/// </summary>
+	private readonly List<(string Prefix, Func<IServiceProvider, string?, StepDefinition> Factory)> _stepPrefixes = [];
+
+	/// <summary>
+	/// Step catalogue sources accumulated via <see cref="AddStepCatalogSource"/>.
+	/// </summary>
+	private readonly List<Func<IServiceProvider, string?, IWorkflowStepCatalogSource>> _stepCatalogSources = [];
+
+	/// <summary>
 	/// Entity registrations accumulated via <see cref="AddEntity"/>. Carry no version by design — an entity's
 	/// <c>@name@key</c> address has nowhere to put one.
 	/// </summary>
@@ -94,6 +104,30 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
 		ClaimStep(name, version, owner);
 		_steps.Add((name, version, factory));
+		return this;
+	}
+
+	/// <inheritdoc/>
+	public IWorkflowWorkerBuilder AddStepPrefix(string prefix, Func<IServiceProvider, string?, StepDefinition> factory)
+	{
+		ArgumentNullException.ThrowIfNull(factory);
+
+		// Refused here, at the registration, so the failure names the caller's own line.
+		WorkflowWorker.ThrowIfReservedStepPrefix(prefix, nameof(prefix));
+		if (_stepPrefixes.Exists(registered => string.Equals(registered.Prefix, prefix, StringComparison.Ordinal)))
+		{
+			throw new InvalidOperationException($"The step prefix '{prefix}' is already registered.");
+		}
+
+		_stepPrefixes.Add((prefix, factory));
+		return this;
+	}
+
+	/// <inheritdoc/>
+	public IWorkflowWorkerBuilder AddStepCatalogSource(Func<IServiceProvider, string?, IWorkflowStepCatalogSource> factory)
+	{
+		ArgumentNullException.ThrowIfNull(factory);
+		_stepCatalogSources.Add(factory);
 		return this;
 	}
 
@@ -203,12 +237,7 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 	private void ClaimStep(string name, string version, string? owner)
 	{
 		// Refused here, at the registration, so the failure names the caller's own line.
-		if (WorkflowGlobalSteps.IsReserved(name))
-		{
-			throw new ArgumentException(
-				$"The step '{name}' cannot be registered: names that start with '{WorkflowGlobalSteps.PREFIX}' are reserved for the engine's global steps.",
-				nameof(name));
-		}
+		WorkflowWorker.ThrowIfReservedStepName(name, nameof(name));
 
 		if (_stepOwners.TryGetValue((name, version), out string? first))
 		{
@@ -271,9 +300,13 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 			Dictionary<(WorkflowDefinitionKind Kind, string Name, string Version), WorkflowDefinitionDescriptor> definitionDetails)
 			= DescribeDefinitions(serializer, options.PublishRegistry, logger);
 
+		IServiceScopeFactory scopes = provider.GetRequiredService<IServiceScopeFactory>();
+
+		// What the prefix and source factories are given: a blank key is the unkeyed worker's.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
 		WorkflowWorker worker = new(store)
 		{
-			ServiceScopeFactory = provider.GetRequiredService<IServiceScopeFactory>(),
+			ServiceScopeFactory = scopes,
 			Logger = logger,
 
 			// Same two-argument acquisition every metered component in the solution uses, so the engine's
@@ -293,6 +326,7 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 			InputSchemas = inputSchemas,
 			DefinitionDetails = definitionDetails,
 			StepDescriptors = DescribeSteps(serializer, options.PublishRegistry, logger),
+			StepCatalogSources = [.. _stepCatalogSources.Select(factory => ReadInOwnScope(scopes, factory, key))],
 
 			MaxConcurrentWorkflows = options.MaxConcurrentWorkflows,
 			MaxConcurrentSteps = options.MaxConcurrentSteps,
@@ -336,6 +370,11 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 		worker.AddSteps([.. _steps.Select(registration =>
 			new InstanceFactory<StepDefinition>(registration.Name, registration.Version, scoped => registration.Factory(scoped ?? provider)))]);
 
+		foreach ((string prefix, Func<IServiceProvider, string?, StepDefinition> factory) in _stepPrefixes)
+		{
+			worker.AddStepPrefix(new InstanceFactory<StepDefinition>(prefix, version: null, scoped => factory(scoped ?? provider, key)));
+		}
+
 		// Registered with a null version, the only form the entity dispatcher ever resolves against: it parses a
 		// name out of the instance id and has no second component to look one up by.
 		worker.AddEntities([.. _entities.Select(registration =>
@@ -343,6 +382,18 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 
 		return worker;
 	}
+
+	/// <summary>Turns a catalogue source registration into a read of the source, resolved in a scope of its own each time.</summary>
+	private static Func<CancellationToken, Task<IReadOnlyList<WorkflowStepDescriptor>>> ReadInOwnScope(
+		IServiceScopeFactory scopes, Func<IServiceProvider, string?, IWorkflowStepCatalogSource> factory, string? serviceKey)
+		=> async cancellationToken =>
+		{
+			AsyncServiceScope scope = scopes.CreateAsyncScope();
+			await using (scope.ConfigureAwait(false))
+			{
+				return await factory(scope.ServiceProvider, serviceKey).ListStepsAsync(cancellationToken).ConfigureAwait(false);
+			}
+		};
 
 	/// <summary>Works out what is published about each workflow and entity: what is described, and else what is derived.</summary>
 	/// <param name="serializer">The worker's payload serializer.</param>

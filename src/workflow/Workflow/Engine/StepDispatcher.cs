@@ -32,13 +32,17 @@ namespace GoldBull.Workflow.Engine;
 /// </list>
 /// <para>
 /// Step resolution deliberately happens inside the terminal stage too, so an unregistered step name becomes a
-/// failure the workflow can observe and handle, rather than a work item that abandons and retries forever.
+/// failure the workflow can observe and handle, rather than a work item that abandons and retries forever. A published step name
+/// (see <see cref="WorkflowPublishedSteps"/>) that nothing resolves is the exception: it is abandoned, for another worker to run.
 /// </para>
 /// </remarks>
 public sealed partial class StepDispatcher : IDisposable
 {
 	private const int DEFAULT_MAX_CONCURRENT_WORK_ITEMS = 20;
 	private const int DEFAULT_MAX_DELIVERY_ATTEMPTS = 10;
+
+	// About a day of redeliveries with the default backoff: a rolling upgrade, during which only some workers resolve a published step, fails no run.
+	private const int PUBLISHED_STEP_DELIVERY_ATTEMPTS = 300;
 
 	private readonly string _name;
 	private readonly Func<TimeSpan, CancellationToken, Task<StepWorkItem?>> _fetch;
@@ -100,7 +104,10 @@ public sealed partial class StepDispatcher : IDisposable
 	public Func<StepWorkItem, Task>? AbandonWorkItem { get; init; }
 
 	/// <summary>Gets the maximum number of times a work item may be claimed before it is failed outright instead of being run again. Defaults to ten; zero disables poisoning entirely.</summary>
-	/// <remarks>Read from <see cref="StepWorkItem.DequeueCount"/> — see <see cref="WorkflowDispatcher.MaxDeliveryAttempts"/> for why this is a consecutive-failure streak, not a lifetime total.</remarks>
+	/// <remarks>
+	/// Read from <see cref="StepWorkItem.DequeueCount"/>; see <see cref="WorkflowDispatcher.MaxDeliveryAttempts"/> for why this is a consecutive-failure streak, not a lifetime total.
+	/// A step under a published step name (see <see cref="WorkflowPublishedSteps"/>) is failed only after the larger of this and 300 claims.
+	/// </remarks>
 	public int MaxDeliveryAttempts { get; init; } = DEFAULT_MAX_DELIVERY_ATTEMPTS;
 
 	/// <summary>Gets the shortest delay between lease renewals.</summary>

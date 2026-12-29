@@ -54,6 +54,7 @@ public sealed class WorkflowWorkerOptions
 	public TimeSpan RenewalSafetyMargin { get; set; } = TimeSpan.FromSeconds(30);
 
 	/// <summary>Gets or sets the maximum number of times a work item may be claimed before it is failed outright instead of run again. Zero disables the cutoff.</summary>
+	/// <remarks>A step under a published step name (see <see cref="WorkflowPublishedSteps"/>) is failed only after the larger of this and 300 claims.</remarks>
 	public int MaxDeliveryAttempts { get; set; } = 10;
 
 	/// <summary>Gets or sets the longest a single dispatch loop's own backoff delay is allowed to grow to, on any dispatcher.</summary>

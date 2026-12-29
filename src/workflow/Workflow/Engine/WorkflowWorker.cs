@@ -269,6 +269,9 @@ public sealed partial class WorkflowWorker : IDisposable, IAsyncDisposable
 	/// <summary>Gets the catalogue entries of the steps to publish.</summary>
 	internal IReadOnlyList<WorkflowStepDescriptor> StepDescriptors { get; init; } = [];
 
+	/// <summary>Gets the reads of the sources of further steps to publish, made before the registration and at each heartbeat.</summary>
+	internal IReadOnlyList<Func<CancellationToken, Task<IReadOnlyList<WorkflowStepDescriptor>>>> StepCatalogSources { get; init; } = [];
+
 	/// <summary>Gets the workflow dispatcher, or <see langword="null"/> before the first <see cref="StartAsync"/>.</summary>
 	internal WorkflowDispatcher? CurrentWorkflowDispatcher { get; private set; }
 

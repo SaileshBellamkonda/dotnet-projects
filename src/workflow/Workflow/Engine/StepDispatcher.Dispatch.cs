@@ -50,7 +50,10 @@ public sealed partial class StepDispatcher
 		// short-circuit from a genuine empty completion. Seeded pessimistically: every path that leaves without a
 		// response (an aborted work item, an exception escaping the pipeline) is an abort, and the finally below
 		// is the only code guaranteed to run on those paths.
-		StepDispatchOutcome outcome = new(scheduled.Name);
+		// A scheduled name is whatever the workflow asked for, so a step that a prefix answers is measured and traced under the prefix. Found before the span
+		// starts, so that not even a sampler sees the name.
+		string measuredName = _catalog.FindPrefix(scheduled.Name, scheduled.Version) ?? scheduled.Name;
+		StepDispatchOutcome outcome = new(measuredName);
 		long startedAt = TimeProvider.GetTimestamp();
 
 		// Server: this is the worker side of a scheduling request made in another process, and the workflow that
@@ -58,11 +61,11 @@ public sealed partial class StepDispatcher
 		// ambient activity; see EngineTracing.StartRooted for why that distinction is not academic here.
 		using Activity? activity = EngineTracing.StartRooted(
 			ActivitySource,
-			EngineTracing.SpanName(EngineTracing.STEP_SPAN, scheduled.Name),
+			EngineTracing.SpanName(EngineTracing.STEP_SPAN, measuredName),
 			ActivityKind.Server,
 			EngineTracing.ParseContext(scheduled.TraceParent, scheduled.TraceState));
 
-		activity?.SetTag(EngineMetrics.STEP_NAME_TAG, scheduled.Name);
+		activity?.SetTag(EngineMetrics.STEP_NAME_TAG, measuredName);
 		activity?.SetTag(EngineTracing.INSTANCE_ID_ATTRIBUTE, workItem.Message.Instance.InstanceId);
 		activity?.SetTag(EngineTracing.EXECUTION_ID_ATTRIBUTE, workItem.Message.Instance.ExecutionId);
 		activity?.SetTag(EngineTracing.TASK_ID_ATTRIBUTE, scheduled.EventId);
@@ -108,6 +111,12 @@ public sealed partial class StepDispatcher
 			WorkflowEvent? response = context.GetProperty<WorkflowEvent>();
 			if (response is null)
 			{
+				// A middleware that swallowed the abort of an unresolved published step must not turn it into a completion.
+				if (outcome.Unresolved is { } unresolved)
+				{
+					throw unresolved;
+				}
+
 				outcome.Result = EngineMetrics.STEP_SHORT_CIRCUITED;
 				return new StepCompletedRecord { EventId = -1, TaskScheduledId = scheduled.EventId, Result = null };
 			}
@@ -163,7 +172,16 @@ public sealed partial class StepDispatcher
 		StepDefinition step;
 		try
 		{
-			// Resolution lives here, inside the pipeline, so an unregistered name is a failure the workflow can
+			// A published step another worker of the hub may resolve is abandoned rather than failed: nothing is recorded, so a replay sees no difference.
+			if (WorkflowPublishedSteps.IsPublished(scheduled.Name) && !_catalog.TryResolve(scheduled.Name, scheduled.Version, out _, out _))
+			{
+				outcome.Name = EngineMetrics.UNRESOLVED_NAME;
+				outcome.Result = EngineMetrics.STEP_UNRESOLVED;
+				outcome.Unresolved = new WorkAbortedException(NotRegistered(scheduled));
+				throw outcome.Unresolved;
+			}
+
+			// Resolution lives here, inside the pipeline, so any other unregistered name is a failure the workflow can
 			// observe and handle rather than a work item that abandons and retries forever.
 			step = _catalog.CreateInstance(scheduled.Name, scheduled.Version, serviceProvider);
 		}
@@ -182,7 +200,7 @@ public sealed partial class StepDispatcher
 			{
 				EventId = -1,
 				TaskScheduledId = scheduled.EventId,
-				Reason = $"Step '{scheduled.Name}' (version '{scheduled.Version ?? string.Empty}') is not registered with dispatcher '{_name}'.",
+				Reason = NotRegistered(scheduled),
 				FailureDetails = unresolvedFailure,
 			});
 			return;
@@ -262,25 +280,45 @@ public sealed partial class StepDispatcher
 		}
 	}
 
+	/// <summary>Says that nothing on this dispatcher resolves a scheduled step.</summary>
+	private string NotRegistered(StepScheduledRecord scheduled)
+		=> $"Step '{scheduled.Name}' (version '{scheduled.Version ?? string.Empty}') is not registered with dispatcher '{_name}'.";
+
 	/// <summary>Carries what a dispatch turned out to be, from wherever that becomes known back to the one place it is recorded.</summary>
 	/// <remarks>A mutable holder rather than a return value: the terminal stage's signature is fixed by the pipeline, which awaits a plain <see cref="Task"/>.</remarks>
 	private sealed class StepDispatchOutcome(string name)
 	{
-		/// <summary>Gets or sets the step name to tag with, the scheduled name, replaced by a sentinel if it turns out not to be registered.</summary>
+		/// <summary>Gets or sets the step name to tag with, the scheduled name or the prefix that answers it, replaced by a sentinel if it turns out not to be registered.</summary>
 		public string Name { get; set; } = name;
 
 		/// <summary>Gets or sets how the dispatch ended, defaulting to "no response was produced".</summary>
 		public string Result { get; set; } = EngineMetrics.STEP_ABORTED;
+
+		/// <summary>Gets or sets the abort of a published step that nothing here resolves.</summary>
+		public WorkAbortedException? Unresolved { get; set; }
 	}
 
-	/// <summary>Builds a non-retriable <see cref="StepFailedRecord"/> for a step that exceeded <see cref="MaxDeliveryAttempts"/>, without ever running it.</summary>
-	private StepFailedRecord BuildPoisonResponse(StepWorkItem workItem)
+	/// <summary>Builds a non-retriable <see cref="StepFailedRecord"/> for a step that exceeded its delivery limit, without ever running it.</summary>
+	private StepFailedRecord BuildPoisonResponse(StepWorkItem workItem, int maxDeliveries)
 	{
 		StepScheduledRecord? scheduled = workItem.Message.Event as StepScheduledRecord;
 		string stepName = scheduled?.Name ?? EngineMetrics.UNRESOLVED_NAME;
 
-		PoisonedWorkItemException poisonException = new(
-			$"Step '{stepName}' exceeded its maximum of {MaxDeliveryAttempts} delivery attempts and was failed outright rather than run again.");
+		string message = $"Step '{stepName}' exceeded its maximum of {maxDeliveries} delivery attempts and was failed outright rather than run again";
+
+		// A published step is abandoned while it cannot run, so the failure that ends it says why.
+		if (scheduled is not null && WorkflowPublishedSteps.IsPublished(stepName))
+		{
+			message += _catalog.TryResolve(stepName, scheduled.Version, out _, out _)
+				? ": it was left for redelivery each time."
+				: ": " + NotRegistered(scheduled);
+		}
+		else
+		{
+			message += ".";
+		}
+
+		PoisonedWorkItemException poisonException = new(message);
 
 		FailureDetails failureDetails = new(
 			errorType: poisonException.GetType().FullName!,
@@ -311,9 +349,11 @@ public sealed partial class StepDispatcher
 		// Checked before DispatchAsync ever runs the pipeline: a step that has already been claimed this many
 		// times is failed outright instead of being given one more attempt, mirroring WorkflowDispatcher's own
 		// crash-loop gate. No lease renewal is started for this path: the response below completes immediately.
-		if (MaxDeliveryAttempts > 0 && workItem.DequeueCount > MaxDeliveryAttempts)
+		bool published = WorkflowPublishedSteps.IsPublished(step?.Name);
+		int maxDeliveries = published && MaxDeliveryAttempts > 0 ? Math.Max(MaxDeliveryAttempts, PUBLISHED_STEP_DELIVERY_ATTEMPTS) : MaxDeliveryAttempts;
+		if (maxDeliveries > 0 && workItem.DequeueCount > maxDeliveries)
 		{
-			await _respond(workItem, BuildPoisonResponse(workItem)).ConfigureAwait(false);
+			await _respond(workItem, BuildPoisonResponse(workItem, maxDeliveries)).ConfigureAwait(false);
 			return;
 		}
 
@@ -353,7 +393,15 @@ public sealed partial class StepDispatcher
 			// success path, so a pump-side counter alone would never see a single WorkAborted step abandon. The two
 			// sites are mutually exclusive by construction: the pump only abandons what this catch let escape.
 			Metrics.WorkItemAbandoned(_name);
-			EngineLog.StepWorkAbandoned(Logger, _name, workItem.Id, exception.Message);
+			if (published && step is not null)
+			{
+				EngineLog.PublishedStepAbandoned(Logger, _name, step.Name, step.Version ?? string.Empty, workItem.Id, workItem.DequeueCount, exception.Message);
+			}
+			else
+			{
+				EngineLog.StepWorkAbandoned(Logger, _name, workItem.Id, exception.Message);
+			}
+
 			if (AbandonWorkItem is not null)
 			{
 				await AbandonWorkItem(workItem).ConfigureAwait(false);

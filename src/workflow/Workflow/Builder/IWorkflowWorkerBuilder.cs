@@ -65,6 +65,49 @@ public interface IWorkflowWorkerBuilder
 	}
 
 	/// <summary>
+	/// Registers a step for every name that starts with a prefix and has no registration of its own name and version.
+	/// </summary>
+	/// <param name="prefix">The prefix of the step names, compared ordinally.</param>
+	/// <param name="factory">Resolves or constructs the step from a scoped <see cref="IServiceProvider"/> and the service key of the worker, which is <see langword="null"/> for an unkeyed one.</param>
+	/// <returns>This builder, for chaining.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="prefix"/> or <paramref name="factory"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="prefix"/> is blank, or overlaps the names the engine reserves for its global steps.</exception>
+	/// <exception cref="InvalidOperationException">Thrown when the prefix was registered before.</exception>
+	/// <exception cref="NotSupportedException">Thrown when the builder does not register prefixes.</exception>
+	/// <remarks>
+	/// <para>
+	/// A registration of the exact name and version wins over a prefix, and the longest matching prefix wins over a shorter one. The prefix applies to every version. The step reads which name and version it was
+	/// scheduled with from <see cref="StepRunContext.StepName"/> and <see cref="StepRunContext.StepVersion"/>. Since a scheduled name is free text of the caller, the engine measures and traces such a step under
+	/// the prefix.
+	/// </para>
+	/// <para>
+	/// The default implementation throws, so a builder that only records or forwards registrations keeps compiling.
+	/// </para>
+	/// </remarks>
+	IWorkflowWorkerBuilder AddStepPrefix(string prefix, Func<IServiceProvider, string?, StepDefinition> factory)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(prefix);
+		ArgumentNullException.ThrowIfNull(factory);
+		throw new NotSupportedException($"{GetType().Name} does not register steps by a name prefix.");
+	}
+
+	/// <summary>
+	/// Registers a source of further steps to publish to the worker registry, read again at each heartbeat.
+	/// </summary>
+	/// <param name="factory">Resolves or constructs the source from a scoped <see cref="IServiceProvider"/> and the service key of the worker, which is <see langword="null"/> for an unkeyed one. It is called each time the source is read.</param>
+	/// <returns>This builder, for chaining.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="factory"/> is <see langword="null"/>.</exception>
+	/// <exception cref="NotSupportedException">Thrown when the builder does not register catalogue sources.</exception>
+	/// <remarks>
+	/// The default implementation throws, so a builder that only records or forwards registrations keeps compiling.
+	/// </remarks>
+	IWorkflowWorkerBuilder AddStepCatalogSource(Func<IServiceProvider, string?, IWorkflowStepCatalogSource> factory)
+	{
+		ArgumentNullException.ThrowIfNull(factory);
+		throw new NotSupportedException($"{GetType().Name} does not register step catalogue sources.");
+	}
+
+	/// <summary>
 	/// Registers a durable entity under the given name, resolved from a scoped <see cref="IServiceProvider"/> at
 	/// dispatch time.
 	/// </summary>

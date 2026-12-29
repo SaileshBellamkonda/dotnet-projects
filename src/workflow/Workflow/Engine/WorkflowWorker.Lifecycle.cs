@@ -80,7 +80,7 @@ public sealed partial class WorkflowWorker
 				// Last, so that a start that fails never lists a worker that is not dispatching.
 				if (PublishRegistry && WorkerRegistry is { } registry)
 				{
-					_registryPublisher = new WorkerRegistryPublisher(registry, DescribeRegistration(), TimeProvider, Logger);
+					_registryPublisher = new WorkerRegistryPublisher(registry, DescribeRegistration(), TimeProvider, Logger, StepCatalogSources);
 					_registryPublisher.Start();
 				}
 			}
@@ -194,7 +194,7 @@ public sealed partial class WorkflowWorker
 		}
 	}
 
-	/// <summary>Builds what this worker publishes: its workflows, entities and steps, cut to what a registry accepts.</summary>
+	/// <summary>Builds what this worker's own registrations publish: its workflows, entities and steps, before they are cut to what a registry accepts.</summary>
 	private WorkflowWorkerRegistration DescribeRegistration()
 	{
 		List<WorkflowDefinitionDescriptor> definitions =
@@ -203,21 +203,13 @@ public sealed partial class WorkflowWorker
 			.. _entities.Keys.Select(key => Describe(WorkflowDefinitionKind.Entity, key.Name, key.Version)),
 		];
 
-		WorkflowWorkerRegistration built = new()
+		return new WorkflowWorkerRegistration
 		{
 			WorkerId = WorkerId,
 			HeartbeatInterval = HeartbeatInterval,
 			Definitions = definitions,
 			Steps = StepDescriptors,
 		};
-		WorkflowWorkerRegistration fitted = WorkflowWorkerRegistryLimits.Fit(built);
-
-		if (RegistryOmissions.Describe(built, fitted) is { } leftOut)
-		{
-			EngineLog.WorkerRegistryEntriesDropped(Logger, leftOut);
-		}
-
-		return fitted;
 	}
 
 	private WorkflowDefinitionDescriptor Describe(WorkflowDefinitionKind kind, string name, string version)
