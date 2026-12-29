@@ -81,3 +81,26 @@ A definition is checked when it is added. A document with an unknown or repeated
 literal that looks like a credential, or a limit that is out of range throws `RestConnectorDefinitionException`, so the
 host does not start. The message names the operation and the member and does not repeat the value. The check for
 secrets is a guard against mistakes and not a proof: keep credentials in the connection.
+
+## Import an OpenAPI document
+
+`OpenApiConnectorImporter` turns an OpenAPI 3.0 or 3.1 document, in JSON or YAML, into a definition:
+
+```csharp
+using FileStream document = File.OpenRead("crm.yaml");
+OpenApiImportResult result = OpenApiConnectorImporter.Import(
+    document, new OpenApiImportOptions { Name = "crm", Operations = ["/customers*"] });
+```
+
+`result.Document` is the definition as JSON, `result.Warnings` says what was left out or is not checked, and
+`result.AuthenticationHints` which `Auth` settings the connection needs; `result.Errors` says why there is no definition.
+
+- Only the given document is read. A `$ref` is followed when it is `#/components/{section}/{name}`; any other is
+  reported and not followed.
+- The document is limited while it is read: 10 MiB, 64 levels, 200000 values, no YAML anchor or alias. Inlined
+  references are limited to 100000 schema nodes.
+- More than 100 operations need a pattern. A pattern that starts with `/` matches paths, any other the `operationId`;
+  `*` stands for any characters.
+- A JSON request body is one argument, `body`. A multipart or binary body, a cookie parameter, a list or object in a
+  query or header, `TRACE`, callbacks and webhooks are not expressed. Paging is not guessed.
+- Server addresses, examples and defaults are not taken into the definition.

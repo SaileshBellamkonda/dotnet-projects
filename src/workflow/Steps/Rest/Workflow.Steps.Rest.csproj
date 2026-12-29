@@ -5,6 +5,11 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<PackageReference Include="Microsoft.OpenApi" />
+		<PackageReference Include="YamlDotNet" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\..\Workflow\Workflow.csproj" />
 		<ProjectReference Include="..\..\..\foundation\Json\Json.csproj" />
 		<ProjectReference Include="..\..\..\foundation\Connections\Abstractions\Connections.Abstractions.csproj" />
@@ -17,5 +22,6 @@
 	<ItemGroup Label="Project Usings">
 		<Using Include="GoldBull.Workflow.Steps.Rest" />
 		<Using Include="GoldBull.Workflow.Steps.Rest.Model" />
+		<Using Include="GoldBull.Workflow.Steps.Rest.OpenApi" />
 	</ItemGroup>
 </Project>

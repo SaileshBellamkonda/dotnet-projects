@@ -1,0 +1,51 @@
+openapi: 3.1.0
+info: { title: Loops, version: "1" }
+paths:
+  /tree:
+    post:
+      operationId: plant
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Node' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ping' }
+  /chain:
+    get:
+      operationId: chain
+      parameters:
+        - { $ref: '#/components/parameters/A' }
+        - name: q
+          in: query
+          schema: { $ref: '#/components/schemas/Self' }
+        - name: r
+          in: query
+          schema: { $ref: '#/components/schemas/Through' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Missing' }
+components:
+  parameters:
+    A: { $ref: '#/components/parameters/B' }
+    B: { $ref: '#/components/parameters/A' }
+  schemas:
+    Node:
+      type: object
+      properties:
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/Node' }
+    Ping: { $ref: '#/components/schemas/Pong' }
+    Pong: { $ref: '#/components/schemas/Ping' }
+    Self: { $ref: '#/components/schemas/Self/properties/x' }
+    Through: { $ref: '#/components/schemas/Over/properties/x' }
+    Over:
+      properties:
+        x: { $ref: '#/components/schemas/Through' }

@@ -1,0 +1,101 @@
+openapi: 3.0.3
+info:
+  title: Depot
+  version: "1.0"
+  description: An invented warehouse API.
+servers:
+  - url: https://zq9-marker-server.invalid/api
+paths:
+  /items:
+    parameters:
+      - $ref: '#/components/parameters/Region'
+    get:
+      operationId: listItems
+      summary: List items
+      description: Lists the items of a region.
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 4711
+            example: 4712
+        - name: filter[state]
+          in: query
+          schema:
+            type: string
+            enum: [open, closed]
+      responses:
+        '200':
+          description: The items.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Item'
+    post:
+      operationId: createItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Item'
+            example:
+              secretCode: zq9-marker-example
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+  /items/{itemId}:
+    parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 40
+    get:
+      responses:
+        '200':
+          description: One item.
+    delete:
+      operationId: remove item!
+      responses:
+        '204':
+          description: Removed.
+components:
+  parameters:
+    Region:
+      name: X-Region
+      in: header
+      required: true
+      description: The region.
+      schema:
+        type: string
+        example: zq9-marker-region
+  schemas:
+    Item:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          minLength: 1
+          default: zq9-marker-default
+        note:
+          type: string
+          nullable: true
+          pattern: '^[a-z]+$'
+        pin:
+          type: string
+          format: password

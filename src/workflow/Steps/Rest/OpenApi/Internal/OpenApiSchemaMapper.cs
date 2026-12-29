@@ -1,0 +1,371 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+using GoldBull.Workflow.Steps.Rest.Internal;
+
+using Microsoft.OpenApi;
+
+namespace GoldBull.Workflow.Steps.Rest.OpenApi.Internal;
+
+/// <summary>The place of a schema: how many schemas and how many JSON values stand around it, itself counted.</summary>
+internal readonly record struct OpenApiDepth(int Schema, int Json)
+{
+	public OpenApiDepth Child(int levels) => new(Schema + 1, Json + levels);
+}
+
+/// <summary>Writes a schema of a document with the keywords the step checks, references inlined.</summary>
+/// <remarks>Every written node counts against one budget for the whole import, so references that double at each level stop early.</remarks>
+internal sealed class OpenApiSchemaMapper(OpenApiReport report)
+{
+	private const int MAX_NODES = 100_000;
+
+	// The depth the loader accepts, the schema itself counted.
+	private const int MAX_DEPTH = 32;
+
+	// The JSON depth of a schema: a worker registers 48, and the step input puts two levels around the arguments.
+	private const int MAX_JSON_DEPTH = 44;
+
+	private readonly HashSet<object> _inlining = new(ReferenceEqualityComparer.Instance);
+	private int _nodes;
+
+	/// <summary>Writes one schema.</summary>
+	/// <param name="schema">The schema of the document.</param>
+	/// <param name="depth">Where it stands in the schema of the definition.</param>
+	/// <param name="input">Whether it describes arguments, which have no read only properties.</param>
+	/// <returns>The schema; empty, so unchecked, where it cannot be expressed.</returns>
+	public JsonObject Map(IOpenApiSchema? schema, OpenApiDepth depth, bool input)
+	{
+		Spend(1);
+		if (schema is null)
+		{
+			return [];
+		}
+
+		if (schema is not OpenApiSchemaReference reference)
+		{
+			return Composed(schema, depth, input);
+		}
+
+		if (reference.Target is null || reference.RecursiveTarget is not { } target)
+		{
+			report.Warn("a schema whose reference cannot be followed is not checked.");
+			return [];
+		}
+
+		if (!_inlining.Add(target))
+		{
+			report.Warn("a schema that holds itself, a reference cycle, is not checked where it comes again.");
+			return [];
+		}
+
+		try
+		{
+			return Composed(schema, depth, input);
+		}
+		finally
+		{
+			_ = _inlining.Remove(target);
+		}
+	}
+
+	private void Spend(int nodes)
+	{
+		_nodes += nodes;
+		if (_nodes > MAX_NODES)
+		{
+			throw new OpenApiRefusedException("inlining the references of the schemas passes 100000 nodes.");
+		}
+	}
+
+	private JsonObject Composed(IOpenApiSchema schema, OpenApiDepth depth, bool input)
+	{
+		if (schema.Not is not null)
+		{
+			return Unchecked(schema, "not");
+		}
+
+		if (Branches(schema) is { } branches)
+		{
+			// The usual way of 3.1 to say "or null".
+			List<IOpenApiSchema> values = [.. branches.List.Where(branch => branch.Type != JsonSchemaType.Null)];
+			if (values.Count != 1 || branches.List.Count != 2)
+			{
+				return Unchecked(schema, branches.Keyword);
+			}
+
+			JsonObject value = Map(values[0], depth, input);
+			AddNull(value);
+			Describe(value, schema);
+			return value;
+		}
+
+		return schema.AllOf is { Count: > 0 } members ? Merged(schema, members, depth, input) : Plain(schema, depth, input);
+	}
+
+	private static (IList<IOpenApiSchema> List, string Keyword)? Branches(IOpenApiSchema schema)
+	{
+		if (schema.OneOf is { Count: > 0 } one)
+		{
+			return (one, "oneOf");
+		}
+
+		return schema.AnyOf is { Count: > 0 } any ? (any, "anyOf") : null;
+	}
+
+	private JsonObject Unchecked(IOpenApiSchema schema, string keyword)
+	{
+		report.Warn($"a schema with '{keyword}' is not checked.");
+		JsonObject empty = [];
+		Describe(empty, schema);
+		return empty;
+	}
+
+	// allOf of objects is one object with all their properties.
+	private JsonObject Merged(IOpenApiSchema schema, IList<IOpenApiSchema> members, OpenApiDepth depth, bool input)
+	{
+		JsonObject own = Plain(schema, depth, input);
+		List<JsonObject> parts = [.. members.Select(member => Map(member, depth, input))];
+		if (parts.Count == 1 && own.Count == 0)
+		{
+			return parts[0];
+		}
+
+		if (!parts.Append(own).All(IsObjectLike))
+		{
+			return Unchecked(schema, "allOf");
+		}
+
+		JsonObject properties = [];
+		SortedSet<string> required = new(StringComparer.Ordinal);
+		foreach (JsonObject part in parts.Prepend(own))
+		{
+			foreach ((string name, JsonNode? property) in part["properties"] as JsonObject ?? [])
+			{
+				if (!properties.ContainsKey(name))
+				{
+					properties[name] = property?.DeepClone();
+				}
+			}
+
+			required.UnionWith((part["required"] as JsonArray ?? []).Select(name => name!.GetValue<string>()));
+		}
+
+		// The names a member requires may belong to another one, so they come from the members before they are matched.
+		required.UnionWith(members.SelectMany(member => member.Required ?? new HashSet<string>()));
+		required.RemoveWhere(name => !properties.ContainsKey(name));
+
+		JsonObject merged = new() { ["type"] = "object" };
+		if (properties.Count > 0)
+		{
+			merged["properties"] = properties;
+		}
+
+		if (required.Count > 0)
+		{
+			merged["required"] = new JsonArray([.. required.Select(name => (JsonNode)name)]);
+		}
+
+		// Only the schema's own: a member that closes itself would refuse the properties of the others.
+		if (own["additionalProperties"] is { } additional)
+		{
+			merged["additionalProperties"] = additional.DeepClone();
+		}
+
+		Describe(merged, schema);
+		return merged;
+	}
+
+	private static bool IsObjectLike(JsonObject part)
+		=> part["type"] is not { } type ? part["enum"] is null && part["items"] is null : type.GetValueKind() == JsonValueKind.String && type.GetValue<string>() == "object";
+
+	private JsonObject Plain(IOpenApiSchema schema, OpenApiDepth depth, bool input)
+	{
+		JsonObject written = [];
+		if (schema.Type is { } type)
+		{
+			List<JsonNode> types = [.. Enum.GetValues<JsonSchemaType>()
+				.Where(one => one != 0 && one != JsonSchemaType.Null && type.HasFlag(one))
+				.Select(one => (JsonNode)TypeName(one))];
+			if (type.HasFlag(JsonSchemaType.Null))
+			{
+				types.Add((JsonNode)"null");
+			}
+
+			if (types.Count > 0)
+			{
+				written["type"] = types.Count == 1 ? types[0] : new JsonArray([.. types]);
+			}
+		}
+
+		Describe(written, schema);
+		Limits(written, schema);
+		Values(written, schema);
+		if (schema.WriteOnly || string.Equals(schema.Format, "password", StringComparison.Ordinal))
+		{
+			written["writeOnly"] = true;
+		}
+
+		Children(written, schema, depth, input);
+		ReportDropped(schema);
+		return written;
+	}
+
+	private void Children(JsonObject written, IOpenApiSchema schema, OpenApiDepth depth, bool input)
+	{
+		bool any = schema.Properties is { Count: > 0 } || schema.Items is not null || schema.AdditionalProperties is not null;
+		if (any && (depth.Schema >= MAX_DEPTH || depth.Json + 2 > MAX_JSON_DEPTH))
+		{
+			report.Warn("a schema nested too deep is not checked below that depth.");
+			return;
+		}
+
+		if (schema.Properties is { Count: > 0 } declared)
+		{
+			JsonObject properties = [];
+			foreach ((string name, IOpenApiSchema property) in declared)
+			{
+				if (!input || !property.ReadOnly)
+				{
+					properties[name] = Map(property, depth.Child(2), input);
+				}
+			}
+
+			written["properties"] = properties;
+		}
+
+		if (schema.Required is { Count: > 0 } names && written["properties"] is JsonObject kept)
+		{
+			List<JsonNode> required = [.. names.Where(kept.ContainsKey).Select(name => (JsonNode)name)];
+			if (required.Count > 0)
+			{
+				written["required"] = new JsonArray([.. required]);
+			}
+		}
+
+		if (schema.Items is { } items)
+		{
+			written["items"] = Map(items, depth.Child(1), input);
+		}
+
+		if (!schema.AdditionalPropertiesAllowed)
+		{
+			written["additionalProperties"] = false;
+		}
+		else if (schema.AdditionalProperties is { } additional)
+		{
+			written["additionalProperties"] = Map(additional, depth.Child(1), input);
+		}
+	}
+
+	private static string TypeName(JsonSchemaType type) => type switch
+	{
+		JsonSchemaType.Object => "object",
+		JsonSchemaType.Array => "array",
+		JsonSchemaType.String => "string",
+		JsonSchemaType.Number => "number",
+		JsonSchemaType.Integer => "integer",
+		_ => "boolean",
+	};
+
+	private static void AddNull(JsonObject schema)
+	{
+		if (schema["type"] is JsonValue one && one.GetValue<string>() != "null")
+		{
+			schema["type"] = new JsonArray((JsonNode)one.GetValue<string>(), (JsonNode)"null");
+		}
+		else if (schema["type"] is JsonArray several && !several.Any(type => type!.GetValue<string>() == "null"))
+		{
+			several.Add((JsonNode)"null");
+		}
+
+		if (schema["enum"] is JsonArray values && !values.Contains(null))
+		{
+			values.Add((JsonNode?)null);
+		}
+	}
+
+	private static void Describe(JsonObject written, IOpenApiSchema schema)
+	{
+		if (OpenApiReport.Text(schema.Title, 100) is { } title)
+		{
+			written["title"] = title;
+		}
+
+		if (OpenApiReport.Text(schema.Description, 1000) is { } description)
+		{
+			written["description"] = description;
+		}
+	}
+
+	private static void Limits(JsonObject written, IOpenApiSchema schema)
+	{
+		if (schema.MinLength is >= 0 and int shortest)
+		{
+			written["minLength"] = shortest;
+		}
+
+		if (schema.MaxLength is >= 0 and int longest)
+		{
+			written["maxLength"] = longest;
+		}
+
+		if (decimal.TryParse(schema.Minimum, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal minimum))
+		{
+			written["minimum"] = minimum;
+		}
+
+		if (decimal.TryParse(schema.Maximum, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal maximum))
+		{
+			written["maximum"] = maximum;
+		}
+	}
+
+	private void Values(JsonObject written, IOpenApiSchema schema)
+	{
+		IList<JsonNode>? values = schema.Enum is { Count: > 0 } declared ? declared : schema.Const is { } constant ? [JsonValue.Create(constant)] : null;
+		if (values is null)
+		{
+			return;
+		}
+
+		Spend(values.Count);
+		if (values.Any(value => value is not null && RestSecretRules.HoldsSecret(value.ToJsonString())))
+		{
+			report.Warn("an 'enum' with a value that looks like a secret is dropped.");
+			return;
+		}
+
+		written["enum"] = new JsonArray([.. values.Select(value => value?.DeepClone())]);
+	}
+
+	private void ReportDropped(IOpenApiSchema schema)
+	{
+		(bool Present, string Keyword)[] dropped =
+		[
+			(schema.Pattern is not null, "pattern"),
+			(schema.Format is not (null or "password"), "format"),
+			(schema.MultipleOf is not null, "multipleOf"),
+			(schema.ExclusiveMinimum is not null, "exclusiveMinimum"),
+			(schema.ExclusiveMaximum is not null, "exclusiveMaximum"),
+			(schema.MinItems is not null, "minItems"),
+			(schema.MaxItems is not null, "maxItems"),
+			(schema.UniqueItems == true, "uniqueItems"),
+			(schema.MinProperties is not null, "minProperties"),
+			(schema.MaxProperties is not null, "maxProperties"),
+			(schema.PatternProperties is { Count: > 0 }, "patternProperties"),
+			(schema.UnrecognizedKeywords is { Count: > 0 }, "other keywords"),
+		];
+		foreach ((bool present, string keyword) in dropped)
+		{
+			if (present)
+			{
+				report.Warn($"'{keyword}' of a schema is not checked.");
+			}
+		}
+	}
+}

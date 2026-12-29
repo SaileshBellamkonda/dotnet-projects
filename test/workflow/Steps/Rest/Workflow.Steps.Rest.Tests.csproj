@@ -13,5 +13,6 @@
 
 	<ItemGroup>
 		<EmbeddedResource Include="Definitions\*.json" />
+		<EmbeddedResource Include="OpenApi\Fixtures\*.json;OpenApi\Fixtures\*.yaml" />
 	</ItemGroup>
 </Project>
