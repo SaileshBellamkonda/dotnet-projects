@@ -539,7 +539,8 @@ missed. The minimums outside NetTiller were first measured without the Docker ti
 is mostly tested in its Docker tier and is fed by both of its legs. `GoldBull.Workflow.Steps.Data` is fed by both of its
 legs too, since its transaction step is tested against PostgreSQL, and so is `GoldBull.Workflow.Steps.Mail.MailKit`,
 whose mailbox steps are tested against an IMAP server, `GoldBull.Workflow.Steps.Ssh`, whose SFTP file steps are tested
-against an OpenSSH server, and `GoldBull.Workflow.Steps.Ftp`, whose steps are tested against two FTP servers.
+against an OpenSSH server, `GoldBull.Workflow.Steps.Ftp`, whose steps are tested against two FTP servers, and
+`GoldBull.Workflow.Steps.RabbitMq`, whose publish step is tested against a broker.
 `GoldBull.Workflow.Steps.Container`, `.Kubernetes`, `.Ldap` and `.PowerShell` are fed by both of their legs as well. The
 `workflow-api` and `workflow-store-http` legs run their whole project in CI, `Docker` classes included, and so does
 `apps-cli-database`, whose minimums were measured with them and leave a few points of room. The other legs, the
@@ -632,6 +633,8 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-steps-mail` | `workflow-store` | `Workflow.Steps.Mail.Tests` | the whole project |
 | `workflow-steps-mail-mailkit-hermetic` | `workflow-store` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-not-trait Category=Docker` |
 | `workflow-steps-mail-mailkit-docker` | `workflow-store` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-rabbitmq-hermetic` | `test-workflow-brokers` | `Workflow.Steps.RabbitMq.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-rabbitmq-docker` | `test-workflow-brokers` | `Workflow.Steps.RabbitMq.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-rest` | `workflow` | `Workflow.Steps.Rest.Tests` | the whole project |
 | `workflow-steps-script` | `workflow` | `Workflow.Steps.Script.Tests` | the whole project |
 | `workflow-steps-slack` | `workflow` | `Workflow.Steps.Slack.Tests` | the whole project |
@@ -756,8 +759,8 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   CI and need a Docker engine for their `Docker` classes; without one, add `--filter-not-trait Category=Docker` to those
   lines (`GoldBull.Apps.Cli.Database` then misses its minimum).
   `postgresql-docker` needs the engine too, and without it `GoldBull.PostgreSQL` misses its minimum.
-  `workflow-steps-data-docker`, `workflow-steps-ftp-docker`, `workflow-steps-mail-mailkit-docker` and
-  `workflow-steps-ssh-docker` need it as well.
+  `workflow-steps-data-docker`, `workflow-steps-ftp-docker`, `workflow-steps-mail-mailkit-docker`,
+  `workflow-steps-rabbitmq-docker` and `workflow-steps-ssh-docker` need it as well.
 
   ```bash
   dotnet build dotnet-projects.linux.slnf -c Release
@@ -846,6 +849,8 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg workflow-steps-mail test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
   leg workflow-steps-mail-mailkit-hermetic test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj --filter-not-trait Category=Docker
   leg workflow-steps-mail-mailkit-docker test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj --filter-trait Category=Docker
+  leg workflow-steps-rabbitmq-hermetic test/workflow/Steps/RabbitMq/Workflow.Steps.RabbitMq.Tests.csproj --filter-not-trait Category=Docker
+  leg workflow-steps-rabbitmq-docker test/workflow/Steps/RabbitMq/Workflow.Steps.RabbitMq.Tests.csproj --filter-trait Category=Docker
   leg workflow-steps-rest test/workflow/Steps/Rest/Workflow.Steps.Rest.Tests.csproj
   leg workflow-steps-script test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj
   leg workflow-steps-slack test/workflow/Steps/Slack/Workflow.Steps.Slack.Tests.csproj

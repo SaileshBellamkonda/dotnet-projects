@@ -163,6 +163,7 @@
     <Project Path="src/workflow/Steps/Mail/Workflow.Steps.Mail.csproj" />
     <Project Path="src/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.csproj" />
     <Project Path="src/workflow/Steps/PowerShell/Workflow.Steps.PowerShell.csproj" />
+    <Project Path="src/workflow/Steps/RabbitMq/Workflow.Steps.RabbitMq.csproj" />
     <Project Path="src/workflow/Steps/Rest/Workflow.Steps.Rest.csproj" />
     <Project Path="src/workflow/Steps/Script/Workflow.Steps.Script.csproj" />
     <Project Path="src/workflow/Steps/Slack/Workflow.Steps.Slack.csproj" />
@@ -916,6 +917,7 @@
     <Project Path="test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj" />
     <Project Path="test/workflow/Steps/Mail/Testing/Workflow.Steps.Mail.Testing.csproj" />
     <Project Path="test/workflow/Steps/PowerShell/Workflow.Steps.PowerShell.Tests.csproj" />
+    <Project Path="test/workflow/Steps/RabbitMq/Workflow.Steps.RabbitMq.Tests.csproj" />
     <Project Path="test/workflow/Steps/Rest/Workflow.Steps.Rest.Tests.csproj" />
     <Project Path="test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj" />
     <Project Path="test/workflow/Steps/Slack/Workflow.Steps.Slack.Tests.csproj" />

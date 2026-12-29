@@ -2655,6 +2655,25 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.RabbitMq": {
+      "root": "src/workflow/Steps/RabbitMq",
+      "feeds": [
+        "workflow-steps-rabbitmq-hermetic",
+        "workflow-steps-rabbitmq-docker"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        },
+        "Internal": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Rest": {
       "root": "src/workflow/Steps/Rest",
       "feeds": [
