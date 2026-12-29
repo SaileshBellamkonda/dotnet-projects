@@ -29,6 +29,15 @@ internal static class PostgreSqlExceptions
 	/// <summary>SQLSTATE this schema's routines raise when a schedule is at another revision than the caller named.</summary>
 	private const string SCHEDULE_REVISION_CONFLICT_SQL_STATE = "DT008";
 
+	/// <summary>SQLSTATE this schema's routines raise when a hub already holds a connector version.</summary>
+	private const string CONNECTOR_ALREADY_EXISTS_SQL_STATE = "DT009";
+
+	/// <summary>SQLSTATE this schema's routines raise when a hub has no room for a connector version.</summary>
+	private const string CONNECTOR_LIMIT_SQL_STATE = "DT010";
+
+	/// <summary>SQLSTATE this schema's routines raise when a connector version would move back in status.</summary>
+	private const string CONNECTOR_STATUS_CONFLICT_SQL_STATE = "DT011";
+
 	/// <summary>Translates a driver exception into the engine SPI's exception family.</summary>
 	/// <param name="exception">The driver exception.</param>
 	/// <returns>The translated exception.</returns>
@@ -63,6 +72,9 @@ internal static class PostgreSqlExceptions
 			SCHEDULE_ALREADY_EXISTS_SQL_STATE => new WorkflowScheduleAlreadyExistsException(postgres.MessageText, postgres.SqlState, postgres),
 			SCHEDULE_LIMIT_SQL_STATE => new WorkflowScheduleLimitExceededException(postgres.MessageText, postgres.SqlState, postgres),
 			SCHEDULE_REVISION_CONFLICT_SQL_STATE => new WorkflowScheduleRevisionConflictException(postgres.MessageText, postgres.SqlState, postgres),
+			CONNECTOR_ALREADY_EXISTS_SQL_STATE => new WorkflowConnectorAlreadyExistsException(postgres.MessageText, postgres.SqlState, postgres),
+			CONNECTOR_LIMIT_SQL_STATE => new WorkflowConnectorLimitExceededException(postgres.MessageText, postgres.SqlState, postgres),
+			CONNECTOR_STATUS_CONFLICT_SQL_STATE => new WorkflowConnectorStatusConflictException(postgres.MessageText, postgres.SqlState, postgres),
 			"40001" or "40P01" or "55P03" or "57014" or "53300" => new TransientWorkflowStoreException(postgres.MessageText, postgres.SqlState, postgres),
 			"42501" or "3F000" or "42P01" => new WorkflowStoreConfigurationException(postgres.MessageText, postgres.SqlState, postgres),
 			_ when postgres.SqlState.StartsWith("08", StringComparison.Ordinal)

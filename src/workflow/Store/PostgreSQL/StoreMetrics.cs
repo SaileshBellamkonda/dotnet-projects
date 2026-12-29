@@ -67,6 +67,10 @@ internal sealed class StoreMetrics(IMeterFactory? meterFactory)
 	internal const string OPERATION_CLAIM_SCHEDULE = "claim_schedule";
 	internal const string OPERATION_COMPLETE_SCHEDULE_ROUND = "complete_schedule_round";
 	internal const string OPERATION_START_SCHEDULED = "start_scheduled";
+	internal const string OPERATION_GET_CONNECTOR = "get_connector";
+	internal const string OPERATION_LIST_CONNECTORS = "list_connectors";
+	internal const string OPERATION_PUBLISH_CONNECTOR = "publish_connector";
+	internal const string OPERATION_SET_CONNECTOR_STATUS = "set_connector_status";
 
 	private readonly Histogram<double> _commandDuration = (meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance)
 		.CreateHistogram<double>("workflow.store.postgresql.command.duration", "ms");
