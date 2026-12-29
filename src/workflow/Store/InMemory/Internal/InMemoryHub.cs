@@ -42,6 +42,9 @@ internal sealed class InMemoryHub
 	/// <summary>Gets the schedules, by schedule id.</summary>
 	internal Dictionary<string, InMemorySchedule> Schedules { get; } = new(StringComparer.Ordinal);
 
+	/// <summary>Gets the published connector versions, by name and version.</summary>
+	internal Dictionary<(string Name, int Version), InMemoryConnector> Connectors { get; } = [];
+
 	/// <summary>Gets the next number of the order in which the hub queued its messages, steps and notices.</summary>
 	/// <returns>A number above every one returned before.</returns>
 	internal long NextSequence() => ++_sequence;
