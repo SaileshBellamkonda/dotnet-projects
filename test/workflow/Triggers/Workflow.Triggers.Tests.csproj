@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<!-- The tests build a container. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\workflow\Triggers\Workflow.Triggers.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Store\InMemory\Workflow.Store.InMemory.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Diagnostics.CodeAnalysis" />
+		<Using Include="System.Reflection" />
+		<Using Include="System.Security.Cryptography" />
+		<Using Include="System.Text" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+</Project>
