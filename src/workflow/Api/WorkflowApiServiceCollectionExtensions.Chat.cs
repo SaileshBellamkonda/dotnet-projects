@@ -31,6 +31,8 @@ public static partial class WorkflowApiServiceCollectionExtensions
 		services.AddSingleton(options);
 		services.AddMetrics();
 		services.TryAddSingleton<WorkflowChatApprovalService>();
+		// Its own handler and no client factory, whose request logging would write the response address.
+		services.TryAddSingleton(static _ => new SlackChatReplyClient(OutboundAddressGuard.CreateHandler(new OutboundAddressGuardOptions())));
 		services.AddHostedService<WorkflowChatStartCheck>();
 
 		return services;

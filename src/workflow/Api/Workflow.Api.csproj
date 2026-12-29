@@ -73,6 +73,8 @@
 			Standard Webhooks signature comes from Utils.
 		-->
 		<ProjectReference Include="..\..\foundation\Connections\Abstractions\Connections.Abstractions.csproj" />
+		<!-- OutboundAddressGuard, under which the answer of a chat callback is sent. -->
+		<ProjectReference Include="..\..\foundation\Http\Http.csproj" />
 		<ProjectReference Include="..\..\foundation\Json\Json.csproj" />
 		<ProjectReference Include="..\..\foundation\Utils\Utils.csproj" />
 	</ItemGroup>

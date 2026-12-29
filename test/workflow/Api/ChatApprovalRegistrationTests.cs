@@ -86,7 +86,7 @@ public sealed class ChatApprovalRegistrationTests
 
 	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes",
 		Justification = "Created by the authentication services from the scheme that names it.")]
-	private sealed class StandInHandler(Microsoft.Extensions.Options.IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, System.Text.Encodings.Web.UrlEncoder encoder)
+	internal sealed class StandInHandler(Microsoft.Extensions.Options.IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, System.Text.Encodings.Web.UrlEncoder encoder)
 		: AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 	{
 		protected override Task<AuthenticateResult> HandleAuthenticateAsync() => Task.FromResult(AuthenticateResult.NoResult());

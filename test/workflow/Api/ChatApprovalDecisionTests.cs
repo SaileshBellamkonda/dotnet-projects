@@ -308,29 +308,4 @@ public sealed class ChatApprovalDecisionTests
 		Assert.Empty(host.Store.Resolutions);
 		Assert.Equal(WorkflowApprovalStatus.Pending, (await host.Store.ReadAsync(approvalId).ConfigureAwait(true)).Status);
 	}
-
-	private sealed class CapturedLog : ILoggerProvider, ILogger
-	{
-		public ConcurrentQueue<string> Warnings { get; } = new();
-
-		public ILogger CreateLogger(string categoryName)
-			=> categoryName.StartsWith("GoldBull.Workflow.Api.Chat", StringComparison.Ordinal) ? this : Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
-
-		public IDisposable? BeginScope<TState>(TState state)
-			where TState : notnull => null;
-
-		public bool IsEnabled(LogLevel logLevel) => true;
-
-		public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-		{
-			if (logLevel >= LogLevel.Warning)
-			{
-				Warnings.Enqueue(formatter(state, exception));
-			}
-		}
-
-		public void Dispose()
-		{
-		}
-	}
 }

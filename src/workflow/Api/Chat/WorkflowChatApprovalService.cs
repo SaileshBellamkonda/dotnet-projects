@@ -126,7 +126,12 @@ internal sealed partial class WorkflowChatApprovalService(
 		};
 	}
 
-	private WorkflowChatDecision Refuse(WorkflowChatIdentity identity, WorkflowChatCardValue card, string cause)
+	/// <summary>Refuses a decision, and records it, for a rule of one chat service that the callback applies itself.</summary>
+	/// <param name="identity">The chat user.</param>
+	/// <param name="card">The value of the button.</param>
+	/// <param name="cause">Why, for the log. A fixed text.</param>
+	/// <returns>The refusal.</returns>
+	public WorkflowChatDecision Refuse(WorkflowChatIdentity identity, WorkflowChatCardValue card, string cause)
 		=> Record(identity, card, cause, WorkflowChatDecisionOutcome.Refused);
 
 	private WorkflowChatDecision NotLinked(WorkflowChatIdentity identity, WorkflowChatCardValue card, string cause)

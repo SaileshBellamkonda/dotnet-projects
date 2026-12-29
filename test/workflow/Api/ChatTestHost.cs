@@ -3,25 +3,33 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using System.Security.Claims;
+using System.Threading.Channels;
 
 using GoldBull.Connections;
 using GoldBull.Workflow.Api.Chat;
 using GoldBull.Workflow.Api.Security;
 
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 
 namespace GoldBull.Workflow.Api;
 
 /// <summary>
-/// An API host that serves approvals over REST and has chat approvals set up: a fake approval store, one approval group,
-/// a Slack connection and a mapper a test programs. A test changes what it needs through <see cref="Options"/> before the
-/// host is used.
+/// An API host that maps the approval routes and the chat approval routes: a fake approval store, one approval group, a
+/// Slack connection with its signing secret, a mapper a test programs, and a stand-in for Slack that keeps the answers
+/// sent to it. A test changes what it needs before the host is used.
 /// </summary>
+/// <remarks>The sample host maps no chat route, so this builds a host of its own.</remarks>
 internal sealed class ChatTestHost : IDisposable
 {
 	public const string ISSUER = "https://issuer.test";
@@ -30,35 +38,19 @@ internal sealed class ChatTestHost : IDisposable
 	public const string TENANT = "T100";
 	public const string USER = "U100";
 	public const string HUB = "default";
+	public const string SIGNING_SECRET = "a-test-signing-secret-of-32-characters";
 
-	private readonly WorkflowApiFactory _factory;
-	private readonly Lazy<WebApplicationFactory<Program>> _host;
+	private readonly bool _secured;
+	private readonly Action<IServiceCollection>? _services;
+	private WebApplication? _app;
 
 	/// <summary>Initializes a new instance of the <see cref="ChatTestHost"/> class.</summary>
 	/// <param name="secured">Whether callers need a token, which also makes the decide policy assert something.</param>
 	/// <param name="services">Further registrations, which run last.</param>
 	public ChatTestHost(bool secured = true, Action<IServiceCollection>? services = null)
 	{
-		Dictionary<string, string?> settings = secured ? WorkflowApiFactory.SecuredSettings() : WorkflowApiFactory.UnsecuredSettings();
-		settings["WorkflowApi:EnableApprovals"] = "true";
-		_factory = new WorkflowApiFactory(settings);
-		_host = new Lazy<WebApplicationFactory<Program>>(() => _factory.WithLocalJwtSigningKey(SigningKey, ISSUER, AUDIENCE, collection =>
-		{
-			collection.AddKeyedSingleton<IWorkflowStore>(HUB, (_, _) => Store);
-			collection.AddSingleton<IWorkflowApprovalAuthorizer>(Authorizer);
-			if (RegisterConnections)
-			{
-				collection.AddConnections(new ConfigurationBuilder().AddInMemoryCollection(Connections).Build());
-			}
-
-			collection.AddWorkflowChatApprovals(Options);
-			if (RegisterMapper)
-			{
-				collection.AddSingleton<IWorkflowChatUserMapper>(Mapper);
-			}
-
-			services?.Invoke(collection);
-		}));
+		_secured = secured;
+		_services = services;
 
 		Options.Slack = new WorkflowChatProviderOptions { Connection = "slack" };
 		Options.Slack.AllowedTenants.Add(TENANT);
@@ -76,13 +68,28 @@ internal sealed class ChatTestHost : IDisposable
 
 	public WorkflowChatApprovalOptions Options { get; } = new();
 
-	public Dictionary<string, string?> Connections { get; } = new() { ["Connections:slack:Type"] = "slack", ["Connections:teams:Type"] = "teamsbot" };
+	public Dictionary<string, string?> Configuration { get; } = new()
+	{
+		["Connections:slack:Type"] = "slack",
+		["Connections:slack:SigningSecret"] = "secret:config:Test:SigningSecret",
+		["Connections:teams:Type"] = "teamsbot",
+		["Test:SigningSecret"] = SIGNING_SECRET,
+	};
 
 	public bool RegisterConnections { get; set; } = true;
 
 	public bool RegisterMapper { get; set; } = true;
 
-	public IServiceProvider Services => _host.Value.Services;
+	/// <summary>Gets or sets whether the host listens on a loopback port instead of serving in process.</summary>
+	/// <remarks>The in-process server ends a response only when its handler returns; a real one ends it when the handler says so.</remarks>
+	public bool UseKestrel { get; init; }
+
+	/// <summary>Gets what was sent to Slack.</summary>
+	public SlackStandIn Slack { get; } = new();
+
+	public IServiceProvider Services => App.Services;
+
+	private WebApplication App => _app ??= Start();
 
 	/// <summary>The principal a REST token of the person would give.</summary>
 	/// <param name="subject">The subject, or <see langword="null"/> for none.</param>
@@ -99,6 +106,8 @@ internal sealed class ChatTestHost : IDisposable
 
 		return new ClaimsPrincipal(new ClaimsIdentity(all, "chat"));
 	}
+
+	public HttpClient CreateClient() => UseKestrel ? new HttpClient { BaseAddress = new Uri(App.Urls.First()) } : App.GetTestClient();
 
 	public Task<WorkflowChatDecision> DecideAsync(string approvalId, ApprovalDecision decision = ApprovalDecision.Approve, string? reason = null)
 		=> DecideAsync(new WorkflowChatIdentity(WorkflowChatProvider.Slack, TENANT, USER), new WorkflowChatCardValue(1, HUB, approvalId, decision), reason);
@@ -118,7 +127,7 @@ internal sealed class ChatTestHost : IDisposable
 	/// <summary>Approves over the REST route with a bearer token of the given subject.</summary>
 	public async Task<HttpResponseMessage> ApproveOverRestAsync(string approvalId, string subject)
 	{
-		using HttpClient http = _host.Value.CreateClient();
+		using HttpClient http = CreateClient();
 		http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
 			"Bearer",
 			JwtTestTokenFactory.CreateToken(SigningKey, ISSUER, AUDIENCE, [WorkflowApiPolicies.APPROVALS_DECIDE], subject: subject));
@@ -127,14 +136,73 @@ internal sealed class ChatTestHost : IDisposable
 	}
 
 	/// <inheritdoc/>
-	public void Dispose()
+	public void Dispose() => (_app as IDisposable)?.Dispose();
+
+	private WebApplication Start()
 	{
-		if (_host.IsValueCreated)
+		WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
+		if (UseKestrel)
 		{
-			_host.Value.Dispose();
+			builder.WebHost.UseUrls("http://127.0.0.1:0");
+		}
+		else
+		{
+			builder.WebHost.UseTestServer();
 		}
 
-		_factory.Dispose();
+		builder.Logging.ClearProviders();
+		_ = builder.Configuration.AddInMemoryCollection(Configuration);
+
+		WorkflowApiOptions api = new()
+		{
+			TaskHubs = new Dictionary<string, TaskHubOptions> { [HUB] = new() },
+			Authentication = _secured
+				? new() { Authority = "https://localhost/unreachable-issuer", Audience = AUDIENCE, RequireHttpsMetadata = false }
+				: new() { DisableAuthorization = true },
+		};
+
+		builder.Services.AddWorkflowApi(api, builder.Environment);
+		builder.Services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, jwt =>
+		{
+			jwt.Authority = null;
+			jwt.Configuration = new OpenIdConnectConfiguration();
+			jwt.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(jwt.Configuration);
+			jwt.TokenValidationParameters.ValidIssuer = ISSUER;
+			jwt.TokenValidationParameters.ValidAudience = AUDIENCE;
+			jwt.TokenValidationParameters.IssuerSigningKey = SigningKey;
+		});
+
+		builder.Services.AddKeyedSingleton<IWorkflowStore>(HUB, (_, _) => Store);
+		builder.Services.AddWorkflowClient(serviceKey: HUB);
+		builder.Services.AddSingleton<IWorkflowApprovalAuthorizer>(Authorizer);
+		if (RegisterConnections)
+		{
+			builder.Services.AddConnections(builder.Configuration);
+		}
+
+		builder.Services.AddWorkflowChatApprovals(Options);
+		builder.Services.AddSingleton(_ => new SlackChatReplyClient(Slack));
+		if (RegisterMapper)
+		{
+			builder.Services.AddSingleton<IWorkflowChatUserMapper>(Mapper);
+		}
+
+		_services?.Invoke(builder.Services);
+
+		WebApplication app = builder.Build();
+		try
+		{
+			app.MapWorkflowApi();
+			app.MapWorkflowApprovalApi();
+			app.MapWorkflowChatApprovalApi();
+			app.StartAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult();
+			return app;
+		}
+		catch
+		{
+			((IDisposable)app).Dispose();
+			throw;
+		}
 	}
 }
 
@@ -143,11 +211,77 @@ internal sealed class FakeChatUserMapper : IWorkflowChatUserMapper
 {
 	public Func<ClaimsPrincipal?> Principal { get; set; } = static () => null;
 
+	/// <summary>Gets or sets what an answer waits for, so that a test can see what happens before the mapper answers.</summary>
+	public Task Ready { get; set; } = Task.CompletedTask;
+
 	public List<(WorkflowChatIdentity Identity, string TaskHub)> Calls { get; } = [];
 
-	public Task<ClaimsPrincipal?> MapAsync(WorkflowChatIdentity identity, string taskHub, CancellationToken cancellationToken = default)
+	public async Task<ClaimsPrincipal?> MapAsync(WorkflowChatIdentity identity, string taskHub, CancellationToken cancellationToken = default)
 	{
 		Calls.Add((identity, taskHub));
-		return Task.FromResult(Principal());
+		await Ready.WaitAsync(cancellationToken).ConfigureAwait(false);
+		return Principal();
+	}
+}
+
+/// <summary>Stands in for Slack: keeps every request sent to it and answers <c>200</c>.</summary>
+internal sealed class SlackStandIn : HttpMessageHandler
+{
+	private readonly Channel<(Uri Address, string Body)> _sent = Channel.CreateUnbounded<(Uri, string)>();
+
+	/// <summary>Gets the number of requests sent and not taken yet.</summary>
+	public int Waiting => _sent.Reader.Count;
+
+	/// <summary>Waits for the next request.</summary>
+	public async Task<(Uri Address, string Body)> NextAsync()
+	{
+		using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+		limit.CancelAfter(TimeSpan.FromSeconds(30));
+		return await _sent.Reader.ReadAsync(limit.Token).ConfigureAwait(false);
+	}
+
+	protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+	{
+		string body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+		Assert.True(_sent.Writer.TryWrite((request.RequestUri!, body)));
+		return new HttpResponseMessage(HttpStatusCode.OK);
+	}
+}
+
+/// <summary>Keeps the warnings and errors of the chat code.</summary>
+internal sealed class CapturedLog : ILoggerProvider, ILogger
+{
+	private readonly Channel<string> _lines = Channel.CreateUnbounded<string>();
+
+	public ConcurrentQueue<string> Warnings { get; } = new();
+
+	/// <summary>Waits for the next warning or error.</summary>
+	public async Task<string> NextAsync()
+	{
+		using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+		limit.CancelAfter(TimeSpan.FromSeconds(30));
+		return await _lines.Reader.ReadAsync(limit.Token).ConfigureAwait(false);
+	}
+
+	public ILogger CreateLogger(string categoryName)
+		=> categoryName.StartsWith("GoldBull.Workflow.Api.Chat", StringComparison.Ordinal) ? this : Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+
+	public IDisposable? BeginScope<TState>(TState state)
+		where TState : notnull => null;
+
+	public bool IsEnabled(LogLevel logLevel) => true;
+
+	public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+	{
+		if (logLevel >= LogLevel.Warning)
+		{
+			string line = formatter(state, exception) + (exception is null ? string.Empty : " " + exception);
+			Warnings.Enqueue(line);
+			_ = _lines.Writer.TryWrite(line);
+		}
+	}
+
+	public void Dispose()
+	{
 	}
 }
