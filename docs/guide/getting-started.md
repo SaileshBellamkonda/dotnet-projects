@@ -26,8 +26,8 @@ The `Sap.NCo` project is left out of that solution filter (it needs SAP's own bi
 
 ## Verifying the packages
 
-CI builds record a build-provenance attestation for each package, pull request builds excepted. It ties the file to the
-workflow run that built it. To check one, download the `nupkg` artifact of that run and verify a file with the
+CI records a build-provenance attestation for each package built from `main`, a release branch or a release. Other
+builds, pull requests included, record none. The attestation ties the file to the workflow run that built it. To check one, download the `nupkg` artifact of that run and verify a file with the
 [GitHub CLI](https://cli.github.com/), signed in to GitHub:
 
 ```bash

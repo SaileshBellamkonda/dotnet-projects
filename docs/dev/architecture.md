@@ -10,6 +10,7 @@
 5. [Dependency & Layering Conventions](#dependency--layering-conventions)
 6. [Plug-in Pattern](#plug-in-pattern)
 7. [Build & Package Management](#build--package-management)
+8. [Berth and Its Upstream](#berth-and-its-upstream)
 
 ---
 
@@ -32,6 +33,7 @@ src/
 ├── servicenow/    # The ServiceNow product: standalone REST client + workflow-step and Durable Task contracts/implementation
 ├── nettiller/      # The NetTiller product: network-device automation (engine core, vendor driver, transport and extension packages), workflow steps/workflows, Durable Task orchestrations
 ├── sap/           # The SAP product: SAP GUI scripting and SAP .NET Connector helpers
+├── berth/         # The Berth product: throwaway test containers driven through an engine's command line
 └── apps/          # Composition roots only — every project here is runnable (a hosted browser client counts)
 
 samples/           # Demo hosts (Web, Ui: an application on the UI shell), the NetTiller sample (a library of verbs) and its satellites
@@ -42,7 +44,7 @@ benchmark/         # Mirrors test/: benchmarks of the libraries, run by hand
 
 `src/foundation/` holds every project with no product knowledge: `Cli`, `CodeTools`, `Compliance.Abstractions`,
 `Connections` (with `Connections.Abstractions` and `Connections.PostgreSQL`), `ContainerLab`, `Http`, `Json`, `Logging.Abstractions`, `PostgreSQL`,
-`TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the seven
+`TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the eight
 product folders holds that product's own contracts, implementations, and (where applicable) presentation
 projects. For example, `src/workflow/` alone contains the engine (`Workflow`, `Workflow.Abstractions`), its REST
 API and client (`Workflow.Api`, `Workflow.Api.Client`), five step libraries
@@ -52,6 +54,10 @@ itself), and two presentation projects (`Workflow.Ui`, the Blazor screens as a U
 `Workflow.Ui.Approvals`, the approval inbox that a host adds explicitly).
 
 `src/sap/` holds `Sap.GuiScripting`, which automates SAP GUI for Windows, and `Sap.NCo`, helpers over SAP's .NET Connector.
+
+`src/berth/` holds the core `Berth` (in `Core/`), one `Berth.Modules.<Name>` project per module under `Modules/`, and
+the xunit helpers `Berth.Xunit` and `Berth.XunitV3`. It is a modified copy of Testcontainers for .NET
+([Berth and its upstream](#berth-and-its-upstream)); how to use it is in [the Berth guide](../guide/berth/index.md).
 
 `src/nettiller/` holds a core and the packages around it: `Core` (the engine), `Profiles`, `Protocol/{RestConf,Ssh,Telnet}`,
 `Templates/TextExtract`, `Drivers` (the umbrella `NetTiller.Drivers`, with one `Drivers/<Vendor>` project for each of the
@@ -96,6 +102,7 @@ one only an `Apps.*` host consumes.
 | `logmgmt` | `LogMgmt.Abstractions`, `LogMgmt.Grpc`, `LogMgmt.PostgreSQL`, `LogMgmt.Serilog` |
 | `servicenow` | `ServiceNow.Api.Client`, `ServiceNow.Workflow`, `ServiceNow.Workflow.Abstractions`, `ServiceNow.DTFx`, `ServiceNow.DTFx.Abstractions` |
 | `nettiller` | `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Protocol.{RestConf,Ssh,Telnet}`, `NetTiller.Templates.TextExtract`, `NetTiller.Drivers`, `NetTiller.Drivers.{Arista,Cisco,Fortinet,Frr,Huawei,Juniper,Linux,MikroTik,Nokia,PaloAlto,Vyos}`, `NetTiller.Health`, `NetTiller.Inventory`, `NetTiller.Inventory.Nautobot`, `NetTiller.Inventory.NetBox`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Governance.{Approval,AuditChain,DenyLists,PolicyEngine}`, `NetTiller.Testing`, `NetTiller.ContainerLab`, `NetTiller.Workflow`, `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow.Steps`, `NetTiller.DTFx`, `NetTiller.DTFx.Abstractions`, `NetTiller.DTFx.Activities`, `NetTiller.Protocol.RestConf.Workflow.{Abstractions,Steps}`, `NetTiller.Protocol.RestConf.DTFx.{Abstractions,Activities}` |
+| `berth` | `Berth`, `Berth.Modules.<Name>`, `Berth.Xunit`, `Berth.XunitV3` |
 | `apps` | `Apps.Cli.MemoryCleaner`, `Apps.Cli.TextExtract`, `Apps.Workflow.Server`, `Apps.Workflow.Wasm` |
 
 Inside `nettiller`, a project that belongs to a family is named `NetTiller.<Area>.<Name>`: `NetTiller.Protocol.<Name>`,
@@ -112,8 +119,8 @@ satellite authoring guide is section 18 of [the NetTiller guide](../guide/nettil
   (a project file under `test/` never compiles a source file by link; `BuildSystemInvariantTests` enforces it). The
   NetTiller product uses `NetTiller.TestKit` (`test/nettiller/TestKit`, namespace `GoldBull.NetTiller.TestKit`) and
   `ContainerLab.Testing` (`test/foundation/ContainerLab/Testing`, namespace `GoldBull.ContainerLab.Testing`); the DTFx
-  product has `DTFx.Testing` (`test/dtfx/Testing`) and the ServiceNow product has `ServiceNow.Testing`
-  (`test/servicenow/Testing`). What they hold and who uses them:
+  product has `DTFx.Testing` (`test/dtfx/Testing`), the ServiceNow product has `ServiceNow.Testing`
+  (`test/servicenow/Testing`) and Berth has `Berth.Testing` (`test/berth/Testing`). What they hold and who uses them:
   [the NetTiller test doubles](nettiller/testing.md#132-test-doubles-nettillertestkit-and-testnettillercoretestdoubles) and
   [the ContainerLab projects and layering](../guide/containerlab/index.md#2-projects-packages-and-layering). In the foundation,
   `Logging.Testing` (`test/foundation/Logging/Testing`) holds the logging test doubles that `CodeTools.Tests` and
@@ -150,6 +157,8 @@ layout. How to run them: [the benchmarks section](development-process.md#benchma
 - `GoldBull.OpsRotaPlus`: the OpsRotaPlus product's own root namespace (its `Abstractions` and plain-product projects)
 - `GoldBull.OpsRotaPlus.Notifications`: every `OpsRotaPlus.Notifications.<Vendor>` adapter shares this one namespace
 - `GoldBull.Workflow.Ui`: the workflow product's Razor class library of Blazor screens
+- `GoldBull.Berth`, `GoldBull.Berth.Modules.<Name>`: the core, whose sub-folders add a segment
+  (`GoldBull.Berth.Builders`), and each module
 - `GoldBull.NetTiller.Core`: the NetTiller engine; its sub-namespaces follow its top-level folders
   (`GoldBull.NetTiller.Core.Sessions`, `GoldBull.NetTiller.Core.Transport`, ...)
 - `GoldBull.NetTiller.Protocol.Ssh`, `GoldBull.NetTiller.Protocol.Telnet`, `GoldBull.NetTiller.Protocol.RestConf`: each
@@ -334,6 +343,9 @@ the outer project, in `src/` and in `test/`.
 - `ServiceNow.Api.Client` never references the workflow or the DTFx product, keeping it usable without pulling in either
   engine.
 - `Workflow.Api.Client` declares **no** `ProjectReference` at all: a thin, independently publishable Refit client.
+- No project under `src/berth` or `test/berth` reaches a `Docker.DotNet` or `Testcontainers` package
+  (`BerthClientRuleTests`).
+- A database client whose licence is not permissive is reached by test projects only (`RestrictedClientRuleTests`).
 - `Logging.Abstractions` and `Compliance.Abstractions` each declare **exactly one** `PackageReference`
   (`Microsoft.Extensions.Logging.Abstractions` and `Microsoft.Extensions.Compliance.Abstractions`) and **no**
   `ProjectReference` of their own, so the log-message generator's runtime support and the redaction taxonomy stay cheap to
@@ -450,6 +462,8 @@ sources, build files, test and sample projects or the CI workflow:
 | `ThirdPartyNoticeRuleTests` | The third-party notices stay consistent: the section headings of `THIRD-PARTY-NOTICES.md` are unique, every packaged section has exactly one target in `build/PackageThirdPartyNotices.targets` and every target extracts exactly one section, a repository-only section has no target, and no line of source, test, documentation, sample, script or build text claims to be ported, translated, derived, reimplemented, adapted, informed, inspired or based on one of five named third-party projects without a notice section for it; the notices file itself and the TextFSM template format name are exempt. A section that several packages ship is packed by one target gated on a family property: `EmbedsVendoredTemplates`, which `build/AfterMicrosoftNetSdkProps.props` sets to `true` from `Exists('$(MSBuildProjectDirectory)/templates/NTC_TEMPLATES_VERSION')` and from nothing else. A second family, `EmbedsTestcontainersSource`, covers every project below `src/berth` and packs the testcontainers-dotnet notice. The vendored template folders (nine) are listed once; each holds that version file (a tracked one elsewhere, or a listed folder without it, is a finding), gets a committed-reference exemption from the list, and is listed by the conformance test projects, which bake the list in one fixed form; every project that bakes it is named by the rule. Targets that match one package write and pack different files, and the `Oxidized` notice is shipped by `NetTiller.Drivers.Huawei` alone. |
 | `NetTillerAotSmokeRuleTests` | The native-AOT smoke host (`test/nettiller/Integration/AotSmoke`) references exactly `NetTiller.Core`, `NetTiller.Drivers`, `NetTiller.Health`, `NetTiller.Leasing.InMemory`, `NetTiller.Protocol.RestConf`, `NetTiller.Protocol.Ssh`, `NetTiller.Protocol.Telnet`, `NetTiller.Resilience` and the four governance projects. All eleven vendor projects reach it through the umbrella alone, and its sources call no verb of a vendor project (the verbs are read from the public extension methods of the public static classes below a vendor folder). It reaches no workflow, Durable Task or template-parsing project and no workflow-engine or Durable Task package, and stays an executable (not a `.Tests` project, no xunit package) that is published native (`PublishAot`, `InvariantGlobalization`) with every trimming and AOT warning fatal (`IlcTreatWarningsAsErrors`) and listed one by one (`TrimmerSingleWarn=false`), next to its `expected-output.txt`. |
 | `BerthClientRuleTests` | No project under `src/berth` or `test/berth` reaches a `Docker.DotNet` or `Testcontainers` package, directly, through project references or through shared build files. |
+| `RestrictedClientRuleTests` | No project under `src/`, `samples/` or `benchmark/` reaches a database client package whose licence is not permissive (the Db2, Oracle, Kusto and Firebird clients and `Microsoft.Data.SqlClient`), directly, through project references or through shared build files. |
+| `ExpectedSkipListRuleTests` | Every line of `test/berth/expected-skips.txt` names an existing test, a runtime and a reason, and appears once ([Berth tests](ci.md#berth-tests-and-expected-skips)). |
 | `BannedApiScanTests` | The engine and driver folders of the core (`src/nettiller/Core/Engine`, `src/nettiller/Core/Drivers`), the driver projects (`src/nettiller/Drivers`, every vendor must have a scanned file), the four governance projects, `Inventory`, `Profiles`, `Resilience`, `Testing` (except `Testing/Contracts`, whose scenarios time real implementations) and every `Workflow/Steps` and `DTFx/Activities` folder below `src/nettiller` never sleep and never read the system clock: no `Task.Delay`, `Thread.Sleep`, `DateTime`/`DateTimeOffset` `Now`/`UtcNow`/`Today`, `Environment.TickCount`, `Timer`, `PeriodicTimer` or `Stopwatch`. Waits go to the transport, time to the injected `TimeProvider`. |
 | `ReflectionScanTests` | `Core`, `Drivers` (every vendor must have a scanned file), the four governance projects, `Health`, `Inventory`, `Leasing`, `Profiles`, `Protocol`, `Resilience` and `Testing` under `src/nettiller`, and `src/foundation/TextExtract`, use no reflection, so they stay trim- and native-AOT-clean: no `System.Reflection` (not even as a project-level using), `Activator.CreateInstance`, `ActivatorUtilities`, `Type.GetType`, `MakeGenericType`/`MakeGenericMethod`, `Assembly.Load*`, `AssemblyLoadContext`, `AppDomain`, `dynamic`, expression trees, `Reflection.Emit`, member lookup by name, `DynamicInvoke` or the manifest-resource calls (`GetManifestResourceStream`/`Names`/`Info`). Folders of engine-facing projects are skipped. The allow-list has one entry, `Core/Parsing/EmbeddedTemplateSource.cs`, the one reader of embedded templates; an entry needs a reason, names a scanned file that still uses the construct, and goes when the need goes. |
 | `FeatureVerbRuleTests` | The verbs of the NetTiller feature model: every public static extension method on a feature builder (`INetTillerBuilder` or a scope builder, found by derivation from `IFeatureBuilder`) starts with `Use`, `Add`, `Remove`, `Update` or `Configure`; `Configure<Area>` takes exactly one `Action` of a builder interface and returns its receiver; a verb on a scope returns the scope; `Use` records only exclusive seams and `Add`/`Remove` only keyed, multi or ordered ones; no two projects define one verb name on one receiver. Names that still break a rule are listed with the change that removes them, and a list entry no verb needs any more fails the rule. The methods of the collection builders (`IDriversBuilder`, `ITemplatesBuilder`) start with `Add`, `Remove` or `Update` and their properties are read-only. The verbs of the umbrella and vendor projects are read by the same scan. |
@@ -608,8 +622,8 @@ Build settings are centralized in these files; a `.csproj` carries neither packa
 projects with a `DTFx` name segment (see [Package-Weight Budget](#package-weight-budget)).
 `src/workflow/Directory.Build.props` also forces `IsAotCompatible=false` for the workflow product, whose step proxies,
 reflective step and workflow scanning, Refit proxies and reflective serialising need it, and
-`src/nettiller/Workflow/Directory.Build.props` for the NetTiller workflow layer, which builds on it. Other projects set
-their own value in their project file.
+`src/nettiller/Workflow/Directory.Build.props` for the NetTiller workflow layer, which builds on it. `src/berth/Directory.Build.props` does so for Berth, whose copied code
+serializes its configuration with reflection. Other projects set their own value in their project file.
 
 A package keeps the claim only where it was measured clean:
 
@@ -675,6 +689,78 @@ publish, pack and CI): [the build commands](development-process.md#build-command
   injected `Analyzer` reference and never as a package; the injected reference declares no package dependency, so no other
   `GoldBull.*` package depends on it. A project outside the repository references it with `PrivateAssets="all"` next to
   `GoldBull.Logging.Abstractions` ([logging outside this repository](../guide/logging.md#outside-this-repository)). `BuildSystemInvariantTests` pins the layout.
+
+---
+
+## Berth and Its Upstream
+
+`src/berth/` and `test/berth/` are a modified copy of
+[testcontainers-dotnet](https://github.com/testcontainers/testcontainers-dotnet) (MIT), release `4.17.0`, commit
+`5edbe99a009d1d3bafaeec4ff4f45b85745b291f`. No tool follows upstream: a new release is merged by hand.
+
+A copied `.cs` or `.xml` file says `Copied from Testcontainers for .NET 4.17.0 and changed` in its header. A `.cs` file
+without that line was written for Berth and has no upstream counterpart.
+
+### Where upstream files are
+
+| Upstream | Here |
+|---|---|
+| `src/Testcontainers` | `src/berth/Core` |
+| `src/Testcontainers.<Name>` | `src/berth/Modules/<Name>` |
+| `src/Testcontainers.Xunit` | `src/berth/Xunit`, also compiled by `src/berth/XunitV3` |
+| `tests/Testcontainers.Tests` | `test/berth/Core` |
+| `tests/Testcontainers.Platform.Linux.Tests`, `...Windows.Tests` | `test/berth/Core/Platform/Linux`, `.../Windows` |
+| `tests/Testcontainers.Commons` | `test/berth/Testing` |
+| `tests/Testcontainers.<Name>.Tests` | `test/berth/Modules/<Name>` |
+| `tests/Testcontainers.Xunit.Tests` | `test/berth/XunitV3` |
+
+### What the copy changes
+
+- Namespaces: `DotNet.Testcontainers` is `GoldBull.Berth`, `Testcontainers.<Name>` is `GoldBull.Berth.Modules.<Name>`
+  and `Testcontainers.Xunit` is `GoldBull.Berth.Xunit`.
+- Only `net10.0` is built, so `#if` blocks for other frameworks are resolved.
+- The repository rules apply: tabs, CRLF, nullable annotations, XML documentation and the analyzers. Where a fix would
+  change upstream's behaviour or public API, a suppression with its reason stays instead. The test assets keep LF line
+  endings (`test/berth/Core/Assets/.gitattributes`), and the shell scripts among them are executable.
+- `Docker.DotNet` is gone. `Runtimes/` drives each engine through its command line, and `Models/` holds own types with
+  the names that `Docker.DotNet.Models` had, so copied code that only reads them changes its `using` lines alone.
+- `WithRuntime` replaces `WithDockerEndpoint` and the endpoint authentication providers.
+- A watchdog script (`Cleanup/`) replaces the Ryuk container, and `Compose/` replaces the compose container.
+- `WithPauseSupport` and the network across engines (`Networking/`) are additions.
+
+Not copied: the endpoint authentication providers and TLS credentials with their tests and fixtures, the Docker API
+client, the compose container, the resource reaper's state, exception and events, `Polyfills`, the strong name key,
+`src/Templates`, and the test projects `Testcontainers.Databases.Tests`, `Testcontainers.Oracle11.Tests`,
+`...Oracle18.Tests`, `...Oracle21.Tests`, `...Oracle23.Tests` and `Testcontainers.ResourceReaper.Tests`.
+
+### Merging a release
+
+1. Clone upstream outside this repository and list what changed between the release named above and the new one:
+   `git diff --stat 4.17.0 <new> -- src tests Directory.Packages.props LICENSE`.
+2. Apply each change to its counterpart by the table and rules above. Changes to files that were not copied need no
+   merge, unless they add behaviour that Berth implements itself: then write it in Berth's own code.
+3. A change that reaches `Docker.DotNet` (a new API call, or a model property that is newly read or set) has to be
+   implemented for every runtime under `Runtimes/`.
+4. Follow upstream's versions of the packages that Berth references, in `Directory.Packages.props` and
+   `build/dependabot/DependabotDiscovery.csproj`, after checking their licences.
+5. Change the release number in the headers of all copied files, in the `testcontainers-dotnet` section of
+   `THIRD-PARTY-NOTICES.md` (with the licence text and copyright years), in
+   [the Berth guide](../guide/berth/index.md) and in this section, with the new commit.
+6. Run the architecture tests and the Berth tests, and push a `feature/**` branch for the other runtimes
+   ([Berth tests](ci.md#berth-tests-and-expected-skips)). List each new skip in `test/berth/expected-skips.txt`.
+
+A module that is new upstream also needs:
+
+- the projects `src/berth/Modules/<Name>` (with `README.md` and `build/Project.props`) and `test/berth/Modules/<Name>`,
+  in the solution and its filters;
+- an entry in `package-content.json` that lists the notice file;
+- its CI steps and legs ([Berth tests](ci.md#berth-tests-and-expected-skips));
+- a row in [the module tables](../guide/berth/modules.md).
+
+A client whose licence is not permissive stays in the test project. CI never runs an image whose terms do not allow its
+use for test runs, such as one that needs a purchase or limits tests: the project is listed in `CiJobRules` as one that
+never runs. Accepting a licence agreement alone does not put an image there. When the terms are unclear, the owner of the
+repository decides.
 
 ---
 

@@ -32,8 +32,9 @@ All others that are tested:
 
 `GCloud` holds no code; it brings `BigQuery`, `Bigtable`, `Firestore` and `PubSub`.
 
-The five modules of the last table row are built but never run, because running their images accepts terms or needs a
-paid licence. The Neo4j Enterprise image and the Confluent Schema Registry are not run either.
+The five modules of the last table row are built, but CI does not run them: the terms of their images do not clearly
+allow test runs, ask for a paid licence or limit testing. The Neo4j Enterprise image and the Confluent Schema Registry
+are not run either.
 
 The library itself is tested on all five runtimes; on `windows` only with the tests that use Windows containers.
 

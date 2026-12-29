@@ -61,11 +61,12 @@ file format once, builds once, tests from that build output, packs, and for a re
 
 ```
 validate-format ─┬─► build-other-os  (the other OS/arch legs; build, and on windows-x64 the Windows tests)
+                 ├─► berth-runtimes  (the Berth tests on the other runtimes; builds for itself; pack needs it)
                  └─► release-version ─► build   (ubuntu-x64; Release, archived)
                        ├─► test-foundation ─────────────────────────────┬─► coverage-gate ┐
                        ├─► test-nettiller, -drivers, -engines ──────────┤                 │
                        ├─► test-<product> (workflow, dtfx, opsrotaplus, │                 │
-                       │                   logmgmt, servicenow) ────────┘                 │
+                       │                   logmgmt, servicenow, berth) ─┘                 │
                        ├─► test-architecture ─────────────────────────────────────────────┤
                        ├─► test-browser, test-browser-wasm ───────────────────────────────┤
                        ├─► test-nettiller-standalone ─────────────────────────────────────┼─► pack  (needs every other job:
@@ -89,8 +90,9 @@ pack ─► publish   (a published release only)
 | `test-clab-dtfx` | The same lab-family matrix for the `ContainerLab/` folder of `NetTiller.Integration.DTFx.Tests`: `Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik` and `other`, one runner per leg. |
 | `test-live` | Matrix over the lab families of the router classes of the live tier of `NetTiller.Integration.Standalone.Tests` (`Category=ContainerLab`), one runner per leg: `Lab=MikroTik` (`mikrotik`, a real RouterOS 7 Cloud Hosted Router) and `other` (every other `Category=ContainerLab` class, a real FRRouting, Nokia SR Linux and VyOS node; it excludes the RouterOS family and the Gated tier by `--filter-not-trait`). Each node is deployed by ContainerLab and driven through the public NetTiller API only. (The Linux sshd class of the tier carries `Category=Docker` alone and runs in `test-nettiller-standalone`.) The `other` leg checks that the VyOS image can be pulled and the `mikrotik` leg that the RouterOS image can, and each says so in the job summary when it cannot, because the class then skips and does not cover its platform. 25-minute timeout, one literal for both legs. |
 | `aot-smoke` | Publishes `NetTiller.Integration.AotSmoke` and `Json.AotSmoke` native for `linux-x64` from source (trimming and AOT warnings are errors), runs each native binary and the same program as managed code, and compares both outputs of each with its `expected-output.txt`. It first checks for `clang` and the zlib headers and fails with the reason when the runner lacks them. Both projects are left out of the Linux solution filter because this job builds them. 30-minute timeout; details in [Native-AOT smoke host](#native-aot-smoke-host). |
-| `coverage-gate` | Runs after `test-foundation`, `test-nettiller`, `test-nettiller-drivers`, `test-nettiller-engines`, `test-workflow`, `test-dtfx`, `test-opsrotaplus`, `test-logmgmt` and `test-servicenow`, whose legs listed in [Coverage gate](#coverage-gate) collect coverage; gates the Cobertura files they upload against `coverage-thresholds.json`, see [Coverage gate](#coverage-gate). |
-| `pack` | Runs after every other job passes, the coverage gate included: `dotnet pack … -c Release --no-build` over the build output, checks the packages with `Test-PackageContent.ps1` (the files that `package-content.json` lists, such as the fonts, style sheets and scripts of the UI packages and the schema scripts of the store packages; a read-me and the icon `package-icon.png` in every package; the license expression `MIT`, the `LICENSE` file, and the tag `GoldBull` with at least one more tag) and that every `GoldBull.*.dll` under `lib/` and `analyzers/` of every package has a non-empty PDB beside it (third-party and satellite assemblies are not checked). Outside pull requests it then attests the build provenance of each package. It writes an SBOM and uploads the packages and the SBOM ([Releases and publishing](#releases-and-publishing)). They include the tool package of one application, `GoldBull.Apps.Cli.TextExtract` (command `textextract`; [architecture](architecture.md#package-management-rules)). |
+| `berth-runtimes` | Waits for `validate-format` only and builds for itself. Calls `berth-runtimes.yml`: the Berth tests on every runtime but the Docker of Ubuntu ([Berth tests](#berth-tests-and-expected-skips)). `pack` needs it. |
+| `coverage-gate` | Runs after `test-foundation`, `test-nettiller`, `test-nettiller-drivers`, `test-nettiller-engines`, `test-workflow`, `test-dtfx`, `test-opsrotaplus`, `test-logmgmt`, `test-servicenow` and `test-berth`; the legs listed in [Coverage gate](#coverage-gate) collect coverage, and it gates the Cobertura files they upload against `coverage-thresholds.json`, see [Coverage gate](#coverage-gate). |
+| `pack` | Runs after every other job passes, the coverage gate included: `dotnet pack … -c Release --no-build` over the build output, checks the packages with `Test-PackageContent.ps1` (the files that `package-content.json` lists, such as the fonts, style sheets and scripts of the UI packages and the schema scripts of the store packages; a read-me and the icon `package-icon.png` in every package; the license expression `MIT`, the `LICENSE` file, and the tag `GoldBull` with at least one more tag) and that every `GoldBull.*.dll` under `lib/` and `analyzers/` of every package has a non-empty PDB beside it (third-party and satellite assemblies are not checked). For a build of `main`, a release branch or a release it then attests the build provenance of each package. It writes an SBOM and uploads the packages and the SBOM ([Releases and publishing](#releases-and-publishing)). They include the tool package of one application, `GoldBull.Apps.Cli.TextExtract` (command `textextract`; [architecture](architecture.md#package-management-rules)). |
 | `publish` | For a release only, after `pack`: pushes the packages to GitHub Packages and nuget.org, in the GitHub environment `publish`. |
 
 #### Which job runs which project
@@ -115,6 +117,8 @@ fails when a step sits in another job than its folder's (the Windows steps of `b
 | `test-opsrotaplus` | `test/opsrotaplus`. Feeds the coverage gate. |
 | `test-logmgmt` | `test/logmgmt`. Feeds the coverage gate. |
 | `test-servicenow` | `test/servicenow`. Feeds the coverage gate. |
+| `test-berth` | `test/berth` on the Docker of Ubuntu, one leg per batch of modules ([Berth tests](#berth-tests-and-expected-skips)). |
+| `berth-runtimes` | `Berth.Tests` and module tests again, on the other runtimes. |
 | `test-nettiller-drivers` | `test/nettiller/Drivers`: the vendor driver packages. Feeds the coverage gate. |
 | `test-nettiller-engines` | `test/nettiller/Workflow`, `DTFx` and `Samples`: NetTiller on the two orchestration engines, and the samples that use it. Feeds the coverage gate. |
 | `test-nettiller` | The rest of `test/nettiller` except its integration hosts. `NetTiller.Core.Tests` and `NetTiller.Protocol.Ssh.Tests` run hermetic first (`--filter-not-trait Category=Docker`), then `Category=Docker`. Feeds the coverage gate. |
@@ -217,11 +221,13 @@ numbers. The last row, `aot-smoke`, is listed for completeness; no test pins it.
 
 #### Berth tests and expected skips
 
-`test/berth/Core` starts containers. On a Docker engine it runs in two places, on the same Ubuntu runner:
+The Berth tests start containers, and they run on every runtime of the library. On `main`, a release branch, a pull
+request and a release, all of these jobs gate the packages:
 
-- `test-berth` of `build-and-publish.yml`, on `main`, the release branches and pull requests. `pack` needs it. It has
-  one leg per batch of modules (`core`, `databases`, `relational`, `oracle`, `analytics`, `search`, `search-2`, `ai`, `cloud`, `cloud-2`, `document`, `sidecar`, `tooling`, `messaging`, `messaging-2`, `privileged` and `google` so far), each with its own build archive `build-berth-<leg>`, time limit and test
-  steps.
+- `test-berth` of `build-and-publish.yml` runs them on the Docker of Ubuntu. It has one leg per batch of modules
+  (`core`, `databases`, `relational`, `oracle`, `analytics`, `search`, `search-2`, `ai`, `cloud`, `cloud-2`, `document`,
+  `sidecar`, `tooling`, `messaging`, `messaging-2`, `privileged` and `google`), each with its own build archive
+  `build-berth-<leg>`, time limit and test steps.
   `test/berth/Modules/MongoDbAtlasLocal` is built with the `document` leg and never run: the search process of its image
   is licensed only to holders of a bought MongoDB Atlas subscription. Its tests that start the image are explicit, so a
   run of the solution does not start it either. The same holds for `test/berth/Modules/Couchbase`: running the Couchbase
@@ -231,16 +237,42 @@ numbers. The last row, `aot-smoke`, is listed for completeness; no test pins it.
   license agreement.
   `test/berth/Modules/Seq` is built with the `tooling` leg and never run: running its image accepts the Seq agreement.
   Its test that starts the image is explicit, so a run of the solution does not start it either.
-- The `docker` job of `.github/workflows/berth.yml`, on a push to a `feature/**` or `track/worktree/**` branch that
-  touches Berth, and by hand. It builds the test project itself. It also takes the lines of tests that are always
-  skipped on that runner out of a copy of the list and expects the check to fail.
+- `berth-runtimes.yml` runs every other runtime. `build-and-publish.yml` calls it as the job `berth-runtimes`, and
+  `.github/workflows/berth.yml` calls it on a push to a `feature/**` or `track/worktree/**` branch that touches Berth,
+  and by hand.
 
-The `wslc` job of `berth.yml` runs the same project on `windows-2025` with `BERTH_RUNTIME=wslc` and the resource reaper
-off. It leaves out the `Category=Docker` tests, which drive a Docker engine themselves, and tests that need something
-`wslc` lacks skip. The legs of its `wslc-modules` job run the module tests the same way. The test steps of the Windows
-runners have a deadline, at which they list the command lines of the processes of a hung run and stop it.
+`berth.yml` also has a `docker` job, which stands in for `test-berth` on those branches: it builds `Berth.Tests` itself
+and runs it, without the module tests. It also takes the lines of tests that are always skipped on that runner out of a
+copy of the list of expected skips and expects the check to fail.
 
-Every job runs `scripts/pwsh/Test-ExpectedSkips.ps1` after the tests. It fails on a skipped test that
+| Job of `berth-runtimes.yml` | Runtime | What it runs |
+|---|---|---|
+| `nerdctl` | `nerdctl`, Ubuntu | `Berth.Tests` in one leg, the PostgreSql and Redis module tests in the other |
+| `wslc` | `wslc` | `Berth.Tests`, the port-forwarding tests in a step of their own |
+| `wsl` | `wsl` | `Berth.Tests` |
+| `wslc-modules`, `wsl-modules` | `wslc`, `wsl` | the module tests, in legs that group several projects |
+| `selection` | none set | the choice of runtime by the library, routing, and cleanup after a kill |
+| `network` | `wslc` and `wsl` legs | Linux and Windows containers on one network and in one compose project |
+| `windows` | `windows` | the tests of `Berth.Tests` with `DockerPlatform=Windows` |
+
+All jobs but `nerdctl` run on `windows-2025`. `nerdctl`, `wslc` and `wsl` leave out the `Category=Docker` tests, which
+drive a Docker engine themselves, and tests that need something a runtime lacks skip. Port forwarding moves later
+containers from `wslc` to `wsl`, hence the step of its own. The `wslc` leg of `network` also connects `wslc` and `wsl`
+containers. The test steps of the Windows runners have a deadline, at which they list the command lines of the processes
+of a hung run and stop it.
+
+A hosted Windows job that starts WSL2 can freeze its VM
+([runner-images issue 14938](https://github.com/actions/runner-images/issues/14938)). Then no step ends, no log is kept,
+and the job is cancelled after its time limit: run the failed jobs again.
+
+No job of `berth-runtimes.yml` has an `if:` or continues on error, because a skipped job or a hidden failure would not
+fail the call, and `pack` has no `if:` (`CiJobRules`). A failed job leaves `pack` skipped, which GitHub counts as passed
+for a required check, so a branch rule has to require the checks `Runtimes / Berth (...)` and not `Pack` alone.
+
+A new module test project gets a step in a leg of `test-berth` and a place in a leg of both `wslc-modules` and
+`wsl-modules`; `CiJobTests` fails otherwise.
+
+Every Berth job runs `scripts/pwsh/Test-ExpectedSkips.ps1` after the tests. It fails on a skipped test that
 `test/berth/expected-skips.txt` does not name for the runtime of the run, one `test name | runtime | reason` line per
 test. Add the line, with the host condition as the reason, in the change that adds the skip.
 `ExpectedSkipListRuleTests` fails on a malformed or repeated line and on a test that no longer exists.
@@ -273,8 +305,9 @@ again.
 
 **Provenance and SBOM** are made by the `pack` job, which creates the files that `publish` pushes:
 
-- `actions/attest` records a build-provenance attestation for each `.nupkg` of `artifacts/nupkg`, except on a pull
-  request, because the token of a fork cannot write one. The job has `id-token: write` and `attestations: write` for it.
+- `actions/attest` records a build-provenance attestation for each `.nupkg` of `artifacts/nupkg`, only for a build of
+  `main`, a release branch or a release: an attestation stays in a public log, and the token of a fork cannot write one.
+  The job has `id-token: write` and `attestations: write` for it.
 - `sbom-tool` (the local tool `Microsoft.Sbom.DotNetTool` of `.config/dotnet-tools.json`) writes an SPDX SBOM, uploaded
   as the workflow artifact `sbom`. It reads the dependencies from the restore output below `src/`, so test and benchmark
   packages are not listed.
@@ -286,7 +319,7 @@ again.
 workflows and the composite actions. Only local actions (`./...`) are exempt. `WorkflowActionPinRuleTests`
 (`test/architecture`) fails on a tag, a branch, a short commit or a missing comment. Dependabot updates the commit and
 the comment ([dependency updates](#code-scanning-and-dependency-updates)). It does not update the tool manifest, so
-update `sbom-tool` by hand.
+update `sbom-tool` by hand, and the version and SHA-256 of the nerdctl bundle in `berth-runtimes.yml`.
 
 Set up once, in the repository and on nuget.org:
 

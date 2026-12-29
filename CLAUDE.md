@@ -18,6 +18,7 @@ src/
 ├── servicenow/   # standalone REST client + workflow and Durable Task layers
 ├── nettiller/    # network-device automation: core, vendor drivers, protocols, workflow and Durable Task layers
 ├── sap/          # SAP GUI scripting and SAP .NET Connector helpers
+├── berth/        # throwaway test containers over engine CLIs; a changed copy of testcontainers-dotnet
 └── apps/         # composition roots only; every project is runnable
 
 test/        # mirrors src/ 1:1 (`.Tests` suffix); test/architecture enforces the rules below
@@ -104,6 +105,8 @@ git ls-files --eol -m | rg 'w/(mixed|lf)'                                       
 ## Working in this repo
 
 - **Follow existing patterns exactly**: match a sibling implementation in `src/`; no new conventions without discussion.
+- **Copied code**: a file under `src/berth` or `test/berth` headed `Copied from Testcontainers for .NET` is upstream's:
+  keep the header. [Merging a new release](docs/dev/architecture.md#berth-and-its-upstream).
 - **Committed-content boundaries**: committed files and commit messages never link to, cite or depend on git-ignored,
   local-only or out-of-repo paths (`.claude/plans/`, `.claude/memory/`, `.coderag/memory/`, absolute or sibling-clone
   paths) and never carry local plan ids (plan, phase, task, decision, ledger): restate the idea.
@@ -140,6 +143,8 @@ Apps.*           → anything                    ✅  composition roots wire DI 
     package), no `ProjectReference`.
   - Each `OpsRotaPlus.Notifications.<Vendor>`: at most one vendor SDK.
   - `ServiceNow.Api.Client` never references an engine product; `Workflow.Api.Client` has no `ProjectReference`.
+  - Under `src/berth` and `test/berth`: no `Docker.DotNet` or `Testcontainers` package, not even indirectly.
+  - Database clients without a permissive licence (Db2, Oracle, Kusto, Firebird, SqlClient): test projects only.
   - `NetTiller.Core`: exactly four `Microsoft.Extensions` packages, one `InternalsVisibleTo`, no SSH library (only
     `NetTiller.Protocol.Ssh` has one).
   - `NetTiller.Profiles`, `NetTiller.Resilience`, `NetTiller.Inventory`, `NetTiller.Leasing.InMemory`, each
