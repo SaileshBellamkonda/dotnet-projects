@@ -52,7 +52,8 @@ internal sealed class OpenSslRefusingServer : IDisposable
 		await File.WriteAllTextAsync(authority, clientAuthority.ExportCertificatePem(), cancellationToken).ConfigureAwait(false);
 
 		ProcessStartInfo start = new("openssl") { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
-		foreach (string argument in (string[])["s_server", "-accept", $"127.0.0.1:{port}", "-naccept", "1", "-Verify", "1", "-verify_return_error", "-CAfile", authority, "-cert", certificate, "-key", key, version])
+		// -rev: the server never reads its input, which stalls the handshake on Windows when it is redirected.
+		foreach (string argument in (string[])["s_server", "-rev", "-accept", $"127.0.0.1:{port}", "-naccept", "1", "-Verify", "1", "-verify_return_error", "-CAfile", authority, "-cert", certificate, "-key", key, version])
 		{
 			start.ArgumentList.Add(argument);
 		}

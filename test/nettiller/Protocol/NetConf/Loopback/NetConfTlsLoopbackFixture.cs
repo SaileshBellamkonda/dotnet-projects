@@ -282,7 +282,10 @@ internal sealed class NetConfTlsLoopbackFixture : IAsyncDisposable
 
 		public override void SetLength(long value) => throw new NotSupportedException();
 
-		public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+		// Only Windows writes synchronously, to send the alert of a refusal. It is dropped: this server refuses by closing without one.
+		public override void Write(byte[] buffer, int offset, int count)
+		{
+		}
 
 		public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) => Inner.WriteAsync(buffer, cancellationToken);
 

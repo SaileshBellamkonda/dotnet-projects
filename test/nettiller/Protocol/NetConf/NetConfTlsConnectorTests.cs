@@ -112,6 +112,8 @@ public sealed class NetConfTlsConnectorTests : IDisposable
 	[Fact]
 	public async Task TheClientCertificate_IsSentWhateverIssuersTheServerNames()
 	{
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "A .NET server on Windows cannot name acceptable issuers from a list of certificates.");
+
 		await using NetConfTlsLoopbackFixture fixture = new(_certificates.SelfSigned()) { AcceptableIssuers = [_certificates.Authority("unrelated-issuer")] };
 
 		await using Stream stream = await OpenAsync(Pinned(fixture.Certificate), fixture.Port);
