@@ -85,7 +85,6 @@ internal sealed partial class RestConfClient(IServiceProvider services, string? 
 	private IPayloadRedactor Redactor => services.GetServices<IPayloadRedactor>().FirstOrDefault(redactor => redactor.Handles(RestConfOptions.PROTOCOL_KEY))
 		?? (domain is null ? services.GetRequiredService<NameBasedPayloadRedactor>() : services.GetRequiredKeyedService<NameBasedPayloadRedactor>(domain));
 
-#pragma warning disable GBNP0003 // the resolved endpoint of the connect step is experimental
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The connection owns the exchange, and the endpoint lease disposes the connection.")]
 	private async ValueTask<DeviceEndpointConnection> ConnectAsync(DeviceEndpointConnectContext context, CancellationToken cancellationToken)
 	{
@@ -122,7 +121,6 @@ internal sealed partial class RestConfClient(IServiceProvider services, string? 
 			throw;
 		}
 	}
-#pragma warning restore GBNP0003
 
 	// What the failures of a connection mask in the texts of the device.
 	private Func<IReadOnlyList<string>, SecretMasker> SecretsOf(DeviceCredentials credentials) => request =>

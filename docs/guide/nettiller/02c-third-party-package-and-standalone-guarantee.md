@@ -279,7 +279,7 @@ References point towards `NetTiller.Core`, which references no NetTiller project
 
 ```text
 NetTiller.Core
-  <- Profiles, Protocol.Ssh, Protocol.Telnet, Protocol.RestConf, Health, Resilience, Leasing.InMemory,
+  <- Profiles, Protocol.Ssh, Protocol.Telnet, Protocol.RestConf, Protocol.NetConf, Health, Resilience, Leasing.InMemory,
      the four Governance.* packages, Testing
   <- Templates.TextExtract   (also references the foundation TextExtract)
   <- ContainerLab            (also references the foundation ContainerLab)
@@ -305,6 +305,11 @@ Management.Compliance + DTFx.Activities
 NetTiller.Core + Protocol.RestConf
   <- Protocol.RestConf.Workflow.Steps  (also Workflow.Steps, Workflow.Abstractions, its own Workflow.Abstractions and the workflow engine)
   <- Protocol.RestConf.DTFx.Activities (also DTFx.Activities, DTFx.Abstractions, its own DTFx.Abstractions and the DTFx.Core project of the repository)
+NetTiller.Core + Protocol.NetConf
+  <- Protocol.NetConf.Workflow.Steps   (also Workflow.Steps, Workflow.Abstractions, its own Workflow.Abstractions and the workflow engine)
+  <- Protocol.NetConf.DTFx.Activities  (also DTFx.Activities, DTFx.Abstractions, its own DTFx.Abstractions and the DTFx.Core project)
+Protocol.NetConf.DTFx.Abstractions + the DTFx.Core project
+  <- Protocol.NetConf.DTFx             (no NetTiller.Core reference of its own)
 NetTiller.Workflow.Abstractions <- NetTiller.Workflow     (no NetTiller.Core)
 NetTiller.DTFx.Abstractions     <- NetTiller.DTFx         (no NetTiller.Core)
 ```
@@ -324,6 +329,7 @@ Each budget below is pinned by `test/architecture` (the repository's other budge
 | `NetTiller.Protocol.Ssh` | `NetTiller.Core` | `SSH.NET`; it is the only NetTiller project that declares it |
 | `NetTiller.Protocol.Telnet` | `NetTiller.Core` | none |
 | `NetTiller.Protocol.RestConf` | `NetTiller.Core` | none; HTTPS is carried by `System.Net.Http`, and a step or activity layer of it is the only code under `src/` that references it besides an `Apps.*` project |
+| `NetTiller.Protocol.NetConf` | `NetTiller.Core` | none; TLS is `System.Net.Security`, and a step or activity layer of it is the only code under `src/` that references it besides an `Apps.*` project |
 | `NetTiller.Profiles`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, the four `NetTiller.Governance.*` | `NetTiller.Core` only | none |
 | `NetTiller.Leasing.PostgreSQL` | `NetTiller.Core` and the foundation `PostgreSQL` project | none of its own |
 | `NetTiller.Health` | `NetTiller.Core` only | exactly `Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions` |

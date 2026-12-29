@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Protocol.NetConf.Workflow.Steps.Tests
+	Tests of the workflow satellite of the NETCONF pack, run the way a host that adds the satellite runs it: the steps through the container and the worker builder that the verb registers them with, the name policy, the shape of the contracts
+	and the project closure of the satellite. The device is a fake INetConfClient of this project; the real client is proven by the package tests.
+	The project references the satellite and the shared test library only, and neither the satellite nor the projects behind its facade grant it more than a host has, apart from the internal steps class of the satellite.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\..\src\nettiller\Protocol\NetConf\Workflow\Steps\NetTiller.Protocol.NetConf.Workflow.Steps.csproj" />
+		<!-- The fake clock (ManualTimeProvider) that the deadline tests register as the time provider of the host. -->
+		<ProjectReference Include="..\..\..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The golden files that pin the wire form of the contract records; the tests read them from the output folder. -->
+		<None Update="Goldens\**" CopyToOutputDirectory="PreserveNewest" />
+		<!-- The failure table that the Durable Task tests of the pack read too. -->
+		<None Update="Parity\**" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>

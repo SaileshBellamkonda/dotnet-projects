@@ -331,5 +331,48 @@ public class FeatureOwnerRuleTests
 		Assert.Empty(FeatureOwnerRules.Check(package.Name, files));
 	}
 
+	/// <summary>
+	/// Verifies the owner that the NETCONF package and the layers of its pack must record: the assembly name of the package passes, the name of another protocol package is reported, and the step and activity layers take the
+	/// owner of the package while the other projects of the pack take their own.
+	/// </summary>
+	[Fact]
+	public void Check_OnTheOwnerOfTheNetConfPackage_AcceptsItsAssemblyNameOnly()
+	{
+		// Arrange
+		CSharpSourceFile own = Source("src/nettiller/Protocol/NetConf/First.cs", "namespace Probe; internal static class V { internal const string OWNER = \"GoldBull.NetTiller.Protocol.NetConf\"; }");
+		CSharpSourceFile other = Source("src/nettiller/Protocol/NetConf/First.cs", "namespace Probe; internal static class V { internal const string OWNER = \"GoldBull.NetTiller.Protocol.Ssh\"; }");
+
+		// Act
+		IReadOnlyList<SourceViolation> accepted = FeatureOwnerRules.Check("NetTiller.Protocol.NetConf", [own]);
+		IReadOnlyList<SourceViolation> reported = FeatureOwnerRules.Check("NetTiller.Protocol.NetConf", [other]);
+
+		// Assert
+		Assert.Empty(accepted);
+		Assert.Single(reported);
+		Assert.Equal("GoldBull.NetTiller.Protocol.NetConf", FeatureOwnerRules.ExpectedOwner("NetTiller.Protocol.NetConf.Workflow.Steps"));
+		Assert.Equal("GoldBull.NetTiller.Protocol.NetConf", FeatureOwnerRules.ExpectedOwner("NetTiller.Protocol.NetConf.DTFx.Activities"));
+		Assert.Equal("GoldBull.NetTiller.Protocol.NetConf.DTFx", FeatureOwnerRules.ExpectedOwner("NetTiller.Protocol.NetConf.DTFx"));
+	}
+
+	/// <summary>
+	/// Verifies, on the tree, that the NETCONF package records its features under its own assembly name, through the owner constant of its verbs. The sources are read from disk, so the package is judged before its first commit.
+	/// </summary>
+	[Fact]
+	public void OwnerConstants_OfTheNetConfPackageOnTheTree_ShouldHoldItsAssemblyName()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode? package = graph.Find("NetTiller.Protocol.NetConf");
+		Assert.True(package is not null, "NetTiller.Protocol.NetConf does not exist under src/");
+
+		// Act
+		IReadOnlyList<CSharpSourceFile> files = EndpointRegistrationRuleTests.ReadSources(graph.RepositoryRoot, package.RelativePath);
+		IReadOnlyList<OwnerConstant> constants = FeatureOwnerRules.ReadOwnerConstants(files);
+
+		// Assert
+		Assert.Contains(constants, static constant => constant is { Type: "NetConfBuilderExtensions", Name: "OWNER", Value: "GoldBull.NetTiller.Protocol.NetConf" });
+		Assert.Empty(FeatureOwnerRules.Check(package.Name, files));
+	}
+
 	private static CSharpSourceFile Source(string path, string text) => CSharpSourceFile.Parse(path, text);
 }

@@ -1,0 +1,23 @@
+{
+  "capabilities": [
+    "Capabilities"
+  ],
+  "modules": [
+    {
+      "name": "Name",
+      "namespace": "Namespace",
+      "revision": "Revision"
+    }
+  ],
+  "supportsCandidate": true,
+  "supportsWritableRunning": true,
+  "supportsConfirmedCommit": true,
+  "supportsValidate": true,
+  "supportsRollbackOnError": true,
+  "supportsStartup": true,
+  "supportsXPath": true,
+  "truncated": true,
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

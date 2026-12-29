@@ -369,7 +369,8 @@ reserves the block it logs in.
 | 4000-4999 | Files | NetTiller.Core | 4000, 4001, 4002 |
 | 5000-5999 | Detection and parsing | NetTiller.Core | none |
 | 6000-6999 | Leases and pools | NetTiller.Core | 6000, 6001, 6002, 6100, 6101, 6102, 6103, 6104, 6105 |
-| 7000-7199 | Reserved for packages | - | none |
+| 7000-7099 | Reserved for packages | - | none |
+| 7100-7199 | Protocol (NETCONF), in a row reserved for packages | NetTiller.Protocol.NetConf | 7100, 7101, 7102, 7103 |
 | 7200-7299 | Protocol (RESTCONF), in a row reserved for packages | NetTiller.Protocol.RestConf | 7200, 7201, 7202, 7203, 7204, 7205, 7206, 7207, 7208, 7209 |
 | 7300-7999 | Reserved for packages | - | none |
 | 8000-8999 | Getters, state and candidates | NetTiller.Core | none |
@@ -456,6 +457,10 @@ set lists (section 13.2 of `docs/dev/nettiller/testing.md`).
 | 6103 | `LeaseReleaseFailed` | Warning | `ExceptionType` | `The release of a device lease failed, so its slots lapse by their time-to-live. ExceptionType={ExceptionType}.` | NetTiller.Core |
 | 6104 | `EndpointChannelUnavailable` | Warning | `Protocol`, `DeviceType` | `An endpoint protocol is carried on a channel, and the session protocol of its credential domain offers none, so its connect step got no channel. Protocol={Protocol}, DeviceType={DeviceType}.` | NetTiller.Core |
 | 6105 | `DeviceUnderTwoIdentities` | Warning | `Host` | `A host is leased under more than one identity, so its slots, circuit breaker and lockout count it as separate devices. Set DeviceTarget.DeviceKey for a device that is reached by more than one protocol. Host={Host}.` | NetTiller.Core |
+| 7100 | `NetConfLockNotReleased` | Warning | none | `A NETCONF session is closed with a lock that was not released; closing it releases the lock.` | NetTiller.Protocol.NetConf |
+| 7101 | `NetConfCleanupFailed` | Warning | none | `The NETCONF lock or candidate could not be cleaned up; the session is closed, which releases its lock.` | NetTiller.Protocol.NetConf |
+| 7102 | `NetConfUntrustedServerCertificateAllowed` | Warning | none | `A NETCONF server is accepted without any check of its certificate, because Tls.AllowUntrustedServerCertificate is set.` | NetTiller.Protocol.NetConf |
+| 7103 | `NetConfDeviceTypeUnknown` | Warning | none | `The NETCONF device named no module or could not be read, so the device type is unknown.` | NetTiller.Protocol.NetConf |
 | 7200 | `RestConfNoCapabilities` | Information | none | `The device offers no YANG library and no capability list; the module set is empty.` | NetTiller.Protocol.RestConf |
 | 7201 | `RestConfDeviceTypeUnknown` | Warning | none | `The YANG library of the device could not be read, so the device type is unknown.` | NetTiller.Protocol.RestConf |
 | 7202 | `RestConfUntrustedCertificateAccepted` | Warning | `Endpoint` | `Any certificate of the RESTCONF server of {Endpoint} is accepted, because Tls.AllowUntrustedServerCertificate is set.` | NetTiller.Protocol.RestConf |
@@ -550,6 +555,8 @@ other failed attempt.
     renewal or release failed (6101, 6102, 6103);
   - an endpoint protocol carried on a channel in a credential domain that offers none (6104);
   - a host leased under two identities without a device key, once per process and host (6105);
+  - a NETCONF lock or candidate that was not cleaned up (7100, 7101), a NETCONF server certificate accepted without any check
+    (7102) and a NETCONF device whose type could not be read (7103);
   - a RESTCONF device whose type could not be read (7201), a server certificate that is accepted without trust
     (7202), a redirect that the client does not follow (7208) and an answer cut at its size limit (7209);
   - a transcript that could not be kept (9100), a capability provider or a facility that failed (10000, 10001) and an

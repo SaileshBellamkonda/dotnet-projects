@@ -28,6 +28,10 @@ public class CiJobTests
 
 	private const string RESTCONF_TESTS = "test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj";
 
+	private const string NETCONF_PACKAGE = "src/nettiller/Protocol/NetConf/NetTiller.Protocol.NetConf.csproj";
+
+	private const string NETCONF_TESTS = "test/nettiller/Protocol/NetConf/NetTiller.Protocol.NetConf.Tests.csproj";
+
 	private const string SSH_TESTS = "test/ssh/Client/Ssh.Client.Tests.csproj";
 
 	private const string OTHER_PLATFORMS_JOB = "build-other-os";
@@ -299,6 +303,59 @@ public class CiJobTests
 		// Assert
 		Assert.Contains($"\"{RESTCONF_PACKAGE}\"", text, StringComparison.Ordinal);
 		Assert.Contains($"\"{RESTCONF_TESTS}\"", text, StringComparison.Ordinal);
+	}
+
+	/// <summary>Verifies that the tests of the NETCONF package are in both CI solution filters and run in the job of the nettiller product.</summary>
+	[Fact]
+	public void TestJobs_OfTheRealWorkflow_RunTheNetConfTestsInTheNetTillerJob()
+	{
+		// Arrange
+		string workflow = ReadWorkflow();
+
+		// Act
+		List<string> violations = CiJobRules.FindViolations(workflow, [NETCONF_TESTS]);
+
+		// Assert
+		Assert.Contains(NETCONF_TESTS, ReadTestProjects(LINUX_FILTER_PATH));
+		Assert.Contains(NETCONF_TESTS, ReadTestProjects(WINDOWS_CI_FILTER_PATH));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("the NETCONF tests outside the job of their product", violations));
+	}
+
+	/// <summary>
+	/// Verifies that the step of each test project of the NETCONF pack passes in the job of the nettiller product and is reported in another: the tests of the package, of its step and activity layers, and its live tier.
+	/// </summary>
+	/// <param name="project">The test project of the step.</param>
+	[Theory]
+	[InlineData(NETCONF_TESTS)]
+	[InlineData("test/nettiller/Protocol/NetConf/Workflow/Steps/NetTiller.Protocol.NetConf.Workflow.Steps.Tests.csproj")]
+	[InlineData("test/nettiller/Protocol/NetConf/DTFx/Activities/NetTiller.Protocol.NetConf.DTFx.Activities.Tests.csproj")]
+	[InlineData("test/nettiller/Protocol/NetConf/Live/NetTiller.Protocol.NetConf.Live.Tests.csproj")]
+	public void Rules_AcceptTheNetConfTestsInTheNetTillerJobOnly(string project)
+	{
+		// Act
+		List<string> accepted = CiJobRules.FindViolations(Workflow("test-nettiller", project), [project]);
+		List<string> reported = CiJobRules.FindViolations(Workflow("test-workflow", project), [project]);
+
+		// Assert
+		Assert.Empty(accepted);
+		Assert.StartsWith("test-workflow: step 'Sample' runs test/nettiller/Protocol/NetConf/", Assert.Single(reported), StringComparison.Ordinal);
+	}
+
+	/// <summary>Verifies that the solution and each of its filters list the NETCONF package and its tests.</summary>
+	/// <param name="path">The solution or solution filter file.</param>
+	[Theory]
+	[InlineData("dotnet-projects.slnx")]
+	[InlineData(LINUX_FILTER_PATH)]
+	[InlineData("dotnet-projects.windows.slnf")]
+	[InlineData(WINDOWS_CI_FILTER_PATH)]
+	public void Solutions_ListTheNetConfProjects(string path)
+	{
+		// Act
+		string text = (RepositoryFiles.ReadText(ProjectReferenceGraph.Instance.RepositoryRoot, path) ?? string.Empty).Replace("\\\\", "/", StringComparison.Ordinal).Replace('\\', '/');
+
+		// Assert
+		Assert.Contains($"\"{NETCONF_PACKAGE}\"", text, StringComparison.Ordinal);
+		Assert.Contains($"\"{NETCONF_TESTS}\"", text, StringComparison.Ordinal);
 	}
 
 	private static string ReadWorkflow() => RepositoryFiles.ReadText(ProjectReferenceGraph.Instance.RepositoryRoot, CiTimeoutRules.WORKFLOW) ?? string.Empty;

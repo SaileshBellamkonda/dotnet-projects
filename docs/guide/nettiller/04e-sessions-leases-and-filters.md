@@ -311,10 +311,11 @@ the first only.
 #### Endpoint leases
 
 The endpoint model leases a connection of a protocol that is not a command line, such as a management API of a device.
-The one protocol package that ships is `NetTiller.Protocol.RestConf`
-([chapter 19](19-restconf.md)). `IDeviceOperationRunner` opens endpoint leases and runs typed operations on them.
-🧪 A few parts stay experimental (`GBNP0003`): `ResolvedEndpoint` and the `Endpoint` properties that return it, the lease
-group names of `EndpointLeaseGroups`, `UpdateEndpointProtocol` with `EndpointProtocolOptions`, and `RemoveEndpointProtocol`.
+The protocol packages that ship are `NetTiller.Protocol.RestConf`
+([chapter 19](19-restconf.md)) and `NetTiller.Protocol.NetConf` ([chapter 22](22a-netconf.md)). `IDeviceOperationRunner` opens endpoint leases and runs typed operations on them.
+🧪 A few parts stay experimental (`GBNP0003`): the `Endpoint` properties of `DeviceEndpointLease`, `DeviceOperationScope` and
+`DeviceCapabilityContext`, the lease group names of `EndpointLeaseGroups`, `UpdateEndpointProtocol` with
+`EndpointProtocolOptions`, and `RemoveEndpointProtocol`.
 
 A protocol is a `DeviceEndpointDescriptor`, registered per credential domain with `AddEndpointProtocol`
 (`UpdateEndpointProtocol`, `RemoveEndpointProtocol`) and read through `IDeviceEndpointRegistry`. A
@@ -374,11 +375,13 @@ slot ends after `SessionAcquireTimeout`, and `FailOpenOnLeaseStoreFailure` selec
 **Reuse.** A request with `Reuse = true` keeps its connection when the lease is disposed and hands it to the next request
 with the same identity, protocol, device type, group and credential fingerprint. A descriptor with
 `GuardEveryOperation` refuses `Reuse`. RESTCONF is such a protocol: its lease group is its key `restconf`, its default
-capacity 4, and a lease it opens is never pooled ([section 19.7](19-restconf.md#197-leases-and-capacity)).
+capacity 4, and a lease it opens is never pooled ([section 19.7](19-restconf.md#197-leases-and-capacity)). NETCONF does
+not guard every operation: its lease group is `netconf-tls` with capacity 1, its reads reuse a session and its writes and held
+sessions are never pooled ([section 22.10](22b-netconf-governance-and-operations.md#2210-leases-capacity-and-session-reuse)).
 
 - ⚠️ The pool key does not include the connect delegate. A caller can get a connection that another delegate opened.
-- ⚠️ A pooled connection has no maximum lifetime. It closes when it has been idle for `PoolIdleTimeout`, is no longer
-  alive or loses its lease.
+- ⚠️ A pooled connection has no maximum lifetime. It closes when it has been idle for `PoolIdleTimeout`, or for the
+  `IdleTimeout` of the request that last used it, is no longer alive or loses its lease.
 - ℹ️ An idle connection still holds its slot. A request that needs the slot closes it first. The pool keeps at most 256
   idle connections.
 - ℹ️ Idle pooled command-line sessions and idle endpoint connections give up their slots to each other, in any credential

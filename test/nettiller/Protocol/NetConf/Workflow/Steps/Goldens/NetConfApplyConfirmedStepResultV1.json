@@ -1,0 +1,15 @@
+{
+  "committed": true,
+  "executed": true,
+  "persistId": "PersistId",
+  "plannedText": "PlannedText",
+  "warnings": [
+    {
+      "tag": "Tag",
+      "message": "Message"
+    }
+  ],
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

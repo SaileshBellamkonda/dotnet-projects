@@ -50,9 +50,9 @@ public partial class ReservedNameDriftTests
 	// The reserved first segments that the table of the core holds, compared without regard to case as the core does.
 	private static readonly string[] _coreWords = ["NetTiller", "ITSM", "ServiceNow", "Workflow", "Orchestration", "Database", "Email", "DTFx", "Connections", "Http", "OpsRotaPlus", "Transform", "Files", "Ftp", "Script", "Crypto", "Webhook"];
 
-	// The reserved first segments that the core cannot hold: its vocabulary rule forbids Ssh and Sftp as words, and holding RestConf or ManagementCompliance would make the own registration of that first-party pack, which goes through the
+	// The reserved first segments that the core cannot hold: its vocabulary rule forbids Ssh and Sftp as words, and holding RestConf, NetConf or ManagementCompliance would make the own registration of that first-party pack, which goes through the
 	// contributed-step helpers, fail the name policy for third parties (a name that starts with a reserved word is refused).
-	private static readonly string[] _unenforcedWords = ["Ssh", "Sftp", "RestConf", "ManagementCompliance"];
+	private static readonly string[] _unenforcedWords = ["Ssh", "Sftp", "RestConf", "NetConf", "ManagementCompliance"];
 
 	// The names that exist before the policy: ten steps and five activities under two of the words the core cannot enforce, then the bare names that no pack leads, and the names of first-party packs whose own registration goes through the
 	// contributed-step and contributed-activity helpers (a pack is listed here exactly as the two words are, because the core cannot reserve its word): a protocol pack and the compliance pack.
@@ -85,6 +85,23 @@ public partial class ReservedNameDriftTests
 		("Activity", "RestConf/Post"),
 		("Activity", "RestConf/Delete"),
 		("Activity", "RestConf/GetCapabilities"),
+		("Step", "NetConf/GetCapabilities"),
+		("Step", "NetConf/Get"),
+		("Step", "NetConf/GetConfig"),
+		("Step", "NetConf/ApplyChange"),
+		("Step", "NetConf/ApplyConfirmed"),
+		("Step", "NetConf/ConfirmCommit"),
+		("Step", "NetConf/DiscardChanges"),
+		("Step", "NetConf/CancelCommit"),
+		("Activity", "NetConf/GetCapabilities"),
+		("Activity", "NetConf/Get"),
+		("Activity", "NetConf/GetConfig"),
+		("Activity", "NetConf/ApplyChange"),
+		("Activity", "NetConf/ApplyConfirmed"),
+		("Activity", "NetConf/ConfirmCommit"),
+		("Activity", "NetConf/CancelCommit"),
+		("Activity", "NetConf/DiscardChanges"),
+		("Orchestration", "NetConf/ApplyWithVerification"),
 		("Step", "ManagementCompliance/ListDevices"),
 		("Step", "ManagementCompliance/ReadBaseline"),
 		("Step", "ManagementCompliance/Scan"),

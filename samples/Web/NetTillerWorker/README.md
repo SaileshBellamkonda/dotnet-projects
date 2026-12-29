@@ -37,6 +37,7 @@ client so you can watch them run. It is the workflow-engine counterpart of
 |---|---|
 | `Program.cs` | storage, the two credential domains (one `AddNetTillerSteps` call each, options bound and validated, and one `UseSshProtocol` call each for the SSH transport), the drivers (`AddDefaultDrivers`) and template packs (`AddDefaultTemplates`), the `linux` running-configuration command, `GracefulStopTimeout` set above `StepTimeout`, the driver |
 | `RestConf` switch in `Program.cs` | `Sample:RestConf:Enabled` (off) adds `UseRestConfProtocol("NetTiller:RestConf")` and `AddNetTillerRestConfSteps()`; see the section below |
+| `NetConf` switch in `Program.cs` | `Sample:NetConf:Enabled` (off) adds `UseNetConfProtocol("NetTiller:NetConf")`, `AddNetTillerNetConfSteps()`; see the section below |
 | `appsettings.json` | placeholders only (`CHANGE_ME…`); options for both domains under `NetTiller` and `NetTiller:Lab`, their SSH options (host key pins) under `NetTiller:Ssh` and `NetTiller:Lab:Ssh`; the `WorkflowWorker` section (`BaseAddress`, `HubName`, `ApiKey`) |
 | `inventory.json` | the static inventory: names, hosts, device types, `ServiceKey`, site, role, tags (documentation addresses `192.0.2.x`) |
 | `Scenarios.cs` | the workflow inputs (O2, O3, O4, O6) for the `linux` driver |
@@ -112,6 +113,28 @@ dotnet run --project samples/Web/NetTillerWorker -- \
 - **No scenario** of this sample contacts a RESTCONF device, because it has none. The registration was checked by starting the host with the
   switch off, with it on and the placeholder (refused with an options validation error naming `Tls.ServerCertificatePins`), and with it on and a
   valid pin (starts). The steps themselves are described in the RESTCONF chapter of the guide.
+
+### NETCONF steps (off by default)
+
+With `Sample:NetConf:Enabled` unset or `false` (the same key as in `samples/Web/NetTiller`), `Program.cs` registers nothing of
+NETCONF. Set it to `true` and the default credential domain also selects NETCONF over TLS, with its options in
+`NetTiller:NetConf`, and the worker registers the NETCONF steps with `AddNetTillerNetConfSteps()`. The
+`lab` domain has none. A workflow names a NETCONF device with the device type `endpoint_only`.
+
+```bash
+  --Sample:NetConf:Enabled=true \
+  --NetTiller:NetConf:Tls:TrustMode=PinnedOnly \
+  --NetTiller:NetConf:Tls:ServerCertificatePins:0=<pin>
+```
+
+- **A client certificate is needed** to reach a device, and this sample supplies none: add an `IDeviceCredentialProvider` that
+  returns the certificate and key, or set `Tls.ClientCertificateSelector`. The user name and password of the `NetTiller`
+  section are not sent over NETCONF, and a call that would use them is refused.
+- **No write is gated.** The sample registers no command policy, approval hook or session write gate for NETCONF, so the write
+  steps of a workflow write whatever their request says once the switch is on. Add a gate (`NetConfChangeControl` of
+  `samples/Web/NetTiller` is an example) before that matters.
+- **No scenario** of this sample contacts a NETCONF device, because it has none. The registration was checked by starting the host with the
+  switch on: it builds its services and then stops at a workflow store that was not there.
 
 ## Configuration
 
