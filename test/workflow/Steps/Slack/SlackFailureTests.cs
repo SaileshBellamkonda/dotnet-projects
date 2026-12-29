@@ -133,6 +133,29 @@ public sealed class SlackFailureTests
 		Assert.InRange(failure.Message.Length, 1, SlackLimits.MAX_TEXT_LENGTH * 2);
 	}
 
+	[Theory]
+	[InlineData(" ", SlackReplies.UPDATED_TIMESTAMP)]
+	[InlineData(SlackReplies.CHANNEL, "")]
+	public async Task AnUpdateWithoutItsMessage_SendsNothing(string channel, string timestamp)
+	{
+		using SlackStepsHost host = new(SlackReplies.UPDATED);
+
+		await Assert.ThrowsAsync<StepFailureException>(
+			() => host.UpdateAsync(new SlackUpdateMessageRequestV1(SlackStepsHost.CONNECTION, channel, timestamp, "text"))).ConfigureAwait(true);
+
+		Assert.Empty(host.Sent);
+	}
+
+	[Fact]
+	public async Task ASearchWithoutAnAddress_SendsNothing()
+	{
+		using SlackStepsHost host = new(SlackReplies.User());
+
+		await Assert.ThrowsAsync<StepFailureException>(() => host.FindAsync(" ")).ConfigureAwait(true);
+
+		Assert.Empty(host.Sent);
+	}
+
 	private static void AssertNoDelay(StepFailureException failure)
 		=> Assert.False(failure.FailureDetails?.Properties?.ContainsKey(WorkflowFailureProperties.RETRY_AFTER_SECONDS) == true);
 }

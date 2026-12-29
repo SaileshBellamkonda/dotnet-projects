@@ -55,6 +55,7 @@ public static class WorkflowStepsSlackWorkerBuilderExtensions
 			provider.GetRequiredService<IConnectionSource>(),
 			provider.GetRequiredService<IConnectionHttpClientProvider>(),
 			provider.GetRequiredService<IConnectionRedactor>(),
+			provider.GetService<TimeProvider>() ?? TimeProvider.System,
 			provider.GetService<ILogger<SlackSteps>>(),
 			provider.GetService<IMeterFactory>()));
 

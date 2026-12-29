@@ -8,7 +8,8 @@ namespace GoldBull.Workflow.Steps.Slack;
 /// <summary>Workflow steps that work with Slack through named connections of type <c>slack</c>.</summary>
 /// <remarks>
 /// A write is sent again only when Slack refuses it for its rate. A refusal that the step cannot wait out fails the step with the delay in
-/// <see cref="WorkflowFailureProperties.RETRY_AFTER_SECONDS"/>.
+/// <see cref="WorkflowFailureProperties.RETRY_AFTER_SECONDS"/>. A repeated step run posts its message again. The text of a message is escaped, so
+/// that workflow data in it mentions nobody; blocks are sent as they are.
 /// </remarks>
 public interface ISlackSteps
 {

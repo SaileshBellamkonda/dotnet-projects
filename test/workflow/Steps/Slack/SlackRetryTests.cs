@@ -7,6 +7,8 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Http.Headers;
 
+using GoldBull.Workflow.Steps.Slack.Internal;
+
 namespace GoldBull.Workflow.Steps.Slack;
 
 /// <summary>
@@ -65,6 +67,7 @@ public sealed class SlackRetryTests
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(host.PostAsync).ConfigureAwait(true);
 
+		Assert.Contains("missing_scope", failure.Message, StringComparison.Ordinal);
 		Assert.False(failure.FailureDetails?.Properties?.ContainsKey(WorkflowFailureProperties.RETRY_AFTER_SECONDS) == true);
 		Assert.Single(server.Requests);
 	}
@@ -122,5 +125,27 @@ public sealed class SlackRetryTests
 		{
 			Assert.Equal(TimeSpan.FromSeconds(30), delay);
 		}
+	}
+
+	[Theory]
+	[InlineData(90, 90)]
+	[InlineData(-90, 0)]
+	public void TheRateLimitParser_CountsADateFromNow(int secondsAhead, int expected)
+	{
+		using HttpResponseMessage response = new(HttpStatusCode.TooManyRequests);
+		response.Headers.RetryAfter = new RetryConditionHeaderValue(DateTimeOffset.UnixEpoch.AddSeconds(secondsAhead));
+
+		Assert.True(new SlackRateLimitHintParser().TryGetRetryDelay(response, DateTimeOffset.UnixEpoch, out TimeSpan delay));
+
+		Assert.Equal(TimeSpan.FromSeconds(expected), delay);
+	}
+
+	// Without the header there is no delay to hand on.
+	[Fact]
+	public void TheRateLimitParser_ReadsNoDelayWithoutTheHeader()
+	{
+		using HttpResponseMessage response = new(HttpStatusCode.TooManyRequests);
+
+		Assert.False(new SlackRateLimitHintParser().TryGetRetryDelay(response, DateTimeOffset.UnixEpoch, out _));
 	}
 }

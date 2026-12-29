@@ -43,7 +43,8 @@ public sealed class SlackRedactionTests
 
 		SlackPostMessageResultV1 result = await host.PostAsync().ConfigureAwait(true);
 
-		Assert.Equal(new SlackPostMessageResultV1(REDACTED, REDACTED), result);
+		Assert.Equal(REDACTED, result.Channel);
+		Assert.Equal(REDACTED, result.Timestamp);
 		AssertNotLogged(host);
 	}
 

@@ -55,7 +55,8 @@ public sealed class SlackRequestTests
 		SentRequest sent = Assert.Single(host.Sent);
 		Assert.Equal(HttpMethod.Post, sent.Method);
 		Assert.Equal(SlackStepsHost.BASE_ADDRESS + "chat.update", sent.Address.AbsoluteUri);
-		AssertBody("""{"channel":"C123ABC456","ts":"1401383885.000061","text":"Build failed"}""", sent.Body);
+		// chat.update reads names in the text as mentions unless it is told not to, unlike chat.postMessage.
+		AssertBody("""{"channel":"C123ABC456","ts":"1401383885.000061","text":"Build failed","parse":"none"}""", sent.Body);
 		Assert.Equal(SlackReplies.CHANNEL, result.Channel);
 		Assert.Equal(SlackReplies.UPDATED_TIMESTAMP, result.Timestamp);
 	}
@@ -94,7 +95,11 @@ public sealed class SlackRequestTests
 		Assert.Equal(SlackStepsHost.BASE_ADDRESS + "users.lookupByEmail", sent.Address.GetLeftPart(UriPartial.Path));
 		Assert.Null(sent.Body);
 		Assert.Equal(ConnectionRetryMode.Default, sent.RetryMode);
-		Assert.Equal(new SlackFindUserResultV1("W012A3CDE", "T012AB3C4", "spengler", IsBot: false, IsDeleted: false), result);
+		Assert.Equal("W012A3CDE", result.UserId);
+		Assert.Equal("T012AB3C4", result.TeamId);
+		Assert.Equal("spengler", result.Name);
+		Assert.False(result.IsBot);
+		Assert.False(result.IsDeleted);
 	}
 
 	// Unescaped, '+' reads as a space and '&' starts another parameter.
@@ -123,6 +128,55 @@ public sealed class SlackRequestTests
 
 		Assert.Equal(["Slack/PostMessage", "Slack/UpdateMessage", "Slack/FindUser"], host.ClientSteps);
 	}
+
+	// The three characters that Slack's formatting guide names as control characters. An entity in the data stays what was written.
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task TheText_IsEscapedSoThatItMentionsAndLinksNothing(bool update)
+	{
+		const string TEXT = "<!channel> <@U012AB3CD> see <https://example.com|here> & &lt;done&gt;";
+		using SlackStepsHost host = new(update ? SlackReplies.UPDATED : SlackReplies.POSTED);
+
+		if (update)
+		{
+			await host.UpdateAsync(
+				new SlackUpdateMessageRequestV1(SlackStepsHost.CONNECTION, SlackReplies.CHANNEL, SlackReplies.UPDATED_TIMESTAMP, TEXT)).ConfigureAwait(true);
+		}
+		else
+		{
+			await host.PostAsync(new SlackPostMessageRequestV1(SlackStepsHost.CONNECTION, SlackReplies.CHANNEL, TEXT)).ConfigureAwait(true);
+		}
+
+		Assert.Equal(
+			"&lt;!channel&gt; &lt;@U012AB3CD&gt; see &lt;https://example.com|here&gt; &amp; &amp;lt;done&amp;gt;",
+			SentBody(host)["text"]?.GetValue<string>());
+	}
+
+	// The author of a workflow writes the blocks, mentions included.
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task TheBlocks_AreSentAsTheyAre(bool update)
+	{
+		const string BLOCKS = """[{"type":"section","text":{"type":"mrkdwn","text":"<@U012AB3CD> & <https://example.com|here>"}}]""";
+		using SlackStepsHost host = new(update ? SlackReplies.UPDATED : SlackReplies.POSTED);
+		JsonArray blocks = (JsonArray)JsonNode.Parse(BLOCKS)!;
+
+		if (update)
+		{
+			await host.UpdateAsync(new SlackUpdateMessageRequestV1(
+				SlackStepsHost.CONNECTION, SlackReplies.CHANNEL, SlackReplies.UPDATED_TIMESTAMP, "fallback", blocks)).ConfigureAwait(true);
+		}
+		else
+		{
+			await host.PostAsync(new SlackPostMessageRequestV1(SlackStepsHost.CONNECTION, SlackReplies.CHANNEL, "fallback", blocks)).ConfigureAwait(true);
+		}
+
+		Assert.True(JsonNode.DeepEquals(JsonNode.Parse(BLOCKS), SentBody(host)["blocks"]));
+	}
+
+	private static JsonNode SentBody(SlackStepsHost host) => JsonNode.Parse(Assert.Single(host.Sent).Body!)!;
 
 	private static void AssertBody(string expected, string? body)
 	{

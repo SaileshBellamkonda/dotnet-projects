@@ -47,3 +47,12 @@ Without `AllowedSteps`, only the Slack steps may use a connection of this type. 
 | `Slack/PostMessage` | Posts a message to a channel. |
 | `Slack/UpdateMessage` | Changes a message that was posted before. |
 | `Slack/FindUser` | Finds a user by e-mail address. |
+
+## Behavior
+
+- `&`, `<` and `>` in the text of a message are escaped, so it holds no mention and no labelled link. Slack still formats
+  `*bold*` and the like and links a plain address. Blocks are sent as they are: do not put data you do not trust into them.
+- A write is sent again only when Slack refuses it for its rate. A delay that the step cannot wait out fails the step with
+  the failure property `retryAfterSeconds`.
+- A repeated step run posts its message again.
+- A secret of the connection that Slack sends back is written as `[redacted]`.
