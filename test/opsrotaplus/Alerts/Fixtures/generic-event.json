@@ -1,0 +1,9 @@
+{
+  "id": "backup-nightly-42",
+  "state": "Open",
+  "tags": { "service": "backup", "severity": "P1", "attempt": 3, "nested": { "x": 1 } },
+  "ticket": "REQ-100",
+  "details": { "summary": "Backup failed", "log": "see server" },
+  "raised": "2026-03-03T01:02:03Z",
+  "link": "https://backup.example/jobs/42"
+}

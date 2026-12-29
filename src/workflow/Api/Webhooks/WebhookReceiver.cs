@@ -167,7 +167,7 @@ internal sealed partial class WebhookReceiver
 		try
 		{
 			// A repeated name would leave the workflow and the expressions to pick different values.
-			json = JsonNode.Parse(body, documentOptions: new JsonDocumentOptions { AllowDuplicateProperties = false, MaxDepth = MAX_BODY_DEPTH });
+			json = JsonNode.Parse(WebhookLoneSurrogates.Replace(body), documentOptions: new JsonDocumentOptions { AllowDuplicateProperties = false, MaxDepth = MAX_BODY_DEPTH });
 			return true;
 		}
 		catch (JsonException)

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	OpsRotaPlus.Alerts.Tests
+	Tests of the alert parsers, routing and alert data.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\opsrotaplus\Alerts\OpsRotaPlus.Alerts.csproj" />
+	</ItemGroup>
+
+	<!-- Invented payloads that follow the documented envelopes of the senders. -->
+	<ItemGroup>
+		<None Include="Fixtures\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>

@@ -721,6 +721,9 @@ jobs:
             test/samples/DTFx/Agents/Test/Agent.DTFx.Test.Tests.csproj
           )
           opsrotaplus_projects=(
+            test/apps/OpsRotaPlus/Server/Apps.OpsRotaPlus.Server.Tests.csproj
+            test/opsrotaplus/Alerts/OpsRotaPlus.Alerts.Tests.csproj
+            test/opsrotaplus/Api/OpsRotaPlus.Api.Tests.csproj
             test/opsrotaplus/Notifications/AzureNotificationHubs/OpsRotaPlus.Notifications.AzureNotificationHubs.Tests.csproj
             test/opsrotaplus/Notifications/Gmail/OpsRotaPlus.Notifications.Gmail.Tests.csproj
             test/opsrotaplus/Notifications/Outlook/OpsRotaPlus.Notifications.Outlook.Tests.csproj
@@ -1934,6 +1937,29 @@ jobs:
           project: test/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.Tests.csproj
           name: opsrotaplus-notifications-webhook
           coverage: true
+
+      - name: OpsRotaPlus.Alerts.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/opsrotaplus/Alerts/OpsRotaPlus.Alerts.Tests.csproj
+          name: opsrotaplus-alerts
+          coverage: true
+
+      - name: OpsRotaPlus.Api.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/opsrotaplus/Api/OpsRotaPlus.Api.Tests.csproj
+          name: opsrotaplus-api
+          coverage: true
+
+      - name: Apps.OpsRotaPlus.Server.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/apps/OpsRotaPlus/Server/Apps.OpsRotaPlus.Server.Tests.csproj
+          name: apps-opsrotaplus-server
 
       - name: OpsRotaPlus.Workflow.Tests
         if: ${{ !cancelled() }}

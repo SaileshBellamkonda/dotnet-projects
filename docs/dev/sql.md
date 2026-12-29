@@ -78,8 +78,9 @@ schedule exceptions.
 
 **The rota store records no row access.** `OpsRotaPlus.PostgreSQL` reads its tables with direct statements, the name,
 e-mail address and phone number of `core.users` included, so none of those reads reaches
-`core.sp_record_row_access_set`. Nor can a caller name an end user in the audit columns: the store sets no `app.user`
-and takes its own connection for each call, so `created_by` and `updated_by` hold the actor of the connection.
+`core.sp_record_row_access_set`. A caller names an end user in the audit columns with an `OpsRotaPlusAuditActor` scope:
+inside one the store runs each statement in a transaction that sets `app.user` for that transaction only. Without a scope
+`created_by` and `updated_by` hold the actor of the connection.
 
 ## Parameters in C# Statements
 

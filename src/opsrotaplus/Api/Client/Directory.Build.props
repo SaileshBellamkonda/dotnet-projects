@@ -1,0 +1,15 @@
+<!--
+	src/opsrotaplus/Api/Client/Directory.Build.props
+	Project-level MSBuild configuration.
+
+	Purpose: sets the name the root namespace is derived from; the product folder above pins every project to OpsRotaPlus.
+	Import Logic: imports the parent Directory.Build.props chain first.
+-->
+<Project>
+	<!-- Import the parent Directory.Build.props chain for shared/global settings -->
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>OpsRotaPlus.Api.Client</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>

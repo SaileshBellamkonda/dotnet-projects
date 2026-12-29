@@ -15,6 +15,9 @@
     <Project Path="src/apps/Cli/Ssh/Apps.Cli.Ssh.csproj" />
     <Project Path="src/apps/Cli/TextExtract/Apps.Cli.TextExtract.csproj" />
   </Folder>
+  <Folder Name="/src/apps/OpsRotaPlus/">
+    <Project Path="src/apps/OpsRotaPlus/Server/Apps.OpsRotaPlus.Server.csproj" />
+  </Folder>
   <Folder Name="/src/apps/Workflow/">
     <Project Path="src/apps/Workflow/Server/Apps.Workflow.Server.csproj" />
     <Project Path="src/apps/Workflow/Wasm/Apps.Workflow.Wasm.csproj" />
@@ -196,6 +199,9 @@
   </Folder>
   <Folder Name="/src/opsrotaplus/">
     <Project Path="src/opsrotaplus/Abstractions/OpsRotaPlus.Abstractions.csproj" />
+    <Project Path="src/opsrotaplus/Alerts/OpsRotaPlus.Alerts.csproj" />
+    <Project Path="src/opsrotaplus/Api/OpsRotaPlus.Api.csproj" />
+    <Project Path="src/opsrotaplus/Api/Client/OpsRotaPlus.Api.Client.csproj" />
     <Project Path="src/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.csproj" />
   </Folder>
   <Folder Name="/src/opsrotaplus/Workflow/">
@@ -340,6 +346,9 @@
     <Project Path="test/apps/Cli/Ssh/Apps.Cli.Ssh.Tests.csproj" />
     <Project Path="test/apps/Cli/TextExtract/Apps.Cli.TextExtract.Tests.csproj" />
   </Folder>
+  <Folder Name="/test/apps/OpsRotaPlus/">
+    <Project Path="test/apps/OpsRotaPlus/Server/Apps.OpsRotaPlus.Server.Tests.csproj" />
+  </Folder>
   <Folder Name="/test/apps/Workflow/">
     <Project Path="test/apps/Workflow/Server/Apps.Workflow.Server.Tests.csproj" />
     <Project Path="test/apps/Workflow/Server/Selenium/Apps.Workflow.Server.Selenium.Tests.csproj" />
@@ -477,6 +486,8 @@
     <Project Path="test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj" />
   </Folder>
   <Folder Name="/test/opsrotaplus/">
+    <Project Path="test/opsrotaplus/Alerts/OpsRotaPlus.Alerts.Tests.csproj" />
+    <Project Path="test/opsrotaplus/Api/OpsRotaPlus.Api.Tests.csproj" />
     <Project Path="test/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.Tests.csproj" />
   </Folder>
   <Folder Name="/test/opsrotaplus/Notifications/">

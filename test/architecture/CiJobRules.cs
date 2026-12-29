@@ -68,6 +68,7 @@ internal static class CiJobRules
 		("test/architecture/", "test-architecture"),
 		("test/foundation/", "test-foundation"),
 		("test/apps/Cli/", "test-foundation"),
+		("test/apps/OpsRotaPlus/", "test-opsrotaplus"),
 		("test/apps/Workflow/", "test-workflow"),
 		("test/workflow/Api/", "test-workflow-api"),
 		("test/workflow/Store/Http/", "test-workflow-api"),

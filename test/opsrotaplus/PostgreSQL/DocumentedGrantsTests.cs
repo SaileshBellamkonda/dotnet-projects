@@ -35,7 +35,8 @@ public sealed class DocumentedGrantsTests(OpsRotaPlusPostgreSqlContainerFixture 
 		"GRANT SELECT, INSERT, UPDATE, DELETE ON opsrotaplus.assignment_groups, opsrotaplus.shift_roster, opsrotaplus.escalation_matrix, opsrotaplus.automation_rules TO app_role",
 		"GRANT SELECT, INSERT, UPDATE ON opsrotaplus.alerts, opsrotaplus.notifications TO app_role",
 		"GRANT SELECT, INSERT ON opsrotaplus.alert_automations TO app_role",
-		"GRANT INSERT ON opsrotaplus.alert_events TO app_role",
+		"GRANT SELECT, INSERT ON opsrotaplus.alert_events TO app_role",
+		"GRANT SELECT, INSERT, UPDATE ON opsrotaplus.ack_tokens TO app_role",
 		"GRANT SELECT, INSERT, UPDATE, DELETE ON opsrotaplus.sla_targets TO app_role",
 		"GRANT EXECUTE ON PROCEDURE opsrotaplus.sp_assign_alert(UUID, UUID, INTEGER, UUID) TO app_role",
 	];
@@ -60,6 +61,7 @@ public sealed class DocumentedGrantsTests(OpsRotaPlusPostgreSqlContainerFixture 
 				await UseRotaAsync(store, cancellationToken).ConfigureAwait(true);
 				await UseAutomationRulesAsync(store, cancellationToken).ConfigureAwait(true);
 				await UseAlertsAsync(store, provider.GetRequiredService<IOpsRotaPlusAlertStore>(), cancellationToken).ConfigureAwait(true);
+				await UseIntakeAndTokensAsync(store, provider, cancellationToken).ConfigureAwait(true);
 				await UseSlaTargetsAsync(store, provider.GetRequiredService<IOpsRotaPlusSlaStore>(), cancellationToken).ConfigureAwait(true);
 			}
 		}
@@ -229,6 +231,31 @@ public sealed class DocumentedGrantsTests(OpsRotaPlusPostgreSqlContainerFixture 
 		await alerts.AppendEventAsync(new AlertEvent { AlertId = id, RunNumber = 3, Kind = AlertEventKind.Notified }, cancellationToken).ConfigureAwait(false);
 		Assert.NotNull(await alerts.GetAsync(id, cancellationToken).ConfigureAwait(false));
 		_ = await alerts.ResolveAsync(id, new AlertActor { Name = "grants" }, cancellationToken).ConfigureAwait(false);
+	}
+
+	// Every member of the intake, query and token contracts, with an audit actor as the API sets one.
+	private static async Task UseIntakeAndTokensAsync(IOpsRotaPlusDataOperations store, ServiceProvider provider, CancellationToken cancellationToken)
+	{
+		using IDisposable actor = OpsRotaPlusAuditActor.Begin("grants");
+		string unique = $"grants-{Guid.NewGuid():N}";
+		Guid groupId = await store.CreateAssignmentGroupAsync(new AssignmentGroupCreateRequest { GroupId = unique, GroupName = unique }, cancellationToken).ConfigureAwait(false);
+		Guid id = (await provider.GetRequiredService<IOpsRotaPlusAlertStore>()
+			.CreateOrGetAsync(new AlertOpenRequest { AssignmentGroupId = groupId, DedupKey = unique }, AlertSeverity.Low, cancellationToken).ConfigureAwait(false)).Alert.Id;
+
+		IOpsRotaPlusAlertIntakeStore intake = provider.GetRequiredService<IOpsRotaPlusAlertIntakeStore>();
+		Assert.NotNull(await intake.FindOpenAsync(unique, cancellationToken).ConfigureAwait(false));
+		Assert.Null(await intake.FindLastResolvedAsync(unique, cancellationToken).ConfigureAwait(false));
+		Assert.True(await intake.UpdateDataAsync(id, new JsonObject(), new JsonObject { ["a"] = 1 }, cancellationToken).ConfigureAwait(false));
+
+		IOpsRotaPlusAlertQueries queries = provider.GetRequiredService<IOpsRotaPlusAlertQueries>();
+		Assert.Single((await queries.ListAsync(new AlertQuery { AssignmentGroupId = groupId }, cancellationToken).ConfigureAwait(false)).Alerts);
+		Assert.NotNull(await queries.GetDetailsAsync(id, cancellationToken).ConfigureAwait(false));
+
+		IOpsRotaPlusAcknowledgeTokenStore tokens = provider.GetRequiredService<IOpsRotaPlusAcknowledgeTokenStore>();
+		byte[] hash = System.Security.Cryptography.SHA256.HashData(Guid.NewGuid().ToByteArray());
+		await tokens.CreateAsync(new AcknowledgeTokenCreateRequest { TokenHash = hash, AlertId = id, UserId = Guid.NewGuid(), ExpiresAt = DateTime.UtcNow.AddHours(1) }, cancellationToken).ConfigureAwait(false);
+		Assert.NotNull(await tokens.FindAsync(hash, cancellationToken).ConfigureAwait(false));
+		Assert.NotNull(await tokens.ConsumeAsync(hash, cancellationToken).ConfigureAwait(false));
 	}
 
 	private static async Task UseSlaTargetsAsync(IOpsRotaPlusDataOperations store, IOpsRotaPlusSlaStore targets, CancellationToken cancellationToken)

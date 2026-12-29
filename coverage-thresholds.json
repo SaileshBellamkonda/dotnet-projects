@@ -8,6 +8,7 @@
     "*.Designer.cs"
   ],
   "ignoredPackages": [
+    "GoldBull.Apps.OpsRotaPlus.Server",
     "GoldBull.Apps.Workflow.Server",
     "GoldBull.Apps.Workflow.Wasm",
     "GoldBull.ContainerLab.Testing",
@@ -1290,6 +1291,64 @@
         }
       }
     },
+    "GoldBull.OpsRotaPlus.Alerts": {
+      "root": "src/opsrotaplus/Alerts",
+      "feeds": [
+        "opsrotaplus-alerts"
+      ],
+      "line": 98.3,
+      "branch": 99.2,
+      "folders": {
+        "(root)": {
+          "line": 97.1,
+          "branch": 100.0
+        },
+        "Internal": {
+          "line": 100.0,
+          "branch": 98.5
+        }
+      }
+    },
+    "GoldBull.OpsRotaPlus.Api": {
+      "root": "src/opsrotaplus/Api",
+      "feeds": [
+        "opsrotaplus-api"
+      ],
+      "line": 83.6,
+      "branch": 80.3,
+      "folders": {
+        "(root)": {
+          "line": 94.9,
+          "branch": 82.3
+        },
+        "Endpoints": {
+          "line": 85.6,
+          "branch": 78.0
+        },
+        "Internal": {
+          "line": 74.4,
+          "branch": 86.8
+        },
+        "Security": {
+          "line": 99.0,
+          "branch": 99.0
+        }
+      }
+    },
+    "GoldBull.OpsRotaPlus.Api.Client": {
+      "root": "src/opsrotaplus/Api/Client",
+      "feeds": [
+        "opsrotaplus-api"
+      ],
+      "line": 95.2,
+      "branch": 49.0,
+      "folders": {
+        "(root)": {
+          "line": 95.2,
+          "branch": 49.0
+        }
+      }
+    },
     "GoldBull.OpsRotaPlus.Notifications.AzureNotificationHubs": {
       "root": "src/opsrotaplus/Notifications/AzureNotificationHubs",
       "feeds": [
@@ -1473,6 +1532,10 @@
         "Escalation": {
           "line": 96.9,
           "branch": 94.8
+        },
+        "Intake": {
+          "line": 93.5,
+          "branch": 93.0
         },
         "Internal": {
           "line": 95.9,

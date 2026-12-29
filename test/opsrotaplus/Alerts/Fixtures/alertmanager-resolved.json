@@ -1,0 +1,22 @@
+{
+  "version": "4",
+  "groupKey": "{}:{alertname=\"DiskFull\"}",
+  "truncatedAlerts": 0,
+  "status": "resolved",
+  "receiver": "oncall",
+  "groupLabels": { "alertname": "DiskFull" },
+  "commonLabels": { "alertname": "DiskFull", "team": "db" },
+  "commonAnnotations": {},
+  "externalURL": "http://alertmanager.example:9093",
+  "alerts": [
+    {
+      "status": "resolved",
+      "labels": { "alertname": "DiskFull", "team": "db", "instance": "db1:9100" },
+      "annotations": {},
+      "startsAt": "2026-03-01T10:00:00.123456789Z",
+      "endsAt": "2026-03-01T11:00:00Z",
+      "generatorURL": "https://prometheus.example/graph",
+      "fingerprint": "1111111111111111"
+    }
+  ]
+}

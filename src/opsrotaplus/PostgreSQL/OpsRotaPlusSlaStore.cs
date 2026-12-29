@@ -189,8 +189,6 @@ internal sealed class OpsRotaPlusSlaStore : IOpsRotaPlusSlaStore
 			failureMessage,
 			cancellationToken);
 
-	[SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities",
-		Justification = "Every caller passes a literal statement of this class; values travel as parameters.")]
 	private async Task<TResult> ExecuteAsync<TResult>(
 		string sql,
 		Action<NpgsqlParameterCollection> bind,
@@ -198,25 +196,18 @@ internal sealed class OpsRotaPlusSlaStore : IOpsRotaPlusSlaStore
 		string failureMessage,
 		CancellationToken cancellationToken)
 	{
-		cancellationToken.ThrowIfCancellationRequested();
-
-		NpgsqlCommand command = DataSource.CreateCommand(sql);
-		await using (command.ConfigureAwait(false))
+		try
 		{
-			bind(command.Parameters);
-			try
-			{
-				return await run(command).ConfigureAwait(false);
-			}
-			catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation && ex.ConstraintName == ACTIVE_TARGET_INDEX)
-			{
-				throw new InvalidOperationException("The group already has an active SLA target for the severity.", ex);
-			}
-			catch (Exception ex)
-			{
-				_logger?.LogException(failureMessage, ex);
-				throw;
-			}
+			return await OpsRotaPlusCommands.ExecuteAsync(DataSource, sql, bind, run, cancellationToken).ConfigureAwait(false);
+		}
+		catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation && ex.ConstraintName == ACTIVE_TARGET_INDEX)
+		{
+			throw new InvalidOperationException("The group already has an active SLA target for the severity.", ex);
+		}
+		catch (Exception ex)
+		{
+			_logger?.LogException(failureMessage, ex);
+			throw;
 		}
 	}
 }

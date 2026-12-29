@@ -4,9 +4,10 @@ OpsRotaPlus is the data and notification layer of an on-call rota: users and gro
 rosters, escalation matrices, automation rules, a PostgreSQL store for them, and adapters that alert people by email,
 SMS, phone call, push, Slack, Teams or webhook.
 
-It is not a running service. There is no REST API and there are no screens. Your application can decide who to alert and
-when, and use these packages to look that up and to send it, or hand alerts to the
-[escalation workflow](escalation.md), which runs on your own Workflow engine worker.
+There are no screens. Your application can decide who to alert and when, and use these packages to look that up and to
+send it, or hand alerts to the [escalation workflow](escalation.md), which runs on your own Workflow engine worker. The
+[on-call service](service.md) is a runnable host that takes [alerts from monitoring systems](alert-sources.md), pages
+people and serves a REST API.
 
 ## Packages
 
@@ -18,6 +19,9 @@ when, and use these packages to look that up and to send it, or hand alerts to t
 | `GoldBull.OpsRotaPlus.PostgreSQL` | `IOpsRotaPlusDataOperations` over PostgreSQL. Carries the schema scripts. Namespace `GoldBull.OpsRotaPlus.Store`. |
 | `GoldBull.OpsRotaPlus.Workflow.Abstractions` | The [workflow step contracts](#workflow-step-contracts). Namespace `GoldBull.OpsRotaPlus.Workflow`. |
 | `GoldBull.OpsRotaPlus.Workflow` | Those steps, the [escalation workflow](escalation.md) and the alert service. Namespace `GoldBull.OpsRotaPlus.Workflow`. |
+| `GoldBull.OpsRotaPlus.Alerts` | Reads, routes and groups the payloads of [monitoring systems](alert-sources.md). |
+| `GoldBull.OpsRotaPlus.Api` | The [REST API](alert-sources.md#calling-the-api) as a library for your own host. |
+| `GoldBull.OpsRotaPlus.Api.Client` | A typed client of that API. |
 | `GoldBull.OpsRotaPlus.Notifications.Smtp` | Email through an SMTP server. |
 | `GoldBull.OpsRotaPlus.Notifications.Gmail` | Email from a Google Workspace mailbox through the Gmail API. |
 | `GoldBull.OpsRotaPlus.Notifications.Outlook` | Email from a Microsoft 365 mailbox through Microsoft Graph. |
@@ -169,6 +173,9 @@ refused.
   group leaves the escalation entries that target it. An assignment group cannot be deleted while a shift, an
   escalation entry, an alert or an SLA target refers to it. Deactivate instead of deleting to keep history consistent.
 - Database errors, such as a broken rule above, surface as Npgsql exceptions.
+- The audit columns name the database login, or the `app.user` or application name of the connection. To record a person
+  instead, write inside `using (OpsRotaPlusAuditActor.Begin(name))`. The scope covers every write of the PostgreSQL
+  stores in that flow, and no connection keeps the name afterwards.
 - `GetActiveAutomationRulesCachedAsync` caches the active rules for 30 minutes in the store instance. A rule created,
   updated, deactivated or deleted through the same instance clears the cache. Changes made by another process are seen
   only after the cache expires.
@@ -309,12 +316,16 @@ The store needs PostgreSQL 16 or later and the `core` scripts, then the `opsrota
 [grants the application role needs](../database-setup.md#routine-privileges) and the
 [data source](../database-setup.md#opsrotaplus-data-source).
 
-`AddOpsRotaPlusPostgreSQL` also registers `IOpsRotaPlusAlertStore` for alerts and `IOpsRotaPlusSlaStore` for SLA targets.
+`AddOpsRotaPlusPostgreSQL` also registers `IOpsRotaPlusAlertStore` for alerts, `IOpsRotaPlusSlaStore` for SLA targets,
+`IOpsRotaPlusAlertIntakeStore` to find and update the alert of a delivery, `IOpsRotaPlusAlertQueries` to list alerts and
+read their history, and `IOpsRotaPlusAcknowledgeTokenStore` for the hashed tokens of acknowledge links.
 
-**Upgrading.** Run
-[`opsrotaplus/00002-alerts.pgsql`](../database-setup.md#opsrotaplus-script-00002-alerts-and-sla-targets) before or with
-the package upgrade, then grant again: the store does not start on the older schema. During a rolling upgrade, an older
-process reads an on-call level as having no target.
+**Upgrading.** Run the `opsrotaplus` scripts above the version your database reports, in order, before or with the
+package upgrade, then grant again: the store does not start on an older schema.
+
+- [`opsrotaplus/00002-alerts.pgsql`](../database-setup.md#opsrotaplus-script-00002-alerts-and-sla-targets): during a
+  rolling upgrade, an older process reads an on-call level as having no target.
+- [`opsrotaplus/00003-acknowledge.pgsql`](../database-setup.md#opsrotaplus-script-00003-acknowledge-tokens).
 
 ## Limits
 
