@@ -1890,6 +1890,24 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.GitLab": {
+      "root": "src/workflow/Steps/GitLab",
+      "feeds": [
+        "workflow-steps-gitlab"
+      ],
+      "line": 0.0,
+      "branch": 0.0,
+      "folders": {
+        "(root)": {
+          "line": 0.0,
+          "branch": null
+        },
+        "Internal": {
+          "line": 0.0,
+          "branch": null
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Http": {
       "root": "src/workflow/Steps/Http",
       "feeds": [
