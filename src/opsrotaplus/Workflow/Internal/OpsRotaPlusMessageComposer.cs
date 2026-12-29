@@ -12,7 +12,8 @@ namespace GoldBull.OpsRotaPlus.Workflow.Internal;
 /// </summary>
 /// <remarks>
 /// The body starts with the subject, so it can be read on its own. Only e-mail, Slack, Teams and webhook messages quote
-/// the alert data, and only its first characters.
+/// the alert data, and only its first characters. In Slack and Teams messages the text of the alert is escaped, so that
+/// it makes no mention and no link under another name.
 /// </remarks>
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Created by dependency injection.")]
 internal sealed class OpsRotaPlusMessageComposer : IOpsRotaPlusMessageComposer
@@ -36,7 +37,7 @@ internal sealed class OpsRotaPlusMessageComposer : IOpsRotaPlusMessageComposer
 			_ => throw new ArgumentOutOfRangeException(nameof(purpose)),
 		};
 
-		string subject = Cut($"{headline} ({alert.Severity}): {OneLine(alert.DedupKey)}", AlertMessage.MaxSubjectLength);
+		string subject = Cut($"{headline} ({alert.Severity}): {Inert(channel, OneLine(alert.DedupKey))}", AlertMessage.MaxSubjectLength);
 
 		StringBuilder body = new(subject);
 		body.Append('\n').Append("Alert: ").Append(alert.Id);
@@ -53,13 +54,13 @@ internal sealed class OpsRotaPlusMessageComposer : IOpsRotaPlusMessageComposer
 
 		if (alert.TicketReference is { } reference)
 		{
-			body.Append('\n').Append("Ticket: ").Append(Cut(OneLine(reference), MAX_REFERENCE_LENGTH));
+			body.Append('\n').Append("Ticket: ").Append(Inert(channel, Cut(OneLine(reference), MAX_REFERENCE_LENGTH)));
 		}
 
 		// A text message is billed by its length, a call reads the body aloud and a push payload is small.
 		if (channel is NotificationType.Email or NotificationType.Slack or NotificationType.MicrosoftTeams or NotificationType.Webhook)
 		{
-			body.Append('\n').Append("Data: ").Append(Cut(alert.Data.ToJsonString(), MAX_DATA_LENGTH));
+			body.Append('\n').Append("Data: ").Append(Inert(channel, Cut(alert.Data.ToJsonString(), MAX_DATA_LENGTH)));
 		}
 
 		return Task.FromResult(new AlertMessage { Subject = subject, Body = Cut(body.ToString(), AlertMessage.MaxBodyLength) });
@@ -67,14 +68,28 @@ internal sealed class OpsRotaPlusMessageComposer : IOpsRotaPlusMessageComposer
 
 	private static string Time(DateTime time) => time.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture);
 
-	// Caller text with a line break could add headers to an e-mail subject.
+	// Caller text with a line break could add headers to an e-mail subject or fake a line, a direction mark shows an address
+	// backwards, and a voice call cannot speak what XML does not allow.
 	private static string OneLine(string value) => string.Create(value.Length, value, static (span, source) =>
 	{
 		for (int index = 0; index < source.Length; index++)
 		{
-			span[index] = char.IsControl(source[index]) ? ' ' : source[index];
+			char character = source[index];
+			span[index] = char.IsControl(character) || character is '\u2028' or '\u2029' or (>= '\u202A' and <= '\u202E')
+				or (>= '\u2066' and <= '\u2069') or '\uFFFE' or '\uFFFF'
+					? ' '
+					: character;
 		}
 	});
+
+	// Slack reads <...> as a mention or a link, and Teams also [name](address); an alert source must make neither.
+	private static string Inert(NotificationType channel, string value)
+		=> channel is NotificationType.Slack or NotificationType.MicrosoftTeams
+			? value.Replace("&", "&amp;", StringComparison.Ordinal)
+				.Replace("<", "&lt;", StringComparison.Ordinal)
+				.Replace(">", "&gt;", StringComparison.Ordinal)
+				.Replace("](", "] (", StringComparison.Ordinal)
+			: value;
 
 	private static string Cut(string value, int length)
 	{
