@@ -77,6 +77,12 @@ schedules (`DT007`); it counts without a lock on other creates, so concurrent on
 (`DT008`). The store maps the three to the
 schedule exceptions.
 
+**The rules of the connector routines.** `sp_publish_connector` refuses a name and version the hub holds (`DT009`), a
+hub that holds 500 versions and a publication that passes the steps or schema bytes it names (`DT010`); it counts under a
+lock on the hub row, so no two publishers pass a limit together. `sp_set_connector_status` moves a version from `Active`
+to `Retired` or `Blocked` and from `Retired` to `Blocked`, and refuses a move back (`DT011`). No routine changes the
+document of a stored version. The store maps the three to the connector exceptions.
+
 **The rota store records no row access.** `OpsRotaPlus.PostgreSQL` reads its tables with direct statements, the name,
 e-mail address and phone number of `core.users` included, so none of those reads reaches
 `core.sp_record_row_access_set`. A caller names an end user in the audit columns with an `OpsRotaPlusAuditActor` scope:
@@ -141,6 +147,8 @@ which the renewal sets itself.
   the access, one entry per execution read.
 - `workflow.workers` is not hot-path; it has the audit trigger, and `fn_list_workers` records the access.
 - `workflow.schedules` is not hot-path; `fn_get_schedule` and `fn_query_schedules` record the schedules they return.
+- `workflow.connector_definitions` is not hot-path and has the audit trigger; `fn_get_connector` and `fn_list_connectors`
+  record the versions they return.
 - `workflow.schedule_revision_floors` is not hot-path and has the audit trigger. It holds one number for each hub that
   has had a schedule deleted, no personal data, and no function returns it.
 - `workflow.hubs`, `workflow.api_keys`, `workflow.approvals` and `workflow.approval_notices` are not hot-path and have the
@@ -206,6 +214,10 @@ the schema touches, the order is:
   `sp_start_scheduled`) takes the `workflow.hubs` row `FOR KEY SHARE` before any instance row, and `sp_delete_hub` takes
   it `FOR UPDATE`, so that a deletion waits for the writers in flight. The writers take it through `sp_lock_hub`, which
   raises `DT003` when the row was there and is gone after the wait.
+- **A publication takes the hub row `FOR NO KEY UPDATE`.** `sp_publish_connector` counts what the hub holds, so
+  publishers of one hub have to take turns; the lock mode still lets the writers above pass with their `FOR KEY SHARE`,
+  and `sp_delete_hub` waits for it. It registers a hub that has no row, so that there is one to lock, raises `DT003` as
+  `sp_lock_hub` does, and locks no instance row. `sp_set_connector_status` holds one connector row only.
 - **A schedule row sits between the two.** `sp_complete_schedule_round` and `sp_start_scheduled` take the hub row, then
   their schedule row (a scheduled start `FOR SHARE`, so that starts pass each other), then every instance row of their
   starts and terminations in one pass. No routine takes a schedule row while it holds an
