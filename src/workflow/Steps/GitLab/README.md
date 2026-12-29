@@ -86,3 +86,8 @@ A step names a project by its id or by its path, such as `group/project`.
 - A write is sent again only when GitLab refuses it for its rate. A delay that the step cannot wait out fails the step
   with the failure property `retryAfterSeconds`.
 - A secret of the connection that GitLab sends back is written as `[redacted]`.
+
+## Guide
+
+[GitHub and GitLab steps](https://saileshbellamkonda.github.io/dotnet-projects/workflow/collaboration-source-control.html):
+least privilege connections, the steps and which calls may repeat.
