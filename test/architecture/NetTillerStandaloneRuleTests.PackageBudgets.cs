@@ -417,6 +417,62 @@ public partial class NetTillerStandaloneRuleTests
 		Assert.Empty(FindWithdrawnAotClaim(RESTCONF_PROTOCOL_NAME, silent));
 	}
 
+	/// <summary>
+	/// Verifies that the NETCONF protocol package references only <c>NetTiller.Core</c>, declares no <c>PackageReference</c> and does not withdraw the AOT claim that the root build file gives every project, so the trim and AOT
+	/// analyzers run over it. It must reference the core, or the rule would pass on a package that lost its only dependency.
+	/// </summary>
+	[Fact]
+	public void NetConfProtocolPackage_ShouldReferenceOnlyCoreNetTillerDeclareNoPackageAndKeepTheAotClaim()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode? netConf = graph.Find(NETCONF_PROTOCOL_NAME);
+		Assert.True(netConf is not null, $"{NETCONF_PROTOCOL_NAME} does not exist under src/");
+
+		// Act
+		List<string> violations =
+		[
+			.. NetTillerStandaloneRules.FindUnexpectedReferences(netConf, AllowedProtocolReferences),
+			.. NetTillerStandaloneRules.FindDeclaredPackageReferences([netConf], NetTillerStandaloneRules.LoadManifests(graph)),
+			.. FindWithdrawnAotClaim(netConf.Name, XDocument.Load(Path.Combine(graph.RepositoryRoot, netConf.RelativePath))),
+		];
+
+		// Assert
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The NETCONF package references or declares more than the weight budget allows", violations));
+	}
+
+	/// <summary>
+	/// Negative control for the NETCONF budget: a reference to the SSH protocol package, a missing core, a package and a project file that withdraws the AOT claim are each flagged, and the exact set with no package that keeps
+	/// the claim is not. NETCONF over SSH would reach the SSH package through the channel contracts of the core, never through a project reference.
+	/// </summary>
+	[Fact]
+	public void NetConfBudgetRule_ShouldFlagTheSshPackageAMissingCoreAnyPackageAndAWithdrawnAotClaim()
+	{
+		// Arrange
+		ProjectNode extra = Node(NETCONF_PROTOCOL_NAME, "NetTiller.Core", SSH_PROTOCOL_NAME);
+		ProjectNode missing = Node(NETCONF_PROTOCOL_NAME);
+		ProjectNode exact = Node(NETCONF_PROTOCOL_NAME, "NetTiller.Core");
+		Dictionary<string, ProjectManifest> withPackage = new() { [NETCONF_PROTOCOL_NAME] = Packages("Microsoft.Extensions.Http") };
+		XDocument withdrawn = XDocument.Parse("<Project><PropertyGroup><IsAotCompatible>false</IsAotCompatible></PropertyGroup></Project>");
+		XDocument stated = XDocument.Parse("<Project><PropertyGroup><IsAotCompatible>true</IsAotCompatible></PropertyGroup></Project>");
+
+		// Act
+		List<string> forExtra = NetTillerStandaloneRules.FindUnexpectedReferences(extra, AllowedProtocolReferences);
+		List<string> forMissing = NetTillerStandaloneRules.FindUnexpectedReferences(missing, AllowedProtocolReferences);
+		List<string> forExact = NetTillerStandaloneRules.FindUnexpectedReferences(exact, AllowedProtocolReferences);
+		List<string> forPackage = NetTillerStandaloneRules.FindDeclaredPackageReferences([exact], withPackage);
+		List<string> forNoPackage = NetTillerStandaloneRules.FindDeclaredPackageReferences([exact], new Dictionary<string, ProjectManifest>());
+
+		// Assert
+		Assert.Equal([$"{NETCONF_PROTOCOL_NAME} references {SSH_PROTOCOL_NAME}"], forExtra);
+		Assert.Equal([$"{NETCONF_PROTOCOL_NAME} does not reference NetTiller.Core"], forMissing);
+		Assert.Empty(forExact);
+		Assert.Equal([$"{NETCONF_PROTOCOL_NAME} declares package Microsoft.Extensions.Http"], forPackage);
+		Assert.Empty(forNoPackage);
+		Assert.Equal([$"{NETCONF_PROTOCOL_NAME} sets IsAotCompatible to 'false'"], FindWithdrawnAotClaim(NETCONF_PROTOCOL_NAME, withdrawn));
+		Assert.Empty(FindWithdrawnAotClaim(NETCONF_PROTOCOL_NAME, stated));
+	}
+
 	private static IEnumerable<string> FindWithdrawnAotClaim(string projectName, XDocument project) =>
 		project.Descendants("IsAotCompatible")
 			.Where(static element => !string.Equals(element.Value.Trim(), "true", StringComparison.OrdinalIgnoreCase))

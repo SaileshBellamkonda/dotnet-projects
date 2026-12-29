@@ -249,6 +249,56 @@ public sealed class EndpointPoolTests
 	}
 
 	/// <summary>
+	/// Verifies that the idle time of a request replaces that of the pool options for its connection, longer or shorter, both for the sweep and for the next request.
+	/// </summary>
+	/// <param name="own">The idle time of the request in seconds.</param>
+	/// <param name="pool">The idle time of the pool options in seconds.</param>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Theory]
+	[InlineData(300, 10)]
+	[InlineData(4, 600)]
+	public async Task Sweep_WithAnIdleTimeoutOfTheRequest_UsesThatOne(int own, int pool)
+	{
+		// Arrange
+		await using EndpointLeaseOpenerRig rig = new();
+		rig.Pools.PoolIdleTimeout = TimeSpan.FromSeconds(pool);
+		DeviceEndpointRequest request = Reused(rig) with { IdleTimeout = TimeSpan.FromSeconds(own) };
+		await (await rig.OpenAsync(request)).DisposeAsync();
+
+		// Act
+		rig.Time.Advance(TimeSpan.FromSeconds(own - 1));
+		int releasedEarly = rig.Leases.Releases;
+		await (await rig.OpenAsync(request)).DisposeAsync();
+		// The sweep lags by at most its period, which is half the idle time and at most 30 seconds.
+		rig.Time.Advance(TimeSpan.FromSeconds(own * 2));
+		await UntilAsync(() => rig.Leases.Releases == 1);
+
+		// Assert
+		Assert.Equal(0, releasedEarly);
+		Assert.Single(rig.Echo.Connects);
+		Assert.Equal(1, rig.Echo.Connections[0].Disposals);
+	}
+
+	/// <summary>
+	/// Verifies that the idle time is that of the request at hand: a shorter one than the connection was pooled with does not serve it once it has passed.
+	/// </summary>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Fact]
+	public async Task OpenAsync_WithAShorterIdleTimeoutThanBefore_ConnectsAnew()
+	{
+		// Arrange
+		await using EndpointLeaseOpenerRig rig = new();
+		await (await rig.OpenAsync(Reused(rig) with { IdleTimeout = TimeSpan.FromHours(1) })).DisposeAsync();
+		rig.Time.Advance(TimeSpan.FromSeconds(20));
+
+		// Act
+		await using DeviceEndpointLease second = await rig.OpenAsync(Reused(rig) with { IdleTimeout = TimeSpan.FromSeconds(10) });
+
+		// Assert
+		Assert.Equal(2, rig.Echo.Connects.Count);
+	}
+
+	/// <summary>
 	/// Verifies that an idle connection whose lease is lost is closed and not served.
 	/// </summary>
 	/// <returns>A task that completes when the test has run.</returns>

@@ -86,6 +86,14 @@ internal static class Program
 			_ = services.AddNetTiller(configure: null).UseRestConfProtocol("NetTiller:RestConf", validateOptionsOnStart: true);
 		}
 
+		// NETCONF is off unless Sample:NetConf:Enabled is set, in the same way, with its options in "NetTiller:NetConf". The only credential of NETCONF over TLS is a client
+		// certificate, which an IDeviceCredentialProvider or Tls.ClientCertificateSelector of the host has to supply; this sample supplies none.
+		bool netConf = builder.Configuration.GetValue<bool>("Sample:NetConf:Enabled");
+		if (netConf)
+		{
+			_ = services.AddNetTiller(configure: null).UseNetConfProtocol("NetTiller:NetConf", validateOptionsOnStart: true);
+		}
+
 		services.AddDurableTaskWorker(worker =>
 		{
 			worker.AddNetTillerOrchestrations();
@@ -100,6 +108,11 @@ internal static class Program
 			if (restConf)
 			{
 				_ = worker.AddNetTillerRestConfActivities();
+			}
+
+			if (netConf)
+			{
+				_ = worker.AddNetTillerNetConfActivities().AddNetTillerNetConfOrchestrations();
 			}
 		});
 

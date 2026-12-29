@@ -46,6 +46,8 @@ internal sealed class EndpointPool : IAsyncDisposable, IIdleSessionHolder
 
 	private ITimer? _sweepTimer;
 
+	private TimeSpan _sweepPeriod = Timeout.InfiniteTimeSpan;
+
 	private bool _disposed;
 
 	internal EndpointPool(TimeSpan idleTimeout, TimeProvider timeProvider, NetTillerHealthCounters counters, IdleSessionRegistry registry)
@@ -63,8 +65,9 @@ internal sealed class EndpointPool : IAsyncDisposable, IIdleSessionHolder
 
 	/// <summary>Takes the idle connection of a key out of the pool, closing the ones of the key that can no longer serve.</summary>
 	/// <param name="key">The key of the request.</param>
+	/// <param name="idleTimeout">The idle time the request asks for, or <see langword="null"/> for that of the pool.</param>
 	/// <returns>A task that returns the connection, which the caller gives back with <see cref="ReturnAsync"/>, or <see langword="null"/> when there is none.</returns>
-	internal async ValueTask<PooledEndpoint?> TryTakeAsync(EndpointPoolKey key)
+	internal async ValueTask<PooledEndpoint?> TryTakeAsync(EndpointPoolKey key, TimeSpan? idleTimeout = null)
 	{
 		while (true)
 		{
@@ -79,6 +82,7 @@ internal sealed class EndpointPool : IAsyncDisposable, IIdleSessionHolder
 				}
 
 				found = _idle[index];
+				found.IdleTimeout = idleTimeout;
 				if (!IsStale(found))
 				{
 					Remove(found);
@@ -127,7 +131,7 @@ internal sealed class EndpointPool : IAsyncDisposable, IIdleSessionHolder
 					_idle.Add(entry);
 					_counters.EndpointPoolIdleChanged(1);
 					kept = true;
-					_sweepTimer ??= CreateSweepTimer();
+					ScheduleSweep(entry.IdleTimeout ?? _idleTimeout);
 
 					// A lease that is lost already runs the callback here, inside the gate, which the thread holds and may enter again.
 					entry.LostRegistration = entry.Slot.LostToken.Register(() => Drop(entry));
@@ -247,12 +251,22 @@ internal sealed class EndpointPool : IAsyncDisposable, IIdleSessionHolder
 	}
 
 	private bool IsStale(PooledEndpoint entry) =>
-		entry.Slot.LostToken.IsCancellationRequested || _timeProvider.GetElapsedTime(entry.IdleSince) >= _idleTimeout || !entry.Session.IsAlive;
+		entry.Slot.LostToken.IsCancellationRequested || _timeProvider.GetElapsedTime(entry.IdleSince) >= (entry.IdleTimeout ?? _idleTimeout) || !entry.Session.IsAlive;
 
-	private ITimer CreateSweepTimer()
+	// The sweep runs at half the shortest idle time it has seen, within its bounds.
+	private void ScheduleSweep(TimeSpan idleTimeout)
 	{
-		TimeSpan period = TimeSpan.FromTicks(Math.Clamp((_idleTimeout / 2).Ticks, _minSweepPeriod.Ticks, _maxSweepPeriod.Ticks));
-		return _timeProvider.CreateTimer(static state => _ = ((EndpointPool)state!).SweepAsync(), this, period, period);
+		TimeSpan period = TimeSpan.FromTicks(Math.Clamp((idleTimeout / 2).Ticks, _minSweepPeriod.Ticks, _maxSweepPeriod.Ticks));
+		if (_sweepTimer is null)
+		{
+			_sweepPeriod = period;
+			_sweepTimer = _timeProvider.CreateTimer(static state => _ = ((EndpointPool)state!).SweepAsync(), this, period, period);
+		}
+		else if (period < _sweepPeriod)
+		{
+			_sweepPeriod = period;
+			_ = _sweepTimer.Change(period, period);
+		}
 	}
 }
 
@@ -270,6 +284,9 @@ internal sealed class PooledEndpoint(EndpointPoolKey key, ResolvedEndpoint endpo
 	internal EndpointSession Session => session;
 
 	internal long IdleSince { get; set; }
+
+	/// <summary>Gets or sets the idle time of the request that last used the connection; <see langword="null"/> for that of the pool.</summary>
+	internal TimeSpan? IdleTimeout { get; set; }
 
 	internal CancellationTokenRegistration LostRegistration { get; set; }
 }

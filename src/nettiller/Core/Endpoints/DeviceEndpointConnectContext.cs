@@ -10,7 +10,7 @@ namespace GoldBull.NetTiller.Core.Endpoints;
 /// </summary>
 public sealed class DeviceEndpointConnectContext
 {
-#pragma warning disable GBNP0003, GBNP0005 // the constructor fills the parts that are still experimental
+#pragma warning disable GBNP0005 // the constructor fills the parts that are still experimental
 	internal DeviceEndpointConnectContext(ResolvedEndpoint endpoint, DeviceCredentials credentials, IDeviceChannelProvider? channels, TimeSpan connectionTimeout, TimeProvider timeProvider, ILogger logger)
 	{
 		ArgumentNullException.ThrowIfNull(endpoint);
@@ -25,10 +25,9 @@ public sealed class DeviceEndpointConnectContext
 		TimeProvider = timeProvider;
 		Logger = logger;
 	}
-#pragma warning restore GBNP0003, GBNP0005
+#pragma warning restore GBNP0005
 
 	/// <summary>Gets the endpoint to connect to.</summary>
-	[Experimental("GBNP0003", Message = "The resolved endpoint is experimental and may change in a minor release.")]
 	public ResolvedEndpoint Endpoint { get; }
 
 	/// <summary>Gets the credentials, with every secret reference decoded. They are known to the masker.</summary>

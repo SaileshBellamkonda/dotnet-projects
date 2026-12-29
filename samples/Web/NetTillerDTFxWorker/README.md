@@ -34,6 +34,7 @@ and activities instead of workflows and steps, and a Durable Task server (gRPC) 
 |---|---|
 | `Program.cs` | storage and the `TaskHubClient`, the two credential domains (one `AddNetTillerActivities` call and one `UseSshProtocol` call each, options bound and validated), the drivers (`AddDefaultDrivers`) and template packs (`AddDefaultTemplates`), the `linux` running-configuration command, the driver |
 | `RestConf` switch in `Program.cs` | `Sample:RestConf:Enabled` (off) adds `UseRestConfProtocol("NetTiller:RestConf")` and `AddNetTillerRestConfActivities()`; see the section below |
+| `NetConf` switch in `Program.cs` | `Sample:NetConf:Enabled` (off) adds `UseNetConfProtocol("NetTiller:NetConf")`, `AddNetTillerNetConfActivities()` and `AddNetTillerNetConfOrchestrations()`; see the section below |
 | `appsettings.json` | placeholders only (`CHANGE_ME…`); options for both domains under `NetTiller` and `NetTiller:Lab`, their activity options under `NetTiller:Activities` and `NetTiller:Lab:Activities`, their SSH options (host key pins) under `NetTiller:Ssh` and `NetTiller:Lab:Ssh`; the `Sample` section |
 | `inventory.json` | the static inventory: names, hosts, device types, `ServiceKey`, site, role, tags (documentation addresses `192.0.2.x`) |
 | `Scenarios.cs` | the orchestration inputs (O2, O3, O4, O6) for the `linux` driver, built from the `*V2` contracts of `NetTiller.DTFx.Abstractions` |
@@ -113,6 +114,29 @@ dotnet run --project samples/Web/NetTillerDTFxWorker -- \
 - **No scenario** of this sample contacts a RESTCONF device, because it has none. The registration was checked by starting the host with the
   switch off, with it on and the placeholder (refused with an options validation error naming `Tls.ServerCertificatePins`), and with it on and a
   valid pin (starts). The activities themselves are described in the RESTCONF chapter of the guide.
+
+### NETCONF activities (off by default)
+
+With `Sample:NetConf:Enabled` unset or `false` (the same key as in `samples/Web/NetTiller`), `Program.cs` registers nothing of
+NETCONF. Set it to `true` and the default credential domain also selects NETCONF over TLS, with its options in
+`NetTiller:NetConf`, and the worker registers the NETCONF activities and the orchestration with
+`AddNetTillerNetConfActivities()` and `AddNetTillerNetConfOrchestrations()`. The
+`lab` domain has none. A orchestration names a NETCONF device with the device type `endpoint_only`.
+
+```bash
+  --Sample:NetConf:Enabled=true \
+  --NetTiller:NetConf:Tls:TrustMode=PinnedOnly \
+  --NetTiller:NetConf:Tls:ServerCertificatePins:0=<pin>
+```
+
+- **A client certificate is needed** to reach a device, and this sample supplies none: add an `IDeviceCredentialProvider` that
+  returns the certificate and key, or set `Tls.ClientCertificateSelector`. The user name and password of the `NetTiller`
+  section are not sent over NETCONF, and a call that would use them is refused.
+- **No write is gated.** The sample registers no command policy, approval hook or session write gate for NETCONF, so the write
+  activities of a orchestration write whatever their request says once the switch is on. Add a gate (`NetConfChangeControl` of
+  `samples/Web/NetTiller` is an example) before that matters.
+- **No scenario** of this sample contacts a NETCONF device, because it has none. The registration was checked by starting the host with the
+  switch on and no Durable Task server: the host starts.
 
 ## Configuration
 

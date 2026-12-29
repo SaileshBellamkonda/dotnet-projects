@@ -105,6 +105,14 @@
   user name with a password; one that is missing or cannot be sent fails before the device is connected, with a fixed
   message. The key of a client certificate stays in memory, except on Windows, where it is in a user key file ([section 19.4](19-restconf.md#194-authentication)). Details: [section 19.3](19-restconf.md#193-tls-trust-modes-and-pins)
   and [section 19.4](19-restconf.md#194-authentication).
+- **NETCONF is TLS only.** `NetTiller.Protocol.NetConf` speaks TLS 1.2 or later with mutual authentication. The client
+  certificate is the only credential. Trust is `System` with revocation checking on; `PinnedOnly` and `SystemAndPinned` pin
+  the subject public key info of the server or of an authority, and `AllowUntrustedServerCertificate`, off by default and
+  refused with the pinned modes, forgives every certificate error and logs warning 7102 on every connection. On Windows the
+  key of a PEM certificate sits in a user key file while the connection lives. The persist token of a confirmed commit lets
+  whoever holds it confirm or cancel the commit: it is never logged, transcripts mask it, and a workflow or orchestration
+  history holds it. Details: [section 22.3](22a-netconf.md#223-tls-trust-modes-pins-and-client-certificates) and
+  [section 22.6](22a-netconf.md#226-confirmed-commit).
 - **Credentials of endpoints.** The [endpoint model](04e-sessions-leases-and-filters.md#endpoint-leases) adds `Token`,
   `ClientCertificatePem`, `ClientCertificateKeyPem` and `Additional` to `DeviceCredentials`. `Additional` is a set of further secrets under keys that the protocol package chooses. Each value may be a
   [secret reference](01-standalone-use.md#secret-references). Every member, `Additional` included, is part of the

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Protocol.NetConf.Workflow.Steps
+	The workflow satellite of the NETCONF pack: the implementation of the steps of NetTiller.Protocol.NetConf.Workflow.Abstractions over the NETCONF package (NetTiller.Protocol.NetConf) and the facade of NetTiller.Workflow.Steps, and the one
+	verb that registers them. A host that wants the steps adds this project and calls the verb on its workflow worker builder; a host that does not want a workflow engine references the package alone, which has no engine in its closure.
+	The references are the ones the satellite layout names: the package, its own contracts, the step facade and the workflow contracts, and the two projects whose types the facade signatures use (the workflow engine and NetTiller.Core).
+	No other protocol package and no Durable Task project is referenced. The only InternalsVisibleTo grant is to its own test assembly, which tests the internal steps class.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Workflow satellite of the NetTiller NETCONF pack: the NetConf steps over the NETCONF package and the contribution facade of NetTiller.Workflow.Steps, and the verb that registers them.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Compile Include="..\..\Shared\NetConfData.cs" Link="NetConfData.cs" />
+		<Compile Include="..\..\Shared\NetConfData.Creates.cs" Link="NetConfData.Creates.cs" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\workflow\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\Abstractions\NetTiller.Protocol.NetConf.Workflow.Abstractions.csproj" />
+		<ProjectReference Include="..\..\NetTiller.Protocol.NetConf.csproj" />
+		<ProjectReference Include="..\..\..\..\Workflow\Steps\NetTiller.Workflow.Steps.csproj" />
+		<ProjectReference Include="..\..\..\..\Workflow\Abstractions\NetTiller.Workflow.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\..\Core\NetTiller.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Protocol.NetConf.Workflow.Steps.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

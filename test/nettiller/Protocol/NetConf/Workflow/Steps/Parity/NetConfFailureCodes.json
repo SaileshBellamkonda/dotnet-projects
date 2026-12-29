@@ -1,0 +1,12 @@
+{
+	"DeviceAuthorizationException": "AuthorizationDenied",
+	"DeviceProtocolException": "ProtocolError",
+	"DeviceBusyException": "DeviceBusy",
+	"DeviceConfigException": "ConfigRejected",
+	"DeviceUnsupportedException": "Unsupported",
+	"DeviceOutputLimitExceededException": "OutputLimitExceeded",
+	"DeviceCommitOutcomeUnknownException": "CommitOutcomeUnknown",
+	"DeviceAuthenticationException": "AuthFailed",
+	"DeviceConnectionException": "ConnectFailed",
+	"DeviceConnectTimeoutException": "Timeout"
+}

@@ -1,0 +1,15 @@
+{
+  "committed": true,
+  "executed": true,
+  "plannedText": "PlannedText",
+  "warnings": [
+    {
+      "tag": "Tag",
+      "message": "Message"
+    }
+  ],
+  "alreadyApplied": true,
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

@@ -11,6 +11,8 @@ namespace GoldBull.Web.NetTiller;
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated by dependency injection.")]
 internal sealed partial class SampleOptionsValidator : IValidateOptions<SampleOptions>
 {
+	private const string PLACEHOLDER = "CHANGE_ME";
+
 	[GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
 	private static partial Regex SafeName();
 
@@ -43,10 +45,18 @@ internal sealed partial class SampleOptionsValidator : IValidateOptions<SampleOp
 				failures.Add($"Inventory device '{device.Name}' has an unknown Domain '{device.Domain}' (use 'default' or 'lab').");
 			}
 
-			if (device.Attributes.TryGetValue(InventoryDevice.RESTCONF_PORT_ATTRIBUTE, out string? port) && !(int.TryParse(port, NumberStyles.None, CultureInfo.InvariantCulture, out int number) && number is >= 1 and <= 65535))
+			foreach (string attribute in (ReadOnlySpan<string>)[InventoryDevice.RESTCONF_PORT_ATTRIBUTE, InventoryDevice.NETCONF_PORT_ATTRIBUTE])
 			{
-				failures.Add($"Inventory device '{device.Name}' has an {InventoryDevice.RESTCONF_PORT_ATTRIBUTE} that is not a port.");
+				if (device.Attributes.TryGetValue(attribute, out string? port) && !(int.TryParse(port, NumberStyles.None, CultureInfo.InvariantCulture, out int number) && number is >= 1 and <= 65535))
+				{
+					failures.Add($"Inventory device '{device.Name}' has an {attribute} that is not a port.");
+				}
 			}
+		}
+
+		if (options.NetConf.Enabled)
+		{
+			ValidateNetConf(options.NetConf, failures);
 		}
 
 		if (options.RestConf.Enabled && (options.RestConf.AllowedWritePrefixes.Count == 0 || options.RestConf.AllowedWritePrefixes.Any(static prefix => !prefix.StartsWith(RestConfWriteGate.INTENT_PREFIX, StringComparison.Ordinal))))
@@ -70,5 +80,19 @@ internal sealed partial class SampleOptionsValidator : IValidateOptions<SampleOp
 		}
 
 		return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
+	}
+
+	// The placeholders of appsettings.json name no file and are refused, so the host does not start with NETCONF on until they are replaced.
+	private static void ValidateNetConf(NetConfSampleOptions netConf, List<string> failures)
+	{
+		if (!File.Exists(netConf.ClientCertificatePath) || !File.Exists(netConf.ClientCertificateKeyPath))
+		{
+			failures.Add("NetConf.ClientCertificatePath and NetConf.ClientCertificateKeyPath must name existing files.");
+		}
+
+		if (netConf.AllowedElements.Count == 0 || netConf.AllowedElements.Any(static name => name.StartsWith(PLACEHOLDER, StringComparison.Ordinal) || !SafeName().IsMatch(name)))
+		{
+			failures.Add("NetConf.AllowedElements needs at least one element name, such as 'interfaces'.");
+		}
 	}
 }

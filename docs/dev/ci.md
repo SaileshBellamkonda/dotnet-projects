@@ -28,7 +28,7 @@ What is left out, from which filter (in brackets), and why:
   `Ssh.AotSmoke`, which it also publishes native and runs.
 
 The `windows-x64` leg also runs the `LocalPathGuard` classes of `NetTiller.Core.Tests`, whose Windows-specific cases skip
-elsewhere, `NetTiller.Protocol.RestConf.Tests`, because the TLS stack of Windows differs, and the SSH test projects (`test/ssh`), because the SSH libraries are supported on Windows and Linux.
+elsewhere, `NetTiller.Protocol.RestConf.Tests` and `NetTiller.Protocol.NetConf.Tests`, because certificate handling and TLS differ on Windows, and the SSH test projects (`test/ssh`), because the SSH libraries are supported on Windows and Linux.
 `Ssh.Interop.Tests` is the exception: all of its tests need Linux containers, so `test-ssh` alone runs it.
 
 The benchmark projects under `benchmark/` are in all three filters: every build compiles them, and no job runs, tests or
@@ -92,7 +92,7 @@ pack ─► publish   (a published release only)
 | `test-clab-dtfx` | The same lab-family matrix for the `ContainerLab/` folder of `NetTiller.Integration.DTFx.Tests`: `Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik` and `other`, one runner per leg. |
 | `test-live` | Matrix over the lab families of the router classes of the live tier of `NetTiller.Integration.Standalone.Tests` (`Category=ContainerLab`), one runner per leg: `Lab=MikroTik` (`mikrotik`, a real RouterOS 7 Cloud Hosted Router) and `other` (every other `Category=ContainerLab` class, a real FRRouting, Nokia SR Linux and VyOS node; it excludes the RouterOS family and the Gated tier by `--filter-not-trait`). Each node is deployed by ContainerLab and driven through the public NetTiller API only. (The Linux sshd class of the tier carries `Category=Docker` alone and runs in `test-nettiller-standalone`.) The `other` leg checks that the VyOS image can be pulled and the `mikrotik` leg that the RouterOS image can, and each says so in the job summary when it cannot, because the class then skips and does not cover its platform. 25-minute timeout, one literal for both legs. |
 | `aot-smoke` | Publishes `NetTiller.Integration.AotSmoke`, `Json.AotSmoke` and `Ssh.AotSmoke` native for `linux-x64` from source (trimming and AOT warnings are errors), runs each native binary and the same program as managed code, and compares both outputs of each with its `expected-output.txt`. It first checks for `clang` and the zlib headers and fails with the reason when the runner lacks them. The three projects are left out of the Linux solution filter because this job builds them. 30-minute timeout; details in [Native-AOT smoke host](#native-aot-smoke-host). It also publishes the SSH command-line tool (`Apps.Cli.Ssh`) native and runs each of its commands (`test/apps/Cli/Ssh/Invoke-PublishSmoke.ps1`). |
-| `coverage-gate` | Runs after `test-foundation`, `test-nettiller`, `test-nettiller-drivers`, `test-nettiller-engines`, `test-workflow`, `test-dtfx`, `test-opsrotaplus`, `test-logmgmt` and `test-servicenow`, whose legs listed in [Coverage gate](#coverage-gate) collect coverage; gates the Cobertura files they upload against `coverage-thresholds.json`, see [Coverage gate](#coverage-gate). |
+| `coverage-gate` | Runs after `test-foundation`, `test-nettiller`, `test-nettiller-drivers`, `test-nettiller-engines`, `test-workflow`, `test-workflow-api`, `test-dtfx`, `test-opsrotaplus`, `test-logmgmt` and `test-servicenow`, whose legs listed in [Coverage gate](#coverage-gate) collect coverage; gates the Cobertura files they upload against `coverage-thresholds.json`, see [Coverage gate](#coverage-gate). |
 | `pack` | Runs after every other job passes, the coverage gate included: `dotnet pack … -c Release --no-build` over the build output, checks the packages with `Test-PackageContent.ps1` (the files that `package-content.json` lists, such as the fonts, style sheets and scripts of the UI packages and the schema scripts of the store packages; a read-me and the icon `package-icon.png` in every package; the license expression `MIT`, the `LICENSE` file, and the tag `GoldBull` with at least one more tag) and that every `GoldBull.*.dll` under `lib/` and `analyzers/` of every package has a non-empty PDB beside it (third-party and satellite assemblies are not checked). Outside pull requests it then attests the build provenance of each package. It writes an SBOM and uploads the packages and the SBOM ([Releases and publishing](#releases-and-publishing)). They include the tool package of one application, `GoldBull.Apps.Cli.TextExtract` (command `textextract`; [architecture](architecture.md#package-management-rules)). |
 | `publish` | For a release only, after `pack`: pushes the packages to GitHub Packages and nuget.org, in the GitHub environment `publish`. |
 
@@ -115,7 +115,8 @@ fails when a step sits in another job than its folder's (the Windows steps of `b
 | `test-architecture` | `Architecture.Tests`: the rules of the repository itself, which no product owns. |
 | `build-other-os` | `WinNative.Tests`, the `LocalPathGuard` classes of `NetTiller.Core.Tests`, `NetTiller.Protocol.RestConf.Tests` and the SSH test projects (`Apps.Cli.Ssh.Tests` included, `Ssh.Interop.Tests` excepted), on the `windows-x64` leg only. The SSH tests that need SYSTEM (`Category=WindowsSystem`) are filtered out of the ordinary step and run by `scripts/pwsh/Invoke-SshSystemTests.ps1` through a scheduled task; a skip fails that step. |
 | `test-foundation` | `test/foundation` (`ContainerLab.Tests` included, `WinNative.Tests` excepted), the database deployment tool (`Apps.Cli.Database.Tests`, `Docker` classes included) and the TextExtract converter app (`Apps.Cli.TextExtract.Tests`, followed by the lint of the bundled templates). `PostgreSQL.Tests` and `ContainerLab.Tests` run hermetic first, then `Category=Docker`. Feeds the coverage gate. |
-| `test-workflow` | `test/workflow` (store, API and UI included), `Apps.Workflow.Server.Tests`, the agent samples (`test/samples/Agents`) and the workflow demo (`test/samples/Web`, hermetic then Docker). Feeds the coverage gate. |
+| `test-workflow` | `test/workflow` (the PostgreSQL and in-memory stores and the UI included; the two projects of `test-workflow-api` excepted), `Apps.Workflow.Server.Tests`, the agent samples (`test/samples/Agents`) and the workflow demo (`test/samples/Web`, hermetic then Docker). Feeds the coverage gate. |
+| `test-workflow-api` | `Workflow.Store.Http.Tests` and `Workflow.Api.Tests`, the two longest suites of the workflow product. Feeds the coverage gate. |
 | `test-dtfx` | `test/dtfx` and the DTFx agent samples (`test/samples/DTFx`). Feeds the coverage gate. |
 | `test-opsrotaplus` | `test/opsrotaplus`. Feeds the coverage gate. |
 | `test-logmgmt` | `test/logmgmt`. Feeds the coverage gate. |
@@ -516,6 +517,9 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `nettiller-management-compliance-dtfx-activities` | `test-nettiller` | `NetTiller.Management.Compliance.DTFx.Activities.Tests` | the whole project |
 | `nettiller-profiles` | `test-nettiller` | `NetTiller.Profiles.Tests` | the whole project |
 | `nettiller-telnet` | `test-nettiller` | `NetTiller.Protocol.Telnet.Tests` | the whole project |
+| `nettiller-netconf` | `test-nettiller` | `NetTiller.Protocol.NetConf.Tests` | the whole project |
+| `nettiller-netconf-workflow-steps` | `test-nettiller` | `NetTiller.Protocol.NetConf.Workflow.Steps.Tests` | the whole project |
+| `nettiller-netconf-dtfx-activities` | `test-nettiller` | `NetTiller.Protocol.NetConf.DTFx.Activities.Tests` | the whole project |
 | `nettiller-restconf` | `test-nettiller` | `NetTiller.Protocol.RestConf.Tests` | the whole project |
 | `nettiller-restconf-workflow-steps` | `test-nettiller` | `NetTiller.Protocol.RestConf.Workflow.Steps.Tests` | the whole project |
 | `nettiller-restconf-dtfx-activities` | `test-nettiller` | `NetTiller.Protocol.RestConf.DTFx.Activities.Tests` | the whole project |
@@ -559,9 +563,9 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-steps-webhook` | `test-workflow` | `Workflow.Steps.Webhook.Tests` | the whole project |
 | `workflow-ui` | `test-workflow` | `Workflow.Ui.Tests` | the whole project |
 | `workflow-ui-approvals` | `test-workflow` | `Workflow.Ui.Approvals.Tests` | the whole project |
-| `workflow-store-http` | `test-workflow` | `Workflow.Store.Http.Tests` | the whole project |
+| `workflow-store-http` | `test-workflow-api` | `Workflow.Store.Http.Tests` | the whole project |
 | `workflow-store-inmemory` | `test-workflow` | `Workflow.Store.InMemory.Tests` | the whole project |
-| `workflow-api` | `test-workflow` | `Workflow.Api.Tests` | the whole project |
+| `workflow-api` | `test-workflow-api` | `Workflow.Api.Tests` | the whole project |
 | `workflow-analyzers` | `test-workflow` | `Workflow.Analyzers.Tests` | the whole project |
 | `dtfx-core` | `test-dtfx` | `DTFx.Core.Tests` | the whole project |
 | `dtfx-activities-data` | `test-dtfx` | `DTFx.Activities.Data.Tests` | the whole project |
@@ -694,6 +698,9 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg nettiller-management-compliance-dtfx-activities test/nettiller/Management/Compliance/DTFx/Activities/NetTiller.Management.Compliance.DTFx.Activities.Tests.csproj
   leg nettiller-profiles test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj
   leg nettiller-telnet test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj
+  leg nettiller-netconf test/nettiller/Protocol/NetConf/NetTiller.Protocol.NetConf.Tests.csproj
+  leg nettiller-netconf-workflow-steps test/nettiller/Protocol/NetConf/Workflow/Steps/NetTiller.Protocol.NetConf.Workflow.Steps.Tests.csproj
+  leg nettiller-netconf-dtfx-activities test/nettiller/Protocol/NetConf/DTFx/Activities/NetTiller.Protocol.NetConf.DTFx.Activities.Tests.csproj
   leg nettiller-restconf test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj
   leg nettiller-restconf-workflow-steps test/nettiller/Protocol/RestConf/Workflow/Steps/NetTiller.Protocol.RestConf.Workflow.Steps.Tests.csproj
   leg nettiller-restconf-dtfx-activities test/nettiller/Protocol/RestConf/DTFx/Activities/NetTiller.Protocol.RestConf.DTFx.Activities.Tests.csproj

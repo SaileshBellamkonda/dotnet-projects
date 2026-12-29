@@ -171,6 +171,76 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
+	/// Verifies, on the tree, that the workflow satellites of the NETCONF pack exist and keep to their seam: the contracts reference the workflow contracts (and the engine they bring) and nothing else, so they reach neither the core nor
+	/// the protocol package; the step layer references its contracts, its own protocol package, the step facade, the workflow contracts, the core and the engine, and nothing else. Neither reaches a Durable Task project or another protocol package.
+	/// </summary>
+	[Fact]
+	public void NetConfWorkflowProjects_OnTheTree_ShouldKeepToTheirSeam()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+
+		// Act
+		List<string> violations = FindNetConfWorkflowViolations(graph, LoadCentralReferences(graph));
+
+		// Assert
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The workflow satellites of the NETCONF pack out of line with their seam", violations));
+	}
+
+	/// <summary>
+	/// Positive and negative control for the seam of the NETCONF workflow satellites: the exact layout is accepted, and a missing project, a contract project that reaches the core or the protocol package, a step layer that lacks the core, or references
+	/// another protocol package or a Durable Task project, is flagged.
+	/// </summary>
+	[Fact]
+	public void NetConfWorkflowSeamRule_ShouldFlagAReachBeyondTheSeamAndAcceptTheLayout()
+	{
+		// Arrange
+		ProjectReferenceGraph clean = GraphOf(
+			Node(NETCONF_WORKFLOW_ABSTRACTIONS, "NetTiller.Workflow.Abstractions"),
+			Node(NETCONF_WORKFLOW_STEPS, NETCONF_WORKFLOW_ABSTRACTIONS, NETCONF_PROTOCOL_NAME, "NetTiller.Workflow.Steps", "NetTiller.Workflow.Abstractions", "NetTiller.Core", "Workflow"),
+			Node(NETCONF_PROTOCOL_NAME, "NetTiller.Core"),
+			Node("NetTiller.Workflow.Steps", "NetTiller.Workflow.Abstractions", "NetTiller.Core"),
+			Node("NetTiller.Workflow.Abstractions", "Workflow"),
+			Node("Workflow"),
+			Node("NetTiller.Core"));
+		ProjectReferenceGraph dirty = GraphOf(
+			Node(NETCONF_WORKFLOW_ABSTRACTIONS, "NetTiller.Workflow.Abstractions", "NetTiller.Core", NETCONF_PROTOCOL_NAME),
+			Node(NETCONF_WORKFLOW_STEPS, NETCONF_WORKFLOW_ABSTRACTIONS, NETCONF_PROTOCOL_NAME, "NetTiller.Workflow.Steps", "NetTiller.Workflow.Abstractions", "Workflow", SSH_PROTOCOL_NAME, "NetTiller.DTFx.Activities"),
+			Node(NETCONF_PROTOCOL_NAME, "NetTiller.Core"),
+			Node(SSH_PROTOCOL_NAME, "NetTiller.Core"),
+			Node("NetTiller.Workflow.Steps", "NetTiller.Workflow.Abstractions", "NetTiller.Core"),
+			Node("NetTiller.Workflow.Abstractions", "Workflow"),
+			Node("NetTiller.DTFx.Activities", "DTFx.Core"),
+			Node("DTFx.Core"),
+			Node("Workflow"),
+			Node("NetTiller.Core"));
+		ProjectReferenceGraph missing = GraphOf(Node("NetTiller.Core"));
+
+		// Act
+		List<string> accepted = FindNetConfWorkflowViolations(clean, CentralReferences.None);
+		List<string> violations = FindNetConfWorkflowViolations(dirty, CentralReferences.None);
+		List<string> absent = FindNetConfWorkflowViolations(missing, CentralReferences.None);
+
+		// Assert
+		Assert.Empty(accepted);
+		AssertLines(
+			[
+				$"{NETCONF_WORKFLOW_ABSTRACTIONS} references NetTiller.Core",
+				$"{NETCONF_WORKFLOW_ABSTRACTIONS} references {NETCONF_PROTOCOL_NAME}",
+				$"{NETCONF_WORKFLOW_ABSTRACTIONS} reaches NetTiller.Core",
+				$"{NETCONF_WORKFLOW_ABSTRACTIONS} reaches {NETCONF_PROTOCOL_NAME}",
+				$"{NETCONF_WORKFLOW_STEPS} references NetTiller.DTFx.Activities",
+				$"{NETCONF_WORKFLOW_STEPS} references {SSH_PROTOCOL_NAME}",
+				$"{NETCONF_WORKFLOW_STEPS} does not reference NetTiller.Core",
+				$"{NETCONF_WORKFLOW_STEPS} reaches DTFx.Core",
+				$"{NETCONF_WORKFLOW_STEPS} reaches NetTiller.DTFx.Activities",
+				$"{NETCONF_WORKFLOW_STEPS} reaches {SSH_PROTOCOL_NAME}",
+			],
+			violations);
+		Assert.Equal([$"{NETCONF_WORKFLOW_ABSTRACTIONS} does not exist", $"{NETCONF_WORKFLOW_STEPS} does not exist"], absent);
+	}
+
+	/// <summary>
 	/// Verifies, on the tree, that the Durable Task satellites of the RESTCONF pack exist and keep to their seam: the contracts reference the Durable Task core and nothing else, so they reach neither NetTiller.Core nor the protocol package; the
 	/// activity layer references its contracts, its own protocol package, the activity facade, the Durable Task contracts of NetTiller, the core and the Durable Task core, and nothing else. Neither reaches a workflow project or another protocol package.
 	/// </summary>
@@ -243,6 +313,80 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
+	/// Verifies, on the tree, that the Durable Task projects of the NETCONF pack exist and keep to their seam: the contracts reference the Durable Task core and nothing else of weight, the activity layer references its contracts, its own protocol package,
+	/// the activity facade, the Durable Task contracts of NetTiller, the core and the Durable Task core, and the orchestration project references its contracts and the Durable Task core only, so that it reaches the device through activities. None reaches a
+	/// workflow project or another protocol package.
+	/// </summary>
+	[Fact]
+	public void NetConfDtfxProjects_OnTheTree_ShouldKeepToTheirSeam()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+
+		// Act
+		List<string> violations = FindNetConfDtfxViolations(graph, LoadCentralReferences(graph));
+
+		// Assert
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The Durable Task projects of the NETCONF pack out of line with their seam", violations));
+	}
+
+	/// <summary>
+	/// Positive and negative control for the seam of the NETCONF Durable Task projects: the exact layout is accepted, and a missing project, an orchestration project that reaches the protocol package or the core, an activity layer that lacks the core or
+	/// references another protocol package or a workflow project, is flagged.
+	/// </summary>
+	[Fact]
+	public void NetConfDtfxSeamRule_ShouldFlagAReachBeyondTheSeamAndAcceptTheLayout()
+	{
+		// Arrange
+		ProjectReferenceGraph clean = GraphOf(
+			Node(NETCONF_DTFX_ABSTRACTIONS, "DTFx.Core"),
+			Node(NETCONF_DTFX_ORCHESTRATIONS, NETCONF_DTFX_ABSTRACTIONS, "DTFx.Core"),
+			Node(NETCONF_DTFX_ACTIVITIES, NETCONF_DTFX_ABSTRACTIONS, NETCONF_PROTOCOL_NAME, "NetTiller.DTFx.Activities", "NetTiller.DTFx.Abstractions", "NetTiller.Core", "DTFx.Core"),
+			Node(NETCONF_PROTOCOL_NAME, "NetTiller.Core"),
+			Node("NetTiller.DTFx.Activities", "NetTiller.DTFx.Abstractions", "NetTiller.Core"),
+			Node("NetTiller.DTFx.Abstractions", "DTFx.Core"),
+			Node("DTFx.Core"),
+			Node("NetTiller.Core"));
+		ProjectReferenceGraph dirty = GraphOf(
+			Node(NETCONF_DTFX_ABSTRACTIONS, "DTFx.Core"),
+			Node(NETCONF_DTFX_ORCHESTRATIONS, NETCONF_DTFX_ABSTRACTIONS, "DTFx.Core", NETCONF_PROTOCOL_NAME),
+			Node(NETCONF_DTFX_ACTIVITIES, NETCONF_DTFX_ABSTRACTIONS, NETCONF_PROTOCOL_NAME, "NetTiller.DTFx.Activities", "NetTiller.DTFx.Abstractions", "DTFx.Core", SSH_PROTOCOL_NAME, "NetTiller.Workflow.Steps"),
+			Node(NETCONF_PROTOCOL_NAME, "NetTiller.Core"),
+			Node(SSH_PROTOCOL_NAME, "NetTiller.Core"),
+			Node("NetTiller.DTFx.Activities", "NetTiller.DTFx.Abstractions", "NetTiller.Core"),
+			Node("NetTiller.DTFx.Abstractions", "DTFx.Core"),
+			Node("NetTiller.Workflow.Steps", "NetTiller.Workflow.Abstractions"),
+			Node("NetTiller.Workflow.Abstractions", "Workflow"),
+			Node("Workflow"),
+			Node("DTFx.Core"),
+			Node("NetTiller.Core"));
+		ProjectReferenceGraph missing = GraphOf(Node("NetTiller.Core"));
+
+		// Act
+		List<string> accepted = FindNetConfDtfxViolations(clean, CentralReferences.None);
+		List<string> violations = FindNetConfDtfxViolations(dirty, CentralReferences.None);
+		List<string> absent = FindNetConfDtfxViolations(missing, CentralReferences.None);
+
+		// Assert
+		Assert.Empty(accepted);
+		AssertLines(
+			[
+				$"{NETCONF_DTFX_ACTIVITIES} references {SSH_PROTOCOL_NAME}",
+				$"{NETCONF_DTFX_ACTIVITIES} references NetTiller.Workflow.Steps",
+				$"{NETCONF_DTFX_ACTIVITIES} does not reference NetTiller.Core",
+				$"{NETCONF_DTFX_ACTIVITIES} reaches {SSH_PROTOCOL_NAME}",
+				$"{NETCONF_DTFX_ACTIVITIES} reaches NetTiller.Workflow.Abstractions",
+				$"{NETCONF_DTFX_ACTIVITIES} reaches NetTiller.Workflow.Steps",
+				$"{NETCONF_DTFX_ACTIVITIES} reaches Workflow",
+				$"{NETCONF_DTFX_ORCHESTRATIONS} references {NETCONF_PROTOCOL_NAME}",
+				$"{NETCONF_DTFX_ORCHESTRATIONS} reaches NetTiller.Core",
+				$"{NETCONF_DTFX_ORCHESTRATIONS} reaches {NETCONF_PROTOCOL_NAME}",
+			],
+			violations);
+		Assert.Equal([$"{NETCONF_DTFX_ABSTRACTIONS} does not exist", $"{NETCONF_DTFX_ACTIVITIES} does not exist", $"{NETCONF_DTFX_ORCHESTRATIONS} does not exist"], absent);
+	}
+
+	/// <summary>
 	/// Positive and negative control for the RESTCONF pack under the protocol rules: the package is a protocol package and its engine twins are not, its step and activity layers may reference it and no other protocol package,
 	/// its contracts may not reference it, are bodies and may not reach the core, and neither it nor another protocol package may reach the other.
 	/// </summary>
@@ -295,6 +439,71 @@ public partial class NetTillerStandaloneRuleTests
 		Assert.Contains($"{RESTCONF} reaches {SSH_PROTOCOL_NAME}", reaches);
 		Assert.Contains($"{NETCONF} reaches {RESTCONF}", reaches);
 		Assert.Contains($"{contracts[1]} reaches NetTiller.Core", bodies);
+		Assert.Empty(acceptedReferrers);
+		Assert.Empty(acceptedReaches);
+		Assert.Empty(acceptedBodies);
+	}
+
+	/// <summary>
+	/// Positive and negative control for the NETCONF pack under the protocol rules, with the names of its projects: the package is a protocol package and its engine twins are not; the step and activity layers may reference it and
+	/// no other protocol package; the contracts and the Durable Task orchestration project are bodies, which may reference neither the package nor, through any chain, the core; and the package may not reach the SSH protocol package.
+	/// </summary>
+	[Fact]
+	public void NetConfPack_ShouldBeJudgedLikeAnyProtocolPack()
+	{
+		// Arrange
+		const string NETCONF = "NetTiller.Protocol.NetConf";
+		const string RESTCONF = "NetTiller.Protocol.RestConf";
+		const string ORCHESTRATION = $"{NETCONF}.DTFx";
+		string[] contracts = [$"{NETCONF}.Workflow.Abstractions", $"{NETCONF}.DTFx.Abstractions"];
+		string[] layers = [$"{NETCONF}.Workflow.Steps", $"{NETCONF}.DTFx.Activities"];
+		ProjectReferenceGraph dirty = GraphOf(
+			Node(layers[0], NETCONF, SSH_PROTOCOL_NAME),
+			Node(layers[1], RESTCONF),
+			Node(contracts[0], NETCONF),
+			Node(contracts[1], "NetTiller.Core"),
+			Node(ORCHESTRATION, NETCONF, "DTFx.Core"),
+			Node(NETCONF, "NetTiller.Core", SSH_PROTOCOL_NAME),
+			Node(RESTCONF, "NetTiller.Core", NETCONF),
+			Node(SSH_PROTOCOL_NAME, "NetTiller.Core"),
+			Node("DTFx.Core"),
+			Node("NetTiller.Core"));
+		ProjectReferenceGraph clean = GraphOf(
+			Node(layers[0], NETCONF, contracts[0], "NetTiller.Workflow.Steps", "NetTiller.Core"),
+			Node(layers[1], NETCONF, contracts[1], "NetTiller.DTFx.Activities", "NetTiller.Core"),
+			Node(contracts[0], "NetTiller.Workflow.Abstractions"),
+			Node(contracts[1], "DTFx.Core"),
+			Node(ORCHESTRATION, contracts[1], "DTFx.Core"),
+			Node(NETCONF, "NetTiller.Core"),
+			Node("NetTiller.Workflow.Abstractions"),
+			Node("NetTiller.Workflow.Steps", "NetTiller.Core"),
+			Node("NetTiller.DTFx.Activities", "NetTiller.Core"),
+			Node("DTFx.Core"),
+			Node("NetTiller.Core"));
+
+		// Act
+		List<string> referrers = NetTillerStandaloneRules.FindUnexpectedProtocolReferrers(dirty);
+		List<string> reaches = NetTillerStandaloneRules.FindProtocolPackageReaches(dirty, dirty.Projects.Where(static project => NetTillerStandaloneRules.IsProtocolProject(project.Name)), CentralReferences.None);
+		List<string> bodies = NetTillerStandaloneRules.FindBodyReaches(dirty, CentralReferences.None);
+		List<string> acceptedReferrers = NetTillerStandaloneRules.FindUnexpectedProtocolReferrers(clean);
+		List<string> acceptedReaches = NetTillerStandaloneRules.FindProtocolPackageReaches(clean, clean.Projects.Where(static project => NetTillerStandaloneRules.IsProtocolProject(project.Name)), CentralReferences.None);
+		List<string> acceptedBodies = NetTillerStandaloneRules.FindBodyReaches(clean, CentralReferences.None);
+
+		// Assert
+		Assert.True(NetTillerStandaloneRules.IsProtocolProject(NETCONF));
+		Assert.All(contracts.Concat(layers).Append(ORCHESTRATION), static twin => Assert.False(NetTillerStandaloneRules.IsProtocolProject(twin)));
+		Assert.All(layers, static layer => Assert.True(NetTillerStandaloneRules.IsProtocolPackSatellite(layer)));
+		Assert.All(contracts.Append(ORCHESTRATION), static body => Assert.True(NetTillerStandaloneRules.IsBodyProject(body)));
+		Assert.Contains($"{layers[0]} references {SSH_PROTOCOL_NAME}", referrers);
+		Assert.Contains($"{layers[1]} references {RESTCONF}", referrers);
+		Assert.Contains($"{contracts[0]} references {NETCONF}", referrers);
+		Assert.Contains($"{ORCHESTRATION} references {NETCONF}", referrers);
+		Assert.DoesNotContain($"{layers[0]} references {NETCONF}", referrers);
+		Assert.Contains($"{NETCONF} reaches {SSH_PROTOCOL_NAME}", reaches);
+		Assert.Contains($"{RESTCONF} reaches {NETCONF}", reaches);
+		Assert.Contains($"{contracts[1]} reaches NetTiller.Core", bodies);
+		Assert.Contains($"{ORCHESTRATION} reaches {NETCONF}", bodies);
+		Assert.Contains($"{ORCHESTRATION} reaches NetTiller.Core", bodies);
 		Assert.Empty(acceptedReferrers);
 		Assert.Empty(acceptedReaches);
 		Assert.Empty(acceptedBodies);
@@ -616,6 +825,13 @@ public partial class NetTillerStandaloneRuleTests
 	private static readonly ImmutableArray<string> RequiredRestConfWorkflowStepsReferences =
 		[RESTCONF_WORKFLOW_ABSTRACTIONS, RESTCONF_PROTOCOL_NAME, "NetTiller.Workflow.Steps", "NetTiller.Workflow.Abstractions", "NetTiller.Core", "Workflow"];
 
+	private const string NETCONF_WORKFLOW_ABSTRACTIONS = "NetTiller.Protocol.NetConf.Workflow.Abstractions";
+
+	private const string NETCONF_WORKFLOW_STEPS = "NetTiller.Protocol.NetConf.Workflow.Steps";
+
+	private static readonly ImmutableArray<string> RequiredNetConfWorkflowStepsReferences =
+		[NETCONF_WORKFLOW_ABSTRACTIONS, NETCONF_PROTOCOL_NAME, "NetTiller.Workflow.Steps", "NetTiller.Workflow.Abstractions", "NetTiller.Core", "Workflow"];
+
 	private const string RESTCONF_DTFX_ABSTRACTIONS = "NetTiller.Protocol.RestConf.DTFx.Abstractions";
 
 	private const string RESTCONF_DTFX_ACTIVITIES = "NetTiller.Protocol.RestConf.DTFx.Activities";
@@ -628,30 +844,68 @@ public partial class NetTillerStandaloneRuleTests
 	private static readonly ImmutableArray<string> RequiredRestConfDtfxActivitiesReferences =
 		[RESTCONF_DTFX_ABSTRACTIONS, RESTCONF_PROTOCOL_NAME, "NetTiller.DTFx.Activities", "NetTiller.DTFx.Abstractions", "NetTiller.Core", "DTFx.Core"];
 
+	private const string NETCONF_DTFX_ABSTRACTIONS = "NetTiller.Protocol.NetConf.DTFx.Abstractions";
+
+	private const string NETCONF_DTFX_ACTIVITIES = "NetTiller.Protocol.NetConf.DTFx.Activities";
+
+	private const string NETCONF_DTFX_ORCHESTRATIONS = "NetTiller.Protocol.NetConf.DTFx";
+
+	private static readonly ImmutableArray<string> RequiredNetConfDtfxActivitiesReferences =
+		[NETCONF_DTFX_ABSTRACTIONS, NETCONF_PROTOCOL_NAME, "NetTiller.DTFx.Activities", "NetTiller.DTFx.Abstractions", "NetTiller.Core", "DTFx.Core"];
+
+	private static readonly ImmutableArray<string> RequiredNetConfDtfxOrchestrationReferences = [NETCONF_DTFX_ABSTRACTIONS, "DTFx.Core"];
+
 	private sealed record SeamProject(string Name, ImmutableArray<string> Required, ImmutableArray<string> Optional, bool MayReachCore);
 
 	private static List<string> FindRestConfWorkflowViolations(ProjectReferenceGraph graph, CentralReferences central) =>
-		FindRestConfSeamViolations(
+		FindProtocolSeamViolations(
 			graph,
 			central,
+			RESTCONF_PROTOCOL_NAME,
 			"DTFx",
 			[
 				new(RESTCONF_WORKFLOW_ABSTRACTIONS, RequiredRestConfWorkflowAbstractionsReferences, OptionalRestConfWorkflowAbstractionsReferences, MayReachCore: false),
 				new(RESTCONF_WORKFLOW_STEPS, RequiredRestConfWorkflowStepsReferences, [], MayReachCore: true),
 			]);
 
-	private static List<string> FindRestConfDtfxViolations(ProjectReferenceGraph graph, CentralReferences central) =>
-		FindRestConfSeamViolations(
+	// The contracts of either workflow satellite of a protocol pack reference the same projects.
+	private static List<string> FindNetConfWorkflowViolations(ProjectReferenceGraph graph, CentralReferences central) =>
+		FindProtocolSeamViolations(
 			graph,
 			central,
+			NETCONF_PROTOCOL_NAME,
+			"DTFx",
+			[
+				new(NETCONF_WORKFLOW_ABSTRACTIONS, RequiredRestConfWorkflowAbstractionsReferences, OptionalRestConfWorkflowAbstractionsReferences, MayReachCore: false),
+				new(NETCONF_WORKFLOW_STEPS, RequiredNetConfWorkflowStepsReferences, [], MayReachCore: true),
+			]);
+
+	private static List<string> FindRestConfDtfxViolations(ProjectReferenceGraph graph, CentralReferences central) =>
+		FindProtocolSeamViolations(
+			graph,
+			central,
+			RESTCONF_PROTOCOL_NAME,
 			"Workflow",
 			[
 				new(RESTCONF_DTFX_ABSTRACTIONS, RequiredRestConfDtfxAbstractionsReferences, OptionalRestConfDtfxAbstractionsReferences, MayReachCore: false),
 				new(RESTCONF_DTFX_ACTIVITIES, RequiredRestConfDtfxActivitiesReferences, [], MayReachCore: true),
 			]);
 
-	// The two satellites of one engine: each references exactly its required projects and the optional ones, and reaches no project with a segment of the other engine, no other protocol package, and, for the contracts, neither the core nor the package.
-	private static List<string> FindRestConfSeamViolations(ProjectReferenceGraph graph, CentralReferences central, string otherEngineSegment, IReadOnlyList<SeamProject> seams)
+	// The orchestration project is a third project of this engine: it may reach neither the core nor the package.
+	private static List<string> FindNetConfDtfxViolations(ProjectReferenceGraph graph, CentralReferences central) =>
+		FindProtocolSeamViolations(
+			graph,
+			central,
+			NETCONF_PROTOCOL_NAME,
+			"Workflow",
+			[
+				new(NETCONF_DTFX_ABSTRACTIONS, RequiredRestConfDtfxAbstractionsReferences, OptionalRestConfDtfxAbstractionsReferences, MayReachCore: false),
+				new(NETCONF_DTFX_ACTIVITIES, RequiredNetConfDtfxActivitiesReferences, [], MayReachCore: true),
+				new(NETCONF_DTFX_ORCHESTRATIONS, RequiredNetConfDtfxOrchestrationReferences, [], MayReachCore: false),
+			]);
+
+	// The satellites of one engine: each references exactly its required projects and the optional ones, and reaches no project with a segment of the other engine, no other protocol package, and, for the contracts, neither the core nor the package.
+	private static List<string> FindProtocolSeamViolations(ProjectReferenceGraph graph, CentralReferences central, string protocolName, string otherEngineSegment, IReadOnlyList<SeamProject> seams)
 	{
 		List<string> violations = [];
 
@@ -671,8 +925,8 @@ public partial class NetTillerStandaloneRuleTests
 			violations.AddRange(
 				reached
 					.Where(reachedName => reachedName.Split('.').Contains(otherEngineSegment, StringComparer.Ordinal)
-						|| (NetTillerStandaloneRules.IsProtocolProject(reachedName) && !string.Equals(reachedName, RESTCONF_PROTOCOL_NAME, StringComparison.Ordinal))
-						|| (!mayReachCore && (string.Equals(reachedName, "NetTiller.Core", StringComparison.Ordinal) || string.Equals(reachedName, RESTCONF_PROTOCOL_NAME, StringComparison.Ordinal))))
+						|| (NetTillerStandaloneRules.IsProtocolProject(reachedName) && !string.Equals(reachedName, protocolName, StringComparison.Ordinal))
+						|| (!mayReachCore && (string.Equals(reachedName, "NetTiller.Core", StringComparison.Ordinal) || string.Equals(reachedName, protocolName, StringComparison.Ordinal))))
 					.Order(StringComparer.Ordinal)
 					.Select(reachedName => $"{name} reaches {reachedName}"));
 		}

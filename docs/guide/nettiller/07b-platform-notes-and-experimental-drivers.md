@@ -474,7 +474,7 @@ shares, the workflow steps included.
 |---|---|
 | `GoldBull.NetTiller.Drivers.Huawei` | `GBNP0001` |
 | `GoldBull.NetTiller.Core`, the state-source seam only | `GBNP0002` |
-| Parts of the endpoint protocols: in `GoldBull.NetTiller.Core`, `ResolvedEndpoint` and the `Endpoint` properties that return it, `EndpointLeaseGroups`, `UpdateEndpointProtocol` with `EndpointProtocolOptions`, `RemoveEndpointProtocol`, and the UDP transport value; in `GoldBull.NetTiller.Testing`, the endpoint contract suite, the in-memory endpoint device and the replay of typed messages; the health checks of each protocol, the token bucket settings of protocols and the policy rules on typed operations | `GBNP0003` |
+| Parts of the endpoint protocols: in `GoldBull.NetTiller.Core`, the `Endpoint` properties of `DeviceEndpointLease`, `DeviceOperationScope` and `DeviceCapabilityContext`, `EndpointLeaseGroups`, `UpdateEndpointProtocol` with `EndpointProtocolOptions`, `RemoveEndpointProtocol`, and the UDP transport value; in `GoldBull.NetTiller.Testing`, the endpoint contract suite, the in-memory endpoint device and the replay of typed messages; the health checks of each protocol, the token bucket settings of protocols and the policy rules on typed operations | `GBNP0003` |
 | Reserved: streams | `GBNP0004` |
 | `GoldBull.NetTiller.Core` and `GoldBull.NetTiller.Testing`: the neutral channel contract and the in-memory channel types | `GBNP0005` |
 

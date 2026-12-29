@@ -82,6 +82,29 @@ public sealed class DeviceEndpointRequestTests
 	}
 
 	/// <summary>
+	/// Verifies that an idle time of its own is taken from one second to 24 hours, the range of the pool options.
+	/// </summary>
+	/// <param name="milliseconds">The idle time.</param>
+	/// <param name="usable">Whether it is taken.</param>
+	[Theory]
+	[InlineData(999, false)]
+	[InlineData(1000, true)]
+	[InlineData(86_400_000, true)]
+	[InlineData(86_400_001, false)]
+	public void Validate_OfTheIdleTimeout_TakesTheRangeOfThePool(int milliseconds, bool usable)
+	{
+		// Arrange
+		DeviceEndpointRequest request = Request() with { IdleTimeout = TimeSpan.FromMilliseconds(milliseconds) };
+
+		// Act
+		IReadOnlyList<string> problems = request.Validate();
+
+		// Assert
+		Assert.Equal(usable ? 0 : 1, problems.Count);
+		Assert.All(problems, static problem => Assert.StartsWith(nameof(DeviceEndpointRequest.IdleTimeout), problem, StringComparison.Ordinal));
+	}
+
+	/// <summary>
 	/// Verifies that a connect context hands out what it was made with and prints none of the credentials.
 	/// </summary>
 	[Fact]

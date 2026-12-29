@@ -91,8 +91,8 @@ endpoint entry is authoritative (if it does not match, the `host` entry is not c
 endpoint pins as `host@port` (for example `192.0.2.10@2222`): a key containing `:` cannot be bound, because the
 configuration system treats `:` as its path separator. Each credential domain has its own dictionary.
 
-The sample's own settings live in the `Sample` section: `Inventory`, `AllowedCommandPrefixes`, `Backup` and `RestConf`
-(`Enabled` is `false` by default for both, so a fresh checkout never connects anywhere).
+The sample's own settings live in the `Sample` section: `Inventory`, `AllowedCommandPrefixes`, `Backup`, `RestConf` and
+`NetConf` (`Enabled` is `false` by default for the last three, so a fresh checkout never connects anywhere).
 
 ## Run it against a local OpenSSH container
 
@@ -191,6 +191,52 @@ dotnet run --project samples/Web/NetTiller -- \
   `/devices/<name>/restconf` answer 404. With it on, against a stand-in HTTPS server with a pinned throwaway certificate (not a
   RESTCONF device), a read came back with the `password` and `community` leaves masked, a write of the allowed resource and of its child
   answered 204, a write of `interface=eth0-backup` answered 403 and a `path` of `a//b` answered 400. No real device was used.
+
+### NETCONF over TLS (off by default)
+
+With `Sample:NetConf:Enabled` unset or `false`, `UseNetConfProtocol` is not called, `NetConfChangeControl` is not registered and
+the `/netconf` routes are not mapped (a request gets 404). A device needs the device type `endpoint_only` and, if its NETCONF
+port is not 6513, the attribute `endpoint.netconf.port`:
+
+```bash
+dotnet run --project samples/Web/NetTiller -- \
+  --Sample:NetConf:Enabled=true \
+  --Sample:NetConf:ClientCertificatePath=<client.pem> --Sample:NetConf:ClientCertificateKeyPath=<client.key> \
+  --Sample:NetConf:AllowedElements:0=interfaces \
+  --Sample:NetConf:ChangeApprovedHosts:0=<host> \
+  --NetTiller:NetConf:Tls:ServerCertificatePins:0=<pin> \
+  --Sample:Inventory:2:Name=edge-2 --Sample:Inventory:2:Host=<host> --Sample:Inventory:2:DeviceType=endpoint_only \
+  --Sample:Inventory:2:Attributes:endpoint.netconf.port=<port>
+```
+
+| Method and route | What it does |
+|---|---|
+| `GET /devices/{host}/netconf/config?source=Running` | One datastore (`get-config`), with the secret leaves masked. |
+| `PUT /devices/{host}/netconf/config` | The body is what goes inside `<config>`. It is committed to the candidate as a confirmed commit of two minutes; the answer is 202 with the token in the `Persist-Id` header. |
+| `POST /devices/{host}/netconf/confirm` | With the `Persist-Id` header: keeps the change. Without this call the device reverts it. |
+
+- **Trust and identity.** `NetTiller:NetConf:Tls` is `PinnedOnly`; the pin comes from configuration, and how to compute one is in
+  the NETCONF chapter of the guide. The host reads the client certificate and its key from the two files; nothing of them belongs
+  in `appsettings.json`. The host refuses to start with NETCONF on while the pin or the paths are the placeholders.
+- **Approval.** A write is approved only for a host listed in `Sample:NetConf:ChangeApprovedHosts`. The list stands in for a
+  change ticket or a second person; with no entry every write is refused.
+- **Command policy.** The sample judges the intent text of each write (`CommandPolicy.AllowsNetConfWrite`). It allows an edit
+  of the candidate whose top elements are all in `Sample:NetConf:AllowedElements`, and a confirmed commit, its confirmation
+  and its cancellation. With `AllowedElements` holding `interfaces`, a change of the system settings is refused before a
+  connection is opened:
+
+  ```text
+  PUT /devices/edge-2/netconf/config    body: <system xmlns="urn:ietf:params:xml:ns:yang:ietf-system"><hostname>x</hostname></system>
+  403  "The write was refused by the session write gate (reason code: sample.netconf.write-refused). None of its text was written to the device."
+  ```
+
+  The intent holds local names only, so the rule cannot tell two namespaces apart, nor a delete from a merge inside an element.
+- **What is returned and kept.** The sample has **no authentication**: do not expose it. Whoever holds the `Persist-Id` can
+  confirm the commit, so treat it as a secret. Masking follows `PayloadRedaction:RedactedNames`, as for RESTCONF.
+- **How this was checked.** The sample has no test project, so this was run by hand: with the section off the route answers
+  404; with it on and the placeholders in place the host does not start; with it on, both refusals answered 403 (the text
+  above for the command policy), an allowed change and a read got as far as connecting, and a malformed token answered 400.
+  No NETCONF device was used, so no read, commit or confirmation has been run through the sample.
 
 ### Nightly backup loop
 

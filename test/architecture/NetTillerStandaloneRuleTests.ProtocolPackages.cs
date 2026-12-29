@@ -11,6 +11,10 @@ public partial class NetTillerStandaloneRuleTests
 
 	private const string RESTCONF_PROTOCOL_TESTS_PATH = "test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj";
 
+	private const string NETCONF_PROTOCOL_NAME = "NetTiller.Protocol.NetConf";
+
+	private const string NETCONF_PROTOCOL_TESTS_PATH = "test/nettiller/Protocol/NetConf/NetTiller.Protocol.NetConf.Tests.csproj";
+
 	/// <summary>
 	/// Verifies that every wire-protocol plugin package references only <c>NetTiller.Core</c>: the plugin implements the transport contracts of the core and nothing else, so it
 	/// cannot grow a dependency on another plugin, the template packages, Durable Task, the domain or the infrastructure.
@@ -28,7 +32,7 @@ public partial class NetTillerStandaloneRuleTests
 		];
 
 		// Assert
-		Assert.Equal([RESTCONF_PROTOCOL_NAME, SSH_PROTOCOL_NAME, TELNET_PROTOCOL_NAME], ProtocolPackages(graph).Select(static project => project.Name).Order(StringComparer.Ordinal));
+		Assert.Equal([NETCONF_PROTOCOL_NAME, RESTCONF_PROTOCOL_NAME, SSH_PROTOCOL_NAME, TELNET_PROTOCOL_NAME], ProtocolPackages(graph).Select(static project => project.Name).Order(StringComparer.Ordinal));
 		Assert.True(violations.Count == 0, ViolationMessage.Describe("Protocol packages referencing more or less than NetTiller.Core", violations));
 	}
 
@@ -156,6 +160,27 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
+	/// Verifies that the test project of the NETCONF package references the package and the shared test library, and nothing else besides the test-support package of the core, so its tests prove that the package stands on the
+	/// core alone.
+	/// </summary>
+	[Fact]
+	public void NetConfProtocolTestProject_ShouldReferenceOnlyItsPluginAndTheTestLibraries()
+	{
+		// Arrange
+		string repositoryRoot = ProjectReferenceGraph.Instance.RepositoryRoot;
+		Assert.True(File.Exists(Path.Combine(repositoryRoot, NETCONF_PROTOCOL_TESTS_PATH)), $"{NETCONF_PROTOCOL_TESTS_PATH} does not exist");
+		ProjectNode project = NetTillerStandaloneRules.LoadProjectNode(repositoryRoot, NETCONF_PROTOCOL_TESTS_PATH);
+
+		// Act
+		string[] references = [.. project.References.Select(static edge => edge.Name)];
+
+		// Assert
+		Assert.Contains(NETCONF_PROTOCOL_NAME, references);
+		Assert.Contains(TEST_KIT_PROJECT_NAME, references);
+		Assert.Empty(references.Except([NETCONF_PROTOCOL_NAME, TEST_KIT_PROJECT_NAME, TESTING_PROJECT_NAME], StringComparer.Ordinal));
+	}
+
+	/// <summary>
 	/// Verifies that the closure of each protocol test project is clean: no workflow or DTFx project and no workflow-engine or Durable Task package, declared or centrally
 	/// injected, and that the walk really enters the plugin and, through it, the core: an unexamined closure would pass vacuously. The web-host rule does not apply: the tests of
 	/// the SSH plugin run a Generic Host to prove that option validation fails host start.
@@ -166,6 +191,7 @@ public partial class NetTillerStandaloneRuleTests
 	[InlineData(SSH_PROTOCOL_TESTS_PATH, SSH_PROTOCOL_NAME)]
 	[InlineData(TELNET_PROTOCOL_TESTS_PATH, TELNET_PROTOCOL_NAME)]
 	[InlineData(RESTCONF_PROTOCOL_TESTS_PATH, RESTCONF_PROTOCOL_NAME)]
+	[InlineData(NETCONF_PROTOCOL_TESTS_PATH, NETCONF_PROTOCOL_NAME)]
 	public void ProtocolTestProjects_ShouldReachTheirPluginAndNotDurableTaskDomainOrInfrastructure(string projectPath, string pluginName)
 	{
 		// Arrange

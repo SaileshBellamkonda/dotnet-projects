@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Protocol.NetConf.DTFx.Activities.Tests
+	Tests of the Durable Task satellite of the NETCONF pack, run the way a host that adds the satellite runs it: the activities through the container and the worker builder that the verb registers them with, the orchestration on the in-process
+	engine, the name policy, the shape of the contracts and the project closure. The device is a fake INetConfClient of this project; the real client is proven by the package tests.
+	LLL.DurableTask.EFCore.InMemory is the in-process Durable Task engine. Its version is centralized in Directory.Packages.props.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="LLL.DurableTask.EFCore.InMemory" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\..\src\nettiller\Protocol\NetConf\DTFx\Activities\NetTiller.Protocol.NetConf.DTFx.Activities.csproj" />
+		<ProjectReference Include="..\..\..\..\..\..\src\nettiller\Protocol\NetConf\DTFx\NetTiller.Protocol.NetConf.DTFx.csproj" />
+		<!-- The fake clock (ManualTimeProvider) that the deadline tests register as the time provider of the host. -->
+		<ProjectReference Include="..\..\..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The golden JSON files of the workflow satellite, linked and not copied: the records of both layers have one golden file each, so their wire forms cannot drift apart. A Durable Task project never references a workflow project, in a test project too, so the files are shared and the types are not. -->
+		<None Include="..\..\Workflow\Steps\Goldens\*.json" Link="StepGoldens\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The failure cases that both layers of the pack must report with the same code: one data file that the workflow test project owns, linked here, so the two sets of theories read the same rows without a project reference. -->
+		<None Include="..\..\Workflow\Steps\Parity\*.json" Link="Parity\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>

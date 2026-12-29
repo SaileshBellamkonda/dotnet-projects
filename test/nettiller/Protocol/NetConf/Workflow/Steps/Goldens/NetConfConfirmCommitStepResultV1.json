@@ -1,0 +1,14 @@
+{
+  "committed": true,
+  "executed": true,
+  "warnings": [
+    {
+      "tag": "Tag",
+      "message": "Message"
+    }
+  ],
+  "alreadyConfirmed": true,
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

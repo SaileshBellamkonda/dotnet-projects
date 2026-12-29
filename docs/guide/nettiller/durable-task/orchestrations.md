@@ -56,6 +56,24 @@ The complete wiring of a client and a worker is the sample
 `samples/Web/NetTillerDTFxWorker`, whose scenarios use the labels of
 the catalogue below (O2, O3, O4, O6).
 
+**The NETCONF orchestration.** The package `GoldBull.NetTiller.Protocol.NetConf.DTFx` ships `NetConf/ApplyWithVerification`
+(`V1`), registered with `AddNetTillerNetConfOrchestrations()` beside `AddNetTillerNetConfActivities()`. Its input
+(`NetConfApplyWithVerificationInputV1`) holds the change (`ConfigXml`), and optionally `Connection`, `ExpectedConfigXml`,
+`DefaultOperation`, `Validate`, `ConfirmTimeoutSeconds` (120), `IdempotencyKey` and `ServiceKey`. It applies the change with
+`NetConf/ApplyConfirmed`, reads the running configuration with `NetConf/GetConfig` (three attempts for a failure that may be
+retried), and calls `NetConf/ConfirmCommit` when the data is there or `NetConf/CancelCommit` when it is not. An orchestration
+that stops in between leaves a commit that the device reverts at its timeout. The data is compared element by element, so
+every element needs a namespace and only `merge` and `create` can be proven: a change that uses `delete`, `remove` or
+`replace` names the expected configuration in `ExpectedConfigXml`. An input that cannot be verified fails before anything is
+sent. The history holds the change and the persist id.
+
+| `Outcome` | Meaning |
+|---|---|
+| `Confirmed` | The running configuration showed the change and the commit is confirmed. |
+| `NotApplied` | `ApplyConfirmed` failed; `Code` holds its code. After `CommitOutcomeUnknown` a commit may be pending, which the device reverts at its timeout. |
+| `Cancelled` | The read-back failed (`Code`) or did not show the change, and the device reverted the commit. |
+| `Unresolved` | The confirmation (`Code`) or the cancel (`CancelCode`) failed. Read the device: a commit that is still pending reverts at its timeout. |
+
 ### Catalogue
 
 | Label | Constant (`NetTillerDTFxConstants`) | Name (`NetTiller/...`) | Input, output | Purpose |

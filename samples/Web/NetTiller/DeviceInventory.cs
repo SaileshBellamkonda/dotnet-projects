@@ -83,7 +83,27 @@ internal sealed class DeviceInventory(IOptionsMonitor<SampleOptions> options, IS
 	{
 		ArgumentNullException.ThrowIfNull(device);
 
-		int? port = device.Attributes.TryGetValue(InventoryDevice.RESTCONF_PORT_ATTRIBUTE, out string? text) && int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number : null;
-		return new DeviceTarget(device.Host, port, device.DeviceType, device.Name);
+		return new DeviceTarget(device.Host, PortOf(device, InventoryDevice.RESTCONF_PORT_ATTRIBUTE), device.DeviceType, device.Name);
 	}
+
+	/// <summary>
+	/// Builds the NetTiller target for a NETCONF call: the port is the one of the <c>endpoint.netconf.port</c> attribute, and the client certificate
+	/// is the only credential, so those of the domain's options (the SSH user and password) are not used.
+	/// </summary>
+	/// <param name="device">The device.</param>
+	/// <param name="certificatePem">The client certificate in PEM form.</param>
+	/// <param name="keyPem">The private key of the certificate in PEM form.</param>
+	/// <returns>The target; without the attribute the port is left to the package, which uses 6513.</returns>
+	public static DeviceTarget NetConfTargetFor(InventoryDevice device, string certificatePem, string keyPem)
+	{
+		ArgumentNullException.ThrowIfNull(device);
+
+		return new DeviceTarget(device.Host, PortOf(device, InventoryDevice.NETCONF_PORT_ATTRIBUTE), device.DeviceType, device.Name)
+		{
+			Credentials = new DeviceCredentials { ClientCertificatePem = certificatePem, ClientCertificateKeyPem = keyPem },
+		};
+	}
+
+	private static int? PortOf(InventoryDevice device, string attribute) =>
+		device.Attributes.TryGetValue(attribute, out string? text) && int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number : null;
 }

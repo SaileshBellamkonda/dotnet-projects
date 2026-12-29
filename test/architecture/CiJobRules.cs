@@ -21,8 +21,9 @@ namespace GoldBull.Architecture;
 /// </para>
 /// <para>
 /// The job that builds the other platforms (<c>build-other-os</c>) holds only the test steps that Windows needs:
-/// <c>WinNative.Tests</c> and <c>NetTiller.Protocol.RestConf.Tests</c> without a filter, the path guard classes of
-/// <c>NetTiller.Core.Tests</c>, and the SSH test projects, the SSH command-line tool's included, without the pending cases, because that product is supported on Windows as well as on
+/// <c>WinNative.Tests</c>, <c>NetTiller.Protocol.RestConf.Tests</c> and <c>NetTiller.Protocol.NetConf.Tests</c> without a filter, the path guard classes of
+/// <c>NetTiller.Core.Tests</c>, and the SSH test projects,
+/// the SSH command-line tool's included, without the pending cases, because that product is supported on Windows as well as on
 /// Linux. Each SSH test project of the Linux solution filter must have such a step, unless all of its tests need Linux
 /// containers. For a project of the Linux solution filter a step of this job comes on top of
 /// the step in the job of the product and does not replace it; a test project that only the Windows CI solution filter holds has no other job (<see cref="FindWindowsOnlyViolations"/>).
@@ -45,6 +46,7 @@ internal static class CiJobRules
 		("test/foundation/WinNative/WinNative.Tests.csproj", string.Empty),
 		("test/nettiller/Core/NetTiller.Core.Tests.csproj", "--filter-class *LocalPathGuard*"),
 		("test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj", string.Empty),
+		("test/nettiller/Protocol/NetConf/NetTiller.Protocol.NetConf.Tests.csproj", string.Empty),
 	];
 
 	// Test projects of the Windows CI filter alone that no step runs: CI does not test Sap.GuiScripting or its testing package.
@@ -67,6 +69,8 @@ internal static class CiJobRules
 		("test/foundation/", "test-foundation"),
 		("test/apps/Cli/", "test-foundation"),
 		("test/apps/Workflow/", "test-workflow"),
+		("test/workflow/Api/", "test-workflow-api"),
+		("test/workflow/Store/Http/", "test-workflow-api"),
 		("test/workflow/", "test-workflow"),
 		("test/samples/Agents/", "test-workflow"),
 		("test/samples/Web/", "test-workflow"),
