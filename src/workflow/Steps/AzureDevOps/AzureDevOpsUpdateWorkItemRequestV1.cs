@@ -13,7 +13,10 @@ namespace GoldBull.Workflow.Steps.AzureDevOps;
 /// <param name="WorkItemId">The id of the work item.</param>
 /// <param name="Title">The new title, or <see langword="null"/> to keep the title.</param>
 /// <param name="State">The new state, or <see langword="null"/> to keep the state.</param>
-/// <param name="Tags">The tags that replace those of the work item, or <see langword="null"/> to keep them. An empty list removes all.</param>
+/// <param name="Tags">
+/// The tags that replace those of the work item, or <see langword="null"/> to keep them. An empty list removes all. The tags that name idempotency
+/// keys, which start with <c>gb-idem-</c>, stay as they are, and such a tag in this list is left out. A tag holds no <c>;</c> or <c>,</c>.
+/// </param>
 /// <param name="ExpectedRev">
 /// The revision the change is for, so that a later change is not overwritten; <see langword="null"/> to change whatever is there.
 /// </param>

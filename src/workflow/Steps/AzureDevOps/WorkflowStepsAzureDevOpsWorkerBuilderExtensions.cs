@@ -49,13 +49,17 @@ public static class WorkflowStepsAzureDevOpsWorkerBuilderExtensions
 				provider.GetRequiredService<IConnectionHttpClientProvider>(),
 				provider.GetService<TimeProvider>() ?? TimeProvider.System)));
 
+		builder.Services.TryAddSingleton(static provider => new AzureDevOpsIdentities(provider.GetRequiredService<IConnectionSource>()));
+
 		builder.Services.TryAddKeyedTransient<IAzureDevOpsSteps>(key, static (provider, _) => new AzureDevOpsSteps(
 			new AzureDevOpsClient(
 				provider.GetRequiredService<IConnectionSource>(),
 				provider.GetRequiredService<IConnectionHttpClientProvider>(),
 				provider.GetRequiredService<IConnectionRedactor>(),
 				provider.GetService<TimeProvider>() ?? TimeProvider.System,
-				provider.GetService<ILogger<AzureDevOpsSteps>>())));
+				provider.GetService<ILogger<AzureDevOpsSteps>>()),
+			provider.GetRequiredService<AzureDevOpsIdentities>(),
+			provider.GetService<IMeterFactory>()));
 
 		return builder.AddAnnotatedStepsFromInterface<IAzureDevOpsSteps>(serviceKey);
 	}

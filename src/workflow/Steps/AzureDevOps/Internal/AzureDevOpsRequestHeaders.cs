@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Net.Http.Headers;
-
 namespace GoldBull.Workflow.Steps.AzureDevOps.Internal;
 
 /// <summary>The headers of every request to Azure DevOps.</summary>

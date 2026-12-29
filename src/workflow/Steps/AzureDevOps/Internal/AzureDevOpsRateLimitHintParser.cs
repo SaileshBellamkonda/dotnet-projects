@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Net;
-
 namespace GoldBull.Workflow.Steps.AzureDevOps.Internal;
 
 /// <summary>Reads how long Azure DevOps asks to wait after a request it refused for its rate.</summary>

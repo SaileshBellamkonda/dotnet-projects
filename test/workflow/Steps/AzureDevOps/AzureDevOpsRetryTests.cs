@@ -3,11 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
-using System.Net;
-using System.Net.Http.Headers;
-
 using GoldBull.Workflow.Steps.AzureDevOps.Internal;
 
 namespace GoldBull.Workflow.Steps.AzureDevOps;

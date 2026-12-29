@@ -3,13 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Collections.Concurrent;
-using System.Diagnostics.CodeAnalysis;
-
 using GoldBull.Workflow.Steps.AzureDevOps.Internal;
 
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 
 namespace GoldBull.Workflow.Steps.AzureDevOps;
 

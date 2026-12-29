@@ -12,7 +12,9 @@ namespace GoldBull.Workflow.Steps.AzureDevOps;
 /// <param name="Rev">The revision, which <c>AzureDevOps/UpdateWorkItem</c> takes as <c>ExpectedRev</c>.</param>
 /// <param name="Type">The type of the work item.</param>
 /// <param name="Title">The title.</param>
-/// <param name="Description">The description as Azure DevOps stores it.</param>
+/// <param name="Description">
+/// The description as Azure DevOps stores it: HTML, or Markdown for a field that was switched to it. It is not plain text.
+/// </param>
 /// <param name="Tags">The tags.</param>
 [SuppressMessage("Design", "CA1056:URI-like properties should not be strings", Justification = "Text that Azure DevOps sent, with secrets taken out, which need not parse.")]
 [SuppressMessage("Design", "CA1054:URI-like parameters should not be strings", Justification = "Text that Azure DevOps sent, with secrets taken out, which need not parse.")]

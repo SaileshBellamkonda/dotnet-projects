@@ -3,9 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Text.Json;
-using System.Text.Json.Serialization;
-
 namespace GoldBull.Workflow.Steps.AzureDevOps.Internal;
 
 /// <summary>What Azure DevOps says about a request that it refuses.</summary>
@@ -27,4 +24,14 @@ internal sealed record AzureDevOpsPatchOperation(string Op, string Path, JsonEle
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(AzureDevOpsErrorReply))]
 [JsonSerializable(typeof(IReadOnlyList<AzureDevOpsPatchOperation>))]
+[JsonSerializable(typeof(string))]
+[JsonSerializable(typeof(long))]
+[JsonSerializable(typeof(AzureDevOpsConnectionDataReply))]
+[JsonSerializable(typeof(AzureDevOpsWorkItemReply))]
+[JsonSerializable(typeof(AzureDevOpsList<AzureDevOpsWorkItemReply>))]
+[JsonSerializable(typeof(AzureDevOpsWiqlQuery))]
+[JsonSerializable(typeof(AzureDevOpsWiqlReply))]
+[JsonSerializable(typeof(AzureDevOpsNewComment))]
+[JsonSerializable(typeof(AzureDevOpsCommentReply))]
+[JsonSerializable(typeof(AzureDevOpsCommentList))]
 internal sealed partial class AzureDevOpsJsonContext : JsonSerializerContext;

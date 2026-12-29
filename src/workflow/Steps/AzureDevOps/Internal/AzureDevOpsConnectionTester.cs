@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Net;
-
 namespace GoldBull.Workflow.Steps.AzureDevOps.Internal;
 
 /// <summary>Tests an Azure DevOps connection by reading the data of the connection, which any credential of the organization may.</summary>
