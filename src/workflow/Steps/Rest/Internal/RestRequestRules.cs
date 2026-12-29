@@ -14,7 +14,7 @@ using static GoldBull.Workflow.Steps.Rest.Internal.RestDefinitionRules;
 namespace GoldBull.Workflow.Steps.Rest.Internal;
 
 /// <summary>Checks what an operation puts into a request: the path, the query, the headers and the literals in them.</summary>
-internal static partial class RestRequestRules
+internal static class RestRequestRules
 {
 	private const int MAX_PATH = 2048;
 	private const int MAX_PARAMETERS = 100;
@@ -71,7 +71,7 @@ internal static partial class RestRequestRules
 		Require(!RestSecretRules.HoldsSecret(path), name, "path", SECRET);
 		Require(path[0] is not ('/' or '\\') && path.AsSpan().IndexOfAny('?', '#') < 0, name, "path", "a path is relative, without a query or a fragment.");
 
-		string literal = Placeholder().Replace(path, match =>
+		string literal = RestRequest.Placeholder().Replace(path, match =>
 		{
 			Require(required.Contains(match.Groups[1].Value), name, "path", "a placeholder of the path names a required property of 'input'.");
 			return "x";
@@ -116,7 +116,7 @@ internal static partial class RestRequestRules
 			Require(value is not null, name, entry, "the value is a text.");
 			Require(headers is null || !value!.Any(character => char.IsControl(character) && character != '\t'), name, entry, "a header value holds no control character.");
 
-			Match placeholder = Placeholder().Match(value!);
+			Match placeholder = RestRequest.Placeholder().Match(value!);
 			if (placeholder.Success && placeholder.Length == value!.Length)
 			{
 				Require(arguments.Contains(placeholder.Groups[1].Value), name, entry, "a placeholder names a property of 'input'.");
@@ -130,8 +130,4 @@ internal static partial class RestRequestRules
 	}
 
 	private static bool IsToken(string header) => header.Length > 0 && !header.AsSpan().ContainsAnyExcept(_tokenCharacters);
-
-	// JSON text such as {"a":1} is not a placeholder, so the quote, colon, comma and space are not part of a name.
-	[GeneratedRegex("""\{([^{}"':,\s/]+)\}""", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
-	private static partial Regex Placeholder();
 }

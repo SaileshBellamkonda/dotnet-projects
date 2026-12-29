@@ -4,8 +4,8 @@ Runs a REST API that a JSON connector document describes. The document lists the
 path, arguments, headers, paging and what each response status means. The base address and the credentials are not part
 of it; they come from a named connection.
 
-This version reads and checks connector documents and collects them on a worker. It does not register workflow steps
-yet.
+Each operation is one workflow step, `Rest/{connector}/{operation}` version `V{n}`, with its own input schema in the
+step catalogue.
 
 ## Install
 
@@ -45,8 +45,37 @@ using GoldBull.Workflow.Steps.Rest;
 builder.Services.AddWorkflowWorker(worker => worker.AddRestConnector(typeof(Program).Assembly, "MyApp.crm.json"));
 ```
 
+The connection is configured by the host, which also calls `AddConnections`:
+
+```csharp
+builder.Services.AddConnections(builder.Configuration);
+```
+
+A workflow passes the connection name, the arguments and, for a write that has an `idempotencyHeader`, an optional key:
+
+```csharp
+JsonElement result = await context.ScheduleStep<JsonElement>("Rest/crm/get-customer", "V1", "crm", new { id = "42" });
+// { "status": 200, "body": { ... }, "pages": 1, "truncated": false }
+```
+
+## How a call behaves
+
+- Arguments are checked against the operation's `input` schema before anything is sent. A path argument stays one
+  segment, and a query value cannot add or repeat a parameter. A query or header argument is one value, not a list.
+- `POST`, `PUT` and `PATCH` send the arguments that the path, query and headers do not use, unless `body` is set.
+  Other methods send a body only when `body` is set.
+- A status from 200 to 299 succeeds. 408, 429 and 5xx of a read, an `idempotent` operation or a call with a key fail
+  as `RestOperationTransientException`; everything else fails as `RestOperationException`. `errors` changes this per
+  status or range.
+- A write that is neither `idempotent` nor called with a key is sent once: any failure after the send is not
+  retriable. A worker that crashes can still send it again; only a key that the service honours prevents that.
+- The result holds only the headers `content-type`, `content-length`, `etag`, `last-modified` and `retry-after` for
+  `output.select`, the secrets of the connection are redacted, and a result over the connection's `MaxResponseBytes`
+  fails instead of being cut. A response body is otherwise kept in the workflow history as the service sent it.
+
 `AddRestConnector` also takes a `RestConnectorDefinition` that you build in code, and
-`RestConnectorDefinition.Load(stream)` reads one without a worker.
+`RestConnectorDefinition.Load(stream)` reads one without a worker. On a keyed worker pass the key, and
+the steps are named `{key}/Rest/...`.
 
 A definition is checked when it is added. A document with an unknown or repeated member, an unsafe path, a header or a
 literal that looks like a credential, or a limit that is out of range throws `RestConnectorDefinitionException`, so the

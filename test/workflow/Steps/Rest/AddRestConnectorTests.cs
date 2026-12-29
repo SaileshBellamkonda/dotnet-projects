@@ -21,7 +21,7 @@ public sealed class AddRestConnectorTests
 	[Fact]
 	public async Task StartAsync_ResourceConnector_LogsNameVersionAndHash()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = Connected();
 		RecordingLogger logger = new();
 		services.AddSingleton<ILogger<RestConnectorStartupLog>>(logger);
 		WorkflowWorkerBuilder builder = new(services);
@@ -40,13 +40,13 @@ public sealed class AddRestConnectorTests
 	[Fact]
 	public async Task StartAsync_TwoConnectorsAndNoLogger_Starts()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = Connected();
 		WorkflowWorkerBuilder builder = new(services);
 
 		builder.AddRestConnector(_assembly, RESOURCE).AddRestConnector(Load(ValidText()) with { Version = 3 });
 		await StartAsync(services);
 
-		Assert.Single(services, service => service.ServiceType == typeof(IHostedService));
+		Assert.Single(services, service => service.ImplementationType == typeof(RestConnectorStartupLog));
 		Assert.Equal([2, 3], Registrations(services).Select(registration => registration.Definition.Version));
 	}
 
@@ -122,8 +122,100 @@ public sealed class AddRestConnectorTests
 
 		Assert.Throws<ArgumentNullException>(() => WorkflowStepsRestWorkerBuilderExtensions.AddRestConnector(null!, Load(ValidText())));
 		Assert.Throws<ArgumentNullException>(() => builder.AddRestConnector(null!));
-		Assert.Throws<ArgumentNullException>(() => builder.AddRestConnector(null!, RESOURCE));
+		Assert.Throws<ArgumentNullException>(() => builder.AddRestConnector((System.Reflection.Assembly)null!, RESOURCE));
 		Assert.Throws<ArgumentException>(() => builder.AddRestConnector(_assembly, " "));
+	}
+
+	[Fact]
+	public async Task StartAsync_WithoutTheConnectionServices_Fails()
+	{
+		ServiceCollection services = new();
+		new WorkflowWorkerBuilder(services).AddRestConnector(_assembly, RESOURCE);
+
+		InvalidOperationException failure = await Assert.ThrowsAsync<InvalidOperationException>(() => StartAsync(services)).ConfigureAwait(true);
+
+		Assert.Contains("AddConnections", failure.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void AddRestConnector_UnderAnotherKey_IsAccepted()
+	{
+		ServiceCollection services = new();
+		WorkflowWorkerBuilder builder = new(services);
+
+		builder.AddRestConnector(_assembly, RESOURCE).AddRestConnector(_assembly, RESOURCE, "orders").AddRestConnector(_assembly, RESOURCE, "billing");
+
+		Assert.Equal(3, Registrations(services).Count);
+		Assert.Throws<RestConnectorDefinitionException>(() => builder.AddRestConnector(_assembly, RESOURCE, "orders"));
+	}
+
+	[Fact]
+	public void AddRestConnector_StepNameOverTheRegistryLimit_ThrowsNamingTheOperation()
+	{
+		WorkflowWorkerBuilder builder = new(new ServiceCollection());
+
+		RestConnectorDefinitionException refusal = Assert.Throws<RestConnectorDefinitionException>(
+			() => builder.AddRestConnector(_assembly, RESOURCE, new string('k', 250)));
+
+		Assert.Contains("crm", refusal.Message, StringComparison.Ordinal);
+		Assert.Contains("list-customers", refusal.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void AddRestConnector_SchemaTheCatalogueCannotHold_ThrowsNamingTheOperation()
+	{
+		string schema = string.Concat(Enumerable.Repeat("""{"type":"object","properties":{"a":""", 30)) + "{}" + string.Concat(Enumerable.Repeat("}}", 30));
+		RestConnectorDefinition definition = Connector("deep", 1, new RestOperationDefinition { Method = "GET", Path = "v1", Input = System.Text.Json.JsonElement.Parse(schema) });
+
+		RestConnectorDefinitionException refusal = Assert.Throws<RestConnectorDefinitionException>(
+			() => new WorkflowWorkerBuilder(new ServiceCollection()).AddRestConnector(definition));
+
+		Assert.Contains("deep", refusal.Message, StringComparison.Ordinal);
+		Assert.Contains("o0", refusal.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void AddRestConnector_MoreStepsThanOneWorkerPublishes_Throws()
+	{
+		ServiceCollection services = new();
+		WorkflowWorkerBuilder builder = new(services);
+		builder.AddRestConnector(Connector("many", 1000, new RestOperationDefinition { Method = "GET", Path = "v1" }));
+
+		RestConnectorDefinitionException refusal = Assert.Throws<RestConnectorDefinitionException>(
+			() => builder.AddRestConnector(Connector("onemore", 1, new RestOperationDefinition { Method = "GET", Path = "v1" })));
+
+		Assert.Contains("onemore", refusal.Message, StringComparison.Ordinal);
+		Assert.Single(Registrations(services));
+	}
+
+	[Fact]
+	public void AddRestConnector_MoreSchemaBytesThanOneWorkerPublishes_Throws()
+	{
+		System.Text.Json.JsonElement schema = System.Text.Json.JsonElement.Parse($$"""{"type":"object","description":"{{new string('d', 60_000)}}"}""");
+		RestOperationDefinition operation = new() { Method = "GET", Path = "v1", Input = schema };
+		WorkflowWorkerBuilder builder = new(new ServiceCollection());
+		builder.AddRestConnector(Connector("large", 16, operation));
+		builder.AddRestConnector(Connector("larger", 16, operation));
+
+		RestConnectorDefinitionException refusal = Assert.Throws<RestConnectorDefinitionException>(() => builder.AddRestConnector(Connector("last", 4, operation)));
+
+		Assert.Contains("last", refusal.Message, StringComparison.Ordinal);
+	}
+
+	private static RestConnectorDefinition Connector(string name, int operations, RestOperationDefinition operation) => new()
+	{
+		Format = 1,
+		Name = name,
+		Version = 1,
+		ConnectionType = "http",
+		Operations = Enumerable.Range(0, operations).ToDictionary(index => $"o{index}", _ => operation),
+	};
+
+	private static ServiceCollection Connected()
+	{
+		ServiceCollection services = new();
+		services.AddConnections(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+		return services;
 	}
 
 	private static List<RestConnectorRegistration> Registrations(ServiceCollection services)
