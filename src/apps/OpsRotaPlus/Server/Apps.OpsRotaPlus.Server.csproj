@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Apps.OpsRotaPlus.Server
+	The on-call service: the OpsRotaPlus API, the webhook receiver, the workflow worker that escalates and pages, and the
+	notification adapters that the configuration names.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<PropertyGroup>
+		<!-- The API, the workflow library and the vendor SDKs of the adapters make no AOT claim. -->
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Npgsql.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\foundation\Connections\Connections.csproj" />
+		<ProjectReference Include="..\..\..\opsrotaplus\Api\OpsRotaPlus.Api.csproj" />
+		<ProjectReference Include="..\..\..\opsrotaplus\PostgreSQL\OpsRotaPlus.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\opsrotaplus\Workflow\OpsRotaPlus.Workflow.csproj" />
+		<ProjectReference Include="..\..\..\workflow\Api\Workflow.Api.csproj" />
+		<ProjectReference Include="..\..\..\workflow\Store\PostgreSQL\Workflow.Store.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\workflow\Workflow\Workflow.csproj" />
+	</ItemGroup>
+
+	<!-- The adapters; the configuration decides which of them are registered. -->
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\opsrotaplus\Notifications\AzureNotificationHubs\OpsRotaPlus.Notifications.AzureNotificationHubs.csproj" />
+		<ProjectReference Include="..\..\..\opsrotaplus\Notifications\Gmail\OpsRotaPlus.Notifications.Gmail.csproj" />
+		<ProjectReference Include="..\..\..\opsrotaplus\Notifications\Outlook\OpsRotaPlus.Notifications.Outlook.csproj" />
+		<ProjectReference Include="..\..\..\opsrotaplus\Notifications\Plivo\OpsRotaPlus.Notifications.Plivo.csproj" />
+		<ProjectReference Include="..\..\..\opsrotaplus\Notifications\Sinch\OpsRotaPlus.Notifications.Sinch.csproj" />
+		<ProjectReference Include="..\..\..\opsrotaplus\Notifications\Slack\OpsRotaPlus.Notifications.Slack.csproj" />
+		<ProjectReference Include="..\..\..\opsrotaplus\Notifications\Smtp\OpsRotaPlus.Notifications.Smtp.csproj" />
+		<ProjectReference Include="..\..\..\opsrotaplus\Notifications\Teams\OpsRotaPlus.Notifications.Teams.csproj" />
+		<ProjectReference Include="..\..\..\opsrotaplus\Notifications\Telnyx\OpsRotaPlus.Notifications.Telnyx.csproj" />
+		<ProjectReference Include="..\..\..\opsrotaplus\Notifications\Twilio\OpsRotaPlus.Notifications.Twilio.csproj" />
+		<ProjectReference Include="..\..\..\opsrotaplus\Notifications\Vonage\OpsRotaPlus.Notifications.Vonage.csproj" />
+		<ProjectReference Include="..\..\..\opsrotaplus\Notifications\Webhook\OpsRotaPlus.Notifications.Webhook.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Apps.OpsRotaPlus.Server.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

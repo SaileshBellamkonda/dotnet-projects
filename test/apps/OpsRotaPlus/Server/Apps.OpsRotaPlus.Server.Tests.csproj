@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Apps.OpsRotaPlus.Server.Tests
+	Hosts the service in process via WebApplicationFactory<Program>: what it refuses to start with, how it takes
+	deliveries, and the path from a signed delivery to an acknowledged alert against PostgreSQL in a container.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+		<PackageReference Include="Testcontainers.PostgreSql" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\apps\OpsRotaPlus\Server\Apps.OpsRotaPlus.Server.csproj" />
+		<ProjectReference Include="..\..\..\..\src\workflow\Store\InMemory\Workflow.Store.InMemory.csproj" />
+		<!-- DockerEngineProbe: the container tests skip where no engine answers. -->
+		<ProjectReference Include="..\..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.AspNetCore.Mvc.Testing" />
+		<Using Include="Testcontainers.PostgreSql" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
+	</ItemGroup>
+</Project>

@@ -714,6 +714,7 @@ jobs:
             test/samples/DTFx/Agents/Test/Agent.DTFx.Test.Tests.csproj
           )
           opsrotaplus_projects=(
+            test/apps/OpsRotaPlus/Server/Apps.OpsRotaPlus.Server.Tests.csproj
             test/opsrotaplus/Alerts/OpsRotaPlus.Alerts.Tests.csproj
             test/opsrotaplus/Api/OpsRotaPlus.Api.Tests.csproj
             test/opsrotaplus/Notifications/AzureNotificationHubs/OpsRotaPlus.Notifications.AzureNotificationHubs.Tests.csproj
@@ -1889,6 +1890,13 @@ jobs:
           project: test/opsrotaplus/Api/OpsRotaPlus.Api.Tests.csproj
           name: opsrotaplus-api
           coverage: true
+
+      - name: Apps.OpsRotaPlus.Server.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/apps/OpsRotaPlus/Server/Apps.OpsRotaPlus.Server.Tests.csproj
+          name: apps-opsrotaplus-server
 
       - name: OpsRotaPlus.Workflow.Tests
         if: ${{ !cancelled() }}
