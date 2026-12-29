@@ -30,7 +30,10 @@ public sealed class WorkflowTriggerOptions
 	public string? EventName { get; set; }
 
 	/// <summary>Gets or sets the expression that gives the key of a message, by which a repeated message is known.</summary>
-	/// <value>The expression, or <see langword="null"/> to use the message id.</value>
+	/// <value>
+	/// The expression, or <see langword="null"/> to use the message id. A set expression decides alone: a message for which
+	/// it gives no string or number, or a blank one, is rejected, whether it has an id or not.
+	/// </value>
 	public string? MessageKeyExpression { get; set; }
 
 	/// <summary>Gets or sets the expression that addresses the instance.</summary>
@@ -42,7 +45,7 @@ public sealed class WorkflowTriggerOptions
 	public string? InstanceIdExpression { get; set; }
 
 	/// <summary>Gets or sets the expression a message has to make true to be handled.</summary>
-	/// <value>The expression, or <see langword="null"/> to handle every message.</value>
+	/// <value>The expression, or <see langword="null"/> to handle every message. Any result but <c>true</c> filters the message out.</value>
 	public string? Filter { get; set; }
 
 	/// <summary>Gets or sets the expression that gives the workflow input or the event data.</summary>
@@ -50,7 +53,10 @@ public sealed class WorkflowTriggerOptions
 	public string? Input { get; set; }
 
 	/// <summary>Gets the names of the message headers that are passed on. No other header is.</summary>
-	/// <value>The header names; empty by default.</value>
+	/// <value>
+	/// The header names; empty by default. A name is looked up as the consumer's headers compare names, and the event holds
+	/// it as written here.
+	/// </value>
 	public IList<string> HeaderAllowList { get; } = [];
 
 	/// <summary>Gets or sets the largest body that is parsed, in bytes. Defaults to 262,144.</summary>
