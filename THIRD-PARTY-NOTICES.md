@@ -1431,6 +1431,19 @@ Rodricks and FluentFTP Contributors. It is a NuGet dependency with no package de
 files is copied into a package of this repository. It is licensed under the MIT License, which its NuGet package declares
 and whose text it carries.
 
+## RabbitMQ client (repository only, not packaged)
+
+The workflow RabbitMQ steps use the library RabbitMQ.Client (https://github.com/rabbitmq/rabbitmq-dotnet-client),
+Copyright (c) 2007-2026 Broadcom. The term "Broadcom" refers to Broadcom Inc. and/or its subsidiaries. It depends on
+System.Threading.RateLimiting (https://github.com/dotnet/runtime), Copyright (c) Microsoft Corporation. Both are NuGet
+dependencies, and none of their files is copied into a package of this repository. The NuGet package of RabbitMQ.Client
+declares the licence expression Apache-2.0 OR MPL-2.0, so it can be used under either licence; the license texts are in
+the upstream repository. System.Threading.RateLimiting is licensed under the MIT License, which its NuGet package declares.
+
+The tests of those steps start a broker with the package Testcontainers.RabbitMq
+(https://github.com/testcontainers/testcontainers-dotnet), Copyright (c) 2019 - 2026 Andre Hofmeister and other authors,
+licensed under the MIT License, which its NuGet package declares. It is used only by the test projects.
+
 ## ntc-templates test fixtures (repository only, not packaged)
 
 The directory test/nettiller/Templates/TextExtract/Fixtures holds 112 .raw device-output files and 112 .yml expected-record files copied

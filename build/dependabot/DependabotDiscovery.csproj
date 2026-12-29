@@ -85,6 +85,7 @@
 		<PackageReference Include="OpenTelemetry.Extensions.Hosting" />
 		<PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
 		<PackageReference Include="Plivo" />
+		<PackageReference Include="RabbitMQ.Client" />
 		<PackageReference Include="Refit.HttpClientFactory" />
 		<PackageReference Include="Refit.Reflection" />
 		<PackageReference Include="Roslynator.Analyzers" />
@@ -109,6 +110,7 @@
 		<PackageReference Include="Telnyx.net" />
 		<PackageReference Include="Testcontainers" />
 		<PackageReference Include="Testcontainers.PostgreSql" />
+		<PackageReference Include="Testcontainers.RabbitMq" />
 		<PackageReference Include="Twilio" />
 		<PackageReference Include="UnDotNet.HtmlToText" />
 		<PackageReference Include="Vonage" />

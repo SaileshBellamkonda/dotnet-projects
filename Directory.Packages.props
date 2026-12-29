@@ -130,6 +130,8 @@
 		<PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="$(NuGet_OpenTelemetry_Version)" />
 		<PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="$(NuGet_OpenTelemetry_Version)" />
 		<PackageVersion Include="Plivo" Version="5.53.0" />
+		<!-- The RabbitMQ workflow steps and consumer (Apache-2.0 OR MPL-2.0: licence expression of the restored 7.3.1 package). -->
+		<PackageVersion Include="RabbitMQ.Client" Version="7.3.1" />
 		<PackageVersion Include="Refit.HttpClientFactory" Version="$(NuGet_Refit_Version)" />
 		<PackageVersion Include="Refit.Reflection" Version="$(NuGet_Refit_Version)" />
 		<PackageVersion Include="Serilog" Version="4.4.2" />
@@ -149,10 +151,12 @@
 			latest release). Testcontainers depends on SSH.NET (>= 2026.0.0), which the SSH.NET pin above also
 			satisfies for NetTiller: keep that pin at or above this floor, or restore fails with NU1109. Bump
 			Testcontainers and SSH.NET together. Testcontainers.PostgreSql (the database of the workflow demo sample and of
-			the PostgreSQL test tiers) must stay on the same version line as this entry.
+			the PostgreSQL test tiers) and Testcontainers.RabbitMq (the broker of the RabbitMQ step tests, MIT) must stay on
+			the same version line as this entry.
 		-->
 		<PackageVersion Include="Testcontainers" Version="4.17.0" />
 		<PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
+		<PackageVersion Include="Testcontainers.RabbitMq" Version="4.17.0" />
 		<PackageVersion Include="System.Configuration.ConfigurationManager" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="System.Runtime.Caching" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Twilio" Version="8.3.0" />
