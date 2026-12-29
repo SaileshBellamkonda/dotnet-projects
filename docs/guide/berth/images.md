@@ -46,7 +46,7 @@ A module marked "not run" is built in CI, but its containers are not started.
 | `chromadb/chroma` | `0.5.15` | `sha256:7c44cf61eb3f210fa8641c6c943d5621b9626ce863d89247183ffde37717e576` | `Chroma` |
 | `chromadb/chroma` | `1.5.9` | `sha256:1e0b73a187a28757c572acba508c46f48c9e8b0acaf5c20e6d95cdedce1acdf6` | `Chroma` |
 | `clickhouse/clickhouse-server` | `26.8.80.15-alpine` | `sha256:fafcca516bcb58be40b57d948e80b0e2cffa8d0dad3b8e1caa08043dc19ff5aa` | `ClickHouse` |
-| `cockroachdb/cockroach` | `v23.1.30` | `sha256:498fd3fe0624f317551a16c9a0ac14c274b9ece1a174ae345f2d6cd81f4059df` | `CockroachDb` |
+| `cockroachdb/cockroach` | `v26.2.7` | `sha256:9464ae30465b887295459b98d129a76d074caeaa4c86836d369c6d2fdddd1685` | `CockroachDb` |
 | `confluentinc/cp-kafka` | `6.1.9` | `sha256:96954c63c443ea33a3e36a00a8ebcfe43d2b52cc58da1222bf48ba2bd87da61f` | `Kafka` |
 | `confluentinc/cp-kafka` | `7.5.12` | `sha256:997883c60e6f1207fb5f779c7a8fdae57312a17f446fd5ea3eb8b73f52d4a1cf` | `Kafka` |
 | `confluentinc/cp-kafka` | `8.2.4` | `sha256:58e544adba6a825389ab56dad5f8a1c72d9bbcdcf077e275473f1aff22e2cd76` | `Kafka` |
