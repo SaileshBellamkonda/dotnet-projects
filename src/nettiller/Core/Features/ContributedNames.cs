@@ -66,6 +66,13 @@ public static class ContributedNames
 		"Script",
 		"Crypto",
 		"Webhook",
+		"Slack",
+		"Teams",
+		"GitHub",
+		"GitLab",
+		"AzureDevOps",
+		"Jira",
+		"JiraServiceDesk",
 	];
 
 	private static readonly FrozenSet<string> _reserved = _reservedWords.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
