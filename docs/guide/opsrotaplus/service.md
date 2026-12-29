@@ -268,8 +268,6 @@ The screens are on by default. An upgrade from a version without them has to con
 
 ## Known limits
 
-- A delivery whose JSON text holds half a surrogate pair, such as a message cut in the middle of an emoji and written as
-  an escape, is answered `500`. No run starts and nobody is paged, and a retry fails the same way. Watch for `500`.
 - A body above the limit of its hook is refused with `413`. Senders do not send it again, so the alert is lost
   ([body size](alert-sources.md#body-size-and-max_alerts)).
 - While the database is down, deliveries are refused and nothing is paged. A sender that does not retry loses them.
