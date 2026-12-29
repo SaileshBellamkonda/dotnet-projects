@@ -149,6 +149,10 @@ The gate remembers where it posted a card in memory, unless you register an `IWo
 - With several workers, the worker that hears of the end is often not the one that posted the card. Most cards then stay
   open with live buttons.
 - A restart does the same to the cards that were open.
+
+A store of your own that survives a restart has to let a reservation without a message reference expire after a
+bounded time, longer than a post can take, or a process that dies between reserving and posting keeps the card from
+ever being posted.
 - A click on such a card is answered with the current state of the approval and decides nothing twice.
 
 Delivery to a gate is at least once. When Slack accepts a card and its answer is lost, the channel gets a second one.

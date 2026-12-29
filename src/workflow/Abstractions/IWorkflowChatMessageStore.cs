@@ -16,6 +16,11 @@ namespace GoldBull.Workflow;
 /// An implementation may lose entries, for example at a restart or when it is full. A card without an entry is not
 /// updated any more. The members are safe to call from several threads.
 /// </para>
+/// <para>
+/// A durable implementation has to let a reservation without a message reference expire after a bounded time, longer
+/// than a post can take. A process can die between reserving and posting, and a reservation that stays then keeps every
+/// later delivery from posting the message.
+/// </para>
 /// </remarks>
 public interface IWorkflowChatMessageStore
 {
