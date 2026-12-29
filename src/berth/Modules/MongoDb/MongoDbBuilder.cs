@@ -34,6 +34,24 @@ public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbCon
 
 	private const string KeyFileFilePath = "/tmp/mongodb-keyfile";
 
+	private const string WaitForShutdownScriptFilePath = "/docker-entrypoint-initdb.d/00-wait-for-shutdown.sh";
+
+	// The image's entrypoint sources this script and later runs "mongod --shutdown" on its temporary server, which
+	// returns before that process has ended. The final server then fails to listen now and then, with exit code 48.
+	// The function stands in front of the command and returns once the process is gone, after one minute at most.
+	private static readonly string WaitForShutdownScript = string.Join(
+		"\n",
+		"mongod() {",
+		"	local pid=",
+		"	case \" $* \" in *\" --shutdown \"*) pid=$(cat \"${pidfile:-}\" 2>/dev/null || true) ;; esac",
+		"	command mongod \"$@\" || return",
+		"	[ -n \"$pid\" ] || return 0",
+		"	local tries=600",
+		"	while grep -qs '^State:[[:space:]]*[^ZX]' \"/proc/$pid/status\" && [ $((tries--)) -gt 0 ]; do sleep 0.1; done",
+		"	echo 'The temporary mongod has exited.'",
+		"}",
+		string.Empty);
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="MongoDbBuilder" /> class.
 	/// </summary>
@@ -158,8 +176,14 @@ public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbCon
 			waitUntil = new WaitReplicaSetPrimary();
 		}
 
+		// The image runs the temporary server only to create a user or to run scripts. Adding the script where there is
+		// neither would make it start one.
+		var builder = string.IsNullOrEmpty(DockerResourceConfiguration.Username) && string.IsNullOrEmpty(DockerResourceConfiguration.ReplicaSetName)
+			? this
+			: WithResourceMapping(Encoding.Default.GetBytes(WaitForShutdownScript), FilePath.Of(WaitForShutdownScriptFilePath), fileMode: Unix.FileMode755);
+
 		// If the user does not provide a custom waiting strategy, append the default MongoDb waiting strategy.
-		var mongoDbBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? this : WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(waitUntil));
+		var mongoDbBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? builder : builder.WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(waitUntil));
 		return new MongoDbContainer(mongoDbBuilder.DockerResourceConfiguration);
 	}
 

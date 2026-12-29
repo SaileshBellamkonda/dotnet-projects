@@ -753,8 +753,19 @@ namespace GoldBull.Berth.Containers
 
 			Starting?.Invoke(this, EventArgs.Empty);
 
-			await _configuration.StartupCallback(this, _configuration, ct)
-				.ConfigureAwait(false);
+			try
+			{
+				await _configuration.StartupCallback(this, _configuration, ct)
+					.ConfigureAwait(false);
+			}
+			catch (Exception exception) when (exception is not OperationCanceledException)
+			{
+				// A module sets up its service here, and what it runs in a container that ended only says so.
+				await ThrowIfContainerExitedAsync(exception, ct)
+					.ConfigureAwait(false);
+
+				throw;
+			}
 
 			Logger.StartReadinessCheck(_container.ID!);
 
@@ -1042,6 +1053,32 @@ namespace GoldBull.Berth.Containers
 				.ConfigureAwait(false);
 
 			throw new ContainerNotRunningException(Id, stdout, stderr, exitCode, innerException);
+		}
+
+		private async Task ThrowIfContainerExitedAsync(Exception innerException, CancellationToken ct)
+		{
+			const int lines = 50;
+
+			_container = await _client.Container.ByIdAsync(_container.ID!, ct)
+				.ConfigureAwait(false);
+
+			if (TestcontainersStates.Exited != State)
+			{
+				return;
+			}
+
+			var (stdout, stderr) = await GetLogsAsync(ct: ct)
+				.ConfigureAwait(false);
+
+			var exitCode = await GetExitCodeAsync(ct)
+				.ConfigureAwait(false);
+
+			throw new ContainerNotRunningException(Id, LastLines(stdout, lines), LastLines(stderr, lines), exitCode, innerException);
+		}
+
+		private static string LastLines(string text, int count)
+		{
+			return string.Join('\n', text.TrimEnd().Split('\n').TakeLast(count));
 		}
 
 		private sealed class WaitUntilPortBindingsMapped : WaitStrategy
