@@ -141,6 +141,27 @@ public sealed class JiraRedactionTests
 		AssertNotLogged(host);
 	}
 
+	// The names of the transitions are quoted by the failure of one that the issue cannot make.
+	[Fact]
+	public async Task ASecretInTheTransitions_LeavesNoResultOrFailureOfTheSteps()
+	{
+		string transitions = $$$"""{"transitions":[{"id":"11","name":"{{{TOKEN}}}","to":{"name":"{{{BASIC}}}"} } ]}""";
+		using JiraStepsServer server = new(JiraStepsServer.Reply("200 OK", transitions, ECHO_HEADER));
+		using JiraConnectionHost host = new(server.Address);
+
+		JiraListTransitionsResultV1 listed = await host.Steps.ListTransitionsV1Async(
+			new JiraListTransitionsRequestV1("jira", "OPS-12"), JiraStubHost.Context("Jira/ListTransitions"), JiraConnectionHost.Cancel)
+			.ConfigureAwait(true);
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => host.Steps.TransitionV1Async(
+			new JiraTransitionRequestV1("jira", "OPS-12", "Close"), JiraStubHost.Context("Jira/Transition"), JiraConnectionHost.Cancel))
+			.ConfigureAwait(true);
+
+		Assert.Equal(new JiraAvailableTransitionV1("11", REDACTED, REDACTED), Assert.Single(listed.Transitions));
+		Assert.Contains($"It can make: {REDACTED} (11).", failure.Message, StringComparison.Ordinal);
+		AssertHidden(failure);
+		AssertNotLogged(host);
+	}
+
 	private static void AssertHidden(string text)
 	{
 		Assert.DoesNotContain(TOKEN, text, StringComparison.Ordinal);

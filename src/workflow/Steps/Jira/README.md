@@ -77,6 +77,9 @@ On an issue of a service management project, the customer can see a comment that
   for an issue with it that the account of the connection created. The issue type needs the Labels field. The search of
   Jira can lag behind a new issue, so a repeat soon after can still create a second one, and so can runs at the same
   time.
+- With an `IdempotencyKey`, `Jira/AddComment` looks for its comment among the 100 newest comments of the issue.
+- `Jira/Transition` takes the id of a transition or its name. A name that two transitions share is refused, and so is
+  one that the issue cannot make from its status.
 - A write is sent again only when Jira refuses it for its rate. A delay that the step cannot wait out fails the step
   with the failure property `retryAfterSeconds`.
 - A credential that Jira does not take fails the step, also when Jira answers with status 200.

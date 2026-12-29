@@ -11,8 +11,11 @@ namespace GoldBull.Workflow.Steps.Jira;
 /// <param name="Connection">The name of a <c>jira</c> connection.</param>
 /// <param name="IssueKey">The key or id of the issue, such as <c>OPS-12</c>.</param>
 /// <param name="Text">The comment as plain text. Jira shows it as it is written.</param>
-/// <param name="IdempotencyKey">A key that names this comment, or <see langword="null"/> for none. With one, a later run of the step finds what it
-/// created before and creates nothing.</param>
+/// <param name="IdempotencyKey">
+/// A key that names this comment, or <see langword="null"/> for none. With one, the comment gets a property made from the key, and a later run
+/// of the step that finds it among the 100 newest comments of the issue, added by the account of the connection, adds nothing. Runs at the same
+/// time can each add one.
+/// </param>
 public sealed record JiraAddCommentRequestV1(
 	[ConnectionName("jira")] string Connection,
 	string IssueKey,

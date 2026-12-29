@@ -23,4 +23,11 @@ internal sealed record JiraErrorReply(JsonElement ErrorMessages, JsonElement Err
 [JsonSerializable(typeof(JiraIssueReply))]
 [JsonSerializable(typeof(JiraSearchReply))]
 [JsonSerializable(typeof(JiraIssueWrite))]
+[JsonSerializable(typeof(JiraCommentReply))]
+[JsonSerializable(typeof(JiraCommentPage))]
+[JsonSerializable(typeof(JiraCommentIds))]
+[JsonSerializable(typeof(JiraCommentList))]
+[JsonSerializable(typeof(JiraNewComment))]
+[JsonSerializable(typeof(JiraTransitionList))]
+[JsonSerializable(typeof(JiraTransitionWrite))]
 internal sealed partial class JiraJsonContext : JsonSerializerContext;

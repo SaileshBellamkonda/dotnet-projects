@@ -23,21 +23,6 @@ internal sealed partial class JiraSteps(
 
 	internal JiraRecentIssues Recent { get; } = recent;
 
-	/// <inheritdoc />
-	public Task<JiraAddCommentResultV1> AddCommentV1Async(
-		JiraAddCommentRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc />
-	public Task<JiraListTransitionsResultV1> ListTransitionsV1Async(
-		JiraListTransitionsRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc />
-	public Task<JiraTransitionResultV1> TransitionV1Async(
-		JiraTransitionRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
 	// The path of an issue, with its key or id as one segment
 	private static string IssuePath(string issueKey) => "rest/api/3/issue/" + JiraPaths.Segment(issueKey);
 

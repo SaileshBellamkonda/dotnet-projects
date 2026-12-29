@@ -70,3 +70,54 @@ internal sealed record JiraIssueInput
 /// <summary>The body of a request that creates or changes an issue.</summary>
 /// <param name="Fields">The fields.</param>
 internal sealed record JiraIssueWrite(JiraIssueInput Fields);
+
+/// <summary>A property of a comment, by its key.</summary>
+/// <param name="Key">The key.</param>
+internal sealed record JiraPropertyReply(string? Key);
+
+/// <summary>A comment as Jira answers with it, also a new one.</summary>
+/// <param name="Id">The id.</param>
+/// <param name="Author">The account that added it.</param>
+/// <param name="Properties">Its properties, which only <c>comment/list</c> gives.</param>
+internal sealed record JiraCommentReply(string? Id, JiraUserReply? Author, List<JiraPropertyReply>? Properties);
+
+/// <summary>A page of the comments of an issue.</summary>
+/// <param name="Comments">The comments.</param>
+internal sealed record JiraCommentPage(List<JiraCommentReply>? Comments);
+
+/// <summary>The body of a request that asks for comments by their ids.</summary>
+/// <param name="Ids">The ids.</param>
+internal sealed record JiraCommentIds(IReadOnlyList<long> Ids);
+
+/// <summary>The comments that were asked for by their ids.</summary>
+/// <param name="Values">The comments.</param>
+internal sealed record JiraCommentList(List<JiraCommentReply>? Values);
+
+/// <summary>A property that a new comment is given.</summary>
+/// <param name="Key">The key.</param>
+/// <param name="Value">The value.</param>
+internal sealed record JiraProperty(string Key, string Value);
+
+/// <summary>The body of a request that adds a comment.</summary>
+/// <param name="Body">The text of the comment.</param>
+/// <param name="Properties">The properties, or <see langword="null"/> for none.</param>
+internal sealed record JiraNewComment(JiraNode Body, IReadOnlyList<JiraProperty>? Properties);
+
+/// <summary>A transition that an issue can make.</summary>
+/// <param name="Id">The id.</param>
+/// <param name="Name">The name.</param>
+/// <param name="To">The status it leads to.</param>
+/// <param name="IsAvailable">Whether it can be made; a missing value counts as yes.</param>
+internal sealed record JiraTransitionReply(string? Id, string? Name, JiraNamed? To, bool? IsAvailable);
+
+/// <summary>The transitions of an issue.</summary>
+/// <param name="Transitions">The transitions.</param>
+internal sealed record JiraTransitionList(List<JiraTransitionReply>? Transitions);
+
+/// <summary>Names a transition by its id.</summary>
+/// <param name="Id">The id.</param>
+internal sealed record JiraTransitionRef(string Id);
+
+/// <summary>The body of a request that moves an issue.</summary>
+/// <param name="Transition">The transition.</param>
+internal sealed record JiraTransitionWrite(JiraTransitionRef Transition);
