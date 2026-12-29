@@ -2502,6 +2502,28 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.Rest": {
+      "root": "src/workflow/Steps/Rest",
+      "feeds": [
+        "workflow-steps-rest"
+      ],
+      "line": 93.5,
+      "branch": 86.0,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Internal": {
+          "line": 95.6,
+          "branch": 85.6
+        },
+        "Model": {
+          "line": 70.4,
+          "branch": 86.5
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Script": {
       "root": "src/workflow/Steps/Script",
       "feeds": [
