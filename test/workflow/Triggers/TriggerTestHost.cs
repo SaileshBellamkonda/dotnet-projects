@@ -35,8 +35,12 @@ internal sealed class TriggerTestHost : IAsyncDisposable
 	/// <summary>Builds the host.</summary>
 	/// <param name="configure">Changes the options of the subscription.</param>
 	/// <param name="withWorker">Whether a worker runs the test workflows and the event relay.</param>
+	/// <param name="clientFault">What a call of the client throws, or <see langword="null"/> to make it.</param>
 	/// <returns>A task completing with the host.</returns>
-	public static async Task<TriggerTestHost> CreateAsync(Action<WorkflowTriggerOptions>? configure = null, bool withWorker = false)
+	public static async Task<TriggerTestHost> CreateAsync(
+		Action<WorkflowTriggerOptions>? configure = null,
+		bool withWorker = false,
+		Func<MethodInfo, object?[]?, Exception?>? clientFault = null)
 	{
 		StoreFaults faults = new();
 		ServiceCollection services = new();
@@ -57,6 +61,11 @@ internal sealed class TriggerTestHost : IAsyncDisposable
 		}
 
 		services.AddWorkflowClient();
+		if (clientFault is not null)
+		{
+			services.AddSingleton(provider => FaultProxy.Wrap<IWorkflowClient>(provider.GetRequiredService<WorkflowClient>(), clientFault));
+		}
+
 		services.AddWorkflowTrigger(SUBSCRIPTION, options =>
 		{
 			options.WorkflowName = "Orders";
@@ -86,6 +95,23 @@ internal sealed class TriggerTestHost : IAsyncDisposable
 		Dictionary<string, string>? headers = null)
 		=> new(messageId, "created", "application/json", Encoding.UTF8.GetBytes(body), headers ?? [], DateTimeOffset.UnixEpoch);
 
+	/// <summary>
+	/// Records the input of every start and lets the call through. The store holds no input before a worker has run the
+	/// instance, so this is where a test sees what an instance was given.
+	/// </summary>
+	/// <param name="inputs">Where the JSON texts go.</param>
+	/// <returns>A client fault that never throws.</returns>
+	public static Func<MethodInfo, object?[]?, Exception?> Record(List<string?> inputs)
+		=> (method, args) =>
+		{
+			if (method.Name == nameof(IWorkflowClient.StartWorkflowAsync))
+			{
+				inputs.Add(((PreSerializedPayload)args![3]!).Text);
+			}
+
+			return null;
+		};
+
 	/// <summary>Gets the instance id the design derives from a message key.</summary>
 	/// <param name="key">The message key.</param>
 	/// <returns><c>msg:orders:</c> and the lower case hexadecimal SHA-256 of the key in UTF-8.</returns>
@@ -93,7 +119,10 @@ internal sealed class TriggerTestHost : IAsyncDisposable
 		=> $"msg:{SUBSCRIPTION}:{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)))}";
 
 	public Task<WorkflowTriggerResult> DispatchAsync(WorkflowTriggerMessage message)
-		=> _provider.GetRequiredService<IWorkflowTriggerDispatcher>().DispatchAsync(SUBSCRIPTION, message, Token);
+		=> DispatchUntilAsync(message, Token);
+
+	public Task<WorkflowTriggerResult> DispatchUntilAsync(WorkflowTriggerMessage message, CancellationToken stop)
+		=> _provider.GetRequiredService<IWorkflowTriggerDispatcher>().DispatchAsync(SUBSCRIPTION, message, stop);
 
 	public Task<WorkflowSnapshot?> StateAsync(string instanceId)
 		=> Client.GetStateAsync(instanceId, executionId: null, Token);
