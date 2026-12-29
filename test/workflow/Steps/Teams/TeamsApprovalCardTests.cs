@@ -34,7 +34,7 @@ public sealed class TeamsApprovalCardTests
 		Assert.Equal("1.4", Value(card, "version"));
 		Assert.Equal(["Approval requested", "Release version 3 to production", "Group: finance", "Expires: 2026-03-05 09:00 UTC"], Texts(card));
 		JsonNode input = Assert.Single(card["body"]!.AsArray(), static element => Value(element, "type") == "Input.Text")!;
-		Assert.Equal(TeamsApprovalCard.REASON_INPUT, Value(input, "id"));
+		Assert.Equal(WorkflowTeamsCardIds.REASON_INPUT, Value(input, "id"));
 		Assert.Equal("Reason (required to deny)", Value(input, "label"));
 		Assert.True(input["isMultiline"]?.GetValue<bool>());
 		Assert.Equal(["Action.Execute", "Action.Execute"], card["actions"]!.AsArray().Select(static action => Value(action, "type")));
@@ -42,8 +42,8 @@ public sealed class TeamsApprovalCardTests
 
 	// The bot sends the inputs of the card in the same object as the data of the action, so the value stays under one property.
 	[Theory]
-	[InlineData(0, TeamsApprovalCard.APPROVE_VERB, "Approve", "positive", ApprovalDecision.Approve)]
-	[InlineData(1, TeamsApprovalCard.DENY_VERB, "Deny", "destructive", ApprovalDecision.Deny)]
+	[InlineData(0, WorkflowTeamsCardIds.APPROVE_VERB, "Approve", "positive", ApprovalDecision.Approve)]
+	[InlineData(1, WorkflowTeamsCardIds.DENY_VERB, "Deny", "destructive", ApprovalDecision.Deny)]
 	public void EachAction_CarriesTheCardValueUnderOneProperty(int index, string verb, string title, string style, ApprovalDecision decision)
 	{
 		JsonNode action = TeamsApprovalCard.Open(Request("text"), TASK_HUB)["actions"]![index]!;
@@ -52,7 +52,7 @@ public sealed class TeamsApprovalCardTests
 		Assert.Equal(title, Value(action, "title"));
 		Assert.Equal(style, Value(action, "style"));
 		KeyValuePair<string, JsonNode?> data = Assert.Single(action["data"]!.AsObject());
-		Assert.Equal(TeamsApprovalCard.VALUE_PROPERTY, data.Key);
+		Assert.Equal(WorkflowTeamsCardIds.VALUE_PROPERTY, data.Key);
 		Assert.True(WorkflowChatCardValue.TryParse(data.Value!.GetValue<string>(), out WorkflowChatCardValue? value));
 		Assert.Equal((TASK_HUB, APPROVAL_ID, decision), (value.TaskHub, value.ApprovalId, value.Decision));
 	}

@@ -36,23 +36,23 @@ public sealed class SlackApprovalCardTests
 		Assert.Equal(["Group: finance", "Expires: 2026-03-05 09:00 UTC"], Fields(card));
 
 		JsonNode input = card.Blocks[3]!;
-		Assert.Equal(SlackApprovalCard.REASON_BLOCK, Value(input, "block_id"));
+		Assert.Equal(WorkflowSlackCardIds.REASON_BLOCK, Value(input, "block_id"));
 		Assert.Equal("plain_text_input", Value(input["element"], "type"));
-		Assert.Equal(SlackApprovalCard.REASON_ACTION, Value(input["element"], "action_id"));
+		Assert.Equal(WorkflowSlackCardIds.REASON_ACTION, Value(input["element"], "action_id"));
 
 		// Approve needs no reason, so Slack must not demand one before it sends the click.
 		Assert.True(input["optional"]?.GetValue<bool>());
 	}
 
 	[Theory]
-	[InlineData(0, SlackApprovalCard.APPROVE_ACTION, "Approve", "primary", ApprovalDecision.Approve)]
-	[InlineData(1, SlackApprovalCard.DENY_ACTION, "Deny", "danger", ApprovalDecision.Deny)]
+	[InlineData(0, WorkflowSlackCardIds.APPROVE_ACTION, "Approve", "primary", ApprovalDecision.Approve)]
+	[InlineData(1, WorkflowSlackCardIds.DENY_ACTION, "Deny", "danger", ApprovalDecision.Deny)]
 	public void EachButton_CarriesTheCardValue(int index, string action, string label, string style, ApprovalDecision decision)
 	{
 		SlackCard card = SlackApprovalCard.Open(Request("text"), TASK_HUB);
 
 		JsonNode actions = card.Blocks[4]!;
-		Assert.Equal(SlackApprovalCard.DECISION_BLOCK, Value(actions, "block_id"));
+		Assert.Equal(WorkflowSlackCardIds.DECISION_BLOCK, Value(actions, "block_id"));
 		Assert.Equal(2, actions["elements"]!.AsArray().Count);
 		JsonNode button = actions["elements"]![index]!;
 		Assert.Equal("button", Value(button, "type"));

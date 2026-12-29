@@ -15,18 +15,6 @@ namespace GoldBull.Workflow.Steps.Teams.Internal;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Matches this repo's UPPER_SNAKE_CASE convention for const fields.")]
 internal static class TeamsApprovalCard
 {
-	/// <summary>The id of the reason input, under which its text arrives beside the data of the action.</summary>
-	public const string REASON_INPUT = "goldbull_reason";
-
-	/// <summary>The property of the data of an action that holds the card value, the only one the card sets.</summary>
-	public const string VALUE_PROPERTY = "goldbull";
-
-	/// <summary>The verb of the Approve action.</summary>
-	public const string APPROVE_VERB = "goldbull_approve";
-
-	/// <summary>The verb of the Deny action.</summary>
-	public const string DENY_VERB = "goldbull_deny";
-
 	private const string REQUESTED_HEADING = "Approval requested";
 
 	private const int MAX_DESCRIPTION_LENGTH = 3000;
@@ -48,14 +36,14 @@ internal static class TeamsApprovalCard
 		ArgumentNullException.ThrowIfNull(taskHub);
 
 		JsonArray actions = new(
-			Decide("Approve", APPROVE_VERB, "positive", new(WorkflowChatCardValue.CURRENT_VERSION, taskHub, approval.ApprovalId, ApprovalDecision.Approve)),
-			Decide("Deny", DENY_VERB, "destructive", new(WorkflowChatCardValue.CURRENT_VERSION, taskHub, approval.ApprovalId, ApprovalDecision.Deny)));
+			Decide("Approve", WorkflowTeamsCardIds.APPROVE_VERB, "positive", new(WorkflowChatCardValue.CURRENT_VERSION, taskHub, approval.ApprovalId, ApprovalDecision.Approve)),
+			Decide("Deny", WorkflowTeamsCardIds.DENY_VERB, "destructive", new(WorkflowChatCardValue.CURRENT_VERSION, taskHub, approval.ApprovalId, ApprovalDecision.Deny)));
 
 		JsonArray body = Asked(approval);
 		body.Add((JsonNode)new JsonObject
 		{
 			["type"] = "Input.Text",
-			["id"] = REASON_INPUT,
+			["id"] = WorkflowTeamsCardIds.REASON_INPUT,
 			["label"] = "Reason (required to deny)",
 			["isMultiline"] = true,
 			["maxLength"] = MAX_REASON_LENGTH,
@@ -145,7 +133,7 @@ internal static class TeamsApprovalCard
 		["title"] = title,
 		["verb"] = verb,
 		["style"] = style,
-		["data"] = new JsonObject { [VALUE_PROPERTY] = value.Serialize() },
+		["data"] = new JsonObject { [WorkflowTeamsCardIds.VALUE_PROPERTY] = value.Serialize() },
 	};
 
 	private static string Time(DateTime utc) => utc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture);

@@ -15,21 +15,6 @@ namespace GoldBull.Workflow.Steps.Slack.Internal;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Matches this repo's UPPER_SNAKE_CASE convention for const fields.")]
 internal static class SlackApprovalCard
 {
-	/// <summary>The <c>block_id</c> of the reason input.</summary>
-	public const string REASON_BLOCK = "goldbull_reason";
-
-	/// <summary>The <c>action_id</c> of the reason input.</summary>
-	public const string REASON_ACTION = "goldbull_reason_text";
-
-	/// <summary>The <c>block_id</c> of the two buttons.</summary>
-	public const string DECISION_BLOCK = "goldbull_decision";
-
-	/// <summary>The <c>action_id</c> of the Approve button.</summary>
-	public const string APPROVE_ACTION = "goldbull_approve";
-
-	/// <summary>The <c>action_id</c> of the Deny button.</summary>
-	public const string DENY_ACTION = "goldbull_deny";
-
 	// The limits of Block Kit for the text of a section and of one of its fields, and for what a reader types
 	private const int MAX_SECTION_LENGTH = 3000;
 
@@ -52,10 +37,10 @@ internal static class SlackApprovalCard
 		JsonObject actions = new()
 		{
 			["type"] = "actions",
-			["block_id"] = DECISION_BLOCK,
+			["block_id"] = WorkflowSlackCardIds.DECISION_BLOCK,
 			["elements"] = new JsonArray(
-				Button("Approve", APPROVE_ACTION, "primary", new(WorkflowChatCardValue.CURRENT_VERSION, taskHub, approval.ApprovalId, ApprovalDecision.Approve)),
-				Button("Deny", DENY_ACTION, "danger", new(WorkflowChatCardValue.CURRENT_VERSION, taskHub, approval.ApprovalId, ApprovalDecision.Deny))),
+				Button("Approve", WorkflowSlackCardIds.APPROVE_ACTION, "primary", new(WorkflowChatCardValue.CURRENT_VERSION, taskHub, approval.ApprovalId, ApprovalDecision.Approve)),
+				Button("Deny", WorkflowSlackCardIds.DENY_ACTION, "danger", new(WorkflowChatCardValue.CURRENT_VERSION, taskHub, approval.ApprovalId, ApprovalDecision.Deny))),
 		};
 
 		return new SlackCard(REQUESTED_HEADING, new JsonArray(
@@ -126,7 +111,7 @@ internal static class SlackApprovalCard
 	private static JsonObject ReasonInput() => new()
 	{
 		["type"] = "input",
-		["block_id"] = REASON_BLOCK,
+		["block_id"] = WorkflowSlackCardIds.REASON_BLOCK,
 
 		// Approve needs no reason, so the callback asks for it when a Deny comes without one
 		["optional"] = true,
@@ -134,7 +119,7 @@ internal static class SlackApprovalCard
 		["element"] = new JsonObject
 		{
 			["type"] = "plain_text_input",
-			["action_id"] = REASON_ACTION,
+			["action_id"] = WorkflowSlackCardIds.REASON_ACTION,
 			["multiline"] = true,
 			["max_length"] = MAX_REASON_LENGTH,
 		},
