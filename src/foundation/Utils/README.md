@@ -2,8 +2,8 @@
 
 Small things many applications need: pulling valid email addresses out of free text, showing times in a chosen time
 zone, with a short zone name, through an injectable converter, handling files whose path or size comes from input,
-signing webhooks, marking items created for an idempotency key, reading and writing CSV within limits and running a
-program within limits.
+signing webhooks, marking items created for an idempotency key, checking a destination against an allow list, reading and
+writing CSV within limits and running a program within limits.
 
 ## Install
 
@@ -86,6 +86,21 @@ lines from a minimum length, eight characters unless you say otherwise. An encod
 
 ```csharp
 string clean = new SecretScrubber([apiToken]).Apply(output);
+```
+
+## Destination allow lists
+
+`GoldBull.Utils.Destinations.DestinationAllowList` says whether a queue, topic, bucket or other named destination is
+allowed. An entry allows exactly that name, or every name that starts with the text before it when it ends in `*`, so the
+entry `*` allows everything. There is no other wildcard. Names are compared character by character, so case matters, and
+an empty list allows nothing.
+
+```csharp
+using GoldBull.Utils.Destinations;
+
+DestinationAllowList allowed = new(["invoices", "orders-*"]);
+
+bool send = allowed.IsAllowed("orders-eu");   // true
 ```
 
 ## CSV
