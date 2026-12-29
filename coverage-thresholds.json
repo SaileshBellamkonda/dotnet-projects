@@ -2840,6 +2840,24 @@
         }
       }
     },
+    "GoldBull.Workflow.Triggers": {
+      "root": "src/workflow/Triggers",
+      "feeds": [
+        "workflow-triggers"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        },
+        "Internal": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
     "GoldBull.OpsRotaPlus.Ui": {
       "root": "src/opsrotaplus/Ui",
       "feeds": [
