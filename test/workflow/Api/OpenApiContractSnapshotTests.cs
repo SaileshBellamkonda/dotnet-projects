@@ -59,7 +59,33 @@ public sealed class OpenApiContractSnapshotTests
 
 		using WorkflowApiFactory factory = new(settings);
 		using HttpClient client = factory.CreateClient();
+		List<string> lines = [];
+		await AddOperationsAsync(client, lines, static _ => true).ConfigureAwait(true);
 
+		// The sample host maps no chat route, so those come from a host that maps both.
+		using ChatTestHost chat = new();
+		chat.Options.Teams = new WorkflowChatProviderOptions { Connection = "teams" };
+		using HttpClient chatClient = chat.CreateClient();
+		await AddOperationsAsync(chatClient, lines, static path => path.Contains("/chat/", StringComparison.Ordinal)).ConfigureAwait(true);
+
+		lines.Sort(StringComparer.Ordinal);
+
+		StringBuilder builder = new();
+		foreach (string line in lines)
+		{
+			builder.AppendLine(line);
+		}
+
+		return builder.ToString().ReplaceLineEndings();
+	}
+
+	/// <summary>Adds one line per operation of the document a host serves.</summary>
+	/// <param name="client">A client of the host.</param>
+	/// <param name="lines">The lines to add to.</param>
+	/// <param name="include">Which paths to take.</param>
+	/// <returns>A task.</returns>
+	private static async Task AddOperationsAsync(HttpClient client, List<string> lines, Func<string, bool> include)
+	{
 		using HttpResponseMessage response = await client
 			.GetAsync(new Uri("/openapi/v1.json", UriKind.Relative), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
@@ -67,8 +93,7 @@ public sealed class OpenApiContractSnapshotTests
 		string json = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
 		using JsonDocument document = JsonDocument.Parse(json);
 
-		List<string> lines = [];
-		foreach (JsonProperty path in document.RootElement.GetProperty("paths").EnumerateObject())
+		foreach (JsonProperty path in document.RootElement.GetProperty("paths").EnumerateObject().Where(path => include(path.Name)))
 		{
 			foreach (JsonProperty operation in path.Value.EnumerateObject())
 			{
@@ -90,15 +115,5 @@ public sealed class OpenApiContractSnapshotTests
 					$"{operation.Name.ToUpperInvariant(),-6} {path.Name} -> {operationId} [{codes}]"));
 			}
 		}
-
-		lines.Sort(StringComparer.Ordinal);
-
-		StringBuilder builder = new();
-		foreach (string line in lines)
-		{
-			builder.AppendLine(line);
-		}
-
-		return builder.ToString().ReplaceLineEndings();
 	}
 }

@@ -21,7 +21,7 @@ namespace GoldBull.Workflow.Api;
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal",
 	Justification = "xUnit test class; must be public for test discovery.")]
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public sealed class SlackChatCallbackTests
+public sealed partial class SlackChatCallbackTests
 {
 	private const string ROUTE = "/v1/api/chat/slack";
 	private const string RESPONSE_URL = "https://hooks.slack.com/actions/T100/1/answer-token";

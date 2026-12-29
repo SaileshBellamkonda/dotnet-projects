@@ -241,6 +241,43 @@ internal sealed class FakeChatUserMapper : IWorkflowChatUserMapper
 	}
 }
 
+/// <summary>Keeps everything every part of a host logs, at every level, with the values and scopes of each entry.</summary>
+internal sealed class EveryLog : ILoggerProvider
+{
+	public ConcurrentQueue<string> Lines { get; } = new();
+
+	/// <summary>Registers this with a level that no configuration of the host raises.</summary>
+	public void AddTo(IServiceCollection services)
+		=> services.AddLogging(logging => logging.AddProvider(this).SetMinimumLevel(LogLevel.Trace).AddFilter<EveryLog>(null, LogLevel.Trace));
+
+	public ILogger CreateLogger(string categoryName) => new Category(this, categoryName);
+
+	public void Dispose()
+	{
+	}
+
+	private void Keep(string category, string text, object? state)
+	{
+		string values = state is IEnumerable<KeyValuePair<string, object?>> pairs ? string.Join("; ", pairs.Select(static pair => pair.Value?.ToString())) : string.Empty;
+		Lines.Enqueue($"{category}: {text} [{values}]");
+	}
+
+	private sealed class Category(EveryLog log, string name) : ILogger
+	{
+		public IDisposable? BeginScope<TState>(TState state)
+			where TState : notnull
+		{
+			log.Keep(name, "scope " + state, state);
+			return null;
+		}
+
+		public bool IsEnabled(LogLevel logLevel) => true;
+
+		public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+			=> log.Keep(name, $"{logLevel} {formatter(state, exception)} {exception}", state);
+	}
+}
+
 /// <summary>Stands in for Slack: keeps every request sent to it and answers <c>200</c>.</summary>
 internal sealed class SlackStandIn : HttpMessageHandler
 {
@@ -248,6 +285,9 @@ internal sealed class SlackStandIn : HttpMessageHandler
 
 	/// <summary>Gets the number of requests sent and not taken yet.</summary>
 	public int Waiting => _sent.Reader.Count;
+
+	/// <summary>Gets or sets what is answered instead of <c>200</c>; it may throw, as a client does that reaches nobody.</summary>
+	public Func<Uri, HttpResponseMessage>? Reply { get; set; }
 
 	/// <summary>Waits for the next request.</summary>
 	public async Task<(Uri Address, string Body)> NextAsync()
@@ -261,6 +301,11 @@ internal sealed class SlackStandIn : HttpMessageHandler
 	{
 		string body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 		Assert.True(_sent.Writer.TryWrite((request.RequestUri!, body)));
+		if (Reply is { } reply)
+		{
+			return reply(request.RequestUri!);
+		}
+
 		return new HttpResponseMessage(HttpStatusCode.OK);
 	}
 }
