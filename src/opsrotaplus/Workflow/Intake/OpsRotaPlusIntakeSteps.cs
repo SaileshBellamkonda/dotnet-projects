@@ -74,7 +74,8 @@ internal sealed partial class OpsRotaPlusIntakeSteps(
 	/// <inheritdoc/>
 	/// <remarks>
 	/// Every alert of the delivery is tried before the step fails for one that did not work or that has no assignment
-	/// group. A new alert whose group does not exist counts as one without a group, so that it is not retried.
+	/// group. Only a new alert needs one: a firing of an open alert updates it, whatever group the delivery now matches. A
+	/// new alert whose group does not exist counts as one without a group, so that it is not retried.
 	/// </remarks>
 	public async Task<ApplyAlertResultV1> ApplyAlertAsync(ApplyAlertRequestV1 request, CancellationToken cancellationToken = default)
 	{
@@ -86,12 +87,6 @@ internal sealed partial class OpsRotaPlusIntakeSteps(
 
 		foreach (IntakeAlertRouteV1 route in request.Routes)
 		{
-			if (route.Firing && route.AssignmentGroupId is null)
-			{
-				changes[(int)Change.Unroutable]++;
-				continue;
-			}
-
 			try
 			{
 				Change change = route.Firing
@@ -208,7 +203,10 @@ internal sealed partial class OpsRotaPlusIntakeSteps(
 	{
 		for (int attempt = 0; attempt < OPEN_ATTEMPTS; attempt++)
 		{
-			if (await store.FindOpenAsync(route.DedupKey, cancellationToken).ConfigureAwait(false) is null)
+			Alert? open = await store.FindOpenAsync(route.DedupKey, cancellationToken).ConfigureAwait(false);
+			Guid? group = route.AssignmentGroupId ?? open?.AssignmentGroupId;
+
+			if (open is null)
 			{
 				if (await store.FindLastResolvedAsync(route.DedupKey, cancellationToken).ConfigureAwait(false) is { } last
 					&& IntakeAlertData.WasResolved(last.Data, route))
@@ -217,7 +215,7 @@ internal sealed partial class OpsRotaPlusIntakeSteps(
 				}
 
 				// The store refuses an alert of a group that does not exist, and every retry would only delay the failure page.
-				if (await data.GetAssignmentGroupByIdAsync(route.AssignmentGroupId!.Value, cancellationToken).ConfigureAwait(false) is null)
+				if (group is null || await data.GetAssignmentGroupByIdAsync(group.Value, cancellationToken).ConfigureAwait(false) is null)
 				{
 					return Change.Unroutable;
 				}
@@ -226,7 +224,7 @@ internal sealed partial class OpsRotaPlusIntakeSteps(
 			AlertOpenResult result = await alerts.OpenAsync(
 				new AlertOpenRequest
 				{
-					AssignmentGroupId = route.AssignmentGroupId!.Value,
+					AssignmentGroupId = group!.Value,
 					DedupKey = route.DedupKey,
 					Data = IntakeAlertData.Compose(current: null, route, options.Value.MaxAlertDataBytes),
 					Severity = route.Severity,

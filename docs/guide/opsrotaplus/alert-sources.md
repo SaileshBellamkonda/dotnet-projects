@@ -178,7 +178,8 @@ A rule has a `Condition`, a [JSON Logic](../json/index.md) object with one opera
 ]
 ```
 
-A source needs a default group or a rule. A delivery with no matching group raises a
+A source needs a default group or a rule. A repeat of an open alert updates it, whether or not it matches a group. A new
+alert with no matching group raises a
 [failure alert](service.md#the-fallback-group-and-failure-alerts).
 
 ### Severity and ticket reference

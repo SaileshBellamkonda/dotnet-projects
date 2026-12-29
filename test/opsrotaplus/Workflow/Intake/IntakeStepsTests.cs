@@ -392,6 +392,50 @@ public sealed class IntakeStepsTests
 		Assert.Equal(2, Members(Assert.Single(host.Alerts.Alerts)).Count);
 	}
 
+	// A new member can take the routing label out of the labels the group shares, so a later delivery matches no rule.
+	[Fact]
+	public async Task ARepeatOfAnOpenAlert_IsApplied_WhenItNowMatchesNoRuleAndThereIsNoDefaultGroup()
+	{
+		IntakeHost host = await HostAsync(intake: options =>
+		{
+			AlertSourceOptions source = IntakeHost.Source(group: null);
+			source.Rules.Add(new AlertRoutingRule { Condition = """{"==":[{"var":"labels.team"},"web"]}""", AssignmentGroupId = IntakeHost.GroupId });
+			options.Sources["team"] = source;
+		});
+		await using ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
+		JsonObject shared = Deliveries.Group(Deliveries.Member("a"));
+		shared["commonLabels"]!["team"] = "web";
+		await host.DeliverAsync(shared, "team");
+
+		ApplyAlertResultV1 result = await host.DeliverAsync(Deliveries.Group(Deliveries.Member("a"), Deliveries.Member("b", team: "db")), "team");
+
+		Assert.Equal((0, 1), (result.Opened, result.Updated));
+		Alert alert = Assert.Single(host.Alerts.Alerts);
+		Assert.Equal((IntakeHost.GroupId, 2), (alert.AssignmentGroupId, Members(alert).Count));
+	}
+
+	// The alert that was open is resolved, so a late copy opens nothing and needs no group to say so.
+	[Fact]
+	public async Task ALateCopyThatMatchesNoGroup_IsIgnored()
+	{
+		IntakeHost host = await HostAsync(intake: options =>
+		{
+			AlertSourceOptions source = IntakeHost.Source(group: null);
+			source.Rules.Add(new AlertRoutingRule { Condition = """{"==":[{"var":"labels.team"},"web"]}""", AssignmentGroupId = IntakeHost.GroupId });
+			options.Sources["team"] = source;
+		});
+		await using ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
+		JsonObject shared = Deliveries.Group(Deliveries.Member("a"));
+		shared["commonLabels"]!["team"] = "web";
+		await host.DeliverAsync(shared, "team");
+		await host.DeliverAsync(Deliveries.Group(Deliveries.Member("a", firing: false)), "team");
+
+		ApplyAlertResultV1 result = await host.DeliverAsync(Deliveries.Group(Deliveries.Member("a")), "team");
+
+		Assert.Equal(1, result.Ignored);
+		Assert.Single(host.Alerts.Alerts);
+	}
+
 	[Fact]
 	public async Task AHookWithoutSourceSettings_FailsAndNamesTheHook()
 	{
