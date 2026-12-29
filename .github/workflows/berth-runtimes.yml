@@ -122,34 +122,13 @@ jobs:
           sudo nerdctl network ls || true
           sudo journalctl --no-pager --lines 50 --unit containerd --unit buildkit || true
 
-      # No test kills a test process on nerdctl, as the selection job does on wslc and wsl, so this looks at what the runs
-      # above left. The watchdog of a run removes, after the run ended, what carries its session id; in the core leg that
-      # includes the port forwarding container, which no test disposes. What was made without cleanup carries the id of
-      # zeros and stays.
+      # No test kills a test process on nerdctl, as the selection job does on wslc and wsl.
       - name: Check that the watchdog cleaned up
         if: ${{ !cancelled() }}
         timeout-minutes: 3
-        shell: bash
-        run: |
-          label=org.testcontainers.resource-reaper-session
-          list() {
-            case $1 in
-              container) sudo nerdctl ps --all --quiet --no-trunc --filter "label=$2" ;;
-              *) sudo nerdctl "$1" ls --quiet --filter "label=$2" ;;
-            esac
-          }
-          for attempt in $(seq 18); do
-            left=
-            for kind in container network volume image; do
-              all=$(list "$kind" "$label")
-              kept=$(list "$kind" "$label=00000000-0000-0000-0000-000000000000")
-              for id in $(comm -23 <(sort -u <<< "$all") <(sort -u <<< "$kept")); do left="$left $kind:$id"; done
-            done
-            if [ -z "$left" ]; then echo 'Nothing of a test run is left.'; exit 0; fi
-            sleep 5
-          done
-          echo "::error::The watchdog left:$left"
-          exit 1
+        uses: ./.github/actions/check-watchdog-cleanup
+        with:
+          engine: sudo nerdctl
 
       - name: Check the skipped tests
         if: ${{ !cancelled() }}

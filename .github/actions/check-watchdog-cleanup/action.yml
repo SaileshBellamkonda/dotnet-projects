@@ -1,0 +1,39 @@
+# Looks at what the test runs before it in the job left on an engine. The watchdog of a run removes, after the run ended,
+# what carries its session id; the tests of the library include the port forwarding container, which none of them
+# disposes. What was made without cleanup carries the id of zeros and stays.
+name: Check that the watchdog cleaned up
+description: Fails when a container, network, volume or image of a test session is still there after its tests ended.
+
+inputs:
+  engine:
+    description: The command that reaches the engine. It is split at white space.
+    default: docker
+
+runs:
+  using: composite
+  steps:
+    - name: Look for what a session left
+      shell: bash
+      env:
+        ENGINE: ${{ inputs.engine }}
+      run: |
+        read -r -a engine <<< "$ENGINE"
+        label=org.testcontainers.resource-reaper-session
+        list() {
+          case $1 in
+            container) "${engine[@]}" ps --all --quiet --no-trunc --filter "label=$2" ;;
+            *) "${engine[@]}" "$1" ls --quiet --filter "label=$2" ;;
+          esac
+        }
+        for attempt in $(seq 18); do
+          left=
+          for kind in container network volume image; do
+            all=$(list "$kind" "$label")
+            kept=$(list "$kind" "$label=00000000-0000-0000-0000-000000000000")
+            for id in $(comm -23 <(sort -u <<< "$all") <(sort -u <<< "$kept")); do left="$left $kind:$id"; done
+          done
+          if [ -z "$left" ]; then echo 'Nothing of a test run is left.'; exit 0; fi
+          sleep 5
+        done
+        echo "::error::The watchdog left:$left"
+        exit 1

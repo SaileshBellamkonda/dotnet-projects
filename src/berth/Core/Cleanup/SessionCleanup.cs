@@ -14,11 +14,14 @@ using Microsoft.Extensions.Logging;
 namespace GoldBull.Berth.Cleanup;
 
 /// <summary>
-/// Sees to it that what a session makes on an engine is removed: before the first resource, what ended sessions left is
-/// swept and a watchdog is started.
+/// Sees to it that what a session makes on an engine is removed: before the first resource, a watchdog is started and what
+/// ended sessions left is swept.
 /// </summary>
 internal static partial class SessionCleanup
 {
+	// For each of the two steps by itself.
+	private static readonly TimeSpan Limit = TimeSpan.FromMinutes(1);
+
 	private static readonly ConcurrentDictionary<string, Lazy<Task>> Started = new(StringComparer.Ordinal);
 
 	/// <summary>
@@ -52,32 +55,50 @@ internal static partial class SessionCleanup
 		}
 
 		// Shared by all callers, so it does not end with the token of one of them.
-		return Started.GetOrAdd($"{runtime.Name}\n{label}", _ => new Lazy<Task>(() => PrepareAsync(runtime, engine, label, logger))).Value.WaitAsync(cancellationToken);
+		return Started.GetOrAdd($"{runtime.Name}\n{label}", _ => new Lazy<Task>(() => PrepareAsync(runtime, engine, label, new CliRunner(), Limit, logger))).Value.WaitAsync(cancellationToken);
 	}
 
-	private static async Task PrepareAsync(IContainerRuntime runtime, CleanupEngine engine, string label, ILogger logger)
+	/// <summary>
+	/// Starts the watchdog and then sweeps, each within <paramref name="limit" />. A failure of one is logged and does not
+	/// keep the other from running.
+	/// </summary>
+	/// <remarks>
+	/// The watchdog is first: a sweep takes as long as there is something left to remove, and this session is to be removed
+	/// however that goes. The caller waits for the sweep too, so that what a killed run left under a fixed name or host
+	/// port is gone before the first resource is made.
+	/// </remarks>
+	/// <param name="runtime">The engine.</param>
+	/// <param name="engine">How the watchdog reaches the engine.</param>
+	/// <param name="label">The label, as <c>name=value</c>, of what the watchdog removes.</param>
+	/// <param name="launcher">Runs the launcher of the watchdog.</param>
+	/// <param name="limit">The time each step has.</param>
+	/// <param name="logger">Receives the failures.</param>
+	/// <returns>A <see cref="Task" /> that represents the asynchronous operation.</returns>
+	internal static async Task PrepareAsync(IContainerRuntime runtime, CleanupEngine engine, string label, ICliRunner launcher, TimeSpan limit, ILogger logger)
 	{
-		using CancellationTokenSource timeout = new(TimeSpan.FromMinutes(1));
-
 #pragma warning disable CA1031 // Cleaning up must not keep a test from running.
 		try
 		{
+			using CancellationTokenSource timeout = new(limit);
+
+			await Watchdog.StartAsync(launcher, engine, label, timeout.Token)
+				.ConfigureAwait(false);
+		}
+		catch (Exception exception)
+		{
+			LogWatchdogFailed(logger, runtime.Name, exception);
+		}
+
+		try
+		{
+			using CancellationTokenSource timeout = new(limit);
+
 			await SessionSweep.SweepAsync(runtime, SessionOwner.IsGone, timeout.Token)
 				.ConfigureAwait(false);
 		}
 		catch (Exception exception)
 		{
 			LogSweepFailed(logger, runtime.Name, exception);
-		}
-
-		try
-		{
-			await Watchdog.StartAsync(new CliRunner(), engine, label, timeout.Token)
-				.ConfigureAwait(false);
-		}
-		catch (Exception exception)
-		{
-			LogWatchdogFailed(logger, runtime.Name, exception);
 		}
 #pragma warning restore CA1031
 	}

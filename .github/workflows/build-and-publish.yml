@@ -2668,6 +2668,11 @@ jobs:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth
 
+      - name: Check that the watchdog cleaned up
+        if: ${{ !cancelled() && matrix.leg == 'core' }}
+        timeout-minutes: 3
+        uses: ./.github/actions/check-watchdog-cleanup
+
       - name: Berth.Modules.PostgreSql.Tests
         if: ${{ matrix.leg == 'databases' }}
         uses: ./.github/actions/dotnet-test

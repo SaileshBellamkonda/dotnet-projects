@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -14,6 +15,8 @@ using GoldBull.Berth.Cleanup;
 using GoldBull.Berth.Containers;
 using GoldBull.Berth.Runtimes.Cli;
 using GoldBull.Berth.Runtimes.Wslc;
+
+using Microsoft.Extensions.Logging.Abstractions;
 
 using Xunit;
 
@@ -57,6 +60,27 @@ public sealed class CleanupTest
 		await SessionSweep.SweepAsync(new WslcRuntime(runner), static owner => owner == "ended", TestContext.Current.CancellationToken);
 
 		Assert.Equal(["rm --force --volumes gone"], runner.Removals);
+	}
+
+	/// <summary>
+	/// The watchdog is started before the sweep, and each has a limit of its own: a sweep with much to remove, on a slow
+	/// engine, leaves the session with its watchdog, and a watchdog that does not start leaves the sweep its time.
+	/// </summary>
+	/// <param name="stalls">The step that runs until its limit ends it.</param>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Theory]
+	[InlineData("sweep")]
+	[InlineData("watchdog")]
+	public async Task AStepThatRunsOutOfTimeDoesNotTakeTheOtherWithIt(string stalls)
+	{
+		ConcurrentQueue<string> started = new();
+		StepRunner engine = new("sweep", stalls, started);
+		StepRunner launcher = new("watchdog", stalls, started);
+
+		await SessionCleanup.PrepareAsync(new WslcRuntime(engine), new CleanupEngine("engine", []), "a=b", launcher, TimeSpan.FromSeconds(2), NullLogger.Instance)
+			.WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+
+		Assert.Equal(["watchdog", "sweep"], started.Distinct(StringComparer.Ordinal));
 	}
 
 	/// <summary>
@@ -176,6 +200,24 @@ public sealed class CleanupTest
 		FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 		using StreamReader reader = new(stream);
 		return await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+	}
+
+	// Notes its step when it is asked to run a command, and as the stalling step only ends with the token. Like a runner of
+	// processes, it starts nothing when the token is cancelled already.
+	private sealed class StepRunner(string step, string stalls, ConcurrentQueue<string> started) : ICliRunner
+	{
+		public async Task<int> RunAsync(CliCommand command, Stream standardOutput, Stream standardError, CancellationToken cancellationToken = default)
+		{
+			cancellationToken.ThrowIfCancellationRequested();
+			started.Enqueue(step);
+
+			if (step == stalls)
+			{
+				await Task.Delay(Timeout.Infinite, cancellationToken).ConfigureAwait(false);
+			}
+
+			return 0;
+		}
 	}
 
 	// Answers as wslc does for containers, and has no networks, volumes or images.

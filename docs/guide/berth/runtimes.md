@@ -106,7 +106,8 @@ The TLS properties, `docker.api.version` and `tc.host` of the file also apply to
 
 Containers, networks, volumes and built images carry the label of their test session. A script process (`sh` on Linux,
 `powershell.exe` on Windows) waits for the test process to end, also when it is killed, and removes them. The next run
-removes what an ended process of the same machine left behind. Resources with `WithCleanUp(false)` or
+removes what an ended process of the same machine left behind, before it makes its first resource. With much left
+over, that start can take up to a minute longer, and later runs remove the rest. Resources with `WithCleanUp(false)` or
 `WithReuse(true)` stay.
 
 ## GitHub-hosted Windows runners

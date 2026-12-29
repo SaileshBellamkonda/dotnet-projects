@@ -19,6 +19,7 @@ on:
       - 'scripts/pwsh/Test-ExpectedSkips.ps1'
       - '.github/actions/dotnet-test/**'
       - '.github/actions/dotnet-test-detached/**'
+      - '.github/actions/check-watchdog-cleanup/**'
       - '.github/workflows/berth.yml'
       - '.github/workflows/berth-runtimes.yml'
   workflow_dispatch:
@@ -59,6 +60,11 @@ jobs:
         with:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth-docker
+
+      - name: Check that the watchdog cleaned up
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        uses: ./.github/actions/check-watchdog-cleanup
 
       - name: Check the skipped tests
         shell: pwsh
