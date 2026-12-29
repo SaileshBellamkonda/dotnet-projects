@@ -1,0 +1,31 @@
+{
+  "version": "4",
+  "groupKey": "{}:{alertname=\"DiskFull\"}",
+  "truncatedAlerts": 0,
+  "status": "firing",
+  "receiver": "oncall",
+  "groupLabels": { "alertname": "DiskFull" },
+  "commonLabels": { "alertname": "DiskFull", "severity": "critical", "team": "db" },
+  "commonAnnotations": { "summary": "A disk is full" },
+  "externalURL": "http://alertmanager.example:9093",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": { "alertname": "DiskFull", "severity": "critical", "team": "db", "instance": "db1:9100" },
+      "annotations": { "summary": "A disk is full", "description": "db1 has 1% left" },
+      "startsAt": "2026-03-01T10:00:00.123456789Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://prometheus.example:9090/graph?g0.expr=disk",
+      "fingerprint": "1111111111111111"
+    },
+    {
+      "status": "firing",
+      "labels": { "alertname": "DiskFull", "severity": "critical", "team": "db", "instance": "db2:9100" },
+      "annotations": { "summary": "A disk is full" },
+      "startsAt": "2026-03-01T10:01:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "javascript:alert(1)",
+      "fingerprint": "2222222222222222"
+    }
+  ]
+}

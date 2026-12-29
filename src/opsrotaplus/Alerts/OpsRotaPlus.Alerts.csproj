@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Turns the webhook payloads of Alertmanager, Grafana and a configured generic JSON format into one alert signal, routes it to an assignment group with JSON Logic rules, and builds the data of the alert, for OpsRotaPlus.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Abstractions\OpsRotaPlus.Abstractions.csproj" />
+		<ProjectReference Include="..\..\foundation\Json\Json.csproj" />
+	</ItemGroup>
+</Project>

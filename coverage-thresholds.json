@@ -1290,6 +1290,24 @@
         }
       }
     },
+    "GoldBull.OpsRotaPlus.Alerts": {
+      "root": "src/opsrotaplus/Alerts",
+      "feeds": [
+        "opsrotaplus-alerts"
+      ],
+      "line": 98.3,
+      "branch": 99.2,
+      "folders": {
+        "(root)": {
+          "line": 97.1,
+          "branch": 100.0
+        },
+        "Internal": {
+          "line": 100.0,
+          "branch": 98.5
+        }
+      }
+    },
     "GoldBull.OpsRotaPlus.Notifications.AzureNotificationHubs": {
       "root": "src/opsrotaplus/Notifications/AzureNotificationHubs",
       "feeds": [

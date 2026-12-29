@@ -714,6 +714,7 @@ jobs:
             test/samples/DTFx/Agents/Test/Agent.DTFx.Test.Tests.csproj
           )
           opsrotaplus_projects=(
+            test/opsrotaplus/Alerts/OpsRotaPlus.Alerts.Tests.csproj
             test/opsrotaplus/Notifications/AzureNotificationHubs/OpsRotaPlus.Notifications.AzureNotificationHubs.Tests.csproj
             test/opsrotaplus/Notifications/Gmail/OpsRotaPlus.Notifications.Gmail.Tests.csproj
             test/opsrotaplus/Notifications/Outlook/OpsRotaPlus.Notifications.Outlook.Tests.csproj
@@ -1825,6 +1826,14 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.Tests.csproj
           name: opsrotaplus-notifications-webhook
+          coverage: true
+
+      - name: OpsRotaPlus.Alerts.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/opsrotaplus/Alerts/OpsRotaPlus.Alerts.Tests.csproj
+          name: opsrotaplus-alerts
           coverage: true
 
       - name: OpsRotaPlus.Workflow.Tests

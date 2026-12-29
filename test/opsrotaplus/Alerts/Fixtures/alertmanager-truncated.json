@@ -1,0 +1,22 @@
+{
+  "version": "4",
+  "groupKey": "{}:{alertname=\"NodeDown\"}",
+  "truncatedAlerts": 7,
+  "status": "firing",
+  "receiver": "oncall",
+  "groupLabels": { "alertname": "NodeDown" },
+  "commonLabels": { "alertname": "NodeDown" },
+  "commonAnnotations": { "summary": "line one\nline two\u0000\u0007" },
+  "externalURL": "http://alertmanager.example:9093",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": { "alertname": "NodeDown", "instance": "n1" },
+      "annotations": {},
+      "startsAt": "2026-03-01T10:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "",
+      "fingerprint": "5555555555555555"
+    }
+  ]
+}
