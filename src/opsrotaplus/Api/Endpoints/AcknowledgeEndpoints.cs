@@ -82,6 +82,7 @@ internal static partial class AcknowledgeEndpoints
 	private static async Task<ContentHttpResult> ShowAsync(
 		string token,
 		[FromServices] IOpsRotaPlusAcknowledgeTokenStore tokens,
+		[FromServices] IOpsRotaPlusDataOperations data,
 		CancellationToken cancellationToken)
 	{
 		if (Hash(token) is not { } hash)
@@ -90,6 +91,11 @@ internal static partial class AcknowledgeEndpoints
 		}
 
 		AcknowledgeToken? found = await tokens.FindAsync(hash, cancellationToken).ConfigureAwait(false);
+
+		if (found is null || await ActiveUserAsync(data, found.UserId, cancellationToken).ConfigureAwait(false) is null)
+		{
+			return AcknowledgePage.Gone();
+		}
 
 		return Answer(found) ?? AcknowledgePage.Confirm();
 	}
@@ -109,14 +115,18 @@ internal static partial class AcknowledgeEndpoints
 
 		AcknowledgeToken? found = await tokens.FindAsync(hash, cancellationToken).ConfigureAwait(false);
 
+		if (found is null || await ActiveUserAsync(data, found.UserId, cancellationToken).ConfigureAwait(false) is not { } user)
+		{
+			return AcknowledgePage.Gone();
+		}
+
 		if (Answer(found) is { } answer)
 		{
 			return answer;
 		}
 
-		AcknowledgeToken usable = found!;
-		User? user = await data.GetUserByIdAsync(usable.UserId, cancellationToken).ConfigureAwait(false);
-		string name = user?.UserId ?? usable.UserId.ToString();
+		AcknowledgeToken usable = found;
+		string name = user.UserId;
 		AlertStatus? before;
 
 		// Acknowledging comes first and using the token second, so that a failed acknowledge leaves the link usable.
@@ -153,11 +163,15 @@ internal static partial class AcknowledgeEndpoints
 		return AcknowledgePage.Acknowledged();
 	}
 
+	// Somebody who was removed or switched off gets the answer of a link that never existed.
+	private static async Task<User?> ActiveUserAsync(IOpsRotaPlusDataOperations data, Guid userId, CancellationToken cancellationToken)
+		=> await data.GetUserByIdAsync(userId, cancellationToken).ConfigureAwait(false) is { IsActive: true } user ? user : null;
+
 	// The page of a link that cannot acknowledge anything, or null for one that can.
-	private static ContentHttpResult? Answer(AcknowledgeToken? token)
+	private static ContentHttpResult? Answer(AcknowledgeToken token)
 		=> token switch
 		{
-			null or { State: AcknowledgeTokenState.Expired } or { AlertStatus: AlertStatus.Resolved } => AcknowledgePage.Gone(),
+			{ State: AcknowledgeTokenState.Expired } or { AlertStatus: AlertStatus.Resolved } => AcknowledgePage.Gone(),
 			{ AlertStatus: AlertStatus.Acknowledged } => AcknowledgePage.Taken(token.AlertAcknowledgedAt),
 			{ State: AcknowledgeTokenState.Unused } => null,
 			_ => AcknowledgePage.Gone()

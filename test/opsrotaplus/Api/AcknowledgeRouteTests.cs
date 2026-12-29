@@ -167,8 +167,32 @@ public sealed class AcknowledgeRouteTests : IDisposable
 		Assert.DoesNotContain("bob", page, StringComparison.OrdinalIgnoreCase);
 		Assert.DoesNotContain(Samples.Id.ToString(), page, StringComparison.Ordinal);
 		Assert.Empty(_service.Calls);
-		Assert.Empty(_data.Calls);
+		Assert.Equal(nameof(IOpsRotaPlusDataOperations.GetUserByIdAsync), Assert.Single(_data.Calls).Name);
 		Assert.Equal(["find"], _tokens.Calls);
+	}
+
+	// Somebody who was removed, or whose account was switched off after a phone was lost, must not silence a page.
+	[Theory]
+	[InlineData("GET", false, AlertStatus.Open)]
+	[InlineData("POST", false, AlertStatus.Open)]
+	[InlineData("GET", true, AlertStatus.Open)]
+	[InlineData("POST", true, AlertStatus.Unacknowledged)]
+	[InlineData("GET", false, AlertStatus.Acknowledged)]
+	[InlineData("POST", true, AlertStatus.Acknowledged)]
+	public async Task ALinkOfAMissingOrInactiveUser_LooksLikeAnyDeadLink_AndAcknowledgesNothing(string method, bool missing, AlertStatus status)
+	{
+		_tokens.Status = status;
+		_data.Returns(nameof(IOpsRotaPlusDataOperations.GetUserByIdAsync), missing ? null : Samples.User("bob", Samples.OtherId) with { IsActive = false });
+		using ApiHost host = await StartAsync().ConfigureAwait(true);
+		using HttpClient client = host.Client();
+
+		(HttpStatusCode, string) answer = await SendAsync(client, new HttpMethod(method), Path).ConfigureAwait(true);
+		(HttpStatusCode, string) unknown = await SendAsync(client, new HttpMethod(method), $"/opsrotaplus/v1/ack/{new string('A', 43)}").ConfigureAwait(true);
+
+		Assert.Equal(HttpStatusCode.NotFound, answer.Item1);
+		Assert.Equal(unknown, answer);
+		Assert.Empty(_service.Calls);
+		Assert.DoesNotContain("consume", _tokens.Calls);
 	}
 
 	[Fact]

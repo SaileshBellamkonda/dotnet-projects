@@ -51,7 +51,8 @@ and the actor of alert changes, and a change by a token without it is refused.
 ## Acknowledge link
 
 `GET /opsrotaplus/v1/ack/{token}` shows a confirmation and changes nothing, `POST` acknowledges. Both are anonymous and
-limited per client address (an IPv6 /64 counts as one) and in total.
+limited per client address (an IPv6 /64 counts as one) and in total. The link of a user who is missing or inactive
+answers 404, like any link that cannot acknowledge.
 
 The token is in the path, so the host has to keep it out of logs:
 
