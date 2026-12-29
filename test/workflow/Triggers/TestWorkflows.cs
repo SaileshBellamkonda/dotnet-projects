@@ -29,6 +29,22 @@ internal sealed class OrdersWorkflow : WorkflowBase<EmptyInput, OrdersResult>
 	}
 }
 
+/// <summary>Takes a <c>paid</c> event and then stays open until a <c>closed</c> one, so that a second event would be seen.</summary>
+[SuppressMessage("Performance", "CA1812", Justification = "Instantiated by the workflow dispatcher via reflection.")]
+[Workflow(Name = "Ledger", Version = "V1")]
+internal sealed class LedgerWorkflow : WorkflowBase<EmptyInput, EmptyResult>
+{
+	/// <inheritdoc/>
+	protected override async Task<EmptyResult> ExecuteAsync(WorkflowRunContext context, EmptyInput input)
+	{
+		ArgumentNullException.ThrowIfNull(context);
+
+		_ = await context.ReceiveEvent<JsonNode>("paid").ConfigureAwait(true);
+		_ = await context.ReceiveEvent<JsonNode>("closed").ConfigureAwait(true);
+		return new();
+	}
+}
+
 /// <summary>Always fails, to leave a failed instance under an id a test chooses.</summary>
 [SuppressMessage("Performance", "CA1812", Justification = "Instantiated by the workflow dispatcher via reflection.")]
 [Workflow(Name = "Failing", Version = "V1")]

@@ -9,15 +9,16 @@ using System.Net.Sockets;
 namespace GoldBull.Workflow.Triggers.Internal;
 
 /// <summary>Checks a message, runs the action of its subscription and classifies an error of the action.</summary>
-/// <remarks>The raise event action is not implemented yet.</remarks>
 /// <param name="options">The options of the subscriptions, by name.</param>
 /// <param name="parser">Turns a message into what an action works with.</param>
 /// <param name="start">The action that starts workflows.</param>
+/// <param name="raise">The action that raises events.</param>
 /// <param name="services">Where the client of a subscription is looked up, under its service key.</param>
 internal sealed class WorkflowTriggerDispatcher(
 	IOptionsMonitor<WorkflowTriggerOptions> options,
 	WorkflowTriggerMessageParser parser,
 	WorkflowTriggerStartAction start,
+	WorkflowTriggerRaiseAction raise,
 	IServiceProvider services) : IWorkflowTriggerDispatcher
 {
 	/// <inheritdoc/>
@@ -34,18 +35,16 @@ internal sealed class WorkflowTriggerDispatcher(
 			return result;
 		}
 
-		if (settings.Action == WorkflowTriggerAction.RaiseEvent)
-		{
-			throw new NotImplementedException();
-		}
-
 		// Outside the try: a host that registered no client is not an error of the message.
 		string? serviceKey = string.IsNullOrWhiteSpace(settings.ClientServiceKey) ? null : settings.ClientServiceKey;
 		IWorkflowClient client = services.GetRequiredKeyedService<IWorkflowClient>(serviceKey);
 
 		try
 		{
-			return await start.RunAsync(client, subscription, settings, parsed, cancellationToken).ConfigureAwait(false);
+			Task<WorkflowTriggerResult> action = settings.Action == WorkflowTriggerAction.RaiseEvent
+				? raise.RunAsync(client, subscription, settings, parsed, cancellationToken)
+				: start.RunAsync(client, subscription, settings, parsed, cancellationToken);
+			return await action.ConfigureAwait(false);
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{

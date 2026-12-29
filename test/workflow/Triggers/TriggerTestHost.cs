@@ -36,15 +36,27 @@ internal sealed class TriggerTestHost : IAsyncDisposable
 	/// <param name="configure">Changes the options of the subscription.</param>
 	/// <param name="withWorker">Whether a worker runs the test workflows and the event relay.</param>
 	/// <param name="clientFault">What a call of the client throws, or <see langword="null"/> to make it.</param>
+	/// <param name="time">The clock of the host, or <see langword="null"/> for the system clock.</param>
+	/// <param name="bareStore">
+	/// Whether a host without a worker gets the store itself: it takes no faults, but it has a worker registry, which then
+	/// lists nobody.
+	/// </param>
 	/// <returns>A task completing with the host.</returns>
 	public static async Task<TriggerTestHost> CreateAsync(
 		Action<WorkflowTriggerOptions>? configure = null,
 		bool withWorker = false,
-		Func<MethodInfo, object?[]?, Exception?>? clientFault = null)
+		Func<MethodInfo, object?[]?, Exception?>? clientFault = null,
+		TimeProvider? time = null,
+		bool bareStore = false)
 	{
 		StoreFaults faults = new();
 		ServiceCollection services = new();
 		services.AddLogging();
+		if (time is not null)
+		{
+			services.AddSingleton(time);
+		}
+
 		if (withWorker)
 		{
 			// The worker uses more than IWorkflowStore, so it gets the store itself and no faults.
@@ -52,7 +64,12 @@ internal sealed class TriggerTestHost : IAsyncDisposable
 			services.AddWorkflowWorker(static worker => worker
 				.AddEventRelayWorkflow()
 				.AddAnnotatedWorkflowsFrom(typeof(OrdersWorkflow))
+				.AddAnnotatedWorkflowsFrom(typeof(LedgerWorkflow))
 				.AddAnnotatedWorkflowsFrom(typeof(FailingWorkflow)));
+		}
+		else if (bareStore)
+		{
+			services.AddInMemoryWorkflowStore(static store => store.HubName = "default");
 		}
 		else
 		{
@@ -84,6 +101,13 @@ internal sealed class TriggerTestHost : IAsyncDisposable
 		{
 			worker = provider.GetRequiredService<WorkflowWorker>();
 			await worker.StartAsync(limit.Token).ConfigureAwait(true);
+
+			// The worker lists itself in the background, and the relay counts as unserved until it has.
+			IWorkflowWorkerRegistry? registry = provider.GetRequiredService<IWorkflowStore>() as IWorkflowWorkerRegistry;
+			while (!await EventRelay.IsServedAsync(registry, limit.Token).ConfigureAwait(true))
+			{
+				await Task.Delay(TimeSpan.FromMilliseconds(5), limit.Token).ConfigureAwait(true);
+			}
 		}
 
 		return new TriggerTestHost(provider, faults, worker, limit);
@@ -132,6 +156,26 @@ internal sealed class TriggerTestHost : IAsyncDisposable
 		WorkflowSnapshot? state = await Client.WaitForCompletionAsync(instanceId, executionId: null, TimeSpan.FromSeconds(30), Token).ConfigureAwait(true);
 		Assert.NotNull(state);
 		return state;
+	}
+
+	/// <summary>Gets the names of the events the history of an instance records as received.</summary>
+	/// <param name="instanceId">The instance.</param>
+	/// <returns>A task completing with the names, in the order of the history.</returns>
+	public async Task<IReadOnlyList<string>> EventsReceivedAsync(string instanceId)
+	{
+		WorkflowSnapshot? state = await StateAsync(instanceId).ConfigureAwait(true);
+		string? executionId = state?.Instance.ExecutionId;
+		Assert.NotNull(executionId);
+		IReadOnlyList<WorkflowHistoryEnvelope> history = await _provider.GetRequiredService<IWorkflowStore>()
+			.GetHistoryEventsAsync(instanceId, executionId, Token).ConfigureAwait(true);
+
+		return
+		[
+			.. history
+				.Select(static envelope => (WorkflowEvent)JsonPayloadSerializer.Default.Deserialize(envelope.Payload, typeof(WorkflowEvent))!)
+				.OfType<EventRaisedRecord>()
+				.Select(static raised => raised.Name),
+		];
 	}
 
 	public async ValueTask DisposeAsync()
