@@ -1,0 +1,62 @@
+{
+  "format": 1,
+  "name": "crm",
+  "version": 2,
+  "title": "Invented CRM",
+  "description": "Reads and creates customers of an invented service.",
+  "connectionType": "http",
+  "operations": {
+    "list-customers": {
+      "label": "List customers",
+      "description": "Lists the customers of a region.",
+      "method": "GET",
+      "path": "v1/regions/{region}/customers",
+      "query": { "name": "{name}", "expand": "owner" },
+      "headers": { "Accept-Language": "en", "X-Trace": "{trace}" },
+      "input": {
+        "type": "object",
+        "title": "Arguments",
+        "description": "What to list.",
+        "properties": {
+          "region": { "type": "string", "minLength": 1, "maxLength": 20, "enum": ["eu", "us"] },
+          "name": { "type": ["string", "null"] },
+          "trace": { "type": "string", "writeOnly": true }
+        },
+        "required": ["region"],
+        "additionalProperties": false
+      },
+      "output": {
+        "select": "body",
+        "schema": { "type": "array", "items": { "type": "object", "additionalProperties": { "type": "string" } } }
+      },
+      "paging": {
+        "style": "cursor",
+        "items": "data",
+        "next": "meta.next",
+        "parameter": "pageToken",
+        "pageSize": 100,
+        "maxPages": 10,
+        "maxItems": 1000
+      },
+      "errors": {
+        "404": { "outcome": "empty" },
+        "500-599": { "outcome": "retry", "message": "error.message" },
+        "503": { "outcome": "fail" }
+      }
+    },
+    "create-customer": {
+      "method": "POST",
+      "path": "v1/customers",
+      "body": "{ name: name, age: age }",
+      "input": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "age": { "type": "integer", "minimum": 0, "maximum": 150 }
+        }
+      },
+      "idempotent": true,
+      "idempotencyHeader": "Idempotency-Key"
+    }
+  }
+}
