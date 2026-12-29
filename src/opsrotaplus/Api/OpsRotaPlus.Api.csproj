@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	The OpsRotaPlus REST API as a library: the management, alert and acknowledge routes with their policies. It has no
+	composition root, no storage provider and no engine reference: a host registers the store and the alert service.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>The OpsRotaPlus REST API packaged as a library: schedules, escalation levels, automation rules, SLA targets, alerts and single use acknowledge links, with one authorization policy per kind of right.</Description>
+
+		<!-- Reflection-based request binding and JSON are not trim-safe, so this project makes no AOT claim. -->
+		<IsAotCompatible>false</IsAotCompatible>
+
+		<!-- XML doc comments lift into the OpenAPI schemas. -->
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+	</PropertyGroup>
+
+	<!-- Client/ is a separate project nested under this one, so it is removed from every default item glob. -->
+	<ItemGroup>
+		<Compile Remove="Client\**\*" />
+		<Content Remove="Client\**\*" />
+		<EmbeddedResource Remove="Client\**\*" />
+		<None Remove="Client\**\*" />
+		<Resource Remove="Client\**\*" />
+	</ItemGroup>
+
+	<!-- Microsoft.NET.Sdk plus a FrameworkReference: this is a package without an entry point. -->
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The store and alert service contracts; the implementations are the host's choice. -->
+		<ProjectReference Include="..\Abstractions\OpsRotaPlus.Abstractions.csproj" />
+		<!-- The policy names and the request and response records are shared with the client. -->
+		<ProjectReference Include="Client\OpsRotaPlus.Api.Client.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)OpsRotaPlus.Api.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.AspNetCore.Builder" />
+		<Using Include="Microsoft.AspNetCore.Http" />
+		<Using Include="Microsoft.AspNetCore.Routing" />
+		<Using Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.OpsRotaPlus.Api.Endpoints" />
+		<Using Include="GoldBull.OpsRotaPlus.Api.Internal" />
+		<Using Include="GoldBull.OpsRotaPlus.Api.Security" />
+	</ItemGroup>
+</Project>

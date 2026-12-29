@@ -1,0 +1,30 @@
+{
+  "receiver": "oncall",
+  "status": "firing",
+  "orgId": 1,
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": { "alertname": "CpuHot", "severity": "medium", "instance": "app1" },
+      "annotations": { "summary": "CPU is hot" },
+      "startsAt": "2026-03-02T08:00:00+01:00",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "https://grafana.example/alerting/grafana/abc/view",
+      "fingerprint": "aaaa000011112222",
+      "silenceURL": "https://grafana.example/alerting/silence/new",
+      "dashboardURL": "",
+      "panelURL": "",
+      "values": { "B": 97 }
+    }
+  ],
+  "groupLabels": { "alertname": "CpuHot" },
+  "commonLabels": { "alertname": "CpuHot", "severity": "medium" },
+  "commonAnnotations": { "summary": "CPU is hot" },
+  "externalURL": "https://grafana.example/",
+  "version": "1",
+  "groupKey": "{}:{alertname=\"CpuHot\"}",
+  "truncatedAlerts": 0,
+  "title": "[FIRING:1] CpuHot",
+  "state": "alerting",
+  "message": "**Firing**\nValue: 97"
+}

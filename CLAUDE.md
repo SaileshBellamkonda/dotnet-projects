@@ -144,7 +144,8 @@ Apps.*           → anything                    ✅  composition roots wire DI 
   - `Logging.Abstractions`, `Compliance.Abstractions`: exactly one (the matching `Microsoft.Extensions` abstractions
     package), no `ProjectReference`.
   - Each `OpsRotaPlus.Notifications.<Vendor>`: at most one vendor SDK.
-  - `ServiceNow.Api.Client` never references an engine product; `Workflow.Api.Client` has no `ProjectReference`.
+  - `ServiceNow.Api.Client` never references an engine product; `Workflow.Api.Client` and `OpsRotaPlus.Api.Client`
+    have no `ProjectReference`.
   - `NetTiller.Core`: exactly four `Microsoft.Extensions` packages, one `InternalsVisibleTo`, no SSH library (only
     `NetTiller.Protocol.Ssh` has one).
   - `NetTiller.Profiles`, `NetTiller.Resilience`, `NetTiller.Inventory`, `NetTiller.Leasing.InMemory`,

@@ -85,6 +85,12 @@ public sealed class StepContractSignatureTests
 			"ReopenForDeadlineRequestV1 request"),
 		["OpsRotaPlus/RecordAlertEvent"] = Signature("IOpsRotaPlusEscalationSteps", "Task<Boolean> RecordAlertEventAsync",
 			"RecordAlertEventRequestV1 request"),
+		["OpsRotaPlus/ParseAlert"] = Signature("IOpsRotaPlusIntakeSteps", "Task<ParseAlertResultV1> ParseAlertAsync",
+			"ParseAlertRequestV1 request"),
+		["OpsRotaPlus/ApplyAlert"] = Signature("IOpsRotaPlusIntakeSteps", "Task<ApplyAlertResultV1> ApplyAlertAsync",
+			"ApplyAlertRequestV1 request"),
+		["OpsRotaPlus/ReportIntakeFailure"] = Signature("IOpsRotaPlusIntakeSteps", "Task ReportIntakeFailureAsync",
+			"ReportIntakeFailureRequestV1 request"),
 	};
 
 	private static IEnumerable<(Type Interface, MethodInfo Method)> StepMethods() => typeof(IOpsRotaPlusCoreSteps).Assembly

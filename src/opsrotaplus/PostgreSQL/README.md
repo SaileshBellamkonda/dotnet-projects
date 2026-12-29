@@ -47,6 +47,8 @@ GoldBull store in a database, run the core scripts only once.
 ```bash
 psql -X -v ON_ERROR_STOP=1 -f database/postgresql/core/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 -f database/postgresql/opsrotaplus/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotaplus/00002-alerts.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotaplus/00003-acknowledge.pgsql
 ```
 
 The scripts create the `uuid-ossp` and `btree_gist` extensions. The application's role needs grants on the tables, which

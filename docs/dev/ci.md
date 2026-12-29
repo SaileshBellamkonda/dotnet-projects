@@ -118,7 +118,7 @@ fails when a step sits in another job than its folder's (the Windows steps of `b
 | `test-workflow` | `test/workflow` (the PostgreSQL and in-memory stores and the UI included; the two projects of `test-workflow-api` excepted), `Apps.Workflow.Server.Tests`, the agent samples (`test/samples/Agents`) and the workflow demo (`test/samples/Web`, hermetic then Docker). Feeds the coverage gate. |
 | `test-workflow-api` | `Workflow.Store.Http.Tests` and `Workflow.Api.Tests`, the two longest suites of the workflow product. Feeds the coverage gate. |
 | `test-dtfx` | `test/dtfx` and the DTFx agent samples (`test/samples/DTFx`). Feeds the coverage gate. |
-| `test-opsrotaplus` | `test/opsrotaplus`. Feeds the coverage gate. |
+| `test-opsrotaplus` | `test/opsrotaplus` and `Apps.OpsRotaPlus.Server.Tests`. Feeds the coverage gate. |
 | `test-logmgmt` | `test/logmgmt`. Feeds the coverage gate. |
 | `test-servicenow` | `test/servicenow`. Feeds the coverage gate. |
 | `test-ssh` | `test/ssh`, without the pending cases (see below the table). `Ssh.Interop.Tests` starts an OpenSSH container, so the job first requires a Docker engine. |
@@ -445,8 +445,9 @@ The gate measures line and branch coverage of the packages that `coverage-thresh
   `NetTiller.Leasing.PostgreSQL` and `NetTiller.Management.Archive.PostgreSQL` (the group `NetTiller*` of the file names
   them);
 - the Workflow, DTFx, LogMgmt and ServiceNow packages, the LogMgmt and Workflow PostgreSQL stores excepted;
-- the twelve `OpsRotaPlus.Notifications.<Vendor>` packages, `OpsRotaPlus.Workflow` and
-  `OpsRotaPlus.Workflow.Abstractions`, the last two fed by the `opsrotaplus-workflow` leg;
+- the twelve `OpsRotaPlus.Notifications.<Vendor>` packages, `OpsRotaPlus.Alerts`, `OpsRotaPlus.Api`,
+  `OpsRotaPlus.Api.Client`, `OpsRotaPlus.Workflow` and `OpsRotaPlus.Workflow.Abstractions`, the two API packages fed by
+  the `opsrotaplus-api` leg and the last two by the `opsrotaplus-workflow` leg;
 - the foundation libraries `GoldBull.CodeTools` (the log-message generator), `GoldBull.Compliance.Abstractions`,
   `GoldBull.Http`, `GoldBull.Json`, `GoldBull.Logging.Abstractions`, `GoldBull.PostgreSQL`, `GoldBull.TextExtract`,
   `GoldBull.Ui`, `GoldBull.Ui.Abstractions`, `GoldBull.Ui.Shell` and `GoldBull.Ui.Shell.Server`;
@@ -460,7 +461,7 @@ These are not gated:
 |---|---|
 | `Workflow.Store.PostgreSQL`, `OpsRotaPlus.PostgreSQL`, `LogMgmt.PostgreSQL`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Management.Archive.PostgreSQL` | their tests need a database, in the Docker tier |
 | `OpsRotaPlus.Abstractions` | only interfaces and data types |
-| `Apps.Workflow.Server`, `Apps.Workflow.Wasm`, the samples | apps and demos, not libraries |
+| `Apps.OpsRotaPlus.Server`, `Apps.Workflow.Server`, `Apps.Workflow.Wasm`, the samples | apps and demos, not libraries |
 | the test libraries and `Workflow.Store.ConformanceKit` | they serve tests |
 | `Apps.Cli.MemoryCleaner` | no leg collects its coverage |
 | `Cli`, `ContainerLab`, `Utils`, `WinNative` (foundation), `Sap.*` | no leg collects their coverage |
@@ -584,6 +585,8 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `opsrotaplus-notifications-twilio` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.Twilio.Tests` | the whole project |
 | `opsrotaplus-notifications-vonage` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.Vonage.Tests` | the whole project |
 | `opsrotaplus-notifications-webhook` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.Webhook.Tests` | the whole project |
+| `opsrotaplus-alerts` | `test-opsrotaplus` | `OpsRotaPlus.Alerts.Tests` | the whole project |
+| `opsrotaplus-api` | `test-opsrotaplus` | `OpsRotaPlus.Api.Tests` | the whole project |
 | `opsrotaplus-workflow` | `test-opsrotaplus` | `OpsRotaPlus.Workflow.Tests` | the whole project |
 | `logmgmt-grpc` | `test-logmgmt` | `LogMgmt.Grpc.Tests` | the whole project |
 | `logmgmt-serilog` | `test-logmgmt` | `LogMgmt.Serilog.Tests` | the whole project |
@@ -765,6 +768,8 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg opsrotaplus-notifications-twilio test/opsrotaplus/Notifications/Twilio/OpsRotaPlus.Notifications.Twilio.Tests.csproj
   leg opsrotaplus-notifications-vonage test/opsrotaplus/Notifications/Vonage/OpsRotaPlus.Notifications.Vonage.Tests.csproj
   leg opsrotaplus-notifications-webhook test/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.Tests.csproj
+  leg opsrotaplus-alerts test/opsrotaplus/Alerts/OpsRotaPlus.Alerts.Tests.csproj
+  leg opsrotaplus-api test/opsrotaplus/Api/OpsRotaPlus.Api.Tests.csproj
   leg opsrotaplus-workflow test/opsrotaplus/Workflow/OpsRotaPlus.Workflow.Tests.csproj
   leg logmgmt-grpc test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj
   leg logmgmt-serilog test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj

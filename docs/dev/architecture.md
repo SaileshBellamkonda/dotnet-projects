@@ -103,7 +103,7 @@ one only an `Apps.*` host consumes.
 | `servicenow` | `ServiceNow.Api.Client`, `ServiceNow.Workflow`, `ServiceNow.Workflow.Abstractions`, `ServiceNow.DTFx`, `ServiceNow.DTFx.Abstractions` |
 | `nettiller` | `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Protocol.{NetConf,RestConf,Ssh,Telnet}`, `NetTiller.Templates.TextExtract`, `NetTiller.Drivers`, `NetTiller.Drivers.{Arista,Cisco,Fortinet,Frr,Huawei,Juniper,Linux,MikroTik,Nokia,PaloAlto,Vyos}`, `NetTiller.Health`, `NetTiller.Inventory`, `NetTiller.Inventory.Nautobot`, `NetTiller.Inventory.NetBox`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Management.Archive`, `NetTiller.Management.Archive.PostgreSQL`, `NetTiller.Management.Compliance`, `NetTiller.Management.Compliance.Baselines`, `NetTiller.Management.Compliance.Workflow`, `NetTiller.Management.Compliance.Workflow.{Abstractions,Steps}`, `NetTiller.Management.Compliance.DTFx`, `NetTiller.Management.Compliance.DTFx.{Abstractions,Activities}`, `NetTiller.Governance.{Approval,AuditChain,DenyLists,PolicyEngine}`, `NetTiller.Testing`, `NetTiller.ContainerLab`, `NetTiller.Workflow`, `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow.Steps`, `NetTiller.DTFx`, `NetTiller.DTFx.Abstractions`, `NetTiller.DTFx.Activities`, `NetTiller.Protocol.RestConf.Workflow.{Abstractions,Steps}`, `NetTiller.Protocol.RestConf.DTFx.{Abstractions,Activities}` |
 | `ssh` | `Ssh.Abstractions`, `Ssh.Protocol`, `Ssh.Client`, `Ssh.Server`, `Ssh.Sftp.Client`, `Ssh.Tunnels.Tcp`, `Ssh.Carriers.Tls`, `Ssh.Server.Policy` ([all of them](ssh/README.md)) |
-| `apps` | `Apps.Cli.MemoryCleaner`, `Apps.Cli.TextExtract`, `Apps.Workflow.Server`, `Apps.Workflow.Wasm` |
+| `apps` | `Apps.Cli.MemoryCleaner`, `Apps.Cli.TextExtract`, `Apps.OpsRotaPlus.Server`, `Apps.Workflow.Server`, `Apps.Workflow.Wasm` |
 
 Inside `nettiller`, a project that belongs to a family is named `NetTiller.<Area>.<Name>`: `NetTiller.Protocol.<Name>`,
 `NetTiller.Drivers.<Vendor>`, `NetTiller.Governance.<Feature>`, `NetTiller.Leasing.<Store>`,
@@ -381,7 +381,8 @@ the outer project, in `src/` and in `test/`.
   SDKs share) are shared plumbing and are not counted.
 - `ServiceNow.Api.Client` never references the workflow or the DTFx product, keeping it usable without pulling in either
   engine.
-- `Workflow.Api.Client` declares **no** `ProjectReference` at all: a thin, independently publishable Refit client.
+- `Workflow.Api.Client` and `OpsRotaPlus.Api.Client` declare **no** `ProjectReference` at all: thin, independently
+  publishable Refit clients.
 - `Logging.Abstractions` and `Compliance.Abstractions` each declare **exactly one** `PackageReference`
   (`Microsoft.Extensions.Logging.Abstractions` and `Microsoft.Extensions.Compliance.Abstractions`) and **no**
   `ProjectReference` of their own, so the log-message generator's runtime support and the redaction taxonomy stay cheap to

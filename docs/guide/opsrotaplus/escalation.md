@@ -10,8 +10,9 @@ an escalation entry is 30 seconds unless you set another.
 
 ## What it is not
 
-- There is no phone app, no screen and no REST API. Nobody can acknowledge by answering a message or a call: your
-  application takes the answer and calls the [alert service](#open-acknowledge-and-resolve).
+- There is no phone app and no screen. Nobody can acknowledge by answering a message or a call: your application takes
+  the answer and calls the [alert service](#open-acknowledge-and-resolve). A REST API and acknowledge links come with
+  the [on-call service](service.md).
 - There is no guarantee that a page arrives. Providers, networks and devices can lose it, and a provider that accepts a
   message has not said that a person saw it.
 - A page can arrive twice. A send that was claimed but not confirmed is sent again.
@@ -277,9 +278,11 @@ reassigned.
 
 ## Alert data, messages and secrets
 
-The alert data is stored as given. Put no secret in it. The default messages carry the severity and dedup key in every
-channel, the ticket reference when there is one, and on email, Slack, Teams and webhooks the first 1,000 characters of
-the data. Put no secret in the dedup key or ticket reference either. To write other texts, register your own
+The alert data is stored as given. Put no secret in it. The default messages carry the severity and a name of the
+problem in every channel, the ticket reference when there is one, and on email, Slack, Teams and webhooks the first
+1,000 characters of the data. The name is the `alertname` label of the data (`labels.alertname`), else its `summary`
+annotation (`annotations.summary`), cut to 120 characters, and the dedup key when the data has neither. Put no secret in
+those two, the dedup key or the ticket reference either. To write other texts, register your own
 `IOpsRotaPlusMessageComposer` before the two `AddOpsRotaPlus...` calls.
 
 ### What workflow history records

@@ -9,7 +9,7 @@ internal sealed partial class OpsRotaPlusDataOperations
 {
 	#region Command helpers
 	/// <summary>
-	/// Opens a connection, runs one statement on it and closes it. A failure after the connection is open is logged under
+	/// Opens a connection, runs one statement on it, as the ambient audit actor when there is one, and closes it. A failure after the connection is open is logged under
 	/// <paramref name="failureMessage"/> and rethrown.
 	/// </summary>
 	/// <typeparam name="TResult">The type <paramref name="run"/> returns.</typeparam>
@@ -40,7 +40,7 @@ internal sealed partial class OpsRotaPlusDataOperations
 					command.CommandType = CommandType.Text;
 					bind?.Invoke(command.Parameters);
 
-					return await run(command).ConfigureAwait(false);
+					return await OpsRotaPlusCommands.RunAsActorAsync(command, run, cancellationToken).ConfigureAwait(false);
 				}
 			}
 			catch (Exception ex)
@@ -166,26 +166,25 @@ internal sealed partial class OpsRotaPlusDataOperations
 	/// <param name="bind">Adds the parameters of the statement.</param>
 	/// <param name="failureMessage">The message logged when the operation fails.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <param name="onExecuted">Runs once the statement has executed, before the connection closes.</param>
+	/// <param name="onExecuted">Runs once the statement has committed.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns whether a row changed.</returns>
-	private Task<bool> ExecuteChangeAsync(
+	private async Task<bool> ExecuteChangeAsync(
 		string sql,
 		Action<NpgsqlParameterCollection> bind,
 		string failureMessage,
 		CancellationToken cancellationToken,
 		Action? onExecuted = null)
-		=> ExecuteCommandAsync(
+	{
+		bool changed = await ExecuteCommandAsync(
 			sql,
 			bind,
-			async command =>
-			{
-				int rowsAffected = await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-				onExecuted?.Invoke();
-
-				return rowsAffected > 0;
-			},
+			async command => await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) > 0,
 			failureMessage,
-			cancellationToken);
+			cancellationToken).ConfigureAwait(false);
+		onExecuted?.Invoke();
+
+		return changed;
+	}
 
 	/// <summary>Runs an insert that returns the identifier of the new row.</summary>
 	/// <param name="sql">The statement.</param>
@@ -193,30 +192,27 @@ internal sealed partial class OpsRotaPlusDataOperations
 	/// <param name="missingIdMessage">The message of the <see cref="DataException"/> thrown when no identifier comes back.</param>
 	/// <param name="failureMessage">The message logged when the operation fails.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <param name="onInserted">Runs once the identifier is known, before the connection closes.</param>
+	/// <param name="onInserted">Runs once the row has committed.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the new identifier.</returns>
-	private Task<Guid> InsertAsync(
+	private async Task<Guid> InsertAsync(
 		string sql,
 		Action<NpgsqlParameterCollection> bind,
 		string missingIdMessage,
 		string failureMessage,
 		CancellationToken cancellationToken,
 		Action? onInserted = null)
-		=> ExecuteCommandAsync(
+	{
+		Guid id = await ExecuteCommandAsync(
 			sql,
 			bind,
-			async command =>
-			{
-				if (await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is not Guid newId)
-				{
-					throw new DataException(missingIdMessage);
-				}
-
-				onInserted?.Invoke();
-
-				return newId;
-			},
+			async command => await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is Guid newId
+				? newId
+				: throw new DataException(missingIdMessage),
 			failureMessage,
-			cancellationToken);
+			cancellationToken).ConfigureAwait(false);
+		onInserted?.Invoke();
+
+		return id;
+	}
 	#endregion Command helpers
 }

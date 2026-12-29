@@ -8,7 +8,8 @@ namespace GoldBull.OpsRotaPlus.Store;
 /// <summary>Keeps alerts, their notifications and their history in PostgreSQL.</summary>
 /// <remarks>
 /// Each change of status, run number or deadline mark is one conditional statement, so that callers in several processes
-/// cannot undo each other. The audit columns take their actor from the connection, as the other stores do.
+/// cannot undo each other. The audit columns name the ambient <see cref="OpsRotaPlusAuditActor"/>, or without one the actor of
+/// the connection, as in the other stores.
 /// </remarks>
 internal sealed partial class OpsRotaPlusAlertStore : IOpsRotaPlusAlertStore
 {
