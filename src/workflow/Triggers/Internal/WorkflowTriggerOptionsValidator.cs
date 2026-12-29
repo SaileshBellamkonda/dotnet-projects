@@ -40,6 +40,11 @@ internal sealed class WorkflowTriggerOptionsValidator(IJmesPathEngine engine) : 
 			Require(!string.IsNullOrWhiteSpace(options.EventName), "EventName is required for RaiseEvent.");
 			Require(options.InstanceIdExpression is not null, "InstanceIdExpression is required for RaiseEvent.");
 		}
+		else
+		{
+			// Most likely the action was forgotten, and every message would start a workflow instead.
+			Require(options.EventName is null, "EventName is only for RaiseEvent.");
+		}
 
 		foreach ((string setting, string? expression) in new (string, string?)[]
 		{
