@@ -202,8 +202,10 @@ public sealed class NetConfTlsConnectorTests : IDisposable
 	{
 		await using NetConfTlsLoopbackFixture fixture = new(_certificates.SelfSigned());
 
-		_ = await Assert.ThrowsAsync<DeviceAuthenticationException>(async () => await OpenAsync(Pinned(fixture.Certificate), fixture.Port, credentials: new DeviceCredentials("netops")));
+		DeviceAuthenticationException failure = await Assert.ThrowsAsync<DeviceAuthenticationException>(async () => await OpenAsync(Pinned(fixture.Certificate), fixture.Port, credentials: new DeviceCredentials("netops")));
 
+		// No attempt reached the server, so it must not count toward the lockout of the account.
+		Assert.False(failure.IsDeviceRefusal);
 		Assert.Empty(fixture.Connections);
 	}
 
@@ -224,6 +226,7 @@ public sealed class NetConfTlsConnectorTests : IDisposable
 		});
 
 		Assert.Equal("The NETCONF server refused the client certificate.", failure.Message);
+		Assert.True(failure.IsDeviceRefusal);
 		Assert.Null(failure.InnerException);
 	}
 

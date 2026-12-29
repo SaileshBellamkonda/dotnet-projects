@@ -67,6 +67,7 @@ public sealed class NetConfTlsHostileTests : IDisposable
 		DeviceAuthenticationException failure = await Assert.ThrowsAsync<DeviceAuthenticationException>(() => NetConfSession.OpenAsync(stream, new(), TimeProvider.System, _limit.Token));
 
 		Assert.Equal("The NETCONF server refused the client certificate.", failure.Message);
+		Assert.True(failure.IsDeviceRefusal);
 	}
 
 	private sealed class BrokenWriteStream : Stream

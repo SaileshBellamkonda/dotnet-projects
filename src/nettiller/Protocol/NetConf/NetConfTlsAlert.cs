@@ -39,5 +39,6 @@ internal static class NetConfTlsAlert
 		return false;
 	}
 
-	internal static DeviceAuthenticationException Refusal() => new("The NETCONF server refused the client certificate.") { DeviceStateImpact = DeviceStateImpact.None };
+	// The server judged the certificate, so the attempt counts toward the lockout of the account.
+	internal static DeviceAuthenticationException Refusal() => new("The NETCONF server refused the client certificate.") { IsDeviceRefusal = true, DeviceStateImpact = DeviceStateImpact.None };
 }
