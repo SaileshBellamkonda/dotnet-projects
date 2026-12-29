@@ -115,7 +115,11 @@ Containers, networks, volumes and built images carry the label of their test ses
 `powershell.exe` on Windows) waits for the test process to end, also when it is killed, and removes them. The next run
 removes what an ended process of the same machine left behind, before it makes its first resource. With much left
 over, that start can take up to a minute longer, and later runs remove the rest. Resources with `WithCleanUp(false)` or
-`WithReuse(true)` stay.
+`WithReuse(true)` stay. Turning cleanup off logs a warning.
+
+Tests that run in a container are the exception. The watchdog stops when the container stops, and a run in a new
+container counts as another machine, so nothing removes what such a run leaves. Keep the container running until the
+watchdog is done, or remove what carries the label `gb.berth.cleanup-session` yourself.
 
 ## GitHub-hosted Windows runners
 

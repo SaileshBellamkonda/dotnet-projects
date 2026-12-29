@@ -11,10 +11,12 @@ internal static partial class SessionCleanup
 
 	private static readonly ConcurrentDictionary<string, Lazy<Task>> Started = new(StringComparer.Ordinal);
 
+	private static int _disabledReported;
+
 	/// <summary>
 	/// Prepares the cleanup of an engine for a resource of the session, once per engine and label.
 	/// </summary>
-	/// <remarks>Does nothing for a resource that is not cleaned up, or when cleanup is turned off.</remarks>
+	/// <remarks>Does nothing for a resource that is not cleaned up. When cleanup is turned off it only warns, once.</remarks>
 	/// <param name="sessionId">The session id of the resource.</param>
 	/// <param name="runtime">The engine the resource is made on.</param>
 	/// <param name="logger">Receives failures, which do not stop the resource.</param>
@@ -36,13 +38,32 @@ internal static partial class SessionCleanup
 	{
 		ArgumentNullException.ThrowIfNull(runtime);
 
-		if (!BerthSettings.CleanupEnabled || sessionId != ResourceCleanup.DefaultSessionId || runtime.GetCleanupEngine() is not { } engine)
+		if (!BerthSettings.CleanupEnabled)
+		{
+			ReportDisabled(logger, ref _disabledReported);
+			return Task.CompletedTask;
+		}
+
+		if (sessionId != ResourceCleanup.DefaultSessionId || runtime.GetCleanupEngine() is not { } engine)
 		{
 			return Task.CompletedTask;
 		}
 
 		// Shared by all callers, so it does not end with the token of one of them.
 		return Started.GetOrAdd($"{runtime.Name}\n{label}", _ => new Lazy<Task>(() => PrepareAsync(runtime, engine, label, new CliRunner(), Limit, logger))).Value.WaitAsync(cancellationToken);
+	}
+
+	/// <summary>
+	/// Warns that cleanup is turned off, unless <paramref name="reported" /> says it was done.
+	/// </summary>
+	/// <param name="logger">Receives the warning.</param>
+	/// <param name="reported">Zero until the warning was logged.</param>
+	internal static void ReportDisabled(ILogger logger, ref int reported)
+	{
+		if (Interlocked.Exchange(ref reported, 1) == 0)
+		{
+			LogCleanupDisabled(logger);
+		}
 	}
 
 	/// <summary>
@@ -89,6 +110,9 @@ internal static partial class SessionCleanup
 		}
 #pragma warning restore CA1031
 	}
+
+	[LoggerMessage(Level = LogLevel.Warning, Message = "Cleanup is turned off (GB_BERTH_CLEANUP_DISABLED or cleanup.disabled): what is made stays on the engine")]
+	private static partial void LogCleanupDisabled(ILogger logger);
 
 	[LoggerMessage(Level = LogLevel.Warning, Message = "Could not remove what earlier sessions left on the {Runtime} runtime")]
 	private static partial void LogSweepFailed(ILogger logger, string runtime, Exception exception);

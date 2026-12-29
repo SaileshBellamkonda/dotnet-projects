@@ -22,6 +22,43 @@ public sealed class CleanupTest
 	}
 
 	/// <summary>
+	/// An owner of the same WSL distribution that is older than the distribution ran before its last restart. A younger
+	/// one may run in another process namespace, and another distribution or machine cannot be told.
+	/// </summary>
+	/// <param name="machine">The machine of the owner.</param>
+	/// <param name="secondsAfterStart">When the owner started, from the start of the distribution.</param>
+	/// <param name="gone">Whether the owner counts as ended.</param>
+	[Theory]
+	[InlineData("host/wsl:ubuntu/pid:[1]", -60, true)]
+	[InlineData("host/wsl:ubuntu/pid:[1]", 60, false)]
+	[InlineData("host/wsl:debian/pid:[1]", -60, false)]
+	[InlineData("elsewhere/wsl:ubuntu/pid:[1]", -60, false)]
+	[InlineData("host/pid:[1]", -60, false)]
+	public void OwnerFromBeforeARestartOfTheDistributionIsGone(string machine, int secondsAfterStart, bool gone)
+	{
+		DateTime start = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+		string owner = $"{machine};1;{start.AddSeconds(secondsAfterStart).Ticks}";
+
+		Assert.Equal(gone, SessionOwner.IsGone(owner, "host/wsl:ubuntu/pid:[2]", start));
+		Assert.False(SessionOwner.IsGone(owner, "host/wsl:ubuntu/pid:[2]", null));
+	}
+
+	/// <summary>
+	/// Turned off cleanup is reported for the first resource only.
+	/// </summary>
+	[Fact]
+	public void TurnedOffCleanupIsReportedOnce()
+	{
+		FakeLogger logger = new();
+		int reported = 0;
+
+		SessionCleanup.ReportDisabled(logger, ref reported);
+		SessionCleanup.ReportDisabled(logger, ref reported);
+
+		Assert.Equal(LogLevel.Warning, Assert.Single(logger.Collector.GetSnapshot()).Level);
+	}
+
+	/// <summary>
 	/// Only what has the owner label of an ended process and a session id is removed.
 	/// </summary>
 	/// <returns>A task that represents the asynchronous test.</returns>
