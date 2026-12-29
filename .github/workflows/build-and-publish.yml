@@ -685,6 +685,7 @@ jobs:
             test/workflow/Steps/GitHub/Workflow.Steps.GitHub.Tests.csproj
             test/workflow/Steps/GitLab/Workflow.Steps.GitLab.Tests.csproj
             test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
+            test/workflow/Steps/Jira/Workflow.Steps.Jira.Tests.csproj
             test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
             test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj
             test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj
@@ -1435,6 +1436,14 @@ jobs:
         with:
           project: test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
           name: workflow-steps-http
+          coverage: true
+
+      - name: Workflow.Steps.Jira.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Jira/Workflow.Steps.Jira.Tests.csproj
+          name: workflow-steps-jira
           coverage: true
 
       - name: Workflow.Steps.Mail.Tests

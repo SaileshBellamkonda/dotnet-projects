@@ -1,0 +1,79 @@
+# GoldBull.Workflow.Steps.Jira
+
+Workflow steps that work with Jira Cloud issues and Jira Service Management requests. Every step names a connection of
+type `jira`.
+
+## Install
+
+```bash
+dotnet add package GoldBull.Workflow.Steps.Jira
+```
+
+## Usage
+
+```csharp
+using GoldBull.Workflow.Steps.Jira;
+
+builder.Services.AddConnections(builder.Configuration);
+builder.Services.AddWorkflowWorker(worker => worker.AddJiraSteps().AddJiraServiceDeskSteps());
+```
+
+The host also registers the connection services with `AddConnections`; it fails at start without them.
+
+## Connection
+
+The connection holds the address of the site, and the e-mail address and API token of the account that the steps work as:
+
+```json
+{
+  "Connections": {
+    "jira": {
+      "Type": "jira",
+      "BaseAddress": "https://your-domain.atlassian.net/",
+      "Auth": {
+        "Kind": "Basic",
+        "UserName": "automation@example.com",
+        "Password": "secret:env:JIRA_API_TOKEN"
+      }
+    }
+  }
+}
+```
+
+A token with scopes, such as that of a service account, goes to the gateway of Atlassian with the cloud id of the site,
+and can be sent as `Bearer`:
+
+```json
+"BaseAddress": "https://api.atlassian.com/ex/jira/your-cloud-id/",
+"Auth": { "Kind": "Bearer", "Token": "secret:env:JIRA_API_TOKEN" }
+```
+
+Without `AllowedSteps`, only the steps of this package may use a connection of this type. With it, only the steps it
+names may.
+
+A connection test reads `rest/api/3/myself`, or the path that `TestPath` names.
+
+## Steps
+
+| Step | What it does |
+|------|--------------|
+| `Jira/CreateIssue` | Creates an issue. |
+| `Jira/GetIssue` | Reads an issue. |
+| `Jira/UpdateIssue` | Changes the summary, the description or the labels of an issue. |
+| `Jira/SearchIssues` | Searches issues with a JQL query, one page at a time. |
+| `Jira/AddComment` | Adds a comment to an issue. |
+| `Jira/ListTransitions` | Lists the transitions that an issue can make. |
+| `Jira/Transition` | Moves an issue through a transition. |
+| `JiraServiceDesk/CreateRequest` | Creates a customer request. |
+| `JiraServiceDesk/GetRequest` | Reads a customer request. |
+| `JiraServiceDesk/AddComment` | Adds a comment to a request, which only agents see unless it is public. |
+| `JiraServiceDesk/Transition` | Moves a request through a transition. |
+
+On an issue of a service management project, the customer can see a comment that `Jira/AddComment` adds.
+
+## Behavior
+
+- A write is sent again only when Jira refuses it for its rate. A delay that the step cannot wait out fails the step
+  with the failure property `retryAfterSeconds`.
+- A credential that Jira does not take fails the step, also when Jira answers with status 200.
+- A secret of the connection that Jira sends back is written as `[redacted]`.
