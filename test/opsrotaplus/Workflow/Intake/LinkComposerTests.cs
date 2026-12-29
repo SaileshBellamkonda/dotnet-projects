@@ -182,6 +182,21 @@ public sealed partial class LinkComposerTests
 		Assert.EndsWith(link.Value, message.Body, StringComparison.Ordinal);
 	}
 
+	[Fact]
+	public async Task ALongNameOfTheProblem_LeavesTheLinkOfATextMessageWhole()
+	{
+		(IOpsRotaPlusMessageComposer composer, ServiceProvider provider, _, _) = Compose(options => options.MaxSmsBodyLength = 320);
+		await using ConfiguredAsyncDisposable disposal = provider.ConfigureAwait(true);
+		Alert alert = Alert() with { Data = new JsonObject { ["labels"] = new JsonObject { ["alertname"] = new string('n', 4000) } } };
+
+		AlertMessage message = await PageAsync(composer, alert, NotificationType.Sms);
+
+		Assert.InRange(message.Body.Length, 1, 320);
+		Assert.Contains("nnnn", message.Body, StringComparison.Ordinal);
+		Assert.EndsWith(Link().Match(message.Body).Value, message.Body, StringComparison.Ordinal);
+		Assert.True(Link().IsMatch(message.Body));
+	}
+
 	// A page without a link still wakes somebody; a page that is not sent does not.
 	[Fact]
 	public async Task WhenTheTokenCannotBeStored_ThePageGoesWithoutALink()

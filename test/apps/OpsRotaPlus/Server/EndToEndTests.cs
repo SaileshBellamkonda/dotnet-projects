@@ -42,6 +42,7 @@ public sealed partial class EndToEndTests(DatabaseFixture database)
 		Uri link = new(AcknowledgeLink().Match(page.Body).Value);
 		string token = link.Segments[^1];
 		Assert.Equal("ada@example.test", page.To);
+		Assert.EndsWith(": DiskFull", page.Subject, StringComparison.Ordinal);
 		Assert.Equal("https://oncall.example.test/opsrotaplus/v1/ack/" + token, link.AbsoluteUri);
 
 		// A scanner that follows the link changes nothing.

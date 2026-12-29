@@ -18,7 +18,10 @@ namespace GoldBull.OpsRotaPlus.Workflow;
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
 public sealed class MessageTextTests
 {
-	private static async Task<AlertMessage> ComposeAsync(NotificationType channel, string dedupKey = "disk-full", string? ticket = null, string data = "x")
+	private static Task<AlertMessage> ComposeAsync(NotificationType channel, string dedupKey = "disk-full", string? ticket = null, string data = "x")
+		=> ComposeDataAsync(channel, new JsonObject { ["summary"] = data }, dedupKey, ticket);
+
+	private static async Task<AlertMessage> ComposeDataAsync(NotificationType channel, JsonNode data, string dedupKey = "alert:0f9a", string? ticket = null)
 	{
 		Alert alert = new()
 		{
@@ -29,7 +32,7 @@ public sealed class MessageTextTests
 			RunNumber = 1,
 			Severity = AlertSeverity.High,
 			TicketReference = ticket,
-			Data = new JsonObject { ["summary"] = data },
+			Data = data,
 			OpenedAt = DateTime.UnixEpoch,
 		};
 
@@ -77,6 +80,53 @@ public sealed class MessageTextTests
 		Assert.Contains("a b c d", message.Body, StringComparison.Ordinal);
 		Assert.Contains("Ticket: e f g h", message.Body, StringComparison.Ordinal);
 		_ = XmlConvert.VerifyXmlChars(message.Body);
+	}
+
+	// The key of an alert of a source is a hash, so a text message or a call would name nothing without this.
+	[Theory]
+	[InlineData(NotificationType.Sms, """{"labels":{"alertname":"DiskFull"},"annotations":{"summary":"The disk is full"}}""", "DiskFull")]
+	[InlineData(NotificationType.PhoneCall, """{"labels":{},"annotations":{"summary":"The disk is full"}}""", "The disk is full")]
+	[InlineData(NotificationType.PushNotification, """{"annotations":{"summary":"Common"},"members":[{"status":"resolved","labels":{"alertname":"Old"}},{"status":"firing","labels":{"alertname":"DiskFull"}}]}""", "DiskFull")]
+	[InlineData(NotificationType.Email, """{"labels":{},"annotations":{},"members":[{"status":"firing","labels":{},"annotations":{"summary":"The disk is full"}}]}""", "The disk is full")]
+	public async Task APage_NamesTheProblemOfTheData(NotificationType channel, string data, string name)
+	{
+		AlertMessage message = await ComposeDataAsync(channel, JsonNode.Parse(data)!).ConfigureAwait(true);
+
+		Assert.Equal($"Alert needs acknowledgement (High): {name}", message.Subject);
+		Assert.StartsWith(message.Subject + "\n", message.Body, StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData("""{"host":"db-1","summary":"not where a source writes it"}""")]
+	[InlineData("""{"labels":"alertname","annotations":[1],"members":{"status":"firing"}}""")]
+	[InlineData("""{"labels":{"alertname":5},"annotations":{"summary":" "},"members":[1,{"status":"firing","labels":null}]}""")]
+	public async Task APageAboutDataThatNamesNoProblem_KeepsTheDedupKey(string data)
+	{
+		AlertMessage message = await ComposeDataAsync(NotificationType.Sms, JsonNode.Parse(data)!, "disk-full").ConfigureAwait(true);
+
+		Assert.Equal("Alert needs acknowledgement (High): disk-full", message.Subject);
+	}
+
+	[Theory]
+	[InlineData(NotificationType.Slack, "<!channel>\u2028down", "&lt;!channel&gt; down")]
+	[InlineData(NotificationType.MicrosoftTeams, "[Ack](https://evil.example)", "[Ack] (https://evil.example)")]
+	[InlineData(NotificationType.Sms, "a\r\nb\u202Ec\uFFFEd", "a  b c d")]
+	public async Task TheNameOfTheProblem_IsCleanedAndEscaped(NotificationType channel, string name, string expected)
+	{
+		AlertMessage message = await ComposeDataAsync(channel, new JsonObject { ["labels"] = new JsonObject { ["alertname"] = name } }).ConfigureAwait(true);
+
+		Assert.EndsWith(": " + expected, message.Subject, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task ALongName_IsCut_SoThatTheRestOfAShortMessageStays()
+	{
+		JsonObject data = new() { ["annotations"] = new JsonObject { ["summary"] = new string('n', 4000) } };
+
+		AlertMessage message = await ComposeDataAsync(NotificationType.Sms, data).ConfigureAwait(true);
+
+		Assert.Equal("Alert needs acknowledgement (High): " + new string('n', 117) + "...", message.Subject);
+		Assert.Contains("\nAlert: ", message.Body, StringComparison.Ordinal);
 	}
 
 	[Fact]
