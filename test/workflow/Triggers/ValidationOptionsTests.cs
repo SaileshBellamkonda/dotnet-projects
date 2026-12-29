@@ -63,6 +63,15 @@ public sealed class ValidationOptionsTests
 	public void Validate_UnknownAction_IsRefused()
 		=> AssertRefused(nameof(WorkflowTriggerOptions.Action), static options => options.Action = (WorkflowTriggerAction)7);
 
+	/// <summary>An event name without the event action usually means that the action was forgotten, as for a webhook.</summary>
+	[Fact]
+	public void Validate_EventNameWithoutEventAction_IsRefused()
+		=> AssertRefused(nameof(WorkflowTriggerOptions.EventName), static options => options.EventName = "paid");
+
+	[Fact]
+	public void Validate_InstanceIdExpressionWithoutEventAction_IsAccepted()
+		=> Assert.Empty(Failures(static options => options.InstanceIdExpression = "body.orderId"));
+
 	[Fact]
 	public void Validate_EventActionWithoutEventName_IsRefused()
 		=> AssertRefused(nameof(WorkflowTriggerOptions.EventName), static options =>
