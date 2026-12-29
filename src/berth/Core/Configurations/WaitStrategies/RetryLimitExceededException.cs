@@ -6,16 +6,31 @@ namespace GoldBull.Berth.Configurations;
 /// <summary>
 /// A wait strategy used up its retries.
 /// </summary>
-[SuppressMessage("Design", "CA1032:Implement standard exception constructors", Justification = "The exception keeps the constructors of the public API it was copied with.")]
-[SuppressMessage("Roslynator", "RCS1194:Implement exception constructors", Justification = "The exception keeps the constructors of the public API it was copied with.")]
 public sealed class RetryLimitExceededException : Exception
 {
+	/// <summary>
+	/// Initializes a new instance of the <see cref="RetryLimitExceededException" /> class.
+	/// </summary>
+	public RetryLimitExceededException()
+	{
+	}
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="RetryLimitExceededException" /> class.
 	/// </summary>
 	/// <param name="message">The message that describes the failure.</param>
 	public RetryLimitExceededException(string message)
 		: base(message)
+	{
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="RetryLimitExceededException" /> class.
+	/// </summary>
+	/// <param name="message">The message that describes the failure.</param>
+	/// <param name="innerException">The exception that caused this one.</param>
+	public RetryLimitExceededException(string message, Exception innerException)
+		: base(message, innerException)
 	{
 	}
 }

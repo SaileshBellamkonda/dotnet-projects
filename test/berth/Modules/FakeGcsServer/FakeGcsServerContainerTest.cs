@@ -3,7 +3,6 @@
 
 namespace GoldBull.Berth.Modules.FakeGcsServer;
 
-[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit runs public test classes only.")]
 public sealed class FakeGcsServerContainerTest : IAsyncLifetime
 {
 	private readonly FakeGcsServerContainer _fakeGcsServerContainer = new FakeGcsServerBuilder(TestSession.GetImageFromDockerfile()).Build();

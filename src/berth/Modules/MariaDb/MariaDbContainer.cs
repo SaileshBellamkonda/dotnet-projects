@@ -55,9 +55,10 @@ public sealed class MariaDbContainer : DockerContainer, IDatabaseContainer
 	/// <param name="encoding">The encoding used to write the script content to the container.</param>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the SQL script has been executed.</returns>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A guard would change the exception type of the copied code.")]
 	public async Task<ExecResult> ExecScriptAsync(string scriptContent, Encoding encoding, CancellationToken ct = default)
 	{
+		ArgumentNullException.ThrowIfNull(encoding);
+
 		var scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
 
 		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FileMode644, ct: ct)
@@ -74,15 +75,10 @@ public sealed class MariaDbContainer : DockerContainer, IDatabaseContainer
 	/// </summary>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the configuration file has been executed.</returns>
-	[SuppressMessage("Performance", "CA1849:Call async methods when in an async method", Justification = "The writer only writes to memory.")]
 	internal Task WriteConfigurationFileAsync(CancellationToken ct = default)
 	{
-		using var config = new StringWriter();
-		config.NewLine = "\n";
-		config.WriteLine("[client]");
-		config.WriteLine("protocol=TCP");
-		config.WriteLine($"user={_configuration.Username}");
-		config.WriteLine($"password={_configuration.Password}");
-		return CopyAsync(Encoding.Default.GetBytes(config.ToString()), "/etc/mysql/my.cnf", fileMode: UnixFileModes.UserRead | UnixFileModes.UserWrite, ct: ct);
+		string config = $"[client]\nprotocol=TCP\nuser={_configuration.Username}\npassword={_configuration.Password}\n";
+
+		return CopyAsync(Encoding.Default.GetBytes(config), "/etc/mysql/my.cnf", fileMode: UnixFileModes.UserRead | UnixFileModes.UserWrite, ct: ct);
 	}
 }

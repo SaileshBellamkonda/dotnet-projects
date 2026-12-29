@@ -36,9 +36,7 @@ public sealed class CopyArchiveTest : IAsyncLifetime
 	{
 		string name = NameOf(kind);
 
-#pragma warning disable CS0618 // The test covers the obsolete member.
 		await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
-#pragma warning restore CS0618
 			.WithEntrypoint(CommonCommands.SleepInfinity)
 			.WithResourceMapping(_content, FilePath.Of("/before/" + name), Owner, Owner, Unix.FileMode755)
 			.Build();

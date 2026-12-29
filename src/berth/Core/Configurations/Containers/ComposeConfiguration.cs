@@ -66,10 +66,12 @@ public sealed class ComposeConfiguration : ResourceConfiguration<CreateContainer
 	/// </summary>
 	/// <param name="oldValue">The old resource configuration.</param>
 	/// <param name="newValue">The new resource configuration.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "Only the builder calls this, with its own configurations.")]
 	public ComposeConfiguration(ComposeConfiguration oldValue, ComposeConfiguration newValue)
 		: base(oldValue, newValue)
 	{
+		ArgumentNullException.ThrowIfNull(oldValue);
+		ArgumentNullException.ThrowIfNull(newValue);
+
 		ComposeFiles = BuildConfiguration.Combine(oldValue.ComposeFiles, newValue.ComposeFiles);
 		ProjectName = BuildConfiguration.Combine(oldValue.ProjectName, newValue.ProjectName);
 		ProjectNamePrefix = BuildConfiguration.Combine(oldValue.ProjectNamePrefix, newValue.ProjectNamePrefix);

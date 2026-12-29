@@ -35,9 +35,8 @@ public sealed class DockerImage : IImage
 	/// Initializes a new instance of the <see cref="DockerImage" /> class.
 	/// </summary>
 	/// <param name="image">The image.</param>
-	[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public DockerImage(IImage image)
-		: this(image.Repository, image.Registry, image.Tag, image.Digest, image.Platform)
+		: this((image ?? throw new ArgumentNullException(nameof(image))).Repository, image.Registry, image.Tag, image.Digest, image.Platform)
 	{
 	}
 
@@ -171,16 +170,18 @@ public sealed class DockerImage : IImage
 	}
 
 	/// <inheritdoc />
-	[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public bool MatchVersion(Predicate<string?> predicate)
 	{
+		ArgumentNullException.ThrowIfNull(predicate);
+
 		return predicate(Tag);
 	}
 
 	/// <inheritdoc />
-	[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public bool MatchVersion(Predicate<Version> predicate)
 	{
+		ArgumentNullException.ThrowIfNull(predicate);
+
 		if (Tag == null)
 		{
 			return false;

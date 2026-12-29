@@ -13,10 +13,11 @@ public sealed class AzuriteContainer : DockerContainer
 	/// Initializes a new instance of the <see cref="AzuriteContainer" /> class.
 	/// </summary>
 	/// <param name="configuration">The container configuration.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A guard would change the exception type of the copied code.")]
 	public AzuriteContainer(AzuriteConfiguration configuration)
 		: base(configuration)
 	{
+		ArgumentNullException.ThrowIfNull(configuration);
+
 		_scheme = configuration.TlsEnabled ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
 	}
 

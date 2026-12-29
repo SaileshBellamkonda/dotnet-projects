@@ -103,6 +103,24 @@ internal static partial class Logging
 	[LoggerMessage(Level = LogLevel.Information, Message = "{RuntimeInfo}")]
 	private static partial void DockerRuntimeInfoCore(ILogger logger, string runtimeInfo);
 
+	[LoggerMessage(Level = LogLevel.Error, Message = "Failed to retrieve Docker container runtime information")]
+	private static partial void DockerRuntimeInfoFailedCore(ILogger logger, Exception exception);
+
+	[LoggerMessage(Level = LogLevel.Error, Message = "ID={ID}: {Error}")]
+	private static partial void EngineErrorCore(ILogger logger, string? id, string? error);
+
+	[LoggerMessage(Level = LogLevel.Debug, Message = "{Stream}")]
+	private static partial void EngineStreamCore(ILogger logger, string stream);
+
+	[LoggerMessage(Level = LogLevel.Debug, Message = "ID={ID}: {Status} {Percentage,6:F2}% ({Current}/{Total})")]
+	private static partial void EngineProgressCore(ILogger logger, string? id, string? status, double? percentage, long? current, long? total);
+
+	[LoggerMessage(Level = LogLevel.Debug, Message = "ID={ID}: {Status}")]
+	private static partial void EngineStatusCore(ILogger logger, string? id, string? status);
+
+	[LoggerMessage(Level = LogLevel.Debug, Message = "Auxiliary data: {ExtensionData}")]
+	private static partial void EngineAuxiliaryDataCore(ILogger logger, string extensionData);
+
 	[LoggerMessage(Level = LogLevel.Information, Message = "Add file to tar archive: Content length: {Length} byte(s), Target file: \"{Target}\", UID: {Uid}, GID: {Gid}, Mode: {Mode}")]
 	private static partial void AddFileToTarArchiveCore(ILogger logger, long length, string target, int uid, int gid, string mode);
 
@@ -285,6 +303,19 @@ internal static partial class Logging
 	{
 		DockerRuntimeInfoCore(logger, runtimeInfo);
 	}
+
+	public static void DockerRuntimeInfoFailed(this ILogger logger, Exception exception) => DockerRuntimeInfoFailedCore(logger, exception);
+
+	public static void EngineError(this ILogger logger, string? id, string? error) => EngineErrorCore(logger, id, error);
+
+	public static void EngineStream(this ILogger logger, string stream) => EngineStreamCore(logger, stream);
+
+	public static void EngineProgress(this ILogger logger, string? id, string? status, double? percentage, long? current, long? total)
+		=> EngineProgressCore(logger, id, status, percentage, current, total);
+
+	public static void EngineStatus(this ILogger logger, string? id, string? status) => EngineStatusCore(logger, id, status);
+
+	public static void EngineAuxiliaryData(this ILogger logger, string extensionData) => EngineAuxiliaryDataCore(logger, extensionData);
 
 	public static void AddFileToTarArchive(this ILogger logger, long length, string target, int uid, int gid, string mode)
 	{

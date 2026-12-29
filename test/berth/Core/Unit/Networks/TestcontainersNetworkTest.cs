@@ -3,7 +3,6 @@
 
 namespace GoldBull.Berth.Tests.Unit;
 
-[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "xUnit and the code under test pass the arguments.")]
 public sealed class TestcontainersNetworkTest : IClassFixture<NetworkFixture>, IAsyncLifetime
 {
 	private const string AliasSuffix = "-alias";
@@ -14,6 +13,8 @@ public sealed class TestcontainersNetworkTest : IClassFixture<NetworkFixture>, I
 
 	public TestcontainersNetworkTest(NetworkFixture networkFixture)
 	{
+		ArgumentNullException.ThrowIfNull(networkFixture);
+
 		RuntimeSkips.IfNoNetworkAliases();
 
 		var containerBuilder = new ContainerBuilder(CommonImages.Alpine)

@@ -784,9 +784,9 @@ without that line was written for Berth and has no upstream counterpart.
 - Namespaces: `DotNet.Testcontainers` is `GoldBull.Berth`, `Testcontainers.<Name>` is `GoldBull.Berth.Modules.<Name>`
   and `Testcontainers.Xunit` is `GoldBull.Berth.Xunit`.
 - Only `net10.0` is built, so `#if` blocks for other frameworks are resolved.
-- The repository rules apply: tabs, CRLF, nullable annotations, XML documentation and the analyzers. Where a fix would
-  change upstream's behaviour or public API, a suppression with its reason stays instead. The test assets keep LF line
-  endings (`test/berth/Core/Assets/.gitattributes`), and the shell scripts among them are executable.
+- The repository rules apply: tabs, CRLF, nullable annotations, XML documentation and the analyzers. A suppression
+  with its reason stays only where the fix would be worse than the finding. The test assets keep LF line endings
+  (`test/berth/Core/Assets/.gitattributes`), and the shell scripts among them are executable.
 - What upstream marks `[Obsolete]` is left out: a builder always takes an image, and the xunit base classes have an
   abstract `Configure()`.
 - Upstream's `Usings.cs` files are `Using` items in the project files and `{src,test}/berth/Directory.Build.props`.

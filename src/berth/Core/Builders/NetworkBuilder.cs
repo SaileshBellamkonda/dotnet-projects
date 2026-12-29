@@ -91,9 +91,11 @@ public class NetworkBuilder : AbstractBuilder<NetworkBuilder, INetwork, Networks
 	}
 
 	/// <inheritdoc />
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "Only the base builder calls this override, with its own configurations.")]
 	protected override NetworkBuilder Merge(INetworkConfiguration oldValue, INetworkConfiguration newValue)
 	{
+		ArgumentNullException.ThrowIfNull(oldValue);
+		ArgumentNullException.ThrowIfNull(newValue);
+
 		return new NetworkBuilder(new NetworkConfiguration(oldValue, newValue));
 	}
 }

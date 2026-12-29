@@ -15,10 +15,11 @@ public sealed class WebDriverContainer : DockerContainer
 	/// Initializes a new instance of the <see cref="WebDriverContainer" /> class.
 	/// </summary>
 	/// <param name="configuration">The container configuration.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A guard would change the exception type of the copied code.")]
 	public WebDriverContainer(WebDriverConfiguration configuration)
 		: base(configuration)
 	{
+		ArgumentNullException.ThrowIfNull(configuration);
+
 		_configuration = configuration;
 		_ffmpegContainer = configuration.FFmpegContainer ?? FFmpegContainer.Instance;
 	}

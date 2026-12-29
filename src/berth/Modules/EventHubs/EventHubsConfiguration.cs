@@ -54,10 +54,12 @@ public sealed class EventHubsConfiguration : ContainerConfiguration
 	/// </summary>
 	/// <param name="oldValue">The old Docker resource configuration.</param>
 	/// <param name="newValue">The new Docker resource configuration.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A guard would change the exception type of the copied code.")]
 	public EventHubsConfiguration(EventHubsConfiguration oldValue, EventHubsConfiguration newValue)
 		: base(oldValue, newValue)
 	{
+		ArgumentNullException.ThrowIfNull(oldValue);
+		ArgumentNullException.ThrowIfNull(newValue);
+
 		AzuriteContainer = BuildConfiguration.Combine(oldValue.AzuriteContainer, newValue.AzuriteContainer);
 		ServiceConfiguration = BuildConfiguration.Combine(oldValue.ServiceConfiguration, newValue.ServiceConfiguration);
 	}

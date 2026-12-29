@@ -61,10 +61,12 @@ public sealed class KafkaConfiguration : ContainerConfiguration
 	/// </summary>
 	/// <param name="oldValue">The old Docker resource configuration.</param>
 	/// <param name="newValue">The new Docker resource configuration.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A guard would change the exception type of the copied code.")]
 	public KafkaConfiguration(KafkaConfiguration oldValue, KafkaConfiguration newValue)
 		: base(oldValue, newValue)
 	{
+		ArgumentNullException.ThrowIfNull(oldValue);
+		ArgumentNullException.ThrowIfNull(newValue);
+
 		Vendor = BuildConfiguration.Combine(oldValue.Vendor, newValue.Vendor);
 		ConsensusProtocol = BuildConfiguration.Combine(oldValue.ConsensusProtocol, newValue.ConsensusProtocol);
 		Listeners = BuildConfiguration.Combine(oldValue.Listeners, newValue.Listeners);

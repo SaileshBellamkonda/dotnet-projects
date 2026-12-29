@@ -5,7 +5,7 @@ namespace GoldBull.Berth.Modules.Couchbase;
 
 /// <inheritdoc cref="DockerContainer" />
 [PublicAPI]
-public sealed class CouchbaseContainer : DockerContainer
+public sealed partial class CouchbaseContainer : DockerContainer
 {
 	private readonly CouchbaseConfiguration _configuration;
 
@@ -13,14 +13,16 @@ public sealed class CouchbaseContainer : DockerContainer
 	/// Initializes a new instance of the <see cref="CouchbaseContainer" /> class.
 	/// </summary>
 	/// <param name="configuration">The container configuration.</param>
-	[SuppressMessage("Performance", "CA1848:Use the LoggerMessage delegates", Justification = "Two messages of one start, as the copied code writes them.")]
-	[SuppressMessage("Performance", "CA1873:Avoid potentially expensive logging", Justification = "The address is built once for each start.")]
 	public CouchbaseContainer(CouchbaseConfiguration configuration)
 		: base(configuration)
 	{
 		_configuration = configuration;
-		Starting += (_, _) => Logger.LogInformation("Couchbase container is starting, performing configuration.");
-		Started += (_, _) => Logger.LogInformation("Couchbase container is ready! UI available at {Url}.", new UriBuilder(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(CouchbaseBuilder.MgmtPort)));
+		Starting += (_, _) => LogStarting(Logger);
+		Started += (_, _) =>
+		{
+			UriBuilder url = new(Uri.UriSchemeHttp, Hostname, GetMappedPublicPort(CouchbaseBuilder.MgmtPort));
+			LogReady(Logger, url);
+		};
 	}
 
 	/// <summary>
@@ -36,4 +38,10 @@ public sealed class CouchbaseContainer : DockerContainer
 	{
 		return new UriBuilder("couchbase", Hostname, GetMappedPublicPort(CouchbaseBuilder.KvPort)).Uri.Authority;
 	}
+
+	[LoggerMessage(Level = LogLevel.Information, Message = "Couchbase container is starting, performing configuration.")]
+	private static partial void LogStarting(ILogger logger);
+
+	[LoggerMessage(Level = LogLevel.Information, Message = "Couchbase container is ready! UI available at {Url}.")]
+	private static partial void LogReady(ILogger logger, UriBuilder url);
 }

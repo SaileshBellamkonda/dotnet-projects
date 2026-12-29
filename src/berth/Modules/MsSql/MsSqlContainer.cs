@@ -73,9 +73,10 @@ public sealed class MsSqlContainer : DockerContainer, IDatabaseContainer
 	/// <param name="encoding">The encoding used to write the script content to the container.</param>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the SQL script has been executed.</returns>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A guard would change the exception type of the copied code.")]
 	public async Task<ExecResult> ExecScriptAsync(string scriptContent, Encoding encoding, CancellationToken ct = default)
 	{
+		ArgumentNullException.ThrowIfNull(encoding);
+
 		var scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
 
 		var sqlCmdFilePath = await GetSqlCmdFilePathAsync(ct)

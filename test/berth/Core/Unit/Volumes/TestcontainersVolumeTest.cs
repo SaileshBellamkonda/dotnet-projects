@@ -3,7 +3,6 @@
 
 namespace GoldBull.Berth.Tests.Unit;
 
-[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "xUnit and the code under test pass the arguments.")]
 public sealed class TestcontainersVolumeTest : IClassFixture<VolumeFixture>, IAsyncLifetime
 {
 	private const string Destination = "/tmp/";
@@ -16,6 +15,8 @@ public sealed class TestcontainersVolumeTest : IClassFixture<VolumeFixture>, IAs
 
 	public TestcontainersVolumeTest(VolumeFixture volumeFixture)
 	{
+		ArgumentNullException.ThrowIfNull(volumeFixture);
+
 		var testcontainersBuilder = new ContainerBuilder(CommonImages.Alpine)
 			.WithEntrypoint("/bin/sh", "-c")
 			.WithCommand("touch /tmp/$(uname -n) && tail -f /dev/null")

@@ -13,9 +13,8 @@ namespace GoldBull.Berth.Images;
 /// You can provide either the operating system or the architecture or both.
 /// For more details, see <see href="https://github.com/containerd/platforms">containerd/platforms</see>.
 /// </remarks>
-[SuppressMessage("Performance", "CA1815:Override equals and operator equals on value types", Justification = "The struct only carries a value to the image; equality would add public API.")]
 [PublicAPI]
-public readonly struct Platform
+public readonly record struct Platform
 {
 	/// <summary>
 	/// Initializes a new instance of the <see cref="Platform" /> struct.

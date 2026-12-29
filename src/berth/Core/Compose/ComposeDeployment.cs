@@ -380,9 +380,7 @@ internal sealed class ComposeDeployment : IAsyncDisposable
 
 			failure = new ContainerNotRunningException(container.Id, output, error, exitCode, null);
 		}
-#pragma warning disable CA1031 // Every failure of a service is reported together with the others.
 		catch (Exception exception) when (exception is not OperationCanceledException)
-#pragma warning restore CA1031
 		{
 			failure = exception as ContainerNotRunningException ?? await WithLogAsync(container, exception, cancellationToken)
 				.ConfigureAwait(false);
@@ -401,9 +399,7 @@ internal sealed class ComposeDeployment : IAsyncDisposable
 
 			return new InvalidOperationException($"{exception.Message}{Environment.NewLine}Its log:{Environment.NewLine}{output}{error}", exception);
 		}
-#pragma warning disable CA1031 // A container that was never made has no log; the failure itself is what matters.
 		catch (Exception logFailure) when (logFailure is not OperationCanceledException)
-#pragma warning restore CA1031
 		{
 			return exception;
 		}

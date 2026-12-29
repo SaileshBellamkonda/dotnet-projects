@@ -7,8 +7,7 @@ namespace GoldBull.Berth.Builders;
 /// Resolves common directory paths.
 /// </summary>
 [PublicAPI]
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1815:Override equals and operator equals on value types", Justification = "The struct only carries a path to the builders; equality would add public API.")]
-public readonly struct CommonDirectoryPath
+public readonly record struct CommonDirectoryPath
 {
 	private static readonly string WorkingDirectoryPath = Directory.GetCurrentDirectory();
 

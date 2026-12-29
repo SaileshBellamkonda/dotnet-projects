@@ -237,7 +237,6 @@ public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeCont
 	}
 
 	/// <inheritdoc />
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "Only the base builder calls this override, with its own configurations.")]
 	protected override ComposeBuilder Merge(ComposeConfiguration oldValue, ComposeConfiguration newValue)
 	{
 		return new ComposeBuilder(new ComposeConfiguration(oldValue, newValue));

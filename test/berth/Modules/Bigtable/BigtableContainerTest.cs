@@ -3,7 +3,6 @@
 
 namespace GoldBull.Berth.Modules.Bigtable;
 
-[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit runs public test classes only.")]
 public sealed class BigtableContainerTest : IAsyncLifetime
 {
 	private readonly BigtableContainer _bigtableContainer = new BigtableBuilder(TestSession.GetImageFromDockerfile()).Build();

@@ -129,11 +129,10 @@ public sealed class OpenSearchBuilder : ContainerBuilder<OpenSearchBuilder, Open
 	/// </remarks>
 	/// <param name="securityEnabled"><c>true</c> to enable the security plugin; <c>false</c> to disable it.</param>
 	/// <returns>A configured instance of <see cref="OpenSearchBuilder" />.</returns>
-	[SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The server expects the value in lower case.")]
 	public OpenSearchBuilder WithSecurityEnabled(bool securityEnabled = true)
 	{
 		return Merge(DockerResourceConfiguration, new OpenSearchConfiguration(tlsEnabled: securityEnabled))
-			.WithEnvironment("plugins.security.disabled", (!securityEnabled).ToString().ToLowerInvariant());
+			.WithEnvironment("plugins.security.disabled", securityEnabled ? "false" : "true");
 	}
 
 	/// <inheritdoc />

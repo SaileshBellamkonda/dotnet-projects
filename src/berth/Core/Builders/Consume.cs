@@ -41,9 +41,11 @@ public static class Consume
 	/// <param name="stderr">Receives Stderr.</param>
 	/// <returns>A output consumer.</returns>
 	[PublicAPI]
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public static IOutputConsumer RedirectStdoutAndStderrToStream(Stream stdout, Stream stderr)
 	{
+		ArgumentNullException.ThrowIfNull(stdout);
+		ArgumentNullException.ThrowIfNull(stderr);
+
 		return new RedirectStdoutAndStderrToStream(stdout, stderr);
 	}
 }

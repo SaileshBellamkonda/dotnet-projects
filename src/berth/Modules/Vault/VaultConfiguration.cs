@@ -51,10 +51,12 @@ public sealed class VaultConfiguration : ContainerConfiguration
 	/// </summary>
 	/// <param name="oldValue">The old Docker resource configuration.</param>
 	/// <param name="newValue">The new Docker resource configuration.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A guard would change the exception type of the copied code.")]
 	public VaultConfiguration(VaultConfiguration oldValue, VaultConfiguration newValue)
 		: base(oldValue, newValue)
 	{
+		ArgumentNullException.ThrowIfNull(oldValue);
+		ArgumentNullException.ThrowIfNull(newValue);
+
 		InitCommands = BuildConfiguration.Combine(oldValue.InitCommands, newValue.InitCommands);
 	}
 

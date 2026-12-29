@@ -5,7 +5,7 @@ namespace GoldBull.Berth.Modules.Pulsar;
 
 /// <inheritdoc cref="DockerContainer" />
 [PublicAPI]
-public sealed class PulsarContainer : DockerContainer
+public sealed partial class PulsarContainer : DockerContainer
 {
 	private readonly PulsarConfiguration _configuration;
 
@@ -44,7 +44,6 @@ public sealed class PulsarContainer : DockerContainer
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>A task that completes when the authentication token has been created.</returns>
 	/// <exception cref="ArgumentException"></exception>
-	[SuppressMessage("Performance", "CA1848:Use the LoggerMessage delegates", Justification = "One warning for two affected images, as the copied code writes it.")]
 	public async Task<string> CreateAuthenticationTokenAsync(TimeSpan expiryTime, CancellationToken ct = default)
 	{
 		if (_configuration.AuthenticationEnabled.HasValue && !_configuration.AuthenticationEnabled.Value)
@@ -69,7 +68,7 @@ public sealed class PulsarContainer : DockerContainer
 
 			if (_configuration.Image.MatchVersion(IsVersionAffectedByGhIssue22811))
 			{
-				Logger.LogWarning("The 'apachepulsar/pulsar:3.2.0-3' and '3.3.0' images contains a regression. The expiry time is converted to the wrong unit of time: https://github.com/apache/pulsar/issues/22811.");
+				LogExpiryTimeRegression(Logger);
 				secondsToMilliseconds = 1000;
 			}
 			else
@@ -126,4 +125,7 @@ public sealed class PulsarContainer : DockerContainer
 	{
 		return version.Major == 3 && ((version.Minor == 2 && version.Build is >= 0 and <= 3) || (version.Minor == 3 && version.Build == 0));
 	}
+
+	[LoggerMessage(Level = LogLevel.Warning, Message = "The 'apachepulsar/pulsar:3.2.0-3' and '3.3.0' images contains a regression. The expiry time is converted to the wrong unit of time: https://github.com/apache/pulsar/issues/22811.")]
+	private static partial void LogExpiryTimeRegression(ILogger logger);
 }

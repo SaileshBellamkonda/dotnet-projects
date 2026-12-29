@@ -50,10 +50,9 @@ public class ResourceConfiguration<TCreateResourceEntity> : IResourceConfigurati
 	/// </summary>
 	/// <param name="oldValue">The old Docker resource configuration.</param>
 	/// <param name="newValue">The new Docker resource configuration.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "Only the constructors of derived configurations call this, with their own instances.")]
 	protected ResourceConfiguration(IResourceConfiguration<TCreateResourceEntity> oldValue, IResourceConfiguration<TCreateResourceEntity> newValue)
 		: this(
-			runtime: BuildConfiguration.Combine(oldValue.Runtime, newValue.Runtime),
+			runtime: BuildConfiguration.Combine((oldValue ?? throw new ArgumentNullException(nameof(oldValue))).Runtime, (newValue ?? throw new ArgumentNullException(nameof(newValue))).Runtime),
 			labels: BuildConfiguration.Combine(oldValue.Labels, newValue.Labels),
 			parameterModifiers: BuildConfiguration.Combine(oldValue.ParameterModifiers, newValue.ParameterModifiers),
 			reuse: (oldValue.Reuse.HasValue && oldValue.Reuse.Value) || (newValue.Reuse.HasValue && newValue.Reuse.Value),

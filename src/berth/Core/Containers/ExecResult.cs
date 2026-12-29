@@ -6,9 +6,8 @@ namespace GoldBull.Berth.Containers;
 /// <summary>
 /// A command exec result.
 /// </summary>
-[SuppressMessage("Performance", "CA1815:Override equals and operator equals on value types", Justification = "The result is only read; equality would add public API.")]
 [PublicAPI]
-public readonly struct ExecResult
+public readonly record struct ExecResult
 {
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ExecResult" /> struct.

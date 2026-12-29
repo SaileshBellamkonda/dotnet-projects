@@ -209,9 +209,10 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public TBuilderEntity WithResourceMapping(byte[] resourceContent, FileInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 	{
+		ArgumentNullException.ThrowIfNull(target);
+
 		return WithResourceMapping(resourceContent, FilePath.Of(target.ToString()), uid, gid, fileMode);
 	}
 
@@ -222,9 +223,11 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public TBuilderEntity WithResourceMapping(DirectoryInfo source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 	{
+		ArgumentNullException.ThrowIfNull(source);
+		ArgumentNullException.ThrowIfNull(target);
+
 		return WithResourceMapping(DirectoryPath.Of(source.FullName), DirectoryPath.Of(target.ToString()), uid, gid, fileMode);
 	}
 
@@ -235,9 +238,11 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public TBuilderEntity WithResourceMapping(FileInfo source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 	{
+		ArgumentNullException.ThrowIfNull(source);
+		ArgumentNullException.ThrowIfNull(target);
+
 		return WithResourceMapping(FilePath.Of(source.FullName), DirectoryPath.Of(target.ToString()), uid, gid, fileMode);
 	}
 
@@ -250,9 +255,11 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public TBuilderEntity WithResourceMapping(FileInfo source, FileInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 	{
+		ArgumentNullException.ThrowIfNull(source);
+		ArgumentNullException.ThrowIfNull(target);
+
 		return WithResourceMapping(FilePath.Of(source.FullName), FilePath.Of(target.ToString()), uid, gid, fileMode);
 	}
 
@@ -270,16 +277,18 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public TBuilderEntity WithResourceMapping(Uri source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 	{
+		ArgumentNullException.ThrowIfNull(target);
+
 		return WithResourceMapping(source, DirectoryPath.Of(target.ToString()), uid, gid, fileMode);
 	}
 
 	/// <inheritdoc />
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public TBuilderEntity WithResourceMapping(Uri source, DirectoryPath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 	{
+		ArgumentNullException.ThrowIfNull(source);
+
 		const string message = "The URI '{0}' does not contain a file name segment.";
 
 		var fileName = Path.GetFileName(source.LocalPath);
@@ -292,16 +301,18 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public TBuilderEntity WithResourceMapping(Uri source, FileInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 	{
+		ArgumentNullException.ThrowIfNull(target);
+
 		return WithResourceMapping(source, FilePath.Of(target.ToString()), uid, gid, fileMode);
 	}
 
 	/// <inheritdoc />
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public TBuilderEntity WithResourceMapping(Uri source, FilePath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 	{
+		ArgumentNullException.ThrowIfNull(source);
+
 		if (source.IsFile)
 		{
 			return WithResourceMapping(FilePath.Of(source.LocalPath), target, uid, gid, fileMode);
@@ -426,9 +437,10 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	}
 
 	/// <inheritdoc />
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public TBuilderEntity WithWaitStrategy(IWaitForContainerOS waitStrategy)
 	{
+		ArgumentNullException.ThrowIfNull(waitStrategy);
+
 		return Clone(new ContainerConfiguration(waitStrategies: waitStrategy.Build()));
 	}
 

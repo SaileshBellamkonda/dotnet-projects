@@ -64,9 +64,8 @@ internal class FileResourceMapping : IResourceMapping
 	}
 
 	/// <inheritdoc />
-	[SuppressMessage("Performance", "CA1849:Call async methods when in an async method", Justification = "The file is read before the method returns, as upstream does.")]
 	public virtual Task<byte[]> GetAllBytesAsync(CancellationToken ct = default)
 	{
-		return Task.FromResult(File.ReadAllBytes(Source));
+		return File.ReadAllBytesAsync(Source, ct);
 	}
 }

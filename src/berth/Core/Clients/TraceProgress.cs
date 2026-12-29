@@ -16,7 +16,6 @@ internal sealed class TraceProgress : IProgress<JSONMessage>
 
 	public IEnumerable<JSONError> Errors => _errors;
 
-	[SuppressMessage("Performance", "CA1848:Use the LoggerMessage delegates", Justification = "The message passes the engine output through; a generated method would give it an event id.")]
 	public void Report(JSONMessage value)
 	{
 		if (value.Error != null)
@@ -31,7 +30,7 @@ internal sealed class TraceProgress : IProgress<JSONMessage>
 
 		if (value.Error != null)
 		{
-			_logger.LogError("ID={ID}: {Error}", value.ID, value.Error.Message);
+			_logger.EngineError(value.ID, value.Error.Message);
 			return;
 		}
 
@@ -42,26 +41,26 @@ internal sealed class TraceProgress : IProgress<JSONMessage>
 
 		if (!string.IsNullOrWhiteSpace(value.Stream))
 		{
-			_logger.LogDebug("{Stream}", value.Stream.Trim());
+			_logger.EngineStream(value.Stream.Trim());
 			return;
 		}
 
 		if (value.Progress != null && value.Progress.Current.HasValue && value.Progress.Total > 0)
 		{
 			var percentage = (double)value.Progress.Current / value.Progress.Total * 100;
-			_logger.LogDebug("ID={ID}: {Status} {Percentage,6:F2}% ({Current}/{Total})", value.ID, value.Status, percentage, value.Progress.Current, value.Progress.Total);
+			_logger.EngineProgress(value.ID, value.Status, percentage, value.Progress.Current, value.Progress.Total);
 			return;
 		}
 
 		if (!string.IsNullOrWhiteSpace(value.Status))
 		{
-			_logger.LogDebug("ID={ID}: {Status}", value.ID, value.Status);
+			_logger.EngineStatus(value.ID, value.Status);
 			return;
 		}
 
 		if (value.Aux != null)
 		{
-			_logger.LogDebug("Auxiliary data: {ExtensionData}", JsonSerializer.Serialize(value.Aux.ExtensionData));
+			_logger.EngineAuxiliaryData(JsonSerializer.Serialize(value.Aux.ExtensionData));
 		}
 	}
 }

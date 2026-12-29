@@ -55,10 +55,12 @@ public sealed class CouchDbConfiguration : ContainerConfiguration
 	/// </summary>
 	/// <param name="oldValue">The old Docker resource configuration.</param>
 	/// <param name="newValue">The new Docker resource configuration.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A guard would change the exception type of the copied code.")]
 	public CouchDbConfiguration(CouchDbConfiguration oldValue, CouchDbConfiguration newValue)
 		: base(oldValue, newValue)
 	{
+		ArgumentNullException.ThrowIfNull(oldValue);
+		ArgumentNullException.ThrowIfNull(newValue);
+
 		Username = BuildConfiguration.Combine(oldValue.Username, newValue.Username);
 		Password = BuildConfiguration.Combine(oldValue.Password, newValue.Password);
 	}

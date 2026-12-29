@@ -57,9 +57,11 @@ public static partial class Guard
 	/// <typeparam name="TType">The type.</typeparam>
 	/// <returns>An instance of the <see cref="ArgumentInfo{TType}" /> struct.</returns>
 	/// <exception cref="ArgumentException">Thrown when the condition is not met.</exception>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public static ArgumentInfo<TType> ThrowIf<TType>(in this ArgumentInfo<TType> argument, Func<ArgumentInfo<TType>, bool> condition, Func<ArgumentInfo<TType>, Exception> ifClause)
 	{
+		ArgumentNullException.ThrowIfNull(condition);
+		ArgumentNullException.ThrowIfNull(ifClause);
+
 		return condition(argument) ? throw ifClause(argument) : argument;
 	}
 }

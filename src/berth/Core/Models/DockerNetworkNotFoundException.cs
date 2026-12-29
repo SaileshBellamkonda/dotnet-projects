@@ -4,7 +4,6 @@ namespace GoldBull.Berth.Models;
 /// Represents the failure to find a network.
 /// </summary>
 [SuppressMessage("Design", "CA1032:Implement standard exception constructors", Justification = "A failure without its status code would be classified wrongly.")]
-[SuppressMessage("Roslynator", "RCS1194:Implement exception constructors", Justification = "A failure without its status code would be classified wrongly.")]
 [PublicAPI]
 public sealed class DockerNetworkNotFoundException : DockerApiException
 {

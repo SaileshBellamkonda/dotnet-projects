@@ -3,7 +3,6 @@
 
 namespace GoldBull.Berth.Tests.Unit;
 
-[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "xUnit and the code under test pass the arguments.")]
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
 public sealed class TestcontainersImageTest
@@ -55,6 +54,8 @@ public sealed class TestcontainersImageTest
 	[ClassData(typeof(DockerImageFixture))]
 	public void WhenImageNameGetsAssigned(DockerImageFixtureSerializable serializable, string image, string fullName)
 	{
+		ArgumentNullException.ThrowIfNull(serializable);
+
 		// Given
 		var expected = serializable.Image;
 

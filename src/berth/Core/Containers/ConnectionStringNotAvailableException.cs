@@ -16,9 +16,8 @@ public sealed class ConnectionStringNotAvailableException : InvalidOperationExce
 	/// </summary>
 	/// <param name="connectionMode">The connection mode.</param>
 	/// <param name="providerType">The provider type.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public ConnectionStringNotAvailableException(ConnectionMode connectionMode, Type providerType)
-		: base($"The connection string provider '{providerType.FullName}' did not return a connection string for connection mode '{connectionMode}'.")
+		: base($"The connection string provider '{(providerType ?? throw new ArgumentNullException(nameof(providerType))).FullName}' did not return a connection string for connection mode '{connectionMode}'.")
 	{
 	}
 }

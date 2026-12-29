@@ -4,7 +4,6 @@
 namespace GoldBull.Berth.Modules.Vault;
 
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
-[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit runs public test classes only.")]
 public abstract class VaultContainerTest : IAsyncLifetime
 {
 	private readonly VaultContainer _vaultContainer;

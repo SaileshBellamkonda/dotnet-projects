@@ -52,10 +52,12 @@ public sealed class SocatConfiguration : ContainerConfiguration
 	/// </summary>
 	/// <param name="oldValue">The old Docker resource configuration.</param>
 	/// <param name="newValue">The new Docker resource configuration.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "Only the builder calls this constructor, with its own configurations.")]
 	public SocatConfiguration(SocatConfiguration oldValue, SocatConfiguration newValue)
 		: base(oldValue, newValue)
 	{
+		ArgumentNullException.ThrowIfNull(oldValue);
+		ArgumentNullException.ThrowIfNull(newValue);
+
 		Targets = BuildConfiguration.Combine(oldValue.Targets, newValue.Targets);
 	}
 

@@ -16,9 +16,8 @@ public sealed class ConnectionStringNameNotSupportedException : NotSupportedExce
 	/// </summary>
 	/// <param name="name">The connection string name.</param>
 	/// <param name="providerType">The provider type.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public ConnectionStringNameNotSupportedException(string name, Type providerType)
-		: base($"The connection string name '{name}' is not supported by connection string provider '{providerType.FullName}'.")
+		: base($"The connection string name '{name}' is not supported by connection string provider '{(providerType ?? throw new ArgumentNullException(nameof(providerType))).FullName}'.")
 	{
 	}
 }

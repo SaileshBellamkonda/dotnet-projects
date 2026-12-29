@@ -3,13 +3,14 @@
 
 namespace GoldBull.Berth.Tests.Unit;
 
-[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "xUnit and the code under test pass the arguments.")]
 public sealed class IgnoreFileTest
 {
 	[Theory]
 	[ClassData(typeof(IgnoreFileFixture))]
 	public void AcceptOrDenyNonRecursivePatterns(IgnoreFile ignoreFile, string path, bool expected)
 	{
+		ArgumentNullException.ThrowIfNull(ignoreFile);
+
 		Assert.Equal(expected, ignoreFile.Accepts(path));
 	}
 }

@@ -7,6 +7,8 @@ namespace GoldBull.Berth.Modules.LowkeyVault;
 [PublicAPI]
 public sealed class LowkeyVaultBuilder : ContainerBuilder<LowkeyVaultBuilder, LowkeyVaultContainer, LowkeyVaultConfiguration>
 {
+	private static readonly string[] RelaxedPortsArguments = ["--LOWKEY_VAULT_RELAXED_PORTS=true"];
+
 	/// <summary>
 	/// The port that the vault listens on in the container.
 	/// </summary>
@@ -87,13 +89,12 @@ public sealed class LowkeyVaultBuilder : ContainerBuilder<LowkeyVaultBuilder, Lo
 	}
 
 	/// <inheritdoc />
-	[SuppressMessage("Performance", "CA1861:Avoid constant arrays as arguments", Justification = "The array is built once for each new builder.")]
 	protected override LowkeyVaultBuilder Init()
 	{
 		return base.Init()
 			.WithPortBinding(LowkeyVaultPort, true)
 			.WithPortBinding(LowkeyVaultTokenPort, true)
-			.WithArguments(new[] { "--LOWKEY_VAULT_RELAXED_PORTS=true" })
+			.WithArguments(RelaxedPortsArguments)
 			.WithConnectionStringProvider(() => new LowkeyVaultConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("(?s).*Started LowkeyVaultApp.*$"));
 	}

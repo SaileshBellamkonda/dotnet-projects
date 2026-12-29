@@ -31,9 +31,8 @@ public sealed class FilterByReuseHash : FilterByProperty
 	/// Initializes a new instance of the <see cref="FilterByReuseHash" /> class for a container.
 	/// </summary>
 	/// <param name="resourceConfiguration">The container configuration.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public FilterByReuseHash(IContainerConfiguration resourceConfiguration)
-		: this(resourceConfiguration.GetReuseHash())
+		: this((resourceConfiguration ?? throw new ArgumentNullException(nameof(resourceConfiguration))).GetReuseHash())
 	{
 	}
 
@@ -41,9 +40,8 @@ public sealed class FilterByReuseHash : FilterByProperty
 	/// Initializes a new instance of the <see cref="FilterByReuseHash" /> class for a network.
 	/// </summary>
 	/// <param name="resourceConfiguration">The network configuration.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public FilterByReuseHash(INetworkConfiguration resourceConfiguration)
-		: this(resourceConfiguration.GetReuseHash())
+		: this((resourceConfiguration ?? throw new ArgumentNullException(nameof(resourceConfiguration))).GetReuseHash())
 	{
 	}
 
@@ -51,9 +49,8 @@ public sealed class FilterByReuseHash : FilterByProperty
 	/// Initializes a new instance of the <see cref="FilterByReuseHash" /> class for a volume.
 	/// </summary>
 	/// <param name="resourceConfiguration">The volume configuration.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public FilterByReuseHash(IVolumeConfiguration resourceConfiguration)
-		: this(resourceConfiguration.GetReuseHash())
+		: this((resourceConfiguration ?? throw new ArgumentNullException(nameof(resourceConfiguration))).GetReuseHash())
 	{
 	}
 

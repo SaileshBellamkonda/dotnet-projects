@@ -32,9 +32,10 @@ public class DockerContainer : Resource, IContainer
 	/// Initializes a new instance of the <see cref="DockerContainer" /> class.
 	/// </summary>
 	/// <param name="configuration">The container configuration.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public DockerContainer(IContainerConfiguration configuration)
 	{
+		ArgumentNullException.ThrowIfNull(configuration);
+
 		_configuredRuntime = RuntimeProvider.Get(configuration.Runtime);
 		_runtime = _configuredRuntime;
 		_client = new TestcontainersClient(_runtime, configuration.Logger);
@@ -243,9 +244,10 @@ public class DockerContainer : Resource, IContainer
 	}
 
 	/// <inheritdoc />
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public virtual ushort GetMappedPublicPort(string containerPort)
 	{
+		ArgumentNullException.ThrowIfNull(containerPort);
+
 		ThrowIfResourceNotFound();
 
 		var qualifiedContainerPort = ContainerConfigurationConverter.GetQualifiedPort(containerPort);
@@ -376,9 +378,10 @@ public class DockerContainer : Resource, IContainer
 	}
 
 	/// <inheritdoc />
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public async Task ConnectAsync(INetwork network, CancellationToken ct = default)
 	{
+		ArgumentNullException.ThrowIfNull(network);
+
 		using var disposable = await AcquireLockAsync(ct)
 			.ConfigureAwait(false);
 

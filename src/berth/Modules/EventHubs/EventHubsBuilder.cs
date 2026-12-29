@@ -126,9 +126,10 @@ public sealed class EventHubsBuilder : ContainerBuilder<EventHubsBuilder, EventH
 	/// </summary>
 	/// <param name="serviceConfiguration">The service configuration.</param>
 	/// <returns>A configured instance of <see cref="EventHubsBuilder" />.</returns>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A guard would change the exception type of the copied code.")]
 	public EventHubsBuilder WithConfigurationBuilder(EventHubsServiceConfiguration serviceConfiguration)
 	{
+		ArgumentNullException.ThrowIfNull(serviceConfiguration);
+
 		var resourceContent = Encoding.Default.GetBytes(serviceConfiguration.Build());
 		return Merge(DockerResourceConfiguration, new EventHubsConfiguration(serviceConfiguration: serviceConfiguration))
 			.WithResourceMapping(resourceContent, FilePath.Of("Eventhubs_Emulator/ConfigFiles/Config.json"));

@@ -97,13 +97,12 @@ public abstract class EventHubsContainerTest : IAsyncLifetime
 	[UsedImplicitly]
 	public sealed class EventHubsCustomAzuriteConfiguration : EventHubsContainerTest, IClassFixture<DatabaseFixture>
 	{
-		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A guard would change the exception type of the copied code.")]
 		public EventHubsCustomAzuriteConfiguration(DatabaseFixture fixture)
 			: base(new EventHubsBuilder(TestSession.GetImageFromDockerfile())
 				.WithAcceptLicenseAgreement(true)
 				.WithConfigurationBuilder(GetServiceConfiguration())
 				// # --8<-- [start:ReuseExistingAzuriteContainer]
-				.WithAzuriteContainer(fixture.Network, fixture.Container, DatabaseFixture.AzuriteNetworkAlias)
+				.WithAzuriteContainer((fixture ?? throw new ArgumentNullException(nameof(fixture))).Network, fixture.Container, DatabaseFixture.AzuriteNetworkAlias)
 				// # --8<-- [end:ReuseExistingAzuriteContainer]
 				.Build())
 		{

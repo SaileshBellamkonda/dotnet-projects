@@ -3,7 +3,6 @@
 
 namespace GoldBull.Berth.Modules.BigQuery;
 
-[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit runs public test classes only.")]
 public sealed class BigQueryContainerTest : IAsyncLifetime
 {
 	private readonly BigQueryContainer _bigQueryContainer = new BigQueryBuilder(TestSession.GetImageFromDockerfile()).Build();

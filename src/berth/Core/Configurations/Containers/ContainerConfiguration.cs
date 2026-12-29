@@ -112,10 +112,12 @@ public class ContainerConfiguration : ResourceConfiguration<CreateContainerParam
 	/// </summary>
 	/// <param name="oldValue">The old Docker resource configuration.</param>
 	/// <param name="newValue">The new Docker resource configuration.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "Only the builder calls this constructor, with its own configurations.")]
 	public ContainerConfiguration(IContainerConfiguration oldValue, IContainerConfiguration newValue)
 		: base(oldValue, newValue)
 	{
+		ArgumentNullException.ThrowIfNull(oldValue);
+		ArgumentNullException.ThrowIfNull(newValue);
+
 		Image = BuildConfiguration.Combine(oldValue.Image, newValue.Image);
 		ImagePullPolicy = BuildConfiguration.Combine(oldValue.ImagePullPolicy, newValue.ImagePullPolicy);
 		Name = BuildConfiguration.Combine(oldValue.Name, newValue.Name);

@@ -4,7 +4,6 @@
 namespace GoldBull.Berth.Testing;
 
 [SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The expected value is in lower case.")]
-[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The copied helper leaves the process to the finalizer.")]
 [PublicAPI]
 public static class DockerCli
 {
@@ -123,7 +122,7 @@ public static class DockerCli
 
 			DateTime exitTime;
 
-			var process = new Process();
+			using var process = new Process();
 			process.StartInfo = _processStartInfo;
 			process.OutputDataReceived += AppendStdout;
 			process.ErrorDataReceived += AppendStderr;

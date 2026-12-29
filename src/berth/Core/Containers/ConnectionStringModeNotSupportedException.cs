@@ -16,9 +16,8 @@ public sealed class ConnectionStringModeNotSupportedException : NotSupportedExce
 	/// </summary>
 	/// <param name="connectionMode">The connection mode.</param>
 	/// <param name="providerType">The provider type.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public ConnectionStringModeNotSupportedException(ConnectionMode connectionMode, Type providerType)
-		: base($"The connection mode '{connectionMode}' is not supported by connection string provider '{providerType.FullName}'.")
+		: base($"The connection mode '{connectionMode}' is not supported by connection string provider '{(providerType ?? throw new ArgumentNullException(nameof(providerType))).FullName}'.")
 	{
 	}
 }

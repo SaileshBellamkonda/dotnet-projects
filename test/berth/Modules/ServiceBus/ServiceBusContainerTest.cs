@@ -89,12 +89,11 @@ public abstract class ServiceBusContainerTest : IAsyncLifetime
 	[UsedImplicitly]
 	public sealed class ServiceBusCustomMsSqlConfiguration : ServiceBusContainerTest, IClassFixture<DatabaseFixture>
 	{
-		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A guard would change the exception type of the copied code.")]
 		public ServiceBusCustomMsSqlConfiguration(DatabaseFixture fixture)
 			: base(new ServiceBusBuilder(TestSession.GetImageFromDockerfile())
 				.WithAcceptLicenseAgreement(true)
 				// # --8<-- [start:ReuseExistingMsSqlContainer]
-				.WithMsSqlContainer(fixture.Network, fixture.Container, DatabaseFixture.DatabaseNetworkAlias)
+				.WithMsSqlContainer((fixture ?? throw new ArgumentNullException(nameof(fixture))).Network, fixture.Container, DatabaseFixture.DatabaseNetworkAlias)
 				// # --8<-- [end:ReuseExistingMsSqlContainer]
 				.Build())
 		{

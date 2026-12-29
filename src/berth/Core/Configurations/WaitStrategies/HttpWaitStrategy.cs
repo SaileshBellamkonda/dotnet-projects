@@ -46,10 +46,11 @@ public sealed class HttpWaitStrategy : IWaitUntil
 
 	/// <inheritdoc />
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A request that fails for any reason means the service is not ready yet.")]
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null container keeps failing as it did upstream; a guard would change the behaviour.")]
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The HttpClient disposes the handler that is created here.")]
 	public async Task<bool> UntilAsync(IContainer container)
 	{
+		ArgumentNullException.ThrowIfNull(container);
+
 		// Java falls back to the first exposed port. The .NET wait strategies do not have access to the exposed port information yet.
 		var containerPort = _portNumber.GetValueOrDefault(Uri.UriSchemeHttp.Equals(_schemeName, StringComparison.OrdinalIgnoreCase) ? HttpPort : HttpsPort);
 

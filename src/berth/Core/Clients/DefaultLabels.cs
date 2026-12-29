@@ -3,7 +3,6 @@
 
 namespace GoldBull.Berth.Clients;
 
-[SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The label value is in lower case, as other tools read it.")]
 internal sealed class DefaultLabels : ReadOnlyDictionary<string, string>
 {
 	static DefaultLabels()
@@ -13,7 +12,7 @@ internal sealed class DefaultLabels : ReadOnlyDictionary<string, string>
 	private DefaultLabels()
 		: base(new Dictionary<string, string>
 		{
-			{ TestcontainersClient.TestcontainersLabel, bool.TrueString.ToLowerInvariant() },
+			{ TestcontainersClient.TestcontainersLabel, "true" },
 			{ TestcontainersClient.TestcontainersLangLabel, "dotnet" },
 			{ TestcontainersClient.TestcontainersVersionLabel, TestcontainersClient.Version },
 			{ TestcontainersClient.TestcontainersSessionIdLabel, ResourceReaper.DefaultSessionId.ToString("D") },

@@ -4,7 +4,6 @@
 namespace GoldBull.Berth.Tests;
 
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
-[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "xUnit and the code under test pass the arguments.")]
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
 [SuppressMessage("Performance", "CA1849:Call async methods when in an async method", Justification = "The test calls the synchronous member on purpose.")]
 [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The asynchronous test lifetime releases the resource.")]
@@ -61,7 +60,7 @@ public abstract class PortForwardingTest : IAsyncLifetime
 			: base(new ContainerBuilder(CommonImages.Alpine)
 				.WithAutoRemove(false)
 				.WithEntrypoint("nc")
-				.WithCommand(HostedService.Host, fixture.Port.ToString(CultureInfo.InvariantCulture))
+				.WithCommand(HostedService.Host, (fixture ?? throw new ArgumentNullException(nameof(fixture))).Port.ToString(CultureInfo.InvariantCulture))
 				.WithWaitStrategy(Wait.ForUnixContainer()
 					.AddCustomWaitStrategy(new WaitUntil(), o => o.WithMode(WaitStrategyMode.OneShot)))
 				.Build())
@@ -77,7 +76,7 @@ public abstract class PortForwardingTest : IAsyncLifetime
 			: base(new ContainerBuilder(CommonImages.Alpine)
 				.WithAutoRemove(false)
 				.WithEntrypoint("nc")
-				.WithCommand(HostedService.Host, fixture.Port.ToString(CultureInfo.InvariantCulture))
+				.WithCommand(HostedService.Host, (fixture ?? throw new ArgumentNullException(nameof(fixture))).Port.ToString(CultureInfo.InvariantCulture))
 				.WithNetwork(new NetworkBuilder().Build())
 				.WithWaitStrategy(Wait.ForUnixContainer()
 					.AddCustomWaitStrategy(new WaitUntil(), o => o.WithMode(WaitStrategyMode.OneShot)))

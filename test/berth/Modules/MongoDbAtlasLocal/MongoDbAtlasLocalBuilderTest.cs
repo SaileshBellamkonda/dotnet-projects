@@ -5,12 +5,13 @@ namespace GoldBull.Berth.Modules.MongoDbAtlasLocal;
 
 public sealed class MongoDbAtlasLocalBuilderTest
 {
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "xunit passes the builder of the theory data.")]
 	[Theory]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	[ClassData(typeof(MongoDbAtlasLocalBuilderConfigurations))]
 	public void ThrowsArgumentExceptionWhenInitScriptIsInvalid(MongoDbAtlasLocalBuilder mongoDbAtlasLocalBuilder)
 	{
+		ArgumentNullException.ThrowIfNull(mongoDbAtlasLocalBuilder);
+
 		Assert.Throws<ArgumentException>(mongoDbAtlasLocalBuilder.Build);
 	}
 

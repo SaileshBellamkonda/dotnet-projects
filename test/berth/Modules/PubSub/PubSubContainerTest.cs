@@ -3,7 +3,6 @@
 
 namespace GoldBull.Berth.Modules.PubSub;
 
-[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit runs public test classes only.")]
 public sealed class PubSubContainerTest : IAsyncLifetime
 {
 	private readonly PubSubContainer _pubSubContainer = new PubSubBuilder(TestSession.GetImageFromDockerfile()).Build();

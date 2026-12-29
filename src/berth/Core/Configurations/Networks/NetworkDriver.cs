@@ -6,9 +6,8 @@ namespace GoldBull.Berth.Configurations;
 /// <summary>
 /// Docker network driver.
 /// </summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1815:Override equals and operator equals on value types", Justification = "The struct only carries a value to the engine; equality would add public API.")]
 [PublicAPI]
-public readonly struct NetworkDriver
+public readonly record struct NetworkDriver
 {
 	/// <summary>
 	/// Gets network driver bridge.

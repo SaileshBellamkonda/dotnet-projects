@@ -4,7 +4,6 @@
 namespace GoldBull.Berth.Tests;
 
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
-[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "xUnit and the code under test pass the arguments.")]
 [SuppressMessage("Globalization", "CA1305:Specify IFormatProvider", Justification = "The values are integers and enumerations, which no culture changes.")]
 [SuppressMessage("Globalization", "CA1310:Specify StringComparison for correctness", Justification = "The assertion keeps the comparison of the copied test.")]
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
@@ -76,6 +75,8 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 
 		public FromResourceMapping(HttpFixture httpFixture)
 		{
+			ArgumentNullException.ThrowIfNull(httpFixture);
+
 			_testHttpUri = httpFixture.BaseAddress;
 			_testFileUri = new Uri(_testFile.FullName).ToString();
 		}
@@ -189,9 +190,7 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 			targetFilePaths.Add(string.Join("/", targetDirectoryPath11, _testFile.Name));
 			targetFilePaths.Add(string.Join("/", targetDirectoryPath12, _testFile.Name));
 
-#pragma warning disable CS0618 // The test covers the obsolete member.
 			await using var container = new ContainerBuilder(CommonImages.Alpine)
-#pragma warning restore CS0618
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.WithResourceMapping(this)
 				.WithResourceMapping(_testFile, new FileInfo(targetFilePath1))
@@ -272,9 +271,7 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 			targetFilePaths.Add(targetFilePath1);
 			targetFilePaths.Add(targetFilePath2);
 
-#pragma warning disable CS0618 // The test covers the obsolete member.
 			await using var container = new ContainerBuilder(CommonImages.Alpine)
-#pragma warning restore CS0618
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.WithResourceMapping(resourceContent, targetFilePath1.AsFile(), uid, gid, mode)
 				.Build();

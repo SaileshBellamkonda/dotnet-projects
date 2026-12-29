@@ -77,9 +77,11 @@ public class VolumeBuilder : AbstractBuilder<VolumeBuilder, IVolume, VolumesCrea
 	}
 
 	/// <inheritdoc />
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "Only the base builder calls this override, with its own configurations.")]
 	protected override VolumeBuilder Merge(IVolumeConfiguration oldValue, IVolumeConfiguration newValue)
 	{
+		ArgumentNullException.ThrowIfNull(oldValue);
+		ArgumentNullException.ThrowIfNull(newValue);
+
 		return new VolumeBuilder(new VolumeConfiguration(oldValue, newValue));
 	}
 }

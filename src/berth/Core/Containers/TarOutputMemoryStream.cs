@@ -50,9 +50,10 @@ public sealed class TarOutputMemoryStream : TarOutputStream
 	/// </summary>
 	/// <param name="resourceMapping">The resource mapping to add to the archive.</param>
 	/// <param name="ct">Cancellation token.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public async Task AddAsync(IResourceMapping resourceMapping, CancellationToken ct = default)
 	{
+		ArgumentNullException.ThrowIfNull(resourceMapping);
+
 		var fileContent = await resourceMapping.GetAllBytesAsync(ct)
 			.ConfigureAwait(false);
 
@@ -91,9 +92,10 @@ public sealed class TarOutputMemoryStream : TarOutputStream
 	/// <param name="fileMode">The POSIX file mode permission.</param>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>A task that completes when the file has been added to the archive.</returns>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public Task AddAsync(FileInfo file, uint uid, uint gid, UnixFileModes fileMode, CancellationToken ct = default)
 	{
+		ArgumentNullException.ThrowIfNull(file);
+
 		return AddAsync(file.Directory!, file, uid, gid, fileMode, ct);
 	}
 
@@ -106,9 +108,10 @@ public sealed class TarOutputMemoryStream : TarOutputStream
 	/// <param name="gid">The group ID to set for the copied file or directory.</param>
 	/// <param name="fileMode">The POSIX file mode permission.</param>
 	/// <param name="ct">Cancellation token.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public async Task AddAsync(DirectoryInfo directory, bool recurse, uint uid, uint gid, UnixFileModes fileMode, CancellationToken ct = default)
 	{
+		ArgumentNullException.ThrowIfNull(directory);
+
 		var searchOption = recurse ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
 
 		foreach (var file in directory.GetFiles("*", searchOption))
@@ -127,9 +130,11 @@ public sealed class TarOutputMemoryStream : TarOutputStream
 	/// <param name="gid">The group ID to set for the copied file or directory.</param>
 	/// <param name="fileMode">The POSIX file mode permission.</param>
 	/// <param name="ct">Cancellation token.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public async Task AddAsync(DirectoryInfo directory, FileInfo file, uint uid, uint gid, UnixFileModes fileMode, CancellationToken ct = default)
 	{
+		ArgumentNullException.ThrowIfNull(directory);
+		ArgumentNullException.ThrowIfNull(file);
+
 		using (var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read))
 		{
 			// Adding a directory needs the constructor that takes the target directory.

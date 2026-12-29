@@ -95,9 +95,10 @@ public sealed class ConsoleLogger : ILogger, IDisposable
 	}
 
 	/// <inheritdoc />
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 	public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
 	{
+		ArgumentNullException.ThrowIfNull(formatter);
+
 		if (IsEnabled(logLevel))
 		{
 			var message = exception == null ? formatter.Invoke(state, null) : string.Join(Environment.NewLine, formatter.Invoke(state, exception), exception);

@@ -13,6 +13,5 @@ public interface IDatabaseContainer : IContainer
 	/// Gets the database connection string.
 	/// </summary>
 	/// <returns>The database connection string.</returns>
-	[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1024:Use properties where appropriate", Justification = "A method is the public API the modules implement.")]
 	string GetConnectionString();
 }

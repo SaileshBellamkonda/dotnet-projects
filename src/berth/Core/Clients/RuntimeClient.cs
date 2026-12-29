@@ -42,7 +42,6 @@ internal class RuntimeClient
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the information has been logged.</returns>
 	[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The information is only logged; failing to read it must not stop the caller.")]
-	[System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1848:Use the LoggerMessage delegates", Justification = "The message is written once per failure; a generated method would give it an event id.")]
 	public async Task LogContainerRuntimeInfoAsync(CancellationToken ct = default)
 	{
 		var hashCode = HashCode.Combine(Runtime, Logger);
@@ -106,7 +105,7 @@ internal class RuntimeClient
 		}
 		catch (Exception e)
 		{
-			Logger.LogError(e, "Failed to retrieve Docker container runtime information");
+			Logger.DockerRuntimeInfoFailed(e);
 		}
 		finally
 		{

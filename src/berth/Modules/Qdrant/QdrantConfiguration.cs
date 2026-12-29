@@ -58,10 +58,12 @@ public sealed class QdrantConfiguration : ContainerConfiguration
 	/// </summary>
 	/// <param name="oldValue">The old Docker resource configuration.</param>
 	/// <param name="newValue">The new Docker resource configuration.</param>
-	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A guard would change the exception type of the copied code.")]
 	public QdrantConfiguration(QdrantConfiguration oldValue, QdrantConfiguration newValue)
 		: base(oldValue, newValue)
 	{
+		ArgumentNullException.ThrowIfNull(oldValue);
+		ArgumentNullException.ThrowIfNull(newValue);
+
 		ApiKey = BuildConfiguration.Combine(oldValue.ApiKey, newValue.ApiKey);
 		Certificate = BuildConfiguration.Combine(oldValue.Certificate, newValue.Certificate);
 		CertificateKey = BuildConfiguration.Combine(oldValue.CertificateKey, newValue.CertificateKey);

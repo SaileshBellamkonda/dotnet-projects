@@ -3,7 +3,6 @@
 
 namespace GoldBull.Berth.Modules.Redis;
 
-[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
 public sealed class RedisContainerTest : IAsyncLifetime
 {
 	// # --8<-- [start:UseRedisContainer]

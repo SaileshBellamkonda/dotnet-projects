@@ -8,10 +8,15 @@ namespace GoldBull.Berth.Builders;
 /// cannot be established successfully.
 /// </summary>
 [PublicAPI]
-[SuppressMessage("Design", "CA1032:Implement standard exception constructors", Justification = "The exception keeps the constructors of the public API it was copied with.")]
-[SuppressMessage("Roslynator", "RCS1194:Implement exception constructors", Justification = "The exception keeps the constructors of the public API it was copied with.")]
 public sealed class DockerUnavailableException : Exception
 {
+	/// <summary>
+	/// Initializes a new instance of the <see cref="DockerUnavailableException" /> class.
+	/// </summary>
+	public DockerUnavailableException()
+	{
+	}
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="DockerUnavailableException" /> class.
 	/// </summary>

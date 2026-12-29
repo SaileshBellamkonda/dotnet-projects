@@ -7,8 +7,7 @@ namespace GoldBull.Berth.Modules.WebDriver;
 /// Web Driver browser configuration.
 /// </summary>
 [PublicAPI]
-[SuppressMessage("Performance", "CA1815:Override equals and operator equals on value types", Justification = "The struct only carries the image of a browser; equality would add public members that the copied type does not have.")]
-public readonly struct WebDriverBrowser
+public readonly record struct WebDriverBrowser
 {
 	/// <summary>
 	/// Initializes a new instance of the <see cref="WebDriverBrowser" /> struct.
