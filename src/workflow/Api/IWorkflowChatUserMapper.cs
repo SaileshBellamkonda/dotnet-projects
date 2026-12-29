@@ -14,7 +14,10 @@ namespace GoldBull.Workflow.Api;
 /// route is: by the decide policy, its scope and hub claims, its approval groups, its workflow names and
 /// <see cref="IWorkflowApprovalUserResolver"/>. Return the claims a REST token of that person would carry, on an
 /// authenticated identity, with the same subject as their sign-in: with another subject a requester could approve their
-/// own request where the two are compared.
+/// own request where the two are compared. Where the host sets
+/// <see cref="WorkflowApiAuthenticationOptions.ApproverIdClaimTypes"/> or
+/// <see cref="WorkflowApiAuthenticationOptions.RequiredUserClaimTypes"/>, those claims name the person and have to be
+/// there.
 /// </para>
 /// <para>
 /// Nothing is allowed until a host registers one. Register it in dependency injection with any lifetime: it is resolved

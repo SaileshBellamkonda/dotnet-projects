@@ -91,6 +91,9 @@ internal sealed class ChatTestHost : IDisposable
 	/// <summary>Gets the issuer of the tokens of Teams, which also serves its keys.</summary>
 	public TeamsConnectorStandIn Connector { get; } = new();
 
+	/// <summary>Gets or sets further authentication settings of the API, applied before the host is built.</summary>
+	public Action<WorkflowApiAuthenticationOptions>? Authentication { get; set; }
+
 	public IServiceProvider Services => App.Services;
 
 	private WebApplication App => _app ??= Start();
@@ -169,6 +172,8 @@ internal sealed class ChatTestHost : IDisposable
 				: new() { DisableAuthorization = true },
 		};
 
+		Authentication?.Invoke(api.Authentication);
+
 		builder.Services.AddWorkflowApi(api, builder.Environment);
 		builder.Services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, jwt =>
 		{
@@ -220,6 +225,9 @@ internal sealed class FakeChatUserMapper : IWorkflowChatUserMapper
 {
 	public Func<ClaimsPrincipal?> Principal { get; set; } = static () => null;
 
+	/// <summary>Gets or sets an answer that depends on who is asked about, which then replaces <see cref="Principal"/>.</summary>
+	public Func<WorkflowChatIdentity, ClaimsPrincipal?>? Look { get; set; }
+
 	/// <summary>Gets or sets what an answer waits for, so that a test can see what happens before the mapper answers.</summary>
 	public Task Ready { get; set; } = Task.CompletedTask;
 
@@ -229,7 +237,7 @@ internal sealed class FakeChatUserMapper : IWorkflowChatUserMapper
 	{
 		Calls.Add((identity, taskHub));
 		await Ready.WaitAsync(cancellationToken).ConfigureAwait(false);
-		return Principal();
+		return Look is null ? Principal() : Look(identity);
 	}
 }
 

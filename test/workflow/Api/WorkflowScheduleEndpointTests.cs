@@ -411,6 +411,35 @@ public sealed class WorkflowScheduleEndpointTests
 		Assert.Equal("bob", store.Schedules["nightly"].UpdatedBy);
 	}
 
+	// The resolver that names who decides an approval names the actor of a schedule too, so the claim settings change both.
+	[Fact]
+	public async Task WithClaimsThatNameAPerson_TheActorIsNamedByThem_AndACallerWithoutThemIsNotNamed()
+	{
+		SecurityKey signingKey = JwtTestTokenFactory.CreateSigningKey();
+		string person = JwtTestTokenFactory.CreateToken(
+			signingKey, ISSUER, AUDIENCE, [WorkflowApiPolicies.SCHEDULES_MANAGE], scopeClaimType: "scp", subject: "alice", claims: [new("tid", "a-tenant"), new("oid", "an-object")]);
+		string application = JwtTestTokenFactory.CreateToken(
+			signingKey, ISSUER, AUDIENCE, [WorkflowApiPolicies.SCHEDULES_MANAGE], subject: "service-principal", claims: [new("tid", "a-tenant"), new("oid", "another-object")]);
+		FakeScheduleWorkflowStore store = new();
+		Dictionary<string, string?> settings = ScheduleSettings(WorkflowApiFactory.SecuredSettings());
+		settings["WorkflowApi:Authentication:ApproverIdClaimTypes:0"] = "tid";
+		settings["WorkflowApi:Authentication:ApproverIdClaimTypes:1"] = "oid";
+		settings["WorkflowApi:Authentication:RequiredUserClaimTypes:0"] = "scp";
+		using WorkflowApiFactory factory = new(settings);
+		using WebApplicationFactory<Program> host = SecuredHost(factory, signingKey, store);
+		using HttpClient first = Bearer(host, person);
+		using HttpClient second = Bearer(host, application);
+
+		using HttpResponseMessage created = await SendAsync(first, "POST", "default/schedules", DEFINITION).ConfigureAwait(true);
+
+		Assert.Equal("a-tenant/an-object", store.Schedules["nightly"].CreatedBy);
+
+		using HttpResponseMessage paused = await SendAsync(second, "POST", "default/schedules/nightly/pause").ConfigureAwait(true);
+
+		Assert.True(paused.IsSuccessStatusCode, paused.StatusCode.ToString());
+		Assert.Null(store.Schedules["nightly"].UpdatedBy);
+	}
+
 	private static FakeScheduleWorkflowStore Seeded()
 	{
 		FakeScheduleWorkflowStore store = new();

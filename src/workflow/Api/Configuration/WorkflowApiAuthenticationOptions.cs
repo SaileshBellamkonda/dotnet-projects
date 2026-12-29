@@ -27,6 +27,41 @@ public sealed class WorkflowApiAuthenticationOptions
 	/// <remarks>Only ever set to <see langword="false"/> against a local development issuer.</remarks>
 	public bool RequireHttpsMetadata { get; set; } = true;
 
+	/// <summary>Gets or sets the claim types whose values together name a person, for approval decisions and schedule changes.</summary>
+	/// <value>Empty by default, with which the <c>sub</c> claim names the person.</value>
+	/// <remarks>
+	/// <para>
+	/// Set it where <c>sub</c> does not name a person the same way for every application, as with Microsoft Entra ID, whose
+	/// <c>tid</c> and <c>oid</c> do. Every listed claim has to be on the caller exactly once, not blank and without a
+	/// <c>/</c>; the values are joined with <c>/</c> in the listed order. There is no fallback to <c>sub</c>, which is not
+	/// needed then. A caller whose client id claim equals <c>sub</c> or one of the values is an application and stays
+	/// refused, as does one with <c>idtyp</c> of <c>app</c>, so no client id claim belongs in this list.
+	/// </para>
+	/// <para>
+	/// The default <see cref="IWorkflowApprovalUserResolver"/> reads it; a resolver of the host does as it likes. A chat
+	/// user's principal needs the same claims. The claims together have to name one person, and the host fails at start on a
+	/// blank or repeated claim type and on <c>oid</c> without <c>tid</c>, as an object id means something only inside its
+	/// tenant.
+	/// </para>
+	/// <para>
+	/// Recorded decisions keep the form they were recorded in. Changing this list changes what a person is called from then
+	/// on, so that the same person no longer matches an earlier record where two people are compared.
+	/// </para>
+	/// </remarks>
+	public IReadOnlyList<string> ApproverIdClaimTypes { get; set; } = [];
+
+	/// <summary>Gets or sets the claims a caller needs to count as a person, as the principal holds them.</summary>
+	/// <value>Empty by default.</value>
+	/// <remarks>
+	/// <para>
+	/// A caller that lacks one, or holds it blank, is given no approver id, with or without
+	/// <see cref="ApproverIdClaimTypes"/>. With Microsoft Entra ID list <c>scp</c>, which only user tokens carry: an
+	/// application's token without the optional claim <c>idtyp</c> otherwise counts as a person. A chat user's principal
+	/// needs these claims too.
+	/// </para>
+	/// </remarks>
+	public IReadOnlyList<string> RequiredUserClaimTypes { get; set; } = [];
+
 	/// <summary>Gets whether authorization is disabled entirely.</summary>
 	/// <remarks>
 	/// <strong>A development-only escape hatch that refuses to load outside Development.</strong> The check is a
