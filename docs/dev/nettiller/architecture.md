@@ -152,9 +152,10 @@ name ends in `Exchange`, `Connection` or `Connector`, in a package that names `I
 (`GovernedOperationRuleTests`).
 
 The `Endpoints` folder holds the neutral channel contract (`IDeviceChannelProvider`, `IDeviceChannel` and their request,
-exit and capability types), which is experimental (`GBNP0005`), and the endpoint model. Of the model, `ResolvedEndpoint`,
-`EndpointProtocolOptions` and `EndpointLeaseGroups` stay experimental (`GBNP0003`), and so do `RemoveEndpointProtocol`
-and the members that return or take one of the first two (the `Endpoint` properties and `UpdateEndpointProtocol`):
+exit and capability types), which is experimental (`GBNP0005`), and the endpoint model. Of the model,
+`EndpointProtocolOptions` and `EndpointLeaseGroups` stay experimental (`GBNP0003`), and so do `UpdateEndpointProtocol`,
+`RemoveEndpointProtocol` and the `Endpoint` properties of the lease, the operation scope and the capability context
+(`ResolvedEndpoint` itself and the `Endpoint` of the connect context are stable):
 
 - public: `DeviceEndpointDescriptor`, `DeviceEndpointRequest`, `DeviceEndpointConnect` and its context and connection,
   `DeviceEndpointInfo`, `DeviceEndpointLease`, `IDeviceLeaseHandle`, `IDeviceEndpointRegistry`, `ResolvedEndpoint`,

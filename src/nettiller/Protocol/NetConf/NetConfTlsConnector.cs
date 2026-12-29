@@ -29,10 +29,8 @@ internal sealed class NetConfTlsConnector(NetConfTlsOptions options, X509Certifi
 	public ValueTask<Stream> ConnectAsync(DeviceEndpointConnectContext context, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(context);
-#pragma warning disable GBNP0003 // the resolved endpoint is experimental
 		string host = context.Endpoint.Host;
 		int port = context.Endpoint.Port;
-#pragma warning restore GBNP0003
 		return OpenAsync(host, port, context.Credentials, context.ConnectionTimeout, context.TimeProvider, context.Logger, cancellationToken);
 	}
 

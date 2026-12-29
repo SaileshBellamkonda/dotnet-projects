@@ -313,8 +313,9 @@ the first only.
 The endpoint model leases a connection of a protocol that is not a command line, such as a management API of a device.
 The protocol packages that ship are `NetTiller.Protocol.RestConf`
 ([chapter 19](19-restconf.md)) and `NetTiller.Protocol.NetConf` ([chapter 22](22a-netconf.md)). `IDeviceOperationRunner` opens endpoint leases and runs typed operations on them.
-🧪 A few parts stay experimental (`GBNP0003`): `ResolvedEndpoint` and the `Endpoint` properties that return it, the lease
-group names of `EndpointLeaseGroups`, `UpdateEndpointProtocol` with `EndpointProtocolOptions`, and `RemoveEndpointProtocol`.
+🧪 A few parts stay experimental (`GBNP0003`): the `Endpoint` properties of `DeviceEndpointLease`, `DeviceOperationScope` and
+`DeviceCapabilityContext`, the lease group names of `EndpointLeaseGroups`, `UpdateEndpointProtocol` with
+`EndpointProtocolOptions`, and `RemoveEndpointProtocol`.
 
 A protocol is a `DeviceEndpointDescriptor`, registered per credential domain with `AddEndpointProtocol`
 (`UpdateEndpointProtocol`, `RemoveEndpointProtocol`) and read through `IDeviceEndpointRegistry`. A
