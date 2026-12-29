@@ -38,7 +38,7 @@ internal sealed partial class WebhookReceiver
 
 	private readonly TimeProvider _timeProvider;
 
-	private readonly WebhookReadLimits _limits;
+	private readonly BoundedBodyReader _bodies;
 
 	private readonly ILogger _logger;
 
@@ -57,7 +57,7 @@ internal sealed partial class WebhookReceiver
 	{
 		_hooks = hooks;
 		_logger = logger;
-		_limits = limits;
+		_bodies = new BoundedBodyReader(limits, timeProvider);
 		_timeProvider = timeProvider;
 		_throttle = new ApiKeyFailureThrottle(options.Authentication.ApiKeyFailureThrottle, timeProvider);
 	}
