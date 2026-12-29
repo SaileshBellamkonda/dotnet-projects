@@ -10,11 +10,8 @@ using GoldBull.Workflow.Steps.Slack.Internal;
 namespace GoldBull.Workflow.Steps.Slack;
 
 /// <summary>Extension methods that register the Slack steps in Workflow.</summary>
-[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Matches this repo's UPPER_SNAKE_CASE convention for const fields.")]
 public static class WorkflowStepsSlackWorkerBuilderExtensions
 {
-	private const string STEP_PREFIX = "Slack/";
-
 	/// <summary>Registers <see cref="ISlackSteps"/> and its steps with the Workflow worker builder.</summary>
 	/// <param name="builder">The <see cref="IWorkflowWorkerBuilder"/> to configure.</param>
 	/// <param name="serviceKey">
@@ -35,21 +32,13 @@ public static class WorkflowStepsSlackWorkerBuilderExtensions
 
 		_ = builder.Services.AddOptions<SlackStartCheck>(key ?? Options.DefaultName)
 			.Validate<IServiceProviderIsService>(
-				static (_, registered) => registered.IsService(typeof(IConnectionSource))
-					&& registered.IsService(typeof(IConnectionHttpClientProvider))
-					&& registered.IsService(typeof(IConnectionRedactor)),
+				static (_, registered) => SlackRegistration.HasConnectionServices(registered),
 				"The Slack steps need the connection services: call AddConnections.")
 			.ValidateOnStart();
 
 		// The unprefixed name stays with a service key, because the approval gate calls under it.
-		string[] owners = key is null ? [STEP_PREFIX] : [$"{key}/{STEP_PREFIX}", STEP_PREFIX];
-
-		// Not TryAdd: each registration adds its own prefixes, and the connections join them.
-		_ = builder.Services.AddSingleton(new GuardedConnectionType(SlackConnectionType.NAME, owners));
-		builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IRateLimitHintParser, SlackRateLimitHintParser>());
-		builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IConnectionTester, SlackConnectionTester>(static provider => new SlackConnectionTester(
-			provider.GetRequiredService<IConnectionHttpClientProvider>(),
-			provider.GetService<TimeProvider>() ?? TimeProvider.System)));
+		string[] owners = key is null ? [SlackRegistration.STEP_PREFIX] : [$"{key}/{SlackRegistration.STEP_PREFIX}", SlackRegistration.STEP_PREFIX];
+		SlackRegistration.AddConnectionType(builder.Services, owners);
 
 		builder.Services.TryAddKeyedTransient<ISlackSteps>(key, static (provider, _) => new SlackSteps(
 			provider.GetRequiredService<IConnectionSource>(),

@@ -8,6 +8,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\..\src\foundation\Connections\Connections.csproj" />
 		<ProjectReference Include="..\..\..\..\src\workflow\Steps\Slack\Workflow.Steps.Slack.csproj" />
+		<ProjectReference Include="..\..\..\..\src\workflow\Store\ConformanceKit\Workflow.Store.ConformanceKit.csproj" />
 		<ProjectReference Include="..\Testing\Workflow.Steps.Testing.csproj" />
 	</ItemGroup>
 </Project>

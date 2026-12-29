@@ -29,7 +29,7 @@ public sealed class SlackRequestTests
 		Assert.Equal("application/json", sent.ContentType?.MediaType);
 		Assert.Equal("utf-8", sent.ContentType?.CharSet);
 		AssertBody(
-			"""{"channel":"C123ABC456","text":"Build finished","blocks":[{"type":"divider"}],"thread_ts":"1503435000.000100","parse":"none","mrkdwn":false}""",
+			"""{"channel":"C123ABC456","text":"Build finished","blocks":[{"type":"divider"}],"thread_ts":"1503435000.000100","parse":"none","mrkdwn":false,"unfurl_links":false,"unfurl_media":false}""",
 			sent.Body);
 		Assert.Equal(SlackReplies.CHANNEL, result.Channel);
 		Assert.Equal(SlackReplies.POSTED_TIMESTAMP, result.Timestamp);
@@ -42,8 +42,10 @@ public sealed class SlackRequestTests
 
 		await host.PostAsync().ConfigureAwait(true);
 
-		// The text comes from a workflow, so Slack is told to neither format it nor make links in it.
-		AssertBody("""{"channel":"C123ABC456","text":"Build finished","parse":"none","mrkdwn":false}""", Assert.Single(host.Sent).Body);
+		// The text comes from a workflow, so Slack is told to neither format it, make links in it nor fetch a preview of an address in it.
+		AssertBody(
+			"""{"channel":"C123ABC456","text":"Build finished","parse":"none","mrkdwn":false,"unfurl_links":false,"unfurl_media":false}""",
+			Assert.Single(host.Sent).Body);
 	}
 
 	[Fact]

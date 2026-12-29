@@ -48,11 +48,31 @@ Without `AllowedSteps`, only the Slack steps may use a connection of this type. 
 | `Slack/UpdateMessage` | Changes a message that was posted before. |
 | `Slack/FindUser` | Finds a user by e-mail address. |
 
+## Approval gate
+
+`AddSlackWorkflowApprovalGate` registers a gate that shows the approvals of routed groups as cards with Approve and Deny
+and replaces a card when its approval ends. Give the gate to `AddWorkflowApprovalGate`, which runs it:
+
+```csharp
+builder.Services.AddSlackWorkflowApprovalGate(options =>
+{
+    options.TaskHub = "default";
+    options.Connection = "slack";
+    options.Routes["operations"] = "C0123456789";
+});
+builder.Services.AddWorkflowApprovalGate(services => services.GetRequiredService<SlackWorkflowApprovalGate>());
+```
+
+The description of a routed approval leaves the deployment. With `AllowedSteps` on the connection, name
+`Slack/ApprovalGate`. The cards are followed in memory unless an `IWorkflowChatMessageStore` is registered, so after a
+restart, or with several workers, a card can stay open; a click then answers with the current state.
+
 ## Behavior
 
 - `&`, `<` and `>` in the text of a message are escaped, so it holds no mention and no labelled link. A posted text is not
   formatted; in an updated one `*bold*` and the like still apply, because `chat.update` cannot switch them off. Slack can
-  still show a bare address as a link. Blocks are sent as they are: do not put data you do not trust into them.
+  still show a bare address as a link. A posted message gets no link or media preview. Blocks are sent as they are: do not
+  put data you do not trust into them.
 - A write is sent again only when Slack refuses it for its rate. A delay that the step cannot wait out fails the step with
   the failure property `retryAfterSeconds`.
 - A repeated step run posts its message again.

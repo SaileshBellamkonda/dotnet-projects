@@ -51,6 +51,17 @@ internal sealed class SlackConnectionHost : IDisposable
 		services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(new QueueLogger(Logs)));
 		services.AddConnections(configuration);
 		new RecordingStepWorkerBuilder(services).AddSlackSteps();
+		foreach (string key in (string[])["first", "second"])
+		{
+			services.AddSlackWorkflowApprovalGate(
+				static options =>
+				{
+					options.TaskHub = "default";
+					options.Routes["operations"] = SlackReplies.CHANNEL;
+				},
+				key);
+		}
+
 		_services = services.BuildServiceProvider();
 	}
 
@@ -60,6 +71,9 @@ internal sealed class SlackConnectionHost : IDisposable
 	public IServiceProvider Services => _services;
 
 	public static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+	/// <summary>Gets one of the two approval gates, registered under the keys <c>first</c> and <c>second</c>.</summary>
+	public SlackWorkflowApprovalGate Gate(string key) => _services.GetRequiredKeyedService<SlackWorkflowApprovalGate>(key);
 
 	public Task<SlackPostMessageResultV1> PostAsync()
 		=> _services.GetRequiredService<ISlackSteps>().PostMessageV1Async(
