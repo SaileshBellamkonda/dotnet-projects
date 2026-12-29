@@ -48,5 +48,7 @@
   href: collaboration-source-control.md
 - name: Azure DevOps steps
   href: collaboration-azure-devops.md
+- name: Jira steps
+  href: collaboration-jira.md
 - name: Store and observability
   href: store-and-observability.md

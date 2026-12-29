@@ -20,6 +20,9 @@ builder.Services.AddWorkflowWorker(worker => worker.AddJiraSteps().AddJiraServic
 
 The host also registers the connection services with `AddConnections`; it fails at start without them.
 
+The [Jira steps guide](https://saileshbellamkonda.github.io/dotnet-projects/workflow/collaboration-jira.html) describes
+the connection, its limits, each step and which calls may repeat.
+
 ## Connection
 
 The connection holds the address of the site, and the e-mail address and API token of the account that the steps work as:
@@ -40,8 +43,8 @@ The connection holds the address of the site, and the e-mail address and API tok
 }
 ```
 
-A token with scopes, such as that of a service account, goes to the gateway of Atlassian with the cloud id of the site,
-and can be sent as `Bearer`:
+A token with scopes goes to the gateway of Atlassian with the cloud id of the site. The token of a service account can
+be sent as `Bearer`; a token with scopes of a user account is sent as `Basic` with the e-mail address:
 
 ```json
 "BaseAddress": "https://api.atlassian.com/ex/jira/your-cloud-id/",
