@@ -169,6 +169,9 @@ refused.
   group leaves the escalation entries that target it. An assignment group cannot be deleted while a shift, an
   escalation entry, an alert or an SLA target refers to it. Deactivate instead of deleting to keep history consistent.
 - Database errors, such as a broken rule above, surface as Npgsql exceptions.
+- The audit columns name the database login, or the `app.user` or application name of the connection. To record a person
+  instead, write inside `using (OpsRotaPlusAuditActor.Begin(name))`. The scope covers every write of the PostgreSQL
+  stores in that flow, and no connection keeps the name afterwards.
 - `GetActiveAutomationRulesCachedAsync` caches the active rules for 30 minutes in the store instance. A rule created,
   updated, deactivated or deleted through the same instance clears the cache. Changes made by another process are seen
   only after the cache expires.
@@ -309,12 +312,16 @@ The store needs PostgreSQL 16 or later and the `core` scripts, then the `opsrota
 [grants the application role needs](../database-setup.md#routine-privileges) and the
 [data source](../database-setup.md#opsrotaplus-data-source).
 
-`AddOpsRotaPlusPostgreSQL` also registers `IOpsRotaPlusAlertStore` for alerts and `IOpsRotaPlusSlaStore` for SLA targets.
+`AddOpsRotaPlusPostgreSQL` also registers `IOpsRotaPlusAlertStore` for alerts, `IOpsRotaPlusSlaStore` for SLA targets,
+`IOpsRotaPlusAlertIntakeStore` to find and update the alert of a delivery, `IOpsRotaPlusAlertQueries` to list alerts and
+read their history, and `IOpsRotaPlusAcknowledgeTokenStore` for the hashed tokens of acknowledge links.
 
-**Upgrading.** Run
-[`opsrotaplus/00002-alerts.pgsql`](../database-setup.md#opsrotaplus-script-00002-alerts-and-sla-targets) before or with
-the package upgrade, then grant again: the store does not start on the older schema. During a rolling upgrade, an older
-process reads an on-call level as having no target.
+**Upgrading.** Run the `opsrotaplus` scripts above the version your database reports, in order, before or with the
+package upgrade, then grant again: the store does not start on an older schema.
+
+- [`opsrotaplus/00002-alerts.pgsql`](../database-setup.md#opsrotaplus-script-00002-alerts-and-sla-targets): during a
+  rolling upgrade, an older process reads an on-call level as having no target.
+- [`opsrotaplus/00003-acknowledge.pgsql`](../database-setup.md#opsrotaplus-script-00003-acknowledge-tokens).
 
 ## Limits
 
