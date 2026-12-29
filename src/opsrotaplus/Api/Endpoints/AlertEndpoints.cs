@@ -96,7 +96,8 @@ internal static class AlertEndpoints
 		errors.RequireObjectIfGiven("data", request.Data);
 		AlertSeverity? severity = errors.Name<AlertSeverity>("severity", request.Severity);
 
-		if (request.DedupKey.Length > MAX_DEDUP_KEY_LENGTH)
+		// A body can give null for a required member.
+		if (request.DedupKey is { Length: > MAX_DEDUP_KEY_LENGTH })
 		{
 			errors.Add("dedupKey", $"The value is longer than {MAX_DEDUP_KEY_LENGTH.ToString(CultureInfo.InvariantCulture)} characters.");
 		}
@@ -217,7 +218,7 @@ internal static class AlertEndpoints
 		RequestErrors errors = new();
 		errors.RequireText("ticketReference", request.TicketReference);
 
-		if (request.TicketReference.Length > MAX_TICKET_REFERENCE_LENGTH)
+		if (request.TicketReference is { Length: > MAX_TICKET_REFERENCE_LENGTH })
 		{
 			errors.Add("ticketReference", $"The value is longer than {MAX_TICKET_REFERENCE_LENGTH.ToString(CultureInfo.InvariantCulture)} characters.");
 		}

@@ -164,6 +164,7 @@ public sealed class AlertRouteTests
 	[Theory]
 	[InlineData("""{"assignmentGroupId":"00000000-0000-0000-0000-000000000000","dedupKey":"k"}""")]
 	[InlineData("""{"assignmentGroupId":"11111111-2222-3333-4444-555555555555","dedupKey":" "}""")]
+	[InlineData("""{"assignmentGroupId":"11111111-2222-3333-4444-555555555555","dedupKey":null}""")]
 	[InlineData("""{"assignmentGroupId":"11111111-2222-3333-4444-555555555555","dedupKey":"k","data":[1]}""")]
 	[InlineData("""{"assignmentGroupId":"11111111-2222-3333-4444-555555555555","dedupKey":"k","severity":"Urgent"}""")]
 	// Linking a ticket needs the manage scope and has its own route.
@@ -272,6 +273,7 @@ public sealed class AlertRouteTests
 
 	[Theory]
 	[InlineData("""{"ticketReference":" "}""")]
+	[InlineData("""{"ticketReference":null}""")]
 	[InlineData("""{"ticketReference":"INC1","severity":"Low"}""")]
 	[InlineData("long")]
 	public async Task ATicketThatIsNotValid_IsRefused(string body)
