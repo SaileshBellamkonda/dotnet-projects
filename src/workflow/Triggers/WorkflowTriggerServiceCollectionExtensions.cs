@@ -33,6 +33,7 @@ public static class WorkflowTriggerServiceCollectionExtensions
 		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<WorkflowTriggerOptions>, WorkflowTriggerOptionsValidator>());
 		services.TryAddSingleton<WorkflowTriggerMessageParser>();
 		services.TryAddSingleton<WorkflowTriggerStartAction>();
+		services.TryAddSingleton<WorkflowTriggerRaiseAction>();
 		services.TryAddSingleton<IWorkflowTriggerDispatcher, WorkflowTriggerDispatcher>();
 		services.TryAddSingleton<IWorkflowTriggerProcessor, WorkflowTriggerProcessor>();
 
