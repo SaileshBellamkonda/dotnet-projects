@@ -97,6 +97,7 @@ $imageSources = [ordered]@{
 			'test/workflow/Store/PostgreSQL/PostgreSqlContainerFixture.cs'
 			'samples/Web/WorkflowDemo/DemoPostgreSql.cs')
 	}
+	RabbitMq        = @{ Repository = 'rabbitmq'; Files = @('test/workflow/Steps/RabbitMq/RabbitMqBrokerFixture.cs') }
 	SrLinux         = @{ Repository = 'ghcr.io/nokia/srlinux'; Files = $vendorLabs }
 }
 

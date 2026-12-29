@@ -696,6 +696,7 @@ jobs:
             test/workflow/Steps/Jira/Workflow.Steps.Jira.Tests.csproj
             test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
             test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj
+            test/workflow/Steps/RabbitMq/Workflow.Steps.RabbitMq.Tests.csproj
             test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj
             test/workflow/Steps/Slack/Workflow.Steps.Slack.Tests.csproj
             test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
@@ -1651,6 +1652,69 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-workflow
+          path: artifacts/coverage
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The broker step libraries, apart from test-workflow so that their containers do not count against its time.
+  test-workflow-brokers:
+    name: Test (workflow brokers)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      # A runner without a Docker engine would make every Docker test skip, and a skip is green.
+      - name: Require a Docker engine
+        run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
+
+      - name: Pull container images
+        shell: pwsh
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name RabbitMq
+
+      - name: Fetch build output
+        uses: ./.github/actions/fetch-build
+        with:
+          pattern: build-workflow
+
+      - name: Workflow.Steps.RabbitMq.Tests (hermetic)
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/RabbitMq/Workflow.Steps.RabbitMq.Tests.csproj
+          filter: --filter-not-trait Category=Docker
+          name: workflow-steps-rabbitmq-hermetic
+          coverage: true
+
+      - name: Workflow.Steps.RabbitMq.Tests (Docker)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/RabbitMq/Workflow.Steps.RabbitMq.Tests.csproj
+          filter: --filter-trait Category=Docker
+          name: workflow-steps-rabbitmq-docker
+          coverage: true
+
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-workflow-brokers
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload coverage
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-workflow-brokers
           path: artifacts/coverage
           retention-days: 7
           if-no-files-found: ignore
@@ -3961,6 +4025,7 @@ jobs:
       - test-nettiller-engines
       - test-workflow
       - test-workflow-api
+      - test-workflow-brokers
       - test-dtfx
       - test-opsrotaplus
       - test-logmgmt
@@ -4007,6 +4072,7 @@ jobs:
       - test-foundation
       - test-workflow
       - test-workflow-api
+      - test-workflow-brokers
       - test-dtfx
       - test-opsrotaplus
       - test-logmgmt
