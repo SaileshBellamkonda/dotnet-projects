@@ -39,8 +39,9 @@ namespace GoldBull.Workflow.Steps.Kafka.Internal;
 /// away is not committed.
 /// </para>
 /// <para>
-/// The client drops a member that does not poll within the maximum poll interval, so polling goes on while records are dispatched, with the
-/// partitions paused when no more can be taken. A dispatch may therefore take as long as it needs.
+/// The client drops a member that does not poll within the maximum poll interval, so polling goes on while records are dispatched. A consumer
+/// that stays full for a second pauses its partitions and keeps polling, so a dispatch may take as long as it needs. A shorter wait for room
+/// ends as soon as a dispatch does.
 /// </para>
 /// <para>
 /// The id of a record is the header <c>goldbull-message-id</c>; without it, the id of the topic, or of the cluster where topics have none, with
@@ -73,6 +74,10 @@ internal sealed class KafkaConsumer(
 	private readonly Counter<long> _stoppedPartitions =
 		(meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance)
 		.CreateCounter<long>("step.kafka.stopped_partitions");
+
+	// How long a full consumer only waits for room. A pause makes the client drop what it fetched ahead and fetch it again after the resume,
+	// which costs far more than a dispatch that ends soon
+	private static readonly TimeSpan _pauseAfter = TimeSpan.FromSeconds(1);
 
 	/// <inheritdoc/>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A cluster that cannot be used is tried again and does not stop the host.")]
@@ -139,16 +144,39 @@ internal sealed class KafkaConsumer(
 		HashSet<int> stopped = [];
 		List<Running> running = [];
 		Task held = Task.CompletedTask;
+		long? fullSince = null;
+		long committed = time.GetTimestamp();
 		using CancellationTokenSource ended = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
 		try
 		{
 			while (!stoppingToken.IsCancellationRequested)
 			{
 				Settle(running, offsets, stopped, settings.Topic);
-				Commit(subscription, offsets, connection, secretForms);
+
+				// A commit waits for the broker, so what settles in the time of one poll is committed together
+				if (time.GetElapsedTime(committed) >= _poll)
+				{
+					Commit(subscription, offsets, connection, secretForms);
+					committed = time.GetTimestamp();
+				}
+
 				if (held.IsCompleted)
 				{
 					held = processor.WaitWhileHoldingAsync(name, ended.Token);
+				}
+
+				if (held.IsCompleted && running.Count >= limit)
+				{
+					fullSince ??= time.GetTimestamp();
+					if (time.GetElapsedTime(fullSince.Value) < _pauseAfter)
+					{
+						Wait(running, held, stoppingToken);
+						continue;
+					}
+				}
+				else
+				{
+					fullSince = null;
 				}
 
 				bool full = !held.IsCompleted || running.Count >= limit;
@@ -161,7 +189,8 @@ internal sealed class KafkaConsumer(
 				KafkaRecord? record;
 				try
 				{
-					record = subscription.Consume(_poll);
+					// While full the poll only keeps the membership alive; the wait below ends as soon as there is room
+					record = subscription.Consume(full ? TimeSpan.Zero : _poll);
 				}
 				catch (KafkaException exception) when (!exception.Error.IsFatal)
 				{
@@ -178,6 +207,11 @@ internal sealed class KafkaConsumer(
 
 				if (record is null)
 				{
+					if (full)
+					{
+						Wait(running, held, stoppingToken);
+					}
+
 					continue;
 				}
 
@@ -206,6 +240,13 @@ internal sealed class KafkaConsumer(
 
 			Commit(subscription, offsets, connection, secretForms);
 		}
+	}
+
+	// Waits until a dispatch finishes or the hold ends, for no longer than one poll would
+	private static void Wait(List<Running> running, Task held, CancellationToken stoppingToken)
+	{
+		Task[] awaited = [.. running.Select(static run => run.Dispatch)];
+		_ = Task.WaitAny(held.IsCompleted ? awaited : [.. awaited, held], (int)_poll.TotalMilliseconds, stoppingToken);
 	}
 
 	// Takes the finished dispatches out; one that threw ends the receive, so that its record is read again
