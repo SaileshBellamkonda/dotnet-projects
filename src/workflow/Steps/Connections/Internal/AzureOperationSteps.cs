@@ -51,12 +51,19 @@ internal sealed class AzureOperationSteps(
 				throw Refused($"{STEP} needs a connection that lists its AllowedSteps, which '{connection.Name}' does not.");
 			}
 
+			// The body of a GET can be returned, so without path prefixes the step would read all that the identity of the connection can
+			IReadOnlyList<string> prefixes = connection.GetList("Limits:AllowedPathPrefixes");
+			if (prefixes.Count == 0 || prefixes.Any(static prefix => prefix.Trim('/').Length == 0))
+			{
+				throw Refused($"{STEP} needs a connection whose 'Limits:AllowedPathPrefixes' name the paths it may read, which '{connection.Name}' does not.");
+			}
+
 			HttpClient client = await clients.GetClientAsync(connection.Name, stepName, cancellationToken).ConfigureAwait(false);
 			using HttpRequestMessage message = new(HttpMethod.Get, Address(connection.Name, client.BaseAddress!, request.OperationUrl));
 			using HttpResponseMessage response = await client.SendAsync(message, cancellationToken).ConfigureAwait(false);
 			string body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 			IConnectionRedaction redaction = await redactor.CreateAsync(connection, message, cancellationToken).ConfigureAwait(false);
-			return Read(request.FromLocation, response, body, redaction);
+			return Read(request, response, body, redaction);
 		}
 		catch (ConnectionException exception)
 		{
@@ -97,13 +104,13 @@ internal sealed class AzureOperationSteps(
 			: throw Refused($"{STEP}: the operation address is not below the base address of the connection '{connectionName}'.");
 	}
 
-	private AzureOperationState Read(bool fromLocation, HttpResponseMessage response, string body, IConnectionRedaction redaction)
+	private AzureOperationState Read(GetAzureOperationRequest request, HttpResponseMessage response, string body, IConnectionRedaction redaction)
 	{
 		int status = (int)response.StatusCode;
 		TimeSpan? retryAfter = RetryAfter(response);
 
 		// Location: 202 while it runs, then the answer of the operation itself. Azure-AsyncOperation: 200 with a status in the body.
-		if (fromLocation)
+		if (request.FromLocation)
 		{
 			if (response.StatusCode == HttpStatusCode.Accepted)
 			{
@@ -112,13 +119,13 @@ internal sealed class AzureOperationSteps(
 
 			if (response.IsSuccessStatusCode)
 			{
-				return Finished(SUCCEEDED, error: null, body, redaction);
+				return Finished(SUCCEEDED, error: null, request.IncludeBody ? body : null, redaction);
 			}
 
 			if (status is >= 400 and not (401 or 403 or 404 or 408 or 429 or 502 or 503 or 504))
 			{
 				using JsonDocument? failure = Parse(body);
-				return Finished(FAILED, ErrorOf(failure) ?? $"status {status}", body, redaction);
+				return Finished(FAILED, ErrorOf(failure) ?? $"status {status}", request.IncludeBody ? body : null, redaction);
 			}
 
 			throw NoState(status, body, redaction);
@@ -142,13 +149,13 @@ internal sealed class AzureOperationSteps(
 		string? final = new[] { SUCCEEDED, FAILED, CANCELED }.FirstOrDefault(state => state.Equals(value, StringComparison.OrdinalIgnoreCase));
 		return final is null
 			? new AzureOperationState { Status = IN_PROGRESS, RetryAfter = retryAfter }
-			: Finished(final, ErrorOf(document), body, redaction);
+			: Finished(final, ErrorOf(document), request.IncludeBody ? body : null, redaction);
 	}
 
 	// Redacted before it is cut, so that half a secret does not survive
-	private static AzureOperationState Finished(string status, string? error, string body, IConnectionRedaction redaction)
+	private static AzureOperationState Finished(string status, string? error, string? body, IConnectionRedaction redaction)
 	{
-		string text = redaction.Redact(body);
+		string text = body is null ? string.Empty : redaction.Redact(body);
 		return new AzureOperationState
 		{
 			Status = status,
@@ -158,12 +165,14 @@ internal sealed class AzureOperationSteps(
 		};
 	}
 
-	// A refused login says nothing of its body; 404 can be an operation that is not visible yet
+	// The body can be any resource, so only the code and message of an error are quoted, and nothing of a refused login. 404 can be an operation
+	// that is not visible yet.
 	private static StepFailureException NoState(int status, string body, IConnectionRedaction redaction)
 	{
-		string message = status is 401 or 403 || body.Length == 0
+		using JsonDocument? document = Parse(body);
+		string message = status is 401 or 403 || ErrorOf(document) is not { } error
 			? $"{STEP}: no state, status {status}."
-			: $"{STEP}: no state, status {status}: {Cut(redaction.Redact(body), MAX_ERROR_CHARS)}";
+			: $"{STEP}: no state, status {status}: {Cut(redaction.Redact(error), MAX_ERROR_CHARS)}";
 		bool final = status is >= 300 and < 500 and not (404 or 408 or 429);
 		return final ? Refused(message) : new StepFailureException(message, (FailureDetails?)null);
 	}
@@ -204,7 +213,9 @@ internal sealed class AzureOperationSteps(
 	private TimeSpan? RetryAfter(HttpResponseMessage response)
 	{
 		TimeSpan? asked = response.Headers.RetryAfter is { } header ? header.Delta ?? (header.Date - clock.GetUtcNow()) : null;
-		return asked is { } delay && delay > TimeSpan.Zero ? (delay < _longestRetryAfter ? delay : _longestRetryAfter) : null;
+		return asked is { } delay && delay > TimeSpan.Zero
+			? TimeSpan.FromTicks(Math.Clamp(delay.Ticks, TimeSpan.TicksPerSecond, _longestRetryAfter.Ticks))
+			: null;
 	}
 
 	private static string Cut(string text, int length)

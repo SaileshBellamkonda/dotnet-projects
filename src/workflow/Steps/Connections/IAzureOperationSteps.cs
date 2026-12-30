@@ -14,9 +14,9 @@ public interface IAzureOperationSteps
 	/// <param name="request">The connection and the address.</param>
 	/// <param name="context">The context of the running step.</param>
 	/// <param name="cancellationToken">A token that cancels the request.</param>
-	/// <returns>The state. A finished one carries the body of the answer, with the secrets of the connection taken out.</returns>
+	/// <returns>The state. A finished one carries the body of the answer when the request asks for it, with the secrets of the connection taken out.</returns>
 	/// <exception cref="StepFailureException">
-	/// The connection lists no <c>AllowedSteps</c> or does not admit this step, the address has another origin than the connection, or the service did
+	/// The connection lists no <c>AllowedSteps</c> or does not admit this step, its <c>Limits:AllowedPathPrefixes</c> name no path or not the one asked for, the address has another origin than the connection, or the service did
 	/// not answer with a state.
 	/// </exception>
 	[Step(Name = "Connections/GetAzureOperation", Version = "V1", Label = "Get an Azure operation",

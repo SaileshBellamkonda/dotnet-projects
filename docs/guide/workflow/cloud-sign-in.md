@@ -136,11 +136,16 @@ AwaitAzureOperationResult done = await context.CreateSubWorkflow<AwaitAzureOpera
 ```
 
 - `Azure-AsyncOperation` is followed when it is set, else `Location`. A `Retry-After` of an answer is honoured.
-- The result has the `Status` `Succeeded`, `Failed` or `Canceled`, the `Error` of a failed operation and the `Body` of
-  the last answer, cut at 32 KiB of characters. A failed operation is a result, not a failed workflow: check `Status`.
-- The workflow fails after `Timeout` (1 hour) or `MaxAttempts` (500) reads.
-- The connection has to list `Connections/GetAzureOperation` in `AllowedSteps`, and its path prefixes have to cover the
-  operation address.
+- The result has the `Status` `Succeeded`, `Failed` or `Canceled` and the `Error` of a failed operation. A failed
+  operation is a result, not a failed workflow: check `Status`.
+- The workflow fails after `Timeout` (1 hour) or `MaxAttempts` (500, at most 1000) reads. Waits are at least 1 second,
+  and the first wait of `RetryAfterSeconds` counts against `Timeout`.
+- The connection has to list `Connections/GetAzureOperation` in `AllowedSteps` and set `Limits:AllowedPathPrefixes`.
+  Without prefixes, or with one that covers the whole base path, the step is refused: it can read any address below
+  them, not only operations. Keep them as narrow as the operations allow.
+- The `Body` of the last answer is returned only with `IncludeBody = true`, cut at 32 KiB of characters. It is then kept
+  in the history of the instance in clear text, with only the secrets of the connection taken out. Keys, connection
+  strings and SAS tokens in it stay readable to everyone who can read the instance, for as long as the history is kept.
 - An address with another origin than the connection, or outside its base path, is refused without a request.
 - The operation address is kept in the history, its query included.
 

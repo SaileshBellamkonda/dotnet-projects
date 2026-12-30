@@ -20,4 +20,11 @@ public sealed record GetAzureOperationRequest : BaseInput
 
 	/// <summary>Gets a value indicating whether the address came from the <c>Location</c> header and not from <c>Azure-AsyncOperation</c>.</summary>
 	public bool FromLocation { get; init; }
+
+	/// <summary>Gets a value indicating whether the body of the answer of a finished operation is returned; <see langword="false"/> by default.</summary>
+	/// <remarks>
+	/// The body is kept in the history of the instance as it was received, with only the secrets of the connection taken out. An operation result can
+	/// hold keys, connection strings or SAS tokens, which everyone who can read the instance then sees, for as long as the history is kept.
+	/// </remarks>
+	public bool IncludeBody { get; init; }
 }

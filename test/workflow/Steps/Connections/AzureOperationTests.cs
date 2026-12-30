@@ -5,6 +5,7 @@
 
 using System.Collections.Concurrent;
 
+using GoldBull.Workflow.Steps.Connections.Internal;
 using GoldBull.Workflow.Steps.Testing;
 using GoldBull.Workflow.Testing;
 
@@ -58,7 +59,7 @@ public sealed class AzureOperationTests
 		DateTimeOffset after = default;
 
 		AwaitAzureOperationResult result = await AwaitAsync(
-			server, Input(server) with { Location = Url(server), RetryAfterSeconds = 60 }, (start, end) => (before, after) = (start, end));
+			server, Input(server) with { Location = Url(server), RetryAfterSeconds = 60, IncludeBody = true }, (start, end) => (before, after) = (start, end));
 
 		Assert.Equal("Succeeded", result.Status);
 		Assert.Equal("""{"name":"vm1"}""", result.Body);
@@ -136,13 +137,13 @@ public sealed class AzureOperationTests
 	// The service repeats the token of the connection in a header, in the body of a final state and in the body of an error answer
 	[Theory]
 	[InlineData("200 OK", $$"""{"status":"Failed","error":{"code":"x","message":"token {{SECRET}}"},"echo":"{{SECRET}}"}""")]
-	[InlineData("400 Bad Request", "the token " + SECRET + " is not wanted")]
+	[InlineData("400 Bad Request", $$$"""{"error":{"code":"x","message":"the token {{{SECRET}}} is not wanted"}}""")]
 	public async Task Await_AServiceThatRepeatsTheSecret_LeavesItOutOfResultFailureAndLog(string answer, string body)
 	{
 		using LoopbackServer server = new((_, _) => LoopbackServer.Response(answer, body, "Retry-After: " + SECRET, "X-Echo: " + SECRET));
 		using RecordingProvider logs = new();
 
-		(WorkflowSnapshot state, _) = await RunAsync(server, Input(server) with { AzureAsyncOperation = Url(server) }, logs: logs);
+		(WorkflowSnapshot state, _) = await RunAsync(server, Input(server) with { AzureAsyncOperation = Url(server), IncludeBody = true }, logs: logs);
 
 		string kept = (state.Output ?? string.Empty) + state.FailureDetails?.ErrorMessage;
 		Assert.Contains("[redacted]", kept, StringComparison.Ordinal);
@@ -176,6 +177,80 @@ public sealed class AzureOperationTests
 	}
 
 	[Fact]
+	public async Task Await_WithoutAskingForTheBody_KeepsItOutOfTheResult()
+	{
+		using LoopbackServer server = new(static (_, _) => LoopbackServer.Response("200 OK", """{"primaryKey":"a-key"}"""));
+
+		(WorkflowSnapshot state, _) = await RunAsync(server, Input(server) with { Location = Url(server) });
+
+		Assert.Equal(WorkflowStatus.Completed, state.Status);
+		Assert.DoesNotContain("a-key", state.Output, StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData(null)]
+	[InlineData("providers")]
+	public async Task Await_APathThatTheConnectionDoesNotAdmit_IsRefusedWithoutARequest(string? prefix)
+	{
+		using LoopbackServer server = new(static (_, _) => LoopbackServer.Response("200 OK", """{"status":"Succeeded"}"""));
+
+		(WorkflowSnapshot state, _) = await RunAsync(server, Input(server) with { AzureAsyncOperation = Url(server) }, prefix: prefix);
+
+		Assert.Equal(WorkflowStatus.Failed, state.Status);
+		Assert.Empty(server.Requests);
+	}
+
+	// The first wait counts against the timeout and never passes it
+	[Fact]
+	public async Task Await_AFirstWaitLongerThanTheTimeout_IsCutToIt()
+	{
+		using LoopbackServer server = new(static (_, _) => LoopbackServer.Response("200 OK", """{"status":"Succeeded"}"""));
+		TimeSpan waited = default;
+
+		_ = await AwaitAsync(
+			server,
+			Input(server) with { AzureAsyncOperation = Url(server), RetryAfterSeconds = 86400, Timeout = TimeSpan.FromSeconds(30) },
+			(start, end) => waited = end - start);
+
+		Assert.True(waited < TimeSpan.FromMinutes(1), waited.ToString());
+	}
+
+	[Theory]
+	[InlineData(0, 10)]
+	[InlineData(10, 30)]
+	[InlineData(30, 30)]
+	[InlineData(3600, 30)]
+	public void Plan_TheFirstWait_LeavesTheRestOfTheTimeout(int retryAfter, int timeout)
+	{
+		(TimeSpan wait, PollOptions options) = AwaitAzureOperationWorkflow.Plan(
+			new AwaitAzureOperationInput { ConnectionName = "crm", RetryAfterSeconds = retryAfter, Timeout = TimeSpan.FromSeconds(timeout) });
+
+		Assert.True(wait + options.Timeout <= TimeSpan.FromSeconds(timeout), $"{wait} + {options.Timeout}");
+		Assert.True(options.Timeout >= TimeSpan.FromSeconds(1));
+		Assert.Equal(TimeSpan.FromSeconds(Math.Min(retryAfter, timeout - 1)), wait);
+	}
+
+	[Theory]
+	[InlineData(1, 100000, 1000, 1000)]
+	[InlineData(0, 1000, 1000, 1000)]
+	[InlineData(-5000, 7, 1000, 7)]
+	[InlineData(5000, 7, 5000, 7)]
+	public void Plan_TheIntervalAndTheAttempts_AreBounded(int intervalMilliseconds, int attempts, int expectedMilliseconds, int expectedAttempts)
+	{
+		(_, PollOptions options) = AwaitAzureOperationWorkflow.Plan(new AwaitAzureOperationInput
+		{
+			ConnectionName = "crm",
+			Interval = TimeSpan.FromMilliseconds(intervalMilliseconds),
+			MaxInterval = TimeSpan.Zero,
+			MaxAttempts = attempts,
+		});
+
+		Assert.Equal(TimeSpan.FromMilliseconds(expectedMilliseconds), options.Interval);
+		Assert.Equal(options.Interval, options.MaxInterval);
+		Assert.Equal(expectedAttempts, options.MaxAttempts);
+	}
+
+	[Fact]
 	public async Task TheStepsOfTheLibrary_AreMarked()
 	{
 		IReadOnlyList<string> violations = await StepMarkRules.FindAsync(
@@ -200,7 +275,7 @@ public sealed class AzureOperationTests
 	}
 
 	private static async Task<(WorkflowSnapshot State, (DateTimeOffset Start, DateTimeOffset End) Times)> RunAsync(
-		LoopbackServer server, AwaitAzureOperationInput input, string? allowed = "Connections/*", RecordingProvider? logs = null)
+		LoopbackServer server, AwaitAzureOperationInput input, string? allowed = "Connections/*", RecordingProvider? logs = null, string? prefix = "subscriptions")
 	{
 		Dictionary<string, string?> settings = new()
 		{
@@ -210,6 +285,11 @@ public sealed class AzureOperationTests
 			["Connections:crm:Auth:Kind"] = "Bearer",
 			["Connections:crm:Auth:Token"] = SECRET,
 		};
+		if (prefix is not null)
+		{
+			settings["Connections:crm:Limits:AllowedPathPrefixes:0"] = prefix;
+		}
+
 		if (allowed is not null)
 		{
 			settings["Connections:crm:AllowedSteps:0"] = allowed;

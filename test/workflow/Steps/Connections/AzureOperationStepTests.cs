@@ -89,7 +89,7 @@ public sealed class AzureOperationStepTests
 		using LoopbackServer server = new((_, _) => LoopbackServer.Response("200 OK", body));
 		await using ServiceProvider services = Services(server);
 
-		AzureOperationState state = await ReadAsync(services, server, fromLocation: true);
+		AzureOperationState state = await ReadAsync(services, server, fromLocation: true, includeBody: true);
 
 		Assert.True(state.Truncated);
 		Assert.Equal(kept, state.Body!.Length);
@@ -112,6 +112,64 @@ public sealed class AzureOperationStepTests
 
 		Assert.Equal("InProgress", state.Status);
 		Assert.Equal(seconds, (int?)state.RetryAfter?.TotalSeconds);
+	}
+
+	// The path prefixes of the connection are what keeps the step from reading anything the identity can
+	[Theory]
+	[InlineData(null)]
+	[InlineData("/")]
+	public async Task Get_AConnectionThatLimitsNoPath_IsRefusedWithoutARequest(string? prefix)
+	{
+		using LoopbackServer server = new(static (_, _) => LoopbackServer.Response("200 OK", """{"status":"Succeeded"}"""));
+		await using ServiceProvider services = Services(
+			server, more: ("Connections:crm:Limits:AllowedPathPrefixes:0", prefix));
+
+		StepFailureException exception = await Assert.ThrowsAsync<StepFailureException>(() => ReadAsync(services, server));
+
+		Assert.True(exception.FailureDetails!.IsNonRetriable);
+		Assert.Contains("AllowedPathPrefixes", exception.Message, StringComparison.Ordinal);
+		Assert.Empty(server.Requests);
+	}
+
+	// A result of an operation can hold keys, and everything a step returns or fails with is kept in the history
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task Get_TheBody_IsReturnedOnlyWhenAskedFor(bool includeBody)
+	{
+		const string BODY = """{"status":"Succeeded","properties":{"primaryKey":"a-key"}}""";
+		using LoopbackServer server = new(static (_, _) => LoopbackServer.Response("200 OK", BODY));
+		await using ServiceProvider services = Services(server);
+
+		AzureOperationState state = await ReadAsync(services, server, includeBody: includeBody);
+
+		Assert.Equal(includeBody ? BODY : null, state.Body);
+		Assert.False(state.Truncated);
+	}
+
+	[Theory]
+	[InlineData("200 OK")]
+	[InlineData("404 Not Found")]
+	public async Task Get_AnAnswerWithoutAState_DoesNotQuoteItsBody(string status)
+	{
+		using LoopbackServer server = new((_, _) => LoopbackServer.Response(status, """{"primaryKey":"a-key"}"""));
+		await using ServiceProvider services = Services(server);
+
+		StepFailureException exception = await Assert.ThrowsAsync<StepFailureException>(() => ReadAsync(services, server));
+
+		Assert.DoesNotContain("a-key", exception.Message, StringComparison.Ordinal);
+	}
+
+	// A date less than a second ahead would otherwise ask for a wait that is shorter than the shortest one
+	[Fact]
+	public async Task Get_ARetryAfterBelowASecond_IsRaisedToOne()
+	{
+		using LoopbackServer server = new(static (_, _) => LoopbackServer.Response("202 Accepted", "", "Retry-After: Wed, 01 Jan 2031 00:00:01 GMT"));
+		await using ServiceProvider services = Services(server, clock: new FixedClock(new DateTimeOffset(2031, 1, 1, 0, 0, 0, 500, TimeSpan.Zero)));
+
+		AzureOperationState state = await ReadAsync(services, server, fromLocation: true);
+
+		Assert.Equal(TimeSpan.FromSeconds(1), state.RetryAfter);
 	}
 
 	[Fact]
@@ -164,13 +222,13 @@ public sealed class AzureOperationStepTests
 		Assert.StartsWith("GET /api/operations/1 ", Assert.Single(server.Requests), StringComparison.Ordinal);
 	}
 
-	private static Task<AzureOperationState> ReadAsync(ServiceProvider services, LoopbackServer server, bool fromLocation = false) =>
+	private static Task<AzureOperationState> ReadAsync(ServiceProvider services, LoopbackServer server, bool fromLocation = false, bool includeBody = false) =>
 		services.GetRequiredService<IAzureOperationSteps>().GetAzureOperationV1Async(
-			new GetAzureOperationRequest { ConnectionName = "crm", OperationUrl = server.Address.AbsoluteUri + "operations/1", FromLocation = fromLocation },
+			new GetAzureOperationRequest { ConnectionName = "crm", OperationUrl = server.Address.AbsoluteUri + "operations/1", FromLocation = fromLocation, IncludeBody = includeBody },
 			context: null,
 			Ct);
 
-	private static ServiceProvider Services(LoopbackServer server, string? baseAddress = null, (string Key, string Value)? more = null)
+	private static ServiceProvider Services(LoopbackServer server, string? baseAddress = null, (string Key, string? Value)? more = null, TimeProvider? clock = null)
 	{
 		Dictionary<string, string?> settings = new()
 		{
@@ -179,6 +237,7 @@ public sealed class AzureOperationStepTests
 			["Connections:crm:Network:AllowLoopback"] = "true",
 			["Connections:crm:Retry:MaxRetries"] = "0",
 			["Connections:crm:AllowedSteps:0"] = "Connections/GetAzureOperation",
+			["Connections:crm:Limits:AllowedPathPrefixes:0"] = "operations",
 		};
 		if (more is { } added)
 		{
@@ -188,12 +247,17 @@ public sealed class AzureOperationStepTests
 		IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
 		ServiceCollection services = new();
 		_ = services.AddConnections(configuration);
-		_ = services.AddSingleton(TimeProvider.System);
+		_ = services.AddSingleton(clock ?? TimeProvider.System);
 		_ = services.AddSingleton<IAzureOperationSteps>(static provider => new AzureOperationSteps(
 			provider.GetRequiredService<IConnectionSource>(),
 			provider.GetRequiredService<IConnectionHttpClientProvider>(),
 			provider.GetRequiredService<IConnectionRedactor>(),
 			provider.GetRequiredService<TimeProvider>()));
 		return services.BuildServiceProvider();
+	}
+
+	private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+	{
+		public override DateTimeOffset GetUtcNow() => now;
 	}
 }

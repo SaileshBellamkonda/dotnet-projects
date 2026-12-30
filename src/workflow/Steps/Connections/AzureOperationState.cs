@@ -14,7 +14,7 @@ public sealed record AzureOperationState : BaseResult
 	/// <summary>Gets the code and message of the error of a failed operation, or <see langword="null"/>.</summary>
 	public string? Error { get; init; }
 
-	/// <summary>Gets the body of the answer of a finished operation, or <see langword="null"/>.</summary>
+	/// <summary>Gets the body of the answer of a finished operation, or <see langword="null"/>, also when it was not asked for.</summary>
 	public string? Body { get; init; }
 
 	/// <summary>Gets a value indicating whether <see cref="Body"/> was cut.</summary>

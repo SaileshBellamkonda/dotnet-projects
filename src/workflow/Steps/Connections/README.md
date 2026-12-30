@@ -26,7 +26,8 @@ services.AddWorkflowWorker(builder => builder.AddAzureOperationSteps().AddAzureO
 
 The workflow `Connections/AwaitAzureOperation` waits on durable timers for a long running Azure Resource Manager
 operation, from the `Azure-AsyncOperation` or `Location` header of the answer that started it. The connection has to
-list `Connections/GetAzureOperation` in `AllowedSteps`. The
+list `Connections/GetAzureOperation` in `AllowedSteps` and set `Limits:AllowedPathPrefixes`. The body of the last
+answer is returned, and so kept in history, only with `IncludeBody`. The
 [cloud sign-in guide](https://saileshbellamkonda.github.io/dotnet-projects/workflow/cloud-sign-in.html) describes it.
 
 ## Install

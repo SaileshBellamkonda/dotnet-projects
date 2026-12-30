@@ -9,12 +9,17 @@ namespace GoldBull.Workflow.Steps.Connections.Internal;
 
 /// <summary>Waits on durable timers until a long running Azure operation has ended.</summary>
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The workflow dispatcher creates it.")]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores come from the repository's UPPER_SNAKE_CASE rule for constant fields.")]
 [Workflow(Name = "Connections/AwaitAzureOperation", Version = "V1", Label = "Wait for an Azure operation",
 	Description = "Waits until a long running Azure Resource Manager operation has ended.", ConnectionsMarked = true)]
 internal sealed class AwaitAzureOperationWorkflow : WorkflowBase<AwaitAzureOperationInput, AwaitAzureOperationResult>
 {
 	private static readonly TimeSpan _interval = TimeSpan.FromSeconds(10);
 	private static readonly TimeSpan _maxInterval = TimeSpan.FromMinutes(1);
+
+	// Bounds on what a caller may ask for: each read is a call to the service and an entry in the history
+	private static readonly TimeSpan _shortestInterval = TimeSpan.FromSeconds(1);
+	private const int MOST_ATTEMPTS = 1000;
 
 	/// <inheritdoc />
 	protected override async Task<AwaitAzureOperationResult> ExecuteAsync(WorkflowRunContext context, AwaitAzureOperationInput input)
@@ -26,26 +31,16 @@ internal sealed class AwaitAzureOperationWorkflow : WorkflowBase<AwaitAzureOpera
 			throw new ArgumentException("Give AzureAsyncOperation or Location, the header of the answer that started the operation.", nameof(input));
 		}
 
-		GetAzureOperationRequest request = new() { ConnectionName = input.ConnectionName, OperationUrl = address, FromLocation = fromLocation };
+		GetAzureOperationRequest request = new() { ConnectionName = input.ConnectionName, OperationUrl = address, FromLocation = fromLocation, IncludeBody = input.IncludeBody };
 		IAzureOperationSteps steps = context.CreateClient<IAzureOperationSteps>(new StepCallOptions
 		{
 			Retry = new StepRetryPolicy(TimeSpan.FromSeconds(5), maxAttempts: 4) { BackoffCoefficient = 2 },
 		});
 
-		TimeSpan interval = input.Interval ?? _interval;
-		TimeSpan cap = input.MaxInterval ?? _maxInterval;
-		PollOptions options = new()
+		(TimeSpan firstWait, PollOptions options) = Plan(input);
+		if (firstWait > TimeSpan.Zero)
 		{
-			Interval = interval,
-			MaxInterval = cap < interval ? interval : cap,
-			Backoff = 1.5,
-			Timeout = input.Timeout ?? TimeSpan.FromHours(1),
-			MaxAttempts = input.MaxAttempts ?? new PollOptions().MaxAttempts,
-		};
-
-		if (input.RetryAfterSeconds is > 0 and int seconds)
-		{
-			_ = await context.CreateTimer(context.CurrentUtcDateTime.AddSeconds(seconds), true).ConfigureAwait(true);
+			_ = await context.CreateTimer(context.CurrentUtcDateTime + firstWait, true).ConfigureAwait(true);
 		}
 
 		// The query of an operation address can carry a signature, so the failure of a wait names the path only
@@ -58,5 +53,30 @@ internal sealed class AwaitAzureOperationWorkflow : WorkflowBase<AwaitAzureOpera
 			static read => read.RetryAfter).ConfigureAwait(true);
 
 		return new AwaitAzureOperationResult { Status = state.Status, Error = state.Error, Body = state.Body, Truncated = state.Truncated };
+	}
+
+	/// <summary>Turns the input into the wait before the first read and the options of the reads that follow, within their bounds.</summary>
+	/// <param name="input">The input of the workflow.</param>
+	/// <returns>The first wait, at least a second short of the timeout, and the options with what is left of it.</returns>
+	internal static (TimeSpan FirstWait, PollOptions Options) Plan(AwaitAzureOperationInput input)
+	{
+		TimeSpan interval = input.Interval ?? _interval;
+		interval = interval < _shortestInterval ? _shortestInterval : interval;
+		TimeSpan cap = input.MaxInterval ?? _maxInterval;
+		TimeSpan timeout = input.Timeout ?? TimeSpan.FromHours(1);
+
+		TimeSpan asked = TimeSpan.FromSeconds(Math.Max(input.RetryAfterSeconds ?? 0, 0));
+		TimeSpan room = timeout > _shortestInterval ? timeout - _shortestInterval : TimeSpan.Zero;
+		TimeSpan firstWait = asked < room ? asked : room;
+
+		PollOptions options = new()
+		{
+			Interval = interval,
+			MaxInterval = cap < interval ? interval : cap,
+			Backoff = 1.5,
+			Timeout = timeout - firstWait,
+			MaxAttempts = Math.Min(input.MaxAttempts ?? new PollOptions().MaxAttempts, MOST_ATTEMPTS),
+		};
+		return (firstWait, options);
 	}
 }
