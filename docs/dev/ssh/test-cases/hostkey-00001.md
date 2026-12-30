@@ -130,3 +130,11 @@ Some cases have pages of their own, and their numbers here stay unused: 001 to 0
 - Preconditions: Default registration.
 - Input: Moduli of 2047, 2048, 16384 and 16385 bits, as host key blobs.
 - Expected: 2047 and 16385 are refused, checked from the blob before any RSA operation; 2048 and 16384 are accepted.
+
+## TC-HOSTKEY-024 Padded ECDSA signature integers
+
+- Clause: ALG-33 (RFC 5656 section 3.1.1); TRN-G27 (RFC 4251 section 5)
+- Preconditions: A valid key.
+- Input: A correct signature whose `r`, `s` or both carry redundant leading zero bytes; then padded zero, negative,
+  oversized and trailing forms.
+- Expected: The padded correct signatures verify. The other forms are refused.

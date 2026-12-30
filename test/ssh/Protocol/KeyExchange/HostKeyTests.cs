@@ -283,7 +283,6 @@ public sealed partial class HostKeyTests
 	[InlineData("trailing inside")]
 	[InlineData("trailing after")]
 	[InlineData("curve")]
-	[InlineData("redundant zero")]
 	[InlineData("missing s")]
 	[InlineData("other name")]
 	[InlineData("empty")]
@@ -325,7 +324,6 @@ public sealed partial class HostKeyTests
 		};
 		byte[] inner = kind switch
 		{
-			"redundant zero" => new PeerDataWriter().WriteString((byte[])[0, 0, .. r.ToByteArray(isUnsigned: true, isBigEndian: true)]).WriteMpint(s).ToArray(),
 			"missing s" => new PeerDataWriter().WriteMpint(r).ToArray(),
 			"trailing inside" => [.. new PeerDataWriter().WriteMpint(r).WriteMpint(s).ToArray(), 0],
 			_ => new PeerDataWriter().WriteMpint(r).WriteMpint(s).ToArray(),

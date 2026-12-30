@@ -3,7 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Numerics;
 using System.Security.Cryptography;
 
 using GoldBull.Ssh.Protocol.Keys;
@@ -12,7 +11,16 @@ using GoldBull.Ssh.Protocol.Packets;
 namespace GoldBull.Ssh.Protocol.Algorithms;
 
 /// <summary>The ECDSA signature algorithms on the NIST curves.</summary>
-/// <remarks>Specification: RFC 5656 section 3.1.</remarks>
+/// <remarks>
+/// <para>
+/// Specification: RFC 5656 section 3.1.
+/// </para>
+/// <para>
+/// Verification accepts redundant leading zero bytes on <c>r</c> and <c>s</c>, which RFC 4251 section 5 forbids a
+/// writer to send, because a peer that pads them would be rejected although its signature is correct. No other mpint
+/// is read this way.
+/// </para>
+/// </remarks>
 public sealed class SshEcdsaAlgorithm : ISshPublicKeyAlgorithm
 {
 	private readonly SshNistCurve _curve;
@@ -60,8 +68,8 @@ public sealed class SshEcdsaAlgorithm : ISshPublicKeyAlgorithm
 			}
 
 			SshDataReader values = new(reader.ReadString());
-			BigInteger r = values.ReadMpint();
-			BigInteger s = values.ReadMpint();
+			ReadOnlySpan<byte> r = values.ReadString();
+			ReadOnlySpan<byte> s = values.ReadString();
 			int length = _curve.FieldLength;
 			Span<byte> fixedForm = stackalloc byte[2 * length];
 
@@ -81,23 +89,25 @@ public sealed class SshEcdsaAlgorithm : ISshPublicKeyAlgorithm
 		}
 	}
 
-	// A positive integer at the fixed width .NET takes.
-	private static bool TryWrite(BigInteger value, Span<byte> destination)
+	// A positive mpint at the fixed width .NET takes. Gap TRN-G27: redundant leading zero bytes are skipped here.
+	private static bool TryWrite(ReadOnlySpan<byte> mpint, Span<byte> destination)
 	{
-		if (value.Sign <= 0)
+		// A set top bit is a negative number.
+		if (mpint.IsEmpty || (mpint[0] & 0x80) != 0)
 		{
 			return false;
 		}
 
-		int count = value.GetByteCount(isUnsigned: true);
+		ReadOnlySpan<byte> value = mpint.TrimStart((byte)0);
 
-		if (count > destination.Length)
+		if (value.IsEmpty || value.Length > destination.Length)
 		{
 			return false;
 		}
 
 		destination.Clear();
+		value.CopyTo(destination[^value.Length..]);
 
-		return value.TryWriteBytes(destination[^count..], out _, isUnsigned: true, isBigEndian: true);
+		return true;
 	}
 }

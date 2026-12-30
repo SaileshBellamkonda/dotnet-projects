@@ -348,7 +348,7 @@ Each gap is a silent or ambiguous clause. The chosen reading is ours and binds t
 | TRN-G24 | draft-ietf-sshm-strict-kex-03 section 3.2 | No reason code for a strict violation. | PROTOCOL_ERROR. |
 | TRN-G25 | draft-ietf-sshm-strict-kex-03 section 3.2 | Methods the draft does not list. | Permit exactly the messages the method declares. |
 | TRN-G26 | RFC 8308 section 3.2 | "A reasonable number" of messages has no bound, and the message need not come first. | Our client sends it as its next packet, which is stricter than the source; our server accepts it later. |
-| TRN-G27 | RFC 4251 section 5 | TRN-7 forbids unneeded mpint bytes and says nothing to a reader that meets them. | Reject them. |
+| TRN-G27 | RFC 4251 section 5 | TRN-7 forbids unneeded mpint bytes and says nothing to a reader that meets them. | Reject them, except redundant leading 0x00 bytes on `r` and `s` of an ECDSA signature being verified, which are skipped: peers send them with a correct signature. |
 | TRN-G28 | RFC 4253 section 4.2 | Whether the line cap of TRN-G1 counts CR LF. | It does. |
 | TRN-G29 | RFC 4253 section 6.1 | What the maximum of TRN-G5 counts, and the reason code over it. | The whole packet with its MAC or tag; PROTOCOL_ERROR, or MAC_ERROR when the length is known only after decrypting (TRN-G6). |
 | TRN-G30 | RFC 4253 sections 7.1 and 11.1 | No reason code is named for no common algorithm, an indicator name chosen as the method, or mismatched AEAD_AES choices. | KEY_EXCHANGE_FAILED. |
