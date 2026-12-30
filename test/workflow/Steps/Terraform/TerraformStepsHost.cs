@@ -116,11 +116,14 @@ internal sealed class TerraformStepsHost : IDisposable
 	public static Dictionary<string, JsonElement> Arguments(params (string Name, object? Value)[] values)
 		=> values.ToDictionary(static value => value.Name, static value => JsonSerializer.SerializeToElement(value.Value), StringComparer.Ordinal);
 
-	public Task<TerraformPlanResultV1> PlanAsync(TerraformPlanRequestV1? request = null)
-		=> Steps.PlanV1Async(request ?? new TerraformPlanRequestV1("network"), TestContext.Current.CancellationToken);
+	/// <summary>The context the engine would supply for a step of the instance.</summary>
+	public static StepRunContext Instance(string id) => new() { Instance = new WorkflowInstanceId { InstanceId = id, ExecutionId = Guid.NewGuid().ToString("N") } };
 
-	public Task<TerraformApplyResultV1> ApplyAsync(TerraformPlanResultV1 plan, string workspace = "network")
-		=> Steps.ApplyV1Async(new TerraformApplyRequestV1(workspace, plan.PlanId, plan.PlanSha256), TestContext.Current.CancellationToken);
+	public Task<TerraformPlanResultV1> PlanAsync(TerraformPlanRequestV1? request = null, StepRunContext? context = null)
+		=> Steps.PlanV1Async(request ?? new TerraformPlanRequestV1("network"), context, TestContext.Current.CancellationToken);
+
+	public Task<TerraformApplyResultV1> ApplyAsync(TerraformPlanResultV1 plan, string workspace = "network", StepRunContext? context = null)
+		=> Steps.ApplyV1Async(new TerraformApplyRequestV1(workspace, plan.PlanId, plan.PlanSha256), context, TestContext.Current.CancellationToken);
 
 	public Task<TerraformOutputResultV1> OutputAsync()
 		=> Steps.OutputV1Async(new TerraformOutputRequestV1("network"), TestContext.Current.CancellationToken);

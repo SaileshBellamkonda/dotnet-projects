@@ -20,17 +20,29 @@ internal static partial class TerraformPlanStore
 	private const UnixFileMode OTHERS = UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
 		| UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute;
 
-	/// <summary>Gets the name of a plan file without its extension. It holds the workspace, so that a plan of one cannot be applied in another.</summary>
+	/// <summary>
+	/// Gets the name of a plan file without its extension. It holds a hash of what the plan was made for, so that a call for anything else does not
+	/// find it, also where registrations share the folder.
+	/// </summary>
 	/// <param name="directory">The plan folder.</param>
-	/// <param name="workspace">The name of the workspace.</param>
 	/// <param name="id">The identifier of the plan.</param>
+	/// <param name="madeFor">The options name, the workspace, its resolved directory and the workflow instance.</param>
 	/// <returns>The path.</returns>
-	public static string PathOf(string directory, string workspace, string id)
-		=> Path.Join(Path.GetFullPath(directory), $"{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(workspace)).AsSpan(0, 8))}.{id}");
+	public static string PathOf(string directory, string id, params ReadOnlySpan<string> madeFor)
+	{
+		StringBuilder binding = new();
+		foreach (string part in madeFor)
+		{
+			// With its length, so that no two lists give the same text
+			_ = binding.Append(part.Length).Append(':').Append(part);
+		}
 
-	/// <summary>Creates the folder for the account of the worker only, or refuses one that others can reach.</summary>
+		return Path.Join(Path.GetFullPath(directory), $"{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(binding.ToString())))}.{id}");
+	}
+
+	/// <summary>Creates the folder for the account of the worker only, or refuses one that others can reach or that another account owns.</summary>
 	/// <param name="directory">The plan folder.</param>
-	/// <exception cref="InvalidOperationException">Others can read or write the folder.</exception>
+	/// <exception cref="InvalidOperationException">Others can read or write the folder, or it belongs to another account.</exception>
 	public static void EnsurePrivate(string directory)
 	{
 		if (OperatingSystem.IsWindows())
@@ -43,6 +55,16 @@ internal static partial class TerraformPlanStore
 		if ((folder.UnixFileMode & OTHERS) != 0)
 		{
 			throw new InvalidOperationException("The PlanDirectory can be reached by other accounts: remove their rights (chmod 700).");
+		}
+
+		try
+		{
+			// There is no call that names the owner, but only the owner, or root, may set the mode, here to what it is
+			File.SetUnixFileMode(folder.FullName, folder.UnixFileMode);
+		}
+		catch (UnauthorizedAccessException)
+		{
+			throw new InvalidOperationException("The PlanDirectory belongs to another account.");
 		}
 	}
 
@@ -107,6 +129,6 @@ internal static partial class TerraformPlanStore
 		folder.SetAccessControl(security);
 	}
 
-	[GeneratedRegex(@"^[0-9a-f]{16}\.[0-9a-f]{32}\.(tfplan(\.applying)?|tfvars\.json)\z", RegexOptions.CultureInvariant)]
+	[GeneratedRegex(@"^[0-9a-f]{64}\.[0-9a-f]{32}\.(tfplan(\.applying)?|tfvars\.json)\z", RegexOptions.CultureInvariant)]
 	private static partial Regex OwnFile();
 }

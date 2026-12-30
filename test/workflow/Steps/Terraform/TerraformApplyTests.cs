@@ -143,9 +143,88 @@ public sealed class TerraformApplyTests
 		};
 
 		_ = await Assert.ThrowsAnyAsync<OperationCanceledException>(
-			() => host.Steps.ApplyV1Async(new TerraformApplyRequestV1("network", plan.PlanId, plan.PlanSha256), cancel.Token));
+			() => host.Steps.ApplyV1Async(new TerraformApplyRequestV1("network", plan.PlanId, plan.PlanSha256), context: null, cancel.Token));
 
 		Assert.Empty(host.PlanFiles());
+		// The program may have been killed, and the cancellation alone does not say so
+		Assert.Contains("state may be locked", string.Join('\n', host.Log.Entries), StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData(true, null)]
+	[InlineData(false, "prod")]
+	public async Task Apply_OfAPlanOfAnotherRegistrationThatSharesThePlanDirectory_IsRefused(bool otherDirectory, string? key)
+	{
+		using TerraformStepsHost dev = new(static (options, _) => options.AllowApply = false);
+		using TerraformStepsHost prod = new(
+			(options, _) =>
+			{
+				options.PlanDirectory = dev.Plans;
+				if (!otherDirectory)
+				{
+					options.WorkspaceRoot = dev.Root;
+				}
+			},
+			serviceKey: key);
+		TerraformPlanResultV1 plan = await dev.PlanAsync();
+
+		Assert.Contains("no saved plan", await RefusedApplyAsync(prod, plan), StringComparison.Ordinal);
+		Assert.Single(dev.PlanFiles());
+	}
+
+	[Fact]
+	public async Task Apply_OfAPlanOfAnotherWorkflowInstance_IsRefused()
+	{
+		using TerraformStepsHost host = new();
+		TerraformPlanResultV1 plan = await host.PlanAsync(context: TerraformStepsHost.Instance("order-1"));
+
+		foreach (StepRunContext? other in (StepRunContext?[])[TerraformStepsHost.Instance("order-2"), null])
+		{
+			StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => host.ApplyAsync(plan, context: other));
+			Assert.Contains("no saved plan", failure.Message, StringComparison.Ordinal);
+		}
+
+		// The execution can be another one, as after the workflow continued as new
+		_ = await host.ApplyAsync(plan, context: TerraformStepsHost.Instance("order-1"));
+	}
+
+	[Fact]
+	public async Task Apply_KeepsItsPlanFileWhileItRuns_HoweverOldThePlanIs()
+	{
+		MovedClock clock = new();
+		using TerraformStepsHost host = new(clock: clock);
+		TerraformPlanResultV1 plan = await host.PlanAsync();
+		TerraformStepOptions options = host.Services.GetRequiredService<IOptionsMonitor<TerraformStepOptions>>().CurrentValue;
+		string[] during = [];
+		host.Running = (request, _) =>
+		{
+			if (request.Arguments[0] == "apply")
+			{
+				clock.Offset = TimeSpan.FromHours(25);
+				TerraformPlanStore.RemoveExpired(options, clock);
+				during = host.PlanFiles();
+			}
+
+			return Task.CompletedTask;
+		};
+		clock.Offset = TimeSpan.FromHours(23);
+
+		_ = await host.ApplyAsync(plan);
+
+		Assert.Single(during);
+	}
+
+	[Fact]
+	public async Task Apply_ThatIsRefused_DoesNotRenewTheRetention()
+	{
+		MovedClock clock = new();
+		using TerraformStepsHost host = new(clock: clock);
+		TerraformPlanResultV1 plan = await host.PlanAsync();
+		clock.Offset = TimeSpan.FromHours(23);
+		_ = await RefusedApplyAsync(host, plan with { PlanSha256 = new string('0', 64) });
+		clock.Offset = TimeSpan.FromHours(25);
+
+		Assert.Contains("PlanRetention", await RefusedApplyAsync(host, plan), StringComparison.Ordinal);
 	}
 
 	[Fact]

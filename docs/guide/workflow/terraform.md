@@ -16,7 +16,8 @@
   is up to you.
 - Every variable a request passes is kept in the workflow history and is visible there. Pass secrets as secret variables
   of the workspace.
-- Plan and apply need the same worker, or a `PlanDirectory` that the workers share.
+- Plan and apply need the same worker, or a `PlanDirectory` that the workers share. A shared folder must be at the same
+  path, and the configuration directories too.
 - No step retries on its own. Do not add a retry to `Apply`: a plan that an apply started with is deleted, and the state
   may have changed.
 
@@ -74,7 +75,11 @@ The program gets the variables named in `InheritedEnvironment`, `TF_IN_AUTOMATIO
 A provider that reads credentials from the environment needs their names in the list.
 
 The `PlanDirectory` is created for the account of the worker only. On Unix, a folder that already exists and that other
-accounts can reach is refused.
+accounts can reach, or that another account owns, is refused. A worker that runs as `root` passes the owner check for
+any folder, and Windows has no owner check: the folder's access list is replaced, so give the worker a folder of its own.
+
+Give registrations that share a `PlanDirectory` different keys. Two hosts that use the same key, workspace and paths are
+taken for the same one, whatever their `AllowApply` says: give each environment a `PlanDirectory` of its own.
 
 ## 4. Plan, approve, apply
 
@@ -103,7 +108,9 @@ identifier and the SHA-256 of the file. No value of a resource is returned. A re
 destroyed resource.
 
 `Apply` takes the identifier and the hash. It refuses a plan that is missing, older than `PlanRetention`, saved for
-another workspace or whose hash differs, and it applies each plan once. While `AllowDestroy` is `false` it reads the
+another workspace, registration or workflow instance, or whose hash differs, and it applies each plan once. So `Plan` and
+`Apply` belong in one workflow: a sub-workflow is another instance. A later run that reuses the instance id counts as the
+same instance, so take `PlanId` and `PlanSha256` from the `Plan` step of the run, not from its input. While `AllowDestroy` is `false` it reads the
 saved plan itself and refuses one that removes anything.
 
 The result of `Apply` is the end of what the program wrote. `Output` returns the outputs that are not marked as
@@ -118,7 +125,8 @@ see why a command failed, run it in the configuration directory on the worker.
 ## 5. Stopping
 
 An `Apply` that passes `Timeout`, or that is cancelled, is asked to stop and killed after `ApplyStopGracePeriod`. A
-killed apply can leave the state locked and incomplete, and the failure says so.
+killed apply can leave the state locked and incomplete. After a timeout the failure says so. A cancelled apply reports the
+cancellation only, and the worker logs a warning that the state may be locked: check the state before you plan again.
 
 Set the shutdown timeout of the host above `ApplyStopGracePeriod`, or a shutdown ends the worker while the program still
 stops:

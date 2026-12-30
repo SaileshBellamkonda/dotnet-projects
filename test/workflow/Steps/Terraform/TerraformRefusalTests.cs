@@ -30,8 +30,8 @@ public sealed class TerraformRefusalTests
 		using TerraformStepsHost host = new();
 		CancellationToken token = TestContext.Current.CancellationToken;
 
-		_ = await RefusedAsync(host, () => host.Steps.PlanV1Async(new TerraformPlanRequestV1(workspace), token));
-		_ = await RefusedAsync(host, () => host.Steps.ApplyV1Async(new TerraformApplyRequestV1(workspace, ID, HASH), token));
+		_ = await RefusedAsync(host, () => host.Steps.PlanV1Async(new TerraformPlanRequestV1(workspace), context: null, token));
+		_ = await RefusedAsync(host, () => host.Steps.ApplyV1Async(new TerraformApplyRequestV1(workspace, ID, HASH), context: null, token));
 		_ = await RefusedAsync(host, () => host.Steps.OutputV1Async(new TerraformOutputRequestV1(workspace), token));
 	}
 
@@ -118,7 +118,7 @@ public sealed class TerraformRefusalTests
 
 		Assert.Contains(
 			"AllowApply",
-			await RefusedAsync(host, () => host.Steps.ApplyV1Async(new TerraformApplyRequestV1("network", ID, HASH), TestContext.Current.CancellationToken)),
+			await RefusedAsync(host, () => host.Steps.ApplyV1Async(new TerraformApplyRequestV1("network", ID, HASH), context: null, TestContext.Current.CancellationToken)),
 			StringComparison.Ordinal);
 	}
 
@@ -135,7 +135,7 @@ public sealed class TerraformRefusalTests
 	{
 		using TerraformStepsHost host = new();
 
-		_ = await RefusedAsync(host, () => host.Steps.ApplyV1Async(new TerraformApplyRequestV1("network", id, hash), TestContext.Current.CancellationToken));
+		_ = await RefusedAsync(host, () => host.Steps.ApplyV1Async(new TerraformApplyRequestV1("network", id, hash), context: null, TestContext.Current.CancellationToken));
 	}
 
 	[Fact]
@@ -145,7 +145,7 @@ public sealed class TerraformRefusalTests
 
 		Assert.Contains(
 			"no saved plan",
-			await RefusedAsync(host, () => host.Steps.ApplyV1Async(new TerraformApplyRequestV1("network", ID, HASH), TestContext.Current.CancellationToken)),
+			await RefusedAsync(host, () => host.Steps.ApplyV1Async(new TerraformApplyRequestV1("network", ID, HASH), context: null, TestContext.Current.CancellationToken)),
 			StringComparison.Ordinal);
 	}
 
@@ -155,6 +155,24 @@ public sealed class TerraformRefusalTests
 		using TerraformStepsHost host = new(static (options, _) => options.Workspaces["network"].SecretVariables["api_token"] = "secret:config:Tokens:Missing");
 
 		_ = await RefusedAsync(host, () => host.PlanAsync());
+	}
+
+	[Fact]
+	public async Task APlanDirectoryOfAnotherAccount_IsRefused()
+	{
+		// The home of root is there on Linux, is closed to others and belongs to another account than a test run
+		const string FOREIGN = "/root";
+		Assert.SkipWhen(!OperatingSystem.IsLinux() || Environment.IsPrivilegedProcess, "Needs a folder of another account.");
+		if (!OperatingSystem.IsLinux())
+		{
+			return;
+		}
+
+		Assert.SkipWhen(!Directory.Exists(FOREIGN) || File.GetUnixFileMode(FOREIGN) != (UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute),
+			"The folder of root has another mode here.");
+		using TerraformStepsHost host = new(static (options, _) => options.PlanDirectory = FOREIGN);
+
+		Assert.Contains("PlanDirectory", await RefusedAsync(host, () => host.PlanAsync()), StringComparison.Ordinal);
 	}
 
 	[Fact]

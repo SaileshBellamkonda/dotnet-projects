@@ -21,6 +21,7 @@ public interface ITerraformSteps
 {
 	/// <summary>Plans a workspace and saves the plan.</summary>
 	/// <param name="request">The workspace, its variables and whether to plan a removal of everything.</param>
+	/// <param name="context">The running step, which the engine supplies. A saved plan belongs to its workflow instance.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that stops the program.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the changes and the identifier and hash of the saved plan.</returns>
 	/// <exception cref="StepFailureException">
@@ -29,10 +30,11 @@ public interface ITerraformSteps
 	/// </exception>
 	[Step(Name = "Terraform/Plan", Version = "V1", Label = "Plan a Terraform workspace",
 		Description = "Plans a configured workspace and saves the plan for a later apply.", ConnectionsMarked = true)]
-	Task<TerraformPlanResultV1> PlanV1Async(TerraformPlanRequestV1 request, CancellationToken cancellationToken = default);
+	Task<TerraformPlanResultV1> PlanV1Async(TerraformPlanRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default);
 
 	/// <summary>Applies a saved plan, if its hash is the passed one.</summary>
 	/// <param name="request">The workspace, the plan and the hash that was approved.</param>
+	/// <param name="context">The running step, which the engine supplies. A saved plan belongs to its workflow instance.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that asks the program to stop and ends it after the grace period.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns what the program wrote.</returns>
 	/// <exception cref="StepFailureException">
@@ -41,7 +43,7 @@ public interface ITerraformSteps
 	/// </exception>
 	[Step(Name = "Terraform/Apply", Version = "V1", Label = "Apply a Terraform plan",
 		Description = "Applies exactly the saved plan whose hash is passed in.", ConnectionsMarked = true)]
-	Task<TerraformApplyResultV1> ApplyV1Async(TerraformApplyRequestV1 request, CancellationToken cancellationToken = default);
+	Task<TerraformApplyResultV1> ApplyV1Async(TerraformApplyRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default);
 
 	/// <summary>Reads the outputs of a workspace that are not sensitive.</summary>
 	/// <param name="request">The workspace.</param>

@@ -69,6 +69,7 @@ public static partial class WorkflowStepsTerraformWorkerBuilderExtensions
 			provider.GetRequiredService<IConnectionSecrets>(),
 			provider.GetRequiredService<TerraformProcess>(),
 			provider.GetRequiredService<IOptionsMonitor<TerraformStepOptions>>().Get(optionsName),
+			optionsName,
 			provider.GetService<TimeProvider>() ?? TimeProvider.System,
 			provider.GetService<ILogger<TerraformSteps>>(),
 			provider.GetService<IMeterFactory>()));

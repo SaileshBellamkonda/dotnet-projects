@@ -12,7 +12,7 @@ namespace GoldBull.Workflow.Steps.Terraform.Internal;
 internal sealed partial class TerraformSteps
 {
 	// Everything of the request is checked before a secret is read or a program starts
-	private async Task<TerraformPlanResultV1> PlanAsync(TerraformPlanRequestV1 request, CancellationToken cancellationToken)
+	private async Task<TerraformPlanResultV1> PlanAsync(TerraformPlanRequestV1 request, StepRunContext? context, CancellationToken cancellationToken)
 	{
 		(TerraformWorkspaceOptions workspace, string directory) = FindWorkspace(request.Workspace);
 		string plans = PlanDirectory();
@@ -28,7 +28,7 @@ internal sealed partial class TerraformSteps
 		TerraformPlanStore.RemoveExpired(options, clock);
 
 		string id = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
-		string name = TerraformPlanStore.PathOf(plans, request.Workspace, id);
+		string name = TerraformPlanStore.PathOf(plans, id, optionsName, request.Workspace, directory, InstanceOf(context));
 		string plan = name + ".tfplan";
 		string variables = name + ".tfvars.json";
 		bool saved = false;
@@ -79,7 +79,7 @@ internal sealed partial class TerraformSteps
 		}
 	}
 
-	private async Task<TerraformApplyResultV1> ApplyAsync(TerraformApplyRequestV1 request, CancellationToken cancellationToken)
+	private async Task<TerraformApplyResultV1> ApplyAsync(TerraformApplyRequestV1 request, StepRunContext? context, CancellationToken cancellationToken)
 	{
 		if (!options.AllowApply)
 		{
@@ -100,8 +100,8 @@ internal sealed partial class TerraformSteps
 
 		TerraformRedaction redaction = new((await ReadSecretsAsync(workspace, cancellationToken).ConfigureAwait(false)).Values);
 		TerraformPlanStore.EnsurePrivate(plans);
-		string plan = TerraformPlanStore.PathOf(plans, request.Workspace, request.PlanId) + ".tfplan";
-		string claimed = Claim(plan);
+		string plan = TerraformPlanStore.PathOf(plans, request.PlanId, optionsName, request.Workspace, directory, InstanceOf(context)) + ".tfplan";
+		(string claimed, DateTime saved) = Claim(plan);
 		bool started = false;
 		try
 		{
@@ -133,6 +133,12 @@ internal sealed partial class TerraformSteps
 				started = false;
 				throw;
 			}
+			catch (OperationCanceledException) when (logger is not null)
+			{
+				// The cancellation hides how the program ended
+				LogCancelledApply(logger, request.Workspace);
+				throw;
+			}
 
 			(string output, bool cut) = redaction.ApplyAndCut(
 				Encoding.UTF8.GetString(written.GetBuffer(), 0, (int)written.Length), written.Length >= MAX_TEXT_BYTES, options.MaxOutputLength);
@@ -147,18 +153,21 @@ internal sealed partial class TerraformSteps
 			}
 			else
 			{
-				Release(claimed, plan);
+				Release(claimed, plan, saved);
 			}
 		}
 	}
 
+	// A plan belongs to the workflow instance, not to one execution of it; a step run without the engine has none
+	private static string InstanceOf(StepRunContext? context) => context?.Instance.InstanceId ?? string.Empty;
+
 	// Renaming takes the plan for this call, so that two applies cannot both run it
-	private string Claim(string plan)
+	private (string Path, DateTime Saved) Claim(string plan)
 	{
 		FileInfo file = new(plan);
 		if (!file.Exists)
 		{
-			throw Refuse("There is no saved plan of this identifier for the workspace. It may have been applied or removed, or saved by another worker.");
+			throw Refuse("There is no saved plan of this identifier for this workspace and workflow instance. It may have been applied or removed, or saved by another worker.");
 		}
 
 		if (file.LastWriteTimeUtc < clock.GetUtcNow().UtcDateTime - options.PlanRetention)
@@ -167,6 +176,7 @@ internal sealed partial class TerraformSteps
 			throw Refuse("The saved plan is older than PlanRetention and was removed. Plan again.");
 		}
 
+		DateTime saved = file.LastWriteTimeUtc;
 		string claimed = plan + TerraformPlanStore.CLAIMED;
 		try
 		{
@@ -177,13 +187,17 @@ internal sealed partial class TerraformSteps
 			throw Refuse("The saved plan is being applied.");
 		}
 
-		return claimed;
+		// The retention runs from now, so that no cleanup takes the file while it is used
+		File.SetLastWriteTimeUtc(claimed, clock.GetUtcNow().UtcDateTime);
+		return (claimed, saved);
 	}
 
-	private static void Release(string claimed, string plan)
+	private static void Release(string claimed, string plan, DateTime saved)
 	{
 		try
 		{
+			// A refused call must not make the plan younger
+			File.SetLastWriteTimeUtc(claimed, saved);
 			File.Move(claimed, plan);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

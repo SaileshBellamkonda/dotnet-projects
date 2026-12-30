@@ -228,7 +228,7 @@ public sealed class TerraformPlanTests
 			(unused, self) =>
 			{
 				_ = Directory.CreateDirectory(self.Plans);
-				old = Path.Join(self.Plans, "0123456789abcdef.0123456789abcdef0123456789abcdef.tfplan");
+				old = Path.Join(self.Plans, new string('a', 64) + ".0123456789abcdef0123456789abcdef.tfplan");
 				File.WriteAllText(old, "plan");
 			},
 			clock);

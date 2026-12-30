@@ -17,6 +17,7 @@ internal sealed partial class TerraformSteps(
 	IConnectionSecrets secrets,
 	TerraformProcess process,
 	TerraformStepOptions options,
+	string optionsName,
 	TimeProvider clock,
 	ILogger<TerraformSteps>? logger = null,
 	IMeterFactory? meterFactory = null) : ITerraformSteps
@@ -27,17 +28,17 @@ internal sealed partial class TerraformSteps(
 	private readonly Meter _meter = meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance;
 
 	/// <inheritdoc/>
-	public Task<TerraformPlanResultV1> PlanV1Async(TerraformPlanRequestV1 request, CancellationToken cancellationToken = default)
+	public Task<TerraformPlanResultV1> PlanV1Async(TerraformPlanRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
-		return GuardAsync("Terraform/Plan", "step.terraform_plan", () => PlanAsync(request, cancellationToken), cancellationToken);
+		return GuardAsync("Terraform/Plan", "step.terraform_plan", () => PlanAsync(request, context, cancellationToken), cancellationToken);
 	}
 
 	/// <inheritdoc/>
-	public Task<TerraformApplyResultV1> ApplyV1Async(TerraformApplyRequestV1 request, CancellationToken cancellationToken = default)
+	public Task<TerraformApplyResultV1> ApplyV1Async(TerraformApplyRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
-		return GuardAsync("Terraform/Apply", "step.terraform_apply", () => ApplyAsync(request, cancellationToken), cancellationToken);
+		return GuardAsync("Terraform/Apply", "step.terraform_apply", () => ApplyAsync(request, context, cancellationToken), cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -203,6 +204,10 @@ internal sealed partial class TerraformSteps(
 
 	[LoggerMessage(EventId = 2601, Level = LogLevel.Warning, Message = "{Step} failed: {Error}")]
 	private static partial void LogFailedStep(ILogger logger, string step, string error);
+
+	[LoggerMessage(EventId = 2602, Level = LogLevel.Warning,
+		Message = "Terraform/Apply of workspace {Workspace} was cancelled. If the program did not stop within the grace period it was killed, and the state may be locked and incomplete.")]
+	private static partial void LogCancelledApply(ILogger logger, string workspace);
 
 	[GeneratedRegex(@"^[0-9a-f]{32}\z", RegexOptions.CultureInvariant)]
 	private static partial Regex PlanIdPattern();
