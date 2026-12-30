@@ -19,6 +19,9 @@ public static class WorkflowConnectorLimits
 	/// <summary>The most versions, of all connectors and in any status, one task hub holds.</summary>
 	public const int MAX_VERSIONS_PER_HUB = 500;
 
+	/// <summary>The most bytes of a description that the importer takes.</summary>
+	public const int MAX_IMPORT_BYTES = 10 * 1024 * 1024;
+
 	// Throws on a lone surrogate, which the default encoding would replace.
 	private static readonly UTF8Encoding _strictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
