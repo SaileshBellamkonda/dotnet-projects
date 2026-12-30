@@ -53,10 +53,10 @@ internal sealed class ContainerConfigurationConverter(IContainerConfiguration co
 		}
 
 		public override IEnumerable<Mount>? Convert([CanBeNull] IEnumerable<IMount>? source) => source?.Select(mount =>
-																										 {
-																											 bool readOnly = AccessMode.ReadOnly.Equals(mount.AccessMode);
-																											 return new Mount { Type = mount.Type.Type, Source = mount.Source, Target = mount.Target, ReadOnly = readOnly };
-																										 });
+		{
+			bool readOnly = AccessMode.ReadOnly.Equals(mount.AccessMode);
+			return new Mount { Type = mount.Type.Type, Source = mount.Source, Target = mount.Target, ReadOnly = readOnly };
+		});
 	}
 
 	private sealed class ToNetworks(IContainerConfiguration configuration) : CollectionConverter<INetwork, KeyValuePair<string, EndpointSettings>>(nameof(ToNetworks))
@@ -98,7 +98,7 @@ internal sealed class ContainerConfigurationConverter(IContainerConfiguration co
 		}
 
 		public override IEnumerable<KeyValuePair<string, EmptyStruct>>? Convert([CanBeNull] IEnumerable<KeyValuePair<string, string>>? source) => source?.Select(exposedPort => new KeyValuePair<string, EmptyStruct>(
-																																							   GetQualifiedPort(exposedPort.Key), default));
+			GetQualifiedPort(exposedPort.Key), default));
 	}
 
 	private sealed class ToPortBindings : DictionaryConverter<IEnumerable<KeyValuePair<string, IList<PortBinding>>>>
@@ -109,6 +109,6 @@ internal sealed class ContainerConfigurationConverter(IContainerConfiguration co
 		}
 
 		public override IEnumerable<KeyValuePair<string, IList<PortBinding>>>? Convert([CanBeNull] IEnumerable<KeyValuePair<string, string>>? source) => source?.Select(portBinding => new KeyValuePair<string, IList<PortBinding>>(
-																																									  GetQualifiedPort(portBinding.Key), [new PortBinding { HostPort = portBinding.Value }]));
+			GetQualifiedPort(portBinding.Key), [new PortBinding { HostPort = portBinding.Value }]));
 	}
 }

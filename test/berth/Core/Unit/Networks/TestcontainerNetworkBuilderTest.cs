@@ -20,9 +20,9 @@ public sealed class TestcontainerNetworkBuilderTest(TestcontainerNetworkBuilderT
 
 	[Fact]
 	public void GetNameThrowsInvalidOperationException() => _ = Assert.Throws<InvalidOperationException>(() => new NetworkBuilder()
-																	 .WithName(_networkName)
-																	 .Build()
-																	 .Name);
+		.WithName(_networkName)
+		.Build()
+		.Name);
 
 	[Fact]
 	public void GetNameReturnsNetworkName() => Assert.Equal(_networkName, _network.Name);

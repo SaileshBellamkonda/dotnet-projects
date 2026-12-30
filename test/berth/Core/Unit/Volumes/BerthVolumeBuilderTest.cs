@@ -18,9 +18,9 @@ public sealed class BerthVolumeBuilderTest(BerthVolumeBuilderTest.DockerVolume v
 
 	[Fact]
 	public void GetNameThrowsInvalidOperationException() => _ = Assert.Throws<InvalidOperationException>(() => new VolumeBuilder()
-																	 .WithName(_volumeName)
-																	 .Build()
-																	 .Name);
+		.WithName(_volumeName)
+		.Build()
+		.Name);
 
 	[Fact]
 	public void GetNameReturnsVolumeName() => Assert.Equal(_volumeName, _volume.Name);

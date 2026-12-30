@@ -98,7 +98,7 @@ public abstract class WebDriverContainerTest : IAsyncLifetime
 		[Fact]
 		[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 		public Task ExportVideoThrowsInvalidOperationException() => Assert.ThrowsAsync<InvalidOperationException>(()
-																				 => _webDriverContainer.ExportVideoAsync(string.Empty, TestContext.Current.CancellationToken));
+			=> _webDriverContainer.ExportVideoAsync(string.Empty, TestContext.Current.CancellationToken));
 	}
 
 	[UsedImplicitly]
@@ -112,6 +112,6 @@ public abstract class WebDriverContainerTest : IAsyncLifetime
 		[Fact]
 		[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 		public Task ExportVideoThrowsInvalidOperationException() => Assert.ThrowsAsync<InvalidOperationException>(()
-																				 => _webDriverContainer.ExportVideoAsync(string.Empty, TestContext.Current.CancellationToken));
+			=> _webDriverContainer.ExportVideoAsync(string.Empty, TestContext.Current.CancellationToken));
 	}
 }
