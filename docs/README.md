@@ -39,6 +39,7 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | [Workflow Terraform steps](guide/workflow/terraform.md) | Plan, approve and apply exactly that plan with Terraform or OpenTofu, and read the outputs |
 | [Workflow directory steps](guide/workflow/directory.md) | Manage users and group membership in LDAP, Active Directory and Entra ID within allowed trees, domains and groups |
 | [Workflow container step](guide/workflow/container.md) | Run allowed images with fixed limits, and what access to the engine means |
+| [Workflow messaging with RabbitMQ](guide/workflow/messaging.md) | Publish from a workflow, start workflows from a queue, delivery guarantees |
 | [Workflow script step](guide/workflow/script.md) | Run configured programs without a shell, and what that does not protect against |
 | [DTFx](guide/dtfx/index.md) | The Durable Task Framework stack: when to use it, authoring activities and orchestrations |
 | [NetTiller](guide/nettiller/index.md) | Network-device automation: core engine, drivers, transports, workflow steps, third-party packages |

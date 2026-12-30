@@ -68,5 +68,7 @@
   href: kubernetes.md
 - name: Ansible steps
   href: ansible.md
+- name: Messaging with RabbitMQ
+  href: messaging.md
 - name: Store and observability
   href: store-and-observability.md
