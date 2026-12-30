@@ -17,15 +17,13 @@ public sealed class ImagePullAfterCreateTest
 		FakeCliRunner runner = new(
 			FakeCliRunner.Success("{\"Id\":\"sha256:1\"}"),
 			FakeCliRunner.Failure(REFUSAL),
-			// The pull asks the engine for its registry first.
-			FakeCliRunner.Success("{}"),
 			FakeCliRunner.Success(string.Empty),
 			FakeCliRunner.Success("0123456789ab"));
 
 		string id = await RunAsync(runner, PullPolicy.Missing);
 
 		Assert.Equal("0123456789ab", id);
-		Assert.Equal(["image", "create", "info", "pull", "create"], runner.Commands.Select(static command => Verb(command.Arguments)));
+		Assert.Equal(["image", "create", "pull", "create"], runner.Commands.Select(static command => Verb(command.Arguments)));
 	}
 
 	/// <summary>
@@ -48,12 +46,13 @@ public sealed class ImagePullAfterCreateTest
 		// The command line is made from the labels, which a builder always sets.
 		ContainerConfiguration configuration = new(
 			new ContainerConfiguration(new ResourceConfiguration<CreateContainerParameters>(labels: new Dictionary<string, string>())),
-			new ContainerConfiguration(image: new DockerImage("alpine:3"), imagePullPolicy: pullPolicy));
+			// No machine has credentials for this registry, so the pull never logs in.
+			new ContainerConfiguration(image: new DockerImage("registry.invalid/alpine:3"), imagePullPolicy: pullPolicy));
 
 		return client.RunAsync(configuration, TestContext.Current.CancellationToken);
 	}
 
 	// The command after the options that come before it.
 	private static string Verb(IReadOnlyList<string> arguments)
-		=> arguments.First(static argument => argument is "image" or "create" or "info" or "pull");
+		=> arguments.First(static argument => argument is "image" or "create" or "pull");
 }
