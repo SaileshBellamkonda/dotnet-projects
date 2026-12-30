@@ -2238,6 +2238,25 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.ServiceBus": {
+      "root": "src/workflow/Steps/ServiceBus",
+      "feeds": [
+        "workflow-steps-servicebus-hermetic",
+        "workflow-steps-servicebus-docker"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        },
+        "Internal": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Slack": {
       "root": "src/workflow/Steps/Slack",
       "feeds": [
