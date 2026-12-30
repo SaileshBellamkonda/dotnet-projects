@@ -99,13 +99,15 @@ internal static class SshFailureMapper
 	/// <summary>Maps a failure to open a channel on an established connection.</summary>
 	/// <param name="exception">The failure.</param>
 	/// <param name="connected">Whether the connection is still up. A refusal on a live connection means the device has no free channel; on a dead one it means the connection is gone.</param>
+	/// <param name="kind">The kind of the channel that was being opened.</param>
 	/// <returns>The exception to throw: <see cref="DeviceConnectTimeoutException"/> when the open timed out, <see cref="DeviceBusyException"/> when the device refused the channel, and
 	/// <see cref="DeviceConnectionException"/> otherwise; its message is fixed and its inner exception is a stand-in.</returns>
 	/// <remarks>
-	/// A refused open (<see cref="SshChannelOpenException"/>) or a refused request on a live connection means the device will not give another channel, which is its session limit or its policy. A
-	/// forwarded connection whose target the device cannot reach (<see cref="SshChannelOpenFailureReason.ConnectFailed"/>) is a failed connection instead.
+	/// A refused open (<see cref="SshChannelOpenException"/>) or a refused request on a live connection means the device will not give another channel, which is its session limit or its policy. For a
+	/// command channel that holds for every reason a server names, because servers report their session limit with different ones (OpenSSH uses <see cref="SshChannelOpenFailureReason.ConnectFailed"/>).
+	/// Only for a forwarded connection does <see cref="SshChannelOpenFailureReason.ConnectFailed"/> mean that the device cannot reach the target, which is a failed connection.
 	/// </remarks>
-	internal static NetTillerException MapChannelOpenFailure(Exception exception, bool connected)
+	internal static NetTillerException MapChannelOpenFailure(Exception exception, bool connected, SshChannelKind kind)
 	{
 		ArgumentNullException.ThrowIfNull(exception);
 
@@ -116,7 +118,7 @@ internal static class SshFailureMapper
 			TimeoutException => new DeviceConnectTimeoutException("Timed out opening a channel on the device.", inner),
 			SshDisconnectedException or SshCarrierException or ObjectDisposedException or InvalidOperationException or IOException or SocketException =>
 				new DeviceConnectionException("The connection to the device closed while a channel was being opened.", inner),
-			SshChannelOpenException { FailureReason: SshChannelOpenFailureReason.ConnectFailed } =>
+			SshChannelOpenException { FailureReason: SshChannelOpenFailureReason.ConnectFailed } when kind == SshChannelKind.DirectTcpIp =>
 				new DeviceConnectionException("The device could not connect to the target.", inner),
 			SshException when connected => new DeviceBusyException("The device refused to open another channel on this connection.", inner),
 			_ => new DeviceConnectionException("A channel could not be opened on the device.", inner),

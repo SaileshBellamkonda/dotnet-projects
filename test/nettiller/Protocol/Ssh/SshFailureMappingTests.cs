@@ -96,19 +96,22 @@ public sealed class SshFailureMappingTests
 	{
 		Exception failure = failureType == typeof(ObjectDisposedException) ? new ObjectDisposedException("x") : (Exception)Activator.CreateInstance(failureType, DEVICE_TEXT)!;
 
-		NetTillerException mapped = SshFailureMapper.MapChannelOpenFailure(failure, connected);
+		NetTillerException mapped = SshFailureMapper.MapChannelOpenFailure(failure, connected, SshChannelKind.Exec);
 
 		Assert.IsType(expected, mapped);
 		AssertNoDeviceText(mapped);
 	}
 
 	[Theory]
-	[InlineData(SshChannelOpenFailureReason.AdministrativelyProhibited, typeof(DeviceBusyException))]
-	[InlineData(SshChannelOpenFailureReason.ResourceShortage, typeof(DeviceBusyException))]
-	[InlineData(SshChannelOpenFailureReason.ConnectFailed, typeof(DeviceConnectionException))]
-	public void ChannelOpenFailure_OfARefusedChannel_FollowsTheReason(SshChannelOpenFailureReason reason, Type expected)
+	[InlineData(SshChannelKind.Exec, SshChannelOpenFailureReason.AdministrativelyProhibited, typeof(DeviceBusyException))]
+	[InlineData(SshChannelKind.Exec, SshChannelOpenFailureReason.ResourceShortage, typeof(DeviceBusyException))]
+	[InlineData(SshChannelKind.Exec, SshChannelOpenFailureReason.ConnectFailed, typeof(DeviceBusyException))]
+	[InlineData(SshChannelKind.DirectTcpIp, SshChannelOpenFailureReason.AdministrativelyProhibited, typeof(DeviceBusyException))]
+	[InlineData(SshChannelKind.DirectTcpIp, SshChannelOpenFailureReason.ResourceShortage, typeof(DeviceBusyException))]
+	[InlineData(SshChannelKind.DirectTcpIp, SshChannelOpenFailureReason.ConnectFailed, typeof(DeviceConnectionException))]
+	public void ChannelOpenFailure_OfARefusedChannel_FollowsTheKindAndTheReason(SshChannelKind kind, SshChannelOpenFailureReason reason, Type expected)
 	{
-		NetTillerException mapped = SshFailureMapper.MapChannelOpenFailure(new SshChannelOpenException(DEVICE_TEXT) { FailureReason = reason }, connected: true);
+		NetTillerException mapped = SshFailureMapper.MapChannelOpenFailure(new SshChannelOpenException(DEVICE_TEXT) { FailureReason = reason }, connected: true, kind);
 
 		Assert.IsType(expected, mapped);
 		AssertNoDeviceText(mapped);

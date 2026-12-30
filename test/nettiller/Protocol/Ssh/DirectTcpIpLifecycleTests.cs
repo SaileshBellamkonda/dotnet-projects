@@ -120,6 +120,38 @@ public sealed class DirectTcpIpLifecycleTests
 	}
 
 	[Fact]
+	public async Task CompleteWriting_ThatWasCancelled_SendsTheEndOfTheInputWhenItIsCalledAgain()
+	{
+		// Arrange
+		using LoopbackTarget target = new(echo: false);
+		await using RelayedConnection relayed = await RelayedConnection.OpenAsync(new CarrierServerOptions { ForwardAllowed = (_, port) => port == target.Port }, Ct);
+		await using ISshChannel channel = await relayed.Transport.Channels.OpenDirectTcpIpAsync(CarrierServer.HOST, target.Port, cancellationToken: Ct);
+		relayed.Relay.HoldClient();
+		byte[] chunk = new byte[1024 * 1024];
+		Task write = Task.CompletedTask;
+		for (int i = 0; i < 400 && write.IsCompleted; i++)
+		{
+			await write;
+			write = channel.Stream.WriteAsync(chunk, Ct).AsTask();
+			_ = await Task.WhenAny(write, Task.Delay(TimeSpan.FromMilliseconds(400), Ct));
+		}
+
+		Assert.False(write.IsCompleted, "No write blocked, so the relay could not stall the sends.");
+		using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+		cancellation.CancelAfter(TimeSpan.FromMilliseconds(200));
+		_ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await channel.CompleteWritingAsync(cancellation.Token));
+		Task drained = target.WaitForPeersToCloseAsync(Ct);
+		relayed.Relay.Resume();
+		await write.WaitAsync(_bound, Ct);
+
+		// Act
+		await channel.CompleteWritingAsync(Ct);
+
+		// Assert
+		await drained.WaitAsync(_bound, Ct);
+	}
+
+	[Fact]
 	public async Task Write_ThatIsCancelledWhileBlocked_ClosesTheChannel()
 	{
 		// Arrange

@@ -16,7 +16,7 @@ public sealed class ExecChannelLifecycleTests
 	private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
 	[Fact]
-	public async Task Open_ThatTheDeviceDoesNotAnswerInTime_IsAConnectTimeout_AndTheSlotComesBackWhenTheOpenReturns()
+	public async Task Open_ThatTheDeviceNeverAnswers_IsAConnectTimeout_AndTheSlotComesBackEveryTime()
 	{
 		// Arrange
 		await using RelayedConnection relayed = await RelayedConnection.OpenAsync(new CarrierServerOptions(), Ct);
@@ -24,19 +24,22 @@ public sealed class ExecChannelLifecycleTests
 		int before = connection.OpenChannels;
 		relayed.Relay.HoldServer();
 
-		// Act
-		_ = await Assert.ThrowsAsync<DeviceConnectTimeoutException>(async () =>
-			await relayed.Transport.Channels.OpenExecAsync("echo late", new SshChannelOptions { OpenTimeout = TimeSpan.FromMilliseconds(300) }, Ct));
-		int whileBlocked = connection.OpenChannels;
-		relayed.Relay.Resume();
-		await RelayedConnection.WaitUntilAsync(() => connection.OpenChannels == before, Ct);
+		// Act: more opens than the budget holds, none of them answered.
+		for (int attempt = 0; attempt <= connection.ChannelBudget; attempt++)
+		{
+			_ = await Assert.ThrowsAsync<DeviceConnectTimeoutException>(async () =>
+				await relayed.Transport.Channels.OpenExecAsync("echo late", new SshChannelOptions { OpenTimeout = TimeSpan.FromMilliseconds(300) }, Ct));
+			await RelayedConnection.WaitUntilAsync(() => connection.OpenChannels == before, Ct);
+		}
 
-		// Assert
-		Assert.Equal(before + 1, whileBlocked);
+		// Assert: the grants that arrive late are closed by the client, and the connection opens channels again.
+		relayed.Relay.Resume();
+		await using ISshChannel channel = await relayed.Transport.Channels.OpenExecAsync("hold", cancellationToken: Ct);
+		Assert.Equal(before + 1, connection.OpenChannels);
 	}
 
 	[Fact]
-	public async Task Open_ThatIsCancelled_IsACancellation_AndTheSlotComesBackWhenTheConnectionIsCut()
+	public async Task Open_ThatIsCancelled_IsACancellation_AndTheSlotComesBackWithoutAnAnswer()
 	{
 		// Arrange
 		await using RelayedConnection relayed = await RelayedConnection.OpenAsync(new CarrierServerOptions(), Ct);
@@ -49,10 +52,10 @@ public sealed class ExecChannelLifecycleTests
 		// Act
 		_ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
 			await relayed.Transport.Channels.OpenExecAsync("echo late", cancellationToken: cancellation.Token));
-		relayed.Relay.Cut();
 
 		// Assert
 		await RelayedConnection.WaitUntilAsync(() => connection.OpenChannels == before, Ct);
+		relayed.Relay.Resume();
 	}
 
 	[Fact]
@@ -195,6 +198,36 @@ public sealed class ExecChannelLifecycleTests
 		await blocked.WaitAsync(_bound, Ct);
 		_ = await Assert.ThrowsAsync<InvalidOperationException>(() => queued.WaitAsync(_bound, Ct));
 		await done.WaitAsync(_bound, Ct);
+	}
+
+	[Fact]
+	public async Task CompleteWriting_ThatWasCancelled_SendsTheEndOfTheInputWhenItIsCalledAgain()
+	{
+		// Arrange
+		using SinkDevice sink = new();
+		using CarrierServer server = new(new CarrierServerOptions { ExecHandler = sink.Handle });
+		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
+		await using ISshChannel channel = await transport.Channels.OpenExecAsync(SinkDevice.COMMAND, cancellationToken: Ct);
+		Task blocked;
+		try
+		{
+			blocked = await BlockAWriteAsync(channel, Ct);
+			using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+			cancellation.CancelAfter(TimeSpan.FromMilliseconds(200));
+			_ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await channel.CompleteWritingAsync(cancellation.Token));
+		}
+		finally
+		{
+			sink.Open();
+		}
+
+		await blocked.WaitAsync(_bound, Ct);
+
+		// Act
+		await channel.CompleteWritingAsync(Ct);
+
+		// Assert
+		await sink.EndOfInput.WaitAsync(_bound, Ct);
 	}
 
 	// Writes until one write stays on the window of the device, which no longer consumes.

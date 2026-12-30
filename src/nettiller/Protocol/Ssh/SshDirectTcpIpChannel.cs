@@ -45,6 +45,9 @@ internal sealed class SshDirectTcpIpChannel : ISshChannel, IDisposable
 
 	private int _writingCompleted;
 
+	// The calls that are completing the writing right now; writes are refused while there is one, so that none slips in behind the end of the input.
+	private int _completing;
+
 	private Task? _disposeTask;
 
 	private SshDirectTcpIpChannel(SshConnection connection, ILibraryChannel channel, int maxBufferedBytes)
@@ -66,6 +69,8 @@ internal sealed class SshDirectTcpIpChannel : ISshChannel, IDisposable
 	public Stream? ErrorStream => null;
 
 	private bool IsReleased => Volatile.Read(ref _released) != 0;
+
+	private bool IsWritingCompleted => Volatile.Read(ref _writingCompleted) != 0 || Volatile.Read(ref _completing) != 0;
 
 	/// <summary>Opens a channel to a host and port on the device's side of the network.</summary>
 	/// <param name="connection">The connection.</param>
@@ -97,7 +102,7 @@ internal sealed class SshDirectTcpIpChannel : ISshChannel, IDisposable
 
 			throw timeout.IsCancellationRequested
 				? new DeviceConnectTimeoutException("Timed out opening a channel on the device.")
-				: SshFailureMapper.MapChannelOpenFailure(ex, connection.IsConnected);
+				: SshFailureMapper.MapChannelOpenFailure(ex, connection.IsConnected, SshChannelKind.DirectTcpIp);
 		}
 
 		SshDirectTcpIpChannel channel = new(connection, opened, options.MaxBufferedBytes);
@@ -116,24 +121,36 @@ internal sealed class SshDirectTcpIpChannel : ISshChannel, IDisposable
 	public async ValueTask CompleteWritingAsync(CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		if (Interlocked.Exchange(ref _writingCompleted, 1) != 0)
+		if (Volatile.Read(ref _writingCompleted) != 0)
 		{
 			return;
 		}
 
-		await _writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+		_ = Interlocked.Increment(ref _completing);
 		try
 		{
-			await _channel.CompleteWritesAsync(cancellationToken).ConfigureAwait(false);
-		}
-		catch (Exception ex) when (ex is ObjectDisposedException or SshException or IOException or InvalidOperationException)
-		{
-			// The connection to the target is already gone: the end of the input is moot.
-			_ = ex;
+			await _writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+			try
+			{
+				await _channel.CompleteWritesAsync(cancellationToken).ConfigureAwait(false);
+
+				// Set only now, so that a call that was cancelled can be made again.
+				Volatile.Write(ref _writingCompleted, 1);
+			}
+			catch (Exception ex) when (ex is ObjectDisposedException or SshException or IOException or InvalidOperationException)
+			{
+				// The connection to the target is already gone: the end of the input is moot.
+				Volatile.Write(ref _writingCompleted, 1);
+				_ = ex;
+			}
+			finally
+			{
+				_ = _writeGate.Release();
+			}
 		}
 		finally
 		{
-			_ = _writeGate.Release();
+			_ = Interlocked.Decrement(ref _completing);
 		}
 	}
 
@@ -189,7 +206,7 @@ internal sealed class SshDirectTcpIpChannel : ISshChannel, IDisposable
 
 	private async ValueTask WriteAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
 	{
-		if (Volatile.Read(ref _writingCompleted) != 0)
+		if (IsWritingCompleted)
 		{
 			throw new InvalidOperationException("Writing to the channel was completed.");
 		}

@@ -58,7 +58,7 @@ public abstract class SshChannelProviderContractTests
 	[Fact]
 	public Task DirectTcpIp_CarriesBytesBothWays() => RunAsync(nameof(DirectTcpIp_CarriesBytesBothWays));
 
-	/// <summary>OpenDirectTcpIpAsync: a target the device cannot reach ends the stream without data (or fails the read as a connection failure) instead of hanging.</summary>
+	/// <summary>OpenDirectTcpIpAsync: a target the device cannot reach fails the open (a connection or busy failure), or ends the stream without data (or fails the read as a connection failure); it never hangs.</summary>
 	/// <returns>A task that completes when the scenario has passed.</returns>
 	[Fact]
 	public Task DirectTcpIp_ToARefusedTarget_EndsTheStream() => RunAsync(nameof(DirectTcpIp_ToARefusedTarget_EndsTheStream));

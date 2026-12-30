@@ -62,6 +62,9 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 
 	private int _writingCompleted;
 
+	// The calls that are completing the writing right now; writes are refused while there is one, so that none slips in behind the end of the input.
+	private int _completing;
+
 	private Task? _disposeTask;
 
 	private SshExecChannel(SshConnection connection, ILibraryChannel channel, int maxBufferedBytes)
@@ -85,6 +88,8 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 	public Stream? ErrorStream { get; }
 
 	private bool IsReleased => Volatile.Read(ref _released) != 0;
+
+	private bool IsWritingCompleted => Volatile.Read(ref _writingCompleted) != 0 || Volatile.Read(ref _completing) != 0;
 
 	/// <summary>Opens a channel that runs a command.</summary>
 	/// <param name="connection">The connection.</param>
@@ -122,7 +127,7 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 
 			throw timeout.IsCancellationRequested
 				? new DeviceConnectTimeoutException("Timed out opening a channel on the device.")
-				: SshFailureMapper.MapChannelOpenFailure(ex, connection.IsConnected);
+				: SshFailureMapper.MapChannelOpenFailure(ex, connection.IsConnected, SshChannelKind.Exec);
 		}
 
 		SshExecChannel channel = new(connection, opened, options.MaxBufferedBytes);
@@ -140,11 +145,12 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 	/// <inheritdoc/>
 	public async ValueTask CompleteWritingAsync(CancellationToken cancellationToken = default)
 	{
-		if (Interlocked.Exchange(ref _writingCompleted, 1) != 0)
+		if (Volatile.Read(ref _writingCompleted) != 0)
 		{
 			return;
 		}
 
+		_ = Interlocked.Increment(ref _completing);
 		try
 		{
 			// A write that is still sending holds the write gate, and the end of the input must follow its last byte, so the gate is taken first.
@@ -152,16 +158,24 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 			try
 			{
 				await _channel.CompleteWritesAsync(cancellationToken).ConfigureAwait(false);
+
+				// Set only now, so that a call that was cancelled can be made again.
+				Volatile.Write(ref _writingCompleted, 1);
+			}
+			catch (Exception ex) when (ex is ObjectDisposedException or SshException or IOException or InvalidOperationException)
+			{
+				// The command has ended on its own: there is nothing left to complete.
+				Volatile.Write(ref _writingCompleted, 1);
+				_ = ex;
 			}
 			finally
 			{
 				_ = _writeGate.Release();
 			}
 		}
-		catch (Exception ex) when (ex is ObjectDisposedException or SshException or IOException or InvalidOperationException)
+		finally
 		{
-			// The command has ended on its own: there is nothing left to complete.
-			_ = ex;
+			_ = Interlocked.Decrement(ref _completing);
 		}
 	}
 
@@ -194,11 +208,10 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 	/// <remarks>Called by the teardown of the connection; idempotent and never throws.</remarks>
 	public void Dispose() => ReleaseResources();
 
-	// Opens the channel and sends the command. The open is not cancelled with the caller: the device may still grant it, and only then is the channel known and can be closed. A command whose open the
-	// caller gave up on is not sent.
+	// Opens the channel and sends the command. An open the caller gave up on is abandoned: the library closes a channel the device grants later. No command is sent for it.
 	private static async Task<ILibraryChannel> StartAsync(SshConnection connection, string command, CancellationToken abandoned)
 	{
-		ILibraryChannel channel = await connection.Client.OpenChannelAsync(SshChannelTypes.SESSION, cancellationToken: CancellationToken.None).ConfigureAwait(false);
+		ILibraryChannel channel = await connection.Client.OpenChannelAsync(SshChannelTypes.SESSION, cancellationToken: abandoned).ConfigureAwait(false);
 		try
 		{
 			abandoned.ThrowIfCancellationRequested();
@@ -223,7 +236,7 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 		}
 	}
 
-	// The reserved slot of the budget comes back once the open has returned, however long the device takes: until then the device may still give the channel.
+	// The reserved slot of the budget comes back once the abandoned open has ended, which does not take an answer of the device.
 	private static void ReleaseWhenOpenReturns(SshConnection connection, Task<ILibraryChannel>? start)
 	{
 		if (start is null)
@@ -315,7 +328,7 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 
 	private async ValueTask WriteAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
 	{
-		if (Volatile.Read(ref _writingCompleted) != 0)
+		if (IsWritingCompleted)
 		{
 			throw new InvalidOperationException("Writing to the channel was completed.");
 		}
@@ -323,7 +336,7 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 		await _writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
 		try
 		{
-			if (Volatile.Read(ref _writingCompleted) != 0)
+			if (IsWritingCompleted)
 			{
 				// The writing was completed while this write waited for the gate.
 				throw new InvalidOperationException("Writing to the channel was completed.");

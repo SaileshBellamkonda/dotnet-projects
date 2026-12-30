@@ -52,8 +52,11 @@ public interface ISshChannelProvider
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the channel, with <see cref="SshChannelKind.DirectTcpIp"/>.</returns>
 	/// <remarks>
 	/// <para>
-	/// The channel is a <c>direct-tcpip</c> channel (RFC 4254 section 7.2); nothing listens on the local machine. The host key of an inner target is pinned by the target the caller named. A device that
-	/// cannot reach the target fails the open.
+	/// The channel is a <c>direct-tcpip</c> channel (RFC 4254 section 7.2); nothing listens on the local machine. The host key of an inner target is pinned by the target the caller named.
+	/// </para>
+	/// <para>
+	/// A refusal shows in one of two ways, depending on when the implementation learns of it: the open fails (a <see cref="DeviceConnectionException"/> when the device cannot reach the target, a
+	/// <see cref="DeviceBusyException"/> when it will not forward), or the open succeeds and the stream ends without a byte. A caller handles both. The SSH implementation of this repository fails the open.
 	/// </para>
 	/// <para>This method is asynchronous and supports cancellation via the <paramref name="cancellationToken"/> parameter.</para>
 	/// </remarks>
