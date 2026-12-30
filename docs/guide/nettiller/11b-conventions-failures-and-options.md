@@ -416,7 +416,7 @@ the parser's own text ([section 11.2](11a-registration-and-step-catalogue.md#112
 
 **Logs.** The failure log of a step has no message and no exception for a classified failure. The Error line for an
 `Unknown` or `UnknownAfterChange` failure (a defect) does carry its exception, and the step passes it through a sanitizer first: an exception
-chain that contains a socket exception or a type of the SSH stack (`Renci.SshNet`), whose messages can hold text the
+chain that contains a socket exception or a type of an SSH library (`GoldBull.Ssh`, or `Renci.SshNet` in a transport of your own), whose messages can hold text the
 device or the peer sent, is replaced by a stand-in that names only the types; and an exception whose text, with its
 inner exceptions and stack trace, holds a secret of the domain is replaced by a stand-in with the type name and the
 scrubbed message ([section 10.3](10a-instruments-and-logging.md#103-logging)).

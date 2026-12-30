@@ -272,10 +272,9 @@ limits of the seams in [section 15.7](15-known-limitations.md#157-extension-seam
   It has no SNMP or gNMI client. The SSH package opens exec and direct-TCP channels only: NETCONF over SSH needs a service
   channel, which the SSH library offers no raw byte stream for, so it waits for a protocol-neutral channel contract in a
   later release ([section 15.7](15-known-limitations.md#157-extension-seams-and-absent-features)).
-- **One SSH carrier, one thread per shell session.** `NetTiller.Protocol.Ssh` has a single carrier on SSH.NET: no
-  asynchronous carrier, no second carrier inside the package and no public seam for one. A different SSH stack replaces
-  the whole `ssh` transport through `UseCustomProtocol`. No limit on the sessions of a process exists in the code, and
-  no test measures a ceiling, so the number of reader threads is whatever a worker holds
+- **One SSH carrier.** `NetTiller.Protocol.Ssh` has a single carrier on `GoldBull.Ssh.Client`: no second carrier inside
+  the package and no public seam for one. A different SSH stack replaces the whole `ssh` transport through
+  `UseCustomProtocol`. No limit on the sessions of a process exists in the code, and no test measures a ceiling
   (section 17.2 of `docs/dev/nettiller/design-rules.md`).
 - **A device limit across processes needs a shared store.** The coordinator that is the default counts the sessions of
   one service provider; the lease of another process is invisible to it, and its leases cannot be lost. A package or the

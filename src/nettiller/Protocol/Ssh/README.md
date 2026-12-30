@@ -34,6 +34,10 @@ builder.Services
 
 Other options of `SshOptions` include `JumpHost`, `KeepAliveInterval`, `DefaultPort` and `AllowKeyboardInteractive`.
 
+Private keys are read as PKCS#8 (also encrypted) or unencrypted PKCS#1 or SEC1 PEM, not in the OpenSSH format. The SSH
+client offers modern algorithms; a device that needs older ones is served by a package you add with `UpdateSshClient`
+([SSH client and algorithms](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/03-options.html#ssh-client-and-algorithms)).
+
 ## You also need
 
 - `GoldBull.NetTiller.Core` (installed as a dependency).

@@ -194,8 +194,9 @@ provider, the approval hooks and the audit sinks, and meets the connection guard
   option covers and refuses is in [section 9](../09-security-model.md#9-security-model); the workflow steps behave the same way
   ([section 11.8](../11b-conventions-failures-and-options.md#118-secret-and-output-hygiene)).
 - **Logged exceptions.** An exception that reaches the failure log is swapped for a stand-in `InvalidOperationException`
-  in two cases. When it comes from the SSH stack (`Renci.SshNet` types, `SocketException`), whose messages can carry
-  text the device sent, the stand-in names the type and withholds the message. When its `ToString()` holds a secret of
+  in two cases. When it comes from an SSH library (`GoldBull.Ssh` types, or `Renci.SshNet` types in a transport of your
+  own) or is a `SocketException`, whose messages can carry text the device sent, the stand-in names the type and
+  withholds the message. When its `ToString()` holds a secret of
   the domain, the stand-in names the type and keeps the scrubbed message. The stack and the inner exceptions are
   withheld in both cases.
 - **Reasons and results.** The message of a reason is bounded to 1,024 characters and neutralized

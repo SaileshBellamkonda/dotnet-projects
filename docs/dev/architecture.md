@@ -419,7 +419,7 @@ the outer project, in `src/` and in `test/`.
 | Project | May reference | Declared packages |
 |---|---|---|
 | `NetTiller.Core` | no NetTiller project | exactly four: `Microsoft.Extensions.DependencyInjection.Abstractions`, `Microsoft.Extensions.Logging.Abstractions`, `Microsoft.Extensions.Options`, `Microsoft.Extensions.Options.ConfigurationExtensions`; no SSH library |
-| `NetTiller.Protocol.Ssh` | `NetTiller.Core`, and `Ssh.Client` of [`ssh`](#the-ssh-product) | `SSH.NET`; no other NetTiller project declares it |
+| `NetTiller.Protocol.Ssh` | `NetTiller.Core`, and `Ssh.Client` of [`ssh`](#the-ssh-product) | none |
 | `NetTiller.Protocol.Telnet` | `NetTiller.Core` | none |
 | `NetTiller.Protocol.RestConf` | `NetTiller.Core` only, so no other protocol package | none; the project file never sets `IsAotCompatible` to anything but `true`, so the trim and AOT analyzers run over it |
 | `NetTiller.Protocol.NetConf` | `NetTiller.Core` only, so no other protocol package | none; the project file never sets `IsAotCompatible` to anything but `true` |
@@ -491,9 +491,9 @@ the outer project, in `src/` and in `test/`.
   `NetworkStream`, `SslStream`, `QuicConnection`, `QuicStream`, `ClientWebSocket`) only inside a class whose name ends in
   `Exchange`, `Connection` or `Connector`, and it names `IDeviceOperationRunner` and calls `RunAsync`, so a typed operation
   passes the governance of the runner (`GovernedOperationRuleTests`).
-- `NetTiller.Core` declares **no** SSH.NET reference, directly or through any project it reaches: the SSH library is
-  declared by `NetTiller.Protocol.Ssh` alone. `NetTiller.Protocol.Telnet` declares **no** `PackageReference` and does not
-  reach the SSH package, so a Telnet-only deployment carries no SSH code (`NetTillerStandaloneRuleTests`).
+- No NetTiller project declares SSH.NET: `NetTiller.Protocol.Ssh` alone references `Ssh.Client`, and `NetTiller.Core`
+  reaches no SSH library. `NetTiller.Protocol.Telnet` declares **no** `PackageReference` and does not reach the SSH
+  package, so a Telnet-only deployment carries no SSH code (`NetTillerStandaloneRuleTests`).
 - A protocol package (`NetTiller.Protocol.*`) references only `NetTiller.Core`, and no standalone NetTiller project reaches a
   protocol package other than itself: the dependency between a protocol package and the core points one way, and the protocol packages do not
   depend on one another (`NetTillerStandaloneRuleTests`).

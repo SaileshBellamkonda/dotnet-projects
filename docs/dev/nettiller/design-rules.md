@@ -109,7 +109,7 @@ Keyboard-interactive answers the first prompt of an exchange with the password a
 `DeviceAuthenticationException` on any further prompt (a password change, a one-time code), so an account is neither
 locked nor changed by a guess ([section 9](../../guide/nettiller/09-security-model.md#9-security-model)).
 
-**Enforced by** `ProbeTests.ConnectionInfo_AuthenticationChain_FollowsTheCredentials` (the order),
+**Enforced by** `ProbeTests.Identity_AuthenticationChain_FollowsTheCredentials` (the order),
 `SshKeyboardInteractiveResponderTests` (one answer, then refusal) and, against a real OpenSSH server, the Docker-tier
 `OpenSshAuthenticationTests`. No in-process server of this repository offers keyboard-interactive, so the exchange with
 a server is covered by the Docker tier only.
@@ -193,53 +193,47 @@ falls).
 
 ### 17.2 SSH carrier rules
 
-These rules belong to `NetTiller.Protocol.Ssh`, which sits on the SSH.NET library. The library reads a shell stream
-with blocking calls only, buffers what it receives without a bound, and can deadlock when a stream is closed while the
-server closes the channel; the rules say what the carrier does about each.
+These rules belong to `NetTiller.Protocol.Ssh`, which sits on `GoldBull.Ssh.Client` of the [`ssh`](../ssh/README.md)
+product and references no other SSH project. The library is asynchronous end to end, so the carrier starts no thread of
+its own.
 
-#### The client is closed first, and the close is bounded
+#### The close is bounded, and an abandoned close drops the connection
 
-The library takes two locks in opposite orders when a shell stream is disposed and when the server closes the channel at
-the same moment, so a teardown disposes the SSH client first, then the shell stream and every registered channel, then
-the forwarded port, the bastion and the authentication contexts. It runs on a dedicated background thread named
-`nt-ssh-close` (the thread pool only when no thread can be started), because disposing the client can block without
-limit; `Abort` starts it and returns at once, and `DisposeAsync` waits for it at most `SessionCloseTimeout`. When that
-time passes the close is abandoned (one Warning, the counter `nettiller.session.dispose.abandoned`), the slot is
-released, and what the blocked disposal never reached is closed from other threads
+A teardown releases the channels and the authentication keys, then disposes the connection to the device and, after it,
+the connection to the jump host. It runs on the thread pool, because the caller can be a continuation of the library and
+a close can wait for the peer. `Abort` starts it and returns at once, and `DisposeAsync` waits for it at most
+`SessionCloseTimeout`. When that time passes the close is abandoned (one Warning, the counter
+`nettiller.session.dispose.abandoned`), the slot is released, and both connections are dropped without a farewell
 ([section 15.2](../../guide/nettiller/15-known-limitations.md#152-transport-sessions-and-leases)).
 
 **Enforced by** `TeardownTests` (a close loop of 300 cycles against an in-process server, trait `Slow`: every close
-within its bound and no `nt-ssh-reader` or `nt-ssh-close` thread left; abort from many threads; a dropped connection
-wakes the reader), `ChaosScenarioTests` of `NetTiller.Protocol.Ssh.Tests` (a close that races the close of the server,
-and the close of a connection whose server answers nothing, end with no abandoned close and no thread left), the
-Docker-tier `OpenSshServerLimitTests.FrozenServer_AbortReturnsAtOnce_DisposeIsBounded_AndNoSessionIsLeftBehind` and the
-`Abort_*` and `Dispose_*` scenarios of the transport contract.
+within its bound; abort from many threads; a dropped connection wakes the reader), `ChaosScenarioTests` of
+`NetTiller.Protocol.Ssh.Tests` (a close that races the close of the server, and the close of a connection whose server
+answers nothing, end with no abandoned close), the Docker-tier
+`OpenSshServerLimitTests.FrozenServer_AbortReturnsAtOnce_DisposeIsBounded_AndNoSessionIsLeftBehind` and the `Abort_*`
+and `Dispose_*` scenarios of the transport contract.
 
 #### Server keep-alive probes are answered
 
 A server that wants to know whether the client is alive (OpenSSH `ClientAliveInterval`) sends a `keepalive@openssh.com`
-request on the shell channel and counts the unanswered ones. The library knows that request name but never replies to it
-on a shell channel, so the carrier removes the name from the `ChannelRequests` of the connection information; the
-library then answers it with a channel failure, like any request it does not know, and a server counts that as proof of
-life. This does not depend on the client's own `SshOptions.KeepAliveInterval` (10 s by default), which only keeps
-firewall and address-translation state alive and detects no dead peer: a frozen device is detected by the read timeouts.
+request and counts the unanswered ones. The library answers a request it does not know with a failure, on a channel and
+on the connection, and a server counts that as proof of life. This does not depend on the client's own
+`SshOptions.KeepAliveInterval` (10 s by default): that one sends a global request that asks for no reply, so it keeps
+firewall and address-translation state alive and never drops a quiet device. A frozen device is detected by the read
+timeouts.
 
-**Enforced by** `ProbeTests` (the name is removed from the connection information, and kept when the internal switch is
-off; a command that is silent for 9 s survives a server that probes every 2 s) and, with a negative control, the
-Docker-tier `OpenSshProbeTests` against a real OpenSSH server: the same silent command completes with the probes
-answered, and the server cuts the session when they are left to the library. The server of the carrier tests
-(`CarrierServer`) is the only in-process server that sends probes, and its probes are global requests, which the library
-always answers, so only the Docker tier shows what the removal does. The client's own `KeepAliveInterval` is checked by
+**Enforced by** `ProbeTests` (a command that is silent for 9 s survives a server that probes every 2 s) and, with a
+negative control, the Docker-tier `OpenSshProbeTests` against a real OpenSSH server: the same silent command completes,
+and the server cuts the session when the client's bytes are held back. The client's own `KeepAliveInterval` is checked by
 `SshFaultTests`, which counts what an idle connection sends through a TCP relay (probes at the interval, nothing for an
 interval of zero, and probes to the bastion through a jump host).
 
 #### Channels are budgeted before the library is asked
 
 A connection may have `SshOptions.MaxConcurrentChannels` channels open at once (4 by default, 1 to 100), the shell
-included. The library blocks without a timeout on the first channel beyond its own session limit, so the carrier
-reserves a channel before it calls the library and refuses the channel beyond the budget at once with a
-`DeviceBusyException`; it also lets the library try a channel open once, so a channel whose open the server refuses is
-reported the same way and the connection survives. A server that agrees to the open, refuses the exec request and then
+included. The carrier reserves a channel before it calls the library and refuses the channel beyond the budget at once
+with a `DeviceBusyException`; a channel whose open the server refuses is reported the same way and the connection
+survives. A server that agrees to the open, refuses the exec request and then
 ends the channel is not reported at the open: an SCP transfer on it fails with a `DeviceFileTransferException` (the
 device ended the channel before the transfer started; `FileTransferFailed`, retriable, impact `Unknown`), the budget
 slot is given back and the connection survives.
@@ -252,13 +246,12 @@ free channels) and, against a server that allows fewer sessions than the budget,
 
 #### Unread output is bounded
 
-The shell stream of the library keeps every byte it receives until someone reads it and does not slow the device down,
-so a client that does not read is flooded at wire speed. The carrier therefore reads continuously into a bounded inbox
-(`NetTillerOptions.MaxBufferedOutputLength`, 16 Mi characters by default) and never lets the receiving thread block; when
-a device floods a session nobody reads, the backlog and every later byte are dropped, the connection is torn down, and
-the next read fails with a `DeviceOutputLimitExceededException` that names the limit and none of the output. Exec and
-port-forwarded channels are bounded the same way by `SshChannelOptions.MaxBufferedBytes` (16 MiB), and an overflow
-closes only that channel.
+The window of a channel only holds a device back while nobody reads, and a session engine must see output as it arrives.
+The carrier therefore reads the shell stream continuously into a bounded inbox
+(`NetTillerOptions.MaxBufferedOutputLength`, 16 Mi characters by default); when a device floods a session nobody reads,
+the backlog and every later byte are dropped, the connection is torn down, and the next read fails with a
+`DeviceOutputLimitExceededException` that names the limit and none of the output. Exec and port-forwarded channels are
+bounded the same way by `SshChannelOptions.MaxBufferedBytes` (16 MiB), and an overflow closes only that channel.
 
 **Enforced by** `TransportInboxTests`, `SshChannelBufferTests`,
 `ChannelTests.OutputNobodyReads_ClosesOnlyThatChannel_AtItsLimit`, the `Output_AtTheLimit_IsDeliveredComplete` and
@@ -269,32 +262,29 @@ names the limit only).
 #### Output sent before a close is still read
 
 A device that prints its last output and closes the channel (a logout, a session it refuses with a message) must not
-lose that output. The library keeps the bytes of a shell stream until they are read and reports the end only after them,
-but it raises the close event while the reader thread may still hold the last chunk it took or may not yet have taken
-it, and an inbox that was completed drops every later piece of text. The close event therefore only marks the transport
-closed (`IsAlive` turns `false`); the reader thread completes the inbox after its last read, so everything the device
-sent before the close is queued first and a pending wait returns `false` as soon as the reader has finished. A shell
-that the device closed before the transport started receiving is handled the same way. A lost connection, an abort and a
-dispose complete the inbox at once instead: a pending wait must end promptly there, even when the teardown is slow, and
-output that had not reached the inbox by then is not guaranteed to be delivered.
+lose that output. The close of the channel can be seen while the reader has not queued the last chunk yet, and an inbox
+that was completed drops every later piece of text. The close therefore only marks the transport closed (`IsAlive` turns
+`false`); the reader completes the inbox after its last read, so everything the device sent before the close is queued
+first and a pending wait returns `false` as soon as the reader has finished. A shell that the device closed before the
+transport started receiving is handled the same way. A lost connection, an abort and a dispose complete the inbox at
+once instead: a pending wait must end promptly there, and output that had not reached the inbox by then is not
+guaranteed to be delivered.
 
 **Enforced by** `TeardownTests.OutputBeforeARemoteClose_IsStillReadable` (the device answers and closes),
-`OutputBeforeARemoteClose_IsStillReadable_WhenTheReaderIsBehindTheClose` (a test encoding holds the reader thread while
-the device answers and closes), `OutputOfAShellClosedBeforeTheTransportStarted_IsStillReadable`,
+`OutputBeforeARemoteClose_IsStillReadable_WhenTheReaderIsBehindTheClose` (a test encoding holds the reader while the
+device answers and closes), `OutputOfAShellClosedBeforeTheTransportStarted_IsStillReadable`,
 `TransportStartedOnAClosingConnection_IsClosedAtOnce` and `ChaosScenarioTests` of `NetTiller.Protocol.Ssh.Tests` (output
 sent before the close, with the reader behind the stream, is read whole and in order).
 
-#### One reader thread per shell session
+#### One reader task per shell session
 
-Because the library reads a shell stream with blocking calls only, every shell transport starts one background thread
-(`nt-ssh-reader`) that blocks in `Read`, never in `Expect`, and moves each chunk into the inbox; each SSH client also
-has the message-loop thread of the library, and a teardown thread exists only while a connection is being closed.
-Nothing in the code limits the number of sessions a process runs: `MaxConcurrentSessionsPerDevice` counts sessions per
-device, so the reader threads grow with the sessions a worker holds
+Every shell transport starts one reader task that moves each chunk into the inbox, and a second one that reads and
+discards standard error. No thread blocks on a session. Nothing in the code limits the number of sessions a process runs:
+`MaxConcurrentSessionsPerDevice` counts sessions per device
 ([section 17.5](../../guide/nettiller/17-design-guarantees.md#175-what-the-design-deliberately-does-not-do)).
 
-**Enforced by** `TeardownTests`, which assert that no reader or closer thread is left after the closes; nothing
-enforces or measures a per-process ceiling.
+**Enforced by** `ShellTransportDisposeTests` and `TeardownTests` (the reader ends with the transport); nothing enforces or
+measures a per-process ceiling.
 
 ### 17.3 Engineering rules
 

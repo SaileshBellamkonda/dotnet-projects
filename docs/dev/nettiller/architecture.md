@@ -68,7 +68,7 @@ and it covers ASP.NET Core and the concrete host. It is enforced by `test/archit
   (`NetTiller.Protocol.<X>.Workflow.Steps`, `NetTiller.Protocol.<X>.DTFx.Activities`,
   [section 18](../../guide/nettiller/18-satellite-authoring.md#18-satellite-authoring-guide)); `NetTiller.Workflow.Steps` and `NetTiller.DTFx.Activities` reference no
   protocol package;
-- a standalone project other than `NetTiller.Protocol.Ssh`, or a project it reaches, declares `SSH.NET`, or
+- a standalone project, or a project it reaches, declares `SSH.NET`, or
   `NetTiller.Protocol.Telnet` declares a package, or `NetTiller.Protocol.RestConf` or `NetTiller.Protocol.NetConf`
   declares a package or sets `IsAotCompatible` to anything but `true` (each keeps the claim that the root build file gives every project, so the trim
   and native-AOT analyzers run over it);

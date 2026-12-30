@@ -55,7 +55,7 @@ nodes.
 (`PrepareFrrAsync`); every SSH port is awaited; each Linux host gets a seeded configuration file
 (`/var/tmp/nt-running.conf`, what the `linux` driver's running-configuration command `cat /var/tmp/nt-running.conf`
 reads) and a `show` shim (`/usr/local/bin/show` prints `mixed-lab-linux-host <host> <arguments>`, so `show version`
-works on every device); the ed25519 host key of every node is read inside the node; and every link and loopback is
+works on every device); the ECDSA host key of every node is read inside the node; and every link and loopback is
 **addressed with the vendor's own means**, then awaited until it has carrier. Linux hosts use `ip addr`; SR Linux an
 `sr_cli` script run as `admin` (subinterface `0` with an IPv4 address on each linked port and on `lo0`, all in the
 default network instance); FRR one `vtysh` call (the running configuration only, nothing is written to disk); VyOS a
@@ -128,7 +128,7 @@ The first column names the test group of each test (the part of its method name 
 | Traffic | `Traffic_PingFailsWhileTheMiddleLinkIsDisabledAndWorksAgainAfterPortDownRestoresIt` | The same ping fails while the middle link is provably down and works again after `Port/Down` restores it |
 | Reachability | `WaitUntilReachable_EveryNodeOfTheMixedLab_LogsInWithItsOwnDriverAndReportsItsOwnIdentity` | Each node logs in with its own driver and reports its own device type, prompt, server banner and ed25519 fingerprint (read inside the node); a distinct prompt per node; one probe each, no timer |
 | Reachability | `WaitUntilReachable_WrongServiceKey_FailsWithAuthFailedAtOnce` | A request through another device's domain ends `AuthFailed` after one probe (non-retriable) although the wait was allowed far longer; SR Linux's shared `admin` is deliberately not the target |
-| Reachability | `WaitUntilReachable_WithStrictPinsOnEveryDomain_ReachesEveryNodeAndRefusesAnotherDomainsRequest` | The pins match what SSH.NET negotiates with all three routers, and the same mistake now ends `HostKeyRejected` before any password is sent |
+| Reachability | `WaitUntilReachable_WithStrictPinsOnEveryDomain_ReachesEveryNodeAndRefusesAnotherDomainsRequest` | The pins match what the SSH client negotiates with all three routers, and the same mistake now ends `HostKeyRejected` before any password is sent |
 | Reachability | `WaitUntilReachable_DomainWithOverridesOff_ServesOnlyItsOwnDeviceAndRefusesTheRestBeforeAnyLogin` | A domain with overrides off serves its own device and refuses another type, another port, or a host on no network (`203.0.113.1`) as `Unsupported`, before any connection attempt |
 | Push | `FleetPush_OneFleetPerVendorRunningSideBySide_EachAppliesItsOwnChangeAndRemovesItAfterwards` | One fleet per vendor (SR Linux and VyOS commit; FRR and the two Linux hosts do not; four fleets with VyOS, three without) run at once, the Linux fleet canary first; each device shows its own change, then shows it gone |
 | RunCommands | `FleetRunCommands_ShowVersionOnEveryVendor_EachEntryHoldsItsOwnDevicesOutputAndPrompt` | One `show version` spec reaches every device of the lab; each entry holds its own device's output (matched against its vendor's marker and none of the others') and prompt |
@@ -403,7 +403,7 @@ by `ClabImages.DescribeAsync` (id and digests). `PrepareAsync` waits up to four 
 wait of 30 s is shorter than the guest needs to boot), then runs `RouterOsFirstLogin`: the random password and the
 declined licence question, before any test. `RouterOsFirstLogin`, `RouterOsListing` (the reader of terse listings) and
 `RefusedLoginRetryFactory` are in `NetTiller.TestKit` (`Live/`), shared by the standalone, Workflow and DTFx projects instead
-of copied; the TestKit reaches SSH.NET through `NetTiller.Protocol.Ssh`, so it declares no new reference.
+of copied; the TestKit reaches the SSH client through `NetTiller.Protocol.Ssh`, so it declares no new reference.
 
 **States a router with one network card can produce.** The tests create the interfaces they touch, each test its own, and
 never touch `ether1`; every state below is one RouterOS prints, read from the flags of the terse listing:

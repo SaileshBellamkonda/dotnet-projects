@@ -40,8 +40,8 @@ simulators run on a fake clock that the server advances, so delayed transcript c
 under test runs in real time. FxSsh has no keyboard-interactive login, no Ed25519 host key, no server that offers only
 legacy key exchange and no SCP, so those paths stay in the hermetic tests or in the OpenSSH tier. The server sends an
 answer larger than 16 KB in several channel-data packets (FxSsh refuses one of about 32 KB and more), answers the
-client's channel close with its own like a real server (otherwise SSH.NET waits its one-second `ChannelCloseTimeout` on
-every client-initiated close), and hands its `Stall` predicate each line with the `\n` terminator (see
+client's channel close with its own like a real server (a client that waits for it would otherwise run into its close
+timeout), and hands its `Stall` predicate each line with the `\n` terminator (see
 `ScriptedServerOptions.Stall`). `DeviceScenarios` maps every device type of `AllDrivers.Registry` whose platform accepts
 the transport-authenticated login (`AcceptedLogins`) to a simulator; `ScriptedDeviceCatalogueTests` fails when such a
 device type is registered that has no scenario, so a new driver cannot silently miss the suite. Add the scenario there.
@@ -75,12 +75,12 @@ proof of the exception and log hygiene of [section 9](../../guide/nettiller/09-s
 sends a marker string in an SSH disconnect message (right after the key exchange, right after the login, on the jump
 host too, and on an exec request), in an SCP error line, and as a disconnect on an open shell, and the tests assert that
 the marker is in neither the message nor `ToString()` (inner exceptions included) of what NetTiller throws nor in any
-captured log entry. Each connect, SCP and jump-host test carries two proofs that it can fail: a plain SSH.NET client
-shows that the marker really reaches the SSH stack, and the server records that the fault happened. What FxSsh cannot do
+captured log entry. Each connect, SCP and jump-host test carries two proofs that it can fail: a plain client of the SSH
+library (`RawSshClient` of the TestKit) shows that the marker really reaches the SSH stack, and the server records that
+the fault happened. What FxSsh cannot do
 is not proven here: it cannot send the reason of a refused channel (the unit tests of `NetTiller.Protocol.Ssh.Tests` cover that
-text), and the description of a disconnect message that arrives on an open shell never surfaces in SSH.NET 2026.0.0 at
-all (its write and read fail with `Client not connected.` or an `ObjectDisposedException`), so the two open-shell tests
-are regression guards, not leak detectors.
+text), and the two open-shell tests show only that the server drops the session, not that its description reaches an
+exception, so they are regression guards, not leak detectors.
 
 A client call returns as soon as the client is done, which can be before the scripted server has processed the last
 bytes the client sent, so a test never asserts a server-side effect of the client's last write (the device saw the
@@ -110,7 +110,7 @@ order:
    repeated login failures count against the source address on OpenSSH 10.3.
 2. **Berth container**: `lscr.io/linuxserver/openssh-server` at a pinned tag (replace it with
    `NETTILLER_IT_OPENSSH_IMAGE`), with `SUDO_ACCESS=true`. The host-key fingerprint comes from
-   `ssh-keygen -lf /config/ssh_host_keys/ssh_host_ed25519_key.pub` run inside the container and is cross-checked against
+   `ssh-keygen -lf /config/ssh_host_keys/ssh_host_ecdsa_key.pub` run inside the container and is cross-checked against
    what `TestConnectionAsync` reports.
 3. **Skip**: only when no Docker engine answers and no host was named, with the reason as the skip message.
 
@@ -169,7 +169,7 @@ containers are never up at once and the timing-sensitive rows do not run under t
 
 | Class | What it establishes |
 |---|---|
-| `AuthMatrixTests` | Public-key authentication (ed25519 and RSA, OpenSSH and PEM format, inline and from a file, with and without a passphrase); a key the server does not know is refused and the configured password is used instead; a password against a keys-only server is refused; keyboard-interactive only; a rotated password; an expired password (the open fails at once as an authentication failure; a keyboard-interactive login answers only the first prompt and is refused); and the lockout guard of `NetTiller.Resilience` (after the refusals it allows, the next attempt is refused without a new connection, read from the log of `sshd`). |
+| `AuthMatrixTests` | Public-key authentication (ECDSA and RSA, PEM and encrypted PKCS#8, inline and from a file, with and without a passphrase); a key the server does not know is refused and the configured password is used instead; a password against a keys-only server is refused; keyboard-interactive only; a rotated password; an expired password (the open fails at once as an authentication failure; a keyboard-interactive login answers only the first prompt and is refused); and the lockout guard of `NetTiller.Resilience` (after the refusals it allows, the next attempt is refused without a new connection, read from the log of `sshd`). |
 | `HostKeyRotationTests` | Replaced host keys are refused with the new fingerprint, before any credential is sent, and the original pin works again once the keys are restored; the new key is accepted once pinned; a replaced key of a type that was never negotiated does not matter; `AcceptAny` after a rotation connects and logs the fingerprint as unverified. |
 | `ServerLimitsTests` | A server that is full (`MaxStartups`) drops new connections before the banner, each is a `DeviceConnectionException` and the slots come back; an idle command against the server's keep-alive window; a server whose session processes are frozen (`SIGSTOP`) fails in `ReadTimeout`, the close is not abandoned (`nettiller.session.dispose.abandoned` stays 0) and the slot is released. |
 | `DenyListLabTests` | Every entry of the default `linux` deny list, resolved from the registry as an application registers it and sent through a session, is refused by the write gate and leaves no trace on the server. |
@@ -232,7 +232,7 @@ id) and `<platform>.results.ndjson` (the results of the live run), copied to the
 steps composed end to end in one test process, through their public surface only (no `InternalsVisibleTo`, nothing
 from `samples/`): a real PostgreSQL-backed workflow store (`AddPostgreSqlWorkflowStore`), an in-process worker host
 (`AddWorkflowWorker`, with `AddNetTillerWorkflows` and one `AddNetTillerSteps(serviceKey: ...)` per credential domain) and
-a client (`AddWorkflowClient`) sharing the same database, the real Core client and SSH.NET transport, and real SSH
+a client (`AddWorkflowClient`) sharing the same database, the real Core client and SSH transport, and real SSH
 devices. It references `NetTiller.Core`, `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow`,
 `NetTiller.Workflow.Steps`, `NetTiller.Governance.DenyLists`, the workflow engine (`Workflow`), its PostgreSQL store
 (`Workflow.Store.PostgreSQL`) and the test project of that store (`Workflow.Store.PostgreSQL.Tests`), `ContainerLab` and

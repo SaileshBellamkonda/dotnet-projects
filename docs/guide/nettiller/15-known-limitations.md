@@ -113,12 +113,9 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   repeat needs a policy, such as the one of `NetTiller.Resilience` (`UseConnectRetryPolicy`). A retry repeats the connect
   step of a call and nothing else: a command, a configuration line or a transfer that fails is never repeated
   ([section 4.7](04e-sessions-leases-and-filters.md#47-connect-retry-and-the-session-pool)).
-- **A close can still hang inside the SSH library, and is then abandoned.** The teardown closes the client first,
-  which takes neither of the two locks that can deadlock when the device closes the channel at the same instant, but a
-  close that blocks anyway is waited for at most `NetTillerOptions.SessionCloseTimeout` (10 s). It is then abandoned:
-  one Warning (event 1000), the counter `nettiller.session.dispose.abandoned`, the slot is released, and the blocked
-  close keeps one thread-pool thread until the process ends. The rest of the connection is torn down from other
-  threads, so the device normally sees the connection end. Keep an idle timeout on the lines of the device
+- **A close that takes too long is abandoned.** The teardown is waited for at most
+  `NetTillerOptions.SessionCloseTimeout` (10 s). It is then abandoned: one Warning (event 1000), the counter
+  `nettiller.session.dispose.abandoned`, the slot is released, and the connection is dropped without a farewell. Keep an idle timeout on the lines of the device
   (`exec-timeout` on Cisco-like devices, `ClientAliveInterval` on OpenSSH), restart a worker whose counter climbs, and
   raise `SessionCloseTimeout` for a device that is slow to log out ([section 10.3](10a-instruments-and-logging.md#103-logging),
   [section 10.6](10c-health-and-audit.md#106-health-checks)).

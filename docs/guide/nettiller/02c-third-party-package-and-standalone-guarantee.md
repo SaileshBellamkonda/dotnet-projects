@@ -326,7 +326,7 @@ Each budget below is pinned by `test/architecture` (the repository's other budge
 | Project | May reference | Declared packages |
 |---|---|---|
 | `NetTiller.Core` | no NetTiller project | `Microsoft.Extensions.DependencyInjection.Abstractions`, `Microsoft.Extensions.Logging.Abstractions`, `Microsoft.Extensions.Options`, `Microsoft.Extensions.Options.ConfigurationExtensions`; no SSH library |
-| `NetTiller.Protocol.Ssh` | `NetTiller.Core` | `SSH.NET`; it is the only NetTiller project that declares it |
+| `NetTiller.Protocol.Ssh` | `NetTiller.Core`, and `Ssh.Client` of the SSH product | no package of its own |
 | `NetTiller.Protocol.Telnet` | `NetTiller.Core` | none |
 | `NetTiller.Protocol.RestConf` | `NetTiller.Core` | none; HTTPS is carried by `System.Net.Http`, and a step or activity layer of it is the only code under `src/` that references it besides an `Apps.*` project |
 | `NetTiller.Protocol.NetConf` | `NetTiller.Core` | none; TLS is `System.Net.Security`, and a step or activity layer of it is the only code under `src/` that references it besides an `Apps.*` project |

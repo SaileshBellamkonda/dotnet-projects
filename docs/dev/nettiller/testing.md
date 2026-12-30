@@ -401,7 +401,7 @@ NETTILLER_IT_HOST=127.0.0.1 NETTILLER_IT_PORT=2222 NETTILLER_IT_USER=tester NETT
 ```
 
 Any OpenSSH server works as the bring-your-own host if it provides `scp` (the legacy `scp -t`/`scp -f` exchange that
-SSH.NET speaks), `sh`, `sha256sum`, `df`, `wc`, `test`, `stat` (`-L -c %a`, GNU or BusyBox), `chmod`, `mkdir` (`-m`),
+the SSH transport speaks), `sh`, `sha256sum`, `df`, `wc`, `test`, `stat` (`-L -c %a`, GNU or BusyBox), `chmod`, `mkdir` (`-m`),
 `mv`, `rmdir`, `rm` (what the transfer runs), and `ls` (which the tests themselves use, with `mkdir`, `stat`, `chmod`
 and `rm -rf`, to prepare and inspect the server), and a writable `/tmp`; a `linuxserver/openssh-server` container has
 them. The tests create files under `/tmp` with random names and remove them. The host key is always pinned (the tests
