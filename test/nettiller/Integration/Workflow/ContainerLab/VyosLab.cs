@@ -7,6 +7,7 @@ using Docker.DotNet;
 using Docker.DotNet.Models;
 
 using GoldBull.Integration.NetTiller.ContainerLab.Fixtures;
+using ImageInspectResponse = Docker.DotNet.Models.ImageInspectResponse;
 
 namespace GoldBull.Integration.NetTiller.ContainerLab;
 

@@ -6,7 +6,7 @@
 		<!-- The registration tests build a container, and start a host to see what its start refuses. -->
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
 		<PackageReference Include="Microsoft.Extensions.Hosting" />
-		<PackageReference Include="Testcontainers.PostgreSql" />
+		<ProjectReference Include="..\..\..\..\src\berth\Modules\PostgreSql\Berth.Modules.PostgreSql.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

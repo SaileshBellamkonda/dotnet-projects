@@ -18,7 +18,7 @@
 
 	<ItemGroup>
 		<PackageReference Include="FxSsh" />
-		<PackageReference Include="Testcontainers" />
+		<ProjectReference Include="..\..\..\..\src\berth\Core\Berth.csproj" />
 	</ItemGroup>
 
 	<ItemGroup Label="Recorded session fixtures">

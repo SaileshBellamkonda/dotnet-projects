@@ -21,7 +21,7 @@
 		<!-- Supplies AddNpgsqlDataSource; the Npgsql package alone carries no DI extensions. -->
 		<PackageReference Include="Npgsql.DependencyInjection" />
 		<!-- The database the demo starts when it is given none. -->
-		<PackageReference Include="Testcontainers.PostgreSql" />
+		<ProjectReference Include="..\..\..\src\berth\Modules\PostgreSql\Berth.Modules.PostgreSql.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -14,7 +14,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Testcontainers" />
+		<ProjectReference Include="..\..\..\..\..\src\berth\Core\Berth.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

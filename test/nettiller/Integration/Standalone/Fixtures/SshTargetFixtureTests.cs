@@ -5,11 +5,11 @@
 
 using System.Net.Http;
 
-using DotNet.Testcontainers.Containers;
+using GoldBull.Berth.Containers;
 
 using Xunit.Sdk;
 
-using IContainer = DotNet.Testcontainers.Containers.IContainer;
+using IContainer = GoldBull.Berth.Containers.IContainer;
 
 namespace GoldBull.Integration.NetTiller.Standalone;
 

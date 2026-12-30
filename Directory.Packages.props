@@ -175,11 +175,9 @@
 			inside a Testcontainers-managed helper container (MIT; verified on nuget.org 2026-12-16, 4.17.0 is the
 			latest release). Testcontainers depends on SSH.NET (>= 2026.0.0), which the SSH.NET pin above also
 			satisfies for NetTiller: keep that pin at or above this floor, or restore fails with NU1109. Bump
-			Testcontainers and SSH.NET together. Testcontainers.PostgreSql (the database of the workflow demo sample and of
-			the PostgreSQL test tiers) must stay on the same version line as this entry.
+			Testcontainers and SSH.NET together.
 		-->
 		<PackageVersion Include="Testcontainers" Version="4.17.0" />
-		<PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
 		<PackageVersion Include="System.Configuration.ConfigurationManager" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="System.Runtime.Caching" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Twilio" Version="8.3.0" />

@@ -7,6 +7,7 @@ using System.Diagnostics;
 
 using OpenQA.Selenium.Chrome;
 using OpenQA.Selenium.Interactions;
+using INetwork = OpenQA.Selenium.INetwork;
 
 namespace GoldBull.Ui.ShellApp.Selenium;
 

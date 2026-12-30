@@ -128,7 +128,7 @@ public partial class NetTillerStandaloneRuleTests
 
 	/// <summary>
 	/// Verifies that the standalone integration test project's own closure is clean: no <c>Workflow</c> or <c>Workflow.*</c> project
-	/// and no workflow-engine package, declared or centrally injected, in the project or in the shared test library it references. Its test packages (FxSsh, Testcontainers)
+	/// and no workflow-engine package, declared or centrally injected, in the project or in the shared test library it references. Its test dependencies (FxSsh, Berth)
 	/// are not on the forbidden list. The test library is loaded into the graph, because a closure walk does not enter a project that the graph does not hold.
 	/// </summary>
 	[Fact]
@@ -170,7 +170,7 @@ public partial class NetTillerStandaloneRuleTests
 
 	/// <summary>
 	/// Verifies that the standalone integration project is discovered on disk and really is what the two rules above assume: it declares the packages the
-	/// suite needs (FxSsh, Testcontainers) and the ASP.NET Core framework reference, so a rename or a move cannot make the rules pass on an empty or wrong project.
+	/// suite needs (FxSsh, Berth) and the ASP.NET Core framework reference, so a rename or a move cannot make the rules pass on an empty or wrong project.
 	/// </summary>
 	[Fact]
 	public void StandaloneIntegrationProject_ShouldBeDiscoveredWithItsPackagesAndTheAspNetFramework()
@@ -187,7 +187,6 @@ public partial class NetTillerStandaloneRuleTests
 		Assert.Equal("NetTiller.Integration.Standalone.Tests", project.Name);
 		Assert.Equal(AllowedIntegrationReferences.Order(StringComparer.Ordinal), project.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
 		Assert.Contains("FxSsh", manifest.PackageReferences);
-		Assert.Contains("Testcontainers", manifest.PackageReferences);
 		Assert.Contains("Microsoft.AspNetCore.App", manifest.FrameworkReferences);
 	}
 
@@ -255,7 +254,7 @@ public partial class NetTillerStandaloneRuleTests
 		Assert.Equal("Microsoft.NET.Sdk", manifest.Sdk);
 		Assert.Empty(manifest.FrameworkReferences);
 		Assert.Contains("FxSsh", manifest.PackageReferences);
-		Assert.Contains("Testcontainers", manifest.PackageReferences);
+		Assert.Contains("Berth", project.References.Select(static edge => edge.Name));
 		Assert.Contains("xunit.v3.extensibility.core", manifest.PackageReferences);
 		Assert.Contains("xunit.v3.assert", manifest.PackageReferences);
 		Assert.DoesNotContain(manifest.PackageReferences, static id => id.StartsWith("xunit.v3.mtp", StringComparison.OrdinalIgnoreCase) || string.Equals(id, "xunit.v3", StringComparison.OrdinalIgnoreCase));

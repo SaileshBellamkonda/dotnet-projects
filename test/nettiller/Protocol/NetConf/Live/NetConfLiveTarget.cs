@@ -9,11 +9,12 @@ using System.Security.Cryptography.X509Certificates;
 
 using Docker.DotNet;
 
-using DotNet.Testcontainers.Builders;
-using DotNet.Testcontainers.Containers;
-using DotNet.Testcontainers.Images;
+using GoldBull.Berth.Builders;
+using GoldBull.Berth.Containers;
+using GoldBull.Berth.Images;
 
-using IContainer = DotNet.Testcontainers.Containers.IContainer;
+using IContainer = GoldBull.Berth.Containers.IContainer;
+using DockerImageNotFoundException = Docker.DotNet.DockerImageNotFoundException;
 
 namespace GoldBull.NetTiller.Protocol.NetConf.Live;
 
