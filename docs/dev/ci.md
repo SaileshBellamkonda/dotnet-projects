@@ -87,7 +87,7 @@ output.
 | `os` | `linux`, `windows` or both. |
 | `windowsBuild` | The Windows jobs of the group take the output of the Windows build, not of the Linux one. |
 | `archive` | The build archive the group fetches; `archives` names the shared lists of projects (test libraries, hosts) that each archive also carries. |
-| `timeout` | Minutes of the Linux job; a Windows job gets 45. |
+| `timeout` | Minutes of the Linux job; a Windows job gets 60. |
 | `docker`, `images` | The group needs a Docker engine; the images to pull first ([Container images](#container-images)). |
 | `checkImages`, `freeDisk`, `ntcTemplates`, `publishedHosts` | Lab image checks, disk clean-up, the ntc-templates fixtures, the published Workflow hosts. |
 | `windowsRuntime` | The Berth runtime on which the Windows job runs the Linux containers of the group ([Windows runs](#windows-runs)). |
@@ -152,7 +152,7 @@ them can hang. `.github/actions/clean-storage` removes preinstalled SDKs on Linu
 
 Rules a change to the workflows must keep: build once and never build in a test job (the native-AOT jobs excepted, which
 publish from source); a job that needs Docker checks the engine first; `|| true` on diagnostics only; no job runs longer
-than 30 minutes except the builds and the Windows test jobs (45). `test/architecture` checks the groups against the folders, the filters, the timeouts
+than 30 minutes except the builds and the Windows test jobs (60). `test/architecture` checks the groups against the folders, the filters, the timeouts
 and the coverage wiring.
 
 - **Every `Category=ContainerLab` class carries exactly one `Lab` trait.** `LabTraitCoverageTests` (hermetic) fails
