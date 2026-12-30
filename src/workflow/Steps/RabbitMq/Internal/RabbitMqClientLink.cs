@@ -6,6 +6,7 @@
 using System.Text;
 
 using RabbitMQ.Client;
+using RabbitMQ.Client.Events;
 
 namespace GoldBull.Workflow.Steps.RabbitMq.Internal;
 
@@ -52,9 +53,52 @@ internal sealed class RabbitMqClientLink(IConnection connection) : IRabbitMqLink
 	}
 
 	/// <inheritdoc/>
+	public Task PublishAsync(RabbitMqPublishRequestV1 request, CancellationToken cancellationToken)
+	{
+		BasicProperties properties = new()
+		{
+			MessageId = request.MessageId,
+			ContentType = request.ContentType,
+			Persistent = true,
+			Headers = request.Headers?.ToDictionary(static header => header.Key, static header => (object?)header.Value, StringComparer.Ordinal),
+		};
+		return PublishAsync(request.Exchange, request.RoutingKey, properties, Encoding.UTF8.GetBytes(request.Body), cancellationToken);
+	}
+
+	/// <inheritdoc/>
+	public Task DeadLetterAsync(string queue, RabbitMqDelivery delivery, string reason, CancellationToken cancellationToken)
+		=> PublishAsync(string.Empty, queue, delivery.DeadLetterProperties(reason), delivery.Message.Body, cancellationToken);
+
+	/// <inheritdoc/>
+	public async Task<IRabbitMqSubscription> SubscribeAsync(
+		string queue, ushort prefetch, Func<IRabbitMqSubscription, RabbitMqDelivery, Task> handle, CancellationToken cancellationToken)
+	{
+		CreateChannelOptions channelOptions = new(
+			publisherConfirmationsEnabled: false, publisherConfirmationTrackingEnabled: false, consumerDispatchConcurrency: prefetch);
+		IChannel channel = await connection.CreateChannelAsync(channelOptions, cancellationToken).ConfigureAwait(false);
+		RabbitMqClientSubscription subscription = new(channel);
+		try
+		{
+			await channel.BasicQosAsync(prefetchSize: 0, prefetch, global: false, cancellationToken).ConfigureAwait(false);
+			AsyncEventingBasicConsumer consumer = new(channel);
+			// The body is copied before the first await, while the buffer of the client still holds it.
+			consumer.ReceivedAsync += (_, delivered) => handle(
+				subscription, RabbitMqDelivery.From(delivered.DeliveryTag, delivered.RoutingKey, delivered.BasicProperties, delivered.Body));
+			_ = await channel.BasicConsumeAsync(queue, autoAck: false, consumer, cancellationToken).ConfigureAwait(false);
+			return subscription;
+		}
+		catch
+		{
+			await subscription.DisposeAsync().ConfigureAwait(false);
+			throw;
+		}
+	}
+
+	// A channel of its own, confirms and mandatory: returns only when the broker took and routed the message
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A confirmed publish must not fail because its channel did not close.")]
 	[SuppressMessage("Roslynator", "RCS1075:Avoid empty catch clause that catches System.Exception", Justification = "A confirmed publish must not fail because its channel did not close.")]
-	public async Task PublishAsync(RabbitMqPublishRequestV1 request, CancellationToken cancellationToken)
+	private async Task PublishAsync(
+		string exchange, string routingKey, BasicProperties properties, ReadOnlyMemory<byte> body, CancellationToken cancellationToken)
 	{
 		using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 		timeout.CancelAfter(_publishTimeout);
@@ -62,16 +106,7 @@ internal sealed class RabbitMqClientLink(IConnection connection) : IRabbitMqLink
 		IChannel channel = await connection.CreateChannelAsync(_confirmed, timeout.Token).ConfigureAwait(false);
 		try
 		{
-			BasicProperties properties = new()
-			{
-				MessageId = request.MessageId,
-				ContentType = request.ContentType,
-				Persistent = true,
-				Headers = request.Headers?.ToDictionary(static header => header.Key, static header => (object?)header.Value, StringComparer.Ordinal),
-			};
-			await channel.BasicPublishAsync(
-				request.Exchange, request.RoutingKey, mandatory: true, properties, Encoding.UTF8.GetBytes(request.Body), timeout.Token)
-				.ConfigureAwait(false);
+			await channel.BasicPublishAsync(exchange, routingKey, mandatory: true, properties, body, timeout.Token).ConfigureAwait(false);
 		}
 		finally
 		{
