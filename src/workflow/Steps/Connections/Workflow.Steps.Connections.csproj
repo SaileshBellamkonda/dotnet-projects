@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<Description>Tests a named connection to an external service from a workflow, as a workflow step and a workflow.</Description>
+		<Description>Workflow steps and workflows for named connections: test one, and wait for a long running Azure operation on durable timers.</Description>
 	</PropertyGroup>
 
 	<ItemGroup>

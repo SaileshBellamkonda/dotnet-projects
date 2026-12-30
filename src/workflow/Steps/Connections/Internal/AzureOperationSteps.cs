@@ -1,0 +1,219 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Net;
+using System.Text;
+using System.Text.Json;
+
+namespace GoldBull.Workflow.Steps.Connections.Internal;
+
+/// <summary>Runs the steps of <see cref="IAzureOperationSteps"/>.</summary>
+/// <param name="source">Where the connections are looked up.</param>
+/// <param name="clients">Gives the client of a connection.</param>
+/// <param name="redactor">Takes the secrets of a connection out of what a service sent.</param>
+/// <param name="clock">The time that an HTTP date of <c>Retry-After</c> is measured from.</param>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores come from the repository's UPPER_SNAKE_CASE rule for constant fields.")]
+internal sealed class AzureOperationSteps(
+	IConnectionSource source, IConnectionHttpClientProvider clients, IConnectionRedactor redactor, TimeProvider clock) : IAzureOperationSteps
+{
+	public const string IN_PROGRESS = "InProgress";
+
+	public const string SUCCEEDED = "Succeeded";
+
+	public const string FAILED = "Failed";
+
+	public const string CANCELED = "Canceled";
+
+	private const string STEP = "Connections/GetAzureOperation";
+
+	// The state is kept in the history
+	private const int MAX_BODY_CHARS = 32 * 1024;
+
+	private const int MAX_ERROR_CHARS = 500;
+
+	private static readonly TimeSpan _longestRetryAfter = TimeSpan.FromHours(1);
+
+	/// <inheritdoc />
+	public async Task<AzureOperationState> GetAzureOperationV1Async(
+		GetAzureOperationRequest request, StepRunContext? context = null, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+		string stepName = context?.StepName ?? STEP;
+		try
+		{
+			ConnectionDefinition connection = await source.GetForStepAsync(request.ConnectionName, stepName, cancellationToken).ConfigureAwait(false);
+
+			// The connection of an http type is open to every step, so this one asks for a list of those that may use it
+			if (connection.AllowedSteps.Count == 0)
+			{
+				throw Refused($"{STEP} needs a connection that lists its AllowedSteps, which '{connection.Name}' does not.");
+			}
+
+			HttpClient client = await clients.GetClientAsync(connection.Name, stepName, cancellationToken).ConfigureAwait(false);
+			using HttpRequestMessage message = new(HttpMethod.Get, Address(connection.Name, client.BaseAddress!, request.OperationUrl));
+			using HttpResponseMessage response = await client.SendAsync(message, cancellationToken).ConfigureAwait(false);
+			string body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+			IConnectionRedaction redaction = await redactor.CreateAsync(connection, message, cancellationToken).ConfigureAwait(false);
+			return Read(request.FromLocation, response, body, redaction);
+		}
+		catch (ConnectionException exception)
+		{
+			// Its message names the connection and the reason only. A refusal of the connection stays the same on every attempt.
+			bool final = exception.Reason is ConnectionFailureReason.UnknownConnection or ConnectionFailureReason.StepNotAllowed
+				or ConnectionFailureReason.RequestRefused or ConnectionFailureReason.AddressBlocked or ConnectionFailureReason.UnknownAuthentication;
+			throw final ? Refused(exception.Message) : new StepFailureException(exception.Message, exception);
+		}
+		catch (InvalidOperationException exception)
+		{
+			// A setting of the connection that cannot be used; the message names the setting and never its value
+			throw Refused(exception.Message);
+		}
+		catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException)
+		{
+			// Its message can quote the service
+			throw new StepFailureException($"{STEP} could not reach the connection '{request.ConnectionName}'.", (FailureDetails?)null);
+		}
+	}
+
+	private static StepFailureException Refused(string message) =>
+		new(message, new FailureDetails(nameof(StepFailureException), message, isNonRetriable: true));
+
+	// The address of the operation is the service's word, so it has to stay on the origin and below the base path of the connection
+	private static Uri Address(string connectionName, Uri baseAddress, string operationUrl)
+	{
+		if (!Uri.TryCreate(operationUrl, UriKind.Absolute, out Uri? address)
+			|| address.UserInfo.Length > 0
+			|| Uri.Compare(address, baseAddress, UriComponents.SchemeAndServer, UriFormat.UriEscaped, StringComparison.OrdinalIgnoreCase) != 0)
+		{
+			throw Refused($"{STEP}: the operation address does not have the origin of the connection '{connectionName}'.");
+		}
+
+		string directory = baseAddress.AbsolutePath.EndsWith('/') ? baseAddress.AbsolutePath : baseAddress.AbsolutePath + "/";
+		string path = address.GetComponents(UriComponents.PathAndQuery, UriFormat.UriEscaped);
+		return path.StartsWith(directory, StringComparison.Ordinal)
+			? ConnectionRequestUri.Create(connectionName, baseAddress, path[directory.Length..])
+			: throw Refused($"{STEP}: the operation address is not below the base address of the connection '{connectionName}'.");
+	}
+
+	private AzureOperationState Read(bool fromLocation, HttpResponseMessage response, string body, IConnectionRedaction redaction)
+	{
+		int status = (int)response.StatusCode;
+		TimeSpan? retryAfter = RetryAfter(response);
+
+		// Location: 202 while it runs, then the answer of the operation itself. Azure-AsyncOperation: 200 with a status in the body.
+		if (fromLocation)
+		{
+			if (response.StatusCode == HttpStatusCode.Accepted)
+			{
+				return new AzureOperationState { Status = IN_PROGRESS, RetryAfter = retryAfter };
+			}
+
+			if (response.IsSuccessStatusCode)
+			{
+				return Finished(SUCCEEDED, error: null, body, redaction);
+			}
+
+			if (status is >= 400 and not (401 or 403 or 404 or 408 or 429 or 502 or 503 or 504))
+			{
+				using JsonDocument? failure = Parse(body);
+				return Finished(FAILED, ErrorOf(failure) ?? $"status {status}", body, redaction);
+			}
+
+			throw NoState(status, body, redaction);
+		}
+
+		if (!response.IsSuccessStatusCode)
+		{
+			throw NoState(status, body, redaction);
+		}
+
+		using JsonDocument? document = Parse(body);
+		if (document?.RootElement is not { ValueKind: JsonValueKind.Object } root
+			|| !root.TryGetProperty("status", out JsonElement named)
+			|| named.ValueKind != JsonValueKind.String)
+		{
+			throw NoState(status, body, redaction);
+		}
+
+		// Every other value of a service is one of an operation that still runs
+		string value = named.GetString()!;
+		string? final = new[] { SUCCEEDED, FAILED, CANCELED }.FirstOrDefault(state => state.Equals(value, StringComparison.OrdinalIgnoreCase));
+		return final is null
+			? new AzureOperationState { Status = IN_PROGRESS, RetryAfter = retryAfter }
+			: Finished(final, ErrorOf(document), body, redaction);
+	}
+
+	// Redacted before it is cut, so that half a secret does not survive
+	private static AzureOperationState Finished(string status, string? error, string body, IConnectionRedaction redaction)
+	{
+		string text = redaction.Redact(body);
+		return new AzureOperationState
+		{
+			Status = status,
+			Error = error is null ? null : Cut(redaction.Redact(error), MAX_ERROR_CHARS),
+			Body = text.Length == 0 ? null : Cut(text, MAX_BODY_CHARS),
+			Truncated = text.Length > MAX_BODY_CHARS,
+		};
+	}
+
+	// A refused login says nothing of its body; 404 can be an operation that is not visible yet
+	private static StepFailureException NoState(int status, string body, IConnectionRedaction redaction)
+	{
+		string message = status is 401 or 403 || body.Length == 0
+			? $"{STEP}: no state, status {status}."
+			: $"{STEP}: no state, status {status}: {Cut(redaction.Redact(body), MAX_ERROR_CHARS)}";
+		bool final = status is >= 300 and < 500 and not (404 or 408 or 429);
+		return final ? Refused(message) : new StepFailureException(message, (FailureDetails?)null);
+	}
+
+	private static JsonDocument? Parse(string body)
+	{
+		try
+		{
+			return JsonDocument.Parse(body);
+		}
+		catch (JsonException)
+		{
+			return null;
+		}
+	}
+
+	private static string? ErrorOf(JsonDocument? document)
+	{
+		if (document?.RootElement is not { ValueKind: JsonValueKind.Object } root
+			|| !root.TryGetProperty("error", out JsonElement error)
+			|| error.ValueKind != JsonValueKind.Object)
+		{
+			return null;
+		}
+
+		StringBuilder text = new();
+		foreach (string name in (string[])["code", "message"])
+		{
+			if (error.TryGetProperty(name, out JsonElement part) && part.ValueKind == JsonValueKind.String)
+			{
+				_ = text.Append(text.Length == 0 ? string.Empty : ": ").Append(part.GetString());
+			}
+		}
+
+		return text.Length == 0 ? null : text.ToString();
+	}
+
+	private TimeSpan? RetryAfter(HttpResponseMessage response)
+	{
+		TimeSpan? asked = response.Headers.RetryAfter is { } header ? header.Delta ?? (header.Date - clock.GetUtcNow()) : null;
+		return asked is { } delay && delay > TimeSpan.Zero ? (delay < _longestRetryAfter ? delay : _longestRetryAfter) : null;
+	}
+
+	private static string Cut(string text, int length)
+	{
+		if (text.Length <= length)
+		{
+			return text;
+		}
+
+		return text[..(char.IsHighSurrogate(text[length - 1]) ? length - 1 : length)];
+	}
+}
