@@ -1,0 +1,128 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using Azure.Core;
+using Azure.Storage.Blobs;
+
+namespace GoldBull.Workflow.Steps.AzureBlob.Internal;
+
+/// <summary>Binds a connection of type <c>azure-storage</c> and makes the client of its account.</summary>
+/// <param name="secrets">Reads the settings.</param>
+/// <param name="credentials">Gets the credential that the host registered under the name of a connection, or <see langword="null"/>.</param>
+/// <remarks>
+/// A client is made for each call, so that a rotated key or a moved account takes effect at once. The HTTP connections are kept by the client
+/// library.
+/// </remarks>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Matches this repo's UPPER_SNAKE_CASE convention for const fields.")]
+internal sealed class AzureBlobConnector(IConnectionSecrets secrets, Func<string, TokenCredential?> credentials)
+{
+	/// <summary>The connection type.</summary>
+	public const string TYPE = "azure-storage";
+
+	/// <summary>Reads the settings of a connection and makes a client, which sends nothing yet.</summary>
+	/// <param name="connection">The connection.</param>
+	/// <param name="allowPlaintext">Whether the account may be reached without TLS.</param>
+	/// <param name="secretForms">Receives the connection string and the keys in it, which no failure may hold.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the client.</returns>
+	/// <exception cref="InvalidOperationException">Thrown when a setting is missing or cannot be used. The message quotes no value.</exception>
+	public async Task<BlobServiceClient> OpenAsync(
+		ConnectionDefinition connection, bool allowPlaintext, List<string> secretForms, CancellationToken cancellationToken)
+	{
+		if (!string.Equals(connection.Type, TYPE, StringComparison.OrdinalIgnoreCase))
+		{
+			throw new InvalidOperationException($"The connection '{connection.Name}' is not of the type '{TYPE}'.");
+		}
+
+		string? connectionString = await secrets.ReadAsync(connection, "ConnectionString", cancellationToken).ConfigureAwait(false);
+		string? accountUrl = await secrets.ReadAsync(connection, "AccountUrl", cancellationToken).ConfigureAwait(false);
+		if (string.IsNullOrWhiteSpace(connectionString) == string.IsNullOrWhiteSpace(accountUrl))
+		{
+			throw new InvalidOperationException($"The connection '{connection.Name}' needs one of the settings 'ConnectionString' and 'AccountUrl'.");
+		}
+
+		BlobServiceClient client = string.IsNullOrWhiteSpace(connectionString)
+			? WithCredential(connection, accountUrl!)
+			: WithConnectionString(connection, connectionString, secretForms);
+
+		return client.Uri.Scheme == Uri.UriSchemeHttps || (client.Uri.Scheme == Uri.UriSchemeHttp && allowPlaintext)
+			? client
+			: throw new InvalidOperationException(
+				$"The connection '{connection.Name}' asks for an account without TLS, which AzureBlobStepOptions.AllowPlaintext has to allow.");
+	}
+
+	private static BlobServiceClient WithConnectionString(ConnectionDefinition connection, string connectionString, List<string> secretForms)
+	{
+		AddSecrets(connectionString, secretForms);
+		try
+		{
+			return new BlobServiceClient(connectionString);
+		}
+		// What the client says about a connection string it cannot read can quote it
+		catch (Exception exception) when (exception is FormatException or ArgumentException or InvalidOperationException)
+		{
+			throw new InvalidOperationException($"The setting 'ConnectionString' of the connection '{connection.Name}' cannot be used.");
+		}
+	}
+
+	private BlobServiceClient WithCredential(ConnectionDefinition connection, string accountUrl)
+	{
+		// A token is sent with every request, so there is no plaintext here whatever the options say
+		if (!Uri.TryCreate(accountUrl, UriKind.Absolute, out Uri? address) || address.Scheme != Uri.UriSchemeHttps
+			|| address.UserInfo.Length > 0 || address.Query.Length > 0)
+		{
+			throw new InvalidOperationException(
+				$"The setting 'AccountUrl' of the connection '{connection.Name}' is not an https address without a user and a query.");
+		}
+
+		TokenCredential credential = credentials(connection.Name) ?? throw new InvalidOperationException(
+			$"The connection '{connection.Name}' has an 'AccountUrl', so the host has to register a TokenCredential under its name.");
+		return new BlobServiceClient(address, credential);
+	}
+
+	// The redactor knows referenced values as a whole; the keys inside a connection string are taken out here
+	private static void AddSecrets(string connectionString, List<string> secretForms)
+	{
+		secretForms.Add(connectionString);
+		foreach (string part in connectionString.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+		{
+			int equals = part.IndexOf('=', StringComparison.Ordinal);
+			if (equals < 0)
+			{
+				continue;
+			}
+
+			string name = part[..equals];
+			string value = part[(equals + 1)..];
+			if (value.Length == 0)
+			{
+				continue;
+			}
+
+			if (name.Equals("AccountKey", StringComparison.OrdinalIgnoreCase))
+			{
+				AddForms(value, secretForms);
+			}
+			else if (name.Equals("SharedAccessSignature", StringComparison.OrdinalIgnoreCase))
+			{
+				AddForms(value.TrimStart('?'), secretForms);
+				foreach (string parameter in value.TrimStart('?').Split('&'))
+				{
+					if (parameter.StartsWith("sig=", StringComparison.OrdinalIgnoreCase) && parameter.Length > 4)
+					{
+						AddForms(parameter[4..], secretForms);
+					}
+				}
+			}
+		}
+	}
+
+	private static void AddForms(string value, List<string> secretForms)
+	{
+		secretForms.Add(value);
+		secretForms.Add(Uri.EscapeDataString(value));
+		secretForms.Add(Uri.UnescapeDataString(value));
+	}
+}

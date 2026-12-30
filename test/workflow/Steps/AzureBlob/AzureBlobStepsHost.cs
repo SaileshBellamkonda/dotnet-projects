@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using Azure.Core;
+
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -50,12 +52,18 @@ internal static class AzureBlobStepsHost
 
 	/// <summary>Builds the services. Plaintext is allowed unless <paramref name="options"/> says otherwise, as the test stores are on loopback.</summary>
 	public static ServiceProvider Services(
-		Dictionary<string, string?> settings, Action<AzureBlobStepOptions>? options = null, ILoggerFactory? log = null)
+		Dictionary<string, string?> settings, Action<AzureBlobStepOptions>? options = null, ILoggerFactory? log = null,
+		TokenCredential? credential = null)
 	{
 		IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
 		ServiceCollection services = new();
 		_ = services.AddSingleton<IConfiguration>(configuration);
 		_ = services.AddConnections(configuration);
+		if (credential is not null)
+		{
+			_ = services.AddKeyedSingleton(NAME, credential);
+		}
+
 		_ = services.AddWorkflowWorker(static builder => builder.AddAzureBlobSteps());
 		if (log is not null)
 		{

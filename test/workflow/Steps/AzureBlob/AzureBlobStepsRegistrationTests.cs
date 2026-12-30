@@ -45,6 +45,21 @@ public sealed class AzureBlobStepsRegistrationTests
 		provider.GetRequiredService<IStartupValidator>().Validate();
 	}
 
+	// Section 10 of the step library page: a library with allow lists of its own guards its connection type.
+	[Theory]
+	[InlineData(null, "AzureBlob/")]
+	[InlineData(SERVICE_KEY, "tenant-a/AzureBlob/")]
+	public void AddAzureBlobSteps_GuardsTheConnectionTypeWithItsStepPrefix(string? serviceKey, string prefix)
+	{
+		ServiceCollection services = new();
+
+		_ = new RecordingStepWorkerBuilder(services).AddAzureBlobSteps(serviceKey);
+
+		using ServiceProvider provider = services.BuildServiceProvider();
+		GuardedConnectionType guard = Assert.Single(provider.GetServices<GuardedConnectionType>(), static candidate => candidate.Type == "azure-storage");
+		Assert.Equal([prefix], guard.OwnerStepPrefixes);
+	}
+
 	[Fact]
 	public void AddAzureBlobSteps_WithoutTheConnectionServices_FailsAtStart()
 	{
