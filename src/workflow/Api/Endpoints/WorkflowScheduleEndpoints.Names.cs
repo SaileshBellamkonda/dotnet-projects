@@ -33,6 +33,20 @@ internal static partial class WorkflowScheduleEndpoints
 	/// The check and the act of a route are two steps. A route therefore acts at the checked revision only, so that a name
 	/// changed by another caller between them refuses the request. An unrestricted caller's route names no revision.
 	/// </remarks>
+	// The connector test workflow is started by the connector test route only.
+	private static ProblemHttpResult? RefuseConnectorTest(string? workflowName)
+		=> workflowName is not null && WorkflowEndpoints.IsConnectorTestName(workflowName)
+			? Refused($"'{workflowName}' is reserved for connector tests and cannot be scheduled.")
+			: null;
+
+	// A schedule of that name can only come from the store plane or host code; the API starts nothing from it either.
+	private static async Task<ProblemHttpResult?> RefuseStoredConnectorTestAsync(IWorkflowScheduleClient schedules, string scheduleId, CancellationToken cancellationToken)
+		=> !string.IsNullOrWhiteSpace(scheduleId)
+			&& await schedules.GetScheduleAsync(scheduleId, cancellationToken).ConfigureAwait(false) is { } stored
+			&& WorkflowEndpoints.IsConnectorTestName(stored.Definition.WorkflowName)
+				? Conflicting("The schedule names the connector test workflow, which only the connector test route starts.")
+				: null;
+
 	private static async Task<(bool MayUse, long? CheckedRevision)> CheckScheduleAsync(
 		this HttpContext context, IWorkflowScheduleClient schedules, string taskHub, string scheduleId, CancellationToken cancellationToken)
 	{

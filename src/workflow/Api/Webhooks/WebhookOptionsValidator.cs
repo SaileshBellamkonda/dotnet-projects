@@ -70,7 +70,8 @@ internal static class WebhookOptionsValidator
 		Require(Enum.IsDefined(hook.Action), section, "Action must be Start or RaiseEvent.");
 		Require(!string.IsNullOrWhiteSpace(hook.WorkflowName), section, "WorkflowName is required.");
 		Require(
-			hook.WorkflowName is not (WorkflowConstants.WORKFLOW_EVENT_RELAY_NAME or WorkflowConstants.WORKFLOW_ENTITY_CALL_NAME),
+			hook.WorkflowName is not (WorkflowConstants.WORKFLOW_EVENT_RELAY_NAME or WorkflowConstants.WORKFLOW_ENTITY_CALL_NAME)
+				&& !WorkflowEndpoints.IsConnectorTestName(hook.WorkflowName),
 			section,
 			"WorkflowName must not be a built-in engine workflow.");
 

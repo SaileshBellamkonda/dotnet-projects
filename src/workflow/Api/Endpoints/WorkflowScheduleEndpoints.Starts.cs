@@ -36,6 +36,11 @@ internal static partial class WorkflowScheduleEndpoints
 					return TypedResults.NotFound();
 				}
 
+				if (await RefuseStoredConnectorTestAsync(schedules, scheduleId, cancellationToken).ConfigureAwait(false) is { } reserved)
+				{
+					return reserved;
+				}
+
 				WorkflowScheduleStartResult? started;
 				try
 				{
@@ -82,6 +87,11 @@ internal static partial class WorkflowScheduleEndpoints
 				if (!mayUse)
 				{
 					return TypedResults.NotFound();
+				}
+
+				if (await RefuseStoredConnectorTestAsync(schedules, scheduleId, cancellationToken).ConfigureAwait(false) is { } reserved)
+				{
+					return reserved;
 				}
 
 				IReadOnlyList<WorkflowScheduleStartResult>? starts;

@@ -190,6 +190,11 @@ internal static partial class WorkflowEndpoints
 					return RestartConflict($"Instance '{instanceId}' relayed an event; raise the event on the instance instead.");
 				}
 
+				if (IsConnectorTestName(source.Name))
+				{
+					return RestartConflict($"Instance '{instanceId}' tested a connector; run the test again instead.");
+				}
+
 				// The history holds what the instance was actually started with.
 				ExecutionStartedRecord? started = await ReadExecutionStartedAsync(store, instanceId, source.Instance.ExecutionId, cancellationToken)
 					.ConfigureAwait(false);

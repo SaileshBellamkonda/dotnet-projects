@@ -104,6 +104,11 @@ internal static partial class WorkflowScheduleEndpoints
 					return context.LacksScheduleStore(taskHub) ? ScheduleFacetUnavailable() : TypedResults.NotFound();
 				}
 
+				if (RefuseConnectorTest(definition.WorkflowName) is { } reserved)
+				{
+					return reserved;
+				}
+
 				if (await context.RefuseNameAsync(taskHub, definition.WorkflowName, cancellationToken).ConfigureAwait(false) is { } refusal)
 				{
 					return refusal;
@@ -175,6 +180,11 @@ internal static partial class WorkflowScheduleEndpoints
 				if (request.Definition is null || !string.Equals(request.Definition.Id, scheduleId, StringComparison.Ordinal))
 				{
 					return Refused("The definition must be given, with the id of the schedule in the route.");
+				}
+
+				if (RefuseConnectorTest(request.Definition.WorkflowName) is { } reserved)
+				{
+					return reserved;
 				}
 
 				if (await context.RefuseNameAsync(taskHub, request.Definition.WorkflowName, cancellationToken).ConfigureAwait(false) is { } refusal)
@@ -304,6 +314,11 @@ internal static partial class WorkflowScheduleEndpoints
 				if (!mayUse)
 				{
 					return TypedResults.NotFound();
+				}
+
+				if (await RefuseStoredConnectorTestAsync(schedules, scheduleId, cancellationToken).ConfigureAwait(false) is { } reserved)
+				{
+					return reserved;
 				}
 
 				try
