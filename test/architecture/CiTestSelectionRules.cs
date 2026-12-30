@@ -147,7 +147,7 @@ internal static partial class CiTestSelectionRules
 		{
 			foreach (string os in group.OsOf(run))
 			{
-				string options = CiConfig.OptionsOf(run, os);
+				string options = CiConfig.OptionsOf(group, run, os);
 				foreach (string family in CiTimeoutRules.NeverSelectedFamilies)
 				{
 					SelectionResult result = Evaluate(options, ClassTraits(family));
@@ -167,9 +167,9 @@ internal static partial class CiTestSelectionRules
 	}
 
 	/// <summary>
-	/// Judges the Windows runs: a hosted Windows runner cannot run Linux containers, so no run may select a class of the
-	/// categories Docker or ContainerLab there, and a run that asks for one of them by trait may not run on Windows at all.
-	/// A group of a Berth runtime brings its own engine, so the rule does not judge it.
+	/// Judges the Windows runs. A hosted Windows runner cannot run Linux containers itself, so no run may select a class of
+	/// the categories Docker or ContainerLab there, unless its group names a Berth runtime for Linux containers. Such a group
+	/// may run the Docker category, and still no lab and no test of ContainerLab, which needs an engine the host reaches.
 	/// </summary>
 	/// <param name="config">The config.</param>
 	/// <param name="script">The text of the script that runs a group.</param>
@@ -185,16 +185,23 @@ internal static partial class CiTestSelectionRules
 			violations.Add($"{CiConfig.SCRIPT_PATH}: does not leave the categories Docker and ContainerLab out on Windows");
 		}
 
+		if (config.Groups.Any(static group => group.WindowsRuntime is not null) && !script.Contains(CiConfig.WINDOWS_RUNTIME_EXCLUSION_LINE, StringComparison.Ordinal))
+		{
+			violations.Add($"{CiConfig.SCRIPT_PATH}: does not leave the category ContainerLab out of a Windows run with a runtime");
+		}
+
 		foreach ((CiGroup group, CiRun run) in config.Runs.Where(static pair => pair.Run.IsTest && pair.Group.Runtimes.IsEmpty && pair.Group.OsOf(pair.Run).Contains(CiConfig.WINDOWS)))
 		{
-			string options = CiConfig.OptionsOf(run, CiConfig.WINDOWS);
-			bool asks = run.Filter.Contains("--filter-trait Category=Docker", StringComparison.Ordinal)
-				|| run.Filter.Contains("--filter-trait Category=ContainerLab", StringComparison.Ordinal)
+			string options = CiConfig.OptionsOf(group, run, CiConfig.WINDOWS);
+			bool asksForLab = run.Filter.Contains("--filter-trait Category=ContainerLab", StringComparison.Ordinal)
 				|| run.Filter.Contains("--filter-trait Lab=", StringComparison.Ordinal);
-			bool selects = _containerCategories.Any(category => Evaluate(options, [("Category", category)]).Verdict != SelectionVerdict.NotSelected);
-			if (asks || selects)
+			bool asksForDocker = run.Filter.Contains("--filter-trait Category=Docker", StringComparison.Ordinal);
+			bool refused = group.WindowsRuntime is null
+				? asksForLab || asksForDocker || _containerCategories.Any(category => Evaluate(options, [("Category", category)]).Verdict != SelectionVerdict.NotSelected)
+				: asksForLab || (asksForDocker && run.Project!.StartsWith("test/foundation/ContainerLab/", StringComparison.Ordinal));
+			if (refused)
 			{
-				violations.Add($"{group.Id}: the run '{run.Title}' runs on Windows with the filter '{run.Filter}', which needs Linux containers; limit it to \"os\": [\"linux\"]");
+				violations.Add($"{group.Id}: the run '{run.Title}' runs on Windows with the filter '{run.Filter}', which needs Linux containers that the Windows job does not have; limit it to \"os\": [\"linux\"]");
 			}
 		}
 

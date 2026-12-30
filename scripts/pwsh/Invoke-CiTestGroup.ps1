@@ -129,6 +129,10 @@ function Invoke-TestProject([hashtable]$Run) {
 			$filters += '--filter-not-trait', 'Category=Docker', '--filter-not-trait', 'Category=ContainerLab', '--timeout', '10m'
 			if ($Run['windowsTimeout']) { $filters[-1] = $Run.windowsTimeout }
 		}
+		# Linux containers run there, but ContainerLab needs an engine that the Windows host reaches itself.
+		if ($onWindowsRuntime) {
+			$filters += '--filter-not-trait', 'Category=ContainerLab'
+		}
 		$arguments = $filters + @(
 			'--report-xunit-trx', '--report-xunit-trx-filename', "$name.trx",
 			'--results-directory', (Join-Path $root 'artifacts/test-results'))
@@ -159,6 +163,15 @@ if ($Runtime) {
 	# Without it the library chooses the runtime itself, which some groups test.
 	if (-not $settings.ContainsKey('select') -or $settings.select) { $env:GB_BERTH_RUNTIME = $Runtime }
 	if ($settings['total']) { $end = [DateTime]::UtcNow.AddMinutes($settings.total) }
+}
+# A group with 'windowsRuntime' runs its Docker tests on Windows too, on that Berth runtime. Its runs are detached, as
+# those of the runtime groups: the wsl.exe that keeps Docker running would otherwise hold the step open.
+$onWindowsRuntime = $IsWindows -and -not $Runtime -and [bool]$selected[0]['windowsRuntime']
+if ($onWindowsRuntime) {
+	$Runtime = $selected[0].windowsRuntime
+	$settings = @{ deadline = 25 }
+	$env:WSL_UTF8 = '1'
+	$env:GB_BERTH_RUNTIME = $Runtime
 }
 $failed = [System.Collections.Generic.List[string]]::new()
 Push-Location $root

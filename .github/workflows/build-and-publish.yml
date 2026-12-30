@@ -174,7 +174,7 @@ jobs:
     uses: ./.github/workflows/ci-test.yml
     with:
       os: windows
-      runner: windows-2022
+      runner: windows-2025
       matrix: ${{ needs.prepare.outputs.windows }}
 
   # Also needs build-linux, whose published Workflow hosts the trimmed publish test runs.

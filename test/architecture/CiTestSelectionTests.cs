@@ -63,6 +63,25 @@ public class CiTestSelectionTests
 		Assert.Equal(expected, violations.Count);
 	}
 
+	/// <summary>Control: a group with a runtime may run the Docker category on Windows, and neither a lab nor ContainerLab.</summary>
+	/// <param name="project">The project of the run.</param>
+	/// <param name="filter">The filter of the run.</param>
+	/// <param name="expected">The number of findings.</param>
+	[Theory]
+	[InlineData(UNIT_PROJECT, "--filter-trait Category=Docker", 0)]
+	[InlineData(UNIT_PROJECT, "--filter-trait Category=ContainerLab", 1)]
+	[InlineData("test/foundation/ContainerLab/ContainerLab.Tests.csproj", "--filter-trait Category=Docker", 1)]
+	public void WindowsRule_AllowsDockerTestsOnARuntime(string project, string filter, int expected)
+	{
+		CiConfig config = CiConfig.Parse(
+			$$"""{ "groups": [ { "id": "sample", "os": ["windows"], "windowsRuntime": "wsl", "runs": [ { "name": "one", "title": "One", "project": "{{project}}", "filter": "{{filter}}" } ] } ] }""");
+
+		List<string> violations = CiTestSelectionRules.FindWindowsContainerViolations(
+			config, CiConfig.WINDOWS_EXCLUSION_LINE + "\n" + CiConfig.WINDOWS_RUNTIME_EXCLUSION_LINE);
+
+		Assert.Equal(expected, violations.Count);
+	}
+
 	/// <summary>Verifies that no workflow runs tests past the config, and that such a command would be seen.</summary>
 	[Fact]
 	public void Workflows_RunNoTestPastTheConfig()

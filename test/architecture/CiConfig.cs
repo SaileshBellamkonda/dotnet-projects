@@ -25,6 +25,9 @@ internal sealed record CiRun(string Name, string Title, string? Project, string 
 /// <param name="Runtimes">The Berth runtimes the group runs on, one job each; empty for an ordinary group.</param>
 internal sealed record CiGroup(string Id, ImmutableArray<string> Os, bool WindowsBuild, string? Timeout, ImmutableArray<CiRun> Runs, ImmutableArray<string> Runtimes)
 {
+	/// <summary>Gets the Berth runtime on which the Windows job of the group runs Linux containers, or <see langword="null"/>.</summary>
+	public string? WindowsRuntime { get; init; }
+
 	/// <summary>Gets the operating systems a run of the group runs on.</summary>
 	/// <param name="run">The run.</param>
 	/// <returns>The operating systems of the group, limited to those of the run.</returns>
@@ -53,17 +56,32 @@ internal sealed record CiConfig(ImmutableArray<CiGroup> Groups, ImmutableArray<s
 	/// <summary>The operating system name of Windows.</summary>
 	public const string WINDOWS = "windows";
 
+	/// <summary>The line of the script that keeps the labs out of a Windows run that has a runtime for Linux containers.</summary>
+	public const string WINDOWS_RUNTIME_EXCLUSION_LINE = "$filters += '--filter-not-trait', 'Category=ContainerLab'";
+
 	/// <summary>Gets every run with its group.</summary>
 	public IEnumerable<(CiGroup Group, CiRun Run)> Runs => Groups.SelectMany(static group => group.Runs.Select(run => (group, run)));
 
 	/// <summary>Gets the options a test run has on an operating system, as the script passes them to the test runner.</summary>
+	/// <param name="group">The group of the run.</param>
 	/// <param name="run">The run.</param>
 	/// <param name="os">The operating system.</param>
 	/// <returns>The filter options.</returns>
-	public static string OptionsOf(CiRun run, string os) =>
-		os == WINDOWS
-			? $"{run.Filter} {run.WindowsFilter} --filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab".Trim()
-			: run.Filter;
+	public static string OptionsOf(CiGroup group, CiRun run, string os)
+	{
+		ArgumentNullException.ThrowIfNull(group);
+		ArgumentNullException.ThrowIfNull(run);
+
+		if (os != WINDOWS)
+		{
+			return run.Filter;
+		}
+
+		string excluded = group.WindowsRuntime is null
+			? "--filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab"
+			: "--filter-not-trait Category=ContainerLab";
+		return $"{run.Filter} {run.WindowsFilter} {excluded}".Trim();
+	}
 
 	/// <summary>Reads the real config.</summary>
 	/// <returns>The config of the repository.</returns>
@@ -97,7 +115,10 @@ internal sealed record CiConfig(ImmutableArray<CiGroup> Groups, ImmutableArray<s
 		group["windowsBuild"]?.GetValue<bool>() == true,
 		group["timeout"]?.ToString(),
 		[.. group["runs"]!.AsArray().Select(static node => ParseRun(node!.AsObject()))],
-		group["runtimes"] is JsonObject runtimes ? [.. runtimes.Select(static pair => pair.Key)] : []);
+		group["runtimes"] is JsonObject runtimes ? [.. runtimes.Select(static pair => pair.Key)] : [])
+	{
+		WindowsRuntime = group["windowsRuntime"]?.GetValue<string>(),
+	};
 
 	private static CiRun ParseRun(JsonObject run)
 	{

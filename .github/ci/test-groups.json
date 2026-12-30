@@ -170,6 +170,7 @@
         "linux",
         "windows"
       ],
+      "windowsRuntime": "wsl",
       "timeout": 30,
       "docker": true,
       "images": [
@@ -262,10 +263,7 @@
           "title": "Connections.PostgreSQL.Tests (Docker)",
           "project": "test/foundation/Connections/PostgreSQL/Connections.PostgreSQL.Tests.csproj",
           "filter": "--filter-trait Category=Docker",
-          "coverage": true,
-          "os": [
-            "linux"
-          ]
+          "coverage": true
         },
         {
           "name": "http",
@@ -297,10 +295,7 @@
           "title": "PostgreSQL.Tests (Docker)",
           "project": "test/foundation/PostgreSQL/PostgreSQL.Tests.csproj",
           "filter": "--filter-trait Category=Docker",
-          "coverage": true,
-          "os": [
-            "linux"
-          ]
+          "coverage": true
         },
         {
           "name": "textextract-engine",
@@ -361,6 +356,7 @@
         "linux",
         "windows"
       ],
+      "windowsRuntime": "wsl",
       "windowsBuild": true,
       "timeout": 30,
       "docker": true,
@@ -409,10 +405,7 @@
           "title": "Workflow.Steps.Data.Tests (Docker)",
           "project": "test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj",
           "filter": "--filter-trait Category=Docker",
-          "coverage": true,
-          "os": [
-            "linux"
-          ]
+          "coverage": true
         },
         {
           "name": "workflow-steps-files",
@@ -432,10 +425,7 @@
           "title": "Workflow.Steps.Ftp.Tests (Docker)",
           "project": "test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj",
           "filter": "--filter-trait Category=Docker",
-          "coverage": true,
-          "os": [
-            "linux"
-          ]
+          "coverage": true
         },
         {
           "name": "workflow-steps-github",
@@ -479,10 +469,7 @@
           "title": "Workflow.Steps.Mail.MailKit.Tests (Docker)",
           "project": "test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj",
           "filter": "--filter-trait Category=Docker",
-          "coverage": true,
-          "os": [
-            "linux"
-          ]
+          "coverage": true
         },
         {
           "name": "workflow-steps-script",
@@ -508,10 +495,7 @@
           "title": "Workflow.Steps.Ssh.Tests (Docker)",
           "project": "test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj",
           "filter": "--filter-trait Category=Docker",
-          "coverage": true,
-          "os": [
-            "linux"
-          ]
+          "coverage": true
         },
         {
           "name": "workflow-steps-teams",
@@ -568,18 +552,12 @@
         {
           "name": "agent-general",
           "title": "Agent.General.Tests",
-          "project": "test/samples/Agents/General/Agent.General.Tests.csproj",
-          "os": [
-            "linux"
-          ]
+          "project": "test/samples/Agents/General/Agent.General.Tests.csproj"
         },
         {
           "name": "agent-test",
           "title": "Agent.Test.Tests",
-          "project": "test/samples/Agents/Test/Agent.Test.Tests.csproj",
-          "os": [
-            "linux"
-          ]
+          "project": "test/samples/Agents/Test/Agent.Test.Tests.csproj"
         },
         {
           "name": "web-workflowdemo",
@@ -591,10 +569,7 @@
           "name": "web-workflowdemo-docker",
           "title": "Web.WorkflowDemo.Tests (Docker)",
           "project": "test/samples/Web/WorkflowDemo/Web.WorkflowDemo.Tests.csproj",
-          "filter": "--filter-trait Category=Docker",
-          "os": [
-            "linux"
-          ]
+          "filter": "--filter-trait Category=Docker"
         },
         {
           "name": "web-workflowworker",
@@ -611,6 +586,7 @@
         "linux",
         "windows"
       ],
+      "windowsRuntime": "wsl",
       "timeout": 30,
       "docker": true,
       "images": [
@@ -638,6 +614,7 @@
         "linux",
         "windows"
       ],
+      "windowsRuntime": "wsl",
       "timeout": 20,
       "docker": true,
       "images": [
@@ -694,6 +671,7 @@
         "linux",
         "windows"
       ],
+      "windowsRuntime": "wsl",
       "timeout": 20,
       "docker": true,
       "images": [
@@ -814,6 +792,7 @@
         "linux",
         "windows"
       ],
+      "windowsRuntime": "wsl",
       "timeout": 15,
       "docker": true,
       "images": [
@@ -875,6 +854,7 @@
         "linux",
         "windows"
       ],
+      "windowsRuntime": "wsl",
       "windowsBuild": true,
       "timeout": 15,
       "docker": true,
@@ -1148,10 +1128,7 @@
           "name": "ssh-interop",
           "title": "Ssh.Interop.Tests",
           "project": "test/ssh/Interop/Ssh.Interop.Tests.csproj",
-          "filter": "--filter-not-trait Category=Pending",
-          "os": [
-            "linux"
-          ]
+          "filter": "--filter-not-trait Category=Pending"
         },
         {
           "name": "ssh-fuzz",
@@ -1191,6 +1168,7 @@
         "linux",
         "windows"
       ],
+      "windowsRuntime": "wsl",
       "timeout": 30,
       "docker": true,
       "images": [
@@ -1393,10 +1371,7 @@
           "name": "nettiller-docker",
           "title": "NetTiller.Core.Tests (Docker)",
           "project": "test/nettiller/Core/NetTiller.Core.Tests.csproj",
-          "filter": "--filter-trait Category=Docker",
-          "os": [
-            "linux"
-          ]
+          "filter": "--filter-trait Category=Docker"
         },
         {
           "name": "nettiller-ssh-hermetic",
@@ -1409,10 +1384,7 @@
           "name": "nettiller-ssh-docker",
           "title": "NetTiller.Protocol.Ssh.Tests (Docker)",
           "project": "test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj",
-          "filter": "--filter-trait Category=Docker",
-          "os": [
-            "linux"
-          ]
+          "filter": "--filter-trait Category=Docker"
         }
       ]
     },
@@ -1558,6 +1530,7 @@
         "linux",
         "windows"
       ],
+      "windowsRuntime": "wsl",
       "windowsBuild": true,
       "timeout": 30,
       "docker": true,
@@ -1585,10 +1558,7 @@
           "name": "ui-shellapp-selenium-docker",
           "title": "Ui.ShellApp.Selenium.Tests (Docker)",
           "project": "test/samples/Ui/ShellApp/Ui.ShellApp.Selenium.Tests.csproj",
-          "filter": "--filter-trait Category=Docker",
-          "os": [
-            "linux"
-          ]
+          "filter": "--filter-trait Category=Docker"
         }
       ]
     },
@@ -1619,6 +1589,7 @@
         "linux",
         "windows"
       ],
+      "windowsRuntime": "wsl",
       "timeout": 30,
       "docker": true,
       "images": [
@@ -1636,10 +1607,7 @@
           "name": "standalone-docker",
           "title": "NetTiller.Integration.Standalone.Tests (Docker)",
           "project": "test/nettiller/Integration/Standalone/NetTiller.Integration.Standalone.Tests.csproj",
-          "filter": "--filter-trait Category=Docker --filter-not-trait Category=ContainerLab",
-          "os": [
-            "linux"
-          ]
+          "filter": "--filter-trait Category=Docker --filter-not-trait Category=ContainerLab"
         }
       ]
     },
@@ -1670,8 +1638,10 @@
       "id": "nettiller-workflow-docker",
       "archive": "nettiller-workflow",
       "os": [
-        "linux"
+        "linux",
+        "windows"
       ],
+      "windowsRuntime": "wsl",
       "timeout": 30,
       "docker": true,
       "images": [
@@ -1685,10 +1655,7 @@
           "name": "workflow-docker",
           "title": "NetTiller.Integration.Workflow.Tests (Docker)",
           "project": "test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj",
-          "filter": "--filter-trait Category=Docker --filter-not-trait Category=ContainerLab",
-          "os": [
-            "linux"
-          ]
+          "filter": "--filter-trait Category=Docker --filter-not-trait Category=ContainerLab"
         }
       ]
     },
@@ -1858,8 +1825,10 @@
       "id": "nettiller-dtfx-docker",
       "archive": "nettiller-dtfx",
       "os": [
-        "linux"
+        "linux",
+        "windows"
       ],
+      "windowsRuntime": "wsl",
       "timeout": 30,
       "docker": true,
       "images": [
@@ -1873,10 +1842,7 @@
           "name": "dtfx-docker",
           "title": "NetTiller.Integration.DTFx.Tests (Docker)",
           "project": "test/nettiller/Integration/DTFx/NetTiller.Integration.DTFx.Tests.csproj",
-          "filter": "--filter-trait Category=Docker --filter-not-trait Category=ContainerLab",
-          "os": [
-            "linux"
-          ]
+          "filter": "--filter-trait Category=Docker --filter-not-trait Category=ContainerLab"
         }
       ]
     },

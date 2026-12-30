@@ -90,6 +90,7 @@ output.
 | `timeout` | Minutes of the Linux job; a Windows job gets 30. |
 | `docker`, `images` | The group needs a Docker engine; the images to pull first ([Container images](#container-images)). |
 | `checkImages`, `freeDisk`, `ntcTemplates`, `publishedHosts` | Lab image checks, disk clean-up, the ntc-templates fixtures, the published Workflow hosts. |
+| `windowsRuntime` | The Berth runtime on which the Windows job runs the Linux containers of the group ([Windows runs](#windows-runs)). |
 | `watchdogCheck` | After the runs, fail on anything a Berth test session left on the engine. |
 | `runtimes` | The Berth runtimes of the group, one job each ([Berth tests](#berth-tests-and-expected-skips)). |
 | `runs` | The steps of the group. |
@@ -120,6 +121,11 @@ in which no test is left to run fails.
 A hosted Windows runner cannot run Linux containers, so `Invoke-CiTestGroup.ps1` excludes `Category=Docker` and
 `Category=ContainerLab` from every Windows run and ends a run after ten minutes, unless the run sets `windowsTimeout`. A group or run with nothing left is
 limited to `linux` by its `os`. A group with `runtimes` selects its tests itself, so neither applies to it.
+
+A group with `windowsRuntime` runs its `Category=Docker` tests on Windows too: Berth starts their containers in WSL
+(`GB_BERTH_RUNTIME`), so only `Category=ContainerLab` is left out, and each run is a process of its own with a deadline, as
+in the runtime groups. `ContainerLab` and its labs stay on Linux, because the library drives the engine with `Docker.DotNet`
+from the host.
 
 The Windows jobs run the assemblies of the **Linux** build. A group takes the Windows build (`windowsBuild`) only when it
 needs files of that build: a `net10.0-windows` project (`winnative`), a test that starts a sibling program by its

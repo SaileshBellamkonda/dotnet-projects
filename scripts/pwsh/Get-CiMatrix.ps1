@@ -35,12 +35,14 @@ $longestTimeout = 30
 function ConvertTo-Entry([hashtable]$Group, [string]$Os, [string]$Build, [string]$Runtime) {
 	$settings = if ($Runtime) { $Group.runtimes[$Runtime] } else { @{} }
 	$linux = $Os -eq 'linux'
+	# The Berth runtime on which a Windows job of the group runs Linux containers.
+	$windowsRuntime = if (-not $linux -and -not $Runtime) { "$($Group['windowsRuntime'])" } else { '' }
 	return [ordered]@{
 		id             = $Group.id
 		name           = if ($Runtime) { "$($Group.id) ($Runtime)" } else { $Group.id }
 		suffix         = if ($Runtime) { "-$Runtime" } else { '' }
 		runtime        = $Runtime
-		require        = @($settings['require']) -join ' '
+		require        = if ($windowsRuntime) { $windowsRuntime } else { @($settings['require']) -join ' ' }
 		# The expected-skip list is kept per runtime.
 		skips          = $Runtime
 		archive        = "$($Group['archive'])"

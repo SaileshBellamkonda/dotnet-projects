@@ -138,6 +138,13 @@ internal sealed class DockerEngineProbe
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The client is disposed by the using declaration.")]
 	private static async Task PingEngineAsync(CancellationToken cancellationToken)
 	{
+		// On these runtimes Berth reaches an engine inside WSL, which DOCKER_HOST does not name. A runtime that does not
+		// work fails the test that starts its first container.
+		if (OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("GB_BERTH_RUNTIME") is "wsl" or "wslc")
+		{
+			return;
+		}
+
 		using DockerClient client = new DockerClientBuilder().Build();
 		await client.System.PingAsync(cancellationToken).ConfigureAwait(false);
 	}
