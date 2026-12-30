@@ -93,7 +93,17 @@ internal sealed class Program
 		builder.Services.AddOrderSteps();
 		builder.Services.AddWorkflowWorker(OrdersHubRegistration.Register, serviceKey: DemoHubs.ORDERS);
 		builder.Services.AddSupportSteps();
-		builder.Services.AddWorkflowWorker(SupportHubRegistration.Register, serviceKey: DemoHubs.SUPPORT);
+		bool rabbitMq = DemoRabbitMq.IsConfigured(builder.Configuration);
+		builder.Services.AddWorkflowWorker(
+			worker =>
+			{
+				SupportHubRegistration.Register(worker);
+				if (rabbitMq)
+				{
+					worker.AddRabbitMqSteps();
+				}
+			},
+			serviceKey: DemoHubs.SUPPORT);
 		builder.Services.AddPlatformSteps();
 		builder.Services.AddWorkflowWorker(PlatformHubRegistration.Register, serviceKey: DemoHubs.PLATFORM);
 		#endregion
@@ -156,6 +166,14 @@ internal sealed class Program
 		#region workflow-webhooks
 		// Reads the webhook's secret, a value for development in appsettings.json.
 		builder.Services.AddConnectionSecrets();
+		#endregion
+
+		#region workflow-messaging
+		// Off unless Connections:rabbitmq is there: then a consumer that onboards customers, and the publish step above.
+		if (rabbitMq)
+		{
+			builder.AddDemoRabbitMq();
+		}
 		#endregion
 
 		#region workflow-observability
