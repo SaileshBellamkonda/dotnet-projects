@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Sends Amazon SQS messages as a workflow step, and turns the messages of a queue into workflow starts and events.</Description>
+		<UseOptions>true</UseOptions>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="AWSSDK.SQS" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Triggers\Workflow.Triggers.csproj" />
+		<ProjectReference Include="..\..\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Connections\Abstractions\Connections.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Utils\Utils.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Sqs.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Connections" />
+		<Using Include="GoldBull.Workflow.Steps.Sqs" />
+		<Using Include="GoldBull.Workflow.Triggers" />
+	</ItemGroup>
+</Project>

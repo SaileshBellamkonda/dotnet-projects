@@ -78,6 +78,7 @@ $imageSources = [ordered]@{
 	AlpineLatest    = @{ Repository = 'alpine'; Files = @('test/foundation/ContainerLab/Fixtures/ContainerLabFixture.cs') }
 	Azurite         = @{ Repository = 'mcr.microsoft.com/azure-storage/azurite'; Files = @('test/workflow/Steps/Emulators/AzuriteEmulator.cs') }
 	ClabHelper      = @{ Repository = 'ghcr.io/srl-labs/clab'; Files = @('src/foundation/ContainerLab/Runner/ContainerLabHostOptions.cs') }
+	ElasticMq       = @{ Repository = 'softwaremill/elasticmq-native'; Files = @('test/workflow/Steps/Sqs/ElasticMqFixture.cs') }
 	Frr             = @{ Repository = 'quay.io/frrouting/frr'; Files = $vendorLabs }
 	Kafka           = @{ Repository = 'apache/kafka'; Files = @('test/workflow/Steps/Kafka/KafkaBrokerFixture.cs') }
 	OpenSsh         = @{ Repository = 'lscr.io/linuxserver/openssh-server'; Files = @('test/nettiller/TestKit/Fixtures/SshTargetFixture.cs') + $openSshLabs }

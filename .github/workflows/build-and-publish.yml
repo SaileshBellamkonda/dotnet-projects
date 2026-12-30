@@ -708,6 +708,7 @@ jobs:
             test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj
             test/workflow/Steps/ServiceBus/Workflow.Steps.ServiceBus.Tests.csproj
             test/workflow/Steps/Slack/Workflow.Steps.Slack.Tests.csproj
+            test/workflow/Steps/Sqs/Workflow.Steps.Sqs.Tests.csproj
             test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
             test/workflow/Steps/Teams/Workflow.Steps.Teams.Tests.csproj
             test/workflow/Steps/Transform/Workflow.Steps.Transform.Tests.csproj
@@ -1888,7 +1889,7 @@ jobs:
 
       - name: Pull container images
         shell: pwsh
-        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name Kafka, RabbitMq, ServiceBusEmulator, ServiceBusSql
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name ElasticMq, Kafka, RabbitMq, ServiceBusEmulator, ServiceBusSql
 
       - name: Fetch build output
         uses: ./.github/actions/fetch-build
@@ -1946,6 +1947,24 @@ jobs:
           project: test/workflow/Steps/ServiceBus/Workflow.Steps.ServiceBus.Tests.csproj
           filter: --filter-trait Category=Docker
           name: workflow-steps-servicebus-docker
+          coverage: true
+
+      - name: Workflow.Steps.Sqs.Tests (hermetic)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Sqs/Workflow.Steps.Sqs.Tests.csproj
+          filter: --filter-not-trait Category=Docker
+          name: workflow-steps-sqs-hermetic
+          coverage: true
+
+      - name: Workflow.Steps.Sqs.Tests (Docker)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Sqs/Workflow.Steps.Sqs.Tests.csproj
+          filter: --filter-trait Category=Docker
+          name: workflow-steps-sqs-docker
           coverage: true
 
       - name: Upload test results

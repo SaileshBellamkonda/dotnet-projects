@@ -2294,6 +2294,25 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.Sqs": {
+      "root": "src/workflow/Steps/Sqs",
+      "feeds": [
+        "workflow-steps-sqs-hermetic",
+        "workflow-steps-sqs-docker"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        },
+        "Internal": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Ssh": {
       "root": "src/workflow/Steps/Ssh",
       "feeds": [

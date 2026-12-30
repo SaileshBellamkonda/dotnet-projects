@@ -131,6 +131,7 @@ internal static class CiJobRules
 		("test/workflow/Steps/Kafka/", "test-workflow-brokers"),
 		("test/workflow/Steps/RabbitMq/", "test-workflow-brokers"),
 		("test/workflow/Steps/ServiceBus/", "test-workflow-brokers"),
+		("test/workflow/Steps/Sqs/", "test-workflow-brokers"),
 		("test/workflow/Steps/S3/", "test-workflow-storage"),
 		("test/workflow/Steps/AzureBlob/", "test-workflow-storage"),
 		("test/workflow/", "test-workflow"),
