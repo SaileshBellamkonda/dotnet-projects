@@ -9,7 +9,7 @@
 > it in the cross-product-exception pattern. General workflow/step/entity authoring is in
 > [Workflow authoring guide](authoring-guide.md). Engine, storage and the REST API are covered by the other docs in
 > this folder. See also [Database steps](database.md), [Transforming data in a workflow](transform.md), [Working with files](files.md),
-> [Transferring files with SFTP and FTPS](file-transfer.md), [Running programs](script.md),
+> [Transferring files with SFTP and FTPS](file-transfer.md), [Running programs](script.md), [Running PowerShell](powershell.md),
 > [Slack messages and approval cards](collaboration-slack.md),
 > [Teams messages and approval cards](collaboration-teams.md),
 > [GitHub and GitLab steps](collaboration-source-control.md),
@@ -64,7 +64,7 @@ and invokes methods on the returned proxy exactly as if it held a real `IXSteps`
 `WorkflowRunContext.ScheduleStep<TResult>` invocation keyed off the method's `[Step]` name/version,
 with no hand-written step name strings or manual parameter serialization at the call site.
 
-The implemented libraries are Data, Http, Mail, SSH, [FTP](file-transfer.md), [Transform](transform.md), [Files](files.md), [Script](script.md), [Crypto and Webhook](crypto-and-webhook-send.md), [Slack](collaboration-slack.md), [Teams](collaboration-teams.md), [GitHub and GitLab](collaboration-source-control.md), [Azure DevOps](collaboration-azure-devops.md), [Jira](collaboration-jira.md) and [Connections](#10-connections) here,
+The implemented libraries are Data, Http, Mail, SSH, [FTP](file-transfer.md), [Transform](transform.md), [Files](files.md), [Script](script.md), [PowerShell](powershell.md), [Crypto and Webhook](crypto-and-webhook-send.md), [Slack](collaboration-slack.md), [Teams](collaboration-teams.md), [GitHub and GitLab](collaboration-source-control.md), [Azure DevOps](collaboration-azure-devops.md), [Jira](collaboration-jira.md) and [Connections](#10-connections) here,
 [OpsRotaPlus's](#8-opsrotaplus-steps), ServiceNow's and NetTiller's. The Data steps and
 ServiceNow's Table and Import Set API steps return `StepResponse` / `StepResponse<T>`
 (`src/workflow/Workflow/StepResponse.cs`): a required `StepCode`, an optional `Error`, and (for the generic form) typed
