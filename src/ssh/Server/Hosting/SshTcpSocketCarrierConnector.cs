@@ -45,7 +45,7 @@ public sealed class SshTcpSocketCarrierConnector : ISshCarrierConnector
 
 		try
 		{
-			await socket.ConnectAsync(target, cancellationToken).ConfigureAwait(false);
+			await OpenAsync(socket, target, cancellationToken).ConfigureAwait(false);
 
 			return new SshTcpServerListener.SshTcpCarrier(socket);
 		}
@@ -60,6 +60,32 @@ public sealed class SshTcpSocketCarrierConnector : ISshCarrierConnector
 			socket.Dispose();
 
 			throw;
+		}
+	}
+
+	// On Windows an asynchronous connect ties the socket to the completion port of this process, and the network process of a
+	// separated server could then not use the socket it is handed. A blocking connect leaves it free.
+	private static async ValueTask OpenAsync(Socket socket, EndPoint target, CancellationToken cancellationToken)
+	{
+		if (!OperatingSystem.IsWindows())
+		{
+			await socket.ConnectAsync(target, cancellationToken).ConfigureAwait(false);
+
+			return;
+		}
+
+		// Closing the socket ends the connect.
+		CancellationTokenRegistration cancelled = cancellationToken.Register(static state => ((Socket)state!).Dispose(), socket);
+		await using (cancelled.ConfigureAwait(false))
+		{
+			try
+			{
+				await Task.Run(() => socket.Connect(target), cancellationToken).ConfigureAwait(false);
+			}
+			catch (Exception exception) when (exception is SocketException or ObjectDisposedException && cancellationToken.IsCancellationRequested)
+			{
+				throw new OperationCanceledException(cancellationToken);
+			}
 		}
 	}
 }
