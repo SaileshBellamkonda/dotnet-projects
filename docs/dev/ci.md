@@ -123,9 +123,9 @@ A hosted Windows runner cannot run Linux containers, so `Invoke-CiTestGroup.ps1`
 limited to `linux` by its `os`. A group with `runtimes` selects its tests itself, so neither applies to it.
 
 A group with `windowsRuntime` runs its `Category=Docker` tests on Windows too: Berth starts their containers in WSL
-(`GB_BERTH_RUNTIME`), so only `Category=ContainerLab` is left out, and each run is a process of its own with a deadline, as
-in the runtime groups. `ContainerLab` and its labs stay on Linux, because the library drives the engine with `Docker.DotNet`
-from the host.
+(`GB_BERTH_RUNTIME`), and each run is a process of its own with a deadline, as in the runtime groups. `ContainerLab` uses
+the same WSL engine, so its tests and the kernel-backed `Port/Down` lab run there. The ContainerLab tiers (`clab-*`,
+`live-*`) stay on Linux, because their tests manage images with `Docker.DotNet` from the host.
 
 The Windows jobs run the assemblies of the **Linux** build. A group takes the Windows build (`windowsBuild`) only when it
 needs files of that build: a `net10.0-windows` project (`winnative`), a test that starts a sibling program by its

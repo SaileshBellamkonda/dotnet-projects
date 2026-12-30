@@ -18,9 +18,12 @@ target.
 
 containerlab has no .NET client and no Docker-API-level SDK; it is a CLI-only Go binary. Rather than reimplement a
 client against its internal data model, `ContainerLab` wraps the real, pinned `containerlab` CLI: it runs
-`containerlab` itself inside a **helper container** that it creates through the Docker Engine API (the officially published
-`ghcr.io/srl-labs/clab:0.79.0` image), which talks to the same Docker daemon as the test process over a bind-mounted
-`/var/run/docker.sock`. This needs no host install of containerlab, no `sudo`, and no SUID bit. It is the only backend that
+`containerlab` itself inside a **helper container** (the officially published `ghcr.io/srl-labs/clab:0.79.0` image) that
+it creates through [`ContainerRuntimes`](../../dev/architecture.md#dependency--layering-conventions), which talks to the
+same Docker daemon over a bind-mounted `/var/run/docker.sock`. On Linux that is the engine of the `docker` command, which
+has to be installed; on Windows it is Docker in a WSL2 distribution that the library makes, so WSL2 is all that is
+needed. `GB_BERTH_RUNTIME` names another runtime that runs privileged containers and mounts the engine socket, and on
+Windows a set `DOCKER_HOST` selects the `docker` command. This needs no host install of containerlab, no `sudo`, and no SUID bit. It is the only backend that
 is exercisable on this repository's reference dev box (section 15 of `docs/dev/containerlab/testing.md`), which has no KVM
 and no passwordless `sudo`. The consequence for which images can run is spelled out in
 section 13.2 of `docs/dev/containerlab/labs.md`: vendor images that boot as ordinary
@@ -83,10 +86,10 @@ product or ASP.NET Core (`NetTillerStandaloneRuleTests`, see `docs/dev/architect
 Dependency edges this feature introduces:
 
 ```
-ContainerLab                    → foundation only (zero hand-written ProjectReferences; just the Docker.DotNet.Enhanced package)
+ContainerLab                    → foundation only (ContainerRuntimes)
 NetTiller.ContainerLab           → ContainerLab (foundation, always allowed) + NetTiller.Core (same product, ordinary intra-product edge)
 NetTiller.Integration.Workflow   → both of the above, plus NetTiller.TestKit and its pre-existing NetTiller.Workflow*/Workflow.Store.PostgreSQL(.Tests) references
-ContainerLab.Testing            → no project (just the Docker.DotNet.Enhanced package)
+ContainerLab.Testing            → ContainerLab (and the Docker.DotNet.Enhanced package)
 NetTiller.TestKit                → NetTiller.Core, NetTiller.Testing, NetTiller.Drivers, NetTiller.Protocol.Ssh, NetTiller.Protocol.Telnet, ContainerLab.Testing
 ```
 
@@ -100,8 +103,8 @@ under `test/` that compiles a linked source file fails `BuildSystemInvariantTest
 so that the foundation test project never needs a file of a product's test tree. The tests of the probe itself stay in
 `ContainerLab.Tests` (`test/foundation/ContainerLab/Fixtures/Shared`).
 
-**`Directory.Packages.props`**: `Docker.DotNet.Enhanced` (MIT), the Docker Engine API client, is a runtime dependency
-of `ContainerLab` and also serves the engine probe of `ContainerLab.Testing`.
+**`Directory.Packages.props`**: `ContainerLab` needs no Docker client package. `Docker.DotNet.Enhanced` (MIT) is a
+test-only dependency of the NetTiller tests that manage images themselves, brought by `ContainerLab.Testing`.
 
 No third-party YAML library and no JSON-schema-validation package were added: the topology document is emitted by a
 small hand-rolled writer ([section 3](#3-building-a-topology)), and the topology is validated by the real, pinned
@@ -200,8 +203,8 @@ that (section 10.3 of `docs/dev/containerlab/integration-tier.md`).
 
 **The emitter is a fixed, hand-rolled subset of containerlab's schema, not a general YAML library**, deliberately,
 to avoid a new third-party dependency's own AOT-compatibility risk. The library's own code is built with the trim and
-AOT analyzers on; the package does not claim AOT compatibility, because `Docker.DotNet`, which drives the helper
-container, serialises by reflection. It models exactly:
+AOT analyzers on; the package does not claim AOT compatibility, which has not been measured with a Native AOT publish.
+It models exactly:
 
 - top level: `name`, `prefix`
 - `mgmt`: `network`, `ipv4-subnet`, `ipv6-subnet` (the literal string `"auto"` is a valid subnet value per
@@ -298,12 +301,11 @@ and with every source created first the flake was gone in the measurement. The b
    `inspect`'s `name` field is the full container name, not the bare topology node name. If no attempt confirms
    every node, it throws `[CLAB:Unknown]`.
 8. Reads the assigned host ports back (the internal `ResolveAssignedHostPortsAsync`). For every bare port entry it
-   inspects the node container, by its full name, through the **Docker API** (not through the helper) and takes the
+   inspects the node container, by its full name, through the **container runtime** (not through the helper) and takes the
    first bound host port of `<containerPort>/tcp` from `NetworkSettings.Ports`, up to 10 attempts 300 ms apart. A port
-   still unbound after that throws `[CLAB:Unknown]`; a Docker client that cannot be created throws
-   `[CLAB:DockerDaemonUnavailable]`. The client is `new DockerClientBuilder().Build()`: `DOCKER_HOST`, then the active
-   Docker context, then the platform default, the same resolution `ContainerLabOrphanSweeper` and the tests' engine
-   probe use, and the helper container runs on the same one.
+   still unbound after that throws `[CLAB:Unknown]`; a host without a usable runtime throws
+   `[CLAB:DockerDaemonUnavailable]`. The helper container, `ContainerLabOrphanSweeper` and the tests' engine probe use
+   the same runtime.
 9. Returns a `DeployedContainerLab` wrapping the helper container, the resolved lab name, the topology's own
    resolved `Prefix` (used later to resolve the correct netem container reference, [section 7](#7-netem-and-exec)),
    the topology path, the shared workdir path, and the resolved port map.
@@ -358,8 +360,8 @@ data is read back through containerlab at all; step 8 reads it from the Docker A
 a **published port**, never a management-network IP address. Two separate resolutions produce the two halves:
 
 - `Host` is where the helper container's published ports are reached: the `TESTCONTAINERS_HOST_OVERRIDE` variable (the
-  name is kept although Testcontainers is not used), else the host of a `tcp`, `http` or `https` `DOCKER_HOST`, else
-  `localhost`;
+  name is kept although Testcontainers is not used), else the published-port host of the runtime: the host of a `tcp`,
+  `http`, `https` or `ssh` `DOCKER_HOST` with the `docker` command, else `127.0.0.1`;
 - `Port` comes from the port map `DeployAsync` built ([section 4](#4-deploy-validate-inspect-and-destroy), step 8): for
   a bare port entry, the host port the Docker daemon **assigned**, read back from the node container's published-port
   bindings through the Docker API.

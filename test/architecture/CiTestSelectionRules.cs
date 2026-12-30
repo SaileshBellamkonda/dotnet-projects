@@ -169,7 +169,8 @@ internal static partial class CiTestSelectionRules
 	/// <summary>
 	/// Judges the Windows runs. A hosted Windows runner cannot run Linux containers itself, so no run may select a class of
 	/// the categories Docker or ContainerLab there, unless its group names a Berth runtime for Linux containers. Such a group
-	/// may run the Docker category, and still no lab and no test of ContainerLab, which needs an engine the host reaches.
+	/// may run the Docker category, ContainerLab's own tests included, but no lab tier: the tiers manage their images with a
+	/// client of the engine that the Windows host reaches itself.
 	/// </summary>
 	/// <param name="config">The config.</param>
 	/// <param name="script">The text of the script that runs a group.</param>
@@ -185,11 +186,6 @@ internal static partial class CiTestSelectionRules
 			violations.Add($"{CiConfig.SCRIPT_PATH}: does not leave the categories Docker and ContainerLab out on Windows");
 		}
 
-		if (config.Groups.Any(static group => group.WindowsRuntime is not null) && !script.Contains(CiConfig.WINDOWS_RUNTIME_EXCLUSION_LINE, StringComparison.Ordinal))
-		{
-			violations.Add($"{CiConfig.SCRIPT_PATH}: does not leave the category ContainerLab out of a Windows run with a runtime");
-		}
-
 		foreach ((CiGroup group, CiRun run) in config.Runs.Where(static pair => pair.Run.IsTest && pair.Group.Runtimes.IsEmpty && pair.Group.OsOf(pair.Run).Contains(CiConfig.WINDOWS)))
 		{
 			string options = CiConfig.OptionsOf(group, run, CiConfig.WINDOWS);
@@ -198,7 +194,8 @@ internal static partial class CiTestSelectionRules
 			bool asksForDocker = run.Filter.Contains("--filter-trait Category=Docker", StringComparison.Ordinal);
 			bool refused = group.WindowsRuntime is null
 				? asksForLab || asksForDocker || _containerCategories.Any(category => Evaluate(options, [("Category", category)]).Verdict != SelectionVerdict.NotSelected)
-				: asksForLab || (asksForDocker && run.Project!.StartsWith("test/foundation/ContainerLab/", StringComparison.Ordinal));
+				: asksForLab || (LabTestProjects.Contains(run.Project!, StringComparer.Ordinal)
+					&& Evaluate(options, [("Category", "Docker"), ("Category", "ContainerLab")]).Verdict != SelectionVerdict.NotSelected);
 			if (refused)
 			{
 				violations.Add($"{group.Id}: the run '{run.Title}' runs on Windows with the filter '{run.Filter}', which needs Linux containers that the Windows job does not have; limit it to \"os\": [\"linux\"]");

@@ -56,9 +56,6 @@ internal sealed record CiConfig(ImmutableArray<CiGroup> Groups, ImmutableArray<s
 	/// <summary>The operating system name of Windows.</summary>
 	public const string WINDOWS = "windows";
 
-	/// <summary>The line of the script that keeps the labs out of a Windows run that has a runtime for Linux containers.</summary>
-	public const string WINDOWS_RUNTIME_EXCLUSION_LINE = "$filters += '--filter-not-trait', 'Category=ContainerLab'";
-
 	/// <summary>Gets every run with its group.</summary>
 	public IEnumerable<(CiGroup Group, CiRun Run)> Runs => Groups.SelectMany(static group => group.Runs.Select(run => (group, run)));
 
@@ -79,7 +76,7 @@ internal sealed record CiConfig(ImmutableArray<CiGroup> Groups, ImmutableArray<s
 
 		string excluded = group.WindowsRuntime is null
 			? "--filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab"
-			: "--filter-not-trait Category=ContainerLab";
+			: string.Empty;
 		return $"{run.Filter} {run.WindowsFilter} {excluded}".Trim();
 	}
 

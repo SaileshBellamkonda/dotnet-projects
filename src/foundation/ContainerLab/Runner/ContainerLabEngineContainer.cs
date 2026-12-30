@@ -5,29 +5,24 @@
 
 using System.Formats.Tar;
 
-using Docker.DotNet;
-using Docker.DotNet.Models;
-
 namespace GoldBull.ContainerLab.Runner;
 
-/// <summary>A container on the Docker engine that this library created, started and removes when disposed.</summary>
+/// <summary>A container on the engine that this library created, started and removes when disposed.</summary>
 internal sealed class ContainerLabEngineContainer : IAsyncDisposable
 {
-	private const string HOST_OVERRIDE_VARIABLE = "TESTCONTAINERS_HOST_OVERRIDE";
-
-	private readonly DockerClient _client;
+	private readonly IContainerRuntime _runtime;
 
 	private readonly string _id;
 
-	private ContainerLabEngineContainer(DockerClient client, string id, string hostname)
+	private ContainerLabEngineContainer(IContainerRuntime runtime, string id, string hostname)
 	{
-		_client = client;
+		_runtime = runtime;
 		_id = id;
 		Hostname = hostname;
 	}
 
 	/// <summary>Gets the name or address at which the published ports of the engine are reached.</summary>
-	/// <value>The <c>TESTCONTAINERS_HOST_OVERRIDE</c> variable, the host of a TCP <c>DOCKER_HOST</c>, or <c>localhost</c>.</value>
+	/// <value>The <c>TESTCONTAINERS_HOST_OVERRIDE</c> variable, else the published-port host of the runtime.</value>
 	public string Hostname { get; }
 
 	/// <summary>Creates and starts a container, pulling its image first when the engine does not have it.</summary>
@@ -36,32 +31,25 @@ internal sealed class ContainerLabEngineContainer : IAsyncDisposable
 	/// <returns>A <see cref="Task{TResult}"/> that returns the running container.</returns>
 	public static async Task<ContainerLabEngineContainer> StartAsync(CreateContainerParameters parameters, CancellationToken cancellationToken = default)
 	{
-		DockerClient client = new DockerClientBuilder().Build();
+		IContainerRuntime runtime = await ContainerLabRuntime.GetAsync(cancellationToken).ConfigureAwait(false);
 		string? id = null;
 		bool started = false;
 
 		try
 		{
-			await PullIfMissingAsync(client, parameters.Image, cancellationToken).ConfigureAwait(false);
+			await PullIfMissingAsync(runtime, parameters.Image!, cancellationToken).ConfigureAwait(false);
 
-			CreateContainerResponse created = await client.Containers.CreateContainerAsync(parameters, cancellationToken).ConfigureAwait(false);
-			id = created.ID;
-
-			_ = await client.Containers.StartContainerAsync(id, new ContainerStartParameters(), cancellationToken).ConfigureAwait(false);
+			id = await runtime.Containers.CreateAsync(parameters, cancellationToken).ConfigureAwait(false);
+			await runtime.Containers.StartAsync(id, cancellationToken).ConfigureAwait(false);
 
 			started = true;
-			return new ContainerLabEngineContainer(client, id, ResolveHostname());
+			return new ContainerLabEngineContainer(runtime, id, ContainerLabRuntime.ResolveHostname(runtime, Environment.GetEnvironmentVariable));
 		}
 		finally
 		{
-			if (!started)
+			if (!started && id is not null)
 			{
-				if (id is not null)
-				{
-					await RemoveAsync(client, id).ConfigureAwait(false);
-				}
-
-				client.Dispose();
+				await RemoveAsync(runtime, id).ConfigureAwait(false);
 			}
 		}
 	}
@@ -72,22 +60,9 @@ internal sealed class ContainerLabEngineContainer : IAsyncDisposable
 	/// <returns>A <see cref="Task{TResult}"/> that returns the output and the exit code.</returns>
 	public async Task<ContainerLabCommandResult> ExecAsync(IList<string> command, CancellationToken cancellationToken = default)
 	{
-		ContainerExecCreateResponse exec = await _client.Exec.CreateContainerExecAsync(
-			_id,
-			new ContainerExecCreateParameters { Cmd = command, AttachStdout = true, AttachStderr = true },
-			cancellationToken).ConfigureAwait(false);
+		ExecResult result = await _runtime.Containers.ExecAsync(_id, [.. command], cancellationToken).ConfigureAwait(false);
 
-		string stdout;
-		string stderr;
-
-		using (MultiplexedStream stream = await _client.Exec.StartContainerExecAsync(exec.ID, new ContainerExecStartParameters(), cancellationToken).ConfigureAwait(false))
-		{
-			(stdout, stderr) = await stream.ReadOutputToEndAsync(cancellationToken).ConfigureAwait(false);
-		}
-
-		ContainerExecInspectResponse inspect = await _client.Exec.InspectContainerExecAsync(exec.ID, cancellationToken).ConfigureAwait(false);
-
-		return new ContainerLabCommandResult(stdout, stderr, inspect.ExitCode ?? -1);
+		return new ContainerLabCommandResult(result.Stdout, result.Stderr, result.ExitCode ?? -1);
 	}
 
 	/// <summary>Writes a file into the container, with the directories on its path.</summary>
@@ -123,22 +98,18 @@ internal sealed class ContainerLabEngineContainer : IAsyncDisposable
 
 			archive.Position = 0;
 
-			await _client.Containers.ExtractArchiveToContainerAsync(_id, new CopyToContainerParameters { Path = "/" }, archive, cancellationToken).ConfigureAwait(false);
+			await _runtime.Containers.CopyToAsync(_id, "/", archive, cancellationToken).ConfigureAwait(false);
 		}
 	}
 
 	/// <inheritdoc/>
-	public async ValueTask DisposeAsync()
-	{
-		await RemoveAsync(_client, _id).ConfigureAwait(false);
-		_client.Dispose();
-	}
+	public async ValueTask DisposeAsync() => await RemoveAsync(_runtime, _id).ConfigureAwait(false);
 
-	private static async Task RemoveAsync(DockerClient client, string id)
+	private static async Task RemoveAsync(IContainerRuntime runtime, string id)
 	{
 		try
 		{
-			await client.Containers.RemoveContainerAsync(id, new ContainerRemoveParameters { Force = true, RemoveVolumes = true }).ConfigureAwait(false);
+			await runtime.Containers.RemoveAsync(id).ConfigureAwait(false);
 		}
 		catch (DockerContainerNotFoundException)
 		{
@@ -146,11 +117,11 @@ internal sealed class ContainerLabEngineContainer : IAsyncDisposable
 		}
 	}
 
-	private static async Task PullIfMissingAsync(DockerClient client, string image, CancellationToken cancellationToken)
+	private static async Task PullIfMissingAsync(IContainerRuntime runtime, string image, CancellationToken cancellationToken)
 	{
 		try
 		{
-			_ = await client.Images.InspectImageAsync(image, cancellationToken).ConfigureAwait(false);
+			_ = await runtime.Images.InspectAsync(image, cancellationToken).ConfigureAwait(false);
 			return;
 		}
 		catch (DockerImageNotFoundException)
@@ -158,41 +129,15 @@ internal sealed class ContainerLabEngineContainer : IAsyncDisposable
 			// Pulled below.
 		}
 
-		// A digest names the image on its own; otherwise the tag follows the last colon of the last path segment.
-		int colon = image.LastIndexOf(':');
-		bool tagged = !image.Contains('@', StringComparison.Ordinal) && colon > image.LastIndexOf('/');
-		ImagesCreateParameters parameters = image.Contains('@', StringComparison.Ordinal)
-			? new ImagesCreateParameters { FromImage = image }
-			: new ImagesCreateParameters { FromImage = tagged ? image[..colon] : image, Tag = tagged ? image[(colon + 1)..] : "latest" };
-
-		string? failure = null;
-		await client.Images.CreateImageAsync(
-			parameters,
-			authConfig: null,
-			new Progress<JSONMessage>(message => failure ??= message.Error?.Message),
-			cancellationToken).ConfigureAwait(false);
-
 		try
 		{
-			_ = await client.Images.InspectImageAsync(image, cancellationToken).ConfigureAwait(false);
+			await runtime.Images.PullAsync(new ImagesCreateParameters { FromImage = image }, authConfig: null, progress: null, cancellationToken).ConfigureAwait(false);
+			_ = await runtime.Images.InspectAsync(image, cancellationToken).ConfigureAwait(false);
 		}
-		catch (DockerImageNotFoundException exception)
+		catch (DockerApiException exception)
 		{
-			throw new InvalidOperationException($"The image '{image}' could not be pulled{(failure is null ? "." : $": {failure}")}", exception);
+			throw new InvalidOperationException($"The image '{image}' could not be pulled: {exception.ResponseBody}", exception);
 		}
-	}
-
-	private static string ResolveHostname()
-	{
-		string? overridden = Environment.GetEnvironmentVariable(HOST_OVERRIDE_VARIABLE);
-		if (!string.IsNullOrWhiteSpace(overridden))
-		{
-			return overridden.Trim();
-		}
-
-		return Uri.TryCreate(Environment.GetEnvironmentVariable("DOCKER_HOST"), UriKind.Absolute, out Uri? endpoint) && endpoint.Scheme is "tcp" or "http" or "https"
-			? endpoint.Host
-			: "localhost";
 	}
 }
 

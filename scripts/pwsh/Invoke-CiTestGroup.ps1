@@ -129,10 +129,6 @@ function Invoke-TestProject([hashtable]$Run) {
 			$filters += '--filter-not-trait', 'Category=Docker', '--filter-not-trait', 'Category=ContainerLab', '--timeout', '10m'
 			if ($Run['windowsTimeout']) { $filters[-1] = $Run.windowsTimeout }
 		}
-		# Linux containers run there, but ContainerLab needs an engine that the Windows host reaches itself.
-		if ($onWindowsRuntime) {
-			$filters += '--filter-not-trait', 'Category=ContainerLab'
-		}
 		$arguments = $filters + @(
 			'--report-xunit-trx', '--report-xunit-trx-filename', "$name.trx",
 			'--results-directory', (Join-Path $root 'artifacts/test-results'))

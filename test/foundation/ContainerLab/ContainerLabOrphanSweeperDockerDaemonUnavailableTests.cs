@@ -10,8 +10,8 @@ namespace GoldBull.ContainerLab;
 /// <summary>
 /// Exercises <see cref="ContainerLabOrphanSweeper.SweepOrphansAsync(CancellationToken)"/>'s
 /// <see cref="Exceptions.ContainerLabErrorCodes.DOCKER_DAEMON_UNAVAILABLE"/> throw site without needing a real,
-/// reachable Docker daemon: pointing <c>DOCKER_HOST</c> at a socket path that cannot exist makes the Docker client
-/// creation or the first container listing fail deterministically, every time, on any machine.
+/// reachable Docker daemon: the <c>docker</c> runtime is named and <c>DOCKER_HOST</c> points at a socket path that cannot exist, so choosing the
+/// runtime or the first container listing fails deterministically, every time, on any machine.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -19,7 +19,7 @@ namespace GoldBull.ContainerLab;
 /// no real daemon and always runs as part of this project's normal unit tier.
 /// </para>
 /// <para>
-/// Mutates the process-wide <c>DOCKER_HOST</c> environment variable for the duration of the test (restored in a
+/// Mutates the process-wide <c>DOCKER_HOST</c> and <c>GB_BERTH_</c> environment variables for the duration of the test (restored in a
 /// <c>finally</c> block regardless of outcome), so this class joins the same non-parallelized
 /// <see cref="ContainerLabDockerCollectionDefinition"/> collection as every Docker-gated test class in this project
 /// — purely so no other test reads or mutates that same environment variable concurrently, never because this test
@@ -35,13 +35,22 @@ public sealed class ContainerLabOrphanSweeperDockerDaemonUnavailableTests
 {
 	private const string DOCKER_HOST_VARIABLE = "DOCKER_HOST";
 
-	/// <summary>Verifies that an unreachable Docker daemon surfaces as a <c>DOCKER_DAEMON_UNAVAILABLE</c>-coded <see cref="ContainerLabException"/>, not an unwrapped <c>Docker.DotNet</c> exception.</summary>
+	private const string RUNTIME_VARIABLE = "GB_BERTH_RUNTIME";
+
+	private const string BERTH_DOCKER_HOST_VARIABLE = "GB_BERTH_DOCKER_HOST";
+
+	/// <summary>Verifies that an unreachable Docker daemon surfaces as a <c>DOCKER_DAEMON_UNAVAILABLE</c>-coded <see cref="ContainerLabException"/>, not an unwrapped runtime exception.</summary>
 	[Fact]
 	public async Task SweepOrphansAsync_WithUnreachableDaemon_ThrowsDockerDaemonUnavailable()
 	{
 		// Arrange
 		string? original = Environment.GetEnvironmentVariable(DOCKER_HOST_VARIABLE);
+		string? originalRuntime = Environment.GetEnvironmentVariable(RUNTIME_VARIABLE);
+		string? originalBerthHost = Environment.GetEnvironmentVariable(BERTH_DOCKER_HOST_VARIABLE);
 		Environment.SetEnvironmentVariable(DOCKER_HOST_VARIABLE, "unix:///nonexistent-goldbull-containerlab-test.sock");
+		// Another runtime would not read DOCKER_HOST, and would sweep a real engine.
+		Environment.SetEnvironmentVariable(RUNTIME_VARIABLE, "docker");
+		Environment.SetEnvironmentVariable(BERTH_DOCKER_HOST_VARIABLE, null);
 
 		try
 		{
@@ -55,6 +64,8 @@ public sealed class ContainerLabOrphanSweeperDockerDaemonUnavailableTests
 		finally
 		{
 			Environment.SetEnvironmentVariable(DOCKER_HOST_VARIABLE, original);
+			Environment.SetEnvironmentVariable(RUNTIME_VARIABLE, originalRuntime);
+			Environment.SetEnvironmentVariable(BERTH_DOCKER_HOST_VARIABLE, originalBerthHost);
 		}
 	}
 }

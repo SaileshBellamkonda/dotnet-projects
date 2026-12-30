@@ -48,4 +48,17 @@ public sealed class HostConfig
 	/// </summary>
 	/// <value>The cgroup namespace mode, for example <c>host</c>. The default is <see langword="null" />.</value>
 	public string? CgroupnsMode { get; set; }
+
+	/// <summary>
+	/// Gets or sets the PID namespace mode, for example <c>host</c>.
+	/// </summary>
+	/// <value>The PID namespace mode, for example <c>host</c>. The default is <see langword="null" />.</value>
+	public string? PidMode { get; set; }
+
+	/// <summary>
+	/// Gets or sets the bind mounts in the <c>source:target[:options]</c> form of the engine.
+	/// </summary>
+	/// <value>The bind mounts. The default is <see langword="null" />.</value>
+	/// <remarks>Unlike <see cref="Mounts" />, the engine creates a source that does not exist.</remarks>
+	public IList<string>? Binds { get; set; }
 }

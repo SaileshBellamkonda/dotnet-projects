@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using Docker.DotNet.Models;
-
 using Microsoft.Extensions.Logging;
 
 namespace GoldBull.ContainerLab.Runner;
@@ -269,9 +267,9 @@ internal sealed class ContainerLabHelperContainer : IAsyncDisposable
 	/// "..." to rootfs at "/etc/hosts": not a directory</code>) and may not match every Docker version's wording of the same underlying error.
 	/// </para>
 	/// <para>
-	/// Deliberately escape-agnostic: <c>Docker.DotNet</c>'s own <c>DockerApiException</c> carries the raw HTTP response body in its message, which embeds this
-	/// text as a JSON string value — so the quotes around <c>/etc/hosts</c> arrive backslash-escaped (<c>\"/etc/hosts\"</c>), not as the plain, unescaped form a
-	/// `docker` CLI error would show. Matching two plain substrings with no quote characters at all works unchanged whichever form the message carries.
+	/// Deliberately escape-agnostic: the quotes around <c>/etc/hosts</c> arrive plain in the error output of the <c>docker</c> command and backslash-escaped
+	/// (<c>\"/etc/hosts\"</c>) where an engine reports it inside a JSON body. Matching two plain substrings with no quote characters at all works unchanged
+	/// whichever form the message carries.
 	/// </para>
 	/// </remarks>
 	internal static bool IsEtcHostsBindFailure(Exception? exception) => ContainsEtcHostsFailureMarker(exception, 0);
@@ -313,6 +311,12 @@ internal sealed class ContainerLabHelperContainer : IAsyncDisposable
 
 		CreateContainerParameters parameters = SleepingContainer(labName, options.ImageTag, hostConfig, options.ExtraLabels);
 
+		// The host network namespace, which containerlab needs to wire the nodes.
+		parameters.NetworkingConfig = new NetworkingConfig
+		{
+			EndpointsConfig = new Dictionary<string, EndpointSettings>(StringComparer.Ordinal) { ["host"] = new EndpointSettings() },
+		};
+
 		return ContainerLabEngineContainer.StartAsync(parameters, cancellationToken);
 	}
 
@@ -334,7 +338,6 @@ internal sealed class ContainerLabHelperContainer : IAsyncDisposable
 	// container. See this type's class-level remarks (finding 1) for the real, reproduced race that mixing the two mechanisms causes.
 	private static void ConfigureHostConfig(HostConfig hostConfig, string sharedWorkdirHostPath, ContainerLabHostOptions options, bool includeEtcHosts)
 	{
-		hostConfig.NetworkMode = "host";
 		hostConfig.PidMode = "host";
 
 		List<string> binds =

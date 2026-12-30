@@ -347,10 +347,7 @@
           "name": "containerlab-docker",
           "title": "ContainerLab.Tests (Docker)",
           "project": "test/foundation/ContainerLab/ContainerLab.Tests.csproj",
-          "filter": "--filter-trait Category=Docker",
-          "os": [
-            "linux"
-          ]
+          "filter": "--filter-trait Category=Docker"
         }
       ]
     },

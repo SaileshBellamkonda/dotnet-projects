@@ -3,7 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using Docker.DotNet;
+using GoldBull.ContainerLab.Runner;
+using GoldBull.ContainerRuntimes;
 
 namespace GoldBull.ContainerLab.Testing;
 
@@ -30,10 +31,9 @@ internal sealed record DockerEngineStatus(bool IsAvailable, string? Reason)
 /// </summary>
 /// <remarks>
 /// <para>
-/// The check is a Docker API ping with a short time limit, made with <c>new DockerClientBuilder().Build()</c>: the same client that <c>ContainerLabOrphanSweeper</c> and the Docker-backed tests of
-/// ContainerLab use, so the probe and those tests always look at the same endpoint (environment variables such as <c>DOCKER_HOST</c>, the active Docker context, then the platform default).
-/// Testcontainers' own <c>TestcontainersSettings.OS.DockerEndpointAuthConfig</c> is deliberately not used: it falls back to the platform default socket when <c>DOCKER_HOST</c> points at a dead
-/// socket, so the probe would report an engine as reachable that the client of those tests cannot reach, and it resolves once per process and cannot be pointed away from a live engine.
+/// The check asks the container runtime that <c>ContainerLab</c> itself chooses whether it can be used, with a time limit, so the probe and the labs always look at the same engine: the <c>docker</c>
+/// command on Linux (environment variables such as <c>DOCKER_HOST</c>, the active Docker context, then the platform default) and Docker in WSL on Windows, where the answer says that WSL works and
+/// not that the engine already runs.
 /// </para>
 /// <para>
 /// The result is cached for the process, keyed by the value of <c>DOCKER_HOST</c> at the time of the call, so a fixture asked by many tests pings once, and a test that changes the variable on purpose
@@ -53,7 +53,7 @@ internal sealed class DockerEngineProbe
 
 	private const string DOCKER_HOST_VARIABLE = "DOCKER_HOST";
 
-	private static readonly TimeSpan _pingTimeout = TimeSpan.FromSeconds(5);
+	private static readonly TimeSpan _pingTimeout = TimeSpan.FromSeconds(30);
 
 	private static readonly DockerEngineProbe _shared = new(static () => Environment.GetEnvironmentVariable(DOCKER_HOST_VARIABLE), PingEngineAsync, _pingTimeout);
 
@@ -135,17 +135,9 @@ internal sealed class DockerEngineProbe
 			$"No Docker engine is reachable at {where} ({detail}), so the Docker-backed tests cannot run. Start Docker, or point {DOCKER_HOST_VARIABLE} at the engine. If Docker is running and Testcontainers fails with 'Initialization has been cancelled' (its resource reaper is unreachable, which happens on WSL when the Docker socket is shared from Windows, for example Rancher Desktop), set {HOST_OVERRIDE_HINT} in the environment.");
 	}
 
-	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The client is disposed by the using declaration.")]
 	private static async Task PingEngineAsync(CancellationToken cancellationToken)
 	{
-		// On these runtimes Berth reaches an engine inside WSL, which DOCKER_HOST does not name. A runtime that does not
-		// work fails the test that starts its first container.
-		if (OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("GB_BERTH_RUNTIME") is "wsl" or "wslc")
-		{
-			return;
-		}
-
-		using DockerClient client = new DockerClientBuilder().Build();
-		await client.System.PingAsync(cancellationToken).ConfigureAwait(false);
+		IContainerRuntime runtime = await ContainerLabRuntime.GetAsync(cancellationToken).ConfigureAwait(false);
+		await runtime.ProbeAsync(cancellationToken).ConfigureAwait(false);
 	}
 }

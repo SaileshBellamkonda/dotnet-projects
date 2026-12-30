@@ -167,13 +167,30 @@ public sealed class DockerCreateArgumentsTest
 	}
 
 	/// <summary>
+	/// The PID namespace and the binds in the form of the engine are passed as the command takes them.
+	/// </summary>
+	/// <returns>A <see cref="Task" /> that represents the asynchronous operation.</returns>
+	[Fact]
+	public async Task PidModeAndBindsAreApplied()
+	{
+		IReadOnlyList<string> arguments = await CreateAsync(new GoldBull.ContainerRuntimes.Models.CreateContainerParameters
+		{
+			Image = "alpine",
+			HostConfig = new GoldBull.ContainerRuntimes.Models.HostConfig { PidMode = "host", Binds = ["/run/netns:/run/netns", "data:/data:ro"] },
+		})
+			.ConfigureAwait(true);
+
+		Assert.Equal(["create", "--pull", "never", "--pid", "host", "--volume", "/run/netns:/run/netns", "--volume", "data:/data:ro", "alpine"], arguments);
+	}
+
+	/// <summary>
 	/// A new property of a model has to be applied or rejected here before this list takes it.
 	/// </summary>
 	/// <param name="model">The model.</param>
 	/// <param name="properties">The properties the arguments are built from.</param>
 	[Theory]
 	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.CreateContainerParameters), "Cmd Entrypoint Env ExposedPorts Healthcheck HostConfig Hostname Image Labels Name NetworkingConfig Platform User WorkingDir")]
-	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.HostConfig), "AutoRemove CapAdd CgroupnsMode ExtraHosts Mounts PortBindings Privileged")]
+	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.HostConfig), "AutoRemove Binds CapAdd CgroupnsMode ExtraHosts Mounts PidMode PortBindings Privileged")]
 	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.NetworkingConfig), "EndpointsConfig")]
 	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.EndpointSettings), "Aliases Gateway IPAddress MacAddress")]
 	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.PortBinding), "HostIP HostPort")]

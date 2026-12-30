@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<Description>Drives containerlab (https://containerlab.dev/) inside a managed helper container to deploy, inspect, and tear down container-based network topologies for unit and integration tests, through the Docker Engine API.</Description>
+		<Description>Drives containerlab (https://containerlab.dev/) inside a managed helper container to deploy, inspect, and tear down container-based network topologies for unit and integration tests, on Docker on Linux and on Docker in WSL on Windows.</Description>
 	</PropertyGroup>
 
 	<!--
-		IsAotCompatible: the helper container is driven by Docker.DotNet, which serialises by reflection, and the AOT
-		compiler warns inside it. The package therefore does not claim it; the trim and AOT analyzers stay on for its own
-		code.
+		IsAotCompatible: not claimed until the package has been measured with a Native AOT publish; the trim and AOT
+		analyzers stay on for its own code.
 	-->
 	<PropertyGroup>
 		<IsAotCompatible>false</IsAotCompatible>
@@ -16,10 +15,12 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Docker.DotNet.Enhanced" />
+		<!-- Its usings stay out of the consumers, whose own model types have the same names. -->
+		<ProjectReference Include="..\ContainerRuntimes\ContainerRuntimes.csproj" ImportBuildFiles="false" />
 	</ItemGroup>
 
 	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)ContainerLab.Testing$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)ContainerLab.Tests$(AssemblyNameSuffix)" />
 	</ItemGroup>
 
@@ -37,5 +38,7 @@
 		<Using Include="GoldBull.ContainerLab.Runner" />
 		<Using Include="GoldBull.ContainerLab.Topology" />
 		<Using Include="GoldBull.ContainerLab.Wait" />
+		<Using Include="GoldBull.ContainerRuntimes" />
+		<Using Include="GoldBull.ContainerRuntimes.Models" />
 	</ItemGroup>
 </Project>

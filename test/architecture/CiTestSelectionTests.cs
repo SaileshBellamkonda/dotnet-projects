@@ -63,21 +63,23 @@ public class CiTestSelectionTests
 		Assert.Equal(expected, violations.Count);
 	}
 
-	/// <summary>Control: a group with a runtime may run the Docker category on Windows, and neither a lab nor ContainerLab.</summary>
+	/// <summary>Control: a group with a runtime may run the Docker category on Windows, and no lab tier.</summary>
 	/// <param name="project">The project of the run.</param>
 	/// <param name="filter">The filter of the run.</param>
 	/// <param name="expected">The number of findings.</param>
 	[Theory]
 	[InlineData(UNIT_PROJECT, "--filter-trait Category=Docker", 0)]
 	[InlineData(UNIT_PROJECT, "--filter-trait Category=ContainerLab", 1)]
-	[InlineData("test/foundation/ContainerLab/ContainerLab.Tests.csproj", "--filter-trait Category=Docker", 1)]
+	[InlineData("test/foundation/ContainerLab/ContainerLab.Tests.csproj", "--filter-trait Category=Docker", 0)]
+	[InlineData("test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj", "--filter-trait Category=Docker", 1)]
+	[InlineData("test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj", "--filter-trait Category=Docker --filter-not-trait Category=ContainerLab", 0)]
 	public void WindowsRule_AllowsDockerTestsOnARuntime(string project, string filter, int expected)
 	{
 		CiConfig config = CiConfig.Parse(
 			$$"""{ "groups": [ { "id": "sample", "os": ["windows"], "windowsRuntime": "wsl", "runs": [ { "name": "one", "title": "One", "project": "{{project}}", "filter": "{{filter}}" } ] } ] }""");
 
 		List<string> violations = CiTestSelectionRules.FindWindowsContainerViolations(
-			config, CiConfig.WINDOWS_EXCLUSION_LINE + "\n" + CiConfig.WINDOWS_RUNTIME_EXCLUSION_LINE);
+			config, CiConfig.WINDOWS_EXCLUSION_LINE);
 
 		Assert.Equal(expected, violations.Count);
 	}

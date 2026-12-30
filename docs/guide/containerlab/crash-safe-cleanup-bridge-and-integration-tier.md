@@ -11,8 +11,8 @@ something removes them.
 
 **`ContainerLabOrphanSweeper.SweepOrphansAsync`** is the maintenance/crash-recovery utility for that, and it removes
 **true orphans only**: labs with no live helper container, a running helper whose owning process has ended counting as
-gone. Nothing runs it on its own: a caller calls it. The sweeper talks to the Docker daemon directly via
-`Docker.DotNet` (not through a helper container) and works like this:
+gone. Nothing runs it on its own: a caller calls it. The sweeper talks to the Docker daemon directly through the
+container runtime (not through a helper container) and works like this:
 
 1. It lists every container, in any state, carrying the `goldbull.containerlab` label (any value, a key-exists
    filter). A container with that label and *without* the run-id label is its lab's helper (the run-id label is only

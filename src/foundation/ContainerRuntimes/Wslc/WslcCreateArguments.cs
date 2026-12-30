@@ -27,6 +27,8 @@ internal static class WslcCreateArguments
 		Reject(host?.Privileged == true, "HostConfig.Privileged", true);
 		Reject(host?.ExtraHosts is { Count: > 0 }, "HostConfig.ExtraHosts", true);
 		Reject(!string.IsNullOrEmpty(host?.CgroupnsMode), "HostConfig.CgroupnsMode", true);
+		Reject(!string.IsNullOrEmpty(host?.PidMode), "HostConfig.PidMode", true);
+		Reject(host?.Binds is { Count: > 0 }, "HostConfig.Binds", true);
 		Reject(host?.Mounts?.Any(static mount => mount.Type == "bind" && !string.IsNullOrEmpty(mount.Source) && !IsWindowsPath(mount.Source)) == true, BindSource.Name, BindSource.SupportedByAnotherRuntime);
 		Reject(host?.Mounts?.Any(static mount => mount.Type is not ("bind" or "volume" or "tmpfs")) == true, "HostConfig.Mounts.Type", false);
 		Reject(endpoints.Any(static endpoint => !string.IsNullOrEmpty(endpoint.MacAddress)), "NetworkingConfig.EndpointsConfig.MacAddress", true);

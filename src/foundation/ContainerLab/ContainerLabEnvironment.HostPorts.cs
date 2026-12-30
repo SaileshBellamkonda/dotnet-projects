@@ -3,10 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using Docker.DotNet;
-using Docker.DotNet.Models;
-
-
 namespace GoldBull.ContainerLab;
 
 public static partial class ContainerLabEnvironment
@@ -117,12 +113,12 @@ public static partial class ContainerLabEnvironment
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the map with every host port resolved; <paramref name="portMap"/> itself when nothing was pending.</returns>
 	/// <exception cref="Exceptions.ContainerLabException">
-	/// Thrown, coded <see cref="Exceptions.ContainerLabErrorCodes.DOCKER_DAEMON_UNAVAILABLE"/>, when a Docker client cannot be created, or coded
+	/// Thrown, coded <see cref="Exceptions.ContainerLabErrorCodes.DOCKER_DAEMON_UNAVAILABLE"/>, when no container runtime is available, or coded
 	/// <see cref="Exceptions.ContainerLabErrorCodes.UNKNOWN"/> when a node's published port is still unbound after a short bounded wait.
 	/// </exception>
 	/// <remarks>
 	/// This method is asynchronous and supports cancellation via the <paramref name="cancellationToken"/> parameter. It talks to the Docker daemon
-	/// directly (the same client resolution <see cref="ContainerLabOrphanSweeper"/> uses), not through the helper container.
+	/// directly (on the same runtime <see cref="ContainerLabOrphanSweeper"/> uses), not through the helper container.
 	/// </remarks>
 	internal static async Task<IReadOnlyDictionary<(string NodeName, int ContainerPort), int>> ResolveAssignedHostPortsAsync(
 		IReadOnlyDictionary<(string NodeName, int ContainerPort), int> portMap,
@@ -139,10 +135,10 @@ public static partial class ContainerLabEnvironment
 			return portMap;
 		}
 
-		DockerClient client;
+		IContainerRuntime runtime;
 		try
 		{
-			client = new DockerClientBuilder().Build();
+			runtime = await Runner.ContainerLabRuntime.GetAsync(cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
@@ -152,17 +148,14 @@ public static partial class ContainerLabEnvironment
 				ex);
 		}
 
-		using (client)
+		Dictionary<(string NodeName, int ContainerPort), int> resolved = new(portMap);
+		foreach ((string nodeName, int containerPort) in pending)
 		{
-			Dictionary<(string NodeName, int ContainerPort), int> resolved = new(portMap);
-			foreach ((string nodeName, int containerPort) in pending)
-			{
-				string containerName = $"{prefix ?? DEFAULT_PREFIX}-{resolvedLabName}-{nodeName}";
-				resolved[(nodeName, containerPort)] = await ReadAssignedHostPortAsync(client, containerName, nodeName, containerPort, cancellationToken).ConfigureAwait(false);
-			}
-
-			return resolved;
+			string containerName = $"{prefix ?? DEFAULT_PREFIX}-{resolvedLabName}-{nodeName}";
+			resolved[(nodeName, containerPort)] = await ReadAssignedHostPortAsync(runtime, containerName, nodeName, containerPort, cancellationToken).ConfigureAwait(false);
 		}
+
+		return resolved;
 	}
 
 	/// <summary>
@@ -190,13 +183,13 @@ public static partial class ContainerLabEnvironment
 		return null;
 	}
 
-	private static async Task<int> ReadAssignedHostPortAsync(DockerClient client, string containerName, string nodeName, int containerPort, CancellationToken cancellationToken)
+	private static async Task<int> ReadAssignedHostPortAsync(IContainerRuntime runtime, string containerName, string nodeName, int containerPort, CancellationToken cancellationToken)
 	{
 		for (int attempt = 1; attempt <= HOST_PORT_READ_MAX_ATTEMPTS; attempt++)
 		{
 			try
 			{
-				ContainerInspectResponse inspect = await client.Containers.InspectContainerAsync(containerName, cancellationToken).ConfigureAwait(false);
+				ContainerInspectResponse inspect = await runtime.Containers.InspectAsync(containerName, cancellationToken).ConfigureAwait(false);
 				if (ExtractHostPort(inspect.NetworkSettings?.Ports, containerPort) is { } hostPort)
 				{
 					return hostPort;

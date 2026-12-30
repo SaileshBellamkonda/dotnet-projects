@@ -68,7 +68,7 @@ The engines are driven by the foundation library `ContainerRuntimes` (`src/found
 foundation projects and products can use without Berth: `IContainerRuntime` and its operations, one class per runtime, the
 models, and `ContainerRuntime`, which chooses a runtime by name or required capabilities. Berth keeps what its containers
 need on top: builders, wait strategies, cleanup, compose, port forwarding, its settings and the move from `wslc` to
-`wsl` (`Runtimes/Selection` in the core). The library grants Berth access to its internals.
+`wsl` (`Runtimes/Selection` in the core). The library grants Berth access to its internals. `ContainerLab` drives its helper container through it too.
 
 `src/nettiller/` holds a core and the packages around it: `Core` (the engine), `Profiles`, `Protocol/{NetConf,RestConf,Ssh,Telnet}`,
 `Templates/TextExtract`, `Drivers` (the umbrella `NetTiller.Drivers`, with one `Drivers/<Vendor>` project for each of the
@@ -551,7 +551,7 @@ sources, build files, test and sample projects or the CI workflow:
 | `CoverageGateConfigurationTests` | `coverage-thresholds.json`, the coverage gate script and the CI workflow stay consistent with one another and with the source tree. |
 | `LabBindMountScanTests` | No NetTiller source or test (`src/nettiller`, `test/nettiller`) adds a bind, volume or tmpfs mount to a lab (`ExtraBindMounts`, `BindMounts`, `WithBindMount`, `WithVolumeMount`, `WithMount`, `WithTmpfsMount`, `Binds`): live labs publish a Docker-assigned port and mount nothing. The `ContainerLab` library, which owns the mounts of its helper container, is out of scope. |
 | `CiTimeoutTests` | Every test group ends after 1 to 30 minutes and every workflow job is bounded; only the lab groups select the lab tier, on Linux only; each tier is split by lab family with no gap or overlap, and no run selects a family that CI never runs (`NeverSelectedFamilies`). |
-| `CiTestSelectionTests` | No run of the lab projects selects a class of a family that CI never runs, SSH runs exclude `Category=Pending`, no Windows run selects `Category=Docker` or `Category=ContainerLab`, and no workflow calls `dotnet test` itself. A filter that holds an option the rule does not evaluate is reported. |
+| `CiTestSelectionTests` | No run of the lab projects selects a class of a family that CI never runs, SSH runs exclude `Category=Pending`, no Windows run selects `Category=Docker` or `Category=ContainerLab` (a group with a Windows runtime may run `Category=Docker`, but no lab tier), and no workflow calls `dotnet test` itself. A filter that holds an option the rule does not evaluate is reported. |
 | `SealedClassRuleTests` | Every public class under `src/` is sealed, abstract, static, a record, an exception or listed with a reason in `SealedClassRules.Allowances`, and every listed class is still open. Partial classes of the Blazor component folders are not judged. |
 | `SshProductRuleTests` | [The `ssh` product rules](#the-ssh-product): references, contract projects, and no SSH or third-party cryptography library. |
 | `SshCitationRuleTests`, `SshNameRuleTests`, `SshExperimentalRuleTests`, `SshSourceRuleTests`, `SshProvenanceRuleTests`, `SshTestCaseRuleTests` | Source, naming, marking and test-case rules of the `ssh` product ([what each checks](ssh/README.md#architecture-checks)). |

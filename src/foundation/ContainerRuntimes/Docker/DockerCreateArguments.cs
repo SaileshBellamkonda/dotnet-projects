@@ -123,6 +123,12 @@ internal static class DockerCreateArguments
 		}
 
 		AddOption(arguments, "--cgroupns", host.CgroupnsMode);
+		AddOption(arguments, "--pid", host.PidMode);
+
+		foreach (string bind in host.Binds ?? [])
+		{
+			arguments.AddRange(["--volume", Bind(bind, runtime)]);
+		}
 
 		foreach (string capability in host.CapAdd ?? [])
 		{
@@ -163,6 +169,18 @@ internal static class DockerCreateArguments
 
 		string address = binding.HostIP.Contains(':', StringComparison.Ordinal) ? $"[{binding.HostIP}]" : binding.HostIP;
 		return $"{address}:{binding.HostPort}:{port}";
+	}
+
+	// Only a source with a drive letter is a path of the host that the runtime may have to translate.
+	private static string Bind(string bind, IContainerRuntime runtime)
+	{
+		if (bind.Length < 2 || !char.IsAsciiLetter(bind[0]) || bind[1] != ':')
+		{
+			return bind;
+		}
+
+		int separator = bind.IndexOf(':', 2);
+		return separator < 0 ? bind : runtime.ToBindSource(bind[..separator]) + bind[separator..];
 	}
 
 	private static string Mount(Models.Mount mount, IContainerRuntime runtime)

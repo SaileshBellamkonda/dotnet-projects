@@ -462,7 +462,7 @@ the features that do not exist.
 
 `NetTiller.Core`, the protocol, driver, profile, template, health, inventory, lease, resilience, governance and testing
 packages, the configuration archive with its PostgreSQL store, and compliance with its baseline rules are marked
-AOT-compatible. `NetTiller.ContainerLab`, which brings `Docker.DotNet`, the three packages of the workflow
+AOT-compatible. `NetTiller.ContainerLab`, whose `ContainerLab` dependency does not claim it yet, the three packages of the workflow
 layer, the four step and activity packages of RESTCONF, the five step, activity and orchestration packages of NETCONF and the six engine layers of the compliance pack, whose engines create step clients at run time and serialise by reflection, are not. The smoke host references `NetTiller.Core`, `NetTiller.Protocol.NetConf`, `NetTiller.Protocol.RestConf`, `NetTiller.Protocol.Ssh`, `NetTiller.Protocol.Telnet`,
 the umbrella package of the drivers (and through it every vendor package), `NetTiller.Health`,
 `NetTiller.Leasing.InMemory`, `NetTiller.Resilience` and the four governance packages. It registers the client and the

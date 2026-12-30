@@ -358,7 +358,7 @@ The tests no longer use Testcontainers. Two libraries start their containers, an
 | Containers | Started by | Host of a published port |
 |---|---|---|
 | Test fixtures (PostgreSQL, OpenSSH, telnet and other servers), the workflow demo and the store benchmark | [Berth](../guide/berth/index.md) (`src/berth`) | `GB_BERTH_HOST_OVERRIDE`; else the host of an engine reached over the network; else what the runtime reports (for Docker on a local socket outside a container, `127.0.0.1`) |
-| The containerlab helper, and so every lab | `ContainerLab`, through `Docker.DotNet` | `TESTCONTAINERS_HOST_OVERRIDE`; else the host of a `tcp`, `http` or `https` `DOCKER_HOST`; else `localhost` |
+| The containerlab helper, and so every lab | `ContainerLab`, through `ContainerRuntimes` | `TESTCONTAINERS_HOST_OVERRIDE`; else the host of a `DOCKER_HOST` over the network (with the `docker` command); else `127.0.0.1` |
 
 The PostgreSQL test projects (the foundation `PostgreSQL`, workflow store, workflow API, database steps, OpsRotaPlus,
 LogMgmt and sample agent projects) start a real `postgres:16-alpine` container through Berth's PostgreSql module, and
