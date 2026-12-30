@@ -24,6 +24,25 @@ public sealed class SqsSendValidationTests
 	public async Task SendV1Async_QueueNotListed_FailsBeforeAnyConnection(string queue)
 		=> await AssertRefusedAsync(new SqsSendRequestV1(SqsStepsHost.NAME, queue, "{}", "id-1"), "AllowedDestinations").ConfigureAwait(true);
 
+	// Each of these would pass an entry that matches by prefix, and none of them is the name of a queue
+	[Theory]
+	[InlineData("orders/../payments")]
+	[InlineData("orders/payments")]
+	[InlineData("orders%2F..%2Fpayments")]
+	[InlineData("orders?QueueName=payments")]
+	[InlineData("orders.other")]
+	[InlineData("orders.fifo.fifo")]
+	[InlineData("orders ")]
+	[InlineData("orders-0123456789012345678901234567890123456789012345678901234567890123456789012345")]
+	public async Task SendV1Async_QueueThatIsNoName_FailsBeforeAnyConnection(string queue)
+		=> await AssertRefusedAsync(new SqsSendRequestV1(SqsStepsHost.NAME, queue, "{}", "id-1"), "name of a queue", "orders*").ConfigureAwait(true);
+
+	[Fact]
+	public async Task SendV1Async_AddressAsQueue_FailsBeforeAnyConnection()
+		=> await AssertRefusedAsync(
+			new SqsSendRequestV1(SqsStepsHost.NAME, "https://sqs.example.test/000000000000/payments", "{}", "id-1"), "name of a queue", "*")
+			.ConfigureAwait(true);
+
 	[Fact]
 	public async Task SendV1Async_FifoQueueWithoutGroup_FailsBeforeAnyConnection()
 		=> await AssertRefusedAsync(new SqsSendRequestV1(SqsStepsHost.NAME, "orders.fifo", "{}", "id-1"), "GroupId").ConfigureAwait(true);
@@ -37,12 +56,12 @@ public sealed class SqsSendValidationTests
 		=> await AssertRefusedAsync(
 			new SqsSendRequestV1(SqsStepsHost.NAME, queue, "{}", "id-1", "g1", Delay: TimeSpan.FromSeconds(seconds)), "Delay").ConfigureAwait(true);
 
-	private static async Task AssertRefusedAsync(SqsSendRequestV1 request, string named)
+	private static async Task AssertRefusedAsync(SqsSendRequestV1 request, string named, string? allowed = null)
 	{
 		FakeSqs sqs = new();
-		using ServiceProvider provider = SqsStepsHost.Services(sqs, static options =>
+		using ServiceProvider provider = SqsStepsHost.Services(sqs, options =>
 		{
-			options.AllowedDestinations.Add("orders");
+			options.AllowedDestinations.Add(allowed ?? "orders");
 			options.AllowedDestinations.Add("orders.fifo");
 		});
 
