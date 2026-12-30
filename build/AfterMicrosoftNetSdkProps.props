@@ -138,10 +138,15 @@
 		package, the PaloAlto package, the Juniper package, the Fortinet package, the Huawei package, the Linux package, the Vyos package, the Arista package and the Cisco package. The TextExtract
 		engine carries no templates any more, so it is not a member. The Huawei package
 		also owns a rule with a notice of its own, so its two notices are two files (see build/PackageThirdPartyNotices.targets).
-		A second family adds a property group like this one beside it. A value set earlier (on the command line) is kept.
+		A further family adds a property group like this one beside it. A value set earlier (on the command line) is kept.
 	-->
 	<PropertyGroup Condition=" '$(EmbedsVendoredTemplates)' == '' And Exists('$(MSBuildProjectDirectory)/templates/NTC_TEMPLATES_VERSION') ">
 		<EmbedsVendoredTemplates>true</EmbedsVendoredTemplates>
+	</PropertyGroup>
+
+	<!-- Every project below src/berth holds code copied from testcontainers-dotnet, so its package ships that notice. -->
+	<PropertyGroup Condition=" '$(EmbedsTestcontainersSource)' == '' And '$(_ProductTag)' == 'berth' ">
+		<EmbedsTestcontainersSource>true</EmbedsTestcontainersSource>
 	</PropertyGroup>
 
 	<PropertyGroup>

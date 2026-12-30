@@ -1,0 +1,27 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load remote build context
+#1 DONE 0.0s
+
+#2 copy /context /
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/alpine:3.20.0
+#3 DONE 0.0s
+
+#4 [1/2] FROM docker.io/library/alpine:3.20.0@sha256:77726ef6b57ddf65bb551896826ec38bc3e53f75cdde31354fbffb4f25238ebd
+#4 resolve docker.io/library/alpine:3.20.0@sha256:77726ef6b57ddf65bb551896826ec38bc3e53f75cdde31354fbffb4f25238ebd 0.0s done
+#4 CACHED
+
+#5 [2/2] RUN exit 7
+#5 ERROR: process "/bin/sh -c exit 7" did not complete successfully: exit code: 7
+------
+ > [2/2] RUN exit 7:
+------
+Dockerfile:2
+--------------------
+   1 |     FROM alpine:3.20.0
+   2 | >>> RUN exit 7
+   3 |     
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c exit 7" did not complete successfully: exit code: 7

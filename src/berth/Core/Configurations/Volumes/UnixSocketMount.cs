@@ -1,0 +1,47 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Configurations.Volumes;
+
+/// <inheritdoc cref="IMount" />
+internal readonly struct UnixSocketMount : IMount
+{
+	private const string DOCKER_SOCKET_FILE_PATH = "/var/run/docker.sock";
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="UnixSocketMount" /> struct.
+	/// </summary>
+	/// <param name="dockerEndpoint">The Docker endpoint.</param>
+	public UnixSocketMount([CanBeNull] Uri? dockerEndpoint)
+	{
+		// If the Docker endpoint is a Unix socket, extract the socket path from the
+		// URI; otherwise, fallback to the default Unix socket path.
+		string source = "unix".Equals(dockerEndpoint?.Scheme, StringComparison.OrdinalIgnoreCase) ? dockerEndpoint.AbsolutePath : DOCKER_SOCKET_FILE_PATH;
+
+		Type = MountType.Bind;
+
+		// If the user has overridden the Docker socket path, use the user-specified
+		// path; otherwise, keep the previously determined source.
+		Source = !string.IsNullOrEmpty(BerthSettings.DockerSocketOverride) ? BerthSettings.DockerSocketOverride : source;
+		Target = DOCKER_SOCKET_FILE_PATH;
+		AccessMode = AccessMode.ReadOnly;
+	}
+
+	/// <inheritdoc />
+	public MountType Type { get; }
+
+	/// <inheritdoc />
+	public AccessMode AccessMode { get; }
+
+	/// <inheritdoc />
+	public string Source { get; }
+
+	/// <inheritdoc />
+	public string Target { get; }
+
+	/// <inheritdoc />
+	public Task CreateAsync(CancellationToken ct = default) => Task.CompletedTask;
+
+	/// <inheritdoc />
+	public Task DeleteAsync(CancellationToken ct = default) => Task.CompletedTask;
+}

@@ -1,0 +1,1 @@
+{"Name":"tlsctx","Metadata":{},"Endpoints":{"docker":{"Host":"tcp://engine:2376","SkipTLSVerify":false}},"TLSMaterial":{"docker":["ca.pem","cert.pem","key.pem"]},"Storage":{"MetadataPath":"/contexts/meta/71614c1f","TLSPath":"/contexts/tls/71614c1f"}}

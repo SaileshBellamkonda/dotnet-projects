@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Confluent.Kafka" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../../../../src/berth/Modules/Redpanda/Berth.Modules.Redpanda.csproj" />
+		<ProjectReference Include="../../Testing/Berth.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="Confluent.Kafka" />
+	</ItemGroup>
+</Project>

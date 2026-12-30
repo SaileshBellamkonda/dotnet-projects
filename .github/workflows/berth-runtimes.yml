@@ -1,0 +1,944 @@
+# The tests of Berth on every runtime but the Docker of Ubuntu: nerdctl, wslc, wsl and windows, the choice between them
+# (selection) and a network across two engines (network). The nerdctl job has two legs: core runs the tests of the
+# library, modules those of the PostgreSql and Redis modules. On wslc and wsl the tests of the library run in the job of
+# the runtime, and those of the modules in the legs of wslc-modules and wsl-modules.
+#
+# berth.yml calls this workflow on feature and track branches. build-and-publish.yml calls it on main, the release
+# branches, pull requests, releases and manual runs, and its pack job needs the call: every job here gates the packages.
+# So no job has an if: and nothing continues on error (test/architecture, CiJobRules). The workflow has no other trigger,
+# no concurrency group, which could cancel or block its caller, and no secret.
+#
+# A hosted Windows job that starts WSL2 can freeze its VM, because of a fault below the runner's operating system
+# (https://github.com/actions/runner-images/issues/14938). Then no step ends, not by its own limit either, no log is kept,
+# and the job is cancelled some minutes after its limit: run the failed jobs again. Each such job is one more chance of
+# it, so the legs of the modules are few and full. A test that hangs on a runner that still answers is stopped by the
+# deadline of its step, which lists the processes first.
+name: Berth runtimes
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  # nerdctl drives the containerd that the runner's Docker installs, with the programs of the nerdctl-full bundle. The
+  # bundle is pinned and checked by its SHA-256; nerdctl is Apache-2.0, and nothing of the bundle is redistributed.
+  nerdctl:
+    name: Berth (nerdctl, Ubuntu, ${{ matrix.suite }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [core, modules]
+    env:
+      GB_BERTH_RUNTIME: nerdctl
+      NERDCTL_VERSION: '2.4.5'
+      NERDCTL_SHA256: b1469806059d46646877fe02981a943d41a35c99cf87d1fc18966ac893bcf9b1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Install nerdctl
+        shell: bash
+        run: |
+          archive="$RUNNER_TEMP/nerdctl-full.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+            "https://github.com/containerd/nerdctl/releases/download/v$NERDCTL_VERSION/nerdctl-full-$NERDCTL_VERSION-linux-amd64.tar.gz"
+          echo "$NERDCTL_SHA256  $archive" | sha256sum --check
+          sudo tar -C /usr/local -xzf "$archive"
+          # The containerd of the runner keeps running; the builds need the BuildKit of the bundle beside it.
+          sudo systemctl daemon-reload
+          sudo systemctl start buildkit
+          timeout 30 bash -c 'until sudo buildctl debug workers; do sleep 1; done'
+          sudo nerdctl version
+          sudo nerdctl run --rm alpine:3.20.0 echo ready
+
+      # A wait that never succeeds has to fail its test while the job still runs; the default is one hour.
+      - name: Configure the tests
+        shell: pwsh
+        run: Set-Content -Path (Join-Path $HOME '.gb-berth.properties') -Value 'wait.strategy.timeout=00:05:00'
+
+      - name: Build
+        if: matrix.suite == 'core'
+        run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+
+      - name: Build the module tests
+        if: matrix.suite == 'modules'
+        shell: bash
+        run: |
+          dotnet build test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+          dotnet build test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+
+      - name: Watch for a hung test run
+        shell: bash
+        run: |
+          nohup bash -c 'sleep 720; ps -eo pid,ppid,lstart,args | grep -E "nerdctl|buildctl|Berth.Tests" > "$RUNNER_TEMP/hung-processes.txt"' > /dev/null 2>&1 &
+
+      # nerdctl reaches the containerd of the host as root only, so the tests run as root and not through the test action.
+      # Wrapping nerdctl in sudo instead would leave commands that the library cannot kill. The tests of the Docker category
+      # drive Docker, which the docker job covers.
+      - name: Test Berth
+        if: matrix.suite == 'core'
+        timeout-minutes: 18
+        shell: bash
+        run: |
+          sudo --preserve-env env "PATH=$PATH" "HOME=$HOME" dotnet test --project test/berth/Core/Berth.Tests.csproj -c Release --no-build \
+            --filter-not-trait Category=Docker --long-running 120 --xunit-diagnostics on --timeout 15m --output Detailed \
+            --report-xunit-trx --report-xunit-trx-filename berth-nerdctl.trx --results-directory "$GITHUB_WORKSPACE/artifacts/test-results"
+
+      # Both projects run, also when the first one fails.
+      - name: Test the PostgreSql and Redis modules
+        if: matrix.suite == 'modules'
+        timeout-minutes: 18
+        shell: bash
+        run: |
+          status=0
+          for module in PostgreSql Redis; do
+            sudo --preserve-env env "PATH=$PATH" "HOME=$HOME" dotnet test --project "test/berth/Modules/$module/Berth.Modules.$module.Tests.csproj" -c Release --no-build \
+              --long-running 120 --xunit-diagnostics on --timeout 8m --output Detailed \
+              --report-xunit-trx --report-xunit-trx-filename "berth-nerdctl-$module.trx" --results-directory "$GITHUB_WORKSPACE/artifacts/test-results" || status=1
+          done
+          exit $status
+
+      - name: Show the processes of a hung test run
+        if: always()
+        shell: bash
+        run: cat "$RUNNER_TEMP/hung-processes.txt" 2> /dev/null || echo 'The tests ended before the watcher looked.'
+
+      # Only shows the state of the engine, so it never fails the job.
+      - name: Show the engine
+        if: always()
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          sudo nerdctl ps --all --no-trunc || true
+          sudo nerdctl network ls || true
+          sudo journalctl --no-pager --lines 50 --unit containerd --unit buildkit || true
+
+      # No test kills a test process on nerdctl, as the selection job does on wslc and wsl.
+      - name: Check that the watchdog cleaned up
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        uses: ./.github/actions/check-watchdog-cleanup
+        with:
+          engine: sudo nerdctl
+
+      - name: Check the skipped tests
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime nerdctl
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-berth-nerdctl-${{ matrix.suite }}
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  wslc:
+    name: Berth (wslc, Windows)
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      # The library picks the runtime from this variable, and the tests skip what wslc cannot do.
+      GB_BERTH_RUNTIME: wslc
+      WSL_UTF8: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Require wslc
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          wsl --version
+          wslc version
+          wslc run --rm alpine:3.20.0 echo ready
+
+      # A wait that never succeeds has to fail its test while the job still runs; the default is one hour. A properties file
+      # rather than a variable: a configuration test removes the GB_BERTH_ variables of the test process, and another
+      # expects the timeout variable to be unset.
+      - name: Configure the tests
+        shell: pwsh
+        run: Set-Content -Path (Join-Path $HOME '.gb-berth.properties') -Value 'wait.strategy.timeout=00:05:00'
+
+      - name: Build
+        run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+
+      # The tests of the Docker category drive a Docker engine themselves, and this runner's engine runs Windows containers.
+      # Detached, so that a wslc command that the tests leave behind cannot hold the step open. A complete run takes about
+      # three minutes.
+      - name: Test Berth
+        timeout-minutes: 12
+        uses: ./.github/actions/dotnet-test-detached
+        with:
+          project: test/berth/Core/Berth.Tests.csproj
+          name: berth-wslc
+          filter: --filter-not-trait Category=Docker --filter-not-trait Process=PortForwarding --long-running 120 --xunit-diagnostics on --output Detailed
+          deadline-minutes: 10
+
+      # Forwarding a host port adds an extra host to every later container of the process, which moves them from wslc to
+      # wsl, so these tests have a process of their own.
+      - name: Test port forwarding
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        uses: ./.github/actions/dotnet-test-detached
+        with:
+          project: test/berth/Core/Berth.Tests.csproj
+          name: berth-wslc-port-forwarding
+          filter: --filter-trait Process=PortForwarding --long-running 120 --xunit-diagnostics on --output Detailed
+          deadline-minutes: 8
+
+      - name: Check the skipped tests
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime wslc
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-berth-wslc
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The tests of the modules on wslc, in legs that each take well under the job's limit. The projects of a leg run one
+  # after the other, and the containers and images of one are removed before the next. The legs of wsl-modules are the
+  # same. Every module is in a leg of both, except one whose image CI may not run (test/architecture, CiJobRules). K3s
+  # needs a privileged container, which wslc cannot run, so the library runs it on wsl.
+  wslc-modules:
+    name: Berth (wslc modules, Windows, ${{ matrix.leg }})
+    runs-on: windows-2025
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - leg: databases
+            projects: >-
+              test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj
+              test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj
+              test/berth/XunitV3/Berth.XunitV3.Tests.csproj
+              test/berth/Modules/FirebirdSql/Berth.Modules.FirebirdSql.Tests.csproj
+              test/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.Tests.csproj
+          - leg: relational
+            projects: >-
+              test/berth/Modules/MySql/Berth.Modules.MySql.Tests.csproj
+              test/berth/Modules/MariaDb/Berth.Modules.MariaDb.Tests.csproj
+              test/berth/Modules/MsSql/Berth.Modules.MsSql.Tests.csproj
+              test/berth/Modules/Oracle/Berth.Modules.Oracle.Tests.csproj
+          - leg: document
+            projects: >-
+              test/berth/Modules/MongoDb/Berth.Modules.MongoDb.Tests.csproj
+              test/berth/Modules/CouchDb/Berth.Modules.CouchDb.Tests.csproj
+              test/berth/Modules/Cassandra/Berth.Modules.Cassandra.Tests.csproj
+              test/berth/Modules/ArangoDb/Berth.Modules.ArangoDb.Tests.csproj
+              test/berth/Modules/Neo4j/Berth.Modules.Neo4j.Tests.csproj
+              test/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.Tests.csproj
+          - leg: search
+            projects: >-
+              test/berth/Modules/Elasticsearch/Berth.Modules.Elasticsearch.Tests.csproj
+              test/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.Tests.csproj
+              test/berth/Modules/Typesense/Berth.Modules.Typesense.Tests.csproj
+              test/berth/Modules/Qdrant/Berth.Modules.Qdrant.Tests.csproj
+          - leg: analytics
+            projects: >-
+              test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj
+              test/berth/Modules/Milvus/Berth.Modules.Milvus.Tests.csproj
+              test/berth/Modules/Weaviate/Berth.Modules.Weaviate.Tests.csproj
+              test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj
+              test/berth/Modules/QuestDb/Berth.Modules.QuestDb.Tests.csproj
+              test/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.Tests.csproj
+              test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj
+          - leg: messaging
+            projects: >-
+              test/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.Tests.csproj
+              test/berth/Modules/RabbitMq/Berth.Modules.RabbitMq.Tests.csproj
+              test/berth/Modules/Kafka/Berth.Modules.Kafka.Tests.csproj
+              test/berth/Modules/Redpanda/Berth.Modules.Redpanda.Tests.csproj
+              test/berth/Modules/Pulsar/Berth.Modules.Pulsar.Tests.csproj
+              test/berth/Modules/Nats/Berth.Modules.Nats.Tests.csproj
+              test/berth/Modules/Mosquitto/Berth.Modules.Mosquitto.Tests.csproj
+              test/berth/Modules/KurrentDb/Berth.Modules.KurrentDb.Tests.csproj
+              test/berth/Modules/Temporal/Berth.Modules.Temporal.Tests.csproj
+          - leg: cloud
+            projects: >-
+              test/berth/Modules/Azurite/Berth.Modules.Azurite.Tests.csproj
+              test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj
+              test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj
+              test/berth/Modules/Floci/Berth.Modules.Floci.Tests.csproj
+              test/berth/Modules/RustFs/Berth.Modules.RustFs.Tests.csproj
+          - leg: google
+            projects: >-
+              test/berth/Modules/BigQuery/Berth.Modules.BigQuery.Tests.csproj
+              test/berth/Modules/Bigtable/Berth.Modules.Bigtable.Tests.csproj
+              test/berth/Modules/Firestore/Berth.Modules.Firestore.Tests.csproj
+              test/berth/Modules/PubSub/Berth.Modules.PubSub.Tests.csproj
+              test/berth/Modules/FakeGcsServer/Berth.Modules.FakeGcsServer.Tests.csproj
+          - leg: tooling
+            projects: >-
+              test/berth/Modules/Grafana/Berth.Modules.Grafana.Tests.csproj
+              test/berth/Modules/AspireDashboard/Berth.Modules.AspireDashboard.Tests.csproj
+              test/berth/Modules/Keycloak/Berth.Modules.Keycloak.Tests.csproj
+              test/berth/Modules/Toxiproxy/Berth.Modules.Toxiproxy.Tests.csproj
+              test/berth/Modules/Sftp/Berth.Modules.Sftp.Tests.csproj
+              test/berth/Modules/Mailpit/Berth.Modules.Mailpit.Tests.csproj
+              test/berth/Modules/Papercut/Berth.Modules.Papercut.Tests.csproj
+          - leg: sidecar
+            projects: >-
+              test/berth/Modules/EventHubs/Berth.Modules.EventHubs.Tests.csproj
+              test/berth/Modules/ServiceBus/Berth.Modules.ServiceBus.Tests.csproj
+              test/berth/Modules/Playwright/Berth.Modules.Playwright.Tests.csproj
+              test/berth/Modules/WebDriver/Berth.Modules.WebDriver.Tests.csproj
+          - leg: privileged
+            projects: >-
+              test/berth/Modules/K3s/Berth.Modules.K3s.Tests.csproj
+              test/berth/Modules/Consul/Berth.Modules.Consul.Tests.csproj
+              test/berth/Modules/Vault/Berth.Modules.Vault.Tests.csproj
+    env:
+      GB_BERTH_RUNTIME: wslc
+      WSL_UTF8: '1'
+      TEST_PROJECTS: ${{ matrix.projects }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Require wslc
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          wsl --version
+          wslc version
+          # Shows the processors and the memory that the VM of wslc has.
+          wslc run --rm alpine:3.20.0 sh -c 'nproc; head -n 1 /proc/meminfo'
+
+      # As the wslc job.
+      - name: Configure the tests
+        shell: pwsh
+        run: Set-Content -Path (Join-Path $HOME '.gb-berth.properties') -Value 'wait.strategy.timeout=00:05:00'
+
+      - name: Build the module tests
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          foreach ($project in ($env:TEST_PROJECTS -split '\s+' | Where-Object { $_ })) {
+            dotnet build $project -c Release -p:ContinuousIntegrationBuild=true
+          }
+
+      # A project has 10 minutes and all of them 20, so the step ends itself before its limit and the job's.
+      - name: Test the modules
+        timeout-minutes: 23
+        uses: ./.github/actions/dotnet-test-detached
+        with:
+          project: ${{ matrix.projects }}
+          name: berth-wslc-${{ matrix.leg }}
+          filter: --long-running 120 --xunit-diagnostics on --output Detailed
+          deadline-minutes: 10
+          total-minutes: 20
+          prune: wslc
+
+      - name: Check the skipped tests
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime wslc
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-berth-wslc-modules-${{ matrix.leg }}
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The library makes the distribution on its first use, so the job prepares none.
+  wsl:
+    name: Berth (wsl, Windows)
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      GB_BERTH_RUNTIME: wsl
+      WSL_UTF8: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Require WSL
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          wsl --version
+
+      # A wait that never succeeds has to fail its test while the job still runs; the default is one hour.
+      - name: Configure the tests
+        shell: pwsh
+        run: Set-Content -Path (Join-Path $HOME '.gb-berth.properties') -Value 'wait.strategy.timeout=00:05:00'
+
+      - name: Build
+        run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+
+      # The tests of the Docker category drive the Docker engine of the host, and this runner's engine runs Windows
+      # containers. A complete run takes 12 to 16 minutes, as runners differ in what a call through wsl.exe costs. The
+      # limits end one after the other below the job's 30 minutes: the action stops the tests at 22, the step ends at 24.
+      - name: Test Berth
+        timeout-minutes: 24
+        uses: ./.github/actions/dotnet-test-detached
+        with:
+          project: test/berth/Core/Berth.Tests.csproj
+          name: berth-wsl
+          filter: --filter-not-trait Category=Docker --long-running 120 --xunit-diagnostics on --output Detailed
+          deadline-minutes: 22
+          check-cleanup: wsl
+
+      # Only shows what the library made, so it never fails the job.
+      - name: Show the distribution and the log of its Docker
+        if: always()
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          wsl --list --verbose
+          foreach ($name in (wsl --list --quiet | Where-Object { $_ -like 'berth-*' })) {
+            wsl --distribution $name --user root --exec /usr/bin/tail -n 100 /var/log/dockerd.log
+            # What one call through wsl.exe costs; each docker command of the runtime is at least one.
+            foreach ($program in @(@('/bin/true'), @('/usr/bin/docker', 'version'))) {
+              $times = 1..5 | ForEach-Object { (Measure-Command { wsl --distribution $name --user root --exec @program | Out-Null }).TotalMilliseconds }
+              "$($program -join ' '): $(($times | ForEach-Object { [int]$_ }) -join ', ') ms"
+            }
+          }
+          exit 0
+
+      - name: Check the skipped tests
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime wsl
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-berth-wsl
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The tests of the modules on wsl: the legs of wslc-modules. A call through wsl.exe costs more than one of wslc, so the
+  # limits of a project and of the step are longer. The distribution is made once, by the first project that uses it.
+  wsl-modules:
+    name: Berth (wsl modules, Windows, ${{ matrix.leg }})
+    runs-on: windows-2025
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - leg: databases
+            projects: >-
+              test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj
+              test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj
+              test/berth/XunitV3/Berth.XunitV3.Tests.csproj
+              test/berth/Modules/FirebirdSql/Berth.Modules.FirebirdSql.Tests.csproj
+              test/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.Tests.csproj
+          - leg: relational
+            projects: >-
+              test/berth/Modules/MySql/Berth.Modules.MySql.Tests.csproj
+              test/berth/Modules/MariaDb/Berth.Modules.MariaDb.Tests.csproj
+              test/berth/Modules/MsSql/Berth.Modules.MsSql.Tests.csproj
+              test/berth/Modules/Oracle/Berth.Modules.Oracle.Tests.csproj
+          - leg: document
+            projects: >-
+              test/berth/Modules/MongoDb/Berth.Modules.MongoDb.Tests.csproj
+              test/berth/Modules/CouchDb/Berth.Modules.CouchDb.Tests.csproj
+              test/berth/Modules/Cassandra/Berth.Modules.Cassandra.Tests.csproj
+              test/berth/Modules/ArangoDb/Berth.Modules.ArangoDb.Tests.csproj
+              test/berth/Modules/Neo4j/Berth.Modules.Neo4j.Tests.csproj
+              test/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.Tests.csproj
+          - leg: search
+            projects: >-
+              test/berth/Modules/Elasticsearch/Berth.Modules.Elasticsearch.Tests.csproj
+              test/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.Tests.csproj
+              test/berth/Modules/Typesense/Berth.Modules.Typesense.Tests.csproj
+              test/berth/Modules/Qdrant/Berth.Modules.Qdrant.Tests.csproj
+          - leg: analytics
+            projects: >-
+              test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj
+              test/berth/Modules/Milvus/Berth.Modules.Milvus.Tests.csproj
+              test/berth/Modules/Weaviate/Berth.Modules.Weaviate.Tests.csproj
+              test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj
+              test/berth/Modules/QuestDb/Berth.Modules.QuestDb.Tests.csproj
+              test/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.Tests.csproj
+              test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj
+          - leg: messaging
+            projects: >-
+              test/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.Tests.csproj
+              test/berth/Modules/RabbitMq/Berth.Modules.RabbitMq.Tests.csproj
+              test/berth/Modules/Kafka/Berth.Modules.Kafka.Tests.csproj
+              test/berth/Modules/Redpanda/Berth.Modules.Redpanda.Tests.csproj
+              test/berth/Modules/Pulsar/Berth.Modules.Pulsar.Tests.csproj
+              test/berth/Modules/Nats/Berth.Modules.Nats.Tests.csproj
+              test/berth/Modules/Mosquitto/Berth.Modules.Mosquitto.Tests.csproj
+              test/berth/Modules/KurrentDb/Berth.Modules.KurrentDb.Tests.csproj
+              test/berth/Modules/Temporal/Berth.Modules.Temporal.Tests.csproj
+          - leg: cloud
+            projects: >-
+              test/berth/Modules/Azurite/Berth.Modules.Azurite.Tests.csproj
+              test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj
+              test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj
+              test/berth/Modules/Floci/Berth.Modules.Floci.Tests.csproj
+              test/berth/Modules/RustFs/Berth.Modules.RustFs.Tests.csproj
+          - leg: google
+            projects: >-
+              test/berth/Modules/BigQuery/Berth.Modules.BigQuery.Tests.csproj
+              test/berth/Modules/Bigtable/Berth.Modules.Bigtable.Tests.csproj
+              test/berth/Modules/Firestore/Berth.Modules.Firestore.Tests.csproj
+              test/berth/Modules/PubSub/Berth.Modules.PubSub.Tests.csproj
+              test/berth/Modules/FakeGcsServer/Berth.Modules.FakeGcsServer.Tests.csproj
+          - leg: tooling
+            projects: >-
+              test/berth/Modules/Grafana/Berth.Modules.Grafana.Tests.csproj
+              test/berth/Modules/AspireDashboard/Berth.Modules.AspireDashboard.Tests.csproj
+              test/berth/Modules/Keycloak/Berth.Modules.Keycloak.Tests.csproj
+              test/berth/Modules/Toxiproxy/Berth.Modules.Toxiproxy.Tests.csproj
+              test/berth/Modules/Sftp/Berth.Modules.Sftp.Tests.csproj
+              test/berth/Modules/Mailpit/Berth.Modules.Mailpit.Tests.csproj
+              test/berth/Modules/Papercut/Berth.Modules.Papercut.Tests.csproj
+          - leg: sidecar
+            projects: >-
+              test/berth/Modules/EventHubs/Berth.Modules.EventHubs.Tests.csproj
+              test/berth/Modules/ServiceBus/Berth.Modules.ServiceBus.Tests.csproj
+              test/berth/Modules/Playwright/Berth.Modules.Playwright.Tests.csproj
+              test/berth/Modules/WebDriver/Berth.Modules.WebDriver.Tests.csproj
+          - leg: privileged
+            projects: >-
+              test/berth/Modules/K3s/Berth.Modules.K3s.Tests.csproj
+              test/berth/Modules/Consul/Berth.Modules.Consul.Tests.csproj
+              test/berth/Modules/Vault/Berth.Modules.Vault.Tests.csproj
+    env:
+      GB_BERTH_RUNTIME: wsl
+      WSL_UTF8: '1'
+      TEST_PROJECTS: ${{ matrix.projects }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Require WSL
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          wsl --version
+
+      # As the wsl job.
+      - name: Configure the tests
+        shell: pwsh
+        run: Set-Content -Path (Join-Path $HOME '.gb-berth.properties') -Value 'wait.strategy.timeout=00:05:00'
+
+      - name: Build the module tests
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          foreach ($project in ($env:TEST_PROJECTS -split '\s+' | Where-Object { $_ })) {
+            dotnet build $project -c Release -p:ContinuousIntegrationBuild=true
+          }
+
+      # A project has 15 minutes and all of them 21, so the step ends itself before its limit and the job's.
+      - name: Test the modules
+        timeout-minutes: 23
+        uses: ./.github/actions/dotnet-test-detached
+        with:
+          project: ${{ matrix.projects }}
+          name: berth-wsl-${{ matrix.leg }}
+          filter: --long-running 120 --xunit-diagnostics on --output Detailed
+          deadline-minutes: 15
+          total-minutes: 21
+          prune: wsl
+          check-cleanup: wsl
+
+      # Only shows what the engine logged, so it never fails the job.
+      - name: Show the log of the distribution's Docker
+        if: failure()
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          foreach ($name in (wsl --list --quiet | Where-Object { $_ -like 'berth-*' })) {
+            wsl --distribution $name --user root --exec /usr/bin/tail -n 100 /var/log/dockerd.log
+          }
+          exit 0
+
+      - name: Check the skipped tests
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime wsl
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-berth-wsl-modules-${{ matrix.leg }}
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # No GB_BERTH_RUNTIME: the library chooses the runtime itself. The one test here is explicit, so no other job runs it. It
+  # starts a second test process that makes resources on wslc and, with a privileged container, on wsl, kills that
+  # process with everything it started, and looks at what is left on both engines.
+  selection:
+    name: Berth (selection, Windows)
+    runs-on: windows-2025
+    # As the wslc job: a hosted Windows job that starts WSL2 can freeze its VM.
+    timeout-minutes: 30
+    env:
+      WSL_UTF8: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      # Nothing is started here: the first container has to do that, as on a user's host.
+      - name: Require wslc and WSL
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          wsl --version
+          wslc version
+
+      - name: Configure the tests
+        shell: pwsh
+        run: Set-Content -Path (Join-Path $HOME '.gb-berth.properties') -Value 'wait.strategy.timeout=00:05:00'
+
+      - name: Build
+        run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+
+      # As the wsl job, detached: this test leaves the wsl.exe that keeps Docker running.
+      - name: Test the choice, the routing and the cleanup after a kill
+        timeout-minutes: 16
+        uses: ./.github/actions/dotnet-test-detached
+        env:
+          GB_BERTH_HOST_REPORT: ${{ runner.temp }}\host-report.txt
+        with:
+          project: test/berth/Core/Berth.Tests.csproj
+          name: berth-selection
+          filter: --filter-method GoldBull.Berth.Runtimes.Selection.WindowsHostTest.ChoosesRoutesAndCleansUpAfterAKill --explicit only --long-running 120 --xunit-diagnostics on --output Detailed
+          deadline-minutes: 14
+
+      - name: Show what the test saw
+        if: always()
+        shell: pwsh
+        run: |
+          $report = Join-Path $env:RUNNER_TEMP 'host-report.txt'
+          if (Test-Path $report) { Get-Content -Path $report } else { 'The test wrote no report.' }
+
+      # Only shows the state of both engines, so it never fails the job.
+      - name: Show the engines
+        if: always()
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          Get-Service docker -ErrorAction SilentlyContinue | Format-List Name, Status, StartType
+          docker version
+          wslc list --all
+          wsl --list --verbose
+          foreach ($name in (wsl --list --quiet | Where-Object { $_ -like 'berth-*' })) {
+            wsl --distribution $name --user root --exec /usr/bin/tail -n 50 /var/log/dockerd.log
+            wsl --distribution $name --user root --exec /usr/bin/docker ps --all
+          }
+          exit 0
+
+      - name: Check the skipped tests
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime wslc
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-berth-selection
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # Linux containers on wslc or wsl and a Windows container on one network call each other by name, through the stand-ins,
+  # the relay and the firewall rule that the library makes; then a compose file does the same with a Linux database and a
+  # Windows service that depends on it. The tests name the runtime of every container and are explicit, so no other job
+  # runs them. They share one job so that the servercore image, whose pull takes about 5 minutes, is pulled once.
+  network:
+    name: Berth (network, ${{ matrix.linux }}, Windows)
+    runs-on: windows-2025
+    # As the wslc job: a hosted Windows job that starts WSL2 can freeze its VM.
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - linux: wslc
+            test: WslcAndWindowsContainersReachEachOtherByName
+            compose: ALinuxDatabaseAndAWindowsServiceWorkTogetherOnWslc
+          - linux: wsl
+            test: WslAndWindowsContainersReachEachOtherByName
+            compose: ALinuxDatabaseAndAWindowsServiceWorkTogetherOnWsl
+    env:
+      WSL_UTF8: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      # The service of the runner's engine is at times not running yet when a job starts.
+      - name: Start the Docker service
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $service = Get-Service -Name docker
+          "The Docker service is $($service.Status)."
+          if ($service.Status -eq 'Stopped') { Start-Service -InputObject $service }
+          $service.WaitForStatus('Running', [TimeSpan]::FromMinutes(2))
+          # The engine answers a little after its service runs.
+          $deadline = [DateTime]::UtcNow.AddMinutes(2)
+          do {
+            docker version *> $null
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Start-Sleep -Seconds 5
+          } while ([DateTime]::UtcNow -lt $deadline)
+          docker version
+          exit $LASTEXITCODE
+
+      - name: Require WSL and a Docker engine for Windows containers
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          wsl --version
+          docker version
+          if ('${{ matrix.linux }}' -eq 'wslc') { wslc run --rm alpine:3.20.0 echo ready }
+
+      - name: Configure the tests
+        shell: pwsh
+        run: Set-Content -Path (Join-Path $HOME '.gb-berth.properties') -Value 'wait.strategy.timeout=00:05:00'
+
+      - name: Build
+        run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+
+      # So that a connection that the firewall drops shows in the diagnostics.
+      - name: Log what the firewall blocks
+        shell: pwsh
+        run: Set-NetFirewallProfile -All -LogBlocked True -LogMaxSizeKilobytes 32767
+
+      # Detached, as the wsl job: the tests may leave the wsl.exe that keeps Docker running.
+      - name: Call Linux from Windows and Windows from Linux
+        timeout-minutes: 20
+        uses: ./.github/actions/dotnet-test-detached
+        env:
+          GB_BERTH_NETWORK_REPORT: ${{ runner.temp }}\network-report.txt
+        with:
+          project: test/berth/Core/Berth.Tests.csproj
+          name: berth-network-${{ matrix.linux }}
+          filter: --filter-method GoldBull.Berth.Networking.CrossEngineNetworkTest.${{ matrix.test }} --explicit only --long-running 120 --xunit-diagnostics on --output Detailed
+          deadline-minutes: 18
+
+      # Only after the test above passed: it left the Windows image, and the two together stay within the job's limit.
+      - name: Run a compose project of Linux and Windows services
+        timeout-minutes: 10
+        uses: ./.github/actions/dotnet-test-detached
+        env:
+          GB_BERTH_NETWORK_REPORT: ${{ runner.temp }}\compose-report.txt
+        with:
+          project: test/berth/Core/Berth.Tests.csproj
+          name: berth-compose-${{ matrix.linux }}
+          filter: --filter-method GoldBull.Berth.Compose.MixedComposeTest.${{ matrix.compose }} --explicit only --long-running 120 --xunit-diagnostics on --output Detailed
+          deadline-minutes: 9
+
+      # A container on wslc and one on wsl call each other by name. No Windows engine takes part, so one leg runs it. After
+      # the tests above passed they leave it enough of the job's limit; its deadline is above the test's own 14 minutes.
+      - name: Call wsl from wslc and wslc from wsl
+        if: matrix.linux == 'wslc'
+        timeout-minutes: 18
+        uses: ./.github/actions/dotnet-test-detached
+        env:
+          GB_BERTH_NETWORK_REPORT: ${{ runner.temp }}\wslc-wsl-report.txt
+        with:
+          project: test/berth/Core/Berth.Tests.csproj
+          name: berth-network-wslc-wsl
+          filter: --filter-method GoldBull.Berth.Networking.CrossEngineNetworkTest.WslcAndWslContainersReachEachOtherByName --explicit only --long-running 120 --xunit-diagnostics on --output Detailed
+          deadline-minutes: 16
+
+      - name: Show what the tests saw
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($name in 'network-report.txt', 'compose-report.txt', 'wslc-wsl-report.txt') {
+            "== $name"
+            $report = Join-Path $env:RUNNER_TEMP $name
+            if (Test-Path $report) { Get-Content -Path $report } else { 'No test wrote this report.' }
+          }
+
+      # What is left when a test did not end by itself, and the rule, which stays. It never fails the job.
+      - name: Show the host and the engines
+        if: always()
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultInboundAction
+          Get-NetFirewallRule -Name 'GoldBull.Berth-NAT-*' -ErrorAction SilentlyContinue | ForEach-Object {
+            $_ | Format-List Name, Enabled, Direction, Action, Profile
+            $_ | Get-NetFirewallAddressFilter | Format-List LocalAddress, RemoteAddress
+            $_ | Get-NetFirewallPortFilter | Format-List Protocol, LocalPort
+          }
+          'Blocked connections to the ports of the relays:'
+          $blocked = Join-Path $env:SystemRoot 'System32\LogFiles\Firewall\pfirewall.log'
+          if (Test-Path $blocked) { Select-String -Path $blocked -Pattern ' DROP TCP \S+ \S+ \d+ 428\d\d ' | Select-Object -Last 20 | ForEach-Object Line }
+          Get-NetAdapter | Format-Table Name, Status
+          Get-NetIPAddress -AddressFamily IPv4 | Format-Table InterfaceAlias, IPAddress, PrefixLength
+          docker ps --all --no-trunc
+          docker network ls
+          foreach ($id in (docker ps --all --quiet)) { "== windows logs $id"; docker logs --tail 50 $id }
+          if ('${{ matrix.linux }}' -eq 'wslc') {
+            wslc list --all
+            wslc network ls
+            foreach ($id in (wslc list --all --quiet)) { "== wslc logs $id"; wslc logs $id }
+          }
+          foreach ($name in (wsl --list --quiet | Where-Object { $_ -like 'berth-*' })) {
+            wsl --distribution $name --user root --exec /usr/bin/docker ps --all
+            wsl --distribution $name --user root --exec /usr/bin/docker network ls
+            foreach ($id in (wsl --distribution $name --user root --exec /usr/bin/docker ps --all --quiet)) {
+              "== wsl logs $id"
+              wsl --distribution $name --user root --exec /usr/bin/docker logs --tail 50 $id
+            }
+            wsl --distribution $name --user root --exec /usr/bin/tail -n 50 /var/log/dockerd.log
+          }
+          exit 0
+
+      - name: Check the skipped tests
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime ${{ matrix.linux }}
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-berth-network-${{ matrix.linux }}
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The engine of the runner runs Windows containers, so only the tests that use a Windows image run here.
+  windows:
+    name: Berth (windows, Windows)
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      GB_BERTH_RUNTIME: windows
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      # The service of the runner's engine is at times not running yet when a job starts.
+      - name: Start the Docker service
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $service = Get-Service -Name docker
+          "The Docker service is $($service.Status)."
+          if ($service.Status -eq 'Stopped') { Start-Service -InputObject $service }
+          $service.WaitForStatus('Running', [TimeSpan]::FromMinutes(2))
+          # The engine answers a little after its service runs.
+          $deadline = [DateTime]::UtcNow.AddMinutes(2)
+          do {
+            docker version *> $null
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Start-Sleep -Seconds 5
+          } while ([DateTime]::UtcNow -lt $deadline)
+          docker version
+          exit $LASTEXITCODE
+
+      - name: Require a Docker engine for Windows containers
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          docker version
+          docker images
+          $system = docker version --format '{{.Server.Os}}'
+          if ($system -ne 'windows') {
+            Write-Host "::error::The engine of the runner serves '$system' containers."
+            exit 1
+          }
+
+      - name: Configure the tests
+        shell: pwsh
+        run: Set-Content -Path (Join-Path $HOME '.gb-berth.properties') -Value 'wait.strategy.timeout=00:05:00'
+
+      - name: Build
+        run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+
+      # A run that selects no test fails.
+      - name: Test Berth
+        timeout-minutes: 15
+        uses: ./.github/actions/dotnet-test-detached
+        with:
+          project: test/berth/Core/Berth.Tests.csproj
+          name: berth-windows
+          filter: --filter-trait DockerPlatform=Windows --long-running 120 --xunit-diagnostics on --output Detailed
+          deadline-minutes: 13
+
+      - name: Show the containers left on the engine
+        if: always()
+        timeout-minutes: 2
+        shell: pwsh
+        run: docker ps --all --no-trunc
+
+      - name: Check the skipped tests
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime windows
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-berth-windows
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore

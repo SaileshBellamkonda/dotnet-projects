@@ -1,0 +1,17 @@
+<!-- Copyright (c) 2019 - 2026 Andre Hofmeister and other authors. MIT License. Copied from Testcontainers for .NET 4.17.0 and changed. -->
+<doc>
+	<member name="ctor">
+	<para>The builder applies the following default configuration:</para>
+	<list type="bullet">
+	  <item>
+		<description>Port: <c>4444</c> (see <see cref="F:GoldBull.Berth.Modules.WebDriver.WebDriverBuilder.WEB_DRIVER_PORT" />)</description>
+	  </item>
+	  <item>
+		<description>Port: <c>5900</c> (see <see cref="F:GoldBull.Berth.Modules.WebDriver.WebDriverBuilder.VNC_SERVER_PORT" />)</description>
+	  </item>
+	  <item>
+		<description>Wait strategy: Waits until the HTTP request <c>GET /wd/hub/status</c> to port <c>4444</c> is completed successfully.</description>
+	  </item>
+	</list>
+	</member>
+</doc>

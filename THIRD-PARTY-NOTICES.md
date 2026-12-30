@@ -1380,6 +1380,632 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## testcontainers-dotnet
+
+This package is built from a modified copy of the source of testcontainers-dotnet
+(https://github.com/testcontainers/testcontainers-dotnet), version 4.17.0. The copied files keep the copyright line of
+their authors and say that they were changed. testcontainers-dotnet is licensed under the MIT License, which follows.
+
+```text
+The MIT License (MIT)
+
+Copyright (c) 2019 - 2026 Andre Hofmeister and other authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+## distribution-reference
+
+This package contains code taken from distribution/reference (https://github.com/distribution/reference) at commit
+8c942b0459dfdcc5b6685581dd0a5a470f615bff, and changed: the regular expression that matches a container image reference,
+from reference.go, written out as one .NET regular expression with named groups; and the split of an image name into
+registry and repository, which follows part of normalize.go, is written in C# and adds no default domain or repository
+prefix. Both came with testcontainers-dotnet. distribution/reference is licensed under the Apache License, Version 2.0,
+and has no NOTICE file. The full text of the license follows.
+
+```text
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+```
+
+## SharpZipLib, SSH.NET, BouncyCastle and JetBrains.Annotations (repository only, NuGet dependencies)
+
+The Berth packages have runtime dependencies on the NuGet packages SharpZipLib
+(https://github.com/icsharpcode/SharpZipLib) and SSH.NET (https://github.com/sshnet/SSH.NET), which depends on
+BouncyCastle.Cryptography (https://github.com/bcgit/bc-csharp). JetBrains.Annotations is used at build time only. None of
+their files is copied into a package of this repository. All are licensed under the MIT License, which their NuGet
+packages declare; the license texts come with the packages and their upstream projects.
+
+## xUnit.net (repository only, NuGet dependencies)
+
+The Berth.Xunit and Berth.XunitV3 packages have runtime dependencies on the xUnit.net NuGet packages
+xunit.extensibility.execution (which depends on xunit.extensibility.core and xunit.abstractions) and
+xunit.v3.extensibility.core (https://github.com/xunit/xunit). None of their files is copied into a package of this
+repository. They are licensed under the Apache License, Version 2.0, and the license texts come from the upstream
+project.
+
+## Moq and ReflectionMagic (repository only, not packaged)
+
+The tests of the Berth library use the NuGet packages Moq (https://github.com/devlooped/moq), licensed under the BSD
+3-Clause License, which depends on Castle.Core (Apache License, Version 2.0), and ReflectionMagic
+(https://github.com/ReflectionMagic/ReflectionMagic), licensed under the Apache License, Version 2.0. They are NuGet
+dependencies of test projects, and none of their files is part of a package of this repository. The license texts are
+in the upstream projects.
+
+## StackExchange.Redis (repository only, not packaged)
+
+The tests of the Berth Redis module use the NuGet package StackExchange.Redis
+(https://github.com/StackExchange/StackExchange.Redis), which depends on RESPite of the same project and on Microsoft
+packages. All are licensed under the MIT License, which their NuGet packages declare. They are NuGet dependencies of a
+test project, and none of their files is part of a package of this repository.
+
+## MongoDB .NET/C# Driver (repository only, not packaged)
+
+The tests of the Berth MongoDb and MongoDbAtlasLocal modules use the NuGet package MongoDB.Driver
+(https://github.com/mongodb/mongo-csharp-driver), which depends on MongoDB.Bson of the same project and on DnsClient,
+all under the Apache License, Version 2.0; on SharpCompress, ZstdSharp.Port and Microsoft packages, under the MIT
+License; and on Snappier, under the BSD 3-Clause License. They are NuGet dependencies of a test project, and none of
+their files is part of a package of this repository.
+
+## Couchbase .NET SDK (repository only, not packaged)
+
+The tests of the Berth Couchbase module use the NuGet package CouchbaseNetClient
+(https://github.com/couchbase/couchbase-net-client), under the Apache License, Version 2.0. It depends on DnsClient and
+the gRPC packages, under the Apache License, Version 2.0; on Google.Protobuf, Google.Api.CommonProtos and Snappier, under
+the BSD 3-Clause License; and on Newtonsoft.Json, System.IO.Hashing and Microsoft packages, under the MIT License. They
+are NuGet dependencies of a test project, and none of their files is part of a package of this repository.
+
+## DataStax C# Driver for Apache Cassandra (repository only, not packaged)
+
+The tests of the Berth Cassandra module use the NuGet package CassandraCSharpDriver
+(https://github.com/datastax/csharp-driver), under the Apache License, Version 2.0. It depends on K4os.Compression.LZ4,
+Newtonsoft.Json and Microsoft packages, under the MIT License, and on Microsoft.Extensions.Logging 1.0.0, under the
+Microsoft .NET Library license terms that its NuGet package links. They are NuGet dependencies of a test project, and
+none of their files is part of a package of this repository.
+
+## ArangoDB .NET Standard driver (repository only, not packaged)
+
+The tests of the Berth ArangoDb module use the NuGet package ArangoDBNetStandard
+(https://github.com/ArangoDB-Community/arangodb-net-standard), under the Apache License, Version 2.0. It depends on
+Newtonsoft.Json, under the MIT License. They are NuGet dependencies of a test project, and none of their files is part
+of a package of this repository.
+
+## RavenDB .NET client (repository only, not packaged)
+
+The tests of the Berth RavenDb module use the NuGet package RavenDB.Client (https://github.com/ravendb/ravendb), under
+the MIT License. It depends on Lambda2Js.Signed, Newtonsoft.Json, the Nito.AsyncEx packages and Microsoft packages, all
+under the MIT License. They are NuGet dependencies of a test project, and none of their files is part of a package of
+this repository.
+
+## Neo4j .NET driver (repository only, not packaged)
+
+The tests of the Berth Neo4j module use the NuGet package Neo4j.Driver
+(https://github.com/neo4j/neo4j-dotnet-driver), under the Apache License, Version 2.0. It is a NuGet dependency of a test
+project, and none of its files is part of a package of this repository.
+
+## JanusGraph .NET client (repository only, not packaged)
+
+The tests of the Berth JanusGraph module use the NuGet package JanusGraph.Net
+(https://github.com/JanusGraph/janusgraph-dotnet), under the Apache License, Version 2.0. It depends on Gremlin.Net,
+under the Apache License, Version 2.0; on Polly and Polly.Core, under the BSD 3-Clause License; and on Microsoft
+packages, under the MIT License. They are NuGet dependencies of a test project, and none of their files is part of a
+package of this repository.
+
+## Kubernetes C# client (repository only, not packaged)
+
+The tests of the Berth K3s module use the NuGet package KubernetesClient
+(https://github.com/kubernetes-client/csharp), under the Apache License, Version 2.0. It depends on YamlDotNet, under
+the MIT License, and on Fractions, Copyright (c) 2013-2022, Daniel Mueller, under the BSD 2-Clause License. They are
+NuGet dependencies of a test project, and none of their files is part of a package of this repository.
+
+## IBM Data Server Provider for .NET (repository only, not packaged)
+
+The tests of the Berth Db2 module use the NuGet packages Net.IBM.Data.Db2, Net.IBM.Data.Db2-lnx and
+Net.IBM.Data.Db2-osx, which are not open source: they are licensed under IBM's International Program License Agreement
+and license information, the file `Lic_en.txt` of each package, and ask for its acceptance. They are NuGet dependencies
+of a test project, and none of their files is part of a package of this repository.
+
+## Consul .NET client (repository only, not packaged)
+
+The tests of the Berth Consul module use the NuGet package Consul (https://github.com/G-Research/consuldotnet), under the
+Apache License, Version 2.0. It depends on Newtonsoft.Json, under the MIT License. They are NuGet dependencies of a test
+project, and none of their files is part of a package of this repository.
+
+## Google Cloud BigQuery client (repository only, not packaged)
+
+The tests of the Berth BigQuery module use the NuGet package Google.Cloud.BigQuery.V2
+(https://github.com/googleapis/google-cloud-dotnet), under the Apache License, Version 2.0, the Google API packages it
+depends on, under the same license or the BSD 3-Clause License, and Newtonsoft.Json, under the MIT License. They are
+NuGet dependencies of a test project, and none of their files is part of a package of this
+repository.
+
+## Google Cloud Bigtable client (repository only, not packaged)
+
+The tests of the Berth Bigtable module use the NuGet package Google.Cloud.Bigtable.Admin.V2
+(https://github.com/googleapis/google-cloud-dotnet), under the Apache License, Version 2.0, and the packages it depends
+on: the Google API, gRPC and Protocol Buffers packages, under the same license or the BSD 3-Clause License, and
+Newtonsoft.Json and Microsoft packages, under the MIT License. They are NuGet dependencies of a test project, and none of their files is part of a package of this repository.
+
+## Google Cloud Firestore client (repository only, not packaged)
+
+The tests of the Berth Firestore module use the NuGet package Google.Cloud.Firestore
+(https://github.com/googleapis/google-cloud-dotnet), under the Apache License, Version 2.0, and the packages it depends
+on: the Google API, gRPC and Protocol Buffers packages, under the same license or the BSD 3-Clause License, and
+Newtonsoft.Json and Microsoft packages, under the MIT License. They are NuGet dependencies of a test project, and none
+of their files is part of a package of this repository.
+
+## Google Cloud Pub/Sub client (repository only, not packaged)
+
+The tests of the Berth PubSub module use the NuGet package Google.Cloud.PubSub.V1
+(https://github.com/googleapis/google-cloud-dotnet), under the Apache License, Version 2.0, and the packages it depends
+on: the Google API, gRPC and Protocol Buffers packages, under the same license or the BSD 3-Clause License, and
+Newtonsoft.Json and Microsoft packages, under the MIT License. They are NuGet dependencies of a test project, and none
+of their files is part of a package of this repository.
+
+## Google Cloud Storage client (repository only, not packaged)
+
+The tests of the Berth FakeGcsServer module use the NuGet package Google.Cloud.Storage.V1
+(https://github.com/googleapis/google-cloud-dotnet), under the Apache License, Version 2.0, and the packages it depends
+on: the Google API packages, under the same license or the BSD 3-Clause License, and Newtonsoft.Json
+and Microsoft packages, under the MIT License. They are NuGet dependencies of a test project, and none of their files is
+part of a package of this repository.
+
+## VaultSharp (repository only, not packaged)
+
+The tests of the Berth Vault module use the NuGet package VaultSharp (https://github.com/rajanadar/VaultSharp), under the
+Apache License, Version 2.0. It is a NuGet dependency of a test project, and none of its files is part of a package of
+this repository.
+
+## Dapper (repository only, not packaged)
+
+The tests of the Berth.XunitV3 library use the NuGet package Dapper (https://github.com/DapperLib/Dapper), licensed
+under the Apache License, Version 2.0, which its NuGet package declares. It is a NuGet dependency of a test project, and
+none of its files is part of a package of this repository.
+
+## MySqlConnector (repository only, not packaged)
+
+The tests of the Berth MySql and MariaDb modules use the NuGet package MySqlConnector
+(https://github.com/mysql-net/MySqlConnector), licensed under the MIT License, which its NuGet package declares. It is a
+NuGet dependency of a test project, and none of its files is part of a package of this repository.
+
+## Microsoft.Data.SqlClient (repository only, not packaged)
+
+The tests of the Berth MsSql module use the NuGet package Microsoft.Data.SqlClient
+(https://github.com/dotnet/SqlClient), licensed under the MIT License. It depends on
+Microsoft.Data.SqlClient.SNI.runtime, a native library under the Microsoft Software License Terms in the LICENSE.txt of
+that package, which are not an open source license. Its other dependencies are Microsoft packages under the MIT License.
+These packages are dependencies of a test project only: no package of this repository references or contains them, and
+whoever restores or runs the tests accepts those terms.
+
+## Oracle.ManagedDataAccess.Core (repository only, not packaged)
+
+The tests of the Berth Oracle module use the NuGet package Oracle.ManagedDataAccess.Core, under the Oracle Free
+Distribution, Hosting, and Use Terms and Conditions in the LICENSE.txt of the package, which are not an open source
+license. Its other dependencies are Microsoft packages under the MIT License. These packages are dependencies of a test
+project only: no package of this repository references or contains them, and whoever restores or runs the tests accepts
+those terms.
+
+## FirebirdSql.Data.FirebirdClient (repository only, not packaged)
+
+The tests of the Berth Firebird module use the NuGet package FirebirdSql.Data.FirebirdClient, under the Initial
+Developer's Public License Version 1.0 in the license.txt of the package, a copyleft license that is not permissive. It
+is a dependency of a test project only: no package of this repository references or contains it.
+
+## ClickHouse.Driver (repository only, not packaged)
+
+The tests of the Berth ClickHouse module use the NuGet package ClickHouse.Driver, under the MIT License; its
+THIRD-PARTY-NOTICES.txt names the code under the MIT and BSD licenses that it includes. It depends on NodaTime, under the
+Apache License 2.0, and on Microsoft packages under the MIT License. These packages are dependencies of a test project
+only: no package of this repository references or contains them.
+
+## net-questdb-client (repository only, not packaged)
+
+The tests of the Berth QuestDB module use the NuGet package net-questdb-client, under the Apache License 2.0. It is a
+dependency of a test project only: no package of this repository references or contains it.
+
+## Elastic.Clients.Elasticsearch (repository only, not packaged)
+
+The tests of the Berth Elasticsearch module use the NuGet package Elastic.Clients.Elasticsearch, which depends on
+Elastic.Transport and Elastic.Esql, all under the Apache License 2.0. These packages are dependencies of a test project
+only: no package of this repository references or contains them.
+
+## OpenSearch.Client (repository only, not packaged)
+
+The tests of the Berth OpenSearch module use the NuGet package OpenSearch.Client, which depends on OpenSearch.Net, both
+under the Apache License 2.0. These packages are dependencies of a test project only: no package of this repository
+references or contains them.
+
+## Qdrant.Client (repository only, not packaged)
+
+The tests of the Berth Qdrant module use the NuGet package Qdrant.Client, under the Apache License 2.0. It depends on the
+gRPC packages for .NET, under the Apache License 2.0, and on Google.Protobuf, under the BSD 3-Clause License. In these
+tests it is a dependency of a test project only.
+
+## ChromaDotNet.Client (repository only, not packaged)
+
+The tests of the Berth Chroma module use the NuGet package ChromaDotNet.Client, under the MIT License. It depends on
+Microsoft packages under the MIT License. These packages are dependencies of a test project only: no package of this
+repository references or contains ChromaDotNet.Client.
+
+## Microsoft.Playwright (repository only, not packaged)
+
+The tests of the Berth Playwright module use the NuGet package Microsoft.Playwright, under the MIT License, which its
+NuGet package declares. The package holds the Playwright driver (playwright-core, Apache License, Version 2.0, with its
+NOTICE and ThirdPartyNotices.txt files) and Node.js (MIT License and the licenses of the components in it, in the
+LICENSE file beside it), and a build copies them into the test output. It is a dependency of a test project only: no
+package of this repository references or contains it.
+
+## Milvus.Client (repository only, not packaged)
+
+The tests of the Berth Milvus module use the NuGet package Milvus.Client, under the Apache License 2.0. The package
+metadata names no license; the license is that of the LICENSE file in milvus-io/milvus-sdk-csharp at commit
+2ccee694092952ca86c2648e9653863951ea8dc5, which the metadata records. It depends on the gRPC packages for .NET, under
+the Apache License 2.0, on Google.Protobuf, under the BSD 3-Clause License, and on Microsoft packages under the MIT
+License. In these tests it is a dependency of a test project only.
+
+## InfluxDB.Client (repository only, not packaged)
+
+The tests of the Berth InfluxDB module use the NuGet packages InfluxDB.Client and InfluxDB.Client.Core, under the MIT
+License. They depend on CsvHelper (Microsoft Public License or Apache License 2.0), NodaTime,
+NodaTime.Serialization.JsonNet and RestSharp (Apache License 2.0), Microsoft.Net.Http.Headers (Apache License 2.0), and
+JsonSubTypes, Newtonsoft.Json, System.Reactive and other Microsoft packages (MIT License). These packages are
+dependencies of a test project only: no package of this repository references or contains InfluxDB.Client.
+
+## OllamaSharp (repository only, not packaged)
+
+The tests of the Berth Ollama module use the NuGet package OllamaSharp, under the MIT License, Copyright (c) 2024
+Andreas Wäscher. It depends on Microsoft.Extensions.AI.Abstractions, under the MIT License. These packages are
+dependencies of a test project only: no package of this repository references or contains OllamaSharp.
+
+## Azure client libraries (repository only, not packaged)
+
+The tests of the Berth Azurite module use the NuGet packages Azure.Data.Tables, Azure.Storage.Blobs and
+Azure.Storage.Queues, and those of the Lowkey Vault module Azure.Identity, Azure.Security.KeyVault.Certificates and
+Azure.Security.KeyVault.Secrets, those of the Event Hubs module Azure.Messaging.EventHubs and those of the Service Bus
+module Azure.Messaging.ServiceBus, all under the MIT License. Their dependencies are Microsoft packages under the MIT
+License. In these tests they are dependencies of a test project only.
+
+## Microsoft.Azure.Cosmos (repository only, not packaged)
+
+The tests of the Berth Cosmos DB module use the NuGet package Microsoft.Azure.Cosmos, under the MIT License, with its
+own ThirdPartyNotice.txt. It contains native Windows libraries, among them the Microsoft Visual C++ runtime, which is
+under Microsoft's license terms and is not open source. Its dependencies are Microsoft packages and Newtonsoft.Json under
+the MIT License. These packages are dependencies of a test project only: no package of this repository references or
+contains Microsoft.Azure.Cosmos.
+
+## Microsoft.Azure.Kusto.Data (repository only, not packaged)
+
+The tests of the Berth Kusto module use the NuGet package Microsoft.Azure.Kusto.Data with
+Microsoft.Azure.Kusto.Cloud.Platform and Microsoft.Azure.Kusto.Cloud.Platform.Msal, under the Microsoft Software License
+Terms for the Azure Data Explorer SDK in the EULA-agreement.txt of the packages, which are not an open source license.
+Their other dependencies are Microsoft packages and Newtonsoft.Json, which declare the MIT License. These packages are
+dependencies of a test project only: no package of this repository references or contains them, and whoever restores or
+runs the tests accepts those terms.
+
+## AWS SDK for .NET (repository only, not packaged)
+
+The tests of the Berth DynamoDb, Floci and RustFs modules use the NuGet packages AWSSDK.CloudWatchLogs, AWSSDK.DynamoDBv2,
+AWSSDK.S3, AWSSDK.SimpleNotificationService and AWSSDK.SQS with their dependency AWSSDK.Core, the AWS SDK for .NET of
+Amazon, which declare the Apache License, Version 2.0; the license text is the one given above under Scripts. They are
+dependencies of test projects only, and none of their files is copied into a package of this repository.
+
+The workflow S3 steps use the package AWSSDK.S3 (https://github.com/aws/aws-sdk-net) by Amazon Web Services. It depends
+on AWSSDK.Core and AWSSDK.Extensions.Numerics from the same repository, and on System.IO.Hashing
+(https://github.com/dotnet/dotnet), Copyright (c) Microsoft Corporation. They are NuGet dependencies, and none of their
+files is copied into a package of this repository. The AWS packages are licensed under the Apache License, Version 2.0,
+which their NuGet packages declare; the license text is the one given above under Scripts. System.IO.Hashing is licensed
+under the MIT License, which its NuGet package declares.
+
+## Selenium.WebDriver (repository only, not packaged)
+
+The tests of the Berth WebDriver module use the NuGet package Selenium.WebDriver, under the Apache License, Version 2.0,
+which its NuGet package declares; the license text is the one given above under Scripts. The package holds the
+selenium-manager program with its own notices in selenium-manager-THIRD-PARTY-NOTICES.txt, and a build copies it into
+the test output. It is a dependency of a test project only: no package of this repository references or contains it.
+
+## Seq.Api and Seq.Extensions.Logging (repository only, not packaged)
+
+The tests of the Berth Seq module use the NuGet packages Seq.Api and Seq.Extensions.Logging of Datalust, with Seq.Api's
+dependency Tavis.UriTemplates, under the Apache License, Version 2.0, which the packages declare; the license text is the
+one given above under Scripts. Their other dependencies are Microsoft packages and Newtonsoft.Json, which declare the MIT
+License. They are dependencies of a test project only: no package of this repository references or contains them.
+
+## Keycloak.Net.Core (repository only, not packaged)
+
+The tests of the Berth Keycloak module use the NuGet package Keycloak.Net.Core with its dependencies Flurl and
+Flurl.Http, under the MIT License, which the packages declare; their other dependencies are Microsoft packages under the
+MIT License. They are dependencies of a test project only: no package of this repository references or contains them.
+
+## ToxiproxyNetCore (repository only, not packaged)
+
+The tests of the Berth Toxiproxy module use the NuGet package ToxiproxyNetCore, under the MIT License, which it declares;
+its dependency Newtonsoft.Json declares the MIT License too. It is a dependency of a test project only: no package of
+this repository references or contains it.
+
+## MailKitLite (repository only, not packaged)
+
+The tests of the Berth Mailpit module use the NuGet package MailKitLite with its dependency MimeKitLite, under the MIT
+License, which both declare. They are dependencies of a test project only: no package of this repository references or
+contains them.
+
+## Apache.NMS.ActiveMQ (repository only, not packaged)
+
+The tests of the Berth ActiveMq module use the NuGet package Apache.NMS.ActiveMQ with its dependency Apache.NMS, under the
+Apache License, Version 2.0, the license file both packages carry, and SharpZipLib, under the MIT License. They are
+dependencies of a test project only: no package of this repository references or contains them. The license text is the
+one given above under Scripts.
+
+## RabbitMQ.Client (repository only, not packaged)
+
+The tests of the Berth RabbitMq module use the NuGet package RabbitMQ.Client, which declares "Apache-2.0 OR MPL-2.0" and
+is used here under the Apache License, Version 2.0; its dependency System.Threading.RateLimiting declares the MIT License.
+It is a dependency of a test project only: no package of this repository references or contains it. The license text is
+the one given above under Scripts.
+
+The workflow RabbitMQ steps use the library RabbitMQ.Client (https://github.com/rabbitmq/rabbitmq-dotnet-client),
+Copyright (c) 2007-2026 Broadcom. The term "Broadcom" refers to Broadcom Inc. and/or its subsidiaries. It depends on
+System.Threading.RateLimiting (https://github.com/dotnet/runtime), Copyright (c) Microsoft Corporation. Both are NuGet
+dependencies, and none of their files is copied into a package of this repository. The NuGet package of RabbitMQ.Client
+declares the licence expression Apache-2.0 OR MPL-2.0, so it can be used under either licence; the license texts are in
+the upstream repository. System.Threading.RateLimiting is licensed under the MIT License, which its NuGet package declares.
+
+The tests of those steps start a broker with the package Testcontainers.RabbitMq
+(https://github.com/testcontainers/testcontainers-dotnet), Copyright (c) 2019 - 2026 Andre Hofmeister and other authors,
+licensed under the MIT License, which its NuGet package declares. It is used only by the test projects.
+
+## Confluent.Kafka (repository only, not packaged)
+
+The tests of the Berth Kafka and Redpanda modules use the NuGet packages Confluent.Kafka, Confluent.SchemaRegistry and
+Confluent.SchemaRegistry.Serdes.Json, under the Apache License, Version 2.0, which they declare. Their dependencies are
+librdkafka.redist (BSD-2-Clause, with the licences of the libraries it bundles in its file LICENSES.txt), NJsonSchema,
+Namotion.Reflection and Newtonsoft.Json (MIT License) and Microsoft.Extensions packages (MIT License). They are
+dependencies of a test project only: no package of this repository references or contains them.
+
+## DotPulsar (repository only, not packaged)
+
+The tests of the Berth Pulsar module use the NuGet package DotPulsar, under the Apache License, Version 2.0, which it
+declares. Its dependencies are Google.Protobuf (BSD-3-Clause) and Microsoft.Extensions.ObjectPool (MIT License). They are
+dependencies of a test project only: no package of this repository references or contains them.
+
+## NATS.Net (repository only, not packaged)
+
+The tests of the Berth Nats module use the NuGet package NATS.Net with the NATS.Client.* packages and NATS.NKeys that it
+depends on, all under the Apache License, Version 2.0, which they declare. It is a dependency of a test project only: no
+package of this repository references or contains it. The license text is the one given above under Scripts.
+
+## MQTTnet (repository only, not packaged)
+
+The tests of the Berth Mosquitto module use the NuGet package MQTTnet, under the MIT License, the license file it
+carries. It is a dependency of a test project only: no package of this repository references or contains it.
+
+## KurrentDB.Client (repository only, not packaged)
+
+The tests of the Berth KurrentDb module use the NuGet package KurrentDB.Client, under the Apache License, Version 2.0, the
+license file it carries. Its dependencies are under the Apache License, Version 2.0 (Grpc packages, OpenTelemetry.Api),
+BSD-3-Clause (Google.Protobuf, Google.Api.CommonProtos) and the MIT License (Microsoft.Extensions packages). They are
+dependencies of a test project only: no package of this repository references or contains them.
+
+## Temporalio (repository only, not packaged)
+
+The tests of the Berth Temporal module use the NuGet package Temporalio, under the MIT License, which it declares; it
+carries a native library built from the Temporal SDK core. Its dependencies are NexusRpc (MIT License), Google.Protobuf
+(BSD-3-Clause) and Microsoft.Extensions.Logging.Abstractions. They are dependencies of a test project only: no package of
+this repository references or contains them.
+
 ## .NET libraries of the SSH packages (repository only, not packaged)
 
 Some SSH packages depend on Microsoft.Extensions.DependencyInjection, Microsoft.Extensions.DependencyInjection.Abstractions,
@@ -1430,28 +2056,6 @@ The workflow FTP steps use the library FluentFTP (https://github.com/robinrodric
 Rodricks and FluentFTP Contributors. It is a NuGet dependency with no package dependencies of its own, and none of its
 files is copied into a package of this repository. It is licensed under the MIT License, which its NuGet package declares
 and whose text it carries.
-
-## RabbitMQ client (repository only, not packaged)
-
-The workflow RabbitMQ steps use the library RabbitMQ.Client (https://github.com/rabbitmq/rabbitmq-dotnet-client),
-Copyright (c) 2007-2026 Broadcom. The term "Broadcom" refers to Broadcom Inc. and/or its subsidiaries. It depends on
-System.Threading.RateLimiting (https://github.com/dotnet/runtime), Copyright (c) Microsoft Corporation. Both are NuGet
-dependencies, and none of their files is copied into a package of this repository. The NuGet package of RabbitMQ.Client
-declares the licence expression Apache-2.0 OR MPL-2.0, so it can be used under either licence; the license texts are in
-the upstream repository. System.Threading.RateLimiting is licensed under the MIT License, which its NuGet package declares.
-
-The tests of those steps start a broker with the package Testcontainers.RabbitMq
-(https://github.com/testcontainers/testcontainers-dotnet), Copyright (c) 2019 - 2026 Andre Hofmeister and other authors,
-licensed under the MIT License, which its NuGet package declares. It is used only by the test projects.
-
-## AWS SDK for .NET (repository only, not packaged)
-
-The workflow S3 steps use the package AWSSDK.S3 (https://github.com/aws/aws-sdk-net) by Amazon Web Services. It depends
-on AWSSDK.Core and AWSSDK.Extensions.Numerics from the same repository, and on System.IO.Hashing
-(https://github.com/dotnet/dotnet), Copyright (c) Microsoft Corporation. They are NuGet dependencies, and none of their
-files is copied into a package of this repository. The AWS packages are licensed under the Apache License, Version 2.0,
-which their NuGet packages declare; the license text is the one given above under Scripts. System.IO.Hashing is licensed
-under the MIT License, which its NuGet package declares.
 
 ## Azure Blob Storage client (repository only, not packaged)
 

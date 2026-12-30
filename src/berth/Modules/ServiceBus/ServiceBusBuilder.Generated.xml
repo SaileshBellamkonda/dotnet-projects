@@ -1,0 +1,32 @@
+<!-- Copyright (c) 2019 - 2026 Andre Hofmeister and other authors. MIT License. Copied from Testcontainers for .NET 4.17.0 and changed. -->
+<doc>
+	<member name="ctor">
+	<para>The builder applies the following default configuration:</para>
+	<list type="bullet">
+	  <item>
+		<description>Port: <c>5672</c> (see <see cref="F:GoldBull.Berth.Modules.ServiceBus.ServiceBusBuilder.SERVICE_BUS_PORT" />)</description>
+	  </item>
+	  <item>
+		<description>Port: <c>5300</c> (see <see cref="F:GoldBull.Berth.Modules.ServiceBus.ServiceBusBuilder.SERVICE_BUS_HTTP_PORT" />)</description>
+	  </item>
+	  <item>
+		<description>Environment variable: <c>SQL_WAIT_INTERVAL=0</c></description>
+	  </item>
+	  <item>
+		<description>Environment variable: <c>SQL_SERVER=database-container</c></description>
+	  </item>
+	  <item>
+		<description>Environment variable: <c>MSSQL_SA_PASSWORD=yourStrong(!)Password</c></description>
+	  </item>
+	  <item>
+		<description>Dependency: <c>mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04</c></description>
+	  </item>
+	  <item>
+		<description>Wait strategy: Waits until a message matching <c>Emulator Service is Successfully Up!</c> is logged.</description>
+	  </item>
+	  <item>
+		<description>Wait strategy: Waits until the HTTP request <c>GET /health</c> to port <c>5300</c> is completed successfully.</description>
+	  </item>
+	</list>
+	</member>
+</doc>

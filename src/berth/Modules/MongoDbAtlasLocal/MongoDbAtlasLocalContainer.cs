@@ -1,0 +1,74 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.MongoDbAtlasLocal;
+
+/// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="MongoDbAtlasLocalContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
+[PublicAPI]
+public sealed class MongoDbAtlasLocalContainer(MongoDbAtlasLocalConfiguration configuration) : DockerContainer(configuration)
+{
+	private const string MONGO_DB_SHELL_FILE_PATH = "mongosh";
+
+	private readonly MongoDbAtlasLocalConfiguration _configuration = configuration;
+
+	/// <summary>
+	/// Gets the MongoDb Atlas Local connection string.
+	/// </summary>
+	/// <returns>The MongoDb Atlas Local connection string.</returns>
+	public string GetConnectionString()
+	{
+		// The MongoDb documentation recommends to use percent-encoding for username and password: https://www.mongodb.com/docs/manual/reference/connection-string/.
+		UriBuilder endpoint = new("mongodb", Hostname, GetMappedPublicPort(MongoDbAtlasLocalBuilder.MONGO_DB_ATLAS_LOCAL_PORT))
+		{
+			UserName = Uri.EscapeDataString(_configuration.Username),
+			Password = Uri.EscapeDataString(_configuration.Password),
+			Query = "directConnection=true"
+		};
+		return endpoint.ToString();
+	}
+
+	/// <summary>
+	/// Executes the JavaScript script in the MongoDb Atlas Local container.
+	/// </summary>
+	/// <remarks>
+	/// The script content is encoded using <see cref="Encoding.Default" />.
+	/// </remarks>
+	/// <param name="scriptContent">The content of the JavaScript script to execute.</param>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the JavaScript script has been executed.</returns>
+	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default) => ExecScriptAsync(scriptContent, Encoding.Default, ct);
+
+	/// <summary>
+	/// Executes the JavaScript script in the MongoDb Atlas Local container.
+	/// </summary>
+	/// <param name="scriptContent">The content of the JavaScript script to execute.</param>
+	/// <param name="encoding">The encoding used to write the script content to the container.</param>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the JavaScript script has been executed.</returns>
+	public async Task<ExecResult> ExecScriptAsync(string scriptContent, Encoding encoding, CancellationToken ct = default)
+	{
+		ArgumentNullException.ThrowIfNull(encoding);
+
+		string scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
+
+		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
+			.ConfigureAwait(false);
+
+		string[] command =
+		[
+			MONGO_DB_SHELL_FILE_PATH,
+			"--username", _configuration.Username,
+			"--password", _configuration.Password,
+			"--quiet",
+			"--eval",
+			$"load('{scriptFilePath}')",
+		];
+
+		return await ExecAsync(command, ct)
+			.ConfigureAwait(false);
+	}
+}

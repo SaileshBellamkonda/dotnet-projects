@@ -1,0 +1,1 @@
+destination "berth-rec-run:/no/such/dir" must be a directory

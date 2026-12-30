@@ -1,0 +1,48 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.Qdrant;
+
+public sealed class QdrantDefaultContainerTest : IAsyncLifetime
+{
+	// # --8<-- [start:UseQdrantContainer]
+	private readonly QdrantContainer _qdrantContainer = new QdrantBuilder(TestSession.GetImageFromDockerfile()).Build();
+
+	public async ValueTask InitializeAsync() => await _qdrantContainer.StartAsync()
+			.ConfigureAwait(false);
+
+	public ValueTask DisposeAsync() => _qdrantContainer.DisposeAsync();
+
+	[Fact]
+	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+	public async Task HealthReturnsValidResponse()
+	{
+		// Given
+		using QdrantClient client = new(new Uri(_qdrantContainer.GetGrpcConnectionString()));
+
+		// When
+		HealthCheckReply response = await client.HealthAsync(TestContext.Current.CancellationToken)
+			.ConfigureAwait(true);
+
+		// Then
+		Assert.NotEmpty(response.Title);
+		Assert.Equal(_qdrantContainer.GetHttpConnectionString(), _qdrantContainer.GetConnectionString());
+	}
+	// # --8<-- [end:UseQdrantContainer]
+
+	[Fact]
+	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+	public async Task GetRootEndpointReturnsHttpStatusCodeOk()
+	{
+		// Given
+		using HttpClient httpClient = new();
+		httpClient.BaseAddress = new Uri(_qdrantContainer.GetHttpConnectionString());
+
+		// When
+		using HttpResponseMessage httpResponse = await httpClient.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken)
+			.ConfigureAwait(true);
+
+		// Then
+		Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
+	}
+}

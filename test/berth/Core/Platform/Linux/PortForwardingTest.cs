@@ -1,0 +1,141 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Platform.Linux;
+
+[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
+[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
+[SuppressMessage("Performance", "CA1849:Call async methods when in an async method", Justification = "The test calls the synchronous member on purpose.")]
+[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The asynchronous test lifetime releases the resource.")]
+// wslc cannot add the extra host of a forwarded port, so the library moves these containers, and every later one of the
+// process, to wsl. The wslc job therefore runs the tests with this trait in a process of their own.
+[Trait("Process", "PortForwarding")]
+public abstract class PortForwardingTest : IAsyncLifetime
+{
+	private readonly IContainer _container;
+
+	private PortForwardingTest(IContainer container)
+	{
+		_container = container;
+	}
+
+	public async ValueTask InitializeAsync() => await _container.StartAsync()
+			.ConfigureAwait(false);
+
+	public async ValueTask DisposeAsync()
+	{
+		await DisposeAsyncCore()
+			.ConfigureAwait(false);
+
+		GC.SuppressFinalize(this);
+	}
+
+	[Fact]
+	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+	public async Task EstablishesHostConnection()
+	{
+		long exitCode = await _container.GetExitCodeAsync(TestContext.Current.CancellationToken)
+			.ConfigureAwait(true);
+
+		(string? stdout, string _) = await _container.GetLogsAsync(timestampsEnabled: false, ct: TestContext.Current.CancellationToken)
+			.ConfigureAwait(true);
+
+		Assert.Equal(0, exitCode);
+		Assert.Equal(bool.TrueString, stdout);
+	}
+
+	protected virtual ValueTask DisposeAsyncCore() => _container.DisposeAsync();
+
+	[UsedImplicitly]
+	[Collection(nameof(PortForwardingCollection))]
+	public sealed class PortForwardingDefaultConfiguration(PortForwardingTest.HostedService fixture) : PortForwardingTest(new ContainerBuilder(CommonImages.Alpine)
+				.WithAutoRemove(false)
+				.WithEntrypoint("nc")
+				.WithCommand(HostedService.Host, (fixture ?? throw new ArgumentNullException(nameof(fixture))).Port.ToString(CultureInfo.InvariantCulture))
+				.WithWaitStrategy(Wait.ForUnixContainer()
+					.AddCustomWaitStrategy(new WaitUntil(), o => o.WithMode(WaitStrategyMode.OneShot)))
+				.Build()), IClassFixture<HostedService>
+	{
+	}
+
+	[UsedImplicitly]
+	[Collection(nameof(PortForwardingCollection))]
+	public sealed class PortForwardingNetworkConfiguration(PortForwardingTest.HostedService fixture) : PortForwardingTest(new ContainerBuilder(CommonImages.Alpine)
+				.WithAutoRemove(false)
+				.WithEntrypoint("nc")
+				.WithCommand(HostedService.Host, (fixture ?? throw new ArgumentNullException(nameof(fixture))).Port.ToString(CultureInfo.InvariantCulture))
+				.WithNetwork(new NetworkBuilder().Build())
+				.WithWaitStrategy(Wait.ForUnixContainer()
+					.AddCustomWaitStrategy(new WaitUntil(), o => o.WithMode(WaitStrategyMode.OneShot)))
+				.Build()), IClassFixture<HostedService>
+	{
+	}
+
+	[UsedImplicitly]
+	public sealed class HostedService : IAsyncLifetime
+	{
+		private readonly CancellationTokenSource _cancellationTokenSource = new();
+
+		private readonly TcpListener _tcpListener = new(new IPEndPoint(IPAddress.Any, 0));
+
+		public HostedService()
+		{
+			_tcpListener.Start();
+		}
+
+		public static string Host => "host.gb-berth.internal";
+
+		public ushort Port => Convert.ToUInt16(((IPEndPoint)_tcpListener.LocalEndpoint).Port);
+
+		public async ValueTask InitializeAsync() => await Task.WhenAny(BerthSettings.ExposeHostPortsAsync(Port), AcceptSocketAsync())
+				.ConfigureAwait(false);
+
+		public ValueTask DisposeAsync()
+		{
+			_cancellationTokenSource.Cancel();
+			_cancellationTokenSource.Dispose();
+			_tcpListener.Stop();
+
+			return ValueTask.CompletedTask;
+		}
+
+		private async Task AcceptSocketAsync()
+		{
+			byte[] sendBytes = Encoding.Default.GetBytes(bool.TrueString);
+
+			using Socket socket = await _tcpListener.AcceptSocketAsync(_cancellationTokenSource.Token)
+				.ConfigureAwait(false);
+
+			_ = await socket.SendAsync(sendBytes, SocketFlags.None, _cancellationTokenSource.Token)
+				.ConfigureAwait(false);
+		}
+	}
+
+	private sealed class WaitUntil : IWaitUntil
+	{
+		public Task<bool> UntilAsync(IContainer container) => Task.FromResult(ContainerStates.Exited.Equals(container.State));
+	}
+}
+
+[Collection(nameof(PortForwardingCollection))]
+[Trait("Process", "PortForwarding")]
+public sealed class PortForwardingDuplicateHostPortTest
+{
+	[Fact]
+	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+	public async Task SkipsAlreadyForwardedHostPort()
+	{
+		// Given
+		const ushort port = 8080;
+
+		await BerthSettings.ExposeHostPortsAsync(port, TestContext.Current.CancellationToken)
+			.ConfigureAwait(true);
+
+		// When
+		Exception? exception = await Record.ExceptionAsync(() => BerthSettings.ExposeHostPortsAsync(port, TestContext.Current.CancellationToken))
+			.ConfigureAwait(true);
+
+		// Then
+		Assert.Null(exception);
+	}
+}

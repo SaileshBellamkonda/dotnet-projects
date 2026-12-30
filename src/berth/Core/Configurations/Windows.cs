@@ -1,0 +1,30 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Configurations;
+
+/// <summary>
+/// Windows operating system.
+/// </summary>
+/// <remarks>
+/// Initializes a new instance of the <see cref="Windows" /> class.
+/// </remarks>
+[SuppressMessage("Naming", "CA1724:Type names should not match namespaces", Justification = "The name is part of the public API.")]
+[PublicAPI]
+[method: PublicAPI]
+public sealed class Windows() : IOperatingSystem
+{
+	static Windows()
+	{
+	}
+
+	/// <summary>
+	/// Gets the <see cref="IOperatingSystem" /> instance.
+	/// </summary>
+	public static IOperatingSystem Instance { get; }
+		= new Windows();
+
+	/// <inheritdoc />
+	[return: NotNullIfNotNull(nameof(path))]
+	public string? NormalizePath(string? path) => path?.Replace('/', '\\');
+}

@@ -41,6 +41,7 @@ namespaces are the same: `GoldBull.<Product>[.<Component>]`. This guide explains
 
 | Product | What it does |
 |---|---|
+| [Berth](berth/index.md) | Throwaway containers for tests with `docker`, `nerdctl`, WSL containers, Docker in WSL or Windows containers, with modules for databases, brokers and emulators. |
 | [ContainerLab](containerlab/index.md) | Multi-node network test labs with containerlab, driven from .NET tests. |
 
 The ServiceNow REST client and the shared libraries (HTTP, PostgreSQL and command-line helpers) are documented in

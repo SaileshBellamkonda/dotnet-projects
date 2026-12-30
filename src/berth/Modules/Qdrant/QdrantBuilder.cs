@@ -1,0 +1,153 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.Qdrant;
+
+/// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
+[PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
+public sealed class QdrantBuilder : ContainerBuilder<QdrantBuilder, QdrantContainer, QdrantConfiguration>
+{
+	/// <summary>
+	/// The port that the server listens on for HTTP requests in the container.
+	/// </summary>
+	public const ushort QDRANT_HTTP_PORT = 6333;
+
+	/// <summary>
+	/// The port that the server listens on for gRPC requests in the container.
+	/// </summary>
+	public const ushort QDRANT_GRPC_PORT = 6334;
+
+	/// <summary>
+	/// The path in the container of the TLS certificate.
+	/// </summary>
+	public const string CERTIFICATE_FILE_PATH = "/qdrant/tls/cert.pem";
+
+	/// <summary>
+	/// The path in the container of the private key of the TLS certificate.
+	/// </summary>
+	public const string CERTIFICATE_KEY_FILE_PATH = "/qdrant/tls/key.pem";
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="QdrantBuilder" /> class.
+	/// </summary>
+	/// <param name="image">
+	/// The full Docker image name, including the image repository and tag
+	/// (e.g., <c>qdrant/qdrant:v1.13.4@sha256:318c11b72aaab96b36e9662ad244de3cabd0653a1b942d4e8191f18296c81af0</c>).
+	/// </param>
+	/// <remarks>
+	/// Docker image tags available at <see href="https://hub.docker.com/r/qdrant/qdrant/tags" />.
+	/// <include file="QdrantBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
+	/// </remarks>
+	public QdrantBuilder(string image)
+		: this(new DockerImage(image))
+	{
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="QdrantBuilder" /> class.
+	/// </summary>
+	/// <param name="image">
+	/// An <see cref="IImage" /> instance that specifies the Docker image to be used
+	/// for the container builder configuration.
+	/// </param>
+	/// <remarks>
+	/// Docker image tags available at <see href="https://hub.docker.com/r/qdrant/qdrant/tags" />.
+	/// <include file="QdrantBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
+	/// </remarks>
+	public QdrantBuilder(IImage image)
+		: this(new QdrantConfiguration())
+	{
+		DockerResourceConfiguration = Init().WithImage(image).DockerResourceConfiguration;
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="QdrantBuilder" /> class.
+	/// </summary>
+	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
+	private QdrantBuilder(QdrantConfiguration resourceConfiguration)
+	{
+		DockerResourceConfiguration = resourceConfiguration;
+	}
+
+	/// <inheritdoc />
+	protected override QdrantConfiguration DockerResourceConfiguration { get; }
+
+	/// <summary>
+	/// Sets the API key to secure the instance.
+	/// </summary>
+	/// <remarks>
+	/// <include file="QdrantBuilder.Generated.xml" path="doc/member[@name='WithApiKey(System.String)']/*" />
+	/// </remarks>
+	/// <param name="apiKey">The API key.</param>
+	/// <returns>A configured instance of <see cref="QdrantBuilder" />.</returns>
+	public QdrantBuilder WithApiKey(string apiKey) => Merge(DockerResourceConfiguration, new QdrantConfiguration(apiKey: apiKey))
+			.WithEnvironment("QDRANT__SERVICE__API_KEY", apiKey);
+
+	/// <summary>
+	/// Sets the public certificate and private key to enable TLS.
+	/// </summary>
+	/// <param name="certificate">The public certificate in PEM format.</param>
+	/// <param name="certificateKey">The private key associated with the certificate in PEM format.</param>
+	/// <returns>A configured instance of <see cref="QdrantBuilder" />.</returns>
+	public QdrantBuilder WithCertificate(string certificate, string certificateKey) => Merge(DockerResourceConfiguration, new QdrantConfiguration(certificate: certificate, certificateKey: certificateKey))
+			.WithEnvironment("QDRANT__SERVICE__ENABLE_TLS", "1")
+			.WithEnvironment("QDRANT__TLS__CERT", CERTIFICATE_FILE_PATH)
+			.WithEnvironment("QDRANT__TLS__KEY", CERTIFICATE_KEY_FILE_PATH)
+			.WithResourceMapping(Encoding.Default.GetBytes(certificate), FilePath.Of(CERTIFICATE_FILE_PATH))
+			.WithResourceMapping(Encoding.Default.GetBytes(certificateKey), FilePath.Of(CERTIFICATE_KEY_FILE_PATH));
+
+	/// <inheritdoc />
+	public override QdrantContainer Build()
+	{
+		Validate();
+
+		// By default, the base builder waits until the container is running. However, for Qdrant, a more advanced waiting strategy is necessary that requires access to the configured certificate.
+		// If the user does not provide a custom waiting strategy, append the default Qdrant waiting strategy.
+		QdrantBuilder qdrantBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? this : WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new WaitUntil(DockerResourceConfiguration)));
+		return new QdrantContainer(qdrantBuilder.DockerResourceConfiguration);
+	}
+
+	/// <inheritdoc />
+	protected override QdrantBuilder Init() => base.Init()
+			.WithPortBinding(QDRANT_HTTP_PORT, true)
+			.WithPortBinding(QDRANT_GRPC_PORT, true)
+			.WithConnectionStringProvider(() => new QdrantConnectionStringProvider());
+
+	/// <inheritdoc />
+	protected override QdrantBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new QdrantConfiguration(resourceConfiguration));
+
+	/// <inheritdoc />
+	protected override QdrantBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new QdrantConfiguration(resourceConfiguration));
+
+	/// <inheritdoc />
+	protected override QdrantBuilder Merge(QdrantConfiguration oldValue, QdrantConfiguration newValue) => new(new QdrantConfiguration(oldValue, newValue));
+
+	/// <summary>
+	/// Waits until the HTTP request <c>GET /readyz</c> is completed successfully.
+	/// </summary>
+	/// <remarks>
+	/// Initializes a new instance of the <see cref="WaitUntil" /> class.
+	/// </remarks>
+	/// <param name="configuration">The container configuration.</param>
+	private sealed class WaitUntil(QdrantConfiguration configuration) : IWaitUntil
+	{
+		private readonly bool _tlsEnabled = configuration.TlsEnabled;
+
+		/// <inheritdoc />
+		public async Task<bool> UntilAsync(IContainer container)
+		{
+			using HttpClientHandler httpMessageHandler = new();
+			httpMessageHandler.ServerCertificateCustomValidationCallback = (_, _, _, _) => true;
+
+			HttpWaitStrategy httpWaitStrategy = new HttpWaitStrategy()
+				.UsingHttpMessageHandler(httpMessageHandler)
+				.UsingTls(_tlsEnabled)
+				.ForPort(QDRANT_HTTP_PORT)
+				.ForPath("/readyz");
+
+			return await httpWaitStrategy.UntilAsync(container)
+				.ConfigureAwait(false);
+		}
+	}
+}

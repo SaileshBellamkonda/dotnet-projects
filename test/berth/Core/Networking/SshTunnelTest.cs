@@ -1,0 +1,95 @@
+namespace GoldBull.Berth.Networking;
+
+/// <summary>
+/// Runs the SSH server of a stand-in and opens a tunnel to it, as the route from <c>wsl</c> to <c>wslc</c> does.
+/// </summary>
+public sealed class SshTunnelTest
+{
+	private const ushort SERVER_PORT = 2222;
+
+	private const ushort FORWARDED_PORT = 8080;
+
+	private const string PASSWORD = "tunnel-test";
+
+	private const string GREETING = "hello from the test";
+
+	/// <summary>
+	/// A call from inside the container arrives at the test, and the tunnel is disposed while the server runs.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+	public Task ATunnelForwardsAndIsDisposedWhileItsServerRuns() => ForwardAndDisposeAsync(removeServerFirst: false);
+
+	/// <summary>
+	/// The container can end before the tunnel does, on its own or because it was removed.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+	public Task ATunnelIsDisposedAfterItsServerIsGone() => ForwardAndDisposeAsync(removeServerFirst: true);
+
+	private static async Task ForwardAndDisposeAsync(bool removeServerFirst)
+	{
+		CancellationToken token = TestContext.Current.CancellationToken;
+
+		TcpListener listener = new(IPAddress.Loopback, 0);
+		listener.Start();
+		ushort target = (ushort)((IPEndPoint)listener.LocalEndpoint).Port;
+
+		IContainer server = new ContainerBuilder(StandInCommands.SSH_IMAGE)
+			.WithEntrypoint("/bin/sh", "-c")
+			.WithCommand(StandInCommands.SshServer(SERVER_PORT))
+			.WithEnvironment("PASSWORD", PASSWORD)
+			.WithPortBinding(SERVER_PORT, true)
+			.Build();
+
+		SshTunnel? tunnel = null;
+
+		try
+		{
+			await server.StartAsync(token).ConfigureAwait(true);
+
+			tunnel = await SshTunnel.OpenAsync(server.GetMappedPublicPort(SERVER_PORT), PASSWORD, [(FORWARDED_PORT, target)], token).ConfigureAwait(true);
+
+			Task answering = AnswerAsync(listener, token);
+
+			ExecResult result = await server.ExecAsync(["wget", "-q", "-O", "-", "-T", "20", string.Create(CultureInfo.InvariantCulture, $"http://127.0.0.1:{FORWARDED_PORT}/")], token).ConfigureAwait(true);
+
+			Assert.Equal(GREETING, result.Stdout);
+			await answering.ConfigureAwait(true);
+
+			if (removeServerFirst)
+			{
+				await server.DisposeAsync().ConfigureAwait(true);
+			}
+
+			Exception? failure = await Record.ExceptionAsync(() => tunnel.DisposeAsync().AsTask()).ConfigureAwait(true);
+
+			Assert.Null(failure);
+		}
+		finally
+		{
+			// A second disposal is harmless, and the first one may not have been reached.
+			if (tunnel is not null)
+			{
+				_ = await Record.ExceptionAsync(() => tunnel.DisposeAsync().AsTask()).ConfigureAwait(true);
+			}
+
+			await server.DisposeAsync().ConfigureAwait(true);
+			listener.Dispose();
+		}
+	}
+
+	private static async Task AnswerAsync(TcpListener listener, CancellationToken cancellationToken)
+	{
+		using TcpClient client = await listener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false);
+		NetworkStream stream = client.GetStream();
+
+		// The request fits one read.
+		_ = await stream.ReadAsync(new byte[4096], cancellationToken).ConfigureAwait(false);
+
+		byte[] response = Encoding.ASCII.GetBytes(string.Create(CultureInfo.InvariantCulture, $"HTTP/1.1 200 OK\r\nContent-Length: {GREETING.Length}\r\nConnection: close\r\n\r\n{GREETING}"));
+		await stream.WriteAsync(response, cancellationToken).ConfigureAwait(false);
+	}
+}

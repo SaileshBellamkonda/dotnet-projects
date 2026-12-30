@@ -1,0 +1,145 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.FirebirdSql;
+
+/// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
+/// <summary>
+/// Initializes a new instance of the <see cref="FirebirdSqlBuilder" /> class.
+/// </summary>
+/// <param name="resourceConfiguration">The Docker resource configuration.</param>
+[PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
+public sealed class FirebirdSqlBuilder(FirebirdSqlConfiguration resourceConfiguration) : ContainerBuilder<FirebirdSqlBuilder, FirebirdSqlContainer, FirebirdSqlConfiguration>
+{
+	/// <summary>
+	/// The port that the server listens on in the container.
+	/// </summary>
+	public const ushort FIREBIRD_SQL_PORT = 3050;
+
+	/// <summary>
+	/// The database that is created when none is set.
+	/// </summary>
+	public const string DEFAULT_DATABASE = "test";
+
+	/// <summary>
+	/// The user that is created when none is set.
+	/// </summary>
+	public const string DEFAULT_USERNAME = "test";
+
+	/// <summary>
+	/// The password that is set when none is set.
+	/// </summary>
+	public const string DEFAULT_PASSWORD = "test";
+
+	/// <summary>
+	/// The password of the administrator that the images set by default.
+	/// </summary>
+	public const string DEFAULT_SYSDBA_PASSWORD = "masterkey";
+
+	private const string TEST_QUERY_STRING = "SELECT 1 FROM RDB$DATABASE;";
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="FirebirdSqlBuilder" /> class.
+	/// </summary>
+	/// <param name="image">
+	/// The full Docker image name, including the image repository and tag
+	/// (e.g., <c>jacobalberty/firebird:v4.0@sha256:aebff0bb0b7833d38608c707b8d183356e811b864b790e88232c10159d8c5b81</c>).
+	/// </param>
+	/// <remarks>
+	/// Docker image tags available at <see href="https://hub.docker.com/r/firebirdsql/firebird/tags" />.
+	/// <include file="FirebirdSqlBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
+	/// </remarks>
+	public FirebirdSqlBuilder(string image)
+		: this(new DockerImage(image))
+	{
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="FirebirdSqlBuilder" /> class.
+	/// </summary>
+	/// An <see cref="IImage" /> instance that specifies the Docker image to be used
+	/// for the container builder configuration.
+	/// <remarks>
+	/// Docker image tags available at <see href="https://hub.docker.com/r/firebirdsql/firebird/tags" />.
+	/// <include file="FirebirdSqlBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
+	/// </remarks>
+	public FirebirdSqlBuilder(IImage image)
+		: this(new FirebirdSqlConfiguration())
+	{
+		DockerResourceConfiguration = Init().WithImage(image).DockerResourceConfiguration;
+	}
+
+	/// <inheritdoc />
+	protected override FirebirdSqlConfiguration DockerResourceConfiguration { get; } = resourceConfiguration;
+
+	/// <summary>
+	/// Sets the FirebirdSql database.
+	/// </summary>
+	/// <remarks>
+	/// <include file="FirebirdSqlBuilder.Generated.xml" path="doc/member[@name='WithDatabase(System.String)']/*" />
+	/// </remarks>
+	/// <param name="database">The FirebirdSql database.</param>
+	/// <returns>A configured instance of <see cref="FirebirdSqlBuilder" />.</returns>
+	public FirebirdSqlBuilder WithDatabase(string database) => Merge(DockerResourceConfiguration, new FirebirdSqlConfiguration(database: database))
+			.WithEnvironment("FIREBIRD_DATABASE", database);
+
+	/// <summary>
+	/// Sets the FirebirdSql username.
+	/// </summary>
+	/// <remarks>
+	/// <include file="FirebirdSqlBuilder.Generated.xml" path="doc/member[@name='WithUsername(System.String)']/*" />
+	/// </remarks>
+	/// <param name="username">The FirebirdSql username.</param>
+	/// <returns>A configured instance of <see cref="FirebirdSqlBuilder" />.</returns>
+	public FirebirdSqlBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new FirebirdSqlConfiguration(username: username))
+			.WithEnvironment("FIREBIRD_USER", "sysdba".Equals(username, StringComparison.OrdinalIgnoreCase) ? string.Empty : username);
+
+	/// <summary>
+	/// Sets the FirebirdSql password.
+	/// </summary>
+	/// <remarks>
+	/// <include file="FirebirdSqlBuilder.Generated.xml" path="doc/member[@name='WithPassword(System.String)']/*" />
+	/// </remarks>
+	/// <param name="password">The FirebirdSql password.</param>
+	/// <returns>A configured instance of <see cref="FirebirdSqlBuilder" />.</returns>
+	public FirebirdSqlBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new FirebirdSqlConfiguration(password: password))
+			.WithEnvironment("FIREBIRD_PASSWORD", password)
+			.WithEnvironment("ISC_PASSWORD", password);
+
+	/// <inheritdoc />
+	public override FirebirdSqlContainer Build()
+	{
+		Validate();
+		return new FirebirdSqlContainer(DockerResourceConfiguration);
+	}
+
+	/// <inheritdoc />
+	protected override FirebirdSqlBuilder Init() => base.Init()
+			.WithPortBinding(FIREBIRD_SQL_PORT, true)
+			.WithDatabase(DEFAULT_DATABASE)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
+			.WithResourceMapping(Encoding.Default.GetBytes(TEST_QUERY_STRING), FilePath.Of("/home/firebird_check.sql"))
+			.WithConnectionStringProvider(() => new FirebirdSqlConnectionStringProvider())
+			.WithWaitStrategy(Wait.ForUnixContainer().UntilContainerIsHealthy());
+
+	/// <inheritdoc />
+	protected override void Validate()
+	{
+		base.Validate();
+
+		_ = Guard.Argument(DockerResourceConfiguration.Password, nameof(DockerResourceConfiguration.Password))
+			.NotNull()
+			.NotEmpty();
+	}
+
+	/// <inheritdoc />
+	protected override FirebirdSqlBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new FirebirdSqlConfiguration(resourceConfiguration));
+
+	/// <inheritdoc />
+	protected override FirebirdSqlBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new FirebirdSqlConfiguration(resourceConfiguration));
+
+	/// <inheritdoc />
+	protected override FirebirdSqlBuilder Merge(FirebirdSqlConfiguration oldValue, FirebirdSqlConfiguration newValue) => new(new FirebirdSqlConfiguration(oldValue, newValue));
+}

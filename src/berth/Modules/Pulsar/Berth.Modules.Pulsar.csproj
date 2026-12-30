@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>A throwaway Apache Pulsar container for tests, built on GoldBull.Berth and a modified copy of the Pulsar module of Testcontainers for .NET.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../../Core/Berth.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="System.Collections.ObjectModel" />
+		<Using Include="Microsoft.Extensions.Logging" />
+	</ItemGroup>
+</Project>

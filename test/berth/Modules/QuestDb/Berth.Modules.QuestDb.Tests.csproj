@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
+		<PackageReference Include="net-questdb-client" />
+		<PackageReference Include="Npgsql" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../../../../src/berth/Modules/QuestDb/Berth.Modules.QuestDb.csproj" />
+		<ProjectReference Include="../../../../src/berth/XunitV3/Berth.XunitV3.csproj" />
+		<ProjectReference Include="../../Testing/Berth.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="System.Data" />
+		<Using Include="System.Data.Common" />
+		<Using Include="JetBrains.Annotations" />
+		<Using Include="Npgsql" />
+		<Using Include="QuestDB" />
+		<Using Include="Xunit.Sdk" />
+	</ItemGroup>
+</Project>

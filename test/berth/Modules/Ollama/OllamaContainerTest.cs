@@ -1,0 +1,45 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.Ollama;
+
+public sealed class OllamaContainerTest : IAsyncLifetime
+{
+	private readonly OllamaContainer _ollamaContainer = new OllamaBuilder(TestSession.GetImageFromDockerfile()).Build();
+
+	public async ValueTask InitializeAsync() => await _ollamaContainer.StartAsync()
+			.ConfigureAwait(false);
+
+	public ValueTask DisposeAsync() => _ollamaContainer.DisposeAsync();
+
+	[Fact]
+	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+	public async Task GenerateEmbeddingsReturnsEmbeddings()
+	{
+		// Given
+		const string model = "all-minilm:22m";
+
+		using OllamaApiClient ollamaClient = new(_ollamaContainer.GetBaseAddress());
+
+		EmbedRequest embedRequest = new()
+		{
+			Model = model,
+			Input = ["Hello, World!"]
+		};
+
+		// When
+		await foreach (PullModelResponse? _ in ollamaClient.PullModelAsync(model, TestContext.Current.CancellationToken)
+			.ConfigureAwait(true))
+		{
+			// The pull is finished when its progress stream ends.
+		}
+
+		EmbedResponse embedResponse = await ollamaClient.EmbedAsync(embedRequest, TestContext.Current.CancellationToken)
+			.ConfigureAwait(true);
+
+		// Then
+		Assert.NotNull(embedResponse);
+		Assert.NotEmpty(embedResponse.Embeddings);
+		Assert.Equal(_ollamaContainer.GetBaseAddress(), _ollamaContainer.GetConnectionString());
+	}
+}

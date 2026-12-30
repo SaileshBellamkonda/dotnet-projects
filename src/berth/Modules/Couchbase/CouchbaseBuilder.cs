@@ -1,0 +1,661 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.Couchbase;
+
+/// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
+/// <remarks>
+/// The Couchbase module runs the following services: Data, Index, Query, Search and creates the <see cref="CouchbaseBucket.Default" /> bucket during the start.
+/// </remarks>
+[PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
+public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, CouchbaseContainer, CouchbaseConfiguration>
+{
+	/// <summary>
+	/// The port of the management REST API and web console.
+	/// </summary>
+	public const ushort MGMT_PORT = 8091;
+
+	/// <summary>
+	/// The port of the management REST API over TLS.
+	/// </summary>
+	public const ushort MGMT_SSL_PORT = 18091;
+
+	/// <summary>
+	/// The port of the view service.
+	/// </summary>
+	public const ushort VIEW_PORT = 8092;
+
+	/// <summary>
+	/// The port of the view service over TLS.
+	/// </summary>
+	public const ushort VIEW_SSL_PORT = 18092;
+
+	/// <summary>
+	/// The port of the query service.
+	/// </summary>
+	public const ushort QUERY_PORT = 8093;
+
+	/// <summary>
+	/// The port of the query service over TLS.
+	/// </summary>
+	public const ushort QUERY_SSL_PORT = 18093;
+
+	/// <summary>
+	/// The port of the search service.
+	/// </summary>
+	public const ushort SEARCH_PORT = 8094;
+
+	/// <summary>
+	/// The port of the search service over TLS.
+	/// </summary>
+	public const ushort SEARCH_SSL_PORT = 18094;
+
+	/// <summary>
+	/// The port of the analytics service.
+	/// </summary>
+	public const ushort ANALYTICS_PORT = 8095;
+
+	/// <summary>
+	/// The port of the analytics service over TLS.
+	/// </summary>
+	public const ushort ANALYTICS_SSL_PORT = 18095;
+
+	/// <summary>
+	/// The port of the eventing service.
+	/// </summary>
+	public const ushort EVENTING_PORT = 8096;
+
+	/// <summary>
+	/// The port of the eventing service over TLS.
+	/// </summary>
+	public const ushort EVENTING_SSL_PORT = 18096;
+
+	/// <summary>
+	/// The port of the key-value service.
+	/// </summary>
+	public const ushort KV_PORT = 11210;
+
+	/// <summary>
+	/// The port of the key-value service over TLS.
+	/// </summary>
+	public const ushort KV_SSL_PORT = 11207;
+
+	/// <summary>
+	/// The username of the administrator of the cluster.
+	/// </summary>
+	public const string DEFAULT_USERNAME = "Administrator";
+
+	/// <summary>
+	/// The password of the administrator of the cluster.
+	/// </summary>
+	public const string DEFAULT_PASSWORD = "password";
+
+	private static readonly KeyValuePair<string, string> _basicAuthenticationHeader = new("Authorization", "Basic " + Convert.ToBase64String(Encoding.GetEncoding("ISO-8859-1").GetBytes(string.Join(":", DEFAULT_USERNAME, DEFAULT_PASSWORD))));
+
+	// An unprovisioned node answers /pools without credentials, but once the
+	// cluster is provisioned the same request returns 401. Sending the
+	// credentials keeps this probe a check for "is the management API up" in
+	// both states instead of stalling on a reused container:
+	// https://github.com/testcontainers/testcontainers-dotnet/issues/1337.
+	private static readonly HttpWaitStrategy _waitUntilNodeIsReady = new HttpWaitStrategy()
+		.ForPath("/pools")
+		.ForPort(MGMT_PORT)
+		.WithHeader(_basicAuthenticationHeader.Key, _basicAuthenticationHeader.Value);
+
+	// /pools/default does not exist until the cluster has been provisioned. A
+	// successful authenticated request means the startup callback has already
+	// run against this container.
+	private static readonly HttpWaitStrategy _waitUntilClusterIsProvisioned = new HttpWaitStrategy()
+		.ForPath("/pools/default")
+		.ForPort(MGMT_PORT)
+		.WithHeader(_basicAuthenticationHeader.Key, _basicAuthenticationHeader.Value);
+
+	private static readonly HashSet<CouchbaseService> _enabledServices = [];
+
+	static CouchbaseBuilder()
+	{
+		_enabledServices.Add(CouchbaseService.Data);
+		_enabledServices.Add(CouchbaseService.Index);
+		_enabledServices.Add(CouchbaseService.Query);
+		_enabledServices.Add(CouchbaseService.Search);
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="CouchbaseBuilder" /> class.
+	/// </summary>
+	/// <param name="image">
+	/// The full Docker image name, including the image repository and tag
+	/// (e.g., <c>couchbase:community-7.0.2@sha256:19698d38ea39a37df127b8aedc8a0a636e6b70d05dac2ff8ae8bd7eb23367bfe</c>).
+	/// </param>
+	/// <remarks>
+	/// Docker image tags available at <see href="https://hub.docker.com/_/couchbase/tags" />.
+	/// <include file="CouchbaseBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
+	/// </remarks>
+	public CouchbaseBuilder(string image)
+		: this(new DockerImage(image))
+	{
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="CouchbaseBuilder" /> class.
+	/// </summary>
+	/// An <see cref="IImage" /> instance that specifies the Docker image to be used
+	/// for the container builder configuration.
+	/// <remarks>
+	/// Docker image tags available at <see href="https://hub.docker.com/_/couchbase/tags" />.
+	/// <include file="CouchbaseBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
+	/// </remarks>
+	public CouchbaseBuilder(IImage image)
+		: this(new CouchbaseConfiguration())
+	{
+		DockerResourceConfiguration = Init().WithImage(image).DockerResourceConfiguration;
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="CouchbaseBuilder" /> class.
+	/// </summary>
+	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
+	private CouchbaseBuilder(CouchbaseConfiguration resourceConfiguration)
+	{
+		DockerResourceConfiguration = resourceConfiguration;
+	}
+
+	/// <inheritdoc />
+	protected override CouchbaseConfiguration DockerResourceConfiguration { get; }
+
+	/// <inheritdoc />
+	public override CouchbaseContainer Build()
+	{
+		Validate();
+
+		IWaitForContainerOS waitStrategy = Wait.ForUnixContainer();
+
+		if (_enabledServices.Count > 0)
+		{
+			waitStrategy = waitStrategy.UntilHttpRequestIsSucceeded(request
+				=> request
+					.ForPath("/pools/default")
+					.ForPort(MGMT_PORT)
+					.ForResponseMessageMatching(IsNodeHealthyAsync)
+					.WithHeader(_basicAuthenticationHeader.Key, _basicAuthenticationHeader.Value));
+		}
+
+		if (_enabledServices.Contains(CouchbaseService.Query))
+		{
+			waitStrategy = waitStrategy.UntilHttpRequestIsSucceeded(request
+				=> request
+					.ForPath("/admin/ping")
+					.ForPort(QUERY_PORT)
+					.WithHeader(_basicAuthenticationHeader.Key, _basicAuthenticationHeader.Value));
+		}
+
+		if (_enabledServices.Contains(CouchbaseService.Analytics))
+		{
+			waitStrategy = waitStrategy.UntilHttpRequestIsSucceeded(request
+				=> request
+					.ForPath("/admin/ping")
+					.ForPort(ANALYTICS_PORT)
+					.WithHeader(_basicAuthenticationHeader.Key, _basicAuthenticationHeader.Value));
+		}
+
+		if (_enabledServices.Contains(CouchbaseService.Eventing))
+		{
+			waitStrategy = waitStrategy.UntilHttpRequestIsSucceeded(request
+				=> request
+					.ForPath("/api/v1/config")
+					.ForPort(EVENTING_PORT)
+					.WithHeader(_basicAuthenticationHeader.Key, _basicAuthenticationHeader.Value));
+		}
+
+		CouchbaseBuilder couchbaseBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? this : WithWaitStrategy(waitStrategy);
+		return new CouchbaseContainer(couchbaseBuilder.DockerResourceConfiguration);
+	}
+
+	/// <inheritdoc />
+	protected override CouchbaseBuilder Init() => base.Init()
+			.WithPortBinding(MGMT_PORT, true)
+			.WithPortBinding(MGMT_SSL_PORT, true)
+			.WithPortBinding(VIEW_PORT, true)
+			.WithPortBinding(VIEW_SSL_PORT, true)
+			.WithPortBinding(QUERY_PORT, true)
+			.WithPortBinding(QUERY_SSL_PORT, true)
+			.WithPortBinding(SEARCH_PORT, true)
+			.WithPortBinding(SEARCH_SSL_PORT, true)
+			.WithPortBinding(ANALYTICS_PORT, true)
+			.WithPortBinding(ANALYTICS_SSL_PORT, true)
+			.WithPortBinding(EVENTING_PORT, true)
+			.WithPortBinding(EVENTING_SSL_PORT, true)
+			.WithPortBinding(KV_PORT, true)
+			.WithPortBinding(KV_SSL_PORT, true)
+			.WithBucket(CouchbaseBucket.Default)
+			.WithConnectionStringProvider(() => new CouchbaseConnectionStringProvider())
+			.WithStartupCallback(ConfigureCouchbaseAsync);
+
+	/// <inheritdoc />
+	protected override CouchbaseBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new CouchbaseConfiguration(resourceConfiguration));
+
+	/// <inheritdoc />
+	protected override CouchbaseBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new CouchbaseConfiguration(resourceConfiguration));
+
+	/// <inheritdoc />
+	protected override CouchbaseBuilder Merge(CouchbaseConfiguration oldValue, CouchbaseConfiguration newValue) => new(new CouchbaseConfiguration(oldValue, newValue));
+
+	/// <summary>
+	/// Adds a Couchbase bucket.
+	/// </summary>
+	/// <param name="bucket">The Couchbase bucket.</param>
+	/// <returns>A configured instance of <see cref="CouchbaseBuilder" />.</returns>
+	private CouchbaseBuilder WithBucket(params CouchbaseBucket[] bucket) => Merge(DockerResourceConfiguration, new CouchbaseConfiguration(buckets: bucket));
+
+	/// <summary>
+	/// Configures the Couchbase node.
+	/// </summary>
+	/// <param name="container">The Couchbase container.</param>
+	/// <param name="ct">Cancellation token.</param>
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The client and the delegating handler own and dispose their inner handler.")]
+	private async Task ConfigureCouchbaseAsync(IContainer container, CancellationToken ct = default)
+	{
+		await WaitStrategy.WaitUntilAsync(() => _waitUntilNodeIsReady.UntilAsync(container), TimeSpan.FromSeconds(2), TimeSpan.FromMinutes(5), -1, ct)
+			.ConfigureAwait(false);
+
+		// The startup callback runs on every start, so a restarted or reused
+		// container already holds a provisioned cluster. The provisioning
+		// requests below are unauthenticated by design, which an
+		// already-provisioned node rejects, so running them again cannot
+		// succeed.
+		bool provisioned = await _waitUntilClusterIsProvisioned.UntilAsync(container)
+			.ConfigureAwait(false);
+
+		if (!provisioned)
+		{
+			using HttpClient httpClient = new(new RetryHandler());
+			httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, container.Hostname, container.GetMappedPublicPort(MGMT_PORT)).Uri;
+
+			using (RenameNodeRequest request = new(container))
+			{
+				using HttpResponseMessage response = await httpClient.SendAsync(request, ct)
+					.ConfigureAwait(false);
+				await EnsureSuccessStatusCodeAsync(response)
+					.ConfigureAwait(false);
+			}
+
+			using (SetupNodeServicesRequest request = new([.. _enabledServices]))
+			{
+				using HttpResponseMessage response = await httpClient.SendAsync(request, ct)
+					.ConfigureAwait(false);
+				await EnsureSuccessStatusCodeAsync(response)
+					.ConfigureAwait(false);
+			}
+
+			using (SetupMemoryQuotasRequest request = new([.. _enabledServices]))
+			{
+				using HttpResponseMessage response = await httpClient.SendAsync(request, ct)
+					.ConfigureAwait(false);
+				await EnsureSuccessStatusCodeAsync(response)
+					.ConfigureAwait(false);
+			}
+
+			using (ConfigureExternalAddressesRequest request = new(container, [.. _enabledServices]))
+			{
+				using HttpResponseMessage response = await httpClient.SendAsync(request, ct)
+					.ConfigureAwait(false);
+				await EnsureSuccessStatusCodeAsync(response)
+					.ConfigureAwait(false);
+			}
+
+			foreach (CouchbaseBucket bucket in DockerResourceConfiguration.Buckets)
+			{
+				using CreateBucketRequest request = new(bucket);
+				using HttpResponseMessage response = await httpClient.SendAsync(request, ct)
+					.ConfigureAwait(false);
+				await EnsureSuccessStatusCodeAsync(response)
+					.ConfigureAwait(false);
+			}
+
+			// This HTTP request initiates the provisioning of the single-node cluster.
+			// All subsequent requests following this HTTP request require credentials.
+			// Setting the credentials upfront interfere with other HTTP requests.
+			// We got frequently: System.IO.IOException The response ended prematurely.
+			using (SetupCredentialsRequest request = new())
+			{
+				using HttpResponseMessage response = await httpClient.SendAsync(request, ct)
+					.ConfigureAwait(false);
+				await EnsureSuccessStatusCodeAsync(response)
+					.ConfigureAwait(false);
+			}
+		}
+
+		// As long as we do not expose the bucket API, we do not need to iterate over all of them.
+		WaitStrategy waitUntilBucketIsCreated = DockerResourceConfiguration.Buckets.Aggregate(Wait.ForUnixContainer(), (waitStrategy, bucket)
+			=> waitStrategy.UntilHttpRequestIsSucceeded(request
+				=> request
+					.ForPath("/pools/default/buckets/" + bucket.Name)
+					.ForPort(MGMT_PORT)
+					.ForResponseMessageMatching(AllServicesEnabledAsync)
+					.WithHeader(_basicAuthenticationHeader.Key, _basicAuthenticationHeader.Value)))
+			.Build()
+			.Last();
+
+		await WaitStrategy.WaitUntilAsync(() => waitUntilBucketIsCreated.UntilAsync(container, ct), TimeSpan.FromSeconds(2), TimeSpan.FromMinutes(5), -1, ct)
+			.ConfigureAwait(false);
+	}
+
+	/// <summary>
+	/// Determines whether the single-node is healthy or not.
+	/// </summary>
+	/// <remarks>
+	/// https://docs.couchbase.com/server/current/rest-api/rest-cluster-get.html#http-method-and-uri
+	/// </remarks>
+	/// <param name="response">The HTTP response that contains the cluster information.</param>
+	/// <returns>A value indicating whether the single-node is healthy or not.</returns>
+	private static async Task<bool> IsNodeHealthyAsync(HttpResponseMessage response)
+	{
+		string jsonString = await response.Content.ReadAsStringAsync()
+			.ConfigureAwait(false);
+
+		try
+		{
+			string? status = JsonDocument.Parse(jsonString)
+				.RootElement
+				.GetProperty("nodes")
+				.EnumerateArray()
+				.ElementAt(0)
+				.GetProperty("status")
+				.GetString();
+
+			return "healthy".Equals(status, StringComparison.Ordinal);
+		}
+#pragma warning disable CA1031 // A response that cannot be read means not ready yet.
+		catch
+#pragma warning restore CA1031
+		{
+			return false;
+		}
+	}
+
+	/// <summary>
+	/// Determines whether all services are enabled for a bucket or not.
+	/// </summary>
+	/// <remarks>
+	/// https://docs.couchbase.com/server/current/rest-api/rest-buckets-summary.html#http-methods-and-uris.
+	/// </remarks>
+	/// <param name="response">The HTTP response that contains the bucket information.</param>
+	/// <returns>A value indicating whether all services are enabled for a bucket or not.</returns>
+	private static async Task<bool> AllServicesEnabledAsync(HttpResponseMessage response)
+	{
+		string jsonString = await response.Content.ReadAsStringAsync()
+			.ConfigureAwait(false);
+
+		try
+		{
+			IEnumerable<string?> services = JsonDocument.Parse(jsonString)
+				.RootElement
+				.GetProperty("nodes")
+				.EnumerateArray()
+				.ElementAt(0)
+				.GetProperty("services")
+				.EnumerateArray()
+				.Select(service => service.GetString())
+				.Where(service => service != null);
+
+			return _enabledServices.All(enabledService => services.Any(service => service!.StartsWith(enabledService.Identifier, StringComparison.Ordinal)));
+		}
+#pragma warning disable CA1031 // A response that cannot be read means not ready yet.
+		catch
+#pragma warning restore CA1031
+		{
+			return false;
+		}
+	}
+
+	/// <summary>
+	/// Throws an exception if the <see cref="HttpResponseMessage.IsSuccessStatusCode" /> property for the HTTP response is <see langword="false" />
+	/// </summary>
+	/// <param name="response">The HTTP response.</param>
+	/// <exception cref="InvalidOperationException">The HTTP response is unsuccessful.</exception>
+	private static async Task EnsureSuccessStatusCodeAsync(HttpResponseMessage response)
+	{
+		try
+		{
+			response.EnsureSuccessStatusCode();
+		}
+		catch (Exception e)
+		{
+			string content = await response.Content.ReadAsStringAsync()
+				.ConfigureAwait(false);
+
+			throw new InvalidOperationException(content, e);
+		}
+	}
+
+	/// <summary>
+	/// An HTTP request that renames the Couchbase node.
+	/// </summary>
+	private sealed class RenameNodeRequest : HttpRequestMessage
+	{
+		/// <summary>
+		/// Initializes a new instance of the <see cref="RenameNodeRequest" /> class.
+		/// </summary>
+		/// <remarks>
+		/// https://docs.couchbase.com/server/current/rest-api/rest-name-node.html#http-method-and-uri.
+		/// </remarks>
+		/// <param name="container">The Couchbase container.</param>
+		public RenameNodeRequest(IContainer container)
+			: base(HttpMethod.Post, "/node/controller/rename")
+		{
+			Dictionary<string, string> content = new()
+			{
+				{ "hostname", container.IpAddress }
+			};
+			Content = new FormUrlEncodedContent(content);
+		}
+	}
+
+	/// <summary>
+	/// An HTTP request that enables the Couchbase node services.
+	/// </summary>
+	private sealed class SetupNodeServicesRequest : HttpRequestMessage
+	{
+		/// <summary>
+		/// Initializes a new instance of the <see cref="SetupNodeServicesRequest" /> class.
+		/// </summary>
+		/// <remarks>
+		/// https://docs.couchbase.com/server/current/rest-api/rest-set-up-services.html#http-method-and-uri.
+		/// </remarks>
+		/// <param name="enabledServices">The enabled Couchbase node services.</param>
+		public SetupNodeServicesRequest(params CouchbaseService[] enabledServices)
+			: base(HttpMethod.Post, "/node/controller/setupServices")
+		{
+			Dictionary<string, string> content = new()
+			{
+				{ "services", string.Join(",", enabledServices.Select(enabledService => enabledService.Identifier)) }
+			};
+			Content = new FormUrlEncodedContent(content);
+		}
+	}
+
+	/// <summary>
+	/// An HTTP request that sets the Couchbase node service memory quotas.
+	/// </summary>
+	private sealed class SetupMemoryQuotasRequest : HttpRequestMessage
+	{
+		/// <summary>
+		/// Initializes a new instance of the <see cref="SetupNodeServicesRequest" /> class.
+		/// </summary>
+		/// <remarks>
+		/// https://docs.couchbase.com/server/current/rest-api/rest-configure-memory.html#http-method-and-uri
+		/// </remarks>
+		/// <param name="enabledServices">The enabled Couchbase node services.</param>
+		public SetupMemoryQuotasRequest(params CouchbaseService[] enabledServices)
+			: base(HttpMethod.Post, "/pools/default")
+		{
+			Dictionary<string, string> content = [];
+
+			foreach (CouchbaseService enabledService in enabledServices)
+			{
+				if (!enabledService.HasQuota)
+				{
+					continue;
+				}
+
+				if (CouchbaseService.Data.Equals(enabledService))
+				{
+					content.Add("memoryQuota", enabledService.MinimumQuotaMb.ToString(CultureInfo.InvariantCulture));
+				}
+				else
+				{
+					content.Add(enabledService.Identifier + "MemoryQuota", enabledService.MinimumQuotaMb.ToString(CultureInfo.InvariantCulture));
+				}
+			}
+
+			Content = new FormUrlEncodedContent(content);
+		}
+	}
+
+	/// <summary>
+	/// An HTTP request that configures the Couchbase node external addresses.
+	/// </summary>
+	private sealed class ConfigureExternalAddressesRequest : HttpRequestMessage
+	{
+		/// <summary>
+		/// Initializes a new instance of the <see cref="ConfigureExternalAddressesRequest" /> class.
+		/// </summary>
+		/// <remarks>
+		/// https://docs.couchbase.com/server/current/rest-api/rest-set-up-alternate-address.html#http-method-and-uri.
+		/// </remarks>
+		/// <param name="container">The Couchbase container.</param>
+		/// <param name="enabledServices">The enabled Couchbase node services.</param>
+		public ConfigureExternalAddressesRequest(IContainer container, params CouchbaseService[] enabledServices)
+			: base(HttpMethod.Put, "/node/controller/setupAlternateAddresses/external")
+		{
+			Dictionary<string, string> content = new()
+			{
+				{ "hostname", container.Hostname },
+				{ "mgmt", container.GetMappedPublicPort(MGMT_PORT).ToString(CultureInfo.InvariantCulture) },
+				{ "mgmtSSL", container.GetMappedPublicPort(MGMT_SSL_PORT).ToString(CultureInfo.InvariantCulture) }
+			};
+
+			if (enabledServices.Contains(CouchbaseService.Data))
+			{
+				content.Add("kv", container.GetMappedPublicPort(KV_PORT).ToString(CultureInfo.InvariantCulture));
+				content.Add("kvSSL", container.GetMappedPublicPort(KV_SSL_PORT).ToString(CultureInfo.InvariantCulture));
+				content.Add("capi", container.GetMappedPublicPort(VIEW_PORT).ToString(CultureInfo.InvariantCulture));
+				content.Add("capiSSL", container.GetMappedPublicPort(VIEW_SSL_PORT).ToString(CultureInfo.InvariantCulture));
+			}
+
+			if (enabledServices.Contains(CouchbaseService.Query))
+			{
+				content.Add("n1ql", container.GetMappedPublicPort(QUERY_PORT).ToString(CultureInfo.InvariantCulture));
+				content.Add("n1qlSSL", container.GetMappedPublicPort(QUERY_SSL_PORT).ToString(CultureInfo.InvariantCulture));
+			}
+
+			if (enabledServices.Contains(CouchbaseService.Search))
+			{
+				content.Add("fts", container.GetMappedPublicPort(SEARCH_PORT).ToString(CultureInfo.InvariantCulture));
+				content.Add("ftsSSL", container.GetMappedPublicPort(SEARCH_SSL_PORT).ToString(CultureInfo.InvariantCulture));
+			}
+
+			if (enabledServices.Contains(CouchbaseService.Analytics))
+			{
+				content.Add("cbas", container.GetMappedPublicPort(ANALYTICS_PORT).ToString(CultureInfo.InvariantCulture));
+				content.Add("cbasSSL", container.GetMappedPublicPort(ANALYTICS_SSL_PORT).ToString(CultureInfo.InvariantCulture));
+			}
+
+			if (enabledServices.Contains(CouchbaseService.Eventing))
+			{
+				content.Add("eventingAdminPort", container.GetMappedPublicPort(EVENTING_PORT).ToString(CultureInfo.InvariantCulture));
+				content.Add("eventingSSL", container.GetMappedPublicPort(EVENTING_SSL_PORT).ToString(CultureInfo.InvariantCulture));
+			}
+
+			Content = new FormUrlEncodedContent(content);
+		}
+	}
+
+	/// <summary>
+	/// An HTTP request that sets the Couchbase administrator credentials.
+	/// </summary>
+	private sealed class SetupCredentialsRequest : HttpRequestMessage
+	{
+		/// <summary>
+		/// Initializes a new instance of the <see cref="SetupCredentialsRequest" /> class.
+		/// <remarks>
+		/// https://docs.couchbase.com/server/current/rest-api/rest-establish-credentials.html#http-method-and-uri.
+		/// </remarks>
+		/// </summary>
+		public SetupCredentialsRequest()
+			: base(HttpMethod.Post, "/settings/web")
+		{
+			Dictionary<string, string> content = new()
+			{
+				{ "username", DEFAULT_USERNAME },
+				{ "password", DEFAULT_PASSWORD },
+				{ "port", "SAME" }
+			};
+			Content = new FormUrlEncodedContent(content);
+		}
+	}
+
+	/// <summary>
+	/// An HTTP request that creates a Couchbase bucket.
+	/// </summary>
+	private sealed class CreateBucketRequest : HttpRequestMessage
+	{
+		/// <summary>
+		/// Initializes a new instance of the <see cref="CreateBucketRequest" /> class.
+		/// </summary>
+		/// <remarks>
+		/// https://docs.couchbase.com/server/current/rest-api/rest-bucket-create.html#http-methods-and-uris.
+		/// </remarks>
+		/// <param name="bucket">The Couchbase bucket.</param>
+		public CreateBucketRequest(CouchbaseBucket bucket)
+			: base(HttpMethod.Post, "/pools/default/buckets")
+		{
+			Dictionary<string, string> content = new()
+			{
+				{ "name", bucket.Name },
+				{ "flushEnabled", bucket.FlushEnabled ? "1" : "0" },
+				{ "ramQuota", bucket.QuotaMiB.ToString(CultureInfo.InvariantCulture) },
+				{ "replicaNumber", bucket.ReplicaNumber.ToString(CultureInfo.InvariantCulture) }
+			};
+			Content = new FormUrlEncodedContent(content);
+		}
+	}
+
+	/// <summary>
+	/// An HTTP retry handler that sends an HTTP request until it succeeds.
+	/// </summary>
+	/// <remarks>
+	/// Sending an HTTP request to Couchbase's API sometimes fails with the following
+	/// error: System.Net.Http.HttpIOException: The response ended prematurely (ResponseEnded).
+	/// The HTTP status code 504 indicates an issue with the Couchbase backend.
+	/// It is likely that the API is not yet ready to process HTTP requests.
+	/// Typically, trying it again resolves the issue.
+	/// </remarks>
+	/// Initializes a new instance of the <see cref="RetryHandler" /> class.
+	[method: SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The client and the delegating handler own and dispose their inner handler.")]
+	private sealed class RetryHandler() : DelegatingHandler(new HttpClientHandler())
+	{
+		private const int MAX_RETRIES = 5;
+
+		/// <inheritdoc />
+		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+		{
+			for (int _ = 0; _ < MAX_RETRIES; _++)
+			{
+				try
+				{
+					return await base.SendAsync(request, cancellationToken)
+						.ConfigureAwait(false);
+				}
+				catch (HttpRequestException)
+				{
+					await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken)
+						.ConfigureAwait(false);
+				}
+			}
+
+			throw new HttpRequestException($"Unable to configure Couchbase. The HTTP request '{request.RequestUri}' did not complete successfully.");
+		}
+	}
+}

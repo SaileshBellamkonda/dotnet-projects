@@ -1,0 +1,336 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+using System.Runtime.InteropServices;
+
+namespace GoldBull.Berth.Unit.Configurations;
+
+[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
+[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
+[SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
+public sealed class DockerRegistryAuthenticationProviderTest
+{
+	private const string DOCKER_REGISTRY = "https://index.docker.io/v1/";
+
+	[Theory]
+	[InlineData("baz/foo/bar:1.0.0", null)]
+	[InlineData("baz/foo/bar", null)]
+	[InlineData("baz/foo/bar:latest", null)]
+	[InlineData("foo/bar:1.0.0", null)]
+	[InlineData("foo/bar", null)]
+	[InlineData("foo/bar:latest", null)]
+	[InlineData("bar:1.0.0", null)]
+	[InlineData("bar:latest", null)]
+	[InlineData("myregistry.azurecr.io/baz/foo/bar:1.0.0", "myregistry.azurecr.io")]
+	[InlineData("myregistry.azurecr.io/baz/foo/bar", "myregistry.azurecr.io")]
+	[InlineData("myregistry.azurecr.io/baz/foo/bar:latest", "myregistry.azurecr.io")]
+	[InlineData("myregistry.azurecr.io/bar:1.0.0", "myregistry.azurecr.io")]
+	[InlineData("fedora/httpd:version1.0.test", null)]
+	[InlineData("fedora/httpd:version1.0", null)]
+	[InlineData("myregistryhost:5000/fedora/httpd:version1.0", "myregistryhost:5000")]
+	[InlineData("myregistryhost:5000/httpd:version1.0", "myregistryhost:5000")]
+	[InlineData("myregistry.azurecr.io/baz.foo/bar:1.0.0", "myregistry.azurecr.io")]
+	public void GetHostnameFromDockerImage(string dockerImageName, string? hostname)
+	{
+		IImage image = new DockerImage(dockerImageName);
+		Assert.Equal(hostname, image.GetHostname());
+	}
+
+	[Theory]
+	[InlineData("baz/foo/bar", null)]
+	[InlineData("baz/foo/bar", "")]
+	[InlineData("baz/foo/bar", "1.0.0")]
+	public void GetHostnameFromHubImageNamePrefix(string repository, string? tag)
+	{
+		const string hubImageNamePrefix = "myregistry.azurecr.io";
+		IImage image = new DockerImage(repository, null, tag, null, null, hubImageNamePrefix);
+		Assert.Equal(hubImageNamePrefix, image.GetHostname());
+	}
+
+	[Fact]
+	public void ShouldGetDefaultDockerRegistryAuthenticationConfiguration()
+	{
+		// Make sure the auth provider does not accidentally read the user's `config.json` file.
+		ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(["docker.config=" + Path.Combine("C:", "CON")]);
+		DockerRegistryAuthenticationProvider authenticationProvider = new(new DockerConfig(customConfiguration), NullLogger.Instance);
+		Assert.Equal(default(DockerRegistryAuthenticationConfiguration), authenticationProvider.GetAuthConfig("index.docker.io"));
+	}
+
+	public sealed class Base64ProviderTest
+	{
+		private readonly WarnLogger _warnLogger = new();
+
+		[Theory]
+		[InlineData("{\"auths\":{\"ghcr.io\":{}}}", "ghcr.io", true)]
+		[InlineData("{\"auths\":{\"ghcr.io\":{}}}", "ghcr", false)]
+		[InlineData("{\"auths\":{\"http://ghcr.io\":{}}}", "ghcr.io", true)]
+		[InlineData("{\"auths\":{\"https://ghcr.io\":{}}}", "ghcr.io", true)]
+		[InlineData("{\"auths\":{\"registry.example.com:5000\":{}}}", "registry.example.com:5000", true)]
+		[InlineData("{\"auths\":{\"localhost:5000\":{}}}", "localhost:5000", true)]
+		[InlineData("{\"auths\":{\"registry.example.com:5000\":{}}}", "registry.example.com", false)]
+		[InlineData("{\"auths\":{\"localhost:5000\":{}}}", "localhost", false)]
+		[InlineData("{\"auths\":{\"https://registry.example.com:5000\":{}}}", "registry.example.com:5000", true)]
+		[InlineData("{\"auths\":{\"http://localhost:8080\":{}}}", "localhost:8080", true)]
+		[InlineData("{\"auths\":{\"docker.io\":{}}}", "docker.io", true)]
+		[InlineData("{\"auths\":{\"docker.io\":{}}}", "index.docker.io", false)]
+		[InlineData("{\"auths\":{\"index.docker.io\":{}}}", "docker.io", false)]
+		[InlineData("{\"auths\":{\"https://index.docker.io/v1/\":{}}}", "index.docker.io", true)]
+		[InlineData("{\"auths\":{\"registry.k8s.io\":{}}}", "registry.k8s.io", true)]
+		[InlineData("{\"auths\":{\"gcr.io\":{}}}", "gcr.io", true)]
+		[InlineData("{\"auths\":{\"us-docker.pkg.dev\":{}}}", "us-docker.pkg.dev", true)]
+		[InlineData("{\"auths\":{\"quay.io\":{}}}", "quay.io", true)]
+		[InlineData("{\"auths\":{\"localhost\":{}}}", "localhost", true)]
+		[InlineData("{\"auths\":{\"127.0.0.1:5000\":{}}}", "127.0.0.1:5000", true)]
+		[InlineData("{\"auths\":{\"[::1]:5000\":{}}}", "[::1]:5000", true)]
+		[InlineData("{\"auths\":{\"https://registry.example.com/v2\":{}}}", "registry.example.com", true)]
+		public void ResolvePartialDockerRegistry(string jsonDocument, string hostname, bool expectedResult)
+		{
+			// Given
+			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+
+			// When
+			Base64Provider authenticationProvider = new(jsonElement, NullLogger.Instance);
+
+			// Then
+			Assert.Equal(expectedResult, authenticationProvider.IsApplicable(hostname));
+		}
+
+		[Theory]
+		[InlineData("{}", false, null)]
+		[InlineData("{\"auths\":null}", false, null)]
+		[InlineData("{\"auths\":{}}", false, null)]
+		[InlineData("{\"auths\":{\"ghcr.io\":{}}}", false, null)]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{}}}", true, null)]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{\"auth\":null}}}", true, "The \"auth\" property value for https://index.docker.io/v1/ not found")]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{\"auth\":\"\"}}}", true, "The \"auth\" property value for https://index.docker.io/v1/ not found")]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{\"auth\":{}}}}", true, "The \"auth\" property value kind for https://index.docker.io/v1/ is invalid: Object")]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{\"auth\":\"Not_Base64_encoded\"}}}", true, "The \"auth\" property value for https://index.docker.io/v1/ is not a valid Base64 string")]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{\"auth\":\"dXNlcm5hbWU=\"}}}", true, "The \"auth\" property value for https://index.docker.io/v1/ should contain one colon separating the username and the password (basic authentication)")]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{\"identitytoken\":null}}}", true, null)]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{\"identitytoken\":\"\"}}}", true, null)]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{\"identitytoken\":{}}}}", true, null)]
+		public void ShouldGetNull(string jsonDocument, bool isApplicable, string? logMessage)
+		{
+			// Given
+			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+
+			// When
+			Base64Provider authenticationProvider = new(jsonElement, _warnLogger);
+			IDockerRegistryAuthenticationConfiguration? authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
+
+			// Then
+			Assert.Equal(isApplicable, authenticationProvider.IsApplicable(DOCKER_REGISTRY));
+			Assert.Null(authConfig);
+
+			if (string.IsNullOrEmpty(logMessage))
+			{
+				Assert.Empty(_warnLogger.LogMessages);
+			}
+			else
+			{
+				Assert.Single(_warnLogger.LogMessages, item => logMessage.Equals(item.Item2, StringComparison.Ordinal));
+			}
+		}
+
+		[Theory]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{\"auth\":\"dXNlcm5hbWU6cGFzc3dvcmQ=\"}}}", "username", "password", null)]
+		[InlineData("{\"auths\":{\"" + DOCKER_REGISTRY + "\":{\"identitytoken\":\"identitytoken\"}}}", null, null, "identitytoken")]
+		public void ShouldGetAuthConfig(string jsonDocument, string? expectedUsername, string? expectedPassword, string? expectedIdentityToken)
+		{
+			// Given
+			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+
+			// When
+			Base64Provider authenticationProvider = new(jsonElement, NullLogger.Instance);
+			IDockerRegistryAuthenticationConfiguration? authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
+
+			// Then
+			Assert.True(authenticationProvider.IsApplicable(DOCKER_REGISTRY));
+			Assert.NotNull(authConfig);
+			Assert.Equal(DOCKER_REGISTRY, authConfig.RegistryEndpoint);
+			Assert.Equal(expectedUsername, authConfig.Username);
+			Assert.Equal(expectedPassword, authConfig.Password);
+			Assert.Equal(expectedIdentityToken, authConfig.IdentityToken);
+		}
+	}
+
+	public sealed class CredsStoreProviderTest : SetEnvVarPath
+	{
+		[Theory]
+		[InlineData("{}", false)]
+		[InlineData("{\"credsStore\":null}", false)]
+		[InlineData("{\"credsStore\":\"\"}", false)]
+		[InlineData("{\"credsStore\":\"script.sh\"}", true)]
+		public void ShouldGetNull(string jsonDocument, bool isApplicable)
+		{
+			// Given
+			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+
+			// When
+			CredsStoreProvider authenticationProvider = new(jsonElement, NullLogger.Instance);
+			IDockerRegistryAuthenticationConfiguration? authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
+
+			// Then
+			Assert.Equal(isApplicable, authenticationProvider.IsApplicable(DOCKER_REGISTRY));
+			Assert.Null(authConfig);
+		}
+
+		[Fact]
+		public void ShouldGetAuthConfig()
+		{
+			// Given
+			string credsStoreScriptName = Path.ChangeExtension("desktop", RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "bat" : "sh");
+			string jsonDocument = "{\"credsStore\":\"" + credsStoreScriptName + "\"}";
+			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+
+			// When
+			CredsStoreProvider authenticationProvider = new(jsonElement, NullLogger.Instance);
+			IDockerRegistryAuthenticationConfiguration? authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
+
+			// Then
+			Assert.True(authenticationProvider.IsApplicable(DOCKER_REGISTRY));
+			Assert.NotNull(authConfig);
+			Assert.Equal(DOCKER_REGISTRY, authConfig.RegistryEndpoint);
+			Assert.Equal("username", authConfig.Username);
+			Assert.Equal("password", authConfig.Password);
+		}
+	}
+
+	public sealed class CredsHelperProviderTest : SetEnvVarPath
+	{
+		[Theory]
+		[InlineData("{}", false)]
+		[InlineData("{\"credHelpers\":null}", false)]
+		[InlineData("{\"credHelpers\":{}}", false)]
+		[InlineData("{\"credHelpers\":{\"ghcr.io\":{}}}", false)]
+		[InlineData("{\"credHelpers\":{\"" + DOCKER_REGISTRY + "\":{}}}", true)]
+		[InlineData("{\"credHelpers\":{\"" + DOCKER_REGISTRY + "\":null}}", true)]
+		[InlineData("{\"credHelpers\":{\"" + DOCKER_REGISTRY + "\":\"\"}}", true)]
+		[InlineData("{\"credHelpers\":{\"" + DOCKER_REGISTRY + "\":\"script.sh\"}}", true)]
+		public void ShouldGetNull(string jsonDocument, bool isApplicable)
+		{
+			// Given
+			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+
+			// When
+			CredsHelperProvider authenticationProvider = new(jsonElement, NullLogger.Instance);
+			IDockerRegistryAuthenticationConfiguration? authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
+
+			// Then
+			Assert.Equal(isApplicable, authenticationProvider.IsApplicable(DOCKER_REGISTRY));
+			Assert.Null(authConfig);
+		}
+
+		[Theory]
+		[InlineData("password", "username", "password", null)]
+		[InlineData("token", null, null, "identitytoken")]
+		public void ShouldGetAuthConfig(string credHelperName, string? expectedUsername, string? expectedPassword, string? expectedIdentityToken)
+		{
+			// Given
+			string credHelpersScriptName = Path.ChangeExtension(credHelperName, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "bat" : "sh");
+			string jsonDocument = "{\"credHelpers\":{\"" + DOCKER_REGISTRY + "\":\"" + credHelpersScriptName + "\"}}";
+			JsonElement jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+
+			// When
+			CredsHelperProvider authenticationProvider = new(jsonElement, NullLogger.Instance);
+			IDockerRegistryAuthenticationConfiguration? authConfig = authenticationProvider.GetAuthConfig(DOCKER_REGISTRY);
+
+			// Then
+			Assert.True(authenticationProvider.IsApplicable(DOCKER_REGISTRY));
+			Assert.NotNull(authConfig);
+			Assert.Equal(DOCKER_REGISTRY, authConfig.RegistryEndpoint);
+			Assert.Equal(expectedUsername, authConfig.Username);
+			Assert.Equal(expectedPassword, authConfig.Password);
+			Assert.Equal(expectedIdentityToken, authConfig.IdentityToken);
+		}
+	}
+
+	public sealed class CredentialLookupOrderTest : SetEnvVarPath, IDisposable
+	{
+		private readonly string _dockerConfigDirectoryPath = Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"));
+
+		private readonly WarnLogger _warnLogger = new();
+
+		public CredentialLookupOrderTest()
+		{
+			_ = Directory.CreateDirectory(_dockerConfigDirectoryPath);
+		}
+
+		public void Dispose() => Directory.Delete(_dockerConfigDirectoryPath, true);
+
+		[Fact]
+		public void ShouldNotSearchRemainingProvidersAfterCredentialIsFound()
+		{
+			// Given
+			string hostname = Guid.NewGuid().ToString("D");
+			string credHelpersScriptName = Path.ChangeExtension("password", RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "bat" : "sh");
+
+			// The invalid `auth` value logs a warning if the auths node is searched.
+			string jsonDocument = "{\"credHelpers\":{\"" + hostname + "\":\"" + credHelpersScriptName + "\"},\"auths\":{\"" + hostname + "\":{\"auth\":\"Not_Base64_encoded\"}}}";
+			File.WriteAllText(Path.Combine(_dockerConfigDirectoryPath, "config.json"), jsonDocument);
+
+			ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(["docker.config=" + _dockerConfigDirectoryPath]);
+
+			// When
+			DockerRegistryAuthenticationProvider authenticationProvider = new(new DockerConfig(customConfiguration), _warnLogger);
+			IDockerRegistryAuthenticationConfiguration authConfig = authenticationProvider.GetAuthConfig(hostname);
+
+			// Then
+			Assert.NotNull(authConfig);
+			Assert.Equal(hostname, authConfig.RegistryEndpoint);
+			Assert.Equal("username", authConfig.Username);
+			Assert.Equal("password", authConfig.Password);
+			Assert.Empty(_warnLogger.LogMessages);
+		}
+	}
+
+	public abstract class SetEnvVarPath
+	{
+		static SetEnvVarPath()
+		{
+			Environment.SetEnvironmentVariable("PATH", string.Join(Path.PathSeparator, (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
+				.Split(Path.PathSeparator)
+				.Prepend(Path.Combine(Environment.CurrentDirectory, "Assets", "credHelpers"))
+				.Prepend(Path.Combine(Environment.CurrentDirectory, "Assets", "credsStore"))
+				.Distinct()));
+		}
+	}
+
+	private sealed class Disposable : IDisposable
+	{
+		static Disposable()
+		{
+		}
+
+		private Disposable()
+		{
+		}
+
+		public static IDisposable Empty { get; }
+			= new Disposable();
+
+		public void Dispose()
+		{
+		}
+	}
+
+	private sealed class WarnLogger : ILogger
+	{
+		private readonly IList<Tuple<LogLevel, string>> _logMessages = [];
+
+		public IEnumerable<Tuple<LogLevel, string>> LogMessages => _logMessages;
+
+		public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+		{
+			if (IsEnabled(logLevel))
+			{
+				_logMessages.Add(Tuple.Create(logLevel, formatter.Invoke(state, exception)));
+			}
+		}
+
+		public bool IsEnabled(LogLevel logLevel) => LogLevel.Warning.Equals(logLevel);
+
+		public IDisposable BeginScope<TState>(TState state)
+			where TState : notnull => Disposable.Empty;
+	}
+}

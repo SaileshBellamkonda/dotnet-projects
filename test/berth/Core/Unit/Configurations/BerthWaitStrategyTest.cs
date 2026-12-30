@@ -1,0 +1,141 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Unit.Configurations;
+
+[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
+[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
+public static class BerthWaitStrategyTest
+{
+	public sealed class Finish : IWaitUntil, IWaitWhile
+	{
+		[Fact]
+		public async Task ImmediatelyUntil()
+		{
+			Exception? exception = await Record.ExceptionAsync(() => WaitStrategy.WaitUntilAsync(() => UntilAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken))
+				.ConfigureAwait(true);
+
+			Assert.Null(exception);
+		}
+
+		[Fact]
+		public async Task ImmediatelyWhile()
+		{
+			Exception? exception = await Record.ExceptionAsync(() => WaitStrategy.WaitWhileAsync(() => WhileAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken))
+				.ConfigureAwait(true);
+
+			Assert.Null(exception);
+		}
+
+		public Task<bool> UntilAsync(IContainer container) => Task.FromResult(true);
+
+		public Task<bool> WhileAsync(IContainer container) => Task.FromResult(false);
+	}
+
+	public sealed class Timeout : IWaitUntil, IWaitWhile
+	{
+		private int _evaluations;
+
+		[Fact]
+		public Task After100MsUntil() => Assert.ThrowsAsync<TimeoutException>(() => WaitStrategy.WaitUntilAsync(() => UntilAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken));
+
+		[Fact]
+		public Task After100MsWhile() => Assert.ThrowsAsync<TimeoutException>(() => WaitStrategy.WaitWhileAsync(() => WhileAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken));
+
+		[Fact]
+		public async Task StopsEvaluationUntil()
+		{
+			_ = await Assert.ThrowsAsync<TimeoutException>(() => WaitStrategy.WaitUntilAsync(() => UntilAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken))
+				.ConfigureAwait(true);
+
+			await AssertEvaluationStoppedAsync()
+				.ConfigureAwait(true);
+		}
+
+		[Fact]
+		public async Task StopsEvaluationWhile()
+		{
+			_ = await Assert.ThrowsAsync<TimeoutException>(() => WaitStrategy.WaitWhileAsync(() => WhileAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken))
+				.ConfigureAwait(true);
+
+			await AssertEvaluationStoppedAsync()
+				.ConfigureAwait(true);
+		}
+
+		public Task<bool> UntilAsync(IContainer container)
+		{
+			_ = Interlocked.Increment(ref _evaluations);
+			return Task.FromResult(false);
+		}
+
+		public Task<bool> WhileAsync(IContainer container)
+		{
+			_ = Interlocked.Increment(ref _evaluations);
+			return Task.FromResult(true);
+		}
+
+		private async Task AssertEvaluationStoppedAsync()
+		{
+			// An evaluation that is in progress when the timeout expires still completes.
+			await Task.Delay(TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			int expected = Volatile.Read(ref _evaluations);
+
+			await Task.Delay(TimeSpan.FromMilliseconds(250), TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			Assert.Equal(expected, Volatile.Read(ref _evaluations));
+		}
+	}
+
+	public sealed class Cancel : IWaitUntil, IWaitWhile
+	{
+		private readonly TaskCompletionSource<bool> _evaluation = new();
+
+		[Fact]
+		public async Task DuringEvaluationUntil()
+		{
+			using CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+
+			Task waitTask = WaitStrategy.WaitUntilAsync(() => UntilAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMinutes(1), ct: cts.Token);
+
+			await cts.CancelAsync()
+				.ConfigureAwait(true);
+
+			_ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waitTask)
+				.ConfigureAwait(true);
+		}
+
+		[Fact]
+		public async Task DuringEvaluationWhile()
+		{
+			using CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+
+			Task waitTask = WaitStrategy.WaitWhileAsync(() => WhileAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMinutes(1), ct: cts.Token);
+
+			await cts.CancelAsync()
+				.ConfigureAwait(true);
+
+			_ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waitTask)
+				.ConfigureAwait(true);
+		}
+
+		public Task<bool> UntilAsync(IContainer container) => _evaluation.Task;
+
+		public Task<bool> WhileAsync(IContainer container) => _evaluation.Task;
+	}
+
+	public sealed class Rethrow : IWaitUntil, IWaitWhile
+	{
+		[Fact]
+		public Task RethrowUntil() => Assert.ThrowsAsync<NotImplementedException>(() => WaitStrategy.WaitUntilAsync(() => UntilAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken));
+
+		[Fact]
+		public Task RethrowWhile() => Assert.ThrowsAsync<NotImplementedException>(() => WaitStrategy.WaitWhileAsync(() => WhileAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken));
+
+		public Task<bool> UntilAsync(IContainer container) => throw new NotImplementedException();
+
+		public Task<bool> WhileAsync(IContainer container) => throw new NotImplementedException();
+	}
+}

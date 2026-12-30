@@ -1,0 +1,65 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Clients;
+
+internal sealed class DockerVolumeOperations(IContainerRuntime runtime, ILogger logger) : RuntimeClient(runtime, logger), IDockerVolumeOperations
+{
+	public async Task<IEnumerable<VolumeResponse>> GetAllAsync(CancellationToken ct = default) => await Runtime.Volumes.ListAsync(null, ct)
+			.ConfigureAwait(false);
+
+	public async Task<IEnumerable<VolumeResponse>> GetAllAsync(FilterByProperty filters, CancellationToken ct = default) => await Runtime.Volumes.ListAsync(filters, ct)
+			.ConfigureAwait(false);
+
+	public async Task<VolumeResponse> ByIdAsync(string id, CancellationToken ct = default) => await Runtime.Volumes.InspectAsync(id, ct)
+			.ConfigureAwait(false);
+
+	public async Task<bool> ExistsWithIdAsync(string id, CancellationToken ct = default)
+	{
+		try
+		{
+			_ = await ByIdAsync(id, ct)
+				.ConfigureAwait(false);
+
+			return true;
+		}
+		catch (DockerApiException)
+		{
+			return false;
+		}
+	}
+
+	public async Task<string> CreateAsync(IVolumeConfiguration configuration, CancellationToken ct = default)
+	{
+		VolumesCreateParameters createParameters = new()
+		{
+			Name = configuration.Name,
+			Labels = configuration.Labels.ToDictionary(item => item.Key, item => item.Value),
+		};
+
+		if (configuration.Reuse == true)
+		{
+			createParameters.Labels.Add(BerthClient.BERTH_REUSE_HASH_LABEL, configuration.GetReuseHash());
+		}
+
+		if (configuration.ParameterModifiers != null)
+		{
+			foreach (Action<VolumesCreateParameters> parameterModifier in configuration.ParameterModifiers)
+			{
+				parameterModifier(createParameters);
+			}
+		}
+
+		string name = await Runtime.Volumes.CreateAsync(createParameters, ct)
+			.ConfigureAwait(false);
+
+		Logger.DockerVolumeCreated(name);
+		return name;
+	}
+
+	public Task DeleteAsync(string name, CancellationToken ct = default)
+	{
+		Logger.DeleteDockerVolume(name);
+		return Runtime.Volumes.DeleteAsync(name, ct);
+	}
+}

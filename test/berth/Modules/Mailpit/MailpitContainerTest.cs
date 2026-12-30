@@ -1,0 +1,173 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.Mailpit;
+
+[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
+[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit injects a class fixture into the constructor of public test classes, which forces its type to be public.")]
+public abstract partial class MailpitContainerTest(MailpitContainerTest.MailpitFixture fixture)
+{
+	[Fact]
+	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+	public async Task MailSentAndApiReturnsSuccessful()
+	{
+		// Given
+		MailboxAddress from = new("The Sender", "sender@mailpit-berth.test");
+
+		MailboxAddress to = new("The Receiver", "receiver@mailpit-berth.test");
+
+		using TextPart mimePart = new();
+		mimePart.Text = "This is just a test message, it doesn't have much going on.\n\nCheers,\n\nSender";
+
+		using MimeMessage mimeMessage = new();
+		mimeMessage.From.Add(from);
+		mimeMessage.To.Add(to);
+		mimeMessage.Subject = "Hey there from Mailpit!";
+		mimeMessage.Body = mimePart;
+
+		// When
+		string messageId = await fixture.SendMessageAsync(mimeMessage, TestContext.Current.CancellationToken)
+			.ConfigureAwait(true);
+
+		MailpitMessage response = await fixture.ReadMessageAsync(messageId, TestContext.Current.CancellationToken)
+			.ConfigureAwait(true);
+
+		// Then
+		MailpitMailbox recipient = Assert.Single(response.To);
+		Assert.Equal(mimeMessage.Subject, response.Subject);
+		Assert.Equal(from.Address, response.From.Address);
+		Assert.Equal(from.Name, response.From.Name);
+		Assert.Equal(to.Address, recipient.Address);
+		Assert.Equal(to.Name, recipient.Name);
+	}
+
+	public class MailpitFixture(IMessageSink messageSink)
+		: ContainerFixture<MailpitBuilder, MailpitContainer>(messageSink)
+	{
+		protected virtual ICredentials? Credentials
+			=> null;
+
+		protected override MailpitBuilder Configure()
+			=> new(TestSession.GetImageFromDockerfile());
+
+		public async Task<string> SendMessageAsync(MimeMessage message, CancellationToken cancellationToken = default)
+		{
+			using SmtpClient smtpClient = new();
+			smtpClient.ServerCertificateValidationCallback = (_, certificate, _, _) => certificate?.Issuer == "CN=localhost, O=Mailpit self-signed certificate";
+
+			await smtpClient.ConnectAsync(Container.Hostname, Container.SmtpPort, SecureSocketOptions.Auto, cancellationToken)
+				.ConfigureAwait(false);
+
+			if (Credentials != null)
+			{
+				await smtpClient.AuthenticateAsync(Credentials, cancellationToken)
+					.ConfigureAwait(false);
+			}
+
+			string response = await smtpClient.SendAsync(message, cancellationToken)
+				.ConfigureAwait(false);
+
+			await smtpClient.DisconnectAsync(true, cancellationToken)
+				.ConfigureAwait(false);
+
+			string messageId = MailpitRegexes.QueuedMessage().Match(response).Groups[1].Value;
+			Assert.NotEmpty(messageId);
+
+			return messageId;
+		}
+
+		public async Task<MailpitMessage> ReadMessageAsync(string messageId, CancellationToken cancellationToken = default)
+		{
+			using HttpClient httpClient = new();
+			httpClient.BaseAddress = new Uri(Container.GetWebAddress());
+
+			// The API answers a known message identifier with the message.
+			return (await httpClient.GetFromJsonAsync<MailpitMessage>(new Uri($"/api/v1/message/{messageId}", UriKind.Relative), cancellationToken)
+				.ConfigureAwait(false))!;
+		}
+	}
+
+	[UsedImplicitly]
+	public abstract class AuthenticationMailpitFixture(IMessageSink messageSink)
+		: MailpitFixture(messageSink)
+	{
+		protected abstract bool AllowInsecure { get; }
+
+		protected override NetworkCredential Credentials { get; }
+			= new NetworkCredential("user", "p@ssw0rd");
+
+		protected override MailpitBuilder Configure()
+			=> base.Configure().WithSmtpAuthCredentials(Credentials, AllowInsecure);
+	}
+
+	[UsedImplicitly]
+	public sealed class AuthenticationSecureMailpitFixture(IMessageSink messageSink)
+		: AuthenticationMailpitFixture(messageSink)
+	{
+		protected override bool AllowInsecure
+			=> false;
+	}
+
+	[UsedImplicitly]
+	public sealed class AuthenticationInsecureMailpitFixture(IMessageSink messageSink)
+		: AuthenticationMailpitFixture(messageSink)
+	{
+		protected override bool AllowInsecure
+			=> true;
+	}
+
+	[UsedImplicitly]
+	public sealed class DefaultConfiguration(MailpitFixture fixture)
+		: MailpitContainerTest(fixture), IClassFixture<MailpitFixture>;
+
+	[UsedImplicitly]
+	public sealed class SmtpAuthSecure(AuthenticationSecureMailpitFixture fixture)
+		: MailpitContainerTest(fixture), IClassFixture<AuthenticationSecureMailpitFixture>;
+
+	[UsedImplicitly]
+	public sealed class SmtpAuthInsecure(AuthenticationInsecureMailpitFixture fixture)
+		: MailpitContainerTest(fixture), IClassFixture<AuthenticationInsecureMailpitFixture>;
+
+	[UsedImplicitly]
+	public sealed record MailpitMailbox
+	{
+		public MailpitMailbox(
+			string address,
+			string name)
+		{
+			Address = address;
+			Name = name;
+		}
+
+		public string Address { get; }
+
+		public string Name { get; }
+	}
+
+	[UsedImplicitly]
+	[SuppressMessage("Performance", "CA1819:Properties should not return arrays", Justification = "The record mirrors the JSON array of the response of the API.")]
+	public sealed record MailpitMessage
+	{
+		public MailpitMessage(
+			string subject,
+			MailpitMailbox from,
+			MailpitMailbox[] to)
+		{
+			Subject = subject;
+			From = from;
+			To = to;
+		}
+
+		public string Subject { get; }
+
+		public MailpitMailbox From { get; }
+
+		public MailpitMailbox[] To { get; }
+	}
+
+	private static partial class MailpitRegexes
+	{
+		[GeneratedRegex("queued as (.+)")]
+		public static partial Regex QueuedMessage();
+	}
+}

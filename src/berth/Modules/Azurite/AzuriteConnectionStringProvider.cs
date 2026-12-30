@@ -1,0 +1,13 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.Azurite;
+
+/// <summary>
+/// Provides the Azurite connection string.
+/// </summary>
+internal sealed class AzuriteConnectionStringProvider : ContainerConnectionStringProvider<AzuriteContainer, AzuriteConfiguration>
+{
+	/// <inheritdoc />
+	protected override string GetHostConnectionString() => Container.GetConnectionString();
+}

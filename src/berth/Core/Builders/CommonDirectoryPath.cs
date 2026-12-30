@@ -1,0 +1,106 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Builders;
+
+/// <summary>
+/// Resolves common directory paths.
+/// </summary>
+[PublicAPI]
+public readonly record struct CommonDirectoryPath
+{
+	private static readonly string _workingDirectoryPath = Directory.GetCurrentDirectory();
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="CommonDirectoryPath" /> struct.
+	/// </summary>
+	/// <param name="directoryPath">The directory path.</param>
+	[PublicAPI]
+	public CommonDirectoryPath(string directoryPath)
+	{
+		DirectoryPath = directoryPath;
+	}
+
+	/// <summary>
+	/// Gets the directory path.
+	/// </summary>
+	[PublicAPI]
+	public string DirectoryPath { get; }
+
+	/// <summary>
+	/// Resolves the first bin directory upwards the directory tree.
+	/// </summary>
+	/// <returns>The first bin directory upwards the directory tree.</returns>
+	/// <exception cref="DirectoryNotFoundException">Thrown when the bin directory was not found upwards the directory tree.</exception>
+	[PublicAPI]
+	public static CommonDirectoryPath GetBinDirectory()
+	{
+		int indexOfBinDirectory = _workingDirectoryPath.LastIndexOf("bin", StringComparison.OrdinalIgnoreCase);
+
+		if (indexOfBinDirectory > -1)
+		{
+			return new CommonDirectoryPath(_workingDirectoryPath[..indexOfBinDirectory]);
+		}
+
+		const string message = "Cannot find 'bin' and resolve the base directory in the directory tree.";
+		throw new DirectoryNotFoundException(message);
+	}
+
+	/// <summary>
+	/// Resolves the first Git directory upwards the directory tree.
+	/// </summary>
+	/// <remarks>
+	/// Start node is the caller file path directory. End node is the root directory.
+	/// </remarks>
+	/// <param name="filePath">The caller file path.</param>
+	/// <returns>The first Git directory upwards the directory tree.</returns>
+	/// <exception cref="DirectoryNotFoundException">Thrown when the Git directory was not found upwards the directory tree.</exception>
+	[PublicAPI]
+	public static CommonDirectoryPath GetGitDirectory([CallerFilePath] string filePath = "") => new(GetDirectoryPath(Path.GetDirectoryName(filePath), ".git"));
+
+	/// <summary>
+	/// Resolves the first Visual Studio solution file upwards the directory tree.
+	/// </summary>
+	/// <remarks>
+	/// Start node is the caller file path directory. End node is the root directory.
+	/// </remarks>
+	/// <param name="filePath">The caller file path.</param>
+	/// <returns>The first Visual Studio solution file upwards the directory tree.</returns>
+	/// <exception cref="DirectoryNotFoundException">Thrown when the Visual Studio solution file was not found upwards the directory tree.</exception>
+	[PublicAPI]
+	public static CommonDirectoryPath GetSolutionDirectory([CallerFilePath] string filePath = "") => new(GetDirectoryPath(Path.GetDirectoryName(filePath), "*.sln", "*.slnx"));
+
+	/// <summary>
+	/// Resolves the first CSharp, FSharp or Visual Basic project file upwards the directory tree.
+	/// </summary>
+	/// <remarks>
+	/// Start node is the caller file path directory. End node is the root directory.
+	/// </remarks>
+	/// <param name="filePath">The caller file path.</param>
+	/// <returns>The first CSharp, FSharp or Visual Basic project file upwards the directory tree.</returns>
+	/// <exception cref="DirectoryNotFoundException">Thrown when no CSharp, FSharp or Visual Basic project file was found upwards the directory tree.</exception>
+	[PublicAPI]
+	public static CommonDirectoryPath GetProjectDirectory([CallerFilePath] string filePath = "") => new(GetDirectoryPath(Path.GetDirectoryName(filePath), "*.csproj", "*.fsproj", "*.vbproj"));
+
+	/// <summary>
+	/// Resolves the caller file path directory.
+	/// </summary>
+	/// <param name="filePath">The caller file path.</param>
+	/// <returns>The caller file path directory.</returns>
+	[PublicAPI]
+	public static CommonDirectoryPath GetCallerFileDirectory([CallerFilePath] string filePath = "") => new(Path.GetDirectoryName(filePath)!);
+
+	private static string GetDirectoryPath(string? path, params string[] searchPatterns) => GetDirectoryPath(Directory.Exists(path) ? new DirectoryInfo(path) : null, searchPatterns);
+
+	private static string GetDirectoryPath(DirectoryInfo? path, params string[] searchPatterns)
+	{
+		if (path != null)
+		{
+			bool paths = searchPatterns.SelectMany(searchPattern => path.EnumerateFileSystemInfos(searchPattern, SearchOption.TopDirectoryOnly)).Any();
+			return paths ? path.FullName : GetDirectoryPath(path.Parent, searchPatterns);
+		}
+
+		string message = $"Cannot find '{string.Join(", ", searchPatterns)}' and resolve the base directory in the directory tree.";
+		throw new DirectoryNotFoundException(message);
+	}
+}

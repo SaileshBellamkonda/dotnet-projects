@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="StackExchange.Redis" />
+		<PackageReference Include="ToxiproxyNetCore" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../../../../src/berth/Modules/Redis/Berth.Modules.Redis.csproj" />
+		<ProjectReference Include="../../../../src/berth/Modules/Toxiproxy/Berth.Modules.Toxiproxy.csproj" />
+		<ProjectReference Include="../../Testing/Berth.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="StackExchange.Redis" />
+		<Using Include="Toxiproxy.Net" />
+		<Using Include="Toxiproxy.Net.Toxics" />
+		<Using Include="Toxiproxy.Net.Proxy" Alias="Proxy" />
+	</ItemGroup>
+</Project>

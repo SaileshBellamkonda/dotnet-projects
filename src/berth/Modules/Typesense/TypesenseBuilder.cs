@@ -1,0 +1,137 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.Typesense;
+
+/// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
+[PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
+public sealed class TypesenseBuilder : ContainerBuilder<TypesenseBuilder, TypesenseContainer, TypesenseConfiguration>
+{
+	/// <summary>
+	/// The port that the server listens on in the container.
+	/// </summary>
+	public const ushort TYPESENSE_PORT = 8108;
+
+	/// <summary>
+	/// The directory in the container that holds the data when none is set.
+	/// </summary>
+	public const string DEFAULT_DATA_DIRECTORY = "/tmp";
+
+	/// <summary>
+	/// The API key that is set when none is set.
+	/// </summary>
+	public const string DEFAULT_API_KEY = "gb-berth";
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="TypesenseBuilder" /> class.
+	/// </summary>
+	/// <param name="image">
+	/// The full Docker image name, including the image repository and tag
+	/// (e.g., <c>typesense/typesense:28.0@sha256:6955c02616216b3464880b5324e4ca4f0a43ac228d1494ba33e8b79cc6d79ad3</c>).
+	/// </param>
+	/// <remarks>
+	/// Docker image tags available at <see href="https://hub.docker.com/r/typesense/typesense/tags" />.
+	/// <include file="TypesenseBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
+	/// </remarks>
+	public TypesenseBuilder(string image)
+		: this(new DockerImage(image))
+	{
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="TypesenseBuilder" /> class.
+	/// </summary>
+	/// <param name="image">
+	/// An <see cref="IImage" /> instance that specifies the Docker image to be used
+	/// for the container builder configuration.
+	/// </param>
+	/// <remarks>
+	/// Docker image tags available at <see href="https://hub.docker.com/r/typesense/typesense/tags" />.
+	/// <include file="TypesenseBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
+	/// </remarks>
+	public TypesenseBuilder(IImage image)
+		: this(new TypesenseConfiguration())
+	{
+		DockerResourceConfiguration = Init().WithImage(image).DockerResourceConfiguration;
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="TypesenseBuilder" /> class.
+	/// </summary>
+	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
+	private TypesenseBuilder(TypesenseConfiguration resourceConfiguration)
+	{
+		DockerResourceConfiguration = resourceConfiguration;
+	}
+
+	/// <inheritdoc />
+	protected override TypesenseConfiguration DockerResourceConfiguration { get; }
+
+	/// <summary>
+	/// Sets the data directory.
+	/// </summary>
+	/// <remarks>
+	/// <include file="TypesenseBuilder.Generated.xml" path="doc/member[@name='WithDataDirectory(System.String)']/*" />
+	/// </remarks>
+	/// <param name="dataDirectoryPath">The data directory path.</param>
+	/// <returns>A configured instance of <see cref="TypesenseBuilder" />.</returns>
+	public TypesenseBuilder WithDataDirectory(string dataDirectoryPath) => WithEnvironment("TYPESENSE_DATA_DIR", dataDirectoryPath);
+
+	/// <summary>
+	/// Sets the API key.
+	/// </summary>
+	/// <remarks>
+	/// <include file="TypesenseBuilder.Generated.xml" path="doc/member[@name='WithApiKey(System.String)']/*" />
+	/// </remarks>
+	/// <param name="apiKey">The API key.</param>
+	/// <returns>A configured instance of <see cref="TypesenseBuilder" />.</returns>
+	public TypesenseBuilder WithApiKey(string apiKey) => WithEnvironment("TYPESENSE_API_KEY", apiKey);
+
+	/// <inheritdoc />
+	public override TypesenseContainer Build()
+	{
+		Validate();
+		return new TypesenseContainer(DockerResourceConfiguration);
+	}
+
+	/// <inheritdoc />
+	protected override TypesenseBuilder Init() => base.Init()
+			.WithPortBinding(TYPESENSE_PORT, true)
+			.WithDataDirectory(DEFAULT_DATA_DIRECTORY)
+			.WithApiKey(DEFAULT_API_KEY)
+			.WithConnectionStringProvider(() => new TypesenseConnectionStringProvider())
+			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
+				request.ForPath("/health").ForPort(TYPESENSE_PORT).ForResponseMessageMatching(IsNodeReadyAsync)));
+
+	/// <inheritdoc />
+	protected override void Validate()
+	{
+		base.Validate();
+
+		_ = Guard.Argument(DockerResourceConfiguration.Environments["TYPESENSE_DATA_DIR"], "DataDirectory")
+			.NotNull()
+			.NotEmpty();
+
+		_ = Guard.Argument(DockerResourceConfiguration.Environments["TYPESENSE_API_KEY"], "ApiKey")
+			.NotNull()
+			.NotEmpty();
+	}
+
+	/// <inheritdoc />
+	protected override TypesenseBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new TypesenseConfiguration(resourceConfiguration));
+
+	/// <inheritdoc />
+	protected override TypesenseBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new TypesenseConfiguration(resourceConfiguration));
+
+	/// <inheritdoc />
+	protected override TypesenseBuilder Merge(TypesenseConfiguration oldValue, TypesenseConfiguration newValue) => new(new TypesenseConfiguration(oldValue, newValue));
+
+	private static async Task<bool> IsNodeReadyAsync(HttpResponseMessage response)
+	{
+		string content = await response.Content.ReadAsStringAsync()
+			.ConfigureAwait(false);
+
+		return "{\"ok\":true}".Equals(content, StringComparison.OrdinalIgnoreCase);
+	}
+}

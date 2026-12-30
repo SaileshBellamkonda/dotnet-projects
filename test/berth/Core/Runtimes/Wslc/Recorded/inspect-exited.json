@@ -1,0 +1,29 @@
+[
+  {
+    "Id": "6357acf30c1cbe474eb41829361b0d4977ffef517035f3bad4dd0a3cd711259f",
+    "Name": "/k1",
+    "Created": "2026-12-25T17:15:39.7052765Z",
+    "Config": {
+      "Image": "mirror.gcr.io/library/alpine:3.22",
+      "Labels": {}
+    },
+    "Ports": {},
+    "State": {
+      "Status": "exited",
+      "ExitCode": 7,
+      "StartedAt": "2026-12-25T17:15:40.1200369Z",
+      "FinishedAt": "2026-12-25T17:15:53.1337505Z",
+      "Health": null
+    },
+    "NetworkSettings": {
+      "Networks": {
+        "bridge": {
+          "Aliases": [],
+          "Gateway": "",
+          "IPAddress": "",
+          "MacAddress": ""
+        }
+      }
+    }
+  }
+]

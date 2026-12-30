@@ -1,0 +1,120 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Clients;
+
+/// <summary>
+/// The base class of the operations on a container runtime.
+/// </summary>
+internal class RuntimeClient
+{
+	private static readonly HashSet<int> _processedHashCodes = [];
+
+	private static readonly SemaphoreSlim _runtimeInitialized = new(1, 1);
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="RuntimeClient" /> class.
+	/// </summary>
+	/// <param name="runtime">The container runtime.</param>
+	/// <param name="logger">The logger.</param>
+	protected RuntimeClient(IContainerRuntime runtime, ILogger logger)
+	{
+		Runtime = runtime;
+		Logger = logger;
+	}
+
+	/// <summary>
+	/// Gets the container runtime.
+	/// </summary>
+	protected IContainerRuntime Runtime { get; }
+
+	/// <summary>
+	/// Gets the logger.
+	/// </summary>
+	protected ILogger Logger { get; }
+
+	/// <summary>
+	/// Logs the container runtime information.
+	/// </summary>
+	/// <remarks>
+	/// The method logs the information once per runtime and logger.
+	/// </remarks>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the information has been logged.</returns>
+	[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The information is only logged; failing to read it must not stop the caller.")]
+	public async Task LogContainerRuntimeInfoAsync(CancellationToken ct = default)
+	{
+		int hashCode = HashCode.Combine(Runtime, Logger);
+
+		await _runtimeInitialized.WaitAsync(ct)
+			.ConfigureAwait(false);
+
+		try
+		{
+			if (_processedHashCodes.Contains(hashCode))
+			{
+				return;
+			}
+
+			StringBuilder runtimeInfo = new();
+
+			string[] byteUnits = ["KB", "MB", "GB"];
+
+			SystemInfoResponse dockerInfo = await Runtime.System.GetInfoAsync(ct)
+				.ConfigureAwait(false);
+
+			VersionResponse dockerVersion = await Runtime.System.GetVersionAsync(ct)
+				.ConfigureAwait(false);
+
+			runtimeInfo.AppendLine("Connected to Docker:");
+
+			runtimeInfo.Append("  Host: ");
+			runtimeInfo.AppendLine(Runtime.EngineEndpoint is { } engine ? WithoutUserInfo(engine) : Runtime.Name);
+
+			runtimeInfo.Append("  Server Version: ");
+			runtimeInfo.AppendLine(dockerInfo.ServerVersion);
+
+			runtimeInfo.Append("  Kernel Version: ");
+			runtimeInfo.AppendLine(dockerInfo.KernelVersion);
+
+			runtimeInfo.Append("  API Version: ");
+			runtimeInfo.AppendLine(dockerVersion.APIVersion);
+
+			runtimeInfo.Append("  Operating System: ");
+			runtimeInfo.AppendLine(dockerInfo.OperatingSystem);
+
+			runtimeInfo.Append("  Total Memory: ");
+			if (dockerInfo.MemTotal is { } memory)
+			{
+				runtimeInfo.AppendFormat(CultureInfo.InvariantCulture, "{0:F} {1}", memory / Math.Pow(1024, byteUnits.Length), byteUnits[^1]);
+			}
+			else
+			{
+				runtimeInfo.Append("unknown");
+			}
+
+			IList<string>? labels = dockerInfo.Labels;
+			if (labels?.Count > 0)
+			{
+				runtimeInfo.AppendLine();
+				runtimeInfo.AppendLine("  Labels: ");
+				runtimeInfo.AppendJoin(Environment.NewLine, labels.Select(label => "    " + label));
+			}
+
+			Logger.DockerRuntimeInfo(runtimeInfo.ToString());
+		}
+		catch (Exception e)
+		{
+			Logger.DockerRuntimeInfoFailed(e);
+		}
+		finally
+		{
+			_processedHashCodes.Add(hashCode);
+			_runtimeInitialized.Release();
+		}
+	}
+
+	// The user and password of an engine address do not belong into a log.
+	private static string WithoutUserInfo(Uri engine)
+		=> engine.UserInfo.Length == 0 ? engine.ToString() : new UriBuilder(engine) { UserName = string.Empty, Password = string.Empty }.Uri.ToString();
+}

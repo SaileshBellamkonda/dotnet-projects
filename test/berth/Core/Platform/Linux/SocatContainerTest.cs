@@ -1,0 +1,76 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Platform.Linux;
+
+[SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
+public sealed class SocatContainerTest : IAsyncLifetime
+{
+	private const string HELLO_WORLD_ALIAS = "hello-world-container";
+
+	private readonly INetwork _network;
+
+	private readonly IContainer _helloWorldContainer;
+
+	private readonly IContainer _socatContainer;
+
+	public SocatContainerTest()
+	{
+		RuntimeSkips.IfNoNetworkAliases();
+
+		_network = new NetworkBuilder()
+			.Build();
+
+		_helloWorldContainer = new ContainerBuilder(CommonImages.HelloWorld)
+			.WithNetwork(_network)
+			.WithNetworkAliases(HELLO_WORLD_ALIAS)
+			.Build();
+
+		_socatContainer = new SocatBuilder(CommonImages.Socat)
+			.WithNetwork(_network)
+			.WithTarget(8080, HELLO_WORLD_ALIAS)
+			.WithTarget(8081, HELLO_WORLD_ALIAS, 8080)
+			.Build();
+	}
+
+	public async ValueTask InitializeAsync()
+	{
+		await _helloWorldContainer.StartAsync()
+			.ConfigureAwait(false);
+
+		await _socatContainer.StartAsync()
+			.ConfigureAwait(false);
+	}
+
+	public async ValueTask DisposeAsync()
+	{
+		await _socatContainer.DisposeAsync()
+			.ConfigureAwait(false);
+
+		await _helloWorldContainer.DisposeAsync()
+			.ConfigureAwait(false);
+
+		await _network.DisposeAsync()
+			.ConfigureAwait(false);
+	}
+
+	[Theory]
+	[InlineData(8080)]
+	[InlineData(8081)]
+	public async Task RequestTargetContainer(int containerPort)
+	{
+		// Given
+		using HttpClient httpClient = new();
+		httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, _socatContainer.Hostname, _socatContainer.GetMappedPublicPort(containerPort)).Uri;
+
+		// When
+		using HttpResponseMessage httpResponse = await httpClient.GetAsync(new Uri("/ping", UriKind.Relative), TestContext.Current.CancellationToken)
+			.ConfigureAwait(true);
+
+		string response = await httpResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
+			.ConfigureAwait(true);
+
+		// Then
+		Assert.Equal("PONG", response);
+	}
+}

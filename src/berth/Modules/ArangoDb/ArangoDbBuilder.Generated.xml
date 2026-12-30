@@ -1,0 +1,25 @@
+<!-- Copyright (c) 2019 - 2026 Andre Hofmeister and other authors. MIT License. Copied from Testcontainers for .NET 4.17.0 and changed. -->
+<doc>
+	<member name="ctor">
+		<para>The builder applies the following default configuration:</para>
+		<list type="bullet">
+			<item>
+				<description>Port: <c>8529</c> (see <see cref="F:GoldBull.Berth.Modules.ArangoDb.ArangoDbBuilder.ARANGO_DB_PORT" />)</description>
+			</item>
+			<item>
+				<description>Environment variable: <c>ARANGO_ROOT_PASSWORD=root</c> (see <see cref="M:GoldBull.Berth.Modules.ArangoDb.ArangoDbBuilder.WithPassword(System.String)" />)</description>
+			</item>
+			<item>
+				<description>Wait strategy: Waits until a message matching <c>Have fun!</c> is logged.</description>
+			</item>
+		</list>
+	</member>
+	<member name="WithPassword(System.String)">
+		<para>The method applies the following configuration:</para>
+		<list type="bullet">
+			<item>
+				<description>Environment variable: <c>ARANGO_ROOT_PASSWORD=</c><paramref name="password" /></description>
+			</item>
+		</list>
+	</member>
+</doc>

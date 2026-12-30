@@ -1,0 +1,42 @@
+[
+  {
+    "Id": "b9d0ed87cb056a6d8400fe6d77d1f2403a4ac509807f62c443ce5dcb2be77978",
+    "Name": "/publish-all",
+    "Created": "2026-12-25T17:16:20.9309818Z",
+    "Config": {
+      "Image": "mirror.gcr.io/library/nginx:alpine",
+      "Labels": {
+        "maintainer": "NGINX Docker Maintainers <docker-maint@nginx.com>"
+      }
+    },
+    "Ports": {
+      "80/tcp": [
+        {
+          "HostIp": "127.0.0.1",
+          "HostPort": "62246"
+        },
+        {
+          "HostIp": "::1",
+          "HostPort": "62247"
+        }
+      ]
+    },
+    "State": {
+      "Status": "running",
+      "ExitCode": 0,
+      "StartedAt": "2026-12-25T17:16:21.3932652Z",
+      "FinishedAt": "0001-01-01T00:00:00Z",
+      "Health": null
+    },
+    "NetworkSettings": {
+      "Networks": {
+        "bridge": {
+          "Aliases": [],
+          "Gateway": "172.17.0.1",
+          "IPAddress": "172.17.0.2",
+          "MacAddress": "02:42:ac:11:00:02"
+        }
+      }
+    }
+  }
+]

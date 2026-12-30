@@ -38,6 +38,42 @@ public class CiJobTests
 
 	private const string OTHER_PLATFORMS_MESSAGE = "build-other-os: step 'Sample' is not a test step this job may hold";
 
+	// Three workflows of the shape the gate rule expects: the publishing one, the one of the branches and the called one.
+	private static readonly string _publishSample = string.Join(
+		'\n',
+		"jobs:",
+		"  test-berth:",
+		"    needs: build",
+		"  berth-runtimes:",
+		"    needs: validate-format",
+		"    uses: ./.github/workflows/berth-runtimes.yml",
+		"  pack:",
+		"    needs:",
+		"      - test-berth",
+		"      - berth-runtimes",
+		"    runs-on: ubuntu-24.04");
+
+	private static readonly string _branchSample = string.Join(
+		'\n',
+		"jobs:",
+		"  docker:",
+		"    runs-on: ubuntu-24.04",
+		"  runtimes:",
+		"    uses: ./.github/workflows/berth-runtimes.yml");
+
+	private static readonly string _runtimesSample = string.Join(
+		'\n',
+		"on:",
+		"  workflow_call:",
+		"jobs:",
+		"  wslc:",
+		"    runs-on: windows-2025",
+		"    steps:",
+		"      - name: Test",
+		"        if: always()",
+		"  wsl:",
+		"    runs-on: windows-2025");
+
 	/// <summary>
 	/// Verifies that every test step of the real workflow sits in the job of its product and that every test project of the Linux
 	/// solution filter has a step.
@@ -55,6 +91,52 @@ public class CiJobTests
 		// Assert
 		Assert.True(testProjects.Count > 50, $"The filter has only {testProjects.Count} test projects.");
 		Assert.True(violations.Count == 0, ViolationMessage.Describe("test projects outside the job of their product", violations));
+	}
+
+	/// <summary>Verifies that every value of the matrix that the real workflow compares with names a leg of the job.</summary>
+	[Fact]
+	public void MatrixComparisons_OfTheRealWorkflow_NameALegOfTheirJob()
+	{
+		// Arrange
+		string workflow = ReadWorkflow();
+
+		// Act
+		List<string> violations = CiJobRules.FindUnknownLegViolations(workflow);
+
+		// Assert
+		Assert.Contains("matrix.leg == 'databases'", workflow, StringComparison.Ordinal);
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("comparisons with a leg that no matrix has", violations));
+	}
+
+	/// <summary>Verifies that a misspelled leg is reported, and a leg of the matrix is not.</summary>
+	[Fact]
+	public void Rules_ReportAComparisonWithALegThatTheMatrixLacks()
+	{
+		// Arrange
+		string workflow = string.Join(
+			'\n',
+			"jobs:",
+			"  test-sample:",
+			"    strategy:",
+			"      matrix:",
+			"        include:",
+			"          - leg: core",
+			"          - leg: databases",
+			"          - { leg: search, timeout: 30 }",
+			"    steps:",
+			"      - name: Known",
+			"        if: ${{ matrix.leg == 'core' }}",
+			"      - name: Known in braces",
+			"        if: ${{ matrix.leg == 'search' }}",
+			"      - name: Unknown",
+			"        if: ${{ !cancelled() && matrix.leg == 'database' }}");
+
+		// Act
+		List<string> violations = CiJobRules.FindUnknownLegViolations(workflow);
+
+		// Assert
+		string violation = Assert.Single(violations);
+		Assert.StartsWith("test-sample: compares matrix.leg with 'database'", violation, StringComparison.Ordinal);
 	}
 
 	/// <summary>Verifies that the real workflow runs the test projects that only the Windows CI solution filter holds.</summary>
@@ -128,6 +210,23 @@ public class CiJobTests
 		// Assert
 		string violation = Assert.Single(violations);
 		Assert.Equal($"{missing}: no step runs it; it belongs to test-servicenow.", violation);
+	}
+
+	/// <summary>Verifies that a project that CI may not run passes without a step and is reported with one.</summary>
+	[Fact]
+	public void Rules_ReportAStepThatRunsAProjectCiMayNotRun()
+	{
+		// Arrange
+		const string run = "test/berth/Core/Berth.Tests.csproj";
+		const string neverRun = "test/berth/Modules/MongoDbAtlasLocal/Berth.Modules.MongoDbAtlasLocal.Tests.csproj";
+
+		// Act
+		List<string> without = CiJobRules.FindViolations(Workflow("test-berth", run), [run, neverRun]);
+		List<string> with = CiJobRules.FindViolations(Workflow("test-berth", neverRun), [neverRun]);
+
+		// Assert
+		Assert.Empty(without);
+		Assert.Equal($"{neverRun}: a step runs it, and CI may not.", Assert.Single(with));
 	}
 
 	/// <summary>Verifies that the job of the other platforms may hold the two Windows test steps.</summary>
@@ -305,6 +404,152 @@ public class CiJobTests
 		Assert.Contains($"\"{RESTCONF_TESTS}\"", text, StringComparison.Ordinal);
 	}
 
+	/// <summary>
+	/// Verifies that every test project of a Berth module is in a leg of the wslc module job and in one of the wsl module job, unless CI may
+	/// not run it.
+	/// </summary>
+	[Fact]
+	public void ModuleLegs_OfTheRealBerthWorkflow_HoldEveryModuleThatCiMayRun()
+	{
+		// Arrange
+		string workflow = ReadWorkflow(CiJobRules.BERTH_RUNTIMES_WORKFLOW);
+		List<string> testProjects = ReadTestProjects(LINUX_FILTER_PATH);
+
+		// Act
+		List<string> violations = CiJobRules.FindModuleLegViolations(workflow, testProjects);
+
+		// Assert
+		int modules = testProjects.Count(static project => project.StartsWith("test/berth/Modules/", StringComparison.Ordinal));
+		Assert.True(modules > 50, $"The filter has only {modules} test projects of Berth modules.");
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("modules of Berth that the legs of a runtime lack or may not hold", violations));
+	}
+
+	/// <summary>
+	/// Verifies that a module that the legs of a job lack is reported, and so is one that they run although CI may not. A leg lists its
+	/// projects on one line or in a folded block.
+	/// </summary>
+	[Fact]
+	public void Rules_ReportAModuleThatTheLegsOfAJobLackOrMayNotHold()
+	{
+		// Arrange
+		const string folded = "test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj";
+		const string single = "test/berth/Modules/MySql/Berth.Modules.MySql.Tests.csproj";
+		const string missing = "test/berth/Modules/Nats/Berth.Modules.Nats.Tests.csproj";
+		const string neverRun = "test/berth/Modules/Seq/Berth.Modules.Seq.Tests.csproj";
+		const string library = "test/berth/Core/Berth.Tests.csproj";
+		string workflow = string.Join(
+			'\n',
+			"jobs:",
+			"  wslc-modules:",
+			"    strategy:",
+			"      matrix:",
+			"        include:",
+			"          - leg: one",
+			"            projects: >-",
+			$"              {library}",
+			$"              {folded}",
+			"          - leg: two",
+			$"            projects: {single}",
+			"    steps:",
+			"      - name: Test",
+			"  wsl-modules:",
+			"    strategy:",
+			"      matrix:",
+			"        include:",
+			"          - leg: one",
+			"            projects: >-",
+			$"              {folded}",
+			$"              {neverRun}",
+			"    steps:",
+			"      - name: Test");
+
+		// Act
+		List<string> violations = CiJobRules.FindModuleLegViolations(workflow, [library, folded, single, missing, neverRun]);
+
+		// Assert
+		Assert.Equal(
+			[
+				$"wslc-modules: no leg runs {missing}.",
+				$"wsl-modules: a leg runs {neverRun}, which CI may not run.",
+				$"wsl-modules: no leg runs {single}.",
+				$"wsl-modules: no leg runs {missing}.",
+			],
+			violations);
+	}
+
+	/// <summary>
+	/// Verifies that every job of Berth gates the packages: pack needs the call of the workflow of the runtimes and the job that runs what
+	/// the docker job runs, and no other workflow holds a job of Berth.
+	/// </summary>
+	[Fact]
+	public void BerthJobs_OfTheRealWorkflows_GatePack()
+	{
+		// Arrange
+		string publish = ReadWorkflow();
+		string branch = ReadWorkflow(CiJobRules.BERTH_WORKFLOW);
+		string runtimes = ReadWorkflow(CiJobRules.BERTH_RUNTIMES_WORKFLOW);
+		string folder = Path.Combine(ProjectReferenceGraph.Instance.RepositoryRoot, ".github", "workflows");
+
+		// Act
+		List<string> violations = CiJobRules.FindBerthGateViolations(publish, branch, runtimes);
+		List<string> berthWorkflows = [.. Directory.EnumerateFiles(folder, "berth*").Select(static file => Path.GetFileName(file)).Order(StringComparer.Ordinal)];
+
+		// Assert
+		Assert.Equal(["berth-runtimes.yml", "berth.yml"], berthWorkflows);
+		int jobs = CiTimeoutRules.ReadJobs(runtimes).Count;
+		Assert.True(jobs >= 8, $"The workflow of the runtimes has only {jobs} jobs.");
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("jobs of Berth that do not gate pack", violations));
+	}
+
+	/// <summary>Verifies that jobs that pack needs pass, with the needs of pack written as a block or in one line.</summary>
+	[Fact]
+	public void Rules_AcceptBerthJobsThatPackNeeds()
+	{
+		// Arrange
+		string inline = _publishSample.Replace("    needs:\n      - test-berth\n      - berth-runtimes", "    needs: [test-berth, berth-runtimes]", StringComparison.Ordinal);
+
+		// Act
+		List<string> block = CiJobRules.FindBerthGateViolations(_publishSample, _branchSample, _runtimesSample);
+		List<string> line = CiJobRules.FindBerthGateViolations(inline, _branchSample, _runtimesSample);
+
+		// Assert
+		Assert.NotEqual(_publishSample, inline);
+		Assert.Empty(block);
+		Assert.Empty(line);
+	}
+
+	/// <summary>Verifies that each way in which a job of Berth stops gating the packages is reported.</summary>
+	/// <param name="sample">The sample that is changed: <c>publish</c>, <c>branch</c> or <c>runtimes</c>.</param>
+	/// <param name="old">The text of the sample that is replaced.</param>
+	/// <param name="replacement">What replaces it.</param>
+	/// <param name="expected">The start of the one message.</param>
+	[Theory]
+	[InlineData("publish", "      - berth-runtimes\n", "", "pack: does not need berth-runtimes")]
+	[InlineData("publish", "      - test-berth\n", "", "pack: does not need test-berth")]
+	[InlineData("publish", "    uses: ./.github/workflows/berth-runtimes.yml", "    runs-on: ubuntu-24.04", ".github/workflows/build-and-publish.yml: no job calls")]
+	[InlineData("publish", "  pack:", "  publish:", "pack: the job is missing")]
+	[InlineData("publish", "  pack:", "  pack:\n    if: ${{ !cancelled() }}", "pack: has an if:")]
+	[InlineData("publish", "    needs: validate-format", "    needs: validate-format\n    if: github.event_name != 'release'", "berth-runtimes: has an if:")]
+	[InlineData("publish", "    needs: build", "    needs: build\n    if: false", "test-berth: has an if:")]
+	[InlineData("runtimes", "  wsl:", "  wsl:\n    if: github.event_name != 'release'", ".github/workflows/berth-runtimes.yml: the job wsl has an if:")]
+	[InlineData("runtimes", "        if: always()", "        continue-on-error: true", ".github/workflows/berth-runtimes.yml: continue-on-error")]
+	[InlineData("branch", "  docker:", "  extra:\n    runs-on: ubuntu-24.04\n  docker:", ".github/workflows/berth.yml: the job extra does not gate pack")]
+	public void Rules_ReportABerthJobThatDoesNotGatePack(string sample, string old, string replacement, string expected)
+	{
+		// Arrange
+		string Change(string name, string text) => name == sample ? text.Replace(old, replacement, StringComparison.Ordinal) : text;
+		string publish = Change("publish", _publishSample);
+		string branch = Change("branch", _branchSample);
+		string runtimes = Change("runtimes", _runtimesSample);
+
+		// Act
+		List<string> violations = CiJobRules.FindBerthGateViolations(publish, branch, runtimes);
+
+		// Assert
+		Assert.NotEqual(_publishSample + _branchSample + _runtimesSample, publish + branch + runtimes);
+		Assert.StartsWith(expected, Assert.Single(violations), StringComparison.Ordinal);
+	}
+
 	/// <summary>Verifies that the tests of the NETCONF package are in both CI solution filters and run in the job of the nettiller product.</summary>
 	[Fact]
 	public void TestJobs_OfTheRealWorkflow_RunTheNetConfTestsInTheNetTillerJob()
@@ -358,7 +603,9 @@ public class CiJobTests
 		Assert.Contains($"\"{NETCONF_TESTS}\"", text, StringComparison.Ordinal);
 	}
 
-	private static string ReadWorkflow() => RepositoryFiles.ReadText(ProjectReferenceGraph.Instance.RepositoryRoot, CiTimeoutRules.WORKFLOW) ?? string.Empty;
+	private static string ReadWorkflow() => ReadWorkflow(CiTimeoutRules.WORKFLOW);
+
+	private static string ReadWorkflow(string path) => RepositoryFiles.ReadText(ProjectReferenceGraph.Instance.RepositoryRoot, path) ?? string.Empty;
 
 	private static List<string> ReadTestProjects(string filterPath)
 	{

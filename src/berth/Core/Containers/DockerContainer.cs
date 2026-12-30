@@ -1,0 +1,1015 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Containers;
+
+/// <inheritdoc cref="IContainer" />
+[PublicAPI]
+public class DockerContainer : Resource, IContainer
+{
+	private const ContainerStates CONTAINER_HAS_BEEN_CREATED_STATES = ContainerStates.Created | ContainerStates.Running | ContainerStates.Paused | ContainerStates.Exited;
+
+	private const ContainerHealthStatus CONTAINER_HAS_HEALTH_CHECK = ContainerHealthStatus.Starting | ContainerHealthStatus.Healthy | ContainerHealthStatus.Unhealthy;
+
+	private readonly IContainerRuntime _configuredRuntime;
+
+	// Those of the engine of the container, which routing may change when it is created.
+	private BerthClient _client;
+
+	private IContainerRuntime _runtime;
+
+	private readonly IContainerConfiguration _configuration;
+
+	// An inspected container has its ID, name, state and network settings. The ! operators on
+	// them rely on that, after the existence check of the member or of its caller.
+	private ContainerInspectResponse _container = new();
+
+	private IConnectionStringProvider? _connectionStringProvider;
+
+	private IAsyncDisposable? _attachedStream;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="DockerContainer" /> class.
+	/// </summary>
+	/// <param name="configuration">The container configuration.</param>
+	public DockerContainer(IContainerConfiguration configuration)
+	{
+		ArgumentNullException.ThrowIfNull(configuration);
+
+		_configuredRuntime = RuntimeProvider.Get(configuration.Runtime);
+		_runtime = _configuredRuntime;
+		_client = new BerthClient(_runtime, configuration.Logger);
+		_configuration = configuration;
+	}
+
+	/// <inheritdoc />
+	public event EventHandler? Creating;
+
+	/// <inheritdoc />
+	public event EventHandler? Starting;
+
+	/// <inheritdoc />
+	public event EventHandler? Stopping;
+
+	/// <inheritdoc />
+	public event EventHandler? Pausing;
+
+	/// <inheritdoc />
+	public event EventHandler? Unpausing;
+
+	/// <inheritdoc />
+	public event EventHandler? Created;
+
+	/// <inheritdoc />
+	public event EventHandler? Started;
+
+	/// <inheritdoc />
+	public event EventHandler? Stopped;
+
+	/// <inheritdoc />
+	public event EventHandler? Paused;
+
+	/// <inheritdoc />
+	public event EventHandler? Unpaused;
+
+	/// <inheritdoc />
+	public DateTime CreatedTime { get; private set; }
+
+	/// <inheritdoc />
+	public DateTime StartedTime { get; private set; }
+
+	/// <inheritdoc />
+	public DateTime StoppedTime { get; private set; }
+
+	/// <inheritdoc />
+	public DateTime PausedTime { get; private set; }
+
+	/// <inheritdoc />
+	public DateTime UnpausedTime { get; private set; }
+
+	/// <inheritdoc />
+	public ILogger Logger => _configuration.Logger;
+
+	/// <inheritdoc />
+	public string Id
+	{
+		get
+		{
+			ThrowIfResourceNotFound();
+			return _container.ID!;
+		}
+	}
+
+	/// <inheritdoc />
+	public string Name
+	{
+		get
+		{
+			ThrowIfResourceNotFound();
+			return _container.Name!;
+		}
+	}
+
+	/// <inheritdoc />
+	public string IpAddress
+	{
+		get
+		{
+			ThrowIfResourceNotFound();
+			return _container.NetworkSettings!.Networks!.First().Value.IPAddress!;
+		}
+	}
+
+	/// <inheritdoc />
+	public string MacAddress
+	{
+		get
+		{
+			ThrowIfResourceNotFound();
+			return _container.NetworkSettings!.Networks!.First().Value.MacAddress!;
+		}
+	}
+
+	/// <inheritdoc />
+	public string Hostname
+	{
+		get
+		{
+			if (!string.IsNullOrEmpty(BerthSettings.DockerHostOverride))
+			{
+				return BerthSettings.DockerHostOverride;
+			}
+
+			return GetEngineHostname(_runtime, Exists() ? _container : null);
+		}
+	}
+
+	/// <summary>
+	/// Gets the host name under which the published ports of a container are reached, without the configured override.
+	/// </summary>
+	/// <param name="runtime">The runtime that runs the container.</param>
+	/// <param name="container">The container, or <see langword="null" /> when it does not exist.</param>
+	/// <returns>The host of an engine that is reached over the network, otherwise what the runtime reports.</returns>
+	internal static string GetEngineHostname(IContainerRuntime runtime, [CanBeNull] ContainerInspectResponse? container)
+	{
+		Uri? engine = runtime.EngineEndpoint;
+
+		return engine?.Scheme is "http" or "https" or "tcp" ? engine.Host : runtime.GetPublishedPortHost(container);
+	}
+
+	/// <inheritdoc />
+	public IImage Image => _configuration.Image;
+
+	/// <inheritdoc />
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A status the engine does not report, or that no value matches, reads as undefined.")]
+	public ContainerStates State
+	{
+		get
+		{
+			if (_container.State == null)
+			{
+				return ContainerStates.Undefined;
+			}
+
+			try
+			{
+				return Enum.Parse<ContainerStates>(_container.State.Status!, true);
+			}
+			catch (Exception)
+			{
+				return ContainerStates.Undefined;
+			}
+		}
+	}
+
+	/// <inheritdoc />
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A status the engine does not report, or that no value matches, reads as undefined.")]
+	public ContainerHealthStatus Health
+	{
+		get
+		{
+			if (_container.State == null)
+			{
+				return ContainerHealthStatus.Undefined;
+			}
+
+			if (_container.State.Health == null)
+			{
+				return ContainerHealthStatus.None;
+			}
+
+			try
+			{
+				return Enum.Parse<ContainerHealthStatus>(_container.State.Health.Status!, true);
+			}
+			catch (Exception)
+			{
+				return ContainerHealthStatus.Undefined;
+			}
+		}
+	}
+
+	/// <inheritdoc />
+	public long HealthCheckFailingStreak => CONTAINER_HAS_HEALTH_CHECK.HasFlag(Health) ? _container.State!.Health!.FailingStreak : 0;
+
+	/// <inheritdoc />
+	public virtual ushort GetMappedPublicPort()
+	{
+		using IEnumerator<ushort> enumerator = GetMappedPublicPorts().Values.GetEnumerator();
+		return enumerator.MoveNext() ? enumerator.Current : throw new InvalidOperationException("No mapped port found.");
+	}
+
+	/// <inheritdoc />
+	public virtual ushort GetMappedPublicPort(int containerPort) => GetMappedPublicPort(Convert.ToString(containerPort, CultureInfo.InvariantCulture));
+
+	/// <inheritdoc />
+	public virtual ushort GetMappedPublicPort(string containerPort)
+	{
+		ArgumentNullException.ThrowIfNull(containerPort);
+
+		ThrowIfResourceNotFound();
+
+		string qualifiedContainerPort = ContainerConfigurationConverter.GetQualifiedPort(containerPort);
+
+		if (_container.NetworkSettings!.Ports!.TryGetValue(qualifiedContainerPort, out IList<PortBinding>? portBindings) && portBindings?.Count > 0 && ushort.TryParse(portBindings[0].HostPort, out ushort hostPort))
+		{
+			return hostPort;
+		}
+		else
+		{
+			throw new InvalidOperationException($"Exposed port {qualifiedContainerPort} is not mapped.");
+		}
+	}
+
+	/// <inheritdoc />
+	public virtual IReadOnlyDictionary<ushort, ushort> GetMappedPublicPorts()
+	{
+		ThrowIfResourceNotFound();
+
+		return _container.NetworkSettings!.Ports!
+			.Where(
+				kvp => kvp.Key.Contains('/', StringComparison.Ordinal) && kvp.Value?.Count > 0)
+			.OrderBy(
+				kvp =>
+					// A port can be mapped for more than one protocol (e.g. 53/tcp and
+					// 53/udp). Like GetMappedPublicPort(int), prefer the TCP port binding.
+					kvp.Key.EndsWith("/tcp", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+			.GroupBy(
+				kvp =>
+				{
+					string containerPort = kvp.Key[..kvp.Key.IndexOf('/', StringComparison.Ordinal)];
+					return ushort.Parse(containerPort, CultureInfo.CurrentCulture);
+				},
+				kvp =>
+				{
+					string? hostPort = kvp.Value[0].HostPort;
+					return ushort.Parse(hostPort!, CultureInfo.CurrentCulture);
+				})
+			.ToDictionary(
+				hostPorts => hostPorts.Key,
+				hostPorts => hostPorts.First());
+	}
+
+	/// <inheritdoc />
+	public Task<long> GetExitCodeAsync(CancellationToken ct = default) => _client.GetContainerExitCodeAsync(Id, ct);
+
+	/// <inheritdoc />
+	public Task<(string Stdout, string Stderr)> GetLogsAsync(DateTime since = default, DateTime until = default, bool timestampsEnabled = true, CancellationToken ct = default) => _client.GetContainerLogsAsync(Id, since, until, timestampsEnabled, ct);
+
+	/// <inheritdoc />
+	public virtual async Task StartAsync(CancellationToken ct = default)
+	{
+		using IDisposable disposable = await AcquireLockAsync(ct)
+			.ConfigureAwait(false);
+
+		IEnumerable<IFutureResource> futureResources = Array.Empty<IFutureResource>()
+			.Concat(_configuration.Mounts)
+			.Concat(_configuration.Networks);
+
+		await Task.WhenAll(futureResources.Select(resource => resource.CreateAsync(ct)))
+			.ConfigureAwait(false);
+
+		await Task.WhenAll(_configuration.Containers.Select(resource => resource.StartAsync(ct)))
+			.ConfigureAwait(false);
+
+		await UnsafeCreateAsync(ct)
+			.ConfigureAwait(false);
+
+		await UnsafeStartAsync(ct)
+			.ConfigureAwait(false);
+	}
+
+	/// <inheritdoc />
+	public virtual async Task StopAsync(CancellationToken ct = default)
+	{
+		using IDisposable disposable = await AcquireLockAsync(ct)
+			.ConfigureAwait(false);
+
+		await UnsafeStopAsync(ct)
+			.ConfigureAwait(false);
+	}
+
+	/// <inheritdoc />
+	public async Task PauseAsync(CancellationToken ct = default)
+	{
+		using IDisposable disposable = await AcquireLockAsync(ct)
+			.ConfigureAwait(false);
+
+		await UnsafePauseAsync(ct)
+			.ConfigureAwait(false);
+	}
+
+	/// <inheritdoc />
+	public async Task UnpauseAsync(CancellationToken ct = default)
+	{
+		using IDisposable disposable = await AcquireLockAsync(ct)
+			.ConfigureAwait(false);
+
+		await UnsafeUnpauseAsync(ct)
+			.ConfigureAwait(false);
+	}
+
+	/// <inheritdoc />
+	public async Task ConnectAsync(string network, CancellationToken ct = default)
+	{
+		using IDisposable disposable = await AcquireLockAsync(ct)
+			.ConfigureAwait(false);
+
+		await UnsafeConnectAsync(network, ct)
+			.ConfigureAwait(false);
+	}
+
+	/// <inheritdoc />
+	public async Task ConnectAsync(INetwork network, CancellationToken ct = default)
+	{
+		ArgumentNullException.ThrowIfNull(network);
+
+		using IDisposable disposable = await AcquireLockAsync(ct)
+			.ConfigureAwait(false);
+
+		await UnsafeConnectAsync(network.Name, ct)
+			.ConfigureAwait(false);
+	}
+
+	/// <inheritdoc />
+	public Task CopyAsync(byte[] fileContent, string filePath, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644, CancellationToken ct = default) => _client.CopyAsync(Id, new BinaryResourceMapping(fileContent, filePath, uid, gid, fileMode), ct);
+
+	/// <inheritdoc />
+	public Task CopyAsync(string source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644, CancellationToken ct = default)
+	{
+		FileAttributes fileAttributes = File.GetAttributes(source);
+
+		if ((fileAttributes & FileAttributes.Directory) == FileAttributes.Directory)
+		{
+			return CopyAsync(new DirectoryInfo(source), target, uid, gid, fileMode, ct);
+		}
+		else
+		{
+			return CopyAsync(new FileInfo(source), target, uid, gid, fileMode, ct);
+		}
+	}
+
+	/// <inheritdoc />
+	public Task CopyAsync(FileInfo source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644, CancellationToken ct = default) => _client.CopyAsync(Id, source, target, uid, gid, fileMode, ct);
+
+	/// <inheritdoc />
+	public Task CopyAsync(DirectoryInfo source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FILE_MODE644, CancellationToken ct = default) => _client.CopyAsync(Id, source, target, uid, gid, fileMode, ct);
+
+	/// <inheritdoc />
+	public Task<byte[]> ReadFileAsync(string filePath, CancellationToken ct = default) => _client.ReadFileAsync(Id, filePath, ct);
+
+	/// <inheritdoc />
+	public Task<ExecResult> ExecAsync(IList<string> command, CancellationToken ct = default) => _client.ExecAsync(Id, command, ct);
+
+	/// <inheritdoc />
+	public string GetConnectionString(ConnectionMode connectionMode = ConnectionMode.Host)
+	{
+		if (_connectionStringProvider == null)
+		{
+			throw new ConnectionStringProviderNotConfiguredException();
+		}
+
+		return _connectionStringProvider.GetConnectionString(connectionMode);
+	}
+
+	/// <inheritdoc />
+	public string GetConnectionString(string name, ConnectionMode connectionMode = ConnectionMode.Host)
+	{
+		if (_connectionStringProvider == null)
+		{
+			throw new ConnectionStringProviderNotConfiguredException();
+		}
+
+		return _connectionStringProvider.GetConnectionString(name, connectionMode);
+	}
+
+	/// <inheritdoc cref="IAsyncDisposable.DisposeAsync" />
+	protected override async ValueTask DisposeAsyncCore()
+	{
+		if (Disposed)
+		{
+			return;
+		}
+
+		using (_ = await AcquireLockAsync()
+						.ConfigureAwait(false))
+		{
+			if (Guid.Empty.Equals(_configuration.SessionId))
+			{
+				await UnsafeStopAsync()
+					.ConfigureAwait(false);
+			}
+			else
+			{
+				await UnsafeDeleteAsync()
+					.ConfigureAwait(false);
+			}
+
+			// A derived type may neither stop nor delete the container because
+			// another component owns its lifecycle. Detach
+			// from its stdout and stderr either way. This instance opened the
+			// connection and closes it.
+			await DisposeAttachedStreamAsync()
+				.ConfigureAwait(false);
+		}
+
+		await base.DisposeAsyncCore()
+			.ConfigureAwait(false);
+	}
+
+	/// <inheritdoc />
+	/// <remarks>
+	/// Only the public members <see cref="StartAsync" /> and <see cref="StopAsync" /> are thread-safe for now.
+	/// </remarks>
+	protected override async Task UnsafeCreateAsync(CancellationToken ct = default)
+	{
+		ThrowIfLockNotAcquired();
+
+		if (Exists())
+		{
+			return;
+		}
+
+		await _client.System.LogContainerRuntimeInfoAsync(ct)
+			.ConfigureAwait(false);
+
+		await RouteAsync(ct)
+			.ConfigureAwait(false);
+
+		Creating?.Invoke(this, EventArgs.Empty);
+
+		string id;
+
+		if (_configuration.Reuse == true)
+		{
+			Logger.ReusableExperimentalFeature();
+
+			FilterByReuseHash filters = new(_configuration);
+
+			IEnumerable<ContainerListResponse> reusableContainers = await _client.Container.GetAllAsync(filters, ct)
+				.ConfigureAwait(false);
+
+			ContainerListResponse? reusableContainer = reusableContainers.SingleOrDefault();
+
+			if (reusableContainer != null)
+			{
+				Logger.ReusableResourceFound();
+
+				id = reusableContainer.ID!;
+			}
+			else
+			{
+				Logger.ReusableResourceNotFound();
+
+				id = await UnsafeCreateContainerAsync(ct)
+					.ConfigureAwait(false);
+			}
+		}
+		else
+		{
+			id = await UnsafeCreateContainerAsync(ct)
+				.ConfigureAwait(false);
+		}
+
+		_container = await _client.Container.ByIdAsync(id, ct)
+			.ConfigureAwait(false);
+
+		CreatedTime = _container.Created;
+		Created?.Invoke(this, EventArgs.Empty);
+	}
+
+	/// <summary>
+	/// Gets what besides its settings makes the container need another engine than <c>wslc</c>.
+	/// </summary>
+	/// <value>The reason, or <see langword="null" />.</value>
+	private protected virtual string? RoutingReason => null;
+
+	/// <summary>
+	/// Chooses the engine of a container that is about to be created, and brings there what the container uses.
+	/// </summary>
+	/// <remarks>
+	/// Only a container of the <c>wslc</c> runtime moves. A network that containers of engines with a route between
+	/// them share is made on each.
+	/// </remarks>
+	/// <param name="ct">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task" /> that represents the asynchronous operation.</returns>
+	private protected virtual async Task RouteAsync(CancellationToken ct)
+	{
+		if (_configuredRuntime.Name != WslcRuntime.RUNTIME_NAME)
+		{
+			foreach (DockerNetwork? network in _configuration.Networks.OfType<DockerNetwork>().Where(network => network.IsSharedAcrossEngines(_runtime)))
+			{
+				await network.ClaimAsync(_runtime, ct)
+					.ConfigureAwait(false);
+			}
+
+			return;
+		}
+
+		CreateContainerParameters parameters = DockerContainerOperations.GetCreateParameters(_configuration);
+
+		List<string> reasons = [.. RuntimeRouting.GetReasons(parameters, _configuration.PauseSupport == true)];
+
+		if (RoutingReason is { } reason)
+		{
+			reasons.Add(reason);
+		}
+
+		IContainerRuntime runtime = RuntimeRouting.Route(_configuredRuntime, reasons, RuntimeProvider.GetUnavailableReason, RuntimeProvider.Get, Logger);
+
+		if (!ReferenceEquals(runtime, _runtime))
+		{
+			_runtime = runtime;
+			_client = new BerthClient(runtime, Logger);
+		}
+
+		IEnumerable<IEngineLocalResource> resources = _configuration.Networks.OfType<IEngineLocalResource>()
+			.Concat(_configuration.Mounts.OfType<VolumeMount>().Select(mount => mount.Volume).OfType<IEngineLocalResource>());
+
+		foreach (IEngineLocalResource? resource in resources)
+		{
+			await resource.ClaimAsync(runtime, ct)
+				.ConfigureAwait(false);
+		}
+
+		await RuntimeRouting.MoveImageAsync(_configuration.Image.FullName, runtime, ct)
+			.ConfigureAwait(false);
+	}
+
+	private async Task JoinNetworksAsync(CancellationToken ct)
+	{
+		foreach (DockerNetwork network in _configuration.Networks.OfType<DockerNetwork>())
+		{
+			ServiceMember member = ServiceMember.From(_runtime, _container, _configuration.NetworkAliases);
+
+			await network.JoinAsync(member, ct)
+				.ConfigureAwait(false);
+		}
+	}
+
+	private async Task LeaveNetworksAsync(CancellationToken ct)
+	{
+		foreach (DockerNetwork network in _configuration.Networks.OfType<DockerNetwork>())
+		{
+			await network.LeaveAsync(_container.ID!, ct)
+				.ConfigureAwait(false);
+		}
+	}
+
+	// Joins without names and ports, which the engine knows of a started container only.
+	private async Task ExpectOnNetworksAsync(CancellationToken ct)
+	{
+		foreach (DockerNetwork network in _configuration.Networks.OfType<DockerNetwork>())
+		{
+			await network.JoinAsync(new ServiceMember(_container.ID!, _runtime, [], []), ct)
+				.ConfigureAwait(false);
+		}
+	}
+
+	/// <summary>
+	/// Creates the container and returns its id.
+	/// </summary>
+	/// <remarks>
+	/// Derived classes override this member to attach to an existing container
+	/// instead of creating a new one.
+	/// </remarks>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the container has been created, returning the container id.</returns>
+	protected virtual Task<string> UnsafeCreateContainerAsync(CancellationToken ct = default) => _client.RunAsync(_configuration, ct);
+
+	/// <summary>
+	/// Starts the container.
+	/// </summary>
+	/// <remarks>
+	/// Derived classes override this member when another process manages the
+	/// lifecycle of the container, and only the readiness checks of
+	/// <see cref="UnsafeStartAsync" /> apply.
+	/// </remarks>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the container has been started.</returns>
+	protected virtual async Task UnsafeStartContainerAsync(CancellationToken ct = default) => _attachedStream = await _client.StartAsync(_container.ID!, _configuration.OutputConsumer, ct)
+			.ConfigureAwait(false);
+
+	/// <inheritdoc />
+	/// <remarks>
+	/// Only the public members <see cref="StartAsync" /> and <see cref="StopAsync" /> are thread-safe for now.
+	/// </remarks>
+	protected override async Task UnsafeDeleteAsync(CancellationToken ct = default)
+	{
+		ThrowIfLockNotAcquired();
+
+		if (!Exists())
+		{
+			return;
+		}
+
+		await DisposeAttachedStreamAsync()
+			.ConfigureAwait(false);
+
+		await LeaveNetworksAsync(ct)
+			.ConfigureAwait(false);
+
+		await _client.RemoveAsync(_container.ID!, ct)
+			.ConfigureAwait(false);
+
+		_container = new ContainerInspectResponse();
+
+		CreatedTime = default;
+		StartedTime = default;
+		StoppedTime = default;
+	}
+
+	/// <summary>
+	/// Starts the container.
+	/// </summary>
+	/// <remarks>
+	/// Only the public members <see cref="StartAsync" /> and <see cref="StopAsync" /> are thread-safe for now.
+	/// </remarks>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the container has been started.</returns>
+	protected virtual async Task UnsafeStartAsync(CancellationToken ct = default)
+	{
+		ThrowIfLockNotAcquired();
+
+		await DisposeAttachedStreamAsync()
+			.ConfigureAwait(false);
+
+		WaitStrategy portBindingsMapped = new WaitUntilPortBindingsMapped(this);
+
+		// What runs on other engines of its networks is reachable from the first instruction of the container.
+		await ExpectOnNetworksAsync(ct)
+			.ConfigureAwait(false);
+
+		await UnsafeStartContainerAsync(ct)
+			.ConfigureAwait(false);
+
+		_ = await CheckReadinessAsync([portBindingsMapped], ct)
+			.ConfigureAwait(false);
+
+		// Before the wait strategies, which may need a service of another engine.
+		await JoinNetworksAsync(ct)
+			.ConfigureAwait(false);
+
+		Starting?.Invoke(this, EventArgs.Empty);
+
+		try
+		{
+			await _configuration.StartupCallback(this, _configuration, ct)
+				.ConfigureAwait(false);
+		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			// A module sets up its service here, and what it runs in a container that ended only says so.
+			await ThrowIfContainerExitedAsync(exception, ct)
+				.ConfigureAwait(false);
+
+			throw;
+		}
+
+		Logger.StartReadinessCheck(_container.ID!);
+
+		_ = await CheckReadinessAsync(_configuration.WaitStrategies, ct)
+			.ConfigureAwait(false);
+
+		Logger.CompleteReadinessCheck(_container.ID!);
+
+		await DrainEndedOutputAsync(ct)
+			.ConfigureAwait(false);
+
+		StartedTime = DateTime.TryParse(_container.State!.StartedAt, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out DateTime startedTime) ? startedTime : DateTime.UtcNow;
+
+		if (_configuration.ConnectionStringProviderFactory != null)
+		{
+			_connectionStringProvider = _configuration.ConnectionStringProviderFactory(this, _configuration);
+		}
+
+		Started?.Invoke(this, EventArgs.Empty);
+	}
+
+	/// <summary>
+	/// Stops the container.
+	/// </summary>
+	/// <remarks>
+	/// Only the public members <see cref="StartAsync" /> and <see cref="StopAsync" /> are thread-safe for now.
+	/// </remarks>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the container has been stopped.</returns>
+	protected virtual async Task UnsafeStopAsync(CancellationToken ct = default)
+	{
+		ThrowIfLockNotAcquired();
+
+		if (!Exists())
+		{
+			return;
+		}
+
+		Stopping?.Invoke(this, EventArgs.Empty);
+
+		await LeaveNetworksAsync(ct)
+			.ConfigureAwait(false);
+
+		await _client.StopAsync(_container.ID!, ct)
+			.ConfigureAwait(false);
+
+		await DisposeAttachedStreamAsync(drain: true)
+			.ConfigureAwait(false);
+
+		try
+		{
+			_container = await _client.Container.ByIdAsync(_container.ID!, ct)
+				.ConfigureAwait(false);
+		}
+		catch (DockerContainerNotFoundException)
+		{
+			_container = new ContainerInspectResponse();
+		}
+
+		StoppedTime = DateTime.TryParse(_container.State?.FinishedAt, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out DateTime stoppedTime) ? stoppedTime : DateTime.UtcNow;
+		Stopped?.Invoke(this, EventArgs.Empty);
+	}
+
+	/// <summary>
+	/// Pauses the container.
+	/// </summary>
+	/// <remarks>
+	/// Only the public members <see cref="PauseAsync" /> and <see cref="UnpauseAsync" /> are thread-safe for now.
+	/// </remarks>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the container has been paused.</returns>
+	protected virtual async Task UnsafePauseAsync(CancellationToken ct = default)
+	{
+		ThrowIfLockNotAcquired();
+
+		if (!Exists())
+		{
+			return;
+		}
+
+		Pausing?.Invoke(this, EventArgs.Empty);
+
+		await _client.PauseAsync(_container.ID!, ct)
+			.ConfigureAwait(false);
+
+		_container = await _client.Container.ByIdAsync(_container.ID!, ct)
+			.ConfigureAwait(false);
+
+		PausedTime = DateTime.UtcNow;
+		Paused?.Invoke(this, EventArgs.Empty);
+	}
+
+	/// <summary>
+	/// Unpauses the container.
+	/// </summary>
+	/// <remarks>
+	/// Only the public members <see cref="PauseAsync" /> and <see cref="UnpauseAsync" /> are thread-safe for now.
+	/// </remarks>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the container has been unpaused.</returns>
+	protected virtual async Task UnsafeUnpauseAsync(CancellationToken ct = default)
+	{
+		ThrowIfLockNotAcquired();
+
+		if (!Exists())
+		{
+			return;
+		}
+
+		Unpausing?.Invoke(this, EventArgs.Empty);
+
+		await _client.UnpauseAsync(_container.ID!, ct)
+			.ConfigureAwait(false);
+
+		_container = await _client.Container.ByIdAsync(_container.ID!, ct)
+			.ConfigureAwait(false);
+
+		UnpausedTime = DateTime.UtcNow;
+		Unpaused?.Invoke(this, EventArgs.Empty);
+	}
+
+	/// <summary>
+	/// Connects the container to an existing network.
+	/// </summary>
+	/// <remarks>
+	/// Only the public members <see cref="ConnectAsync(string, CancellationToken)" /> and <see cref="ConnectAsync(INetwork, CancellationToken)" /> are thread-safe for now.
+	/// </remarks>
+	/// <param name="network">The network name.</param>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the container has been connected to the network.</returns>
+	protected virtual async Task UnsafeConnectAsync(string network, CancellationToken ct = default)
+	{
+		ThrowIfLockNotAcquired();
+
+		ThrowIfResourceNotFound();
+
+		await _client.Network.ConnectAsync(network, _container.ID!, ct)
+			.ConfigureAwait(false);
+
+		_container = await _client.Container.ByIdAsync(_container.ID!, ct)
+			.ConfigureAwait(false);
+	}
+
+	/// <inheritdoc />
+	protected override bool Exists() => CONTAINER_HAS_BEEN_CREATED_STATES.HasFlag(State);
+
+	/// <summary>
+	/// Awaits the rest of the output of a container that has ended.
+	/// </summary>
+	/// <remarks>
+	/// The wait strategies read the log of the container on their own, so they can pass before the consumer has
+	/// received anything.
+	/// </remarks>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the output of an ended container has arrived.</returns>
+	private async Task DrainEndedOutputAsync(CancellationToken ct)
+	{
+		if (_attachedStream is not AttachedStream)
+		{
+			return;
+		}
+
+		State? state;
+
+		try
+		{
+			state = (await _client.Container.ByIdAsync(_container.ID!, ct)
+				.ConfigureAwait(false)).State;
+		}
+		catch (DockerContainerNotFoundException)
+		{
+			state = null;
+		}
+
+		if (AttachedStream.HasEnded(state))
+		{
+			await DisposeAttachedStreamAsync(drain: true)
+				.ConfigureAwait(false);
+		}
+	}
+
+	/// <summary>
+	/// Detaches from the container's stdout and stderr, closing the connection.
+	/// </summary>
+	/// <remarks>
+	/// A client that stops reading blocks the container and every other
+	/// attached client, including operations such as stopping
+	/// or removing the container (see <see cref="AttachedStream" />).
+	/// </remarks>
+	private async Task DisposeAttachedStreamAsync(bool drain = false)
+	{
+		IAsyncDisposable? attachedStream = _attachedStream;
+
+		if (attachedStream == null)
+		{
+			return;
+		}
+
+		_attachedStream = null;
+
+		if (drain && attachedStream is AttachedStream followed)
+		{
+			await followed.DrainAsync()
+				.ConfigureAwait(false);
+		}
+		else
+		{
+			await attachedStream.DisposeAsync()
+				.ConfigureAwait(false);
+		}
+	}
+
+	/// <summary>
+	/// Updates the internal container field and checks whether the wait strategy indicates readiness or not.
+	/// </summary>
+	/// <param name="waitStrategy">The wait strategy to execute.</param>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>A task representing the asynchronous operation, returning true if the wait strategy indicates readiness; otherwise, false.</returns>
+	private async Task<bool> CheckReadinessAsync(WaitStrategy waitStrategy, CancellationToken ct = default)
+	{
+		Exception? exception = null;
+
+		_container = await _client.Container.ByIdAsync(_container.ID!, ct)
+			.ConfigureAwait(false);
+
+		try
+		{
+			return await waitStrategy.UntilAsync(this, ct)
+				.ConfigureAwait(false);
+		}
+		catch (DockerApiException e)
+		{
+			exception = e;
+		}
+		finally
+		{
+			await ThrowIfContainerNotRunningAsync(waitStrategy.Mode, exception)
+				.ConfigureAwait(false);
+		}
+
+		return false;
+	}
+
+	/// <summary>
+	/// Updates the internal container field and checks whether the wait strategy indicates readiness or not.
+	/// </summary>
+	/// <remarks>
+	/// To cancel the readiness check, each wait strategy can be configured using the
+	/// <see cref="IWaitForContainerOS" /> members, utilizing the <see cref="IWaitStrategy" /> wait strategy modifier.
+	/// </remarks>
+	/// <param name="waitStrategies">The wait strategies to execute.</param>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>A task representing the asynchronous operation, returning true if the wait strategies indicate readiness; otherwise, false.</returns>
+	private async Task<bool> CheckReadinessAsync(IEnumerable<WaitStrategy> waitStrategies, CancellationToken ct = default)
+	{
+		foreach (WaitStrategy waitStrategy in waitStrategies)
+		{
+			await WaitStrategy.WaitUntilAsync(() => CheckReadinessAsync(waitStrategy, ct), waitStrategy.Interval, waitStrategy.Timeout, waitStrategy.Retries, ct)
+				.ConfigureAwait(false);
+		}
+
+		return true;
+	}
+
+	/// <summary>
+	/// Throws <see cref="ContainerNotRunningException" /> when the container exited unexpectedly.
+	/// </summary>
+	/// <param name="waitStrategyMode">The wait strategy mode.</param>
+	/// <param name="innerException">The inner exception.</param>
+	/// <exception cref="ContainerNotRunningException">The container exited unexpectedly.</exception>
+	private async Task ThrowIfContainerNotRunningAsync(WaitStrategyMode waitStrategyMode, [CanBeNull] Exception? innerException = null)
+	{
+		if (innerException == null && (ContainerStates.Exited != State || WaitStrategyMode.Running != waitStrategyMode))
+		{
+			return;
+		}
+
+		(string? stdout, string? stderr) = await GetLogsAsync()
+			.ConfigureAwait(false);
+
+		long exitCode = await GetExitCodeAsync()
+			.ConfigureAwait(false);
+
+		throw new ContainerNotRunningException(Id, stdout, stderr, exitCode, innerException);
+	}
+
+	private async Task ThrowIfContainerExitedAsync(Exception innerException, CancellationToken ct)
+	{
+		const int lines = 50;
+
+		_container = await _client.Container.ByIdAsync(_container.ID!, ct)
+			.ConfigureAwait(false);
+
+		if (ContainerStates.Exited != State)
+		{
+			return;
+		}
+
+		(string? stdout, string? stderr) = await GetLogsAsync(ct: ct)
+			.ConfigureAwait(false);
+
+		long exitCode = await GetExitCodeAsync(ct)
+			.ConfigureAwait(false);
+
+		throw new ContainerNotRunningException(Id, LastLines(stdout, lines), LastLines(stderr, lines), exitCode, innerException);
+	}
+
+	private static string LastLines(string text, int count) => string.Join('\n', text.TrimEnd().Split('\n').TakeLast(count));
+
+	private sealed class WaitUntilPortBindingsMapped : WaitStrategy
+	{
+		private readonly DockerContainer _parent;
+
+		public WaitUntilPortBindingsMapped(DockerContainer parent)
+		{
+			_parent = parent;
+			_ = WithMode(WaitStrategyMode.OneShot);
+			_ = WithInterval(TimeSpan.FromSeconds(1));
+			_ = WithTimeout(TimeSpan.FromSeconds(15));
+		}
+
+		public override Task<bool> UntilAsync(IContainer container, CancellationToken ct = default)
+		{
+			int boundPorts = _parent._container.NetworkSettings!.Ports!.Values.Where(portBindings => portBindings != null).SelectMany(portBinding => portBinding).Count(portBinding => !string.IsNullOrEmpty(portBinding.HostPort));
+			return Task.FromResult(_parent._configuration.PortBindings == null || /* not configured */ _parent._configuration.PortBindings.Count == 0 || /* IPv4 or IPv6 */ _parent._configuration.PortBindings.Count == boundPorts || /* IPv4 and IPv6 */ 2 * _parent._configuration.PortBindings.Count == boundPorts);
+		}
+	}
+}

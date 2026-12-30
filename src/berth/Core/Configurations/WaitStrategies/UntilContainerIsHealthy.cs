@@ -1,0 +1,24 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Configurations.WaitStrategies;
+
+internal class UntilContainerIsHealthy(long failingStreak) : IWaitUntil
+{
+	private readonly long _failingStreak = failingStreak;
+
+	public Task<bool> UntilAsync(IContainer container)
+	{
+		if (ContainerStates.Exited.Equals(container.State))
+		{
+			throw new TimeoutException("Container has exited.");
+		}
+
+		if (_failingStreak < container.HealthCheckFailingStreak)
+		{
+			throw new TimeoutException($"Number of failed operations exceeded max count ({_failingStreak}).");
+		}
+
+		return Task.FromResult(ContainerHealthStatus.Healthy.Equals(container.Health));
+	}
+}

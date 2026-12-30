@@ -1,0 +1,10 @@
+[
+  {
+    "Id": "bf2f0a4890bb7b2ce9cd9f90bfa63e7f9c200c4a80bf9cda5d84e948dd6b4fdc",
+    "Name": "nf-yes",
+    "Options": {},
+    "Labels": {
+      "probe.filter": "yes"
+    }
+  }
+]

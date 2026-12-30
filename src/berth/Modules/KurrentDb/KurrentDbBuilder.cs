@@ -1,0 +1,82 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.KurrentDb;
+
+/// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
+[PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
+public sealed class KurrentDbBuilder : ContainerBuilder<KurrentDbBuilder, KurrentDbContainer, KurrentDbConfiguration>
+{
+	/// <summary>
+	/// The port of the gRPC and HTTP endpoint in the container.
+	/// </summary>
+	public const ushort KURRENT_DB_PORT = 2113;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="KurrentDbBuilder" /> class.
+	/// </summary>
+	/// <param name="image">
+	/// The full Docker image name, including the image repository and tag
+	/// (e.g., <c>kurrentplatform/kurrentdb:25.1@sha256:455ce2af7120d8fc72ea2d51a80321d12334e7ed409a7d0357f05f32a9f91f41</c>).
+	/// </param>
+	/// <remarks>
+	/// Docker image tags available at <see href="https://hub.docker.com/r/kurrentplatform/kurrentdb/tags" />.
+	/// <include file="KurrentDbBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
+	/// </remarks>
+	public KurrentDbBuilder(string image)
+		: this(new DockerImage(image))
+	{
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="KurrentDbBuilder" /> class.
+	/// </summary>
+	/// <param name="image">
+	/// An <see cref="IImage" /> instance that specifies the Docker image to be used
+	/// for the container builder configuration.
+	/// </param>
+	/// <remarks>
+	/// Docker image tags available at <see href="https://hub.docker.com/r/kurrentplatform/kurrentdb/tags" />.
+	/// <include file="KurrentDbBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
+	/// </remarks>
+	public KurrentDbBuilder(IImage image)
+		: this(new KurrentDbConfiguration())
+	{
+		DockerResourceConfiguration = Init().WithImage(image).DockerResourceConfiguration;
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="KurrentDbBuilder" /> class.
+	/// </summary>
+	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
+	private KurrentDbBuilder(KurrentDbConfiguration resourceConfiguration)
+	{
+		DockerResourceConfiguration = resourceConfiguration;
+	}
+
+	/// <inheritdoc />
+	protected override KurrentDbConfiguration DockerResourceConfiguration { get; }
+
+	/// <inheritdoc />
+	public override KurrentDbContainer Build() => new(DockerResourceConfiguration);
+
+	/// <inheritdoc />
+	protected override KurrentDbBuilder Init() => base.Init()
+			.WithPortBinding(KURRENT_DB_PORT, true)
+			.WithEnvironment("KURRENTDB_CLUSTER_SIZE", "1")
+			.WithEnvironment("KURRENTDB_RUN_PROJECTIONS", "All")
+			.WithEnvironment("KURRENTDB_START_STANDARD_PROJECTIONS", "true")
+			.WithEnvironment("KURRENTDB_INSECURE", "true")
+			.WithConnectionStringProvider(() => new KurrentDbConnectionStringProvider())
+			.WithWaitStrategy(Wait.ForUnixContainer().UntilContainerIsHealthy());
+
+	/// <inheritdoc />
+	protected override KurrentDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new KurrentDbConfiguration(resourceConfiguration));
+
+	/// <inheritdoc />
+	protected override KurrentDbBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new KurrentDbConfiguration(resourceConfiguration));
+
+	/// <inheritdoc />
+	protected override KurrentDbBuilder Merge(KurrentDbConfiguration oldValue, KurrentDbConfiguration newValue) => new(new KurrentDbConfiguration(oldValue, newValue));
+}

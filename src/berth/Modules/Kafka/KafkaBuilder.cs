@@ -1,0 +1,290 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.Kafka;
+
+/// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
+[PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
+public sealed class KafkaBuilder : ContainerBuilder<KafkaBuilder, KafkaContainer, KafkaConfiguration>
+{
+	/// <summary>
+	/// The port of the listener for clients on the host.
+	/// </summary>
+	public const ushort KAFKA_PORT = 9092;
+
+	/// <summary>
+	/// The port of the listener between brokers.
+	/// </summary>
+	public const ushort BROKER_PORT = 9093;
+
+	/// <summary>
+	/// The port of the controller listener in KRaft mode.
+	/// </summary>
+	public const ushort CONTROLLER_PORT = 9094;
+
+	/// <summary>
+	/// The port of the ZooKeeper that runs in the container.
+	/// </summary>
+	public const ushort ZOO_KEEPER_PORT = 2181;
+
+	/// <summary>
+	/// The cluster id of the broker.
+	/// </summary>
+	public const string CLUSTER_ID = "4L6g3nShT-eMCtK--X86sw";
+
+	/// <summary>
+	/// The node id of the broker.
+	/// </summary>
+	public const string NODE_ID = "1";
+
+	/// <summary>
+	/// The path of the startup script in the container.
+	/// </summary>
+	public const string STARTUP_SCRIPT_FILE_PATH = "/gb-berth.sh";
+
+	private const string PROTOCOL_PREFIX = "TC";
+
+	private static readonly IKafkaVendorConfiguration[] _vendorConfigurations = [ApacheConfiguration.Instance, ConfluentConfiguration.Instance];
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="KafkaBuilder" /> class.
+	/// </summary>
+	/// <param name="image">
+	/// The full Docker image name, including the image repository and tag
+	/// (e.g., <c>confluentinc/cp-kafka:7.5.12@sha256:997883c60e6f1207fb5f779c7a8fdae57312a17f446fd5ea3eb8b73f52d4a1cf</c>).
+	/// </param>
+	/// <remarks>
+	/// Docker image tags available at <see href="https://hub.docker.com/r/confluentinc/cp-kafka/tags" />.
+	/// <include file="KafkaBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
+	/// </remarks>
+	public KafkaBuilder(string image)
+		: this(new DockerImage(image))
+	{
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="KafkaBuilder" /> class.
+	/// </summary>
+	/// An <see cref="IImage" /> instance that specifies the Docker image to be used
+	/// for the container builder configuration.
+	/// <remarks>
+	/// Docker image tags available at <see href="https://hub.docker.com/r/confluentinc/cp-kafka/tags" />.
+	/// <include file="KafkaBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
+	/// </remarks>
+	public KafkaBuilder(IImage image)
+		: this(new KafkaConfiguration())
+	{
+		DockerResourceConfiguration = Init().WithImage(image).DockerResourceConfiguration;
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="KafkaBuilder" /> class.
+	/// </summary>
+	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
+	private KafkaBuilder(KafkaConfiguration resourceConfiguration)
+	{
+		DockerResourceConfiguration = resourceConfiguration;
+	}
+
+	/// <inheritdoc />
+	protected override KafkaConfiguration DockerResourceConfiguration { get; }
+
+	/// <summary>
+	/// Adds a listener to the Kafka configuration in the format <c>host:port</c>.
+	/// </summary>
+	/// <remarks>
+	///
+	/// <para>
+	/// The host will be included as a network alias, allowing additional connections
+	/// to the Kafka broker within the same container network.
+	/// </para>
+	///
+	/// <para>
+	/// This method is useful for registering custom listeners beyond the default ones,
+	/// enabling specific connection points for Kafka brokers.
+	/// </para>
+	///
+	/// <para>
+	/// Default listeners include:
+	/// </para>
+	///
+	/// <list type="bullet">
+	///     <item>
+	///         <description>
+	///             <c>PLAINTEXT://0.0.0.0:9092</c>
+	///         </description>
+	///     </item>
+	///     <item>
+	///         <description>
+	///             <c>BROKER://0.0.0.0:9093</c>
+	///             <p>If ZooKeeper is selected.</p>
+	///         </description>
+	///     </item>
+	///     <item>
+	///         <description>
+	///             <c>CONTROLLER://0.0.0.0:9094</c>
+	///         </description>
+	///     </item>
+	/// </list>
+	/// </remarks>
+	/// <param name="kafka">The Kafka connection string.</param>
+	/// <returns>A configured instance of <see cref="KafkaBuilder" />.</returns>
+	public KafkaBuilder WithListener(string kafka)
+	{
+		ArgumentNullException.ThrowIfNull(kafka);
+
+		int index = (DockerResourceConfiguration.Listeners?.Count()) ?? 0;
+		string protocol = $"{PROTOCOL_PREFIX}-{index}";
+		string listener = $"{protocol}://{kafka}";
+		string listenerSecurityProtocolMap = $"{protocol}:PLAINTEXT";
+
+		string[] listeners = [listener];
+		string[] listenersSecurityProtocolMap = [listenerSecurityProtocolMap];
+
+		string host = kafka.Split(':')[0];
+
+		IEnumerable<string> updatedListeners = DockerResourceConfiguration.Environments["KAFKA_LISTENERS"]
+			.Split(',')
+			.Concat(listeners);
+
+		IEnumerable<string> updatedListenersSecurityProtocolMap = DockerResourceConfiguration.Environments["KAFKA_LISTENER_SECURITY_PROTOCOL_MAP"]
+			.Split(',')
+			.Concat(listenersSecurityProtocolMap);
+
+		return Merge(DockerResourceConfiguration, new KafkaConfiguration(listeners: listeners, advertisedListeners: listeners))
+			.WithEnvironment("KAFKA_LISTENERS", string.Join(",", updatedListeners))
+			.WithEnvironment("KAFKA_LISTENER_SECURITY_PROTOCOL_MAP", string.Join(",", updatedListenersSecurityProtocolMap))
+			.WithNetworkAliases(host);
+	}
+
+	/// <summary>
+	/// Configures the Kafka container to use the specified consensus protocol.
+	/// </summary>
+	/// <param name="consensusProtocol">The consensus protocol to use.</param>
+	/// <returns>A configured instance of <see cref="KafkaBuilder" />.</returns>
+	private KafkaBuilder WithConsensusProtocol(ConsensusProtocol consensusProtocol) => Merge(DockerResourceConfiguration, new KafkaConfiguration(consensusProtocol: consensusProtocol));
+
+	/// <summary>
+	/// Configures the Kafka container to use the KRaft consensus protocol.
+	/// </summary>
+	/// <returns>A configured instance of <see cref="KafkaBuilder" />.</returns>
+	public KafkaBuilder WithKRaft() => WithConsensusProtocol(ConsensusProtocol.KRaft)
+			.WithEnvironment("KAFKA_CONTROLLER_LISTENER_NAMES", "CONTROLLER")
+			.WithEnvironment("KAFKA_PROCESS_ROLES", "broker,controller")
+			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged(".*Transitioning from RECOVERY to RUNNING.*"));
+
+	/// <summary>
+	/// Configures the Kafka container to use the ZooKeeper consensus protocol.
+	/// </summary>
+	/// <param name="connectionString">The external ZooKeeper connection string. If <c>null</c>, vendor-specific defaults will be used.</param>
+	/// <returns>A configured instance of <see cref="KafkaBuilder" />.</returns>
+	public KafkaBuilder WithZooKeeper(string? connectionString = null) => WithConsensusProtocol(ConsensusProtocol.ZooKeeper)
+			.WithPortBinding(ZOO_KEEPER_PORT, connectionString == null)
+			.WithEnvironment("KAFKA_ZOOKEEPER_CONNECT", connectionString ?? $"localhost:{ZOO_KEEPER_PORT}")
+			.WithEnvironment("KAFKA_CONTROLLED_SHUTDOWN_RETRY_BACKOFF_MS", "0")
+			.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("\\[KafkaServer id=\\d+\\] started"));
+
+	/// <summary>
+	/// Explicitly sets the Kafka vendor for the builder configuration. Use this method
+	/// only when the vendor cannot be automatically detected from the image. This
+	/// ensures the container is configured correctly since different vendors may
+	/// require different configurations.
+	/// </summary>
+	/// <remarks>
+	/// This method is typically necessary when using a custom Kafka image built on top
+	/// of an existing base image, such as those from Apache or Confluent. By specifying
+	/// the vendor explicitly, the appropriate configuration for the Kafka container is
+	/// applied.
+	///
+	/// <para>
+	/// Vendor detection is normally automatic based on the image name. However, if the
+	/// image name does not clearly indicate the vendor, this method allows you to specify
+	/// it manually.
+	/// </para>
+	///
+	/// </remarks>
+	/// <param name="vendor">The Kafka vendor to use for configuration.</param>
+	/// <returns>A configured instance of <see cref="KafkaBuilder" />.</returns>
+	public KafkaBuilder WithVendor(KafkaVendor vendor) => Merge(DockerResourceConfiguration, new KafkaConfiguration(vendor: vendor));
+
+	/// <inheritdoc />
+	public override KafkaContainer Build()
+	{
+		Validate();
+
+		KafkaBuilder kafkaBuilder;
+
+		// Instead of this approach, should we consider using a builder for each vendor?
+		IKafkaVendorConfiguration vendorConfiguration = _vendorConfigurations.Single(v => v.Vendor.Equals(DockerResourceConfiguration.Vendor) || v.IsImageFromVendor(DockerResourceConfiguration.Image));
+
+		ConsensusProtocol defaultConsensusProtocol = vendorConfiguration.GetConsensusProtocol(DockerResourceConfiguration.Image);
+
+		// If the user hasn't set a consensus protocol, use the vendor's default configuration.
+		if (DockerResourceConfiguration.ConsensusProtocol.HasValue)
+		{
+			kafkaBuilder = this;
+		}
+		else if (defaultConsensusProtocol == ConsensusProtocol.KRaft)
+		{
+			kafkaBuilder = WithKRaft();
+		}
+		else if (defaultConsensusProtocol == ConsensusProtocol.ZooKeeper)
+		{
+			kafkaBuilder = WithZooKeeper();
+		}
+		else
+		{
+			throw new ArgumentException($"No default configuration available for vendor '{vendorConfiguration.Vendor}'.");
+		}
+
+		// Validate that the configuration is compatible with the vendor's image.
+		vendorConfiguration.Validate(kafkaBuilder.DockerResourceConfiguration);
+
+		KafkaBuilder startupKafkaBuilder = kafkaBuilder.WithStartupScript(container => vendorConfiguration.CreateStartupScript(kafkaBuilder.DockerResourceConfiguration, container));
+
+		return new KafkaContainer(startupKafkaBuilder.DockerResourceConfiguration);
+	}
+
+	/// <inheritdoc />
+	protected override KafkaBuilder Init() => base.Init()
+			.WithPortBinding(KAFKA_PORT, true)
+			.WithPortBinding(BROKER_PORT, true)
+			.WithEnvironment("KAFKA_LISTENERS", $"PLAINTEXT://:{KAFKA_PORT},BROKER://:{BROKER_PORT},CONTROLLER://:{CONTROLLER_PORT}")
+			.WithEnvironment("KAFKA_LISTENER_SECURITY_PROTOCOL_MAP", "BROKER:PLAINTEXT,CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT")
+			.WithEnvironment("KAFKA_INTER_BROKER_LISTENER_NAME", "BROKER")
+			.WithEnvironment("KAFKA_BROKER_ID", "1")
+			.WithEnvironment("KAFKA_NODE_ID", NODE_ID)
+			.WithEnvironment("KAFKA_CONTROLLER_QUORUM_VOTERS", $"{NODE_ID}@localhost:{CONTROLLER_PORT}")
+			.WithEnvironment("KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR", "1")
+			.WithEnvironment("KAFKA_OFFSETS_TOPIC_NUM_PARTITIONS", "1")
+			.WithEnvironment("KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR", "1")
+			.WithEnvironment("KAFKA_TRANSACTION_STATE_LOG_MIN_ISR", "1")
+			.WithEnvironment("KAFKA_LOG_FLUSH_INTERVAL_MESSAGES", long.MaxValue.ToString(CultureInfo.InvariantCulture))
+			.WithEnvironment("KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS", "0")
+			.WithEnvironment("CLUSTER_ID", CLUSTER_ID)
+			.WithConnectionStringProvider(() => new KafkaConnectionStringProvider());
+
+	/// <inheritdoc />
+	protected override void Validate()
+	{
+		const string message = "Vendor was not set or could not be extracted from the image.";
+
+		base.Validate();
+
+		bool vendorNotFound(KafkaVendor? value) =>
+			value == null && !_vendorConfigurations.Any(v => v.IsImageFromVendor(DockerResourceConfiguration.Image));
+
+		_ = Guard.Argument(DockerResourceConfiguration.Vendor, nameof(DockerResourceConfiguration.Vendor))
+			.ThrowIf(argument => vendorNotFound(argument.Value), argument => new ArgumentException(message, argument.Name));
+	}
+
+	/// <inheritdoc />
+	protected override KafkaBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new KafkaConfiguration(resourceConfiguration));
+
+	/// <inheritdoc />
+	protected override KafkaBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new KafkaConfiguration(resourceConfiguration));
+
+	/// <inheritdoc />
+	protected override KafkaBuilder Merge(KafkaConfiguration oldValue, KafkaConfiguration newValue) => new(new KafkaConfiguration(oldValue, newValue));
+}
