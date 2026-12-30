@@ -39,6 +39,28 @@ internal sealed class LoopbackTarget : IDisposable
 	/// <value>A count.</value>
 	internal int Accepted => Volatile.Read(ref _accepted);
 
+	/// <summary>Reads what the peers of a silent target sent until each of them closed its connection.</summary>
+	/// <param name="cancellationToken">A token that abandons the wait.</param>
+	/// <returns>A task that completes when every accepted connection was closed by its peer.</returns>
+	internal async Task WaitForPeersToCloseAsync(CancellationToken cancellationToken)
+	{
+		byte[] buffer = new byte[1024];
+		foreach (TcpClient client in _clients)
+		{
+			try
+			{
+				while (await client.GetStream().ReadAsync(buffer, cancellationToken) > 0)
+				{
+				}
+			}
+			catch (Exception ex) when (ex is SocketException or IOException)
+			{
+				// A reset is a close as well.
+				_ = ex;
+			}
+		}
+	}
+
 	/// <inheritdoc/>
 	public void Dispose()
 	{

@@ -5,8 +5,9 @@
 
 using System.Net.Sockets;
 
-using Renci.SshNet.Common;
-using Renci.SshNet.Messages.Transport;
+using GoldBull.Ssh.Carriers;
+using GoldBull.Ssh.Client.Authentication;
+using GoldBull.Ssh.Models;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
@@ -29,23 +30,39 @@ public sealed class SshFailureMappingTests
 	[Fact]
 	public void ConnectFailure_Timeouts_AreTimeouts()
 	{
-		Assert.IsType<DeviceConnectTimeoutException>(SshFailureMapper.MapConnectFailure(new SshOperationTimeoutException(DEVICE_TEXT), "d", 22, null, null, false, false));
 		Assert.IsType<DeviceConnectTimeoutException>(SshFailureMapper.MapConnectFailure(new TimeoutException(DEVICE_TEXT), "d", 22, null, null, false, false));
-		Assert.IsType<DeviceConnectTimeoutException>(SshFailureMapper.MapConnectFailure(new SshConnectionException(DEVICE_TEXT), "d", 22, null, null, false, timedOut: true));
+		Assert.IsType<DeviceConnectTimeoutException>(SshFailureMapper.MapConnectFailure(new SshDisconnectedException(DEVICE_TEXT), "d", 22, null, null, false, timedOut: true));
 	}
 
 	[Fact]
 	public void ConnectFailure_SocketAndConnectionFailures_NameTheCauseByEnumeration()
 	{
 		NetTillerException socket = SshFailureMapper.MapConnectFailure(new SocketException((int)SocketError.ConnectionRefused), "device.example", 22, null, null, false, false);
-		NetTillerException connection = SshFailureMapper.MapConnectFailure(new SshConnectionException(DEVICE_TEXT, DisconnectReason.ProtocolError), "device.example", 22, null, null, false, false);
+		NetTillerException connection = SshFailureMapper.MapConnectFailure(Disconnected(SshDisconnectReason.ProtocolError), "device.example", 22, null, null, false, false);
+		NetTillerException carrier = SshFailureMapper.MapConnectFailure(
+			new SshCarrierException(DEVICE_TEXT, new SocketException((int)SocketError.ConnectionRefused)), "device.example", 22, null, null, false, false);
 
 		Assert.IsType<DeviceConnectionException>(socket);
 		Assert.Contains(nameof(SocketError.ConnectionRefused), socket.Message, StringComparison.Ordinal);
 		Assert.IsType<DeviceConnectionException>(connection);
-		Assert.Contains(nameof(DisconnectReason.ProtocolError), connection.Message, StringComparison.Ordinal);
+		Assert.Contains(nameof(SshDisconnectReason.ProtocolError), connection.Message, StringComparison.Ordinal);
+		Assert.Contains(nameof(SocketError.ConnectionRefused), carrier.Message, StringComparison.Ordinal);
 		AssertNoDeviceText(socket);
 		AssertNoDeviceText(connection);
+		AssertNoDeviceText(carrier);
+	}
+
+	[Fact]
+	public void ConnectFailure_NoCommonAlgorithm_NamesTheCategoryAndHowToAddAlgorithms()
+	{
+		NetTillerException mapped = SshFailureMapper.MapConnectFailure(
+			new SshNegotiationException(DEVICE_TEXT) { Category = SshAlgorithmCategory.HostKey }, "device.example", 22, null, null, false, false);
+
+		Assert.IsType<DeviceConnectionException>(mapped);
+		Assert.Contains(nameof(SshAlgorithmCategory.HostKey), mapped.Message, StringComparison.Ordinal);
+		Assert.Contains("UpdateSshClient", mapped.Message, StringComparison.Ordinal);
+		Assert.Contains("GoldBull.Ssh.Algorithms.Legacy", mapped.Message, StringComparison.Ordinal);
+		AssertNoDeviceText(mapped);
 	}
 
 	[Fact]
@@ -68,8 +85,8 @@ public sealed class SshFailureMappingTests
 	}
 
 	[Theory]
-	[InlineData(typeof(SshOperationTimeoutException), typeof(DeviceConnectTimeoutException), false)]
-	[InlineData(typeof(SshConnectionException), typeof(DeviceConnectionException), false)]
+	[InlineData(typeof(TimeoutException), typeof(DeviceConnectTimeoutException), false)]
+	[InlineData(typeof(SshDisconnectedException), typeof(DeviceConnectionException), true)]
 	[InlineData(typeof(ObjectDisposedException), typeof(DeviceConnectionException), true)]
 	[InlineData(typeof(InvalidOperationException), typeof(DeviceConnectionException), true)]
 	[InlineData(typeof(IOException), typeof(DeviceConnectionException), true)]
@@ -80,6 +97,18 @@ public sealed class SshFailureMappingTests
 		Exception failure = failureType == typeof(ObjectDisposedException) ? new ObjectDisposedException("x") : (Exception)Activator.CreateInstance(failureType, DEVICE_TEXT)!;
 
 		NetTillerException mapped = SshFailureMapper.MapChannelOpenFailure(failure, connected);
+
+		Assert.IsType(expected, mapped);
+		AssertNoDeviceText(mapped);
+	}
+
+	[Theory]
+	[InlineData(SshChannelOpenFailureReason.AdministrativelyProhibited, typeof(DeviceBusyException))]
+	[InlineData(SshChannelOpenFailureReason.ResourceShortage, typeof(DeviceBusyException))]
+	[InlineData(SshChannelOpenFailureReason.ConnectFailed, typeof(DeviceConnectionException))]
+	public void ChannelOpenFailure_OfARefusedChannel_FollowsTheReason(SshChannelOpenFailureReason reason, Type expected)
+	{
+		NetTillerException mapped = SshFailureMapper.MapChannelOpenFailure(new SshChannelOpenException(DEVICE_TEXT) { FailureReason = reason }, connected: true);
 
 		Assert.IsType(expected, mapped);
 		AssertNoDeviceText(mapped);
@@ -101,9 +130,9 @@ public sealed class SshFailureMappingTests
 		OperationCanceledException cancelled = new();
 
 		Assert.Same(cancelled, SshExceptionSanitizer.Sanitize(cancelled));
-		SshFailureStandIn standIn = Assert.IsType<SshFailureStandIn>(SshExceptionSanitizer.Sanitize(new SshConnectionException(DEVICE_TEXT, DisconnectReason.ConnectionLost)));
-		Assert.Contains(nameof(SshConnectionException), standIn.Message, StringComparison.Ordinal);
-		Assert.Contains(nameof(DisconnectReason.ConnectionLost), standIn.Message, StringComparison.Ordinal);
+		SshFailureStandIn standIn = Assert.IsType<SshFailureStandIn>(SshExceptionSanitizer.Sanitize(Disconnected(SshDisconnectReason.ConnectionLost)));
+		Assert.Contains(nameof(SshDisconnectedException), standIn.Message, StringComparison.Ordinal);
+		Assert.Contains(nameof(SshDisconnectReason.ConnectionLost), standIn.Message, StringComparison.Ordinal);
 		Assert.DoesNotContain(DEVICE_TEXT, standIn.Message, StringComparison.Ordinal);
 		Assert.Same(standIn, SshExceptionSanitizer.Sanitize(standIn));
 	}
@@ -111,21 +140,19 @@ public sealed class SshFailureMappingTests
 	private static void AssertNoDeviceText(Exception exception) =>
 		Assert.DoesNotContain("hunter2", exception.ToString(), StringComparison.Ordinal);
 
+	private static SshDisconnectedException Disconnected(SshDisconnectReason reason) => new(DEVICE_TEXT) { DisconnectReason = reason };
+
 	private static SshConnectionContext CreateContext(string host, int port) =>
 		SshConnectionContextFactory.Create(
 			host,
 			port,
-			host,
-			port,
 			new SshCredentials("ops", "pw", null, null, null),
 			new SshConnectionSettings(
-				TimeSpan.FromSeconds(5),
-				Encoding.UTF8,
 				4,
 				true,
 				SshHostKeyVerificationMode.Strict,
 				new Dictionary<string, string>(),
 				null,
-				true,
-				Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance));
+				Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance),
+			SshHarness.Stack.Registry);
 }

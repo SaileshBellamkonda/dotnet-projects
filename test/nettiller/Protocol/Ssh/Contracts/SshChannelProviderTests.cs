@@ -175,7 +175,7 @@ public sealed class SshChannelProviderTests
 			.. types
 				.SelectMany(static type => type.GetMembers(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
 				.SelectMany(static member => ReferencedTypes(member))
-				.Where(static type => type.Namespace?.StartsWith("Renci", StringComparison.Ordinal) == true)
+				.Where(static type => type.Namespace?.StartsWith("GoldBull.Ssh", StringComparison.Ordinal) == true)
 				.Select(static type => type.FullName ?? type.Name),
 		];
 

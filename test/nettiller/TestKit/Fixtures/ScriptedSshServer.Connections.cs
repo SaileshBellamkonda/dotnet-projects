@@ -139,10 +139,9 @@ internal sealed partial class ScriptedSshServer
 				_refusedChannels.Enqueue($"{args.ShellType} on connection {position}");
 				args.Agreed = false;
 
-				// FxSsh answers the request with a failure once this handler returns. The SSH library of the client does not look at the answer to an exec request, so the device ends the
-				// channel as well, the way a device that cannot serve a request does; the client then sees a channel that ended before anything was said.
-				args.Channel.SendEof();
-				args.Channel.SendClose(1);
+				// FxSsh answers the request with a failure once this handler returns. The transport does not judge the answer to an exec request, so the device ends the channel as well, the way a
+				// device that cannot serve a request does; the client then sees a channel that ended before anything was said.
+				CloseAfterTheReply(args.Channel);
 				return;
 			}
 
@@ -158,10 +157,9 @@ internal sealed partial class ScriptedSshServer
 				args.Agreed = true;
 				_faults.Enqueue($"{fault.Stage} on connection {position}");
 
-				// The protocol: a status byte (1 is a warning, 2 is fatal) and a line of text. SSH.NET reads it as the answer to whichever step it is in.
+				// The protocol: a status byte (1 is a warning, 2 is fatal) and a line of text. The client reads it as the answer to whichever step it is in.
 				args.Channel.SendData(Encoding.UTF8.GetBytes("\u0002" + fault.Text + "\n"));
-				args.Channel.SendEof();
-				args.Channel.SendClose(1);
+				CloseAfterTheReply(args.Channel);
 			}
 			else if (fault is { Stage: ScriptedFaultStage.ScpDisconnect })
 			{
@@ -180,6 +178,27 @@ internal sealed partial class ScriptedSshServer
 		_pumps.Enqueue(shell.Start());
 		ShellOpened?.Invoke(args.Channel, tap);
 	}
+
+	// FxSsh answers a request when its handler returns, and a channel that was closed cannot be answered any more (RFC 4254 section 5.3): the client would end the connection. So a channel that the
+	// handler of a request ends is closed a moment after it returned.
+	private static void CloseAfterTheReply(SessionChannel channel) =>
+		_ = Task.Delay(TimeSpan.FromMilliseconds(50)).ContinueWith(
+			finished =>
+			{
+				try
+				{
+					channel.SendEof();
+					channel.SendClose(1);
+				}
+				catch (Exception ex) when (ex is ObjectDisposedException or IOException or InvalidOperationException or SocketException or SshConnectionException)
+				{
+					// The client is gone: nothing to tell it.
+					_ = ex;
+				}
+			},
+			CancellationToken.None,
+			TaskContinuationOptions.None,
+			TaskScheduler.Default);
 
 	// Makes the simulated device of a new shell and remembers it, before the shell starts, so that a test that reads Devices as soon as the shell opened finds it.
 	private Func<ManualTimeProvider, IDeviceTransport> AttachDevice()

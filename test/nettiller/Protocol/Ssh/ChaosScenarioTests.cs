@@ -22,8 +22,6 @@ public sealed partial class ChaosScenarioTests
 	// The longest a scenario may take before it is failed instead of hung: a regression of a close or of a wait does not end by itself.
 	private const int HANG_GUARD = 180_000;
 
-	private const string THREAD_PREFIX = "nt-ssh-";
-
 	private const string EXIT = "exit";
 
 	private const string DUMP = "dump";

@@ -5,6 +5,7 @@
 
 using GoldBull.NetTiller.Core.Endpoints;
 using GoldBull.NetTiller.Core.Files;
+using GoldBull.Ssh.Client.Features;
 
 #pragma warning disable GBNP0005 // The neutral channel contract is experimental; the SSH package implements it.
 
@@ -110,6 +111,37 @@ public static class NetTillerSshBuilderExtensions
 		return builder.UpdateCustomProtocol(OWNER, SshOptions.PROTOCOL_KEY, () => _ = AddOptionsFor(builder).Configure(configure));
 	}
 
+	/// <summary>Changes the SSH client of the SSH protocol that is selected for the credential domain, for example to add algorithms that older devices need.</summary>
+	/// <param name="builder">The NetTiller builder returned by <c>AddNetTiller</c>.</param>
+	/// <param name="configure">A callback that registers what it needs on the client of the domain; it runs at once, during registration.</param>
+	/// <returns>The same <paramref name="builder"/>, for chaining.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="builder"/> or <paramref name="configure"/> is <see langword="null"/>.</exception>
+	/// <remarks>
+	/// <para>
+	/// Every credential domain has an SSH client of its own, so what is added here reaches this domain only. The client offers modern algorithms. A device that needs more is served by a package the
+	/// application references: <c>GoldBull.Ssh.Algorithms.Legacy</c> (<c>ssh-rsa</c>, CBC ciphers, <c>hmac-sha1</c>) or <c>GoldBull.Ssh.Algorithms.BouncyCastle</c> (finite field Diffie-Hellman,
+	/// curve25519 and Ed25519), added with <c>configure</c>.
+	/// </para>
+	/// <para>
+	/// SSH has to be the protocol of the credential domain: when none was selected or another protocol replaced it, the call is a problem of the feature log (it fails the start of the host), and
+	/// <paramref name="configure"/> does not run.
+	/// </para>
+	/// </remarks>
+	/// <example>
+	/// <code>
+	/// services.AddNetTiller("NetTiller")
+	///     .UseSshProtocol("NetTiller:Ssh")
+	///     .UpdateSshClient(ssh => ssh.ConfigureAlgorithms(algorithms => algorithms.AddLegacyAlgorithms("MyApplication")));
+	/// </code>
+	/// </example>
+	public static INetTillerBuilder UpdateSshClient(this INetTillerBuilder builder, Action<ISshClientBuilder> configure)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentNullException.ThrowIfNull(configure);
+
+		return builder.UpdateCustomProtocol(OWNER, SshOptions.PROTOCOL_KEY, () => configure(SshClientStack.Register(builder.Services, builder.Name)));
+	}
+
 	private static OptionsBuilder<SshOptions> AddOptionsFor(INetTillerBuilder builder) => builder.Services.AddOptions<SshOptions>(builder.Name);
 
 	// The options validator and the capability providers are shared by the container, and each is registered once however often the verb is called. The selection removes every factory of the domain and registers the one
@@ -128,11 +160,13 @@ public static class NetTillerSshBuilderExtensions
 		// The selection removes the secrets contributors of the domain with the protocol they belonged to, so the contributor of SSH is registered after it. It reads the options of the domain each time it is asked, in the
 		// way the factory does; the default domain has the default name, and its registration has no service key.
 		string name = builder.Name ?? Options.DefaultName;
+		string? domain = builder.Name;
+		_ = SshClientStack.Register(builder.Services, domain);
 		_ = builder.UseCustomProtocol(
 			OWNER,
 			SshTransportFactory.Descriptor,
 			provider => provider.GetRequiredService<IOptionsMonitor<SshOptions>>().Get(name).DefaultPort,
-			provider => new SshTransportFactory(() => provider.GetRequiredService<IOptionsMonitor<SshOptions>>().Get(name)));
+			provider => new SshTransportFactory(() => provider.GetRequiredService<IOptionsMonitor<SshOptions>>().Get(name), SshClientStack.Resolve(provider, domain)));
 		_ = builder.Services.AddKeyedSingleton<ISecretsContributor>(builder.Name, (provider, _) => new SshSecretsContributor(() => provider.GetRequiredService<IOptionsMonitor<SshOptions>>().Get(name)));
 		return builder;
 	}

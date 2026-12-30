@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using Renci.SshNet.Common;
-
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
 /// <summary>
@@ -18,7 +16,7 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// </para>
 /// <para>
 /// There is nothing to read and nothing to write: <see cref="WriteAsync"/> fails with a <see cref="DeviceUnsupportedException"/>, <see cref="ReadAvailable"/> returns the empty string and
-/// <see cref="WaitForDataAsync"/> returns <see langword="false"/> at once. A dropped connection tears itself down, as it does for a shell transport, so a channel that is open on it fails instead of waiting.
+/// <see cref="WaitForDataAsync"/> returns <see langword="false"/> at once. A lost connection tears itself down, as it does for a shell transport, so a channel that is open on it fails instead of waiting.
 /// </para>
 /// </remarks>
 internal sealed class SshChannelOnlyTransport : IDeviceTransport, IAbortableTransport, IDeviceConnectionDetailsSource, ISshConnectionTransport
@@ -63,7 +61,7 @@ internal sealed class SshChannelOnlyTransport : IDeviceTransport, IAbortableTran
 		}
 	}
 
-	/// <summary>Starts watching an open connection that has no shell.</summary>
+	/// <summary>Takes over an open connection that has no shell.</summary>
 	/// <param name="connection">The open connection; the transport takes ownership.</param>
 	/// <returns>The transport.</returns>
 	/// <remarks>When this method throws, the caller still owns <paramref name="connection"/>.</remarks>
@@ -71,9 +69,7 @@ internal sealed class SshChannelOnlyTransport : IDeviceTransport, IAbortableTran
 	{
 		ArgumentNullException.ThrowIfNull(connection);
 
-		SshChannelOnlyTransport transport = new(connection);
-		connection.Client.ErrorOccurred += transport.OnError;
-		return transport;
+		return new SshChannelOnlyTransport(connection);
 	}
 
 	/// <inheritdoc/>
@@ -98,7 +94,7 @@ internal sealed class SshChannelOnlyTransport : IDeviceTransport, IAbortableTran
 	}
 
 	/// <inheritdoc/>
-	/// <remarks>Starts the client-first teardown of the connection; see <see cref="SshConnection"/>.</remarks>
+	/// <remarks>Starts the teardown of the connection; see <see cref="SshConnection"/>.</remarks>
 	public void Abort()
 	{
 		_ = Interlocked.Exchange(ref _disposed, 1);
@@ -106,13 +102,10 @@ internal sealed class SshChannelOnlyTransport : IDeviceTransport, IAbortableTran
 	}
 
 	/// <inheritdoc/>
-	/// <remarks>Idempotent and never throws. Tears the connection down client first, bounded by the close limit of the request.</remarks>
+	/// <remarks>Idempotent and never throws. Tears the connection down, bounded by the close limit of the request.</remarks>
 	public ValueTask DisposeAsync()
 	{
 		_ = Interlocked.Exchange(ref _disposed, 1);
 		return _connection.DisposeAsync();
 	}
-
-	// Runs on the message-loop thread of the library: it logs the failure, starts the teardown and never waits.
-	private void OnError(object? sender, ExceptionEventArgs e) => _connection.Abort(e.Exception);
 }

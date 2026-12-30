@@ -99,7 +99,7 @@ public sealed class SshShellAndStreamContractTests
 		using CarrierServer server = new();
 		await using SshShellTransport shell = await SshHarness.ConnectAsync(server, Ct);
 		DeviceTransportRequest request = SshHarness.Request(server);
-		SshConnection connection = await SshConnection.OpenAsync(request, SshHarness.Pinned(server), Ct);
+		SshConnection connection = await SshConnection.OpenAsync(request, SshHarness.Pinned(server), SshHarness.Stack, Ct);
 		await using SshChannelOnlyTransport transport = SshChannelOnlyTransport.Start(connection);
 		DeviceConnectionDetails details = ((IDeviceConnectionDetailsSource)transport).ConnectionDetails;
 
@@ -113,12 +113,12 @@ public sealed class SshShellAndStreamContractTests
 	}
 
 	[Fact]
-	public async Task Connect_WhenTheConnectionInfoCallbackThrows_Fails_AndLeavesNoSession()
+	public async Task Connect_WhenTheConnectionIdentityHookThrows_Fails_AndLeavesNoSession()
 	{
 		// Arrange
 		using CarrierServer server = new();
 		SshOptions options = SshHarness.Pinned(server);
-		options.ConfigureConnectionInfo = static _ => throw new InvalidOperationException("callback");
+		options.ConfigureConnectionIdentity = static _ => throw new InvalidOperationException("callback");
 
 		// Act
 		Exception? failure = await Record.ExceptionAsync(async () => await SshHarness.Factory(options).CreateAsync(SshHarness.Request(server), Ct));

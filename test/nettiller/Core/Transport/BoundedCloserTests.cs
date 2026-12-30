@@ -6,7 +6,7 @@
 namespace GoldBull.NetTiller.Core;
 
 /// <summary>
-/// Tests of <see cref="BoundedCloser"/>: the bounded, never-throwing close that keeps a blocked SSH.NET teardown from holding a caller (and its device slot) forever.
+/// Tests of <see cref="BoundedCloser"/>: the bounded, never-throwing close that keeps a blocked transport teardown from holding a caller (and its device slot) forever.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class BoundedCloserTests
@@ -173,7 +173,7 @@ public sealed class BoundedCloserTests
 	}
 
 	/// <summary>
-	/// Verifies that a teardown that blocks its thread synchronously (the shape of the SSH.NET close) does not stall the caller: the wait is on the clock, not on the teardown.
+	/// Verifies that a teardown that blocks its thread synchronously (the shape of a synchronous close) does not stall the caller: the wait is on the clock, not on the teardown.
 	/// </summary>
 	[Fact]
 	public async Task RunAsync_WhenTheTeardownBlocksItsThread_TheCallerIsStillReleasedAtTheLimit()

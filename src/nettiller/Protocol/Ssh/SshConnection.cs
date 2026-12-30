@@ -3,49 +3,45 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using Microsoft.Extensions.Logging;
+using GoldBull.Ssh.Channels;
+using GoldBull.Ssh.Client.Connections;
+using GoldBull.Ssh.Client.Sessions;
+
 using Microsoft.Extensions.Logging.Abstractions;
 
-using Renci.SshNet;
+using ILibraryChannel = GoldBull.Ssh.Channels.ISshChannel;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
 /// <summary>
-/// One authenticated SSH connection to a device, normally with its interactive shell: the carrier that the shell transport and the channel provider share, and the owner of every thread-affine
-/// resource that belongs to the connection. A connection opened for a channel-only transport (<see cref="DeviceTransportRequest.OpenShell"/> is <see langword="false"/>) has no shell.
+/// One authenticated SSH connection to a device, normally with its interactive shell: the carrier that the shell transport and the channel provider share, and the owner of everything that
+/// belongs to the connection, the connection to a jump host included. A connection opened for a channel-only transport (<see cref="DeviceTransportRequest.OpenShell"/> is <see langword="false"/>) has no shell.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Why the teardown is client first.</b> The SSH library takes two locks in opposite orders when a shell stream is disposed (it holds the stream lock while it closes the channel) and when
-/// the server closes the channel at the same moment (the message-loop thread holds the channel lock and then disposes the stream). Disposing the stream first deadlocked in 17 of 18 000 runs
-/// against a server that closes at the instant of the dispose, leaked three threads each time, and a forced close from a third thread never returned, because disconnecting waits without a
-/// timeout for the message-loop thread. Disposing the <i>client</i> first took neither lock (0 hangs in 21 900 runs): it shuts the socket and waits for the message loop, which can finish
-/// because nobody holds the locks. The client dispose alone does not wake a reader that is blocked in the stream (a client-initiated disconnect and a TCP reset raise nothing the stream
-/// observes), so the teardown then disposes the stream and every other resource of the connection itself.
+/// <b>Teardown.</b> The channels are released first, which never waits, then the connection to the device and then the one to the jump host are closed. <see cref="Abort()"/> starts it and returns;
+/// <see cref="DisposeAsync"/> waits for it for <see cref="DeviceTransportRequest.SessionCloseTimeout"/> and, when the time elapses, abandons the wait (the abandoned close is counted and logged by the
+/// <see cref="BoundedCloser"/>) and drops both connections without a farewell.
 /// </para>
 /// <para>
-/// The teardown runs on a thread of its own, because the client dispose is the one call that may block without limit. <see cref="Abort()"/> starts it and returns; <see cref="DisposeAsync"/> waits
-/// for it for <see cref="DeviceTransportRequest.SessionCloseTimeout"/> and, when the time elapses, abandons the wait (the abandoned close is counted and logged by the <see cref="BoundedCloser"/>)
-/// and disposes the resources the blocked disposal never reached from other threads.
+/// <b>Loss.</b> The connection watches itself. It is lost when it ends for another reason than a close on purpose (by this side or by an orderly disconnect of the server); the loss is logged once
+/// with the type of the failure only, and the teardown starts.
 /// </para>
 /// <para>
-/// <b>Channels.</b> The connection allows <see cref="ChannelBudget"/> channels at once, the shell included when there is one; the library itself would block without a timeout on the first channel
-/// beyond its session limit, so the budget is enforced before the library is called (<see cref="TryReserveChannel"/>).
+/// <b>Channels.</b> The connection allows <see cref="ChannelBudget"/> channels at once, the shell included when there is one; the budget is enforced before the client is asked (<see cref="TryReserveChannel"/>).
 /// </para>
 /// </remarks>
 internal sealed partial class SshConnection : IAsyncDisposable
 {
-	private const int SHELL_BUFFER_SIZE = 4096;
-
 	private readonly Lock _gate = new();
-
-	private readonly List<IDisposable> _beforeClient = [];
 
 	private readonly List<IDisposable> _resources = [];
 
-	private readonly SshTunnel? _tunnel;
+	private readonly ISshConnection? _jump;
 
-	private readonly SshConnectionContext _deviceContext;
+	private readonly CancellationTokenSource _stop;
+
+	private readonly TaskCompletionSource _lost = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
 	private int _openChannels;
 
@@ -53,16 +49,15 @@ internal sealed partial class SshConnection : IAsyncDisposable
 
 	private int _lossReported;
 
-	private DisposalSequence? _sequence;
-
 	private Task? _teardown;
 
 	private Task? _disposeTask;
 
 	private SshConnection(
-		SshClient client,
-		ShellStream? shell,
-		SshTunnel? tunnel,
+		ISshConnection client,
+		ISshRemoteProgram? shell,
+		ISshConnection? jump,
+		CancellationTokenSource stop,
 		SshConnectionContext deviceContext,
 		BoundedCloser closer,
 		DeviceTransportRequest request,
@@ -70,8 +65,8 @@ internal sealed partial class SshConnection : IAsyncDisposable
 	{
 		Client = client;
 		Shell = shell;
-		_tunnel = tunnel;
-		_deviceContext = deviceContext;
+		_jump = jump;
+		_stop = stop;
 		Closer = closer;
 		Host = request.Host.Trim();
 		Port = request.Port;
@@ -84,19 +79,19 @@ internal sealed partial class SshConnection : IAsyncDisposable
 		_openChannels = shell is null ? 0 : 1;
 		Details = new DeviceConnectionDetails
 		{
-			ServerVersion = client.ConnectionInfo.ServerVersion,
+			ServerVersion = (client as ISshServerIdentificationSource)?.ServerIdentification,
 			HostKeyName = deviceContext.HostKeyName,
 			HostKeyFingerprintSha256 = deviceContext.HostKeyFingerprintSha256,
 		};
 	}
 
-	/// <summary>Gets the client of the device.</summary>
-	/// <value>The library client; valid until the teardown starts.</value>
-	internal SshClient Client { get; }
+	/// <summary>Gets the connection of the client to the device.</summary>
+	/// <value>The library connection; valid until the teardown starts.</value>
+	internal ISshConnection Client { get; }
 
-	/// <summary>Gets the interactive shell stream.</summary>
-	/// <value>The shell stream opened with the pseudo-terminal of the request, or <see langword="null"/> for a connection opened without a shell.</value>
-	internal ShellStream? Shell { get; }
+	/// <summary>Gets the interactive shell.</summary>
+	/// <value>The shell started with the pseudo-terminal of the request, or <see langword="null"/> for a connection opened without a shell.</value>
+	internal ISshRemoteProgram? Shell { get; }
 
 	/// <summary>Gets the device host.</summary>
 	/// <value>The host of the request.</value>
@@ -138,43 +133,34 @@ internal sealed partial class SshConnection : IAsyncDisposable
 	/// <value>The server version string and the host key.</value>
 	internal DeviceConnectionDetails Details { get; }
 
-	/// <summary>Gets the thread that runs the teardown, once it has started.</summary>
-	/// <value>The thread, or <see langword="null"/> before the teardown started. For tests that prove no thread is left behind.</value>
-	internal Thread? CloseThread { get; private set; }
+	/// <summary>Gets the teardown, once it has started.</summary>
+	/// <value>The task, or <see langword="null"/> before the teardown started. For tests that prove the teardown ends.</value>
+	internal Task? CloseTask => Volatile.Read(ref _teardown);
+
+	/// <summary>Gets a task that completes when the connection was found to be lost.</summary>
+	/// <value>It does not fail, and never completes for a connection that is closed on purpose.</value>
+	internal Task Lost => _lost.Task;
+
+	/// <summary>Gets whether the connection sends keep-alive traffic.</summary>
+	/// <value><see langword="true"/> when the options ask for it.</value>
+	internal bool SendsKeepAlive { get; private set; }
 
 	/// <summary>Gets whether the teardown has started.</summary>
 	/// <value><see langword="true"/> once <see cref="Abort()"/> or <see cref="DisposeAsync"/> was called, or a failure started the teardown.</value>
 	internal bool IsClosing => Volatile.Read(ref _closing) != 0;
 
 	/// <summary>Gets whether the connection is open.</summary>
-	/// <value><see langword="true"/> while the teardown has not started and the library reports the client connected.</value>
-	internal bool IsConnected
-	{
-		get
-		{
-			if (IsClosing)
-			{
-				return false;
-			}
-
-			try
-			{
-				return Client.IsConnected;
-			}
-			catch (ObjectDisposedException)
-			{
-				return false;
-			}
-		}
-	}
+	/// <value><see langword="true"/> while the teardown has not started and the connection has not ended.</value>
+	internal bool IsConnected => !IsClosing && !HasEnded(Client);
 
 	/// <summary>Gets the number of channels that are open, the shell included.</summary>
 	/// <value>A count from 0 (a connection without a shell and without a channel) to <see cref="ChannelBudget"/>.</value>
 	internal int OpenChannels => Volatile.Read(ref _openChannels);
 
-	/// <summary>Opens a connection to a device: the jump host tunnel when configured, the client, the authentication, and the shell unless the request asks for none.</summary>
+	/// <summary>Opens a connection to a device: the jump host when configured, the authentication, and the shell unless the request asks for none.</summary>
 	/// <param name="request">What to connect to.</param>
 	/// <param name="options">The SSH options of the credential domain.</param>
+	/// <param name="stack">The SSH client of the credential domain.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the connection.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the open connection.</returns>
 	/// <exception cref="DeviceHostKeyException">Strict verification is configured and no fingerprint is pinned for the device or the jump host (nothing was opened), or the key presented did not match.</exception>
@@ -183,15 +169,16 @@ internal sealed partial class SshConnection : IAsyncDisposable
 	/// <exception cref="DeviceConnectionException">The endpoint cannot be reached or the connection failed.</exception>
 	/// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
 	/// <remarks>
-	/// Everything that was created and is not handed to the returned connection is torn down client first, bounded by the close limit, before the exception reaches the caller; so a failed attempt
-	/// leaves no socket, thread or key behind. The connect itself starts on the default scheduler because the library creates its message-loop thread on the scheduler of the caller.
+	/// Keys are loaded and the identity hook runs before anything is opened. Everything that was created and is not handed to the returned connection is closed, bounded by the close limit, before the
+	/// exception reaches the caller; so a failed attempt leaves no connection or key behind.
 	/// </remarks>
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope",
-		Justification = "Ownership of the client, the tunnel and the contexts moves to the returned connection; every failure path hands them to the bounded teardown.")]
-	internal static async Task<SshConnection> OpenAsync(DeviceTransportRequest request, SshOptions options, CancellationToken cancellationToken)
+		Justification = "Ownership of the connections and the token source moves to the returned connection; every failure path hands them to the bounded teardown.")]
+	internal static async Task<SshConnection> OpenAsync(DeviceTransportRequest request, SshOptions options, SshClientStack stack, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 		ArgumentNullException.ThrowIfNull(options);
+		ArgumentNullException.ThrowIfNull(stack);
 
 		SshConnectionSettings settings = CreateSettings(request, options);
 		SshJumpHostOptions? jump = Preflight(request, options);
@@ -199,90 +186,89 @@ internal sealed partial class SshConnection : IAsyncDisposable
 		string host = request.Host.Trim();
 		TimeProvider time = request.TimeProvider;
 		ILogger logger = settings.Logger;
-		TimeSpan keepAlive = options.KeepAliveInterval > TimeSpan.Zero ? options.KeepAliveInterval : Timeout.InfiniteTimeSpan;
+		TimeSpan keepAlive = options.KeepAliveInterval;
 
 		using CancellationTokenSource timeoutSource = new(request.ConnectionTimeout, time);
 		using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutSource.Token);
 		BoundedCloser closer = new(request.SessionCloseTimeout, time, logger, host, request.Port, request.DeviceType, request.OnSessionCloseAbandoned);
 
-		SshTunnel? tunnel = null;
+		CancellationTokenSource stop = new();
+		SshConnectionContext? jumpContext = null;
 		SshConnectionContext? deviceContext = null;
-		SshClient? client = null;
+		ISshConnection? bastion = null;
+		ISshConnection? client = null;
 
 		SshLog.ConnectionOpening(logger, host, request.Port, jump is not null);
 
 		try
 		{
-			string connectHost = host;
-			int connectPort = request.Port;
-
 			if (jump is not null)
 			{
-				tunnel = new SshTunnel(jump, host, request.Port, keepAlive, settings);
-				await tunnel.OpenAsync(linked.Token).ConfigureAwait(false);
-				connectHost = tunnel.Host;
-				connectPort = tunnel.Port;
+				jumpContext = SshConnectionContextFactory.Create(
+					jump.Host!.Trim(),
+					jump.Port,
+					new SshCredentials(jump.Username?.Trim(), jump.Password, jump.PrivateKey, jump.PrivateKeyPath, jump.PrivateKeyPassphrase),
+					settings,
+					stack.Registry);
 			}
 
 			deviceContext = SshConnectionContextFactory.Create(
 				host,
 				request.Port,
-				connectHost,
-				connectPort,
 				new SshCredentials(request.Username?.Trim(), request.Password, request.PrivateKey, request.PrivateKeyPath, request.PrivateKeyPassphrase),
-				settings);
-			client = new SshClient(deviceContext.ConnectionInfo) { KeepAliveInterval = keepAlive };
-			client.HostKeyReceived += deviceContext.OnHostKeyReceived;
-			await ConnectClientAsync(client, linked.Token).ConfigureAwait(false);
+				settings,
+				stack.Registry);
 
-			ShellStream? shell = request.OpenShell ? await OpenShellAsync(client, request, linked.Token).ConfigureAwait(false) : null;
-			SshConnection connection = new(client, shell, tunnel, deviceContext, closer, request, settings.MaxChannels);
+			SshConnectionIdentity identity = deviceContext.Identity;
+			if (jumpContext is not null)
+			{
+				bastion = await stack.Client.ConnectAsync(jumpContext.Identity, linked.Token).ConfigureAwait(false);
+				StartKeepAlive(bastion, keepAlive, stack.TimeProvider, stop.Token);
+				// Set after the identity hook ran: whatever the hook chose, a device behind a jump host is reached through it.
+				identity = identity with { CarrierConnector = new SshJumpCarrierConnector(bastion) };
+			}
+
+			client = await stack.Client.ConnectAsync(identity, linked.Token).ConfigureAwait(false);
+			StartKeepAlive(client, keepAlive, stack.TimeProvider, stop.Token);
+
+			ISshRemoteProgram? shell = request.OpenShell ? await OpenShellAsync(client, stack.Sessions, request, linked.Token).ConfigureAwait(false) : null;
+			SshConnection connection = new(client, shell, bastion, stop, deviceContext, closer, request, settings.MaxChannels)
+			{
+				SendsKeepAlive = keepAlive > TimeSpan.Zero,
+			};
+			connection.Watch();
 			SshLog.ConnectionOpened(logger, host, request.Port);
 			return connection;
 		}
-		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-		{
-			await ReleaseFailedAsync(closer, client, tunnel, deviceContext).ConfigureAwait(false);
-			throw;
-		}
 		catch (NetTillerException)
 		{
-			await ReleaseFailedAsync(closer, client, tunnel, deviceContext).ConfigureAwait(false);
+			await ReleaseFailedAsync(closer, stop, client, bastion).ConfigureAwait(false);
 			throw;
 		}
 		catch (Exception ex) when (ex is not OutOfMemoryException)
 		{
-			await ReleaseFailedAsync(closer, client, tunnel, deviceContext).ConfigureAwait(false);
+			await ReleaseFailedAsync(closer, stop, client, bastion).ConfigureAwait(false);
+			// The caller's cancellation wins over whatever the interrupted step threw.
+			cancellationToken.ThrowIfCancellationRequested();
+
 			NetTillerException mapped = SshFailureMapper.MapConnectFailure(
 				ex,
 				host,
 				request.Port,
-				deviceContext,
-				tunnel?.Context,
-				bastionOnly: deviceContext is null && tunnel is not null,
+				client is null && jumpContext is not null && bastion is null ? null : deviceContext,
+				jumpContext,
+				bastionOnly: jumpContext is not null && bastion is null,
 				timedOut: timeoutSource.IsCancellationRequested);
 			string outcome = mapped.GetType().Name;
 			SshLog.ConnectFailed(logger, host, request.Port, outcome);
 			throw mapped;
 		}
-	}
-
-	/// <summary>Connects a client from the default scheduler and waits for it without blocking the caller.</summary>
-	/// <param name="client">The client with its connection information and host-key handler attached.</param>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the connection.</param>
-	/// <returns>A <see cref="Task"/> that completes when the client is connected and authenticated.</returns>
-	/// <remarks>
-	/// The socket connect and the identification exchange observe the token; the key exchange and the authentication are synchronous waits inside the library, bounded by the connection timeout
-	/// of the connection information. When the token fires first the wait ends at once and the connect attempt keeps running until the caller disposes the client (which fails it); its
-	/// outcome is observed so that it never surfaces as an unobserved task exception.
-	/// </remarks>
-	internal static async Task ConnectClientAsync(SshClient client, CancellationToken cancellationToken)
-	{
-		ArgumentNullException.ThrowIfNull(client);
-
-		Task connect = Task.Run(() => client.ConnectAsync(cancellationToken), CancellationToken.None);
-		_ = connect.ContinueWith(static task => _ = task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-		await connect.WaitAsync(cancellationToken).ConfigureAwait(false);
+		finally
+		{
+			// The keys are needed for the authentication only.
+			deviceContext?.Dispose();
+			jumpContext?.Dispose();
+		}
 	}
 
 	/// <summary>Reserves one channel of the budget.</summary>
@@ -312,19 +298,24 @@ internal sealed partial class SshConnection : IAsyncDisposable
 	/// <summary>Gives back a channel reserved with <see cref="TryReserveChannel"/>.</summary>
 	internal void ReleaseChannel() => _ = Interlocked.Decrement(ref _openChannels);
 
-	/// <summary>Registers a resource that is disposed, after the client, when the connection is torn down.</summary>
-	/// <param name="resource">The resource.</param>
-	/// <returns><see langword="true"/> when registered; <see langword="false"/> when the teardown has already started (the caller disposes the resource itself).</returns>
-	internal bool TryRegister(IDisposable resource) => TryAdd(resource, _resources);
-
-	/// <summary>Registers a resource that is disposed, before the client, when the connection is torn down.</summary>
+	/// <summary>Registers a resource that is disposed, before the connection is closed, when the connection is torn down.</summary>
 	/// <param name="resource">The resource; disposing it must be quick and must not wait for the connection.</param>
 	/// <returns><see langword="true"/> when registered; <see langword="false"/> when the teardown has already started (the caller disposes the resource itself).</returns>
-	/// <remarks>
-	/// For the loopback sockets of port-forwarded channels: the client waits, when it is disposed, for every forwarded port to finish its pending channels, and those finish only when the
-	/// socket at the other end of the loopback connection closes.
-	/// </remarks>
-	internal bool TryRegisterBeforeClient(IDisposable resource) => TryAdd(resource, _beforeClient);
+	internal bool TryRegister(IDisposable resource)
+	{
+		ArgumentNullException.ThrowIfNull(resource);
+
+		lock (_gate)
+		{
+			if (_teardown is not null)
+			{
+				return false;
+			}
+
+			_resources.Add(resource);
+			return true;
+		}
+	}
 
 	/// <summary>Removes a resource that was disposed on its own, so the teardown does not touch it again.</summary>
 	/// <param name="resource">The resource.</param>
@@ -335,20 +326,30 @@ internal sealed partial class SshConnection : IAsyncDisposable
 		lock (_gate)
 		{
 			_ = _resources.Remove(resource);
-			_ = _beforeClient.Remove(resource);
+		}
+	}
+
+	/// <summary>Tells whether a connection of the client has ended.</summary>
+	/// <param name="connection">The connection.</param>
+	/// <returns><see langword="true"/> from the moment the end began, before any channel of the connection fails or closes because of it.</returns>
+	internal static bool HasEnded(ISshConnection connection) =>
+		connection is ISshDroppableConnection droppable ? droppable.IsEnded : connection.Closed.IsCompleted;
+
+	private static void StartKeepAlive(ISshConnection connection, TimeSpan interval, TimeProvider timeProvider, CancellationToken cancellationToken)
+	{
+		if (interval > TimeSpan.Zero)
+		{
+			_ = SshKeepAlive.RunAsync(connection, interval, timeProvider, cancellationToken);
 		}
 	}
 
 	private static SshConnectionSettings CreateSettings(DeviceTransportRequest request, SshOptions options) =>
 		new(
-			request.ConnectionTimeout,
-			request.Encoding,
 			options.MaxConcurrentChannels,
 			options.AllowKeyboardInteractive,
 			options.HostKeyVerification,
 			new Dictionary<string, string>(options.HostKeyFingerprints, StringComparer.OrdinalIgnoreCase),
-			options.ConfigureConnectionInfo,
-			options.AnswerServerProbes,
+			options.ConfigureConnectionIdentity,
 			request.Logger ?? NullLogger.Instance);
 
 	/// <summary>Checks everything that can be checked without opening a socket.</summary>
@@ -393,31 +394,31 @@ internal sealed partial class SshConnection : IAsyncDisposable
 	private static DeviceHostKeyException NoFingerprint(string host, int port) =>
 		new($"No trusted host key fingerprint is configured for '{HostKeyPins.EndpointKey(host, port)}'. Add SshOptions.HostKeyFingerprints[\"{HostKeyPins.EndpointKey(host, port)}\"] (this port only; \"{HostKeyPins.ConfigurationEndpointKey(host, port)}\" when bound from configuration) or SshOptions.HostKeyFingerprints[\"{host}\"] (every port), SHA256 base64, or set SshOptions.HostKeyVerification to AcceptAny in a non-production configuration to discover it with a connection test.");
 
-	private static async Task<ShellStream> OpenShellAsync(SshClient client, DeviceTransportRequest request, CancellationToken cancellationToken)
+	private static async Task<ISshRemoteProgram> OpenShellAsync(ISshConnection client, ISshSessionClient sessions, DeviceTransportRequest request, CancellationToken cancellationToken)
 	{
-		string terminal = request.TerminalType;
-		uint columns = (uint)request.TerminalColumns;
-		uint rows = (uint)request.TerminalRows;
-
-		// Opening the channel and requesting the pseudo-terminal are synchronous waits inside the library, bounded by the connection timeout.
-		Task<ShellStream> open = Task.Run(() => client.CreateShellStream(terminal, columns, rows, 0, 0, SHELL_BUFFER_SIZE), CancellationToken.None);
-		_ = open.ContinueWith(static task => _ = task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-		return await open.WaitAsync(cancellationToken).ConfigureAwait(false);
+		ILibraryChannel channel = await client.OpenChannelAsync(SshChannelTypes.SESSION, cancellationToken: cancellationToken).ConfigureAwait(false);
+		SshSessionRequest terminal = new()
+		{
+			Terminal = new SshTerminalRequest
+			{
+				Type = request.TerminalType,
+				Size = new SshTerminalSize((uint)request.TerminalColumns, (uint)request.TerminalRows),
+			},
+		};
+		return await sessions.StartShellAsync(channel, terminal, cancellationToken).ConfigureAwait(false);
 	}
 
-	private static async Task ReleaseFailedAsync(BoundedCloser closer, SshClient? client, SshTunnel? tunnel, SshConnectionContext? deviceContext)
+	private static async Task ReleaseFailedAsync(BoundedCloser closer, CancellationTokenSource stop, ISshConnection? client, ISshConnection? bastion)
 	{
-		List<IDisposable?> order = [client];
-		order.AddRange(tunnel?.Resources() ?? []);
-		order.Add(deviceContext);
-		order.Add(tunnel?.Context);
-		DisposalSequence sequence = new(order.Where(static resource => resource is not null));
-
-		Task teardown = SshTeardown.Start(sequence, out _);
-		bool finished = await closer.RunAsync(() => teardown).ConfigureAwait(false);
-		if (!finished)
+		await stop.CancelAsync().ConfigureAwait(false);
+		bool finished = await closer.RunAsync(() => CloseAsync(client, bastion)).ConfigureAwait(false);
+		if (finished)
 		{
-			_ = sequence.ForceCloseRemaining(closer);
+			stop.Dispose();
+		}
+		else
+		{
+			Drop(client, bastion);
 		}
 	}
 }

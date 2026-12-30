@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Diagnostics;
-
 using GoldBull.NetTiller.Core.Endpoints;
 
 #pragma warning disable GBNP0005 // The neutral channel contract is experimental; the SSH package implements it.
@@ -18,17 +16,12 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// <see cref="DeviceConnectionException"/> where the SSH stream ends and the connection is gone.
 /// </para>
 /// <para>
-/// The connection can still count as up for a moment while the SSH library takes it down, after the streams have ended. A command knows that it was cut off, and is asked without waiting for one that
-/// still runs. A forward knows nothing of the kind, so its end waits a quarter of a second for the connection to report its loss.
+/// A command also knows that it was cut off, and is asked without waiting for one that still runs.
 /// </para>
 /// </remarks>
 internal sealed class SshDeviceChannel : IDeviceChannel
 {
 	private const string LOST_MESSAGE = "The connection to the device was lost or closed.";
-
-	private static readonly TimeSpan _forwardLossWait = TimeSpan.FromMilliseconds(250);
-
-	private static readonly TimeSpan _forwardLossPoll = TimeSpan.FromMilliseconds(5);
 
 	private readonly ISshChannel _channel;
 
@@ -86,13 +79,6 @@ internal sealed class SshDeviceChannel : IDeviceChannel
 		ThrowIfLost();
 		if (Kind != DeviceChannelKind.Command)
 		{
-			long started = Stopwatch.GetTimestamp();
-			while (Stopwatch.GetElapsedTime(started) < _forwardLossWait)
-			{
-				await Task.Delay(_forwardLossPoll).ConfigureAwait(false);
-				ThrowIfLost();
-			}
-
 			return;
 		}
 

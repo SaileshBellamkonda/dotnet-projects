@@ -29,7 +29,7 @@ public sealed class ScriptedSessionSafetyTests
 	#region Dispose deadlock: the server closes the channel as the client disposes
 
 	/// <summary>
-	/// Verifies the fix of the SSH.NET dispose deadlock. The server closes the channel at the very instant it echoes <c>exit</c> (zero delay), so the client's
+	/// Verifies that a close racing the close of the server never hangs and never leaks a slot. The server closes the channel at the very instant it echoes <c>exit</c> (zero delay), so the client's
 	/// stream dispose and the channel close race, thirty times in a row. Whatever the race does (a clean close or an abandoned one after
 	/// <c>SessionCloseTimeout</c>), the per-device slot must be released every time: the next operation on the same device runs, and no server connection stays open.
 	/// The number of abandoned closes is written to the test output; it may be zero.

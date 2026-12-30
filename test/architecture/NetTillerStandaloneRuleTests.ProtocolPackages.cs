@@ -151,11 +151,11 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
-	/// Verifies rule (f): the SSH library is declared by the SSH protocol package and by no other <c>NetTiller.Core*</c> project or anything they reach, so the core, the template
-	/// packages and the Telnet package are free of a wire library. The SSH package must declare it, or the rule would pass on a package that lost its library.
+	/// Verifies rule (f): no NetTiller project, the SSH protocol package included, declares the SSH.NET package or reaches a project that does. The SSH package sits on <c>Ssh.Client</c>, which the
+	/// dependency rows allow to it alone, so the core, the template packages and the Telnet package are free of a wire library.
 	/// </summary>
 	[Fact]
-	public void SshLibrary_ShouldBeDeclaredOnlyByTheSshProtocolPackage()
+	public void SshNet_ShouldBeDeclaredByNoNetTillerProject()
 	{
 		// Arrange
 		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
@@ -164,14 +164,14 @@ public partial class NetTillerStandaloneRuleTests
 		// Act
 		List<string> violations = NetTillerStandaloneRules.FindPackageInClosure(
 			graph,
-			NetTillerProjects(graph).Where(static project => !string.Equals(project.Name, SSH_PROTOCOL_NAME, StringComparison.Ordinal)),
+			NetTillerProjects(graph),
 			LoadCentralReferences(graph),
 			manifests,
 			SSH_LIBRARY_PACKAGE);
 
 		// Assert
-		Assert.Contains(SSH_LIBRARY_PACKAGE, manifests[SSH_PROTOCOL_NAME].PackageReferences);
-		Assert.True(violations.Count == 0, ViolationMessage.Describe("The SSH library declared outside the SSH protocol package", violations));
+		Assert.Contains(SSH_PROTOCOL_NAME, manifests.Keys);
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("SSH.NET declared by a NetTiller project", violations));
 	}
 
 	/// <summary>

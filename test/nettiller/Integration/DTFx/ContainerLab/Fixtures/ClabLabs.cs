@@ -57,7 +57,7 @@ internal static partial class ClabLabs
 	public const string LINUX_KIND = "linux";
 
 	/// <summary>The host key file of the OpenSSH server image, whose fingerprint <see cref="ReadFingerprintAsync"/> reads.</summary>
-	public const string OPEN_SSH_HOST_KEY_FILE = "/config/ssh_host_keys/ssh_host_ed25519_key.pub";
+	public const string OPEN_SSH_HOST_KEY_FILE = "/config/ssh_host_keys/ssh_host_ecdsa_key.pub";
 
 	private const string NET_ADMIN = "NET_ADMIN";
 

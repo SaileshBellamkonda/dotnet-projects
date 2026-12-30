@@ -5,7 +5,8 @@
 
 using System.Net.Sockets;
 
-using Renci.SshNet.Common;
+using GoldBull.Ssh.Keys;
+using GoldBull.Ssh.Models;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
@@ -15,7 +16,7 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The message names the type of the original and, for a socket failure or an SSH disconnect, an enumeration that says why. It never contains the message of the original, which can hold
+/// The message names the type of the original and, where there is one, an enumeration that says why. It never contains the message of the original, which can hold
 /// the description of a disconnect message, the reason of a refused channel, or the error line of a file transfer server.
 /// </para>
 /// </remarks>
@@ -50,8 +51,8 @@ internal sealed class SshFailureStandIn : Exception
 /// <para>
 /// The SSH library builds the messages of some of its exceptions from what the peer sent: the description of a disconnect message, the reason of a refused channel. NetTiller never puts such
 /// a message into the message of its own exceptions, but an inner exception is part of <see cref="Exception.ToString"/>, which is what a failed workflow step, a log entry or a crash
-/// report prints. The stand-in keeps only what identifies the failure and is safe to show: the type name of the original and, for a socket failure, its <see cref="SocketError"/>, and for an
-/// SSH disconnect its <c>DisconnectReason</c> (both enumerations, not text).
+/// report prints. The stand-in keeps only what identifies the failure and is safe to show: the type name of the original and an enumeration (the <see cref="SocketError"/> of a socket failure, the
+/// reason of an SSH disconnect or of a refused channel, the failure of a key), never text.
 /// </para>
 /// <para>
 /// What a failure means is decided from the original exception (see <see cref="SshFailureMapper"/>) before the stand-in is attached; nothing downstream inspects the inner type. An
@@ -75,7 +76,7 @@ internal static class SshExceptionSanitizer
 		};
 	}
 
-	/// <summary>Names an exception by its type and, for a socket failure or an SSH disconnect, the enumeration that says why; never by its message.</summary>
+	/// <summary>Names an exception by its type and, where there is one, the enumeration that says why; never by its message.</summary>
 	/// <param name="exception">The exception.</param>
 	/// <returns>A short description made of type names and enumeration names only.</returns>
 	internal static string Describe(Exception exception)
@@ -85,7 +86,9 @@ internal static class SshExceptionSanitizer
 		string detail = exception switch
 		{
 			SocketException socket => $" ({socket.SocketErrorCode})",
-			SshConnectionException connection => $" ({connection.DisconnectReason})",
+			SshDisconnectedException { DisconnectReason: { } reason } => $" ({reason})",
+			SshChannelOpenException refused => $" ({refused.FailureReason})",
+			SshKeyException key => $" ({key.Failure})",
 			_ => string.Empty,
 		};
 

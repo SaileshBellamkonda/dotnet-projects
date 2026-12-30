@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using Renci.SshNet.Common;
+using GoldBull.Ssh.Client.Authentication;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
@@ -19,15 +19,15 @@ public sealed class SshAuthenticationRefusalTests
 
 	private static SshConnectionSettings Settings() =>
 		new(
-			TimeSpan.FromSeconds(5),
-			Encoding.UTF8,
 			4,
 			true,
 			SshHostKeyVerificationMode.Strict,
 			new Dictionary<string, string>(),
 			null,
-			true,
 			Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+
+	private static SshConnectionContext Create(string host, int port, SshCredentials credentials) =>
+		SshConnectionContextFactory.Create(host, port, credentials, Settings(), SshHarness.Stack.Registry);
 
 	[Fact]
 	public void ConnectFailure_TheServerRefusesTheCredentials_IsADeviceRefusal()
@@ -42,7 +42,7 @@ public sealed class SshAuthenticationRefusalTests
 	[Fact]
 	public void ConnectFailure_TheBastionRefusesTheCredentials_IsADeviceRefusal()
 	{
-		using SshConnectionContext bastion = SshConnectionContextFactory.Create("bastion.example", 2200, "bastion.example", 2200, new SshCredentials("ops", "pw", null, null, null), Settings());
+		using SshConnectionContext bastion = Create("bastion.example", 2200, new SshCredentials("ops", "pw", null, null, null));
 
 		NetTillerException mapped = SshFailureMapper.MapConnectFailure(new SshAuthenticationException(DEVICE_TEXT), "device.example", 22, null, bastion, bastionOnly: true, timedOut: false);
 
@@ -61,7 +61,7 @@ public sealed class SshAuthenticationRefusalTests
 	public void Create_WithoutAUserName_IsNotADeviceRefusal()
 	{
 		DeviceAuthenticationException failure = Assert.Throws<DeviceAuthenticationException>(
-			() => SshConnectionContextFactory.Create("device.example", 22, "device.example", 22, new SshCredentials(" ", "pw", null, null, null), Settings()));
+			() => Create("device.example", 22, new SshCredentials(" ", "pw", null, null, null)));
 
 		Assert.False(failure.IsDeviceRefusal);
 	}
@@ -70,7 +70,7 @@ public sealed class SshAuthenticationRefusalTests
 	public void Create_WithoutAnAuthenticationMethod_IsNotADeviceRefusal()
 	{
 		DeviceAuthenticationException failure = Assert.Throws<DeviceAuthenticationException>(
-			() => SshConnectionContextFactory.Create("device.example", 22, "device.example", 22, new SshCredentials("ops", null, null, null, null), Settings()));
+			() => Create("device.example", 22, new SshCredentials("ops", null, null, null, null)));
 
 		Assert.False(failure.IsDeviceRefusal);
 	}
@@ -79,7 +79,7 @@ public sealed class SshAuthenticationRefusalTests
 	public void Create_WithAPrivateKeyThatCannotBeLoaded_IsNotADeviceRefusal()
 	{
 		DeviceAuthenticationException failure = Assert.Throws<DeviceAuthenticationException>(
-			() => SshConnectionContextFactory.Create("device.example", 22, "device.example", 22, new SshCredentials("ops", null, "this is not a private key", null, null), Settings()));
+			() => Create("device.example", 22, new SshCredentials("ops", null, "this is not a private key", null, null)));
 
 		Assert.False(failure.IsDeviceRefusal);
 		Assert.DoesNotContain("this is not a private key", failure.ToString(), StringComparison.Ordinal);
@@ -89,7 +89,7 @@ public sealed class SshAuthenticationRefusalTests
 	public async Task Open_WithoutAUserName_IsNotADeviceRefusalAndOpensNoSocket()
 	{
 		DeviceAuthenticationException failure = await Assert.ThrowsAsync<DeviceAuthenticationException>(
-			async () => await SshConnection.OpenAsync(SshHarness.Request("device.example", 22, username: null), new SshOptions(), Ct));
+			async () => await SshConnection.OpenAsync(SshHarness.Request("device.example", 22, username: null), new SshOptions(), SshHarness.Stack, Ct));
 
 		Assert.False(failure.IsDeviceRefusal);
 	}
@@ -98,7 +98,7 @@ public sealed class SshAuthenticationRefusalTests
 	public async Task Open_WithoutAnyAuthenticationSecret_IsNotADeviceRefusalAndOpensNoSocket()
 	{
 		DeviceAuthenticationException failure = await Assert.ThrowsAsync<DeviceAuthenticationException>(
-			async () => await SshConnection.OpenAsync(SshHarness.Request("device.example", 22, password: null), new SshOptions(), Ct));
+			async () => await SshConnection.OpenAsync(SshHarness.Request("device.example", 22, password: null), new SshOptions(), SshHarness.Stack, Ct));
 
 		Assert.False(failure.IsDeviceRefusal);
 	}

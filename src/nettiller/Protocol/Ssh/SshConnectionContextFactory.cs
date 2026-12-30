@@ -3,10 +3,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using Microsoft.Extensions.Logging;
-
-using Renci.SshNet;
-using Renci.SshNet.Messages.Connection;
+using GoldBull.Ssh.Client.Authentication;
+using GoldBull.Ssh.Client.Connections;
+using GoldBull.Ssh.Keys;
+using GoldBull.Ssh.Registry;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
@@ -27,64 +27,43 @@ internal sealed record SshCredentials(string? Username, string? Password, string
 /// <summary>
 /// The settings of one SSH connection that come from the request and the options, resolved once.
 /// </summary>
-/// <param name="ConnectionTimeout">The longest time to connect and authenticate.</param>
-/// <param name="Encoding">The text encoding of the connection.</param>
 /// <param name="MaxChannels">The number of channels the connection may have open, the shell included.</param>
 /// <param name="AllowKeyboardInteractive">Whether keyboard-interactive authentication may follow the password.</param>
 /// <param name="Verification">How the host key is verified.</param>
 /// <param name="Fingerprints">The trusted fingerprints.</param>
-/// <param name="Configure">The hook that adjusts the connection information last, or <see langword="null"/>.</param>
-/// <param name="AnswerServerProbes"><see langword="true"/> to answer the keep-alive probes a server sends on the shell channel (the default); <see langword="false"/> keeps the library's behaviour for tests that prove why the default exists.</param>
+/// <param name="ConfigureIdentity">The hook that adjusts the connection identity, or <see langword="null"/>.</param>
 /// <param name="Logger">The logger.</param>
 internal sealed record SshConnectionSettings(
-	TimeSpan ConnectionTimeout,
-	Encoding Encoding,
 	int MaxChannels,
 	bool AllowKeyboardInteractive,
 	SshHostKeyVerificationMode Verification,
 	IReadOnlyDictionary<string, string> Fingerprints,
-	Action<ConnectionInfo>? Configure,
-	bool AnswerServerProbes,
+	Func<SshConnectionIdentity, SshConnectionIdentity>? ConfigureIdentity,
 	ILogger Logger);
 
 /// <summary>
-/// Builds the connection information of the SSH library for one endpoint: the authentication chain, the timeouts, the channel budget and the answers to server probes.
+/// Builds the connection identity of one endpoint: the authentication chain and the host key check.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The authentication chain is the private key (inline text, then file), then the password, then keyboard-interactive (only when a password exists and the options allow it). Every partially
-/// built authentication object is disposed when building fails, and a key that cannot be parsed is reported without the parser's message, which can contain key bytes.
-/// </para>
-/// <para>
-/// <b>Server probes.</b> A server that wants to know whether the client is alive (<c>ClientAliveInterval</c> of OpenSSH) sends a <c>keepalive@openssh.com</c> request on the open channel and
-/// counts the unanswered ones. The SSH library treats that request name as one it knows, so on the shell channel nobody replies and the server cuts a session that is silent for
-/// <c>ClientAliveInterval</c> times <c>ClientAliveCountMax + 1</c>. Removing the name from <see cref="ConnectionInfo.ChannelRequests"/> makes the library answer it with a channel failure like it
-/// answers any request it does not know, which a server counts as proof of life. This is verified against OpenSSH 10.3 and is not influenced by the client keep-alive interval.
-/// </para>
+/// The authentication chain is the private key (inline text, then file), then the password, then keyboard-interactive (only when a password exists and the options allow it). Every key that was loaded
+/// is disposed when building fails, and a key that cannot be loaded is reported without the parser's message, which can contain key bytes.
 /// </remarks>
 internal static class SshConnectionContextFactory
 {
 	/// <summary>Builds the context of one endpoint.</summary>
-	/// <param name="logicalHost">The host the host key is verified for.</param>
-	/// <param name="logicalPort">The port the host key is verified for.</param>
-	/// <param name="connectHost">The address to connect to; the local address of the forwarded port when a jump host is used.</param>
-	/// <param name="connectPort">The port to connect to.</param>
+	/// <param name="host">The host to connect to, and the host key is verified for.</param>
+	/// <param name="port">The port.</param>
 	/// <param name="credentials">The login.</param>
 	/// <param name="settings">The settings of the connection.</param>
+	/// <param name="registry">The key types of the client.</param>
 	/// <returns>A context the caller disposes.</returns>
 	/// <exception cref="DeviceAuthenticationException">No authentication method is configured or a private key cannot be loaded.</exception>
-	internal static SshConnectionContext Create(
-		string logicalHost,
-		int logicalPort,
-		string connectHost,
-		int connectPort,
-		SshCredentials credentials,
-		SshConnectionSettings settings)
+	internal static SshConnectionContext Create(string host, int port, SshCredentials credentials, SshConnectionSettings settings, ISshRegistry registry)
 	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(logicalHost);
-		ArgumentException.ThrowIfNullOrWhiteSpace(connectHost);
+		ArgumentException.ThrowIfNullOrWhiteSpace(host);
 		ArgumentNullException.ThrowIfNull(credentials);
 		ArgumentNullException.ThrowIfNull(settings);
+		ArgumentNullException.ThrowIfNull(registry);
 
 		if (string.IsNullOrWhiteSpace(credentials.Username))
 		{
@@ -94,30 +73,13 @@ internal static class SshConnectionContextFactory
 		List<IDisposable> disposables = [];
 		try
 		{
-			List<AuthenticationMethod> methods = BuildAuthenticationMethods(credentials, credentials.Username, settings.AllowKeyboardInteractive, disposables);
+			List<ISshClientAuthenticationMethod> methods = BuildAuthenticationMethods(credentials, settings.AllowKeyboardInteractive, registry, disposables);
 			if (methods.Count == 0)
 			{
 				throw new DeviceAuthenticationException("Authentication is not configured. Provide a private key, a private key path, or a password.");
 			}
 
-			ConnectionInfo connectionInfo = new(connectHost, connectPort, credentials.Username, [.. methods])
-			{
-				Timeout = settings.ConnectionTimeout,
-				Encoding = settings.Encoding,
-				MaxSessions = settings.MaxChannels,
-
-				// A refused channel is reported at once: the library would otherwise repeat the request ten times against a server that has no session left.
-				RetryAttempts = 1,
-			};
-
-			if (settings.AnswerServerProbes)
-			{
-				_ = connectionInfo.ChannelRequests.Remove(KeepAliveRequestInfo.Name);
-			}
-
-			settings.Configure?.Invoke(connectionInfo);
-
-			return new SshConnectionContext(connectionInfo, logicalHost, logicalPort, settings.Verification, settings.Fingerprints, disposables, settings.Logger);
+			return new SshConnectionContext(host, port, credentials.Username, methods, settings, disposables);
 		}
 		catch
 		{
@@ -130,67 +92,67 @@ internal static class SshConnectionContextFactory
 		}
 	}
 
-	private static List<AuthenticationMethod> BuildAuthenticationMethods(SshCredentials credentials, string username, bool allowKeyboardInteractive, List<IDisposable> disposables)
+	private static List<ISshClientAuthenticationMethod> BuildAuthenticationMethods(SshCredentials credentials, bool allowKeyboardInteractive, ISshRegistry registry, List<IDisposable> disposables)
 	{
-		List<AuthenticationMethod> methods = [];
-		List<IPrivateKeySource> keySources = [];
+		List<ISshClientAuthenticationMethod> methods = [];
+		List<ISshSigner> keys = [];
 
 		if (!string.IsNullOrEmpty(credentials.PrivateKey))
 		{
-			string keyText = credentials.PrivateKey;
-			keySources.Add(LoadPrivateKey(() => new MemoryStream(Encoding.UTF8.GetBytes(keyText)), credentials.PrivateKeyPassphrase, disposables));
+			keys.Add(Keep(SshPrivateKeyLoader.Load(credentials.PrivateKey, credentials.PrivateKeyPassphrase, registry), disposables));
 		}
 
 		if (!string.IsNullOrEmpty(credentials.PrivateKeyPath))
 		{
-			string keyPath = credentials.PrivateKeyPath;
-			keySources.Add(LoadPrivateKey(() => File.OpenRead(keyPath), credentials.PrivateKeyPassphrase, disposables));
+			keys.Add(Keep(SshPrivateKeyLoader.Load(ReadKeyFile(credentials.PrivateKeyPath), credentials.PrivateKeyPassphrase, registry), disposables));
 		}
 
-		if (keySources.Count > 0)
+		if (keys.Count > 0)
 		{
-			PrivateKeyAuthenticationMethod keyAuthentication = new(username, [.. keySources]);
-			disposables.Add(keyAuthentication);
-			methods.Add(keyAuthentication);
+			methods.Add(new SshPublicKeyAuthenticationMethod(keys));
 		}
 
 		if (!string.IsNullOrEmpty(credentials.Password))
 		{
-			PasswordAuthenticationMethod passwordAuthentication = new(username, credentials.Password);
-			disposables.Add(passwordAuthentication);
-			methods.Add(passwordAuthentication);
+			methods.Add(new SshPasswordAuthenticationMethod(new ConfiguredPassword(credentials.Password)));
 
 			if (allowKeyboardInteractive)
 			{
 				// Only the first prompt of the exchange is the password's to answer; a password change or a one-time code is never typed with it (see the responder).
-				KeyboardInteractiveAuthenticationMethod keyboardInteractive = new(username);
-				SshKeyboardInteractiveResponder responder = new(credentials.Password);
-				keyboardInteractive.AuthenticationPrompt += (_, e) => responder.Respond(e.Prompts);
-				disposables.Add(keyboardInteractive);
-				methods.Add(keyboardInteractive);
+				methods.Add(new SshKeyboardInteractiveAuthenticationMethod(new SshKeyboardInteractiveResponder(credentials.Password)));
 			}
 		}
 
 		return methods;
 	}
 
+	private static ISshPrivateKey Keep(ISshPrivateKey key, List<IDisposable> disposables)
+	{
+		disposables.Add(key);
+		return key;
+	}
+
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types",
-		Justification = "A configured private key can fail to load for many library- and format-specific reasons; all are reported uniformly without echoing the parser message, which can include key bytes.")]
-	private static PrivateKeyFile LoadPrivateKey(Func<Stream> openStream, string? passphrase, List<IDisposable> disposables)
+		Justification = "A key file can be unreadable for many reasons; all are reported uniformly.")]
+	private static string ReadKeyFile(string path)
 	{
 		try
 		{
-			using Stream stream = openStream();
-			PrivateKeyFile privateKeyFile = string.IsNullOrEmpty(passphrase)
-				? new PrivateKeyFile(stream)
-				: new PrivateKeyFile(stream, passphrase);
-			disposables.Add(privateKeyFile);
-			return privateKeyFile;
+			return File.ReadAllText(path);
 		}
 		catch (Exception ex) when (ex is not OutOfMemoryException)
 		{
-			// Deliberately neither ex.Message nor ex: key-parsing exceptions can include raw key bytes, and an inner exception is part of ToString. The stand-in names the type only.
 			throw new DeviceAuthenticationException("Failed to load the configured private key. Verify the private key, its path, and its passphrase.", SshExceptionSanitizer.Sanitize(ex));
 		}
+	}
+
+	// The password of the configuration. A new password is never offered: a probe or a command must not change the password of an account.
+	private sealed class ConfiguredPassword(string password) : ISshPasswordProvider
+	{
+		public ValueTask<char[]?> GetPasswordAsync(SshPasswordRequest request, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult<char[]?>(password.ToCharArray());
+
+		public ValueTask<char[]?> GetNewPasswordAsync(SshPasswordRequest request, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult<char[]?>(null);
 	}
 }

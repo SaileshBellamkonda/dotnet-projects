@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using GoldBull.NetTiller.Core.Configuration;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -83,7 +84,7 @@ internal sealed partial class NetTillerWorkerHost
 		target.KeepAliveInterval = source.KeepAliveInterval;
 		target.AllowKeyboardInteractive = source.AllowKeyboardInteractive;
 		target.MaxConcurrentChannels = source.MaxConcurrentChannels;
-		target.ConfigureConnectionInfo = source.ConfigureConnectionInfo;
+		target.ConfigureConnectionIdentity = source.ConfigureConnectionIdentity;
 		target.HostKeyFingerprints.Clear();
 		foreach (KeyValuePair<string, string> pin in source.HostKeyFingerprints)
 		{

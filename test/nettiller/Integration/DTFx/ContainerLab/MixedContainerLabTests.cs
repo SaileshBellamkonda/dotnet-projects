@@ -153,7 +153,7 @@ public sealed partial class MixedContainerLabTests(MixedLab labFixture) : IClass
 			Assert.Equal(run.Target.Port, probe.Port);
 			Assert.Contains(node, probe.Prompt, StringComparison.Ordinal);
 			Assert.StartsWith("SSH-2.0-", probe.ServerVersion, StringComparison.Ordinal);
-			Assert.Equal("ssh-ed25519", probe.HostKeyName);
+			Assert.Equal("ecdsa-sha2-nistp256", probe.HostKeyName);
 			Assert.Equal(labFixture.HostKey(node)["SHA256:".Length..], probe.HostKeyFingerprintSha256);
 			Assert.Equal(1, run.History.Scheduled(PROBE_ACTIVITY));
 			Assert.Equal(0, run.History.Count(ClabHistory.TIMER_CREATED));

@@ -3,18 +3,17 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using Renci.SshNet;
+using GoldBull.Ssh.Channels;
+using GoldBull.Ssh.Models;
 
 namespace GoldBull.Integration.NetTiller.Standalone;
 
 /// <summary>
-/// The two proofs of a device text leak test. The first is that the text of the server really reaches the SSH stack (a plain SSH.NET client against a server with the same fault
-/// shows the marker in the message of the exception SSH.NET raises), so that the second, that the marker is absent from everything NetTiller throws and logs, is not vacuous.
+/// The two proofs of a device text leak test. The first is that the text of the server really reaches the SSH stack (a plain client of the SSH library against a server with the same fault is
+/// given the marker), so that the second, that the marker is absent from everything NetTiller throws and logs, is not vacuous.
 /// </summary>
 internal static class DeviceTextProbe
 {
-	private static readonly TimeSpan _rawTimeout = TimeSpan.FromSeconds(15);
-
 	/// <summary>Enumerates an exception, every exception it wraps and every exception it aggregates, depth first.</summary>
 	/// <param name="exception">The exception to start from.</param>
 	/// <returns>The exceptions.</returns>
@@ -85,66 +84,60 @@ internal static class DeviceTextProbe
 		}
 	}
 
-	/// <summary>Connects a plain SSH.NET client to the server, which is set to fail the connection, and returns the exception SSH.NET raises.</summary>
+	/// <summary>Connects a plain client of the SSH library to the server, which is set to fail the connection, and returns an exception that holds what the library was told.</summary>
 	/// <param name="server">The server.</param>
-	/// <returns>The exception of <c>SshClient.Connect</c>.</returns>
-	public static Exception RawConnectFailure(ScriptedSshServer server)
+	/// <param name="cancellationToken">A token that abandons the connect.</param>
+	/// <returns>An exception whose message is the description of the disconnect.</returns>
+	public static async Task<Exception> RawConnectFailureAsync(ScriptedSshServer server, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(server);
 
-		using SshClient raw = CreateRaw(server);
-		return Assert.ThrowsAny<Exception>(raw.Connect);
+		return new SshDisconnectedException(await RawSshClient.ReadDisconnectTextAsync(ScriptedSshServer.Host, server.Port, ScriptedCredentials.USER, ScriptedCredentials.PASSWORD, cancellationToken));
 	}
 
 	/// <summary>
-	/// Opens a shell on a plain SSH.NET client, types the line, and waits until the server has disconnected the client. This is the control of the open-shell tests, and it
-	/// shows a limit of the control: once a connection is up, SSH.NET keeps no trace of the description of the disconnect message that user code can reach (the writes and reads
-	/// that follow fail with <c>Client not connected.</c> or an <see cref="ObjectDisposedException"/>), so the marker is visible to a client only when the disconnect arrives while an
-	/// operation waits on the session (the connect tests). What this control proves is that the connection really is dropped by the server on that line.
+	/// Opens a shell on a plain client of the SSH library, types the line, and waits until the server has disconnected the client. This is the control of the open-shell tests: it proves that the
+	/// connection really is dropped by the server on that line.
 	/// </summary>
 	/// <param name="server">The server, which is set to disconnect on a line of the shell.</param>
 	/// <param name="line">The line to type.</param>
-	/// <returns>A task that ends when SSH.NET has noticed the disconnect; it fails when that does not happen within <see cref="TestTime.Soon"/>.</returns>
+	/// <returns>A task that ends when the client has noticed the disconnect; it fails when that does not happen within <see cref="TestTime.Soon"/>.</returns>
 	public static async Task RawShellDropAsync(ScriptedSshServer server, string line)
 	{
 		ArgumentNullException.ThrowIfNull(server);
 
-		using SshClient raw = CreateRaw(server);
-		raw.Connect();
-		using ShellStream shell = raw.CreateShellStream("xterm", 80, 24, 0, 0, 1024);
-		shell.WriteLine(line);
-
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken, TestTime.Soon);
-		while (raw.IsConnected)
-		{
-			await Task.Delay(TimeSpan.FromMilliseconds(25), limit.Token);
-		}
+		await using RawSshClient raw = await ConnectAsync(server, limit.Token);
+		RawSshShell shell = await raw.OpenShellAsync(limit.Token);
+		await shell.WriteAsync(line + "\n", limit.Token);
+		await raw.Connection.Closed.WaitAsync(limit.Token);
 	}
 
-	/// <summary>Downloads through a plain SSH.NET SCP client from the server, which is set to answer with an error line, and returns the exception SSH.NET raises.</summary>
+	/// <summary>Starts an SCP download with a plain client of the SSH library from the server, which is set to answer with an error line, and returns an exception that holds what the server sent.</summary>
 	/// <param name="server">The server.</param>
-	/// <returns>The exception of <c>ScpClient.Download</c>.</returns>
-	public static Exception RawScpFailure(ScriptedSshServer server)
+	/// <param name="cancellationToken">A token that abandons the download.</param>
+	/// <returns>An exception whose message is the answer of the server.</returns>
+	public static async Task<Exception> RawScpFailureAsync(ScriptedSshServer server, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(server);
 
-		using ScpClient raw = new(CreateInfo(server), RemotePathTransformation.ShellQuote);
-		raw.HostKeyReceived += (_, e) => e.CanTrust = true;
-		raw.Connect();
-		using MemoryStream sink = new();
-		return Assert.ThrowsAny<Exception>(() => raw.Download("/var/tmp/leak-test.bin", sink));
-	}
-
-	private static SshClient CreateRaw(ScriptedSshServer server)
-	{
-		SshClient raw = new(CreateInfo(server));
-		raw.HostKeyReceived += (_, e) => e.CanTrust = true;
-		return raw;
-	}
-
-	private static ConnectionInfo CreateInfo(ScriptedSshServer server) =>
-		new(ScriptedSshServer.Host, server.Port, ScriptedCredentials.USER, new PasswordAuthenticationMethod(ScriptedCredentials.USER, ScriptedCredentials.PASSWORD))
+		using CancellationTokenSource limit = TestTime.Bound(cancellationToken, TestTime.Soon);
+		await using RawSshClient raw = await ConnectAsync(server, limit.Token);
+		try
 		{
-			Timeout = _rawTimeout,
-		};
+			await using Stream scp = await raw.StartCommandAsync("scp -f /var/tmp/leak-test.bin", limit.Token);
+			await scp.WriteAsync(new byte[1], limit.Token);
+			using MemoryStream answer = new();
+			await scp.CopyToAsync(answer, limit.Token);
+			return new IOException(Encoding.UTF8.GetString(answer.ToArray()));
+		}
+		catch (SshDisconnectedException failure)
+		{
+			// The server disconnected on the request: the description is what it sent.
+			return new SshDisconnectedException(failure.Disconnect?.Description ?? (raw.Connection as ISshDroppableConnection)?.Disconnection?.Description ?? failure.Message);
+		}
+	}
+
+	private static Task<RawSshClient> ConnectAsync(ScriptedSshServer server, CancellationToken cancellationToken) =>
+		RawSshClient.ConnectAsync(ScriptedSshServer.Host, server.Port, ScriptedCredentials.USER, ScriptedCredentials.PASSWORD, cancellationToken);
 }

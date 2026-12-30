@@ -6,14 +6,12 @@
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
 /// <summary>
-/// UTF-8 whose decoder holds the reader thread of a shell transport inside its first decode until the test lets it go, so that a test decides what the connection does while the reader is
+/// UTF-8 whose decoder holds the reader of a shell transport inside its first decode until the test lets it go, so that a test decides what the connection does while the reader is
 /// behind the stream: what the device sends in the meantime reaches the library, and the reader delivers it afterwards.
 /// </summary>
-/// <remarks>Only the reader thread of the transport is held, and only once: any other thread that decodes with this encoding, and every later decode, runs straight through.</remarks>
+/// <remarks>Only the decoder of the encoding holds, which the inbox of the transport alone uses, and only once: every later decode runs straight through.</remarks>
 internal sealed class StallingEncoding : UTF8Encoding
 {
-	private const string READER_THREAD_NAME = "nt-ssh-reader";
-
 	private static readonly TimeSpan _stallLimit = TimeSpan.FromSeconds(30);
 
 	private readonly TaskCompletionSource _stalled = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -28,7 +26,7 @@ internal sealed class StallingEncoding : UTF8Encoding
 	{
 	}
 
-	/// <summary>Waits until the reader thread is held inside its first decode.</summary>
+	/// <summary>Waits until the reader is held inside its first decode.</summary>
 	/// <param name="timeout">The longest time to wait.</param>
 	/// <param name="cancellationToken">A token that abandons the wait.</param>
 	/// <returns><see langword="true"/> when the reader is held; <see langword="false"/> when the time elapsed first.</returns>
@@ -43,7 +41,7 @@ internal sealed class StallingEncoding : UTF8Encoding
 
 	private void StallTheReader()
 	{
-		if (!string.Equals(Thread.CurrentThread.Name, READER_THREAD_NAME, StringComparison.Ordinal) || Interlocked.Exchange(ref _armed, 0) == 0)
+		if (Interlocked.Exchange(ref _armed, 0) == 0)
 		{
 			return;
 		}
@@ -52,7 +50,7 @@ internal sealed class StallingEncoding : UTF8Encoding
 		_ = _released.Task.Wait(_stallLimit);
 	}
 
-	/// <summary>A decoder that is the decoder of UTF-8 and holds the reader thread of the transport once, when it decodes for the first time.</summary>
+	/// <summary>A decoder that is the decoder of UTF-8 and holds the reader of the transport once, when it decodes for the first time.</summary>
 	private sealed class StallingDecoder(StallingEncoding owner, Decoder inner) : Decoder
 	{
 		/// <inheritdoc/>

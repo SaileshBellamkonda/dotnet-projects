@@ -54,7 +54,7 @@ public sealed class DirectTcpIpLifecycleTests
 		// Arrange
 		using CarrierServer server = new();
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
-		transport.Connection.Client.Disconnect();
+		await transport.Connection.Client.DisconnectAsync(cancellationToken: Ct);
 		await Task.Delay(200, Ct);
 		Assert.False(transport.Connection.IsClosing);
 

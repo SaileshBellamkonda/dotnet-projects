@@ -26,13 +26,18 @@ internal sealed class SshTransportFactory : IDeviceTransportFactory
 {
 	private readonly Func<SshOptions> _options;
 
+	private readonly SshClientStack _stack;
+
 	/// <summary>Initializes a new instance of the <see cref="SshTransportFactory"/> class.</summary>
 	/// <param name="options">Returns the current options of the credential domain.</param>
-	internal SshTransportFactory(Func<SshOptions> options)
+	/// <param name="stack">The SSH client of the credential domain.</param>
+	internal SshTransportFactory(Func<SshOptions> options, SshClientStack stack)
 	{
 		ArgumentNullException.ThrowIfNull(options);
+		ArgumentNullException.ThrowIfNull(stack);
 
 		_options = options;
+		_stack = stack;
 	}
 
 	/// <summary>Gets the description of the SSH protocol that <c>UseSshProtocol</c> registers with the factory.</summary>
@@ -70,7 +75,7 @@ internal sealed class SshTransportFactory : IDeviceTransportFactory
 			throw new OptionsValidationException(Options.DefaultName, typeof(SshOptions), validation.Failures ?? []);
 		}
 
-		SshConnection connection = await SshConnection.OpenAsync(request, options, cancellationToken).ConfigureAwait(false);
+		SshConnection connection = await SshConnection.OpenAsync(request, options, _stack, cancellationToken).ConfigureAwait(false);
 		try
 		{
 			return request.OpenShell ? SshShellTransport.Start(connection, request) : SshChannelOnlyTransport.Start(connection);

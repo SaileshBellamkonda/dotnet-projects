@@ -23,7 +23,7 @@ public sealed partial class ScriptedDeviceTextLeakTests
 		// Arrange
 		ScriptedFault fault = Fault(ScriptedFaultStage.ScpErrorLine);
 		using LeakRig control = LeakRig.Start(fault);
-		Exception raw = DeviceTextProbe.RawScpFailure(control.Server);
+		Exception raw = await DeviceTextProbe.RawScpFailureAsync(control.Server, TestContext.Current.CancellationToken);
 
 		// Act, Assert
 		await AssertTransferFailureIsCleanAsync(fault, raw, "The SCP download failed.", TestContext.Current.CancellationToken);
@@ -38,7 +38,7 @@ public sealed partial class ScriptedDeviceTextLeakTests
 		// Arrange
 		ScriptedFault fault = Fault(ScriptedFaultStage.ScpDisconnect);
 		using LeakRig control = LeakRig.Start(fault);
-		Exception raw = DeviceTextProbe.RawScpFailure(control.Server);
+		Exception raw = await DeviceTextProbe.RawScpFailureAsync(control.Server, TestContext.Current.CancellationToken);
 
 		// Act, Assert
 		await AssertTransferFailureIsCleanAsync(fault, raw, "The connection to the device closed while a channel was being opened.", TestContext.Current.CancellationToken);
@@ -55,7 +55,7 @@ public sealed partial class ScriptedDeviceTextLeakTests
 		// Arrange
 		ScriptedFault fault = Fault(ScriptedFaultStage.KeyExchange, connections: position => position >= 2);
 		using LeakRig control = LeakRig.Start(Fault(ScriptedFaultStage.KeyExchange));
-		Exception raw = DeviceTextProbe.RawConnectFailure(control.Server);
+		Exception raw = await DeviceTextProbe.RawConnectFailureAsync(control.Server, TestContext.Current.CancellationToken);
 		DirectoryInfo root = Directory.CreateTempSubdirectory("nettiller-leak-");
 		try
 		{

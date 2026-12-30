@@ -38,6 +38,8 @@ internal sealed partial class CarrierServer : IDisposable
 
 	private static readonly TimeSpan _stopTimeout = TimeSpan.FromSeconds(5);
 
+	private static readonly TimeSpan _replyMargin = TimeSpan.FromMilliseconds(50);
+
 	private readonly CarrierServerOptions _options;
 
 	private readonly SshServer _server;
@@ -254,6 +256,11 @@ internal sealed partial class CarrierServer : IDisposable
 		}
 	}
 
+	// FxSsh answers a request when its handler returns, and a channel that was closed cannot be answered any more (RFC 4254 section 5.3): the client would end the connection. So a channel that the
+	// handler of a request ends is closed a moment after it returned.
+	private static void CloseAfterTheReply(SessionChannel channel, uint exitStatus) =>
+		_ = Task.Delay(_replyMargin).ContinueWith(_ => TryClose(channel, exitStatus), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+
 	private (SshServer Server, int Port) Start()
 	{
 		SshServer server = new(new StartingInfo(IPAddress.Loopback, 0, "SSH-2.0-NetTillerCarrierServer"));
@@ -271,8 +278,10 @@ internal sealed partial class CarrierServer : IDisposable
 		_ = Interlocked.Increment(ref _accepted);
 		_ = Interlocked.Increment(ref _active);
 		_ = _sessions.TryAdd(session, 0);
+		TaskCompletionSource ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		session.Disconnected += (_, _) =>
 		{
+			_ = ended.TrySetResult();
 			_ = _sessions.TryRemove(session, out _);
 			_ = Interlocked.Decrement(ref _active);
 		};
@@ -288,7 +297,7 @@ internal sealed partial class CarrierServer : IDisposable
 			{
 				connection.PtyReceived += (_, pty) => _ptyRequests.Enqueue(string.Create(CultureInfo.InvariantCulture, $"{pty.Terminal} {pty.WidthChars}x{pty.HeightRows}"));
 				connection.CommandOpened += (_, args) => OnCommandOpened(channels, args);
-				connection.TcpForwardRequest += (_, args) => OnForwardRequested(args);
+				connection.TcpForwardRequest += (_, args) => OnForwardRequested(args, ended.Task);
 				if (_options.KeepaliveIdle is { } idle)
 				{
 					session.ConfigureKeepalive(idle);
@@ -320,11 +329,11 @@ internal sealed partial class CarrierServer : IDisposable
 		{
 			if (!channels.TryOpen(limit))
 			{
-				// FxSsh answers the request with a failure once this handler returns. The SSH library of the client does not look at the answer to an exec request, so the device ends the
-				// channel as well, the way a device that cannot serve a request does.
+				// FxSsh answers the request with a failure once this handler returns. The transport does not judge the answer to an exec request, so the device ends the channel as well, the way a
+				// device that cannot serve a request does.
 				_refusedChannels.Enqueue(args.ShellType);
 				args.Agreed = false;
-				TryClose(args.Channel, 1);
+				CloseAfterTheReply(args.Channel, 1);
 				return;
 			}
 
@@ -368,10 +377,10 @@ internal sealed partial class CarrierServer : IDisposable
 		{
 			case "echo":
 				TrySend(channel, (words.Length > 1 ? words[1] : string.Empty) + "\n");
-				TryClose(channel, 0);
+				CloseAfterTheReply(channel, 0);
 				break;
 			case "exit" when words.Length == 2:
-				TryClose(channel, uint.Parse(words[1], CultureInfo.InvariantCulture));
+				CloseAfterTheReply(channel, uint.Parse(words[1], CultureInfo.InvariantCulture));
 				break;
 			case "cat":
 				channel.DataReceived += (_, data) => TrySend(channel, data.ToArray());
@@ -385,7 +394,7 @@ internal sealed partial class CarrierServer : IDisposable
 				break;
 			default:
 				TrySend(channel, "unknown command\n");
-				TryClose(channel, 127);
+				CloseAfterTheReply(channel, 127);
 				break;
 		}
 	}

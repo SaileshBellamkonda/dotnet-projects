@@ -37,7 +37,7 @@ public sealed class HostKeyRotationTests(SshLabFixture fixture) : IClassFixture<
 
 			// Act
 			await lab.RotateHostKeysAsync(cancellationToken: testToken);
-			string rotated = await lab.ReadHostKeyFingerprintAsync("ed25519", testToken);
+			string rotated = await lab.ReadHostKeyFingerprintAsync("ecdsa", testToken);
 			DeviceProbeResult refusedProbe = await oldPin.Client.TestConnectionAsync(oldPin.Target, testToken);
 			DeviceHostKeyException refusedCommand = await Assert.ThrowsAsync<DeviceHostKeyException>(() => oldPin.Client.SendCommandAsync(oldPin.Target, "uname", cancellationToken: testToken));
 			using LabClient newPin = LabClient.Create(lab.Target, configureSsh: ssh => ssh.HostKeyFingerprints[lab.Target.PinKey] = rotated);
@@ -51,9 +51,9 @@ public sealed class HostKeyRotationTests(SshLabFixture fixture) : IClassFixture<
 			Assert.False(refusedProbe.Connected);
 			Assert.Equal(nameof(DeviceHostKeyException), refusedProbe.ErrorKind);
 			Assert.Equal(rotated, refusedProbe.HostKeyFingerprintSha256);
-			Assert.Equal("ssh-ed25519", refusedProbe.HostKeyName);
+			Assert.Equal("ecdsa-sha2-nistp256", refusedProbe.HostKeyName);
 			Assert.Equal(rotated, refusedCommand.PresentedFingerprintSha256);
-			Assert.Equal("ssh-ed25519", refusedCommand.HostKeyName);
+			Assert.Equal("ecdsa-sha2-nistp256", refusedCommand.HostKeyName);
 			Assert.Contains($"SHA256:{rotated}", refusedCommand.Message, StringComparison.Ordinal);
 			Assert.Contains($"SHA256:{original}", refusedCommand.Message, StringComparison.Ordinal);
 			Assert.True(acceptedProbe.Connected, acceptedProbe.Error);
@@ -106,10 +106,10 @@ public sealed class HostKeyRotationTests(SshLabFixture fixture) : IClassFixture<
 	}
 
 	/// <summary>
-	/// Verifies that replacing only the RSA and ECDSA host keys leaves a client that pinned the ed25519 key undisturbed: the pin is the key the server presents, and the client negotiates ed25519 first.
+	/// Verifies that replacing only the RSA and Ed25519 host keys leaves a client that pinned the ECDSA key undisturbed: the pin is the key the server presents, and the client negotiates ECDSA first.
 	/// </summary>
 	[Fact(Timeout = TIMEOUT_MILLISECONDS)]
-	public async Task RotatingOnlyOtherKeyTypes_LeavesThePinnedEd25519KeyValid()
+	public async Task RotatingOnlyOtherKeyTypes_LeavesThePinnedEcdsaKeyValid()
 	{
 		// Arrange
 		SshLab lab = await fixture.RequireAsync();
@@ -121,7 +121,7 @@ public sealed class HostKeyRotationTests(SshLabFixture fixture) : IClassFixture<
 			using LabClient pinned = LabClient.Create(lab.Target);
 
 			// Act
-			await lab.RotateHostKeysAsync(["rsa", "ecdsa"], testToken);
+			await lab.RotateHostKeysAsync(["rsa", "ed25519"], testToken);
 			string rsaAfter = await lab.ReadHostKeyFingerprintAsync("rsa", testToken);
 			DeviceProbeResult probe = await pinned.Client.TestConnectionAsync(pinned.Target, testToken);
 
@@ -150,7 +150,7 @@ public sealed class HostKeyRotationTests(SshLabFixture fixture) : IClassFixture<
 		try
 		{
 			await lab.RotateHostKeysAsync(cancellationToken: testToken);
-			string rotated = await lab.ReadHostKeyFingerprintAsync("ed25519", testToken);
+			string rotated = await lab.ReadHostKeyFingerprintAsync("ecdsa", testToken);
 			using LabClient client = LabClient.Create(lab.Target, configureSsh: ssh => ssh.HostKeyVerification = SshHostKeyVerificationMode.AcceptAny);
 
 			// Act

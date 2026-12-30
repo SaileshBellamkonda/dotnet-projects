@@ -5,7 +5,9 @@
 
 using System.Net.Sockets;
 
-using Renci.SshNet.Common;
+using GoldBull.Ssh.Carriers;
+using GoldBull.Ssh.Client.Authentication;
+using GoldBull.Ssh.Models;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
@@ -15,8 +17,7 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// <remarks>
 /// <para>
 /// What a failure means is decided from the original exception (its type, disconnect reason and socket error); only a stand-in (<see cref="SshExceptionSanitizer"/>) travels with the result,
-/// because the message of the original can carry text the device sent. A rejected host key is reported with the reason the verifier recorded (the SSH library reports it only as a generic
-/// connection failure).
+/// because the message of the original can carry text the device sent. A rejected host key is reported with the reason the verifier recorded.
 /// </para>
 /// <para>
 /// Every authentication failure of the SSH library becomes a <see cref="DeviceAuthenticationException"/> with <see cref="DeviceAuthenticationException.IsDeviceRefusal"/> set, because each one is an attempt that
@@ -67,13 +68,21 @@ internal static class SshFailureMapper
 		return exception switch
 		{
 			_ when timedOut => new DeviceConnectTimeoutException($"Timed out connecting to {target}.", inner),
-			SshOperationTimeoutException or TimeoutException => new DeviceConnectTimeoutException($"Timed out connecting to {target}.", inner),
+			TimeoutException => new DeviceConnectTimeoutException($"Timed out connecting to {target}.", inner),
 			SshAuthenticationException => new DeviceAuthenticationException($"Authentication to {target} failed. Verify the configured credentials.", inner) { IsDeviceRefusal = true },
+			SshNegotiationException negotiation => new DeviceConnectionException(NoCommonAlgorithm(target, negotiation.Category), inner),
 			SocketException socket => new DeviceConnectionException($"Failed to connect to {target} ({socket.SocketErrorCode}).", inner),
-			SshConnectionException connection => new DeviceConnectionException($"The SSH connection to {target} failed ({connection.DisconnectReason}).", inner),
+			SshCarrierException { InnerException: SocketException socket } => new DeviceConnectionException($"Failed to connect to {target} ({socket.SocketErrorCode}).", inner),
+			SshChannelOpenException refused => new DeviceConnectionException($"The jump host could not open a connection to {target} ({refused.FailureReason}).", inner),
+			SshDisconnectedException { DisconnectReason: { } reason } => new DeviceConnectionException($"The SSH connection to {target} failed ({reason}).", inner),
 			_ => new DeviceConnectionException($"Failed to connect to {target}.", inner),
 		};
 	}
+
+	// The category is an enumeration of the library, so no text of the device is in the message.
+	private static string NoCommonAlgorithm(string target, SshAlgorithmCategory? category) =>
+		$"The SSH connection to {target} failed: the client and the server have no {(category is { } known ? $"common algorithm of the category {known}" : "common algorithm")}. The client offers modern algorithms only; "
+		+ "add the ones an older device needs with UpdateSshClient and the package GoldBull.Ssh.Algorithms.Legacy or GoldBull.Ssh.Algorithms.BouncyCastle.";
 
 	/// <summary>Maps a failure of an operation on an established connection (a write, a channel open).</summary>
 	/// <param name="exception">The failure.</param>
@@ -93,8 +102,8 @@ internal static class SshFailureMapper
 	/// <returns>The exception to throw: <see cref="DeviceConnectTimeoutException"/> when the open timed out, <see cref="DeviceBusyException"/> when the device refused the channel, and
 	/// <see cref="DeviceConnectionException"/> otherwise; its message is fixed and its inner exception is a stand-in.</returns>
 	/// <remarks>
-	/// The SSH library retries a refused open (the server replied with a failure) a fixed number of times and then throws a general <see cref="SshException"/>; that exception on a live
-	/// connection is the signal that the server's session limit is reached.
+	/// A refused open (<see cref="SshChannelOpenException"/>) or a refused request on a live connection means the device will not give another channel, which is its session limit or its policy. A
+	/// forwarded connection whose target the device cannot reach (<see cref="SshChannelOpenFailureReason.ConnectFailed"/>) is a failed connection instead.
 	/// </remarks>
 	internal static NetTillerException MapChannelOpenFailure(Exception exception, bool connected)
 	{
@@ -104,9 +113,11 @@ internal static class SshFailureMapper
 
 		return exception switch
 		{
-			SshOperationTimeoutException or TimeoutException => new DeviceConnectTimeoutException("Timed out opening a channel on the device.", inner),
-			SshConnectionException or ObjectDisposedException or InvalidOperationException or IOException or SocketException =>
+			TimeoutException => new DeviceConnectTimeoutException("Timed out opening a channel on the device.", inner),
+			SshDisconnectedException or SshCarrierException or ObjectDisposedException or InvalidOperationException or IOException or SocketException =>
 				new DeviceConnectionException("The connection to the device closed while a channel was being opened.", inner),
+			SshChannelOpenException { FailureReason: SshChannelOpenFailureReason.ConnectFailed } =>
+				new DeviceConnectionException("The device could not connect to the target.", inner),
 			SshException when connected => new DeviceBusyException("The device refused to open another channel on this connection.", inner),
 			_ => new DeviceConnectionException("A channel could not be opened on the device.", inner),
 		};

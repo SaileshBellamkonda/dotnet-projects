@@ -25,7 +25,7 @@ internal sealed record ScriptedServerOptions
 	/// <summary>
 	/// How long the server waits between the device closing its shell and sending the channel EOF and close. A real network operating
 	/// system needs a moment between echoing <c>exit</c> and closing the channel; zero reproduces a server that closes at the same instant
-	/// the client disposes its stream (the SSH.NET dispose deadlock that the session close timeout bounds).
+	/// the client disposes its stream (a close that the session close timeout bounds).
 	/// </summary>
 	public TimeSpan CloseDelay { get; init; } = TimeSpan.FromMilliseconds(100);
 

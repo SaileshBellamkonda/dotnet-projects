@@ -226,7 +226,7 @@ internal sealed class NetTillerWorkerHost : IAsyncDisposable
 		target.KeepAliveInterval = source.KeepAliveInterval;
 		target.AllowKeyboardInteractive = source.AllowKeyboardInteractive;
 		target.MaxConcurrentChannels = source.MaxConcurrentChannels;
-		target.ConfigureConnectionInfo = source.ConfigureConnectionInfo;
+		target.ConfigureConnectionIdentity = source.ConfigureConnectionIdentity;
 		target.HostKeyFingerprints.Clear();
 		foreach (KeyValuePair<string, string> pin in source.HostKeyFingerprints)
 		{

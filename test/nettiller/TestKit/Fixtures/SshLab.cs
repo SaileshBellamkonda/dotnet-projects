@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Security.Cryptography;
+
 using GoldBull.Berth.Containers;
 
 using IContainer = GoldBull.Berth.Containers.IContainer;
@@ -67,7 +69,7 @@ public sealed class SshLab
 			+ $"&& cp -p {SshLabScripts.HOST_KEY_DIRECTORY}/ssh_host_* {SshLabScripts.LAB_DIRECTORY}/hostkeys/ "
 			+ $"&& if [ -f {SshLabScripts.AUTHORIZED_KEYS} ]; then cp {SshLabScripts.AUTHORIZED_KEYS} {SshLabScripts.LAB_DIRECTORY}/authorized_keys; else rm -f {SshLabScripts.LAB_DIRECTORY}/authorized_keys; fi",
 			cancellationToken);
-		_originalFingerprint = await ReadHostKeyFingerprintAsync("ed25519", cancellationToken);
+		_originalFingerprint = await ReadHostKeyFingerprintAsync("ecdsa", cancellationToken);
 	}
 
 	/// <summary>Runs a shell script in the container as root and requires it to succeed.</summary>
@@ -170,16 +172,16 @@ public sealed class SshLab
 		return SshLabScripts.ParseFingerprint(output) ?? throw new InvalidOperationException($"ssh-keygen printed no SHA256 fingerprint for the {type} host key: {output}");
 	}
 
-	/// <summary>Reads the ed25519 fingerprint the listening port serves right now (<c>ssh-keyscan</c> inside the container), the one an SSH client is shown first.</summary>
+	/// <summary>Reads the ECDSA fingerprint the listening port serves right now (<c>ssh-keyscan</c> inside the container), the one an SSH client is shown first.</summary>
 	/// <param name="cancellationToken">A token that abandons the command.</param>
 	/// <returns>The fingerprint, or <see langword="null"/> when the port serves no key (yet).</returns>
 	public async Task<string?> ReadServedFingerprintAsync(CancellationToken cancellationToken = default)
 	{
-		ExecResult scan = await TryExecAsync($"ssh-keyscan -t ed25519 -p {SshLabScripts.SSH_PORT.ToString(CultureInfo.InvariantCulture)} 127.0.0.1 2>/dev/null | ssh-keygen -lf -", cancellationToken);
+		ExecResult scan = await TryExecAsync($"ssh-keyscan -t ecdsa -p {SshLabScripts.SSH_PORT.ToString(CultureInfo.InvariantCulture)} 127.0.0.1 2>/dev/null | ssh-keygen -lf -", cancellationToken);
 		return scan.ExitCode == 0 ? SshLabScripts.ParseFingerprint(scan.Stdout) : null;
 	}
 
-	/// <summary>Waits until the listening port serves the given ed25519 host key.</summary>
+	/// <summary>Waits until the listening port serves the given ECDSA host key.</summary>
 	/// <param name="fingerprint">The expected fingerprint.</param>
 	/// <param name="cancellationToken">A token that abandons the wait.</param>
 	/// <returns>A task that completes when the port serves the key.</returns>
@@ -190,7 +192,7 @@ public sealed class SshLab
 		return UntilAsync(async () => string.Equals(await ReadServedFingerprintAsync(cancellationToken), fingerprint, StringComparison.Ordinal), $"sshd to serve the host key SHA256:{fingerprint}", cancellationToken);
 	}
 
-	/// <summary>Replaces the host keys of the given types with new ones, reloads <c>sshd</c>, and waits until the port serves the new ed25519 key (when it was among them).</summary>
+	/// <summary>Replaces the host keys of the given types with new ones, reloads <c>sshd</c>, and waits until the port serves the new ECDSA key (when it was among them).</summary>
 	/// <param name="types">The types to replace; <see langword="null"/> for all three the image has (ed25519, rsa, ecdsa).</param>
 	/// <param name="cancellationToken">A token that abandons the work.</param>
 	/// <returns>A task that completes when the new keys are served.</returns>
@@ -199,9 +201,9 @@ public sealed class SshLab
 		string[] chosen = types is null ? SshLabScripts.HostKeyTypes : [.. types];
 		_ = await ExecAsync(SshLabScripts.RotateHostKeysScript(chosen), cancellationToken);
 		await ReloadAsync(cancellationToken);
-		if (chosen.Contains("ed25519", StringComparer.Ordinal))
+		if (chosen.Contains("ecdsa", StringComparer.Ordinal))
 		{
-			await WaitForServedFingerprintAsync(await ReadHostKeyFingerprintAsync("ed25519", cancellationToken), cancellationToken);
+			await WaitForServedFingerprintAsync(await ReadHostKeyFingerprintAsync("ecdsa", cancellationToken), cancellationToken);
 		}
 	}
 
@@ -231,7 +233,7 @@ public sealed class SshLab
 		ExecAsync($"grep '^{SshLabScripts.USER}:' {SshLabScripts.SHADOW_FILE}", cancellationToken);
 
 	/// <summary>Generates a client key pair in the container, authorizes its public half for the account, and returns the private half.</summary>
-	/// <param name="type">The key type: <c>ed25519</c> or <c>rsa</c>.</param>
+	/// <param name="type">The key type: <c>ed25519</c>, <c>ecdsa</c> or <c>rsa</c>.</param>
 	/// <param name="passphrase">The passphrase that protects the private key, or <see langword="null"/> for none.</param>
 	/// <param name="pem">Whether the private key uses the traditional PEM format (needed for a passphrase-protected RSA key to be read by older tools) and not the OpenSSH format.</param>
 	/// <param name="cancellationToken">A token that abandons the command.</param>
@@ -438,4 +440,23 @@ public sealed class SshLab
 /// <param name="PublicKey">The public key line that was added to <c>authorized_keys</c>.</param>
 /// <param name="Fingerprint">The SHA-256 fingerprint of the key.</param>
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "Part of the public surface of the lab fixture that xunit injects into public test classes.")]
-public sealed record LabKey(string PrivateKey, string PublicKey, string Fingerprint);
+public sealed record LabKey(string PrivateKey, string PublicKey, string Fingerprint)
+{
+	/// <summary>Protects an unencrypted RSA or ECDSA PEM key with a passphrase, as encrypted PKCS#8 (AES-256-CBC, PBKDF2 with HMAC-SHA-256): the protected form the SSH client of NetTiller reads.</summary>
+	/// <param name="passphrase">The passphrase.</param>
+	/// <returns>The same key pair with a protected private key.</returns>
+	public LabKey Protect(string passphrase)
+	{
+		PbeParameters protection = new(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, iterationCount: 10_000);
+		if (PrivateKey.Contains("BEGIN RSA PRIVATE KEY", StringComparison.Ordinal))
+		{
+			using RSA rsa = RSA.Create();
+			rsa.ImportFromPem(PrivateKey);
+			return this with { PrivateKey = rsa.ExportEncryptedPkcs8PrivateKeyPem(passphrase, protection) };
+		}
+
+		using ECDsa ecdsa = ECDsa.Create();
+		ecdsa.ImportFromPem(PrivateKey);
+		return this with { PrivateKey = ecdsa.ExportEncryptedPkcs8PrivateKeyPem(passphrase, protection) };
+	}
+}

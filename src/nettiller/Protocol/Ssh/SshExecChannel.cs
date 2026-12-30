@@ -3,21 +3,28 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using Renci.SshNet;
-using Renci.SshNet.Common;
+using System.Buffers.Binary;
+
+using GoldBull.Ssh.Channels;
+using GoldBull.Ssh.Client.Sessions;
+using GoldBull.Ssh.Models;
+
+using ILibraryChannel = GoldBull.Ssh.Channels.ISshChannel;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
 /// <summary>
-/// A command run on the device as an <see cref="ISshChannel"/>: standard output and standard error arrive through bounded buffers filled by one dedicated thread each, standard input is
-/// written through the channel, and the exit status is known when the channel ends.
+/// A command run on the device as an <see cref="ISshChannel"/>: standard output and standard error are moved into bounded buffers by one task each, standard input is written through the
+/// channel, and the exit status is known when the channel ends.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The standard streams of the SSH library are blocking pipes without a limit and without back pressure, so each is pumped by a thread of its own into a <see cref="SshChannelBuffer"/> that
-/// enforces <see cref="SshChannelOptions.MaxBufferedBytes"/>: a device that sends faster than the reader reads overflows the buffer, the channel is closed, and the next read fails with a
-/// <see cref="DeviceOutputLimitExceededException"/>. Opening the channel is a synchronous wait inside the library, so it runs on the thread pool and the caller waits for it with a timeout and
-/// a token; a call that is still blocked when the caller gives up is freed when the connection is torn down.
+/// The client takes data from the device as fast as it is read, so each stream is read at once into a <see cref="SshChannelBuffer"/> that enforces <see cref="SshChannelOptions.MaxBufferedBytes"/>: a
+/// device that sends faster than the reader reads overflows the buffer, the channel is closed, and the next read fails with a <see cref="DeviceOutputLimitExceededException"/>. Opening the channel is
+/// bounded by <see cref="SshChannelOptions.OpenTimeout"/> and the token of the caller.
+/// </para>
+/// <para>
+/// The answer to the request that starts the command is waited for and not judged, so a command the device refuses looks like a command that sends nothing; the caller finds it by its own time limit.
 /// </para>
 /// <para>
 /// The channel counts against the budget of the connection from the moment it is reserved until it is closed (or, when the close was abandoned, until the connection ends).
@@ -29,13 +36,13 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 {
 	private const int PUMP_BUFFER_SIZE = 8192;
 
+	private const string EXEC_REQUEST = "exec";
+
+	private const string LOST_MESSAGE = "The connection closed before the command ended.";
+
 	private readonly SshConnection _connection;
 
-	private readonly SshCommand _command;
-
-	private readonly Stream? _stdin;
-
-	private readonly Task _execution;
+	private readonly ILibraryChannel _channel;
 
 	private readonly int _maxBufferedBytes;
 
@@ -49,18 +56,18 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 
 	private readonly TaskCompletionSource _errorDone = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+	private readonly TaskCompletionSource _releasedSignal = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
 	private int _released;
 
 	private int _writingCompleted;
 
 	private Task? _disposeTask;
 
-	private SshExecChannel(SshConnection connection, SshCommand command, Stream? stdin, Task execution, int maxBufferedBytes)
+	private SshExecChannel(SshConnection connection, ILibraryChannel channel, int maxBufferedBytes)
 	{
 		_connection = connection;
-		_command = command;
-		_stdin = stdin;
-		_execution = execution;
+		_channel = channel;
 		_maxBufferedBytes = maxBufferedBytes;
 		_output = new SshChannelBuffer(maxBufferedBytes);
 		_error = new SshChannelBuffer(maxBufferedBytes);
@@ -91,51 +98,34 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 	/// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
 	/// <remarks>The caller reserved a channel of the budget before calling; this method releases it on every failure.</remarks>
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope",
-		Justification = "Ownership of the command moves to the channel; every failure path disposes it, or hands it to the continuation that disposes it when the blocked open returns.")]
+		Justification = "Ownership of the library channel moves to the returned channel; every failure path disposes it.")]
 	internal static async Task<SshExecChannel> OpenAsync(SshConnection connection, string command, SshChannelOptions options, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(connection);
 		ArgumentNullException.ThrowIfNull(command);
 		ArgumentNullException.ThrowIfNull(options);
 
-		SshCommand sshCommand;
+		using CancellationTokenSource timeout = new(options.OpenTimeout, connection.TimeProvider);
+		using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+		Task<ILibraryChannel>? start = null;
+		ILibraryChannel opened;
 		try
 		{
-			sshCommand = connection.Client.CreateCommand(command, connection.Encoding);
+			linked.Token.ThrowIfCancellationRequested();
+			start = StartAsync(connection, command, linked.Token);
+			opened = await start.WaitAsync(linked.Token).ConfigureAwait(false);
 		}
 		catch (Exception ex) when (ex is not OutOfMemoryException)
 		{
-			// The client refuses to create a command once it is no longer connected: nothing was opened yet, so only the reserved slot is given back.
-			connection.ReleaseChannel();
-			throw SshFailureMapper.MapChannelOpenFailure(ex, connection.IsConnected);
+			ReleaseWhenOpenReturns(connection, start);
+			cancellationToken.ThrowIfCancellationRequested();
+
+			throw timeout.IsCancellationRequested
+				? new DeviceConnectTimeoutException("Timed out opening a channel on the device.")
+				: SshFailureMapper.MapChannelOpenFailure(ex, connection.IsConnected);
 		}
 
-		// ExecuteAsync opens the channel and sends the request synchronously and returns the task of the command's lifetime: it is started without unwrapping that task.
-		Task<Task> start = Task.Factory.StartNew(() => sshCommand.ExecuteAsync(), CancellationToken.None, TaskCreationOptions.DenyChildAttach, TaskScheduler.Default);
-		Task execution;
-		try
-		{
-			execution = await start.WaitAsync(options.OpenTimeout, connection.TimeProvider, cancellationToken).ConfigureAwait(false);
-		}
-		catch (Exception ex) when (ex is TimeoutException or OperationCanceledException)
-		{
-			ReleaseWhenOpenReturns(connection, start, sshCommand);
-			if (ex is TimeoutException)
-			{
-				throw new DeviceConnectTimeoutException("Timed out opening a channel on the device.");
-			}
-
-			throw;
-		}
-		catch (Exception ex) when (ex is not OutOfMemoryException)
-		{
-			sshCommand.Dispose();
-			connection.ReleaseChannel();
-			throw SshFailureMapper.MapChannelOpenFailure(ex, connection.IsConnected);
-		}
-
-		ObserveFailure(execution);
-		SshExecChannel channel = new(connection, sshCommand, TryCreateInput(sshCommand), execution, options.MaxBufferedBytes);
+		SshExecChannel channel = new(connection, opened, options.MaxBufferedBytes);
 		if (!connection.TryRegister(channel))
 		{
 			channel.ReleaseResources();
@@ -150,21 +140,18 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 	/// <inheritdoc/>
 	public async ValueTask CompleteWritingAsync(CancellationToken cancellationToken = default)
 	{
-		if (Interlocked.Exchange(ref _writingCompleted, 1) != 0 || _stdin is null)
+		if (Interlocked.Exchange(ref _writingCompleted, 1) != 0)
 		{
 			return;
 		}
 
 		try
 		{
-			// A write that is still sending holds the write gate, and the end of the input must follow its last byte, so the gate is taken before the stream is disposed.
+			// A write that is still sending holds the write gate, and the end of the input must follow its last byte, so the gate is taken first.
 			await _writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
 			try
 			{
-				// Disposing the input stream sends the end of the input, which waits for the window of the device.
-				Task dispose = Task.Run(_stdin.Dispose, CancellationToken.None);
-				SshTaskObserver.ObserveFailure(dispose);
-				await dispose.WaitAsync(cancellationToken).ConfigureAwait(false);
+				await _channel.CompleteWritesAsync(cancellationToken).ConfigureAwait(false);
 			}
 			finally
 			{
@@ -183,119 +170,141 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 	/// <exception cref="ObjectDisposedException">The channel was closed locally before the command ended.</exception>
 	public async ValueTask<SshChannelExit> WaitForExitAsync(CancellationToken cancellationToken = default)
 	{
-		try
+		// A channel that was closed here is not told by the peer that it ended, so the release ends the wait as well.
+		await Task.WhenAny(_channel.Closed, _releasedSignal.Task).WaitAsync(cancellationToken).ConfigureAwait(false);
+
+		if ((_channel as ISshSessionExitSource)?.ProgramExit is { } exit)
 		{
-			await _execution.WaitAsync(cancellationToken).ConfigureAwait(false);
-		}
-		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-		{
-			throw;
-		}
-		catch (ObjectDisposedException) when (IsReleased)
-		{
-			throw new ObjectDisposedException(nameof(SshExecChannel));
-		}
-		catch (Exception ex) when (ex is not OutOfMemoryException)
-		{
-			throw SshFailureMapper.MapOperationFailure(ex, "The connection closed before the command ended.");
+			return new SshChannelExit { ExitStatus = (int?)exit.ExitStatus, ExitSignal = exit.SignalName };
 		}
 
-		return new SshChannelExit { ExitStatus = _command.ExitStatus, ExitSignal = _command.ExitSignal };
+		if (SshConnection.HasEnded(_connection.Client))
+		{
+			throw new DeviceConnectionException(LOST_MESSAGE);
+		}
+
+		ObjectDisposedException.ThrowIf(!_channel.Closed.IsCompleted, this);
+		return new SshChannelExit();
 	}
 
 	/// <inheritdoc/>
 	public ValueTask DisposeAsync() => new(Close());
 
 	/// <summary>Releases the resources of the channel without waiting for the device.</summary>
-	/// <remarks>Called by the teardown of the connection, after the client; idempotent and never throws.</remarks>
+	/// <remarks>Called by the teardown of the connection; idempotent and never throws.</remarks>
 	public void Dispose() => ReleaseResources();
 
-	private static void ObserveFailure(Task task) =>
-		_ = task.ContinueWith(static finished => _ = finished.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-
-	private static void ReleaseWhenOpenReturns(SshConnection connection, Task<Task> start, SshCommand command)
+	// Opens the channel and sends the command. The open is not cancelled with the caller: the device may still grant it, and only then is the channel known and can be closed. A command whose open the
+	// caller gave up on is not sent.
+	private static async Task<ILibraryChannel> StartAsync(SshConnection connection, string command, CancellationToken abandoned)
 	{
-		// The blocked open cannot be taken back: when it returns (the teardown of the connection frees it at the latest) the command is disposed and the channel handed back.
+		ILibraryChannel channel = await connection.Client.OpenChannelAsync(SshChannelTypes.SESSION, cancellationToken: CancellationToken.None).ConfigureAwait(false);
+		try
+		{
+			abandoned.ThrowIfCancellationRequested();
+			// Asked for before the command starts: what arrives for a stream nobody asked for is discarded.
+			_ = channel.GetExtendedDataStream(SshExtendedDataTypes.STANDARD_ERROR);
+			try
+			{
+				_ = await channel.SendRequestAsync(Command(command, connection.Encoding), abandoned).ConfigureAwait(false);
+			}
+			catch (SshException ex) when (ex is not SshDisconnectedException && !SshConnection.HasEnded(connection.Client))
+			{
+				// A server may run a short command and close the channel before it answers the request. What it sent is still there to read, so that is not a failed open.
+				_ = ex;
+			}
+
+			return channel;
+		}
+		catch
+		{
+			await channel.DisposeAsync().ConfigureAwait(false);
+			throw;
+		}
+	}
+
+	// The reserved slot of the budget comes back once the open has returned, however long the device takes: until then the device may still give the channel.
+	private static void ReleaseWhenOpenReturns(SshConnection connection, Task<ILibraryChannel>? start)
+	{
+		if (start is null)
+		{
+			connection.ReleaseChannel();
+			return;
+		}
+
 		_ = start.ContinueWith(
-			finished =>
+			static (finished, state) =>
 			{
 				if (finished.IsCompletedSuccessfully)
 				{
-					ObserveFailure(finished.Result);
+					SshTaskObserver.ObserveFailure(finished.Result.DisposeAsync().AsTask());
 				}
 				else
 				{
 					_ = finished.Exception;
 				}
 
-				command.Dispose();
-				connection.ReleaseChannel();
+				((SshConnection)state!).ReleaseChannel();
 			},
+			connection,
 			CancellationToken.None,
 			TaskContinuationOptions.ExecuteSynchronously,
 			TaskScheduler.Default);
 	}
 
-	private static Stream? TryCreateInput(SshCommand command)
+	// The command goes to the device in the text encoding of the connection (RFC 4254 section 6.5).
+	private static SshRequest Command(string command, Encoding encoding)
 	{
-		try
-		{
-			return command.CreateInputStream();
-		}
-		catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException)
-		{
-			// The input stream exists only while the command runs: a command that already ended has no standard input.
-			return null;
-		}
+		int length = encoding.GetByteCount(command);
+		byte[] data = new byte[sizeof(int) + length];
+		BinaryPrimitives.WriteInt32BigEndian(data, length);
+		_ = encoding.GetBytes(command, data.AsSpan(sizeof(int)));
+		return new SshRequest(EXEC_REQUEST, data, WantReply: true);
 	}
 
 	private void StartPumps()
 	{
-		StartPump(_command.OutputStream, _output, _outputDone, "nt-ssh-exec-out");
-		StartPump(_command.ExtendedOutputStream, _error, _errorDone, "nt-ssh-exec-err");
+		Stream error = _channel.GetExtendedDataStream(SshExtendedDataTypes.STANDARD_ERROR);
+		_ = Task.Run(() => PumpAsync(_channel.Stream, _output, _outputDone), CancellationToken.None);
+		_ = Task.Run(() => PumpAsync(error, _error, _errorDone), CancellationToken.None);
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types",
-		Justification = "A pump owns its thread: an exception that escaped it would end the process, and any failure of the stream means the channel is gone, which ends the data.")]
-	private void StartPump(Stream source, SshChannelBuffer target, TaskCompletionSource done, string name)
+		Justification = "A pump owns its task: an exception that escaped it would be unobserved, and any failure of the stream means the channel is gone, which ends the data.")]
+	private async Task PumpAsync(Stream source, SshChannelBuffer target, TaskCompletionSource done)
 	{
-		void Pump()
+		byte[] buffer = new byte[PUMP_BUFFER_SIZE];
+		Exception? failure = null;
+		try
 		{
-			byte[] buffer = new byte[PUMP_BUFFER_SIZE];
-			try
+			while (true)
 			{
-				while (true)
+				int read = await source.ReadAsync(buffer, CancellationToken.None).ConfigureAwait(false);
+				if (read <= 0)
 				{
-					int read = source.Read(buffer, 0, buffer.Length);
-					if (read <= 0)
-					{
-						break;
-					}
+					break;
+				}
 
-					if (!target.TryWrite(buffer.AsSpan(0, read)))
-					{
-						OnOverflow();
-						break;
-					}
+				if (!target.TryWrite(buffer.AsSpan(0, read)))
+				{
+					OnOverflow();
+					break;
 				}
 			}
-			catch (Exception ex) when (ex is not OutOfMemoryException)
-			{
-				_ = ex;
-			}
-			finally
-			{
-				target.Complete();
-				_ = done.TrySetResult();
-			}
 		}
-
-		Thread thread = new(Pump)
+		catch (SshDisconnectedException ex)
 		{
-			IsBackground = true,
-			Name = name,
-		};
-		thread.Start();
+			failure = IsReleased ? null : SshFailureMapper.MapOperationFailure(ex, LOST_MESSAGE);
+		}
+		catch (Exception ex) when (ex is not OutOfMemoryException)
+		{
+			_ = ex;
+		}
+		finally
+		{
+			target.Complete(failure);
+			_ = done.TrySetResult();
+		}
 	}
 
 	private void OnOverflow()
@@ -306,43 +315,34 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 
 	private async ValueTask WriteAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
 	{
-		Stream stdin = _stdin ?? throw new DeviceConnectionException("The command has ended; nothing can be written to it.");
 		if (Volatile.Read(ref _writingCompleted) != 0)
 		{
 			throw new InvalidOperationException("Writing to the channel was completed.");
 		}
 
-		byte[] copy = data.ToArray();
 		await _writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
-		if (Volatile.Read(ref _writingCompleted) != 0)
-		{
-			// The writing was completed while this write waited for the gate: the input stream is gone or going.
-			_ = _writeGate.Release();
-			throw new InvalidOperationException("Writing to the channel was completed.");
-		}
-
 		try
 		{
-			// The send waits for the window of the device without observing a token, so it runs on the pool; a write that is cancelled while it runs left an unknown part of the data on the
-			// wire, which is why it closes the channel.
-			Task write = Task.Run(
-				() =>
-				{
-					stdin.Write(copy, 0, copy.Length);
-					stdin.Flush();
-				},
-				CancellationToken.None);
-			SshTaskObserver.ObserveFailure(write);
-			await write.WaitAsync(cancellationToken).ConfigureAwait(false);
-		}
-		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-		{
-			_ = Close();
-			throw;
-		}
-		catch (Exception ex) when (ex is ObjectDisposedException or SshException or IOException or InvalidOperationException)
-		{
-			throw SshFailureMapper.MapOperationFailure(ex, "Writing to the channel failed because it was closed.");
+			if (Volatile.Read(ref _writingCompleted) != 0)
+			{
+				// The writing was completed while this write waited for the gate.
+				throw new InvalidOperationException("Writing to the channel was completed.");
+			}
+
+			try
+			{
+				await _channel.Stream.WriteAsync(data, cancellationToken).ConfigureAwait(false);
+			}
+			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+			{
+				// A write that was cancelled while it ran left an unknown part of the data on the wire, which is why it closes the channel.
+				_ = Close();
+				throw;
+			}
+			catch (Exception ex) when (ex is ObjectDisposedException or SshException or IOException or InvalidOperationException)
+			{
+				throw SshFailureMapper.MapOperationFailure(ex, "Writing to the channel failed because it was closed.");
+			}
 		}
 		finally
 		{
@@ -387,7 +387,7 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 			}
 			catch (TimeoutException)
 			{
-				// The pumps end when the pipes of the command are disposed; a pump that does not is left behind with the abandoned close.
+				// The pumps end when the channel is closed; a pump that does not is left behind with the abandoned close.
 			}
 		}
 		finally
@@ -397,7 +397,7 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types",
-		Justification = "Releasing must never throw: every resource is released even when an earlier one fails, and the failures carry no information the caller can act on.")]
+		Justification = "Releasing must never throw, and a failure to close carries no information the caller can act on.")]
 	private void ReleaseResources()
 	{
 		if (Interlocked.Exchange(ref _released, 1) != 0)
@@ -407,19 +407,12 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 
 		_output.Complete();
 		_error.Complete();
+		_ = _releasedSignal.TrySetResult();
 
 		try
 		{
-			_stdin?.Dispose();
-		}
-		catch (Exception ex) when (ex is not OutOfMemoryException)
-		{
-			_ = ex;
-		}
-
-		try
-		{
-			_command.Dispose();
+			// Closing a channel does not wait for the peer.
+			SshTaskObserver.ObserveFailure(_channel.DisposeAsync().AsTask());
 		}
 		catch (Exception ex) when (ex is not OutOfMemoryException)
 		{

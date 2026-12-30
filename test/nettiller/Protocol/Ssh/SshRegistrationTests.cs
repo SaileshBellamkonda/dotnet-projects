@@ -166,7 +166,7 @@ public sealed class SshRegistrationTests
 	{
 		using CarrierServer server = new();
 		SshOptions options = new();
-		SshTransportFactory factory = new(() => options);
+		SshTransportFactory factory = new(() => options, SshHarness.Stack);
 
 		// No pin yet: the options are read when the connection is made, so adding the pin afterwards makes the next connect work.
 		_ = await Assert.ThrowsAsync<DeviceHostKeyException>(async () => await factory.CreateAsync(SshHarness.Request(server), Ct));

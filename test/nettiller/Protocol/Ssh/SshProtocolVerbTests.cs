@@ -300,7 +300,9 @@ public sealed partial class SshProtocolVerbTests
 		{
 			if (descriptor.IsKeyedService)
 			{
-				Assert.Equal(LAB, descriptor.ServiceKey);
+				// The SSH client of the domain has a name of its own, which holds the domain key. What a builder of the library keeps for one side only is keyed by that name and the side.
+				string client = SshClientStack.NameFor(LAB);
+				Assert.Contains(descriptor.ServiceKey?.ToString(), (string?[])[LAB, client, $"Key {{ Name = {client}, Role = Client }}"]);
 				continue;
 			}
 

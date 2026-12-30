@@ -44,7 +44,7 @@ public sealed class ShellTransportDisposeTests
 		// Assert
 		Assert.Equal(1, hookCalls);
 		Assert.False(secondCompletedAtOnce);
-		Assert.NotNull(transport.Connection.CloseThread);
+		Assert.True(transport.Connection.CloseTask is { IsCompleted: true }, "The dispose returned before the teardown had finished.");
 		Assert.True(await server.WaitForNoSessionsAsync(TimeSpan.FromSeconds(15), Ct));
 	}
 

@@ -6,9 +6,9 @@
 namespace GoldBull.Integration.NetTiller.Standalone;
 
 /// <summary>
-/// T1: text that a device sends and that an exception or a log entry of NetTiller must never carry, over real SSH. SSH.NET builds the message of some of its exceptions from what the
-/// peer sent (the description of an SSH disconnect message, the error line of an SCP server); NetTiller must not let that text reach the message or <c>ToString()</c> (inner exceptions
-/// included) of what it throws, nor a log entry. The in-process server plays the device and sends a marker in those places. Every test carries two proofs: a plain SSH.NET client shows
+/// T1: text that a device sends and that an exception or a log entry of NetTiller must never carry, over real SSH. A peer chooses some of the text the SSH stack
+/// sees (the description of an SSH disconnect message, the error line of an SCP server); NetTiller must not let that text reach the message or <c>ToString()</c> (inner exceptions
+/// included) of what it throws, nor a log entry. The in-process server plays the device and sends a marker in those places. Every test carries two proofs: a plain client of the SSH library shows
 /// that the marker really reaches the SSH stack (otherwise "the marker is absent" would prove nothing), and the server records that the fault it injected happened during the call.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
@@ -57,7 +57,7 @@ public sealed partial class ScriptedDeviceTextLeakTests
 	{
 		// Arrange
 		using LeakRig control = LeakRig.Start(Fault(stage));
-		Exception raw = DeviceTextProbe.RawConnectFailure(control.Server);
+		Exception raw = await DeviceTextProbe.RawConnectFailureAsync(control.Server, testToken);
 		using LeakRig rig = LeakRig.Start(Fault(stage));
 		using CancellationTokenSource bound = TestTime.Bound(testToken);
 
@@ -93,7 +93,7 @@ public sealed partial class ScriptedDeviceTextLeakTests
 	{
 		// Arrange
 		using LeakRig control = LeakRig.Start(Fault(stage));
-		Exception raw = DeviceTextProbe.RawConnectFailure(control.Server);
+		Exception raw = await DeviceTextProbe.RawConnectFailureAsync(control.Server, testToken);
 		using LeakRig rig = LeakRig.Start(
 			Fault(stage),
 			configureSsh: (ssh, bastion) =>
@@ -121,8 +121,8 @@ public sealed partial class ScriptedDeviceTextLeakTests
 
 	/// <summary>
 	/// Verifies that a server which disconnects with a marker in the description when a command arrives on an open shell (the client is reading the answer) fails the call with an
-	/// exception and log entries that carry no marker. This is a regression guard, not a leak detector: SSH.NET 2026.0.0 shows the description of a disconnect message to nobody once
-	/// the connection is up (see <see cref="DeviceTextProbe.RawShellDropAsync"/>), so the test stays green when NetTiller stops sanitizing; only the connect and SCP tests notice that.
+	/// exception and log entries that carry no marker. This is a regression guard, not a leak detector: the control (see
+	/// <see cref="DeviceTextProbe.RawShellDropAsync"/>) proves that the server drops the connection, not that the description reaches an exception; the connect and SCP tests prove that.
 	/// </summary>
 	[Fact(Timeout = TIMEOUT_MILLISECONDS)]
 	public async Task SendCommandAsync_WhenTheServerDisconnectsAsTheCommandArrives_TheFailureAndTheLogsCarryNoDeviceText()
@@ -146,8 +146,7 @@ public sealed partial class ScriptedDeviceTextLeakTests
 
 	/// <summary>
 	/// Verifies the write path: the device drops the open session (a disconnect message with the marker) while the caller holds it, and the caller then writes to it and
-	/// reads from it. The write and the read fail, the exceptions carry no marker, and neither do the log entries. Like the test above this is a regression guard: SSH.NET fails
-	/// the write and the read of a dead session with <c>Client not connected.</c> or an <see cref="ObjectDisposedException"/>, never with the description the server sent.
+	/// reads from it. The write and the read fail, the exceptions carry no marker, and neither do the log entries. Like the test above this is a regression guard.
 	/// </summary>
 	[Fact(Timeout = TIMEOUT_MILLISECONDS)]
 	public async Task ExecuteAsync_WhenTheServerDisconnectsTheOpenSession_TheWriteAndReadFailuresAndTheLogsCarryNoDeviceText()
@@ -219,18 +218,18 @@ public sealed partial class ScriptedDeviceTextLeakTests
 	#region The probe itself
 
 	/// <summary>
-	/// Verifies that the probe would notice a leak: had NetTiller attached the exception SSH.NET raised (which carries the marker) as the inner exception of its own, the
+	/// Verifies that the probe would notice a leak: had NetTiller attached an exception that holds what the library was told (which carries the marker) as the inner exception of its own, the
 	/// assertion of the tests above would fail. Without this the "marker absent" results could be a probe that finds nothing.
 	/// </summary>
 	[Fact]
-	public void AssertAbsent_WhenTheExceptionOfSshNetIsTheInnerException_FindsTheMarker()
+	public async Task AssertAbsent_WhenTheExceptionOfTheLibraryIsTheInnerException_FindsTheMarker()
 	{
 		// Arrange
 		using LeakRig control = LeakRig.Start(Fault(ScriptedFaultStage.KeyExchange));
 		// Windows may drop the server's disconnect message here, so there an exception that holds the marker stands in.
 		Exception raw = OperatingSystem.IsWindows()
 			? new InvalidOperationException(MARKER)
-			: DeviceTextProbe.RawConnectFailure(control.Server);
+			: await DeviceTextProbe.RawConnectFailureAsync(control.Server, TestContext.Current.CancellationToken);
 		DeviceConnectionException unsanitized = new("Unable to connect to the device.", raw);
 		using CapturingLoggerProvider logs = new();
 		logs.CreateLogger("Leak").Log(LogLevel.Warning, new EventId(1, "Leak"), "Connecting failed.", unsanitized, static (message, _) => message);

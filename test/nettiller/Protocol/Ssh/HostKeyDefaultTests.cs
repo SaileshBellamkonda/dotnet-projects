@@ -4,42 +4,38 @@
 // ----------------------------------------------------------------------------------
 
 using System.Collections;
-using System.Security.Cryptography;
+
+using GoldBull.Ssh.Client.Connections;
 
 using Microsoft.Extensions.Logging.Abstractions;
-
-using Renci.SshNet;
-using Renci.SshNet.Common;
-using Renci.SshNet.Security;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
 /// <summary>
-/// The host key handler on the paths that end in an exception: the SSH library starts every presented key as trusted, so a handler that stops before it decides must leave it untrusted.
+/// The host key check on the path that ends in an exception: a check that stops before it decides must not let the client go on, so no credential leaves this side.
 /// </summary>
+[Collection(SshExclusiveCollection.NAME)]
 public sealed class HostKeyDefaultTests
 {
-	private const string HOST = "device.example.test";
-
-	private const int PORT = 22;
-
 	[Fact]
-	public void OnHostKeyReceived_WhenLookingUpThePinThrows_LeavesTheKeyUntrusted()
+	public async Task Connect_WhenLookingUpThePinThrows_SendsNoCredential()
 	{
 		// Arrange
-		using PasswordAuthenticationMethod authentication = new("netops", "not-a-real-password");
-		ConnectionInfo connectionInfo = new(HOST, PORT, "netops", authentication);
-		using SshConnectionContext context = new(connectionInfo, HOST, PORT, SshHostKeyVerificationMode.Strict, new ThrowingPins(), [], NullLogger.Instance);
-		using RSA rsa = RSA.Create(2048);
-		using RsaKey key = new(rsa.ExportRSAPrivateKey());
-		HostKeyEventArgs args = new(new KeyHostAlgorithm("ssh-rsa", key));
+		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+		using CarrierServer server = new();
+		using SshConnectionContext context = SshConnectionContextFactory.Create(
+			CarrierServer.HOST,
+			server.Port,
+			new SshCredentials(CarrierServerOptions.DEFAULT_USER, CarrierServerOptions.DEFAULT_PASSWORD, null, null, null),
+			new SshConnectionSettings(1, true, SshHostKeyVerificationMode.Strict, new ThrowingPins(), null, NullLogger.Instance),
+			SshHarness.Stack.Registry);
 
 		// Act
-		InvalidOperationException failure = Assert.Throws<InvalidOperationException>(() => context.OnHostKeyReceived(sender: null, args));
+		_ = await Assert.ThrowsAnyAsync<Exception>(async () => await SshHarness.Stack.Client.ConnectAsync(context.Identity, cancellationToken));
 
 		// Assert
-		Assert.Equal(ThrowingPins.MESSAGE, failure.Message);
-		Assert.False(args.CanTrust);
+		Assert.NotNull(context.HostKeyFingerprintSha256);
+		Assert.Empty(server.AuthAttempts);
 	}
 
 	/// <summary>A set of pins whose lookup always fails.</summary>

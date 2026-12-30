@@ -53,7 +53,7 @@ public sealed class OpenSshHostKeyTests(OpenSshLabFixture fixture)
 		{
 			int loginsBefore = await lab.CountLogAsync("Failed password|Accepted password", ct);
 			await lab.RotateHostKeysAsync(cancellationToken: ct);
-			string rotated = await lab.ReadHostKeyFingerprintAsync("ed25519", ct);
+			string rotated = await lab.ReadHostKeyFingerprintAsync("ecdsa", ct);
 			Assert.NotEqual(original, rotated);
 			SshScenarioEndpoint oldKey = OpenSshLabFixture.EndpointOf(lab);
 			SshScenarioEndpoint newKey = oldKey with { FingerprintSha256 = rotated };
@@ -79,9 +79,9 @@ public sealed class OpenSshHostKeyTests(OpenSshLabFixture fixture)
 		}
 	}
 
-	/// <summary>Replacing only the RSA and ECDSA host keys leaves a client that pinned the ed25519 key undisturbed: the pin is the key the server presents, and the library negotiates ed25519 first.</summary>
+	/// <summary>Replacing only the RSA and Ed25519 host keys leaves a client that pinned the ECDSA key undisturbed: the pin is the key the server presents, and the client negotiates ECDSA first.</summary>
 	[Fact(Timeout = TIMEOUT_MILLISECONDS)]
-	public async Task RotatingOnlyOtherKeyTypes_LeavesThePinnedEd25519KeyValid()
+	public async Task RotatingOnlyOtherKeyTypes_LeavesThePinnedEcdsaKeyValid()
 	{
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		SshLab lab = await fixture.RequireAsync();
@@ -90,7 +90,7 @@ public sealed class OpenSshHostKeyTests(OpenSshLabFixture fixture)
 		{
 			string rsaBefore = await lab.ReadHostKeyFingerprintAsync("rsa", ct);
 
-			await lab.RotateHostKeysAsync(["rsa", "ecdsa"], ct);
+			await lab.RotateHostKeysAsync(["rsa", "ed25519"], ct);
 
 			Assert.NotEqual(rsaBefore, await lab.ReadHostKeyFingerprintAsync("rsa", ct));
 			await HostKeyScenarios.PinMatchConnectsAsync(OpenSshLabFixture.EndpointOf(lab), ct);

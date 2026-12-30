@@ -70,7 +70,7 @@ internal sealed partial class ScriptedSshServer
 				_clientClosed = true;
 				_ = _inbox.Writer.TryComplete();
 
-				// A server answers the close of the client with its own (RFC 4254 section 5.3); FxSsh does not, and SSH.NET then waits for its ChannelCloseTimeout (one second).
+				// A server answers the close of the client with its own (RFC 4254 section 5.3); FxSsh does not, and a client that waits for it then runs into its close timeout.
 				TryClose();
 			};
 			_channel.EofReceived += (_, _) => _ = _inbox.Writer.TryComplete();

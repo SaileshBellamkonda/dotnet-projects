@@ -15,8 +15,8 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// that the input is complete) without closing the reading direction. <see cref="ErrorStream"/> carries the standard error of a command and is <see langword="null"/> for the other kinds.
 /// </para>
 /// <para>
-/// Cancellation: a read or write that is cancelled throws <see cref="OperationCanceledException"/> within a bounded time. An SSH library that cannot interrupt a blocked call does it by closing
-/// the channel, so a cancelled read ends the channel. A channel whose received data reached <see cref="SshChannelOptions.MaxBufferedBytes"/> is closed by the provider and its next read throws a
+/// Cancellation: a read or write that is cancelled throws <see cref="OperationCanceledException"/> within a bounded time. A cancelled write can have sent a part of its data, so it closes
+/// the channel. A channel whose received data reached <see cref="SshChannelOptions.MaxBufferedBytes"/> is closed by the provider and its next read throws a
 /// <see cref="DeviceOutputLimitExceededException"/>. A channel whose connection was lost fails reads and writes with a <see cref="DeviceConnectionException"/>.
 /// </para>
 /// <para>
@@ -43,11 +43,7 @@ public interface ISshChannel : IAsyncDisposable
 	/// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
 	/// <remarks>
 	/// <para>Writing after this call fails. Calling it twice is harmless.</para>
-	/// <para>
-	/// Not every channel can end one direction alone. A command channel (<see cref="SshChannelKind.Exec"/>) sends the end-of-file and keeps reading. A TCP connection forwarded through the device
-	/// (<see cref="SshChannelKind.DirectTcpIp"/>) cannot be half-closed on the SSH library the package sits on: ending the writing direction ends the whole channel, so a caller reads the answer first and
-	/// completes the writing afterwards.
-	/// </para>
+	/// <para>Both kinds of channel send the end-of-file and keep reading: the command sees the end of its input, the target of a forwarded connection the end of the data sent to it.</para>
 	/// <para>This method is asynchronous and supports cancellation via the <paramref name="cancellationToken"/> parameter.</para>
 	/// </remarks>
 	ValueTask CompleteWritingAsync(CancellationToken cancellationToken = default);

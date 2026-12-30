@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Client.Features;
+
 using Microsoft.Extensions.Logging;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
@@ -12,6 +14,22 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// </summary>
 internal static class SshHarness
 {
+	/// <summary>Gets the SSH client of the default credential domain, which the factories of the tests share.</summary>
+	/// <value>A client with the algorithms of the package as shipped.</value>
+	internal static SshClientStack Stack { get; } = CreateStack();
+
+	/// <summary>Builds an SSH client the way the registration of the protocol does.</summary>
+	/// <param name="configure">Adds to the client, or <see langword="null"/>.</param>
+	/// <returns>The services of the client.</returns>
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The client lives as long as the test process.")]
+	internal static SshClientStack CreateStack(Action<ISshClientBuilder>? configure = null)
+	{
+		ServiceCollection services = new();
+		ISshClientBuilder builder = SshClientStack.Register(services, domain: null);
+		configure?.Invoke(builder);
+		return SshClientStack.Resolve(services.BuildServiceProvider(), domain: null);
+	}
+
 	/// <summary>Creates strict options that pin one endpoint.</summary>
 	/// <param name="host">The host of the endpoint.</param>
 	/// <param name="port">The port of the endpoint.</param>
@@ -94,7 +112,7 @@ internal static class SshHarness
 	/// <summary>Creates a factory over fixed options.</summary>
 	/// <param name="options">The options.</param>
 	/// <returns>The factory.</returns>
-	internal static SshTransportFactory Factory(SshOptions options) => new(() => options);
+	internal static SshTransportFactory Factory(SshOptions options) => new(() => options, Stack);
 
 	/// <summary>Connects to an in-process server with a password and a pinned host key.</summary>
 	/// <param name="server">The server.</param>
@@ -145,6 +163,14 @@ internal static class SshHarness
 			throw new TimeoutException($"'{marker}' did not arrive within {timeout.TotalSeconds:0.#} s. Received: {Truncate(received.ToString())}");
 		}
 	}
+
+	/// <summary>Waits a bounded time for a task, such as the reader or the teardown of a connection.</summary>
+	/// <param name="task">The task.</param>
+	/// <param name="limit">The longest time to wait.</param>
+	/// <param name="cancellationToken">A token that abandons the wait.</param>
+	/// <returns><see langword="true"/> when the task ended in time.</returns>
+	internal static async Task<bool> EndsWithinAsync(Task task, TimeSpan limit, CancellationToken cancellationToken) =>
+		await Task.WhenAny(task, Task.Delay(limit, cancellationToken)) == task;
 
 	private static bool Append(string chunk, StringBuilder received, string marker)
 	{

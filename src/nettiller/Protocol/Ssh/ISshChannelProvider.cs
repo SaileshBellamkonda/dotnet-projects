@@ -52,8 +52,8 @@ public interface ISshChannelProvider
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the channel, with <see cref="SshChannelKind.DirectTcpIp"/>.</returns>
 	/// <remarks>
 	/// <para>
-	/// A library that can forward a port only through a listener on the local machine implements this with a listener on the loopback interface that accepts one connection; the
-	/// host key of the inner target is then pinned by the target the caller named, not by the loopback address.
+	/// The channel is a <c>direct-tcpip</c> channel (RFC 4254 section 7.2); nothing listens on the local machine. The host key of an inner target is pinned by the target the caller named. A device that
+	/// cannot reach the target fails the open.
 	/// </para>
 	/// <para>This method is asynchronous and supports cancellation via the <paramref name="cancellationToken"/> parameter.</para>
 	/// </remarks>

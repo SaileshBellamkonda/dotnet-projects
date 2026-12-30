@@ -2,5 +2,8 @@
 <Project>
 	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
 		<Using Include="GoldBull.NetTiller.Protocol.Ssh" />
+		<!-- The SSH library has types of these names in namespaces that are global usings as well; the alias keeps each name for the type of this package (CS0104). -->
+		<Using Include="GoldBull.NetTiller.Protocol.Ssh.ISshChannel" Alias="ISshChannel" />
+		<Using Include="GoldBull.NetTiller.Protocol.Ssh.SshChannelOptions" Alias="SshChannelOptions" />
 	</ItemGroup>
 </Project>

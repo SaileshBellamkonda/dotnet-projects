@@ -3,23 +3,21 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using Renci.SshNet;
+using GoldBull.Ssh.Client.Connections;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
 /// <summary>
-/// The server's keep-alive probes, and what the transport changes in the connection information of the SSH library to make them work.
+/// The server's keep-alive probes, and what the SSH client is asked to connect with.
 /// </summary>
 [Collection(SshExclusiveCollection.NAME)]
 public sealed class ProbeTests
 {
-	private const string KEEPALIVE_REQUEST = "keepalive@openssh.com";
-
 	private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
 	/// <summary>
-	/// The in-process server probes with global requests, which the library always answers, so this test cannot tell a transport that answers the channel-level probe of OpenSSH from one that
-	/// does not: the Docker tier does (with a negative control). What it does prove is that the shell survives nine silent seconds under a server that probes every two.
+	/// The in-process server probes with global requests, so this test cannot tell a client that answers the channel-level probe of OpenSSH from one that does not: the Docker tier does (with a negative
+	/// control). What it does prove is that the shell survives nine silent seconds under a server that probes every two.
 	/// </summary>
 	[Fact]
 	public async Task ServerProbe2x2_9sSilentCommandCompletes_InProcess()
@@ -34,67 +32,55 @@ public sealed class ProbeTests
 	}
 
 	[Fact]
-	public void ConnectionInfo_AnswersServerProbes_ByRemovingTheKnownRequest()
+	public void Identity_CarriesTheEndpointTheUserAndTheHostCheck()
 	{
-		using SshConnectionContext context = CreateContext(answerServerProbes: true);
+		using SshConnectionContext context = CreateContext();
 
-		Assert.False(context.ConnectionInfo.ChannelRequests.ContainsKey(KEEPALIVE_REQUEST));
+		Assert.Equal("device.example", context.Identity.HostName);
+		Assert.Equal(22, context.Identity.Port);
+		Assert.Equal("netops", context.Identity.UserName);
+		Assert.Same(context, context.Identity.HostTrust?.Verifier);
+		Assert.Null(context.Identity.CarrierConnector);
 	}
 
 	[Fact]
-	public void ConnectionInfo_KeepsTheLibrariesBehaviour_WhenAnsweringIsSwitchedOff()
+	public void ConfigureConnectionIdentity_ChangesTheIdentity_ButCannotReplaceTheHostCheck()
 	{
-		using SshConnectionContext context = CreateContext(answerServerProbes: false);
+		using SshConnectionContext context = CreateContext(configure: static identity => identity with { UserName = "changed", HostTrust = new SshHostTrust { Verifier = new HostKeyOfAnother() } });
 
-		Assert.True(context.ConnectionInfo.ChannelRequests.ContainsKey(KEEPALIVE_REQUEST));
+		Assert.Equal("changed", context.Identity.UserName);
+		Assert.Same(context, context.Identity.HostTrust?.Verifier);
 	}
 
 	[Fact]
-	public void ConnectionInfo_CarriesTheCarrierRules()
+	public void Identity_AuthenticationChain_FollowsTheCredentials()
 	{
-		using SshConnectionContext context = CreateContext(answerServerProbes: true);
+		using SshConnectionContext passwordOnly = CreateContext();
+		using SshConnectionContext passwordWithoutInteractive = CreateContext(allowKeyboardInteractive: false);
+		using SshConnectionContext keyAndPassword = CreateContext(privateKey: ClientKeyMaterial.Create().PrivateKey);
 
-		Assert.Equal(6, context.ConnectionInfo.MaxSessions);
-		Assert.Equal(TimeSpan.FromSeconds(7), context.ConnectionInfo.Timeout);
-		Assert.Equal(1, context.ConnectionInfo.RetryAttempts);
-		Assert.Equal(Encoding.UTF8, context.ConnectionInfo.Encoding);
+		Assert.Equal(["password", "keyboard-interactive"], passwordOnly.Identity.Credentials?.Methods.Select(static method => method.Name));
+		Assert.Equal(["password"], passwordWithoutInteractive.Identity.Credentials?.Methods.Select(static method => method.Name));
+		Assert.Equal(["publickey", "password", "keyboard-interactive"], keyAndPassword.Identity.Credentials?.Methods.Select(static method => method.Name));
 	}
 
-	[Fact]
-	public void ConnectionInfo_Hook_RunsLast_AndCanUndoTheDefaults()
+	private sealed class HostKeyOfAnother : ISshHostKeyVerifier
 	{
-		using SshConnectionContext context = CreateContext(answerServerProbes: true, configure: static info => info.Timeout = TimeSpan.FromSeconds(99));
-
-		Assert.Equal(TimeSpan.FromSeconds(99), context.ConnectionInfo.Timeout);
+		public ValueTask<SshHostKeyVerification> VerifyAsync(SshHostKeyContext context, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult(new SshHostKeyVerification { Decision = SshHostKeyDecision.Trusted });
 	}
 
-	[Fact]
-	public void ConnectionInfo_AuthenticationChain_FollowsTheCredentials()
-	{
-		using SshConnectionContext passwordOnly = CreateContext(answerServerProbes: true);
-		using SshConnectionContext passwordWithoutInteractive = CreateContext(answerServerProbes: true, allowKeyboardInteractive: false);
-		using SshConnectionContext keyAndPassword = CreateContext(answerServerProbes: true, privateKey: ClientKeyMaterial.Create().PrivateKey);
-
-		Assert.Equal(["password", "keyboard-interactive"], passwordOnly.ConnectionInfo.AuthenticationMethods.Select(static method => method.Name));
-		Assert.Equal(["password"], passwordWithoutInteractive.ConnectionInfo.AuthenticationMethods.Select(static method => method.Name));
-		Assert.Equal(["publickey", "password", "keyboard-interactive"], keyAndPassword.ConnectionInfo.AuthenticationMethods.Select(static method => method.Name));
-	}
-
-	private static SshConnectionContext CreateContext(bool answerServerProbes, bool allowKeyboardInteractive = true, string? privateKey = null, Action<ConnectionInfo>? configure = null) =>
+	private static SshConnectionContext CreateContext(bool allowKeyboardInteractive = true, string? privateKey = null, Func<SshConnectionIdentity, SshConnectionIdentity>? configure = null) =>
 		SshConnectionContextFactory.Create(
-			"device.example",
-			22,
 			"device.example",
 			22,
 			new SshCredentials("netops", "pw", privateKey, null, null),
 			new SshConnectionSettings(
-				TimeSpan.FromSeconds(7),
-				Encoding.UTF8,
 				6,
 				allowKeyboardInteractive,
 				SshHostKeyVerificationMode.AcceptAny,
 				new Dictionary<string, string>(),
 				configure,
-				answerServerProbes,
-				Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance));
+				Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance),
+			SshHarness.Stack.Registry);
 }

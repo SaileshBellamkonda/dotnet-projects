@@ -13,7 +13,7 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 
 internal sealed partial class CarrierServer
 {
-	private void OnForwardRequested(TcpRequestArgs args)
+	private void OnForwardRequested(TcpRequestArgs args, Task connectionEnded)
 	{
 		_ = Interlocked.Increment(ref _channelRequests);
 		_forwardRequests.Enqueue(string.Create(CultureInfo.InvariantCulture, $"{args.Host}:{args.Port}"));
@@ -29,10 +29,10 @@ internal sealed partial class CarrierServer
 		channel.DataReceived += (_, data) => _ = toTarget.Writer.TryWrite(data.ToArray());
 		channel.EofReceived += (_, _) => toTarget.Writer.TryComplete();
 		channel.CloseReceived += (_, _) => toTarget.Writer.TryComplete();
-		_ = Task.Run(() => ForwardAsync(channel, args.Host, args.Port, toTarget.Reader), _shutdown.Token);
+		_ = Task.Run(() => ForwardAsync(channel, args.Host, args.Port, toTarget.Reader, connectionEnded), _shutdown.Token);
 	}
 
-	private async Task ForwardAsync(SessionChannel channel, string host, int port, ChannelReader<byte[]> fromClient)
+	private async Task ForwardAsync(SessionChannel channel, string host, int port, ChannelReader<byte[]> fromClient, Task connectionEnded)
 	{
 		using TcpClient target = new();
 		try
@@ -46,6 +46,14 @@ internal sealed partial class CarrierServer
 		}
 
 		NetworkStream stream = target.GetStream();
+
+		// A real server ends what it forwards when the connection that asked for it ends. FxSsh drops the messages still queued at that moment, the close of this channel among them.
+		_ = connectionEnded.ContinueWith(
+			static (_, state) => EndForwarding((Socket)state!),
+			target.Client,
+			CancellationToken.None,
+			TaskContinuationOptions.None,
+			TaskScheduler.Default);
 		Task upstream = Task.Run(
 			async () =>
 			{
@@ -86,6 +94,19 @@ internal sealed partial class CarrierServer
 
 		TryClose(channel, 0);
 		_ = await Task.WhenAny(upstream, Task.Delay(TimeSpan.FromSeconds(2)));
+	}
+
+	private static void EndForwarding(Socket target)
+	{
+		try
+		{
+			target.Shutdown(SocketShutdown.Both);
+		}
+		catch (Exception ex) when (ex is SocketException or ObjectDisposedException)
+		{
+			// The forwarding ended on its own before the connection did.
+			_ = ex;
+		}
 	}
 
 	/// <summary>The channels one connection carries now, for <see cref="CarrierServerOptions.MaxChannelsPerConnection"/>.</summary>

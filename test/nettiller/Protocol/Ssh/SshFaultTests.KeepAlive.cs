@@ -9,7 +9,7 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 
 public sealed partial class SshFaultTests
 {
-	// The keep-alive of the client. The SSH server library raises no event for the probe of a client (an SSH_MSG_IGNORE message), so the traffic is counted by a relay in front of the server: a connection that nobody uses sends its probes and nothing
+	// The keep-alive of the client. The SSH server library raises no event for the probe of a client (a global request that asks for no reply), so the traffic is counted by a relay in front of the server: a connection that nobody uses sends its probes and nothing
 	// else. Ten probes are bounded from both sides, with margins for a loaded host. A probe every 200 ms gives ten of them in about two seconds, so an interval of a second or more, the default of ten seconds included, cannot give ten in eight. Ten
 	// probes at 200 ms span at least nine intervals (1.8 s), so ten that arrive within 1.4 s were sent at a shorter interval; a loaded host delays timers and joins reads, which makes the span longer and never that much shorter.
 	private const int PROBES = 10;
@@ -45,7 +45,7 @@ public sealed partial class SshFaultTests
 	}
 
 	/// <summary>
-	/// Verifies that an interval of zero disables the probes: nothing is sent on a connection nobody uses. A fixed interval longer than the watched time (the default of ten seconds) would be silent too, so the setting the client of the SSH library was given
+	/// Verifies that an interval of zero disables the probes: nothing is sent on a connection nobody uses. A fixed interval longer than the watched time (the default of ten seconds) would be silent too, so whether the connection sends keep-alive traffic at all
 	/// is read as well.
 	/// </summary>
 	[Fact(Timeout = HANG_GUARD)]
@@ -64,7 +64,7 @@ public sealed partial class SshFaultTests
 
 		// Assert
 		Assert.Equal(before, relay.ClientBytes);
-		Assert.Equal(Timeout.InfiniteTimeSpan, transport.Connection.Client.KeepAliveInterval);
+		Assert.False(transport.Connection.SendsKeepAlive);
 		Assert.True(transport.IsAlive);
 	}
 

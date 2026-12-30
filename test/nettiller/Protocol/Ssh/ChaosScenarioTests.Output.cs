@@ -27,7 +27,7 @@ public sealed partial class ChaosScenarioTests
 		try
 		{
 			await using SshShellTransport transport = await ScriptedConnections.ConnectAsync(server, cancellationToken, request: ScriptedConnections.Request(server, encoding: encoding));
-			transport.Connection.Shell!.Closed += (_, _) => encoding.Release();
+			_ = transport.Connection.Shell!.Channel.Closed.ContinueWith(_ => encoding.Release(), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
 			Assert.True(encoding.WaitUntilStalled(TimeSpan.FromSeconds(20), cancellationToken), "The reader never took the prompt from the stream.");
 
 			// Act
@@ -72,7 +72,7 @@ public sealed partial class ChaosScenarioTests
 		Assert.True(ended, "The connection was not torn down after the flood.");
 		Assert.Equal((NetTillerFailureKind.OutputLimitExceeded, false, DeviceStateImpact.Unknown, limit), (exceeded.FailureKind, exceeded.IsRetriable, exceeded.DeviceStateImpact, exceeded.Limit));
 		Assert.DoesNotContain(MARKER, exceeded.ToString(), StringComparison.Ordinal);
-		Assert.True(transport.ReaderThread.Join(TimeSpan.FromSeconds(10)), "The reader thread did not end after the flood.");
+		Assert.True(await SshHarness.EndsWithinAsync(transport.ReaderTask, TimeSpan.FromSeconds(10), cancellationToken), "The reader did not end after the flood.");
 		Assert.True(idle, "The connection of the server was still open after the flood.");
 	}
 }
