@@ -49,7 +49,7 @@ public sealed class MsSqlContainer : DockerContainer, IDatabaseContainer
 	/// </remarks>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the <c>sqlcmd</c> utility file path has been found.</returns>
-	public Task<string> GetSqlCmdFilePathAsync(CancellationToken ct = default) => _lazySqlCmdFilePath.Value;
+	public Task<string> GetSqlCmdFilePathAsync(CancellationToken ct = default) => _lazySqlCmdFilePath.Value.WaitAsync(ct);
 
 	/// <summary>
 	/// Executes the SQL script in the MsSql container.

@@ -50,7 +50,7 @@ public sealed class MongoDbContainer : DockerContainer
 	/// </remarks>
 	/// <param name="ct">Cancellation token.</param>
 	/// <returns>Task that completes when the MongoDb shell file path has been found.</returns>
-	public Task<string> GetMongoDbShellFilePathAsync(CancellationToken ct = default) => _lazyMongoDbShellFilePath.Value;
+	public Task<string> GetMongoDbShellFilePathAsync(CancellationToken ct = default) => _lazyMongoDbShellFilePath.Value.WaitAsync(ct);
 
 	/// <summary>
 	/// Executes the JavaScript script in the MongoDb container.
