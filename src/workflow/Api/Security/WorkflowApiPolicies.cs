@@ -88,6 +88,16 @@ internal static class WorkflowApiPolicies
 	/// <summary>Creates, changes, deletes, pauses, resumes and runs schedules.</summary>
 	public const string SCHEDULES_MANAGE = "workflow.schedules.manage";
 
+	/// <summary>List and view the connectors published to the hub.</summary>
+	public const string CONNECTORS_READ = "workflow.connectors.read";
+
+	/// <summary>
+	/// Validate, import, publish, retire, block and test connectors. A published connector runs with the credentials of the
+	/// connections that grant its steps, so this is as much trust as deploying code to a worker. A test run also needs
+	/// <see cref="WORKFLOWS_CREATE"/>.
+	/// </summary>
+	public const string CONNECTORS_PUBLISH = "workflow.connectors.publish";
+
 	/// <summary>
 	/// Claims, leases, checkpoints, and reads state on the store plane — the complete engine-facing
 	/// <c>IWorkflowStore</c> surface, a worker's credential rather than a caller's.
@@ -138,6 +148,8 @@ internal static class WorkflowApiPolicies
 		APPROVALS_DECIDE,
 		SCHEDULES_READ,
 		SCHEDULES_MANAGE,
+		CONNECTORS_READ,
+		CONNECTORS_PUBLISH,
 		STORE,
 		ADMIN,
 	];

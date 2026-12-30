@@ -51,6 +51,7 @@ public sealed partial class EndpointPolicyCoverageTests
 		Registry,
 		Feed,
 		Schedules,
+		Connectors,
 	}
 
 	/// <summary>What a request did, for the effect of a row to read.</summary>
@@ -147,6 +148,15 @@ public sealed partial class EndpointPolicyCoverageTests
 		Post("ResumeSchedule", "default/schedules/nightly/resume", _scheduleManage, HttpStatusCode.OK, "{}", Changes, Kind.Schedules),
 		Post("TriggerSchedule", "default/schedules/nightly/trigger", _scheduleManage, HttpStatusCode.OK, "{}", static probe => Schedules(probe).Started.Count, Kind.Schedules),
 		Post("BackfillSchedule", "default/schedules/nightly/backfill", _scheduleManage, HttpStatusCode.OK, """{"from":"2020-01-01T00:00:00Z","to":"2020-01-02T00:00:00Z"}""", static probe => Schedules(probe).Started.Count, Kind.Schedules),
+
+		// A connector is judged by every step name its operations run as, so an empty list sees and changes none.
+		Get("ListConnectors", "default/connectors", [WorkflowApiPolicies.CONNECTORS_READ], JsonLength, Kind.Connectors),
+		Get("GetConnector", "default/connectors/crm/versions/1", [WorkflowApiPolicies.CONNECTORS_READ], kind: Kind.Connectors),
+		Post("ValidateConnector", "default/connectors/validate", [WorkflowApiPolicies.CONNECTORS_PUBLISH], HttpStatusCode.OK, ConnectorTestHost.Document(), Served, Kind.Connectors),
+		Post("PublishConnector", "default/connectors/crm", [WorkflowApiPolicies.CONNECTORS_PUBLISH], HttpStatusCode.Created, ConnectorTestHost.Document(version: 2), static probe => ((ConnectorRowStore)probe.Store).Writes, Kind.Connectors),
+		Post("RetireConnector", "default/connectors/crm/versions/1/retire", [WorkflowApiPolicies.CONNECTORS_PUBLISH], HttpStatusCode.OK, "{}", static probe => ((ConnectorRowStore)probe.Store).Writes, Kind.Connectors),
+		Post("BlockConnector", "default/connectors/crm/versions/1/block", [WorkflowApiPolicies.CONNECTORS_PUBLISH], HttpStatusCode.OK, "{}", static probe => ((ConnectorRowStore)probe.Store).Writes, Kind.Connectors),
+		Post("TestConnector", "default/connectors/crm/versions/1/operations/get/test", [WorkflowApiPolicies.CONNECTORS_PUBLISH, WorkflowApiPolicies.WORKFLOWS_CREATE], HttpStatusCode.Created, """{"connection":"crm"}""", kind: Kind.Connectors),
 	];
 
 	/// <summary>Counts the definitions the workers listed carry, so that a worker kept but emptied of names counts for nothing.</summary>
@@ -181,6 +191,9 @@ public sealed partial class EndpointPolicyCoverageTests
 				{
 					Workers = [FakeWorkerRegistryWorkflowStore.Worker("w-1", definitions: [new WorkflowDefinitionDescriptor { Kind = WorkflowDefinitionKind.Workflow, Name = "Order" }])],
 				};
+				break;
+			case Kind.Connectors:
+				store = new ConnectorRowStore();
 				break;
 			case Kind.Feed:
 				store = new FakeChangeFeedWorkflowStore();

@@ -30,6 +30,7 @@ public sealed class ClientContractParityTests
 	[InlineData(typeof(IWorkflowAdminApiClient))]
 	[InlineData(typeof(IWorkflowApprovalApiClient))]
 	[InlineData(typeof(IWorkflowScheduleApiClient))]
+	[InlineData(typeof(IWorkflowConnectorApiClient))]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task EveryClientOperation_ExistsInThePublishedContract(Type client)
 	{
@@ -113,6 +114,22 @@ public sealed class ClientContractParityTests
 
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task EveryPublishedConnectorOperation_HasAConnectorClientMethod()
+	{
+		HashSet<string> clientRoutes = new(ClientOperations(typeof(IWorkflowConnectorApiClient)).Select(operation => operation.Route), StringComparer.Ordinal);
+
+		List<string> published = [.. (await PublishedOperationsAsync().ConfigureAwait(true)).Where(IsConnectorRoute).Order(StringComparer.Ordinal)];
+		List<string> missing = [.. published.Where(route => !clientRoutes.Contains(route))];
+
+		// The routes are opt-in, so the golden has to name them at all, or the check below would pass on nothing.
+		Assert.Equal(8, published.Count);
+		Assert.True(
+			missing.Count == 0,
+			$"IWorkflowConnectorApiClient is missing a method for a published route:{Environment.NewLine}  {string.Join($"{Environment.NewLine}  ", missing)}");
+	}
+
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public void ClientOperations_AreFound_SoTheParityCheckIsNotVacuous()
 	{
 		// The guard the parity test needs: a reflection query that matched nothing would pass it forever.
@@ -163,7 +180,7 @@ public sealed class ClientContractParityTests
 	/// <see cref="IWorkflowScheduleApiClient"/> covers, or the webhook route, which no client calls.
 	/// </summary>
 	private static bool IsControlPlaneRoute(string route)
-		=> !route.Contains("/store/", StringComparison.Ordinal) && !IsAdminPlaneRoute(route) && !IsApprovalRoute(route) && !IsScheduleRoute(route) && !IsWebhookRoute(route);
+		=> !route.Contains("/store/", StringComparison.Ordinal) && !IsAdminPlaneRoute(route) && !IsApprovalRoute(route) && !IsScheduleRoute(route) && !IsConnectorRoute(route) && !IsWebhookRoute(route);
 
 	/// <summary>Whether a published route receives webhooks or chat callbacks, which outside senders call and no client of this API does.</summary>
 	private static bool IsWebhookRoute(string route)
@@ -180,6 +197,10 @@ public sealed class ClientContractParityTests
 	/// <summary>Whether a published route is one of the opt-in schedule routes.</summary>
 	private static bool IsScheduleRoute(string route)
 		=> route.Contains("/{taskHub}/schedules", StringComparison.Ordinal);
+
+	/// <summary>Whether a published route is one of the opt-in connector routes. The store plane's are under <c>/store/</c>.</summary>
+	private static bool IsConnectorRoute(string route)
+		=> route.Contains("/{taskHub}/connectors", StringComparison.Ordinal);
 
 	/// <summary>Reads the verb-and-route pairs a Refit interface declares.</summary>
 	private static List<(string Method, string Route)> ClientOperations(Type client)

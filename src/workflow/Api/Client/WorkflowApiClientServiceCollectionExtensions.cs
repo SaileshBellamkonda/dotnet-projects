@@ -127,6 +127,23 @@ public static class WorkflowApiClientServiceCollectionExtensions
 		return Configure(services.AddRefitGeneratedClient<IWorkflowScheduleApiClient>(WorkflowApiClientFactory.CreateSettings()), baseAddress, configureClient);
 	}
 
+	/// <summary>Registers <see cref="IWorkflowConnectorApiClient"/>.</summary>
+	/// <param name="services">The <see cref="IServiceCollection"/> to add it to.</param>
+	/// <param name="baseAddress">The address of the workflow API.</param>
+	/// <param name="configureClient">Further settings of the <see cref="HttpClient"/>.</param>
+	/// <returns>The builder of the client, to add authentication to.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> or <paramref name="baseAddress"/> is <see langword="null"/>.</exception>
+	public static IHttpClientBuilder AddWorkflowConnectorApiClient(
+		this IServiceCollection services,
+		Uri baseAddress,
+		Action<HttpClient>? configureClient = null)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+		ArgumentNullException.ThrowIfNull(baseAddress);
+
+		return Configure(services.AddRefitGeneratedClient<IWorkflowConnectorApiClient>(WorkflowApiClientFactory.CreateSettings()), baseAddress, configureClient);
+	}
+
 	/// <summary>Applies what every client of the workflow API shares: the request timeout, no request logging, and the address.</summary>
 	/// <param name="builder">The builder of the client.</param>
 	/// <param name="baseAddress">The address of the API.</param>

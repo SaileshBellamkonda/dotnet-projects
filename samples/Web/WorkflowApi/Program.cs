@@ -150,6 +150,12 @@ public sealed class Program
 			app.MapWorkflowScheduleApi();
 		}
 
+		// Opt-in too: without this the API serves nothing about connectors. See WorkflowApiOptions.EnableConnectors.
+		if (apiOptions.EnableConnectors)
+		{
+			app.MapWorkflowConnectorApi();
+		}
+
 		// Opt-in too: the webhook route exists only where a hook is configured (WorkflowApi:Webhooks).
 		if (apiOptions.Webhooks.Count > 0)
 		{

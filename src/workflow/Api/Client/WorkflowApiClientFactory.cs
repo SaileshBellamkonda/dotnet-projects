@@ -76,6 +76,17 @@ public static class WorkflowApiClientFactory
 		return RestService.ForGenerated<IWorkflowScheduleApiClient>(httpClient, CreateSettings());
 	}
 
+	/// <summary>Creates a client of the connector routes over an <see cref="HttpClient"/> the caller configured.</summary>
+	/// <param name="httpClient">The client to send with, with its base address and credentials set.</param>
+	/// <returns>The API client.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="httpClient"/> is <see langword="null"/>.</exception>
+	public static IWorkflowConnectorApiClient CreateConnectors(HttpClient httpClient)
+	{
+		ArgumentNullException.ThrowIfNull(httpClient);
+
+		return RestService.ForGenerated<IWorkflowConnectorApiClient>(httpClient, CreateSettings());
+	}
+
 	/// <summary>Builds the settings every workflow API client uses.</summary>
 	/// <returns>New settings.</returns>
 	/// <remarks>

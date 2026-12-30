@@ -156,6 +156,8 @@ public sealed partial class EndpointPolicyCoverageTests
 		settings["WorkflowApi:EnableAdmin"] = "true";
 		settings["WorkflowApi:EnableApprovals"] = "true";
 		settings["WorkflowApi:EnableSchedules"] = "true";
+		settings["WorkflowApi:EnableConnectors"] = "true";
+		settings["WorkflowApi:EnableConnectorPublishing"] = "true";
 		settings["WorkflowApi:Webhooks:ci:TaskHub"] = "default";
 		settings["WorkflowApi:Webhooks:ci:Scheme"] = "GitHub";
 		settings["WorkflowApi:Webhooks:ci:Secret"] = "secret:env:UNUSED_HOOK_SECRET";

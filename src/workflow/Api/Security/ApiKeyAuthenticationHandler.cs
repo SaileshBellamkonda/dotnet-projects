@@ -96,8 +96,9 @@ internal sealed class ApiKeyAuthenticationHandler(
 		byte[] presentedKeyBytes = Encoding.UTF8.GetBytes(presentedKey);
 		string? taskHub = Context.GetRouteValue("taskHub") as string;
 
-		foreach (WorkflowApiKeyOptions configuredKey in apiOptions.Authentication.ApiKeys)
+		for (int index = 0; index < apiOptions.Authentication.ApiKeys.Count; index++)
 		{
+			WorkflowApiKeyOptions configuredKey = apiOptions.Authentication.ApiKeys[index];
 			byte[] configuredKeyBytes = Encoding.UTF8.GetBytes(configuredKey.Key);
 
 			// Constant-time comparison — the one direct secret comparison in this scheme, and the only place a
@@ -114,7 +115,7 @@ internal sealed class ApiKeyAuthenticationHandler(
 					return AuthenticateResult.Fail("The presented API key does not authorize this task hub.");
 				}
 
-				return Success(configuredKey.Scopes, configuredKey.HubNames, configuredKey.WorkflowNames ?? ["*"]);
+				return Success($"configured:{index}", configuredKey.Scopes, configuredKey.HubNames, configuredKey.WorkflowNames ?? ["*"]);
 			}
 		}
 
@@ -125,7 +126,7 @@ internal sealed class ApiKeyAuthenticationHandler(
 			ApiKeyGrant? grant = await ValidateDynamicKeyAsync(apiKeyStore, taskHub, presentedKey, Context.RequestAborted).ConfigureAwait(false);
 			if (grant is not null)
 			{
-				return Success(grant.Scopes, [], grant.WorkflowNames);
+				return Success("issued", grant.Scopes, [], grant.WorkflowNames);
 			}
 		}
 
@@ -165,16 +166,17 @@ internal sealed class ApiKeyAuthenticationHandler(
 	}
 
 	/// <summary>Builds a successful <see cref="AuthenticateResult"/> carrying the matched key's scopes as a <c>scope</c> claim, its hubs as hub claims and its workflow names.</summary>
+	/// <param name="keyId">Which key was used, for an audit log; no part of the key.</param>
 	/// <param name="scopes">The space-delimited scopes the matched key grants.</param>
 	/// <param name="hubNames">The hubs the matched key is restricted to; empty for a key that reaches every hub.</param>
 	/// <param name="workflowNames">The workflow name patterns of the matched key.</param>
 	/// <returns>The authentication result.</returns>
-	private AuthenticateResult Success(string scopes, IReadOnlyList<string> hubNames, IReadOnlyList<string> workflowNames)
+	private AuthenticateResult Success(string keyId, string scopes, IReadOnlyList<string> hubNames, IReadOnlyList<string> workflowNames)
 	{
 		// A key restricted to some hubs carries them as the hub claim a JWT would, so every check that reads the claim (the
 		// hub requirement, the hub list's filter) treats the key like the token it stands in for, also where the route has
 		// no task hub to compare against the key's own list
-		ClaimsIdentity identity = new([new Claim("scope", scopes), .. hubNames.Select(static hub => new Claim(HubRequirement.CLAIM_TYPE, hub)), .. WorkflowApiKeyClaims.Create(workflowNames)], WorkflowApiKeyClaims.AUTHENTICATION_TYPE);
+		ClaimsIdentity identity = new([new Claim("scope", scopes), new Claim(WorkflowApiKeyClaims.ID_CLAIM_TYPE, keyId), .. hubNames.Select(static hub => new Claim(HubRequirement.CLAIM_TYPE, hub)), .. WorkflowApiKeyClaims.Create(workflowNames)], WorkflowApiKeyClaims.AUTHENTICATION_TYPE);
 		AuthenticationTicket ticket = new(new ClaimsPrincipal(identity), Scheme.Name);
 		return AuthenticateResult.Success(ticket);
 	}

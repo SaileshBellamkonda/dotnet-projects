@@ -91,6 +91,20 @@ public sealed class WorkflowApiOptions
 	/// </remarks>
 	public bool EnableSchedules { get; set; }
 
+	/// <summary>Gets or sets whether the API serves the connectors published to a task hub. Off by default.</summary>
+	/// <value>
+	/// See <c>MapWorkflowConnectorApi</c>. The host reads this to decide whether to call it, and a route answers only while it is set.
+	/// On its own it opens the list and the view, both of which need the <c>workflow.connectors.read</c> scope.
+	/// </value>
+	public bool EnableConnectors { get; set; }
+
+	/// <summary>Gets or sets whether connectors can be validated, imported, published, retired, blocked and tested. Off by default.</summary>
+	/// <value>
+	/// Needs <see cref="EnableConnectors"/> as well. A published connector is code that runs with the credentials of a connection,
+	/// so this is a choice of its own, and each of these routes also needs the <c>workflow.connectors.publish</c> scope.
+	/// </value>
+	public bool EnableConnectorPublishing { get; set; }
+
 	/// <summary>Gets how long an events stream may be quiet before the API writes a comment line to it.</summary>
 	/// <value>Defaults to 15 seconds. Must be above zero and at most 60 seconds, or <c>AddWorkflowApi</c> refuses it.</value>
 	/// <remarks>

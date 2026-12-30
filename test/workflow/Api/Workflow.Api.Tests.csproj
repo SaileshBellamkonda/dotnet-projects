@@ -19,6 +19,8 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\workflow\Api\Workflow.Api.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Store\InMemory\Workflow.Store.InMemory.csproj" />
+		<!-- The connector validator and importer a host registers, which the connector route tests run against. -->
+		<ProjectReference Include="..\..\..\src\workflow\Steps\Rest\Workflow.Steps.Rest.csproj" />
 		<!-- The test host: WebApplicationFactory<Program> resolves GoldBull.Web.WorkflowApi.Program, brought into
 			scope by the global using below (Program.cs has its own namespace, not top-level statements). -->
 		<ProjectReference Include="..\..\..\samples\Web\WorkflowApi\Web.WorkflowApi.csproj" />

@@ -127,6 +127,10 @@ public static partial class WorkflowApiEndpointRouteBuilderExtensions
 						authorized[policy] = await IsAuthorizedAsync(http, policy, policyProvider, policyEvaluator).ConfigureAwait(false);
 					}
 
+					// Publishing that the deployment has not enabled is refused to everyone, so the screens are not told otherwise.
+					authorized[WorkflowApiPolicies.CONNECTORS_PUBLISH] &= !planes.ConnectorsMapped
+						|| http.RequestServices.GetRequiredService<WorkflowApiOptions>() is { EnableConnectors: true, EnableConnectorPublishing: true };
+
 					// The store and admin planes and the entity call are refused to a caller restricted to some names, so the
 					// screens are told they are not available rather than offering what answers 403. The entity call needs
 					// entities.signal and workflows.create, which stay reported: other routes use them.
@@ -184,6 +188,7 @@ public static partial class WorkflowApiEndpointRouteBuilderExtensions
 							[WorkflowApiFeatures.ADMIN_MAINTENANCE] = planes.AdminMapped && store is IWorkflowStoreMaintenance,
 							[WorkflowApiFeatures.APPROVALS] = planes.ApprovalsMapped && store is IWorkflowApprovalStore,
 							[WorkflowApiFeatures.SCHEDULES] = planes.SchedulesMapped && store is IWorkflowScheduleStore,
+							[WorkflowApiFeatures.CONNECTORS] = planes.ConnectorsMapped && store is IWorkflowConnectorStore,
 							// The HTTP store learns whether its server keeps a registry only on reading, so it reports that it does.
 							[WorkflowApiFeatures.WORKER_LIST] = store is IWorkflowWorkerRegistry,
 							[WorkflowApiFeatures.DEFINITION_LIST] = store is IWorkflowWorkerRegistry,
@@ -361,6 +366,38 @@ public static partial class WorkflowApiEndpointRouteBuilderExtensions
 		schedules.AnswerDeletedHubAsNotFound();
 		schedules.MapWorkflowScheduleEndpoints();
 		app.Services.GetRequiredService<WorkflowApiPlanes>().SchedulesMapped = true;
+
+		return app;
+	}
+
+	/// <summary>Maps the routes that list, view, validate, import, publish, retire, block and test connectors.</summary>
+	/// <param name="app">The host to map onto, after <see cref="MapWorkflowApi"/>.</param>
+	/// <returns><paramref name="app"/>.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/> is <see langword="null"/>.</exception>
+	/// <remarks>
+	/// Call it only when <see cref="WorkflowApiOptions.EnableConnectors"/> is set. The routes that change anything answer only
+	/// while <see cref="WorkflowApiOptions.EnableConnectorPublishing"/> is set too. Validating and publishing need an
+	/// <see cref="IWorkflowConnectorValidator"/> and importing needs an <see cref="IWorkflowConnectorImporter"/>, which the host
+	/// registers. Discovery reports the <c>connectors</c> feature once this has run, for a hub whose store keeps connectors.
+	/// </remarks>
+	public static WebApplication MapWorkflowConnectorApi(this WebApplication app)
+	{
+		ArgumentNullException.ThrowIfNull(app);
+
+		WorkflowApiOptions apiOptions = app.Services.GetRequiredService<WorkflowApiOptions>();
+
+		RouteGroupBuilder connectors = app
+			.MapGroup($"{apiOptions.RoutePrefix.TrimEnd('/')}/{{taskHub}}")
+			.WithTags("WorkflowConnectors")
+			.WithMetadata(RawRouteValuesMarker.Instance)
+			.ProducesProblem(StatusCodes.Status401Unauthorized)
+			.ProducesProblem(StatusCodes.Status403Forbidden)
+			.WithNameGate();
+
+		connectors.AllowConfiguredOrigins(apiOptions);
+		connectors.AnswerDeletedHubAsNotFound();
+		connectors.MapWorkflowConnectorEndpoints();
+		app.Services.GetRequiredService<WorkflowApiPlanes>().ConnectorsMapped = true;
 
 		return app;
 	}

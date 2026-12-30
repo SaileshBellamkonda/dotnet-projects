@@ -5,6 +5,7 @@
 
 using GoldBull.Connections;
 
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Options;
 
@@ -84,6 +85,10 @@ public static partial class WorkflowApiServiceCollectionExtensions
 
 		services.AddSingleton(options);
 		services.AddSingleton<WorkflowApiPlanes>();
+		services.TryAddSingleton<ConnectorStepNames>();
+
+		// Around the whole pipeline, so that a connector request refused before its handler runs is logged too.
+		services.TryAddEnumerable(ServiceDescriptor.Singleton<IStartupFilter, ConnectorAuditStartupFilter>());
 		services.TryAddSingleton(static provider => new WebhookHooks(
 			provider.GetRequiredService<WorkflowApiOptions>(),
 			provider.GetServices<IWorkflowWebhookSignatureScheme>(),
