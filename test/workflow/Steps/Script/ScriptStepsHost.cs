@@ -13,7 +13,7 @@ internal sealed class ScriptStepsHost : IDisposable
 	/// <summary>Writes each argument on its own line, then the marker file that <c>$0</c> names.</summary>
 	private const string PRINT_AND_MARK = """printf '%s\n' "$@"; printf ran > "$0" """;
 
-	private static readonly string[] _addedByCmd = ["COMSPEC=", "PATHEXT=", "PROMPT="];
+	private static readonly string[] _addedByCmd = ["COMSPEC=", "PATHEXT=", "PROMPT=", "SystemRoot="];
 
 	private readonly DirectoryInfo _temporary = Directory.CreateTempSubdirectory("script-steps-");
 	private readonly ServiceProvider _provider;
@@ -32,6 +32,12 @@ internal sealed class ScriptStepsHost : IDisposable
 			options.AllowedWorkingRoots.Add(Root);
 
 			// Takes no argument of a request
+			// cmd.exe ends with code 1, and says nothing, when it is to write a file and SystemRoot is not set.
+			if (OperatingSystem.IsWindows())
+			{
+				options.InheritedEnvironment.Add("SystemRoot");
+			}
+
 			options.Commands["fixed"] = Command(Shell, printAndMark);
 
 			// Takes lower case words only
