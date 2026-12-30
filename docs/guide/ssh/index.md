@@ -30,7 +30,7 @@ The libraries use only what the .NET class library provides:
 - Ciphers: AES-GCM where the platform has it, and AES-CTR with `hmac-sha2-256` or `hmac-sha2-512`.
 - Compression: none by default; [delayed compression](delayed-compression.md) is opt-in.
 
-Some common algorithms are not offered, because .NET has no primitive for them and the libraries write none of their
+Some common algorithms are not built in, because .NET has no primitive for them and the libraries write none of their
 own:
 
 - `curve25519-sha256` and curve448 key exchange.
@@ -39,7 +39,9 @@ own:
   RFC 9142 makes mandatory, so a peer that offers only finite-field methods cannot connect.
 - sntrup761, ChaCha20-Poly1305 and Scloud+.
 
-A peer that offers only these needs a plug-in: see [Extending SSH](extensibility.md#algorithms-from-another-library).
+The package `GoldBull.Ssh.Algorithms.BouncyCastle` adds curve25519, finite-field Diffie-Hellman and Ed25519 on the
+primitives of BouncyCastle. A peer that offers only the other algorithms of this list needs a plug-in of your own. See
+[Extending SSH](extensibility.md#algorithms-from-another-library).
 
 ## Limits
 

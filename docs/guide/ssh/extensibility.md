@@ -46,13 +46,27 @@ name, so it can be removed again. See [the audit trail](audit.md) for what it re
 
 ## Algorithms from another library
 
-`samples/Ssh/BouncyCastleAlgorithms` plugs `curve25519-sha256`, `diffie-hellman-group14-sha256`, Ed25519 and
-ChaCha20-Poly1305 in through the public contracts, with the primitives of `BouncyCastle.Cryptography` (MIT licence). The
-SSH formats are written from their specifications.
+The package `GoldBull.Ssh.Algorithms.BouncyCastle` adds algorithms that .NET does not provide, on the primitives of
+`BouncyCastle.Cryptography` (MIT licence). The SSH formats are written from their specifications, and no SSH code of
+that library is used. The primitives are not reviewed by this project. Referencing the package adds nothing on its own:
 
 ```csharp
-services.AddSsh().ConfigureAlgorithms(algorithms => algorithms.AddBouncyCastleAlgorithms());
+services.AddSsh().ConfigureAlgorithms(algorithms => algorithms.AddBouncyCastleAlgorithms("MyApplication"));
 ```
+
+| Verb | Adds |
+|---|---|
+| `AddBouncyCastleAlgorithms` | `curve25519-sha256` (also as `curve25519-sha256@libssh.org`), `diffie-hellman-group14-sha256`, `group16-sha512`, `group18-sha512`, `diffie-hellman-group-exchange-sha256` and `ssh-ed25519` |
+| `AddBouncyCastleSha1KeyExchanges` | `diffie-hellman-group14-sha1`, `diffie-hellman-group-exchange-sha1` and `diffie-hellman-group1-sha1`, offered after all others |
+
+- The SHA-1 methods are weak. Use them only to reach a peer that offers nothing better.
+- Group exchange takes groups of 2048 to 8192 bits (RFC 8270). A server answers with a group of RFC 3526. The old
+  request of RFC 4419 section 5 is not answered.
+- Ed25519 private keys are read from PKCS#8 files, encrypted or not; `SshEd25519KeyType.Generate` makes one. The
+  OpenSSH private key format is not read.
+
+`samples/Ssh/BouncyCastleAlgorithms` shows the same from outside the product: it plugs `chacha20-poly1305` in through
+the public contracts.
 
 A custom implementation takes the same path: implement the contract (`ISshKeyExchangeAlgorithm`, `ISshKeyType`,
 `ISshPublicKeyAlgorithm`, `ISshCipherAlgorithm` or `ISshMacAlgorithm`) and register it with the matching `Add` verb.

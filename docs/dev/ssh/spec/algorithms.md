@@ -58,17 +58,18 @@ names are modern by decision, although only an expired draft names them.
 | `rsa1024-sha1` | forbidden | MUST NOT | RFC 4432 section 5, RFC 9142 sections 3.3 and 4 |
 | `ecdh-sha2-<OID>`, other curves | not offered | MAY | RFC 5656 section 6.3 |
 | `ecmqv-sha2` | not offered | MAY | RFC 5656 section 6.4 |
-| `curve25519-sha256` | not offered | SHOULD | RFC 8731 section 3 |
+| `curve25519-sha256` | optional | SHOULD | RFC 8731 section 3 |
 | `curve448-sha512` | not offered | MAY | RFC 8731 section 3 |
 | `mlkem768x25519-sha256` | not offered | not listed (RFC 10042: SHOULD) | RFC 10042 section 2.3.3 |
 | `sntrup761x25519-sha512` | not offered | not listed (RFC 9941: SHOULD) | RFC 9941 section 3 |
-| `diffie-hellman-group14-sha256` | not offered | MUST | RFC 8268 section 3 |
-| `diffie-hellman-group16-sha512` | not offered | SHOULD | RFC 8268 section 3 |
-| `diffie-hellman-group15-sha512`, `17`, `18` | not offered | MAY | RFC 8268 section 3 |
-| `diffie-hellman-group-exchange-sha256` | not offered | MAY | RFC 4419 section 4.2 |
-| `diffie-hellman-group-exchange-sha1` | not offered | SHOULD NOT | RFC 4419 section 4.1 |
-| `diffie-hellman-group14-sha1` | not offered | MAY | RFC 4253 section 8.2 |
-| `diffie-hellman-group1-sha1` | not offered | SHOULD NOT | RFC 4253 section 8.1 |
+| `diffie-hellman-group14-sha256` | optional | MUST | RFC 8268 section 3 |
+| `diffie-hellman-group16-sha512` | optional | SHOULD | RFC 8268 section 3 |
+| `diffie-hellman-group15-sha512`, `17` | not offered | MAY | RFC 8268 section 3 |
+| `diffie-hellman-group18-sha512` | optional | MAY | RFC 8268 section 3 |
+| `diffie-hellman-group-exchange-sha256` | optional | MAY | RFC 4419 section 4.2 |
+| `diffie-hellman-group-exchange-sha1` | optional | SHOULD NOT | RFC 4419 section 4.1 |
+| `diffie-hellman-group14-sha1` | optional | MAY | RFC 4253 section 8.2 |
+| `diffie-hellman-group1-sha1` | optional | SHOULD NOT | RFC 4253 section 8.1 |
 | `ext-info-c`, `ext-info-s` | marker | SHOULD | RFC 9142 section 3.5 |
 
 | Id | Strength | Requirement | Source |
@@ -147,7 +148,8 @@ ends with SSH_MSG_KEXRSA_DONE (32) with `string signature`.
 | `ecdsa-sha2-nistp256`, `384`, `521` | modern | same as name | RFC 5656 section 3 |
 | `ssh-rsa` (SHA-1) | legacy | `ssh-rsa` | RFC 4253 section 6.6 |
 | `ssh-dss` (SHA-1) | legacy | `ssh-dss` | RFC 4253 section 6.6 |
-| `ssh-ed25519`, `ssh-ed448` | not offered | same as name | RFC 8709 section 3 |
+| `ssh-ed25519` | optional | same as name | RFC 8709 section 3 |
+| `ssh-ed448` | not offered | same as name | RFC 8709 section 3 |
 | `pgp-sign-rsa`, `pgp-sign-dss` | not offered | OpenPGP | RFC 4253 section 6.6 |
 
 Encodings:
@@ -276,8 +278,9 @@ are offered by default.
 
 ## What an extension contract must express
 
-These algorithms are not offered. A consumer can plug them in, so the contracts must be able to carry what each needs.
-No other implementation requirement follows from this section.
+These algorithms are not built in. A consumer can plug them in, so the contracts must be able to carry what each needs;
+`Ssh.Algorithms.BouncyCastle` supplies curve25519, finite-field Diffie-Hellman and `ssh-ed25519`. No other
+implementation requirement follows from this section.
 
 | Algorithm | Messages and flow | Sizes, hash and encoding | Source |
 |---|---|---|---|
@@ -331,7 +334,7 @@ host key it needs; and abort with a reason code.
 
 | Id | Source | Readings | Choice and reason |
 |---|---|---|---|
-| ALG-G1 | RFC 9142 sections 3.2.2 and 4 | `diffie-hellman-group14-sha256` is MUST. | Not met: .NET 10 has no finite-field DH. Peers that offer only DH cannot connect without a plugged-in method. |
+| ALG-G1 | RFC 9142 sections 3.2.2 and 4 | `diffie-hellman-group14-sha256` is MUST. | Not met by default: .NET 10 has no finite-field DH. `Ssh.Algorithms.BouncyCastle` adds it; without it, peers that offer only DH cannot connect. |
 | ALG-G2 | RFC 4253 sections 6.3, 6.4, 6.6, 6.5 | `3des-cbc`, `hmac-sha1`, `ssh-dss` and group1/14 SHA-1 are REQUIRED; later documents deprecate SHA-1 and small DSA. | Follow the later documents: legacy or not offered, never default. |
 | ALG-G3 | RFC 5656 section 4 | A receiver must accept compressed points, or compression is only the sender's option. | Send uncompressed, reject compressed: .NET has no point decompression, and field arithmetic of our own would be a hand-written primitive. |
 | ALG-G4 | RFC 4344 section 4 | CTR is a mode .NET does not offer by name. | Build CTR for `aes128-ctr`, `aes192-ctr` and `aes256-ctr` on the .NET AES block cipher: a mode, not a new primitive. `3des-ctr` is not offered. |

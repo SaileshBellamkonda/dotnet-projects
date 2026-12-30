@@ -37,6 +37,7 @@ on a Windows domain are tried by hand with [the domain checklist](windows-domain
 | `Ssh.Signers.CertificateStore` | signing with keys in a certificate store | `Ssh.Abstractions` |
 | `Ssh.Signers.Pkcs11` | signing with keys in a PKCS#11 module | `Ssh.Abstractions` |
 | `Ssh.Algorithms.Legacy` | legacy algorithms, off by default | `Ssh.Protocol` |
+| `Ssh.Algorithms.BouncyCastle` | finite-field DH, curve25519 and Ed25519, off by default | `Ssh.Protocol` |
 | `Ssh.Profiles.Cnsa` | the CNSA compliance profile | `Ssh.Protocol` |
 | `Ssh.Audit` | audit events | `Ssh.Protocol` |
 | `Ssh.Audit.Syslog` | audit export to syslog | `Ssh.Audit` |
@@ -89,22 +90,22 @@ Not in scope:
 ## Algorithms
 
 The libraries use only the algorithms the .NET 10 class library provides (`System.Security.Cryptography`), and write
-no cryptographic primitive of their own. AES counter mode is built on the .NET AES block cipher.
+no cryptographic primitive of their own. AES counter mode is built on the .NET AES block cipher. The one exception is
+`Ssh.Algorithms.BouncyCastle`, in `src/ssh/Algorithms/BouncyCastle/`, which takes its primitives from
+`BouncyCastle.Cryptography`. No other project under `src/ssh/` takes that library, and no project under
+`src/nettiller` may reference that project.
 
-These are therefore not offered:
+These are not built in:
 
-- curve25519 and curve448 key exchange, Ed25519 and Ed448 signatures.
-- Finite-field Diffie-Hellman, fixed groups and group exchange. This includes `diffie-hellman-group14-sha256`, which
-  RFC 9142 makes mandatory, so a peer that offers only finite-field Diffie-Hellman cannot connect without a plugged-in
-  method.
-- sntrup761, ChaCha20-Poly1305 in its SSH form, and the Scloud+ method.
+- curve25519 key exchange and Ed25519 signatures: in `Ssh.Algorithms.BouncyCastle`.
+- Finite-field Diffie-Hellman, fixed groups and group exchange: in `Ssh.Algorithms.BouncyCastle`. Without that package a
+  peer that offers only finite-field Diffie-Hellman cannot connect, although RFC 9142 makes
+  `diffie-hellman-group14-sha256` mandatory. The SHA-1 methods need a verb of their own; group exchange takes 2048 to
+  8192 bits and does not answer the old request of RFC 4419 section 5.
+- curve448 and Ed448, sntrup761, ChaCha20-Poly1305 in its SSH form, and the Scloud+ method: in no package.
 
-A consumer can plug any of these in, or an algorithm of their own, through the public contracts, for example
-from `BouncyCastle.Cryptography`. The full table of algorithms and their status is in
-[the algorithm requirements](spec/algorithms.md).
-
-One project may take that library: `Ssh.Algorithms.BouncyCastle`, in `src/ssh/Algorithms/BouncyCastle/`. No other
-project under `src/ssh/` takes it, and no project under `src/nettiller` may reference that project.
+A consumer can plug any of these in, or an algorithm of their own, through the public contracts. The full table of
+algorithms and their status is in [the algorithm requirements](spec/algorithms.md).
 
 ## Extension model
 
