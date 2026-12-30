@@ -11,6 +11,7 @@
     "GoldBull.Apps.OpsRotaPlus.Server",
     "GoldBull.Apps.Workflow.Server",
     "GoldBull.Apps.Workflow.Wasm",
+    "GoldBull.Berth",
     "GoldBull.ContainerLab.Testing",
     "GoldBull.Dashboards.PostgreSQL",
     "GoldBull.DTFx.Testing",
@@ -2503,6 +2504,25 @@
         "Internal": {
           "line": 96.3,
           "branch": 83.2
+        }
+      }
+    },
+    "GoldBull.Workflow.Steps.PowerShell": {
+      "root": "src/workflow/Steps/PowerShell",
+      "feeds": [
+        "workflow-steps-powershell-hermetic",
+        "workflow-steps-powershell-docker"
+      ],
+      "line": 91.3,
+      "branch": 86.8,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 93.8
+        },
+        "Internal": {
+          "line": 90.1,
+          "branch": 84.8
         }
       }
     },

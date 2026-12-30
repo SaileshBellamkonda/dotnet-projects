@@ -97,6 +97,7 @@ $imageSources = [ordered]@{
 			'test/workflow/Store/PostgreSQL/PostgreSqlContainerFixture.cs'
 			'samples/Web/WorkflowDemo/DemoPostgreSql.cs')
 	}
+	PowerShellSsh   = @{ Repository = 'mcr.microsoft.com/dotnet/sdk'; Files = @('test/workflow/Steps/PowerShell/Dockerfile') }
 	SrLinux         = @{ Repository = 'ghcr.io/nokia/srlinux'; Files = $vendorLabs }
 }
 
