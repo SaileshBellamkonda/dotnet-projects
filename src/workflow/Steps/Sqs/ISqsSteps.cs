@@ -22,6 +22,10 @@ namespace GoldBull.Workflow.Steps.Sqs;
 /// A connection that names no <c>AllowedSteps</c> can be used by the steps and consumers of this library only.
 /// </para>
 /// <para>
+/// A request names a queue, never an address. The service is asked for the address of that name, and only its path is used, at the address of the
+/// connection. The allow list holds queue names.
+/// </para>
+/// <para>
 /// With a service key the step names are prefixed with it, for example <c>Partner/Sqs/Send</c>.
 /// </para>
 /// </remarks>
