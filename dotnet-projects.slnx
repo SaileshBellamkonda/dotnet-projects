@@ -769,6 +769,7 @@
     <Project Path="test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj" />
     <Project Path="test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj" />
     <Project Path="test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj" />
+    <Project Path="test/workflow/Steps/Emulators/Workflow.Steps.Emulators.csproj" />
     <Project Path="test/workflow/Steps/Files/Workflow.Steps.Files.Tests.csproj" />
     <Project Path="test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj" />
     <Project Path="test/workflow/Steps/GitHub/Workflow.Steps.GitHub.Tests.csproj" />

@@ -1006,6 +1006,7 @@ jobs:
             test/opsrotaplus/Notifications/Testing/OpsRotaPlus.Notifications.Testing.csproj
             test/servicenow/Testing/ServiceNow.Testing.csproj
             test/ssh/TestKit/Ssh.TestKit.csproj
+            test/workflow/Steps/Emulators/Workflow.Steps.Emulators.csproj
             test/workflow/Steps/Mail/Testing/Workflow.Steps.Mail.Testing.csproj
             test/workflow/Steps/Testing/Workflow.Steps.Testing.csproj
           )

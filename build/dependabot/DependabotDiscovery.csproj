@@ -176,9 +176,7 @@
 		<PackageReference Include="System.Runtime.Caching" />
 		<PackageReference Include="Telnyx.net" />
 		<PackageReference Include="Testcontainers" />
-		<PackageReference Include="Testcontainers.Azurite" />
 		<PackageReference Include="Testcontainers.PostgreSql" />
-		<PackageReference Include="Testcontainers.RabbitMq" />
 		<PackageReference Include="Twilio" />
 		<PackageReference Include="UnDotNet.HtmlToText" />
 		<PackageReference Include="VaultSharp" />

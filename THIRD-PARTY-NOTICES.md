@@ -1963,10 +1963,6 @@ dependencies, and none of their files is copied into a package of this repositor
 declares the licence expression Apache-2.0 OR MPL-2.0, so it can be used under either licence; the license texts are in
 the upstream repository. System.Threading.RateLimiting is licensed under the MIT License, which its NuGet package declares.
 
-The tests of those steps start a broker with the package Testcontainers.RabbitMq
-(https://github.com/testcontainers/testcontainers-dotnet), Copyright (c) 2019 - 2026 Andre Hofmeister and other authors,
-licensed under the MIT License, which its NuGet package declares. It is used only by the test projects.
-
 ## Confluent.Kafka (repository only, not packaged)
 
 The tests of the Berth Kafka and Redpanda modules use the NuGet packages Confluent.Kafka, Confluent.SchemaRegistry and
@@ -2071,10 +2067,6 @@ Azure.Storage.Blobs also depends on Apache.Arrow (https://github.com/apache/arro
 Software Foundation. Its NuGet package carries the Apache License, Version 2.0, and states that it includes code from
 FlatBuffers, Copyright (C) 2014 Google Inc., under the same license. None of its files is copied into a package of this
 repository; the license text is the one given above under Scripts.
-
-The tests of those steps start a storage emulator with the package Testcontainers.Azurite
-(https://github.com/testcontainers/testcontainers-dotnet), Copyright (c) 2019 - 2026 Andre Hofmeister and other authors,
-licensed under the MIT License, which its NuGet package declares. It is used only by the test projects.
 
 ## ntc-templates test fixtures (repository only, not packaged)
 

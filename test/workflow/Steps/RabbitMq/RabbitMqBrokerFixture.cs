@@ -5,7 +5,8 @@
 
 using System.Security.Cryptography;
 
-using DotNet.Testcontainers.Containers;
+using GoldBull.Berth.Containers;
+using GoldBull.Berth.Modules.RabbitMq;
 
 namespace GoldBull.Workflow.Steps.RabbitMq;
 

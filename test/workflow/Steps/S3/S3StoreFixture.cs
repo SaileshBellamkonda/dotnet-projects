@@ -6,7 +6,7 @@
 using Amazon.Runtime;
 using Amazon.S3;
 
-using GoldBull.Workflow.Steps.Testing;
+using GoldBull.Workflow.Steps.Emulators;
 
 namespace GoldBull.Workflow.Steps.S3;
 
