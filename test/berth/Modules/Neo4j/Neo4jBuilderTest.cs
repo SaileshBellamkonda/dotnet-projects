@@ -37,21 +37,13 @@ public sealed class Neo4jBuilderTest
 
 	[Theory]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
-	[ClassData(typeof(Neo4jBuilderConfigurations))]
-	public void ThrowsArgumentExceptionWhenEnterpriseEditionLicenseAgreementIsNotAccepted(Neo4jBuilder neo4jBuilder)
+	[InlineData("neo4j:5.4-enterprise", null)]
+	[InlineData("neo4j:5.4", false)]
+	public void ThrowsArgumentExceptionWhenEnterpriseEditionLicenseAgreementIsNotAccepted(string image, bool? acceptLicenseAgreement)
 	{
-		ArgumentNullException.ThrowIfNull(neo4jBuilder);
+		Neo4jBuilder builder = new(image);
+		Neo4jBuilder neo4jBuilder = acceptLicenseAgreement is bool accept ? builder.WithEnterpriseEdition(accept) : builder;
 
 		Assert.Throws<ArgumentException>(neo4jBuilder.Build);
-	}
-
-	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "xunit creates it, as the ClassData attribute names it.")]
-	private sealed class Neo4jBuilderConfigurations : TheoryData<Neo4jBuilder>
-	{
-		public Neo4jBuilderConfigurations()
-		{
-			Add(new Neo4jBuilder("neo4j:5.4-enterprise"));
-			Add(new Neo4jBuilder("neo4j:5.4").WithEnterpriseEdition(false));
-		}
 	}
 }

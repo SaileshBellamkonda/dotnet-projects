@@ -7,9 +7,9 @@ public sealed class IgnoreFileTest
 {
 	[Theory]
 	[ClassData(typeof(IgnoreFileFixture))]
-	public void AcceptOrDenyNonRecursivePatterns(IgnoreFile ignoreFile, string path, bool expected)
+	public void AcceptOrDenyNonRecursivePatterns(string[] patterns, string path, bool expected)
 	{
-		ArgumentNullException.ThrowIfNull(ignoreFile);
+		IgnoreFile ignoreFile = new(patterns, NullLogger.Instance);
 
 		Assert.Equal(expected, ignoreFile.Accepts(path));
 	}

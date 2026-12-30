@@ -5,44 +5,42 @@ namespace GoldBull.Berth.Unit.Clients;
 
 public sealed class DockerApiErrorTest
 {
-	public static TheoryData<Exception> TransientExceptions { get; }
-		=
-		[
-			new DockerApiException(HttpStatusCode.RequestTimeout, null),
-			new DockerApiException(HttpStatusCode.TooManyRequests, null),
-			new DockerApiException(HttpStatusCode.InternalServerError, null),
-			new DockerApiException(HttpStatusCode.NotImplemented, null),
-			new DockerApiException(HttpStatusCode.BadGateway, null),
-			new DockerApiException(HttpStatusCode.ServiceUnavailable, null),
-			new DockerApiException(HttpStatusCode.GatewayTimeout, null),
-			new DockerApiException((HttpStatusCode)599, null),
-			new HttpRequestException(),
-			new IOException(),
-			new SocketException(),
-			new TimeoutException(),
-			new TaskCanceledException(),
-		];
-
-	public static TheoryData<Exception> PermanentExceptions { get; }
-		=
-		[
-			new DockerApiException(HttpStatusCode.BadRequest, null),
-			new DockerApiException(HttpStatusCode.Unauthorized, null),
-			new DockerApiException(HttpStatusCode.Forbidden, null),
-			new DockerApiException(HttpStatusCode.NotFound, null),
-			new DockerApiException(HttpStatusCode.Conflict, null),
-			new DockerApiException(HttpStatusCode.UnprocessableEntity, null),
-			new DockerApiException((HttpStatusCode)600, null),
-			new InvalidOperationException(),
-		];
+	[Theory]
+	[InlineData(HttpStatusCode.RequestTimeout)]
+	[InlineData(HttpStatusCode.TooManyRequests)]
+	[InlineData(HttpStatusCode.InternalServerError)]
+	[InlineData(HttpStatusCode.NotImplemented)]
+	[InlineData(HttpStatusCode.BadGateway)]
+	[InlineData(HttpStatusCode.ServiceUnavailable)]
+	[InlineData(HttpStatusCode.GatewayTimeout)]
+	[InlineData((HttpStatusCode)599)]
+	public void IdentifiesTransientStatusCode(HttpStatusCode statusCode)
+		=> Assert.True(DockerApiError.IsTransient(new DockerApiException(statusCode, null)));
 
 	[Theory]
-	[MemberData(nameof(TransientExceptions))]
-	public void IdentifiesTransientException(Exception exception) => Assert.True(DockerApiError.IsTransient(exception));
+	[InlineData(typeof(HttpRequestException))]
+	[InlineData(typeof(IOException))]
+	[InlineData(typeof(SocketException))]
+	[InlineData(typeof(TimeoutException))]
+	[InlineData(typeof(TaskCanceledException))]
+	public void IdentifiesTransientException(Type type)
+		=> Assert.True(DockerApiError.IsTransient((Exception)Activator.CreateInstance(type)!));
 
 	[Theory]
-	[MemberData(nameof(PermanentExceptions))]
-	public void IdentifiesPermanentException(Exception exception) => Assert.False(DockerApiError.IsTransient(exception));
+	[InlineData(HttpStatusCode.BadRequest)]
+	[InlineData(HttpStatusCode.Unauthorized)]
+	[InlineData(HttpStatusCode.Forbidden)]
+	[InlineData(HttpStatusCode.NotFound)]
+	[InlineData(HttpStatusCode.Conflict)]
+	[InlineData(HttpStatusCode.UnprocessableEntity)]
+	[InlineData((HttpStatusCode)600)]
+	public void IdentifiesPermanentStatusCode(HttpStatusCode statusCode)
+		=> Assert.False(DockerApiError.IsTransient(new DockerApiException(statusCode, null)));
+
+	[Theory]
+	[InlineData(typeof(InvalidOperationException))]
+	public void IdentifiesPermanentException(Type type)
+		=> Assert.False(DockerApiError.IsTransient((Exception)Activator.CreateInstance(type)!));
 
 	[Fact]
 	public void ReturnsStatusCodeReasonForDockerApiException()

@@ -5,26 +5,25 @@ namespace GoldBull.Berth.Fixtures.Images;
 
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit injects a class fixture into the constructor of public test classes, which forces its type to be public.")]
 [SuppressMessage("Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Inline expected values keep each test readable.")]
-public sealed class IgnoreFileFixture : TheoryData<IgnoreFile, string, bool>
+public sealed class IgnoreFileFixture : TheoryData<string[], string, bool>
 {
 	public IgnoreFileFixture()
 	{
-		NullLogger logger = NullLogger.Instance;
-		IgnoreFile ignoreFilesAndDirectories = new(["bin/", "obj/*"], logger);
-		IgnoreFile ignoreRootFilesAndDirectories = new(["/bin", "/obj/*"], logger);
-		IgnoreFile ignoreAllRootFilesAndDirectories = new(["/*", "!README*.md"], logger);
-		IgnoreFile ignoreAllExceptRootDirectory = new(["/*", "!/src"], logger);
-		IgnoreFile ignoreNestedFilesAndDirectories = new(["/*/*"], logger);
-		IgnoreFile ignoreWildcardFilesAndDirectories = new([".git*", "*cache/*"], logger);
-		IgnoreFile ignoreRoot = new(["/"], logger);
-		IgnoreFile ignoreNodeModules = new(["node_modules"], logger);
-		IgnoreFile ignoreBuiltInDirectories = new(["**/.idea", "**/.vs"], logger);
-		IgnoreFile ignoreAllFilesAndDirectories = new(["*", "!README*.md"], logger);
-		IgnoreFile ignoreNonRecursiveFiles = new(["*/temp*"], logger);
-		IgnoreFile ignoreNonRecursiveNestedFiles = new(["*/*/temp*"], logger);
-		IgnoreFile ignoreRecursiveFiles = new(["**/*.txt", "**/.idea", "**/.vs", "**/.git", "!**/.gitignore", "!.git/HEAD", "!.git/refs/heads/**", "src/**/lipsum.config"], logger);
-		IgnoreFile ignoreSingleCharacterFiles = new(["temp?"], logger);
-		IgnoreFile ignoreExceptionFiles = new(["*.md", "!README*.md", "README-secret.md"], logger);
+		string[] ignoreFilesAndDirectories = ["bin/", "obj/*"];
+		string[] ignoreRootFilesAndDirectories = ["/bin", "/obj/*"];
+		string[] ignoreAllRootFilesAndDirectories = ["/*", "!README*.md"];
+		string[] ignoreAllExceptRootDirectory = ["/*", "!/src"];
+		string[] ignoreNestedFilesAndDirectories = ["/*/*"];
+		string[] ignoreWildcardFilesAndDirectories = [".git*", "*cache/*"];
+		string[] ignoreRoot = ["/"];
+		string[] ignoreNodeModules = ["node_modules"];
+		string[] ignoreBuiltInDirectories = ["**/.idea", "**/.vs"];
+		string[] ignoreAllFilesAndDirectories = ["*", "!README*.md"];
+		string[] ignoreNonRecursiveFiles = ["*/temp*"];
+		string[] ignoreNonRecursiveNestedFiles = ["*/*/temp*"];
+		string[] ignoreRecursiveFiles = ["**/*.txt", "**/.idea", "**/.vs", "**/.git", "!**/.gitignore", "!.git/HEAD", "!.git/refs/heads/**", "src/**/lipsum.config"];
+		string[] ignoreSingleCharacterFiles = ["temp?"];
+		string[] ignoreExceptionFiles = ["*.md", "!README*.md", "README-secret.md"];
 		Add(ignoreFilesAndDirectories, "bin/Debug", false);
 		Add(ignoreFilesAndDirectories, "bin-old/Debug", true);
 		Add(ignoreFilesAndDirectories, "obj/Debug", false);

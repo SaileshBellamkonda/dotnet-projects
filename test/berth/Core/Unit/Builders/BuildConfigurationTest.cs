@@ -46,10 +46,13 @@ public sealed class BuildConfigurationTest
 	[Theory]
 	[ClassData(typeof(DictionaryCombinationTestData))]
 	public void CombineReadOnlyDictionaries(
-		IReadOnlyDictionary<string, string>? oldValue,
-		IReadOnlyDictionary<string, string>? newValue,
-		IReadOnlyDictionary<string, string> expected)
+		string[]? oldEntries,
+		string[]? newEntries,
+		string[] expectedEntries)
 	{
+		IReadOnlyDictionary<string, string>? oldValue = ToDictionary(oldEntries);
+		IReadOnlyDictionary<string, string>? newValue = ToDictionary(newEntries);
+		IReadOnlyDictionary<string, string> expected = ToDictionary(expectedEntries);
 		IReadOnlyDictionary<string, string> actual = BuildConfiguration.Combine(oldValue, newValue);
 		Assert.Equal(expected, actual);
 	}
@@ -57,10 +60,13 @@ public sealed class BuildConfigurationTest
 	[Theory]
 	[ClassData(typeof(ComposableEnumerableCombinationTestData))]
 	public void CombineComposableEnumerables(
-		ComposableEnumerable<string>? oldValue,
-		ComposableEnumerable<string>? newValue,
-		IEnumerable<string> expected)
+		string[]? oldItems,
+		string[]? newItems,
+		IEnumerable<string> expected,
+		bool overwrite)
 	{
+		ComposableEnumerable<string>? oldValue = oldItems is null ? null : new AppendEnumerable<string>(oldItems);
+		ComposableEnumerable<string>? newValue = newItems is null ? null : overwrite ? new OverwriteEnumerable<string>(newItems) : new AppendEnumerable<string>(newItems);
 		ComposableEnumerable<string> actual = BuildConfiguration.Combine(oldValue, newValue);
 		Assert.Equal(expected, actual);
 	}
@@ -92,10 +98,13 @@ public sealed class BuildConfigurationTest
 	[Theory]
 	[ClassData(typeof(AppendDictionaryTestData))]
 	public void AppendDictionaryCompose(
-		IReadOnlyDictionary<string, string> oldValue,
-		IReadOnlyDictionary<string, string> newValue,
-		IReadOnlyDictionary<string, string> expected)
+		string[] oldEntries,
+		string[] newEntries,
+		string[] expectedEntries)
 	{
+		IReadOnlyDictionary<string, string> oldValue = ToDictionary(oldEntries);
+		IReadOnlyDictionary<string, string> newValue = ToDictionary(newEntries);
+		IReadOnlyDictionary<string, string> expected = ToDictionary(expectedEntries);
 		AppendDictionary<string, string> append = new(newValue);
 		ComposableDictionary<string, string> result = append.Compose(oldValue);
 		Assert.Equal(expected, result);
@@ -104,10 +113,13 @@ public sealed class BuildConfigurationTest
 	[Theory]
 	[ClassData(typeof(OverwriteDictionaryTestData))]
 	public void OverwriteDictionaryCompose(
-		IReadOnlyDictionary<string, string> oldValue,
-		IReadOnlyDictionary<string, string> newValue,
-		IReadOnlyDictionary<string, string> expected)
+		string[] oldEntries,
+		string[] newEntries,
+		string[] expectedEntries)
 	{
+		IReadOnlyDictionary<string, string> oldValue = ToDictionary(oldEntries);
+		IReadOnlyDictionary<string, string> newValue = ToDictionary(newEntries);
+		IReadOnlyDictionary<string, string> expected = ToDictionary(expectedEntries);
 		OverwriteDictionary<string, string> overwrite = new(newValue);
 		ComposableDictionary<string, string> result = overwrite.Compose(oldValue);
 		Assert.Equal(expected, result);
@@ -133,11 +145,15 @@ public sealed class BuildConfigurationTest
 		Assert.Empty(overwrite);
 	}
 
+	[return: NotNullIfNotNull(nameof(entries))]
+	private static Dictionary<string, string>? ToDictionary(string[]? entries)
+		=> entries?.Select(static entry => entry.Split('=')).ToDictionary(static pair => pair[0], static pair => pair[1]);
+
 	private sealed class EnumerableCombinationTestData
 		: TheoryData<
-				IEnumerable<string>?,
-				IEnumerable<string>?,
-				IEnumerable<string>
+				string[]?,
+				string[]?,
+				string[]
 			>
 	{
 		public EnumerableCombinationTestData()
@@ -166,9 +182,9 @@ public sealed class BuildConfigurationTest
 
 	private sealed class ReadOnlyListCombinationTestData
 		: TheoryData<
-				IReadOnlyList<string>?,
-				IReadOnlyList<string>?,
-				IReadOnlyList<string>
+				string[]?,
+				string[]?,
+				string[]
 			>
 	{
 		public ReadOnlyListCombinationTestData()
@@ -197,71 +213,78 @@ public sealed class BuildConfigurationTest
 
 	private sealed class DictionaryCombinationTestData
 		: TheoryData<
-				IReadOnlyDictionary<string, string>?,
-				IReadOnlyDictionary<string, string>?,
-				IReadOnlyDictionary<string, string>
+				string[]?,
+				string[]?,
+				string[]
 			>
 	{
 		public DictionaryCombinationTestData()
 		{
 			Add(null,
 					null,
-					new Dictionary<string, string>());
+					[]);
 
-			Add(new Dictionary<string, string> { ["A"] = "A" },
+			Add(["A=A"],
 					null,
-					new Dictionary<string, string> { ["A"] = "A" });
+					["A=A"]);
 
 			Add(null,
-					new Dictionary<string, string> { ["B"] = "B" },
-					new Dictionary<string, string> { ["B"] = "B" });
+					["B=B"],
+					["B=B"]);
 
-			Add(new Dictionary<string, string> { ["A"] = "old", ["B"] = "B" },
-					new Dictionary<string, string> { ["A"] = "new" },
-					new Dictionary<string, string> { ["A"] = "new", ["B"] = "B" });
+			Add(["A=old", "B=B"],
+					["A=new"],
+					["A=new", "B=B"]);
 		}
 	}
 
 	private sealed class ComposableEnumerableCombinationTestData
 		: TheoryData<
-				ComposableEnumerable<string>?,
-				ComposableEnumerable<string>?,
-				IEnumerable<string>
+				string[]?,
+				string[]?,
+				string[],
+				bool
 			>
 	{
 		public ComposableEnumerableCombinationTestData()
 		{
 			Add(null,
 					null,
-					[]);
+					[],
+				false);
 
 			Add(null,
-					new AppendEnumerable<string>(["2"]),
-					["2"]);
+					["2"],
+					["2"],
+				false);
 
-			Add(new AppendEnumerable<string>(["1"]),
+			Add(["1"],
 					null,
-					["1"]);
+					["1"],
+				false);
 
-			Add(new AppendEnumerable<string>(["1"]),
-					new AppendEnumerable<string>(["2"]),
-					["1", "2"]);
+			Add(["1"],
+					["2"],
+					["1", "2"],
+				false);
 
-			Add(new AppendEnumerable<string>(["1", "2"]),
-					new OverwriteEnumerable<string>(["3", "4"]),
-					["3", "4"]);
+			Add(["1", "2"],
+					["3", "4"],
+					["3", "4"],
+				true);
 
-			Add(new AppendEnumerable<string>(["1", "2", "3"]),
-					new AppendEnumerable<string>(["4", "5"]),
-					["1", "2", "3", "4", "5"]);
+			Add(["1", "2", "3"],
+					["4", "5"],
+					["1", "2", "3", "4", "5"],
+				false);
 		}
 	}
 
 	private sealed class AppendEnumerableTestData
 		: TheoryData<
-				IEnumerable<string>,
-				IEnumerable<string>,
-				IEnumerable<string>
+				string[],
+				string[],
+				string[]
 			>
 	{
 		public AppendEnumerableTestData()
@@ -294,9 +317,9 @@ public sealed class BuildConfigurationTest
 
 	private sealed class OverwriteEnumerableTestData
 		: TheoryData<
-				IEnumerable<string>,
-				IEnumerable<string>,
-				IEnumerable<string>
+				string[],
+				string[],
+				string[]
 			>
 	{
 		public OverwriteEnumerableTestData()
@@ -329,63 +352,63 @@ public sealed class BuildConfigurationTest
 
 	private sealed class AppendDictionaryTestData
 		: TheoryData<
-				IReadOnlyDictionary<string, string>,
-				IReadOnlyDictionary<string, string>,
-				IReadOnlyDictionary<string, string>
+				string[],
+				string[],
+				string[]
 			>
 	{
 		public AppendDictionaryTestData()
 		{
-			Add(new Dictionary<string, string>(),
-					new Dictionary<string, string>(),
-					new Dictionary<string, string>());
+			Add([],
+					[],
+					[]);
 
-			Add(new Dictionary<string, string> { ["A"] = "old" },
-					new Dictionary<string, string>(),
-					new Dictionary<string, string> { ["A"] = "old" });
+			Add(["A=old"],
+					[],
+					["A=old"]);
 
-			Add(new Dictionary<string, string>(),
-					new Dictionary<string, string> { ["B"] = "new" },
-					new Dictionary<string, string> { ["B"] = "new" });
+			Add([],
+					["B=new"],
+					["B=new"]);
 
-			Add(new Dictionary<string, string> { ["A"] = "old" },
-					new Dictionary<string, string> { ["B"] = "new" },
-					new Dictionary<string, string> { ["A"] = "old", ["B"] = "new" });
+			Add(["A=old"],
+					["B=new"],
+					["A=old", "B=new"]);
 
-			Add(new Dictionary<string, string> { ["A"] = "old", ["B"] = "keep" },
-					new Dictionary<string, string> { ["A"] = "new" },
-					new Dictionary<string, string> { ["A"] = "new", ["B"] = "keep" });
+			Add(["A=old", "B=keep"],
+					["A=new"],
+					["A=new", "B=keep"]);
 		}
 	}
 
 	private sealed class OverwriteDictionaryTestData
 		: TheoryData<
-				IReadOnlyDictionary<string, string>,
-				IReadOnlyDictionary<string, string>,
-				IReadOnlyDictionary<string, string>
+				string[],
+				string[],
+				string[]
 			>
 	{
 		public OverwriteDictionaryTestData()
 		{
-			Add(new Dictionary<string, string>(),
-					new Dictionary<string, string>(),
-					new Dictionary<string, string>());
+			Add([],
+					[],
+					[]);
 
-			Add(new Dictionary<string, string> { ["A"] = "old" },
-					new Dictionary<string, string>(),
-					new Dictionary<string, string>());
+			Add(["A=old"],
+					[],
+					[]);
 
-			Add(new Dictionary<string, string>(),
-					new Dictionary<string, string> { ["B"] = "new" },
-					new Dictionary<string, string> { ["B"] = "new" });
+			Add([],
+					["B=new"],
+					["B=new"]);
 
-			Add(new Dictionary<string, string> { ["A"] = "old" },
-					new Dictionary<string, string> { ["B"] = "new" },
-					new Dictionary<string, string> { ["B"] = "new" });
+			Add(["A=old"],
+					["B=new"],
+					["B=new"]);
 
-			Add(new Dictionary<string, string> { ["A"] = "old", ["B"] = "ignore" },
-					new Dictionary<string, string> { ["A"] = "new", ["C"] = "keep" },
-					new Dictionary<string, string> { ["A"] = "new", ["C"] = "keep" });
+			Add(["A=old", "B=ignore"],
+					["A=new", "C=keep"],
+					["A=new", "C=keep"]);
 		}
 	}
 }

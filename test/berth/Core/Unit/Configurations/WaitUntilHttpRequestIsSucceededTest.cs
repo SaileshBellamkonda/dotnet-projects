@@ -18,28 +18,34 @@ public sealed class WaitUntilHttpRequestIsSucceededTest : IClassFixture<WaitUnti
 		_container = httpFixture.Container;
 	}
 
-	public static TheoryData<HttpWaitStrategy> HttpWaitStrategies { get; }
-		=
-		[
-			new HttpWaitStrategy(),
-			new HttpWaitStrategy().ForPort(HTTP_PORT),
-			new HttpWaitStrategy().ForStatusCode(HttpStatusCode.OK),
-			new HttpWaitStrategy().ForStatusCodeMatching(statusCode => HttpStatusCode.OK.Equals(statusCode)),
-			new HttpWaitStrategy().ForResponseMessageMatching(response => Task.FromResult(response.IsSuccessStatusCode)),
-			new HttpWaitStrategy().ForStatusCode(HttpStatusCode.MovedPermanently).ForStatusCodeMatching(statusCode => HttpStatusCode.OK.Equals(statusCode)),
-		];
-
 	[Theory]
-	[MemberData(nameof(HttpWaitStrategies))]
-	public async Task HttpWaitStrategyReceivesStatusCode(HttpWaitStrategy httpWaitStrategy)
+	[InlineData("default")]
+	[InlineData("port")]
+	[InlineData("status code")]
+	[InlineData("status code predicate")]
+	[InlineData("response predicate")]
+	[InlineData("status code and predicate")]
+	public async Task HttpWaitStrategyReceivesStatusCode(string strategy)
 	{
-		ArgumentNullException.ThrowIfNull(httpWaitStrategy);
+		HttpWaitStrategy httpWaitStrategy = CreateStrategy(strategy);
 
 		bool succeeded = await httpWaitStrategy.UntilAsync(_container)
 			.ConfigureAwait(true);
 
 		Assert.True(succeeded);
 	}
+
+	private static HttpWaitStrategy CreateStrategy(string name)
+		=> name switch
+		{
+			"default" => new HttpWaitStrategy(),
+			"port" => new HttpWaitStrategy().ForPort(HTTP_PORT),
+			"status code" => new HttpWaitStrategy().ForStatusCode(HttpStatusCode.OK),
+			"status code predicate" => new HttpWaitStrategy().ForStatusCodeMatching(statusCode => HttpStatusCode.OK.Equals(statusCode)),
+			"response predicate" => new HttpWaitStrategy().ForResponseMessageMatching(response => Task.FromResult(response.IsSuccessStatusCode)),
+			"status code and predicate" => new HttpWaitStrategy().ForStatusCode(HttpStatusCode.MovedPermanently).ForStatusCodeMatching(statusCode => HttpStatusCode.OK.Equals(statusCode)),
+			_ => throw new ArgumentOutOfRangeException(nameof(name), name, null),
+		};
 
 	[Fact]
 	public async Task HttpWaitStrategySendsHeaders()

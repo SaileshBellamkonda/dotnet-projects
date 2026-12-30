@@ -5,26 +5,26 @@ namespace GoldBull.Berth.Unit.Builders;
 
 public sealed class CommonDirectoryPathTest
 {
-	public static TheoryData<CommonDirectoryPath> CommonDirectoryPaths()
+	public static TheoryData<string, string> CommonDirectoryPaths()
 	{
 		using FileStream fsprojFileStream = File.Create(Path.Combine(TestSession.TempDirectoryPath, "Berth.fsproj"));
 		using FileStream vbprojFileStream = File.Create(Path.Combine(TestSession.TempDirectoryPath, "Berth.vbproj"));
-		TheoryData<CommonDirectoryPath> theoryData =
+		TheoryData<string, string> theoryData =
 		[
-			CommonDirectoryPath.GetBinDirectory(),
-			CommonDirectoryPath.GetGitDirectory(),
-			CommonDirectoryPath.GetProjectDirectory(),
-			CommonDirectoryPath.GetSolutionDirectory(),
-			CommonDirectoryPath.GetCallerFileDirectory(),
-			CommonDirectoryPath.GetProjectDirectory(fsprojFileStream.Name),
-			CommonDirectoryPath.GetProjectDirectory(vbprojFileStream.Name)
+			new("bin", CommonDirectoryPath.GetBinDirectory().DirectoryPath),
+			new("git", CommonDirectoryPath.GetGitDirectory().DirectoryPath),
+			new("project", CommonDirectoryPath.GetProjectDirectory().DirectoryPath),
+			new("solution", CommonDirectoryPath.GetSolutionDirectory().DirectoryPath),
+			new("caller file", CommonDirectoryPath.GetCallerFileDirectory().DirectoryPath),
+			new("fsproj", CommonDirectoryPath.GetProjectDirectory(fsprojFileStream.Name).DirectoryPath),
+			new("vbproj", CommonDirectoryPath.GetProjectDirectory(vbprojFileStream.Name).DirectoryPath)
 		];
 		return theoryData;
 	}
 
 	[Theory]
 	[MemberData(nameof(CommonDirectoryPaths))]
-	public void CommonDirectoryPathExists(CommonDirectoryPath commonDirectoryPath) => Assert.True(Directory.Exists(commonDirectoryPath.DirectoryPath));
+	public void CommonDirectoryPathExists(string lookup, string directoryPath) => Assert.True(Directory.Exists(directoryPath), lookup);
 
 	[Fact]
 	public void CommonDirectoryPathNotExists()

@@ -7,10 +7,17 @@ public sealed class MongoDbAtlasLocalBuilderTest
 {
 	[Theory]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
-	[ClassData(typeof(MongoDbAtlasLocalBuilderConfigurations))]
-	public void ThrowsArgumentExceptionWhenInitScriptIsInvalid(MongoDbAtlasLocalBuilder mongoDbAtlasLocalBuilder)
+	[InlineData(true, "01-movies.txt", null)]
+	[InlineData(false, "01-movies.txt", "")]
+	[InlineData(false, "01-movies.JS", "")]
+	[InlineData(false, "scripts/01-movies.js", "")]
+	[InlineData(false, "scripts\\01-movies.js", "")]
+	[InlineData(false, "", "")]
+	[InlineData(false, "01-movies.js", null)]
+	public void ThrowsArgumentExceptionWhenInitScriptIsInvalid(bool fromFile, string script, string? content)
 	{
-		ArgumentNullException.ThrowIfNull(mongoDbAtlasLocalBuilder);
+		MongoDbAtlasLocalBuilder builder = new(TestSession.GetImageFromDockerfile());
+		MongoDbAtlasLocalBuilder mongoDbAtlasLocalBuilder = fromFile ? builder.WithInitScript(script) : builder.WithInitScriptContent(script, content!);
 
 		Assert.Throws<ArgumentException>(mongoDbAtlasLocalBuilder.Build);
 	}
@@ -23,21 +30,5 @@ public sealed class MongoDbAtlasLocalBuilderTest
 	{
 		MongoDbAtlasLocalBuilder mongoDbAtlasLocalBuilder = new MongoDbAtlasLocalBuilder(TestSession.GetImageFromDockerfile()).WithUsername(username).WithPassword(password);
 		Assert.Throws<ArgumentException>(mongoDbAtlasLocalBuilder.Build);
-	}
-
-	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "xunit creates it from the ClassData attribute.")]
-	private sealed class MongoDbAtlasLocalBuilderConfigurations : TheoryData<MongoDbAtlasLocalBuilder>
-	{
-		public MongoDbAtlasLocalBuilderConfigurations()
-		{
-			MongoDbAtlasLocalBuilder mongoDbAtlasLocalBuilder = new(TestSession.GetImageFromDockerfile());
-			Add(mongoDbAtlasLocalBuilder.WithInitScript("01-movies.txt"));
-			Add(mongoDbAtlasLocalBuilder.WithInitScriptContent("01-movies.txt", string.Empty));
-			Add(mongoDbAtlasLocalBuilder.WithInitScriptContent("01-movies.JS", string.Empty));
-			Add(mongoDbAtlasLocalBuilder.WithInitScriptContent("scripts/01-movies.js", string.Empty));
-			Add(mongoDbAtlasLocalBuilder.WithInitScriptContent("scripts\\01-movies.js", string.Empty));
-			Add(mongoDbAtlasLocalBuilder.WithInitScriptContent(string.Empty, string.Empty));
-			Add(mongoDbAtlasLocalBuilder.WithInitScriptContent("01-movies.js", null!));
-		}
 	}
 }
