@@ -1893,6 +1893,15 @@ The package GoldBull.Workflow.Steps.Ldap uses the NuGet package System.Directory
 into a package of this repository. On Linux it loads the OpenLDAP client library of the system (libldap, under the
 OpenLDAP Public License), which this repository neither ships nor redistributes.
 
+The workflow Service Bus steps use the package Azure.Messaging.ServiceBus (https://github.com/Azure/azure-sdk-for-net),
+Copyright (c) Microsoft Corporation. It depends on Azure.Core, Azure.Core.Amqp and System.ClientModel from the same
+repository, on Microsoft.Azure.Amqp (https://github.com/Azure/azure-amqp), on the .NET libraries System.Memory.Data and
+Microsoft.Bcl.AsyncInterfaces (https://github.com/dotnet/dotnet), on Microsoft.Identity.Client,
+Microsoft.Identity.Client.Extensions.Msal and Microsoft.IdentityModel.Abstractions (https://github.com/AzureAD), on
+System.Security.Cryptography.ProtectedData, and on Microsoft.Extensions libraries. They are NuGet dependencies, and none
+of their files is copied into a package of this repository. All of them are licensed under the MIT License, which their
+NuGet packages declare or carry.
+
 ## Microsoft.Azure.Cosmos (repository only, not packaged)
 
 The tests of the Berth Cosmos DB module use the NuGet package Microsoft.Azure.Cosmos, under the MIT License, with its
