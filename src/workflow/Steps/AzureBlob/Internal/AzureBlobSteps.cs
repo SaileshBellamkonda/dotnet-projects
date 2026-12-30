@@ -23,18 +23,6 @@ internal sealed partial class AzureBlobSteps(
 	private readonly Counter<long> _runs = MeterOf(meterFactory).CreateCounter<long>("step.azureblob.runs");
 	private readonly Counter<long> _failures = MeterOf(meterFactory).CreateCounter<long>("step.azureblob.failures");
 
-	/// <inheritdoc/>
-	public Task<AzureBlobListResultV1> ListV1Async(AzureBlobListRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc/>
-	public Task<AzureBlobDeleteResultV1> DeleteV1Async(AzureBlobDeleteRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc/>
-	public Task<AzureBlobSignedLinkResultV1> SignedLinkV1Async(AzureBlobSignedLinkRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
 	// Counts the run and turns whatever it throws into a failure without the secrets of the connection
 	private async Task<T> RunAsync<T>(
 		string operation, string connectionName, StepRunContext? context, Func<Call, Task<T>> step, CancellationToken cancellationToken)
@@ -64,8 +52,8 @@ internal sealed partial class AzureBlobSteps(
 	private async Task<BlobContainerClient> OpenAsync(Call call, string container, CancellationToken cancellationToken)
 	{
 		call.Connection = await connections.GetForStepAsync(call.ConnectionName, call.StepName, cancellationToken).ConfigureAwait(false);
-		BlobServiceClient client = await connector.OpenAsync(call.Connection, options.AllowPlaintext, call.SecretForms, cancellationToken).ConfigureAwait(false);
-		return client.GetBlobContainerClient(container);
+		call.Account = await connector.OpenAsync(call.Connection, options.AllowPlaintext, call.SecretForms, cancellationToken).ConfigureAwait(false);
+		return call.Account.Client.GetBlobContainerClient(container);
 	}
 
 	// What can be refused about one blob without a connection
@@ -118,6 +106,8 @@ internal sealed partial class AzureBlobSteps(
 		public string? StepName { get; } = stepName;
 
 		public ConnectionDefinition? Connection { get; set; }
+
+		public AzureBlobAccount? Account { get; set; }
 
 		public List<string> SecretForms { get; } = [];
 	}

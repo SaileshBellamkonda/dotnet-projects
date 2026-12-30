@@ -4,9 +4,16 @@
 // ----------------------------------------------------------------------------------
 
 using Azure.Core;
+using Azure.Storage;
 using Azure.Storage.Blobs;
 
 namespace GoldBull.Workflow.Steps.AzureBlob.Internal;
+
+/// <summary>The client of an account and what signs its links.</summary>
+/// <param name="Client">The client.</param>
+/// <param name="Key">The account key of the connection string, or <see langword="null"/> when the connection names none.</param>
+/// <param name="UsesCredential">Whether the client signs in with the credential the host registered.</param>
+internal sealed record AzureBlobAccount(BlobServiceClient Client, StorageSharedKeyCredential? Key, bool UsesCredential);
 
 /// <summary>Binds a connection of type <c>azure-storage</c> and makes the client of its account.</summary>
 /// <param name="secrets">Reads the settings.</param>
@@ -26,9 +33,9 @@ internal sealed class AzureBlobConnector(IConnectionSecrets secrets, Func<string
 	/// <param name="allowPlaintext">Whether the account may be reached without TLS.</param>
 	/// <param name="secretForms">Receives the connection string and the keys in it, which no failure may hold.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A <see cref="Task{TResult}"/> that returns the client.</returns>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the account.</returns>
 	/// <exception cref="InvalidOperationException">Thrown when a setting is missing or cannot be used. The message quotes no value.</exception>
-	public async Task<BlobServiceClient> OpenAsync(
+	public async Task<AzureBlobAccount> OpenAsync(
 		ConnectionDefinition connection, bool allowPlaintext, List<string> secretForms, CancellationToken cancellationToken)
 	{
 		if (!string.Equals(connection.Type, TYPE, StringComparison.OrdinalIgnoreCase))
@@ -47,8 +54,17 @@ internal sealed class AzureBlobConnector(IConnectionSecrets secrets, Func<string
 			? WithCredential(connection, accountUrl!)
 			: WithConnectionString(connection, connectionString, secretForms);
 
+		// The client library reads an account from a path only where the host is an IP address. With a host name it takes the account for the
+		// container, and a blob would be written somewhere else than the allow list was asked about
+		if (client.Uri.AbsolutePath.Trim('/').Length > 0 && client.Uri.HostNameType is not (UriHostNameType.IPv4 or UriHostNameType.IPv6))
+		{
+			throw new InvalidOperationException(
+				$"The connection '{connection.Name}' names its account in the path of the address, which works only with an IP address as host.");
+		}
+
+		bool usesCredential = string.IsNullOrWhiteSpace(connectionString);
 		return client.Uri.Scheme == Uri.UriSchemeHttps || (client.Uri.Scheme == Uri.UriSchemeHttp && allowPlaintext)
-			? client
+			? new AzureBlobAccount(client, usesCredential ? null : SharedKey(connectionString!), usesCredential)
 			: throw new InvalidOperationException(
 				$"The connection '{connection.Name}' asks for an account without TLS, which AzureBlobStepOptions.AllowPlaintext has to allow.");
 	}
@@ -82,25 +98,29 @@ internal sealed class AzureBlobConnector(IConnectionSecrets secrets, Func<string
 		return new BlobServiceClient(address, credential);
 	}
 
+	// The account key that signs links; the client keeps its own to itself
+	private static StorageSharedKeyCredential? SharedKey(string connectionString)
+	{
+		Dictionary<string, string> parts = Parts(connectionString)
+			.GroupBy(static part => part.Name, StringComparer.OrdinalIgnoreCase)
+			.ToDictionary(static group => group.Key, static group => group.Last().Value, StringComparer.OrdinalIgnoreCase);
+		return parts.TryGetValue("AccountName", out string? name) && parts.TryGetValue("AccountKey", out string? key)
+			? new StorageSharedKeyCredential(name, key)
+			: null;
+	}
+
+	private static IEnumerable<(string Name, string Value)> Parts(string connectionString)
+		=> connectionString.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+			.Select(static part => part.Split('=', 2))
+			.Where(static pair => pair.Length == 2 && pair[1].Length > 0)
+			.Select(static pair => (pair[0], pair[1]));
+
 	// The redactor knows referenced values as a whole; the keys inside a connection string are taken out here
 	private static void AddSecrets(string connectionString, List<string> secretForms)
 	{
 		secretForms.Add(connectionString);
-		foreach (string part in connectionString.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+		foreach ((string name, string value) in Parts(connectionString))
 		{
-			int equals = part.IndexOf('=', StringComparison.Ordinal);
-			if (equals < 0)
-			{
-				continue;
-			}
-
-			string name = part[..equals];
-			string value = part[(equals + 1)..];
-			if (value.Length == 0)
-			{
-				continue;
-			}
-
 			if (name.Equals("AccountKey", StringComparison.OrdinalIgnoreCase))
 			{
 				AddForms(value, secretForms);

@@ -34,8 +34,8 @@ internal sealed class AzureBlobConnectionTester(AzureBlobConnector connector, IO
 		{
 			using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 			timeout.CancelAfter(_timeout);
-			BlobServiceClient client = await connector.OpenAsync(connection, options.CurrentValue.AllowPlaintext, [], timeout.Token).ConfigureAwait(false);
-			await foreach (Page<Azure.Storage.Blobs.Models.BlobContainerItem> _ in client.GetBlobContainersAsync(cancellationToken: timeout.Token)
+			AzureBlobAccount account = await connector.OpenAsync(connection, options.CurrentValue.AllowPlaintext, [], timeout.Token).ConfigureAwait(false);
+			await foreach (Page<Azure.Storage.Blobs.Models.BlobContainerItem> _ in account.Client.GetBlobContainersAsync(cancellationToken: timeout.Token)
 				.AsPages(pageSizeHint: 1).ConfigureAwait(false))
 			{
 				break;
