@@ -54,6 +54,20 @@ public sealed class AzureBlobStepRefusalTests : IDisposable
 		await RefusedAsync(() => provider.GetAsync(new AzureBlobGetRequestV1(NAME, container, key))).ConfigureAwait(true);
 	}
 
+	// The client drops such a segment from the address, so that another blob would be reached than the one asked for.
+	[Theory]
+	[InlineData(".", "a.txt")]
+	[InlineData("..", "a.txt")]
+	[InlineData("data", "./a.txt")]
+	[InlineData("data", "in/./a.txt")]
+	[InlineData("data", "in/.")]
+	public async Task PutV1Async_NameThatTheAddressWouldDrop_MakesNoCall(string container, string key)
+	{
+		using ServiceProvider provider = Services(static options => options.AllowedDestinations.Add("*"));
+
+		await RefusedAsync(() => provider.PutAsync(new AzureBlobPutRequestV1(NAME, container, key, Text: "x"))).ConfigureAwait(true);
+	}
+
 	[Fact]
 	public async Task DeleteV1Async_KeyWithParentSegment_MakesNoCall()
 	{

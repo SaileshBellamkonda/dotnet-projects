@@ -54,12 +54,16 @@ internal sealed class AzureBlobConnector(IConnectionSecrets secrets, Func<string
 			? WithCredential(connection, accountUrl!)
 			: WithConnectionString(connection, connectionString, secretForms);
 
-		// The client library reads an account from a path only where the host is an IP address. With a host name it takes the account for the
-		// container, and a blob would be written somewhere else than the allow list was asked about
-		if (client.Uri.AbsolutePath.Trim('/').Length > 0 && client.Uri.HostNameType is not (UriHostNameType.IPv4 or UriHostNameType.IPv6))
+		// The client library reads an account from the path only where the host is an IP address, and as one segment. Any other path takes the
+		// place of the container, or drops it, and a blob would be written somewhere else than the allow list was asked about
+		string path = client.Uri.AbsolutePath;
+		bool pathFits = client.Uri.HostNameType is UriHostNameType.IPv4 or UriHostNameType.IPv6
+			? path.Split('/') is ["", { Length: > 0 }] or ["", { Length: > 0 }, ""]
+			: path == "/";
+		if (!pathFits)
 		{
 			throw new InvalidOperationException(
-				$"The connection '{connection.Name}' names its account in the path of the address, which works only with an IP address as host.");
+				$"The connection '{connection.Name}' cannot use the path of the address: with an IP address as host it names the account and nothing else, and with a host name there is none.");
 		}
 
 		bool usesCredential = string.IsNullOrWhiteSpace(connectionString);
