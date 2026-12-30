@@ -238,6 +238,7 @@ public sealed class ForwardingInteropTests : IDisposable
 	[SupportedOSPlatform("linux")]
 	public async Task OurClient_AgentForwarding(string keyType)
 	{
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "The library listens for an agent on a Unix socket only.");
 		await using ServiceProvider registry = InteropAlgorithms.BuildRegistry();
 		RecordingLogger log = new();
 		await using SshAgent agent = new(registry.GetRequiredService<ISshRegistry>(), new SshAgentOptions { Logger = log });
@@ -270,6 +271,7 @@ public sealed class ForwardingInteropTests : IDisposable
 	[SupportedOSPlatform("linux")]
 	public async Task OurClient_AgentForwardingRefusesANewKey()
 	{
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "The library listens for an agent on a Unix socket only.");
 		await using ServiceProvider registry = InteropAlgorithms.BuildRegistry();
 		await using SshAgent agent = new(registry.GetRequiredService<ISshRegistry>(), new SshAgentOptions());
 		await using SshUnixAgentListener listener = new();
@@ -298,6 +300,7 @@ public sealed class ForwardingInteropTests : IDisposable
 	[Fact]
 	public async Task TheirClient_AgentForwarding()
 	{
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "The library listens for an agent on a Unix socket only.");
 		await using OurServer server = await StartOurServerAsync();
 		OpenSshClient client = await OpenSshClient.CreateAsync(_server, server, Token);
 		(_, long made, string why) = await client.RunAsync("ssh-keygen -q -t ecdsa -N '' -C agent-key -f agent_key && cat agent_key.pub >> /config/.ssh/authorized_keys", Token);

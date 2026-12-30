@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Berth.Builders;
+using GoldBull.Berth.Containers;
 using GoldBull.ContainerLab;
 using GoldBull.ContainerLab.Exec;
 
@@ -25,6 +27,10 @@ namespace GoldBull.Integration.NetTiller.DTFx;
 /// The nodes need no SSH server and publish nothing: the vendor CLI is played in this process (an FxSsh scripted server on 127.0.0.1), and the lab is reached only through
 /// <c>DeployedContainerLab.ExecAsync</c>, the one channel that works on this repository's reference box (Rancher Desktop on WSL).
 /// </para>
+/// <para>
+/// On Windows there is no lab of containerlab, which drives the engine from this machine. One privileged container stands in for both nodes, through Berth: the
+/// device has its network namespace and the peer a second one inside it, joined by the same veth links, and each command runs in the namespace of its node.
+/// </para>
 /// </remarks>
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit injects an assembly fixture into the constructor of public test classes, which forces its type to be public.")]
 public sealed class KernelLabFixture : IAsyncLifetime
@@ -40,6 +46,15 @@ public sealed class KernelLabFixture : IAsyncLifetime
 
 	/// <summary>The pinned image of both nodes (BusyBox <c>ip</c>; no <c>tc</c>, no <c>ethtool</c>).</summary>
 	internal const string NODE_IMAGE = "alpine:3.20";
+
+	// The second namespace lives as long as the process that made it; its number is how the commands find it.
+	private const string HOLD_PEER_NAMESPACE = "unshare -n sh -c 'echo $$ > /tmp/peer; exec sleep infinity' & wait";
+
+	// The ip of BusyBox ignores a name for the other end of a veth pair, so the script reads the one it took.
+	private const string MAKE_LINKS = "set -e; until [ -s /tmp/peer ]; do sleep 0.1; done; peer=$(cat /tmp/peer); i=1; while [ $i -le $1 ]; do "
+		+ "ip link add eth$i type veth; other=$(ip -o link show eth$i | sed 's/^[0-9]*: [^@]*@\\([^:]*\\):.*/\\1/'); "
+		+ "ip link set dev $other netns $peer; nsenter -t $peer -n ip link set dev $other name eth$i; "
+		+ "nsenter -t $peer -n ip link set dev eth$i up; ip link set dev eth$i up; i=$((i+1)); done";
 
 	private static readonly TimeSpan _deployDeadline = TimeSpan.FromMinutes(10);
 
@@ -137,8 +152,10 @@ public sealed class KernelLabFixture : IAsyncLifetime
 
 	private static async Task<KernelLabHandle> DeployUnderLockAsync(CancellationToken cancellationToken)
 	{
-		// ContainerLab drives the engine from this machine, where Windows reaches no engine that runs labs.
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "A containerlab lab needs a Linux host.");
+		if (OperatingSystem.IsWindows())
+		{
+			return await DeployInOneContainerAsync(cancellationToken);
+		}
 
 		DeployedContainerLab deployed = await ContainerLabDeployLock.RunAsync(() => ContainerLabEnvironment.DeployAsync(BuildTopology(LINK_COUNT), cancellationToken: cancellationToken), cancellationToken);
 		KernelExec exec = async (node, command, token) =>
@@ -148,6 +165,35 @@ public sealed class KernelLabFixture : IAsyncLifetime
 		};
 
 		return new KernelLabHandle(new KernelLab(exec, DEVICE_NODE, PEER_NODE, LINK_COUNT), deployed.DisposeAsync);
+	}
+
+	private static async Task<KernelLabHandle> DeployInOneContainerAsync(CancellationToken cancellationToken)
+	{
+		GoldBull.Berth.Containers.IContainer container = new ContainerBuilder(NODE_IMAGE)
+			.WithPrivileged(true)
+			.WithEntrypoint("sh", "-c")
+			.WithCommand(HOLD_PEER_NAMESPACE)
+			.Build();
+		try
+		{
+			await container.StartAsync(cancellationToken);
+			ExecResult links = await container.ExecAsync(["sh", "-c", MAKE_LINKS, "links", LINK_COUNT.ToString(CultureInfo.InvariantCulture)], cancellationToken);
+			Assert.True(links.ExitCode == 0, $"The veth links could not be made: {links.Stderr}");
+		}
+		catch
+		{
+			await container.DisposeAsync();
+			throw;
+		}
+
+		KernelExec exec = async (node, command, token) =>
+		{
+			IList<string> arguments = node == PEER_NODE ? ["sh", "-c", "exec nsenter -t $(cat /tmp/peer) -n sh -c \"$1\"", "peer", command] : ["sh", "-c", command];
+			ExecResult result = await container.ExecAsync(arguments, token);
+			return new KernelExecResult(checked((int)result.ExitCode.GetValueOrDefault(-1)), result.Stdout, result.Stderr);
+		};
+
+		return new KernelLabHandle(new KernelLab(exec, DEVICE_NODE, PEER_NODE, LINK_COUNT), container.DisposeAsync);
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever goes wrong bringing the lab up must fail every test that asks, with its message; a skip passes through unchanged.")]
