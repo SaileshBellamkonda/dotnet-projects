@@ -85,6 +85,7 @@ public static class ContributedNames
 		"RabbitMq",
 		"S3",
 		"AzureBlob",
+		"Kafka",
 		"ServiceBus",
 	];
 
