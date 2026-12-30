@@ -374,4 +374,90 @@ public static class WorkflowRunContextExtensions
 			? Task.FromCanceled<string>(cancellationToken)
 			: context.ScheduleStep<string>(WorkflowGlobalSteps.HASH, version: null, name, input);
 	}
+
+	/// <summary>
+	/// Checks a remote operation until it is done, waiting on durable timers between the checks, so that no step blocks while the operation runs.
+	/// </summary>
+	/// <typeparam name="TResult">What a check returns.</typeparam>
+	/// <param name="context">The context of the running workflow.</param>
+	/// <param name="operation">What is waited for, named in the failure when polling gives up. It is kept in history: put no secret in it.</param>
+	/// <param name="check">Asks for the state of the operation, usually by calling a step.</param>
+	/// <param name="isDone">Whether a state ends the polling.</param>
+	/// <param name="options">The intervals and limits.</param>
+	/// <param name="suggestedDelay">The wait that a state asks for, such as from <c>Retry-After</c>; it replaces the computed one when above zero.</param>
+	/// <param name="cancellationToken">A token that ends the polling. Cancel it with <see cref="CancellationTokenSource.Cancel()"/>.</param>
+	/// <returns>A task that completes with the first state that <paramref name="isDone"/> accepts.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when a required argument is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="operation"/> is empty or white space.</exception>
+	/// <exception cref="ArgumentOutOfRangeException">Thrown when a value of <paramref name="options"/> is out of range.</exception>
+	/// <exception cref="TimeoutException">Thrown when <see cref="PollOptions.Timeout"/> or <see cref="PollOptions.MaxAttempts"/> is reached.</exception>
+	/// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is canceled.</exception>
+	/// <remarks>
+	/// <para>
+	/// Call this from workflow code only: it creates durable timers and reads the time of the context, never the system clock, so that a replay takes the
+	/// same path. <paramref name="check"/>, <paramref name="isDone"/> and <paramref name="suggestedDelay"/> must be as deterministic as the rest of the
+	/// workflow. A failure of <paramref name="check"/> is not caught; give its step a retry policy for that.
+	/// </para>
+	/// <para>
+	/// The last wait is cut to what is left of the timeout, so one check is made when the time is up.
+	/// </para>
+	/// </remarks>
+	public static Task<TResult> PollUntilAsync<TResult>(
+		this WorkflowRunContext context,
+		string operation,
+		Func<Task<TResult>> check,
+		Func<TResult, bool> isDone,
+		PollOptions options,
+		Func<TResult, TimeSpan?>? suggestedDelay = null,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(context);
+		ArgumentException.ThrowIfNullOrWhiteSpace(operation);
+		ArgumentNullException.ThrowIfNull(check);
+		ArgumentNullException.ThrowIfNull(isDone);
+		ArgumentNullException.ThrowIfNull(options);
+		ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(options.Interval, TimeSpan.Zero, nameof(options));
+		ArgumentOutOfRangeException.ThrowIfLessThan(options.MaxInterval, options.Interval, nameof(options));
+		ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(options.Timeout, TimeSpan.Zero, nameof(options));
+		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxAttempts, nameof(options));
+		if (!(options.Backoff >= 1) || double.IsInfinity(options.Backoff))
+		{
+			throw new ArgumentOutOfRangeException(nameof(options), "The backoff is a number of at least 1.");
+		}
+
+		return PollAsync();
+
+		// ConfigureAwait(true) throughout: a workflow has to stay on the thread that replays it
+		async Task<TResult> PollAsync()
+		{
+			DateTime started = context.CurrentUtcDateTime;
+			TimeSpan interval = options.Interval;
+			for (int attempt = 1; ; attempt++)
+			{
+				cancellationToken.ThrowIfCancellationRequested();
+				TResult state = await check().ConfigureAwait(true);
+				if (isDone(state))
+				{
+					return state;
+				}
+
+				TimeSpan left = options.Timeout - (context.CurrentUtcDateTime - started);
+				if (left <= TimeSpan.Zero)
+				{
+					throw new TimeoutException($"Gave up waiting for {operation}: not done after {options.Timeout}.");
+				}
+
+				if (attempt == options.MaxAttempts)
+				{
+					throw new TimeoutException($"Gave up waiting for {operation}: not done after {options.MaxAttempts} checks.");
+				}
+
+				TimeSpan delay = suggestedDelay?.Invoke(state) is { } asked && asked > TimeSpan.Zero ? asked : interval;
+				_ = await context.CreateTimer(context.CurrentUtcDateTime + (delay < left ? delay : left), true, cancellationToken).ConfigureAwait(true);
+
+				// Compared before the product is taken, which could pass the range of TimeSpan
+				interval = interval.Ticks >= options.MaxInterval.Ticks / options.Backoff ? options.MaxInterval : interval * options.Backoff;
+			}
+		}
+	}
 }

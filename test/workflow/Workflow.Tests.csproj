@@ -72,6 +72,8 @@
 		<ProjectReference Include="..\..\src\workflow\Workflow\Workflow.csproj" />
 		<!-- The in-memory approval store and gate, and the gate conformance suite the in-memory gate is held to. -->
 		<ProjectReference Include="..\..\src\workflow\Store\ConformanceKit\Workflow.Store.ConformanceKit.csproj" />
+		<!-- The test environment that skips over timers, and the replayer. -->
+		<ProjectReference Include="..\..\src\workflow\Testing\Workflow.Testing.csproj" />
 	</ItemGroup>
 
 	<!--
