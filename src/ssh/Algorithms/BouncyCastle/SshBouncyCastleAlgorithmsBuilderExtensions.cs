@@ -13,7 +13,7 @@ namespace GoldBull.Ssh.Algorithms.BouncyCastle;
 /// The algorithms are offered after those already there, so the built-in methods are preferred.
 /// </para>
 /// <para>
-/// Specification: RFC 4253 section 8; RFC 4419; RFC 8268 section 3; RFC 8709; RFC 8731; RFC 9142 sections 3 and 4.
+/// Specification: RFC 4253 section 8; RFC 4419 section 4; RFC 8268 section 3; RFC 8709 section 3; RFC 8731 section 3; RFC 9142 sections 3 and 4.
 /// </para>
 /// </remarks>
 public static class SshBouncyCastleAlgorithmsBuilderExtensions

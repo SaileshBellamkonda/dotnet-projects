@@ -228,7 +228,9 @@ Our own designs and plain plumbing say `Specification: none (GoldBull design)`.
 
 Behaviour is built in three steps: test-case documents, then the public API with failing tests, then the implementation.
 The case documents are in `test-cases/`, listed in the [docs index](../../README.md#ssh-test-cases). A test written
-before its code carries `Category=Pending`, which [CI](../ci.md#test-groups) filters out.
+before its code carries `Category=Pending`, which [CI](../ci.md#test-groups) filters out. The interoperability and fuzz
+tests, and those of `Ssh.Algorithms.BouncyCastle`, have no case documents; each class says in its comments what it
+proves.
 
 ## Architecture checks
 

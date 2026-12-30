@@ -19,7 +19,7 @@ namespace GoldBull.Ssh.Algorithms.BouncyCastle;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Specification: RFC 4253 section 8; RFC 8268 sections 3 and 4; RFC 3526; RFC 2409 section 6.2.
+/// Specification: RFC 4253 section 8; RFC 8268 sections 3 and 4; RFC 3526 sections 3, 5 and 7; RFC 2409 section 6.2.
 /// </para>
 /// </remarks>
 internal sealed class SshDiffieHellmanKeyExchange : ISshKeyExchangeAlgorithm

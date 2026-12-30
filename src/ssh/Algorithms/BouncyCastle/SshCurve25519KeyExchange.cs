@@ -33,7 +33,7 @@ internal sealed class SshCurve25519KeyExchange(string name) : ISshKeyExchangeAlg
 
 	/// <summary>Gets <c>curve25519-sha256@libssh.org</c>.</summary>
 	/// <value>The method under its earlier name.</value>
-	public static SshCurve25519KeyExchange Earlier { get; } = new(SshBouncyCastleAlgorithmNames.CURVE25519_SHA256_LIBSSH);
+	public static SshCurve25519KeyExchange Earlier { get; } = new(SshBouncyCastleAlgorithmNames.CURVE25519_SHA256_EARLIER);
 
 	/// <inheritdoc/>
 	public string Name => name;

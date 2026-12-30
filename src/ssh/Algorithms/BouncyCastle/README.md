@@ -24,7 +24,7 @@ services.AddSsh().ConfigureAlgorithms(algorithms => algorithms.AddBouncyCastleAl
 `AddBouncyCastleSha1KeyExchanges` adds `diffie-hellman-group14-sha1`, `diffie-hellman-group-exchange-sha1` and
 `diffie-hellman-group1-sha1`. They are weak: use them only to reach a peer that offers nothing better.
 
-Ed25519 private keys are read from PKCS#8 files, encrypted or not. The OpenSSH private key format is not read.
+Ed25519 private keys are read from PKCS#8 files, encrypted or not. Other private key file formats are not read.
 
 The primitives come from `BouncyCastle.Cryptography` (MIT licence). None of its SSH code is used; the SSH formats are
 written from their specifications. The primitives are not reviewed by this project.

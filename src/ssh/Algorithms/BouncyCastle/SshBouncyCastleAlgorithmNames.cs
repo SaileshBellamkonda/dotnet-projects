@@ -20,7 +20,7 @@ public static class SshBouncyCastleAlgorithmNames
 	public const string CURVE25519_SHA256 = "curve25519-sha256";
 
 	/// <summary>The earlier name of <see cref="CURVE25519_SHA256"/>, which RFC 8731 section 1 calls the same method.</summary>
-	public const string CURVE25519_SHA256_LIBSSH = "curve25519-sha256@libssh.org";
+	public const string CURVE25519_SHA256_EARLIER = "curve25519-sha256@libssh.org";
 
 	/// <summary>Diffie-Hellman with the 2048-bit group of RFC 3526 and SHA-256.</summary>
 	public const string DIFFIE_HELLMAN_GROUP14_SHA256 = "diffie-hellman-group14-sha256";

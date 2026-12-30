@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Buffers;
+using System.Collections.Immutable;
 
 using GoldBull.Ssh.Protocol.Algorithms;
 
@@ -27,7 +28,7 @@ namespace GoldBull.Ssh.Algorithms.BouncyCastle;
 /// group.
 /// </para>
 /// <para>
-/// Specification: RFC 4419 sections 3, 4 and 5; RFC 8270 section 3; RFC 8268 section 4; RFC 3526.
+/// Specification: RFC 4419 sections 3, 4 and 5; RFC 8270 section 3; RFC 8268 section 4; RFC 3526 sections 3 to 7.
 /// </para>
 /// </remarks>
 internal sealed class SshDiffieHellmanGroupExchange : ISshKeyExchangeAlgorithm
@@ -42,7 +43,7 @@ internal sealed class SshDiffieHellmanGroupExchange : ISshKeyExchangeAlgorithm
 	private const int MaximumBits = 8192;
 
 	// Smallest first.
-	private static readonly DHParameters[] _groups =
+	private static readonly ImmutableArray<DHParameters> _groups =
 	[
 		DHStandardGroups.rfc3526_2048,
 		DHStandardGroups.rfc3526_3072,
