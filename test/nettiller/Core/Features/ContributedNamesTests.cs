@@ -248,6 +248,7 @@ public sealed partial class ContributedNamesTests
 	[InlineData("Jira")]
 	[InlineData("JIRA")]
 	[InlineData("JiraServiceDesk")]
+	[InlineData("PowerShell")]
 	[InlineData("JIRASERVICEDESK")]
 	public void Validate_WithAReservedPack_FindsTheReservedProblemOnly(string pack)
 	{
