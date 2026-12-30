@@ -62,6 +62,7 @@ public sealed class ClosedPortsTests
 	{
 		// Arrange
 		Assert.SkipUnless(Socket.OSSupportsIPv6, "The operating system has no IPv6.");
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows lets a server bind every address although one of them holds the port.");
 		int port = ClosedPorts.Reserve();
 
 		// Act

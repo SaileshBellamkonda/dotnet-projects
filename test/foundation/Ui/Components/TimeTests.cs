@@ -91,8 +91,11 @@ public sealed class TimeTests : KitTestContext
 	[InlineData("Europe/Paris", "Europe/Paris")]
 	public void AZoneNameOfABrowser_IsFoundUnderTheNameTheZoneHasNow(string reported, string current)
 	{
+		// The zone data of a system, that of Windows for one, may not know the new name yet; the reported one then answers.
+		string expected = TimeZoneInfo.TryFindSystemTimeZoneById(current, out _) ? current : reported;
+
 		Assert.True(BrowserZoneNames.TryFind(reported, out TimeZoneInfo? zone));
-		Assert.Equal(current, zone.Id);
+		Assert.Equal(expected, zone.Id);
 	}
 
 	[Fact]

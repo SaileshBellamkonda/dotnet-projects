@@ -184,9 +184,10 @@ public sealed class FixtureEnumerationTests
 		Touch(directory, "cisco_ios/show_version/c.yml");
 		Touch(directory, "cisco_ios_xe/show_version/d.raw");
 		Touch(directory, "cisco_ios_xe/show_version/d.yml");
-		Touch(directory, "Cisco_IOS/show_version/e.raw");
-		Touch(directory, "Cisco_IOS/show_version/e.yml");
-		HashSet<string> platforms = ["cisco_asa", "cisco_ios"];
+		// No folder of the same name in lower case exists, which Windows would take for the same one.
+		Touch(directory, "Cisco_NXOS/show_version/e.raw");
+		Touch(directory, "Cisco_NXOS/show_version/e.yml");
+		HashSet<string> platforms = ["cisco_asa", "cisco_ios", "cisco_nxos"];
 
 		// Act
 		IReadOnlyList<ConformanceFixture> fixtures = FixtureEnumerator.Enumerate(directory.FullPath, platforms);

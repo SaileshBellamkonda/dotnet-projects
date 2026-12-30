@@ -114,7 +114,8 @@ public partial class CoverageGateConfigurationTests
 		{
 			foreach (DirectoryInfo root in new[] { freed, ignored, forced, missing })
 			{
-				root.Delete(recursive: true);
+				// git marks its objects read-only, which stops a recursive delete on Windows.
+				CommittedReferenceRuleTests.DeleteDirectory(root.FullName);
 			}
 		}
 	}

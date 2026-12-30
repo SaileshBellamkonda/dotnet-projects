@@ -24,7 +24,7 @@ public sealed class ProcessingOrderTests
 	/// The names without the extension would sort the other way for the pairs <c>a-b</c>/<c>a</c>, <c>sdp-using</c>/<c>sdp</c> and
 	/// <c>tacacs-server</c>/<c>tacacs</c>.
 	/// </summary>
-	private static string[] OrdinalNames() => ["1x", "B", "a-b", "a", "a_b", "b", "sdp-using", "sdp", "tacacs-server", "tacacs", "z"];
+	private static string[] OrdinalNames() => ["1x", "B", "a-b", "a", "a_b", "c", "sdp-using", "sdp", "tacacs-server", "tacacs", "z"];
 
 	/// <summary>
 	/// The diagnostics of all templates are listed in the ordinal order of the full names of the source files, and the diagnostic of

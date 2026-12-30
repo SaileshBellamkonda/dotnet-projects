@@ -122,6 +122,13 @@ public sealed class NetConfSessionRpcTests
 		await using NetConfSession session = await OpenAsync(connector, time: time);
 
 		Task<NetConfReply> call = session.SendRpcAsync(Get, changes, Token);
+
+		// The time passes only once the server has read the request, so that the timeout cannot overtake it.
+		while (connector.Server.RequestsSeen == 0)
+		{
+			await Task.Delay(TimeSpan.FromMilliseconds(10), Token);
+		}
+
 		await time.AdvanceUntilCompletedAsync(call, TimeSpan.FromSeconds(10), maxSteps: 10);
 		DeviceReadTimeoutException failure = await Assert.ThrowsAsync<DeviceReadTimeoutException>(() => call);
 

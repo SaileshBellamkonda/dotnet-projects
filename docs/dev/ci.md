@@ -118,13 +118,13 @@ in which no test is left to run fails.
 #### Windows runs
 
 A hosted Windows runner cannot run Linux containers, so `Invoke-CiTestGroup.ps1` excludes `Category=Docker` and
-`Category=ContainerLab` from every Windows run and ends a run after ten minutes. A group or run with nothing left is
+`Category=ContainerLab` from every Windows run and ends a run after ten minutes, unless the run sets `windowsTimeout`. A group or run with nothing left is
 limited to `linux` by its `os`. A group with `runtimes` selects its tests itself, so neither applies to it.
 
 The Windows jobs run the assemblies of the **Linux** build. A group takes the Windows build (`windowsBuild`) only when it
 needs files of that build: a `net10.0-windows` project (`winnative`), a test that starts a sibling program by its
 executable (`ssh`), or a web host run from its build output, whose static asset manifest holds paths of the build machine
-(`workflow`, `browser`, `browser-wasm`), or Berth tests, which find repository folders from compile-time paths (every
+(`workflow`, `workflow-api`, `browser`, `browser-wasm`), or Berth tests, which find repository folders from compile-time paths (every
 Windows group with `runtimes`). The Windows build runs on the image of those jobs, `windows-2025`. A test that reads the sources moves a baked path onto its own checkout with
 `RepositoryPaths.Rebase` (`test/shared`).
 

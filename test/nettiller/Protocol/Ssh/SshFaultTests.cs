@@ -52,6 +52,9 @@ public sealed partial class SshFaultTests
 	{
 		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 
+		Assert.SkipWhen(OperatingSystem.IsWindows() && stage == nameof(ScriptedFaultStage.KeyExchange),
+			"Windows may drop the disconnect message when the server closes the connection during the key exchange.");
+
 		// Arrange
 		ScriptedFault fault = new() { Text = MARKER, Stage = Enum.Parse<ScriptedFaultStage>(stage), Connections = static position => position <= 2 };
 		await using ScriptedDeviceHost host = ScriptedDeviceHost.Start(DEVICE_TYPE, new ScriptedServerOptions { Fault = fault });

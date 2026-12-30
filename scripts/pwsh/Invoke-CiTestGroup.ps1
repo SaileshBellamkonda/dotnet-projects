@@ -127,6 +127,7 @@ function Invoke-TestProject([hashtable]$Run) {
 		# A group of a Berth runtime selects its tests itself and has its own deadlines.
 		if ($IsWindows -and -not $Runtime) {
 			$filters += '--filter-not-trait', 'Category=Docker', '--filter-not-trait', 'Category=ContainerLab', '--timeout', '10m'
+			if ($Run['windowsTimeout']) { $filters[-1] = $Run.windowsTimeout }
 		}
 		$arguments = $filters + @(
 			'--report-xunit-trx', '--report-xunit-trx-filename', "$name.trx",
