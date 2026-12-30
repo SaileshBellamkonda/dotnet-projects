@@ -4,8 +4,9 @@
 // ----------------------------------------------------------------------------------
 
 using System.Net;
-using System.Net.Sockets;
 using System.Text;
+
+using GoldBull.Workflow.Steps.Testing;
 
 namespace GoldBull.Workflow.Steps.S3;
 
@@ -15,20 +16,14 @@ namespace GoldBull.Workflow.Steps.S3;
 /// </summary>
 internal sealed class FakeS3Server : IDisposable
 {
-	private readonly HttpListener _listener = new();
+	private readonly HttpListener _listener;
 
 	private int _requests;
 
 	public FakeS3Server()
 	{
-		using (TcpListener probe = new(IPAddress.Loopback, 0))
-		{
-			probe.Start();
-			Url = $"http://127.0.0.1:{((IPEndPoint)probe.LocalEndpoint).Port}/";
-		}
-
-		_listener.Prefixes.Add(Url);
-		_listener.Start();
+		_listener = LoopbackListener.Start(out string address);
+		Url = address + "/";
 		_ = Task.Run(ServeAsync);
 	}
 
