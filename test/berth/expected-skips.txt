@@ -82,3 +82,11 @@ GoldBull.Berth.Platform.Windows.WindowsContainerTest+UntilExternalTcpPortIsAvail
 GoldBull.Berth.Unit.Configurations.WaitUntilExternalTcpPortIsAvailable.SucceedsWhenPortIsMappedButNotListening | nerdctl | A port is published without a proxy, so a port nothing listens on refuses the connection.
 GoldBull.Berth.Unit.Networks.TestcontainerNetworkBuilderTest.CreateNetworkAssignsOptions | nerdctl | The inspection of a network names no options.
 GoldBull.Berth.Unit.Images.ImageFromDockerfileTest.BuildsDockerScratchImage | nerdctl | nerdctl 2.4.5 crashes when it inspects an image without layers.
+
+# Skipped on a Windows host, where the runtime can exist.
+GoldBull.Berth.Runtimes.Selection.RuntimeProviderTest.WindowsRuntimeIsUnavailableElsewhere(name: "windows") | wslc | The runtime can exist on Windows.
+GoldBull.Berth.Runtimes.Selection.RuntimeProviderTest.WindowsRuntimeIsUnavailableElsewhere(name: "wslc") | wslc | The runtime can exist on Windows.
+GoldBull.Berth.Runtimes.Selection.RuntimeProviderTest.WindowsRuntimeIsUnavailableElsewhere(name: "wsl") | wslc | The runtime can exist on Windows.
+GoldBull.Berth.Runtimes.Selection.RuntimeProviderTest.WindowsRuntimeIsUnavailableElsewhere(name: "windows") | wsl | The runtime can exist on Windows.
+GoldBull.Berth.Runtimes.Selection.RuntimeProviderTest.WindowsRuntimeIsUnavailableElsewhere(name: "wslc") | wsl | The runtime can exist on Windows.
+GoldBull.Berth.Runtimes.Selection.RuntimeProviderTest.WindowsRuntimeIsUnavailableElsewhere(name: "wsl") | wsl | The runtime can exist on Windows.
