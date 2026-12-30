@@ -45,6 +45,9 @@ public sealed class S3StepRefusalTests : IDisposable
 	[InlineData("data", "/in/a.txt")]
 	[InlineData("data", "in/../secret.txt")]
 	[InlineData("data", "..")]
+	[InlineData("data", "./secret.txt")]
+	[InlineData("data", "in/./a.txt")]
+	[InlineData("data", "in\\.")]
 	[InlineData("data/in", "a.txt")]
 	[InlineData("", "a.txt")]
 	public async Task GetV1Async_KeyOrBucketThatCannotBeUsed_MakesNoCall(string bucket, string key)
