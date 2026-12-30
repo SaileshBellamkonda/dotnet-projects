@@ -30,7 +30,7 @@ $ErrorActionPreference = 'Stop'
 $config = Get-Content -LiteralPath $ConfigPath -Raw | ConvertFrom-Json -AsHashtable
 
 # The longest a test job may run; a Windows run of a group gets all of it, because no Windows duration is known to be shorter.
-$longestTimeout = 30
+$longestTimeout = 45
 
 function ConvertTo-Entry([hashtable]$Group, [string]$Os, [string]$Build, [string]$Runtime) {
 	$settings = if ($Runtime) { $Group.runtimes[$Runtime] } else { @{} }

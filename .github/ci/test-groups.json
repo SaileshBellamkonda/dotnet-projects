@@ -1130,7 +1130,8 @@
           "name": "ssh-interop",
           "title": "Ssh.Interop.Tests",
           "project": "test/ssh/Interop/Ssh.Interop.Tests.csproj",
-          "filter": "--filter-not-trait Category=Pending"
+          "filter": "--filter-not-trait Category=Pending",
+          "windowsTimeout": "20m"
         },
         {
           "name": "ssh-fuzz",
