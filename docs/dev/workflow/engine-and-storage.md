@@ -338,6 +338,20 @@ same number of attempts everywhere:
 
 Every path records the shared `workflow.engine.work_item.poisoned` counter (§8), tagged by dispatcher only.
 
+### Step name prefixes
+
+`IWorkflowWorkerBuilder.AddStepPrefix` registers a step for every name that starts with a prefix.
+`RegisteredInstanceCatalog` answers an exact name and version first, else the longest matching prefix, whatever the
+version. Metrics and spans are tagged with the prefix, not the scheduled name, which is caller text.
+
+The prefix `RestPublished/` (`WorkflowPublishedSteps.PREFIX`, also after a service key) is reserved: it cannot be an
+exact step. A scheduled step under it that the worker cannot resolve is abandoned instead of failed, so nothing is
+recorded and another worker of the hub can take it. `StepDispatcher` allows it 300 deliveries, about a day with the
+default backoff, then poisons it with the reason.
+
+A worker's registration also lists the steps of every `IWorkflowStepCatalogSource`, which
+`AddStepCatalogSource` adds, so published connectors reach the step catalogue without a restart.
+
 ### Worker registry publishing
 
 A worker whose store implements `IWorkflowWorkerRegistry` registers itself when it starts, sends a heartbeat every
@@ -571,6 +585,14 @@ before it asks, because `SP_APPLY_ENTITY_CLEANUP` itself reads a `NULL` list as 
 ## 5. The IWorkflowStore SPI
 
 Moved to [the IWorkflowStore SPI](../../guide/workflow/store-and-observability.md#5-the-iworkflowstore-spi).
+
+### Connector facets
+
+[Published connectors](../../guide/workflow/rest-connectors.md) use two optional facets. `IWorkflowConnectorStore`
+reads versions and is what a worker needs. `IWorkflowConnectorPublishingStore` extends it with publishing and status
+changes, and the PostgreSQL and in-memory stores implement it. `HttpWorkflowStore` implements the read facet only and
+the store plane has no route that writes, so a worker's key cannot publish a connector, which is code that runs with the
+credentials of connections.
 
 ## 6. The PostgreSQL provider
 

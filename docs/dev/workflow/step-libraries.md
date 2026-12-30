@@ -107,3 +107,21 @@ Rules for a library whose steps reach an external service. What a user of a conn
 See `docs/guide/workflow/authoring-guide.md` for how a workflow author consumes any of this once registered
 (`WorkflowBase<TInput, TResult>`, `context.CreateClient<T>()`), and `docs/dev/architecture.md` for the full
 product/tier dependency rules this pattern is an instance of.
+
+## 11. REST connectors
+
+`Workflow.Steps.Rest` (`src/workflow/Steps/Rest/`) has no `[Step]` interface: its steps come from a connector document.
+What a user sees is in [REST connectors defined as data](../../guide/workflow/rest-connectors.md).
+
+- **One step per operation.** `AddRestConnector` registers a `RestOperationStep` for each operation and describes it,
+  so each has its own input schema in the step catalogue and its own name for `AllowedSteps`.
+- **The input is positional.** It is the array `[connection, arguments, idempotencyKey]`, the last two optional, which
+  is what `ScheduleStep(name, version, ...)` sends.
+- **Published steps** are one [step prefix](engine-and-storage.md#step-name-prefixes), `RestPublished/`, over the same
+  `RestOperationStep`: it reads the connector, the operation and the version from the scheduled name, and loads the
+  document through `IWorkflowConnectorStore`, with a bounded cache keyed by name and version and checked by SHA-256.
+- **The API does not reference the library.** It reaches the loader and the importer through
+  `IWorkflowConnectorValidator` and `IWorkflowConnectorImporter` of `Workflow.Abstractions`, which the host registers.
+- **A new paging style** is added to `PagingStyle` and `ConnectionPager` in `foundation/Connections`. The loader reads
+  it by its camel case name without further change, so add its required members to `RestOperationRules.CheckPaging`, and
+  check `RestOperationStep.CheckApiKeyNames` when the style sets a query parameter.
