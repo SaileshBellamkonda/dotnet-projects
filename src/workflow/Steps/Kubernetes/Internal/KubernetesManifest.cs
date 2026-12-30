@@ -20,6 +20,7 @@ internal static class KubernetesManifest
 
 	// Aliases repeat nodes, so what counts is what comes out, not what was written
 	private const int MOST_NODES = 100_000;
+	private const int MOST_TEXT = 2 * LONGEST;
 
 	public static IReadOnlyList<JsonObject> Read(string? manifest)
 	{
@@ -35,10 +36,10 @@ internal static class KubernetesManifest
 			stream.Load(reader);
 
 			List<JsonObject> objects = [];
-			int count = 0;
+			(int Nodes, long Characters) seen = default;
 			foreach (YamlDocument document in stream.Documents)
 			{
-				switch (Convert(document.RootNode, depth: 0, ref count))
+				switch (Convert(document.RootNode, depth: 0, ref seen))
 				{
 					case JsonObject item:
 						objects.Add(item);
@@ -64,9 +65,10 @@ internal static class KubernetesManifest
 		}
 	}
 
-	private static JsonNode? Convert(YamlNode node, int depth, ref int count)
+	private static JsonNode? Convert(YamlNode node, int depth, ref (int Nodes, long Characters) seen)
 	{
-		if (depth > MOST_DEPTH || ++count > MOST_NODES)
+		seen.Characters += node is YamlScalarNode text ? text.Value?.Length ?? 0 : 0;
+		if (depth > MOST_DEPTH || ++seen.Nodes > MOST_NODES || seen.Characters > MOST_TEXT)
 		{
 			throw KubernetesRefusal.Of("The manifest is nested too deep or too large.");
 		}
@@ -82,7 +84,8 @@ internal static class KubernetesManifest
 						throw KubernetesRefusal.Of("The manifest has a key that is not a single text, or a merge key.");
 					}
 
-					item.Add(name, Convert(value, depth + 1, ref count));
+					seen.Characters += name.Length;
+					item.Add(name, Convert(value, depth + 1, ref seen));
 				}
 
 				return item;
@@ -90,7 +93,7 @@ internal static class KubernetesManifest
 				JsonArray list = [];
 				foreach (YamlNode entry in sequence.Children)
 				{
-					list.Add(Convert(entry, depth + 1, ref count));
+					list.Add(Convert(entry, depth + 1, ref seen));
 				}
 
 				return list;

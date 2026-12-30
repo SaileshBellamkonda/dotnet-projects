@@ -25,7 +25,7 @@ public sealed class KubernetesChangeTests
 		apiVersion: batch/v1
 		kind: Job
 		metadata: {name: ignored}
-		spec: {template: {spec: {restartPolicy: Never, containers: [{name: run, image: "busybox:1", args: [echo, hi]}]}}}
+		spec: {template: {spec: {restartPolicy: Never, automountServiceAccountToken: false, containers: [{name: run, image: "busybox:1", args: [echo, hi]}]}}}
 		""";
 
 	private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -157,7 +157,7 @@ public sealed class KubernetesChangeTests
 	public async Task Scale_And_Restart_PatchTheWorkload()
 	{
 		using FakeCluster fake = new();
-		fake.Objects[DEPLOYMENT] = """{"metadata":{"name":"web","resourceVersion":"1"},"spec":{"replicas":1,"template":{"spec":{"containers":[{"name":"web"}]}}}}""";
+		fake.Objects[DEPLOYMENT] = """{"metadata":{"name":"web","resourceVersion":"1"},"spec":{"replicas":1,"template":{"spec":{"automountServiceAccountToken":false,"containers":[{"name":"web"}]}}}}""";
 		await using ServiceProvider services = fake.Services();
 
 		_ = await Steps(services).ScaleV1Async(
@@ -238,11 +238,12 @@ public sealed class KubernetesChangeTests
 	public async Task GetLogs_OfAJob_ReadsItsLastPod_AndCapsTheText()
 	{
 		using FakeCluster fake = new() { PodLog = FakeCluster.TOKEN + " " + new string('a', 100) };
-		fake.Objects["api/v1/namespaces/apps/pods/run-1"] = """{"metadata":{"name":"run-1","creationTimestamp":"2026-01-01T00:00:00Z"}}""";
-		fake.Objects["api/v1/namespaces/apps/pods/run-2"] = """{"metadata":{"name":"run-2","creationTimestamp":"2026-01-02T00:00:00Z"}}""";
+		fake.Objects["api/v1/namespaces/apps/pods/run-1"] = """{"metadata":{"name":"run-1","creationTimestamp":"2026-01-01T00:00:00Z","ownerReferences":[{"uid":"u-1","controller":true}]}}""";
+		fake.Objects["api/v1/namespaces/apps/pods/run-2"] = """{"metadata":{"name":"run-2","creationTimestamp":"2026-01-02T00:00:00Z","ownerReferences":[{"uid":"u-1","controller":true}]}}""";
 		KubernetesStepOptions options = FakeCluster.Allowing();
 		options.MaxLogLength = 20;
 		await using ServiceProvider services = fake.Services(options);
+		fake.Objects["apis/batch/v1/namespaces/apps/jobs/run"] = """{"metadata":{"name":"run","uid":"u-1"}}""";
 		KubernetesGetLogsRequestV1 request = new() { Cluster = "k8s", Kind = "Job", Namespace = "apps", Name = "run", TailLines = 5 };
 
 		KubernetesLogsResultV1 logs = await Steps(services).GetLogsV1Async(request, cancellationToken: Ct);

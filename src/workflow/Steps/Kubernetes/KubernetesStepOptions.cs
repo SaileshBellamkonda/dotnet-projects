@@ -20,6 +20,12 @@ public sealed class KubernetesStepOptions
 	/// <summary>Gets the steps that may run, by the name after <c>Kubernetes/</c>, such as <c>Get</c> or <c>Apply</c>.</summary>
 	public IList<string> AllowedVerbs { get; } = [];
 
+	/// <summary>
+	/// Gets the service accounts a pod may run as with its token, each as namespace and name, such as <c>web/builder</c>. A pod whose account is not
+	/// here has to be the default account with <c>automountServiceAccountToken: false</c>.
+	/// </summary>
+	public IList<string> AllowedServiceAccounts { get; } = [];
+
 	/// <summary>Gets or sets a value indicating whether <c>Kubernetes/Delete</c> may delete.</summary>
 	public bool AllowDelete { get; set; }
 

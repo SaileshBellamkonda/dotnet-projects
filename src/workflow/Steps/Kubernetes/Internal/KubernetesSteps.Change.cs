@@ -38,7 +38,7 @@ internal sealed partial class KubernetesSteps
 			string name = Text(metadata["name"]) ?? throw KubernetesRefusal.Of($"{STEP}: every object needs a name; generateName cannot be applied.");
 			string? own = metadata["namespace"] is { } given ? Text(given) ?? string.Empty : null;
 			KubernetesTarget target = KubernetesGuard.Target(options, Text(item["apiVersion"]), Text(item["kind"]), own ?? request.Namespace, name);
-			KubernetesGuard.Workload(options, item);
+			KubernetesGuard.Workload(options, item, target.Namespace, complete: false);
 
 			// A second document of one object would be judged without the first
 			if (!seen.Add((target.GroupKind, target.Namespace, name)))
@@ -176,7 +176,7 @@ internal sealed partial class KubernetesSteps
 		(HttpStatusCode status, string body) = await cluster.SendAsync(HttpMethod.Patch, path + Query(contentType) + "&dryRun=All", patch, contentType, cancellationToken)
 			.ConfigureAwait(false);
 		JsonObject merged = cluster.Object(step, status, body, target.GroupKind != SECRET_KIND);
-		KubernetesGuard.Workload(options, merged);
+		KubernetesGuard.Workload(options, merged, target.Namespace, complete: true);
 		return Text(merged["metadata"]?["resourceVersion"]);
 	}
 
@@ -218,7 +218,7 @@ internal sealed partial class KubernetesSteps
 		// A new object has no version to tie to. Should another writer have created it meanwhile, this at least fails the step.
 		if (version is null)
 		{
-			KubernetesGuard.Workload(options, kept);
+			KubernetesGuard.Workload(options, kept, target.Namespace, complete: true);
 		}
 	}
 

@@ -15,6 +15,20 @@ internal static class KubernetesGuard
 	private const int MOST_LOG_LENGTH = 1024 * 1024;
 	private const int LONGEST_NAME = 253;
 
+	private const string DEFAULT_ACCOUNT = "default";
+
+	// What the baseline level of Pod Security Standards takes for safe
+	private static readonly string[] _seLinuxTypes = ["", "container_t", "container_init_t", "container_kvm_t", "container_engine_t"];
+	private static readonly string[] _safeSysctls =
+	[
+		"kernel.shm_rmid_forced", "net.ipv4.ip_local_port_range", "net.ipv4.ip_unprivileged_port_start", "net.ipv4.tcp_syncookies", "net.ipv4.ping_group_range",
+		"net.ipv4.ip_local_reserved_ports", "net.ipv4.tcp_keepalive_time", "net.ipv4.tcp_fin_timeout", "net.ipv4.tcp_keepalive_intvl", "net.ipv4.tcp_keepalive_probes",
+	];
+
+	// The annotations that set the profile of a pod before the fields did
+	private static readonly string[] _profileAnnotations =
+		["container.apparmor.security.beta.kubernetes.io/", "seccomp.security.alpha.kubernetes.io/", "container.seccomp.security.alpha.kubernetes.io/"];
+
 	private static readonly string[] _verbs = ["Apply", "Get", "List", "Delete", "Scale", "Restart", "GetStatus", "CreateJob", "GetLogs"];
 
 	// A property of one of these names refers to a secret, wherever it stands in a pod spec: env, envFrom, volumes, projections and CSI drivers
@@ -24,6 +38,7 @@ internal static class KubernetesGuard
 		options.AllowedClusters.Concat(options.AllowedNamespaces).All(static entry => !string.IsNullOrWhiteSpace(entry) && !entry.Contains('*', StringComparison.Ordinal))
 		&& options.AllowedVerbs.All(static verb => _verbs.Contains(verb, StringComparer.Ordinal))
 		&& options.AllowedKinds.All(IsGroupKind)
+		&& options.AllowedServiceAccounts.All(static entry => entry.Split('/') is [var space, var account] && IsDnsName(space) && IsDnsName(account))
 		&& options.MaxListItems is > 0 and <= MOST_ITEMS
 		&& options.MaxLogLength is > 0 and <= MOST_LOG_LENGTH;
 
@@ -89,10 +104,29 @@ internal static class KubernetesGuard
 		}
 	}
 
-	/// <summary>Refuses an object with a pod template that reaches the host or refers to a secret, unless the options allow it.</summary>
-	public static void Workload(KubernetesStepOptions options, JsonObject item)
+	/// <summary>Refuses an object with a pod template that reaches the host, a secret or the token of an account, unless the options allow it.</summary>
+	/// <param name="options">What is allowed.</param>
+	/// <param name="item">The object.</param>
+	/// <param name="namespaceName">The namespace of the object, or <see langword="null"/>.</param>
+	/// <param name="complete">
+	/// Whether this is the object as the server would keep it. A part of a manifest says nothing about the token, so only then has a pod to say that it
+	/// takes none.
+	/// </param>
+	public static void Workload(KubernetesStepOptions options, JsonObject item, string? namespaceName, bool complete)
 	{
 		string? kind = Text(item["kind"]);
+		if (!options.AllowPrivilegedPods)
+		{
+			// A volume of the host or of a node, which a claim of an allowed namespace could then bind
+			if (kind == "PersistentVolume" && item["spec"] is JsonObject volume && (volume["local"] is not null || volume["hostPath"] is not null))
+			{
+				throw KubernetesRefusal.Of("The object is refused: it is a volume of a path on a node, and AllowPrivilegedPods is off.");
+			}
+
+			// The rest of the metadata is text of the author
+			Privileges("annotations", (item["metadata"] as JsonObject)?["annotations"]);
+		}
+
 		foreach (KeyValuePair<string, JsonNode?> property in item)
 		{
 			// Texts of the author, not a shape the cluster runs
@@ -110,8 +144,69 @@ internal static class KubernetesGuard
 			{
 				Secrets(property.Value, inPod: false);
 			}
+
+			Accounts(options, property.Value, namespaceName, complete);
 		}
 	}
+
+	// A pod runs as the account it names, and with a token of it that a job can print or use. The token needs the account to be allowed.
+	private static void Accounts(KubernetesStepOptions options, JsonNode? node, string? namespaceName, bool complete)
+	{
+		if (node is JsonArray list)
+		{
+			foreach (JsonNode? entry in list)
+			{
+				Accounts(options, entry, namespaceName, complete);
+			}
+		}
+
+		if (node is not JsonObject item)
+		{
+			return;
+		}
+
+		bool Listed(string account) => options.AllowedServiceAccounts.Contains($"{namespaceName}/{account}", StringComparer.Ordinal);
+
+		// Both spellings, since the server reads the older one where the newer one is missing
+		string[] named = [.. new[] { Text(item["serviceAccountName"]), Text(item["serviceAccount"]) }.OfType<string>().Where(static name => name.Length > 0)];
+		if (named.Any(name => name != DEFAULT_ACCOUNT && !Listed(name)))
+		{
+			throw KubernetesRefusal.Of("The object is refused: it names a service account that is not in AllowedServiceAccounts.");
+		}
+
+		bool containers = item.ContainsKey("containers");
+		if ((containers || item.ContainsKey("initContainers") || item.ContainsKey("volumes") || item.ContainsKey("automountServiceAccountToken"))
+			&& !Listed(named.Length > 0 ? named[0] : DEFAULT_ACCOUNT))
+		{
+			JsonNode? mount = item["automountServiceAccountToken"];
+			if (mount is null ? complete && containers : IsNotFalse(mount))
+			{
+				throw KubernetesRefusal.Of(
+					"The object is refused: its pod would get the token of its service account. Set automountServiceAccountToken to false, or allow the account in AllowedServiceAccounts.");
+			}
+
+			if (HasProperty(item["volumes"], "serviceAccountToken"))
+			{
+				throw KubernetesRefusal.Of("The object is refused: it projects a token of a service account that is not in AllowedServiceAccounts.");
+			}
+		}
+
+		foreach (KeyValuePair<string, JsonNode?> property in item)
+		{
+			// The metadata of a template names no account
+			if (property.Key != "metadata")
+			{
+				Accounts(options, property.Value, namespaceName, complete);
+			}
+		}
+	}
+
+	private static bool HasProperty(JsonNode? node, string name) => node switch
+	{
+		JsonArray list => list.Any(entry => HasProperty(entry, name)),
+		JsonObject item => item.ContainsKey(name) || item.Any(property => HasProperty(property.Value, name)),
+		_ => false,
+	};
 
 	private static void Privileges(string key, JsonNode? value)
 	{
@@ -121,6 +216,13 @@ internal static class KubernetesGuard
 			"privileged" or "hostNetwork" or "hostPID" or "hostIPC" or "hostProcess" when IsNotFalse(value) => key,
 			"capabilities" when value is JsonObject capabilities && capabilities["add"] is JsonArray { Count: > 0 } => "added capabilities",
 			"procMount" when Text(value) is { } mount && mount != "Default" => key,
+			"seccompProfile" or "appArmorProfile" when value is JsonObject profile && Text(profile["type"]) == "Unconfined" => "an unconfined " + key,
+			"seLinuxOptions" when value is JsonObject labels && (labels["user"] is not null || labels["role"] is not null
+				|| (labels["type"] is { } type && !_seLinuxTypes.Contains(Text(type), StringComparer.Ordinal))) => "custom SELinux options",
+			"sysctls" when value is JsonArray sysctls && sysctls.Any(static entry => !_safeSysctls.Contains(Text((entry as JsonObject)?["name"]), StringComparer.Ordinal))
+				=> "a sysctl that is not safe",
+			"hostPort" when value is not null && value.ToJsonString() != "0" => "a port of the host",
+			_ when _profileAnnotations.Any(prefix => key.StartsWith(prefix, StringComparison.Ordinal)) && Text(value) == "unconfined" => "an unconfined profile",
 			_ => null,
 		};
 		if (found is not null)

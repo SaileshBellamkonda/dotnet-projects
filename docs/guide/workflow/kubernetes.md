@@ -31,6 +31,7 @@ Every list of `KubernetesStepOptions` is empty by default, and an empty list ref
 | `AllowedClusters` | Connection names |
 | `AllowedNamespaces` | Namespaces |
 | `AllowedKinds` | Group and kind, such as `apps/Deployment` or `core/Secret`; a bare name fails the start |
+| `AllowedServiceAccounts` | Namespace and name, such as `web/builder`: the accounts a pod may run as with its token |
 | `AllowedVerbs` | Step names: `Apply`, `Get`, `List`, `Delete`, `Scale`, `Restart`, `GetStatus`, `CreateJob`, `GetLogs` |
 | `AllowDelete` | Needed for `Kubernetes/Delete` besides the verb; off by default |
 | `AllowPrivilegedPods` | Off by default |
@@ -53,7 +54,7 @@ Every list of `KubernetesStepOptions` is empty by default, and an empty list ref
 A change is first sent as a dry run. The object the server would keep is judged, so a manifest that changes one field of
 a privileged workload is refused too. The change is then sent for the version that was judged. When the object changed in
 between, it is judged and sent again. An object that does not exist yet has no version: should another writer create it
-in that moment, the step fails after the change.
+in that moment, the step fails after the change, and the object stays in the cluster.
 
 A manifest with several documents is checked and dry run as a whole before the first object is changed. It is not a
 transaction: a later failure leaves the earlier objects changed. Leave `Namespace` of the request empty to apply cluster
@@ -65,15 +66,30 @@ scoped objects.
   kinds.
 - Pod templates with `privileged`, a `hostPath` volume, host network, PID or IPC, a Windows host process, added
   capabilities or an unmasked `procMount`, unless `AllowPrivilegedPods` is on.
+- Pod templates with an unconfined seccomp or AppArmor profile, custom SELinux options, a sysctl outside the safe set of
+  Pod Security Standards or a `hostPort`, and a `PersistentVolume` of a path on a node, unless `AllowPrivilegedPods` is on.
+- Pod templates that would get a service account token, unless the account is in `AllowedServiceAccounts`.
 - Pod templates that refer to a secret, unless `AllowSecretReferences` is on: a job can print a secret into its logs.
 
-Other settings, such as seccomp or AppArmor profiles, `sysctls` and host ports, are not judged. That is what admission
-control is for.
+Not every setting is judged, such as `allowPrivilegeEscalation`, `hostUsers` and what a custom resource makes the
+cluster do. That is what admission control is for.
+
+## Service accounts
+
+A pod gets a token of its service account, and a job can use it or print it into its log. So a pod template whose account
+is not in `AllowedServiceAccounts` has to run as the `default` account and say `automountServiceAccountToken: false`, and
+it can project no token. An ordinary workload stays usable in one of two ways:
+
+- Add `automountServiceAccountToken: false` to its pod spec, when it does not call the API of the cluster.
+- Allow its account, such as `web/default`, when it does. Give that account few rights.
+
+This applies to the object the server would keep, so `Scale`, `Restart` and `Apply` of an existing workload need one of
+the two as well.
 
 ## What to know
 
 - A `Secret` is returned as its name, namespace and key names, never its values, also where the kind is allowed.
-- A job may use any service account of its namespace. Allow only namespaces whose accounts its authors may act as.
+- Authors of a job can act as every account in `AllowedServiceAccounts`.
 - Logs can hold secrets that the workload printed. `OmitOutput` keeps them out of the history.
 - The manifest of a request is kept in the history, so put no secret value in it.
 

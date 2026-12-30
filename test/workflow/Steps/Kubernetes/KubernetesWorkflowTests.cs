@@ -36,9 +36,9 @@ public sealed class KubernetesWorkflowTests
 			}
 
 			string condition = Interlocked.Increment(ref reads) > 1 ? "{\"type\":\"" + end + "\",\"status\":\"True\",\"reason\":\"Because\"}" : "";
-			return LoopbackServer.Response("200 OK", "{\"status\":{\"conditions\":[" + condition + "]}}");
+			return LoopbackServer.Response("200 OK", "{\"metadata\":{\"uid\":\"u-1\"},\"status\":{\"conditions\":[" + condition + "]}}");
 		};
-		fake.Objects["api/v1/namespaces/apps/pods/p"] = """{"metadata":{"name":"p"}}""";
+		fake.Objects["api/v1/namespaces/apps/pods/p"] = """{"metadata":{"name":"p","ownerReferences":[{"uid":"u-1","controller":true}]}}""";
 
 		WorkflowSnapshot state = await RunAsync(fake, "Kubernetes/RunJob", new KubernetesRunJobInput
 		{

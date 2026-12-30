@@ -27,7 +27,7 @@ public sealed class K3sClusterTests(K3sFixture cluster) : IClassFixture<K3sFixtu
 			apiVersion: apps/v1
 			kind: Deployment
 			metadata: {name: web}
-			spec: {replicas: 1, selector: {matchLabels: {app: web}}, template: {metadata: {labels: {app: web}}, spec: {containers: [{name: web, image: "rancher/mirrored-library-busybox:1.34.1", args: [sleep, "3600"]}]}}}
+			spec: {replicas: 1, selector: {matchLabels: {app: web}}, template: {metadata: {labels: {app: web}}, spec: {automountServiceAccountToken: false, containers: [{name: web, image: "rancher/mirrored-library-busybox:1.34.1", args: [sleep, "3600"]}]}}}
 			""";
 		KubernetesApplyRequestV1 apply = new() { Cluster = "k8s", Namespace = "default", Manifest = MANIFEST };
 		KubernetesObjectRequestV1 web = new() { Cluster = "k8s", ApiVersion = "apps/v1", Kind = "Deployment", Namespace = "default", Name = "web" };
@@ -87,7 +87,7 @@ public sealed class K3sClusterTests(K3sFixture cluster) : IClassFixture<K3sFixtu
 			Manifest = """
 				apiVersion: batch/v1
 				kind: Job
-				spec: {template: {spec: {restartPolicy: Never, containers: [{name: run, image: "rancher/mirrored-library-busybox:1.34.1", args: [echo, hello-from-the-job]}]}}}
+				spec: {template: {spec: {restartPolicy: Never, automountServiceAccountToken: false, containers: [{name: run, image: "rancher/mirrored-library-busybox:1.34.1", args: [echo, hello-from-the-job]}]}}}
 				""",
 		};
 

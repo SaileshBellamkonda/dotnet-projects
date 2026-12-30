@@ -123,7 +123,7 @@ public sealed class KubernetesGuardTests
 			"{\"kind\":\"Deployment\",\"spec\":{\"template\":{\"spec\":" + spec + "}}}",
 			"{\"kind\":\"CronJob\",\"spec\":{\"jobTemplate\":{\"spec\":{\"template\":{\"spec\":" + spec + "}}}}}"])
 		{
-			_ = Assert.Throws<StepFailureException>(() => KubernetesGuard.Workload(FakeCluster.Allowing(), JsonNode.Parse(json)!.AsObject()));
+			_ = Assert.Throws<StepFailureException>(() => KubernetesGuard.Workload(FakeCluster.Allowing(), JsonNode.Parse(json)!.AsObject(), "apps", complete: true));
 		}
 	}
 
@@ -131,9 +131,9 @@ public sealed class KubernetesGuardTests
 	[InlineData("""{"kind":"ConfigMap","data":{"hostPath":"/x","privileged":"true"}}""")]
 	[InlineData("""{"kind":"Secret","stringData":{"secretName":"x"}}""")]
 	[InlineData("""{"kind":"Ingress","spec":{"tls":[{"secretName":"cert"}]}}""")]
-	[InlineData("""{"kind":"Pod","spec":{"hostNetwork":false,"containers":[{"name":"a","securityContext":{"privileged":false,"capabilities":{"drop":["ALL"]}}}]}}""")]
+	[InlineData("""{"kind":"Pod","spec":{"automountServiceAccountToken":false,"hostNetwork":false,"containers":[{"name":"a","securityContext":{"privileged":false,"capabilities":{"drop":["ALL"]}}}]}}""")]
 	public void Guard_TextOfTheAuthorAndHarmlessSettings_Pass(string json) =>
-		KubernetesGuard.Workload(FakeCluster.Allowing(), JsonNode.Parse(json)!.AsObject());
+		KubernetesGuard.Workload(FakeCluster.Allowing(), JsonNode.Parse(json)!.AsObject(), "apps", complete: true);
 
 	[Fact]
 	public void Guard_TheOptions_CanAllowBoth()
@@ -141,8 +141,9 @@ public sealed class KubernetesGuardTests
 		KubernetesStepOptions options = FakeCluster.Allowing();
 		options.AllowPrivilegedPods = true;
 		options.AllowSecretReferences = true;
+		options.AllowedServiceAccounts.Add("apps/default");
 
-		KubernetesGuard.Workload(options, JsonNode.Parse("""{"kind":"Pod","spec":{"hostNetwork":true,"volumes":[{"secret":{"secretName":"s"}}]}}""")!.AsObject());
+		KubernetesGuard.Workload(options, JsonNode.Parse("""{"kind":"Pod","spec":{"hostNetwork":true,"volumes":[{"secret":{"secretName":"s"}}]}}""")!.AsObject(), "apps", complete: true);
 	}
 
 	// A file mode with a leading zero is octal, an alias bomb and a merge key are refused

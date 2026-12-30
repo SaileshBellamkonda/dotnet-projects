@@ -116,6 +116,11 @@ internal sealed partial class KubernetesCluster : IDisposable
 			// Its message can quote the server
 			throw new StepFailureException($"The cluster of the connection '{_connection.Name}' could not be reached.", (FailureDetails?)null);
 		}
+		catch (Exception exception) when (exception is not (OperationCanceledException or StepFailureException or ConnectionException))
+		{
+			// An exec plugin or a token refresh, whose words can hold what they read
+			throw new StepFailureException($"The credential of the connection '{_connection.Name}' could not be used or renewed.", (FailureDetails?)null);
+		}
 	}
 
 	/// <summary>Replaces the secrets of the connection, among them what was read out of the kubeconfig.</summary>

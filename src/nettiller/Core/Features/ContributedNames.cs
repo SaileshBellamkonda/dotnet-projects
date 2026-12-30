@@ -77,6 +77,7 @@ public static class ContributedNames
 		"JiraServiceDesk",
 		"PowerShell",
 		"Terraform",
+		"Kubernetes",
 	];
 
 	private static readonly FrozenSet<string> _reserved = _reservedWords.ToFrozenSet(StringComparer.OrdinalIgnoreCase);

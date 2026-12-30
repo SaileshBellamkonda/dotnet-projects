@@ -41,7 +41,7 @@ internal sealed partial class KubernetesSteps
 		}
 
 		KubernetesTarget target = KubernetesGuard.Target(options, "batch/v1", "Job", request.Namespace);
-		KubernetesGuard.Workload(options, job);
+		KubernetesGuard.Workload(options, job, request.Namespace, complete: false);
 
 		_ = metadata.Remove("name");
 		_ = metadata.Remove("generateName");
@@ -69,7 +69,7 @@ internal sealed partial class KubernetesSteps
 			.ConfigureAwait(false);
 		if (status != HttpStatusCode.Conflict)
 		{
-			KubernetesGuard.Workload(options, cluster.Object(STEP, status, body));
+			KubernetesGuard.Workload(options, cluster.Object(STEP, status, body), request.Namespace, complete: true);
 			(status, body) = await cluster.SendAsync(HttpMethod.Post, path + query, job, contentType: null, cancellationToken).ConfigureAwait(false);
 		}
 
@@ -111,12 +111,23 @@ internal sealed partial class KubernetesSteps
 		string pod = request.Name;
 		if (request.Kind == "Job")
 		{
+			// The label of a job can be given to any pod, so the job says which pods are its own
+			(HttpStatusCode read, string job) = await cluster.SendAsync(
+				HttpMethod.Get, $"apis/batch/v1/namespaces/{target.Namespace}/jobs/{Uri.EscapeDataString(request.Name)}", body: null, contentType: null,
+				cancellationToken).ConfigureAwait(false);
+			if (read == HttpStatusCode.NotFound || Text(cluster.Object(STEP, read, job)["metadata"]?["uid"]) is not { Length: > 0 } uid)
+			{
+				return new KubernetesLogsResultV1();
+			}
+
 			(HttpStatusCode found, string list) = await cluster.SendAsync(
 				HttpMethod.Get, pods + "?labelSelector=" + Uri.EscapeDataString("job-name=" + request.Name), body: null, contentType: null, cancellationToken)
 				.ConfigureAwait(false);
 
 			// A job that was tried again has several pods; the last one tells how it ended
 			string? last = (cluster.Object(STEP, found, list)["items"] as JsonArray)?.OfType<JsonObject>()
+				.Where(entry => (entry["metadata"]?["ownerReferences"] as JsonArray)?.OfType<JsonObject>()
+					.Any(owner => Text(owner["uid"]) == uid && owner["controller"]?.GetValueKind() == JsonValueKind.True) == true)
 				.OrderBy(static entry => Text(entry["metadata"]?["creationTimestamp"]), StringComparer.Ordinal)
 				.Select(static entry => Text(entry["metadata"]?["name"]))
 				.LastOrDefault();
