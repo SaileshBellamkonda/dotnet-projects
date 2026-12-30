@@ -17,8 +17,9 @@
 > [GitHub and GitLab steps](collaboration-source-control.md),
 > [Azure DevOps steps](collaboration-azure-devops.md),
 > [Jira steps](collaboration-jira.md),
-> [REST connectors defined as data](rest-connectors.md) and
-> [Kubernetes steps](kubernetes.md).
+> [REST connectors defined as data](rest-connectors.md),
+> [Kubernetes steps](kubernetes.md) and
+> [Ansible steps](ansible.md).
 
 ## Table of Contents
 1. [The plug-in pattern](#1-the-plug-in-pattern)

@@ -253,6 +253,7 @@ public sealed partial class ContributedNamesTests
 	[InlineData("Kubernetes")]
 	[InlineData("Ldap")]
 	[InlineData("Entra")]
+	[InlineData("Ansible")]
 	[InlineData("JIRASERVICEDESK")]
 	public void Validate_WithAReservedPack_FindsTheReservedProblemOnly(string pack)
 	{

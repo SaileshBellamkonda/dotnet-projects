@@ -34,6 +34,7 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | [Workflow Azure DevOps steps](guide/workflow/collaboration-azure-devops.md) | Sign-in, limits, the steps, what Azure DevOps does with their text |
 | [Workflow Jira steps](guide/workflow/collaboration-jira.md) | Issues and service desk requests, sign-in, who sees a comment |
 | [Workflow Kubernetes steps](guide/workflow/kubernetes.md) | The allow lists, what stays refused, applying manifests, jobs and rollouts |
+| [Workflow Ansible steps](guide/workflow/ansible.md) | Launch controller or AWX templates within limits, wait for their jobs, read their output |
 | [Workflow PowerShell step](guide/workflow/powershell.md) | Run configured scripts on the worker, over SSH or WinRM, and what that does not protect against |
 | [Workflow Terraform steps](guide/workflow/terraform.md) | Plan, approve and apply exactly that plan with Terraform or OpenTofu, and read the outputs |
 | [Workflow directory steps](guide/workflow/directory.md) | Manage users and group membership in LDAP, Active Directory and Entra ID within allowed trees, domains and groups |

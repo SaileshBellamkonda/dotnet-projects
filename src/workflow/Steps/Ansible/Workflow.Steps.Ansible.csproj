@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		Nothing injects these references by project name, so this project opts in explicitly for
+		the IOptions/IOptionsMonitor binding the worker-builder extensions use.
+	-->
+	<PropertyGroup>
+		<Description>Launches Ansible automation controller and AWX templates from workflows and waits for their jobs, within the templates, variables and limits that the host allows.</Description>
+		<UseOptions>true</UseOptions>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Connections\Abstractions\Connections.Abstractions.csproj" />
+		<!-- Checks the workflow code at build time. Private, so the package gains no dependency. -->
+		<ProjectReference Include="..\..\Analyzers\Workflow.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Ansible.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Workflow.Steps.Ansible" />
+	</ItemGroup>
+</Project>

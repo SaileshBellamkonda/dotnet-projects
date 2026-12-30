@@ -64,5 +64,7 @@
   href: collaboration-jira.md
 - name: Kubernetes steps
   href: kubernetes.md
+- name: Ansible steps
+  href: ansible.md
 - name: Store and observability
   href: store-and-observability.md
