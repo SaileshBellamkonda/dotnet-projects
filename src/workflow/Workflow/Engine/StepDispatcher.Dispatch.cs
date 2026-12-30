@@ -220,6 +220,8 @@ public sealed partial class StepDispatcher
 			Instance = workItem.Message.Instance,
 			StepName = scheduled.Name,
 			StepVersion = scheduled.Version,
+			DeliveryCount = workItem.DequeueCount,
+			MaxDeliveryAttempts = MaxDeliveryAttempts,
 			CancellationToken = combined?.Token ?? cancellationToken,
 			PayloadSerializer = PayloadSerializer,
 		};

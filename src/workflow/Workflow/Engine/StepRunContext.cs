@@ -26,6 +26,16 @@ public sealed class StepRunContext
 	/// <remarks>Not required: it is <see langword="null"/> for a step run directly, as in a unit test.</remarks>
 	public string? StepVersion { get; init; }
 
+	/// <summary>Gets how often the work item of this step has been claimed, this claim included.</summary>
+	/// <value>1 on the first delivery, or 0 for a step run directly, as in a unit test.</value>
+	/// <remarks>Above 1, an earlier claim may have run the step in part, for example on a worker that stopped before it recorded the result.</remarks>
+	public int DeliveryCount { get; init; }
+
+	/// <summary>Gets the delivery limit of the worker that runs the step.</summary>
+	/// <value>The limit, or 0 when there is none or the step is run directly.</value>
+	/// <remarks>A published step (see <see cref="WorkflowPublishedSteps"/>) can run with a <see cref="DeliveryCount"/> above it.</remarks>
+	public int MaxDeliveryAttempts { get; init; }
+
 	/// <summary>Gets the token a step's own work should observe, cancelled on a lost lease or a worker shutdown. Defaults to <see cref="CancellationToken.None"/>.</summary>
 	/// <remarks>
 	/// Not required: a step run directly (e.g. in a unit test) rather than through <see cref="StepDispatcher"/>

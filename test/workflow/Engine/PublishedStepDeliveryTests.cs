@@ -139,6 +139,26 @@ public sealed class PublishedStepDeliveryTests
 			Assert.IsType<StepFailedRecord>(response).Reason);
 	}
 
+	// A rolling upgrade: the worker that can run the step gets it after others abandoned it past its own limit. The step
+	// runs, and is told the count so that it can refuse what must not be sent twice.
+	[Fact]
+	public async Task AResolvedPublishedStepPastTheWorkersLimit_RunsAndIsToldTheDeliveryCount()
+	{
+		CancellationToken ct = TestContext.Current.CancellationToken;
+		RegisteredInstanceCatalog<StepDefinition> catalog = new();
+		catalog.AddPrefix(new InstanceFactory<StepDefinition>(WorkflowPublishedSteps.PREFIX, null, _ => new ScriptedStep(
+			(context, _) => Task.FromResult<string?>($"{context.DeliveryCount}/{context.MaxDeliveryAttempts}"))));
+		Deliveries deliveries = new();
+		using StepDispatcher dispatcher = Dispatcher(catalog, deliveries, abandonedTo: deliveries);
+		await dispatcher.StartAsync(ct).ConfigureAwait(true);
+
+		deliveries.Deliver(STEP, dequeueCount: 50);
+		(_, WorkflowEvent response) = await deliveries.NextResponseAsync().ConfigureAwait(true);
+		await dispatcher.StopAsync(forced: true, ct).ConfigureAwait(true);
+
+		Assert.Equal("50/10", Assert.IsType<StepCompletedRecord>(response).Result);
+	}
+
 	[Fact]
 	public async Task AnyOtherName_KeepsTheWorkersOwnLimit()
 	{
