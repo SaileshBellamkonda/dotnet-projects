@@ -52,7 +52,7 @@
   href: collaboration-azure-devops.md
 - name: Jira steps
   href: collaboration-jira.md
-- name: Messaging with RabbitMQ and Azure Service Bus
+- name: Messaging with RabbitMQ, Azure Service Bus and Kafka
   href: messaging.md
 - name: Object storage with S3 and Azure Blob
   href: object-storage.md

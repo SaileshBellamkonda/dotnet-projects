@@ -1,11 +1,12 @@
-# Messaging with RabbitMQ and Azure Service Bus
+# Messaging with RabbitMQ, Azure Service Bus and Kafka
 
-A workflow publishes to RabbitMQ or sends to Azure Service Bus with a step, and a consumer turns the messages of a queue
-or subscription into workflow starts or into events for running workflows. Both use a [connection](connections.md), so a
-workflow names the broker and never holds a password.
+A workflow publishes to RabbitMQ, sends to Azure Service Bus or produces to Apache Kafka with a step, and a consumer
+turns the messages of a queue, subscription or topic into workflow starts or into events for running workflows. All use a
+[connection](connections.md), so a workflow names the broker and never holds a password.
 
-Sections 2 to 6 describe RabbitMQ and [section 7](#7-azure-service-bus) describes Service Bus. What
-[a message does](#4-what-a-message-does) is the same for both, apart from the differences section 7 lists.
+Sections 2 to 6 describe RabbitMQ, [section 7](#7-azure-service-bus) Service Bus and [section 8](#8-apache-kafka)
+Kafka. What [a message does](#4-what-a-message-does) is the same for all three, apart from the differences sections 7
+and 8 list.
 
 > [!WARNING]
 > Delivery is at least once in both directions. Make whatever reads a published message able to take it twice, and read
@@ -17,7 +18,8 @@ Sections 2 to 6 describe RabbitMQ and [section 7](#7-azure-service-bus) describe
 |---|---|---|
 | `GoldBull.Workflow.Steps.RabbitMq` | the `RabbitMq/Publish` step, the consumer | `AddRabbitMqSteps`, `AddRabbitMqWorkflowConsumer` |
 | `GoldBull.Workflow.Steps.ServiceBus` | the `ServiceBus/Send` step, the consumer | `AddServiceBusSteps`, `AddServiceBusWorkflowConsumer` |
-| `GoldBull.Workflow.Triggers` | the rules from a message to a workflow, installed with either package above | nothing to call |
+| `GoldBull.Workflow.Steps.Kafka` | the `Kafka/Produce` step, the consumer | `AddKafkaSteps`, `AddKafkaWorkflowConsumer` |
+| `GoldBull.Workflow.Triggers` | the rules from a message to a workflow, installed with any package above | nothing to call |
 | `GoldBull.Connections` | [connections](connections.md), which steps and consumers need | `AddConnections` |
 
 A host without `AddConnections` fails at start.
@@ -410,3 +412,165 @@ settings again. The host keeps running, so watch the log.
 
 The counters `step.servicebus.runs` and `step.servicebus.failures` carry `step.name`; the trigger counters of
 [Logs and metrics](#logs-and-metrics) cover this consumer too.
+
+## 8. Apache Kafka
+
+`GoldBull.Workflow.Steps.Kafka` uses the Confluent client, which runs the native library librdkafka. The NuGet package
+`librdkafka.redist` brings that library for Windows, Linux and macOS, so an application that uses the steps ships native
+files with it.
+
+On Linux x64 the client first tries a build that needs `libsasl2.so.3` (Cyrus SASL). Where that file is missing it loads
+a build without it. The connection types here sign in with `PLAIN` and `SCRAM` only, which need no Cyrus SASL, so there
+is nothing to install. The tests of the package ran on a system without `libsasl2.so.3`.
+
+### Connect to the cluster
+
+```json
+{
+  "Connections": {
+    "events": {
+      "Type": "kafka",
+      "BootstrapServers": "broker1.example.com:9093,broker2.example.com:9093",
+      "SecurityProtocol": "SaslSsl",
+      "SaslMechanism": "SCRAM-SHA-512",
+      "User": "workflow",
+      "Password": "secret:env:KAFKA_PASSWORD"
+    }
+  }
+}
+```
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `BootstrapServers` | required | The brokers to reach first, as `host:port` separated by commas |
+| `SecurityProtocol` | `Ssl` | `Ssl`, `SaslSsl`, `Plaintext` or `SaslPlaintext` |
+| `SaslMechanism` | required for SASL | `PLAIN`, `SCRAM-SHA-256` or `SCRAM-SHA-512` |
+| `User`, `Password` | required for SASL | The sign-in |
+
+With TLS the client checks the certificate of the broker against the trust store of the system and the host name. There is
+no setting for a client certificate or a certificate authority of your own.
+
+> [!IMPORTANT]
+> TLS and SASL were not tested against a broker. The tests of the package run against a broker without either. Try your
+> connection before you depend on it.
+
+`Plaintext` and `SaslPlaintext` use no TLS, so they need `AllowPlaintext` on the options of the host. The password and
+every record then cross the network as they are.
+
+```csharp
+builder.Services.Configure<KafkaStepOptions>(options => options.AllowPlaintext = true);
+```
+
+The consumer and the connection test read `AllowPlaintext` from these unkeyed options, also when the steps are
+registered under a service key.
+
+The type `kafka` is guarded: without `AllowedSteps`, only the step and the consumer of this library get the connection. A
+connection that does list `AllowedSteps` has to admit `Kafka/Produce` for the step and `Kafka/Consume` for the consumer,
+or `Kafka/*` for both.
+
+The permissions of the cluster are the access control. The address guard of connections does not cover the Kafka client,
+and the client also connects to the addresses the brokers advertise.
+
+[Test a connection](connections.md#3-test-a-connection) asks the cluster for its metadata and produces nothing. It does
+not check that the account may produce to or read a topic.
+
+### Produce from a workflow
+
+Register the step on the worker and list the topics it may produce to:
+
+```csharp
+builder.Services.AddConnections(builder.Configuration);
+builder.Services.AddWorkflowWorker(worker => worker.AddKafkaSteps());
+builder.Services.Configure<KafkaStepOptions>(options => options.AllowedDestinations.Add("orders.*"));
+```
+
+An entry that ends in `*` matches by prefix. The list is empty by default, which refuses every topic.
+
+```csharp
+IKafkaSteps kafka = context.CreateRetryableClient<IKafkaSteps>(
+    new StepRetryPolicy(TimeSpan.FromSeconds(5), maxAttempts: 5));
+
+await kafka.ProduceV1Async(new KafkaProduceRequestV1(
+    "events",
+    Topic: "orders.shipped",
+    Value: body,
+    MessageId: context.NewGuid().ToString(),
+    Key: orderId)).ConfigureAwait(true);
+```
+
+The request also takes `Headers`. The message id is sent in the header `goldbull-message-id`. The step returns the
+partition and offset once every in-sync replica has the record. It fails when the cluster refuses the record, or does not
+persist it within 30 seconds; this limit cannot be changed. The library creates no topic.
+
+The producer is idempotent, so its own retries write a record once. A repeated step writes it again: take the message id
+from `context.NewGuid()`, so every attempt carries the same one and the reader can drop the second copy.
+
+### Consume a topic
+
+```csharp
+builder.Services.AddConnections(builder.Configuration);
+builder.Services.AddWorkflowClient();
+builder.Services.AddKafkaWorkflowConsumer("orders", options =>
+{
+    options.Connection = "events";
+    options.Topic = "orders";
+    options.GroupId = "order-workflows";
+    options.DeadLetterTopic = "orders.dead";
+    options.Trigger.WorkflowName = "Orders/Process";
+    options.Trigger.MessageKeyExpression = "body.orderId";
+});
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `Topic` | required | The topic to read |
+| `GroupId` | required | The consumer group, which holds the committed offsets |
+| `DeadLetterTopic` | none | Where a rejected record is written; not the consumed topic |
+| `AutoOffsetReset` | `Earliest` | Where a group without a committed offset starts |
+| `Trigger` | | The options of [section 4](#options) |
+
+Expressions see the key of the record as `subject`, the header `content-type` as `contentType`, the allowed headers as
+`headers` and the time of the record as `sentAt`.
+
+The message id is the header `goldbull-message-id`. A record without it gets the id of the topic with its partition and
+offset, so a redelivery is recognised, but a producer that writes the same order twice starts two workflows. Choose
+`MessageKeyExpression` on a business key. A broker without topic ids is named by its cluster id instead, so a topic that is
+deleted and created again there repeats ids.
+
+`MaxConcurrency` is the number of records handled at once. Records of one partition can be handled out of order. Several
+processes with the same `GroupId` share the partitions of the topic.
+
+### Offsets, outages and dead letters
+
+The consumer commits the offset of a partition only up to the first record that is not finished. A consumer that stops, or
+loses a partition in a rebalance, therefore leaves unfinished records to be read again, and can read a finished one again
+that came after them. A record that is accepted, was handled before or is dropped by `Filter` is finished.
+
+While the store is away, the consumer pauses its partitions and keeps polling, so the group does not count it as gone.
+Polling goes on also while a record takes long to handle. That this holds beyond `max.poll.interval.ms`, five minutes by
+default, was not proven against a real broker.
+
+A rejected record is written to `DeadLetterTopic` with its key, value and headers, plus the reason in the header
+`goldbull-dead-letter-reason`, over the connection of the consumer. It counts as finished once the cluster has persisted
+the copy, so a stop in between can give two copies. The reasons are those of [section 4](#outcomes-and-dead-letters).
+Create the topic first, and give it room for the reason header: a record at the size limit of the consumed topic does not
+fit otherwise.
+
+A write that fails is tried again, except when the cluster refuses the record for good: it is too large
+(`MsgSizeTooLarge`, `RecordListTooLarge`), invalid for the topic (`InvalidRecord`, `PolicyViolation`), the topic name is
+invalid (`TopicException`) or the account may not write to it (`TopicAuthorizationFailed`).
+
+> [!CAUTION]
+> Without a `DeadLetterTopic`, or when it refuses a record for good, the partition of a rejected record stops. Nothing more
+> of it is handled until the consumer is restarted.
+
+A stopped partition is logged, with the reason and no part of the record, and counted in `step.kafka.stopped_partitions`
+with the tag `subscription`. Watch that counter. The other partitions go on. A rebalance that gives the partition out
+again reads the record again as well.
+
+After a restart the consumer meets the same record. Set or fix the dead letter topic first, or stop the consumers of the
+group and move its offset past the record.
+
+A consumer that cannot reach the cluster or is refused logs it and keeps trying. The counters `step.kafka.runs` and
+`step.kafka.failures` carry `step.name`; the trigger counters of [Logs and metrics](#logs-and-metrics) cover this
+consumer too.
