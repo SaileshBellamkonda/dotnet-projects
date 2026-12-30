@@ -79,6 +79,7 @@ $imageSources = [ordered]@{
 	AlpineLatest    = @{ Repository = 'alpine'; Files = @('test/foundation/ContainerLab/Fixtures/ContainerLabFixture.cs') }
 	Azurite         = @{ Repository = 'mcr.microsoft.com/azure-storage/azurite'; Files = @('test/workflow/Steps/Emulators/AzuriteEmulator.cs') }
 	ClabHelper      = @{ Repository = 'ghcr.io/srl-labs/clab'; Files = @('src/foundation/ContainerLab/Runner/ContainerLabHostOptions.cs') }
+	ElasticMq       = @{ Repository = 'softwaremill/elasticmq-native'; Files = @('test/workflow/Steps/Sqs/ElasticMqFixture.cs') }
 	Frr             = @{ Repository = 'quay.io/frrouting/frr'; Files = $vendorLabs }
 	Kafka           = @{ Repository = 'apache/kafka'; Files = @('test/workflow/Steps/Kafka/KafkaBrokerFixture.cs') }
 	LdapServer      = @{ Repository = 'mcr.microsoft.com/dotnet/sdk'; Files = @('test/workflow/Steps/Ldap/Dockerfile') }
