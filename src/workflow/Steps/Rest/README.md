@@ -118,3 +118,6 @@ Each operation is the step `RestPublished/{connector}/{operation}`, and `{key}/R
 which passes its key to `AddRestPublishedConnectors`. The store of the worker has to read connectors. A published step
 uses a connection only when its `AllowedSteps` names the step and it sets both `Limits:AllowedMethods` and
 `Limits:AllowedPathPrefixes`. A retired version still runs, a blocked one does not.
+
+The guide is at
+[REST connectors defined as data](https://saileshbellamkonda.github.io/dotnet-projects/workflow/rest-connectors.html).

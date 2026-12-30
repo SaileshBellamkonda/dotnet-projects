@@ -180,6 +180,10 @@ custom host links to it.
 | `<base>/hubs/{hub}/entities/cleanup` | `EntityCleanupPage` | Scan, then apply: reports entities holding a lock and empty idle entities; a confirmed apply deletes the empty ones left ticked, and only those. |
 | `<base>/hubs/{hub}/schedules` | `ScheduleListPage` | The [schedules](../workflow/schedules.md) of the hub, 50 at a time, with workflow, timing, state, next run and last error; **New schedule** opens the form. |
 | `<base>/hubs/{hub}/schedules/{*ScheduleId}` | `ScheduleDetailPage` | One schedule: its fields, last error, the next and recent runs and the input; pause or resume, edit, trigger now, backfill, and delete after a confirmation. |
+| `<base>/hubs/{hub}/connectors` | `ConnectorListPage` | The [connector](#connectors) versions published to the hub, by name, newest version first. |
+| `<base>/hubs/{hub}/connectors/publish` | `ConnectorPublishPage` | Checks and publishes a connector document. |
+| `<base>/hubs/{hub}/connectors/import` | `ConnectorImportPage` | Drafts a connector document from an OpenAPI file. |
+| `<base>/hubs/{hub}/connectors/{Name}/versions/{Version}` | `ConnectorVersionPage` | One version: its steps and document; retire, block and test. |
 | `<base>/hubs/{hub}/workers` | `WorkerListPage` | The workers of the hub, each healthy or stale, with its heartbeat and definitions. |
 | `<base>/admin/hubs` | `AdminHubsPage` | Initializes and deletes the task hubs the API serves. |
 | `<base>/admin/keys` | `AdminKeysPage` | Creates, lists and revokes the hub's API keys. |
@@ -260,6 +264,9 @@ grant. A control is hidden, not disabled. This hides markup only: the API checks
 | Workers page and dashboard tiles | `worker.list` | `workers.read` |
 | Schedules entry and pages | `workflow.schedules` | `schedules.read` |
 | Create, edit, pause, resume, trigger, backfill and delete a schedule | `workflow.schedules` | `schedules.manage` |
+| Connectors entry and pages | `connectors` | `connectors.read` |
+| Publish and import a connector, retire and block a version | `connectors` | `connectors.publish` |
+| Test a connector operation | `connectors` | `connectors.publish` and `workflows.create` |
 | Administration | `admin`; keys `admin.apiKeys`, maintenance `admin.maintenance` | `admin` |
 
 - Bulk actions leave out the instances they do not apply to, take at most 100 per request and report what the API did
@@ -288,6 +295,29 @@ grant. A control is hidden, not disabled. This hides markup only: the API checks
   the `workflow.store` or `workflow.admin` scope: the API answers `400` with the reason, which the page shows. When the
   API answers a limited request with a key that has no limit (an API that predates the field ignores it), the page does
   not report success: it warns that the key was created without the limit and asks you to revoke it from the list.
+
+### Connectors
+
+The screens of the [connectors published to a task hub](../workflow/rest-connectors.md#7-publish-connectors) show for a
+hub whose API serves the connector routes and whose store keeps connectors. While the API has publishing off, no user
+holds `connectors.publish`, so only the list and the version page remain. The publish and import pages check the feature
+only: a user who opens their address without the permission gets the form, and the API refuses the call.
+
+- **The list** shows connector, version, status, who published it and when. **Import from OpenAPI** and **Publish a
+  document** show to a user who may publish.
+- **The version page** shows the status, the SHA-256, who published and last changed it, the operations, the step names a
+  connection has to hold in `AllowedSteps`, and the document. Everything read from the document is shown as text.
+  **Retire** shows for an active version and asks for confirmation. **Block** shows until the version is blocked and
+  asks you to type the connector name.
+- **Test an operation**, on the version page of a version that is not blocked: pick the operation, name a connection and
+  fill the arguments in a form made from the input schema. **It sends a real request.** The page then opens the instance
+  that runs the test.
+- **Publish a connector** takes a JSON file of at most 1 MiB, or text that you paste or edit. A document over 16 KiB is
+  shown read-only with **Download**, except under the WebAssembly render mode. **Check** lists the problems, or the
+  version and the step names, and stores nothing. **Publish** opens the new version.
+- **Import from OpenAPI** takes a name, a version, optional operation patterns and a JSON or YAML file of at most 10 MiB,
+  never an address. **Draft connector** shows the errors, the warnings, the authentication the connection needs and the
+  draft. **Continue to publishing** carries the draft to the publish page, and **Download draft** saves it.
 
 ### Saved filters
 

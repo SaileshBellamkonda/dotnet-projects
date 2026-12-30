@@ -13,8 +13,9 @@
 > [Slack messages and approval cards](collaboration-slack.md),
 > [Teams messages and approval cards](collaboration-teams.md),
 > [GitHub and GitLab steps](collaboration-source-control.md),
-> [Azure DevOps steps](collaboration-azure-devops.md) and
-> [Jira steps](collaboration-jira.md).
+> [Azure DevOps steps](collaboration-azure-devops.md),
+> [Jira steps](collaboration-jira.md) and
+> [REST connectors defined as data](rest-connectors.md).
 
 ## Table of Contents
 1. [The plug-in pattern](#1-the-plug-in-pattern)
@@ -501,6 +502,9 @@ and the [mailbox steps](mail.md#7-work-on-a-mailbox). So do the [Slack steps](co
 [Teams steps](collaboration-teams.md), the [GitHub and GitLab steps](collaboration-source-control.md), the
 [Azure DevOps steps](collaboration-azure-devops.md) and the [Jira steps](collaboration-jira.md).
 [Workflow connections](connections.md) says how to declare, test and use one.
+
+`Workflow.Steps.Rest` (`GoldBull.Workflow.Steps.Rest`) turns a JSON document into one step per operation of a REST
+service, each through a connection. See [REST connectors defined as data](rest-connectors.md).
 
 ## 11. The step catalogue
 

@@ -147,6 +147,9 @@ registers the library, so give a guarded connection to those workers only, or li
 the OpsRotaPlus steps guard the type `opsrotaplus-webhook`, and the collaboration step libraries guard their own types:
 `slack`, `teamsbot`, `teamswebhook`, `github`, `gitlab`, `azuredevops` and `jira`.
 
+A step of a [published REST connector](rest-connectors.md#grant-a-connection) needs more: a connection that names it in
+`AllowedSteps` and states both `Limits:AllowedMethods` and `Limits:AllowedPathPrefixes`.
+
 - **The restriction is per step, not per workflow.** A workflow that takes the connection name from its input lets
   whoever starts it pick any connection that admits the step.
 - **It is not a boundary against step code.** A step runs in the worker process and can build a definition or read the

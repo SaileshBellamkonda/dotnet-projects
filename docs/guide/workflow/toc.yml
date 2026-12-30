@@ -24,6 +24,8 @@
   href: step-libraries.md
 - name: Connections
   href: connections.md
+- name: REST connectors defined as data
+  href: rest-connectors.md
 - name: Database steps
   href: database.md
 - name: HTTP requests
