@@ -1615,7 +1615,8 @@
       "id": "nettiller-workflow",
       "archive": "nettiller-workflow",
       "os": [
-        "linux"
+        "linux",
+        "windows"
       ],
       "timeout": 30,
       "docker": true,

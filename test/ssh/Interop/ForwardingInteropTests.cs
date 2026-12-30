@@ -235,21 +235,19 @@ public sealed class ForwardingInteropTests : IDisposable
 	[InlineData("ecdsa -b 256")]
 	[InlineData("ed25519")]
 	[InlineData("rsa -b 3072")]
-	[SupportedOSPlatform("linux")]
 	public async Task OurClient_AgentForwarding(string keyType)
 	{
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "The library listens for an agent on a Unix socket only.");
 		await using ServiceProvider registry = InteropAlgorithms.BuildRegistry();
 		RecordingLogger log = new();
 		await using SshAgent agent = new(registry.GetRequiredService<ISshRegistry>(), new SshAgentOptions { Logger = log });
-		await using SshUnixAgentListener listener = new();
+		await using ISshAgentListener listener = ListenForAgent();
 		using CancellationTokenSource serving = CancellationTokenSource.CreateLinkedTokenSource(Token);
 		Task served = agent.ServeAsync(listener, serving.Token);
 		await using OurClient client = new(_server, static builder => builder.ConfigureForwarding(static forwarding =>
 			forwarding.AddAgentForwarding(InteropAlgorithms.OWNER, static options => options.PassAllRequests = true)));
 		await using ISshConnection connection = await client.ConnectAsync(OpenSshServerFixture.SERVER_PORT, Token);
 		ISshChannel channel = await connection.OpenChannelAsync(SshChannelTypes.SESSION, options: null, Token);
-		Assert.True(await channel.RequestAgentForwardingAsync(new SshUnixAgentConnector(listener.Address), Token));
+		Assert.True(await channel.RequestAgentForwardingAsync(ConnectToAgent(listener.Address), Token));
 
 		(byte[] output, string error, SshSessionExit exit) = await OurClient.RunOnAsync(
 			channel,
@@ -268,20 +266,18 @@ public sealed class ForwardingInteropTests : IDisposable
 
 	// Without that setting their ssh-add lists the keys of our agent and cannot add one to it.
 	[Fact]
-	[SupportedOSPlatform("linux")]
 	public async Task OurClient_AgentForwardingRefusesANewKey()
 	{
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "The library listens for an agent on a Unix socket only.");
 		await using ServiceProvider registry = InteropAlgorithms.BuildRegistry();
 		await using SshAgent agent = new(registry.GetRequiredService<ISshRegistry>(), new SshAgentOptions());
-		await using SshUnixAgentListener listener = new();
+		await using ISshAgentListener listener = ListenForAgent();
 		using CancellationTokenSource serving = CancellationTokenSource.CreateLinkedTokenSource(Token);
 		Task served = agent.ServeAsync(listener, serving.Token);
 		await using OurClient client = new(_server, static builder => builder.ConfigureForwarding(static forwarding =>
 			forwarding.AddAgentForwarding(InteropAlgorithms.OWNER)));
 		await using ISshConnection connection = await client.ConnectAsync(OpenSshServerFixture.SERVER_PORT, Token);
 		ISshChannel channel = await connection.OpenChannelAsync(SshChannelTypes.SESSION, options: null, Token);
-		Assert.True(await channel.RequestAgentForwardingAsync(new SshUnixAgentConnector(listener.Address), Token));
+		Assert.True(await channel.RequestAgentForwardingAsync(ConnectToAgent(listener.Address), Token));
 
 		// ssh-add -l ends with 1 for an agent that answers and holds nothing.
 		(byte[] output, string error, SshSessionExit exit) = await OurClient.RunOnAsync(
@@ -300,7 +296,6 @@ public sealed class ForwardingInteropTests : IDisposable
 	[Fact]
 	public async Task TheirClient_AgentForwarding()
 	{
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "The library listens for an agent on a Unix socket only.");
 		await using OurServer server = await StartOurServerAsync();
 		OpenSshClient client = await OpenSshClient.CreateAsync(_server, server, Token);
 		(_, long made, string why) = await client.RunAsync("ssh-keygen -q -t ecdsa -N '' -C agent-key -f agent_key && cat agent_key.pub >> /config/.ssh/authorized_keys", Token);
@@ -312,7 +307,7 @@ public sealed class ForwardingInteropTests : IDisposable
 		string? address = await server.AgentAddress.Task.WaitAsync(Token);
 		Assert.NotNull(address);
 
-		await using (SshAgentClient agent = new(new SshUnixAgentConnector(address)))
+		await using (SshAgentClient agent = new(ConnectToAgent(address)))
 		{
 			IReadOnlyList<SshAgentIdentity> identities = await agent.GetIdentitiesAsync(Token);
 			SshAgentIdentity identity = Assert.Single(identities);
@@ -330,6 +325,12 @@ public sealed class ForwardingInteropTests : IDisposable
 	}
 
 	public void Dispose() => _timeout.Dispose();
+
+	// An agent listens on a Unix socket, or on a named pipe on Windows, where our server forwards to one too.
+	private static ISshAgentListener ListenForAgent() => OperatingSystem.IsWindows() ? new SshNamedPipeAgentListener() : new SshUnixAgentListener();
+
+	private static ISshAgentConnector ConnectToAgent(string address) =>
+		OperatingSystem.IsWindows() ? new SshNamedPipeAgentConnector(address) : new SshUnixAgentConnector(address);
 
 	// Their client runs in the background with its forwards, and ends when told through its control socket (ssh(1), -O).
 	private static string Background(OpenSshClient client, string forwards) =>
