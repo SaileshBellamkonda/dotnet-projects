@@ -17,9 +17,14 @@ internal interface IKafkaSubscription : IDisposable
 	/// <remarks>It has to be called more often than the maximum poll interval, also while no record can be taken.</remarks>
 	KafkaRecord? Consume(TimeSpan timeout);
 
-	/// <summary>Pauses or resumes all partitions that are assigned now.</summary>
-	/// <param name="paused">Whether to stop giving out records.</param>
-	void SetPaused(bool paused);
+	/// <summary>Pauses and resumes the partitions that are assigned now.</summary>
+	/// <param name="all">Whether to pause every one of them.</param>
+	/// <param name="stopped">The partitions that are paused also when the others are not.</param>
+	void SetPaused(bool all, IReadOnlySet<int> stopped);
+
+	/// <summary>Takes the partitions that the group took away from this member, in calls of <see cref="Consume"/>, since the last call.</summary>
+	/// <returns>The partitions.</returns>
+	IReadOnlyCollection<int> TakeRevoked();
 
 	/// <summary>Makes a partition give out a record again, and those after it.</summary>
 	/// <param name="record">The first record to give out again.</param>

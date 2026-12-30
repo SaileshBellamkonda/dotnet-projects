@@ -33,6 +33,20 @@ internal sealed class KafkaOffsets
 		return entry;
 	}
 
+	/// <summary>Says whether an entry is still one of those that a commit waits for.</summary>
+	/// <param name="partition">The partition of the entry.</param>
+	/// <param name="entry">The entry.</param>
+	/// <returns><see langword="false"/> when the partition was forgotten or is read again.</returns>
+	public bool Tracks(int partition, Entry entry) => _partitions.TryGetValue(partition, out Queue<Entry>? read) && read.Contains(entry);
+
+	/// <summary>Forgets a partition that was taken away, so that nothing of it is committed.</summary>
+	/// <param name="partition">The partition.</param>
+	public void Forget(int partition)
+	{
+		_ = _partitions.Remove(partition);
+		_ = _latest.Remove(partition);
+	}
+
 	/// <summary>Takes what can be committed: per partition everything up to the first record that is not settled.</summary>
 	/// <returns>The partitions that moved on, each with the offset of the next record to read.</returns>
 	public IReadOnlyCollection<(int Partition, long Offset)> TakeCommittable()

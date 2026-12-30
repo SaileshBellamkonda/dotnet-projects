@@ -17,6 +17,13 @@ internal interface IKafkaLink : IAsyncDisposable
 	/// <returns>A <see cref="Task{TResult}"/> that returns where the record was written.</returns>
 	Task<KafkaProduceResultV1> ProduceAsync(KafkaProduceRequestV1 request, CancellationToken cancellationToken);
 
+	/// <summary>Writes a record that was read to another topic, as it is, and waits until the cluster has persisted it.</summary>
+	/// <param name="topic">The topic to write to.</param>
+	/// <param name="record">The key, value and headers.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task"/> that completes when the record is persisted.</returns>
+	Task ForwardAsync(string topic, KafkaRecord record, CancellationToken cancellationToken);
+
 	/// <summary>Asks the cluster for its metadata, without producing anything.</summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task"/> that completes when the cluster has answered.</returns>
