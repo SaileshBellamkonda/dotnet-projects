@@ -13,6 +13,7 @@ using GoldBull.Workflow.Steps.Rest;
 
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
 
 namespace GoldBull.Workflow.Api;
@@ -150,6 +151,12 @@ internal sealed class ConnectorTestHost : IDisposable
 			if (registerServices)
 			{
 				services.AddRestConnectorPublishing().AddOpenApiConnectorImport();
+			}
+			else
+			{
+				// The sample host registers both, so a host without them has to take them out.
+				services.RemoveAll<IWorkflowConnectorValidator>();
+				services.RemoveAll<IWorkflowConnectorImporter>();
 			}
 		});
 
