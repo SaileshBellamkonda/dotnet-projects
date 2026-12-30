@@ -1943,6 +1943,25 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.AzureBlob": {
+      "root": "src/workflow/Steps/AzureBlob",
+      "feeds": [
+        "workflow-steps-azureblob-hermetic",
+        "workflow-steps-azureblob-docker"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        },
+        "Internal": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.AzureDevOps": {
       "root": "src/workflow/Steps/AzureDevOps",
       "feeds": [

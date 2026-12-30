@@ -118,7 +118,7 @@ fails when a step sits in another job than its folder's (the Windows steps of `b
 | `test-workflow` | `test/workflow` (the PostgreSQL and in-memory stores and the UI included; the projects of `test-workflow-api`, `test-workflow-brokers` and `test-workflow-storage` excepted), `Apps.Workflow.Server.Tests`, the agent samples (`test/samples/Agents`) and the workflow demo (`test/samples/Web`, hermetic then Docker). Feeds the coverage gate. |
 | `test-workflow-api` | `Workflow.Store.Http.Tests` and `Workflow.Api.Tests`, the two longest suites of the workflow product. Feeds the coverage gate. |
 | `test-workflow-brokers` | `Workflow.Steps.RabbitMq.Tests`, the step libraries of message brokers, whose containers would not fit in the time of `test-workflow`. Feeds the coverage gate. |
-| `test-workflow-storage` | `Workflow.Steps.S3.Tests`, the step libraries of object stores, whose containers would not fit in the time of `test-workflow`. Feeds the coverage gate. |
+| `test-workflow-storage` | `Workflow.Steps.S3.Tests` and `Workflow.Steps.AzureBlob.Tests`, the step libraries of object stores, whose containers would not fit in the time of `test-workflow`. Feeds the coverage gate. |
 | `test-dtfx` | `test/dtfx` and the DTFx agent samples (`test/samples/DTFx`). Feeds the coverage gate. |
 | `test-opsrotaplus` | `test/opsrotaplus` and `Apps.OpsRotaPlus.Server.Tests`. Feeds the coverage gate. |
 | `test-logmgmt` | `test/logmgmt`. Feeds the coverage gate. |
@@ -474,8 +474,9 @@ is mostly tested in its Docker tier and is fed by both of its legs. `GoldBull.Wo
 legs too, since its transaction step is tested against PostgreSQL, and so is `GoldBull.Workflow.Steps.Mail.MailKit`,
 whose mailbox steps are tested against an IMAP server, `GoldBull.Workflow.Steps.Ssh`, whose SFTP file steps are tested
 against an OpenSSH server, `GoldBull.Workflow.Steps.Ftp`, whose steps are tested against two FTP servers,
-`GoldBull.Workflow.Steps.RabbitMq`, whose publish step is tested against a broker, and `GoldBull.Workflow.Steps.S3`,
-whose steps are tested against an S3 compatible server. The
+`GoldBull.Workflow.Steps.RabbitMq`, whose publish step is tested against a broker, `GoldBull.Workflow.Steps.S3`,
+whose steps are tested against an S3 compatible server, and `GoldBull.Workflow.Steps.AzureBlob`, whose steps are tested
+against the Azure Storage emulator. The
 `workflow-api` and `workflow-store-http` legs run their whole project in CI, `Docker` classes included, and so does
 `apps-cli-database`, whose minimums were measured with them and leave a few points of room. The other legs, the
 integration projects and the ContainerLab tiers do not add a Docker-backed figure to the gate.
@@ -544,6 +545,8 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `ui-shell` | `test-foundation` | `Ui.Shell.Tests` | the whole project |
 | `ui-shell-server` | `test-foundation` | `Ui.Shell.Server.Tests` | the whole project |
 | `workflow` | `test-workflow` | `Workflow.Tests` | the whole project |
+| `workflow-steps-azureblob-hermetic` | `test-workflow-storage` | `Workflow.Steps.AzureBlob.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-azureblob-docker` | `test-workflow-storage` | `Workflow.Steps.AzureBlob.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-azuredevops` | `test-workflow` | `Workflow.Steps.AzureDevOps.Tests` | the whole project |
 | `workflow-steps-connections` | `test-workflow` | `Workflow.Steps.Connections.Tests` | the whole project |
 | `workflow-steps-crypto` | `test-workflow` | `Workflow.Steps.Crypto.Tests` | the whole project |
@@ -663,7 +666,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   CI and need a Docker engine for their `Docker` classes; without one, add `--filter-not-trait Category=Docker` to those
   lines (`GoldBull.Apps.Cli.Database` then misses its minimum).
   `postgresql-docker` needs the engine too, and without it `GoldBull.PostgreSQL` misses its minimum.
-  `workflow-steps-data-docker`, `workflow-steps-ftp-docker`, `workflow-steps-mail-mailkit-docker`,
+  `workflow-steps-azureblob-docker`, `workflow-steps-data-docker`, `workflow-steps-ftp-docker`, `workflow-steps-mail-mailkit-docker`,
   `workflow-steps-rabbitmq-docker`, `workflow-steps-s3-docker` and `workflow-steps-ssh-docker` need it as well.
 
   ```bash
@@ -732,6 +735,8 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg ui-shell test/foundation/Ui/Shell/Ui.Shell.Tests.csproj
   leg ui-shell-server test/foundation/Ui/Shell/Server/Ui.Shell.Server.Tests.csproj
   leg workflow test/workflow/Workflow.Tests.csproj
+  leg workflow-steps-azureblob-hermetic test/workflow/Steps/AzureBlob/Workflow.Steps.AzureBlob.Tests.csproj --filter-not-trait Category=Docker
+  leg workflow-steps-azureblob-docker test/workflow/Steps/AzureBlob/Workflow.Steps.AzureBlob.Tests.csproj --filter-trait Category=Docker
   leg workflow-steps-azuredevops test/workflow/Steps/AzureDevOps/Workflow.Steps.AzureDevOps.Tests.csproj
   leg workflow-steps-connections test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj
   leg workflow-steps-crypto test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj

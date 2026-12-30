@@ -684,6 +684,7 @@ jobs:
             test/samples/Web/WorkflowWorker/Web.WorkflowWorker.Tests.csproj
             test/workflow/Analyzers/Workflow.Analyzers.Tests.csproj
             test/workflow/Api/Workflow.Api.Tests.csproj
+            test/workflow/Steps/AzureBlob/Workflow.Steps.AzureBlob.Tests.csproj
             test/workflow/Steps/AzureDevOps/Workflow.Steps.AzureDevOps.Tests.csproj
             test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj
             test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj
@@ -1741,7 +1742,7 @@ jobs:
 
       - name: Pull container images
         shell: pwsh
-        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name SeaweedFs
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name SeaweedFs, Azurite
 
       - name: Fetch build output
         uses: ./.github/actions/fetch-build
@@ -1763,6 +1764,24 @@ jobs:
           project: test/workflow/Steps/S3/Workflow.Steps.S3.Tests.csproj
           filter: --filter-trait Category=Docker
           name: workflow-steps-s3-docker
+          coverage: true
+
+      - name: Workflow.Steps.AzureBlob.Tests (hermetic)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/AzureBlob/Workflow.Steps.AzureBlob.Tests.csproj
+          filter: --filter-not-trait Category=Docker
+          name: workflow-steps-azureblob-hermetic
+          coverage: true
+
+      - name: Workflow.Steps.AzureBlob.Tests (Docker)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/AzureBlob/Workflow.Steps.AzureBlob.Tests.csproj
+          filter: --filter-trait Category=Docker
+          name: workflow-steps-azureblob-docker
           coverage: true
 
       - name: Upload test results

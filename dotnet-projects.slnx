@@ -62,6 +62,7 @@
     <Project Path="src/workflow/Store/InMemory/Workflow.Store.InMemory.csproj" />
   </Folder>
   <Folder Name="/src/workflow/Steps/">
+    <Project Path="src/workflow/Steps/AzureBlob/Workflow.Steps.AzureBlob.csproj" />
     <Project Path="src/workflow/Steps/AzureDevOps/Workflow.Steps.AzureDevOps.csproj" />
     <Project Path="src/workflow/Steps/Connections/Workflow.Steps.Connections.csproj" />
     <Project Path="src/workflow/Steps/Crypto/Workflow.Steps.Crypto.csproj" />
@@ -622,6 +623,7 @@
     <Project Path="test/workflow/Analyzers/Workflow.Analyzers.Tests.csproj" />
   </Folder>
   <Folder Name="/test/workflow/Steps/">
+    <Project Path="test/workflow/Steps/AzureBlob/Workflow.Steps.AzureBlob.Tests.csproj" />
     <Project Path="test/workflow/Steps/AzureDevOps/Workflow.Steps.AzureDevOps.Tests.csproj" />
     <Project Path="test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj" />
     <Project Path="test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj" />
