@@ -24,6 +24,8 @@ public sealed class AzureBlobPutGetConnectionTests : IDisposable
 	[InlineData("ConnectionString", "not a connection string")]
 	// Both ways to reach the account at once.
 	[InlineData("AccountUrl", "https://devaccount.example.test")]
+	// With a host name the client would take the account in the path for the container and write outside what the allow list admits.
+	[InlineData("ConnectionString", "AccountName=devaccount;AccountKey=enE5;BlobEndpoint=https://localhost:1/devaccount;")]
 	public async Task PutV1Async_ConnectionThatCannotBeUsed_MakesNoCall(string setting, string? value)
 	{
 		using ServiceProvider provider = Services(null, (setting, value));

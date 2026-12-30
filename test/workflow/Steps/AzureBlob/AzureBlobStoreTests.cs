@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Net;
+
 namespace GoldBull.Workflow.Steps.AzureBlob;
 
 /// <summary>The steps against Azurite, the Azure Storage emulator.</summary>
@@ -91,6 +93,67 @@ public sealed class AzureBlobStoreTests(AzureBlobStoreFixture store) : IClassFix
 		AzureBlobGetResultV1 got = await provider.GetAsync(new AzureBlobGetRequestV1(AzureBlobStepsHost.NAME, "data", "empty/a")).ConfigureAwait(true);
 
 		Assert.Equal((0L, string.Empty), (got.Size, got.Content));
+	}
+
+	[Fact]
+	public async Task ListV1Async_MoreBlobsThanAsked_GoesOnWithTheToken()
+	{
+		using ServiceProvider provider = Services();
+		foreach (string name in (string[])["a", "b", "c"])
+		{
+			_ = await provider.PutAsync(new AzureBlobPutRequestV1(AzureBlobStepsHost.NAME, "data", $"list/{name}", Text: name, Overwrite: true)).ConfigureAwait(true);
+		}
+
+		AzureBlobListResultV1 first = await provider.ListAsync(new AzureBlobListRequestV1(AzureBlobStepsHost.NAME, "data", "list/", MaxEntries: 2)).ConfigureAwait(true);
+		AzureBlobListResultV1 second = await provider.ListAsync(
+			new AzureBlobListRequestV1(AzureBlobStepsHost.NAME, "data", "list/", MaxEntries: 2, ContinuationToken: first.ContinuationToken)).ConfigureAwait(true);
+
+		Assert.True(first.Truncated);
+		Assert.Equal(["list/a", "list/b"], first.Entries.Select(static entry => entry.Key));
+		Assert.All(first.Entries, static entry => Assert.Equal(1, entry.Size));
+		Assert.Equal((false, null), (second.Truncated, second.ContinuationToken));
+		Assert.Equal("list/c", Assert.Single(second.Entries).Key);
+	}
+
+	[Fact]
+	public async Task DeleteV1Async_Repeated_Succeeds()
+	{
+		using ServiceProvider provider = Services();
+		_ = await provider.PutAsync(new AzureBlobPutRequestV1(AzureBlobStepsHost.NAME, "data", "gone/a", Text: "x", Overwrite: true)).ConfigureAwait(true);
+		AzureBlobDeleteRequestV1 request = new(AzureBlobStepsHost.NAME, "data", "gone/a");
+
+		_ = await provider.DeleteAsync(request).ConfigureAwait(true);
+		_ = await provider.DeleteAsync(request).ConfigureAwait(true);
+
+		_ = await Assert.ThrowsAsync<StepFailureException>(
+			() => provider.GetAsync(new AzureBlobGetRequestV1(AzureBlobStepsHost.NAME, "data", "gone/a"))).ConfigureAwait(true);
+	}
+
+	// A link is used without any key, so the account alone decides whether it holds.
+	[Fact]
+	public async Task SignedLinkV1Async_ReadAndWriteLinks_WorkAndAChangedSignatureDoesNot()
+	{
+		using ServiceProvider provider = AzureBlobStepsHost.Services(store.RequireConnection(), static options =>
+		{
+			options.AllowedDestinations.Add("data/*");
+			options.AllowWriteLinks = true;
+		});
+		using HttpClient client = new();
+
+		AzureBlobSignedLinkResultV1 write = await provider.SignedLinkAsync(new AzureBlobSignedLinkRequestV1(AzureBlobStepsHost.NAME, "data", "link/a", Write: true)).ConfigureAwait(true);
+		using HttpRequestMessage put = new(HttpMethod.Put, write.Url) { Content = new StringContent("written by link") };
+		// Azure asks every upload which kind of blob it makes.
+		put.Headers.Add("x-ms-blob-type", "BlockBlob");
+		using HttpResponseMessage written = await client.SendAsync(put, TestContext.Current.CancellationToken).ConfigureAwait(true);
+		AzureBlobSignedLinkResultV1 read = await provider.SignedLinkAsync(new AzureBlobSignedLinkRequestV1(AzureBlobStepsHost.NAME, "data", "link/a")).ConfigureAwait(true);
+		string got = await client.GetStringAsync(read.Url, TestContext.Current.CancellationToken).ConfigureAwait(true);
+		// The permissions are part of what is signed, so a read link cannot be turned into another.
+		Uri changed = new(read.Url.AbsoluteUri.Replace("sp=r", "sp=rw", StringComparison.Ordinal));
+		using HttpResponseMessage refused = await client.GetAsync(changed, TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+		Assert.Equal(HttpStatusCode.Created, written.StatusCode);
+		Assert.Equal("written by link", got);
+		Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
 	}
 
 	private ServiceProvider Services()
