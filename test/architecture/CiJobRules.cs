@@ -73,6 +73,7 @@ internal static class CiJobRules
 		("test/workflow/Api/", "test-workflow-api"),
 		("test/workflow/Store/Http/", "test-workflow-api"),
 		("test/workflow/Steps/RabbitMq/", "test-workflow-brokers"),
+		("test/workflow/Steps/S3/", "test-workflow-storage"),
 		("test/workflow/", "test-workflow"),
 		("test/samples/Agents/", "test-workflow"),
 		("test/samples/Web/", "test-workflow"),

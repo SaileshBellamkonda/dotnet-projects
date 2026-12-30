@@ -92,7 +92,7 @@ pack ─► publish   (a published release only)
 | `test-clab-dtfx` | The same lab-family matrix for the `ContainerLab/` folder of `NetTiller.Integration.DTFx.Tests`: `Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik` and `other`, one runner per leg. |
 | `test-live` | Matrix over the lab families of the router classes of the live tier of `NetTiller.Integration.Standalone.Tests` (`Category=ContainerLab`), one runner per leg: `Lab=MikroTik` (`mikrotik`, a real RouterOS 7 Cloud Hosted Router) and `other` (every other `Category=ContainerLab` class, a real FRRouting, Nokia SR Linux and VyOS node; it excludes the RouterOS family and the Gated tier by `--filter-not-trait`). Each node is deployed by ContainerLab and driven through the public NetTiller API only. (The Linux sshd class of the tier carries `Category=Docker` alone and runs in `test-nettiller-standalone`.) The `other` leg checks that the VyOS image can be pulled and the `mikrotik` leg that the RouterOS image can, and each says so in the job summary when it cannot, because the class then skips and does not cover its platform. 25-minute timeout, one literal for both legs. |
 | `aot-smoke` | Publishes `NetTiller.Integration.AotSmoke`, `Json.AotSmoke` and `Ssh.AotSmoke` native for `linux-x64` from source (trimming and AOT warnings are errors), runs each native binary and the same program as managed code, and compares both outputs of each with its `expected-output.txt`. It first checks for `clang` and the zlib headers and fails with the reason when the runner lacks them. The three projects are left out of the Linux solution filter because this job builds them. 30-minute timeout; details in [Native-AOT smoke host](#native-aot-smoke-host). It also publishes the SSH command-line tool (`Apps.Cli.Ssh`) native and runs each of its commands (`test/apps/Cli/Ssh/Invoke-PublishSmoke.ps1`). |
-| `coverage-gate` | Runs after `test-foundation`, `test-nettiller`, `test-nettiller-drivers`, `test-nettiller-engines`, `test-workflow`, `test-workflow-api`, `test-workflow-brokers`, `test-dtfx`, `test-opsrotaplus`, `test-logmgmt` and `test-servicenow`, whose legs listed in [Coverage gate](#coverage-gate) collect coverage; gates the Cobertura files they upload against `coverage-thresholds.json`, see [Coverage gate](#coverage-gate). |
+| `coverage-gate` | Runs after `test-foundation`, `test-nettiller`, `test-nettiller-drivers`, `test-nettiller-engines`, `test-workflow`, `test-workflow-api`, `test-workflow-brokers`, `test-workflow-storage`, `test-dtfx`, `test-opsrotaplus`, `test-logmgmt` and `test-servicenow`, whose legs listed in [Coverage gate](#coverage-gate) collect coverage; gates the Cobertura files they upload against `coverage-thresholds.json`, see [Coverage gate](#coverage-gate). |
 | `pack` | Runs after every other job passes, the coverage gate included: `dotnet pack … -c Release --no-build` over the build output, checks the packages with `Test-PackageContent.ps1` (the files that `package-content.json` lists, such as the fonts, style sheets and scripts of the UI packages and the schema scripts of the store packages; a read-me and the icon `package-icon.png` in every package; the license expression `MIT`, the `LICENSE` file, and the tag `GoldBull` with at least one more tag) and that every `GoldBull.*.dll` under `lib/` and `analyzers/` of every package has a non-empty PDB beside it (third-party and satellite assemblies are not checked). Outside pull requests it then attests the build provenance of each package. It writes an SBOM and uploads the packages and the SBOM ([Releases and publishing](#releases-and-publishing)). They include the tool package of one application, `GoldBull.Apps.Cli.TextExtract` (command `textextract`; [architecture](architecture.md#package-management-rules)). |
 | `publish` | For a release only, after `pack`: pushes the packages to GitHub Packages and nuget.org, in the GitHub environment `publish`. |
 
@@ -115,9 +115,10 @@ fails when a step sits in another job than its folder's (the Windows steps of `b
 | `test-architecture` | `Architecture.Tests`: the rules of the repository itself, which no product owns. |
 | `build-other-os` | `WinNative.Tests`, the `LocalPathGuard` classes of `NetTiller.Core.Tests`, `NetTiller.Protocol.RestConf.Tests` and the SSH test projects (`Apps.Cli.Ssh.Tests` included, `Ssh.Interop.Tests` excepted), on the `windows-x64` leg only. The SSH tests that need SYSTEM (`Category=WindowsSystem`) are filtered out of the ordinary step and run by `scripts/pwsh/Invoke-SshSystemTests.ps1` through a scheduled task; a skip fails that step. |
 | `test-foundation` | `test/foundation` (`ContainerLab.Tests` included, `WinNative.Tests` excepted), the database deployment tool (`Apps.Cli.Database.Tests`, `Docker` classes included) and the TextExtract converter app (`Apps.Cli.TextExtract.Tests`, followed by the lint of the bundled templates). `PostgreSQL.Tests` and `ContainerLab.Tests` run hermetic first, then `Category=Docker`. Feeds the coverage gate. |
-| `test-workflow` | `test/workflow` (the PostgreSQL and in-memory stores and the UI included; the projects of `test-workflow-api` and `test-workflow-brokers` excepted), `Apps.Workflow.Server.Tests`, the agent samples (`test/samples/Agents`) and the workflow demo (`test/samples/Web`, hermetic then Docker). Feeds the coverage gate. |
+| `test-workflow` | `test/workflow` (the PostgreSQL and in-memory stores and the UI included; the projects of `test-workflow-api`, `test-workflow-brokers` and `test-workflow-storage` excepted), `Apps.Workflow.Server.Tests`, the agent samples (`test/samples/Agents`) and the workflow demo (`test/samples/Web`, hermetic then Docker). Feeds the coverage gate. |
 | `test-workflow-api` | `Workflow.Store.Http.Tests` and `Workflow.Api.Tests`, the two longest suites of the workflow product. Feeds the coverage gate. |
 | `test-workflow-brokers` | `Workflow.Steps.RabbitMq.Tests`, the step libraries of message brokers, whose containers would not fit in the time of `test-workflow`. Feeds the coverage gate. |
+| `test-workflow-storage` | `Workflow.Steps.S3.Tests`, the step libraries of object stores, whose containers would not fit in the time of `test-workflow`. Feeds the coverage gate. |
 | `test-dtfx` | `test/dtfx` and the DTFx agent samples (`test/samples/DTFx`). Feeds the coverage gate. |
 | `test-opsrotaplus` | `test/opsrotaplus` and `Apps.OpsRotaPlus.Server.Tests`. Feeds the coverage gate. |
 | `test-logmgmt` | `test/logmgmt`. Feeds the coverage gate. |
@@ -472,8 +473,9 @@ missed. The minimums outside NetTiller were first measured without the Docker ti
 is mostly tested in its Docker tier and is fed by both of its legs. `GoldBull.Workflow.Steps.Data` is fed by both of its
 legs too, since its transaction step is tested against PostgreSQL, and so is `GoldBull.Workflow.Steps.Mail.MailKit`,
 whose mailbox steps are tested against an IMAP server, `GoldBull.Workflow.Steps.Ssh`, whose SFTP file steps are tested
-against an OpenSSH server, `GoldBull.Workflow.Steps.Ftp`, whose steps are tested against two FTP servers, and
-`GoldBull.Workflow.Steps.RabbitMq`, whose publish step is tested against a broker. The
+against an OpenSSH server, `GoldBull.Workflow.Steps.Ftp`, whose steps are tested against two FTP servers,
+`GoldBull.Workflow.Steps.RabbitMq`, whose publish step is tested against a broker, and `GoldBull.Workflow.Steps.S3`,
+whose steps are tested against an S3 compatible server. The
 `workflow-api` and `workflow-store-http` legs run their whole project in CI, `Docker` classes included, and so does
 `apps-cli-database`, whose minimums were measured with them and leave a few points of room. The other legs, the
 integration projects and the ContainerLab tiers do not add a Docker-backed figure to the gate.
@@ -559,6 +561,8 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-steps-mail-mailkit-docker` | `test-workflow` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-rabbitmq-hermetic` | `test-workflow-brokers` | `Workflow.Steps.RabbitMq.Tests` | `--filter-not-trait Category=Docker` |
 | `workflow-steps-rabbitmq-docker` | `test-workflow-brokers` | `Workflow.Steps.RabbitMq.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-s3-hermetic` | `test-workflow-storage` | `Workflow.Steps.S3.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-s3-docker` | `test-workflow-storage` | `Workflow.Steps.S3.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-script` | `test-workflow` | `Workflow.Steps.Script.Tests` | the whole project |
 | `workflow-steps-slack` | `test-workflow` | `Workflow.Steps.Slack.Tests` | the whole project |
 | `workflow-steps-ssh-hermetic` | `test-workflow` | `Workflow.Steps.Ssh.Tests` | `--filter-not-trait Category=Docker` |
@@ -660,7 +664,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   lines (`GoldBull.Apps.Cli.Database` then misses its minimum).
   `postgresql-docker` needs the engine too, and without it `GoldBull.PostgreSQL` misses its minimum.
   `workflow-steps-data-docker`, `workflow-steps-ftp-docker`, `workflow-steps-mail-mailkit-docker`,
-  `workflow-steps-rabbitmq-docker` and `workflow-steps-ssh-docker` need it as well.
+  `workflow-steps-rabbitmq-docker`, `workflow-steps-s3-docker` and `workflow-steps-ssh-docker` need it as well.
 
   ```bash
   dotnet build dotnet-projects.linux.slnf -c Release
@@ -745,6 +749,8 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg workflow-steps-mail-mailkit-docker test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj --filter-trait Category=Docker
   leg workflow-steps-rabbitmq-hermetic test/workflow/Steps/RabbitMq/Workflow.Steps.RabbitMq.Tests.csproj --filter-not-trait Category=Docker
   leg workflow-steps-rabbitmq-docker test/workflow/Steps/RabbitMq/Workflow.Steps.RabbitMq.Tests.csproj --filter-trait Category=Docker
+  leg workflow-steps-s3-hermetic test/workflow/Steps/S3/Workflow.Steps.S3.Tests.csproj --filter-not-trait Category=Docker
+  leg workflow-steps-s3-docker test/workflow/Steps/S3/Workflow.Steps.S3.Tests.csproj --filter-trait Category=Docker
   leg workflow-steps-script test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj
   leg workflow-steps-slack test/workflow/Steps/Slack/Workflow.Steps.Slack.Tests.csproj
   leg workflow-steps-ssh-hermetic test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj --filter-not-trait Category=Docker

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="AWSSDK.S3" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\foundation\Connections\Connections.csproj" />
+		<ProjectReference Include="..\..\..\..\src\workflow\Steps\S3\Workflow.Steps.S3.csproj" />
+		<!-- The step mark rules and the SeaweedFS container; the container tests skip where no engine answers. -->
+		<ProjectReference Include="..\Testing\Workflow.Steps.Testing.csproj" />
+	</ItemGroup>
+</Project>
