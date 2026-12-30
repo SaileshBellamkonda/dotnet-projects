@@ -101,6 +101,7 @@ $imageSources = [ordered]@{
 	}
 	PowerShellSsh   = @{ Repository = 'mcr.microsoft.com/dotnet/sdk'; Files = @('test/workflow/Steps/PowerShell/Dockerfile') }
 	RabbitMq        = @{ Repository = 'rabbitmq'; Files = @('test/workflow/Steps/RabbitMq/RabbitMqBrokerFixture.cs') }
+	SeaweedFs       = @{ Repository = 'chrislusf/seaweedfs'; Files = @('test/workflow/Steps/Testing/SeaweedFsEmulator.cs') }
 	SrLinux         = @{ Repository = 'ghcr.io/nokia/srlinux'; Files = $vendorLabs }
 }
 

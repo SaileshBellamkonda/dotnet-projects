@@ -2700,6 +2700,25 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.S3": {
+      "root": "src/workflow/Steps/S3",
+      "feeds": [
+        "workflow-steps-s3-hermetic",
+        "workflow-steps-s3-docker"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        },
+        "Internal": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Script": {
       "root": "src/workflow/Steps/Script",
       "feeds": [
