@@ -239,6 +239,7 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 			Random = provider.GetService<ISshRandom>(),
 			Extensions = [.. Handlers<ISshExtension>()],
 			Logger = logger,
+			PeerTextFilters = [.. Handlers<ISshPeerTextFilter>()],
 		};
 
 	// Authenticates and starts the connection; on failure the transport is closed.

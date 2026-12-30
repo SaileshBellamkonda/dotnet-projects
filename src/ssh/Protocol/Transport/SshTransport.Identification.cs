@@ -71,7 +71,7 @@ public sealed partial class SshTransport
 			: line => client.PreIdentificationLineListener?.Invoke(SshPeerText.ForTerminal(line));
 		_peerLine = await SshIdentificationExchange.ReceiveAsync(_input, _options.Limits, listener, _lifetime.Token).ConfigureAwait(false);
 		PeerIdentification = SshIdentification.Parse(_peerLine, fromServer: client is not null);
-		SshTransportLog.PeerIdentified(_options.Logger, ForLog(PeerIdentification.SoftwareVersion));
+		SshTransportLog.PeerIdentified(_options.Logger, ForLog(SshPeerTextKind.SoftwareVersion, PeerIdentification.SoftwareVersion));
 	}
 
 	// An extension is a plug-in, and may block: it has the handshake time and no more.

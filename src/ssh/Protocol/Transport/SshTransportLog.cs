@@ -37,4 +37,7 @@ internal static partial class SshTransportLog
 
 	[LocalizedLoggerMessage(18008, LogLevel.Warning, "The service {Service} was refused.")]
 	public static partial void ServiceRefused(ILogger? logger, string service);
+
+	[LocalizedLoggerMessage(18009, LogLevel.Warning, "A peer text filter failed, so the text of the peer is left out of the log. Error type: {ErrorType}.")]
+	public static partial void PeerTextFilterFailed(ILogger? logger, string errorType);
 }

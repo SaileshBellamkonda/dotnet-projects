@@ -43,4 +43,55 @@ public static class SshObservabilityBuilderExtensions
 
 		return scope;
 	}
+
+	/// <summary>Adds a filter of the text of a peer that is logged, on top of the ones there.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="name">The key of the filter.</param>
+	/// <param name="filter">The filter.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	/// <remarks>
+	/// <para>
+	/// The filter belongs to the side of the builder: a client and a server of one name each take only their own. Added
+	/// for both sides, it serves both.
+	/// </para>
+	/// </remarks>
+	public static ISshObservabilityBuilder AddPeerTextFilter(this ISshObservabilityBuilder scope, string owner, string name, ISshPeerTextFilter filter)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentException.ThrowIfNullOrWhiteSpace(name);
+		SshVerbs.Add(scope, owner, SshFeatureSeams.PEER_TEXT_FILTER, name, filter);
+
+		return scope;
+	}
+
+	/// <summary>Adds a filter of peer text that needs services of the host, on top of the ones there.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="name">The key of the filter.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshObservabilityBuilder AddPeerTextFilter(this ISshObservabilityBuilder scope, string owner, string name, Func<IServiceProvider, ISshPeerTextFilter> factory)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		SshVerbs.AddFactory(scope, owner, SshFeatureSeams.PEER_TEXT_FILTER, name, factory, null);
+
+		return scope;
+	}
+
+	/// <summary>Removes a filter of peer text.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that removes it.</param>
+	/// <param name="name">The key of the filter.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshObservabilityBuilder RemovePeerTextFilter(this ISshObservabilityBuilder scope, string owner, string name)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		SshVerbs.Remove(scope, owner, SshFeatureSeams.PEER_TEXT_FILTER, name);
+
+		return scope;
+	}
 }
