@@ -83,6 +83,7 @@ public static class ContributedNames
 		"Ansible",
 		"Container",
 		"RabbitMq",
+		"S3",
 	];
 
 	private static readonly FrozenSet<string> _reserved = _reservedWords.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
