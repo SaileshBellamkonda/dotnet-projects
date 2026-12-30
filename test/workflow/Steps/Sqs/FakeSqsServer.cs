@@ -5,11 +5,12 @@
 
 using System.Collections.Concurrent;
 using System.Net;
-using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+
+using GoldBull.Workflow.Steps.Testing;
 
 namespace GoldBull.Workflow.Steps.Sqs;
 
@@ -19,18 +20,12 @@ namespace GoldBull.Workflow.Steps.Sqs;
 /// </summary>
 internal sealed class FakeSqsServer : IDisposable
 {
-	private readonly HttpListener _listener = new();
+	private readonly HttpListener _listener;
 
 	public FakeSqsServer()
 	{
-		using (TcpListener free = new(IPAddress.Loopback, 0))
-		{
-			free.Start();
-			Url = $"http://127.0.0.1:{((IPEndPoint)free.LocalEndpoint).Port}";
-		}
-
-		_listener.Prefixes.Add(Url + "/");
-		_listener.Start();
+		_listener = LoopbackListener.Start(out string address);
+		Url = address;
 		_ = ServeAsync();
 	}
 
