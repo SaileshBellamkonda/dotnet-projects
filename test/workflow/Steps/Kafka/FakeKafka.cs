@@ -18,6 +18,11 @@ internal sealed class FakeKafka
 
 	public Exception? ProduceFailure { get; init; }
 
+	public Exception? ProbeFailure { get; init; }
+
+	/// <summary>Gets or sets whether the links opened so far can still be used.</summary>
+	public bool LinksOpen { get; set; } = true;
+
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The connector owns the link; it holds nothing.")]
 	public Task<IKafkaLink> ConnectAsync(KafkaConnectionSettings settings, CancellationToken cancellationToken)
 	{
@@ -27,7 +32,7 @@ internal sealed class FakeKafka
 
 	private sealed class Link(FakeKafka kafka) : IKafkaLink
 	{
-		public bool IsOpen => true;
+		public bool IsOpen => kafka.LinksOpen;
 
 		public Task<KafkaProduceResultV1> ProduceAsync(KafkaProduceRequestV1 request, CancellationToken cancellationToken)
 		{
@@ -40,7 +45,8 @@ internal sealed class FakeKafka
 			return Task.FromResult(new KafkaProduceResultV1(request.Topic, 0, kafka.Produced.Count - 1, request.MessageId));
 		}
 
-		public Task ProbeAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+		public Task ProbeAsync(CancellationToken cancellationToken)
+			=> kafka.ProbeFailure is null ? Task.CompletedTask : Task.FromException(kafka.ProbeFailure);
 
 		public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 	}

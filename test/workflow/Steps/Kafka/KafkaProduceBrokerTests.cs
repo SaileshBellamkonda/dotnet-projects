@@ -6,6 +6,7 @@
 using System.Text;
 
 using Confluent.Kafka;
+using Confluent.Kafka.Admin;
 
 namespace GoldBull.Workflow.Steps.Kafka;
 
@@ -46,4 +47,64 @@ public sealed class KafkaProduceBrokerTests(KafkaBrokerFixture broker) : IClassF
 		Assert.Equal("a", Encoding.UTF8.GetString(received.Message.Headers.GetLastBytes("tenant")));
 		Token.ThrowIfCancellationRequested();
 	}
+
+	// The broker refuses the name, which the allow list admits
+	[Fact]
+	public async Task ProduceV1Async_TopicThatTheBrokerRefuses_Fails()
+	{
+		using ServiceProvider provider = Services(broker.RequireBootstrapServers());
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.ProduceAsync(
+			new KafkaProduceRequestV1(KafkaStepsHost.NAME, "orders-not allowed!", "{}", "id-1"))).ConfigureAwait(true);
+
+		Assert.Contains(KafkaStepsHost.NAME, failure.Message, StringComparison.Ordinal);
+	}
+
+	// The broker takes the topic and refuses the record, which is larger than the topic allows
+	[Fact]
+	public async Task ProduceV1Async_RecordThatTheTopicRefuses_Fails()
+	{
+		string servers = broker.RequireBootstrapServers();
+		string topic = $"orders-{Guid.NewGuid():N}";
+		using (IAdminClient admin = new AdminClientBuilder(new AdminClientConfig { BootstrapServers = servers }).Build())
+		{
+			await admin.CreateTopicsAsync([new TopicSpecification
+			{
+				Name = topic,
+				NumPartitions = 1,
+				ReplicationFactor = 1,
+				Configs = new Dictionary<string, string> { ["max.message.bytes"] = "200" },
+			}]).ConfigureAwait(true);
+		}
+
+		using ServiceProvider provider = Services(servers);
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
+			() => provider.ProduceAsync(new KafkaProduceRequestV1(KafkaStepsHost.NAME, topic, new string('x', 2_000), "id-1"))).ConfigureAwait(true);
+
+		Assert.Contains("MsgSizeTooLarge", failure.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task ProduceConnectionTester_AgainstTheBroker_Succeeds()
+	{
+		using ServiceProvider provider = Services(broker.RequireBootstrapServers());
+		IConnectionTester tester = provider.GetServices<IConnectionTester>().Single(static candidate => candidate.Type == "kafka");
+		ConnectionDefinition connection = await provider.GetRequiredService<IConnectionSource>()
+			.GetAsync(KafkaStepsHost.NAME, Token).ConfigureAwait(true)
+			?? throw new InvalidOperationException("The host configures the connection.");
+
+		ConnectionTestResult result = await tester.TestAsync(connection, Token).ConfigureAwait(true);
+
+		Assert.True(result.Succeeded, result.Reason.ToString());
+	}
+
+	private static ServiceProvider Services(string servers) => KafkaStepsHost.Services(
+		null,
+		static options =>
+		{
+			options.AllowedDestinations.Add("orders-*");
+			options.AllowPlaintext = true;
+		},
+		KafkaStepsHost.Plaintext(servers));
 }

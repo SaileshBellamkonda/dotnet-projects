@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
+
 using GoldBull.Workflow.Steps.Kafka.Internal;
 
 namespace GoldBull.Workflow.Steps.Kafka;
@@ -39,7 +41,8 @@ public static class WorkflowStepsKafkaWorkerBuilderExtensions
 			provider.GetRequiredService<IConnectionRedactor>(),
 			provider.GetRequiredService<KafkaConnector>(),
 			provider.GetRequiredService<IOptionsMonitor<KafkaStepOptions>>().Get(optionsName),
-			provider.GetService<ILogger<KafkaSteps>>()));
+			provider.GetService<ILogger<KafkaSteps>>(),
+			provider.GetService<IMeterFactory>()));
 
 		return builder.AddAnnotatedStepsFromInterface<IKafkaSteps>(serviceKey);
 	}
