@@ -43,6 +43,16 @@ public sealed partial class ScriptedDeviceTextLeakTests
 	[Fact(Timeout = TIMEOUT_MILLISECONDS)]
 	public Task SendCommandAsync_WhenTheServerDisconnectsRightAfterTheLogin_TheFailureAndTheLogsCarryNoDeviceText() => AssertConnectFailureIsCleanAsync(ScriptedFaultStage.Login, TestContext.Current.CancellationToken);
 
+	// Shows that there was a marker to leak. Windows may drop the server's disconnect message, which holds it, when the
+	// server closes the connection during the key exchange.
+	private static void AssertControlCarriesMarker(Exception raw, ScriptedFaultStage stage)
+	{
+		if (!OperatingSystem.IsWindows() || stage != ScriptedFaultStage.KeyExchange)
+		{
+			Assert.Contains(MARKER, raw.Message, StringComparison.Ordinal);
+		}
+	}
+
 	private static async Task AssertConnectFailureIsCleanAsync(ScriptedFaultStage stage, CancellationToken testToken)
 	{
 		// Arrange
@@ -55,7 +65,7 @@ public sealed partial class ScriptedDeviceTextLeakTests
 		Exception failure = await Assert.ThrowsAnyAsync<Exception>(() => rig.Client.SendCommandAsync(rig.Target, SHOW_COMMAND, cancellationToken: bound.Token));
 
 		// Assert
-		Assert.Contains(MARKER, raw.Message, StringComparison.Ordinal);
+		AssertControlCarriesMarker(raw, stage);
 		Assert.Single(rig.Server.Faults);
 		Assert.IsType<DeviceConnectionException>(failure);
 		Assert.NotEmpty(rig.Logs.Entries);
@@ -98,7 +108,7 @@ public sealed partial class ScriptedDeviceTextLeakTests
 		NetTillerException failure = await Assert.ThrowsAnyAsync<NetTillerException>(() => rig.Client.SendCommandAsync(inside, SHOW_COMMAND, cancellationToken: bound.Token));
 
 		// Assert
-		Assert.Contains(MARKER, raw.Message, StringComparison.Ordinal);
+		AssertControlCarriesMarker(raw, stage);
 		Assert.Single(rig.Server.Faults);
 		Assert.IsAssignableFrom<DeviceConnectionException>(failure);
 		Assert.NotEmpty(rig.Logs.Entries);
