@@ -103,6 +103,9 @@ $imageSources = [ordered]@{
 	PowerShellSsh   = @{ Repository = 'mcr.microsoft.com/dotnet/sdk'; Files = @('test/workflow/Steps/PowerShell/Dockerfile') }
 	RabbitMq        = @{ Repository = 'rabbitmq'; Files = @('test/workflow/Steps/RabbitMq/RabbitMqBrokerFixture.cs') }
 	SeaweedFs       = @{ Repository = 'chrislusf/seaweedfs'; Files = @('test/workflow/Steps/Emulators/SeaweedFsEmulator.cs') }
+	ServiceBusEmulator = @{ Repository = 'mcr.microsoft.com/azure-messaging/servicebus-emulator'; Files = @('test/workflow/Steps/ServiceBus/ServiceBusEmulatorFixture.cs') }
+	# The SQL Server that the emulator stores its data in; the Berth module declares it.
+	ServiceBusSql   = @{ Repository = 'mcr.microsoft.com/mssql/server'; Files = @('src/berth/Modules/ServiceBus/ServiceBusBuilder.cs') }
 	SrLinux         = @{ Repository = 'ghcr.io/nokia/srlinux'; Files = $vendorLabs }
 }
 

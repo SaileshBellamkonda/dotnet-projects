@@ -540,7 +540,8 @@ is mostly tested in its Docker tier and is fed by both of its legs. `GoldBull.Wo
 legs too, since its transaction step is tested against PostgreSQL, and so is `GoldBull.Workflow.Steps.Mail.MailKit`,
 whose mailbox steps are tested against an IMAP server, `GoldBull.Workflow.Steps.Ssh`, whose SFTP file steps are tested
 against an OpenSSH server, `GoldBull.Workflow.Steps.Ftp`, whose steps are tested against two FTP servers,
-`GoldBull.Workflow.Steps.RabbitMq`, whose publish step is tested against a broker, `GoldBull.Workflow.Steps.S3`,
+`GoldBull.Workflow.Steps.RabbitMq`, whose publish step is tested against a broker, `GoldBull.Workflow.Steps.ServiceBus`,
+whose send step is tested against the Service Bus emulator, `GoldBull.Workflow.Steps.S3`,
 whose steps are tested against an S3 compatible server, and `GoldBull.Workflow.Steps.AzureBlob`, whose steps are tested
 against the Azure Storage emulator.
 `GoldBull.Workflow.Steps.Container`, `.Kubernetes`, `.Ldap` and `.PowerShell` are fed by both of their legs as well. The
@@ -643,6 +644,8 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-steps-s3-hermetic` | `workflow-cloud` | `Workflow.Steps.S3.Tests` | `--filter-not-trait Category=Docker` |
 | `workflow-steps-s3-docker` | `workflow-cloud` | `Workflow.Steps.S3.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-script` | `workflow` | `Workflow.Steps.Script.Tests` | the whole project |
+| `workflow-steps-servicebus-hermetic` | `test-workflow-brokers` | `Workflow.Steps.ServiceBus.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-servicebus-docker` | `test-workflow-brokers` | `Workflow.Steps.ServiceBus.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-slack` | `workflow` | `Workflow.Steps.Slack.Tests` | the whole project |
 | `workflow-steps-ssh-hermetic` | `workflow` | `Workflow.Steps.Ssh.Tests` | `--filter-not-trait Category=Docker` |
 | `workflow-steps-ssh-docker` | `workflow` | `Workflow.Steps.Ssh.Tests` | `--filter-trait Category=Docker` |
@@ -766,7 +769,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   lines (`GoldBull.Apps.Cli.Database` then misses its minimum).
   `postgresql-docker` needs the engine too, and without it `GoldBull.PostgreSQL` misses its minimum.
   `workflow-steps-azureblob-docker`, `workflow-steps-data-docker`, `workflow-steps-ftp-docker`, `workflow-steps-mail-mailkit-docker`,
-  `workflow-steps-rabbitmq-docker`, `workflow-steps-s3-docker` and `workflow-steps-ssh-docker` need it as well.
+  `workflow-steps-rabbitmq-docker`, `workflow-steps-s3-docker`, `workflow-steps-servicebus-docker` and `workflow-steps-ssh-docker` need it as well.
 
   ```bash
   dotnet build dotnet-projects.linux.slnf -c Release
@@ -863,6 +866,8 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg workflow-steps-s3-hermetic test/workflow/Steps/S3/Workflow.Steps.S3.Tests.csproj --filter-not-trait Category=Docker
   leg workflow-steps-s3-docker test/workflow/Steps/S3/Workflow.Steps.S3.Tests.csproj --filter-trait Category=Docker
   leg workflow-steps-script test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj
+  leg workflow-steps-servicebus-hermetic test/workflow/Steps/ServiceBus/Workflow.Steps.ServiceBus.Tests.csproj --filter-not-trait Category=Docker
+  leg workflow-steps-servicebus-docker test/workflow/Steps/ServiceBus/Workflow.Steps.ServiceBus.Tests.csproj --filter-trait Category=Docker
   leg workflow-steps-slack test/workflow/Steps/Slack/Workflow.Steps.Slack.Tests.csproj
   leg workflow-steps-ssh-hermetic test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj --filter-not-trait Category=Docker
   leg workflow-steps-ssh-docker test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj --filter-trait Category=Docker
