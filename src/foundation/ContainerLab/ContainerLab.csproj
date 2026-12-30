@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<Description>Drives containerlab (https://containerlab.dev/) inside a managed helper container to deploy, inspect, and tear down container-based network topologies for unit and integration tests, in the spirit of Testcontainers.</Description>
+		<Description>Drives containerlab (https://containerlab.dev/) inside a managed helper container to deploy, inspect, and tear down container-based network topologies for unit and integration tests, through the Docker Engine API.</Description>
 	</PropertyGroup>
 
 	<!--
-		IsAotCompatible: the helper container is driven by Testcontainers, which serialises by reflection, and the AOT
+		IsAotCompatible: the helper container is driven by Docker.DotNet, which serialises by reflection, and the AOT
 		compiler warns inside it. The package therefore does not claim it; the trim and AOT analyzers stay on for its own
 		code.
 	-->
@@ -16,7 +16,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Testcontainers" />
+		<PackageReference Include="Docker.DotNet.Enhanced" />
 	</ItemGroup>
 
 	<ItemGroup>

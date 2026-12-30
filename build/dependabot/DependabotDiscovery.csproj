@@ -175,7 +175,6 @@
 		<PackageReference Include="System.Configuration.ConfigurationManager" />
 		<PackageReference Include="System.Runtime.Caching" />
 		<PackageReference Include="Telnyx.net" />
-		<PackageReference Include="Testcontainers" />
 		<PackageReference Include="Twilio" />
 		<PackageReference Include="UnDotNet.HtmlToText" />
 		<PackageReference Include="VaultSharp" />

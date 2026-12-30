@@ -12,9 +12,8 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
-		<!-- The client DockerEngineProbe pings the engine with; it is the one Testcontainers drives the engine with. -->
+		<!-- The client DockerEngineProbe pings the engine with; it is the one ContainerLab drives the engine with. -->
 		<PackageReference Include="Docker.DotNet.Enhanced" />
-		<PackageReference Include="Testcontainers" />
 	</ItemGroup>
 
 	<!-- The test assemblies that use the probe, the lock and the closed ports. A new consumer is added here and nowhere else. -->
