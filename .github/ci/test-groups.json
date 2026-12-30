@@ -3514,7 +3514,8 @@
         "wslc": {
           "require": [
             "wslc",
-            "wsl"
+            "wsl",
+            "windows-engine"
           ],
           "select": false
         }
