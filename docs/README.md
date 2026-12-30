@@ -32,7 +32,7 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | [Workflow GitHub and GitLab steps](guide/workflow/collaboration-source-control.md) | Least privilege connections, the steps, which calls may repeat |
 | [Workflow Azure DevOps steps](guide/workflow/collaboration-azure-devops.md) | Sign-in, limits, the steps, what Azure DevOps does with their text |
 | [Workflow Jira steps](guide/workflow/collaboration-jira.md) | Issues and service desk requests, sign-in, who sees a comment |
-| [Workflow messaging with RabbitMQ, Azure Service Bus and Kafka](guide/workflow/messaging.md) | Publish, send or produce from a workflow, start workflows from a queue or topic, delivery guarantees |
+| [Workflow messaging with RabbitMQ, Azure Service Bus, Kafka and Amazon SQS](guide/workflow/messaging.md) | Publish, send or produce from a workflow, start workflows from a queue or topic, delivery guarantees |
 | [Workflow object storage](guide/workflow/object-storage.md) | S3 and Azure Blob steps, allow lists, signed links, limits |
 | [Workflow script step](guide/workflow/script.md) | Run configured programs without a shell, and what that does not protect against |
 | [DTFx](guide/dtfx/index.md) | The Durable Task Framework stack: when to use it, authoring activities and orchestrations |

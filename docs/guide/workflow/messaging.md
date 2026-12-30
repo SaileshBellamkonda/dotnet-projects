@@ -1,12 +1,12 @@
-# Messaging with RabbitMQ, Azure Service Bus and Kafka
+# Messaging with RabbitMQ, Azure Service Bus, Kafka and Amazon SQS
 
-A workflow publishes to RabbitMQ, sends to Azure Service Bus or produces to Apache Kafka with a step, and a consumer
-turns the messages of a queue, subscription or topic into workflow starts or into events for running workflows. All use a
-[connection](connections.md), so a workflow names the broker and never holds a password.
+A workflow publishes to RabbitMQ, sends to Azure Service Bus or Amazon SQS, or produces to Apache Kafka with a step, and
+a consumer turns the messages of a queue, subscription or topic into workflow starts or into events for running
+workflows. All use a [connection](connections.md), so a workflow names the broker and never holds a password.
 
-Sections 2 to 6 describe RabbitMQ, [section 7](#7-azure-service-bus) Service Bus and [section 8](#8-apache-kafka)
-Kafka. What [a message does](#4-what-a-message-does) is the same for all three, apart from the differences sections 7
-and 8 list.
+Sections 2 to 6 describe RabbitMQ, [section 7](#7-azure-service-bus) Service Bus, [section 8](#8-apache-kafka) Kafka and
+[section 9](#9-amazon-sqs) SQS. What [a message does](#4-what-a-message-does) is the same for all four, apart from the
+differences sections 7 to 9 list.
 
 > [!WARNING]
 > Delivery is at least once in both directions. Make whatever reads a published message able to take it twice, and read
@@ -19,6 +19,7 @@ and 8 list.
 | `GoldBull.Workflow.Steps.RabbitMq` | the `RabbitMq/Publish` step, the consumer | `AddRabbitMqSteps`, `AddRabbitMqWorkflowConsumer` |
 | `GoldBull.Workflow.Steps.ServiceBus` | the `ServiceBus/Send` step, the consumer | `AddServiceBusSteps`, `AddServiceBusWorkflowConsumer` |
 | `GoldBull.Workflow.Steps.Kafka` | the `Kafka/Produce` step, the consumer | `AddKafkaSteps`, `AddKafkaWorkflowConsumer` |
+| `GoldBull.Workflow.Steps.Sqs` | the `Sqs/Send` step, the consumer | `AddSqsSteps`, `AddSqsWorkflowConsumer` |
 | `GoldBull.Workflow.Triggers` | the rules from a message to a workflow, installed with any package above | nothing to call |
 | `GoldBull.Connections` | [connections](connections.md), which steps and consumers need | `AddConnections` |
 
@@ -574,3 +575,180 @@ group and move its offset past the record.
 A consumer that cannot reach the cluster or is refused logs it and keeps trying. The counters `step.kafka.runs` and
 `step.kafka.failures` carry `step.name`; the trigger counters of [Logs and metrics](#logs-and-metrics) cover this
 consumer too.
+
+## 9. Amazon SQS
+
+`GoldBull.Workflow.Steps.Sqs` uses the AWS SDK for .NET. It also works with services that speak the SQS protocol; the
+tests of the package run against [ElasticMQ](https://github.com/softwaremill/elasticmq).
+
+> [!IMPORTANT]
+> The package was not tested against Amazon SQS itself, and no test uses TLS. Try your connection and queues before you
+> depend on it.
+
+### Connect to the queues
+
+```json
+{
+  "Connections": {
+    "orders-sqs": {
+      "Type": "sqs",
+      "Region": "eu-west-1",
+      "Auth": {
+        "AccessKeyId": "secret:env:SQS_ACCESS_KEY_ID",
+        "SecretAccessKey": "secret:env:SQS_SECRET_ACCESS_KEY"
+      }
+    }
+  }
+}
+```
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `Region` | required without `ServiceUrl` | The AWS region of the queues; with a `ServiceUrl`, the region the requests are signed for (`us-east-1`) |
+| `ServiceUrl` | the endpoint of the region | The address of an SQS compatible service: `http` or `https`, with no user, path, query or fragment |
+| `Auth:AccessKeyId`, `Auth:SecretAccessKey` | the default credential chain of the AWS SDK | The access key; set both or neither |
+
+A `ServiceUrl` that starts with `http:` uses no TLS and needs `AllowPlaintext` on the options of the host. Every message
+then crosses the network as it is.
+
+```csharp
+builder.Services.Configure<SqsStepOptions>(options => options.AllowPlaintext = true);
+```
+
+The consumer and the connection test read `AllowPlaintext` from these unkeyed options, also when the steps are
+registered under a service key.
+
+The type `sqs` is guarded: without `AllowedSteps`, only the step and the consumer of this library get the connection. A
+connection that does list `AllowedSteps` has to admit `Sqs/Send` for the step and `Sqs/Consume` for the consumer, or
+`Sqs/*` for both.
+
+The IAM permissions of the key are the access control:
+
+| Used by | Permissions |
+|---|---|
+| The step | `sqs:GetQueueUrl`, `sqs:SendMessage` |
+| The consumer | `sqs:GetQueueUrl`, `sqs:ReceiveMessage`, `sqs:ChangeMessageVisibility`, `sqs:DeleteMessage`, and `sqs:SendMessage` on the dead letter queue |
+| The connection test | `sqs:ListQueues` |
+
+The address guard of connections does not cover the AWS SDK, so nothing in the host limits which address a connection
+names.
+
+[Test a connection](connections.md#3-test-a-connection) lists one queue and sends nothing. A key that may only send or
+receive is therefore reported as not authorized, although the step or the consumer works.
+
+### Queue names
+
+A request and the consumer options name a queue, never a URL: up to 80 letters, digits, `-` and `_`, with `.fifo` at
+the end for a FIFO queue. The service is asked for the URL of that name. Only its path is used, at the address of the
+connection, and a path that names another queue is refused. A queue of another AWS account cannot be named.
+
+### Send from a workflow
+
+Register the step on the worker and list the queues it may send to:
+
+```csharp
+builder.Services.AddConnections(builder.Configuration);
+builder.Services.AddWorkflowWorker(worker => worker.AddSqsSteps());
+builder.Services.Configure<SqsStepOptions>(options => options.AllowedDestinations.Add("orders"));
+```
+
+An entry that ends in `*` matches by prefix. The list is empty by default, which refuses every send.
+
+```csharp
+ISqsSteps sqs = context.CreateRetryableClient<ISqsSteps>(
+    new StepRetryPolicy(TimeSpan.FromSeconds(5), maxAttempts: 5));
+
+await sqs.SendV1Async(new SqsSendRequestV1(
+    "orders-sqs",
+    Queue: "orders",
+    Body: body,
+    MessageId: context.NewGuid().ToString())).ConfigureAwait(true);
+```
+
+The request also takes `Attributes` (text message attributes), `Delay` (up to 15 minutes, not for a FIFO queue) and
+`GroupId`, which a FIFO queue needs. The body cannot be empty. The message id is sent in the attribute
+`goldbull-message-id`; SQS takes ten attributes in all, so leave at most nine for your own. The step returns when the
+service gave the message an id. The library creates no queue.
+
+Sending is at least once: a repeated step, or a retry inside the AWS SDK, can send the message again. A FIFO queue gets
+the message id as its deduplication id and drops a copy within its five minute window. Take the id from
+`context.NewGuid()`, so every attempt carries the same one.
+
+### Consume a queue
+
+```csharp
+builder.Services.AddConnections(builder.Configuration);
+builder.Services.AddWorkflowClient();
+builder.Services.AddSqsWorkflowConsumer("orders", options =>
+{
+    options.Connection = "orders-sqs";
+    options.Queue = "orders";
+    options.DeadLetterQueue = "orders-rejected";
+    options.Trigger.WorkflowName = "Orders/Process";
+    options.Trigger.MessageKeyExpression = "body.orderId";
+});
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `Queue` | required | The queue to read |
+| `DeadLetterQueue` | required | Where a rejected message is sent; another queue, FIFO exactly when `Queue` is |
+| `VisibilityTimeout` | 60 seconds | How long a received message stays invisible before the consumer extends it: 2 seconds to 12 hours |
+| `Trigger` | | The options of [section 4](#options) |
+
+Expressions see the string and number attributes of the message as `headers`, once you allow them, and the time it was
+sent as `sentAt`. There is no `subject` and no `contentType`. The message id is the attribute `goldbull-message-id`,
+else the id SQS gave the message. A producer that writes the same order twice gets two such ids, so choose
+`MessageKeyExpression` on a business key.
+
+SQS allows a body of up to 1 MiB, and `MaxBodyBytes` is 262,144 by default: raise it, or a larger message is rejected
+as `too-large`.
+
+`MaxConcurrency` is the number of messages handled at once. A receive takes no more than are free, at most ten, and waits
+up to 20 seconds. Several processes can consume one queue.
+
+On a FIFO queue, the messages of one group that arrive in one receive are handled at the same time, so their workflows
+are not started in the order of the group. Do not rely on FIFO order.
+
+### Visibility, outages and redrive
+
+While a message is handled, the consumer extends its visibility at half of `VisibilityTimeout`. A message is deleted when
+it was accepted, was handled before or was dropped by `Filter`. While the store is away nothing further is received; a
+receive that was already waiting can still return messages, which wait with the others.
+
+SQS keeps a received message invisible for 12 hours at most, counted from the receive. After that the consumer stops
+extending, logs a warning, and the service gives the message out again. A consumer that stops leaves its messages
+invisible until the visibility timeout ends.
+
+Give the consumed queue a redrive policy. It is what removes a message that the consumer can neither finish nor dead
+letter.
+
+- Set `maxReceiveCount` high enough for restarts and long outages, for example 10. Every receive counts, also one that
+  ended because the consumer stopped, and a message of an outage can be moved although it was never at fault.
+- Use a queue other than `DeadLetterQueue` for the redrive policy, so that you can tell the two apart. A message moved by
+  SQS carries no reason.
+
+### Dead letters
+
+A rejected message is sent to `DeadLetterQueue` with its body and attributes, plus the reason in the attribute
+`goldbull-dead-letter-reason`, over the connection of the consumer. It is deleted only when the service gave the copy an
+id, so a stop in between can give two copies (a FIFO queue drops the second within five minutes). The reasons are those
+of [section 4](#outcomes-and-dead-letters). A message that already has ten attributes, the most SQS takes, is sent
+without the reason; the consumer logs the reason with the message id.
+
+A send that fails leaves the message in its queue, and the consumer logs it. It tries once each time the message is
+received, so it comes again after the visibility timeout. A queue that was missing or a permission that was not granted
+is picked up by a later try.
+
+> [!CAUTION]
+> A dead letter queue that refuses a message for good, one with a smaller maximum message size for example, ends only
+> through the redrive policy of the consumed queue. Without one the message comes again until the retention period of the
+> queue drops it, and on a FIFO queue its group does not move meanwhile.
+
+Give `DeadLetterQueue` a maximum message size no smaller than that of the consumed queue. The reason attribute adds a few
+bytes, so a message at the size limit does not fit.
+
+A consumer that cannot reach the service, is refused or finds no queue logs it and keeps trying, with the delays of
+`Backoff`. It reads the connection settings again then. The host keeps running, so watch the log. The counters
+`step.sqs.runs` and `step.sqs.failures` carry `step.name`; the trigger counters of
+[Logs and metrics](#logs-and-metrics) cover this consumer too.
