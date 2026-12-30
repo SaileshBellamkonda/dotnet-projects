@@ -18,8 +18,9 @@
 > [Azure DevOps steps](collaboration-azure-devops.md),
 > [Jira steps](collaboration-jira.md),
 > [REST connectors defined as data](rest-connectors.md),
-> [Kubernetes steps](kubernetes.md) and
-> [Ansible steps](ansible.md).
+> [Kubernetes steps](kubernetes.md),
+> [Ansible steps](ansible.md) and
+> [Object storage with S3 and Azure Blob](object-storage.md).
 
 ## Table of Contents
 1. [The plug-in pattern](#1-the-plug-in-pattern)
@@ -68,7 +69,7 @@ and invokes methods on the returned proxy exactly as if it held a real `IXSteps`
 `WorkflowRunContext.ScheduleStep<TResult>` invocation keyed off the method's `[Step]` name/version,
 with no hand-written step name strings or manual parameter serialization at the call site.
 
-The implemented libraries are Data, Http, Mail, SSH, [FTP](file-transfer.md), [Transform](transform.md), [Files](files.md), [Script](script.md), [PowerShell](powershell.md), [Terraform](terraform.md), [LDAP and Entra ID](directory.md), [Container](container.md), [Crypto and Webhook](crypto-and-webhook-send.md), [Slack](collaboration-slack.md), [Teams](collaboration-teams.md), [GitHub and GitLab](collaboration-source-control.md), [Azure DevOps](collaboration-azure-devops.md), [Jira](collaboration-jira.md), [RabbitMQ](messaging.md) and [Connections](#10-connections) here,
+The implemented libraries are Data, Http, Mail, SSH, [FTP](file-transfer.md), [Transform](transform.md), [Files](files.md), [Script](script.md), [PowerShell](powershell.md), [Terraform](terraform.md), [LDAP and Entra ID](directory.md), [Container](container.md), [Crypto and Webhook](crypto-and-webhook-send.md), [Slack](collaboration-slack.md), [Teams](collaboration-teams.md), [GitHub and GitLab](collaboration-source-control.md), [Azure DevOps](collaboration-azure-devops.md), [Jira](collaboration-jira.md), [RabbitMQ](messaging.md), [S3 and Azure Blob](object-storage.md) and [Connections](#10-connections) here,
 [OpsRotaPlus's](#8-opsrotaplus-steps), ServiceNow's and NetTiller's. The Data steps and
 ServiceNow's Table and Import Set API steps return `StepResponse` / `StepResponse<T>`
 (`src/workflow/Workflow/StepResponse.cs`): a required `StepCode`, an optional `Error`, and (for the generic form) typed

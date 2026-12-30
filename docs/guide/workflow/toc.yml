@@ -70,5 +70,7 @@
   href: ansible.md
 - name: Messaging with RabbitMQ
   href: messaging.md
+- name: Object storage with S3 and Azure Blob
+  href: object-storage.md
 - name: Store and observability
   href: store-and-observability.md
