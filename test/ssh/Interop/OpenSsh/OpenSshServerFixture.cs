@@ -207,9 +207,14 @@ public sealed class OpenSshServerFixture : IAsyncLifetime
 	/// <remarks>Docker Desktop and Rancher Desktop give the host a name; a plain engine is reached at the gateway of the container.</remarks>
 	internal async Task<string> FindThisMachineAsync(int port, CancellationToken cancellationToken)
 	{
+		if (OperatingSystem.IsWindows())
+		{
+			await BerthSettings.ExposeHostPortsAsync(checked((ushort)port), cancellationToken);
+		}
+
 		ExecResult found = await RunAsync(
 			$$"""
-			for h in host.docker.internal "$(ip route | awk '/^default/ {print $3}')"; do
+			for h in host.gb-berth.internal host.docker.internal "$(ip route | awk '/^default/ {print $3}')"; do
 				nc -z -w 3 "$h" {{port}} 2>/dev/null && echo "$h" && exit 0
 			done
 			exit 1
@@ -241,6 +246,13 @@ public sealed class OpenSshServerFixture : IAsyncLifetime
 		MakeUserKeys();
 		using ISshPrivateKey p384 = SshEcdsaKeyType.NistP384.Generate();
 		using ISshPrivateKey p521 = SshEcdsaKeyType.NistP521.Generate();
+		// A container cannot connect to Windows from a WSL engine, so Berth carries its connections there. The forwarder has
+		// to run before the container is built, which then gets its name.
+		if (OperatingSystem.IsWindows())
+		{
+			await BerthSettings.ExposeHostPortsAsync([], limit.Token);
+		}
+
 		ContainerBuilder builder = new ContainerBuilder(IMAGE)
 			.WithEnvironment("USER_NAME", USER_NAME)
 			.WithEnvironment("PUBLIC_KEY", string.Join('\n', _userKeys.Values.Select(static key => Line(key.PublicKey))))

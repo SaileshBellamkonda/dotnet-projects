@@ -137,6 +137,9 @@ public sealed class KernelLabFixture : IAsyncLifetime
 
 	private static async Task<KernelLabHandle> DeployUnderLockAsync(CancellationToken cancellationToken)
 	{
+		// ContainerLab drives the engine from this machine, where Windows reaches no engine that runs labs.
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "A containerlab lab needs a Linux host.");
+
 		DeployedContainerLab deployed = await ContainerLabDeployLock.RunAsync(() => ContainerLabEnvironment.DeployAsync(BuildTopology(LINK_COUNT), cancellationToken: cancellationToken), cancellationToken);
 		KernelExec exec = async (node, command, token) =>
 		{
