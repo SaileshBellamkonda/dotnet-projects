@@ -22,6 +22,8 @@
 | Use a pre-built step (HTTP, mail, generic data, ServiceNow, NetTiller) instead of writing one | [Workflow step libraries](step-libraries.md) |
 | Give steps named connections to external services, with secrets and limits | [Workflow connections](connections.md) |
 | Call a REST service from a JSON document, or publish one to a task hub without a restart | [REST connectors defined as data](rest-connectors.md) |
+| Send messages to a broker, or start and signal workflows from a queue or topic | [Workflow messaging](messaging.md) |
+| Work with objects in S3 or Azure Blob storage | [Workflow object storage](object-storage.md) |
 | Work on the UI, including the run graph, logs and the approval inbox | [Workflow UI guide](../ui/workflow-screens.md) · [WebAssembly render mode](../ui/webassembly.md) (WebAssembly render mode) |
 | Host the screens in an application of your own: shell, sign-in, theming, packages | [UI shell guide](../ui/shell.md) |
 | Understand the dependency rules these projects follow | `docs/dev/architecture.md` |
@@ -46,6 +48,9 @@
 | Library | `Workflow.Steps.GitHub`, `Workflow.Steps.GitLab` | [GitHub and GitLab steps](collaboration-source-control.md). |
 | Library | `Workflow.Steps.AzureDevOps` | [Azure DevOps steps](collaboration-azure-devops.md). |
 | Library | `Workflow.Steps.Jira` | [Jira and Jira Service Management steps](collaboration-jira.md). |
+| Library | `Workflow.Steps.RabbitMq`, `Workflow.Steps.ServiceBus`, `Workflow.Steps.Kafka`, `Workflow.Steps.Sqs` | [Send steps and consumers for RabbitMQ, Azure Service Bus, Kafka and Amazon SQS](messaging.md). |
+| Library | `Workflow.Triggers` | The part the [message consumers](messaging.md) share: it turns a message into a workflow start or an event, once per message key. |
+| Library | `Workflow.Steps.S3`, `Workflow.Steps.AzureBlob` | [S3 and Azure Blob steps](object-storage.md). |
 | Contract / Library | `ServiceNow.Workflow.Abstractions`, `ServiceNow.Workflow` (in `servicenow/`) | The ServiceNow step library and the ITSM ticket-dedup workflow ([ITSM ticket dedup guide](../itsm-ticket-dedup/index.md)), one of the sanctioned cross-product exceptions that references `Workflow` for `[Step]`/`StepResponse<T>`/worker-builder types. |
 | Contract / Library | `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow`, `NetTiller.Workflow.Steps` (in `nettiller/`) | The NetTiller workflow layer (steps and workflows over the standalone `NetTiller` network-device automation library), the other sanctioned cross-product exception. See [NetTiller overview](../nettiller/index.md). |
 | Library | `Workflow.Ui` | The Blazor screens as a UI module for any shell: pages, components, the run graph. |

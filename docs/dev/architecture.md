@@ -49,7 +49,8 @@ benchmark/         # Mirrors test/: benchmarks of the libraries, run by hand
 `TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the ten
 product folders holds that product's own contracts, implementations, and (where applicable) presentation
 projects. For example, `src/workflow/` alone contains the engine (`Workflow`, `Workflow.Abstractions`), its REST
-API and client (`Workflow.Api`, `Workflow.Api.Client`), the step libraries
+API and client (`Workflow.Api`, `Workflow.Api.Client`), the trigger core of the message consumers
+(`Workflow.Triggers`), the step libraries
 (`Workflow.Steps.{Ansible,AzureBlob,AzureDevOps,Connections,Crypto,Data,Files,Ftp,GitHub,GitLab,Http,Jira,Kafka,Kubernetes,Mail,RabbitMq,Rest,S3,Script,ServiceBus,Slack,Sqs,Ssh,Teams,Transform,Webhook}`), three storage providers (`Workflow.Store.{PostgreSQL,Http,InMemory}`, plus the
 test-only `Workflow.Store.ConformanceKit`, a shared behavioural-contract suite run against each, not a provider
 itself), and two presentation projects (`Workflow.Ui`, the Blazor screens as a UI module for any shell, and
@@ -112,7 +113,7 @@ one only an `Apps.*` host consumes.
 | Product | Example projects |
 |---------|-------------------|
 | `foundation` | `Http`, `Json`, `PostgreSQL`, `Utils`, `WinNative`: bare names, no product segment |
-| `workflow` | `Workflow`, `Workflow.Abstractions`, `Workflow.Api`, `Workflow.Api.Client`, `Workflow.Steps.Http`, `Workflow.Store.PostgreSQL`, `Workflow.Ui`, `Workflow.Ui.Approvals` |
+| `workflow` | `Workflow`, `Workflow.Abstractions`, `Workflow.Api`, `Workflow.Api.Client`, `Workflow.Steps.Http`, `Workflow.Store.PostgreSQL`, `Workflow.Triggers`, `Workflow.Ui`, `Workflow.Ui.Approvals` |
 | `dtfx` | `DTFx.Core`, `DTFx.Activities.Data`, `DTFx.Activities.Http`, `DTFx.Activities.Mail`, `DTFx.Activities.Ssh` |
 | `opsrotaplus` | `OpsRotaPlus.Abstractions`, `OpsRotaPlus.PostgreSQL`, `OpsRotaPlus.Notifications.Twilio`, `OpsRotaPlus.Ui` |
 | `logmgmt` | `LogMgmt.Abstractions`, `LogMgmt.Grpc`, `LogMgmt.PostgreSQL`, `LogMgmt.Serilog` |
