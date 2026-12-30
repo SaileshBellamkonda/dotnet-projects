@@ -2661,6 +2661,24 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.Terraform": {
+      "root": "src/workflow/Steps/Terraform",
+      "feeds": [
+        "workflow-steps-terraform"
+      ],
+      "line": 91.2,
+      "branch": 90.8,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Internal": {
+          "line": 90.0,
+          "branch": 88.8
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Transform": {
       "root": "src/workflow/Steps/Transform",
       "feeds": [
