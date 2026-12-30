@@ -15,8 +15,9 @@
 > [Teams messages and approval cards](collaboration-teams.md),
 > [GitHub and GitLab steps](collaboration-source-control.md),
 > [Azure DevOps steps](collaboration-azure-devops.md),
-> [Jira steps](collaboration-jira.md) and
-> [REST connectors defined as data](rest-connectors.md).
+> [Jira steps](collaboration-jira.md),
+> [REST connectors defined as data](rest-connectors.md) and
+> [Kubernetes steps](kubernetes.md).
 
 ## Table of Contents
 1. [The plug-in pattern](#1-the-plug-in-pattern)
