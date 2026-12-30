@@ -29,6 +29,7 @@ internal sealed partial class ContainerSteps(
 	public const string RUN_LABEL = "goldbull.container-run";
 
 	private const string SPEC_LABEL = RUN_LABEL + ".spec";
+	private const string ATTEMPT_LABEL = RUN_LABEL + ".attempt";
 	private const string STEP = "Container/Run";
 	private const int MAX_KEY_LENGTH = 256;
 	private const int MAX_SERVER_TEXT = 200;
@@ -49,13 +50,15 @@ internal sealed partial class ContainerSteps(
 		UpDownCounter<long> active = _meter.CreateUpDownCounter<long>("step.container_run.active");
 		_meter.CreateCounter<long>("step.container_run.runs").Add(1);
 		active.Add(1);
-		ContainerRedaction redaction = new([]);
+		// Every secret that can come back: those read now, and those a joined container was created with
+		List<string> known = [];
 		try
 		{
 			(ContainerImageOptions image, TimeSpan timeout) = Check(request);
 			Dictionary<string, string> values = await ReadSecretsAsync(image, cancellationToken).ConfigureAwait(false);
-			redaction = new ContainerRedaction(values.Values);
-			return await RunAsync(request, image, values, timeout, redaction, cancellationToken).ConfigureAwait(false);
+			known.AddRange(values.Values);
+			return await RunAsync(request, context?.Instance.InstanceId ?? string.Empty, image, values, timeout, known, cancellationToken)
+				.ConfigureAwait(false);
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{
@@ -69,7 +72,7 @@ internal sealed partial class ContainerSteps(
 				StepFailureException refused => refused,
 				DockerImageNotFoundException => Refuse("The image is not on the engine; the step does not pull images."),
 				// The message of the engine can repeat what was sent to it
-				DockerApiException api => Refuse($"The container engine refused the call: {Shorten(redaction.Apply(api.Message))}"),
+				DockerApiException api => Refuse($"The container engine refused the call: {Shorten(new ContainerRedaction(known).Apply(api.Message))}"),
 				ConnectionException => Refuse("A secret of the image could not be read."),
 				_ => Refuse($"The container engine could not be used: {exception.GetType().Name}."),
 			};
@@ -151,13 +154,15 @@ internal sealed partial class ContainerSteps(
 
 	private async Task<ContainerRunResultV1> RunAsync(
 		ContainerRunRequestV1 request,
+		string instance,
 		ContainerImageOptions image,
 		Dictionary<string, string> values,
 		TimeSpan timeout,
-		ContainerRedaction redaction,
+		List<string> known,
 		CancellationToken cancellationToken)
 	{
-		string name = "gb-run-" + Hash(Encoding.UTF8.GetBytes(optionsName + "\n" + request.Key))[..40];
+		// The instance is part of the name, so that two runs of a workflow never meet in one container
+		string name = "gb-run-" + Hash(JsonSerializer.SerializeToUtf8Bytes([optionsName, instance, request.Key], ContainerJsonContext.Default.StringArray))[..40];
 		string spec = Specification(request, image);
 
 		using IContainerEngine engine = engines.Open(options.Endpoint);
@@ -166,24 +171,19 @@ internal sealed partial class ContainerSteps(
 		if (present is null)
 		{
 			cancellationToken.ThrowIfCancellationRequested();
-			using CancellationTokenSource creating = new(_cleanupTimeout, clock);
-			id = await engine.CreateAsync(Describe(name, spec, request, values), creating.Token).ConfigureAwait(false);
+			id = await CreateAsync(engine, Describe(name, spec, request, values), known).ConfigureAwait(false);
 		}
 
 		bool created = id is not null;
 		if (id is null)
 		{
-			present ??= await engine.InspectAsync(name, cancellationToken).ConfigureAwait(false)
-				?? throw Refuse("The name of the run is taken and its container cannot be read.");
-			if (!present.Labels.TryGetValue(SPEC_LABEL, out string? held) || held != spec)
-			{
-				// Neither its logs nor its removal: it is not the run that was asked for
-				throw Refuse("The key was used for a run with another image, command or environment.");
-			}
-
+			present ??= await engine.InspectAsync(name, cancellationToken).ConfigureAwait(false) ?? throw Gone();
+			Join(present, spec, image, known);
 			id = present.Id;
 		}
 
+		ContainerRedaction redaction = new(known);
+		bool succeeded = false;
 		try
 		{
 			using CancellationTokenSource limit = new(timeout, clock);
@@ -201,24 +201,98 @@ internal sealed partial class ContainerSteps(
 			}
 			catch (OperationCanceledException) when (limit.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
 			{
-				throw Refuse(string.Create(CultureInfo.InvariantCulture, $"The container did not end within {timeout.TotalSeconds} seconds and was stopped."));
+				throw Refuse(string.Create(CultureInfo.InvariantCulture, $"The container did not end within {timeout.TotalSeconds} seconds."));
 			}
 
-			if (request.OmitOutput)
+			string text = string.Empty;
+			bool cut = false;
+			if (!request.OmitOutput)
 			{
-				return new ContainerRunResultV1(exitCode, string.Empty, false);
+				// Room for the characters asked for, at up to four bytes each, and for one secret at the cut
+				ContainerLogs logs = await engine
+					.ReadLogsAsync(id, (options.MaxLogLength * 4) + (redaction.LongestBytes * 2), cancellationToken)
+					.ConfigureAwait(false);
+				(text, cut) = redaction.ApplyAndCut(Encoding.UTF8.GetString(logs.Tail), logs.Cut, options.MaxLogLength);
 			}
 
-			// Room for the characters asked for, at up to four bytes each, and for one secret at the cut
-			ContainerLogs logs = await engine
-				.ReadLogsAsync(id, (options.MaxLogLength * 4) + (redaction.LongestBytes * 2), cancellationToken)
-				.ConfigureAwait(false);
-			(string text, bool cut) = redaction.ApplyAndCut(Encoding.UTF8.GetString(logs.Tail), logs.Cut, options.MaxLogLength);
+			succeeded = true;
 			return new ContainerRunResultV1(exitCode, text, cut);
+		}
+		catch (DockerContainerNotFoundException)
+		{
+			throw Gone();
 		}
 		finally
 		{
-			await RemoveAsync(engine, id, redaction).ConfigureAwait(false);
+			// Who only waited stops nothing: the container belongs to the one who created it until its result has been read
+			if (created || succeeded)
+			{
+				await RemoveAsync(engine, id, redaction).ConfigureAwait(false);
+			}
+		}
+	}
+
+	// Another attempt ended the run; running the image again for this one would do its work twice
+	private static StepFailureException Gone()
+	{
+		const string MESSAGE = "The container of this run was removed while it was awaited; the image is not run again.";
+		return new StepFailureException(MESSAGE, new FailureDetails(typeof(StepFailureException).FullName!, MESSAGE, isNonRetriable: true));
+	}
+
+	private static void Join(ContainerState present, string spec, ContainerImageOptions image, List<string> known)
+	{
+		if (!present.Labels.TryGetValue(SPEC_LABEL, out string? held) || held != spec)
+		{
+			// Neither its logs nor its removal: it is not the run that was asked for
+			throw Refuse("The key was used for a run with another image, command or environment.");
+		}
+
+		// The values can have changed since it was created, so the ones it holds are taken out as well
+		foreach (string variable in image.SecretEnvironment.Keys)
+		{
+			string prefix = variable + "=";
+			string entry = present.Environment.LastOrDefault(item => item.StartsWith(prefix, StringComparison.Ordinal))
+				?? throw Refuse("The secrets of the container of this run cannot be read, so its logs cannot be returned.");
+			known.Add(entry[prefix.Length..]);
+		}
+	}
+
+	// Not stopped by the step: an abandoned call can still create the container, with its secrets, and nobody would know of it
+	private async Task<string?> CreateAsync(IContainerEngine engine, CreateContainerParameters parameters, List<string> known)
+	{
+		string attempt = Guid.NewGuid().ToString("N");
+		parameters.Labels![ATTEMPT_LABEL] = attempt;
+		using CancellationTokenSource creating = new(_cleanupTimeout, clock);
+		try
+		{
+			return await engine.CreateAsync(parameters, creating.Token).ConfigureAwait(false);
+		}
+		catch
+		{
+			await RemoveLostAsync(engine, parameters.Name!, attempt, new ContainerRedaction(known)).ConfigureAwait(false);
+			throw;
+		}
+	}
+
+	// The answer to a creation can be lost after the container was made
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The failure of the creation is the one to report.")]
+	private async Task RemoveLostAsync(IContainerEngine engine, string name, string attempt, ContainerRedaction redaction)
+	{
+		try
+		{
+			using CancellationTokenSource limit = new(_cleanupTimeout, clock);
+			ContainerState? left = await engine.InspectAsync(name, limit.Token).ConfigureAwait(false);
+			if (left is not null && left.Labels.TryGetValue(ATTEMPT_LABEL, out string? held) && held == attempt)
+			{
+				await RemoveAsync(engine, left.Id, redaction).ConfigureAwait(false);
+			}
+		}
+		catch (Exception exception) when (exception is not (OutOfMemoryException or StackOverflowException))
+		{
+			if (logger is not null)
+			{
+				LogLeftContainer(logger, name, Shorten(redaction.Apply(exception.Message)));
+			}
 		}
 	}
 
@@ -261,7 +335,15 @@ internal sealed partial class ContainerSteps(
 			NanoCPUs = options.NanoCpus,
 			PidsLimit = options.PidsLimit,
 			// Bounds the disk the logs take on the engine
-			LogConfig = new LogConfig { Type = "json-file", Config = new Dictionary<string, string> { ["max-size"] = "10m", ["max-file"] = "1" } },
+			LogConfig = new LogConfig
+			{
+				Type = "json-file",
+				Config = new Dictionary<string, string>
+				{
+					["max-size"] = string.Create(CultureInfo.InvariantCulture, $"{LogTail.FILE_BYTES}"),
+					["max-file"] = "2",
+				},
+			},
 		},
 	};
 

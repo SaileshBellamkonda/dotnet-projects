@@ -27,6 +27,8 @@ public sealed class ContainerRegistrationTests
 	[InlineData("tcp://engine.example.com:2375")]
 	[InlineData("http://10.0.0.5:2375")]
 	[InlineData("ftp://localhost")]
+	[InlineData("https://engine.example.com:2376")]
+	[InlineData("https://127.0.0.1:2376")]
 	public void AnEndpointWithoutProtection_FailsTheStart(string endpoint)
 		=> Rejected(options => options.Endpoint = new Uri(endpoint));
 
@@ -78,5 +80,16 @@ public sealed class ContainerRegistrationTests
 		using ContainerStepsHost host = new(configure);
 
 		_ = Assert.Throws<OptionsValidationException>(() => host.Services.GetRequiredService<IOptionsMonitor<ContainerStepOptions>>().CurrentValue);
+	}
+
+	[Theory]
+	[InlineData("tcp://engine.example.com:2375")]
+	[InlineData("https://127.0.0.1:2376")]
+	[InlineData("ssh://user@host")]
+	public void AnEndpointTheClientFindsItself_IsJudgedToo(string found)
+	{
+		ContainerEngines engines = new() { Discover = () => new Uri(found) };
+
+		_ = Assert.Throws<StepFailureException>(() => engines.Open(null));
 	}
 }

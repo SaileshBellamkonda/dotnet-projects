@@ -34,7 +34,7 @@ builder.Services.AddWorkflowWorker(worker => worker.AddContainerSteps());
 | `ContainerStepOptions` | Default | Meaning |
 |---|---|---|
 | `AllowedImages` | empty | The images that may run, each with the secrets it gets |
-| `Endpoint` | found by the client | `unix`, `npipe`, a loopback address or `https`; plain `tcp` to another host is refused |
+| `Endpoint` | found by the client | `unix`, `npipe` or a loopback address |
 | `MemoryLimitBytes` | 512 MiB | Memory of one container, swap included |
 | `NanoCpus` | 1,000,000,000 | One processor |
 | `PidsLimit` | 256 | Processes of one container |
@@ -42,14 +42,22 @@ builder.Services.AddWorkflowWorker(worker => worker.AddContainerSteps());
 | `DefaultTimeout`, `MaxTimeout` | 10 minutes, 1 hour | The time of a run, and the most a request may ask for |
 | `MaxLogLength` | 65,536 | The characters of the logs that are returned, from their end |
 
-With an `https` endpoint the client sends no certificate of its own.
+Without `Endpoint` the client takes `DOCKER_HOST` or the Docker context, and the step judges that address in the same way.
+An engine on another machine, `https` included, is refused: the step sends no certificate, so such an engine would have to
+take anyone's calls.
+
+> [!WARNING]
+> With `AllowNetwork` a container reaches what the engine's bridge network reaches: services of the host, other
+> containers, the private network and the metadata service of a cloud machine, which can hand out credentials. Block those
+> at the engine if images or their callers are not trusted with them.
 
 ### 2.1 Which images run
 
 An entry is an image with a tag or a digest, and is compared as written: `alpine:3.22` does not allow
 `docker.io/library/alpine:3.22`. `*` stands for text without `/`, `:` and `@` in the last part of the path or in the tag,
 so `registry.example.com/tools/*:1.4` allows the tools of one folder. A tag can be moved to other content by whoever owns
-it: allow a digest, `name@sha256:...`, where that matters.
+it: allow a digest, `name@sha256:...`, where that matters. With `*` in the tag, a request picks any tag of that name that
+is on the engine, an old or a locally built one included: give secrets to exact tags or digests.
 
 The step does not pull. Pull the allowed images on the engine yourself, with the registry sign-in you choose.
 
@@ -83,16 +91,24 @@ is a result, not a failure: check `ExitCode`. `OmitOutput` leaves the logs out.
 
 ### 3.1 The key
 
-The key names the container. Give each run its own, for example the instance id and the place in the workflow.
+The key names the container within its workflow instance: another instance with the same key has a container of its own.
+Give each run of one instance its own key.
 
 - A repeat with the same key, image, command and environment waits for the container that is still there, so a step that
   runs again after a worker stopped does not start a second one.
 - A repeat with the same key and another of these fails, and returns nothing of the other run.
-- The container is removed when the step ends. A repeat after that runs the image again: the step is not safe to repeat,
-  so give it one attempt.
+- The one that created the container removes it when its step ends, however it ends. A repeat that waited removes it after
+  it has read the result; when it times out or is cancelled, the container stays.
+- When two run at once, the one that finds the container gone fails for good and does not run the image again.
+- A repeat after the container was removed runs the image again: the step is not safe to repeat, so give it one attempt.
 
-A run that takes too long, or a cancelled step, stops and removes the container. A container whose worker stops for good
-stays on the engine; its label is `goldbull.container-run`.
+A container whose worker stops for good, and that nothing repeats, stays on the engine; its label is
+`goldbull.container-run`.
+
+### 3.2 Logs
+
+The engine keeps the logs in two files of 10 MiB. When a container wrote so much that the older one can be gone, or more
+than `MaxLogLength`, `Truncated` is `true` and the logs hold the end.
 
 A registration with a key, such as `AddContainerSteps("tools")`, has its own options, and its step is
 `tools/Container/Run`.

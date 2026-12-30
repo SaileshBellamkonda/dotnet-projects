@@ -106,17 +106,18 @@ public sealed class ContainerDockerTests
 		await Task.Delay(TimeSpan.FromSeconds(2), Token);
 		Task<ContainerRunResultV1> second = host.RunAsync(request);
 		StepFailureException other = await Assert.ThrowsAsync<StepFailureException>(() => host.RunAsync(Run("id", key)));
-		ContainerRunResultV1 one = await first.ConfigureAwait(true);
+		// The one that waited can remove the container before the creator has read it: either of them succeeds
+		ContainerRunResultV1 one = await (await Task.WhenAny(first, second).ConfigureAwait(true)).ConfigureAwait(true);
 
 		Assert.Contains("another", other.Message, StringComparison.Ordinal);
 		try
 		{
-			Assert.Equal(one.Logs, (await second.ConfigureAwait(true)).Logs);
+			Assert.All(await Task.WhenAll(first, second).ConfigureAwait(true), result => Assert.Equal(one.Logs, result.Logs));
 		}
 		catch (StepFailureException failure)
 		{
-			// The first removed the container before the second had read its logs
-			Assert.Contains("engine", failure.Message, StringComparison.Ordinal);
+			// The first removed the container before the second had read its logs; it does not run again
+			Assert.True(failure.FailureDetails?.IsNonRetriable);
 		}
 
 		Assert.Equal(0, await LeftAsync());

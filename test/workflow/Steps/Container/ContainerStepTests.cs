@@ -202,4 +202,139 @@ public sealed class ContainerStepTests
 		Assert.Contains("could not be removed", logged, StringComparison.Ordinal);
 		Assert.DoesNotContain(ContainerStepsHost.SECRET, logged, StringComparison.Ordinal);
 	}
+
+	// Leaves the container of a run behind, as a worker that stops after its creation does
+	private static async Task<string> LeaveAsync(ContainerStepsHost host)
+	{
+		host.Engine.OnRemove = new InvalidOperationException("kept for the test");
+		_ = await host.RunAsync().ConfigureAwait(false);
+		host.Engine.OnRemove = null;
+		host.Engine.Calls.Clear();
+		return Assert.Single(host.Engine.Containers.Keys);
+	}
+
+	[Fact]
+	public async Task AJoinedContainer_HasItsOwnSecretsTakenOut()
+	{
+		using ContainerStepsHost host = new();
+		_ = await LeaveAsync(host);
+		using ContainerStepsHost rotated = new(shared: host.Engine, secret: "n3w-55b0e1d7aa");
+		host.Engine.Logs = $"old {ContainerStepsHost.SECRET} new n3w-55b0e1d7aa";
+
+		ContainerRunResultV1 result = await rotated.RunAsync();
+
+		Assert.Equal("old [redacted] new [redacted]", result.Logs);
+	}
+
+	[Fact]
+	public async Task AJoinedContainer_WhoseSecretsCannotBeSeen_IsRefused_AndLeft()
+	{
+		using ContainerStepsHost host = new();
+		_ = await LeaveAsync(host);
+		host.Engine.HidesEnvironment = true;
+
+		_ = await Assert.ThrowsAsync<StepFailureException>(() => host.RunAsync());
+
+		Assert.Equal(["inspect"], host.Engine.Calls);
+		Assert.Single(host.Engine.Containers);
+	}
+
+	[Fact]
+	public async Task AnotherInstance_WithTheSameKey_HasAContainerOfItsOwn()
+	{
+		using ContainerStepsHost host = new();
+		_ = await LeaveAsync(host);
+
+		_ = await host.RunAsync(instance: "other");
+
+		Assert.Contains("create", host.Engine.Calls);
+		Assert.Single(host.Engine.Containers);
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task AJoiner_ThatTimesOutOrIsCancelled_LeavesTheContainer(bool cancel)
+	{
+		using ContainerStepsHost host = new();
+		_ = await LeaveAsync(host);
+		using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+		host.Engine.OnWait = async token =>
+		{
+			if (cancel)
+			{
+				await stop.CancelAsync().ConfigureAwait(false);
+			}
+
+			await Task.Delay(Timeout.Infinite, token).ConfigureAwait(false);
+		};
+		ContainerRunRequestV1 request = ContainerStepsHost.Request() with { Timeout = cancel ? null : TimeSpan.FromMilliseconds(50) };
+
+		_ = await Assert.ThrowsAnyAsync<Exception>(() => host.RunAsync(request, stop.Token));
+
+		Assert.DoesNotContain("remove", host.Engine.Calls);
+		Assert.Single(host.Engine.Containers);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task AContainerThatWentWhileItWasAwaited_FailsForGood(bool joined)
+	{
+		using ContainerStepsHost host = new();
+		if (joined)
+		{
+			_ = await LeaveAsync(host);
+		}
+
+		host.Engine.OnWait = _ =>
+		{
+			host.Engine.Containers.Clear();
+			return Task.CompletedTask;
+		};
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => host.RunAsync());
+
+		Assert.True(failure.FailureDetails!.IsNonRetriable);
+		Assert.Single(host.Engine.Created, _ => true);
+	}
+
+	[Fact]
+	public async Task ACreationWhoseAnswerIsLost_LeavesNoContainer()
+	{
+		using ContainerStepsHost host = new();
+		host.Engine.AfterCreate = new HttpRequestException("connection reset");
+
+		_ = await Assert.ThrowsAsync<StepFailureException>(() => host.RunAsync());
+
+		Assert.Empty(host.Engine.Containers);
+	}
+
+	[Fact]
+	public async Task AFailedCreation_DoesNotRemoveTheContainerOfAnotherAttempt()
+	{
+		using ContainerStepsHost host = new();
+		string name = await LeaveAsync(host);
+		(CreateContainerParameters Parameters, string Status) other = host.Engine.Containers[name];
+		host.Engine.Containers.Clear();
+		host.Engine.OnCreate = new HttpRequestException("connection reset");
+		host.Engine.OnInspectMissing = () => host.Engine.Containers[name] = other;
+
+		_ = await Assert.ThrowsAsync<StepFailureException>(() => host.RunAsync());
+
+		Assert.Single(host.Engine.Containers);
+	}
+
+	[Fact]
+	public async Task LogsThatTheEngineCanHaveRotatedAway_AreMarked_AndTrimmed()
+	{
+		using ContainerStepsHost host = new(static options => options.MaxLogLength = 4_000_000);
+		// The rest of a secret whose start went with the older file
+		host.Engine.Logs = ContainerStepsHost.SECRET[4..] + "\n" + string.Concat(Enumerable.Repeat("x\n", 200_000));
+
+		ContainerRunResultV1 result = await host.RunAsync();
+
+		Assert.True(result.Truncated);
+		Assert.DoesNotContain(ContainerStepsHost.SECRET[4..], result.Logs, StringComparison.Ordinal);
+	}
 }

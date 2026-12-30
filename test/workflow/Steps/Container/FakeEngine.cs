@@ -29,14 +29,28 @@ internal sealed class FakeEngine : IContainerEngine
 
 	public Exception? OnCreate { get; set; }
 
+	/// <summary>Gets or sets what the call of a creation that did create throws, as when its answer is lost.</summary>
+	public Exception? AfterCreate { get; set; }
+
+	/// <summary>Gets or sets whether the engine leaves the environment out of what it says about a container.</summary>
+	public bool HidesEnvironment { get; set; }
+
+	/// <summary>Gets or sets what happens once, after a container was looked for in vain.</summary>
+	public Action? OnInspectMissing { get; set; }
+
 	public Exception? OnRemove { get; set; }
 
 	public Task<ContainerState?> InspectAsync(string name, CancellationToken cancellationToken)
 	{
 		Calls.Add("inspect");
-		return Task.FromResult(Containers.TryGetValue(name, out (CreateContainerParameters Parameters, string Status) held)
-			? new ContainerState(name, held.Status, held.Parameters.Labels!)
-			: null);
+		if (Containers.TryGetValue(name, out (CreateContainerParameters Parameters, string Status) held))
+		{
+			return Task.FromResult<ContainerState?>(new ContainerState(name, held.Status, held.Parameters.Labels!, HidesEnvironment ? [] : held.Parameters.Env!));
+		}
+
+		OnInspectMissing?.Invoke();
+		OnInspectMissing = null;
+		return Task.FromResult<ContainerState?>(null);
 	}
 
 	public Task<string?> CreateAsync(CreateContainerParameters parameters, CancellationToken cancellationToken)
@@ -49,7 +63,7 @@ internal sealed class FakeEngine : IContainerEngine
 
 		Created.Add(parameters);
 		Containers[parameters.Name!] = (parameters, "created");
-		return Task.FromResult<string?>(parameters.Name);
+		return AfterCreate is null ? Task.FromResult<string?>(parameters.Name) : Task.FromException<string?>(AfterCreate);
 	}
 
 	public Task StartAsync(string id, CancellationToken cancellationToken)
@@ -67,14 +81,17 @@ internal sealed class FakeEngine : IContainerEngine
 			await OnWait(cancellationToken).ConfigureAwait(false);
 		}
 
+		Require(id);
 		return ExitCode;
 	}
 
 	public Task<ContainerLogs> ReadLogsAsync(string id, int maxBytes, CancellationToken cancellationToken)
 	{
 		Calls.Add("logs");
-		byte[] all = Encoding.UTF8.GetBytes(Logs);
-		return Task.FromResult(new ContainerLogs(all[Math.Max(0, all.Length - maxBytes)..], all.Length > maxBytes));
+		Require(id);
+		using LogTail tail = new(maxBytes);
+		tail.Add(Encoding.UTF8.GetBytes(Logs));
+		return Task.FromResult(tail.ToLogs());
 	}
 
 	public Task RemoveAsync(string id, CancellationToken cancellationToken)
@@ -91,5 +108,13 @@ internal sealed class FakeEngine : IContainerEngine
 
 	public void Dispose()
 	{
+	}
+
+	private void Require(string id)
+	{
+		if (!Containers.ContainsKey(id))
+		{
+			throw new DockerContainerNotFoundException(System.Net.HttpStatusCode.NotFound, "no such container");
+		}
 	}
 }

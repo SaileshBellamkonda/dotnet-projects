@@ -8,7 +8,7 @@ using Docker.DotNet.Models;
 namespace GoldBull.Workflow.Steps.Container.Internal;
 
 /// <summary>A container that is there.</summary>
-internal sealed record ContainerState(string Id, string Status, IDictionary<string, string> Labels);
+internal sealed record ContainerState(string Id, string Status, IDictionary<string, string> Labels, IList<string> Environment);
 
 /// <summary>The last bytes of the logs, and whether earlier ones were dropped.</summary>
 internal sealed record ContainerLogs(byte[] Tail, bool Cut);

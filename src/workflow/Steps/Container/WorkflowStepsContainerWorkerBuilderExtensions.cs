@@ -27,7 +27,8 @@ public static class WorkflowStepsContainerWorkerBuilderExtensions
 		string optionsName = key ?? Options.DefaultName;
 
 		_ = builder.Services.AddOptions<ContainerStepOptions>(optionsName)
-			.Validate(static options => IsUsable(options.Endpoint), "ContainerStepOptions.Endpoint is a unix or npipe address, a loopback address or an https address.")
+			.Validate(static options => options.Endpoint is null || ContainerEngines.IsUsable(options.Endpoint),
+				"ContainerStepOptions.Endpoint is a unix or npipe address or a loopback address.")
 			.Validate(static options => options.AllowedImages.All(static image => ImageReference.IsPattern(image.Image)),
 				"ContainerStepOptions.AllowedImages holds an image without a tag or digest, or with a '*' where none may be.")
 			.Validate(static options => options.AllowedImages.All(static image => image.SecretEnvironment.All(static pair =>
@@ -59,8 +60,4 @@ public static class WorkflowStepsContainerWorkerBuilderExtensions
 
 		return builder.AddAnnotatedStepsFromInterface<IContainerSteps>(serviceKey);
 	}
-
-	private static bool IsUsable(Uri? endpoint)
-		=> endpoint is null
-			|| (endpoint.IsAbsoluteUri && (endpoint.Scheme is "unix" or "npipe" or "https" || (endpoint.Scheme is "tcp" or "http" && endpoint.IsLoopback)));
 }

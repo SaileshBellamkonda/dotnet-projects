@@ -20,12 +20,12 @@ internal sealed class ContainerStepsHost : IDisposable
 	private readonly ServiceProvider _provider;
 	private readonly string? _serviceKey;
 
-	public ContainerStepsHost(Action<ContainerStepOptions>? configure = null, string? serviceKey = null, bool engine = false, FakeEngine? shared = null)
+	public ContainerStepsHost(Action<ContainerStepOptions>? configure = null, string? serviceKey = null, bool engine = false, FakeEngine? shared = null, string secret = SECRET)
 	{
 		_serviceKey = serviceKey;
 		Engine = shared ?? new FakeEngine();
 		IConfiguration configuration = new ConfigurationBuilder()
-			.AddInMemoryCollection(new Dictionary<string, string?> { ["Keys:Token"] = SECRET })
+			.AddInMemoryCollection(new Dictionary<string, string?> { ["Keys:Token"] = secret })
 			.Build();
 
 		ServiceCollection services = [];
@@ -59,10 +59,10 @@ internal sealed class ContainerStepsHost : IDisposable
 
 	public static ContainerRunRequestV1 Request(string image = IMAGE, string key = "run-1") => new() { Image = image, Key = key };
 
-	public Task<ContainerRunResultV1> RunAsync(ContainerRunRequestV1? request = null, CancellationToken? token = null)
+	public Task<ContainerRunResultV1> RunAsync(ContainerRunRequestV1? request = null, CancellationToken? token = null, string instance = "test")
 		=> Steps.RunV1Async(
 			request ?? Request(),
-			new StepRunContext { Instance = new WorkflowInstanceId { InstanceId = "test" }, StepName = "Container/Run" },
+			new StepRunContext { Instance = new WorkflowInstanceId { InstanceId = instance }, StepName = "Container/Run" },
 			token ?? TestContext.Current.CancellationToken);
 
 	public void Dispose() => _provider.Dispose();

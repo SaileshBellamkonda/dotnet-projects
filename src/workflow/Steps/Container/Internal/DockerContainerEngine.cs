@@ -10,11 +10,33 @@ using Docker.DotNet.Models;
 
 namespace GoldBull.Workflow.Steps.Container.Internal;
 
-/// <summary>Opens the engine of an address.</summary>
+/// <summary>Opens the engine of an address, and judges the address the client would take.</summary>
 internal sealed class ContainerEngines
 {
+	public ContainerEngines() => Open = OpenDocker;
+
+	/// <summary>Gets what finds the address when the options name none: the environment and the Docker configuration.</summary>
+	public Func<Uri> Discover { get; init; } = static () => DockerConfig.Instance.GetEndpoint();
+
 	/// <summary>Gets what opens an engine; the tests give one in memory.</summary>
-	public Func<Uri?, IContainerEngine> Open { get; init; } = static endpoint => new DockerContainerEngine(endpoint);
+	public Func<Uri?, IContainerEngine> Open { get; init; }
+
+	/// <summary>Says whether an address can carry secrets: a local socket or pipe, or this machine.</summary>
+	/// <remarks><c>https</c> is not among them: the step sends no certificate of its own, so such an engine would take anyone's calls.</remarks>
+	public static bool IsUsable(Uri endpoint)
+		=> endpoint.IsAbsoluteUri
+			&& (endpoint.Scheme is "unix" or "npipe" || (endpoint.Scheme is "tcp" or "http" && endpoint.IsLoopback));
+
+	// The client gets the address that was judged, so that it cannot take another one
+	private DockerContainerEngine OpenDocker(Uri? endpoint)
+	{
+		Uri effective = endpoint ?? Discover();
+		return IsUsable(effective)
+			? new DockerContainerEngine(effective)
+			: throw new StepFailureException(
+				"The address of the container engine, from the options, DOCKER_HOST or the Docker context, is not a unix or npipe address or on this machine.",
+				(FailureDetails?)null);
+	}
 }
 
 /// <summary>A container engine that speaks the Docker Engine API.</summary>
@@ -24,18 +46,14 @@ internal sealed class DockerContainerEngine : IContainerEngine
 
 	private readonly DockerClient _client;
 
-	public DockerContainerEngine(Uri? endpoint)
-	{
-		DockerClientBuilder builder = new();
-		_client = (endpoint is null ? builder : builder.WithEndpoint(endpoint)).Build();
-	}
+	public DockerContainerEngine(Uri endpoint) => _client = new DockerClientBuilder().WithEndpoint(endpoint).Build();
 
 	public async Task<ContainerState?> InspectAsync(string name, CancellationToken cancellationToken)
 	{
 		try
 		{
 			ContainerInspectResponse found = await _client.Containers.InspectContainerAsync(name, cancellationToken).ConfigureAwait(false);
-			return new ContainerState(found.ID, found.State?.Status ?? string.Empty, found.Config?.Labels ?? new Dictionary<string, string>());
+			return new ContainerState(found.ID, found.State?.Status ?? string.Empty, found.Config?.Labels ?? new Dictionary<string, string>(), found.Config?.Env ?? []);
 		}
 		catch (DockerContainerNotFoundException)
 		{
@@ -72,24 +90,13 @@ internal sealed class DockerContainerEngine : IContainerEngine
 		using MultiplexedStream stream = await _client.Containers.GetContainerLogsAsync(id, parameters, cancellationToken).ConfigureAwait(false);
 
 		byte[] buffer = new byte[BUFFER];
-		using MemoryStream held = new();
-		bool cut = false;
+		using LogTail tail = new(maxBytes);
 		while (await stream.ReadOutputAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false) is { EOF: false } read)
 		{
-			await held.WriteAsync(buffer.AsMemory(0, read.Count), cancellationToken).ConfigureAwait(false);
-
-			// Only the end is kept, so the logs of a container never fill the memory of the worker
-			if (held.Length > 2L * maxBytes)
-			{
-				byte[] tail = held.ToArray()[^maxBytes..];
-				held.SetLength(0);
-				await held.WriteAsync(tail, cancellationToken).ConfigureAwait(false);
-				cut = true;
-			}
+			tail.Add(buffer.AsSpan(0, read.Count));
 		}
 
-		byte[] all = held.ToArray();
-		return all.Length > maxBytes ? new ContainerLogs(all[^maxBytes..], true) : new ContainerLogs(all, cut);
+		return tail.ToLogs();
 	}
 
 	public async Task RemoveAsync(string id, CancellationToken cancellationToken)
