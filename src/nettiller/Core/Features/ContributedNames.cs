@@ -74,6 +74,7 @@ public static class ContributedNames
 		"Jira",
 		"JiraServiceDesk",
 		"RabbitMq",
+		"S3",
 	];
 
 	private static readonly FrozenSet<string> _reserved = _reservedWords.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
