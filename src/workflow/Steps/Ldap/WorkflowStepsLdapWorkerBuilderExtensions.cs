@@ -34,6 +34,8 @@ public static class WorkflowStepsLdapWorkerBuilderExtensions
 				"LdapStepOptions.AllowedBaseDns and AllowedGroupDns must be distinguished names.")
 			.Validate(static options => options.AllowedWriteOperations.All(LdapSteps.IsWriteOperation),
 				"LdapStepOptions.AllowedWriteOperations holds a name that is no write step.")
+			.Validate(static options => options.AllowedObjectClasses.All(LdapAttributes.IsName),
+				"LdapStepOptions.AllowedObjectClasses must be object class names.")
 			.Validate(static options => options.MaxResults is > 0 and <= 1000, "LdapStepOptions.MaxResults must be between 1 and 1000.")
 			.Validate(static options => options.Timeout > TimeSpan.Zero && options.Timeout <= TimeSpan.FromHours(1), "LdapStepOptions.Timeout must be between zero and an hour.")
 			.Validate(static options => string.IsNullOrEmpty(options.TrustedCertificateDirectory) || Path.IsPathFullyQualified(options.TrustedCertificateDirectory),

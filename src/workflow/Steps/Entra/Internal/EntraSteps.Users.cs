@@ -20,6 +20,8 @@ internal sealed partial class EntraSteps
 
 	private const int MAX_VALUE_LENGTH = 1024;
 
+	private const string GUEST_MARK = "#EXT#";
+
 	// Passwords, sign-in names and identities, the account state and what the directory owns: written by no list
 	private static readonly HashSet<string> _neverWritten = new(StringComparer.OrdinalIgnoreCase)
 	{
@@ -45,6 +47,7 @@ internal sealed partial class EntraSteps
 
 	private bool InAllowedDomain(string? name)
 		=> name is not null && PrincipalName().IsMatch(name)
+			&& (options.AllowGuests || !name.Contains(GUEST_MARK, StringComparison.OrdinalIgnoreCase))
 			&& options.AllowedUserDomains.Contains(name[(name.IndexOf('@', StringComparison.Ordinal) + 1)..], StringComparer.OrdinalIgnoreCase);
 
 	// An object id is judged by the name of the user it leads to; a name is judged here as well
@@ -53,7 +56,7 @@ internal sealed partial class EntraSteps
 		RequireDomains();
 		if (!Guid.TryParseExact(user, "D", out _) && !InAllowedDomain(user))
 		{
-			throw Refuse("The user is no object id and no principal name of AllowedUserDomains.");
+			throw Refuse("The user is no object id and no principal name of AllowedUserDomains; guests need AllowGuests.");
 		}
 	}
 
@@ -90,7 +93,7 @@ internal sealed partial class EntraSteps
 		JsonElement read = graph.Object(answer);
 		return InAllowedDomain(Text(read, "userPrincipalName")) && Guid.TryParseExact(Text(read, "id"), "D", out _)
 			? (read, answer.Redaction)
-			: throw Refuse("The user is not in AllowedUserDomains.");
+			: throw Refuse("The user is not in AllowedUserDomains, or is a guest and AllowGuests is off.");
 	}
 
 	private async Task<(JsonElement User, string Id)> RequireUserAsync(
@@ -261,7 +264,7 @@ internal sealed partial class EntraSteps
 		RequireDomains();
 		if (!InAllowedDomain(request.UserPrincipalName))
 		{
-			throw Refuse("The principal name is not one of AllowedUserDomains.");
+			throw Refuse("The principal name is not one of AllowedUserDomains; guests need AllowGuests.");
 		}
 
 		if (string.IsNullOrWhiteSpace(request.DisplayName) || request.DisplayName.Length > 256
@@ -398,6 +401,12 @@ internal sealed partial class EntraSteps
 		if (answer.Succeeded)
 		{
 			return new EntraWriteResultV1(id, true);
+		}
+
+		// A membership that the application may not see looks like none, so only "not found" says there is nothing to remove
+		if (!add && answer.Status != HttpStatusCode.NotFound)
+		{
+			throw graph.Failure(answer);
 		}
 
 		// The wording of an error is not relied on: the membership itself is asked

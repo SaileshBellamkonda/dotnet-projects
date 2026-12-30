@@ -226,7 +226,7 @@ public sealed class EntraStepTests
 
 			bool already = member == add;
 			member = add;
-			return already ? new GraphAnswer(400, ERROR) : new GraphAnswer(204);
+			return already ? new GraphAnswer(add ? 400 : 404, ERROR) : new GraphAnswer(204);
 		};
 
 		Assert.True((await (add ? host.AddAsync() : host.RemoveAsync()).ConfigureAwait(true)).Changed);
@@ -275,5 +275,48 @@ public sealed class EntraStepTests
 		host.Graph.Answer = static _ => Ok(EntraStepsHost.User());
 
 		Assert.True((await host.GetAsync()).Found);
+	}
+
+	[Theory]
+	[InlineData(400)]
+	[InlineData(403)]
+	public async Task RemoveGroupMember_ThatIsRefused_Fails_AlthoughNoMembershipIsSeen(int status)
+	{
+		// The same answer as for a membership that the application may not see
+		using EntraStepsHost host = new();
+		host.Graph.Answer = request => request.Path.Contains("/memberOf", StringComparison.Ordinal)
+			? Ok("""{"value":[]}""")
+			: request.Method == "GET" ? Ok(EntraStepsHost.User()) : new GraphAnswer(status, ERROR);
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => host.RemoveAsync());
+
+		Assert.Contains(status.ToString(CultureInfo.InvariantCulture), failure.Message, StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData("bob_other.org#EXT#@example.com")]
+	[InlineData("bob_other.org#ext#@example.com")]
+	public async Task AGuest_IsRefused_UnlessGuestsAreAllowed(string guest)
+	{
+		using EntraStepsHost refusing = new();
+		refusing.Graph.Answer = _ => Ok(EntraStepsHost.User(guest));
+		using EntraStepsHost allowing = new(static options => options.AllowGuests = true);
+		allowing.Graph.Answer = _ => Ok(EntraStepsHost.User(guest));
+
+		_ = await Assert.ThrowsAsync<StepFailureException>(() => refusing.GetAsync(guest));
+		_ = await Assert.ThrowsAsync<StepFailureException>(() => refusing.CreateAsync(guest));
+		Assert.Empty(refusing.Graph.Requests);
+		_ = await Assert.ThrowsAsync<StepFailureException>(() => refusing.EnableAsync(false, EntraStepsHost.ID));
+		Assert.Equal("GET", Assert.Single(refusing.Graph.Requests).Method);
+		Assert.True((await allowing.GetAsync(guest)).Found);
+	}
+
+	[Fact]
+	public async Task FindUsers_LeavesGuestsOut()
+	{
+		using EntraStepsHost host = new();
+		host.Graph.Answer = static _ => Ok($$"""{"value":[{{EntraStepsHost.User()}},{{EntraStepsHost.User("bob_other.org#EXT#@example.com")}}]}""");
+
+		Assert.Equal(EntraStepsHost.UPN, Assert.Single((await host.FindAsync("A")).Users).UserPrincipalName);
 	}
 }

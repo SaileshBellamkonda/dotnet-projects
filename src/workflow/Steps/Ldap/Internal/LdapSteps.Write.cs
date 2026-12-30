@@ -12,6 +12,15 @@ internal sealed partial class LdapSteps
 	private const string FLAGS = "userAccountControl";
 	private const string CLASS = "objectClass";
 
+	// What a server answers when the value to remove is not there: noSuchAttribute, and unwillingToPerform of Active Directory
+	private const int NO_SUCH_ATTRIBUTE = 16;
+	private const int UNWILLING_TO_PERFORM = 53;
+
+	private static readonly HashSet<string> _groupClasses = new(StringComparer.OrdinalIgnoreCase)
+	{
+		"group", "groupOfNames", "groupOfUniqueNames", "groupOfMembers", "groupOfURLs", "posixGroup",
+	};
+
 	private void RequireWrite(string operation)
 	{
 		if (!options.AllowedWriteOperations.Contains(operation, StringComparer.OrdinalIgnoreCase))
@@ -76,6 +85,11 @@ internal sealed partial class LdapSteps
 			throw Refuse("The request needs object class names.");
 		}
 
+		if (!classes.All(value => options.AllowedObjectClasses.Contains(value, StringComparer.OrdinalIgnoreCase)))
+		{
+			throw Refuse("An object class of the request is not in LdapStepOptions.AllowedObjectClasses.");
+		}
+
 		Dictionary<string, string[]> wanted = Writable(request.Attributes);
 		string dn = name.ToString();
 
@@ -111,7 +125,9 @@ internal sealed partial class LdapSteps
 			return new LdapWriteResultV1(directory.Redact(dn), true);
 		}
 
-		return await HoldsAsync(directory, dn, [], wanted, cancellationToken).ConfigureAwait(false)
+		// An attribute without values and one that may not be read look the same, so a refusal to clear stands
+		return wanted.Values.All(static values => values.Length > 0)
+			&& await HoldsAsync(directory, dn, [], wanted, cancellationToken).ConfigureAwait(false)
 			? new LdapWriteResultV1(directory.Redact(dn), false)
 			: throw Refused(directory, "set the attributes", reply);
 	}
@@ -131,6 +147,11 @@ internal sealed partial class LdapSteps
 
 		using Directory directory = await ConnectAsync(request.Connection, context, cancellationToken).ConfigureAwait(false);
 		string attribute = await MemberAttributeAsync(directory, dn, cancellationToken).ConfigureAwait(false);
+		if (add && !options.AllowNestedGroups)
+		{
+			await RefuseGroupAsync(directory, member, cancellationToken).ConfigureAwait(false);
+		}
+
 		LdapReply reply = await directory.Session
 			.ModifyAsync(dn, [new LdapChange(attribute, add ? LdapChangeKind.Add : LdapChangeKind.Delete, [member])], cancellationToken)
 			.ConfigureAwait(false);
@@ -142,16 +163,36 @@ internal sealed partial class LdapSteps
 		// Servers use different codes for "is already" and "is not": the group itself is asked
 		bool isMember = await ReadAsync(directory, dn, $"({attribute}={LdapFilter.Escape(member)})", [CLASS], cancellationToken)
 			.ConfigureAwait(false) is not null;
-		return isMember == add
+		// Members that may not be read look like no members, so only a server that says so has nothing to remove
+		return isMember == add && (add || reply.Code is NO_SUCH_ATTRIBUTE or UNWILLING_TO_PERFORM)
 			? new LdapWriteResultV1(directory.Redact(dn), false)
 			: throw Refused(directory, "change the members", reply);
 	}
+
+	// A member whose classes cannot be seen could be a group
+	private static async Task RefuseGroupAsync(Directory directory, string member, CancellationToken cancellationToken)
+	{
+		LdapRecord? record = await ReadAsync(directory, member, ANY, [CLASS], cancellationToken).ConfigureAwait(false);
+		string?[] classes = record is null ? [] : Classes(record);
+		if (classes.Length == 0)
+		{
+			throw Refuse("The object classes of the member cannot be read, so it cannot be told from a group.");
+		}
+
+		if (classes.Any(static value => value is not null && _groupClasses.Contains(value)))
+		{
+			throw Refuse("The member is a group: adding it needs LdapStepOptions.AllowNestedGroups.");
+		}
+	}
+
+	private static string?[] Classes(LdapRecord record)
+		=> [.. record.Attributes.Where(static pair => pair.Key.Equals(CLASS, StringComparison.OrdinalIgnoreCase)).SelectMany(static pair => pair.Value).Select(Text)];
 
 	private static async Task<string> MemberAttributeAsync(Directory directory, string dn, CancellationToken cancellationToken)
 	{
 		LdapRecord record = await ReadAsync(directory, dn, ANY, [CLASS], cancellationToken).ConfigureAwait(false)
 			?? throw Refuse("The group does not exist.");
-		string?[] classes = [.. record.Attributes.Where(static pair => pair.Key.Equals(CLASS, StringComparison.OrdinalIgnoreCase)).SelectMany(static pair => pair.Value).Select(Text)];
+		string?[] classes = Classes(record);
 		bool Has(string name) => classes.Contains(name, StringComparer.OrdinalIgnoreCase);
 		if (Has("groupOfUniqueNames"))
 		{
@@ -244,8 +285,8 @@ internal sealed partial class LdapSteps
 			return new LdapWriteResultV1(directory.Redact(target), true);
 		}
 
-		// Moved already: gone from the old place and there at the new one
-		bool moved = await ReadAsync(directory, dn, ANY, [CLASS], cancellationToken).ConfigureAwait(false) is null
+		// Moved already: the server says the old name is not there, and the new one is. A refusal of rights is never taken for that.
+		bool moved = reply.Code == LdapReply.NO_SUCH_OBJECT && await ReadAsync(directory, dn, ANY, [CLASS], cancellationToken).ConfigureAwait(false) is null
 			&& await ReadAsync(directory, target, ANY, [CLASS], cancellationToken).ConfigureAwait(false) is not null;
 		return moved ? new LdapWriteResultV1(directory.Redact(target), false) : throw Refused(directory, "move the entry", reply);
 	}

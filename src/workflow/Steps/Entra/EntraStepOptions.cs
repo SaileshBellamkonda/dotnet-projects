@@ -12,6 +12,10 @@ public sealed class EntraStepOptions
 	/// <value>The part of the user principal name after <c>@</c>, compared as a whole; empty refuses every step.</value>
 	public IList<string> AllowedUserDomains { get; } = [];
 
+	/// <summary>Gets or sets whether guests, whose principal names hold <c>#EXT#</c>, are read and changed.</summary>
+	/// <value><see langword="false"/> by default. A guest has a principal name in a domain of the tenant but belongs to another organisation.</value>
+	public bool AllowGuests { get; set; }
+
 	/// <summary>Gets the groups whose members may change.</summary>
 	/// <value>Object ids; empty refuses every change.</value>
 	public IList<string> AllowedGroupIds { get; } = [];

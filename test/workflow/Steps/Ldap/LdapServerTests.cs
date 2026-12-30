@@ -49,6 +49,7 @@ public sealed class LdapServerTests(LdapServerFixture server) : IClassFixture<Ld
 			options.AllowedGroupDns.Add("cn=unique," + GROUPS);
 			foreach (string operation in (string[])["CreateEntry", "SetAttributes", "AddGroupMember", "RemoveGroupMember", "DisableUser", "Move"])
 			{
+				options.AllowedObjectClasses.Add("inetOrgPerson");
 				options.AllowedWriteOperations.Add(operation);
 			}
 

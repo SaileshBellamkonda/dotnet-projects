@@ -25,6 +25,14 @@ public sealed class LdapStepOptions
 	/// <value>Empty by default. Membership, account control, password and delegation attributes are refused whatever this list says.</value>
 	public IList<string> WritableAttributes { get; } = [];
 
+	/// <summary>Gets the object classes that <c>CreateEntry</c> may give a new entry.</summary>
+	/// <value>Every class of a request must be listed, the superior ones it names included; empty, the default, refuses every new entry.</value>
+	public IList<string> AllowedObjectClasses { get; } = [];
+
+	/// <summary>Gets or sets whether <c>AddGroupMember</c> may add a group to a group.</summary>
+	/// <value><see langword="false"/> by default: the members of an added group get what the group gives.</value>
+	public bool AllowNestedGroups { get; set; }
+
 	/// <summary>Gets the write steps that may run.</summary>
 	/// <value>
 	/// Empty by default. The names are <c>CreateEntry</c>, <c>SetAttributes</c>, <c>AddGroupMember</c>, <c>RemoveGroupMember</c>,

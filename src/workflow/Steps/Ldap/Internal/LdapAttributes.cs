@@ -17,7 +17,8 @@ internal static partial class LdapAttributes
 		"msLAPS-EncryptedPasswordHistory", "msLAPS-EncryptedDSRMPassword", "msLAPS-EncryptedDSRMPasswordHistory", "msDS-ManagedPassword",
 		"pwdHistory", "ntPwdHistory", "lmPwdHistory", "dBCSPwd", "supplementalCredentials", "sambaNTPassword", "sambaLMPassword",
 		"sambaPasswordHistory", "authPassword", "krbPrincipalKey", "userPKCS12", "msFVE-RecoveryPassword", "msFVE-KeyPackage",
-		"msTPM-OwnerInformation", "trustAuthIncoming", "trustAuthOutgoing", "olcRootPW",
+		"msTPM-OwnerInformation", "trustAuthIncoming", "trustAuthOutgoing", "olcRootPW", "olcSyncrepl", "msPKIAccountCredentials",
+		"msPKIDPAPIMasterKeys", "msPKI-CredentialRoamingTokens", "ipaNTHash", "passwordHistory", "sambaClearTextPassword",
 	};
 
 	// Membership, account control, names a service or a certificate signs in with, delegation and permissions: not for the general writes

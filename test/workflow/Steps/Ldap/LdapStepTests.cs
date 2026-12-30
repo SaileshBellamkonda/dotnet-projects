@@ -239,4 +239,87 @@ public sealed class LdapStepTests
 
 		Assert.True((await host.GetAsync()).Found);
 	}
+
+	[Theory]
+	[InlineData(16)]
+	[InlineData(53)]
+	public async Task RemoveGroupMember_ThatTheServerSaysIsNoMember_Succeeds(int code)
+	{
+		using LdapStepsHost host = new();
+		host.Directory.OnWrite = FakeDirectory.Reply(code, "not there");
+
+		Assert.False((await host.RemoveMemberAsync()).Changed);
+	}
+
+	[Theory]
+	[InlineData(50)]
+	[InlineData(65)]
+	public async Task RemoveGroupMember_ThatIsRefused_Fails_AlthoughNoMemberIsSeen(int code)
+	{
+		// The same answer as for an account that may not read the members
+		using LdapStepsHost host = new();
+		host.Directory.OnWrite = FakeDirectory.Reply(code, "refused");
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => host.RemoveMemberAsync());
+
+		Assert.Contains($"result code {code}", failure.Message, StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData("group")]
+	[InlineData("groupOfNames")]
+	[InlineData("groupOfUniqueNames")]
+	[InlineData("posixGroup")]
+	[InlineData("groupOfURLs")]
+	public async Task AddGroupMember_RefusesAGroup_UnlessNestingIsAllowed(string objectClass)
+	{
+		const string INNER = "cn=inner," + LdapStepsHost.GROUPS;
+		using LdapStepsHost refusing = new();
+		refusing.Directory.Put(INNER, ("objectClass", objectClass));
+		using LdapStepsHost allowing = new(static options => options.AllowNestedGroups = true);
+		allowing.Directory.Put(INNER, ("objectClass", objectClass));
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => refusing.AddMemberAsync(member: INNER));
+
+		Assert.Contains("AllowNestedGroups", failure.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain(refusing.Directory.Calls, static call => call.StartsWith("modify", StringComparison.Ordinal));
+		Assert.True((await allowing.AddMemberAsync(member: INNER)).Changed);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task AddGroupMember_RefusesAMemberWhoseClassesCannotBeSeen(bool present)
+	{
+		const string HIDDEN = "cn=hidden," + LdapStepsHost.BASE;
+		using LdapStepsHost host = new();
+		if (present)
+		{
+			host.Directory.Put(HIDDEN, ("cn", "hidden"));
+		}
+
+		_ = await Assert.ThrowsAsync<StepFailureException>(() => host.AddMemberAsync(member: HIDDEN));
+
+		Assert.DoesNotContain(host.Directory.Calls, static call => call.StartsWith("modify", StringComparison.Ordinal));
+	}
+
+	[Fact]
+	public async Task Move_ThatIsRefused_Fails_AlthoughOnlyTheNewPlaceIsSeen()
+	{
+		const string SOURCE = "cn=hidden," + LdapStepsHost.BASE;
+		using LdapStepsHost host = new();
+		host.Directory.Put("cn=hidden," + LdapStepsHost.GROUPS, ("objectClass", "person"));
+		host.Directory.OnWrite = FakeDirectory.Reply(50, "insufficient access");
+
+		_ = await Assert.ThrowsAsync<StepFailureException>(() => host.MoveAsync(SOURCE, LdapStepsHost.GROUPS));
+	}
+
+	[Fact]
+	public async Task SetAttributes_ThatRefusesToClear_Fails_AlthoughNoValueIsSeen()
+	{
+		using LdapStepsHost host = new();
+		host.Directory.OnWrite = FakeDirectory.Reply(50, "insufficient access");
+
+		_ = await Assert.ThrowsAsync<StepFailureException>(() => host.SetAsync(LdapStepsHost.USER, ("description", string.Empty)));
+	}
 }

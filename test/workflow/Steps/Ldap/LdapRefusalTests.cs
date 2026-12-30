@@ -215,4 +215,44 @@ public sealed class LdapRefusalTests
 		_ = await RefusedAsync(host, () => host.Steps.SearchV1Async(
 			new LdapSearchRequestV1("dir", LdapStepsHost.BASE, "(cn=a)"), context: null, TestContext.Current.CancellationToken));
 	}
+
+	[Theory]
+	[InlineData(false, "user")]
+	[InlineData(true, "person")]
+	public async Task CreateEntry_RefusesAClassThatIsNotListed(bool none, string objectClass)
+	{
+		using LdapStepsHost host = new(options =>
+		{
+			if (none)
+			{
+				options.AllowedObjectClasses.Clear();
+			}
+		});
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => host.Steps.CreateEntryV1Async(
+			new LdapCreateEntryRequestV1("dir", "cn=new," + LdapStepsHost.BASE, ["person", objectClass], new Dictionary<string, IReadOnlyList<string>> { ["sn"] = ["x"] }),
+			host.Context("Ldap/CreateEntry"),
+			TestContext.Current.CancellationToken));
+
+		Assert.Contains("AllowedObjectClasses", failure.Message, StringComparison.Ordinal);
+		Assert.Empty(host.Directory.Calls);
+	}
+
+	[Theory]
+	[InlineData("msPKIAccountCredentials")]
+	[InlineData("msPKIDPAPIMasterKeys")]
+	[InlineData("msPKI-CredentialRoamingTokens")]
+	[InlineData("ipaNTHash")]
+	[InlineData("passwordHistory")]
+	[InlineData("sambaClearTextPassword")]
+	[InlineData("olcSyncrepl")]
+	public async Task FurtherSecrets_AreNeverRead(string attribute)
+	{
+		using LdapStepsHost host = new(options => options.ReadableAttributes = [attribute]);
+
+		_ = await Assert.ThrowsAsync<StepFailureException>(() => host.GetAsync(LdapStepsHost.USER, attribute));
+		_ = await Assert.ThrowsAsync<StepFailureException>(() => host.SearchAsync($"({attribute}=*)"));
+
+		Assert.Empty(host.Directory.Calls);
+	}
 }

@@ -69,6 +69,8 @@ has started. A server that accepts no request before a sign in cannot be used wi
 | `ReadableAttributes` | name, mail and account name attributes | What is returned and may be named in a filter; an empty list allows none |
 | `WritableAttributes` | empty | What `CreateEntry` and `SetAttributes` may write |
 | `AllowedWriteOperations` | empty | `CreateEntry`, `SetAttributes`, `AddGroupMember`, `RemoveGroupMember`, `EnableUser`, `DisableUser`, `Move` |
+| `AllowedObjectClasses` | empty | The classes `CreateEntry` may give an entry, superior classes named in a request included |
+| `AllowNestedGroups` | `false` | Whether `AddGroupMember` may add a group |
 | `MaxResults` | 100 | The most entries of a search, up to 1000 |
 | `AllowPlaintext` | `false` | Whether a connection may go without TLS |
 | `TrustedCertificateDirectory` | none | Certificate authorities to trust instead of those of the system |
@@ -96,7 +98,14 @@ Extensible matches such as `memberOf:1.2.840.113556.1.4.1941:=` and attribute OI
 Distinguished names are compared by their parts, not as text. Only ASCII letters are compared without case: write an
 allowed name with the same case of other letters as the server does.
 
-A repeated write succeeds when the wanted state already holds; `Changed` is then `false`. `SetAttributes` reports `true`
+`AddGroupMember` reads the object classes of the member and refuses a group, or an entry whose classes it cannot read,
+unless `AllowNestedGroups` is set.
+
+A repeated write succeeds when the wanted state already holds; `Changed` is then `false`. A refusal is taken for that only
+when the server's answer and what can be read agree: `RemoveGroupMember` needs "no such attribute" (16), or "unwilling to
+perform" (53) from Active Directory, and `Move` needs "no such object" (32). A repeated `Move` cannot tell an entry it moved
+from one that never was at the old name while another of the same name is at the new one: check the name with `GetEntry`
+first where that matters. `SetAttributes` reports `true`
 whenever the server took the write. Members are written to `member`, or to `uniqueMember` for a `groupOfUniqueNames`;
 `posixGroup` is not supported. `EnableUser` and `DisableUser` change the account flag of Active Directory and fail on other
 servers. There is no delete and no password step.
@@ -156,14 +165,23 @@ administrator roles needs a directory role as well: give none unless a workflow 
 | `EntraStepOptions` | Default | Meaning |
 |---|---|---|
 | `AllowedUserDomains` | empty | The domains of the principal names the steps read and change |
+| `AllowGuests` | `false` | Whether principal names that hold `#EXT#` are read and changed |
 | `AllowedGroupIds` | empty | The groups whose members may change |
 | `AllowedWriteOperations` | empty | `CreateUser`, `UpdateUser`, `SetAccountEnabled`, `AddGroupMember`, `RemoveGroupMember`, `RevokeSignInSessions` |
 | `WritableProperties` | empty | What `UpdateUser`, and `CreateUser` beside its own, may write |
 | `MaxResults` | 100 | The most users of a search, up to 999 |
 
 A step that names a user by object id reads the user first and judges the domain of the principal name. A guest has a
-principal name in the domain of the tenant, such as `name_other.com#EXT#@tenant.onmicrosoft.com`: allowing that domain
-allows the guests too.
+principal name in the domain of the tenant, such as `name_other.com#EXT#@tenant.onmicrosoft.com`: such names are refused
+unless `AllowGuests` is set. A guest whose principal name was changed does not carry the mark.
+
+`RemoveGroupMember` reports that there was nothing to remove only when Microsoft Graph answers "not found": a membership the
+application may not see looks like no membership.
+
+> [!WARNING]
+> Dynamic groups and access rules can depend on `department`, `jobTitle` and similar properties. Writing such a property
+> can give a user access without any of the group allow lists being asked. List in `WritableProperties` only what no rule
+> of your tenant depends on, and check the same for attributes of a directory that drive membership.
 
 `UpdateUser` never writes `passwordProfile`, `userPrincipalName` or `accountEnabled`, and no list opens them.
 

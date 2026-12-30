@@ -187,7 +187,7 @@ public sealed class EntraFailureTests
 				return new GraphAnswer(200, $$"""{"value":[],"@odata.nextLink":"{{link}}"}""");
 			}
 
-			return request.Method == "GET" ? new GraphAnswer(200, EntraStepsHost.User()) : new GraphAnswer(400, DENIED);
+			return request.Method == "GET" ? new GraphAnswer(200, EntraStepsHost.User()) : new GraphAnswer(request.Method == "DELETE" ? 404 : 400, DENIED);
 		};
 
 		if (later)

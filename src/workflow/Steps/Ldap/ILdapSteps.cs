@@ -92,6 +92,7 @@ public interface ILdapSteps
 	/// <param name="request">The request.</param>
 	/// <param name="context">The running step, which the engine supplies. The connection is checked against its name.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that stops the call.</param>
+	/// <remarks>A repeat succeeds when the old name is gone and the new one is there; a mistyped old name looks the same.</remarks>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the result.</returns>
 	/// <exception cref="StepFailureException">The request or the connection is refused, or the server refuses or cannot be reached.</exception>
 	[Step(Name = "Ldap/Move", Version = "V1", Label = "Move an LDAP entry",

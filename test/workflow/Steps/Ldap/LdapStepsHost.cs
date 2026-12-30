@@ -69,11 +69,12 @@ internal sealed class LdapStepsHost : IDisposable
 			options.WritableAttributes.Add("description");
 			options.WritableAttributes.Add("sn");
 			options.WritableAttributes.Add("cn");
+			options.AllowedObjectClasses.Add("person");
 			configure?.Invoke(options);
 		});
 		_provider = services.BuildServiceProvider();
 
-		Directory.Put(USER, ("cn", "ann"), ("sn", "Lee"), ("userPassword", "hash-of-ann"), ("userAccountControl", "512"));
+		Directory.Put(USER, ("objectClass", "person"), ("cn", "ann"), ("sn", "Lee"), ("userPassword", "hash-of-ann"), ("userAccountControl", "512"));
 		Directory.Put(GROUP, ("objectClass", "group"), ("member", "cn=bob," + BASE));
 	}
 
