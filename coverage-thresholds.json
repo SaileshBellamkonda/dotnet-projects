@@ -257,6 +257,42 @@
         }
       }
     },
+    "GoldBull.Connections.Aws": {
+      "root": "src/foundation/Connections/Aws",
+      "feeds": [
+        "connections-aws"
+      ],
+      "line": 95.9,
+      "branch": 91.5,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": null
+        },
+        "Internal": {
+          "line": 95.8,
+          "branch": 91.5
+        }
+      }
+    },
+    "GoldBull.Connections.Azure": {
+      "root": "src/foundation/Connections/Azure",
+      "feeds": [
+        "connections-azure"
+      ],
+      "line": 93.8,
+      "branch": 78.2,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": null
+        },
+        "Internal": {
+          "line": 93.6,
+          "branch": 78.2
+        }
+      }
+    },
     "GoldBull.Connections.PostgreSQL": {
       "root": "src/foundation/Connections/PostgreSQL",
       "feeds": [
