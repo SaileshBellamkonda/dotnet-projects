@@ -111,6 +111,27 @@ public sealed class KafkaConsumerTests
 		await KafkaConsumerHost.UntilAsync(() => kafka.Committed.GetValueOrDefault(0) == 2).ConfigureAwait(true);
 	}
 
+	// One record at a time over a poll that waits its whole timeout: waiting out each poll would take ten seconds for a hundred records
+	[Fact]
+	public async Task Consumer_FullAgainAndAgain_TakesTheNextRecordAsSoonAsOneFinishes()
+	{
+		FakeKafka kafka = new();
+		for (int index = 0; index < 100; index++)
+		{
+			kafka.Add();
+		}
+
+		RecordingProcessor processor = new();
+		System.Diagnostics.Stopwatch elapsed = System.Diagnostics.Stopwatch.StartNew();
+		KafkaConsumerHost host = await KafkaConsumerHost.StartAsync(
+			static options => options.Trigger.MaxConcurrency = 1, kafka: kafka, processor: processor).ConfigureAwait(true);
+		await using ConfiguredAsyncDisposable hostDisposal = host.ConfigureAwait(true);
+
+		await KafkaConsumerHost.UntilAsync(() => kafka.Committed.GetValueOrDefault(0) == 100).ConfigureAwait(true);
+
+		Assert.True(elapsed.Elapsed < TimeSpan.FromSeconds(5), $"100 records took {elapsed.Elapsed}.");
+	}
+
 	// The consumer asks for the connection as the step Kafka/Consume
 	[Theory]
 	[InlineData("Kafka/Consume", true)]

@@ -134,7 +134,8 @@ internal sealed class FakeKafka
 
 			if (next is null)
 			{
-				Thread.Sleep(5);
+				// As the client does, it waits the whole timeout for a record
+				Thread.Sleep(timeout);
 				return null;
 			}
 
