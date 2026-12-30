@@ -77,6 +77,7 @@ public static class ContributedNames
 		"S3",
 		"AzureBlob",
 		"Kafka",
+		"Sqs",
 		"ServiceBus",
 	];
 
