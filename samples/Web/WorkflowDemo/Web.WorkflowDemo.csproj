@@ -6,6 +6,7 @@
 	everything in PostgreSQL: a container it starts itself, or the database of Demo:PostgreSql:ConnectionString. With
 	Demo:Store=InMemory it keeps everything in process memory instead and needs neither. It turns
 	authorization off, so it starts in the Development environment only and listens on loopback addresses only.
+	With a connection named rabbitmq it consumes one RabbitMQ queue and publishes to another.
 	With Demo:Chat settings it also posts approval cards to Slack or Teams and takes their clicks on a third address.
 -->
 <Project Sdk="Microsoft.NET.Sdk.Web">
@@ -30,6 +31,8 @@
 		<ProjectReference Include="..\..\..\src\foundation\Ui\Shell\Ui.Shell.csproj" />
 		<ProjectReference Include="..\..\..\src\foundation\Ui\Shell\Server\Ui.Shell.Server.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Api\Workflow.Api.csproj" />
+		<!-- The publish step and the consumer of the demo's RabbitMQ round trip. -->
+		<ProjectReference Include="..\..\..\src\workflow\Steps\RabbitMq\Workflow.Steps.RabbitMq.csproj" />
 		<!-- The chat approval gates. -->
 		<ProjectReference Include="..\..\..\src\workflow\Steps\Slack\Workflow.Steps.Slack.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Steps\Teams\Workflow.Steps.Teams.csproj" />
