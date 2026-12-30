@@ -9,7 +9,8 @@ namespace GoldBull.Workflow.Steps.ServiceBus;
 
 /// <summary>The Service Bus emulator and its SQL Server, in containers; its tests skip where no Docker engine answers.</summary>
 /// <remarks>
-/// The emulator is for development and test only. Its default configuration has the queue <c>queue.1</c> and the topic <c>topic.1</c>.
+/// The emulator is for development and test only. Its queues and topics are those of <c>emulator-config.json</c>, one for each test that
+/// receives, so that no test takes the messages of another.
 /// </remarks>
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit needs a public fixture type.")]
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Matches this repo's UPPER_SNAKE_CASE convention for const fields.")]
@@ -30,7 +31,10 @@ public sealed class ServiceBusEmulatorFixture : IAsyncLifetime
 			return;
 		}
 
-		_container = new ServiceBusBuilder(IMAGE).WithAcceptLicenseAgreement(true).Build();
+		_container = new ServiceBusBuilder(IMAGE)
+			.WithAcceptLicenseAgreement(true)
+			.WithConfig(Path.Combine(AppContext.BaseDirectory, "emulator-config.json"))
+			.Build();
 		using CancellationTokenSource limit = new(TimeSpan.FromMinutes(10));
 		await _container.StartAsync(limit.Token).ConfigureAwait(false);
 	}

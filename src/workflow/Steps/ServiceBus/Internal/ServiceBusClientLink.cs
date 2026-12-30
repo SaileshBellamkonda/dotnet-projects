@@ -86,5 +86,46 @@ internal sealed class ServiceBusClientLink(ServiceBusClient client, string? enti
 	}
 
 	/// <inheritdoc/>
+	public async Task CheckSourceAsync(ServiceBusSource source, CancellationToken cancellationToken)
+	{
+		// The service gives out a session of a source that requires sessions, also one that holds no message, and refuses every other source.
+		// Unlike a receive, asking this way takes no message
+		string session = $"{PROBE_ENTITY}-{Guid.NewGuid():N}";
+		try
+		{
+			ServiceBusSessionReceiver receiver = source.Queue.Length > 0
+				? await client.AcceptSessionAsync(source.Queue, session, cancellationToken: cancellationToken).ConfigureAwait(false)
+				: await client.AcceptSessionAsync(source.Topic, source.Subscription, session, cancellationToken: cancellationToken).ConfigureAwait(false);
+			await receiver.DisposeAsync().ConfigureAwait(false);
+		}
+		catch (InvalidOperationException exception) when (exception.Message.Contains("session", StringComparison.OrdinalIgnoreCase))
+		{
+			return;
+		}
+
+		throw new ServiceBusSessionRequiredException($"'{source}' requires sessions.");
+	}
+
+	/// <inheritdoc/>
+	public Task<IServiceBusSubscription> SubscribeAsync(
+		ServiceBusSource source, int maxConcurrentCalls, TimeSpan maxLockRenewal, Func<ServiceBusDelivery, Task> handle,
+		Func<Exception, Task> report, CancellationToken cancellationToken)
+	{
+		ServiceBusProcessorOptions options = new()
+		{
+			AutoCompleteMessages = false,
+			ReceiveMode = ServiceBusReceiveMode.PeekLock,
+			MaxConcurrentCalls = maxConcurrentCalls,
+			// A message that is fetched ahead is locked while nothing renews its lock
+			PrefetchCount = 0,
+			MaxAutoLockRenewalDuration = maxLockRenewal,
+		};
+		ServiceBusProcessor processor = source.Queue.Length > 0
+			? client.CreateProcessor(source.Queue, options)
+			: client.CreateProcessor(source.Topic, source.Subscription, options);
+		return ServiceBusClientSubscription.StartAsync(processor, handle, report, cancellationToken);
+	}
+
+	/// <inheritdoc/>
 	public ValueTask DisposeAsync() => client.DisposeAsync();
 }
