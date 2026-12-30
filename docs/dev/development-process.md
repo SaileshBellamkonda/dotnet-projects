@@ -276,7 +276,7 @@ benchmark; never take a value from a device recording.
 
 ### Docker-backed test tiers
 
-Tests that need containers (Testcontainers: OpenSSH, PostgreSQL, a telnet server; containerlab labs) carry
+Tests that need containers (through Testcontainers or Berth: OpenSSH, PostgreSQL, a telnet server; containerlab labs) carry
 `[Trait("Category", "Docker")]`. The live classes that deploy real labs carry `[Trait("Category", "ContainerLab")]` and
 one `[Trait("Lab", ...)]` naming their lab family instead: the `ContainerLab/` folders of
 `NetTiller.Integration.Workflow.Tests` and `NetTiller.Integration.DTFx.Tests`, and the router classes of the `Live/`
@@ -309,6 +309,8 @@ or build the image, and the variable that names another tag).
 | `Workflow.Steps.Ftp.Tests` (`test/workflow/Steps/Ftp`) | A pure-ftpd container (`PureFtpdFixture`) and a vsftpd container (`VsftpdFixture`), whose image is built on the first run, which needs the network |
 | `Workflow.Steps.Mail.MailKit.Tests` (`test/workflow/Steps/Mail/MailKit`) | A GreenMail IMAP server container (`GreenMailFixture`) for the mailbox steps |
 | `Workflow.Steps.RabbitMq.Tests` (`test/workflow/Steps/RabbitMq`) | A RabbitMQ container (`RabbitMqBrokerFixture`) for the publish step and the consumer |
+| `Workflow.Steps.S3.Tests` (`test/workflow/Steps/S3`) | A SeaweedFS container with its S3 gateway (`SeaweedFsEmulator`, in the library `Workflow.Steps.Emulators`) |
+| `Workflow.Steps.AzureBlob.Tests` (`test/workflow/Steps/AzureBlob`) | An Azurite container (`AzuriteEmulator`, in the same library) |
 | `Workflow.Steps.Ssh.Tests` (`test/workflow/Steps/Ssh`) | An OpenSSH container (`SftpServerFixture`) for the SFTP file steps |
 | `Workflow.Store.Http.Tests` (`test/workflow/Store/Http`) | A PostgreSQL container (`PostgreSqlContainerFixture`) behind an in-process workflow API |
 | `Workflow.Api.Tests` (`test/workflow/Api`) | A PostgreSQL container (`PostgreSqlContainerFixture`) for the round-trip classes of its `Integration/` folder |
@@ -384,6 +386,10 @@ TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1 dotnet test --project test/workflow/Store
 
 Verified on Rancher Desktop (WSL2 backend): this one setting is enough, with Ryuk enabled. It is the same setting the
 [Docker-backed test tiers](#docker-backed-test-tiers) name in their failure reasons.
+
+The tests that run their containers through [Berth](../guide/berth/index.md) (the RabbitMQ and object storage steps) read
+`GB_BERTH_HOST_OVERRIDE=127.0.0.1` instead, and need the `docker` command on the `PATH`: without it an engine that
+answers makes them fail, not skip.
 
 Disabling Ryuk (`TESTCONTAINERS_RYUK_DISABLED=true`) is not a fix; the `dotnet:csharp` Testcontainers recipe says why,
 and how to find the containers it leaves behind. Here the fixture then fails one step later, opening the database
