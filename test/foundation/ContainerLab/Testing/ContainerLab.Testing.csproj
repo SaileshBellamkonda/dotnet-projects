@@ -64,6 +64,7 @@
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Web.WorkflowDemo.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Data.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Ftp.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Kubernetes.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Mail.MailKit.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.PowerShell.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Ssh.Tests$(AssemblyNameSuffix)" />

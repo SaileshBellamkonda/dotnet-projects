@@ -2506,6 +2506,25 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.Kubernetes": {
+      "root": "src/workflow/Steps/Kubernetes",
+      "feeds": [
+        "workflow-steps-kubernetes-hermetic",
+        "workflow-steps-kubernetes-docker"
+      ],
+      "line": 93.6,
+      "branch": 82.7,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 71.2
+        },
+        "Internal": {
+          "line": 93.3,
+          "branch": 83.0
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Mail": {
       "root": "src/workflow/Steps/Mail",
       "feeds": [
