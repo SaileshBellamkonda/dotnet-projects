@@ -27,7 +27,8 @@ namespace GoldBull.Architecture;
 /// </para>
 /// <para>
 /// A consumer can plug <c>BouncyCastle.Cryptography</c> into the libraries, so samples, tests, Markdown and XML
-/// documentation lines may name <c>BouncyCastle</c>. Code and ordinary comments elsewhere may not.
+/// documentation lines may name <c>BouncyCastle</c>, and so may every file of the project that plugs it in
+/// (<see cref="SshProductRules.BOUNCYCASTLE_FOLDER"/>). Code and ordinary comments elsewhere may not.
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Constants of this repository are upper case.")]
@@ -91,6 +92,7 @@ internal static partial class SshProvenanceRules
 	private static bool MayNamePlugIn(string path, string line) =>
 		path.StartsWith("samples/", StringComparison.Ordinal)
 		|| path.StartsWith("test/", StringComparison.Ordinal)
+		|| path.StartsWith(SshProductRules.BOUNCYCASTLE_FOLDER, StringComparison.Ordinal)
 		|| path.EndsWith(".md", StringComparison.OrdinalIgnoreCase)
 		|| (path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) && line.TrimStart().StartsWith("///", StringComparison.Ordinal));
 

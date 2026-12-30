@@ -17,7 +17,8 @@ public partial class NetTillerStandaloneRuleTests
 
 	/// <summary>
 	/// Verifies that every wire-protocol plugin package references only <c>NetTiller.Core</c>: the plugin implements the transport contracts of the core and nothing else, so it
-	/// cannot grow a dependency on another plugin, the template packages, Durable Task, the domain or the infrastructure.
+	/// cannot grow a dependency on another plugin, the template packages, Durable Task, the domain or the infrastructure. The SSH package may also reference <c>Ssh.Client</c>
+	/// of the <c>ssh</c> product.
 	/// </summary>
 	[Fact]
 	public void ProtocolPackages_ShouldReferenceOnlyCoreNetTiller()
@@ -28,12 +29,90 @@ public partial class NetTillerStandaloneRuleTests
 		// Act
 		List<string> violations =
 		[
-			.. ProtocolPackages(graph).SelectMany(project => NetTillerStandaloneRules.FindUnexpectedReferences(project, AllowedProtocolReferences))
+			.. ProtocolPackages(graph).SelectMany(project => NetTillerStandaloneRules.FindUnexpectedProtocolReferences(graph, project, AllowedProtocolReferences))
 		];
 
 		// Assert
 		Assert.Equal([NETCONF_PROTOCOL_NAME, RESTCONF_PROTOCOL_NAME, SSH_PROTOCOL_NAME, TELNET_PROTOCOL_NAME], ProtocolPackages(graph).Select(static project => project.Name).Order(StringComparer.Ordinal));
 		Assert.True(violations.Count == 0, ViolationMessage.Describe("Protocol packages referencing more or less than NetTiller.Core", violations));
+	}
+
+	/// <summary>
+	/// Negative control for the <c>ssh</c> exception of the protocol reference rule: only the SSH package may reference the SSH client, no other project of the <c>ssh</c>
+	/// product, and it still needs the core and nothing else of NetTiller.
+	/// </summary>
+	[Fact]
+	public void ProtocolReferenceRule_ShouldAcceptSshProjectsForTheSshPackageOnly()
+	{
+		// Arrange
+		ProjectNode ssh = Node(SSH_PROTOCOL_NAME, "NetTiller.Core", "Ssh.Client");
+		ProjectNode telnet = Node(TELNET_PROTOCOL_NAME, "NetTiller.Core", "Ssh.Client");
+		ProjectNode extra = Node(SSH_PROTOCOL_NAME, "NetTiller.Templates.TextExtract", "Ssh.Algorithms.BouncyCastle", "Ssh.Protocol", "Ssh.Client");
+		ProjectReferenceGraph graph = GraphOf(
+			Node("NetTiller.Core"),
+			Node("NetTiller.Templates.TextExtract"),
+			Node("Ssh.Client") with { Product = "ssh" },
+			Node("Ssh.Protocol") with { Product = "ssh" },
+			Node("Ssh.Algorithms.BouncyCastle") with { Product = "ssh" });
+
+		// Act
+		List<string> forSsh = NetTillerStandaloneRules.FindUnexpectedProtocolReferences(graph, ssh, AllowedProtocolReferences);
+		List<string> forTelnet = NetTillerStandaloneRules.FindUnexpectedProtocolReferences(graph, telnet, AllowedProtocolReferences);
+		List<string> forExtra = NetTillerStandaloneRules.FindUnexpectedProtocolReferences(graph, extra, AllowedProtocolReferences);
+
+		// Assert
+		Assert.Empty(forSsh);
+		Assert.Equal([$"{TELNET_PROTOCOL_NAME} references Ssh.Client"], forTelnet);
+		Assert.Equal(
+			[
+				$"{SSH_PROTOCOL_NAME} does not reference NetTiller.Core",
+				$"{SSH_PROTOCOL_NAME} references NetTiller.Templates.TextExtract",
+				$"{SSH_PROTOCOL_NAME} references Ssh.Algorithms.BouncyCastle",
+				$"{SSH_PROTOCOL_NAME} references Ssh.Protocol",
+			],
+			forExtra.Order(StringComparer.Ordinal));
+	}
+
+	/// <summary>
+	/// Verifies that a project under <c>test/nettiller/</c> may reference any project of <c>src/ssh/</c> whatever its exact list says, and that a project elsewhere and any other
+	/// extra reference of a test project are still flagged.
+	/// </summary>
+	[Fact]
+	public void UnexpectedReferenceRule_ShouldAcceptSshProjectsInNetTillerTestProjectsOnly()
+	{
+		// Arrange
+		ProjectNode source = Node(SSH_PROTOCOL_NAME, "NetTiller.Core") with
+		{
+			References =
+			[
+				new ProjectEdge("NetTiller.Core", "/synthetic/src/nettiller/Core/NetTiller.Core.csproj"),
+				new ProjectEdge("Ssh.Algorithms.BouncyCastle", "/synthetic/src/ssh/Algorithms/BouncyCastle/Ssh.Algorithms.BouncyCastle.csproj"),
+				new ProjectEdge("Ssh.Algorithms.Legacy", "/synthetic/src/ssh/Algorithms/Legacy/Ssh.Algorithms.Legacy.csproj"),
+				new ProjectEdge("Ssh.Server", "/synthetic/src/ssh/Server/Ssh.Server.csproj"),
+			],
+		};
+		ProjectNode tests = source with { RelativePath = SSH_PROTOCOL_TESTS_PATH };
+		ProjectNode otherTests = source with { RelativePath = "test/workflow/Workflow/Workflow.Tests.csproj" };
+		ProjectNode testsExtra = tests with { References = [.. tests.References, new ProjectEdge("Workflow", "/synthetic/src/workflow/Workflow/Workflow.csproj")] };
+		string[] allowed = ["NetTiller.Core"];
+		string[] flagged =
+		[
+			$"{SSH_PROTOCOL_NAME} references Ssh.Algorithms.BouncyCastle",
+			$"{SSH_PROTOCOL_NAME} references Ssh.Algorithms.Legacy",
+			$"{SSH_PROTOCOL_NAME} references Ssh.Server",
+		];
+
+		// Act
+		List<string> forTests = NetTillerStandaloneRules.FindUnexpectedReferences(tests, allowed);
+		List<string> forSource = NetTillerStandaloneRules.FindUnexpectedReferences(source, allowed);
+		List<string> forOtherTests = NetTillerStandaloneRules.FindUnexpectedReferences(otherTests, allowed);
+		List<string> forTestsExtra = NetTillerStandaloneRules.FindUnexpectedReferences(testsExtra, allowed);
+
+		// Assert
+		Assert.Empty(forTests);
+		Assert.Equal(flagged, forSource);
+		Assert.Equal(flagged, forOtherTests);
+		Assert.Equal([$"{SSH_PROTOCOL_NAME} references Workflow"], forTestsExtra);
 	}
 
 	/// <summary>

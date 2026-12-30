@@ -383,6 +383,64 @@ public partial class ProductArchitectureRuleTests
 		Assert.Empty(reaches);
 	}
 
+	/// <summary>
+	/// The SSH transport of NetTiller may reference the SSH client, so it and whoever references it reach the client and
+	/// what the client reaches, and nothing more.
+	/// </summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void CrossProductRule_ShouldAcceptSshOnlyThroughTheSshTransportOfNetTiller()
+	{
+		// Arrange
+		ProjectNode[] ssh =
+		[
+			SyntheticIn("ssh", "Client", "Ssh.Client", "Ssh.Protocol"),
+			SyntheticIn("ssh", "Protocol", "Ssh.Protocol"),
+			SyntheticIn("ssh", "Server", "Ssh.Server"),
+			SyntheticIn("ssh", "Algorithms/BouncyCastle", "Ssh.Algorithms.BouncyCastle"),
+		];
+		ProjectReferenceGraph dirty = SyntheticGraph(
+		[
+			SyntheticIn("nettiller", "Core", "NetTiller.Core", "Ssh.Client"),
+			SyntheticIn("nettiller", "Protocol/Ssh", "NetTiller.Protocol.Ssh", "Ssh.Client", "Ssh.Protocol", "Ssh.Algorithms.BouncyCastle"),
+			SyntheticIn("nettiller", "Protocol/Ssh/Workflow/Steps", "NetTiller.Protocol.Ssh.Workflow.Steps", "NetTiller.Protocol.Ssh", "Ssh.Server"),
+			.. ssh,
+		]);
+		ProjectReferenceGraph clean = SyntheticGraph(
+		[
+			SyntheticIn("nettiller", "Protocol/Ssh", "NetTiller.Protocol.Ssh", "Ssh.Client"),
+			SyntheticIn("nettiller", "Protocol/Ssh/Workflow/Steps", "NetTiller.Protocol.Ssh.Workflow.Steps", "NetTiller.Protocol.Ssh"),
+			.. ssh,
+		]);
+
+		// Act
+		List<string> direct = FindUnsanctionedCrossProductReferences(dirty);
+		List<string> reaches = FindUnsanctionedCrossProductReaches(dirty);
+		List<string> accepted = FindUnsanctionedCrossProductReferences(clean);
+		List<string> acceptedReaches = FindUnsanctionedCrossProductReaches(clean);
+
+		// Assert
+		Assert.Equal(
+			[
+				"NetTiller.Core (nettiller) -> Ssh.Client (ssh) in src/nettiller/Core/NetTiller.Core.csproj",
+				"NetTiller.Protocol.Ssh (nettiller) -> Ssh.Algorithms.BouncyCastle (ssh) in src/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.csproj",
+				"NetTiller.Protocol.Ssh (nettiller) -> Ssh.Protocol (ssh) in src/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.csproj",
+				"NetTiller.Protocol.Ssh.Workflow.Steps (nettiller) -> Ssh.Server (ssh) in src/nettiller/Protocol/Ssh/Workflow/Steps/NetTiller.Protocol.Ssh.Workflow.Steps.csproj",
+			],
+			direct.Order(StringComparer.Ordinal));
+		Assert.Equal(
+			[
+				"NetTiller.Core (nettiller) reaches Ssh.Client (ssh)",
+				"NetTiller.Core (nettiller) reaches Ssh.Protocol (ssh)",
+				"NetTiller.Protocol.Ssh (nettiller) reaches Ssh.Algorithms.BouncyCastle (ssh)",
+				"NetTiller.Protocol.Ssh.Workflow.Steps (nettiller) reaches Ssh.Algorithms.BouncyCastle (ssh)",
+				"NetTiller.Protocol.Ssh.Workflow.Steps (nettiller) reaches Ssh.Server (ssh)",
+			],
+			reaches.Order(StringComparer.Ordinal));
+		Assert.Empty(accepted);
+		Assert.Empty(acceptedReaches);
+	}
+
 	[Theory]
 	[InlineData("""<ProjectReference Include="A" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />""", true)]
 	[InlineData("""<ProjectReference Include="A"><OutputItemType>Analyzer</OutputItemType><ReferenceOutputAssembly>false</ReferenceOutputAssembly><PrivateAssets>all</PrivateAssets></ProjectReference>""", true)]
@@ -407,14 +465,27 @@ public partial class ProductArchitectureRuleTests
 		=> edge is { AnalyzerOnly: true, Name: "Workflow.Analyzers" } && SanctionedEngineTarget(project) == "Workflow";
 
 	/// <summary>
-	/// Says whether a project of <c>berth</c> reaches a project of <c>ssh</c>, which it may: Berth forwards host ports to
-	/// its containers over SSH.
+	/// Says whether a project may reference a project of <c>ssh</c>: Berth forwards host ports to its containers over
+	/// SSH, and the SSH transport of NetTiller uses the SSH client (<see cref="SshProductRules.MayReference"/>).
 	/// </summary>
 	/// <param name="project">The referencing project.</param>
 	/// <param name="target">The referenced or reached project.</param>
-	/// <returns><see langword="true"/> for a berth project and an ssh target.</returns>
-	private static bool IsSanctionedSshOfBerth(ProjectNode project, ProjectNode target)
-		=> project.Product == "berth" && target.Product == "ssh";
+	/// <returns><see langword="true"/> for an ssh target that the project may reference.</returns>
+	private static bool IsSanctionedSsh(ProjectNode project, ProjectNode target)
+		=> target.Product == "ssh" && SshProductRules.MayReference(project, target.Name);
+
+	/// <summary>
+	/// Gets the <c>ssh</c> projects that the SSH transport of NetTiller, and a project that reaches it, may reach: the SSH
+	/// client and what the client reaches.
+	/// </summary>
+	/// <param name="graph">The project graph.</param>
+	/// <param name="project">The project.</param>
+	/// <returns>The names of the projects; empty when the project neither is nor reaches the transport.</returns>
+	private static IEnumerable<string> SshReachedThroughTransport(ProjectReferenceGraph graph, ProjectNode project)
+		=> graph.TransitiveDependenciesOf(project).Prepend(project).Any(static dependency => dependency.Name == SshProductRules.NETTILLER_TRANSPORT)
+			&& graph.Find(SshProductRules.SSH_CLIENT) is { Product: "ssh" } client
+				? graph.TransitiveDependenciesOf(client).Prepend(client).Where(static dependency => dependency.Product == "ssh").Select(static dependency => dependency.Name)
+				: [];
 
 	/// <summary>
 	/// Gets the one project that an engine-facing layer may reference across the product boundary.

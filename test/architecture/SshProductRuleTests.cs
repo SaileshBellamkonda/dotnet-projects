@@ -8,7 +8,7 @@ namespace GoldBull.Architecture;
 /// <summary>
 /// Enforces the dependency rules of the <c>ssh</c> product: its projects reference only foundation and each other, its
 /// contract projects declare no package, no SSH library of somebody else is used in its source or its tests, and its
-/// source takes no third-party cryptography package.
+/// source takes no third-party cryptography package, the BouncyCastle project excepted.
 /// </summary>
 /// <remarks>
 /// Each rule runs once against the repository and against invented trees that hold a violation and its allowed
@@ -47,9 +47,9 @@ public class SshProductRuleTests
 	{
 		// Arrange
 		ProjectReferenceGraph graph = Graph(
-			Node("src/ssh/Protocol/Ssh.Protocol.csproj", "Workflow", "NetTiller.Protocol.Ssh", "Sample.Helper"),
+			Node("src/ssh/Protocol/Ssh.Protocol.csproj", "Workflow", "NetTiller.Protocol.Telnet", "Sample.Helper"),
 			Node("src/workflow/Workflow/Workflow.csproj"),
-			Node("src/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.csproj", "Ssh.Protocol"),
+			Node("src/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.csproj", "Ssh.Protocol"),
 			Node("src/foundation/Utils/Utils.csproj", "Ssh.Protocol"));
 
 		// Act
@@ -58,8 +58,8 @@ public class SshProductRuleTests
 		// Assert
 		Assert.Equal(
 			[
-				"NetTiller.Protocol.Ssh (nettiller) references Ssh.Protocol of the ssh product",
-				"Ssh.Protocol (ssh) references NetTiller.Protocol.Ssh, which is not an ssh or foundation project",
+				"NetTiller.Protocol.Telnet (nettiller) references Ssh.Protocol of the ssh product",
+				"Ssh.Protocol (ssh) references NetTiller.Protocol.Telnet, which is not an ssh or foundation project",
 				"Ssh.Protocol (ssh) references Sample.Helper, which is not an ssh or foundation project",
 				"Ssh.Protocol (ssh) references Workflow, which is not an ssh or foundation project",
 				"Utils (foundation) references Ssh.Protocol of the ssh product",
@@ -84,6 +84,56 @@ public class SshProductRuleTests
 
 		// Assert
 		Assert.Empty(violations);
+	}
+
+	/// <summary>Verifies that of NetTiller only the SSH transport may reference the SSH client.</summary>
+	[Fact]
+	public void FindReferenceViolations_WithNetTillerReferences_ShouldAcceptOnlyTheSshTransport()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = Graph(
+			Node("src/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.csproj", "Ssh.Client"),
+			Node("src/nettiller/Protocol/Ssh/Workflow/Steps/NetTiller.Protocol.Ssh.Workflow.Steps.csproj", "NetTiller.Protocol.Ssh", "Ssh.Client"),
+			Node("src/nettiller/Core/NetTiller.Core.csproj", "Ssh.Client"),
+			Node("src/ssh/Client/Ssh.Client.csproj", "Ssh.Protocol"),
+			Node("src/ssh/Protocol/Ssh.Protocol.csproj"));
+
+		// Act
+		List<string> violations = SshProductRules.FindReferenceViolations(graph);
+
+		// Assert
+		Assert.Equal(
+			[
+				"NetTiller.Core (nettiller) references Ssh.Client of the ssh product",
+				"NetTiller.Protocol.Ssh.Workflow.Steps (nettiller) references Ssh.Client of the ssh product",
+			],
+			violations);
+	}
+
+	/// <summary>Verifies that the SSH client is the only project of the product that the SSH transport of NetTiller may reference.</summary>
+	/// <param name="projectPath">The referenced project file.</param>
+	[Theory]
+	[InlineData("src/ssh/Abstractions/Ssh.Abstractions.csproj")]
+	[InlineData("src/ssh/Protocol/Ssh.Protocol.csproj")]
+	[InlineData("src/ssh/Client/Abstractions/Ssh.Client.Abstractions.csproj")]
+	[InlineData("src/ssh/Tunnels/Tcp/Ssh.Tunnels.Tcp.csproj")]
+	[InlineData("src/ssh/Algorithms/Legacy/Ssh.Algorithms.Legacy.csproj")]
+	[InlineData("src/ssh/Algorithms/BouncyCastle/Ssh.Algorithms.BouncyCastle.csproj")]
+	public void FindReferenceViolations_WithTheSshTransportReferencingAnotherSshProject_ShouldReportIt(string projectPath)
+	{
+		// Arrange
+		ArgumentException.ThrowIfNullOrWhiteSpace(projectPath);
+		string name = Path.GetFileNameWithoutExtension(projectPath);
+		ProjectReferenceGraph graph = Graph(
+			Node("src/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.csproj", "Ssh.Client", name),
+			Node("src/ssh/Client/Ssh.Client.csproj"),
+			Node(projectPath));
+
+		// Act
+		List<string> violations = SshProductRules.FindReferenceViolations(graph);
+
+		// Assert
+		Assert.Equal([$"NetTiller.Protocol.Ssh (nettiller) references {name} of the ssh product"], violations);
 	}
 
 	/// <summary>Verifies that a contract project of the product may reference only contracts and foundation.</summary>
@@ -317,6 +367,96 @@ public class SshProductRuleTests
 		{
 			root.Delete(recursive: true);
 		}
+	}
+
+	/// <summary>
+	/// Verifies that the BouncyCastle project and its tests may take <c>BouncyCastle.Cryptography</c>.
+	/// </summary>
+	[Fact]
+	public void FindCryptographyPackages_WithBouncyCastleInItsProject_ShouldReportNothing()
+	{
+		// Arrange
+		DirectoryInfo root = Directory.CreateTempSubdirectory("ssh-cryptography-");
+
+		try
+		{
+			Write(root, "src/ssh/Algorithms/BouncyCastle/Ssh.Algorithms.BouncyCastle.csproj", Packages("BouncyCastle.Cryptography"));
+			Write(root, "test/ssh/Algorithms/BouncyCastle/Ssh.Algorithms.BouncyCastle.Tests.csproj", References(@"..\..\..\..\src\ssh\Algorithms\BouncyCastle\Ssh.Algorithms.BouncyCastle.csproj"));
+
+			// Act
+			List<string> violations = SshProductRules.FindCryptographyPackages(root.FullName);
+
+			// Assert
+			Assert.Empty(violations);
+		}
+		finally
+		{
+			root.Delete(recursive: true);
+		}
+	}
+
+	/// <summary>
+	/// Verifies that the exception is one package in one project: another cryptography package of that project, another
+	/// project that declares or reaches <c>BouncyCastle.Cryptography</c>, and a package that reaches that project through
+	/// a reference are still found.
+	/// </summary>
+	[Fact]
+	public void FindCryptographyPackages_WithMoreThanTheException_ShouldReportEach()
+	{
+		// Arrange
+		DirectoryInfo root = Directory.CreateTempSubdirectory("ssh-cryptography-");
+
+		try
+		{
+			Write(
+				root,
+				"src/ssh/Algorithms/BouncyCastle/Ssh.Algorithms.BouncyCastle.csproj",
+				new XElement(
+					"Project",
+					XElement.Parse(Packages("BouncyCastle.Cryptography", "NSec.Cryptography")).Elements(),
+					XElement.Parse(References(@"..\..\..\foundation\Helper\Helper.csproj")).Elements()).ToString());
+			Write(root, "src/foundation/Helper/Helper.csproj", Packages("BouncyCastle.Cryptography"));
+			Write(root, "src/ssh/Algorithms/BouncyCastle/Ssh.Other.csproj", Packages("BouncyCastle.Cryptography"));
+			Write(root, "src/ssh/Client/Ssh.Algorithms.BouncyCastle.csproj", Packages("BouncyCastle.Cryptography"));
+			Write(root, "src/ssh/Server/Ssh.Server.csproj", References(@"..\Algorithms\BouncyCastle\Ssh.Algorithms.BouncyCastle.csproj"));
+
+			// Act
+			List<string> violations = SshProductRules.FindCryptographyPackages(root.FullName);
+
+			// Assert
+			Assert.Equal(
+				[
+					"src/ssh/Algorithms/BouncyCastle/Ssh.Algorithms.BouncyCastle.csproj takes BouncyCastle.Cryptography through Helper",
+					"src/ssh/Algorithms/BouncyCastle/Ssh.Algorithms.BouncyCastle.csproj takes NSec.Cryptography through Ssh.Algorithms.BouncyCastle",
+					"src/ssh/Algorithms/BouncyCastle/Ssh.Other.csproj takes BouncyCastle.Cryptography through Ssh.Other",
+					"src/ssh/Client/Ssh.Algorithms.BouncyCastle.csproj takes BouncyCastle.Cryptography through Ssh.Algorithms.BouncyCastle",
+					"src/ssh/Server/Ssh.Server.csproj takes BouncyCastle.Cryptography through Helper",
+					"src/ssh/Server/Ssh.Server.csproj takes BouncyCastle.Cryptography through Ssh.Algorithms.BouncyCastle",
+					"src/ssh/Server/Ssh.Server.csproj takes NSec.Cryptography through Ssh.Algorithms.BouncyCastle",
+				],
+				violations);
+		}
+		finally
+		{
+			root.Delete(recursive: true);
+		}
+	}
+
+	/// <summary>Verifies that only the BouncyCastle project may use the namespace of BouncyCastle.</summary>
+	/// <param name="path">The path of the file.</param>
+	/// <param name="expected">The number of findings.</param>
+	[Theory]
+	[InlineData("src/ssh/Algorithms/BouncyCastle/Probe.cs", 0)]
+	[InlineData("src/ssh/Algorithms/BouncyCastle/Ciphers/Probe.cs", 0)]
+	[InlineData("src/ssh/Algorithms/BouncyCastleOther/Probe.cs", 1)]
+	[InlineData("src/ssh/Algorithms/Legacy/Probe.cs", 1)]
+	public void FindCryptographyNamespaces_ByFolder_ShouldAcceptOnlyTheBouncyCastleProject(string path, int expected)
+	{
+		// Act
+		IReadOnlyList<SourceViolation> violations = SshProductRules.FindCryptographyNamespaces(CSharpSourceFile.Parse(path, "using Org.BouncyCastle.Crypto;"));
+
+		// Assert
+		Assert.Equal(expected, violations.Count);
 	}
 
 	/// <summary>Verifies that no C# file of the <c>ssh</c> product or of its tests uses the namespace of an SSH library.</summary>
