@@ -12,6 +12,11 @@
     "GoldBull.Apps.Workflow.Server",
     "GoldBull.Apps.Workflow.Wasm",
     "GoldBull.Berth",
+    "GoldBull.Berth.Modules.Azurite",
+    "GoldBull.Berth.Modules.Kafka",
+    "GoldBull.Berth.Modules.MsSql",
+    "GoldBull.Berth.Modules.RabbitMq",
+    "GoldBull.Berth.Modules.ServiceBus",
     "GoldBull.ContainerLab.Testing",
     "GoldBull.Dashboards.PostgreSQL",
     "GoldBull.DTFx.Testing",
@@ -2349,16 +2354,16 @@
         "workflow-steps-azureblob-hermetic",
         "workflow-steps-azureblob-docker"
       ],
-      "line": 92.8,
-      "branch": 80.8,
+      "line": 92.9,
+      "branch": 82.1,
       "folders": {
         "(root)": {
           "line": 99.0,
           "branch": 93.1
         },
         "Internal": {
-          "line": 91.1,
-          "branch": 79.2
+          "line": 91.2,
+          "branch": 80.8
         }
       }
     },
@@ -2587,16 +2592,16 @@
         "workflow-steps-kafka-hermetic",
         "workflow-steps-kafka-docker"
       ],
-      "line": 90.0,
-      "branch": 80.0,
+      "line": 93.3,
+      "branch": 81.6,
       "folders": {
         "(root)": {
-          "line": 90.0,
-          "branch": 80.0
+          "line": 99.0,
+          "branch": 99.0
         },
         "Internal": {
-          "line": 90.0,
-          "branch": 80.0
+          "line": 92.6,
+          "branch": 80.7
         }
       }
     },
@@ -2700,16 +2705,16 @@
         "workflow-steps-rabbitmq-hermetic",
         "workflow-steps-rabbitmq-docker"
       ],
-      "line": 92.1,
-      "branch": 78.9,
+      "line": 93.6,
+      "branch": 77.9,
       "folders": {
         "(root)": {
           "line": 99.0,
           "branch": 99.0
         },
         "Internal": {
-          "line": 91.3,
-          "branch": 77.6
+          "line": 92.8,
+          "branch": 76.4
         }
       }
     },
@@ -2746,7 +2751,7 @@
         "workflow-steps-s3-docker"
       ],
       "line": 92.9,
-      "branch": 75.0,
+      "branch": 75.8,
       "folders": {
         "(root)": {
           "line": 99.0,
@@ -2754,7 +2759,7 @@
         },
         "Internal": {
           "line": 91.1,
-          "branch": 72.5
+          "branch": 73.4
         }
       }
     },
@@ -2782,16 +2787,16 @@
         "workflow-steps-servicebus-hermetic",
         "workflow-steps-servicebus-docker"
       ],
-      "line": 90.0,
-      "branch": 80.0,
+      "line": 92.3,
+      "branch": 79.4,
       "folders": {
         "(root)": {
-          "line": 90.0,
-          "branch": 80.0
+          "line": 99.0,
+          "branch": 99.0
         },
         "Internal": {
-          "line": 90.0,
-          "branch": 80.0
+          "line": 91.2,
+          "branch": 77.5
         }
       }
     },
@@ -2819,16 +2824,16 @@
         "workflow-steps-sqs-hermetic",
         "workflow-steps-sqs-docker"
       ],
-      "line": 90.0,
-      "branch": 80.0,
+      "line": 96.4,
+      "branch": 84.3,
       "folders": {
         "(root)": {
-          "line": 90.0,
-          "branch": 80.0
+          "line": 99.0,
+          "branch": 87.2
         },
         "Internal": {
-          "line": 90.0,
-          "branch": 80.0
+          "line": 95.9,
+          "branch": 83.9
         }
       }
     },
@@ -2960,7 +2965,7 @@
       "feeds": [
         "workflow-triggers"
       ],
-      "line": 97.7,
+      "line": 98.1,
       "branch": 92.2,
       "folders": {
         "(root)": {
@@ -2968,7 +2973,7 @@
           "branch": 99.0
         },
         "Internal": {
-          "line": 97.6,
+          "line": 98.0,
           "branch": 92.2
         }
       }

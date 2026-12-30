@@ -529,7 +529,7 @@ These are not gated:
 | the test libraries and `Workflow.Store.ConformanceKit` | they serve tests |
 | `Apps.Cli.MemoryCleaner` | no leg collects its coverage |
 | the `Ssh.*` libraries | no leg collects the coverage of their tests; they reach a report only as references of NetTiller tests |
-| `Cli`, `ContainerLab`, `Utils`, `WinNative` (foundation), `Sap.*` | no leg collects their coverage |
+| `Cli`, `ContainerLab`, `Utils`, `WinNative` (foundation), `Sap.*`, `Berth` and its modules | no leg collects their coverage |
 
 `DataSources.Abstractions` is fed by the legs of its consumers: coverage instrumentation adds an assembly reference
 that its own test of the references refuses.
