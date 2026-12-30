@@ -131,8 +131,7 @@ the entries above, a list of `reports` with the prefix `2026/` runs and one with
 These names are refused whatever the list says:
 
 - a bucket or container name that is `.` or `..`, or holds `/`;
-- a key that starts with `/` or has a `..` segment;
-- for Azure, a key with a `.` segment, because the client would reach another blob.
+- a key that starts with `/` or has a `.` or `..` segment.
 
 `AllowedRoots` holds the folders of the worker that a put may read and a get may write. Paths are absolute, and a link
 that leads out of them is refused.
