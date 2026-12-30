@@ -104,6 +104,8 @@
     <Project Path="src/foundation/Compliance/Abstractions/Compliance.Abstractions.csproj" />
     <Project Path="src/foundation/DataSources/Abstractions/DataSources.Abstractions.csproj" />
     <Project Path="src/foundation/Connections/Abstractions/Connections.Abstractions.csproj" />
+    <Project Path="src/foundation/Connections/Aws/Connections.Aws.csproj" />
+    <Project Path="src/foundation/Connections/Azure/Connections.Azure.csproj" />
     <Project Path="src/foundation/Connections/Connections.csproj" />
     <Project Path="src/foundation/Connections/PostgreSQL/Connections.PostgreSQL.csproj" />
     <Project Path="src/foundation/ContainerLab/ContainerLab.csproj" />
@@ -597,6 +599,8 @@
     <Project Path="test/foundation/ContainerRuntimes/ContainerRuntimes.Tests.csproj" />
     <Project Path="test/foundation/DataSources/Abstractions/DataSources.Abstractions.Tests.csproj" />
     <Project Path="test/foundation/Connections/Abstractions/Connections.Abstractions.Tests.csproj" />
+    <Project Path="test/foundation/Connections/Aws/Connections.Aws.Tests.csproj" />
+    <Project Path="test/foundation/Connections/Azure/Connections.Azure.Tests.csproj" />
     <Project Path="test/foundation/Connections/Connections.Tests.csproj" />
     <Project Path="test/foundation/Connections/PostgreSQL/Connections.PostgreSQL.Tests.csproj" />
     <Project Path="test/foundation/Http/Http.Tests.csproj" />

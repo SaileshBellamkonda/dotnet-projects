@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Connections.Aws
+	The AWS authentication kind of connections: AWS Signature Version 4 on every attempt.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Adds the authentication kind AwsSigV4 to GoldBull connections: every attempt of a request is signed with AWS Signature Version 4 by the signer of the AWS SDK.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="AWSSDK.Core" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Abstractions\Connections.Abstractions.csproj" />
+		<ProjectReference Include="..\Connections.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Connections.Aws.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

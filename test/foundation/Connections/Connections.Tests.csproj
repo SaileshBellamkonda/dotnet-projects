@@ -5,7 +5,7 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 	<!--
-		Abstractions/ and PostgreSQL/ hold separate test projects nested under this one, mirroring src/foundation/Connections, so they are removed
+		Abstractions/, Aws/, Azure/ and PostgreSQL/ hold separate test projects nested under this one, mirroring src/foundation/Connections, so they are removed
 		from every default item glob.
 	-->
 	<ItemGroup>
@@ -14,6 +14,18 @@
 		<EmbeddedResource Remove="Abstractions\**\*" />
 		<None Remove="Abstractions\**\*" />
 		<Resource Remove="Abstractions\**\*" />
+
+		<Compile Remove="Aws\**\*" />
+		<Content Remove="Aws\**\*" />
+		<EmbeddedResource Remove="Aws\**\*" />
+		<None Remove="Aws\**\*" />
+		<Resource Remove="Aws\**\*" />
+
+		<Compile Remove="Azure\**\*" />
+		<Content Remove="Azure\**\*" />
+		<EmbeddedResource Remove="Azure\**\*" />
+		<None Remove="Azure\**\*" />
+		<Resource Remove="Azure\**\*" />
 
 		<Compile Remove="PostgreSQL\**\*" />
 		<Content Remove="PostgreSQL\**\*" />

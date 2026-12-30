@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Connections.Azure
+	The Azure authentication kind of connections: a Microsoft Entra ID token on every attempt.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Adds the authentication kind Azure to GoldBull connections: a Microsoft Entra ID bearer token from a managed identity, a workload identity, a client certificate or a client secret.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Azure.Identity" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Abstractions\Connections.Abstractions.csproj" />
+		<ProjectReference Include="..\Connections.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Connections.Azure.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

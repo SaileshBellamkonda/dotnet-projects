@@ -9,7 +9,7 @@
 	</PropertyGroup>
 
 	<!--
-		Abstractions/ and PostgreSQL/ hold separate projects nested under this one, so they are removed from every default item glob. Without this,
+		Abstractions/, Aws/, Azure/ and PostgreSQL/ hold separate projects nested under this one, so they are removed from every default item glob. Without this,
 		this assembly would compile their sources and generated files as its own.
 	-->
 	<ItemGroup>
@@ -18,6 +18,18 @@
 		<EmbeddedResource Remove="Abstractions\**\*" />
 		<None Remove="Abstractions\**\*" />
 		<Resource Remove="Abstractions\**\*" />
+
+		<Compile Remove="Aws\**\*" />
+		<Content Remove="Aws\**\*" />
+		<EmbeddedResource Remove="Aws\**\*" />
+		<None Remove="Aws\**\*" />
+		<Resource Remove="Aws\**\*" />
+
+		<Compile Remove="Azure\**\*" />
+		<Content Remove="Azure\**\*" />
+		<EmbeddedResource Remove="Azure\**\*" />
+		<None Remove="Azure\**\*" />
+		<Resource Remove="Azure\**\*" />
 
 		<Compile Remove="PostgreSQL\**\*" />
 		<Content Remove="PostgreSQL\**\*" />
