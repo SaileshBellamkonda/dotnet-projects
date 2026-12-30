@@ -39,7 +39,7 @@ records which spelling the document used:
 - `30s` and `@duration("0.5min")` are the same Duration value.
 - `19.90` and `@decimal("19.90")` are the same Number value.
 
-A standard tag name is reserved: it never produces a Tagged value and a user type cannot register it. A standard tag
+Tag names are case-sensitive. A standard tag name, matched exactly, is reserved: it never produces a Tagged value and a user type cannot register it. A standard tag
 takes exactly one string argument. A missing argument, another payload kind or a string outside the format below is a
 diagnostic.
 
@@ -61,7 +61,7 @@ canonical form.
 | Float | same value; `nan` equals `nan` |
 | String | same code points, with no Unicode normalization |
 | Bytes | same octets |
-| Timestamp | same date, time, fraction and offset; `Z` equals `+00:00` |
+| Timestamp | same date, time, fraction and offset; `Z`, `+00:00` and `-00:00` are one offset |
 | Date, Time, Duration | same value |
 | Uuid, IpAddress | same bits and, for addresses, same family |
 | Uri | same text, compared by code point |
@@ -96,7 +96,8 @@ Additional rules for the formats:
 - Timestamps and times carry at most 7 fraction digits. More digits are a diagnostic, never rounded. Trailing zeros in
   the fraction are dropped, and a zero fraction is left out.
 - A leap second (`60` in the seconds field) is not accepted.
-- A timestamp needs an offset. The canonical form writes `Z` for a zero offset, including `-00:00`.
+- A timestamp needs an offset. The canonical form writes `Z` for a zero offset, including `-00:00`, although RFC 3339
+  section 4.3 reads that as an unknown local offset.
 - An IPv4 field has no leading zeros. An address has no zone identifier and no prefix length.
 - Base64 and hexadecimal arguments contain no whitespace.
 
@@ -174,7 +175,7 @@ diagnostic never echoes a large part of an untrusted document.
 
 ## Versions
 
-A document may start with a header `%lode <major>[.<minor>]`, for example `%lode 1` or `%lode 1.1`.
+The directives are `%lode`, `%profile` and `%schema`, all of version 1.0. A document may start with a header `%lode <major>[.<minor>]`, for example `%lode 1` or `%lode 1.1`.
 
 | Case | Reader behaviour |
 |---|---|
