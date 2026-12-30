@@ -84,6 +84,7 @@ public static class ContributedNames
 		"Container",
 		"RabbitMq",
 		"S3",
+		"AzureBlob",
 	];
 
 	private static readonly FrozenSet<string> _reserved = _reservedWords.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
