@@ -25,6 +25,8 @@
 		<ProjectReference Include="..\..\..\src\workflow\Api\Workflow.Api.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Workflow\Workflow.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Store\PostgreSQL\Workflow.Store.PostgreSQL.csproj" />
+		<!-- AddRestConnectorPublishing and AddOpenApiConnectorImport, which the connector routes need. -->
+		<ProjectReference Include="..\..\..\src\workflow\Steps\Rest\Workflow.Steps.Rest.csproj" />
 		<!-- AddConnectionSecrets, which reads the secrets of the configured webhooks. -->
 		<ProjectReference Include="..\..\..\src\foundation\Connections\Connections.csproj" />
 	</ItemGroup>
