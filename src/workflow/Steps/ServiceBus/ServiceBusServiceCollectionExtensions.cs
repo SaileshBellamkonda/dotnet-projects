@@ -27,7 +27,7 @@ public static class ServiceBusServiceCollectionExtensions
 	/// </exception>
 	/// <remarks>
 	/// The host registers the connection services with <c>AddConnections</c> and a workflow client. The consumer asks the connection for the step
-	/// name <c>ServiceBus/Consume</c>.
+	/// name <c>ServiceBus/Consume</c>. A connection without TLS needs <see cref="ServiceBusStepOptions.AllowPlaintext"/> on the unkeyed options.
 	/// </remarks>
 	public static IServiceCollection AddServiceBusWorkflowConsumer(this IServiceCollection services, string name, Action<ServiceBusConsumerOptions> configure)
 	{

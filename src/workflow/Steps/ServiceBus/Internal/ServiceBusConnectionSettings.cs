@@ -19,4 +19,11 @@ internal sealed class ServiceBusConnectionSettings
 
 	/// <summary>Gets the credential that goes with <see cref="Namespace"/>.</summary>
 	public TokenCredential? Credential { get; init; }
+
+	/// <summary>Says whether a link opened with other settings still matches these.</summary>
+	/// <param name="other">The settings the link was opened with.</param>
+	/// <returns><see langword="true"/> when the connection string and the namespace are the same.</returns>
+	/// <remarks>The credential is left out: it renews itself, and a host may hand out a new instance on every call.</remarks>
+	public bool SameAs(ServiceBusConnectionSettings? other)
+		=> other is not null && (ConnectionString, Namespace) == (other.ConnectionString, other.Namespace);
 }

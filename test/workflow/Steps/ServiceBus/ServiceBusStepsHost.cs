@@ -34,7 +34,8 @@ internal static class ServiceBusStepsHost
 		FakeServiceBus? bus,
 		Action<ServiceBusStepOptions>? options = null,
 		Dictionary<string, string?>? settings = null,
-		ILoggerFactory? log = null)
+		ILoggerFactory? log = null,
+		Action<IServiceCollection>? register = null)
 	{
 		IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(settings ?? Connection()).Build();
 		ServiceCollection services = new();
@@ -60,6 +61,7 @@ internal static class ServiceBusStepsHost
 			}));
 		}
 
+		register?.Invoke(services);
 		return services.BuildServiceProvider();
 	}
 

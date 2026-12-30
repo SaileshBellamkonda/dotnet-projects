@@ -16,4 +16,9 @@ internal interface IServiceBusLink : IAsyncDisposable
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task"/> that completes when the service has accepted the message.</returns>
 	Task SendAsync(ServiceBusSendRequestV1 request, CancellationToken cancellationToken);
+
+	/// <summary>Asks the service whether it can be reached and takes the sign-in, without sending a message.</summary>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task"/> that completes when the service has answered.</returns>
+	Task ProbeAsync(CancellationToken cancellationToken);
 }

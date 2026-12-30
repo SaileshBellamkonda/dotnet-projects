@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
+
 using GoldBull.Workflow.Steps.ServiceBus.Internal;
 
 namespace GoldBull.Workflow.Steps.ServiceBus;
@@ -39,7 +41,8 @@ public static class WorkflowStepsServiceBusWorkerBuilderExtensions
 			provider.GetRequiredService<IConnectionRedactor>(),
 			provider.GetRequiredService<ServiceBusConnector>(),
 			provider.GetRequiredService<IOptionsMonitor<ServiceBusStepOptions>>().Get(optionsName),
-			provider.GetService<ILogger<ServiceBusSteps>>()));
+			provider.GetService<ILogger<ServiceBusSteps>>(),
+			provider.GetService<IMeterFactory>()));
 
 		return builder.AddAnnotatedStepsFromInterface<IServiceBusSteps>(serviceKey);
 	}

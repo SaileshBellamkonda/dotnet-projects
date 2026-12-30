@@ -58,8 +58,13 @@ public sealed class ServiceBusStepsRegistrationTests
 	}
 
 	[Fact]
-	public void ServiceBusStepOptions_ByDefault_AllowNoDestination()
-		=> Assert.Empty(new ServiceBusStepOptions().AllowedDestinations);
+	public void ServiceBusStepOptions_ByDefault_AllowNoDestinationAndNoPlaintext()
+	{
+		ServiceBusStepOptions options = new();
+
+		Assert.Empty(options.AllowedDestinations);
+		Assert.False(options.AllowPlaintext);
+	}
 
 	// Section 10 of the step library page: a library with allow lists of its own guards its connection type.
 	[Theory]
