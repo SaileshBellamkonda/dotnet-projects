@@ -41,6 +41,14 @@ public static class SqsServiceCollectionExtensions
 			.Validate(
 				static options => !string.Equals(options.DeadLetterQueue, options.Queue, StringComparison.Ordinal),
 				"SqsConsumerOptions.DeadLetterQueue must differ from Queue.")
+			// The same rule as for a send: a queue is named, never addressed
+			.Validate(static options => SqsQueueNames.IsName(options.Queue ?? ""), "SqsConsumerOptions.Queue must be the name of a queue.")
+			.Validate(
+				static options => SqsQueueNames.IsName(options.DeadLetterQueue ?? ""),
+				"SqsConsumerOptions.DeadLetterQueue must be the name of a queue.")
+			.Validate(
+				static options => options.VisibilityTimeout >= TimeSpan.FromSeconds(2) && options.VisibilityTimeout <= TimeSpan.FromHours(12),
+				"SqsConsumerOptions.VisibilityTimeout is from 2 seconds to 12 hours.")
 			.ValidateOnStart();
 
 		_ = services.AddWorkflowTrigger(name, trigger => configure(new SqsConsumerOptions(trigger)));
@@ -48,7 +56,15 @@ public static class SqsServiceCollectionExtensions
 		SqsRegistration.AddShared(services, name, SqsRegistration.STEP_PREFIX);
 		_ = services.AddSingleton<IHostedService>(provider => new SqsConsumer(
 			name,
-			provider.GetRequiredService<IOptionsMonitor<SqsConsumerOptions>>()));
+			provider.GetRequiredService<IOptionsMonitor<SqsConsumerOptions>>(),
+			provider.GetRequiredService<IOptionsMonitor<WorkflowTriggerOptions>>(),
+			provider.GetRequiredService<IOptionsMonitor<SqsStepOptions>>(),
+			provider.GetRequiredService<IWorkflowTriggerProcessor>(),
+			provider.GetRequiredService<IConnectionSource>(),
+			provider.GetRequiredService<IConnectionRedactor>(),
+			provider.GetRequiredService<SqsConnector>(),
+			provider.GetService<TimeProvider>() ?? TimeProvider.System,
+			provider.GetService<ILogger<SqsConsumer>>()));
 
 		return services;
 	}

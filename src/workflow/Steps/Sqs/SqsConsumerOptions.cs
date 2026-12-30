@@ -31,6 +31,13 @@ public sealed class SqsConsumerOptions
 	/// </value>
 	public string DeadLetterQueue { get; set; } = "";
 
+	/// <summary>Gets or sets how long a received message stays invisible before the consumer extends it.</summary>
+	/// <value>
+	/// 60 seconds by default, from 2 seconds to 12 hours, counted in whole seconds. The consumer extends a message in its dispatch at half of this
+	/// time. A message that the consumer leaves, for example because the host stopped, comes again after it.
+	/// </value>
+	public TimeSpan VisibilityTimeout { get; set; } = TimeSpan.FromSeconds(60);
+
 	/// <summary>Gets what a message does in the workflow engine.</summary>
 	/// <value>Options that the consumer registers under its own name.</value>
 	public WorkflowTriggerOptions Trigger { get; }
