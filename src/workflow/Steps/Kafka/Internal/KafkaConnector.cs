@@ -23,6 +23,26 @@ internal sealed class KafkaConnector(IConnectionSecrets secrets) : IAsyncDisposa
 	/// <value>Opens a link over the Kafka client; a test replaces it.</value>
 	public Func<KafkaConnectionSettings, CancellationToken, Task<IKafkaLink>> Connect { get; init; } = KafkaClientLink.OpenAsync;
 
+	/// <summary>Gets how a consumer joins its group for the settings of a connection.</summary>
+	/// <value>Subscribes with the Kafka client; a test replaces it.</value>
+	public Func<KafkaConnectionSettings, KafkaSource, CancellationToken, Task<IKafkaSubscription>> Subscribe { get; init; }
+		= KafkaClientSubscription.OpenAsync;
+
+	/// <summary>Reads the settings of a connection and subscribes to a source.</summary>
+	/// <param name="connection">The connection, which the caller has been allowed to use.</param>
+	/// <param name="allowPlaintext">Whether the connection may use a protocol without TLS.</param>
+	/// <param name="source">The topic and group.</param>
+	/// <param name="secretForms">Receives the secrets that the cluster or client could repeat, also when the call fails.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the subscription, which the caller disposes.</returns>
+	/// <exception cref="InvalidOperationException">A setting of the connection is missing or cannot be used.</exception>
+	public async Task<IKafkaSubscription> SubscribeAsync(
+		ConnectionDefinition connection, bool allowPlaintext, KafkaSource source, List<string> secretForms, CancellationToken cancellationToken)
+	{
+		KafkaConnectionSettings settings = await ReadAsync(connection, allowPlaintext, secretForms, cancellationToken).ConfigureAwait(false);
+		return await Subscribe(settings, source, cancellationToken).ConfigureAwait(false);
+	}
+
 	/// <summary>Reads the settings of a connection and opens a link of its own, which the caller disposes.</summary>
 	/// <param name="connection">The connection, which the caller has been allowed to use.</param>
 	/// <param name="allowPlaintext">Whether the connection may use a protocol without TLS.</param>
