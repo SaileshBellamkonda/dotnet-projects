@@ -45,6 +45,21 @@ public sealed class S3StepsRegistrationTests
 		provider.GetRequiredService<IStartupValidator>().Validate();
 	}
 
+	// Section 10 of the step library page: a library with allow lists of its own guards its connection type.
+	[Theory]
+	[InlineData(null, "S3/")]
+	[InlineData(SERVICE_KEY, "tenant-a/S3/")]
+	public void AddS3Steps_GuardsTheConnectionTypeWithItsStepPrefix(string? serviceKey, string prefix)
+	{
+		ServiceCollection services = new();
+
+		_ = new RecordingStepWorkerBuilder(services).AddS3Steps(serviceKey);
+
+		using ServiceProvider provider = services.BuildServiceProvider();
+		GuardedConnectionType guard = Assert.Single(provider.GetServices<GuardedConnectionType>(), static candidate => candidate.Type == "s3");
+		Assert.Equal([prefix], guard.OwnerStepPrefixes);
+	}
+
 	[Fact]
 	public void AddS3Steps_WithoutTheConnectionServices_FailsAtStart()
 	{

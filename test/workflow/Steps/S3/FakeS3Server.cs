@@ -38,6 +38,9 @@ internal sealed class FakeS3Server : IDisposable
 	/// <summary>Gets how many requests arrived.</summary>
 	public int Requests => Volatile.Read(ref _requests);
 
+	/// <summary>Gets the names of the headers of the last request.</summary>
+	public IReadOnlyList<string> LastHeaders { get; private set; } = [];
+
 	/// <summary>Gets or sets the status and the body of an answer, given the <c>Authorization</c> header of the request.</summary>
 	public Func<string, (HttpStatusCode Status, string Body)> Answer { get; set; }
 		= static _ => (HttpStatusCode.Forbidden, "<Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>");
@@ -59,6 +62,7 @@ internal sealed class FakeS3Server : IDisposable
 			}
 
 			_ = Interlocked.Increment(ref _requests);
+			LastHeaders = context.Request.Headers.AllKeys.OfType<string>().ToArray();
 			(HttpStatusCode status, string body) = Answer(context.Request.Headers["Authorization"] ?? string.Empty);
 			byte[] bytes = Encoding.UTF8.GetBytes(body);
 			context.Response.StatusCode = (int)status;
