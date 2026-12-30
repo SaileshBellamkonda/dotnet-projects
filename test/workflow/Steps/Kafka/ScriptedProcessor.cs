@@ -22,7 +22,11 @@ internal sealed class ScriptedProcessor : IWorkflowTriggerProcessor
 		return settle.Task.WaitAsync(cancellationToken);
 	}
 
-	public Task WaitWhileHoldingAsync(string subscription, CancellationToken cancellationToken = default) => Task.CompletedTask;
+	/// <summary>Gets or sets what ends the hold; <see langword="null"/> when nothing is held.</summary>
+	public TaskCompletionSource? Hold { get; set; }
+
+	public Task WaitWhileHoldingAsync(string subscription, CancellationToken cancellationToken = default)
+		=> Hold?.Task.WaitAsync(cancellationToken) ?? Task.CompletedTask;
 
 	/// <summary>Ends the dispatch of a message.</summary>
 	public void Settle(string messageId, WorkflowTriggerOutcome outcome = WorkflowTriggerOutcome.Accepted)

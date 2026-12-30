@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Text;
-
 using Confluent.Kafka;
 using Confluent.Kafka.Admin;
 
@@ -17,6 +15,9 @@ internal sealed class KafkaClientSubscription : IKafkaSubscription
 
 	private readonly IConsumer<byte[], byte[]> _consumer;
 	private readonly string _topic;
+
+	// Filled and taken on the thread that polls
+	private readonly List<int> _revoked = [];
 
 	private KafkaException? _error;
 	private string? _idScope;
@@ -31,6 +32,8 @@ internal sealed class KafkaClientSubscription : IKafkaSubscription
 			.SetErrorHandler((_, error) => Interlocked.Exchange(ref _error, new KafkaException(error)))
 			// The topic of this name may be another one by now
 			.SetPartitionsAssignedHandler((_, _) => _idScope = null)
+			// Also called for partitions that are lost
+			.SetPartitionsRevokedHandler((_, partitions) => _revoked.AddRange(partitions.Select(static partition => partition.Partition.Value)))
 			.Build();
 	}
 
@@ -68,33 +71,29 @@ internal sealed class KafkaClientSubscription : IKafkaSubscription
 			return null;
 		}
 
-		Dictionary<string, string> headers = new(StringComparer.Ordinal);
-		foreach (IHeader header in message.Headers ?? [])
-		{
-			headers[header.Key] = Encoding.UTF8.GetString(header.GetValueBytes() ?? []);
-		}
-
 		return new KafkaRecord(
 			result.Partition.Value,
 			result.Offset.Value,
-			message.Key is null ? null : Encoding.UTF8.GetString(message.Key),
-			message.Value ?? [],
-			headers,
+			message.Key,
+			message.Value,
+			[.. (message.Headers ?? []).Select(static header => (header.Key, (byte[]?)header.GetValueBytes()))],
 			message.Timestamp.Type == TimestampType.NotAvailable ? null : new DateTimeOffset(message.Timestamp.UtcDateTime));
 	}
 
 	/// <inheritdoc/>
-	public void SetPaused(bool paused)
+	public void SetPaused(bool all, IReadOnlySet<int> stopped)
 	{
 		List<TopicPartition> assigned = _consumer.Assignment;
-		if (paused)
-		{
-			_consumer.Pause(assigned);
-		}
-		else
-		{
-			_consumer.Resume(assigned);
-		}
+		_consumer.Pause(assigned.Where(partition => all || stopped.Contains(partition.Partition.Value)));
+		_consumer.Resume(assigned.Where(partition => !all && !stopped.Contains(partition.Partition.Value)));
+	}
+
+	/// <inheritdoc/>
+	public IReadOnlyCollection<int> TakeRevoked()
+	{
+		int[] taken = [.. _revoked];
+		_revoked.Clear();
+		return taken;
 	}
 
 	/// <inheritdoc/>

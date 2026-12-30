@@ -51,6 +51,20 @@ internal sealed class FakeKafka
 
 	public bool Paused => _paused;
 
+	/// <summary>Gets the partitions that are paused also when the others are not.</summary>
+	public IReadOnlySet<int> Stopped => _stopped;
+
+	private volatile HashSet<int> _stopped = [];
+	private readonly ConcurrentQueue<int> _revocations = new();
+
+	/// <summary>Takes a partition away and gives it back in the next poll, as a rebalance does.</summary>
+	public void Revoke(int partition) => _revocations.Enqueue(partition);
+
+	/// <summary>Gets what was written to other topics, in order.</summary>
+	public ConcurrentQueue<(string Topic, KafkaRecord Record)> Forwarded { get; } = new();
+
+	public Exception? ForwardFailure { get; set; }
+
 	/// <summary>Gets or sets whether records are given out also while paused, as of a partition that was assigned after the pause.</summary>
 	public bool IgnoresPause { get; set; }
 
@@ -60,9 +74,10 @@ internal sealed class FakeKafka
 		lock (Records)
 		{
 			long offset = Records.Count(record => record.Partition == partition);
+			headers ??= new Dictionary<string, string> { ["goldbull-message-id"] = $"m-{partition}-{offset}" };
 			Records.Add(new KafkaRecord(
-				partition, offset, key, Encoding.UTF8.GetBytes(value),
-				headers ?? new Dictionary<string, string> { ["goldbull-message-id"] = $"m-{partition}-{offset}" }, null));
+				partition, offset, key is null ? null : Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes(value),
+				[.. headers.Select(static header => (header.Key, (byte[]?)Encoding.UTF8.GetBytes(header.Value)))], null));
 		}
 	}
 
@@ -90,6 +105,7 @@ internal sealed class FakeKafka
 	private sealed class Subscription(FakeKafka kafka) : IKafkaSubscription
 	{
 		private readonly Dictionary<int, long> _positions = new(kafka.Committed);
+		private readonly List<int> _revoked = [];
 
 		public KafkaRecord? Consume(TimeSpan timeout)
 		{
@@ -100,12 +116,19 @@ internal sealed class FakeKafka
 				throw failure;
 			}
 
+			while (kafka._revocations.TryDequeue(out int partition))
+			{
+				_revoked.Add(partition);
+				_positions[partition] = kafka.Committed.GetValueOrDefault(partition);
+			}
+
 			KafkaRecord? next = null;
 			if (!kafka._paused || kafka.IgnoresPause)
 			{
 				lock (kafka.Records)
 				{
-					next = kafka.Records.FirstOrDefault(record => record.Offset >= _positions.GetValueOrDefault(record.Partition));
+					next = kafka.Records.FirstOrDefault(record => (kafka.IgnoresPause || !kafka._stopped.Contains(record.Partition))
+						&& record.Offset >= _positions.GetValueOrDefault(record.Partition));
 				}
 			}
 
@@ -119,7 +142,18 @@ internal sealed class FakeKafka
 			return next;
 		}
 
-		public void SetPaused(bool paused) => kafka._paused = paused;
+		public void SetPaused(bool all, IReadOnlySet<int> stopped)
+		{
+			kafka._paused = all;
+			kafka._stopped = new HashSet<int>(stopped);
+		}
+
+		public IReadOnlyCollection<int> TakeRevoked()
+		{
+			int[] taken = [.. _revoked];
+			_revoked.Clear();
+			return taken;
+		}
 
 		public void Rewind(KafkaRecord record) => _positions[record.Partition] = record.Offset;
 
@@ -157,6 +191,18 @@ internal sealed class FakeKafka
 
 			kafka.Produced.Add(request);
 			return Task.FromResult(new KafkaProduceResultV1(request.Topic, 0, kafka.Produced.Count - 1, request.MessageId));
+		}
+
+		public Task ForwardAsync(string topic, KafkaRecord record, CancellationToken cancellationToken)
+		{
+			if (kafka.ForwardFailure is { } failure)
+			{
+				kafka.ForwardFailure = null;
+				return Task.FromException(failure);
+			}
+
+			kafka.Forwarded.Enqueue((topic, record));
+			return Task.CompletedTask;
 		}
 
 		public Task ProbeAsync(CancellationToken cancellationToken)

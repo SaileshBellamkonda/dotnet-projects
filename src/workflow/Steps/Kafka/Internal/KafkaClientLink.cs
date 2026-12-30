@@ -21,7 +21,7 @@ internal sealed class KafkaClientLink : IKafkaLink
 
 	private static readonly TimeSpan _metadataTimeout = TimeSpan.FromSeconds(10);
 
-	private readonly IProducer<string?, string> _producer;
+	private readonly IProducer<byte[]?, byte[]?> _producer;
 
 	// Why the client cannot reach or sign in to the cluster: a delivery or a metadata request says only that it ran out of time
 	private Error? _connectionError;
@@ -31,7 +31,7 @@ internal sealed class KafkaClientLink : IKafkaLink
 	private KafkaClientLink(KafkaConnectionSettings settings)
 	{
 		// Without a log handler the native library writes to standard error, past the logging of the host and its redaction
-		_producer = new ProducerBuilder<string?, string>(Configure(settings))
+		_producer = new ProducerBuilder<byte[]?, byte[]?>(Configure(settings))
 			.SetLogHandler(static (_, _) => { })
 			.SetErrorHandler((_, error) => Record(error))
 			.Build();
@@ -83,23 +83,27 @@ internal sealed class KafkaClientLink : IKafkaLink
 		}
 
 		headers.Add(MESSAGE_ID_HEADER, Encoding.UTF8.GetBytes(request.MessageId));
-		Message<string?, string> message = new() { Key = request.Key, Value = request.Value, Headers = headers };
-
-		try
+		Message<byte[]?, byte[]?> message = new()
 		{
-			DeliveryResult<string?, string> delivery = await _producer.ProduceAsync(request.Topic, message, cancellationToken).ConfigureAwait(false);
-			if (delivery.Status != PersistenceStatus.Persisted)
-			{
-				throw new InvalidOperationException($"The cluster did not confirm that the record is persisted: {delivery.Status}.");
-			}
+			Key = request.Key is null ? null : Encoding.UTF8.GetBytes(request.Key),
+			Value = Encoding.UTF8.GetBytes(request.Value),
+			Headers = headers,
+		};
 
-			_ = Interlocked.Exchange(ref _connectionError, null);
-			return new KafkaProduceResultV1(delivery.Topic, delivery.Partition.Value, delivery.Offset.Value, request.MessageId);
-		}
-		catch (ProduceException<string?, string> exception) when (exception.Error.Code == ErrorCode.Local_MsgTimedOut && _connectionError is { } cause)
+		DeliveryResult<byte[]?, byte[]?> delivery = await DeliverAsync(request.Topic, message, cancellationToken).ConfigureAwait(false);
+		return new KafkaProduceResultV1(delivery.Topic, delivery.Partition.Value, delivery.Offset.Value, request.MessageId);
+	}
+
+	/// <inheritdoc/>
+	public Task ForwardAsync(string topic, KafkaRecord record, CancellationToken cancellationToken)
+	{
+		Headers headers = [];
+		foreach ((string name, byte[]? value) in record.Headers)
 		{
-			throw new KafkaException(cause);
+			headers.Add(name, value);
 		}
+
+		return DeliverAsync(topic, new Message<byte[]?, byte[]?> { Key = record.Key, Value = record.Value, Headers = headers }, cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -124,6 +128,27 @@ internal sealed class KafkaClientLink : IKafkaLink
 		// A producer that is disposed with records under way never answers for them
 		_ = await Task.Run(() => _producer.Flush(_messageTimeout)).ConfigureAwait(false);
 		_producer.Dispose();
+	}
+
+	// Succeeds only when the record is persisted
+	private async Task<DeliveryResult<byte[]?, byte[]?>> DeliverAsync(
+		string topic, Message<byte[]?, byte[]?> message, CancellationToken cancellationToken)
+	{
+		try
+		{
+			DeliveryResult<byte[]?, byte[]?> delivery = await _producer.ProduceAsync(topic, message, cancellationToken).ConfigureAwait(false);
+			if (delivery.Status != PersistenceStatus.Persisted)
+			{
+				throw new InvalidOperationException($"The cluster did not confirm that the record is persisted: {delivery.Status}.");
+			}
+
+			_ = Interlocked.Exchange(ref _connectionError, null);
+			return delivery;
+		}
+		catch (ProduceException<byte[]?, byte[]?> exception) when (exception.Error.Code == ErrorCode.Local_MsgTimedOut && _connectionError is { } cause)
+		{
+			throw new KafkaException(cause);
+		}
 	}
 
 	// A refused sign-in explains more than the lost connection that follows it, so it is kept

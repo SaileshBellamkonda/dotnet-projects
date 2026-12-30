@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
+
 using GoldBull.Workflow.Steps.Kafka.Internal;
 
 using Microsoft.Extensions.Hosting;
@@ -56,7 +58,8 @@ public static class KafkaServiceCollectionExtensions
 			provider.GetRequiredService<IConnectionRedactor>(),
 			provider.GetRequiredService<KafkaConnector>(),
 			provider.GetService<TimeProvider>() ?? TimeProvider.System,
-			provider.GetService<ILogger<KafkaConsumer>>()));
+			provider.GetService<ILogger<KafkaConsumer>>(),
+			provider.GetService<IMeterFactory>()));
 
 		return services;
 	}

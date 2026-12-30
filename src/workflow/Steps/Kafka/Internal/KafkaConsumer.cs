@@ -3,6 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
+using System.Text;
+
 using Confluent.Kafka;
 
 using Microsoft.Extensions.Hosting;
@@ -20,11 +23,20 @@ namespace GoldBull.Workflow.Steps.Kafka.Internal;
 /// <param name="connector">Joins the group.</param>
 /// <param name="time">Waits between two tries.</param>
 /// <param name="logger">Receives the failures.</param>
+/// <param name="meterFactory">The meter factory of the host.</param>
 /// <remarks>
 /// <para>
 /// At most <c>MaxConcurrency</c> records are dispatched at a time, those of one partition possibly out of order. The offset of a partition is
 /// committed up to the first record that is not settled, so a consumer that stops reads again what it had not finished. A record that was
-/// accepted, found a duplicate or filtered out is settled. A rejected record is not.
+/// accepted, found a duplicate or filtered out is settled. A rejected record is settled once it is written, with the reason in the header
+/// <c>goldbull-dead-letter-reason</c>, to the dead letter topic. Without one its partition stops: nothing more of it is dispatched, and it is
+/// counted in <c>step.kafka.stopped_partitions</c>, until the consumer starts again or the group gives the partition out anew. The same
+/// happens when the dead letter topic refuses the record for good, one too large for it for example. A write that failed for another reason
+/// is tried again.
+/// </para>
+/// <para>
+/// While the processor holds because the store is away, the partitions are paused. What is under way for a partition that the group takes
+/// away is not committed.
 /// </para>
 /// <para>
 /// The client drops a member that does not poll within the maximum poll interval, so polling goes on while records are dispatched, with the
@@ -46,15 +58,21 @@ internal sealed class KafkaConsumer(
 	IConnectionRedactor redactor,
 	KafkaConnector connector,
 	TimeProvider time,
-	ILogger<KafkaConsumer>? logger) : BackgroundService
+	ILogger<KafkaConsumer>? logger,
+	IMeterFactory? meterFactory) : BackgroundService
 {
 	/// <summary>The step name the consumer asks its connection for.</summary>
 	public const string STEP_NAME = KafkaRegistration.STEP_PREFIX + "Consume";
 
 	private const string CONTENT_TYPE_HEADER = "content-type";
+	private const string REASON_HEADER = "goldbull-dead-letter-reason";
 
 	// How long one poll waits, which bounds how late a settled record is committed
 	private static readonly TimeSpan _poll = TimeSpan.FromMilliseconds(100);
+
+	private readonly Counter<long> _stoppedPartitions =
+		(meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance)
+		.CreateCounter<long>("step.kafka.stopped_partitions");
 
 	/// <inheritdoc/>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A cluster that cannot be used is tried again and does not stop the host.")]
@@ -82,7 +100,7 @@ internal sealed class KafkaConsumer(
 				{
 					// The client blocks while it polls, so the loop has a thread of its own
 					await Task.Factory.StartNew(
-						() => Receive(subscription, settings.Topic, connection, secretForms, stoppingToken),
+						() => Receive(subscription, settings, connection, secretForms, stoppingToken),
 						CancellationToken.None,
 						TaskCreationOptions.LongRunning,
 						TaskScheduler.Default).ConfigureAwait(false);
@@ -110,19 +128,31 @@ internal sealed class KafkaConsumer(
 
 	// Polls until the host stops or the subscription cannot go on. All use of the subscription and of the offsets is on this thread
 	private void Receive(
-		IKafkaSubscription subscription, string topic, ConnectionDefinition connection, List<string> secretForms, CancellationToken stoppingToken)
+		IKafkaSubscription subscription,
+		KafkaConsumerOptions settings,
+		ConnectionDefinition connection,
+		List<string> secretForms,
+		CancellationToken stoppingToken)
 	{
 		int limit = triggers.Get(name).MaxConcurrency;
 		KafkaOffsets offsets = new();
-		List<(KafkaOffsets.Entry Entry, Task<bool> Dispatch)> running = [];
+		HashSet<int> stopped = [];
+		List<Running> running = [];
+		Task held = Task.CompletedTask;
 		using CancellationTokenSource ended = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
 		try
 		{
 			while (!stoppingToken.IsCancellationRequested)
 			{
-				Settle(running);
+				Settle(running, offsets, stopped, settings.Topic);
 				Commit(subscription, offsets, connection, secretForms);
-				subscription.SetPaused(running.Count >= limit);
+				if (held.IsCompleted)
+				{
+					held = processor.WaitWhileHoldingAsync(name, ended.Token);
+				}
+
+				bool full = !held.IsCompleted || running.Count >= limit;
+				subscription.SetPaused(full, stopped);
 				if (subscription.TakeError() is { } error)
 				{
 					Log(error, connection, secretForms);
@@ -139,32 +169,39 @@ internal sealed class KafkaConsumer(
 					continue;
 				}
 
+				// Whoever has a partition now reads it from the committed offset
+				foreach (int partition in subscription.TakeRevoked())
+				{
+					offsets.Forget(partition);
+					_ = stopped.Remove(partition);
+				}
+
 				if (record is null)
 				{
 					continue;
 				}
 
-				if (running.Count >= limit)
+				// A partition that was assigned a moment ago is not paused yet
+				if (full || stopped.Contains(record.Partition))
 				{
-					// A partition that was assigned a moment ago is not paused yet
 					subscription.Rewind(record);
 					continue;
 				}
 
-				WorkflowTriggerMessage message = Message(subscription, topic, record);
-				running.Add((
+				WorkflowTriggerMessage message = Message(subscription, settings.Topic, record);
+				running.Add(new Running(
 					offsets.Add(record.Partition, record.Offset),
-					Task.Run(() => DispatchAsync(message, ended.Token), CancellationToken.None)));
+					record.Partition,
+					Task.Run(() => DispatchAsync(message, record, settings.DeadLetterTopic, connection, ended.Token), CancellationToken.None)));
 			}
 		}
 		finally
 		{
 			ended.Cancel();
-			Task<bool>[] dispatches = [.. running.Select(static run => run.Dispatch)];
-			_ = Task.WhenAny(Task.WhenAll(dispatches)).GetAwaiter().GetResult();
-			foreach ((KafkaOffsets.Entry entry, Task<bool> dispatch) in running)
+			_ = Task.WhenAny(Task.WhenAll(running.Select(static run => run.Dispatch))).GetAwaiter().GetResult();
+			foreach (Running run in running)
 			{
-				entry.Settled = dispatch is { IsCompletedSuccessfully: true, Result: true };
+				run.Entry.Settled = run.Dispatch is { IsCompletedSuccessfully: true, Result: null };
 			}
 
 			Commit(subscription, offsets, connection, secretForms);
@@ -172,15 +209,29 @@ internal sealed class KafkaConsumer(
 	}
 
 	// Takes the finished dispatches out; one that threw ends the receive, so that its record is read again
-	private static void Settle(List<(KafkaOffsets.Entry Entry, Task<bool> Dispatch)> running)
+	private void Settle(List<Running> running, KafkaOffsets offsets, HashSet<int> stopped, string topic)
 	{
 		for (int index = running.Count - 1; index >= 0; index--)
 		{
-			(KafkaOffsets.Entry entry, Task<bool> dispatch) = running[index];
-			if (dispatch.IsCompleted)
+			Running run = running[index];
+			if (!run.Dispatch.IsCompleted)
 			{
-				entry.Settled = dispatch.GetAwaiter().GetResult();
-				running.RemoveAt(index);
+				continue;
+			}
+
+			string? cause = run.Dispatch.GetAwaiter().GetResult();
+			running.RemoveAt(index);
+			if (cause is null)
+			{
+				run.Entry.Settled = true;
+			}
+			else if (offsets.Tracks(run.Partition, run.Entry) && stopped.Add(run.Partition))
+			{
+				_stoppedPartitions.Add(1, new TagList { { "subscription", name } });
+				StepFailureException failure = new(
+					$"Kafka consumer '{name}' stopped partition {run.Partition} of '{topic}' at offset {run.Entry.Offset}: {cause}.",
+					failureDetails: null);
+				logger?.LogException(failure.Message, failure);
 			}
 		}
 	}
@@ -204,26 +255,90 @@ internal sealed class KafkaConsumer(
 		}
 	}
 
-	// Says whether the record is settled; a cancelled dispatch leaves it unsettled
-	private async Task<bool> DispatchAsync(WorkflowTriggerMessage message, CancellationToken cancellationToken)
+	// Returns null for a settled record, and for one that stops its partition why it does. A cancelled dispatch settles nothing
+	private async Task<string?> DispatchAsync(
+		WorkflowTriggerMessage message, KafkaRecord record, string deadLetterTopic, ConnectionDefinition connection,
+		CancellationToken cancellationToken)
 	{
 		WorkflowTriggerResult result = await processor.ProcessAsync(name, message, cancellationToken).ConfigureAwait(false);
-		return result.Outcome is WorkflowTriggerOutcome.Accepted or WorkflowTriggerOutcome.Duplicate or WorkflowTriggerOutcome.Filtered;
+		if (result.Outcome is WorkflowTriggerOutcome.Accepted or WorkflowTriggerOutcome.Duplicate or WorkflowTriggerOutcome.Filtered)
+		{
+			return null;
+		}
+
+		string reason = result.Reason ?? "rejected";
+		if (string.IsNullOrWhiteSpace(deadLetterTopic))
+		{
+			return $"the record was rejected ({reason}) and no DeadLetterTopic is set";
+		}
+
+		ErrorCode? refused = await DeadLetterAsync(record, deadLetterTopic, reason, connection, cancellationToken).ConfigureAwait(false);
+		return refused is null
+			? null
+			: $"the record was rejected ({reason}) and the dead letter topic '{deadLetterTopic}' refuses it ({refused})";
+	}
+
+	// Writing the same record again cannot succeed for these. Any other failure may pass, so it is tried again
+	private static bool IsRefusedForGood(ErrorCode code) => code is ErrorCode.MsgSizeTooLarge or ErrorCode.RecordListTooLarge
+		or ErrorCode.InvalidRecord or ErrorCode.PolicyViolation or ErrorCode.TopicException or ErrorCode.TopicAuthorizationFailed;
+
+	// Returns null when the cluster has persisted the dead letter, and only then may the record be committed; returns the code when the topic
+	// refuses the record for good
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "What a failure says can quote a secret, so it is redacted.")]
+	private async Task<ErrorCode?> DeadLetterAsync(
+		KafkaRecord record, string topic, string reason, ConnectionDefinition connection, CancellationToken cancellationToken)
+	{
+		KafkaRecord dead = record with
+		{
+			Headers =
+			[
+				.. record.Headers.Where(static header => !string.Equals(header.Name, REASON_HEADER, StringComparison.Ordinal)),
+				(REASON_HEADER, Encoding.UTF8.GetBytes(reason)),
+			],
+		};
+		List<string> secretForms = [];
+		try
+		{
+			IKafkaLink link = await connector.GetSharedAsync(
+				connection, stepOptions.Get(Options.DefaultName).AllowPlaintext, secretForms, cancellationToken).ConfigureAwait(false);
+			await link.ForwardAsync(topic, dead, cancellationToken).ConfigureAwait(false);
+			return null;
+		}
+		catch (KafkaException exception) when (IsRefusedForGood(exception.Error.Code))
+		{
+			return exception.Error.Code;
+		}
+		catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+		{
+			throw await KafkaFailure.CreateAsync(
+				exception, redactor, connection, $"Kafka consumer '{name}' could not write a dead letter to '{topic}'", secretForms)
+				.ConfigureAwait(false);
+		}
 	}
 
 	private static WorkflowTriggerMessage Message(IKafkaSubscription subscription, string topic, KafkaRecord record)
 	{
-		string? id = record.Headers.GetValueOrDefault(KafkaClientLink.MESSAGE_ID_HEADER);
+		// Of a repeated header the last one counts
+		Dictionary<string, string> headers = new(StringComparer.Ordinal);
+		foreach ((string header, byte[]? value) in record.Headers)
+		{
+			headers[header] = Encoding.UTF8.GetString(value ?? []);
+		}
+
+		string? id = headers.GetValueOrDefault(KafkaClientLink.MESSAGE_ID_HEADER);
 		return new WorkflowTriggerMessage(
 			string.IsNullOrWhiteSpace(id)
 				? string.Create(CultureInfo.InvariantCulture, $"{subscription.ReadIdScope()}:{topic}-{record.Partition}-{record.Offset}")
 				: id,
-			record.Key,
-			record.Headers.GetValueOrDefault(CONTENT_TYPE_HEADER),
-			record.Value,
-			record.Headers,
+			record.Key is null ? null : Encoding.UTF8.GetString(record.Key),
+			headers.GetValueOrDefault(CONTENT_TYPE_HEADER),
+			record.Value ?? [],
+			headers,
 			record.Timestamp);
 	}
+
+	// A dispatch under way, the entry that its commit waits for and the partition of its record
+	private sealed record Running(KafkaOffsets.Entry Entry, int Partition, Task<string?> Dispatch);
 
 	private void Log(Exception exception, ConnectionDefinition connection, List<string> secretForms)
 		=> LogAsync(exception, connection, secretForms).GetAwaiter().GetResult();

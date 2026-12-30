@@ -37,7 +37,8 @@ internal sealed class KafkaConsumerHost : IAsyncDisposable
 		Dictionary<string, string?>? settings = null,
 		FakeKafka? kafka = null,
 		bool allowPlaintext = false,
-		IWorkflowTriggerProcessor? processor = null)
+		IWorkflowTriggerProcessor? processor = null,
+		StoreOutage? outage = null)
 	{
 		RecordingLoggerFactory log = new();
 		IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(settings ?? KafkaStepsHost.Connection()).Build();
@@ -47,6 +48,11 @@ internal sealed class KafkaConsumerHost : IAsyncDisposable
 		_ = services.AddConnections(configuration);
 		_ = services.AddInMemoryWorkflowStore(static store => store.HubName = "default");
 		_ = services.AddWorkflowClient();
+		if (outage is not null)
+		{
+			_ = services.AddSingleton(provider => outage.Wrap(provider.GetRequiredService<WorkflowClient>()));
+		}
+
 		_ = services.AddKafkaWorkflowConsumer(SUBSCRIPTION, options =>
 		{
 			options.Connection = KafkaStepsHost.NAME;

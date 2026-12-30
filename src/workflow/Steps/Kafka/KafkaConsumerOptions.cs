@@ -31,7 +31,10 @@ public sealed class KafkaConsumerOptions
 	public string GroupId { get; set; } = "";
 
 	/// <summary>Gets or sets the topic that receives the records that are rejected.</summary>
-	/// <value>Empty by default: a rejected record then stops its partition.</value>
+	/// <value>
+	/// Empty by default: a rejected record then stops its partition. A rejected record is written to this topic with its key, value and headers,
+	/// and the reason in the header <c>goldbull-dead-letter-reason</c>, over the connection of the consumer.
+	/// </value>
 	public string DeadLetterTopic { get; set; } = "";
 
 	/// <summary>Gets or sets where a group starts in a partition for which it has committed no offset.</summary>
