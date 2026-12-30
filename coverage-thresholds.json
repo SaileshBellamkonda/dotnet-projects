@@ -2661,16 +2661,16 @@
         "workflow-steps-rabbitmq-hermetic",
         "workflow-steps-rabbitmq-docker"
       ],
-      "line": 90.0,
-      "branch": 80.0,
+      "line": 92.1,
+      "branch": 78.9,
       "folders": {
         "(root)": {
-          "line": 90.0,
-          "branch": 80.0
+          "line": 99.0,
+          "branch": 99.0
         },
         "Internal": {
-          "line": 90.0,
-          "branch": 80.0
+          "line": 91.3,
+          "branch": 77.6
         }
       }
     },
