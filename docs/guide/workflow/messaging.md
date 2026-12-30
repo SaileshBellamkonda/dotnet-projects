@@ -1,8 +1,11 @@
-# Messaging with RabbitMQ
+# Messaging with RabbitMQ and Azure Service Bus
 
-A workflow publishes to RabbitMQ with a step, and a consumer turns the messages of a queue into workflow starts or into
-events for running workflows. Both use a [connection](connections.md), so a workflow names the broker and never holds a
-password.
+A workflow publishes to RabbitMQ or sends to Azure Service Bus with a step, and a consumer turns the messages of a queue
+or subscription into workflow starts or into events for running workflows. Both use a [connection](connections.md), so a
+workflow names the broker and never holds a password.
+
+Sections 2 to 6 describe RabbitMQ and [section 7](#7-azure-service-bus) describes Service Bus. What
+[a message does](#4-what-a-message-does) is the same for both, apart from the differences section 7 lists.
 
 > [!WARNING]
 > Delivery is at least once in both directions. Make whatever reads a published message able to take it twice, and read
@@ -13,8 +16,9 @@ password.
 | Package | Gives | Register |
 |---|---|---|
 | `GoldBull.Workflow.Steps.RabbitMq` | the `RabbitMq/Publish` step, the consumer | `AddRabbitMqSteps`, `AddRabbitMqWorkflowConsumer` |
-| `GoldBull.Workflow.Triggers` | the rules from a message to a workflow, installed with the package above | nothing to call |
-| `GoldBull.Connections` | [connections](connections.md), which both need | `AddConnections` |
+| `GoldBull.Workflow.Steps.ServiceBus` | the `ServiceBus/Send` step, the consumer | `AddServiceBusSteps`, `AddServiceBusWorkflowConsumer` |
+| `GoldBull.Workflow.Triggers` | the rules from a message to a workflow, installed with either package above | nothing to call |
+| `GoldBull.Connections` | [connections](connections.md), which steps and consumers need | `AddConnections` |
 
 A host without `AddConnections` fails at start.
 
@@ -266,3 +270,143 @@ A rising retry count means a subscription is held.
 
 The [workflow demo](demo.md#consume-and-publish-with-rabbitmq) consumes one queue and publishes to another when you give
 it a broker.
+
+## 7. Azure Service Bus
+
+### Connect to the namespace
+
+A connection of type `servicebus` has exactly one of these two settings:
+
+| Setting | Meaning |
+|---|---|
+| `ConnectionString` | A connection string with a shared access key or signature, normally from a secret |
+| `Namespace` | The fully qualified name, such as `name.servicebus.windows.net`, for Microsoft Entra sign-in |
+
+```json
+{
+  "Connections": {
+    "orders-bus": {
+      "Type": "servicebus",
+      "ConnectionString": "secret:env:SERVICEBUS_CONNECTION_STRING"
+    }
+  }
+}
+```
+
+With `Namespace` the host registers a `TokenCredential` as a keyed service under the name of the connection. The package
+of this library does not reference `Azure.Identity`, so the host adds the package of the credential it uses.
+
+```csharp
+builder.Services.AddKeyedSingleton<TokenCredential>("orders-bus", new ManagedIdentityCredential());
+```
+
+The type `servicebus` is guarded: without `AllowedSteps`, only the step and the consumer of this library get the
+connection. A connection that does list `AllowedSteps` has to admit `ServiceBus/Send` for the step and
+`ServiceBus/Consume` for the consumer, or `ServiceBus/*` for both.
+
+Give the key or the identity the Send right for the step and the Listen right for the consumer. Neither needs Manage. The
+address guard of connections does not cover the Service Bus client. It connects with AMQP, and there is no setting for
+AMQP over WebSockets.
+
+The client uses TLS. A connection string with `UseDevelopmentEmulator=true`, which the
+[Service Bus emulator](https://learn.microsoft.com/azure/service-bus-messaging/overview-emulator) needs, does not, and
+is refused unless the host allows it:
+
+```csharp
+builder.Services.Configure<ServiceBusStepOptions>(options => options.AllowPlaintext = true);
+```
+
+The consumer and the connection test read `AllowPlaintext` from these unkeyed options, also when the steps are
+registered under a service key. The emulator is licensed for development and test use only.
+
+[Test a connection](connections.md#3-test-a-connection) opens a link to the service and sends nothing. With an
+`EntityPath` in the connection string it opens that queue or topic. Otherwise it asks for a queue that does not exist,
+and the answer that there is none counts as success. An identity or key whose rights cover only one queue or topic is
+therefore reported as unauthorized, even when a send to that queue or topic works.
+
+### Send from a workflow
+
+Register the step on the worker and list the queues and topics it may send to:
+
+```csharp
+builder.Services.AddConnections(builder.Configuration);
+builder.Services.AddWorkflowWorker(worker => worker.AddServiceBusSteps());
+builder.Services.Configure<ServiceBusStepOptions>(options => options.AllowedDestinations.Add("orders"));
+```
+
+An entry that ends in `*` matches by prefix. The list is empty by default, which refuses every send.
+
+```csharp
+IServiceBusSteps bus = context.CreateRetryableClient<IServiceBusSteps>(
+    new StepRetryPolicy(TimeSpan.FromSeconds(5), maxAttempts: 5));
+
+await bus.SendV1Async(new ServiceBusSendRequestV1(
+    "orders-bus",
+    Destination: "orders",
+    Body: body,
+    MessageId: context.NewGuid().ToString(),
+    ContentType: "application/json")).ConfigureAwait(true);
+```
+
+The request also takes `Subject`, `SessionId`, `Properties` (the application properties) and `ScheduledTime`, the time
+at which receivers first see the message. A `MessageId` has at most 128 characters. The step returns when the service
+accepted the message, and fails when it refuses the message or does not answer within 30 seconds. The library creates no
+queue and no topic.
+
+Sending is at least once: a repeated step sends the message again. Turn on duplicate detection when you create the queue
+or topic, and the service drops a copy with the same message id within its detection window. Take the id from
+`context.NewGuid()`, so every attempt carries the same one.
+
+### Register a consumer
+
+```csharp
+builder.Services.AddConnections(builder.Configuration);
+builder.Services.AddWorkflowClient();
+builder.Services.AddServiceBusWorkflowConsumer("orders", options =>
+{
+    options.Connection = "orders-bus";
+    options.Queue = "orders-in"; // or options.Topic and options.Subscription
+    options.Trigger.WorkflowName = "Orders/Process";
+    options.Trigger.MessageKeyExpression = "body.orderId";
+});
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `Queue` | none | The queue to read |
+| `Topic`, `Subscription` | none | The subscription of a topic to read, instead of a queue |
+| `MaxLockRenewalDuration` | 1 hour | How long the lock of a message that is being handled is renewed |
+| `Trigger` | | The options of [section 4](#options) |
+
+Expressions see the subject of the message as `subject`, the allowed application properties as `headers` and the time it
+was enqueued as `sentAt`. `MaxConcurrency` is the number of messages handled at once, each under a lock, and nothing is
+fetched ahead.
+
+A queue or subscription that requires sessions is not supported. The consumer asks the service at host start, and the
+host fails to start with a message that names the source. The same question can delay the start by up to 10 seconds when
+the service cannot be reached. The host then starts and the consumer keeps trying; if the source turns out to require
+sessions, it logs that on every try and receives nothing.
+
+### Locks, outages and dead letters
+
+A message stays locked while it is handled, and the lock is renewed for up to `MaxLockRenewalDuration`. A message is
+completed when it was accepted, was handled before or was dropped by `Filter`. A rejected one is moved to the dead letter
+queue of its source, with the reason code as `DeadLetterReason`. The reasons are those of
+[section 4](#outcomes-and-dead-letters); there is nothing to set up.
+
+An outage that lasts longer than the lock renewal lets the locks expire. The service then delivers the messages again and
+counts every delivery, and after `MaxDeliveryCount` deliveries it dead letters a message that was never at fault.
+
+- Set `MaxLockRenewalDuration` to the longest outage you want to sit out, and give the queue or subscription a
+  `MaxDeliveryCount` that leaves room beyond it.
+- Do not set `MaxLockRenewalDuration` below the time a failing message is repeated for, about four minutes with the
+  default `MaxDispatchAttempts` and `Backoff`. Below it the consumer never dead letters such a message itself.
+- A consumer that stops leaves its messages locked until the lock expires, so they come again after at most the lock
+  duration of the queue.
+
+A consumer that cannot reach the service is retried by the client. When the service refuses the sign-in, or the queue or
+subscription is gone or disabled, the consumer opens a new link with the delays of `Backoff` and reads the connection
+settings again. The host keeps running, so watch the log.
+
+The counters `step.servicebus.runs` and `step.servicebus.failures` carry `step.name`; the trigger counters of
+[Logs and metrics](#logs-and-metrics) cover this consumer too.
