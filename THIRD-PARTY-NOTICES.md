@@ -2013,7 +2013,7 @@ macOS libraries or shipped as separate Windows DLLs: OpenSSL (Apache License, Ve
 Copyright (c) Daniel Stenberg and contributors), zlib (zlib License, Copyright (C) Jean-loup Gailly and Mark Adler) and
 Zstandard (BSD 3-Clause License, Copyright (c) Meta Platforms, Inc. and affiliates). The Windows folders also hold the
 Microsoft Visual C++ runtime files msvcp140.dll and vcruntime140.dll, which are Microsoft's redistributable files under
-the terms of Visual Studio. The Linux x64 library loads the system's Cyrus SASL library, which the package does not
+the terms of Visual Studio. The default Linux x64 build loads the system's Cyrus SASL library, which the package does not
 contain.
 
 ## DotPulsar (repository only, not packaged)
