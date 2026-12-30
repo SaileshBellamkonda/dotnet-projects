@@ -83,7 +83,8 @@ Not in scope:
 - SCP, and UDP, Unix-socket and tun forwarding: no RFC or IETF draft specifies them. A consumer can add a
   forwarding protocol of their own.
 - Operating systems other than Linux and Windows, and processors other than x64.
-- Replacing the SSH code NetTiller, Workflow and DTFx use. Those products do not reference this one.
+- Replacing the SSH code Workflow and DTFx use. Those products do not reference this one. Under `src/nettiller`, only
+  `NetTiller.Protocol.Ssh` may, and only `Ssh.Client`.
 
 ## Algorithms
 
@@ -101,6 +102,9 @@ These are therefore not offered:
 A consumer can plug any of these in, or an algorithm of their own, through the public contracts, for example
 from `BouncyCastle.Cryptography`. The full table of algorithms and their status is in
 [the algorithm requirements](spec/algorithms.md).
+
+One project may take that library: `Ssh.Algorithms.BouncyCastle`, in `src/ssh/Algorithms/BouncyCastle/`. No other
+project under `src/ssh/` takes it, and no project under `src/nettiller` may reference that project.
 
 ## Extension model
 
@@ -231,7 +235,7 @@ The tests in `test/architecture` enforce these rules.
 
 | Test class | Rule |
 |---|---|
-| `SshProductRuleTests` | product boundary, `.Abstractions` with no package and no code reference, no SSH or third-party cryptography library |
+| `SshProductRuleTests` | product boundary, `.Abstractions` with no package and no code reference, no SSH library, no third-party cryptography library outside the BouncyCastle project |
 | `SshCitationRuleTests` | every C# file under `src/ssh/` names its specification |
 | `SshNameRuleTests` | every algorithm name literal is registered at IANA or allow-listed with its document |
 | `SshExperimentalRuleTests` | experimental marks use a `GBSSH` id that has a row in the registry |

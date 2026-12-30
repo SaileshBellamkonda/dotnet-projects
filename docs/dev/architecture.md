@@ -270,7 +270,7 @@ Apps.* (App tier)
 ### The Sanctioned Cross-Product Exceptions
 
 No list of edges is kept. Besides `foundation/` (and the exempt `Apps.*` composition roots), the only cross-product
-edges allowed are those of `berth` into [`ssh`](#the-ssh-product) and the edges of an **engine layer** into its engine, decided by the name and the folder of the referring
+edges allowed are those of `berth` into [`ssh`](#the-ssh-product), of `NetTiller.Protocol.Ssh` to `Ssh.Client`, and the edges of an **engine layer** into its engine, decided by the name and the folder of the referring
 project (`ProductArchitectureRuleTests.SanctionedEngineTarget`, consulted by both the direct-edge rule and the transitive
 rule):
 
@@ -336,12 +336,18 @@ The `ssh` product has stricter rules than the others (`SshProductRuleTests`):
 - An `ssh` project references only `ssh` and `foundation` projects, and no other product references `ssh`. Apps are
   exempt, as everywhere, and so is `berth`, which forwards host ports to its containers with `Ssh.Client` and
   `Ssh.Tunnels.Tcp`.
+- Under `src/nettiller`, only `NetTiller.Protocol.Ssh` may declare a reference to an `ssh` project, and only to
+  `Ssh.Client`. The package and every project that references it may reach `Ssh.Client` and what `Ssh.Client` reaches,
+  and nothing more. A project under `test/nettiller` may reference any `ssh` project.
 - A `.Abstractions` project under `src/ssh/` references no `ssh` code project, only other contracts and `foundation`, and
   declares no `PackageReference` of its own, in its project file, its `build/` folder or a `Directory.Build` file below
   `src/ssh/`.
 - No project under `src/ssh/` or `test/ssh/` takes an SSH library package, and no source there uses the namespace of one.
 - No project under `src/ssh/` takes a third-party cryptography package, `BouncyCastle.Cryptography` included, and no
   source there uses its namespace. The algorithms come from .NET; samples and tests may use one.
+- The one exception is `src/ssh/Algorithms/BouncyCastle/Ssh.Algorithms.BouncyCastle.csproj`
+  (`GoldBull.Ssh.Algorithms.BouncyCastle`), which plugs BouncyCastle in: it may take `BouncyCastle.Cryptography` and its
+  sources may use the namespace. Another `ssh` project that references it takes the package too, which is refused.
 
 Inside `Ssh.Server` a connection is split into a protocol side and an authority (`Authority/`, internal types). The
 protocol side reads the network bytes. The authority holds the host keys, the session identifier, the login record and
@@ -413,7 +419,7 @@ the outer project, in `src/` and in `test/`.
 | Project | May reference | Declared packages |
 |---|---|---|
 | `NetTiller.Core` | no NetTiller project | exactly four: `Microsoft.Extensions.DependencyInjection.Abstractions`, `Microsoft.Extensions.Logging.Abstractions`, `Microsoft.Extensions.Options`, `Microsoft.Extensions.Options.ConfigurationExtensions`; no SSH library |
-| `NetTiller.Protocol.Ssh` | `NetTiller.Core` | `SSH.NET`; no other NetTiller project declares it |
+| `NetTiller.Protocol.Ssh` | `NetTiller.Core`, and `Ssh.Client` of [`ssh`](#the-ssh-product) | `SSH.NET`; no other NetTiller project declares it |
 | `NetTiller.Protocol.Telnet` | `NetTiller.Core` | none |
 | `NetTiller.Protocol.RestConf` | `NetTiller.Core` only, so no other protocol package | none; the project file never sets `IsAotCompatible` to anything but `true`, so the trim and AOT analyzers run over it |
 | `NetTiller.Protocol.NetConf` | `NetTiller.Core` only, so no other protocol package | none; the project file never sets `IsAotCompatible` to anything but `true` |
@@ -553,7 +559,7 @@ sources, build files, test and sample projects or the CI workflow:
 | `CiTimeoutTests` | Every test group ends after 1 to 30 minutes and every workflow job is bounded; only the lab groups select the lab tier, on Linux only; each tier is split by lab family with no gap or overlap, and no run selects a family that CI never runs (`NeverSelectedFamilies`). |
 | `CiTestSelectionTests` | No run of the lab projects selects a class of a family that CI never runs, SSH runs exclude `Category=Pending`, no Windows run selects `Category=Docker` or `Category=ContainerLab` (a group with a Windows runtime may run `Category=Docker`, but no lab tier), and no workflow calls `dotnet test` itself. A filter that holds an option the rule does not evaluate is reported. |
 | `SealedClassRuleTests` | Every public class under `src/` is sealed, abstract, static, a record, an exception or listed with a reason in `SealedClassRules.Allowances`, and every listed class is still open. Partial classes of the Blazor component folders are not judged. |
-| `SshProductRuleTests` | [The `ssh` product rules](#the-ssh-product): references, contract projects, and no SSH or third-party cryptography library. |
+| `SshProductRuleTests` | [The `ssh` product rules](#the-ssh-product): references, contract projects, and no SSH library, and no third-party cryptography library outside the BouncyCastle project. |
 | `SshCitationRuleTests`, `SshNameRuleTests`, `SshExperimentalRuleTests`, `SshSourceRuleTests`, `SshProvenanceRuleTests`, `SshTestCaseRuleTests` | Source, naming, marking and test-case rules of the `ssh` product ([what each checks](ssh/README.md#architecture-checks)). |
 | `WorkflowAnalyzerReferenceRuleTests` | Every project under `src/` with workflow code (a `WorkflowRunContext` parameter, or a class based on `WorkflowBase` or `WorkflowDefinition`) references `Workflow.Analyzers` as a private analyzer. The workflow testing package is exempt. |
 | `TelemetryCardinalityRuleTests` | A separate, unrelated rule guarding metric-tag cardinality. Not part of the product/tier model. |
