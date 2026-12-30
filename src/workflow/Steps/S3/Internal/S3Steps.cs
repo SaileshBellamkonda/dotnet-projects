@@ -59,9 +59,10 @@ internal sealed partial class S3Steps(
 	private void RequireObject(string connection, string bucket, string key)
 	{
 		RequireBucket(connection, bucket);
-		if (string.IsNullOrEmpty(key) || key[0] == '/' || HasParentSegment(key))
+		// A store or a proxy can resolve a '.' segment, so that another object would be reached
+		if (string.IsNullOrEmpty(key) || key[0] == '/' || HasParentSegment(key) || key.Split('/', '\\').Contains("."))
 		{
-			throw Refused("A Key is required, which does not start with '/' and has no '..' segment.");
+			throw Refused("A Key is required, which does not start with '/' and has no '.' or '..' segment.");
 		}
 
 		RequireAllowed($"{bucket}/{key}");
