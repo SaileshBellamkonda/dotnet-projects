@@ -51,6 +51,8 @@ public class DateTimeConverterRegistrationTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public void AddDateTimeConverters_ShouldKeepResolvingValidZoneIds(string zoneId)
 	{
+		Assert.SkipWhen(OperatingSystem.IsWindows() && zoneId == "America/Chicago", "Windows registers the Windows zone names only.");
+
 		ServiceCollection services = new();
 		_ = services.AddDateTimeConverters();
 		using ServiceProvider provider = services.BuildServiceProvider();

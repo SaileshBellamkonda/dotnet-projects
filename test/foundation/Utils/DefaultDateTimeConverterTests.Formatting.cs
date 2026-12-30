@@ -352,6 +352,7 @@ public partial class DefaultDateTimeConverterTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public void Format_WithAnIanaId_UsesTheAbbreviationOfTheWindowsName(string ianaId, string windowsName, string winter, string summer)
 	{
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows registers the Windows zone names only.");
 		Assert.SkipUnless(TimeZoneInfo.TryConvertIanaIdToWindowsId(ianaId, out _), "The mapping of IANA ids to Windows ids needs ICU, which this host runs without.");
 		IDateTimeConverter iana = _serviceProvider.GetRequiredKeyedService<IDateTimeConverter>(ianaId);
 		IDateTimeConverter windows = _serviceProvider.GetRequiredKeyedService<IDateTimeConverter>(windowsName);
