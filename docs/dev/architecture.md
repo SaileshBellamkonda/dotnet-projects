@@ -264,7 +264,7 @@ Apps.* (App tier)
 ### The Sanctioned Cross-Product Exceptions
 
 No list of edges is kept. Besides `foundation/` (and the exempt `Apps.*` composition roots), the only cross-product
-edges allowed are the edges of an **engine layer** into its engine, decided by the name and the folder of the referring
+edges allowed are those of `berth` into [`ssh`](#the-ssh-product) and the edges of an **engine layer** into its engine, decided by the name and the folder of the referring
 project (`ProductArchitectureRuleTests.SanctionedEngineTarget`, consulted by both the direct-edge rule and the transitive
 rule):
 
@@ -328,7 +328,8 @@ a protocol package `NetTiller.Protocol.<X>` may be referenced only by the `Apps.
 The `ssh` product has stricter rules than the others (`SshProductRuleTests`):
 
 - An `ssh` project references only `ssh` and `foundation` projects, and no other product references `ssh`. Apps are
-  exempt, as everywhere.
+  exempt, as everywhere, and so is `berth`, which forwards host ports to its containers with `Ssh.Client` and
+  `Ssh.Tunnels.Tcp`.
 - A `.Abstractions` project under `src/ssh/` references no `ssh` code project, only other contracts and `foundation`, and
   declares no `PackageReference` of its own, in its project file, its `build/` folder or a `Directory.Build` file below
   `src/ssh/`.

@@ -1,9 +1,7 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
-using Renci.SshNet;
-
-using Renci.SshNet.Common;
+using GoldBull.Berth.Networking;
 
 namespace GoldBull.Berth.Containers;
 
@@ -14,7 +12,7 @@ internal sealed class PortForwardingContainer : DockerContainer
 	private readonly PortForwardingConfiguration _configuration;
 
 	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The one instance forwards ports until the process ends.")]
-	private SshClient? _sshClient;
+	private SshForwardingSession? _session;
 
 	static PortForwardingContainer()
 	{
@@ -55,30 +53,22 @@ internal sealed class PortForwardingContainer : DockerContainer
 		using IDisposable disposable = await AcquireLockAsync(ct)
 			.ConfigureAwait(false);
 
-		if (_sshClient?.IsConnected != true)
+		if (_session?.IsConnected != true)
 		{
-			try
+			if (_session != null)
 			{
-				_sshClient?.Dispose();
-			}
-			catch (SshConnectionException)
-			{
-				// Ignore exception for connections that do not exist anymore.
+				await _session.DisposeAsync()
+					.ConfigureAwait(false);
 			}
 
-			_sshClient = new SshClient(Hostname, GetMappedPublicPort(PortForwardingBuilder.SSHD_PORT), _configuration.Username!, _configuration.Password!); // The builder sets both.
-			_sshClient.Connect();
+			_session = await SshForwardingSession.ConnectAsync(Hostname, GetMappedPublicPort(PortForwardingBuilder.SSHD_PORT), _configuration.Username!, _configuration.Password!, ct) // The builder sets both.
+				.ConfigureAwait(false);
 		}
 
-		ushort[] forwardedPorts = [.. _sshClient.ForwardedPorts
-			.OfType<ForwardedPortRemote>()
-			.Where(forwardedPort => forwardedPort.IsStarted)
-			.Select(forwardedPort => (ushort)forwardedPort.BoundPort)];
-
-		foreach (ForwardedPortRemote? forwardedPort in ports.Except(forwardedPorts).Select(port => new ForwardedPortRemote(IPAddress.Loopback, port, IPAddress.Loopback, port)))
+		foreach (ushort port in ports.Except([.. _session.ForwardedPorts]))
 		{
-			_sshClient.AddForwardedPort(forwardedPort);
-			forwardedPort.Start();
+			await _session.ForwardAsync(IPAddress.Loopback, port, port, ct)
+				.ConfigureAwait(false);
 		}
 	}
 

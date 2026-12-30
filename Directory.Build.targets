@@ -96,19 +96,23 @@
 	<!--
 		CollectImportProjectReferenceProps/Targets:
 		- Recursively collects .props/.targets from all project references.
+		- Skips a reference with ImportBuildFiles="false": its global usings stay out of this project and its consumers.
 		- Used by ImportProjectReferenceBuildFiles to build the import list.
 	-->
 	<Target Name="CollectImportProjectReferenceProps" Outputs="@(_ProjectProps)">
+		<ItemGroup>
+			<_ImportingReference Include="@(ProjectReference)" Condition=" '%(ProjectReference.ImportBuildFiles)' != 'false' " />
+		</ItemGroup>
 		<MSBuild
-			Projects="@(ProjectReference)"
+			Projects="@(_ImportingReference)"
 			Targets="CollectImportProjectReferenceProps"
 			Properties="_MSBuildProjectExtensionsPath=$(MSBuildProjectExtensionsPath)"
-			Condition="'@(ProjectReference)' != ''"
+			Condition="'@(_ImportingReference)' != ''"
 		>
 			<Output TaskParameter="TargetOutputs" ItemName="_ReferenceProps"/>
 		</MSBuild>
 		<ItemGroup>
-			<_ProjectPropsLocal Include="@(ProjectReference->'%(RootDir)%(Directory)build/Project.props')" Condition="Exists('%(RootDir)%(Directory)build/Project.props')" />
+			<_ProjectPropsLocal Include="@(_ImportingReference->'%(RootDir)%(Directory)build/Project.props')" Condition="Exists('%(RootDir)%(Directory)build/Project.props')" />
 			<_ProjectPropsLocal Include="@(_ReferenceProps)" />
 		</ItemGroup>
 		<ItemGroup>
@@ -117,16 +121,19 @@
 	</Target>
 
 	<Target Name="CollectImportProjectReferenceTargets" Outputs="@(_ProjectTargets)">
+		<ItemGroup>
+			<_ImportingReference Include="@(ProjectReference)" Condition=" '%(ProjectReference.ImportBuildFiles)' != 'false' " />
+		</ItemGroup>
 		<MSBuild
-			Projects="@(ProjectReference)"
+			Projects="@(_ImportingReference)"
 			Targets="CollectImportProjectReferenceTargets"
 			Properties="_MSBuildProjectExtensionsPath=$(MSBuildProjectExtensionsPath)"
-			Condition="'@(ProjectReference)' != ''"
+			Condition="'@(_ImportingReference)' != ''"
 		>
 			<Output TaskParameter="TargetOutputs" ItemName="_ReferenceTargets"/>
 		</MSBuild>
 		<ItemGroup>
-			<_ProjectTargetsLocal Include="@(ProjectReference->'%(RootDir)%(Directory)build/Project.targets')" Condition="Exists('%(RootDir)%(Directory)build/Project.targets')" />
+			<_ProjectTargetsLocal Include="@(_ImportingReference->'%(RootDir)%(Directory)build/Project.targets')" Condition="Exists('%(RootDir)%(Directory)build/Project.targets')" />
 			<_ProjectTargetsLocal Include="@(_ReferenceTargets)" />
 		</ItemGroup>
 		<ItemGroup>
