@@ -352,9 +352,16 @@ public partial class DefaultDateTimeConverterTests
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public void Format_WithAnIanaId_UsesTheAbbreviationOfTheWindowsName(string ianaId, string windowsName, string winter, string summer)
 	{
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows registers the Windows zone names only.");
 		Assert.SkipUnless(TimeZoneInfo.TryConvertIanaIdToWindowsId(ianaId, out _), "The mapping of IANA ids to Windows ids needs ICU, which this host runs without.");
-		IDateTimeConverter iana = _serviceProvider.GetRequiredKeyedService<IDateTimeConverter>(ianaId);
+		// Windows registers the Windows zone names only, so there the IANA id finds nothing.
+		IDateTimeConverter? iana = OperatingSystem.IsWindows()
+			? null
+			: _serviceProvider.GetRequiredKeyedService<IDateTimeConverter>(ianaId);
+		if (OperatingSystem.IsWindows())
+		{
+			Assert.Null(_serviceProvider.GetKeyedService<IDateTimeConverter>(ianaId));
+		}
+
 		IDateTimeConverter windows = _serviceProvider.GetRequiredKeyedService<IDateTimeConverter>(windowsName);
 
 		foreach ((int month, string abbreviation) in new[] { (1, winter), (7, summer) })
@@ -362,9 +369,12 @@ public partial class DefaultDateTimeConverterTests
 			DateTime utc = new(2025, month, 15, 12, 0, 0, DateTimeKind.Utc);
 			DateTimeOffset offset = new(utc);
 
-			Assert.EndsWith(" " + abbreviation, iana.Format(utc), StringComparison.Ordinal);
-			Assert.Equal(windows.Format(utc), iana.Format(utc));
-			Assert.Equal(windows.Format(offset), iana.Format(offset));
+			Assert.EndsWith(" " + abbreviation, windows.Format(utc), StringComparison.Ordinal);
+			if (iana is not null)
+			{
+				Assert.Equal(windows.Format(utc), iana.Format(utc));
+				Assert.Equal(windows.Format(offset), iana.Format(offset));
+			}
 		}
 	}
 

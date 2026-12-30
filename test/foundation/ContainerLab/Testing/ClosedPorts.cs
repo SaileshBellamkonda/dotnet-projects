@@ -40,10 +40,20 @@ internal static class ClosedPorts
 		Socket socket = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
 		try
 		{
+			// Windows lets a listener on every interface take a port that is bound on the loopback interface, unless that
+			// bind asked for exclusive use before it was made.
+			if (OperatingSystem.IsWindows())
+			{
+				socket.ExclusiveAddressUse = true;
+			}
+
 			socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
 
-			// After the bind: .NET sets address reuse while it binds (see the remarks of the class).
-			socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, false);
+			// After the bind: .NET sets address reuse while it binds on Unix (see the remarks of the class).
+			if (!OperatingSystem.IsWindows())
+			{
+				socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, false);
+			}
 			int port = ((IPEndPoint)socket.LocalEndPoint!).Port;
 			lock (_gate)
 			{
