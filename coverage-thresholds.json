@@ -2378,6 +2378,25 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.Container": {
+      "root": "src/workflow/Steps/Container",
+      "feeds": [
+        "workflow-steps-container-hermetic",
+        "workflow-steps-container-docker"
+      ],
+      "line": 95.0,
+      "branch": 85.4,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 91.8
+        },
+        "Internal": {
+          "line": 94.5,
+          "branch": 83.1
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Crypto": {
       "root": "src/workflow/Steps/Crypto",
       "feeds": [

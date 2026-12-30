@@ -254,6 +254,7 @@ public sealed partial class ContributedNamesTests
 	[InlineData("Ldap")]
 	[InlineData("Entra")]
 	[InlineData("Ansible")]
+	[InlineData("Container")]
 	[InlineData("JIRASERVICEDESK")]
 	public void Validate_WithAReservedPack_FindsTheReservedProblemOnly(string pack)
 	{

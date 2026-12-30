@@ -81,6 +81,7 @@ public static class ContributedNames
 		"Ldap",
 		"Entra",
 		"Ansible",
+		"Container",
 	];
 
 	private static readonly FrozenSet<string> _reserved = _reservedWords.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
