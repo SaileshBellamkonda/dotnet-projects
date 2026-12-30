@@ -52,6 +52,9 @@ public static partial class ContainerLabEnvironment
 {
 	internal const string OWNERSHIP_LABEL_KEY = "goldbull.containerlab";
 	internal const string RUN_ID_LABEL_KEY = "goldbull.containerlab.run-id";
+
+	// On helper containers only: the process that started them (see Runner.ContainerLabOwner).
+	internal const string OWNER_LABEL_KEY = "goldbull.containerlab.owner";
 	private const UnixFileMode TOPOLOGY_FILE_PERMISSIONS = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
 	private static readonly TimeSpan _destroyRetryDelay = TimeSpan.FromSeconds(2);
 	private static readonly TimeSpan _hostPortReadRetryDelay = TimeSpan.FromMilliseconds(300);

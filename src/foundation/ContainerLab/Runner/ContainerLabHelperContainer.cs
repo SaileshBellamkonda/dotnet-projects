@@ -324,6 +324,9 @@ internal sealed class ContainerLabHelperContainer : IAsyncDisposable
 			labels[label.Key] = label.Value;
 		}
 
+		// Last, so that no extra label stands in for it.
+		labels[ContainerLabEnvironment.OWNER_LABEL_KEY] = ContainerLabOwner.Current;
+
 		return new CreateContainerParameters { Image = image, Entrypoint = ["sleep"], Cmd = ["infinity"], Labels = labels, HostConfig = hostConfig };
 	}
 

@@ -3,10 +3,13 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics;
+
 using Docker.DotNet;
 using Docker.DotNet.Models;
 
 using GoldBull.ContainerLab.Fixtures;
+using GoldBull.ContainerLab.Runner;
 
 namespace GoldBull.ContainerLab.Docker;
 
@@ -26,13 +29,13 @@ namespace GoldBull.ContainerLab.Docker;
 public sealed class ContainerLabOrphanSweeperDockerTests(ContainerLabFixture fixture) : IClassFixture<ContainerLabFixture>
 {
 	/// <summary>
-	/// Deploys two live labs, A and B, then removes B's helper container through the Docker client (which is what Testcontainers' resource reaper does when a test
-	/// process dies: the helper goes, the node containers and the management network stay), and verifies
+	/// Deploys two live labs, A and B, then removes B's helper container through the Docker client (so that the
+	/// node containers and the management network stay without one), and verifies
 	/// <see cref="ContainerLabOrphanSweeper.SweepOrphansAsync(CancellationToken)"/> removes B's containers and default management network and leaves A — whose helper is still
 	/// alive — completely untouched.
 	/// </summary>
 	[Fact]
-	public async Task SweepOrphansAsync_WithALiveLabAndALabWhoseHelperWasReaped_RemovesOnlyTheOrphanedLab()
+	public async Task SweepOrphansAsync_WithALiveLabAndALabWhoseHelperIsGone_RemovesOnlyTheOrphanedLab()
 	{
 		await fixture.RequireAsync();
 
@@ -62,7 +65,7 @@ public sealed class ContainerLabOrphanSweeperDockerTests(ContainerLabFixture fix
 			NetworkResponse liveNetwork = Assert.Single(networksBefore, network => string.Equals(network.Name, $"clab-mgmt-{liveLab.ResolvedLabName[^8..]}", StringComparison.Ordinal));
 			NetworkResponse orphanNetwork = Assert.Single(networksBefore, network => string.Equals(network.Name, $"clab-mgmt-{orphanLab.ResolvedLabName[^8..]}", StringComparison.Ordinal));
 
-			// Simulate the resource reaper reaping B's helper: the node containers and the network are left behind.
+			// Remove B's helper: the node containers and the network are left behind.
 			await client.Containers.RemoveContainerAsync(orphanHelper.ID, new ContainerRemoveParameters { Force = true }, cancellationToken);
 
 			ContainerLabOrphanSweepResult result = await ContainerLabOrphanSweeper.SweepOrphansAsync(cancellationToken);
@@ -96,6 +99,63 @@ public sealed class ContainerLabOrphanSweeperDockerTests(ContainerLabFixture fix
 			await DisposeBestEffortAsync(liveLab);
 			await DisposeBestEffortAsync(orphanLab);
 		}
+	}
+
+	/// <summary>
+	/// Verifies that a helper that still runs is removed once the process that its owner label names has ended, and that a
+	/// helper of this process is left alone.
+	/// </summary>
+	[Fact]
+	public async Task SweepOrphansAsync_WithARunningHelperOfAnEndedProcess_RemovesItAndKeepsOurs()
+	{
+		await fixture.RequireAsync();
+
+		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+		using Process ended = Process.Start(new ProcessStartInfo("true"))!;
+		string endedOwner = string.Create(CultureInfo.InvariantCulture, $"{ContainerLabOwner.Machine};{ended.Id};{ended.StartTime.ToUniversalTime().Ticks}");
+		await ended.WaitForExitAsync(cancellationToken);
+
+		using DockerClient client = new DockerClientBuilder().Build();
+		string suffix = Guid.NewGuid().ToString("N")[..8];
+		string abandoned = await StartHelperAsync(client, $"clab-sweep-abandoned-{suffix}", endedOwner, cancellationToken);
+		string ours = await StartHelperAsync(client, $"clab-sweep-ours-{suffix}", ContainerLabOwner.Current, cancellationToken);
+		try
+		{
+			ContainerLabOrphanSweepResult result = await ContainerLabOrphanSweeper.SweepOrphansAsync(cancellationToken);
+
+			Assert.Contains(abandoned, result.RemovedContainerIds);
+			Assert.DoesNotContain(ours, result.RemovedContainerIds);
+		}
+		finally
+		{
+			foreach (string id in new[] { abandoned, ours })
+			{
+				try
+				{
+					await client.Containers.RemoveContainerAsync(id, new ContainerRemoveParameters { Force = true }, CancellationToken.None);
+				}
+				catch (DockerContainerNotFoundException)
+				{
+					// The sweep removed it.
+				}
+			}
+		}
+	}
+
+	private static async Task<string> StartHelperAsync(DockerClient client, string labName, string owner, CancellationToken cancellationToken)
+	{
+		CreateContainerResponse created = await client.Containers.CreateContainerAsync(
+			new CreateContainerParameters
+			{
+				Image = ContainerLabHostOptions.DEFAULT_IMAGE_TAG,
+				Entrypoint = ["sleep"],
+				Cmd = ["infinity"],
+				Labels = new Dictionary<string, string> { [ContainerLabEnvironment.OWNERSHIP_LABEL_KEY] = labName, [ContainerLabEnvironment.OWNER_LABEL_KEY] = owner },
+			},
+			cancellationToken);
+		_ = await client.Containers.StartContainerAsync(created.ID, new ContainerStartParameters(), cancellationToken);
+
+		return created.ID;
 	}
 
 	private static Task<IList<ContainerListResponse>> ListLabContainersAsync(DockerClient client, string resolvedLabName, CancellationToken cancellationToken) =>
