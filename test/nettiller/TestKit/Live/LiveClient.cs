@@ -91,7 +91,7 @@ internal sealed class LiveClient : IDisposable
 			options.Username = node.Connection.Username;
 			options.Password = node.Connection.Password;
 			options.DeviceType = node.DeviceType;
-		}).UseSshProtocol(static ssh => ssh.HostKeyVerification = SshHostKeyVerificationMode.AcceptAny);
+		}).UseSshProtocol(static ssh => ssh.HostKeyVerification = SshHostKeyVerificationMode.AcceptAny).AddRouterOsAlgorithms(node.DeviceType);
 
 		return new LiveClient(services.BuildServiceProvider(), node);
 	}
@@ -144,7 +144,8 @@ internal sealed class LiveClient : IDisposable
 			options.ReadTimeout = node.Connection.ReadTimeout;
 			options.SessionCloseTimeout = node.Connection.SessionCloseTimeout;
 			options.SessionLogDirectory = directory;
-		}).UseSshProtocol(static ssh => ssh.HostKeyVerification = SshHostKeyVerificationMode.AcceptAny).ConfigureDecorators(static decorators => decorators.AddRecording());
+		}).UseSshProtocol(static ssh => ssh.HostKeyVerification = SshHostKeyVerificationMode.AcceptAny).ConfigureDecorators(static decorators => decorators.AddRecording())
+			.AddRouterOsAlgorithms(node.DeviceType);
 		configureBuilder?.Invoke(builder);
 		if (retryRefusedLogins)
 		{

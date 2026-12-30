@@ -149,6 +149,7 @@ internal sealed class NetTillerWorkerHost : IAsyncDisposable
 			RunDeadline = WorkflowDeadline,
 			ConfigureCore = (key, core) => CopyOptions(Domain(copy, key).Core, core),
 			ConfigureSsh = (key, ssh) => CopySshOptions(LabSshSettings.For(Domain(copy, key).Core), ssh),
+			ConfigureSshDomain = (key, netTiller) => netTiller.AddRouterOsAlgorithms(Domain(copy, key).Core.DeviceType),
 			ConfigureSteps = (key, step) => step.AllowRequestConnectionOverride = Domain(copy, key).AllowRequestConnectionOverride,
 		};
 

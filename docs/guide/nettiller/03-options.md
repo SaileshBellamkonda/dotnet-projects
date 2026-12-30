@@ -188,6 +188,10 @@ services.AddNetTiller("NetTiller")
 | Finite-field Diffie-Hellman with SHA-2, curve25519 or Ed25519 | `GoldBull.Ssh.Algorithms.BouncyCastle`, `AddBouncyCastleAlgorithms` |
 | Diffie-Hellman with SHA-1 | `GoldBull.Ssh.Algorithms.BouncyCastle`, `AddBouncyCastleSha1KeyExchanges` |
 
+MikroTik RouterOS needs the BouncyCastle package. The default settings of 7.23.8 offer curve25519 and finite-field
+Diffie-Hellman for the key exchange, and no ECDH on a NIST curve, so no connection is made without
+`AddBouncyCastleAlgorithms`. Its host key, ciphers and MACs need nothing added.
+
 A connection that finds no common algorithm fails with `DeviceConnectionException`; its message names the category that
 did not match and these packages. See [Extending SSH](../ssh/extensibility.md#algorithms-from-another-library).
 

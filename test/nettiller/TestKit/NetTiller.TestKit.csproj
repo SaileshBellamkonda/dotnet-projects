@@ -37,6 +37,8 @@
 		<!-- The live tier and the probes build a real client, which reaches a device over the SSH transport package; the scripted Telnet client adds the Telnet transport package. -->
 		<ProjectReference Include="..\..\..\src\nettiller\Protocol\Ssh\NetTiller.Protocol.Ssh.csproj" />
 		<ProjectReference Include="..\..\..\src\nettiller\Protocol\Telnet\NetTiller.Protocol.Telnet.csproj" />
+		<!-- RouterOS offers no key exchange that the SSH client builds in; the lab clients of that platform add it, as an application would. -->
+		<ProjectReference Include="..\..\..\src\ssh\Algorithms\BouncyCastle\Ssh.Algorithms.BouncyCastle.csproj" />
 		<!-- The Docker engine probe and the machine-wide deploy lock, shared with the foundation ContainerLab tests. -->
 		<ProjectReference Include="..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
 	</ItemGroup>

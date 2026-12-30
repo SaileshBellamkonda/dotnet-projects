@@ -218,7 +218,7 @@ internal static partial class RouterOsFirstLogin
 	private static ServiceProvider CreateServices()
 	{
 		ServiceCollection services = new();
-		_ = services.AddSshClient(CLIENT_NAME);
+		_ = services.AddSshClient(CLIENT_NAME).AddRouterOsAlgorithms();
 		return services.BuildServiceProvider();
 	}
 

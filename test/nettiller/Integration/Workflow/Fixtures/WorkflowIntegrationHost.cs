@@ -159,6 +159,7 @@ internal sealed class WorkflowIntegrationHost : IAsyncDisposable
 			else
 			{
 				_ = netTiller.UseSshProtocol(ssh => ConfigureSsh(current, ssh));
+				_options.ConfigureSshDomain?.Invoke(current.Key, netTiller);
 			}
 
 			builder.Services.Configure<NetTillerStepOptions>(optionsName, stepOptions =>

@@ -35,7 +35,8 @@ builder.Services
 Other options of `SshOptions` include `JumpHost`, `KeepAliveInterval`, `DefaultPort` and `AllowKeyboardInteractive`.
 
 Private keys are read as PKCS#8 (also encrypted) or unencrypted PKCS#1 or SEC1 PEM, not in the OpenSSH format. The SSH
-client offers modern algorithms; a device that needs older ones is served by a package you add with `UpdateSshClient`
+client offers the algorithms that .NET has primitives for; a device that needs others is served by a package you add with
+`UpdateSshClient`. MikroTik RouterOS needs `GoldBull.Ssh.Algorithms.BouncyCastle` for its key exchange
 ([SSH client and algorithms](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/03-options.html#ssh-client-and-algorithms)).
 
 ## You also need

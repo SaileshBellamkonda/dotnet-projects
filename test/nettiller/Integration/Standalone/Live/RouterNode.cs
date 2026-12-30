@@ -126,7 +126,7 @@ internal sealed class RouterClient : IDisposable
 			options.ConnectionTimeout = node.Connection.ConnectionTimeout;
 			options.ReadTimeout = node.Connection.ReadTimeout;
 			options.SessionCloseTimeout = node.Connection.SessionCloseTimeout;
-		}).UseSshProtocol(static ssh => ssh.HostKeyVerification = SshHostKeyVerificationMode.AcceptAny);
+		}).UseSshProtocol(static ssh => ssh.HostKeyVerification = SshHostKeyVerificationMode.AcceptAny).AddRouterOsAlgorithms(node.DeviceType);
 
 		if (retryRefusedLogins)
 		{
