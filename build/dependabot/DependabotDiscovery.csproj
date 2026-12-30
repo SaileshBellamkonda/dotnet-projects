@@ -7,7 +7,9 @@
 	-->
 	<ItemGroup>
 		<PackageReference Include="AngleSharp" />
+		<PackageReference Include="AWSSDK.S3" />
 		<PackageReference Include="Azure.Identity" />
+		<PackageReference Include="Azure.Storage.Blobs" />
 		<PackageReference Include="BenchmarkDotNet" />
 		<PackageReference Include="BouncyCastle.Cryptography" />
 		<PackageReference Include="bunit" />
@@ -177,6 +179,7 @@
 		<PackageReference Include="System.DirectoryServices.Protocols" />
 		<PackageReference Include="System.Runtime.Caching" />
 		<PackageReference Include="Telnyx.net" />
+		<PackageReference Include="Testcontainers.Azurite" />
 		<PackageReference Include="Testcontainers.RabbitMq" />
 		<PackageReference Include="Twilio" />
 		<PackageReference Include="UnDotNet.HtmlToText" />
