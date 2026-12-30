@@ -44,7 +44,7 @@ benchmark/         # Mirrors test/: benchmarks of the libraries, run by hand
 ```
 
 `src/foundation/` holds every project with no product knowledge: `Cli`, `CodeTools`, `Compliance.Abstractions`,
-`Connections` (with `Connections.Abstractions` and `Connections.PostgreSQL`), `ContainerLab`, `ContainerRuntimes`, `Http`, `Json`, `Logging.Abstractions`, `PostgreSQL`,
+`Connections` (with `Connections.Abstractions` and `Connections.PostgreSQL`), `ContainerLab`, `ContainerRuntimes`, `Http`, `Json`, `Logging.Abstractions`, `Lode`, `Lode.Generators`, `PostgreSQL`,
 `TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the nine
 product folders holds that product's own contracts, implementations, and (where applicable) presentation
 projects. For example, `src/workflow/` alone contains the engine (`Workflow`, `Workflow.Abstractions`), its REST
@@ -151,6 +151,8 @@ satellite authoring guide is section 18 of [the NetTiller guide](../guide/nettil
   ([the native-AOT smoke host in CI](ci.md#native-aot-smoke-host)).
 - `Ssh.AotSmoke` (`test/ssh/AotSmoke`) is the same kind of program for the SSH libraries; CI publishes and runs it on
   Linux and Windows (the native-AOT jobs).
+- `Lode.AotSmoke` (`test/foundation/LodeAotSmoke`) is the same kind of program for `Lode`. It is published and run by hand:
+  CI has no job for it.
 
 **Benchmark Projects**: `benchmark/` mirrors `test/`. The benchmarks of the library that
 `test/<folder>/<Project>.Tests.csproj` tests are in `benchmark/<folder>/<Project>.Benchmarks.csproj`, and the
@@ -391,8 +393,8 @@ the outer project, in `src/` and in `test/`.
 
 ### Package-Weight Budget
 
-- `Workflow.Abstractions`, `TextExtract`, `NetTiller.Protocol.Telnet`, `NetTiller.Protocol.RestConf` and
-  `NetTiller.Protocol.NetConf` declare **zero** `PackageReference`: all five must stay trivially embeddable regardless of a consumer's own package graph.
+- `Workflow.Abstractions`, `TextExtract`, `Lode`, `NetTiller.Protocol.Telnet`, `NetTiller.Protocol.RestConf` and
+  `NetTiller.Protocol.NetConf` declare **zero** `PackageReference`: all six must stay trivially embeddable regardless of a consumer's own package graph.
 - `Connections.Abstractions` declares **no** `PackageReference` and no `ProjectReference`, so that a step library takes
   the contracts alone (no test checks this).
 - `Ui.Abstractions` declares **no** `PackageReference`, `ProjectReference` or `FrameworkReference` of its own: UI modules
@@ -541,7 +543,7 @@ sources, build files, test and sample projects or the CI workflow:
 | `RestrictedClientRuleTests` | No project under `src/`, `samples/` or `benchmark/` reaches a database client package whose licence is not permissive (the Db2, Oracle, Kusto and Firebird clients and `Microsoft.Data.SqlClient`), directly, through project references or through shared build files. |
 | `ExpectedSkipListRuleTests` | Every line of `test/berth/expected-skips.txt` names an existing test, a runtime and a reason, and appears once ([Berth tests](ci.md#berth-tests-and-expected-skips)). |
 | `BannedApiScanTests` | The engine and driver folders of the core (`src/nettiller/Core/Engine`, `src/nettiller/Core/Drivers`), the driver projects (`src/nettiller/Drivers`, every vendor must have a scanned file), the four governance projects, `Inventory`, `Management`, `Profiles`, `Resilience`, `Testing` (except `Testing/Contracts`, whose scenarios time real implementations) and every `Workflow/Steps` and `DTFx/Activities` folder below `src/nettiller` never sleep and never read the system clock: no `Task.Delay`, `Thread.Sleep`, `DateTime`/`DateTimeOffset` `Now`/`UtcNow`/`Today`, `Environment.TickCount`, `Timer`, `PeriodicTimer` or `Stopwatch`. Waits go to the transport, time to the injected `TimeProvider`. |
-| `ReflectionScanTests` | `Core`, `Drivers` (every vendor must have a scanned file), the four governance projects, `Health`, `Inventory`, `Leasing`, `Management`, `Profiles`, `Protocol`, `Resilience` and `Testing` under `src/nettiller`, and `src/foundation/TextExtract`, use no reflection, so they stay trim- and native-AOT-clean: no `System.Reflection` (not even as a project-level using), `Activator.CreateInstance`, `ActivatorUtilities`, `Type.GetType`, `MakeGenericType`/`MakeGenericMethod`, `Assembly.Load*`, `AssemblyLoadContext`, `AppDomain`, `dynamic`, expression trees, `Reflection.Emit`, member lookup by name, `DynamicInvoke` or the manifest-resource calls (`GetManifestResourceStream`/`Names`/`Info`). Folders of engine-facing projects are skipped. The allow-list has one entry, `Core/Parsing/EmbeddedTemplateSource.cs`, the one reader of embedded templates; an entry needs a reason, names a scanned file that still uses the construct, and goes when the need goes. |
+| `ReflectionScanTests` | `Core`, `Drivers` (every vendor must have a scanned file), the four governance projects, `Health`, `Inventory`, `Leasing`, `Management`, `Profiles`, `Protocol`, `Resilience` and `Testing` under `src/nettiller`, `src/foundation/TextExtract`, and `src/foundation/Lode` without its `Generators`, `Schema`, `AspNetCore` and `Http` folders, use no reflection, so they stay trim- and native-AOT-clean: no `System.Reflection` (not even as a project-level using), `Activator.CreateInstance`, `ActivatorUtilities`, `Type.GetType`, `MakeGenericType`/`MakeGenericMethod`, `Assembly.Load*`, `AssemblyLoadContext`, `AppDomain`, `dynamic`, expression trees, `Reflection.Emit`, member lookup by name, `DynamicInvoke` or the manifest-resource calls (`GetManifestResourceStream`/`Names`/`Info`). Folders of engine-facing projects are skipped. The allow-list has one entry, `Core/Parsing/EmbeddedTemplateSource.cs`, the one reader of embedded templates; an entry needs a reason, names a scanned file that still uses the construct, and goes when the need goes. |
 | `FeatureVerbRuleTests` | The verbs of the NetTiller feature model: every public static extension method on a feature builder (`INetTillerBuilder` or a scope builder, found by derivation from `IFeatureBuilder`) starts with `Use`, `Add`, `Remove`, `Update` or `Configure`; `Configure<Area>` takes exactly one `Action` of a builder interface and returns its receiver; a verb on a scope returns the scope; `Use` records only exclusive seams and `Add`/`Remove` only keyed, multi or ordered ones; no two projects define one verb name on one receiver. Names that still break a rule are listed with the change that removes them, and a list entry no verb needs any more fails the rule. The methods of the collection builders (`IDriversBuilder`, `ITemplatesBuilder`) start with `Add`, `Remove` or `Update` and their properties are read-only. The verbs of the umbrella and vendor projects are read by the same scan. |
 | `EndpointRegistrationRuleTests` | Every endpoint protocol package (a protocol package that is not a session transport; `NetTiller.Protocol.Ssh` and `NetTiller.Protocol.Telnet` are the two session transports, listed by name) that has C# sources declares a public `Use...Protocol` extension verb that reaches `AddEndpointProtocol` with the owner constant of the package. The scan reads the sources from disk and checks that RESTCONF's verb was found, so the rule cannot pass for lack of input. |
 | `ProtocolLogRangeRuleTests` | Each endpoint protocol package keeps the event ids of its `[LoggerMessage]` and `[LocalizedLoggerMessage]` methods, and the bounds of a `LogEventRange` it declares, inside its own block of the allotment table in the test (NETCONF: 7100 to 7199, RESTCONF: 7200 to 7299), and the blocks lie inside 7000 to 7399 and share no id. An id that cannot be read is a finding, not a skip. |
@@ -768,6 +770,8 @@ publish, pack and CI): [the build commands](development-process.md#build-command
   injected `Analyzer` reference and never as a package; the injected reference declares no package dependency, so no other
   `GoldBull.*` package depends on it. A project outside the repository references it with `PrivateAssets="all"` next to
   `GoldBull.Logging.Abstractions` ([logging outside this repository](../guide/logging.md#outside-this-repository)). `BuildSystemInvariantTests` pins the layout.
+- `Lode.Generators` (the Lode serializer generator) is an analyzer package of the same shape, `GoldBull.Lode.Generators`.
+  It is opt-in: no reference to it is injected, and a project that wants it declares an `Analyzer` reference of its own.
 
 ---
 

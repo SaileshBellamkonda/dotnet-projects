@@ -147,7 +147,8 @@ Apps.*           → anything                    ✅  composition roots wire DI 
   keeps the claim only where measured clean.
 - **Package-weight budget** (check before adding a reference or `InternalsVisibleTo`;
   [full table](docs/dev/architecture.md#package-weight-budget)):
-  - No `PackageReference`: `Workflow.Abstractions`, `Ui.Abstractions`, `TextExtract`, `NetTiller.Protocol.Telnet`.
+  - No `PackageReference`: `Workflow.Abstractions`, `Ui.Abstractions`, `TextExtract`, `Lode`,
+    `NetTiller.Protocol.Telnet`.
   - `Logging.Abstractions`, `Compliance.Abstractions`: exactly one (the matching `Microsoft.Extensions` abstractions
     package), no `ProjectReference`.
   - Each `OpsRotaPlus.Notifications.<Vendor>`: at most one vendor SDK.
