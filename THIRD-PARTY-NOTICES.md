@@ -1444,6 +1444,34 @@ The tests of those steps start a broker with the package Testcontainers.RabbitMq
 (https://github.com/testcontainers/testcontainers-dotnet), Copyright (c) 2019 - 2026 Andre Hofmeister and other authors,
 licensed under the MIT License, which its NuGet package declares. It is used only by the test projects.
 
+## AWS SDK for .NET (repository only, not packaged)
+
+The workflow S3 steps use the package AWSSDK.S3 (https://github.com/aws/aws-sdk-net) by Amazon Web Services. It depends
+on AWSSDK.Core and AWSSDK.Extensions.Numerics from the same repository, and on System.IO.Hashing
+(https://github.com/dotnet/dotnet), Copyright (c) Microsoft Corporation. They are NuGet dependencies, and none of their
+files is copied into a package of this repository. The AWS packages are licensed under the Apache License, Version 2.0,
+which their NuGet packages declare; the license text is the one given above under Scripts. System.IO.Hashing is licensed
+under the MIT License, which its NuGet package declares.
+
+## Azure Blob Storage client (repository only, not packaged)
+
+The workflow Azure Blob steps use the package Azure.Storage.Blobs (https://github.com/Azure/azure-sdk-for-net),
+Copyright (c) Microsoft Corporation. It depends on Azure.Storage.Common, Azure.Core and System.ClientModel from the same
+repository, on the .NET libraries System.IO.Hashing, System.Memory.Data and Microsoft.Bcl.AsyncInterfaces
+(https://github.com/dotnet/dotnet), on Microsoft.Identity.Client, Microsoft.Identity.Client.Extensions.Msal and
+Microsoft.IdentityModel.Abstractions (https://github.com/AzureAD), on System.Security.Cryptography.ProtectedData, and on
+Microsoft.Extensions libraries. They are NuGet dependencies, and none of their files is copied into a package of this
+repository. All of them are licensed under the MIT License, which their NuGet packages declare or carry.
+
+Azure.Storage.Blobs also depends on Apache.Arrow (https://github.com/apache/arrow), Copyright 2016-2025 The Apache
+Software Foundation. Its NuGet package carries the Apache License, Version 2.0, and states that it includes code from
+FlatBuffers, Copyright (C) 2014 Google Inc., under the same license. None of its files is copied into a package of this
+repository; the license text is the one given above under Scripts.
+
+The tests of those steps start a storage emulator with the package Testcontainers.Azurite
+(https://github.com/testcontainers/testcontainers-dotnet), Copyright (c) 2019 - 2026 Andre Hofmeister and other authors,
+licensed under the MIT License, which its NuGet package declares. It is used only by the test projects.
+
 ## ntc-templates test fixtures (repository only, not packaged)
 
 The directory test/nettiller/Templates/TextExtract/Fixtures holds 112 .raw device-output files and 112 .yml expected-record files copied

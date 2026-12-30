@@ -49,7 +49,17 @@
 	</PropertyGroup>
 
 	<ItemGroup Label="Runtime Dependencies">
+		<!--
+			The S3 client of the workflow S3 steps (Apache-2.0, as is AWSSDK.Core; licence expressions of the restored packages
+			2026-12-30). Any other AWSSDK package pinned here must resolve the same AWSSDK.Core.
+		-->
+		<PackageVersion Include="AWSSDK.S3" Version="4.1.100.3" />
 		<PackageVersion Include="Azure.Identity" Version="1.21.0" />
+		<!--
+			The Blob client of the workflow Azure Blob steps (MIT). Since 12.30.0 it brings Apache.Arrow (Apache-2.0, LICENSE.txt
+			of the restored 22.1.0 package). Licences verified in the restored packages 2026-12-30.
+		-->
+		<PackageVersion Include="Azure.Storage.Blobs" Version="12.30.2" />
 		<PackageVersion Include="Castle.Core" Version="5.2.1" />
 		<!--
 			The cron parser of the workflow engine's schedules (MIT, no dependency on .NET 6 or later; license verified in the
@@ -151,10 +161,12 @@
 			latest release). Testcontainers depends on SSH.NET (>= 2026.0.0), which the SSH.NET pin above also
 			satisfies for NetTiller: keep that pin at or above this floor, or restore fails with NU1109. Bump
 			Testcontainers and SSH.NET together. Testcontainers.PostgreSql (the database of the workflow demo sample and of
-			the PostgreSQL test tiers) and Testcontainers.RabbitMq (the broker of the RabbitMQ step tests, MIT) must stay on
-			the same version line as this entry.
+			the PostgreSQL test tiers), Testcontainers.RabbitMq (the broker of the RabbitMQ step tests, MIT) and
+			Testcontainers.Azurite (the Azure Storage emulator of the Blob step tests, MIT) must stay on the same version line
+			as this entry.
 		-->
 		<PackageVersion Include="Testcontainers" Version="4.17.0" />
+		<PackageVersion Include="Testcontainers.Azurite" Version="4.17.0" />
 		<PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
 		<PackageVersion Include="Testcontainers.RabbitMq" Version="4.17.0" />
 		<PackageVersion Include="System.Configuration.ConfigurationManager" Version="$(NuGet_Microsoft_Extensions_Version)" />
