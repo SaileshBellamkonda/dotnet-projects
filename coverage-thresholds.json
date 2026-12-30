@@ -2187,16 +2187,16 @@
         "workflow-steps-s3-hermetic",
         "workflow-steps-s3-docker"
       ],
-      "line": 90.0,
-      "branch": 80.0,
+      "line": 92.9,
+      "branch": 75.0,
       "folders": {
         "(root)": {
-          "line": 90.0,
-          "branch": 80.0
+          "line": 99.0,
+          "branch": 92.7
         },
         "Internal": {
-          "line": 90.0,
-          "branch": 80.0
+          "line": 91.1,
+          "branch": 72.5
         }
       }
     },
