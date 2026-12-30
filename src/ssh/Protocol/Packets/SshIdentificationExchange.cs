@@ -37,7 +37,7 @@ internal static class SshIdentificationExchange
 	/// client, which sends none.
 	/// </param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the identification line without CR LF.</returns>
+	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the identification line without its line end.</returns>
 	/// <exception cref="SshDisconnectedException">Thrown when the peer sends something else or the input ends.</exception>
 	public static async ValueTask<byte[]> ReceiveAsync(PipeReader input, SshLimits limits, Action<string>? earlierLine, CancellationToken cancellationToken)
 	{
@@ -73,7 +73,10 @@ internal static class SshIdentificationExchange
 
 	private static SshDisconnectedException Violation(string message) => new(message) { DisconnectReason = SshDisconnectReason.ProtocolError };
 
-	/// <summary>Reads one line ended by CR LF, holding no more of it than its cap.</summary>
+	/// <summary>
+	/// Reads one line ended by CR LF, holding no more of it than its cap. A server's line of version 1.99 may end in
+	/// LF alone.
+	/// </summary>
 	private static async ValueTask<byte[]> ReadLineAsync(PipeReader input, SshLimits limits, bool client, CancellationToken cancellationToken)
 	{
 		while (true)
@@ -110,9 +113,14 @@ internal static class SshIdentificationExchange
 			byte[] line = buffer.Slice(0, length).ToArray();
 			input.AdvanceTo(buffer.GetPosition(length));
 
-			return line.Length >= LINE_END_LENGTH && line[^LINE_END_LENGTH] == (byte)'\r'
-				? line[..^LINE_END_LENGTH]
-				// Gap TRN-G2.
+			if (line.Length >= LINE_END_LENGTH && line[^LINE_END_LENGTH] == (byte)'\r')
+			{
+				return line[..^LINE_END_LENGTH];
+			}
+
+			// Gap TRN-G2: a server in compatibility mode sends no CR (RFC 4253 section 5.1).
+			return client && line.AsSpan().StartsWith("SSH-1.99-"u8)
+				? line[..^1]
 				: throw Violation("A line before the packet protocol does not end in CR LF.");
 		}
 	}

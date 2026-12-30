@@ -70,7 +70,7 @@ public sealed partial class SshTransport
 			? null
 			: line => client.PreIdentificationLineListener?.Invoke(SshPeerText.ForTerminal(line));
 		_peerLine = await SshIdentificationExchange.ReceiveAsync(_input, _options.Limits, listener, _lifetime.Token).ConfigureAwait(false);
-		PeerIdentification = SshIdentification.Parse(_peerLine);
+		PeerIdentification = SshIdentification.Parse(_peerLine, fromServer: client is not null);
 		SshTransportLog.PeerIdentified(_options.Logger, ForLog(PeerIdentification.SoftwareVersion));
 	}
 

@@ -172,15 +172,23 @@ The binary packet, service, message and extension negotiation cases are in
 
 - Clause: TRN-G2 (RFC 4253 sections 4.2 and 5.1)
 - Preconditions: None.
-- Input: `SSH-2.0-peer` followed by LF alone.
+- Input: `SSH-2.0-peer` followed by LF alone, from a client double and from a server double.
 - Expected: The connection ends; no packet is read.
 
-## TC-TRANSPORT-024 Version 1.99
+## TC-TRANSPORT-024 Version 1.99 from a client
 
-- Clause: TRN-15 (RFC 4253 section 4.2); TRN-G3 (RFC 4253 sections 5 and 5.1)
-- Preconditions: A server sends `SSH-1.99-peer`; a client does the same against our server.
-- Input: The identification.
+- Clause: TRN-15 (RFC 4253 sections 4.2 and 5.1); TRN-G3 (RFC 4253 sections 5 and 5.1)
+- Preconditions: A client double against our server.
+- Input: `SSH-1.99-peer`.
 - Expected: Disconnect with PROTOCOL_VERSION_NOT_SUPPORTED.
+
+## TC-TRANSPORT-077 Version 1.99 from a server
+
+- Clause: TRN-15 (RFC 4253 sections 4.2 and 5.1); TRN-G2 (RFC 4253 sections 4.2 and 5.1); TRN-G3 (RFC 4253 sections 5
+  and 5.1)
+- Preconditions: A server double against our client.
+- Input: `SSH-1.99-peer_1.0 old too`, once ended CR LF and once LF alone.
+- Expected: The key exchange completes, and the exchange hash holds the line as received, without its line end.
 
 ## TC-TRANSPORT-025 Unsupported protocol versions
 
