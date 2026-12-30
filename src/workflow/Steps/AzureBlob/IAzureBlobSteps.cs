@@ -11,7 +11,8 @@ namespace GoldBull.Workflow.Steps.AzureBlob;
 /// Every request names a connection of type <c>azure-storage</c>. It has either <c>ConnectionString</c>, or <c>AccountUrl</c> with a
 /// <c>TokenCredential</c> that the host registers as a keyed service under the name of the connection. An account that is reached with
 /// <c>http</c> needs <see cref="AzureBlobStepOptions.AllowPlaintext"/>. An address that names the account in its path, as that of an emulator
-/// does, has to have an IP address as its host.
+/// does, has to have an IP address as its host and
+/// the account as its only segment. An address with a host name has no path.
 /// </para>
 /// <para>
 /// A connection that names no <c>AllowedSteps</c> can be used by the steps of this library only.

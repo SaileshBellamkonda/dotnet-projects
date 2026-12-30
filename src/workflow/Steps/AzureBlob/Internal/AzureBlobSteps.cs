@@ -60,9 +60,10 @@ internal sealed partial class AzureBlobSteps(
 	private void RequireObject(string connection, string container, string key)
 	{
 		RequireContainer(connection, container);
-		if (string.IsNullOrEmpty(key) || key[0] == '/' || HasParentSegment(key))
+		// The client drops a '.' segment from the address too, so that another blob would be reached
+		if (string.IsNullOrEmpty(key) || key[0] == '/' || HasParentSegment(key) || key.Split('/', '\\').Contains("."))
 		{
-			throw Refused("A Key is required, which does not start with '/' and has no '..' segment.");
+			throw Refused("A Key is required, which does not start with '/' and has no '.' or '..' segment.");
 		}
 
 		RequireAllowed($"{container}/{key}");
@@ -75,10 +76,10 @@ internal sealed partial class AzureBlobSteps(
 			throw Refused("A Connection is required.");
 		}
 
-		// With a slash, one container would read as another one and a longer key in the allow list
-		if (string.IsNullOrWhiteSpace(container) || container.Contains('/', StringComparison.Ordinal))
+		// With a slash, one container would read as another one and a longer key in the allow list. The client drops '.' and '..' from the address
+		if (string.IsNullOrWhiteSpace(container) || container is "." or ".." || container.Contains('/', StringComparison.Ordinal))
 		{
-			throw Refused("A Container is required, and its name holds no '/'.");
+			throw Refused("A Container is required, whose name holds no '/' and is not '.' or '..'.");
 		}
 	}
 

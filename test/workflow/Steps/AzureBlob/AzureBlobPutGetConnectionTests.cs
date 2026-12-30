@@ -35,6 +35,25 @@ public sealed class AzureBlobPutGetConnectionTests : IDisposable
 		Assert.Equal(0, _account.Requests);
 	}
 
+	// Only an IP address has its account in the path, as one segment. Any other path moves the container or the blob to another one than the
+	// allow list was asked about.
+	[Theory]
+	[InlineData("http://127.0.0.1:{0}")]
+	[InlineData("http://127.0.0.1:{0}/devaccount/extra")]
+	[InlineData("http://127.0.0.1:{0}//devaccount")]
+	[InlineData("http://localhost:{0}//")]
+	public async Task PutV1Async_AddressWithAPathThatMovesTheBlob_MakesNoCall(string address)
+	{
+		string endpoint = string.Format(CultureInfo.InvariantCulture, address, new Uri(_account.Url).Port);
+		using ServiceProvider provider = Services(
+			null, ("ConnectionString", $"AccountName=devaccount;AccountKey=enE5;BlobEndpoint={endpoint};"));
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.PutAsync(Request)).ConfigureAwait(true);
+
+		Assert.Contains("path of the address", failure.Message, StringComparison.Ordinal);
+		Assert.Equal(0, _account.Requests);
+	}
+
 	// A token never crosses the network in the clear, and an account URL needs a credential under the name of the connection.
 	[Theory]
 	[InlineData("http://devaccount.example.test", true)]
