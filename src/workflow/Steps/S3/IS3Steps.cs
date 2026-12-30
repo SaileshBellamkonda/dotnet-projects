@@ -11,7 +11,8 @@ namespace GoldBull.Workflow.Steps.S3;
 /// Every request names a connection of type <c>s3</c>. Its settings are <c>ServiceUrl</c> (absent for Amazon S3), <c>Region</c>,
 /// <c>ForcePathStyle</c> (<c>false</c>), <c>Auth:AccessKeyId</c>, <c>Auth:SecretAccessKey</c> and <c>ChecksumWhenRequired</c> (<c>false</c>;
 /// <c>true</c> for a store that does not accept the checksums the client sends on its own). A <c>ServiceUrl</c> without TLS needs
-/// <see cref="S3StepOptions.AllowPlaintext"/>.
+/// <see cref="S3StepOptions.AllowPlaintext"/>. It names a host and a port
+/// and has no path, because a store would read the path as part of the bucket or the key.
 /// </para>
 /// <para>
 /// A connection that names no <c>AllowedSteps</c> can be used by the steps of this library only.

@@ -35,6 +35,26 @@ public sealed class S3PutGetConnectionTests : IDisposable
 		Assert.Equal(0, _store.Requests);
 	}
 
+	// A store reads the first segment of a path as the bucket, or the path as the start of the key, so an object other than the one the allow
+	// list was asked about would be read or written.
+	[Theory]
+	[InlineData("http://127.0.0.1:{0}/other", "true")]
+	[InlineData("http://127.0.0.1:{0}/other", "false")]
+	[InlineData("http://127.0.0.1:{0}//", "true")]
+	[InlineData("http://localhost:{0}/other", "false")]
+	public async Task PutV1Async_ServiceUrlWithAPath_MakesNoCall(string address, string forcePathStyle)
+	{
+		string serviceUrl = string.Format(CultureInfo.InvariantCulture, address, new Uri(_store.Url).Port);
+		using ServiceProvider provider = S3StepsHost.Services(
+			S3StepsHost.Connection(_store.Url, ("ServiceUrl", serviceUrl), ("ForcePathStyle", forcePathStyle)),
+			static options => options.AllowedDestinations.Add("*"));
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.PutAsync(Request)).ConfigureAwait(true);
+
+		Assert.Contains("has a path", failure.Message, StringComparison.Ordinal);
+		Assert.Equal(0, _store.Requests);
+	}
+
 	[Fact]
 	public async Task PutV1Async_AllowedStepsThatNameTheStep_CallsTheStore()
 	{

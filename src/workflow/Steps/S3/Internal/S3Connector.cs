@@ -87,8 +87,14 @@ internal static class S3Connector
 				$"The setting 'ServiceUrl' of the connection '{connection.Name}' is not an http or https address without a user.");
 		}
 
+		// A store reads the first segment of a path as the bucket, or the path as the start of the key, and neither is what was allowed
+		if (address.AbsolutePath != "/")
+		{
+			throw new InvalidOperationException($"The setting 'ServiceUrl' of the connection '{connection.Name}' has a path, which a store's address may not have.");
+		}
+
 		return address.Scheme == Uri.UriSchemeHttps || allowPlaintext
-			? serviceUrl
+			? address.GetLeftPart(UriPartial.Authority)
 			: throw new InvalidOperationException(
 				$"The connection '{connection.Name}' asks for a store without TLS, which S3StepOptions.AllowPlaintext has to allow.");
 	}

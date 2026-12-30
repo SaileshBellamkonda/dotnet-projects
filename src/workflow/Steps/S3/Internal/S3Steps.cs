@@ -74,10 +74,10 @@ internal sealed partial class S3Steps(
 			throw Refused("A Connection is required.");
 		}
 
-		// With a slash, one bucket would read as another one and a longer key in the allow list
-		if (string.IsNullOrWhiteSpace(bucket) || bucket.Contains('/', StringComparison.Ordinal))
+		// With a slash, one bucket would read as another one and a longer key in the allow list. The client drops '.' and '..' from the address
+		if (string.IsNullOrWhiteSpace(bucket) || bucket is "." or ".." || bucket.Contains('/', StringComparison.Ordinal))
 		{
-			throw Refused("A Bucket is required, and its name holds no '/'.");
+			throw Refused("A Bucket is required, whose name holds no '/' and is not '.' or '..'.");
 		}
 	}
 

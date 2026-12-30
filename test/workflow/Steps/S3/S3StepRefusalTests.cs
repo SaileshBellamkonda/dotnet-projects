@@ -54,6 +54,17 @@ public sealed class S3StepRefusalTests : IDisposable
 		await RefusedAsync(() => provider.GetAsync(new S3GetRequestV1(NAME, bucket, key))).ConfigureAwait(true);
 	}
 
+	// The client drops such a name from the address, and reads the first segment of the key as the bucket.
+	[Theory]
+	[InlineData(".", "a.txt")]
+	[InlineData("..", "a.txt")]
+	public async Task PutV1Async_NameThatTheAddressWouldDrop_MakesNoCall(string bucket, string key)
+	{
+		using ServiceProvider provider = Services(static options => options.AllowedDestinations.Add("*"));
+
+		await RefusedAsync(() => provider.PutAsync(new S3PutRequestV1(NAME, bucket, key, Text: "x"))).ConfigureAwait(true);
+	}
+
 	[Fact]
 	public async Task DeleteV1Async_KeyWithParentSegment_MakesNoCall()
 	{
