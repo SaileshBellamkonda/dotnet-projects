@@ -64,13 +64,13 @@ public sealed class SqsConsumerTests
 		await SqsConsumerHost.UntilAsync(() => !sqs.Asked.IsEmpty).ConfigureAwait(true);
 	}
 
-	// A rejected message is not deleted: it is still in the queue for the redrive policy of the operator
+	// A rejected message is deleted once it is in the dead letter queue
 	[Theory]
 	[InlineData(WorkflowTriggerOutcome.Accepted, true)]
 	[InlineData(WorkflowTriggerOutcome.Duplicate, true)]
 	[InlineData(WorkflowTriggerOutcome.Filtered, true)]
-	[InlineData(WorkflowTriggerOutcome.Rejected, false)]
-	public async Task Consumer_SettledMessage_IsDeletedUnlessRejected(WorkflowTriggerOutcome outcome, bool deleted)
+	[InlineData(WorkflowTriggerOutcome.Rejected, true)]
+	public async Task Consumer_SettledMessage_IsDeleted(WorkflowTriggerOutcome outcome, bool deleted)
 	{
 		FakeSqs sqs = new();
 		sqs.Add("id-1");
@@ -86,6 +86,32 @@ public sealed class SqsConsumerTests
 		await SqsConsumerHost.UntilAsync(() => sqs.Deleted.Contains("handle-id-last")).ConfigureAwait(true);
 
 		Assert.Equal(deleted, sqs.Deleted.Contains("handle-id-1"));
+		Assert.Equal(outcome == WorkflowTriggerOutcome.Rejected, sqs.DeadLetters.Contains(("https://sqs.example.test/orders-dead", "handle-id-1", "invalid-body")));
+	}
+
+	// The queue refuses every time: the message is kept, and there is one try for each time the service gives it out
+	[Fact]
+	public async Task Consumer_DeadLetterRefused_KeepsTheMessageAndTriesOnceForEachReceive()
+	{
+		FakeSqs sqs = new() { DeadLetterFailure = new InvalidOperationException($"Refused with {SqsStepsHost.SECRET_KEY}") };
+		sqs.Add("id-1", "{\"secret\":\"zq9-body\"}");
+		ScriptedProcessor processor = new();
+		await using SqsConsumerHost host = await SqsConsumerHost.StartAsync(sqs: sqs, processor: processor).ConfigureAwait(true);
+		await SqsConsumerHost.UntilAsync(() => !processor.Received.IsEmpty).ConfigureAwait(true);
+		processor.Settle("id-1", WorkflowTriggerOutcome.Rejected);
+		await SqsConsumerHost.UntilAsync(() => host.Log.Text.Contains("could not send", StringComparison.Ordinal)).ConfigureAwait(true);
+
+		await Task.Delay(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken).ConfigureAwait(true);
+		Assert.Single(sqs.DeadLetterTries);
+		sqs.Add("id-1");
+		await SqsConsumerHost.UntilAsync(() => processor.Received.Count == 2).ConfigureAwait(true);
+		processor.Settle("id-1", WorkflowTriggerOutcome.Rejected);
+		await SqsConsumerHost.UntilAsync(() => sqs.DeadLetterTries.Count == 2).ConfigureAwait(true);
+		await host.StopAsync().ConfigureAwait(true);
+
+		Assert.Empty(sqs.Deleted);
+		Assert.DoesNotContain("zq9-body", host.Log.Text, StringComparison.Ordinal);
+		Assert.DoesNotContain(SqsStepsHost.SECRET_KEY, host.Log.Text, StringComparison.Ordinal);
 	}
 
 	[Fact]

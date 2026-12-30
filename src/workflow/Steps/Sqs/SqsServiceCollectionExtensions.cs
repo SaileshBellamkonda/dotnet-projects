@@ -46,6 +46,11 @@ public static class SqsServiceCollectionExtensions
 			.Validate(
 				static options => SqsQueueNames.IsName(options.DeadLetterQueue ?? ""),
 				"SqsConsumerOptions.DeadLetterQueue must be the name of a queue.")
+			// A FIFO queue needs the group of a message, which a standard queue does not give
+			.Validate(
+				static options => options.Queue?.EndsWith(SqsQueueNames.FIFO_SUFFIX, StringComparison.Ordinal)
+					== options.DeadLetterQueue?.EndsWith(SqsQueueNames.FIFO_SUFFIX, StringComparison.Ordinal),
+				"SqsConsumerOptions.DeadLetterQueue must be a FIFO queue exactly when Queue is one.")
 			.Validate(
 				static options => options.VisibilityTimeout >= TimeSpan.FromSeconds(2) && options.VisibilityTimeout <= TimeSpan.FromHours(12),
 				"SqsConsumerOptions.VisibilityTimeout is from 2 seconds to 12 hours.")

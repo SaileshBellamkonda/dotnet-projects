@@ -46,10 +46,22 @@ internal sealed class FakeSqs
 	/// <summary>Gets or sets what an extension throws.</summary>
 	public Exception? ExtensionFailure { get; set; }
 
+	/// <summary>Gets the dead letters: the queue, the handle of the message and the reason.</summary>
+	public ConcurrentQueue<(string QueueUrl, string Handle, string Reason)> DeadLetters { get; } = new();
+
+	/// <summary>Gets how many dead letters were tried.</summary>
+	public ConcurrentQueue<string> DeadLetterTries { get; } = new();
+
+	/// <summary>Gets or sets what a dead letter throws.</summary>
+	public Exception? DeadLetterFailure { get; set; }
+
 	/// <summary>Puts a message with the handle <c>handle-{id}</c> into the queue.</summary>
 	public void Add(string id, string body = "{}") => Messages.Enqueue(new SqsDelivery
 	{
 		ReceiptHandle = $"handle-{id}",
+		ServiceMessageId = id,
+		Body = body,
+		Attributes = new Dictionary<string, Amazon.SQS.Model.MessageAttributeValue>(),
 		Message = new WorkflowTriggerMessage(id, Subject: null, ContentType: null, Encoding.UTF8.GetBytes(body), new Dictionary<string, string>(), SentAt: null),
 	});
 
@@ -118,6 +130,20 @@ internal sealed class FakeSqs
 		public Task DeleteAsync(string queueUrl, string receiptHandle, CancellationToken cancellationToken)
 		{
 			sqs.Deleted.Enqueue(receiptHandle);
+			return Task.CompletedTask;
+		}
+
+		public Task DeadLetterAsync(string queueUrl, SqsDelivery delivery, string reason, CancellationToken cancellationToken)
+		{
+			sqs.DeadLetterTries.Enqueue(delivery.ReceiptHandle);
+			if (sqs.DeadLetterFailure is not null)
+			{
+				return Task.FromException(sqs.DeadLetterFailure);
+			}
+
+			// The message is still there when its dead letter is stored
+			Assert.DoesNotContain(delivery.ReceiptHandle, sqs.Deleted);
+			sqs.DeadLetters.Enqueue((queueUrl, delivery.ReceiptHandle, reason));
 			return Task.CompletedTask;
 		}
 

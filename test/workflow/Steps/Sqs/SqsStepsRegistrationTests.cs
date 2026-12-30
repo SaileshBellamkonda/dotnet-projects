@@ -136,6 +136,8 @@ public sealed class SqsStepsRegistrationTests
 	[InlineData("https://sqs.example.test/000000000000/orders", "orders-dead", 60)]
 	[InlineData("orders/../payments", "orders-dead", 60)]
 	[InlineData("orders-in", "orders/dead", 60)]
+	[InlineData("orders.fifo", "orders-dead", 60)]
+	[InlineData("orders-in", "orders-dead.fifo", 60)]
 	[InlineData("orders-in", "orders-dead", 1)]
 	[InlineData("orders-in", "orders-dead", 43201)]
 	public void AddSqsWorkflowConsumer_AddressOrUnusableVisibility_FailsAtStart(string queue, string deadLetterQueue, int visibilitySeconds)
