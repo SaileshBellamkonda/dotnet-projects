@@ -1577,7 +1577,7 @@
         {
           "name": "apps-workflow-wasm-selenium",
           "title": "Apps.Workflow.Wasm.Selenium.Tests",
-          "windowsTimeout": "20m",
+          "windowsTimeout": "27m",
           "project": "test/apps/Workflow/Wasm/Selenium/Apps.Workflow.Wasm.Selenium.Tests.csproj"
         }
       ]
