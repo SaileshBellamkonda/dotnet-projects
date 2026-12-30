@@ -3,9 +3,11 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Security;
+using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -122,6 +124,8 @@ internal sealed class RestConfKestrelFixture : IAsyncDisposable
 		{
 			AllowAutoRedirect = false,
 			UseProxy = false,
+			// The service listens on 127.0.0.1 only; "localhost" also means ::1, where another listener can hold the port.
+			ConnectCallback = static (context, token) => ConnectLoopbackAsync(context.DnsEndPoint.Port, token),
 			SslOptions = new SslClientAuthenticationOptions
 			{
 				EnabledSslProtocols = protocols,
@@ -130,6 +134,24 @@ internal sealed class RestConfKestrelFixture : IAsyncDisposable
 			},
 		};
 		return new HttpClient(handler) { Timeout = _bound };
+	}
+
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Disposed on failure; else the stream owns it.")]
+	private static async ValueTask<Stream> ConnectLoopbackAsync(int port, CancellationToken cancellationToken)
+	{
+		Socket socket = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+		try
+		{
+			await socket.ConnectAsync(IPAddress.Loopback, port, cancellationToken).ConfigureAwait(false);
+
+			return new NetworkStream(socket, ownsSocket: true);
+		}
+		catch
+		{
+			socket.Dispose();
+
+			throw;
+		}
 	}
 
 	public async ValueTask DisposeAsync()
