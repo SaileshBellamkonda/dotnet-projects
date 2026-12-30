@@ -144,6 +144,7 @@
     <Project Path="src/workflow/Steps/GitLab/Workflow.Steps.GitLab.csproj" />
     <Project Path="src/workflow/Steps/Http/Workflow.Steps.Http.csproj" />
     <Project Path="src/workflow/Steps/Jira/Workflow.Steps.Jira.csproj" />
+    <Project Path="src/workflow/Steps/Kafka/Workflow.Steps.Kafka.csproj" />
     <Project Path="src/workflow/Steps/Mail/Workflow.Steps.Mail.csproj" />
     <Project Path="src/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.csproj" />
     <Project Path="src/workflow/Steps/RabbitMq/Workflow.Steps.RabbitMq.csproj" />
@@ -777,6 +778,7 @@
     <Project Path="test/workflow/Steps/GitLab/Workflow.Steps.GitLab.Tests.csproj" />
     <Project Path="test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj" />
     <Project Path="test/workflow/Steps/Jira/Workflow.Steps.Jira.Tests.csproj" />
+    <Project Path="test/workflow/Steps/Kafka/Workflow.Steps.Kafka.Tests.csproj" />
     <Project Path="test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj" />
     <Project Path="test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj" />
     <Project Path="test/workflow/Steps/Mail/Testing/Workflow.Steps.Mail.Testing.csproj" />

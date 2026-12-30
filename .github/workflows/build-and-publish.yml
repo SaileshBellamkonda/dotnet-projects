@@ -700,6 +700,7 @@ jobs:
             test/workflow/Steps/GitLab/Workflow.Steps.GitLab.Tests.csproj
             test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
             test/workflow/Steps/Jira/Workflow.Steps.Jira.Tests.csproj
+            test/workflow/Steps/Kafka/Workflow.Steps.Kafka.Tests.csproj
             test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
             test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj
             test/workflow/Steps/RabbitMq/Workflow.Steps.RabbitMq.Tests.csproj
@@ -1887,7 +1888,7 @@ jobs:
 
       - name: Pull container images
         shell: pwsh
-        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name RabbitMq, ServiceBusEmulator, ServiceBusSql
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name Kafka, RabbitMq, ServiceBusEmulator, ServiceBusSql
 
       - name: Fetch build output
         uses: ./.github/actions/fetch-build
@@ -1909,6 +1910,24 @@ jobs:
           project: test/workflow/Steps/RabbitMq/Workflow.Steps.RabbitMq.Tests.csproj
           filter: --filter-trait Category=Docker
           name: workflow-steps-rabbitmq-docker
+          coverage: true
+
+      - name: Workflow.Steps.Kafka.Tests (hermetic)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Kafka/Workflow.Steps.Kafka.Tests.csproj
+          filter: --filter-not-trait Category=Docker
+          name: workflow-steps-kafka-hermetic
+          coverage: true
+
+      - name: Workflow.Steps.Kafka.Tests (Docker)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Kafka/Workflow.Steps.Kafka.Tests.csproj
+          filter: --filter-trait Category=Docker
+          name: workflow-steps-kafka-docker
           coverage: true
 
       - name: Workflow.Steps.ServiceBus.Tests (hermetic)
