@@ -907,6 +907,7 @@
     <Project Path="test/workflow/Steps/Container/Workflow.Steps.Container.Tests.csproj" />
     <Project Path="test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj" />
     <Project Path="test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj" />
+    <Project Path="test/workflow/Steps/Emulators/Workflow.Steps.Emulators.csproj" />
     <Project Path="test/workflow/Steps/Entra/Workflow.Steps.Entra.Tests.csproj" />
     <Project Path="test/workflow/Steps/Files/Workflow.Steps.Files.Tests.csproj" />
     <Project Path="test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj" />

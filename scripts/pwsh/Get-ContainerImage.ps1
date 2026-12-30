@@ -77,7 +77,7 @@ $imageSources = [ordered]@{
 	}
 	AlpineContainerStep = @{ Repository = 'alpine'; Files = @('test/workflow/Steps/Container/ContainerDockerTests.cs') }
 	AlpineLatest    = @{ Repository = 'alpine'; Files = @('test/foundation/ContainerLab/Fixtures/ContainerLabFixture.cs') }
-	Azurite         = @{ Repository = 'mcr.microsoft.com/azure-storage/azurite'; Files = @('test/workflow/Steps/Testing/AzuriteEmulator.cs') }
+	Azurite         = @{ Repository = 'mcr.microsoft.com/azure-storage/azurite'; Files = @('test/workflow/Steps/Emulators/AzuriteEmulator.cs') }
 	ClabHelper      = @{ Repository = 'ghcr.io/srl-labs/clab'; Files = @('src/foundation/ContainerLab/Runner/ContainerLabHostOptions.cs') }
 	Frr             = @{ Repository = 'quay.io/frrouting/frr'; Files = $vendorLabs }
 	LdapServer      = @{ Repository = 'mcr.microsoft.com/dotnet/sdk'; Files = @('test/workflow/Steps/Ldap/Dockerfile') }
@@ -102,7 +102,7 @@ $imageSources = [ordered]@{
 	}
 	PowerShellSsh   = @{ Repository = 'mcr.microsoft.com/dotnet/sdk'; Files = @('test/workflow/Steps/PowerShell/Dockerfile') }
 	RabbitMq        = @{ Repository = 'rabbitmq'; Files = @('test/workflow/Steps/RabbitMq/RabbitMqBrokerFixture.cs') }
-	SeaweedFs       = @{ Repository = 'chrislusf/seaweedfs'; Files = @('test/workflow/Steps/Testing/SeaweedFsEmulator.cs') }
+	SeaweedFs       = @{ Repository = 'chrislusf/seaweedfs'; Files = @('test/workflow/Steps/Emulators/SeaweedFsEmulator.cs') }
 	SrLinux         = @{ Repository = 'ghcr.io/nokia/srlinux'; Files = $vendorLabs }
 }
 

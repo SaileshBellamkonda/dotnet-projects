@@ -2108,10 +2108,6 @@ Software Foundation. Its NuGet package carries the Apache License, Version 2.0, 
 FlatBuffers, Copyright (C) 2014 Google Inc., under the same license. None of its files is copied into a package of this
 repository; the license text is the one given above under Scripts.
 
-The tests of those steps start a storage emulator with the package Testcontainers.Azurite
-(https://github.com/testcontainers/testcontainers-dotnet), Copyright (c) 2019 - 2026 Andre Hofmeister and other authors,
-licensed under the MIT License, which its NuGet package declares. It is used only by the test projects.
-
 ## ntc-templates test fixtures (repository only, not packaged)
 
 The directory test/nettiller/Templates/TextExtract/Fixtures holds 112 .raw device-output files and 112 .yml expected-record files copied

@@ -187,8 +187,6 @@
 		<PackageVersion Include="Spectre.Console.Cli" Version="0.57.2" />
 		<PackageVersion Include="SSH.NET" Version="2026.0.1" />
 		<PackageVersion Include="Telnyx.net" Version="3.1.0" />
-		<PackageVersion Include="Testcontainers.Azurite" Version="4.17.0" />
-		<PackageVersion Include="Testcontainers.RabbitMq" Version="4.17.0" />
 		<PackageVersion Include="System.Configuration.ConfigurationManager" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="System.DirectoryServices.Protocols" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="System.Runtime.Caching" Version="$(NuGet_Microsoft_Extensions_Version)" />

@@ -652,6 +652,7 @@
       "test/workflow/Steps/Container/Workflow.Steps.Container.Tests.csproj",
       "test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj",
       "test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj",
+      "test/workflow/Steps/Emulators/Workflow.Steps.Emulators.csproj",
       "test/workflow/Steps/Entra/Workflow.Steps.Entra.Tests.csproj",
       "test/workflow/Steps/Files/Workflow.Steps.Files.Tests.csproj",
       "test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj",

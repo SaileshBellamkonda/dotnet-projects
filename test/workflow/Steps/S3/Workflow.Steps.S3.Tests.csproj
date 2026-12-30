@@ -8,7 +8,8 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\..\src\foundation\Connections\Connections.csproj" />
 		<ProjectReference Include="..\..\..\..\src\workflow\Steps\S3\Workflow.Steps.S3.csproj" />
-		<!-- The step mark rules and the SeaweedFS container; the container tests skip where no engine answers. -->
+		<!-- The step mark rules, and the SeaweedFS container, whose tests skip where no engine answers. -->
+		<ProjectReference Include="..\Emulators\Workflow.Steps.Emulators.csproj" />
 		<ProjectReference Include="..\Testing\Workflow.Steps.Testing.csproj" />
 	</ItemGroup>
 </Project>

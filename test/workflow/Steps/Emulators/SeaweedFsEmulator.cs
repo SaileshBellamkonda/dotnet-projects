@@ -6,11 +6,9 @@
 using System.Net;
 using System.Text;
 
-using DotNet.Testcontainers.Builders;
+using IContainer = GoldBull.Berth.Containers.IContainer;
 
-using IContainer = DotNet.Testcontainers.Containers.IContainer;
-
-namespace GoldBull.Workflow.Steps.Testing;
+namespace GoldBull.Workflow.Steps.Emulators;
 
 /// <summary>One SeaweedFS container with its S3 gateway, for the tests that need an S3 compatible server.</summary>
 /// <remarks>

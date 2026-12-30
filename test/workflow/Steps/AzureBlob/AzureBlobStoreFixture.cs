@@ -5,7 +5,7 @@
 
 using Azure.Storage.Blobs;
 
-using GoldBull.Workflow.Steps.Testing;
+using GoldBull.Workflow.Steps.Emulators;
 
 namespace GoldBull.Workflow.Steps.AzureBlob;
 
