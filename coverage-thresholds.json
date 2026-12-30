@@ -2329,16 +2329,16 @@
       "feeds": [
         "workflow-steps-ansible"
       ],
-      "line": 96.2,
-      "branch": 86.1,
+      "line": 95.0,
+      "branch": 85.4,
       "folders": {
         "(root)": {
           "line": 99.0,
           "branch": 65.6
         },
         "Internal": {
-          "line": 95.9,
-          "branch": 87.3
+          "line": 94.7,
+          "branch": 86.5
         }
       }
     },

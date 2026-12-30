@@ -51,7 +51,7 @@ internal sealed class AnsibleRunJobWorkflow : WorkflowBase<AnsibleRunJobInput, A
 		AnsibleOutputResultV1? output = input.IncludeOutput && !input.IsWorkflowTemplate
 			? await steps.GetJobOutputV1Async(new AnsibleOutputRequestV1 { Connection = input.Connection, JobId = launched.JobId }).ConfigureAwait(true)
 			: null;
-		return new AnsibleRunJobResult { JobId = launched.JobId, Status = state.Status, Output = output?.Output, Truncated = output?.Truncated ?? false };
+		return new AnsibleRunJobResult { JobId = launched.JobId, Status = state.Status, Output = output?.Output, Truncated = output?.Truncated ?? false, OutputTooLarge = output?.OutputTooLarge ?? false };
 	}
 
 	// Each read is a call to the controller and an entry in the history, so what a caller may ask for is bounded

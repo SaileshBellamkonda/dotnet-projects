@@ -13,4 +13,7 @@ public sealed record AnsibleOutputResultV1 : BaseResult
 
 	/// <summary>Gets a value indicating whether the start was cut off.</summary>
 	public bool Truncated { get; init; }
+
+	/// <summary>Gets a value indicating whether the output was left out because it is larger than the connection reads.</summary>
+	public bool OutputTooLarge { get; init; }
 }

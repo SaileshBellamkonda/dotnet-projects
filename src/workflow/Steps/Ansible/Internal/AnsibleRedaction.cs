@@ -12,13 +12,23 @@ internal sealed class AnsibleRedaction(IEnumerable<string> variables, IConnectio
 {
 	private const string REDACTED = "[redacted]";
 
+	// Shorter lines, such as a brace of a JSON key file, are in any output and tell nothing
+	private const int SHORTEST_LINE = 4;
+
 	// The longest first, so that no part of a longer value is left. Each is also looked for as it is written inside a JSON text.
 	private readonly string[] _values =
 	[
 		.. variables.Where(static value => value.Length > 0)
+			.SelectMany(Lines)
 			.SelectMany(static value => new[] { value, JsonEncodedText.Encode(value).ToString(), Escaped(value) })
 			.Distinct(StringComparer.Ordinal).OrderByDescending(static value => value.Length),
 	];
+
+	// A key is printed line by line, indented or with other line ends, so each line of it is a secret too
+	private static IEnumerable<string> Lines(string value) =>
+		value.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+			.Where(static line => line.Length >= SHORTEST_LINE)
+			.Prepend(value);
 
 	/// <summary>Gets the length of the longest form of a secret variable.</summary>
 	public int Longest => _values.Length == 0 ? 0 : _values[0].Length;

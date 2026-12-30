@@ -34,11 +34,14 @@ internal sealed class FakeController : IDisposable
 	/// <summary>Gets or sets the launch settings of every template.</summary>
 	public string LaunchSettings { get; set; } = """{"ask_limit_on_launch":true,"ask_variables_on_launch":true,"survey_enabled":false}""";
 
-	public string LaunchReply { get; set; } = """{"job":42,"workflow_job":43,"id":42,"status":"pending","ignored_fields":{}}""";
+	/// <summary>Gets or sets the answer of a launch; without one it names a job or a workflow job, as the path asks.</summary>
+	public string? LaunchReply { get; set; }
 
 	public string Status { get; set; } = "successful";
 
 	public string Output { get; set; } = "PLAY RECAP\n";
+
+	public int SliceCount { get; set; } = 1;
 
 	/// <summary>Gets the method and target of each request, without the prefix.</summary>
 	public IEnumerable<string> Calls => Server.Requests.Select(static request =>
@@ -69,7 +72,8 @@ internal sealed class FakeController : IDisposable
 		IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(settings ?? Settings).Build();
 		ServiceCollection services = new();
 		_ = services.AddConnections(configuration);
-		_ = services.AddSingleton<ISecretResolver>(new Resolver());
+		_ = services.AddSingleton<ISecretResolver>(new Resolver("test", SECRET));
+		_ = services.AddSingleton<ISecretResolver>(new Resolver("lines", "first-line-77aa\n  second-line-88bb\n}\n"));
 		_ = services.AddSingleton(new GuardedConnectionType("ansible", ["Ansible/"]));
 		_ = services.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(new Recorder(Logs)));
 		_ = services.AddSingleton<IAnsibleSteps>(provider => new AnsibleSteps(
@@ -98,7 +102,15 @@ internal sealed class FakeController : IDisposable
 		string path = target.Split('?')[0];
 		if (path.EndsWith("/launch/", StringComparison.Ordinal))
 		{
-			return method == "GET" ? LoopbackServer.Response("200 OK", LaunchSettings) : LoopbackServer.Response("201 Created", LaunchReply);
+			if (method == "GET")
+			{
+				return LoopbackServer.Response("200 OK", LaunchSettings);
+			}
+
+			string reply = path.StartsWith("workflow_", StringComparison.Ordinal)
+				? """{"workflow_job":43,"id":43,"status":"pending","ignored_fields":{}}"""
+				: """{"job":42,"id":42,"status":"pending","ignored_fields":{}}""";
+			return LoopbackServer.Response("201 Created", LaunchReply ?? reply);
 		}
 
 		if (path.EndsWith("/survey_spec/", StringComparison.Ordinal))
@@ -116,16 +128,21 @@ internal sealed class FakeController : IDisposable
 			return LoopbackServer.Response("200 OK", Output);
 		}
 
+		if (path.StartsWith("job_templates/", StringComparison.Ordinal))
+		{
+			return LoopbackServer.Response("200 OK", string.Create(CultureInfo.InvariantCulture, $$"""{"id":7,"job_slice_count":{{SliceCount}}}"""));
+		}
+
 		bool workflow = path.StartsWith("workflow_jobs/", StringComparison.Ordinal);
 		return LoopbackServer.Response("200 OK", string.Create(CultureInfo.InvariantCulture,
 			$$"""{"id":{{(workflow ? 43 : 42)}},"status":"{{Status}}","{{(workflow ? "workflow_job_template" : "job_template")}}":{{(workflow ? 9 : 7)}},"extra_vars":"{}"}"""));
 	}
 
-	private sealed class Resolver : ISecretResolver
+	private sealed class Resolver(string scheme, string value) : ISecretResolver
 	{
-		public string Scheme => "test";
+		public string Scheme => scheme;
 
-		public ValueTask<string?> ResolveAsync(string reference, CancellationToken cancellationToken) => ValueTask.FromResult<string?>(SECRET);
+		public ValueTask<string?> ResolveAsync(string reference, CancellationToken cancellationToken) => ValueTask.FromResult<string?>(value);
 	}
 
 	private sealed class Recorder(ConcurrentQueue<string> entries) : ILoggerProvider, ILogger

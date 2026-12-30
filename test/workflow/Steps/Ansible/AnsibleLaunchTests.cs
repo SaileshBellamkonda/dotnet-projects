@@ -26,7 +26,7 @@ public sealed class AnsibleLaunchTests
 		AnsibleLaunchResultV1 result = await Steps(services).LaunchJobV1Async(Launch(version: "1.2"), cancellationToken: Ct);
 
 		Assert.Equal((42, "pending"), (result.JobId, result.Status));
-		Assert.Equal(["GET job_templates/7/launch/", "POST job_templates/7/launch/"], fake.Calls);
+		Assert.Equal(["GET job_templates/7/", "GET job_templates/7/launch/", "POST job_templates/7/launch/"], fake.Calls);
 		Assert.EndsWith("""{"limit":"web","extra_vars":{"version":"1.2"}}""", fake.Server.Requests.Last(), StringComparison.Ordinal);
 		Assert.Contains("Authorization: Bearer " + FakeController.TOKEN, fake.Server.Requests.Last(), StringComparison.Ordinal);
 	}
@@ -173,7 +173,7 @@ public sealed class AnsibleLaunchTests
 		Assert.Contains("secret", exception.Message, StringComparison.Ordinal);
 		using JsonDocument sent = JsonDocument.Parse(Body(fake.Server.Requests.Last()));
 		Assert.Equal(FakeController.SECRET, sent.RootElement.GetProperty("extra_vars").GetProperty("db_password").GetString());
-		Assert.Equal(2, fake.Server.Requests.Count);
+		Assert.Equal(3, fake.Server.Requests.Count);
 	}
 
 	[Fact]
@@ -243,6 +243,49 @@ public sealed class AnsibleLaunchTests
 		options.ApiPrefix = prefix;
 
 		Assert.Equal(valid, AnsibleGuard.IsValid(options));
+	}
+
+	// Each slice is a job of its own under a workflow job, which the job steps cannot follow
+	[Fact]
+	public async Task Launch_ASlicedTemplate_LaunchesNothing()
+	{
+		using FakeController fake = new() { SliceCount = 3 };
+		await using ServiceProvider services = fake.Services();
+
+		StepFailureException exception = await Assert.ThrowsAsync<StepFailureException>(() => Steps(services).LaunchJobV1Async(Launch(), cancellationToken: Ct));
+
+		Assert.Contains("sliced", exception.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain(fake.Calls, static call => call.StartsWith("POST", StringComparison.Ordinal));
+	}
+
+	// Should the template be sliced only at the launch, the run is stopped: its id is not one of a job
+	[Fact]
+	public async Task Launch_AReplyWithAWorkflowJob_CancelsThatRunAndFails()
+	{
+		using FakeController fake = new() { LaunchReply = """{"workflow_job":43,"id":43,"status":"pending","ignored_fields":{}}""" };
+		await using ServiceProvider services = fake.Services();
+
+		StepFailureException exception = await Assert.ThrowsAsync<StepFailureException>(() => Steps(services).LaunchJobV1Async(Launch(), cancellationToken: Ct));
+
+		Assert.Contains("workflow job 43", exception.Message, StringComparison.Ordinal);
+		Assert.True(exception.FailureDetails?.IsNonRetriable);
+		Assert.Contains("POST workflow_jobs/43/cancel/", fake.Calls);
+	}
+
+	// A key prints line by line, indented or with other line ends
+	[Fact]
+	public async Task Launch_AMultiLineSecret_IsReplacedLineByLine()
+	{
+		using FakeController fake = new() { Output = "a\r\n    first-line-77aa\r\n    second-line-88bb\r\n{\"k\": \"second-line-88bb\\n\"} ok }" };
+		AnsibleStepOptions options = FakeController.Allowing();
+		options.SecretExtraVariables[7] = new Dictionary<string, string> { ["key"] = "secret:lines:x" };
+		await using ServiceProvider services = fake.Services(options);
+
+		AnsibleOutputResultV1 output = await Steps(services).GetJobOutputV1Async(
+			new AnsibleOutputRequestV1 { Connection = "awx", JobId = 42 }, cancellationToken: Ct);
+
+		Assert.DoesNotContain("line-", output.Output, StringComparison.Ordinal);
+		Assert.EndsWith(" ok }", output.Output, StringComparison.Ordinal);
 	}
 
 	private static string Body(string request) => request[(request.IndexOf("\r\n\r\n", StringComparison.Ordinal) + 4)..];

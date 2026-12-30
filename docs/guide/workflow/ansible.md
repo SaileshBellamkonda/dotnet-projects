@@ -50,8 +50,9 @@ value you would accept from a workflow author.
 - When the controller still reports ignored fields, the step cancels the job and fails. The playbook may have started.
 - A launch is sent once. When its answer is lost or is an error, the step fails for good: whether a job started is then
   not known, so look at the controller before you run it again.
-- A sliced job template starts a workflow job, which the job steps do not read. Launch it through a workflow job
-  template instead.
+- A sliced job template is refused: it starts a workflow job, which the job steps do not read. Launch it through a
+  workflow job template instead. Should one be sliced only between the check and the launch, the step cancels the run
+  and fails.
 
 ## Jobs and output
 
@@ -60,6 +61,9 @@ a job that does not exist give the same failure. Cancelling a job that has ended
 
 `GetJobOutput` returns the end of the output of a job and marks a cut; `OmitOutput` leaves it out. Workflow jobs have
 no output of their own.
+
+A connection reads answers of 1 MiB unless its `MaxResponseBytes` says otherwise. A longer output is left out of the
+result, which then has `Truncated` and `OutputTooLarge` set; the job state is not affected.
 
 ## The workflow
 
@@ -72,5 +76,5 @@ A job that ends as failed, error or canceled fails the workflow with its id. The
 - The limit and the extra variables of a request are kept as they are. Put no secret in them; use
   `SecretExtraVariables`, whose values the history does not hold.
 - Output is kept when a step or the workflow returns it. The token and the secret variables are replaced with
-  `[redacted]`, other secrets that a playbook prints are not: use `no_log` in the playbook.
+  `[redacted]`, also each line of a secret of several lines; other secrets that a playbook prints are not: use `no_log` in the playbook.
 - A secret that a playbook changes, such as by encoding it, is not found in the output.

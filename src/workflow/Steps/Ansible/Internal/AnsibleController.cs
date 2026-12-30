@@ -68,8 +68,18 @@ internal sealed partial class AnsibleController(IConnectionSource source, IConne
 		/// <summary>Sends a request. A request that changes something is sent once.</summary>
 		public async Task<(HttpStatusCode Status, string Body)> SendAsync(HttpMethod method, string path, JsonNode? body, CancellationToken cancellationToken)
 		{
-			(HttpStatusCode status, Stream stream, HttpResponseMessage response) = await StartAsync(method, path, body, LONGEST_REPLY, cancellationToken)
-				.ConfigureAwait(false);
+			HttpStatusCode status;
+			Stream stream;
+			HttpResponseMessage response;
+			try
+			{
+				(status, stream, response) = await StartAsync(method, path, body, LONGEST_REPLY, cancellationToken).ConfigureAwait(false);
+			}
+			catch (ConnectionException exception) when (exception.Reason == ConnectionFailureReason.ResponseTooLarge)
+			{
+				throw TooLarge(method);
+			}
+
 			using (response)
 			{
 				try
@@ -78,6 +88,10 @@ internal sealed partial class AnsibleController(IConnectionSource source, IConne
 					await stream.CopyToAsync(read, cancellationToken).ConfigureAwait(false);
 					return (status, Encoding.UTF8.GetString(read.GetBuffer(), 0, (int)read.Length));
 				}
+				catch (ConnectionException exception) when (exception.Reason == ConnectionFailureReason.ResponseTooLarge)
+				{
+					throw TooLarge(method);
+				}
 				catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException or ConnectionException)
 				{
 					throw Unreachable(method);
@@ -85,14 +99,14 @@ internal sealed partial class AnsibleController(IConnectionSource source, IConne
 			}
 		}
 
-		/// <summary>Reads the end of a text, redacted before it is cut.</summary>
-		public async Task<(string Text, bool Truncated)> TailAsync(string path, int length, CancellationToken cancellationToken)
+		/// <summary>Reads the end of a text, redacted before it is cut; <see langword="null"/> when it is larger than the connection reads.</summary>
+		public async Task<(string Text, bool Truncated)?> TailAsync(string path, int length, CancellationToken cancellationToken)
 		{
-			(HttpStatusCode status, Stream stream, HttpResponseMessage response) = await StartAsync(HttpMethod.Get, path, body: null, LONGEST_OUTPUT, cancellationToken)
-				.ConfigureAwait(false);
-			using (response)
+			try
 			{
-				try
+				(HttpStatusCode status, Stream stream, HttpResponseMessage response) = await StartAsync(HttpMethod.Get, path, body: null, LONGEST_OUTPUT, cancellationToken)
+					.ConfigureAwait(false);
+				using (response)
 				{
 					// More than is returned, so that a secret cut at the start of the window is dropped with the margin
 					int margin = Math.Max(MARGIN, _redaction.Longest * 2);
@@ -128,10 +142,14 @@ internal sealed partial class AnsibleController(IConnectionSource source, IConne
 
 					return (text[start..], dropped || start > 0);
 				}
-				catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException or ConnectionException)
-				{
-					throw Unreachable(HttpMethod.Get);
-				}
+			}
+			catch (ConnectionException exception) when (IsTooLargeAnswer(exception))
+			{
+				return null;
+			}
+			catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException or ConnectionException)
+			{
+				throw Unreachable(HttpMethod.Get);
 			}
 		}
 
@@ -189,6 +207,18 @@ internal sealed partial class AnsibleController(IConnectionSource source, IConne
 			}
 		}
 
+		// A refusal is too large to matter: only a successful text is left out
+		private static bool IsTooLargeAnswer(ConnectionException exception) =>
+			exception.Reason == ConnectionFailureReason.ResponseTooLarge && exception.StatusCode is >= 200 and < 300;
+
+		private StepFailureException TooLarge(HttpMethod method)
+		{
+			string message = $"{step}: the answer of the controller is larger than the connection '{connection.Name}' reads";
+			message += method == HttpMethod.Get ? "." : "; whether it acted on the request is not known.";
+			Log(message);
+			return AnsibleGuard.Refused(message);
+		}
+
 		private StepFailureException Unreachable(HttpMethod method)
 		{
 			// The exception of the client is not kept: its message can quote the service
@@ -201,7 +231,6 @@ internal sealed partial class AnsibleController(IConnectionSource source, IConne
 		private async Task<(HttpStatusCode Status, Stream Body, HttpResponseMessage Response)> StartAsync(
 			HttpMethod method, string path, JsonNode? body, long most, CancellationToken cancellationToken)
 		{
-			HttpResponseMessage? response = null;
 			try
 			{
 				using HttpRequestMessage request = new(method, ConnectionRequestUri.Create(connection.Name, client.BaseAddress!, prefix + path));
@@ -218,14 +247,26 @@ internal sealed partial class AnsibleController(IConnectionSource source, IConne
 
 				request.Options.Set(ConnectionRequestOptions.Streaming, true);
 				request.Options.Set(ConnectionRequestOptions.MaxResponseBytes, most);
-				response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
-				_redaction = _redaction.With(await owner._redactor.CreateAsync(connection, request, cancellationToken).ConfigureAwait(false));
-				return (response.StatusCode, await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false), response);
+				HttpResponseMessage response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+				try
+				{
+					_redaction = _redaction.With(await owner._redactor.CreateAsync(connection, request, cancellationToken).ConfigureAwait(false));
+					return (response.StatusCode, await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false), response);
+				}
+				catch
+				{
+					response.Dispose();
+					throw;
+				}
+			}
+			catch (ConnectionException exception) when (exception.Reason == ConnectionFailureReason.ResponseTooLarge)
+			{
+				// The caller knows what a long answer means
+				throw;
 			}
 			catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException or ConnectionException
 				|| (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
 			{
-				response?.Dispose();
 				throw Unreachable(method);
 			}
 		}

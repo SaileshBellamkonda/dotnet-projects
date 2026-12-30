@@ -78,9 +78,11 @@ internal sealed class AnsibleSteps(AnsibleController controller, IConnectionSecr
 			return new AnsibleOutputResultV1();
 		}
 
-		(string text, bool truncated) = await session.TailAsync(Path(JOBS, request.JobId, "stdout/?format=txt_download"), options.MaxOutputLength, cancellationToken)
-			.ConfigureAwait(false);
-		return new AnsibleOutputResultV1 { Output = text.Length == 0 ? null : text, Truncated = truncated };
+		(string Text, bool Truncated)? tail = await session.TailAsync(
+			Path(JOBS, request.JobId, "stdout/?format=txt_download"), options.MaxOutputLength, cancellationToken).ConfigureAwait(false);
+		return tail is { } read
+			? new AnsibleOutputResultV1 { Output = read.Text.Length == 0 ? null : read.Text, Truncated = read.Truncated }
+			: new AnsibleOutputResultV1 { Truncated = true, OutputTooLarge = true };
 	}
 
 	private async Task<AnsibleLaunchResultV1> LaunchAsync(
@@ -104,6 +106,11 @@ internal sealed class AnsibleSteps(AnsibleController controller, IConnectionSecr
 		}
 
 		string template = Path(workflow ? "workflow_job_templates" : "job_templates", request.TemplateId);
+		if (!workflow)
+		{
+			await RequireOneJobAsync(session, template, cancellationToken).ConfigureAwait(false);
+		}
+
 		await RequireAcceptedAsync(session, template, request.Limit, [.. variables.Select(static entry => entry.Key)], cancellationToken).ConfigureAwait(false);
 
 		JsonObject launch = [];
@@ -125,8 +132,16 @@ internal sealed class AnsibleSteps(AnsibleController controller, IConnectionSecr
 		}
 
 		JsonObject reply = Reply(session, status, body);
-		int? job = Number(reply[workflow ? "workflow_job" : "job"]) ?? Number(reply["id"]);
-		if (job is not { } id)
+
+		// A job template that is sliced starts a workflow job, whose id is not one of a job: the run is stopped
+		if (!workflow && reply["workflow_job"] is not null)
+		{
+			int? run = Number(reply["workflow_job"]) ?? Number(reply["id"]);
+			throw await StopAsync(session, WORKFLOW_JOBS, run,
+				string.Create(CultureInfo.InvariantCulture, $"{step}: the template is sliced and started the workflow job {run}"), cancellationToken).ConfigureAwait(false);
+		}
+
+		if ((Number(reply[workflow ? "workflow_job" : "job"]) ?? Number(reply["id"])) is not { } id)
 		{
 			throw AnsibleGuard.Refused($"{step}: the answer names no job; whether one was launched is not known.");
 		}
@@ -134,16 +149,37 @@ internal sealed class AnsibleSteps(AnsibleController controller, IConnectionSecr
 		// The job runs without what was ignored, such as the limit, so it is stopped
 		if (reply["ignored_fields"] is JsonObject { Count: > 0 })
 		{
-			string collection = workflow ? WORKFLOW_JOBS : JOBS;
-			(HttpStatusCode cancelled, _) = await session.SendAsync(HttpMethod.Post, Path(collection, id, "cancel/"), body: null, cancellationToken)
-				.ConfigureAwait(false);
-			string message = string.Create(CultureInfo.InvariantCulture,
-				$"{step}: the controller ignored fields of the launch of job {id}; the cancel was answered {(int)cancelled}.");
-			session.Log(message);
-			throw AnsibleGuard.Refused(message);
+			throw await StopAsync(session, workflow ? WORKFLOW_JOBS : JOBS, id,
+				string.Create(CultureInfo.InvariantCulture, $"{step}: the controller ignored fields of the launch of job {id}"), cancellationToken).ConfigureAwait(false);
 		}
 
 		return new AnsibleLaunchResultV1 { JobId = id, Status = session.Redact(Text(reply["status"]) ?? "pending") };
+	}
+
+	// Cancels what was launched and should not run, and gives the failure that says so
+	private static async Task<StepFailureException> StopAsync(
+		AnsibleController.Session session, string collection, int? id, string why, CancellationToken cancellationToken)
+	{
+		string message = why + "; it has no id to cancel it by.";
+		if (id is { } run)
+		{
+			(HttpStatusCode cancelled, _) = await session.SendAsync(HttpMethod.Post, Path(collection, run, "cancel/"), body: null, cancellationToken)
+				.ConfigureAwait(false);
+			message = string.Create(CultureInfo.InvariantCulture, $"{why}; the cancel was answered {(int)cancelled}.");
+		}
+
+		session.Log(message);
+		return AnsibleGuard.Refused(message);
+	}
+
+	// Each slice is a job of its own under a workflow job, which the job steps cannot follow and a repeat would start again
+	private static async Task RequireOneJobAsync(AnsibleController.Session session, string template, CancellationToken cancellationToken)
+	{
+		(HttpStatusCode status, string body) = await session.SendAsync(HttpMethod.Get, template, body: null, cancellationToken).ConfigureAwait(false);
+		if (Number(session.Object(status, body)["job_slice_count"]) is not { } slices || slices > 1)
+		{
+			throw AnsibleGuard.Refused($"{session.Step}: the template is sliced, or does not say how many slices it has; launch it through a workflow job template.");
+		}
 	}
 
 	private static JsonObject Reply(AnsibleController.Session session, HttpStatusCode status, string body)

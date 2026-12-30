@@ -102,6 +102,41 @@ public sealed class AnsibleJobTests
 		Assert.Single(fake.Calls, static call => call.Contains("stdout", StringComparison.Ordinal));
 	}
 
+	// The connection reads 1 MiB unless it says otherwise; a longer output says nothing about the job
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task Output_LargerThanTheConnectionReads_IsLeftOutAndMarked(bool announced)
+	{
+		using FakeController fake = new();
+		string large = new('a', 3000);
+		fake.Override = (_, target) => !target.Contains("stdout", StringComparison.Ordinal) ? null
+			: announced ? LoopbackServer.Response("200 OK", large) : "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n" + large;
+		Dictionary<string, string?> settings = fake.Settings;
+		settings["Connections:awx:MaxResponseBytes"] = "2000";
+		await using ServiceProvider services = fake.Services(settings: settings);
+
+		AnsibleOutputResultV1 output = await Steps(services).GetJobOutputV1Async(
+			new AnsibleOutputRequestV1 { Connection = "awx", JobId = 42 }, cancellationToken: Ct);
+
+		Assert.Equal((null, true, true), (output.Output, output.Truncated, output.OutputTooLarge));
+	}
+
+	// Any other answer that is too large is a failure that says so
+	[Fact]
+	public async Task GetJob_AnAnswerLargerThanTheConnectionReads_SaysSo()
+	{
+		using FakeController fake = new() { Status = new string('a', 3000) };
+		Dictionary<string, string?> settings = fake.Settings;
+		settings["Connections:awx:MaxResponseBytes"] = "2000";
+		await using ServiceProvider services = fake.Services(settings: settings);
+
+		StepFailureException exception = await Assert.ThrowsAsync<StepFailureException>(() => Steps(services).GetJobV1Async(Job(), cancellationToken: Ct));
+
+		Assert.Contains("larger", exception.Message, StringComparison.Ordinal);
+		Assert.True(exception.FailureDetails?.IsNonRetriable);
+	}
+
 	private static AnsibleJobRequestV1 Job() => new() { Connection = "awx", JobId = 42 };
 
 	private static IAnsibleSteps Steps(ServiceProvider services) => services.GetRequiredService<IAnsibleSteps>();
