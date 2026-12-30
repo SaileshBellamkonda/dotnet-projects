@@ -43,6 +43,8 @@ internal static class SshHarness
 	/// <param name="logger">The logger, or <see langword="null"/>.</param>
 	/// <param name="encoding">The text encoding of the connection; <see langword="null"/> for UTF-8.</param>
 	/// <param name="time">The clock of the connection; <see langword="null"/> for the system clock.</param>
+	/// <param name="privateKeyPath">The private key file, or <see langword="null"/> for none.</param>
+	/// <param name="openShell">Whether the connect opens the interactive shell.</param>
 	/// <returns>The request.</returns>
 	internal static DeviceTransportRequest Request(
 		string host,
@@ -57,7 +59,9 @@ internal static class SshHarness
 		Action<string>? onAbandoned = null,
 		ILogger? logger = null,
 		Encoding? encoding = null,
-		TimeProvider? time = null) =>
+		TimeProvider? time = null,
+		string? privateKeyPath = null,
+		bool openShell = true) =>
 		new()
 		{
 			Host = host,
@@ -67,6 +71,8 @@ internal static class SshHarness
 			Password = password,
 			PrivateKey = privateKey,
 			PrivateKeyPassphrase = passphrase,
+			PrivateKeyPath = privateKeyPath,
+			OpenShell = openShell,
 			ConnectionTimeout = connectionTimeout ?? TimeSpan.FromSeconds(20),
 			SessionCloseTimeout = closeTimeout ?? TimeSpan.FromSeconds(10),
 			MaxBufferedOutputLength = maxBufferedOutputLength ?? new NetTillerOptions().MaxBufferedOutputLength,
