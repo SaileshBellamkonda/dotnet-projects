@@ -114,7 +114,7 @@ in which no test is left to run fails.
 | `dtfx-logmgmt-servicenow`, `opsrotaplus` | The tests of the products, their apps and samples; four small products share a job. |
 | `ssh`, `ssh-system`, `ssh-server`, `ssh-interop`, `ssh-root` | `test/ssh` without the `Category=Pending` cases: the tests that need SYSTEM on Windows run in `ssh-system`, `ssh-server` holds the server side, `ssh-interop` those against OpenSSH, `ssh-root` those that need root in a throwaway container. |
 | `nettiller`, `nettiller-protocols`, `nettiller-management`, `nettiller-drivers`, `nettiller-engines` | `test/nettiller` except its integration hosts: the core and SSH, the other protocols, management and governance, the drivers, and NetTiller on the two engines. |
-| `browser`, `browser-screens`, `browser-wasm`, `browser-wasm-screens`, `browser-wasm-accessibility` | The browser tests; a project that is too long for one job is divided by test class. |
+| `browser`, `browser-screens` and `Workflow.Steps.AzureBlob.Tests`, `browser-wasm`, `browser-wasm-screens`, `browser-wasm-accessibility` | The browser tests; a project that is too long for one job is divided by test class. |
 | `nettiller-standalone`, `nettiller-workflow`, `nettiller-workflow-docker`, `nettiller-dtfx`, `nettiller-dtfx-docker` | The integration hosts of NetTiller, without their ContainerLab tiers. |
 | `clab-<lab>`, `clab-dtfx-<lab>`, `live-<lab>` | The ContainerLab tiers, one lab family per group; the mixed family has a second group, `-linkfault`, for some of its link-fault tests. |
 | `berth-core`, `berth-data`, `berth-search`, `berth-cloud`, `berth-messaging` | `test/berth` on the Docker of Ubuntu, Linux only ([Berth tests](#berth-tests-and-expected-skips)). |
@@ -540,8 +540,9 @@ is mostly tested in its Docker tier and is fed by both of its legs. `GoldBull.Wo
 legs too, since its transaction step is tested against PostgreSQL, and so is `GoldBull.Workflow.Steps.Mail.MailKit`,
 whose mailbox steps are tested against an IMAP server, `GoldBull.Workflow.Steps.Ssh`, whose SFTP file steps are tested
 against an OpenSSH server, `GoldBull.Workflow.Steps.Ftp`, whose steps are tested against two FTP servers,
-`GoldBull.Workflow.Steps.RabbitMq`, whose publish step is tested against a broker, and `GoldBull.Workflow.Steps.S3`,
-whose steps are tested against an S3 compatible server.
+`GoldBull.Workflow.Steps.RabbitMq`, whose publish step is tested against a broker, `GoldBull.Workflow.Steps.S3`,
+whose steps are tested against an S3 compatible server, and `GoldBull.Workflow.Steps.AzureBlob`, whose steps are tested
+against the Azure Storage emulator.
 `GoldBull.Workflow.Steps.Container`, `.Kubernetes`, `.Ldap` and `.PowerShell` are fed by both of their legs as well. The
 `workflow-api` and `workflow-store-http` legs run their whole project in CI, `Docker` classes included, and so does
 `apps-cli-database`, whose minimums were measured with them and leave a few points of room. The other legs, the
@@ -619,6 +620,8 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `ui-shell` | `foundation` | `Ui.Shell.Tests` | the whole project |
 | `ui-shell-server` | `foundation` | `Ui.Shell.Server.Tests` | the whole project |
 | `workflow` | `workflow` | `Workflow.Tests` | the whole project |
+| `workflow-steps-azureblob-hermetic` | `test-workflow-storage` | `Workflow.Steps.AzureBlob.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-azureblob-docker` | `test-workflow-storage` | `Workflow.Steps.AzureBlob.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-azuredevops` | `workflow` | `Workflow.Steps.AzureDevOps.Tests` | the whole project |
 | `workflow-steps-connections` | `workflow` | `Workflow.Steps.Connections.Tests` | the whole project |
 | `workflow-steps-crypto` | `workflow` | `Workflow.Steps.Crypto.Tests` | the whole project |
@@ -762,7 +765,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   CI and need a Docker engine for their `Docker` classes; without one, add `--filter-not-trait Category=Docker` to those
   lines (`GoldBull.Apps.Cli.Database` then misses its minimum).
   `postgresql-docker` needs the engine too, and without it `GoldBull.PostgreSQL` misses its minimum.
-  `workflow-steps-data-docker`, `workflow-steps-ftp-docker`, `workflow-steps-mail-mailkit-docker`,
+  `workflow-steps-azureblob-docker`, `workflow-steps-data-docker`, `workflow-steps-ftp-docker`, `workflow-steps-mail-mailkit-docker`,
   `workflow-steps-rabbitmq-docker`, `workflow-steps-s3-docker` and `workflow-steps-ssh-docker` need it as well.
 
   ```bash
@@ -837,6 +840,8 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg ui-shell test/foundation/Ui/Shell/Ui.Shell.Tests.csproj
   leg ui-shell-server test/foundation/Ui/Shell/Server/Ui.Shell.Server.Tests.csproj
   leg workflow test/workflow/Workflow.Tests.csproj
+  leg workflow-steps-azureblob-hermetic test/workflow/Steps/AzureBlob/Workflow.Steps.AzureBlob.Tests.csproj --filter-not-trait Category=Docker
+  leg workflow-steps-azureblob-docker test/workflow/Steps/AzureBlob/Workflow.Steps.AzureBlob.Tests.csproj --filter-trait Category=Docker
   leg workflow-steps-azuredevops test/workflow/Steps/AzureDevOps/Workflow.Steps.AzureDevOps.Tests.csproj
   leg workflow-steps-connections test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj
   leg workflow-steps-crypto test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj

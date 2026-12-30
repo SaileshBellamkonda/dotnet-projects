@@ -146,6 +146,7 @@
   </Folder>
   <Folder Name="/src/workflow/Steps/">
     <Project Path="src/workflow/Steps/Ansible/Workflow.Steps.Ansible.csproj" />
+    <Project Path="src/workflow/Steps/AzureBlob/Workflow.Steps.AzureBlob.csproj" />
     <Project Path="src/workflow/Steps/AzureDevOps/Workflow.Steps.AzureDevOps.csproj" />
     <Project Path="src/workflow/Steps/Connections/Workflow.Steps.Connections.csproj" />
     <Project Path="src/workflow/Steps/Container/Workflow.Steps.Container.csproj" />
@@ -900,6 +901,7 @@
   </Folder>
   <Folder Name="/test/workflow/Steps/">
     <Project Path="test/workflow/Steps/Ansible/Workflow.Steps.Ansible.Tests.csproj" />
+    <Project Path="test/workflow/Steps/AzureBlob/Workflow.Steps.AzureBlob.Tests.csproj" />
     <Project Path="test/workflow/Steps/AzureDevOps/Workflow.Steps.AzureDevOps.Tests.csproj" />
     <Project Path="test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj" />
     <Project Path="test/workflow/Steps/Container/Workflow.Steps.Container.Tests.csproj" />

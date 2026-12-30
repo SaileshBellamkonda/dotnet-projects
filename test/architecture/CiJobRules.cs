@@ -136,6 +136,7 @@ internal static class CiJobRules
 		("test/workflow/Store/Http/", ["workflow-store-http"]),
 		("test/workflow/Steps/RabbitMq/", ["workflow-brokers"]),
 		("test/workflow/Steps/S3/", ["workflow-cloud"]),
+		("test/workflow/Steps/AzureBlob/", ["workflow-cloud"]),
 		("test/workflow/", _workflowGroups),
 		("test/samples/Agents/", _workflowGroups),
 		("test/samples/Web/", _workflowGroups),
