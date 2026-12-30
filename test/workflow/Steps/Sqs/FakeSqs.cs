@@ -3,6 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
+using System.Text;
+
 using GoldBull.Workflow.Steps.Sqs.Internal;
 
 namespace GoldBull.Workflow.Steps.Sqs;
@@ -24,6 +27,31 @@ internal sealed class FakeSqs
 
 	/// <summary>Gets the message id the service answers with.</summary>
 	public string ServiceMessageId { get; init; } = "service-1";
+
+	/// <summary>Gets or sets what the next receives throw, one for each.</summary>
+	public ConcurrentQueue<Exception> ReceiveFailures { get; } = new();
+
+	/// <summary>Gets the messages that the queue has yet to give out.</summary>
+	public ConcurrentQueue<SqsDelivery> Messages { get; } = new();
+
+	/// <summary>Gets how many messages each receive asked for.</summary>
+	public ConcurrentQueue<int> Asked { get; } = new();
+
+	/// <summary>Gets every extension: the handle and the time.</summary>
+	public ConcurrentQueue<(string Handle, TimeSpan Visibility)> Extensions { get; } = new();
+
+	/// <summary>Gets the handles of the deleted messages.</summary>
+	public ConcurrentQueue<string> Deleted { get; } = new();
+
+	/// <summary>Gets or sets what an extension throws.</summary>
+	public Exception? ExtensionFailure { get; set; }
+
+	/// <summary>Puts a message with the handle <c>handle-{id}</c> into the queue.</summary>
+	public void Add(string id, string body = "{}") => Messages.Enqueue(new SqsDelivery
+	{
+		ReceiptHandle = $"handle-{id}",
+		Message = new WorkflowTriggerMessage(id, Subject: null, ContentType: null, Encoding.UTF8.GetBytes(body), new Dictionary<string, string>(), SentAt: null),
+	});
 
 	public ISqsLink Connect(SqsConnectionSettings settings)
 	{
@@ -53,6 +81,44 @@ internal sealed class FakeSqs
 		{
 			sqs.Probes++;
 			return sqs.ProbeFailure is null ? Task.CompletedTask : Task.FromException(sqs.ProbeFailure);
+		}
+
+		public Task<string> GetQueueUrlAsync(string queue, CancellationToken cancellationToken) => Task.FromResult($"https://sqs.example.test/{queue}");
+
+		// A long poll: it returns when there is a message, or with none after a short while
+		public async Task<IReadOnlyList<SqsDelivery>> ReceiveAsync(
+			string queueUrl, int count, TimeSpan visibility, CancellationToken cancellationToken)
+		{
+			sqs.Asked.Enqueue(count);
+			if (sqs.ReceiveFailures.TryDequeue(out Exception? failure))
+			{
+				throw failure;
+			}
+
+			if (sqs.Messages.IsEmpty)
+			{
+				await Task.Delay(TimeSpan.FromMilliseconds(20), cancellationToken).ConfigureAwait(false);
+			}
+
+			List<SqsDelivery> taken = [];
+			while (taken.Count < count && sqs.Messages.TryDequeue(out SqsDelivery? delivery))
+			{
+				taken.Add(delivery);
+			}
+
+			return taken;
+		}
+
+		public Task ChangeVisibilityAsync(string queueUrl, string receiptHandle, TimeSpan visibility, CancellationToken cancellationToken)
+		{
+			sqs.Extensions.Enqueue((receiptHandle, visibility));
+			return sqs.ExtensionFailure is null ? Task.CompletedTask : Task.FromException(sqs.ExtensionFailure);
+		}
+
+		public Task DeleteAsync(string queueUrl, string receiptHandle, CancellationToken cancellationToken)
+		{
+			sqs.Deleted.Enqueue(receiptHandle);
+			return Task.CompletedTask;
 		}
 
 		public void Dispose()

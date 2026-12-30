@@ -131,6 +131,29 @@ public sealed class SqsStepsRegistrationTests
 		_ = Assert.Throws<OptionsValidationException>(provider.GetRequiredService<IStartupValidator>().Validate);
 	}
 
+	// The rule of a send: a queue is named, never addressed
+	[Theory]
+	[InlineData("https://sqs.example.test/000000000000/orders", "orders-dead", 60)]
+	[InlineData("orders/../payments", "orders-dead", 60)]
+	[InlineData("orders-in", "orders/dead", 60)]
+	[InlineData("orders-in", "orders-dead", 1)]
+	[InlineData("orders-in", "orders-dead", 43201)]
+	public void AddSqsWorkflowConsumer_AddressOrUnusableVisibility_FailsAtStart(string queue, string deadLetterQueue, int visibilitySeconds)
+	{
+		ServiceCollection services = new();
+		_ = services.AddSqsWorkflowConsumer(SUBSCRIPTION, options =>
+		{
+			options.Connection = SqsStepsHost.NAME;
+			options.Queue = queue;
+			options.DeadLetterQueue = deadLetterQueue;
+			options.VisibilityTimeout = TimeSpan.FromSeconds(visibilitySeconds);
+			options.Trigger.WorkflowName = "Order";
+		});
+		using ServiceProvider provider = Build(services);
+
+		_ = Assert.Throws<OptionsValidationException>(provider.GetRequiredService<IStartupValidator>().Validate);
+	}
+
 	private static IEnumerable<string> Guard(ServiceCollection services)
 	{
 		using ServiceProvider provider = services.BuildServiceProvider();

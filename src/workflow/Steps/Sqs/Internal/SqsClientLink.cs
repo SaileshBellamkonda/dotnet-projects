@@ -5,6 +5,9 @@
 
 using System.Globalization;
 
+using System.Globalization;
+using System.Text;
+
 using Amazon;
 using Amazon.Runtime;
 using Amazon.Runtime.Endpoints;
@@ -21,6 +24,10 @@ internal sealed class SqsClientLink : ISqsLink
 	public const string MESSAGE_ID_ATTRIBUTE = "goldbull-message-id";
 
 	private const string TEXT = "String";
+	private const string SENT_ATTRIBUTE = "SentTimestamp";
+
+	// The longest the service waits for a message
+	private const int WAIT_SECONDS = 20;
 
 	// Longer than the longest wait of a receive
 	private static readonly TimeSpan _requestTimeout = TimeSpan.FromSeconds(60);
@@ -53,7 +60,7 @@ internal sealed class SqsClientLink : ISqsLink
 	/// <inheritdoc/>
 	public async Task<SqsSendResultV1> SendAsync(SqsSendRequestV1 request, CancellationToken cancellationToken)
 	{
-		string queueUrl = await ResolveAsync(request.Queue, cancellationToken).ConfigureAwait(false);
+		string queueUrl = await GetQueueUrlAsync(request.Queue, cancellationToken).ConfigureAwait(false);
 		Dictionary<string, MessageAttributeValue> attributes = new(StringComparer.Ordinal);
 		foreach ((string name, string value) in request.Attributes ?? new Dictionary<string, string>())
 		{
@@ -88,10 +95,67 @@ internal sealed class SqsClientLink : ISqsLink
 		=> _ = await _client.ListQueuesAsync(new ListQueuesRequest { MaxResults = 1 }, cancellationToken).ConfigureAwait(false);
 
 	/// <inheritdoc/>
+	public async Task<IReadOnlyList<SqsDelivery>> ReceiveAsync(
+		string queueUrl, int count, TimeSpan visibility, CancellationToken cancellationToken)
+	{
+		ReceiveMessageResponse response = await _client.ReceiveMessageAsync(
+			new ReceiveMessageRequest
+			{
+				QueueUrl = queueUrl,
+				MaxNumberOfMessages = count,
+				WaitTimeSeconds = WAIT_SECONDS,
+				VisibilityTimeout = (int)visibility.TotalSeconds,
+				MessageAttributeNames = ["All"],
+				MessageSystemAttributeNames = [SENT_ATTRIBUTE],
+			},
+			cancellationToken).ConfigureAwait(false);
+		return [.. (response.Messages ?? []).Select(Read)];
+	}
+
+	/// <inheritdoc/>
+	public async Task ChangeVisibilityAsync(string queueUrl, string receiptHandle, TimeSpan visibility, CancellationToken cancellationToken)
+		=> _ = await _client.ChangeMessageVisibilityAsync(queueUrl, receiptHandle, (int)visibility.TotalSeconds, cancellationToken).ConfigureAwait(false);
+
+	/// <inheritdoc/>
+	public async Task DeleteAsync(string queueUrl, string receiptHandle, CancellationToken cancellationToken)
+		=> _ = await _client.DeleteMessageAsync(queueUrl, receiptHandle, cancellationToken).ConfigureAwait(false);
+
+	/// <inheritdoc/>
 	public void Dispose() => _client.Dispose();
 
+	// An attribute of a binary type has no text, so it is no header
+	private static SqsDelivery Read(Message received)
+	{
+		Dictionary<string, string> headers = new(StringComparer.Ordinal);
+		foreach ((string name, MessageAttributeValue value) in received.MessageAttributes ?? [])
+		{
+			if (value.StringValue is { } text)
+			{
+				headers[name] = text;
+			}
+		}
+
+		string? messageId = headers.GetValueOrDefault(MESSAGE_ID_ATTRIBUTE);
+		DateTimeOffset? sentAt = received.Attributes?.GetValueOrDefault(SENT_ATTRIBUTE) is { } sent
+			&& long.TryParse(sent, NumberStyles.None, CultureInfo.InvariantCulture, out long milliseconds)
+				? DateTimeOffset.FromUnixTimeMilliseconds(milliseconds)
+				: null;
+		return new SqsDelivery
+		{
+			ReceiptHandle = received.ReceiptHandle,
+			Message = new WorkflowTriggerMessage(
+				string.IsNullOrEmpty(messageId) ? received.MessageId : messageId,
+				Subject: null,
+				ContentType: null,
+				Encoding.UTF8.GetBytes(received.Body ?? ""),
+				headers,
+				sentAt),
+		};
+	}
+
 	// The service is asked by name, and only the path of its answer is used
-	private async Task<string> ResolveAsync(string queue, CancellationToken cancellationToken)
+	/// <inheritdoc/>
+	public async Task<string> GetQueueUrlAsync(string queue, CancellationToken cancellationToken)
 	{
 		GetQueueUrlResponse response = await _client.GetQueueUrlAsync(new GetQueueUrlRequest { QueueName = queue }, cancellationToken)
 			.ConfigureAwait(false);
