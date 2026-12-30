@@ -275,19 +275,28 @@ public sealed partial class AuthMatrixTests(SshLabFixture fixture) : IClassFixtu
 			await lab.SetPasswordAsync(ROTATED, testToken);
 			using LabClient oldPassword = LabClient.Create(lab.Target);
 			using LabClient newPassword = LabClient.Create(lab.Target, options => options.Password = ROTATED);
-			int failedBefore = await lab.CountLogAsync("Failed password for", testToken);
-			int closedBefore = await lab.CountLogAsync("Connection closed by authenticating user", testToken);
+			// Any method counts: a keyboard-interactive attempt with the same refused password would be a second failure of the account. A client that disconnects says so to the server, one that only closes the
+			// socket does not, and sshd words the two differently.
+			const string FAILED = "Failed [a-z/-]+( for)? ";
+			const string ENDED = "(Connection closed by|Disconnected from) authenticating user";
+			int failedBefore = await lab.CountLogAsync(FAILED, testToken);
+			int endedBefore = await lab.CountLogAsync(ENDED, testToken);
 
 			// Act
 			DeviceProbeResult probe = await oldPassword.Client.TestConnectionAsync(oldPassword.Target, testToken);
 			DeviceAuthenticationException refused = await Assert.ThrowsAsync<DeviceAuthenticationException>(() => oldPassword.Client.SendCommandAsync(oldPassword.Target, "id -un", cancellationToken: testToken));
-			int failedAfterTwo = await lab.WaitForLogCountAsync("Failed password for", failedBefore + 2, testToken);
-			int closedAfterTwo = await lab.WaitForLogCountAsync("Connection closed by authenticating user", closedBefore + 2, testToken);
+			_ = await lab.WaitForLogCountAsync(ENDED, endedBefore + 2, testToken);
+			await lab.SyncLogAsync(testToken);
+			int failedAfterTwo = await lab.CountLogAsync(FAILED, testToken);
+			int endedAfterTwo = await lab.CountLogAsync(ENDED, testToken);
 			for (int attempt = 0; attempt < 5; attempt++)
 			{
 				_ = await Assert.ThrowsAsync<DeviceAuthenticationException>(() => oldPassword.Client.SendCommandAsync(oldPassword.Target, "id -un", cancellationToken: testToken));
 			}
 
+			await lab.SyncLogAsync(testToken);
+			int failedAfterSeven = await lab.CountLogAsync(FAILED, testToken);
+			int endedAfterSeven = await lab.CountLogAsync(ENDED, testToken);
 			CommandResult worked = await newPassword.Client.SendCommandAsync(newPassword.Target, "id -un", cancellationToken: testToken);
 			string effective = await lab.ExecAsync($"sshd.pam -T -f {SshLabScripts.CONFIG_FILE} | grep -i '^persourcepenalties '", testToken);
 
@@ -296,7 +305,9 @@ public sealed partial class AuthMatrixTests(SshLabFixture fixture) : IClassFixtu
 			Assert.Equal(nameof(DeviceAuthenticationException), probe.ErrorKind);
 			Assert.Contains("Authentication to", refused.Message, StringComparison.Ordinal);
 			Assert.Equal(failedBefore + 2, failedAfterTwo);
-			Assert.Equal(closedBefore + 2, closedAfterTwo);
+			Assert.Equal(endedBefore + 2, endedAfterTwo);
+			Assert.Equal(failedBefore + 7, failedAfterSeven);
+			Assert.Equal(endedBefore + 7, endedAfterSeven);
 			Assert.Equal(SshLabScripts.USER, worked.Output.Trim());
 			Assert.Equal("persourcepenalties no", effective);
 		}
