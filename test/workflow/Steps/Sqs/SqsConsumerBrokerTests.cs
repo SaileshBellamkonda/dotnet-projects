@@ -88,9 +88,47 @@ public sealed class SqsConsumerBrokerTests(ElasticMqFixture server) : IClassFixt
 		Assert.Single(processor.Received);
 	}
 
-	private async Task<(string Queue, string Url)> QueueAsync()
+	[Theory]
+	[InlineData("")]
+	[InlineData(".fifo")]
+	public async Task Consumer_RejectedMessage_GoesToTheDeadLetterQueueWithItsReason(string suffix)
 	{
-		string queue = $"orders-{Guid.NewGuid():N}";
+		(string queue, string url) = await QueueAsync(suffix).ConfigureAwait(true);
+		(string dead, string deadUrl) = await QueueAsync(suffix).ConfigureAwait(true);
+		await SendAsync(url, "not json", "id-bad").ConfigureAwait(true);
+
+		await using SqsConsumerHost host = await ConsumeAsync(queue, options => options.DeadLetterQueue = dead).ConfigureAwait(true);
+		await SqsConsumerHost.UntilAsync(async () => await CountAsync(url).ConfigureAwait(true) == 0).ConfigureAwait(true);
+
+		using AmazonSQSClient client = server.Client();
+		ReceiveMessageResponse response = await client.ReceiveMessageAsync(
+			new ReceiveMessageRequest { QueueUrl = deadUrl, WaitTimeSeconds = 5, MessageAttributeNames = ["All"] }, Token).ConfigureAwait(true);
+		Message letter = Assert.Single(response.Messages);
+		Assert.Equal("not json", letter.Body);
+		Assert.Equal("id-bad", letter.MessageAttributes["goldbull-message-id"].StringValue);
+		Assert.Equal("invalid-body", letter.MessageAttributes["goldbull-dead-letter-reason"].StringValue);
+	}
+
+	[Fact]
+	public async Task Consumer_MissingDeadLetterQueue_KeepsTheMessageUntilTheQueueExists()
+	{
+		(string queue, string url) = await QueueAsync().ConfigureAwait(true);
+		string dead = $"{queue}-dead";
+		await SendAsync(url, "not json", "id-bad").ConfigureAwait(true);
+		await using SqsConsumerHost host = await ConsumeAsync(
+			queue, options => (options.DeadLetterQueue, options.VisibilityTimeout) = (dead, TimeSpan.FromSeconds(2))).ConfigureAwait(true);
+		await SqsConsumerHost.UntilAsync(() => host.Log.Text.Contains("could not send", StringComparison.Ordinal)).ConfigureAwait(true);
+		Assert.Equal(1, await CountAsync(url).ConfigureAwait(true));
+
+		string deadUrl = await server.CreateQueueAsync(dead, Token).ConfigureAwait(true);
+
+		await SqsConsumerHost.UntilAsync(async () => await CountAsync(deadUrl).ConfigureAwait(true) == 1).ConfigureAwait(true);
+		await SqsConsumerHost.UntilAsync(async () => await CountAsync(url).ConfigureAwait(true) == 0).ConfigureAwait(true);
+	}
+
+	private async Task<(string Queue, string Url)> QueueAsync(string suffix = "")
+	{
+		string queue = $"orders-{Guid.NewGuid():N}{suffix}";
 		return (queue, await server.CreateQueueAsync(queue, Token).ConfigureAwait(false));
 	}
 
@@ -111,6 +149,11 @@ public sealed class SqsConsumerBrokerTests(ElasticMqFixture server) : IClassFixt
 	{
 		using AmazonSQSClient client = server.Client();
 		SendMessageRequest request = new() { QueueUrl = url, MessageBody = body };
+		if (url.EndsWith(".fifo", StringComparison.Ordinal))
+		{
+			(request.MessageGroupId, request.MessageDeduplicationId) = ("group-1", messageId);
+		}
+
 		if (messageId is not null)
 		{
 			request.MessageAttributes = new() { ["goldbull-message-id"] = new() { DataType = "String", StringValue = messageId } };

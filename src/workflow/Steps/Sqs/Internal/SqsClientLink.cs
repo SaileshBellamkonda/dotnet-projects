@@ -23,6 +23,13 @@ internal sealed class SqsClientLink : ISqsLink
 	/// <summary>The message attribute that carries the id of a message.</summary>
 	public const string MESSAGE_ID_ATTRIBUTE = "goldbull-message-id";
 
+	/// <summary>The message attribute that says why a message was dead lettered.</summary>
+	public const string REASON_ATTRIBUTE = "goldbull-dead-letter-reason";
+
+	// The most message attributes the service takes
+	private const int MAX_ATTRIBUTES = 10;
+
+	private const string GROUP_ATTRIBUTE = "MessageGroupId";
 	private const string TEXT = "String";
 	private const string SENT_ATTRIBUTE = "SentTimestamp";
 
@@ -106,7 +113,7 @@ internal sealed class SqsClientLink : ISqsLink
 				WaitTimeSeconds = WAIT_SECONDS,
 				VisibilityTimeout = (int)visibility.TotalSeconds,
 				MessageAttributeNames = ["All"],
-				MessageSystemAttributeNames = [SENT_ATTRIBUTE],
+				MessageSystemAttributeNames = [SENT_ATTRIBUTE, GROUP_ATTRIBUTE],
 			},
 			cancellationToken).ConfigureAwait(false);
 		return [.. (response.Messages ?? []).Select(Read)];
@@ -119,6 +126,32 @@ internal sealed class SqsClientLink : ISqsLink
 	/// <inheritdoc/>
 	public async Task DeleteAsync(string queueUrl, string receiptHandle, CancellationToken cancellationToken)
 		=> _ = await _client.DeleteMessageAsync(queueUrl, receiptHandle, cancellationToken).ConfigureAwait(false);
+
+	/// <inheritdoc/>
+	public async Task DeadLetterAsync(string queueUrl, SqsDelivery delivery, string reason, CancellationToken cancellationToken)
+	{
+		Dictionary<string, MessageAttributeValue> attributes = new(delivery.Attributes, StringComparer.Ordinal);
+
+		// A message that already has the most attributes is sent as it is: one more and the queue would refuse it every time
+		if (attributes.Count < MAX_ATTRIBUTES || attributes.ContainsKey(REASON_ATTRIBUTE))
+		{
+			attributes[REASON_ATTRIBUTE] = new MessageAttributeValue { DataType = TEXT, StringValue = reason };
+		}
+
+		SendMessageRequest send = new() { QueueUrl = queueUrl, MessageBody = delivery.Body, MessageAttributes = attributes };
+		if (queueUrl.EndsWith(SqsQueueNames.FIFO_SUFFIX, StringComparison.Ordinal))
+		{
+			// The id of the received message, so that a dead letter that is sent again is stored once
+			send.MessageGroupId = delivery.GroupId;
+			send.MessageDeduplicationId = delivery.ServiceMessageId;
+		}
+
+		SendMessageResponse response = await _client.SendMessageAsync(send, cancellationToken).ConfigureAwait(false);
+		if (string.IsNullOrEmpty(response.MessageId))
+		{
+			throw new InvalidOperationException("The service returned no message id, so the dead letter is not known to be stored.");
+		}
+	}
 
 	/// <inheritdoc/>
 	public void Dispose() => _client.Dispose();
@@ -143,6 +176,10 @@ internal sealed class SqsClientLink : ISqsLink
 		return new SqsDelivery
 		{
 			ReceiptHandle = received.ReceiptHandle,
+			ServiceMessageId = received.MessageId,
+			Body = received.Body ?? "",
+			Attributes = received.MessageAttributes ?? [],
+			GroupId = received.Attributes?.GetValueOrDefault(GROUP_ATTRIBUTE),
 			Message = new WorkflowTriggerMessage(
 				string.IsNullOrEmpty(messageId) ? received.MessageId : messageId,
 				Subject: null,

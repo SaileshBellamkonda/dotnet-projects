@@ -43,6 +43,14 @@ internal interface ISqsLink : IDisposable
 	/// <returns>A <see cref="Task"/> that completes when the service removed the message.</returns>
 	Task DeleteAsync(string queueUrl, string receiptHandle, CancellationToken cancellationToken);
 
+	/// <summary>Sends a received message to a dead letter queue, with the reason it was rejected.</summary>
+	/// <param name="queueUrl">The address of the dead letter queue.</param>
+	/// <param name="delivery">The received message, which is sent with its body and attributes.</param>
+	/// <param name="reason">The reason code.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task"/> that completes when the service returned a message id.</returns>
+	Task DeadLetterAsync(string queueUrl, SqsDelivery delivery, string reason, CancellationToken cancellationToken);
+
 	/// <summary>Asks the service whether it accepts the connection, without sending a message.</summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task"/> that completes when the service answered.</returns>

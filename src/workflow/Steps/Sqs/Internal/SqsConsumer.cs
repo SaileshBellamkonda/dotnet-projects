@@ -23,7 +23,12 @@ namespace GoldBull.Workflow.Steps.Sqs.Internal;
 /// <remarks>
 /// <para>
 /// A receive takes no more messages than the consumer has free slots, <c>MaxConcurrency</c> in all. A message is deleted when the processor
-/// accepted it, found it a duplicate or filtered it out. Any other message stays in the queue.
+/// accepted it, found it a duplicate or filtered it out. A rejected message is sent to the dead letter queue with its reason and then deleted.
+/// </para>
+/// <para>
+/// A rejected message whose dead letter is not confirmed stays in its queue. The consumer tries once for each receive, so it comes again after
+/// the visibility timeout. A queue that refuses it for good, one with a smaller size limit for example, ends this through the redrive policy of
+/// the source queue, which counts the receives, or without one through its retention period.
 /// </para>
 /// <para>
 /// While a message is in its dispatch, which can take minutes when it fails or the store is away, its visibility is extended at half of
@@ -128,7 +133,8 @@ internal sealed partial class SqsConsumer(
 
 				foreach (SqsDelivery delivery in deliveries)
 				{
-					Delivery held = new(link, queueUrl, delivery, received, settings.VisibilityTimeout, connection, secretForms);
+					Delivery held = new(
+						link, queueUrl, settings.DeadLetterQueue, delivery, received, settings.VisibilityTimeout, connection, secretForms);
 					Track(running, HandleAsync(held, slots, ended.Token));
 				}
 			}
@@ -174,7 +180,8 @@ internal sealed partial class SqsConsumer(
 				}
 			}
 
-			if (result.Outcome is WorkflowTriggerOutcome.Accepted or WorkflowTriggerOutcome.Duplicate or WorkflowTriggerOutcome.Filtered)
+			// A dead letter that is not confirmed leaves the message in the queue, so it is not deleted
+			if (result.Outcome != WorkflowTriggerOutcome.Rejected || await DeadLetterAsync(held, result.Reason ?? "rejected", stoppingToken).ConfigureAwait(false))
 			{
 				await held.Link.DeleteAsync(held.QueueUrl, held.Received.ReceiptHandle, stoppingToken).ConfigureAwait(false);
 			}
@@ -190,6 +197,27 @@ internal sealed partial class SqsConsumer(
 		finally
 		{
 			_ = slots.Release();
+		}
+	}
+
+	// One try for each receive: what the queue refuses now is tried again when the service gives the message out again
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever kept the dead letter from being stored, the message stays.")]
+	private async Task<bool> DeadLetterAsync(Delivery held, string reason, CancellationToken cancellationToken)
+	{
+		try
+		{
+			string queueUrl = await held.Link.GetQueueUrlAsync(held.DeadLetterQueue, cancellationToken).ConfigureAwait(false);
+			await held.Link.DeadLetterAsync(queueUrl, held.Received, reason, cancellationToken).ConfigureAwait(false);
+			return true;
+		}
+		catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+		{
+			StepFailureException failure = await SqsFailure.CreateAsync(
+				exception, redactor, held.Connection,
+				$"SQS consumer '{name}' could not send a rejected message to '{held.DeadLetterQueue}', so it stays in its queue", held.SecretForms)
+				.ConfigureAwait(false);
+			logger?.LogException(failure.Message, failure);
+			return false;
 		}
 	}
 
@@ -250,12 +278,14 @@ internal sealed partial class SqsConsumer(
 
 	// Not a record: its text would hold the secrets
 	private sealed class Delivery(
-		ISqsLink link, string queueUrl, SqsDelivery received, long receivedAt, TimeSpan visibility,
+		ISqsLink link, string queueUrl, string deadLetterQueue, SqsDelivery received, long receivedAt, TimeSpan visibility,
 		ConnectionDefinition connection, List<string> secretForms)
 	{
 		public ISqsLink Link { get; } = link;
 
 		public string QueueUrl { get; } = queueUrl;
+
+		public string DeadLetterQueue { get; } = deadLetterQueue;
 
 		public SqsDelivery Received { get; } = received;
 

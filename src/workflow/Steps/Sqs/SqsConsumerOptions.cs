@@ -26,8 +26,9 @@ public sealed class SqsConsumerOptions
 
 	/// <summary>Gets or sets the name of the queue that receives the messages that are rejected.</summary>
 	/// <value>
-	/// Empty by default, which fails at start. A rejected message is sent to this queue with the reason in the message attribute
-	/// <c>goldbull-dead-letter-reason</c>, over the connection of the consumer, and then deleted.
+	/// Empty by default, which fails at start. A rejected message is sent to this queue with its body and attributes and the reason in the message
+	/// attribute <c>goldbull-dead-letter-reason</c>, over the connection of the consumer, and then deleted. A message that already has ten
+	/// attributes, the most the service takes, is sent without the reason. It is a FIFO queue exactly when <see cref="Queue"/> is one.
 	/// </value>
 	public string DeadLetterQueue { get; set; } = "";
 
