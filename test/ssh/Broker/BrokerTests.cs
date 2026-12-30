@@ -479,6 +479,40 @@ public sealed partial class BrokerTests : IAsyncLifetime
 	}
 
 	[Fact]
+	[Trait("Case", "TC-BROKER-008")]
+	public async Task PipeNameThatIsTaken_StopsTheStartAndIsLeftAlone()
+	{
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "The test makes the name as a named pipe.");
+		BrokerServer server = await StartServerAsync();
+		await using NamedPipeServerStream theirs = new(_endpoint, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+		SshBroker broker = Own(new SshBroker(Sharing, server.Client, _resolver));
+
+		await Assert.ThrowsAsync<SshBrokerException>(async () => await broker.StartAsync(Token));
+
+		Task waiting = theirs.WaitForConnectionAsync(Token);
+		await using NamedPipeClientStream client = new(".", _endpoint, PipeDirection.InOut, PipeOptions.Asynchronous);
+		await client.ConnectAsync(Token);
+		await waiting;
+	}
+
+	// A pipe of another computer would be reached over the network.
+	[Theory]
+	[InlineData(@"\\server\pipe\broker")]
+	[InlineData(@"\\.\pipe\")]
+	[InlineData(@"folder\broker")]
+	[InlineData("folder/broker")]
+	[Trait("Case", "TC-BROKER-004")]
+	public async Task PipeNameThatIsNotLocal_IsRefused(string endpoint)
+	{
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "Named pipes are a Windows feature.");
+		BrokerServer server = await StartServerAsync();
+		SshBrokerOptions options = new() { Enabled = true, Endpoint = endpoint, AllowElevated = Environment.IsPrivilegedProcess };
+		SshBroker broker = Own(new SshBroker(options, server.Client, _resolver));
+
+		await Assert.ThrowsAsync<SshBrokerException>(async () => await broker.StartAsync(Token));
+	}
+
+	[Fact]
 	[Trait("Case", "TC-BROKER-019")]
 	public async Task TargetThatForwards_GetsAConnectionOfItsOwn()
 	{

@@ -132,7 +132,6 @@ public sealed class PlatformsOptionTests
 	public void Run_PlatformFileThatCannotBeRead_ExitsTwoSayingSo()
 	{
 		// Arrange
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "The permissions of a file are those of Unix.");
 		using BundleWorkspace workspace = new();
 		PlatformSamples.Populate(workspace);
 		workspace.AddPreviousBundle();
@@ -140,10 +139,13 @@ public sealed class PlatformsOptionTests
 		if (!OperatingSystem.IsWindows())
 		{
 			File.SetUnixFileMode(file, UnixFileMode.None);
+			Assert.SkipWhen(CanRead(file), "The file can be read although its mode forbids it, as when the tests run as the super-user.");
 		}
 
-		Assert.SkipWhen(CanRead(file), "The file can be read although its mode forbids it, as when the tests run as the super-user.");
 		TreeSnapshot before = workspace.SnapshotOutput();
+
+		// Windows has no file modes: the file is held without being shared, after the snapshot, which may read it
+		using FileStream? holder = OperatingSystem.IsWindows() ? new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None) : null;
 
 		// Act
 		ProbeResult result = workspace.Run("--platforms", file);

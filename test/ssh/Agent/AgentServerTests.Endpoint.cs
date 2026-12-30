@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipes;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
@@ -54,6 +55,20 @@ public sealed partial class AgentServerTests
 		Assert.All(rules.Cast<PipeAccessRule>(), rule => Assert.Equal(current.User, rule.IdentityReference));
 		await listener.DisposeAsync();
 		await serving;
+	}
+
+	// Someone else's pipe of the name would get the clients, so the name is not shared.
+	[Fact]
+	[Trait("Case", "TC-AGENT-047")]
+	[SupportedOSPlatform("windows")]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "No listener is made.")]
+	public async Task NamedPipe_OnATakenName_IsNotOpened()
+	{
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "Named pipes are a Windows feature.");
+		string name = "goldbull-taken-" + Guid.NewGuid().ToString("N");
+		await using NamedPipeServerStream theirs = new(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+
+		Assert.Throws<IOException>(() => new SshNamedPipeAgentListener(name));
 	}
 
 	// The name of this computer goes the way of the network, as a client on another computer would.

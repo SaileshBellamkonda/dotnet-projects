@@ -38,15 +38,15 @@ public sealed class ManifestTests
 	[Trait("Case", "TC-SEPARATION-005")]
 	public async Task Manifest_SameNames_IsAccepted()
 	{
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			Assert.Skip("Linux only.");
+			Assert.Skip("Linux and Windows.");
 			return;
 		}
 
 		await using ServiceProvider monitor = Monitor(subsystem: null);
 
-		await SshNetworkCheck.RunAsync(Command(), monitor, name: null, account: null, Wait, accounts: false, TestContext.Current.CancellationToken);
+		await CheckAsync(Command(), monitor);
 	}
 
 	/// <summary>TC-SEPARATION-006: a name only the network process has stops the start and is named.</summary>
@@ -55,9 +55,9 @@ public sealed class ManifestTests
 	[Trait("Case", "TC-SEPARATION-006")]
 	public async Task Manifest_ExtraName_IsRefusedAndNamed()
 	{
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			Assert.Skip("Linux only.");
+			Assert.Skip("Linux and Windows.");
 			return;
 		}
 
@@ -74,9 +74,9 @@ public sealed class ManifestTests
 	[Trait("Case", "TC-SEPARATION-007")]
 	public async Task Manifest_MissingName_IsRefusedAndNamed()
 	{
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			Assert.Skip("Linux only.");
+			Assert.Skip("Linux and Windows.");
 			return;
 		}
 
@@ -139,9 +139,9 @@ public sealed class ManifestTests
 	[Trait("Case", "TC-SEPARATION-009")]
 	public async Task Manifest_RunningProcess_HasNoDiagnosticSocket()
 	{
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			Assert.Skip("Linux only.");
+			Assert.Skip("Linux and Windows.");
 			return;
 		}
 
@@ -154,7 +154,18 @@ public sealed class ManifestTests
 			.WaitAsync(Wait, TestContext.Current.CancellationToken);
 
 		Assert.IsType<SshMonitorHello>(hello);
-		Assert.Empty(Directory.GetFiles("/tmp", $"dotnet-diagnostic-{process.Id}-*"));
+
+		// The runtime names its diagnostic endpoint after the process: a pipe on Windows, a socket in /tmp on Linux.
+		if (OperatingSystem.IsWindows())
+		{
+			Assert.DoesNotContain(
+				Directory.EnumerateFiles(@"\\.\pipe\"),
+				pipe => pipe.EndsWith($"dotnet-diagnostic-{process.Id}", StringComparison.Ordinal));
+		}
+		else
+		{
+			Assert.Empty(Directory.GetFiles("/tmp", $"dotnet-diagnostic-{process.Id}-*"));
+		}
 	}
 
 	/// <summary>TC-SEPARATION-010: a separated server whose network process differs does not start.</summary>
@@ -163,9 +174,9 @@ public sealed class ManifestTests
 	[Trait("Case", "TC-SEPARATION-010")]
 	public async Task Start_ProcessThatDiffers_FailsNamingTheDifference()
 	{
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			Assert.Skip("Linux only.");
+			Assert.Skip("Linux and Windows.");
 			return;
 		}
 
@@ -183,9 +194,9 @@ public sealed class ManifestTests
 	[Trait("Case", "TC-SEPARATION-011")]
 	public async Task Serve_Separated_IsNotSupported()
 	{
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			Assert.Skip("Linux only.");
+			Assert.Skip("Linux and Windows.");
 			return;
 		}
 
@@ -207,9 +218,9 @@ public sealed class ManifestTests
 	[Trait("Case", "TC-SEPARATION-042")]
 	public async Task Manifest_ProcessWithAHostKey_IsRefused()
 	{
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			Assert.Skip("Linux only.");
+			Assert.Skip("Linux and Windows.");
 			return;
 		}
 
@@ -229,16 +240,35 @@ public sealed class ManifestTests
 		});
 
 	[SupportedOSPlatform("linux")]
+	[SupportedOSPlatform("windows")]
 	private static Task<InvalidOperationException> RefusedAsync(SshNetworkCommand command, IServiceProvider monitor) =>
-		Assert.ThrowsAsync<InvalidOperationException>(
-			() => SshNetworkCheck.RunAsync(command, monitor, name: null, account: null, Wait, accounts: false, TestContext.Current.CancellationToken));
+		Assert.ThrowsAsync<InvalidOperationException>(() => CheckAsync(command, monitor));
+
+	// A Windows process runs unrestricted here, as a Linux one keeps the identity of the test.
+	[SupportedOSPlatform("linux")]
+	[SupportedOSPlatform("windows")]
+	private static Task CheckAsync(SshNetworkCommand command, IServiceProvider monitor) =>
+		OperatingSystem.IsWindows()
+			? SshNetworkCheck.RunWindowsAsync(command, monitor, name: null, restricted: false, Wait, accounts: false, TestContext.Current.CancellationToken)
+			: OperatingSystem.IsLinux()
+				? SshNetworkCheck.RunAsync(command, monitor, name: null, account: null, Wait, accounts: false, TestContext.Current.CancellationToken)
+				: throw new PlatformNotSupportedException();
 
 	[SupportedOSPlatform("linux")]
+	[SupportedOSPlatform("windows")]
 	private static Task<SshNetworkProcess> StartAsync(SshNetworkCommand command) =>
-		SshNetworkLauncher.StartAsync(command.Path, SshNetworkArguments.Compose(command, SshNetworkArguments.CHECK, serverName: null, account: null));
+		OperatingSystem.IsWindows()
+			? SshWindowsNetworkLauncher.StartAsync(
+				command.Path,
+				SshNetworkArguments.Compose(command, SshNetworkArguments.CHECK, serverName: null, account: null, restricted: false),
+				restricted: false,
+				cancellationToken: TestContext.Current.CancellationToken)
+			: OperatingSystem.IsLinux()
+				? SshNetworkLauncher.StartAsync(command.Path, SshNetworkArguments.Compose(command, SshNetworkArguments.CHECK, serverName: null, account: null))
+				: throw new PlatformNotSupportedException();
 
 	private static SshNetworkCommand Command(params string[] suffix) =>
-		new(Path.Combine(AppContext.BaseDirectory, HOST), []) { Suffix = suffix };
+		new(Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? HOST + ".exe" : HOST), []) { Suffix = suffix };
 
 	private static ServiceProvider Monitor(string? subsystem)
 	{

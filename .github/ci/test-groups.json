@@ -1623,6 +1623,7 @@
       "runs": [
         {
           "name": "workflow-hermetic",
+          "windowsTimeout": "15m",
           "title": "NetTiller.Integration.Workflow.Tests (hermetic)",
           "project": "test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj",
           "filter": "--filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab --filter-not-trait Category=Slow"

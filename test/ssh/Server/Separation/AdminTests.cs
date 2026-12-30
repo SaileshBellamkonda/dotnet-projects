@@ -22,9 +22,14 @@ namespace GoldBull.Ssh.Server.Separation;
 /// <summary>What administration of a separated server does to the processes of its connections.</summary>
 /// <remarks>Specification: none (GoldBull design).</remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public sealed class AdminTests
+public sealed class AdminTests : IDisposable
 {
+	// Windows has no command lines to read without more access, so the processes are found by the program they run.
+	private readonly SeparationHostCopy? _copy = OperatingSystem.IsWindows() ? new SeparationHostCopy() : null;
+
 	private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+	public void Dispose() => _copy?.Dispose();
 
 	/// <summary>TC-OPERATIONS-004: a disconnect ends the process of its connection and no other.</summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
@@ -33,9 +38,9 @@ public sealed class AdminTests
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The host and the clients own them.")]
 	public async Task Disconnect_OneConnection_EndsItsNetworkProcessOnly()
 	{
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			Assert.Skip("Linux only.");
+			Assert.Skip("Linux and Windows.");
 			return;
 		}
 
@@ -64,9 +69,9 @@ public sealed class AdminTests
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The host and the clients own them.")]
 	public async Task Drain_TwoConnections_EndsEveryNetworkProcess()
 	{
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			Assert.Skip("Linux only.");
+			Assert.Skip("Linux and Windows.");
 			return;
 		}
 
@@ -88,10 +93,10 @@ public sealed class AdminTests
 	// An argument no process knows marks the network processes of this server among those of other tests.
 	private static string Marker() => "--marker=" + Guid.NewGuid().ToString("N");
 
-	private static Task<ServerHost> StartAsync(string marker) => ServerHost.StartAsync(Token, builder =>
+	private Task<ServerHost> StartAsync(string marker) => ServerHost.StartAsync(Token, builder =>
 	{
 		builder.Services.Configure<SshServerSeparationOptions>(options =>
-			options.Command = new SshNetworkCommand(Path.Combine(AppContext.BaseDirectory, "GoldBull.Ssh.SeparationHost"), [])
+			options.Command = new SshNetworkCommand(_copy?.Program ?? Path.Combine(AppContext.BaseDirectory, "GoldBull.Ssh.SeparationHost"), [])
 			{
 				Suffix = [marker],
 			});
@@ -107,7 +112,7 @@ public sealed class AdminTests
 		return client;
 	}
 
-	private static async Task<int[]> UntilAsync(string marker, int count)
+	private async Task<int[]> UntilAsync(string marker, int count)
 	{
 		int[] running;
 
@@ -119,7 +124,7 @@ public sealed class AdminTests
 		return running;
 	}
 
-	private static int[] Processes(string marker) =>
+	private int[] Processes(string marker) => _copy?.Processes() ??
 	[
 		.. Directory.GetDirectories("/proc")
 			.Where(path => CommandLine(path).Contains(marker, StringComparison.Ordinal))
