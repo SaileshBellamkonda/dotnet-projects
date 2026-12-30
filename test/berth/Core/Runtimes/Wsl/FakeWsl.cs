@@ -24,6 +24,11 @@ internal sealed class FakeWsl : ICliRunner
 
 	public int? MarkerExitCode { get; set; }
 
+	/// <summary>
+	/// Gets or sets the answer of <c>wslinfo</c>; <see langword="null"/> where there is no such program.
+	/// </summary>
+	public string? NetworkingMode { get; set; } = "nat";
+
 	public List<string> Commands { get; } = [];
 
 	public async Task<int> RunAsync(CliCommand command, Stream standardOutput, Stream standardError, CancellationToken cancellationToken = default)
@@ -97,6 +102,11 @@ internal sealed class FakeWsl : ICliRunner
 			else if (line.EndsWith(" docker version", StringComparison.Ordinal))
 			{
 				exitCode = DaemonRuns ? 0 : 1;
+			}
+			else if (line.EndsWith(" wslinfo --networking-mode", StringComparison.Ordinal))
+			{
+				exitCode = NetworkingMode is null ? 127 : 0;
+				output = NetworkingMode + "\n";
 			}
 			else if (line.StartsWith("/usr/bin/tail ", StringComparison.Ordinal))
 			{

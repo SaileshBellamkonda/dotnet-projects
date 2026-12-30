@@ -84,6 +84,11 @@ holds `dockerd`, such as an export of the distribution, nothing is downloaded.
 Bind mounts and other host files have to be on a drive with a letter, which the distribution sees under `/mnt`; a
 network share throws. A path that starts with `/` is a path of the distribution.
 
+With `networkingMode=mirrored` in `.wslconfig`, Windows cannot reach the published ports of Docker in a distribution.
+There the package adds two `iptables` rules, labelled `berth`, once Docker runs. All WSL2 distributions share that
+network, so the rules apply to all of them, until WSL stops (`wsl --shutdown`). A
+`GB_BERTH_WSL_ROOTFS` file needs `iptables` for this.
+
 The package leaves a `wsl.exe` process running so that Docker keeps running in the distribution. It can outlive the
 test process and hold a CI step open after the tests have ended.
 

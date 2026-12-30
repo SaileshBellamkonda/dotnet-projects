@@ -42,6 +42,7 @@ public sealed class WslDistributionTest : IDisposable
 				path + " docker version",
 				"/bin/sh -c export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; exec dockerd >>/var/log/dockerd.log 2>&1",
 				path + " docker version",
+				path + " wslinfo --networking-mode",
 			],
 			wsl.Commands);
 		Assert.Equal(["/rootfs.tar.gz"], _publisher.Requests);
@@ -81,6 +82,43 @@ public sealed class WslDistributionTest : IDisposable
 
 		Assert.Single(wsl.Commands, command => command.StartsWith("--import ", StringComparison.Ordinal));
 		Assert.Single(wsl.Commands, command => command.Contains("exec dockerd", StringComparison.Ordinal));
+	}
+
+	/// <summary>
+	/// With mirrored networking the two rules are added once Docker answers, each only where it is missing.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task MirroredNetworkingGetsTheRules()
+	{
+		FakeWsl wsl = new() { Registered = true, Ready = true, DaemonRuns = true, NetworkingMode = "mirrored" };
+
+		await Distribution(wsl).EnsureStartedAsync(TestContext.Current.CancellationToken);
+
+		const string rule = "PREROUTING -i loopback0 -d 127.0.0.0/8 -m comment --comment berth";
+		Assert.Equal(
+			"/bin/sh -c export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; set -e; "
+				+ $"iptables -w -t raw -C {rule} -j ACCEPT 2>/dev/null || iptables -w -t raw -I {rule} -j ACCEPT; "
+				+ $"iptables -w -t nat -C {rule} -j RETURN 2>/dev/null || iptables -w -t nat -I {rule} -j RETURN",
+			wsl.Commands[^1]);
+	}
+
+	/// <summary>
+	/// In any other networking mode, and where WSL cannot tell, no rule is touched.
+	/// </summary>
+	/// <param name="mode">The answer of <c>wslinfo</c>.</param>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Theory]
+	[InlineData("nat")]
+	[InlineData("virtioproxy")]
+	[InlineData(null)]
+	public async Task OtherNetworkingKeepsTheRules(string? mode)
+	{
+		FakeWsl wsl = new() { Registered = true, Ready = true, DaemonRuns = true, NetworkingMode = mode };
+
+		await Distribution(wsl).EnsureStartedAsync(TestContext.Current.CancellationToken);
+
+		Assert.DoesNotContain(wsl.Commands, command => command.Contains("iptables", StringComparison.Ordinal));
 	}
 
 	/// <summary>

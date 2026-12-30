@@ -14,6 +14,11 @@ namespace GoldBull.Berth.Runtimes.Wsl;
 /// system that already contains <c>dockerd</c>, such as an export of a distribution made before, is used as it is, and
 /// nothing is downloaded then.
 /// </para>
+/// <para>
+/// With the mirrored networking of WSL, the connections of Windows arrive on the interface <c>loopback0</c>, and the rules of Docker then leave published
+/// ports unanswered. Two rules of <c>iptables</c>, labelled <c>berth</c>, keep those connections out of the rules of Docker. They are added once Docker
+/// answers, only in that networking mode. All WSL2 distributions share the network, and the rules stay until WSL stops.
+/// </para>
 /// </remarks>
 internal sealed class WslDistribution
 {
@@ -34,6 +39,9 @@ internal sealed class WslDistribution
 	private readonly WslDistributionOptions _options;
 
 	private readonly WslArtifactStore _artifacts;
+
+	// The traffic of Windows to the ports of this machine, with mirrored networking.
+	private const string MIRRORED_RULE = "PREROUTING -i loopback0 -d 127.0.0.0/8 -m comment --comment berth";
 
 	// The command this process holds open, which keeps the distribution from stopping when it is idle.
 	private volatile Task<int>? _keepAlive;
@@ -102,6 +110,10 @@ internal sealed class WslDistribution
 				.ConfigureAwait(false);
 
 			await StartDaemonAsync(limit.Token)
+				.ConfigureAwait(false);
+
+			// After Docker, which adds its own rules while it starts.
+			await OpenMirroredPortsAsync(limit.Token)
 				.ConfigureAwait(false);
 
 			_ready = true;
@@ -228,6 +240,26 @@ internal sealed class WslDistribution
 			.ConfigureAwait(false);
 
 		throw new InvalidOperationException($"Docker did not start in the WSL distribution '{Name}'. The last lines of {DAEMON_LOG}: {log.OutputText.Trim()}");
+	}
+
+	private async Task OpenMirroredPortsAsync(CancellationToken cancellationToken)
+	{
+		// A WSL too old for wslinfo has no mirrored networking either.
+		CliResult mode = await _runner.CaptureAsync(WslCli.Exec(Name, "/usr/bin/env", SEARCH_PATH, "wslinfo", "--networking-mode"), cancellationToken)
+			.ConfigureAwait(false);
+
+		if (mode.ExitCode != 0 || !string.Equals(mode.OutputText.Trim(), "mirrored", StringComparison.OrdinalIgnoreCase))
+		{
+			return;
+		}
+
+		// The check first, so that the rules are there once however often this runs.
+		string script = $"export {SEARCH_PATH}; set -e; "
+			+ $"iptables -w -t raw -C {MIRRORED_RULE} -j ACCEPT 2>/dev/null || iptables -w -t raw -I {MIRRORED_RULE} -j ACCEPT; "
+			+ $"iptables -w -t nat -C {MIRRORED_RULE} -j RETURN 2>/dev/null || iptables -w -t nat -I {MIRRORED_RULE} -j RETURN";
+
+		_ = await WslCli.RunAsync(_runner, WslCli.Exec(Name, "/bin/sh", "-c", script), "open the published ports with mirrored networking", cancellationToken)
+			.ConfigureAwait(false);
 	}
 
 	// Not cancelled or awaited: ending the command would stop Docker under other processes that use it.
