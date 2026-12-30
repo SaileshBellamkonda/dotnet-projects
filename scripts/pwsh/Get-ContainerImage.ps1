@@ -78,6 +78,7 @@ $imageSources = [ordered]@{
 	AlpineLatest    = @{ Repository = 'alpine'; Files = @('test/foundation/ContainerLab/Fixtures/ContainerLabFixture.cs') }
 	ClabHelper      = @{ Repository = 'ghcr.io/srl-labs/clab'; Files = @('src/foundation/ContainerLab/Runner/ContainerLabHostOptions.cs') }
 	Frr             = @{ Repository = 'quay.io/frrouting/frr'; Files = $vendorLabs }
+	LdapServer      = @{ Repository = 'mcr.microsoft.com/dotnet/sdk'; Files = @('test/workflow/Steps/Ldap/Dockerfile') }
 	OpenSsh         = @{ Repository = 'lscr.io/linuxserver/openssh-server'; Files = @('test/nettiller/TestKit/Fixtures/SshTargetFixture.cs') + $openSshLabs }
 	# The SSH interoperability tests pin the digest too.
 	OpenSshInterop  = @{ Repository = 'lscr.io/linuxserver/openssh-server'; Files = @('test/ssh/Interop/OpenSsh/OpenSshServerFixture.cs') }

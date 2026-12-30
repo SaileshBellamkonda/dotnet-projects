@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Manages users, group membership and sign-in sessions of Microsoft Entra ID through Microsoft Graph as workflow steps.</Description>
+		<UseOptions>true</UseOptions>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Connections\Abstractions\Connections.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Entra.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Connections" />
+		<Using Include="GoldBull.Workflow.Steps.Entra" />
+	</ItemGroup>
+</Project>

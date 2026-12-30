@@ -2397,6 +2397,24 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.Entra": {
+      "root": "src/workflow/Steps/Entra",
+      "feeds": [
+        "workflow-steps-entra"
+      ],
+      "line": 97.9,
+      "branch": 85.6,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 84.7
+        },
+        "Internal": {
+          "line": 97.7,
+          "branch": 85.7
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Files": {
       "root": "src/workflow/Steps/Files",
       "feeds": [
@@ -2522,6 +2540,25 @@
         "Internal": {
           "line": 93.3,
           "branch": 83.0
+        }
+      }
+    },
+    "GoldBull.Workflow.Steps.Ldap": {
+      "root": "src/workflow/Steps/Ldap",
+      "feeds": [
+        "workflow-steps-ldap-hermetic",
+        "workflow-steps-ldap-docker"
+      ],
+      "line": 90.9,
+      "branch": 87.1,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 87.9
+        },
+        "Internal": {
+          "line": 90.0,
+          "branch": 87.0
         }
       }
     },

@@ -78,6 +78,8 @@ public static class ContributedNames
 		"PowerShell",
 		"Terraform",
 		"Kubernetes",
+		"Ldap",
+		"Entra",
 	];
 
 	private static readonly FrozenSet<string> _reserved = _reservedWords.ToFrozenSet(StringComparer.OrdinalIgnoreCase);

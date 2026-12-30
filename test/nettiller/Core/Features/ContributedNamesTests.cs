@@ -251,6 +251,8 @@ public sealed partial class ContributedNamesTests
 	[InlineData("PowerShell")]
 	[InlineData("Terraform")]
 	[InlineData("Kubernetes")]
+	[InlineData("Ldap")]
+	[InlineData("Entra")]
 	[InlineData("JIRASERVICEDESK")]
 	public void Validate_WithAReservedPack_FindsTheReservedProblemOnly(string pack)
 	{
