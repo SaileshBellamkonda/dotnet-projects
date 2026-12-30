@@ -93,6 +93,11 @@
 		<PackageVersion Include="Grpc.Net.Client" Version="$(NuGet_Grpc_Version)" />
 		<PackageVersion Include="Grpc.Net.ClientFactory" Version="$(NuGet_Grpc_Version)" />
 		<PackageVersion Include="Grpc.Net.Common" Version="$(NuGet_Grpc_Version)" />
+		<!--
+			The Kubernetes client of the workflow Kubernetes steps (Apache-2.0, with YamlDotNet and Fractions, both MIT; licenses
+			read in the restored packages 2026-12-30). The Berth K3s module tests use it too.
+		-->
+		<PackageVersion Include="KubernetesClient" Version="21.0.41" />
 		<PackageVersion Include="LLL.DurableTask.Api" Version="$(NuGet_LLL_DurableTask_Version)" />
 		<PackageVersion Include="LLL.DurableTask.Client" Version="$(NuGet_LLL_DurableTask_Version)" />
 		<PackageVersion Include="LLL.DurableTask.Core" Version="$(NuGet_LLL_DurableTask_Version)" />
@@ -191,6 +196,7 @@
 			The YAML event parser of the REST steps' OpenAPI importer, and the reader of the YAML-encoded ntc-templates
 			conformance fixtures of TextExtract.Tests and NetTiller.Templates.TextExtract.Tests (MIT, no package dependencies
 			for net10.0; license verified in the restored package 2026-12-30).
+			KubernetesClient depends on it too, and its own minimum, 18.1.0, has a known vulnerability.
 		-->
 		<PackageVersion Include="YamlDotNet" Version="18.1.2" />
 	</ItemGroup>
@@ -305,8 +311,6 @@
 		<!-- The client of the Berth JanusGraph module tests; no package of this repository depends on it (Apache-2.0). -->
 		<PackageVersion Include="JanusGraph.Net" Version="1.1.0" />
 		<PackageVersion Include="ToxiproxyNetCore" Version="1.0.50" />
-		<!-- The client of the Berth K3s module tests; no package of this repository depends on it (Apache-2.0). -->
-		<PackageVersion Include="KubernetesClient" Version="19.0.2" />
 		<!-- IBM's driver, for the Berth Db2 module tests only, under IBM's own terms; no package of this repository depends on it. -->
 		<PackageVersion Include="Net.IBM.Data.Db2" Version="10.0.0.200" />
 		<PackageVersion Include="Net.IBM.Data.Db2-lnx" Version="10.0.0.200" />

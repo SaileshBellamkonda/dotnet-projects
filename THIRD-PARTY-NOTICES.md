@@ -1706,10 +1706,12 @@ package of this repository.
 
 ## Kubernetes C# client (repository only, not packaged)
 
-The tests of the Berth K3s module use the NuGet package KubernetesClient
-(https://github.com/kubernetes-client/csharp), under the Apache License, Version 2.0. It depends on YamlDotNet, under
-the MIT License, and on Fractions, Copyright (c) 2013-2022, Daniel Mueller, under the BSD 2-Clause License. They are
-NuGet dependencies of a test project, and none of their files is part of a package of this repository.
+The package GoldBull.Workflow.Steps.Kubernetes talks to a cluster with the NuGet package KubernetesClient
+(https://github.com/kubernetes-client/csharp), Copyright 2017 The Kubernetes Project Authors, under the Apache License,
+Version 2.0; the license text is the one given above under Scripts. It depends on YamlDotNet, Copyright (c) Antoine Aubry
+and contributors, and on Fractions, Copyright (c) 2013-2025 Daniel Mueller, both under the MIT License. They are NuGet
+dependencies, and none of their files is copied into a package of this repository. The tests of the Berth K3s module use
+the same client.
 
 ## IBM Data Server Provider for .NET (repository only, not packaged)
 
