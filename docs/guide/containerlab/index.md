@@ -19,7 +19,7 @@ target.
 containerlab has no .NET client and no Docker-API-level SDK; it is a CLI-only Go binary. Rather than reimplement a
 client against its internal data model, `ContainerLab` wraps the real, pinned `containerlab` CLI: it runs
 `containerlab` itself inside a **helper container** (the officially published `ghcr.io/srl-labs/clab:0.79.0` image) that
-it creates through [`ContainerRuntimes`](../../dev/architecture.md#dependency--layering-conventions), which talks to the
+it creates through `ContainerRuntimes`, which talks to the
 same Docker daemon over a bind-mounted `/var/run/docker.sock`. On Linux that is the engine of the `docker` command, which
 has to be installed; on Windows it is Docker in a WSL2 distribution that the library makes, so WSL2 is all that is
 needed. `GB_BERTH_RUNTIME` names another runtime that runs privileged containers and mounts the engine socket, and on
