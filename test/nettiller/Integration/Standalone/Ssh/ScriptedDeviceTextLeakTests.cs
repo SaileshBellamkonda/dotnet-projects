@@ -216,6 +216,8 @@ public sealed partial class ScriptedDeviceTextLeakTests
 	public void AssertAbsent_WhenTheExceptionOfSshNetIsTheInnerException_FindsTheMarker()
 	{
 		// Arrange
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows may drop the disconnect message when the server closes the connection during the key exchange.");
+
 		using LeakRig control = LeakRig.Start(Fault(ScriptedFaultStage.KeyExchange));
 		Exception raw = DeviceTextProbe.RawConnectFailure(control.Server);
 		DeviceConnectionException unsanitized = new("Unable to connect to the device.", raw);
