@@ -19,6 +19,8 @@ internal sealed class KafkaClientSubscription : IKafkaSubscription
 	// Filled and taken on the thread that polls
 	private readonly List<int> _revoked = [];
 
+	private readonly KafkaPauses _pauses = new();
+
 	private KafkaException? _error;
 	private string? _idScope;
 
@@ -30,10 +32,18 @@ internal sealed class KafkaClientSubscription : IKafkaSubscription
 		_consumer = new ConsumerBuilder<byte[], byte[]>(Configure(settings, source))
 			.SetLogHandler(static (_, _) => { })
 			.SetErrorHandler((_, error) => Interlocked.Exchange(ref _error, new KafkaException(error)))
-			// The topic of this name may be another one by now
-			.SetPartitionsAssignedHandler((_, _) => _idScope = null)
+			.SetPartitionsAssignedHandler((_, _) =>
+			{
+				// The topic of this name may be another one by now
+				_idScope = null;
+				_pauses.Clear();
+			})
 			// Also called for partitions that are lost
-			.SetPartitionsRevokedHandler((_, partitions) => _revoked.AddRange(partitions.Select(static partition => partition.Partition.Value)))
+			.SetPartitionsRevokedHandler((_, partitions) =>
+			{
+				_revoked.AddRange(partitions.Select(static partition => partition.Partition.Value));
+				_pauses.Clear();
+			})
 			.Build();
 	}
 
@@ -83,9 +93,17 @@ internal sealed class KafkaClientSubscription : IKafkaSubscription
 	/// <inheritdoc/>
 	public void SetPaused(bool all, IReadOnlySet<int> stopped)
 	{
-		List<TopicPartition> assigned = _consumer.Assignment;
-		_consumer.Pause(assigned.Where(partition => all || stopped.Contains(partition.Partition.Value)));
-		_consumer.Resume(assigned.Where(partition => !all && !stopped.Contains(partition.Partition.Value)));
+		(IReadOnlyList<int> pause, IReadOnlyList<int> resume) =
+			_pauses.Change(_consumer.Assignment.Select(static partition => partition.Partition.Value), all, stopped);
+		if (pause.Count > 0)
+		{
+			_consumer.Pause(pause.Select(partition => new TopicPartition(_topic, partition)));
+		}
+
+		if (resume.Count > 0)
+		{
+			_consumer.Resume(resume.Select(partition => new TopicPartition(_topic, partition)));
+		}
 	}
 
 	/// <inheritdoc/>

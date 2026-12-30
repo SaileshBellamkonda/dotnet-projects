@@ -111,6 +111,46 @@ public sealed class KafkaConsumerBrokerTests(KafkaBrokerFixture broker) : IClass
 		Assert.Equal(Offset.Unset.Value, Committed(servers, topic));
 	}
 
+	// With the records fetched ahead of a consumer that fills up and empties again all the time, none may be lost on the way
+	[Fact]
+	[SuppressMessage("Performance", "CA1849:Call async methods when in an async method", Justification = "Sent without waiting for each one, and flushed once.")]
+	public async Task Consumer_BacklogAtTheDefaultConcurrency_DispatchesEveryRecord()
+	{
+		const int COUNT = 2_000;
+		string servers = broker.RequireBootstrapServers();
+		string topic = await TopicAsync(servers, partitions: 3).ConfigureAwait(true);
+		using (IProducer<Null, string> producer = new ProducerBuilder<Null, string>(new ProducerConfig { BootstrapServers = servers }).Build())
+		{
+			for (int index = 0; index < COUNT; index++)
+			{
+				Headers headers = [];
+				headers.Add("goldbull-message-id", Encoding.UTF8.GetBytes(index.ToString(CultureInfo.InvariantCulture)));
+				producer.Produce(new TopicPartition(topic, index % 3), new Message<Null, string> { Value = "{}", Headers = headers });
+			}
+
+			Assert.Equal(0, producer.Flush(TimeSpan.FromSeconds(60)));
+		}
+
+		RecordingProcessor processor = new();
+		KafkaConsumerHost host = await KafkaConsumerHost.StartAsync(
+			options =>
+			{
+				options.Topic = topic;
+				options.GroupId = topic;
+			},
+			KafkaStepsHost.Plaintext(servers),
+			allowPlaintext: true,
+			processor: processor).ConfigureAwait(true);
+		await using ConfiguredAsyncDisposable hostDisposal = host.ConfigureAwait(true);
+
+		// A lost record shows as committed offsets that reach the end while ids are missing
+		await KafkaConsumerHost.UntilAsync(
+			() => Committed(servers, topic) + Committed(servers, topic, partition: 1) + Committed(servers, topic, partition: 2) == COUNT)
+			.ConfigureAwait(true);
+
+		Assert.Equal(COUNT, processor.Ids.Count);
+	}
+
 	// Pausing one partition of the real client leaves the others
 	[Fact]
 	public async Task Consumer_RejectedRecordWithoutADeadLetterTopic_LeavesTheOtherPartitionRunning()
