@@ -242,6 +242,11 @@ messages. Several processes can consume one queue, and messages are not handled 
 A consumer that cannot reach the broker, finds no queue, loses its channel or is cancelled by the broker subscribes again,
 with the delays of `Backoff`. The host keeps running, so watch the log.
 
+The consumer also gives its subscription up, and subscribes again with the same delays, when a message fails in a way it
+does not expect, such as a `ClientServiceKey` that names no client or an acknowledgement that cannot be sent. The broker
+then delivers the unsettled messages again. A message that fails like this every time keeps coming back, so it needs a
+delivery limit and a dead letter exchange on the queue to leave it.
+
 ### The acknowledgement timeout
 
 RabbitMQ gives a consumer 30 minutes by default to acknowledge a message. From RabbitMQ 4.3 only quorum queues have this
