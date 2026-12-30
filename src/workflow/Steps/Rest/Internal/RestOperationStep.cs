@@ -24,7 +24,7 @@ internal sealed record RestStepServices(IConnectionSource Source, IConnectionHtt
 internal sealed partial class RestOperationStep(
 	RestStepServices services,
 	Func<StepRunContext, ValueTask<RestStepTarget>> resolve,
-	Func<string, StepRunContext, ValueTask<ConnectionDefinition>>? connect = null) : StepDefinition
+	Func<string, RestStepTarget, StepRunContext, ValueTask<ConnectionDefinition>>? connect = null) : StepDefinition
 {
 	private const int DEFAULT_RESPONSE_BYTES = 1024 * 1024;
 	private const string RESULT_TOO_LARGE = "the result is larger than the response size setting of the connection.";
@@ -36,7 +36,7 @@ internal sealed partial class RestOperationStep(
 		RestCall call = new(target);
 		(string name, JsonElement arguments, string? key) = ReadInput(call, context, input);
 
-		ConnectionDefinition connection = await ConnectAsync(call, name, context).ConfigureAwait(false);
+		ConnectionDefinition connection = await ConnectAsync(call, target, name, context).ConfigureAwait(false);
 		if (!string.Equals(connection.Type, target.ConnectionType, StringComparison.OrdinalIgnoreCase))
 		{
 			throw call.Final($"the connection '{connection.Name}' is not of the type '{target.ConnectionType}'.");
@@ -75,13 +75,13 @@ internal sealed partial class RestOperationStep(
 
 	private static object? Read(StepRunContext context, JsonNode? value, Type type) => context.PayloadSerializer.Deserialize(value?.ToJsonString(), type);
 
-	private async Task<ConnectionDefinition> ConnectAsync(RestCall call, string name, StepRunContext context)
+	private async Task<ConnectionDefinition> ConnectAsync(RestCall call, RestStepTarget target, string name, StepRunContext context)
 	{
 		try
 		{
 			return connect is null
 				? await services.Source.GetForStepAsync(name, context.StepName, context.CancellationToken).ConfigureAwait(false)
-				: await connect(name, context).ConfigureAwait(false);
+				: await connect(name, target, context).ConfigureAwait(false);
 		}
 		catch (ConnectionException exception)
 		{

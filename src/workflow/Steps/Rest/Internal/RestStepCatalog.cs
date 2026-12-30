@@ -35,19 +35,8 @@ internal static class RestStepCatalog
 		List<string> unfit = [];
 		foreach ((string name, RestOperationDefinition operation) in definition.Operations)
 		{
-			WorkflowStepDescriptor step = new()
-			{
-				Name = StepName(serviceKey, definition.Name, name),
-				Version = string.Create(CultureInfo.InvariantCulture, $"V{definition.Version}"),
-				Label = operation.Label,
-				Description = operation.Description,
-				InputSchema = InputSchema(definition.ConnectionType, operation),
-				OutputSchema = OutputSchema(operation),
-				ConnectionsMarked = true,
-			};
-			if (step.Name.Length > WorkflowWorkerRegistryLimits.MAX_NAME_LENGTH
-				|| !WorkflowWorkerRegistryLimits.IsValidInputSchema(step.InputSchema)
-				|| !WorkflowWorkerRegistryLimits.IsValidInputSchema(step.OutputSchema))
+			WorkflowStepDescriptor step = Descriptor(definition, StepName(serviceKey, definition.Name, name), operation);
+			if (!Fits(step))
 			{
 				unfit.Add(name);
 			}
@@ -69,6 +58,24 @@ internal static class RestStepCatalog
 			? steps
 			: throw Refused(definition, definition.Operations.Keys, $"the step schemas of a worker take at most {WorkflowWorkerRegistryLimits.MAX_TOTAL_STEP_SCHEMA_BYTES} bytes.");
 	}
+
+	/// <summary>Describes one operation of a connector as the step of a given name.</summary>
+	public static WorkflowStepDescriptor Descriptor(RestConnectorDefinition definition, string stepName, RestOperationDefinition operation) => new()
+	{
+		Name = stepName,
+		Version = string.Create(CultureInfo.InvariantCulture, $"V{definition.Version}"),
+		Label = operation.Label,
+		Description = operation.Description,
+		InputSchema = InputSchema(definition.ConnectionType, operation),
+		OutputSchema = OutputSchema(operation),
+		ConnectionsMarked = true,
+	};
+
+	/// <summary>Whether the step catalogue can hold the step; the service key counts in its name.</summary>
+	public static bool Fits(WorkflowStepDescriptor step)
+		=> step.Name.Length <= WorkflowWorkerRegistryLimits.MAX_NAME_LENGTH
+			&& WorkflowWorkerRegistryLimits.IsValidInputSchema(step.InputSchema)
+			&& WorkflowWorkerRegistryLimits.IsValidInputSchema(step.OutputSchema);
 
 	private static RestConnectorDefinitionException Refused(RestConnectorDefinition definition, IEnumerable<string> operations, string problem)
 	{
