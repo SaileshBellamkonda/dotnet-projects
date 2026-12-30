@@ -1,0 +1,245 @@
+# Lode: specification internals
+
+Contributor notes behind the Lode specification. The guide chapters state the language for users; this page pins the
+contracts that the chapters, the library projects and the conformance corpus share. A change to a contract here is made
+together with every chapter, type and vector that depends on it.
+
+## Contracts
+
+### Value kinds
+
+A document is read into a tree of values. Every value has exactly one kind.
+
+| Kind | Content | Written as |
+|---|---|---|
+| Null | no content | `null` |
+| Boolean | true or false | `true`, `false` |
+| Integer | whole number of any size | `42`, `1_000`, `0xFF`, `0b1010` |
+| Number | decimal number with its digits kept | `19.90`, `1e3`, `@decimal` |
+| Float | a non-finite binary64 value | `@f64` |
+| String | sequence of Unicode scalar values | a string literal |
+| Bytes | sequence of octets | `b"..."`, `x"..."`, `@b64`, `@hex` |
+| Timestamp | date, time of day and UTC offset | literal, `@datetime` |
+| Date | calendar date | literal, `@date` |
+| Time | time of day without offset | literal, `@time` |
+| Duration | signed length of time | literal, `@duration` |
+| Uuid | 128-bit identifier | `@uuid` |
+| IpAddress | IPv4 or IPv6 address | `@ip` |
+| Uri | URI reference | `@uri` |
+| List | ordered values | `[...]` |
+| Map | ordered entries with unique string keys | `{...}`, blocks, the root |
+| Tagged | tag name and at most one payload value | `@name`, `@name(payload)` |
+
+### Normalization
+
+The reader turns every literal and every standard tag into one of the kinds above while it reads. After that, nothing
+records which spelling the document used:
+
+- `b"Cg=="`, `@b64("Cg==")`, `x"0a"` and `@hex("0a")` are the same Bytes value.
+- `30s` and `@duration("0.5min")` are the same Duration value.
+- `19.90` and `@decimal("19.90")` are the same Number value.
+
+A standard tag name is reserved: it never produces a Tagged value and a user type cannot register it. A standard tag
+takes exactly one string argument. A missing argument, another payload kind or a string outside the format below is a
+diagnostic.
+
+Integer literals normalize to base 10 without digit separators or a leading plus sign, and `-0` becomes `0`. A literal
+with a fraction or an exponent is a Number. A Number keeps its digits, including trailing zeros. Only digit separators,
+a leading plus sign, the case of the exponent marker and a plus sign in the exponent are normalized (`1E+3` becomes
+`1e3`). Binding to `double` or `decimal` is decided by the target type, not by the document.
+
+### Equality
+
+Two values are equal when they have the same kind and the same normalized content. Values of different kinds are never
+equal, so the Integer `1`, the Number `1.0` and the String `"1"` are three different values. Equal values have the same
+canonical form.
+
+| Kind | Rule |
+|---|---|
+| Null, Boolean, Integer | same value |
+| Number | same normalized digits and exponent, so `19.9` differs from `19.90` |
+| Float | same value; `nan` equals `nan` |
+| String | same code points, with no Unicode normalization |
+| Bytes | same octets |
+| Timestamp | same date, time, fraction and offset; `Z` equals `+00:00` |
+| Date, Time, Duration | same value |
+| Uuid, IpAddress | same bits and, for addresses, same family |
+| Uri | same text, compared by code point |
+| List | equal elements in the same order |
+| Map | same keys with equal values, in any order |
+| Tagged | same tag name, and both without a payload or both with equal payloads |
+
+A Tagged value without a payload differs from one whose payload is `null`. A map keeps the order of its entries for
+writing, although equality ignores it.
+
+### Standard tags
+
+The argument formats are case-sensitive unless the table says otherwise. The canonical column is what a canonical writer
+emits for the value.
+
+| Tag | Kind | String format | Canonical form |
+|---|---|---|---|
+| `duration` | Duration | see [Durations](#durations) | literal, `1h30min` |
+| `datetime` | Timestamp | RFC 3339 `date-time`, `T` required | literal, `2026-12-12T09:30:00Z` |
+| `date` | Date | `yyyy-MM-dd`, years 0001 to 9999 | literal, `2026-12-12` |
+| `time` | Time | `HH:mm:ss` with an optional fraction | literal, `09:30:00` |
+| `decimal` | Number | a decimal integer, fraction or exponent form | number literal |
+| `uuid` | Uuid | 8-4-4-4-12 hexadecimal digits, either case | `@uuid`, lower case |
+| `ip` | IpAddress | dotted IPv4 or RFC 4291 IPv6 text | `@ip`, RFC 5952 for IPv6 |
+| `uri` | Uri | RFC 3986 URI reference | `@uri`, text unchanged |
+| `hex` | Bytes | an even number of hexadecimal digits, either case | `b"..."` |
+| `b64` | Bytes | RFC 4648 section 4 base64 with padding | `b"..."` |
+| `f64` | Float | `nan`, `inf` or `-inf` | `@f64` |
+
+Additional rules for the formats:
+
+- Timestamps and times carry at most 7 fraction digits. More digits are a diagnostic, never rounded. Trailing zeros in
+  the fraction are dropped, and a zero fraction is left out.
+- A leap second (`60` in the seconds field) is not accepted.
+- A timestamp needs an offset. The canonical form writes `Z` for a zero offset, including `-00:00`.
+- An IPv4 field has no leading zeros. An address has no zone identifier and no prefix length.
+- Base64 and hexadecimal arguments contain no whitespace.
+
+The literals `b"..."` and `x"..."` take the same content as `@b64` and `@hex`.
+
+#### Durations
+
+A duration is an optional `-` followed by one or more components, each a number and a unit: `d`, `h`, `min`, `s` or
+`ms`. A day is 24 hours. Components appear from the largest unit to the smallest, each unit at most once. A component
+may have a fraction, and the total has to be a whole number of 100 nanosecond ticks. `m` alone is not a unit. The same
+syntax is used for the literal and for the `@duration` argument.
+
+The canonical form uses the largest units first and leaves out zero components, so `90min` is written `1h30min`. A
+remainder below one millisecond stays on the `ms` component as a fraction. Zero is `0s`.
+
+## API names
+
+These public names are fixed before the code is written. Namespaces follow the package name.
+
+| Name | Package | Role |
+|---|---|---|
+| `Utf8LodeReader` | `GoldBull.Lode` | `ref struct` reader over UTF-8 bytes |
+| `LodeWriter` | `GoldBull.Lode` | writer over `IBufferWriter<byte>` |
+| `LodeNode` | `GoldBull.Lode` | document model, including tagged values |
+| `LodeLimits` | `GoldBull.Lode` | host-tunable read limits |
+| `LodeDiagnostic` | `GoldBull.Lode` | one diagnostic |
+| `LodeSerializerContext` | `GoldBull.Lode` | base class of generated serializer metadata |
+| `LodeTypeInfo<T>` | `GoldBull.Lode` | serializer metadata of one type |
+| `LodeSerializableAttribute` | `GoldBull.Lode` | marks a type for generation |
+| `LodePolymorphicAttribute` | `GoldBull.Lode` | marks a polymorphic base type |
+| `LodeDerivedTypeAttribute` | `GoldBull.Lode` | registers a derived type under a tag |
+| `LodeDefaultTypeAttribute` | `GoldBull.Lode` | names the default derived type |
+| `ILodeSchemaResolver` | `GoldBull.Lode.Schema` | loads a schema named by `%schema` |
+| `FileSchemaResolver` | `GoldBull.Lode.Schema` | resolver for local files |
+| `HttpSchemaResolver` | `GoldBull.Lode.Schema` | resolver for `https` addresses |
+| `LodeContent<T>` | `GoldBull.Lode.Http` | `HttpContent` for a Lode body |
+| `GetFromLodeAsync`, `PostAsLodeAsync` | `GoldBull.Lode.Http` | `HttpClient` extensions |
+
+## Diagnostics
+
+### Code ranges
+
+Codes have the form `GBLDnnnn`. A code keeps its meaning and is never reused. The first two digits give the group.
+
+| Range | Group |
+|---|---|
+| GBLD00xx | encoding and limits |
+| GBLD01xx | lexical |
+| GBLD02xx | syntax |
+| GBLD03xx | data model |
+| GBLD04xx | expressions |
+| GBLD05xx | schema and validation |
+| GBLD06xx | lint |
+
+The guide holds the catalogue of single codes, and the core library holds one constant per code.
+
+### Diagnostic shape
+
+`LodeDiagnostic` is a `readonly record struct` with these members.
+
+| Member | Meaning |
+|---|---|
+| `Code` | `GBLDnnnn` |
+| `Severity` | `Info`, `Warning` or `Error` |
+| `Message` | English text from the message template of the code |
+| `Line` | 1-based line, `0` when not applicable |
+| `Column` | 1-based column in UTF-16 code units, `0` when not applicable |
+| `ByteOffset` | 0-based offset into the UTF-8 input, `-1` when not applicable |
+| `Excerpt` | at most 80 UTF-16 code units of the offending input, possibly empty |
+| `Path` | data path such as `routes[0].path`, when known |
+| `Source` | name of the document or schema, when known |
+
+Only an `Error` makes an operation fail. The excerpt is cut to its bound without splitting a surrogate pair, so a
+diagnostic never echoes a large part of an untrusted document.
+
+## Versions
+
+A document may start with a header `%lode <major>[.<minor>]`, for example `%lode 1` or `%lode 1.1`.
+
+| Case | Reader behaviour |
+|---|---|
+| no header | the document is version 1.0, permanently |
+| `%lode 1` | the same as `%lode 1.0` |
+| same major, minor not above the reader's | parse |
+| same major, minor above the reader's | diagnostic; see the lenient option |
+| different major | diagnostic, the version is never guessed |
+| malformed header | diagnostic |
+
+With the lenient option, a reader parses a document whose minor is above its own and fails at the first construct it
+does not know. The option has no effect on a different major.
+
+Minor versions are additive: they add syntax or standard tags and never change the meaning of a document that was valid
+under an earlier minor of the same major. A new major version may break documents. A writer declares the lowest version
+that covers the constructs it writes.
+
+Every construct of the specification is marked with the version that introduced it. A minor version may add diagnostic
+codes, and every vector of the corpus records the version it needs.
+
+## Corpus
+
+The conformance corpus is a folder of plain files, `docs/dev/lode/corpus/`, read byte for byte: line endings are part of
+a vector. One vector is a group of files that share a name.
+
+| File | Content |
+|---|---|
+| `<name>.case.json` | description of the vector |
+| `<name>.input.lode` or `<name>.input.json` | input, as exact bytes |
+| `<name>.expected.lode` or `<name>.expected.json` | expected output, for a vector that succeeds |
+
+The description is a JSON object.
+
+| Member | Required | Content |
+|---|---|---|
+| `since` | yes | lowest language version the vector needs, such as `"1.0"` |
+| `level` | yes | `core`, `schema` or `expressions` |
+| `profile` | no | `data` (default) or `full` |
+| `options` | no | reader settings: `lenient` and limit values |
+| `diagnostics` | no | list of `code`, `line` and `column` objects |
+
+For a successful vector the expected `.lode` file holds the compact canonical form of the data that was read, without a
+trailing newline. A vector that converts Lode to JSON has an expected `.json` file, compared by JSON value. A vector
+that has a diagnostic of severity `Error` has no expected file. The listed diagnostics are all the diagnostics the
+reader reports, in order.
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| Lode | the language and the library family |
+| document | one UTF-8 text in the Lode language |
+| data profile | the language without evaluation |
+| full profile | the data profile plus expressions, references, imports and types |
+| conformance level | Core, Schema or Expressions, the set a reader claims |
+| standard tag | a built-in tag that normalizes to a typed value |
+| tagged value | a user or unknown tag with its payload |
+| closed registry | the tag aliases declared on a polymorphic base type |
+| canonical form | the one text a writer emits for a value, pretty or compact |
+| corpus | the machine-readable conformance vectors |
+| vector | one input with its expected result |
+
+## Normative keywords
+
+The words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED, NOT RECOMMENDED, MAY and
+OPTIONAL in the specification chapters are to be interpreted as described in BCP 14 (RFC 2119 and RFC 8174) when, and
+only when, they appear in all capitals. Examples and notes are non-normative and are labelled as such. The grammar is
+written in ABNF (RFC 5234 and RFC 7405).

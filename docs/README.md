@@ -120,6 +120,12 @@ New to the code base? Read [Architecture](dev/architecture.md), then [Code stand
 | [Design decisions](dev/textextract/design-decisions.md) | Appendix C |
 | [Test vectors](dev/textextract/test-vectors.md) | Appendices D and E |
 
+### Lode internals
+
+| Page | What it covers |
+|---|---|
+| [Specification internals](dev/lode/spec-internals.md) | Shared contracts: data model, standard tags, API names, diagnostics, versions, corpus format, glossary |
+
 ### Other internals
 
 | Page | What it covers |
