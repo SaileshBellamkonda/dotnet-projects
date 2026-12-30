@@ -5,6 +5,7 @@
 
 using System.Security.Cryptography;
 
+using GoldBull.Ssh.Algorithms.BouncyCastle;
 using GoldBull.Ssh.BouncyCastleAlgorithms;
 using GoldBull.Ssh.Protocol.Algorithms;
 using GoldBull.Ssh.Protocol.Keys;
@@ -14,8 +15,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace GoldBull.Ssh.Interop.Peers;
 
 /// <summary>
-/// The algorithms the two ends of these tests register beside the built-in ones: the legacy package, the sample built on
-/// BouncyCastle and delayed compression.
+/// The algorithms the two ends of these tests register beside the built-in ones: the legacy package, the BouncyCastle package, the
+/// sample cipher and delayed compression.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -32,7 +33,9 @@ internal static class InteropAlgorithms
 	public static void AddAll(ISshAlgorithmsBuilder scope) =>
 		scope
 			.AddLegacyAlgorithms(OWNER)
-			.AddBouncyCastleAlgorithms()
+			.AddBouncyCastleAlgorithms(OWNER)
+			.AddBouncyCastleSha1KeyExchanges(OWNER)
+			.AddChaCha20Poly1305()
 			.AddCompression(OWNER, SshZlibCompression.Delayed);
 
 	/// <summary>Makes an RSA key of the legacy package's key type, which signs as <c>ssh-rsa</c> too.</summary>
@@ -45,7 +48,7 @@ internal static class InteropAlgorithms
 		return Ask("ssh-rsa", keyType => keyType.ImportPkcs8PrivateKey(info)!);
 	}
 
-	/// <summary>Makes an Ed25519 key with the sample's key type.</summary>
+	/// <summary>Makes an Ed25519 key with the key type of the BouncyCastle package.</summary>
 	/// <returns>The key.</returns>
 	public static ISshPrivateKey NewEd25519Key()
 	{

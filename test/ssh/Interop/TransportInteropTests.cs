@@ -58,6 +58,13 @@ public sealed class TransportInteropTests : IDisposable
 	[InlineData("ecdh-sha2-nistp521")]
 	[InlineData("curve25519-sha256")]
 	[InlineData("diffie-hellman-group14-sha256")]
+	[InlineData("curve25519-sha256@libssh.org")]
+	[InlineData("diffie-hellman-group16-sha512")]
+	[InlineData("diffie-hellman-group18-sha512")]
+	[InlineData("diffie-hellman-group-exchange-sha256")]
+	[InlineData("diffie-hellman-group14-sha1")]
+	[InlineData("diffie-hellman-group-exchange-sha1")]
+	[InlineData("diffie-hellman-group1-sha1")]
 	public async Task OurClient_KeyExchange(string name)
 	{
 		SshNegotiatedAlgorithms used = await ConnectAndEchoAsync(SshAlgorithmCategory.KeyExchange, name);
@@ -229,6 +236,13 @@ public sealed class TransportInteropTests : IDisposable
 	[InlineData("ecdh-sha2-nistp521")]
 	[InlineData("curve25519-sha256")]
 	[InlineData("diffie-hellman-group14-sha256")]
+	[InlineData("curve25519-sha256@libssh.org")]
+	[InlineData("diffie-hellman-group16-sha512")]
+	[InlineData("diffie-hellman-group18-sha512")]
+	[InlineData("diffie-hellman-group-exchange-sha256")]
+	[InlineData("diffie-hellman-group14-sha1")]
+	[InlineData("diffie-hellman-group-exchange-sha1")]
+	[InlineData("diffie-hellman-group1-sha1")]
 	public async Task TheirClient_KeyExchange(string name)
 	{
 		SshNegotiatedAlgorithms used = await TheyConnectAndEchoAsync($"-o KexAlgorithms={name}");
