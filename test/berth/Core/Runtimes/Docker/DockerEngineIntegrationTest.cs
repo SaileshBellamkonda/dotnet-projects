@@ -101,25 +101,30 @@ public sealed class DockerEngineIntegrationTest : IAsyncLifetime
 		string reference = Name + ":1";
 		Mock<IResourceMapping> secret = new();
 		secret.Setup(item => item.GetAllBytesAsync(It.IsAny<CancellationToken>())).ReturnsAsync("hidden"u8.ToArray());
-		using MemoryStream context = Archive("Dockerfile", $"FROM {IMAGE}\nRUN --mount=type=secret,id=key test \"$(cat /run/secrets/key)\" = hidden\n");
-
-		ImageBuildRequest request = new(new() { Dockerfile = "Dockerfile", Tags = [reference], Labels = Labels }, context)
+		MemoryStream context = Archive("Dockerfile", $"FROM {IMAGE}\nRUN --mount=type=secret,id=key test \"$(cat /run/secrets/key)\" = hidden\n");
+		await using (context.ConfigureAwait(true))
 		{
-			Secrets = new Dictionary<string, IResourceMapping> { ["key"] = secret.Object },
-		};
+			ImageBuildRequest request = new(new() { Dockerfile = "Dockerfile", Tags = [reference], Labels = Labels }, context)
+			{
+				Secrets = new Dictionary<string, IResourceMapping> { ["key"] = secret.Object },
+			};
 
-		await _runtime.Images.BuildAsync(request, null, Token);
+			await _runtime.Images.BuildAsync(request, null, Token);
 
-		ImageInspectResponse image = await _runtime.Images.InspectAsync(reference, Token);
-		Assert.Equal(_id, image.Config!.Labels!["berth.test"]);
-		Assert.Equal(image.ID, Assert.Single(await _runtime.Images.ListAsync(new FilterByProperty().Add("reference", reference), Token)).ID);
+			ImageInspectResponse image = await _runtime.Images.InspectAsync(reference, Token);
+			Assert.Equal(_id, image.Config!.Labels!["berth.test"]);
+			Assert.Equal(image.ID, Assert.Single(await _runtime.Images.ListAsync(new FilterByProperty().Add("reference", reference), Token)).ID);
 
-		await _runtime.Images.DeleteAsync(reference, Token);
-		await Assert.ThrowsAsync<GoldBull.Berth.Models.DockerImageNotFoundException>(() => _runtime.Images.InspectAsync(reference, Token));
+			await _runtime.Images.DeleteAsync(reference, Token);
+			await Assert.ThrowsAsync<GoldBull.Berth.Models.DockerImageNotFoundException>(() => _runtime.Images.InspectAsync(reference, Token));
 
-		using MemoryStream broken = Archive("Dockerfile", $"FROM {IMAGE}\nRUN exit 7\n");
-		await Assert.ThrowsAsync<GoldBull.Berth.Models.DockerApiException>(
-			() => _runtime.Images.BuildAsync(new(new() { Tags = [reference], Labels = Labels }, broken), null, Token));
+			MemoryStream broken = Archive("Dockerfile", $"FROM {IMAGE}\nRUN exit 7\n");
+			await using (broken.ConfigureAwait(true))
+			{
+				await Assert.ThrowsAsync<GoldBull.Berth.Models.DockerApiException>(
+					() => _runtime.Images.BuildAsync(new(new() { Tags = [reference], Labels = Labels }, broken), null, Token));
+			}
+		}
 	}
 
 	/// <summary>
@@ -143,7 +148,8 @@ public sealed class DockerEngineIntegrationTest : IAsyncLifetime
 		parameters.HostConfig.PortBindings = new Dictionary<string, IList<GoldBull.Berth.Models.PortBinding>> { ["5000/tcp"] = [new()] };
 
 		string container = await _runtime.Containers.CreateAsync(parameters, Token);
-		using (MemoryStream archive = Archive("htpasswd", PASSWORD_LINE))
+		MemoryStream archive = Archive("htpasswd", PASSWORD_LINE);
+		await using (archive.ConfigureAwait(true))
 		{
 			await _runtime.Containers.CopyToAsync(container, "/", archive, Token);
 		}

@@ -56,7 +56,6 @@ public sealed class PapercutBuilder : ContainerBuilder<PapercutBuilder, Papercut
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private PapercutBuilder(PapercutConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

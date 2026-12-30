@@ -295,7 +295,7 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 			// call `Init()`.
 		}
 
-		private ReuseHashContainerBuilder(ContainerConfiguration configuration) : base(configuration)
+		private ReuseHashContainerBuilder(ContainerConfiguration configuration)
 			=> DockerResourceConfiguration = configuration;
 
 		protected override ContainerConfiguration DockerResourceConfiguration { get; }

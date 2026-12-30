@@ -37,7 +37,6 @@ public class ImageFromDockerfileBuilder : AbstractBuilder<ImageFromDockerfileBui
 	/// </summary>
 	/// <param name="dockerResourceConfiguration">The Docker resource configuration.</param>
 	private ImageFromDockerfileBuilder(IImageFromDockerfileConfiguration dockerResourceConfiguration)
-		: base(dockerResourceConfiguration)
 	{
 		DockerResourceConfiguration = dockerResourceConfiguration;
 	}

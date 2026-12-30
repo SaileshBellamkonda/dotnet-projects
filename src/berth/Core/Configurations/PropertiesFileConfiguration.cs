@@ -12,9 +12,7 @@ namespace GoldBull.Berth.Configurations;
 /// <param name="lines">A list of Java properties file lines.</param>
 internal class PropertiesFileConfiguration(params string[] lines) : CustomConfiguration(lines
 			.Select(line => line.Trim())
-			.Where(line => !string.IsNullOrEmpty(line))
-			.Where(line => !line.StartsWith('#'))
-			.Where(line => !line.StartsWith('!'))
+			.Where(line => !string.IsNullOrEmpty(line) && !line.StartsWith('#') && !line.StartsWith('!'))
 			.Select(line => line.Split(_keyValueSeparators, 2, StringSplitOptions.RemoveEmptyEntries))
 			.Where(property => 2.Equals(property.Length))
 			.ToDictionary(property => property[0], property => (string?)property[1])), ICustomConfiguration

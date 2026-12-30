@@ -51,7 +51,6 @@ public sealed class BigtableBuilder : ContainerBuilder<BigtableBuilder, Bigtable
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private BigtableBuilder(BigtableConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

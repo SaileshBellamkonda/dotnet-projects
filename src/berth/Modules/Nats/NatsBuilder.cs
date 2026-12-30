@@ -61,7 +61,6 @@ public sealed class NatsBuilder : ContainerBuilder<NatsBuilder, NatsContainer, N
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private NatsBuilder(NatsConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

@@ -61,7 +61,6 @@ public sealed class RedpandaBuilder : ContainerBuilder<RedpandaBuilder, Redpanda
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private RedpandaBuilder(RedpandaConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

@@ -61,7 +61,6 @@ public sealed class TypesenseBuilder : ContainerBuilder<TypesenseBuilder, Typese
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private TypesenseBuilder(TypesenseConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

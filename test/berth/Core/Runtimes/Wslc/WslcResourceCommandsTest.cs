@@ -170,12 +170,15 @@ public sealed class WslcResourceCommandsTest
 			"ERROR: process \"x\" did not complete successfully: exit code: 127\r\n" +
 			"Error code: E_FAIL\r\n" +
 			"If this error was unexpected, please consider searching for existing issues or filing a new issue at https://github.com/microsoft/WSL/issues.\r\n"));
-		using MemoryStream context = new();
-		ImageBuildRequest request = new(new Models.ImageBuildParameters(), context);
+		MemoryStream context = new();
+		await using (context.ConfigureAwait(true))
+		{
+			ImageBuildRequest request = new(new Models.ImageBuildParameters(), context);
 
-		DockerApiException exception = await Assert.ThrowsAsync<Models.DockerApiException>(() => new WslcRuntime(runner).Images.BuildAsync(request, null, TestContext.Current.CancellationToken));
+			DockerApiException exception = await Assert.ThrowsAsync<Models.DockerApiException>(() => new WslcRuntime(runner).Images.BuildAsync(request, null, TestContext.Current.CancellationToken));
 
-		Assert.EndsWith("exit code: 127", exception.Message, StringComparison.Ordinal);
+			Assert.EndsWith("exit code: 127", exception.Message, StringComparison.Ordinal);
+		}
 	}
 
 	/// <summary>
@@ -202,24 +205,27 @@ public sealed class WslcResourceCommandsTest
 	public async Task BuildBuildsTheArguments()
 	{
 		FakeCliRunner runner = new(new CliResult(0, default, Encoding.UTF8.GetBytes("step\n")));
-		using MemoryStream context = new();
-		Models.ImageBuildParameters parameters = new()
+		MemoryStream context = new();
+		await using (context.ConfigureAwait(true))
 		{
-			Dockerfile = "Dockerfile",
-			Target = "t",
-			NoCache = true,
-			Pull = "true",
-			Tags = ["i:1"],
-			BuildArgs = new Dictionary<string, string> { ["A"] = "1" },
-			Labels = new Dictionary<string, string> { ["k"] = "v" },
-		};
-		List<string?> lines = [];
+			Models.ImageBuildParameters parameters = new()
+			{
+				Dockerfile = "Dockerfile",
+				Target = "t",
+				NoCache = true,
+				Pull = "true",
+				Tags = ["i:1"],
+				BuildArgs = new Dictionary<string, string> { ["A"] = "1" },
+				Labels = new Dictionary<string, string> { ["k"] = "v" },
+			};
+			List<string?> lines = [];
 
-		await new WslcRuntime(runner).Images.BuildAsync(new ImageBuildRequest(parameters, context), new SynchronousProgress(message => lines.Add(message.Stream)), TestContext.Current.CancellationToken);
+			await new WslcRuntime(runner).Images.BuildAsync(new ImageBuildRequest(parameters, context), new SynchronousProgress(message => lines.Add(message.Stream)), TestContext.Current.CancellationToken);
 
-		Assert.Equal(["build --progress plain --file Dockerfile --target t --no-cache --pull --tag i:1 --build-arg A=1 --label k=v -"], Commands(runner));
-		Assert.Same(context, runner.Commands[0].StandardInput);
-		Assert.Equal(["step"], lines);
+			Assert.Equal(["build --progress plain --file Dockerfile --target t --no-cache --pull --tag i:1 --build-arg A=1 --label k=v -"], Commands(runner));
+			Assert.Same(context, runner.Commands[0].StandardInput);
+			Assert.Equal(["step"], lines);
+		}
 	}
 
 	/// <summary>
@@ -230,19 +236,22 @@ public sealed class WslcResourceCommandsTest
 	public async Task BuildPassesSecretsInFiles()
 	{
 		FakeCliRunner runner = new(FakeCliRunner.Success(string.Empty));
-		using MemoryStream context = new();
-		Mock<IResourceMapping> secret = new();
-		secret.Setup(mapping => mapping.GetAllBytesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(Encoding.UTF8.GetBytes("hunter2"));
-		ImageBuildRequest request = new(new Models.ImageBuildParameters(), context) { Secrets = new Dictionary<string, IResourceMapping> { ["key"] = secret.Object } };
+		MemoryStream context = new();
+		await using (context.ConfigureAwait(true))
+		{
+			Mock<IResourceMapping> secret = new();
+			secret.Setup(mapping => mapping.GetAllBytesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(Encoding.UTF8.GetBytes("hunter2"));
+			ImageBuildRequest request = new(new Models.ImageBuildParameters(), context) { Secrets = new Dictionary<string, IResourceMapping> { ["key"] = secret.Object } };
 
-		await new WslcRuntime(runner).Images.BuildAsync(request, null, TestContext.Current.CancellationToken);
+			await new WslcRuntime(runner).Images.BuildAsync(request, null, TestContext.Current.CancellationToken);
 
-		IReadOnlyList<string> arguments = Assert.Single(runner.Commands).Arguments;
-		string source = arguments[4];
-		Assert.Equal(["build", "--progress", "plain", "--secret", source, "-"], arguments);
-		Assert.StartsWith("id=key,src=", source, StringComparison.Ordinal);
-		Assert.Equal("hunter2", Assert.Single(runner.Secrets));
-		Assert.False(File.Exists(source["id=key,src=".Length..]));
+			IReadOnlyList<string> arguments = Assert.Single(runner.Commands).Arguments;
+			string source = arguments[4];
+			Assert.Equal(["build", "--progress", "plain", "--secret", source, "-"], arguments);
+			Assert.StartsWith("id=key,src=", source, StringComparison.Ordinal);
+			Assert.Equal("hunter2", Assert.Single(runner.Secrets));
+			Assert.False(File.Exists(source["id=key,src=".Length..]));
+		}
 	}
 
 	/// <summary>
@@ -265,45 +274,48 @@ public sealed class WslcResourceCommandsTest
 	{
 		FakeCliRunner runner = new();
 		IRuntimeImageOperations images = new WslcRuntime(runner).Images;
-		using MemoryStream context = new();
-		Models.ImageBuildParameters parameters = new();
-		ImageBuildRequest request = new(parameters, context);
-
-		switch (setting)
+		MemoryStream context = new();
+		await using (context.ConfigureAwait(true))
 		{
-			case "Platform":
-				parameters.Platform = "linux/arm64";
-				break;
-			case "NetworkMode":
-				parameters.NetworkMode = "host";
-				break;
-			case "ShmSize":
-				parameters.ShmSize = 1;
-				break;
-			case "ExtraHosts":
-				parameters.ExtraHosts = ["a:1.2.3.4"];
-				break;
-			case "CacheFrom":
-				parameters.CacheFrom = ["c"];
-				break;
-			case "Ssh":
-				request = request with { Ssh = new Dictionary<string, IEnumerable<string>> { ["default"] = [] } };
-				break;
-			case "Memory":
-				parameters.Memory = 1;
-				break;
-			case "Squash":
-				parameters.Squash = true;
-				break;
-			default:
-				parameters.BuildArgs = new Dictionary<string, string> { ["A=B"] = "1" };
-				break;
+			Models.ImageBuildParameters parameters = new();
+			ImageBuildRequest request = new(parameters, context);
+
+			switch (setting)
+			{
+				case "Platform":
+					parameters.Platform = "linux/arm64";
+					break;
+				case "NetworkMode":
+					parameters.NetworkMode = "host";
+					break;
+				case "ShmSize":
+					parameters.ShmSize = 1;
+					break;
+				case "ExtraHosts":
+					parameters.ExtraHosts = ["a:1.2.3.4"];
+					break;
+				case "CacheFrom":
+					parameters.CacheFrom = ["c"];
+					break;
+				case "Ssh":
+					request = request with { Ssh = new Dictionary<string, IEnumerable<string>> { ["default"] = [] } };
+					break;
+				case "Memory":
+					parameters.Memory = 1;
+					break;
+				case "Squash":
+					parameters.Squash = true;
+					break;
+				default:
+					parameters.BuildArgs = new Dictionary<string, string> { ["A=B"] = "1" };
+					break;
+			}
+
+			RuntimeSettingNotSupportedException exception = await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(() => images.BuildAsync(request, null, TestContext.Current.CancellationToken));
+
+			Assert.Equal(new SettingRejection("ImageBuildParameters." + setting, elsewhere), exception.Setting);
+			Assert.Empty(runner.Commands);
 		}
-
-		RuntimeSettingNotSupportedException exception = await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(() => images.BuildAsync(request, null, TestContext.Current.CancellationToken));
-
-		Assert.Equal(new SettingRejection("ImageBuildParameters." + setting, elsewhere), exception.Setting);
-		Assert.Empty(runner.Commands);
 	}
 
 	private static string[] Commands(FakeCliRunner runner)

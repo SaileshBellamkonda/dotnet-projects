@@ -61,7 +61,6 @@ public sealed class CouchDbBuilder : ContainerBuilder<CouchDbBuilder, CouchDbCon
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private CouchDbBuilder(CouchDbConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

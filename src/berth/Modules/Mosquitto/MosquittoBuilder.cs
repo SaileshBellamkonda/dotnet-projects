@@ -10,7 +10,7 @@ namespace GoldBull.Berth.Modules.Mosquitto;
 /// <param name="resourceConfiguration">The Docker resource configuration.</param>
 [PublicAPI]
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
-public sealed class MosquittoBuilder(MosquittoConfiguration resourceConfiguration) : ContainerBuilder<MosquittoBuilder, MosquittoContainer, MosquittoConfiguration>(resourceConfiguration)
+public sealed class MosquittoBuilder(MosquittoConfiguration resourceConfiguration) : ContainerBuilder<MosquittoBuilder, MosquittoContainer, MosquittoConfiguration>
 {
 	/// <summary>
 	/// The port for MQTT in the container.

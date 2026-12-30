@@ -34,35 +34,37 @@ public abstract class QuestDbContainerTest(QuestDbContainerTest.QuestDbDefaultFi
 
 		Uri ilpAddress = new(fixture.Container.GetIlpAddress());
 
-		using ISender sender = Sender.New($"tcp::addr={ilpAddress.Host}:{ilpAddress.Port};");
+		ISender sender = Sender.New($"tcp::addr={ilpAddress.Host}:{ilpAddress.Port};");
+		await using (sender.ConfigureAwait(true))
+		{
+			await using DbCommand createTableCommand = fixture.CreateCommand("CREATE TABLE sensors (id SYMBOL, temperature DOUBLE, ts TIMESTAMP) TIMESTAMP(ts) PARTITION BY DAY WAL;");
 
-		await using DbCommand createTableCommand = fixture.CreateCommand("CREATE TABLE sensors (id SYMBOL, temperature DOUBLE, ts TIMESTAMP) TIMESTAMP(ts) PARTITION BY DAY WAL;");
+			await using DbCommand selectTemperatureCommand = fixture.CreateCommand("SELECT temperature FROM sensors;");
 
-		await using DbCommand selectTemperatureCommand = fixture.CreateCommand("SELECT temperature FROM sensors;");
+			_ = await createTableCommand.ExecuteNonQueryAsync(cts.Token)
+				.ConfigureAwait(true);
 
-		_ = await createTableCommand.ExecuteNonQueryAsync(cts.Token)
-			.ConfigureAwait(true);
-
-		// When
+			// When
 #pragma warning disable CS0618 // The copied test sends no timestamp; the replacement would change what is sent.
-		await sender.Table("sensors").Symbol("id", "1").Column("temperature", 21.5).AtNowAsync(cts.Token)
-			.ConfigureAwait(true);
+			await sender.Table("sensors").Symbol("id", "1").Column("temperature", 21.5).AtNowAsync(cts.Token)
+				.ConfigureAwait(true);
 #pragma warning restore CS0618
 
-		await sender.SendAsync(cts.Token)
-			.ConfigureAwait(true);
-
-		// Then
-		object? temperature;
-
-		do
-		{
-			temperature = await selectTemperatureCommand.ExecuteScalarAsync(cts.Token)
+			await sender.SendAsync(cts.Token)
 				.ConfigureAwait(true);
-		}
-		while (temperature == null);
 
-		Assert.Equal(21.5, temperature);
+			// Then
+			object? temperature;
+
+			do
+			{
+				temperature = await selectTemperatureCommand.ExecuteScalarAsync(cts.Token)
+					.ConfigureAwait(true);
+			}
+			while (temperature == null);
+
+			Assert.Equal(21.5, temperature);
+		}
 	}
 	// # --8<-- [end:UseQuestDbContainer]
 

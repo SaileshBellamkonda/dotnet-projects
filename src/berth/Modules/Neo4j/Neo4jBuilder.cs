@@ -56,7 +56,6 @@ public sealed class Neo4jBuilder : ContainerBuilder<Neo4jBuilder, Neo4jContainer
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private Neo4jBuilder(Neo4jConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

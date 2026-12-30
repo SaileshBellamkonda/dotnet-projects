@@ -205,43 +205,52 @@ internal sealed class BerthClient : IBerthClient
 			return;
 		}
 
-		using TarOutputMemoryStream tarOutputMemStream = new(_logger);
-		await tarOutputMemStream.AddAsync(resourceMapping, ct)
-			.ConfigureAwait(false);
+		TarOutputMemoryStream tarOutputMemStream = new(_logger);
+		await using (tarOutputMemStream.ConfigureAwait(false))
+		{
+			await tarOutputMemStream.AddAsync(resourceMapping, ct)
+				.ConfigureAwait(false);
 
-		tarOutputMemStream.Close();
-		tarOutputMemStream.Seek(0, SeekOrigin.Begin);
+			tarOutputMemStream.Close();
+			tarOutputMemStream.Seek(0, SeekOrigin.Begin);
 
-		await Container.ExtractArchiveToContainerAsync(id, "/", tarOutputMemStream, ct)
-			.ConfigureAwait(false);
+			await Container.ExtractArchiveToContainerAsync(id, "/", tarOutputMemStream, ct)
+				.ConfigureAwait(false);
+		}
 	}
 
 	/// <inheritdoc />
 	public async Task CopyAsync(string id, DirectoryInfo source, string target, uint uid, uint gid, UnixFileModes fileMode, CancellationToken ct = default)
 	{
-		using TarOutputMemoryStream tarOutputMemStream = new(target, _logger);
-		await tarOutputMemStream.AddAsync(source, true, uid, gid, fileMode, ct)
-			.ConfigureAwait(false);
+		TarOutputMemoryStream tarOutputMemStream = new(target, _logger);
+		await using (tarOutputMemStream.ConfigureAwait(false))
+		{
+			await tarOutputMemStream.AddAsync(source, true, uid, gid, fileMode, ct)
+				.ConfigureAwait(false);
 
-		tarOutputMemStream.Close();
-		tarOutputMemStream.Seek(0, SeekOrigin.Begin);
+			tarOutputMemStream.Close();
+			tarOutputMemStream.Seek(0, SeekOrigin.Begin);
 
-		await Container.ExtractArchiveToContainerAsync(id, "/", tarOutputMemStream, ct)
-			.ConfigureAwait(false);
+			await Container.ExtractArchiveToContainerAsync(id, "/", tarOutputMemStream, ct)
+				.ConfigureAwait(false);
+		}
 	}
 
 	/// <inheritdoc />
 	public async Task CopyAsync(string id, FileInfo source, string target, uint uid, uint gid, UnixFileModes fileMode, CancellationToken ct = default)
 	{
-		using TarOutputMemoryStream tarOutputMemStream = new(target, _logger);
-		await tarOutputMemStream.AddAsync(source, uid, gid, fileMode, ct)
-			.ConfigureAwait(false);
+		TarOutputMemoryStream tarOutputMemStream = new(target, _logger);
+		await using (tarOutputMemStream.ConfigureAwait(false))
+		{
+			await tarOutputMemStream.AddAsync(source, uid, gid, fileMode, ct)
+				.ConfigureAwait(false);
 
-		tarOutputMemStream.Close();
-		tarOutputMemStream.Seek(0, SeekOrigin.Begin);
+			tarOutputMemStream.Close();
+			tarOutputMemStream.Seek(0, SeekOrigin.Begin);
 
-		await Container.ExtractArchiveToContainerAsync(id, "/", tarOutputMemStream, ct)
-			.ConfigureAwait(false);
+			await Container.ExtractArchiveToContainerAsync(id, "/", tarOutputMemStream, ct)
+				.ConfigureAwait(false);
+		}
 	}
 
 	/// <inheritdoc />
@@ -261,23 +270,26 @@ internal sealed class BerthClient : IBerthClient
 			throw new FileNotFoundException(null, Path.GetFileName(containerPath), e);
 		}
 
-		using TarInputStream tarInputStream = new(tarStream, Encoding.Default);
-		tarInputStream.IsStreamOwner = true;
+		TarInputStream tarInputStream = new(tarStream, Encoding.Default);
+		await using (tarInputStream.ConfigureAwait(false))
+		{
+			tarInputStream.IsStreamOwner = true;
 
-		TarEntry entry = await tarInputStream.GetNextEntryAsync(ct)
+			TarEntry entry = await tarInputStream.GetNextEntryAsync(ct)
+					.ConfigureAwait(false);
+
+			if (entry.IsDirectory)
+			{
+				throw new InvalidOperationException("Cannot read from a directory. Use a file instead.");
+			}
+
+			byte[] readBytes = new byte[entry.Size];
+
+			_ = await tarInputStream.ReadAsync(readBytes, ct)
 				.ConfigureAwait(false);
 
-		if (entry.IsDirectory)
-		{
-			throw new InvalidOperationException("Cannot read from a directory. Use a file instead.");
+			return readBytes;
 		}
-
-		byte[] readBytes = new byte[entry.Size];
-
-		_ = await tarInputStream.ReadAsync(readBytes, ct)
-			.ConfigureAwait(false);
-
-		return readBytes;
 	}
 
 	/// <inheritdoc />
@@ -488,7 +500,7 @@ internal sealed class BerthClient : IBerthClient
 		IEnumerable<ImagesListResponse> cachedImages = await Image.GetAllAsync(filters, ct)
 			.ConfigureAwait(false);
 
-		HashSet<string> repositoryTags = new(cachedImages.SelectMany(image => image.RepoTags ?? Array.Empty<string>()));
+		HashSet<string> repositoryTags = [.. cachedImages.SelectMany(image => image.RepoTags ?? Array.Empty<string>())];
 
 		IEnumerable<IImage> uncachedImages = requestedImages.Where(image => !repositoryTags.Contains(image.FullName));
 

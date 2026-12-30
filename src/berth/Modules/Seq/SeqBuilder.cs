@@ -56,7 +56,6 @@ public sealed class SeqBuilder : ContainerBuilder<SeqBuilder, SeqContainer, SeqC
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private SeqBuilder(SeqConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

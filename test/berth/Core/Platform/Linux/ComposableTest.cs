@@ -52,7 +52,7 @@ public sealed class ComposableTest
 		public ComposableContainerBuilder() : this(new ContainerConfiguration())
 			=> DockerResourceConfiguration = Init().DockerResourceConfiguration;
 
-		private ComposableContainerBuilder(ContainerConfiguration configuration) : base(configuration)
+		private ComposableContainerBuilder(ContainerConfiguration configuration)
 			=> DockerResourceConfiguration = configuration;
 
 		protected override ContainerConfiguration DockerResourceConfiguration { get; }

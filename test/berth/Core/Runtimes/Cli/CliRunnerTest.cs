@@ -88,11 +88,13 @@ public sealed class CliRunnerTest : IDisposable
 	public async Task BinaryDataPassesUnchanged(bool fromFile)
 	{
 		byte[] data = [.. Enumerable.Range(0, 1_000_000).Select(index => (byte)index)];
-		using MemoryStream input = new(data);
+		MemoryStream input = new(data);
+		await using (input.ConfigureAwait(true))
+		{
+			CliResult result = await _runner.CaptureAsync(Shell("cat", "[Console]::OpenStandardInput().CopyTo([Console]::OpenStandardOutput())") with { StandardInput = input, InputFromFile = fromFile }, TestContext.Current.CancellationToken);
 
-		CliResult result = await _runner.CaptureAsync(Shell("cat", "[Console]::OpenStandardInput().CopyTo([Console]::OpenStandardOutput())") with { StandardInput = input, InputFromFile = fromFile }, TestContext.Current.CancellationToken);
-
-		Assert.Equal(data, result.Output.ToArray());
+			Assert.Equal(data, result.Output.ToArray());
+		}
 	}
 
 	/// <summary>
@@ -116,11 +118,13 @@ public sealed class CliRunnerTest : IDisposable
 	[MemberData(nameof(InputModes))]
 	public async Task UnreadInputIsNotAFailure(bool fromFile)
 	{
-		using MemoryStream input = new(new byte[8_000_000]);
+		MemoryStream input = new(new byte[8_000_000]);
+		await using (input.ConfigureAwait(true))
+		{
+			CliResult result = await _runner.CaptureAsync(Shell("exit 3", "exit 3") with { StandardInput = input, InputFromFile = fromFile }, TestContext.Current.CancellationToken);
 
-		CliResult result = await _runner.CaptureAsync(Shell("exit 3", "exit 3") with { StandardInput = input, InputFromFile = fromFile }, TestContext.Current.CancellationToken);
-
-		Assert.Equal(3, result.ExitCode);
+			Assert.Equal(3, result.ExitCode);
+		}
 	}
 
 	/// <summary>
@@ -173,14 +177,16 @@ public sealed class CliRunnerTest : IDisposable
 	public async Task CancellationStopsTheRunningChild()
 	{
 		using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-		using FirstWriteStream output = new();
+		FirstWriteStream output = new();
+		await using (output.ConfigureAwait(true))
+		{
+			Task<int> run = _runner.RunAsync(Shell("echo $$; sleep 60", "[Console]::Out.Write(\"$PID`n\"); Start-Sleep -Seconds 60"), output, Stream.Null, cancellation.Token);
+			string firstWrite = await output.FirstWrite.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+			await cancellation.CancelAsync();
 
-		Task<int> run = _runner.RunAsync(Shell("echo $$; sleep 60", "[Console]::Out.Write(\"$PID`n\"); Start-Sleep -Seconds 60"), output, Stream.Null, cancellation.Token);
-		string firstWrite = await output.FirstWrite.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
-		await cancellation.CancelAsync();
-
-		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
-		AssertExited(int.Parse(firstWrite.Trim(), System.Globalization.CultureInfo.InvariantCulture));
+			await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
+			AssertExited(int.Parse(firstWrite.Trim(), System.Globalization.CultureInfo.InvariantCulture));
+		}
 	}
 
 	/// <summary>
@@ -190,9 +196,11 @@ public sealed class CliRunnerTest : IDisposable
 	[Fact]
 	public async Task FailingDestinationStopsTheChild()
 	{
-		using MemoryStream output = new(new byte[1]);
-
-		await Assert.ThrowsAsync<NotSupportedException>(() => _runner.RunAsync(Shell("yes", "while ($true) { [Console]::Out.Write(\"y`n\") }"), output, Stream.Null, TestContext.Current.CancellationToken));
+		MemoryStream output = new(new byte[1]);
+		await using (output.ConfigureAwait(true))
+		{
+			await Assert.ThrowsAsync<NotSupportedException>(() => _runner.RunAsync(Shell("yes", "while ($true) { [Console]::Out.Write(\"y`n\") }"), output, Stream.Null, TestContext.Current.CancellationToken));
+		}
 	}
 
 	/// <summary>
@@ -229,20 +237,22 @@ public sealed class CliRunnerTest : IDisposable
 
 		// The process left behind writes nothing, so the output is its identifier only.
 		CliCommand command = Shell(string.Empty, "(Start-Process powershell.exe -ArgumentList '-NoProfile','-Command','Start-Sleep -Seconds 90' -NoNewWindow -PassThru).Id; exit 0") with { InputFromFile = true };
-		using MemoryStream output = new();
+		MemoryStream output = new();
+		await using (output.ConfigureAwait(true))
+		{
+			int exitCode = await _runner.RunAsync(command, output, Stream.Null, TestContext.Current.CancellationToken)
+				.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
 
-		int exitCode = await _runner.RunAsync(command, output, Stream.Null, TestContext.Current.CancellationToken)
-			.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+			using Process left = Process.GetProcessById(int.Parse(Encoding.ASCII.GetString(output.ToArray()).Trim(), System.Globalization.CultureInfo.InvariantCulture));
+			bool running = !left.HasExited;
 
-		using Process left = Process.GetProcessById(int.Parse(Encoding.ASCII.GetString(output.ToArray()).Trim(), System.Globalization.CultureInfo.InvariantCulture));
-		bool running = !left.HasExited;
+			// It holds the files until it has ended.
+			left.Kill();
+			WaitUntilGone(left);
 
-		// It holds the files until it has ended.
-		left.Kill();
-		WaitUntilGone(left);
-
-		Assert.Equal(0, exitCode);
-		Assert.True(running, "The process that held the output had already ended.");
+			Assert.Equal(0, exitCode);
+			Assert.True(running, "The process that held the output had already ended.");
+		}
 	}
 
 	/// <summary>
@@ -252,14 +262,17 @@ public sealed class CliRunnerTest : IDisposable
 	[Fact]
 	public async Task FilesOfAFileInputRunArePrivate()
 	{
-		using ObservedStream input = new(_folder.FullName);
-		CliCommand command = Shell("exit 0", "exit 0") with { StandardInput = input, InputFromFile = true };
+		ObservedStream input = new(_folder.FullName);
+		await using (input.ConfigureAwait(true))
+		{
+			CliCommand command = Shell("exit 0", "exit 0") with { StandardInput = input, InputFromFile = true };
 
-		Exception? failure = await Record.ExceptionAsync(() => _runner.CaptureAsync(command, TestContext.Current.CancellationToken));
+			Exception? failure = await Record.ExceptionAsync(() => _runner.CaptureAsync(command, TestContext.Current.CancellationToken));
 
-		Assert.Equal(OperatingSystem.IsWindows() ? null : typeof(PlatformNotSupportedException), failure?.GetType());
-		Assert.Equal(3, input.Files);
-		Assert.Equal(0, input.OpenToOthers);
+			Assert.Equal(OperatingSystem.IsWindows() ? null : typeof(PlatformNotSupportedException), failure?.GetType());
+			Assert.Equal(3, input.Files);
+			Assert.Equal(0, input.OpenToOthers);
+		}
 	}
 
 	/// <summary>
@@ -269,12 +282,15 @@ public sealed class CliRunnerTest : IDisposable
 	[Fact]
 	public async Task ShortInputFileRunsNothing()
 	{
-		using ObservedStream input = new(_folder.FullName) { Missing = 1 };
-		CliCommand command = new("berth-no-such-executable", []) { StandardInput = input, InputFromFile = true };
+		ObservedStream input = new(_folder.FullName) { Missing = 1 };
+		await using (input.ConfigureAwait(true))
+		{
+			CliCommand command = new("berth-no-such-executable", []) { StandardInput = input, InputFromFile = true };
 
-		IOException failure = await Assert.ThrowsAsync<IOException>(() => _runner.CaptureAsync(command, TestContext.Current.CancellationToken));
+			IOException failure = await Assert.ThrowsAsync<IOException>(() => _runner.CaptureAsync(command, TestContext.Current.CancellationToken));
 
-		Assert.Contains("was not run", failure.Message, StringComparison.Ordinal);
+			Assert.Contains("was not run", failure.Message, StringComparison.Ordinal);
+		}
 	}
 
 	/// <summary>
@@ -328,16 +344,18 @@ public sealed class CliRunnerTest : IDisposable
 	[Fact]
 	public async Task NoPoolThreadOfWindowsReadsTheOutput()
 	{
-		using ThreadStream output = new();
-
-		int exitCode = await _runner.RunAsync(Shell("echo out", "[Console]::Out.Write('out')"), output, Stream.Null, TestContext.Current.CancellationToken);
-
-		Assert.Equal(0, exitCode);
-		Assert.NotEmpty(output.WrittenOnPoolThread);
-
-		if (OperatingSystem.IsWindows())
+		ThreadStream output = new();
+		await using (output.ConfigureAwait(true))
 		{
-			Assert.DoesNotContain(true, output.WrittenOnPoolThread);
+			int exitCode = await _runner.RunAsync(Shell("echo out", "[Console]::Out.Write('out')"), output, Stream.Null, TestContext.Current.CancellationToken);
+
+			Assert.Equal(0, exitCode);
+			Assert.NotEmpty(output.WrittenOnPoolThread);
+
+			if (OperatingSystem.IsWindows())
+			{
+				Assert.DoesNotContain(true, output.WrittenOnPoolThread);
+			}
 		}
 	}
 

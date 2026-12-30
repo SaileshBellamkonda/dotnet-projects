@@ -54,11 +54,11 @@ internal sealed class ConfluentConfiguration : IKafkaVendorConfiguration
 	/// <inheritdoc />
 	public string CreateStartupScript(KafkaConfiguration resourceConfiguration, KafkaContainer container)
 	{
-		List<string> advertisedListeners = new()
-		{
+		List<string> advertisedListeners =
+		[
 			"PLAINTEXT://" + container.Hostname + ":" + container.GetMappedPublicPort(KafkaBuilder.KAFKA_PORT),
 			"BROKER://" + container.IpAddress + ":" + KafkaBuilder.BROKER_PORT
-		};
+		];
 		advertisedListeners.AddRange(container.AdvertisedListeners ?? []);
 
 		bool isZooKeeperConsensus = resourceConfiguration.ConsensusProtocol == ConsensusProtocol.ZooKeeper;

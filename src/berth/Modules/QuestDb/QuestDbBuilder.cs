@@ -76,7 +76,6 @@ public sealed class QuestDbBuilder : ContainerBuilder<QuestDbBuilder, QuestDbCon
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private QuestDbBuilder(QuestDbConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

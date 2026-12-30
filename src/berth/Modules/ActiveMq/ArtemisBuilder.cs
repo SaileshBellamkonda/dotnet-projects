@@ -66,7 +66,6 @@ public sealed class ArtemisBuilder : ContainerBuilder<ArtemisBuilder, ArtemisCon
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private ArtemisBuilder(ActiveMqConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

@@ -55,7 +55,6 @@ public sealed class KustoBuilder : ContainerBuilder<KustoBuilder, KustoContainer
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private KustoBuilder(KustoConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

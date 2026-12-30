@@ -19,37 +19,41 @@ public sealed class FakeGcsServerContainerTest : IAsyncLifetime
 		// Given
 		const string helloWorld = "Hello, World!";
 
-		using MemoryStream writeStream = new(Encoding.Default.GetBytes(helloWorld));
-
-		using MemoryStream readStream = new();
-
-		string project = Guid.NewGuid().ToString("D");
-
-		string bucket = Guid.NewGuid().ToString("D");
-
-		string fileName = Path.GetRandomFileName();
-
-		StorageClientBuilder storageClientBuilder = new()
+		MemoryStream writeStream = new(Encoding.Default.GetBytes(helloWorld));
+		await using (writeStream.ConfigureAwait(true))
 		{
-			UnauthenticatedAccess = true,
-			BaseUri = _fakeGcsServerContainer.GetConnectionString()
-		};
+			MemoryStream readStream = new();
+			await using (readStream.ConfigureAwait(true))
+			{
+				string project = Guid.NewGuid().ToString("D");
 
-		// When
-		StorageClient client = await storageClientBuilder.BuildAsync(TestContext.Current.CancellationToken)
-			.ConfigureAwait(true);
+				string bucket = Guid.NewGuid().ToString("D");
 
-		_ = await client.CreateBucketAsync(project, bucket, cancellationToken: TestContext.Current.CancellationToken)
-			.ConfigureAwait(true);
+				string fileName = Path.GetRandomFileName();
 
-		_ = await client.UploadObjectAsync(bucket, fileName, "text/plain", writeStream, cancellationToken: TestContext.Current.CancellationToken)
-			.ConfigureAwait(true);
+				StorageClientBuilder storageClientBuilder = new()
+				{
+					UnauthenticatedAccess = true,
+					BaseUri = _fakeGcsServerContainer.GetConnectionString()
+				};
 
-		_ = await client.DownloadObjectAsync(bucket, fileName, readStream, cancellationToken: TestContext.Current.CancellationToken)
-			.ConfigureAwait(true);
+				// When
+				StorageClient client = await storageClientBuilder.BuildAsync(TestContext.Current.CancellationToken)
+					.ConfigureAwait(true);
 
-		// Then
-		Assert.Equal(helloWorld, Encoding.Default.GetString(readStream.ToArray()));
-		Assert.Equal(_fakeGcsServerContainer.GetConnectionString(), _fakeGcsServerContainer.GetConnectionString(ConnectionMode.Host));
+				_ = await client.CreateBucketAsync(project, bucket, cancellationToken: TestContext.Current.CancellationToken)
+					.ConfigureAwait(true);
+
+				_ = await client.UploadObjectAsync(bucket, fileName, "text/plain", writeStream, cancellationToken: TestContext.Current.CancellationToken)
+					.ConfigureAwait(true);
+
+				_ = await client.DownloadObjectAsync(bucket, fileName, readStream, cancellationToken: TestContext.Current.CancellationToken)
+					.ConfigureAwait(true);
+
+				// Then
+				Assert.Equal(helloWorld, Encoding.Default.GetString(readStream.ToArray()));
+				Assert.Equal(_fakeGcsServerContainer.GetConnectionString(), _fakeGcsServerContainer.GetConnectionString(ConnectionMode.Host));
+			}
+		}
 	}
 }

@@ -71,7 +71,6 @@ public sealed class ClickHouseBuilder : ContainerBuilder<ClickHouseBuilder, Clic
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private ClickHouseBuilder(ClickHouseConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

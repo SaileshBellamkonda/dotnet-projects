@@ -318,24 +318,29 @@ internal sealed class NetworkBridge : IAsyncDisposable
 
 		while (true)
 		{
-			using MemoryStream output = new();
-			using MemoryStream error = new();
-
-			await engine.Containers.ReadLogsAsync(id, new ContainerLogsRequest(), output, error, cancellationToken)
-				.ConfigureAwait(false);
-
-			if (Encoding.UTF8.GetString(output.ToArray()).Contains(message, StringComparison.Ordinal))
+			MemoryStream output = new();
+			await using (output.ConfigureAwait(false))
 			{
-				return;
-			}
+				MemoryStream error = new();
+				await using (error.ConfigureAwait(false))
+				{
+					await engine.Containers.ReadLogsAsync(id, new ContainerLogsRequest(), output, error, cancellationToken)
+						.ConfigureAwait(false);
 
-			if (Environment.TickCount64 >= deadline)
-			{
-				throw new TimeoutException($"The stand-in '{id}' on the '{engine.Name}' runtime did not become ready: {Encoding.UTF8.GetString(error.ToArray())}");
-			}
+					if (Encoding.UTF8.GetString(output.ToArray()).Contains(message, StringComparison.Ordinal))
+					{
+						return;
+					}
 
-			await Task.Delay(_readyInterval, cancellationToken)
-				.ConfigureAwait(false);
+					if (Environment.TickCount64 >= deadline)
+					{
+						throw new TimeoutException($"The stand-in '{id}' on the '{engine.Name}' runtime did not become ready: {Encoding.UTF8.GetString(error.ToArray())}");
+					}
+
+					await Task.Delay(_readyInterval, cancellationToken)
+						.ConfigureAwait(false);
+				}
+			}
 		}
 	}
 

@@ -51,7 +51,6 @@ public sealed class RavenDbBuilder : ContainerBuilder<RavenDbBuilder, RavenDbCon
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private RavenDbBuilder(RavenDbConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

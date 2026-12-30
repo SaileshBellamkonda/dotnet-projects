@@ -129,8 +129,7 @@ internal sealed class DockerfileArchive : ITarArchive
 
 		string[] lines = [.. File.ReadAllLines(_dockerfile.FullName)
 			.Select(line => line.Trim())
-			.Where(line => !string.IsNullOrEmpty(line))
-			.Where(line => !line.StartsWith('#'))];
+			.Where(line => !string.IsNullOrEmpty(line) && !line.StartsWith('#'))];
 
 		// Only ARG instructions declared before the first FROM instruction are in
 		// scope for FROM instructions. Stage-local declarations are not.
@@ -168,8 +167,7 @@ internal sealed class DockerfileArchive : ITarArchive
 		DockerImage[] images = [.. fromMatches
 			.Select(match => (FromArgs: match.Groups[argGroup], Image: match.Groups[imageGroup]))
 			.Select(item => (FromArgs: ReplaceVariables(item.FromArgs.Value, args), Image: ReplaceVariables(item.Image.Value, args)))
-			.Where(item => !item.Image.Any(char.IsUpper))
-			.Where(item => !stages.Contains(item.Image))
+			.Where(item => !item.Image.Any(char.IsUpper) && !stages.Contains(item.Image))
 			.Select(item =>
 			{
 				string? platform;
@@ -214,42 +212,48 @@ internal sealed class DockerfileArchive : ITarArchive
 
 		try
 		{
-			using FileStream tarOutputFileStream = PrivateFile.Create(dockerfileArchiveFilePath);
-			using TarOutputStream tarOutputStream = new(tarOutputFileStream, Encoding.Default);
-			tarOutputStream.IsStreamOwner = false;
-
-			foreach (string absoluteFilePath in GetFiles(_contextDirectory.FullName))
+			FileStream tarOutputFileStream = PrivateFile.Create(dockerfileArchiveFilePath);
+			await using (tarOutputFileStream.ConfigureAwait(false))
 			{
-				// SharpZipLib drops the root path: https://github.com/icsharpcode/SharpZipLib/pull/582.
-				string relativeFilePath = absoluteFilePath[baseDirectoryLength..];
-
-				if (dockerIgnoreFile.Denies(relativeFilePath))
+				TarOutputStream tarOutputStream = new(tarOutputFileStream, Encoding.Default);
+				await using (tarOutputStream.ConfigureAwait(false))
 				{
-					continue;
-				}
+					tarOutputStream.IsStreamOwner = false;
 
-				// If the build context already has a `Dockerfile`, we need to ignore it and
-				// instead use the one from the specified Dockerfile directory, which might be
-				// different.
-				if (_dockerfile.Name.Equals(relativeFilePath, StringComparison.Ordinal))
-				{
-					continue;
-				}
+					foreach (string absoluteFilePath in GetFiles(_contextDirectory.FullName))
+					{
+						// SharpZipLib drops the root path: https://github.com/icsharpcode/SharpZipLib/pull/582.
+						string relativeFilePath = absoluteFilePath[baseDirectoryLength..];
 
-				await AddAsync(absoluteFilePath, relativeFilePath, tarOutputStream)
-					.ConfigureAwait(false);
+						if (dockerIgnoreFile.Denies(relativeFilePath))
+						{
+							continue;
+						}
+
+						// If the build context already has a `Dockerfile`, we need to ignore it and
+						// instead use the one from the specified Dockerfile directory, which might be
+						// different.
+						if (_dockerfile.Name.Equals(relativeFilePath, StringComparison.Ordinal))
+						{
+							continue;
+						}
+
+						await AddAsync(absoluteFilePath, relativeFilePath, tarOutputStream)
+							.ConfigureAwait(false);
+					}
+
+					int dockerfileDirectoryLength = _dockerfileDirectory.FullName
+								.TrimEnd(Path.DirectorySeparatorChar).Length + 1;
+
+					string dockerfileRelativeFilePath = _dockerfile.FullName
+		[dockerfileDirectoryLength..];
+
+					string dockerfileNormalizedRelativeFilePath = Unix.Instance.NormalizePath(dockerfileRelativeFilePath);
+
+					await AddAsync(_dockerfile.FullName, dockerfileNormalizedRelativeFilePath, tarOutputStream)
+						.ConfigureAwait(false);
+				}
 			}
-
-			int dockerfileDirectoryLength = _dockerfileDirectory.FullName
-						.TrimEnd(Path.DirectorySeparatorChar).Length + 1;
-
-			string dockerfileRelativeFilePath = _dockerfile.FullName
-[dockerfileDirectoryLength..];
-
-			string dockerfileNormalizedRelativeFilePath = Unix.Instance.NormalizePath(dockerfileRelativeFilePath);
-
-			await AddAsync(_dockerfile.FullName, dockerfileNormalizedRelativeFilePath, tarOutputStream)
-				.ConfigureAwait(false);
 		}
 		catch
 		{
@@ -271,28 +275,31 @@ internal sealed class DockerfileArchive : ITarArchive
 
 			try
 			{
-				using FileStream stream = new(
+				FileStream stream = new(
 					absoluteFilePath,
 					FileMode.Open,
 					FileAccess.Read,
 					FileShare.Read,
 					bufferSize,
 					FileOptions.Asynchronous | FileOptions.SequentialScan);
-				int fileMode = GetUnixFileMode(absoluteFilePath);
+				await using (stream.ConfigureAwait(false))
+				{
+					int fileMode = GetUnixFileMode(absoluteFilePath);
 
-				TarEntry tarEntry = new(new TarHeader());
-				tarEntry.TarHeader.Name = relativeFilePath;
-				tarEntry.TarHeader.Mode = fileMode;
-				tarEntry.Size = stream.Length;
+					TarEntry tarEntry = new(new TarHeader());
+					tarEntry.TarHeader.Name = relativeFilePath;
+					tarEntry.TarHeader.Mode = fileMode;
+					tarEntry.Size = stream.Length;
 
-				await tarOutputStream.PutNextEntryAsync(tarEntry, ct)
-					.ConfigureAwait(false);
+					await tarOutputStream.PutNextEntryAsync(tarEntry, ct)
+						.ConfigureAwait(false);
 
-				await stream.CopyToAsync(tarOutputStream, bufferSize, ct)
-					.ConfigureAwait(false);
+					await stream.CopyToAsync(tarOutputStream, bufferSize, ct)
+						.ConfigureAwait(false);
 
-				await tarOutputStream.CloseEntryAsync(ct)
-					.ConfigureAwait(false);
+					await tarOutputStream.CloseEntryAsync(ct)
+						.ConfigureAwait(false);
+				}
 			}
 			catch (IOException e)
 			{

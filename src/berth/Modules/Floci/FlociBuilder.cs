@@ -66,7 +66,6 @@ public sealed class FlociBuilder : ContainerBuilder<FlociBuilder, FlociContainer
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private FlociBuilder(FlociConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

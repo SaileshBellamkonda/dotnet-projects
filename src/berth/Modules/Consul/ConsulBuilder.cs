@@ -56,7 +56,6 @@ public sealed class ConsulBuilder : ContainerBuilder<ConsulBuilder, ConsulContai
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private ConsulBuilder(ConsulConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

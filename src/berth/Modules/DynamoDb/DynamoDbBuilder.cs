@@ -51,7 +51,6 @@ public sealed class DynamoDbBuilder : ContainerBuilder<DynamoDbBuilder, DynamoDb
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private DynamoDbBuilder(DynamoDbConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

@@ -51,7 +51,6 @@ public sealed class OllamaBuilder : ContainerBuilder<OllamaBuilder, OllamaContai
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private OllamaBuilder(OllamaConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

@@ -78,50 +78,52 @@ public sealed class DockerImageCommandsTest
 		FakeCliRunner runner = new(FakeCliRunner.Success(string.Empty));
 		Mock<IResourceMapping> secret = new();
 		secret.Setup(item => item.GetAllBytesAsync(It.IsAny<System.Threading.CancellationToken>())).ReturnsAsync("hidden"u8.ToArray());
-		using MemoryStream context = new("tar"u8.ToArray());
-
-		ImageBuildRequest request = new(
-			new()
-			{
-				Dockerfile = "docker/Dockerfile",
-				Target = "final",
-				Platform = "linux/amd64",
-				NetworkMode = "host",
-				ShmSize = 1024,
-				NoCache = true,
-				Pull = "true",
-				SuppressOutput = true,
-				ExtraHosts = ["a:1.2.3.4"],
-				CacheFrom = ["cache"],
-				Tags = ["one:1", "two:2"],
-				BuildArgs = new Dictionary<string, string> { ["ARG"] = "v" },
-				Labels = new Dictionary<string, string> { ["l"] = "1" },
-				Version = "2",
-				Remove = true,
-			},
-			context)
+		MemoryStream context = new("tar"u8.ToArray());
+		await using (context.ConfigureAwait(true))
 		{
-			Secrets = new Dictionary<string, IResourceMapping> { ["key"] = secret.Object },
-			Ssh = new Dictionary<string, IEnumerable<string>> { ["default"] = [], ["other"] = ["/a", "/b"] },
-		};
+			ImageBuildRequest request = new(
+				new()
+				{
+					Dockerfile = "docker/Dockerfile",
+					Target = "final",
+					Platform = "linux/amd64",
+					NetworkMode = "host",
+					ShmSize = 1024,
+					NoCache = true,
+					Pull = "true",
+					SuppressOutput = true,
+					ExtraHosts = ["a:1.2.3.4"],
+					CacheFrom = ["cache"],
+					Tags = ["one:1", "two:2"],
+					BuildArgs = new Dictionary<string, string> { ["ARG"] = "v" },
+					Labels = new Dictionary<string, string> { ["l"] = "1" },
+					Version = "2",
+					Remove = true,
+				},
+				context)
+			{
+				Secrets = new Dictionary<string, IResourceMapping> { ["key"] = secret.Object },
+				Ssh = new Dictionary<string, IEnumerable<string>> { ["default"] = [], ["other"] = ["/a", "/b"] },
+			};
 
-		await Runtime(runner).Images.BuildAsync(request, null, TestContext.Current.CancellationToken);
+			await Runtime(runner).Images.BuildAsync(request, null, TestContext.Current.CancellationToken);
 
-		CliCommand build = Assert.Single(runner.Commands);
-		string source = build.Arguments[build.Arguments.ToList().IndexOf("--secret") + 1];
-		Assert.Equal(
-			[
-				"build", "--progress", "plain", "--load", "--file", "docker/Dockerfile", "--target", "final", "--platform", "linux/amd64",
-				"--network", "host", "--shm-size", "1024", "--no-cache", "--pull", "--quiet", "--add-host", "a:1.2.3.4", "--cache-from", "cache",
-				"--tag", "one:1", "--tag", "two:2", "--build-arg", "ARG", "--label", "l=1", "--secret", source,
-				"--ssh", "default", "--ssh", "other=/a,/b", "-",
-			],
-			build.Arguments);
-		Assert.StartsWith("id=key,src=", source, StringComparison.Ordinal);
-		Assert.Equal("hidden", Assert.Single(runner.Secrets));
-		Assert.False(File.Exists(source["id=key,src=".Length..]));
-		Assert.Same(context, build.StandardInput);
-		Assert.Equal("v", build.Environment!["ARG"]);
+			CliCommand build = Assert.Single(runner.Commands);
+			string source = build.Arguments[build.Arguments.ToList().IndexOf("--secret") + 1];
+			Assert.Equal(
+				[
+					"build", "--progress", "plain", "--load", "--file", "docker/Dockerfile", "--target", "final", "--platform", "linux/amd64",
+					"--network", "host", "--shm-size", "1024", "--no-cache", "--pull", "--quiet", "--add-host", "a:1.2.3.4", "--cache-from", "cache",
+					"--tag", "one:1", "--tag", "two:2", "--build-arg", "ARG", "--label", "l=1", "--secret", source,
+					"--ssh", "default", "--ssh", "other=/a,/b", "-",
+				],
+				build.Arguments);
+			Assert.StartsWith("id=key,src=", source, StringComparison.Ordinal);
+			Assert.Equal("hidden", Assert.Single(runner.Secrets));
+			Assert.False(File.Exists(source["id=key,src=".Length..]));
+			Assert.Same(context, build.StandardInput);
+			Assert.Equal("v", build.Environment!["ARG"]);
+		}
 	}
 
 	/// <summary>
@@ -236,18 +238,21 @@ public sealed class DockerImageCommandsTest
 	public async Task BuildArgumentValuesStayOffTheCommandLine()
 	{
 		FakeCliRunner runner = new(FakeCliRunner.Success(string.Empty));
-		using MemoryStream context = new();
-		ImageBuildRequest request = new(new() { BuildArgs = new Dictionary<string, string> { ["TOKEN"] = "hidden", ["BUILDKIT_INLINE_CACHE"] = "1" } }, context);
+		MemoryStream context = new();
+		await using (context.ConfigureAwait(true))
+		{
+			ImageBuildRequest request = new(new() { BuildArgs = new Dictionary<string, string> { ["TOKEN"] = "hidden", ["BUILDKIT_INLINE_CACHE"] = "1" } }, context);
 
-		await Runtime(runner).Images.BuildAsync(request, null, TestContext.Current.CancellationToken);
+			await Runtime(runner).Images.BuildAsync(request, null, TestContext.Current.CancellationToken);
 
-		CliCommand build = Assert.Single(runner.Commands);
-		Assert.DoesNotContain(build.Arguments, argument => argument.Contains("hidden", StringComparison.Ordinal));
-		Assert.Equal("hidden", build.Environment!["TOKEN"]);
+			CliCommand build = Assert.Single(runner.Commands);
+			Assert.DoesNotContain(build.Arguments, argument => argument.Contains("hidden", StringComparison.Ordinal));
+			Assert.Equal("hidden", build.Environment!["TOKEN"]);
 
-		// A setting of the builder is not a secret, and as a variable it would configure the command.
-		Assert.Contains("BUILDKIT_INLINE_CACHE=1", build.Arguments);
-		Assert.False(build.Environment.ContainsKey("BUILDKIT_INLINE_CACHE"));
+			// A setting of the builder is not a secret, and as a variable it would configure the command.
+			Assert.Contains("BUILDKIT_INLINE_CACHE=1", build.Arguments);
+			Assert.False(build.Environment.ContainsKey("BUILDKIT_INLINE_CACHE"));
+		}
 	}
 
 	/// <summary>
@@ -265,13 +270,16 @@ public sealed class DockerImageCommandsTest
 	public async Task BuildArgumentThatWouldConfigureTheCommandThrows(string name)
 	{
 		FakeCliRunner runner = new();
-		using MemoryStream context = new();
-		ImageBuildRequest request = new(new() { BuildArgs = new Dictionary<string, string> { [name] = "hidden" } }, context);
+		MemoryStream context = new();
+		await using (context.ConfigureAwait(true))
+		{
+			ImageBuildRequest request = new(new() { BuildArgs = new Dictionary<string, string> { [name] = "hidden" } }, context);
 
-		RuntimeSettingNotSupportedException exception = await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(() => Runtime(runner).Images.BuildAsync(request, null, TestContext.Current.CancellationToken));
+			RuntimeSettingNotSupportedException exception = await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(() => Runtime(runner).Images.BuildAsync(request, null, TestContext.Current.CancellationToken));
 
-		Assert.DoesNotContain("hidden", exception.Message, StringComparison.Ordinal);
-		Assert.Empty(runner.Commands);
+			Assert.DoesNotContain("hidden", exception.Message, StringComparison.Ordinal);
+			Assert.Empty(runner.Commands);
+		}
 	}
 
 	/// <summary>
@@ -286,14 +294,16 @@ public sealed class DockerImageCommandsTest
 		FakeCliRunner runner = new(FakeCliRunner.Success(string.Empty), FakeCliRunner.Success(string.Empty));
 		Mock<IResourceMapping> secret = new();
 		secret.Setup(mapping => mapping.GetAllBytesAsync(It.IsAny<System.Threading.CancellationToken>())).ReturnsAsync("hidden"u8.ToArray());
-		using MemoryStream context = new();
+		MemoryStream context = new();
+		await using (context.ConfigureAwait(true))
+		{
+			await new DockerRuntime(runner, _ => ENGINE).Images.PullAsync(new() { FromImage = "alpine:3" }, null, null, TestContext.Current.CancellationToken);
+			await Runtime(runner).Images.BuildAsync(new(new(), context) { Secrets = new Dictionary<string, IResourceMapping> { ["key"] = secret.Object } }, null, TestContext.Current.CancellationToken);
 
-		await new DockerRuntime(runner, _ => ENGINE).Images.PullAsync(new() { FromImage = "alpine:3" }, null, null, TestContext.Current.CancellationToken);
-		await Runtime(runner).Images.BuildAsync(new(new(), context) { Secrets = new Dictionary<string, IResourceMapping> { ["key"] = secret.Object } }, null, TestContext.Current.CancellationToken);
-
-		const UnixFileMode file = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-		const UnixFileMode folder = file | UnixFileMode.UserExecute;
-		Assert.Equal([file, folder, file, folder], runner.Modes);
+			const UnixFileMode file = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+			const UnixFileMode folder = file | UnixFileMode.UserExecute;
+			Assert.Equal([file, folder, file, folder], runner.Modes);
+		}
 	}
 
 	/// <summary>

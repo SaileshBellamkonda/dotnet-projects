@@ -66,7 +66,6 @@ public sealed class MsSqlBuilder : ContainerBuilder<MsSqlBuilder, MsSqlContainer
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private MsSqlBuilder(MsSqlConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

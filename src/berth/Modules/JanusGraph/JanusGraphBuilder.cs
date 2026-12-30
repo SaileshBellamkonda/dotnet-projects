@@ -51,7 +51,6 @@ public sealed class JanusGraphBuilder : ContainerBuilder<JanusGraphBuilder, Janu
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private JanusGraphBuilder(JanusGraphConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

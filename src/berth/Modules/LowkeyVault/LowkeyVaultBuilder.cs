@@ -58,7 +58,6 @@ public sealed class LowkeyVaultBuilder : ContainerBuilder<LowkeyVaultBuilder, Lo
 	/// </summary>
 	/// <param name="dockerResourceConfiguration">The Docker resource configuration.</param>
 	private LowkeyVaultBuilder(LowkeyVaultConfiguration dockerResourceConfiguration)
-		: base(dockerResourceConfiguration)
 	{
 		DockerResourceConfiguration = dockerResourceConfiguration;
 	}

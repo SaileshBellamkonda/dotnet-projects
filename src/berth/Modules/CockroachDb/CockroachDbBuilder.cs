@@ -71,7 +71,6 @@ public sealed class CockroachDbBuilder : ContainerBuilder<CockroachDbBuilder, Co
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private CockroachDbBuilder(CockroachDbConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

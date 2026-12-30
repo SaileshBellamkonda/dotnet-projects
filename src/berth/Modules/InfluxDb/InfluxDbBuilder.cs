@@ -71,7 +71,6 @@ public sealed class InfluxDbBuilder : ContainerBuilder<InfluxDbBuilder, InfluxDb
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private InfluxDbBuilder(InfluxDbConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

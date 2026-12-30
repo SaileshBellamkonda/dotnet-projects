@@ -73,7 +73,6 @@ public sealed class PulsarBuilder : ContainerBuilder<PulsarBuilder, PulsarContai
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private PulsarBuilder(PulsarConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

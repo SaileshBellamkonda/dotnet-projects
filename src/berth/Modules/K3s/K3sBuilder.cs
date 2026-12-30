@@ -56,7 +56,6 @@ public sealed class K3sBuilder : ContainerBuilder<K3sBuilder, K3sContainer, K3sC
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private K3sBuilder(K3sConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

@@ -9,8 +9,8 @@ public sealed class CommonDirectoryPathTest
 	{
 		using FileStream fsprojFileStream = File.Create(Path.Combine(TestSession.TempDirectoryPath, "Berth.fsproj"));
 		using FileStream vbprojFileStream = File.Create(Path.Combine(TestSession.TempDirectoryPath, "Berth.vbproj"));
-		TheoryData<CommonDirectoryPath> theoryData = new()
-		{
+		TheoryData<CommonDirectoryPath> theoryData =
+		[
 			CommonDirectoryPath.GetBinDirectory(),
 			CommonDirectoryPath.GetGitDirectory(),
 			CommonDirectoryPath.GetProjectDirectory(),
@@ -18,7 +18,7 @@ public sealed class CommonDirectoryPathTest
 			CommonDirectoryPath.GetCallerFileDirectory(),
 			CommonDirectoryPath.GetProjectDirectory(fsprojFileStream.Name),
 			CommonDirectoryPath.GetProjectDirectory(vbprojFileStream.Name)
-		};
+		];
 		return theoryData;
 	}
 

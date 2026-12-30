@@ -118,15 +118,22 @@ public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 		ExecResult stat = await Containers.ExecAsync(id, ["stat", "-c", "%u:%g %a %s", "/tmp/data.bin"], Token);
 		Assert.Equal("1000:1001 640 100000\n", stat.Stdout);
 
-		using (Stream archive = await Containers.CopyFromAsync(id, "/tmp/data.bin", Token))
+		Stream archive = await Containers.CopyFromAsync(id, "/tmp/data.bin", Token);
+		await using (archive.ConfigureAwait(true))
 		{
-			using TarInputStream tar = new(archive, Encoding.UTF8);
-			TarEntry entry = tar.GetNextEntry();
-			using MemoryStream content = new();
-			tar.CopyEntryContents(content);
+			TarInputStream tar = new(archive, Encoding.UTF8);
+			await using (tar.ConfigureAwait(true))
+			{
+				TarEntry entry = tar.GetNextEntry();
+				MemoryStream content = new();
+				await using (content.ConfigureAwait(true))
+				{
+					tar.CopyEntryContents(content);
 
-			Assert.Equal("data.bin", entry.Name);
-			Assert.Equal(data, content.ToArray());
+					Assert.Equal("data.bin", entry.Name);
+					Assert.Equal(data, content.ToArray());
+				}
+			}
 		}
 
 		await Assert.ThrowsAsync<GoldBull.Berth.Models.DockerApiException>(() => Containers.CopyToAsync(id, "/no/such/dir", Archive("x", data), Token));

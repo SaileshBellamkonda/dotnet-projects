@@ -40,12 +40,18 @@ internal sealed class DockerContainerOperations(IContainerRuntime runtime, ILogg
 			Timestamps = timestampsEnabled,
 		};
 
-		using MemoryStream stdout = new();
-		using MemoryStream stderr = new();
-		await Runtime.Containers.ReadLogsAsync(id, logsRequest, stdout, stderr, ct)
-			.ConfigureAwait(false);
+		MemoryStream stdout = new();
+		await using (stdout.ConfigureAwait(false))
+		{
+			MemoryStream stderr = new();
+			await using (stderr.ConfigureAwait(false))
+			{
+				await Runtime.Containers.ReadLogsAsync(id, logsRequest, stdout, stderr, ct)
+					.ConfigureAwait(false);
 
-		return (Encoding.UTF8.GetString(stdout.ToArray()), Encoding.UTF8.GetString(stderr.ToArray()));
+				return (Encoding.UTF8.GetString(stdout.ToArray()), Encoding.UTF8.GetString(stderr.ToArray()));
+			}
+		}
 	}
 
 	public Task StartAsync(string id, CancellationToken ct = default)

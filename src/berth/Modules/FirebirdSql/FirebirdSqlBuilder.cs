@@ -10,7 +10,7 @@ namespace GoldBull.Berth.Modules.FirebirdSql;
 /// <param name="resourceConfiguration">The Docker resource configuration.</param>
 [PublicAPI]
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
-public sealed class FirebirdSqlBuilder(FirebirdSqlConfiguration resourceConfiguration) : ContainerBuilder<FirebirdSqlBuilder, FirebirdSqlContainer, FirebirdSqlConfiguration>(resourceConfiguration)
+public sealed class FirebirdSqlBuilder(FirebirdSqlConfiguration resourceConfiguration) : ContainerBuilder<FirebirdSqlBuilder, FirebirdSqlContainer, FirebirdSqlConfiguration>
 {
 	/// <summary>
 	/// The port that the server listens on in the container.

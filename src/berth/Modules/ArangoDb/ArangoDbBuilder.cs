@@ -61,7 +61,6 @@ public sealed class ArangoDbBuilder : ContainerBuilder<ArangoDbBuilder, ArangoDb
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private ArangoDbBuilder(ArangoDbConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

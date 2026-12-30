@@ -66,7 +66,6 @@ public sealed class QdrantBuilder : ContainerBuilder<QdrantBuilder, QdrantContai
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private QdrantBuilder(QdrantConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

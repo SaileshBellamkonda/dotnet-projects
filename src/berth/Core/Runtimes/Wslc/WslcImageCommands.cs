@@ -95,19 +95,24 @@ internal sealed class WslcImageCommands(IContainerRuntime runtime, ICliRunner ru
 				secretPaths.Add(id, runtime.ToRuntimePath(path));
 			}
 
-			using LineStream progressLines = new(line => progress?.Report(new Models.JSONMessage { Stream = line }));
-			using TailStream error = new(progressLines);
-
-			CliCommand command = new(EXECUTABLE, WslcBuildArguments.Build(request, secretPaths)) { StandardInput = request.Context };
-
-			int exitCode = await runner.RunAsync(command, Stream.Null, error, cancellationToken)
-				.ConfigureAwait(false);
-
-			progressLines.Complete();
-
-			if (exitCode != 0)
+			LineStream progressLines = new(line => progress?.Report(new Models.JSONMessage { Stream = line }));
+			await using (progressLines.ConfigureAwait(false))
 			{
-				throw CliError.ToException(CliResource.Image, new CliResult(exitCode, default, WithoutTrailer(error.Tail)));
+				TailStream error = new(progressLines);
+				await using (error.ConfigureAwait(false))
+				{
+					CliCommand command = new(EXECUTABLE, WslcBuildArguments.Build(request, secretPaths)) { StandardInput = request.Context };
+
+					int exitCode = await runner.RunAsync(command, Stream.Null, error, cancellationToken)
+						.ConfigureAwait(false);
+
+					progressLines.Complete();
+
+					if (exitCode != 0)
+					{
+						throw CliError.ToException(CliResource.Image, new CliResult(exitCode, default, WithoutTrailer(error.Tail)));
+					}
+				}
 			}
 		}
 		finally
@@ -147,17 +152,22 @@ internal sealed class WslcImageCommands(IContainerRuntime runtime, ICliRunner ru
 
 	private async Task RunPullAsync(string image, IProgress<Models.JSONMessage>? progress, CancellationToken cancellationToken)
 	{
-		using LineStream output = new(line => progress?.Report(new Models.JSONMessage { Status = line }));
-		using MemoryStream error = new();
-
-		int exitCode = await runner.RunAsync(new CliCommand(EXECUTABLE, ["pull", image]), output, error, cancellationToken)
-			.ConfigureAwait(false);
-
-		output.Complete();
-
-		if (exitCode != 0)
+		LineStream output = new(line => progress?.Report(new Models.JSONMessage { Status = line }));
+		await using (output.ConfigureAwait(false))
 		{
-			throw CliError.ToException(CliResource.Image, new CliResult(exitCode, default, error.ToArray()));
+			MemoryStream error = new();
+			await using (error.ConfigureAwait(false))
+			{
+				int exitCode = await runner.RunAsync(new CliCommand(EXECUTABLE, ["pull", image]), output, error, cancellationToken)
+					.ConfigureAwait(false);
+
+				output.Complete();
+
+				if (exitCode != 0)
+				{
+					throw CliError.ToException(CliResource.Image, new CliResult(exitCode, default, error.ToArray()));
+				}
+			}
 		}
 	}
 

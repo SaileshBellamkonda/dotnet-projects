@@ -71,7 +71,6 @@ public sealed class OpenSearchBuilder : ContainerBuilder<OpenSearchBuilder, Open
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private OpenSearchBuilder(OpenSearchConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

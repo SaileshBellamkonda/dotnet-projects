@@ -23,21 +23,23 @@ public sealed class KurrentDbContainerTest : IAsyncLifetime
 
 		KurrentDBClientSettings settings = KurrentDBClientSettings.Create(_kurrentDbContainer.GetConnectionString());
 
-		using KurrentDBClient client = new(settings);
+		KurrentDBClient client = new(settings);
+		await using (client.ConfigureAwait(true))
+		{
+			EventData eventData = new(Uuid.NewUuid(), eventType, Array.Empty<byte>());
 
-		EventData eventData = new(Uuid.NewUuid(), eventType, Array.Empty<byte>());
+			// When
+			_ = await client.AppendToStreamAsync(streamName, StreamState.NoStream, [eventData], cancellationToken: TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
 
-		// When
-		_ = await client.AppendToStreamAsync(streamName, StreamState.NoStream, [eventData], cancellationToken: TestContext.Current.CancellationToken)
-			.ConfigureAwait(true);
+			KurrentDBClient.ReadStreamResult resolvedEvents = client.ReadStreamAsync(Direction.Forwards, streamName, StreamPosition.Start, cancellationToken: TestContext.Current.CancellationToken);
 
-		KurrentDBClient.ReadStreamResult resolvedEvents = client.ReadStreamAsync(Direction.Forwards, streamName, StreamPosition.Start, cancellationToken: TestContext.Current.CancellationToken);
+			ResolvedEvent resolvedEvent = await resolvedEvents.FirstAsync(cancellationToken: TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
 
-		ResolvedEvent resolvedEvent = await resolvedEvents.FirstAsync(cancellationToken: TestContext.Current.CancellationToken)
-			.ConfigureAwait(true);
-
-		// Then
-		Assert.Equal(eventType, resolvedEvent.Event.EventType);
-		Assert.Equal(_kurrentDbContainer.GetConnectionString(), _kurrentDbContainer.GetConnectionString(ConnectionMode.Host));
+			// Then
+			Assert.Equal(eventType, resolvedEvent.Event.EventType);
+			Assert.Equal(_kurrentDbContainer.GetConnectionString(), _kurrentDbContainer.GetConnectionString(ConnectionMode.Host));
+		}
 	}
 }

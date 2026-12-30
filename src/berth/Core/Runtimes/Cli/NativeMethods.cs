@@ -6,7 +6,7 @@ namespace GoldBull.Berth.Runtimes.Cli;
 /// The Windows functions that start a process with given standard handles.
 /// </summary>
 [SupportedOSPlatform("windows")]
-internal static class NativeMethods
+internal static partial class NativeMethods
 {
 	internal const int HANDLE_FLAG_INHERIT = 1;
 
@@ -55,29 +55,29 @@ internal static class NativeMethods
 		public int ThreadId;
 	}
 
-	[DllImport("kernel32.dll", SetLastError = true)]
+	[LibraryImport("kernel32.dll", SetLastError = true)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 	[return: MarshalAs(UnmanagedType.Bool)]
-	internal static extern bool SetHandleInformation(SafeFileHandle handle, int mask, int flags);
+	internal static partial bool SetHandleInformation(SafeFileHandle handle, int mask, int flags);
 
-	[DllImport("kernel32.dll", SetLastError = true)]
+	[LibraryImport("kernel32.dll", SetLastError = true)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 	[return: MarshalAs(UnmanagedType.Bool)]
-	internal static extern bool InitializeProcThreadAttributeList(IntPtr attributeList, int count, int flags, ref IntPtr size);
+	internal static partial bool InitializeProcThreadAttributeList(IntPtr attributeList, int count, int flags, ref IntPtr size);
 
-	[DllImport("kernel32.dll", SetLastError = true)]
+	[LibraryImport("kernel32.dll", SetLastError = true)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 	[return: MarshalAs(UnmanagedType.Bool)]
-	internal static extern bool UpdateProcThreadAttribute(IntPtr attributeList, int flags, IntPtr attribute, IntPtr value, IntPtr size, IntPtr previousValue, IntPtr returnSize);
+	internal static partial bool UpdateProcThreadAttribute(IntPtr attributeList, int flags, IntPtr attribute, IntPtr value, IntPtr size, IntPtr previousValue, IntPtr returnSize);
 
-	[DllImport("kernel32.dll")]
+	[LibraryImport("kernel32.dll")]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-	internal static extern void DeleteProcThreadAttributeList(IntPtr attributeList);
+	internal static partial void DeleteProcThreadAttributeList(IntPtr attributeList);
 
-	[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+	[LibraryImport("kernel32.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 	[return: MarshalAs(UnmanagedType.Bool)]
-	internal static extern bool CreateProcessW(
+	internal static partial bool CreateProcessW(
 		string? applicationName,
 		char[] commandLine,
 		IntPtr processAttributes,
@@ -89,12 +89,12 @@ internal static class NativeMethods
 		ref StartupInfoEx startupInfo,
 		out ProcessInformation processInformation);
 
-	[DllImport("kernel32.dll", SetLastError = true)]
+	[LibraryImport("kernel32.dll", SetLastError = true)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-	internal static extern uint WaitForSingleObject(SafeProcessHandle handle, uint milliseconds);
+	internal static partial uint WaitForSingleObject(SafeProcessHandle handle, uint milliseconds);
 
-	[DllImport("kernel32.dll", SetLastError = true)]
+	[LibraryImport("kernel32.dll", SetLastError = true)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 	[return: MarshalAs(UnmanagedType.Bool)]
-	internal static extern bool GetExitCodeProcess(SafeProcessHandle process, out int exitCode);
+	internal static partial bool GetExitCodeProcess(SafeProcessHandle process, out int exitCode);
 }

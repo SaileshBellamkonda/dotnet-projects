@@ -25,28 +25,36 @@ internal static class FileInputRun
 	/// <exception cref="PlatformNotSupportedException">The host is not Windows.</exception>
 	public static async Task<int> RunAsync(CliCommand command, Stream standardOutput, Stream standardError, string folder, CancellationToken cancellationToken = default)
 	{
-		using FileStream input = Create(folder, "stdin");
-		using FileStream output = Create(folder, "stdout");
-		using FileStream error = Create(folder, "stderr");
-
-		await FillAsync(input, command.StandardInput, cancellationToken)
-			.ConfigureAwait(false);
-
-		if (!OperatingSystem.IsWindows())
+		FileStream input = Create(folder, "stdin");
+		await using (input.ConfigureAwait(false))
 		{
-			throw new PlatformNotSupportedException("Passing a file as the input of a command needs Windows.");
+			FileStream output = Create(folder, "stdout");
+			await using (output.ConfigureAwait(false))
+			{
+				FileStream error = Create(folder, "stderr");
+				await using (error.ConfigureAwait(false))
+				{
+					await FillAsync(input, command.StandardInput, cancellationToken)
+						.ConfigureAwait(false);
+
+					if (!OperatingSystem.IsWindows())
+					{
+						throw new PlatformNotSupportedException("Passing a file as the input of a command needs Windows.");
+					}
+
+					int exitCode = await WindowsProcess.RunAsync(command, input.SafeFileHandle, output.SafeFileHandle, error.SafeFileHandle, cancellationToken)
+						.ConfigureAwait(false);
+
+					await CopyFromStartAsync(output, standardOutput, cancellationToken)
+						.ConfigureAwait(false);
+
+					await CopyFromStartAsync(error, standardError, cancellationToken)
+						.ConfigureAwait(false);
+
+					return exitCode;
+				}
+			}
 		}
-
-		int exitCode = await WindowsProcess.RunAsync(command, input.SafeFileHandle, output.SafeFileHandle, error.SafeFileHandle, cancellationToken)
-			.ConfigureAwait(false);
-
-		await CopyFromStartAsync(output, standardOutput, cancellationToken)
-			.ConfigureAwait(false);
-
-		await CopyFromStartAsync(error, standardError, cancellationToken)
-			.ConfigureAwait(false);
-
-		return exitCode;
 	}
 
 	private static FileStream Create(string folder, string role)

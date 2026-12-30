@@ -61,7 +61,6 @@ public sealed class GrafanaBuilder : ContainerBuilder<GrafanaBuilder, GrafanaCon
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private GrafanaBuilder(GrafanaConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

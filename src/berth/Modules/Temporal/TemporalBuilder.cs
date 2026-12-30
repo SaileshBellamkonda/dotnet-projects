@@ -56,7 +56,6 @@ public sealed class TemporalBuilder : ContainerBuilder<TemporalBuilder, Temporal
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private TemporalBuilder(TemporalConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

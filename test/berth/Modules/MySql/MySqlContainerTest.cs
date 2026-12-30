@@ -49,19 +49,21 @@ public abstract class MySqlContainerTest(MySqlContainerTest.MySqlDefaultFixture 
 		// script content uses the same encoding, MySql stores corrupted characters.
 		const string scriptContent = "SET NAMES latin1; CREATE TABLE encoding_test (value VARCHAR(16)) CHARACTER SET utf8mb4; INSERT INTO encoding_test VALUES ('" + expectedValue + "');";
 
-		using DbCommand command = fixture.CreateCommand("SELECT value FROM encoding_test;");
+		DbCommand command = fixture.CreateCommand("SELECT value FROM encoding_test;");
+		await using (command.ConfigureAwait(true))
+		{
+			// When
+			ExecResult execResult = await fixture.Container.ExecScriptAsync(scriptContent, Encoding.Latin1, TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
 
-		// When
-		ExecResult execResult = await fixture.Container.ExecScriptAsync(scriptContent, Encoding.Latin1, TestContext.Current.CancellationToken)
-			.ConfigureAwait(true);
+			object? actualValue = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
 
-		object? actualValue = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken)
-			.ConfigureAwait(true);
-
-		// Then
-		Assert.True(0L.Equals(execResult.ExitCode), execResult.Stderr);
-		Assert.Empty(execResult.Stderr);
-		Assert.Equal(expectedValue, actualValue);
+			// Then
+			Assert.True(0L.Equals(execResult.ExitCode), execResult.Stderr);
+			Assert.Empty(execResult.Stderr);
+			Assert.Equal(expectedValue, actualValue);
+		}
 	}
 
 	public class MySqlDefaultFixture(IMessageSink messageSink)

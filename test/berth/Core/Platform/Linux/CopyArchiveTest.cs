@@ -98,20 +98,22 @@ public sealed class CopyArchiveTest : IAsyncLifetime
 	[Fact]
 	public async Task CopiesASymbolicLinkOfAnArchiveAsALink()
 	{
-		using MemoryStream archive = new();
-
-		TarWriter writer = new(archive, TarEntryFormat.Pax, leaveOpen: true);
-		await using (writer.ConfigureAwait(true))
+		MemoryStream archive = new();
+		await using (archive.ConfigureAwait(true))
 		{
-			await writer.WriteEntryAsync(new PaxTarEntry(TarEntryType.SymbolicLink, "tmp/link") { LinkName = "target" }, TestContext.Current.CancellationToken);
+			TarWriter writer = new(archive, TarEntryFormat.Pax, leaveOpen: true);
+			await using (writer.ConfigureAwait(true))
+			{
+				await writer.WriteEntryAsync(new PaxTarEntry(TarEntryType.SymbolicLink, "tmp/link") { LinkName = "target" }, TestContext.Current.CancellationToken);
+			}
+
+			archive.Position = 0;
+			await RuntimeProvider.Get(null).Containers.CopyToAsync(_container.Id, "/", archive, TestContext.Current.CancellationToken);
+
+			ExecResult result = await _container.ExecAsync(["readlink", "/tmp/link"], TestContext.Current.CancellationToken);
+
+			Assert.Equal("target", result.Stdout.Trim());
 		}
-
-		archive.Position = 0;
-		await RuntimeProvider.Get(null).Containers.CopyToAsync(_container.Id, "/", archive, TestContext.Current.CancellationToken);
-
-		ExecResult result = await _container.ExecAsync(["readlink", "/tmp/link"], TestContext.Current.CancellationToken);
-
-		Assert.Equal("target", result.Stdout.Trim());
 	}
 
 	[Fact]

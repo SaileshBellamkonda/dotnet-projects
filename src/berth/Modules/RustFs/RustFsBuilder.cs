@@ -61,7 +61,6 @@ public sealed class RustFsBuilder : ContainerBuilder<RustFsBuilder, RustFsContai
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private RustFsBuilder(RustFsConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

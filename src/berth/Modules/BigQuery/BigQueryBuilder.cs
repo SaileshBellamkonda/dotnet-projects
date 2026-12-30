@@ -56,7 +56,6 @@ public sealed class BigQueryBuilder : ContainerBuilder<BigQueryBuilder, BigQuery
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private BigQueryBuilder(BigQueryConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

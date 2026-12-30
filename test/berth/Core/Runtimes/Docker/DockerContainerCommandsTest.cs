@@ -37,20 +37,22 @@ public sealed class DockerContainerCommandsTest
 	public async Task LogsRequestBecomesOptions()
 	{
 		FakeCliRunner runner = new(FakeCliRunner.Success("line\n"));
-		using MemoryStream output = new();
-
-		ContainerLogsRequest request = new()
+		MemoryStream output = new();
+		await using (output.ConfigureAwait(true))
 		{
-			Since = DateTimeOffset.FromUnixTimeSeconds(10),
-			Until = DateTimeOffset.FromUnixTimeSeconds(20),
-			Timestamps = true,
-			Follow = true,
-		};
+			ContainerLogsRequest request = new()
+			{
+				Since = DateTimeOffset.FromUnixTimeSeconds(10),
+				Until = DateTimeOffset.FromUnixTimeSeconds(20),
+				Timestamps = true,
+				Follow = true,
+			};
 
-		await new DockerRuntime(runner).Containers.ReadLogsAsync("c", request, output, Stream.Null, TestContext.Current.CancellationToken);
+			await new DockerRuntime(runner).Containers.ReadLogsAsync("c", request, output, Stream.Null, TestContext.Current.CancellationToken);
 
-		Assert.Equal(["logs", "--timestamps", "--since", "10", "--until", "20", "--follow", "c"], Assert.Single(runner.Commands).Arguments);
-		Assert.Equal("line\n"u8.ToArray(), output.ToArray());
+			Assert.Equal(["logs", "--timestamps", "--since", "10", "--until", "20", "--follow", "c"], Assert.Single(runner.Commands).Arguments);
+			Assert.Equal("line\n"u8.ToArray(), output.ToArray());
+		}
 	}
 
 	/// <summary>
@@ -274,11 +276,13 @@ public sealed class DockerContainerCommandsTest
 
 		FakeCliRunner runner = new(FakeCliRunner.Success("archive"));
 
-		using Stream archive = await new DockerRuntime(runner, _ => null).Containers.CopyFromAsync("id", "/file", TestContext.Current.CancellationToken);
-
-		if (!OperatingSystem.IsWindows())
+		Stream archive = await new DockerRuntime(runner, _ => null).Containers.CopyFromAsync("id", "/file", TestContext.Current.CancellationToken);
+		await using (archive.ConfigureAwait(true))
 		{
-			Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(Assert.IsType<FileStream>(archive).SafeFileHandle));
+			if (!OperatingSystem.IsWindows())
+			{
+				Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(Assert.IsType<FileStream>(archive).SafeFileHandle));
+			}
 		}
 	}
 
@@ -290,13 +294,15 @@ public sealed class DockerContainerCommandsTest
 	public async Task StartAttachedKeepsTheOutputOfAShortRun()
 	{
 		FakeCliRunner runner = new(FakeCliRunner.Success(Recorded.Text("inspect-running.json").Replace("\"running\"", "\"exited\"", StringComparison.Ordinal)), new CliResult(3, "quick"u8.ToArray(), default), FakeCliRunner.Failure("error: no such object: c"));
-		using MemoryStream output = new();
+		MemoryStream output = new();
+		await using (output.ConfigureAwait(true))
+		{
+			Task copy = await new DockerRuntime(runner).Containers.StartAttachedAsync("c", output, Stream.Null, TestContext.Current.CancellationToken, TestContext.Current.CancellationToken);
+			await copy.ConfigureAwait(true);
 
-		Task copy = await new DockerRuntime(runner).Containers.StartAttachedAsync("c", output, Stream.Null, TestContext.Current.CancellationToken, TestContext.Current.CancellationToken);
-		await copy.ConfigureAwait(true);
-
-		Assert.Equal(["start", "--attach", "c"], runner.Commands[1].Arguments);
-		Assert.Equal("quick"u8.ToArray(), output.ToArray());
+			Assert.Equal(["start", "--attach", "c"], runner.Commands[1].Arguments);
+			Assert.Equal("quick"u8.ToArray(), output.ToArray());
+		}
 	}
 
 	/// <summary>

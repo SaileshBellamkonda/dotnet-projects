@@ -32,23 +32,27 @@ public abstract class Neo4jContainerTest : IAsyncLifetime
 		// Given
 		const string neo4jDatabase = "neo4j";
 
-		using IDriver driver = GraphDatabase.Driver(new Uri(_neo4jContainer.GetConnectionString()));
+		IDriver driver = GraphDatabase.Driver(new Uri(_neo4jContainer.GetConnectionString()));
+		await using (driver.ConfigureAwait(true))
+		{
+			// When
+			IAsyncSession session = driver.AsyncSession(sessionConfigBuilder => sessionConfigBuilder.WithDatabase(neo4jDatabase));
+			await using (session.ConfigureAwait(true))
+			{
+				IResultCursor result = await session.RunAsync("CALL dbms.components() YIELD edition RETURN edition")
+					.ConfigureAwait(true);
 
-		// When
-		using IAsyncSession session = driver.AsyncSession(sessionConfigBuilder => sessionConfigBuilder.WithDatabase(neo4jDatabase));
+				IRecord record = await result.SingleAsync(TestContext.Current.CancellationToken)
+					.ConfigureAwait(true);
 
-		IResultCursor result = await session.RunAsync("CALL dbms.components() YIELD edition RETURN edition")
-			.ConfigureAwait(true);
+				string edition = record["edition"].As<string>();
 
-		IRecord record = await result.SingleAsync(TestContext.Current.CancellationToken)
-			.ConfigureAwait(true);
-
-		string edition = record["edition"].As<string>();
-
-		// Then
-		Assert.Equal(neo4jDatabase, session.SessionConfig.Database);
-		Assert.Equal(Edition, edition);
-		Assert.Equal(_neo4jContainer.GetConnectionString(), _neo4jContainer.GetConnectionString(ConnectionMode.Host));
+				// Then
+				Assert.Equal(neo4jDatabase, session.SessionConfig.Database);
+				Assert.Equal(Edition, edition);
+				Assert.Equal(_neo4jContainer.GetConnectionString(), _neo4jContainer.GetConnectionString(ConnectionMode.Host));
+			}
+		}
 	}
 
 	protected virtual ValueTask DisposeAsyncCore() => _neo4jContainer.DisposeAsync();

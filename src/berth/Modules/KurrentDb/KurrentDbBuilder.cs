@@ -51,7 +51,6 @@ public sealed class KurrentDbBuilder : ContainerBuilder<KurrentDbBuilder, Kurren
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private KurrentDbBuilder(KurrentDbConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

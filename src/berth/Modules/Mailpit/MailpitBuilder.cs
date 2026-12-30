@@ -56,7 +56,6 @@ public sealed class MailpitBuilder : ContainerBuilder<MailpitBuilder, MailpitCon
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private MailpitBuilder(MailpitConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

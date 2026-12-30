@@ -56,7 +56,6 @@ public sealed class CassandraBuilder : ContainerBuilder<CassandraBuilder, Cassan
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private CassandraBuilder(CassandraConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

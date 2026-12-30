@@ -56,7 +56,6 @@ public sealed class PlaywrightBuilder : ContainerBuilder<PlaywrightBuilder, Play
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private PlaywrightBuilder(PlaywrightConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

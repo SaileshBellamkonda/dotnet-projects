@@ -83,7 +83,6 @@ public sealed class KafkaBuilder : ContainerBuilder<KafkaBuilder, KafkaContainer
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private KafkaBuilder(KafkaConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

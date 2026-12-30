@@ -51,7 +51,6 @@ public sealed class PubSubBuilder : ContainerBuilder<PubSubBuilder, PubSubContai
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private PubSubBuilder(PubSubConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

@@ -56,7 +56,6 @@ public class ContainerBuilder : ContainerBuilder<ContainerBuilder, IContainer, I
 	/// </summary>
 	/// <param name="dockerResourceConfiguration">The Docker resource configuration.</param>
 	protected ContainerBuilder(IContainerConfiguration dockerResourceConfiguration)
-		: base(dockerResourceConfiguration)
 	{
 		DockerResourceConfiguration = dockerResourceConfiguration;
 	}

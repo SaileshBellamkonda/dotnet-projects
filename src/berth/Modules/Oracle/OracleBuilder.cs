@@ -61,7 +61,6 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private OracleBuilder(OracleConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

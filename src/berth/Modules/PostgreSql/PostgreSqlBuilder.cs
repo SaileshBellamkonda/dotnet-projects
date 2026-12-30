@@ -84,7 +84,6 @@ public sealed class PostgreSqlBuilder : ContainerBuilder<PostgreSqlBuilder, Post
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private PostgreSqlBuilder(PostgreSqlConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

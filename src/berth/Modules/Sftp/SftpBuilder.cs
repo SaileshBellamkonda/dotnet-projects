@@ -66,7 +66,6 @@ public sealed class SftpBuilder : ContainerBuilder<SftpBuilder, SftpContainer, S
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private SftpBuilder(SftpConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

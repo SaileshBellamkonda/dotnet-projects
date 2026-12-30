@@ -64,7 +64,6 @@ public sealed class Db2Builder : ContainerBuilder<Db2Builder, Db2Container, Db2C
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private Db2Builder(Db2Configuration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

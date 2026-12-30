@@ -100,10 +100,10 @@ public sealed class ImageFromDockerfileTest : IDisposable
 		// Given
 		IImage image = new DockerImage("localhost/gb-berth", Guid.NewGuid().ToString("D"), string.Empty);
 
-		SortedSet<string> expected = new()
-		{ ".dockerignore", "Dockerfile", "setup/setup.sh" };
+		SortedSet<string> expected =
+		[ ".dockerignore", "Dockerfile", "setup/setup.sh" ];
 
-		SortedSet<string> actual = new();
+		SortedSet<string> actual = [];
 
 		ReadOnlyDictionary<string, string> buildArguments = new(new Dictionary<string, string>());
 
@@ -115,7 +115,8 @@ public sealed class ImageFromDockerfileTest : IDisposable
 		_dockerfileArchiveFilePaths.Add(dockerfileArchiveFilePath);
 
 		// When
-		using (FileStream tarOut = new(dockerfileArchiveFilePath, FileMode.Open, FileAccess.Read))
+		FileStream tarOut = new(dockerfileArchiveFilePath, FileMode.Open, FileAccess.Read);
+		await using (tarOut.ConfigureAwait(true))
 		{
 			using TarArchive tarIn = TarArchive.CreateInputTarArchive(tarOut, Encoding.Default);
 			tarIn.ProgressMessageEvent += (_, entry, _) => actual.Add(entry.Name);
@@ -160,7 +161,7 @@ public sealed class ImageFromDockerfileTest : IDisposable
 		// https://github.com/testcontainers/testcontainers-dotnet/issues/1557.
 		IImage image = new DockerImage("localhost/gb-berth", Guid.NewGuid().ToString("D"), string.Empty);
 
-		SortedSet<string> actual = new();
+		SortedSet<string> actual = [];
 
 		ReadOnlyDictionary<string, string> buildArguments = new(new Dictionary<string, string>());
 
@@ -172,7 +173,8 @@ public sealed class ImageFromDockerfileTest : IDisposable
 		_dockerfileArchiveFilePaths.Add(dockerfileArchiveFilePath);
 
 		// When
-		using (FileStream tarOut = new(dockerfileArchiveFilePath, FileMode.Open, FileAccess.Read))
+		FileStream tarOut = new(dockerfileArchiveFilePath, FileMode.Open, FileAccess.Read);
+		await using (tarOut.ConfigureAwait(true))
 		{
 			using TarArchive tarIn = TarArchive.CreateInputTarArchive(tarOut, Encoding.Default);
 			tarIn.ProgressMessageEvent += (_, entry, _) => actual.Add(entry.Name);

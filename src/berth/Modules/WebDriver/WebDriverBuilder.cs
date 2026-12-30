@@ -110,7 +110,6 @@ public sealed class WebDriverBuilder : ContainerBuilder<WebDriverBuilder, WebDri
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private WebDriverBuilder(WebDriverConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

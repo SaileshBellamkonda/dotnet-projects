@@ -94,7 +94,7 @@ public sealed class RetryStrategyTest
 		// Given
 		int attempts = 0;
 
-		List<int> retryAttempts = new();
+		List<int> retryAttempts = [];
 
 		NoDelayRetryStrategy retryStrategy = new();
 		_ = retryStrategy

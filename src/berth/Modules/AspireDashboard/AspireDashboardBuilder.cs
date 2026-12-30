@@ -61,7 +61,6 @@ public sealed class AspireDashboardBuilder : ContainerBuilder<AspireDashboardBui
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private AspireDashboardBuilder(AspireDashboardConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

@@ -56,7 +56,6 @@ public sealed class FakeGcsServerBuilder : ContainerBuilder<FakeGcsServerBuilder
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private FakeGcsServerBuilder(FakeGcsServerConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

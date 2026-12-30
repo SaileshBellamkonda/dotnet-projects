@@ -14,12 +14,17 @@ internal static class CliRunnerExtensions
 	/// <returns>A <see cref="Task{TResult}" /> that returns the exit code and the output.</returns>
 	public static async Task<CliResult> CaptureAsync(this ICliRunner runner, CliCommand command, CancellationToken cancellationToken = default)
 	{
-		using MemoryStream output = new();
-		using MemoryStream error = new();
+		MemoryStream output = new();
+		await using (output.ConfigureAwait(false))
+		{
+			MemoryStream error = new();
+			await using (error.ConfigureAwait(false))
+			{
+				int exitCode = await runner.RunAsync(command, output, error, cancellationToken)
+					.ConfigureAwait(false);
 
-		int exitCode = await runner.RunAsync(command, output, error, cancellationToken)
-			.ConfigureAwait(false);
-
-		return new CliResult(exitCode, output.ToArray(), error.ToArray());
+				return new CliResult(exitCode, output.ToArray(), error.ToArray());
+			}
+		}
 	}
 }

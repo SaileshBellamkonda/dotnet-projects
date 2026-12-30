@@ -104,7 +104,6 @@ internal sealed class PortForwardingContainer : DockerContainer
 		/// </summary>
 		/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 		private PortForwardingBuilder(PortForwardingConfiguration resourceConfiguration)
-			: base(resourceConfiguration)
 		{
 			DockerResourceConfiguration = resourceConfiguration;
 		}

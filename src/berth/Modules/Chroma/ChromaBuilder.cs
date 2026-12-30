@@ -51,7 +51,6 @@ public sealed class ChromaBuilder : ContainerBuilder<ChromaBuilder, ChromaContai
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private ChromaBuilder(ChromaConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

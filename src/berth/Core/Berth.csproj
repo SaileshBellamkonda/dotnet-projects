@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<Description>Throwaway containers for tests with a fluent builder API, based on a modified copy of Testcontainers for .NET.</Description>
+		<!-- LibraryImport generates unsafe marshalling code (SYSLIB1062). -->
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	</PropertyGroup>
 
 	<ItemGroup>

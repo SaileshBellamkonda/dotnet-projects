@@ -23,8 +23,7 @@ public sealed class ModelDefaultsTest
 	/// </summary>
 	public static TheoryData<Type> ModelTypes { get; } = [.. typeof(GoldBull.Berth.Models.EmptyStruct).Assembly
 		.GetExportedTypes()
-		.Where(type => type.Namespace == typeof(GoldBull.Berth.Models.EmptyStruct).Namespace)
-		.Where(type => type.IsClass && !typeof(Exception).IsAssignableFrom(type))];
+		.Where(type => type.Namespace == typeof(GoldBull.Berth.Models.EmptyStruct).Namespace && type.IsClass && !typeof(Exception).IsAssignableFrom(type))];
 
 	/// <summary>
 	/// A new model holds no values, except empty instances for the preset properties.

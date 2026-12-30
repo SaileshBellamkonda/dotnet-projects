@@ -27,8 +27,7 @@ internal sealed class DockerfileParser
 
 		string[] lines = [.. File.ReadAllLines(_filePath)
 			.Select(line => line.Trim())
-			.Where(line => !string.IsNullOrEmpty(line))
-			.Where(line => !line.StartsWith('#'))];
+			.Where(line => !string.IsNullOrEmpty(line) && !line.StartsWith('#'))];
 
 		Match[] fromMatches = [.. lines
 			.Select(line => RegexPatterns.DockerfileFromLine().Match(line))

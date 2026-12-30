@@ -25,9 +25,12 @@ public sealed partial class RedisContainerTest
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task Test1()
 	{
-		using ConnectionMultiplexer redis = await ConnectionMultiplexer.ConnectAsync(fixture.Container.GetConnectionString());
-		await redis.GetDatabase().StringSetAsync("key", "value");
-		Assert.True(redis.IsConnected);
+		ConnectionMultiplexer redis = await ConnectionMultiplexer.ConnectAsync(fixture.Container.GetConnectionString());
+		await using (redis.ConfigureAwait(true))
+		{
+			await redis.GetDatabase().StringSetAsync("key", "value");
+			Assert.True(redis.IsConnected);
+		}
 	}
 
 	// # --8<-- [start:RunTests]
@@ -35,9 +38,12 @@ public sealed partial class RedisContainerTest
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task Test2()
 	{
-		using ConnectionMultiplexer redis = await ConnectionMultiplexer.ConnectAsync(fixture.Container.GetConnectionString());
-		RedisValue redisValue = await redis.GetDatabase().StringGetAsync("key");
-		Assert.Equal("value", redisValue);
+		ConnectionMultiplexer redis = await ConnectionMultiplexer.ConnectAsync(fixture.Container.GetConnectionString());
+		await using (redis.ConfigureAwait(true))
+		{
+			RedisValue redisValue = await redis.GetDatabase().StringGetAsync("key");
+			Assert.Equal("value", redisValue);
+		}
 	}
 	// # --8<-- [end:RunTests]
 }

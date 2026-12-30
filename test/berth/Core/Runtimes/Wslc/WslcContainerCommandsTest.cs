@@ -18,16 +18,18 @@ public sealed class WslcContainerCommandsTest
 	{
 		FakeCliRunner runner = new([.. Enumerable.Repeat(FakeCliRunner.Success("c\n"), 4)]);
 		IRuntimeContainerOperations containers = new WslcRuntime(runner).Containers;
-		using MemoryStream archive = new();
+		MemoryStream archive = new();
+		await using (archive.ConfigureAwait(true))
+		{
+			await containers.StartAsync("c", TestContext.Current.CancellationToken);
+			await containers.StopAsync("c", TestContext.Current.CancellationToken);
+			await containers.RemoveAsync("c", TestContext.Current.CancellationToken);
+			await containers.CopyToAsync("c", "/tmp", archive, TestContext.Current.CancellationToken);
 
-		await containers.StartAsync("c", TestContext.Current.CancellationToken);
-		await containers.StopAsync("c", TestContext.Current.CancellationToken);
-		await containers.RemoveAsync("c", TestContext.Current.CancellationToken);
-		await containers.CopyToAsync("c", "/tmp", archive, TestContext.Current.CancellationToken);
+			string[] commands = Commands(runner);
 
-		string[] commands = Commands(runner);
-
-		Assert.Equal(["start c", "stop c", "rm --force --volumes c", "cp - c:/tmp"], commands);
+			Assert.Equal(["start c", "stop c", "rm --force --volumes c", "cp - c:/tmp"], commands);
+		}
 	}
 
 	/// <summary>
@@ -98,16 +100,18 @@ public sealed class WslcContainerCommandsTest
 	{
 		FakeCliRunner runner = new(FakeCliRunner.Success(string.Empty), FakeCliRunner.Failure("no such container"));
 		IRuntimeContainerOperations containers = new WslcRuntime(runner).Containers;
-		using MemoryStream archive = new([1, 2, 3]);
+		MemoryStream archive = new([1, 2, 3]);
+		await using (archive.ConfigureAwait(true))
+		{
+			await containers.CopyToAsync("c", "/a b", archive, TestContext.Current.CancellationToken);
+			await Assert.ThrowsAnyAsync<Exception>(() => containers.CopyToAsync("c", "/", archive, TestContext.Current.CancellationToken));
 
-		await containers.CopyToAsync("c", "/a b", archive, TestContext.Current.CancellationToken);
-		await Assert.ThrowsAnyAsync<Exception>(() => containers.CopyToAsync("c", "/", archive, TestContext.Current.CancellationToken));
-
-		CliCommand copy = runner.Commands[0];
-		Assert.Equal("wslc", copy.FileName);
-		Assert.Equal(["cp", "-", "c:/a b"], copy.Arguments);
-		Assert.Same(archive, copy.StandardInput);
-		Assert.True(copy.InputFromFile);
+			CliCommand copy = runner.Commands[0];
+			Assert.Equal("wslc", copy.FileName);
+			Assert.Equal(["cp", "-", "c:/a b"], copy.Arguments);
+			Assert.Same(archive, copy.StandardInput);
+			Assert.True(copy.InputFromFile);
+		}
 	}
 
 	/// <summary>
@@ -233,15 +237,17 @@ public sealed class WslcContainerCommandsTest
 		CliResult gone = FakeCliRunner.Failure(Recorded.Text("missing-inspect.stderr.txt"));
 		FakeCliRunner runner = new(FakeCliRunner.Success(Recorded.Text("inspect-exited.json")), ended, gone, gone);
 		IRuntimeContainerOperations containers = new WslcRuntime(runner).Containers;
-		using MemoryStream output = new();
+		MemoryStream output = new();
+		await using (output.ConfigureAwait(true))
+		{
+			Task copy = await containers.StartAttachedAsync("c", output, Stream.Null, TestContext.Current.CancellationToken, TestContext.Current.CancellationToken);
+			await copy.ConfigureAwait(true);
+			long exitCode = await containers.WaitAsync("c", TestContext.Current.CancellationToken);
 
-		Task copy = await containers.StartAttachedAsync("c", output, Stream.Null, TestContext.Current.CancellationToken, TestContext.Current.CancellationToken);
-		await copy.ConfigureAwait(true);
-		long exitCode = await containers.WaitAsync("c", TestContext.Current.CancellationToken);
-
-		Assert.Equal(3, exitCode);
-		Assert.Equal("out\n", Encoding.UTF8.GetString(output.ToArray()));
-		Assert.Equal("start --attach c", Commands(runner)[1]);
+			Assert.Equal(3, exitCode);
+			Assert.Equal("out\n", Encoding.UTF8.GetString(output.ToArray()));
+			Assert.Equal("start --attach c", Commands(runner)[1]);
+		}
 	}
 
 	/// <summary>
@@ -335,14 +341,19 @@ public sealed class WslcContainerCommandsTest
 		CliResult before = new(0, Encoding.UTF8.GetBytes("old\n"), Encoding.UTF8.GetBytes("oldError\n"));
 		CliResult followed = new(0, Encoding.UTF8.GetBytes("old\nnew\n"), Encoding.UTF8.GetBytes("oldError\nnewError\n"));
 		FakeCliRunner runner = new(before, followed);
-		using MemoryStream output = new();
-		using MemoryStream error = new();
+		MemoryStream output = new();
+		await using (output.ConfigureAwait(true))
+		{
+			MemoryStream error = new();
+			await using (error.ConfigureAwait(true))
+			{
+				await new WslcRuntime(runner).Containers.ReadLogsAsync("c", new ContainerLogsRequest { Tail = 0, Follow = true }, output, error, TestContext.Current.CancellationToken);
 
-		await new WslcRuntime(runner).Containers.ReadLogsAsync("c", new ContainerLogsRequest { Tail = 0, Follow = true }, output, error, TestContext.Current.CancellationToken);
-
-		Assert.Equal("new\n", Encoding.UTF8.GetString(output.ToArray()));
-		Assert.Equal("newError\n", Encoding.UTF8.GetString(error.ToArray()));
-		Assert.Equal(["logs c", "logs --follow c"], Commands(runner));
+				Assert.Equal("new\n", Encoding.UTF8.GetString(output.ToArray()));
+				Assert.Equal("newError\n", Encoding.UTF8.GetString(error.ToArray()));
+				Assert.Equal(["logs c", "logs --follow c"], Commands(runner));
+			}
+		}
 	}
 
 	/// <summary>
@@ -359,12 +370,14 @@ public sealed class WslcContainerCommandsTest
 		FakeCliRunner runner = new(FakeCliRunner.Success("2026-12-25T17:15:29.100000000Z before\r\n2026-12-25T17:15:29.683681000Z after\r\n"));
 		DateTimeOffset since = new DateTimeOffset(2026, 12, 25, 17, 15, 29, TimeSpan.Zero).AddMilliseconds(500);
 		ContainerLogsRequest request = new() { Since = since, Timestamps = timestamps };
-		using MemoryStream output = new();
+		MemoryStream output = new();
+		await using (output.ConfigureAwait(true))
+		{
+			await new WslcRuntime(runner).Containers.ReadLogsAsync("c", request, output, Stream.Null, TestContext.Current.CancellationToken);
 
-		await new WslcRuntime(runner).Containers.ReadLogsAsync("c", request, output, Stream.Null, TestContext.Current.CancellationToken);
-
-		Assert.Equal(expected, Encoding.UTF8.GetString(output.ToArray()));
-		Assert.Equal([$"logs --timestamps --since {since.ToUnixTimeSeconds()} c"], Commands(runner));
+			Assert.Equal(expected, Encoding.UTF8.GetString(output.ToArray()));
+			Assert.Equal([$"logs --timestamps --since {since.ToUnixTimeSeconds()} c"], Commands(runner));
+		}
 	}
 
 	private static string[] Commands(FakeCliRunner runner)

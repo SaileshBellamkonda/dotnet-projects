@@ -61,7 +61,6 @@ public sealed class RabbitMqBuilder : ContainerBuilder<RabbitMqBuilder, RabbitMq
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private RabbitMqBuilder(RabbitMqConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

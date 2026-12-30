@@ -66,7 +66,6 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private KeycloakBuilder(KeycloakConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

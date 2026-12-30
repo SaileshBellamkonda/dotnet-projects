@@ -34,7 +34,6 @@ public class NetworkBuilder : AbstractBuilder<NetworkBuilder, INetwork, Networks
 	/// </summary>
 	/// <param name="dockerResourceConfiguration">The Docker resource configuration.</param>
 	protected NetworkBuilder(INetworkConfiguration dockerResourceConfiguration)
-		: base(dockerResourceConfiguration)
 	{
 		DockerResourceConfiguration = dockerResourceConfiguration;
 	}

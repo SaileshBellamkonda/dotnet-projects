@@ -91,29 +91,31 @@ internal sealed partial class NerdctlRunner(ICliRunner runner, Func<ProtocolType
 				.ConfigureAwait(false);
 		}
 
-		using MemoryStream error = new();
-
-		int exitCode = await runner.RunAsync(command, standardOutput, error, cancellationToken)
-			.ConfigureAwait(false);
-
-		string text = Encoding.UTF8.GetString(error.ToArray());
-		// nerdctl exits with 1 for every command of exec that failed and names its exit code in a line of its own.
-		if (arguments[0] == "exec" && exitCode != 0 && ExecFailed().Match(text) is { Success: true } failed)
+		MemoryStream error = new();
+		await using (error.ConfigureAwait(false))
 		{
-			exitCode = int.Parse(failed.Groups["code"].Value, CultureInfo.InvariantCulture);
-			text = text[..failed.Index];
+			int exitCode = await runner.RunAsync(command, standardOutput, error, cancellationToken)
+				.ConfigureAwait(false);
+
+			string text = Encoding.UTF8.GetString(error.ToArray());
+			// nerdctl exits with 1 for every command of exec that failed and names its exit code in a line of its own.
+			if (arguments[0] == "exec" && exitCode != 0 && ExecFailed().Match(text) is { Success: true } failed)
+			{
+				exitCode = int.Parse(failed.Groups["code"].Value, CultureInfo.InvariantCulture);
+				text = text[..failed.Index];
+			}
+			else if (exitCode != 0)
+			{
+				text = Reword(arguments[0], text);
+			}
+
+			byte[] written = Encoding.UTF8.GetBytes(text);
+
+			await standardError.WriteAsync(written, cancellationToken)
+				.ConfigureAwait(false);
+
+			return exitCode;
 		}
-		else if (exitCode != 0)
-		{
-			text = Reword(arguments[0], text);
-		}
-
-		byte[] written = Encoding.UTF8.GetBytes(text);
-
-		await standardError.WriteAsync(written, cancellationToken)
-			.ConfigureAwait(false);
-
-		return exitCode;
 	}
 
 	private static RuntimeSettingNotSupportedException Rejected(string setting)
@@ -151,22 +153,24 @@ internal sealed partial class NerdctlRunner(ICliRunner runner, Func<ProtocolType
 
 		try
 		{
-			using MemoryStream error = new();
-
-			int exitCode = await runner.RunAsync(command, standardOutput, error, cancellationToken)
-				.ConfigureAwait(false);
-
-			string text = Encoding.UTF8.GetString(error.ToArray());
-
-			if (exitCode != 0 && text.Contains("unable to copy: source does not exist", StringComparison.Ordinal))
+			MemoryStream error = new();
+			await using (error.ConfigureAwait(false))
 			{
-				text = $"Error response from daemon: Could not find the file requested in container {id}\n";
+				int exitCode = await runner.RunAsync(command, standardOutput, error, cancellationToken)
+					.ConfigureAwait(false);
+
+				string text = Encoding.UTF8.GetString(error.ToArray());
+
+				if (exitCode != 0 && text.Contains("unable to copy: source does not exist", StringComparison.Ordinal))
+				{
+					text = $"Error response from daemon: Could not find the file requested in container {id}\n";
+				}
+
+				await standardError.WriteAsync(Encoding.UTF8.GetBytes(text), cancellationToken)
+					.ConfigureAwait(false);
+
+				return exitCode;
 			}
-
-			await standardError.WriteAsync(Encoding.UTF8.GetBytes(text), cancellationToken)
-				.ConfigureAwait(false);
-
-			return exitCode;
 		}
 		finally
 		{
@@ -241,19 +245,24 @@ internal sealed partial class NerdctlRunner(ICliRunner runner, Func<ProtocolType
 		Func<ReadOnlyMemory<byte>, ReadOnlyMemory<byte>?> errorFilter,
 		CancellationToken cancellationToken)
 	{
-		using NerdctlLineStream output = new(standardOutput, outputFilter);
-		using NerdctlLineStream error = new(standardError, errorFilter);
+		NerdctlLineStream output = new(standardOutput, outputFilter);
+		await using (output.ConfigureAwait(false))
+		{
+			NerdctlLineStream error = new(standardError, errorFilter);
+			await using (error.ConfigureAwait(false))
+			{
+				int exitCode = await runner.RunAsync(command, output, error, cancellationToken)
+					.ConfigureAwait(false);
 
-		int exitCode = await runner.RunAsync(command, output, error, cancellationToken)
-			.ConfigureAwait(false);
+				await output.CompleteAsync(cancellationToken)
+					.ConfigureAwait(false);
 
-		await output.CompleteAsync(cancellationToken)
-			.ConfigureAwait(false);
+				await error.CompleteAsync(cancellationToken)
+					.ConfigureAwait(false);
 
-		await error.CompleteAsync(cancellationToken)
-			.ConfigureAwait(false);
-
-		return exitCode;
+				return exitCode;
+			}
+		}
 	}
 
 	// The places of the values of an option; the options end at the image, what follows belongs to the container's command.

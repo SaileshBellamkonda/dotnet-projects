@@ -51,7 +51,6 @@ public sealed class FirestoreBuilder : ContainerBuilder<FirestoreBuilder, Firest
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private FirestoreBuilder(FirestoreConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

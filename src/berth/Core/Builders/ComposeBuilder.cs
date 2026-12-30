@@ -37,7 +37,6 @@ public sealed class ComposeBuilder : AbstractBuilder<ComposeBuilder, ComposeCont
 	/// </summary>
 	/// <param name="resourceConfiguration">The resource configuration.</param>
 	private ComposeBuilder(ComposeConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

@@ -157,7 +157,6 @@ public sealed class CouchbaseBuilder : ContainerBuilder<CouchbaseBuilder, Couchb
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private CouchbaseBuilder(CouchbaseConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

@@ -43,9 +43,12 @@ public sealed partial class PostgreSqlContainerTest
 	public async Task Test1()
 	{
 		const string sql = "SELECT title FROM album ORDER BY album_id";
-		using DbConnection connection = await OpenConnectionAsync(TestContext.Current.CancellationToken);
-		string title = await connection.QueryFirstAsync<string>(sql);
-		Assert.Equal("For Those About To Rock We Salute You", title);
+		DbConnection connection = await OpenConnectionAsync(TestContext.Current.CancellationToken);
+		await using (connection.ConfigureAwait(true))
+		{
+			string title = await connection.QueryFirstAsync<string>(sql);
+			Assert.Equal("For Those About To Rock We Salute You", title);
+		}
 	}
 	// # --8<-- [end:RunTests]
 }

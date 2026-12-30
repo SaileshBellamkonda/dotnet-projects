@@ -77,7 +77,6 @@ public sealed class BuildKitImageFromDockerfileBuilder : AbstractBuilder<BuildKi
 	/// </summary>
 	/// <param name="dockerResourceConfiguration">The Docker resource configuration.</param>
 	private BuildKitImageFromDockerfileBuilder(IBuildKitImageFromDockerfileConfiguration dockerResourceConfiguration)
-		: base(dockerResourceConfiguration)
 	{
 		DockerResourceConfiguration = dockerResourceConfiguration;
 	}

@@ -170,27 +170,32 @@ public sealed class NerdctlRuntimeTest
 	[Fact]
 	public async Task BuildContextIsAFolder()
 	{
-		using MemoryStream context = new();
-
-		TarWriter writer = new(context, leaveOpen: true);
-
-		await using (writer.ConfigureAwait(true))
+		MemoryStream context = new();
+		await using (context.ConfigureAwait(true))
 		{
-			using MemoryStream content = new(Encoding.UTF8.GetBytes("FROM scratch\n"));
-			await writer.WriteEntryAsync(new PaxTarEntry(TarEntryType.RegularFile, "Dockerfile") { DataStream = content }, TestContext.Current.CancellationToken);
+			TarWriter writer = new(context, leaveOpen: true);
+
+			await using (writer.ConfigureAwait(true))
+			{
+				MemoryStream content = new(Encoding.UTF8.GetBytes("FROM scratch\n"));
+				await using (content.ConfigureAwait(true))
+				{
+					await writer.WriteEntryAsync(new PaxTarEntry(TarEntryType.RegularFile, "Dockerfile") { DataStream = content }, TestContext.Current.CancellationToken);
+				}
+			}
+
+			context.Position = 0;
+			Models.ImageBuildParameters parameters = new() { Dockerfile = "Dockerfile", Tags = ["a:1"] };
+
+			await Runtime().Images.BuildAsync(new ImageBuildRequest(parameters, context), null, TestContext.Current.CancellationToken);
+
+			CliCommand command = Assert.Single(_nerdctl.Commands);
+			string folder = command.Arguments[^1];
+			Assert.DoesNotContain("--load", command.Arguments);
+			Assert.Contains(Path.Combine(folder, "Dockerfile"), command.Arguments);
+			Assert.Equal(["Dockerfile"], _nerdctl.ContextFiles);
+			Assert.False(Directory.Exists(folder));
 		}
-
-		context.Position = 0;
-		Models.ImageBuildParameters parameters = new() { Dockerfile = "Dockerfile", Tags = ["a:1"] };
-
-		await Runtime().Images.BuildAsync(new ImageBuildRequest(parameters, context), null, TestContext.Current.CancellationToken);
-
-		CliCommand command = Assert.Single(_nerdctl.Commands);
-		string folder = command.Arguments[^1];
-		Assert.DoesNotContain("--load", command.Arguments);
-		Assert.Contains(Path.Combine(folder, "Dockerfile"), command.Arguments);
-		Assert.Equal(["Dockerfile"], _nerdctl.ContextFiles);
-		Assert.False(Directory.Exists(folder));
 	}
 
 	/// <summary>
@@ -268,13 +273,16 @@ public sealed class NerdctlRuntimeTest
 	public async Task LogTimesKeepTheirFractions()
 	{
 		_nerdctl.Output = "1970-01-01T00:00:10.2Z old\n1970-01-01T00:00:10.8Z new\n";
-		using MemoryStream output = new();
-		ContainerLogsRequest request = new() { Since = DateTimeOffset.UnixEpoch.AddSeconds(10.5) };
+		MemoryStream output = new();
+		await using (output.ConfigureAwait(true))
+		{
+			ContainerLogsRequest request = new() { Since = DateTimeOffset.UnixEpoch.AddSeconds(10.5) };
 
-		await Runtime().Containers.ReadLogsAsync("id", request, output, Stream.Null, TestContext.Current.CancellationToken);
+			await Runtime().Containers.ReadLogsAsync("id", request, output, Stream.Null, TestContext.Current.CancellationToken);
 
-		Assert.Equal("new\n", Encoding.UTF8.GetString(output.ToArray()));
-		Assert.Equal(["logs", "--timestamps", "--since", "10", "id"], Assert.Single(_nerdctl.Commands).Arguments);
+			Assert.Equal("new\n", Encoding.UTF8.GetString(output.ToArray()));
+			Assert.Equal(["logs", "--timestamps", "--since", "10", "id"], Assert.Single(_nerdctl.Commands).Arguments);
+		}
 	}
 
 	/// <summary>
@@ -285,12 +293,15 @@ public sealed class NerdctlRuntimeTest
 	public async Task TimestampsInsideALineAreTakenOut()
 	{
 		_nerdctl.Output = "1970-01-01T00:00:10.2Z Authorization: Basic 1970-01-01T00:00:10.3Z dXNlcg== at 1970-01-01T00:00:09Z \n";
-		using MemoryStream output = new();
-		ContainerLogsRequest request = new() { Timestamps = true };
+		MemoryStream output = new();
+		await using (output.ConfigureAwait(true))
+		{
+			ContainerLogsRequest request = new() { Timestamps = true };
 
-		await Runtime().Containers.ReadLogsAsync("id", request, output, Stream.Null, TestContext.Current.CancellationToken);
+			await Runtime().Containers.ReadLogsAsync("id", request, output, Stream.Null, TestContext.Current.CancellationToken);
 
-		Assert.Equal("1970-01-01T00:00:10.2Z Authorization: Basic dXNlcg== at 1970-01-01T00:00:09Z \n", Encoding.UTF8.GetString(output.ToArray()));
+			Assert.Equal("1970-01-01T00:00:10.2Z Authorization: Basic dXNlcg== at 1970-01-01T00:00:09Z \n", Encoding.UTF8.GetString(output.ToArray()));
+		}
 	}
 
 	/// <summary>
@@ -301,14 +312,19 @@ public sealed class NerdctlRuntimeTest
 	public async Task CopiesIntoOneContainerTakeTurns()
 	{
 		NerdctlRuntime runtime = Runtime();
-		using MemoryStream first = new();
-		using MemoryStream second = new();
+		MemoryStream first = new();
+		await using (first.ConfigureAwait(true))
+		{
+			MemoryStream second = new();
+			await using (second.ConfigureAwait(true))
+			{
+				await Task.WhenAll(
+					runtime.Containers.CopyToAsync("id", "/a", first, TestContext.Current.CancellationToken),
+					runtime.Containers.CopyToAsync("id", "/b", second, TestContext.Current.CancellationToken));
 
-		await Task.WhenAll(
-			runtime.Containers.CopyToAsync("id", "/a", first, TestContext.Current.CancellationToken),
-			runtime.Containers.CopyToAsync("id", "/b", second, TestContext.Current.CancellationToken));
-
-		Assert.Equal(1, _nerdctl.MostAtOnce);
+				Assert.Equal(1, _nerdctl.MostAtOnce);
+			}
+		}
 	}
 
 	/// <summary>

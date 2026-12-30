@@ -86,7 +86,6 @@ public sealed class ElasticsearchBuilder : ContainerBuilder<ElasticsearchBuilder
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private ElasticsearchBuilder(ElasticsearchConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

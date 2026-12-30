@@ -316,18 +316,20 @@ internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunne
 
 		try
 		{
-			using MemoryStream error = new();
-
-			int exitCode = await runner.RunAsync(new CliCommand(EXECUTABLE, ["cp", $"{id}:{path}", "-"]), archive, error, cancellationToken)
-				.ConfigureAwait(false);
-
-			if (exitCode != 0)
+			MemoryStream error = new();
+			await using (error.ConfigureAwait(false))
 			{
-				throw CliError.ToException(CliResource.Container, new CliResult(exitCode, default, error.ToArray()));
-			}
+				int exitCode = await runner.RunAsync(new CliCommand(EXECUTABLE, ["cp", $"{id}:{path}", "-"]), archive, error, cancellationToken)
+					.ConfigureAwait(false);
 
-			archive.Position = 0;
-			return archive;
+				if (exitCode != 0)
+				{
+					throw CliError.ToException(CliResource.Container, new CliResult(exitCode, default, error.ToArray()));
+				}
+
+				archive.Position = 0;
+				return archive;
+			}
 		}
 		catch
 		{

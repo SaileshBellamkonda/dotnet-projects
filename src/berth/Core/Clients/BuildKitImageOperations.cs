@@ -184,11 +184,12 @@ internal sealed class BuildKitImageOperations(IDockerImageOperations imageOperat
 			_logger.ImageBuildParameterNotSupported(parameterName);
 		}
 
-		List<string> buildCommand = new(_buildCommand)
-		{
+		List<string> buildCommand =
+		[
+			.. _buildCommand,
 			"--file",
 			buildParameters.Dockerfile! // The builder sets it.
-		};
+		];
 
 		if (!string.IsNullOrEmpty(buildParameters.Target))
 		{

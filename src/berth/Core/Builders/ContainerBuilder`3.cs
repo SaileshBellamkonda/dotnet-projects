@@ -9,12 +9,8 @@ namespace GoldBull.Berth.Builders;
 /// <typeparam name="TBuilderEntity">The builder entity.</typeparam>
 /// <typeparam name="TContainerEntity">The resource entity.</typeparam>
 /// <typeparam name="TConfigurationEntity">The configuration entity.</typeparam>
-/// <remarks>
-/// Initializes a new instance of the <see cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" /> class.
-/// </remarks>
-/// <param name="dockerResourceConfiguration">The Docker resource configuration.</param>
 [PublicAPI]
-public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfigurationEntity>(TConfigurationEntity dockerResourceConfiguration) : AbstractBuilder<TBuilderEntity, TContainerEntity, CreateContainerParameters, TConfigurationEntity>(dockerResourceConfiguration), IContainerBuilder<TBuilderEntity, TContainerEntity, TConfigurationEntity>
+public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfigurationEntity> : AbstractBuilder<TBuilderEntity, TContainerEntity, CreateContainerParameters, TConfigurationEntity>, IContainerBuilder<TBuilderEntity, TContainerEntity, TConfigurationEntity>
 	where TBuilderEntity : ContainerBuilder<TBuilderEntity, TContainerEntity, TConfigurationEntity>
 	where TContainerEntity : IContainer
 	where TConfigurationEntity : IContainerConfiguration

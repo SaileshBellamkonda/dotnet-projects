@@ -22,10 +22,13 @@ public sealed partial class RedisContainerTest
 	public async Task Test1()
 	{
 		// 👆 A new container instance is created and started before this method (test) runs.
-		using ConnectionMultiplexer redis = await ConnectionMultiplexer.ConnectAsync(Container.GetConnectionString());
-		await redis.GetDatabase().StringSetAsync("key", "value");
-		Assert.True(redis.IsConnected);
-		// 👇 The created and started container is disposed of after this method (test) completes.
+		ConnectionMultiplexer redis = await ConnectionMultiplexer.ConnectAsync(Container.GetConnectionString());
+		await using (redis.ConfigureAwait(true))
+		{
+			await redis.GetDatabase().StringSetAsync("key", "value");
+			Assert.True(redis.IsConnected);
+			// 👇 The created and started container is disposed of after this method (test) completes.
+		}
 	}
 
 	[Fact]
@@ -33,10 +36,13 @@ public sealed partial class RedisContainerTest
 	public async Task Test2()
 	{
 		// 👆 A new container instance is created and started before this method (test) runs.
-		using ConnectionMultiplexer redis = await ConnectionMultiplexer.ConnectAsync(Container.GetConnectionString());
-		RedisValue redisValue = await redis.GetDatabase().StringGetAsync("key");
-		Assert.True(redisValue.IsNull);
-		// 👇 The created and started container is disposed of after this method (test) completes.
+		ConnectionMultiplexer redis = await ConnectionMultiplexer.ConnectAsync(Container.GetConnectionString());
+		await using (redis.ConfigureAwait(true))
+		{
+			RedisValue redisValue = await redis.GetDatabase().StringGetAsync("key");
+			Assert.True(redisValue.IsNull);
+			// 👇 The created and started container is disposed of after this method (test) completes.
+		}
 	}
 	// # --8<-- [end:RunTests]
 }

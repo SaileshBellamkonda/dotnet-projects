@@ -55,7 +55,7 @@ public sealed class WeaviateBuilder : ContainerBuilder<WeaviateBuilder, Weaviate
 	/// Initializes a new instance of the <see cref="WeaviateBuilder" /> class.
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
-	private WeaviateBuilder(WeaviateConfiguration resourceConfiguration) : base(resourceConfiguration)
+	private WeaviateBuilder(WeaviateConfiguration resourceConfiguration)
 		=> DockerResourceConfiguration = resourceConfiguration;
 
 	/// <inheritdoc />

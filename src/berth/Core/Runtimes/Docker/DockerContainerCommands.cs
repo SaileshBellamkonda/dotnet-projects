@@ -250,14 +250,16 @@ internal sealed class DockerContainerCommands(IContainerRuntime runtime, ICliRun
 		arguments.Add(id);
 
 		// The error output of the container and that of a failed command share one stream, so its end is kept.
-		using TailStream error = new(standardError);
-
-		int exitCode = await _runner.RunAsync(new CliCommand(EXECUTABLE, arguments), standardOutput, error, cancellationToken)
-			.ConfigureAwait(false);
-
-		if (exitCode != 0)
+		TailStream error = new(standardError);
+		await using (error.ConfigureAwait(false))
 		{
-			throw CliError.ToException(CliResource.Container, new CliResult(exitCode, default, error.Tail));
+			int exitCode = await _runner.RunAsync(new CliCommand(EXECUTABLE, arguments), standardOutput, error, cancellationToken)
+				.ConfigureAwait(false);
+
+			if (exitCode != 0)
+			{
+				throw CliError.ToException(CliResource.Container, new CliResult(exitCode, default, error.Tail));
+			}
 		}
 	}
 
@@ -300,18 +302,20 @@ internal sealed class DockerContainerCommands(IContainerRuntime runtime, ICliRun
 
 		try
 		{
-			using MemoryStream error = new();
-
-			int exitCode = await _runner.RunAsync(new CliCommand(EXECUTABLE, ["cp", $"{id}:{path}", "-"]), archive, error, cancellationToken)
-				.ConfigureAwait(false);
-
-			if (exitCode != 0)
+			MemoryStream error = new();
+			await using (error.ConfigureAwait(false))
 			{
-				throw CliError.ToException(CliResource.Container, new CliResult(exitCode, default, error.ToArray()));
-			}
+				int exitCode = await _runner.RunAsync(new CliCommand(EXECUTABLE, ["cp", $"{id}:{path}", "-"]), archive, error, cancellationToken)
+					.ConfigureAwait(false);
 
-			archive.Position = 0;
-			return archive;
+				if (exitCode != 0)
+				{
+					throw CliError.ToException(CliResource.Container, new CliResult(exitCode, default, error.ToArray()));
+				}
+
+				archive.Position = 0;
+				return archive;
+			}
 		}
 		catch
 		{

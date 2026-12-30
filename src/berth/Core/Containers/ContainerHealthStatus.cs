@@ -8,6 +8,7 @@ namespace GoldBull.Berth.Containers;
 /// </summary>
 [PublicAPI]
 [Flags]
+[SuppressMessage("Design", "RCS1135:Declare enum member with zero value", Justification = "The states are bit masks; Undefined is the state of a container that does not exist, and HasFlag would match a zero member for every value.")]
 public enum ContainerHealthStatus
 {
 	/// <summary>

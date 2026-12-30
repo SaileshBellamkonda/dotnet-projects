@@ -52,7 +52,7 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 	public void TestFileExistsInTarFile()
 	{
 		// Given
-		List<string> actual = new();
+		List<string> actual = [];
 
 		_tarOutputMemoryStream.Close();
 		_tarOutputMemoryStream.Seek(0, SeekOrigin.Begin);
@@ -149,8 +149,8 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 			const string httpFileName = "test.txt";
 			Uri httpFileUri = new(new Uri(_testHttpUri), httpFileName);
 
-			List<string> targetFilePaths = new()
-			{
+			List<string> targetFilePaths =
+			[
 				targetFromResourceMapping,
 				targetFilePath1,
 				targetFilePath2,
@@ -173,7 +173,7 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 				string.Join("/", targetDirectoryPath10, _testFile.Name),
 				string.Join("/", targetDirectoryPath11, _testFile.Name),
 				string.Join("/", targetDirectoryPath12, _testFile.Name)
-			};
+			];
 
 			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)
@@ -216,7 +216,7 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 				.ConfigureAwait(true);
 
 			// A failure names the path, what the command wrote and what the same command answers when it runs on its own.
-			List<string> failures = new();
+			List<string> failures = [];
 
 			for (int index = 0; index < execResults.Length; index++)
 			{
@@ -252,11 +252,11 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 			string targetFilePath1 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
 			string targetFilePath2 = string.Join("/", string.Empty, "tmp", Guid.NewGuid(), _testFile.Name);
 
-			List<string> targetFilePaths = new()
-			{
+			List<string> targetFilePaths =
+			[
 				targetFilePath1,
 				targetFilePath2
-			};
+			];
 
 			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)

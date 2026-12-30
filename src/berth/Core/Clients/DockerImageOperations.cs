@@ -115,23 +115,26 @@ internal sealed class DockerImageOperations(IContainerRuntime runtime, ILogger l
 
 		try
 		{
-			using FileStream dockerfileArchiveStream = new(dockerfileArchiveFilePath, FileMode.Open, FileAccess.Read);
-			try
+			FileStream dockerfileArchiveStream = new(dockerfileArchiveFilePath, FileMode.Open, FileAccess.Read);
+			await using (dockerfileArchiveStream.ConfigureAwait(false))
 			{
-				await Runtime.Images.BuildAsync(new ImageBuildRequest(buildParameters, dockerfileArchiveStream), traceProgress, ct)
-					.ConfigureAwait(false);
-			}
-			catch (DockerApiException e) when (e.StatusCode != HttpStatusCode.ServiceUnavailable)
-			{
-				throw new ImageBuildFailedException(image, [.. traceProgress.Errors, new JSONError { Message = e.Message }]);
-			}
+				try
+				{
+					await Runtime.Images.BuildAsync(new ImageBuildRequest(buildParameters, dockerfileArchiveStream), traceProgress, ct)
+						.ConfigureAwait(false);
+				}
+				catch (DockerApiException e) when (e.StatusCode != HttpStatusCode.ServiceUnavailable)
+				{
+					throw new ImageBuildFailedException(image, [.. traceProgress.Errors, new JSONError { Message = e.Message }]);
+				}
 
-			bool imageHasBeenCreated = await ExistsWithIdAsync(image.FullName, ct)
-					.ConfigureAwait(false);
+				bool imageHasBeenCreated = await ExistsWithIdAsync(image.FullName, ct)
+						.ConfigureAwait(false);
 
-			if (!imageHasBeenCreated)
-			{
-				throw new ImageBuildFailedException(image, traceProgress.Errors);
+				if (!imageHasBeenCreated)
+				{
+					throw new ImageBuildFailedException(image, traceProgress.Errors);
+				}
 			}
 		}
 		finally

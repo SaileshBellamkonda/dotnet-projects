@@ -26,24 +26,34 @@ internal static class WslcLogs
 
 		if (onlyNew)
 		{
-			using CountingStream output = new();
-			using CountingStream error = new();
-
-			await RunAsync(runner, ["logs", id], output, error, cancellationToken)
-				.ConfigureAwait(false);
-
-			if (!request.Follow)
+			CountingStream output = new();
+			await using (output.ConfigureAwait(false))
 			{
-				return;
+				CountingStream error = new();
+				await using (error.ConfigureAwait(false))
+				{
+					await RunAsync(runner, ["logs", id], output, error, cancellationToken)
+						.ConfigureAwait(false);
+
+					if (!request.Follow)
+					{
+						return;
+					}
+
+					SkipStream newOutput = new(standardOutput, output.Count);
+					await using (newOutput.ConfigureAwait(false))
+					{
+						SkipStream newError = new(standardError, error.Count);
+						await using (newError.ConfigureAwait(false))
+						{
+							await RunAsync(runner, ["logs", "--follow", .. request.Timestamps ? ["--timestamps"] : Array.Empty<string>(), id], newOutput, newError, cancellationToken)
+								.ConfigureAwait(false);
+
+							return;
+						}
+					}
+				}
 			}
-
-			using SkipStream newOutput = new(standardOutput, output.Count);
-			using SkipStream newError = new(standardError, error.Count);
-
-			await RunAsync(runner, ["logs", "--follow", .. request.Timestamps ? ["--timestamps"] : Array.Empty<string>(), id], newOutput, newError, cancellationToken)
-				.ConfigureAwait(false);
-
-			return;
 		}
 
 		bool filtered = request.Since is { } time && time.Ticks % TimeSpan.TicksPerSecond != 0;
@@ -84,14 +94,19 @@ internal static class WslcLogs
 			return;
 		}
 
-		using LineStream outputLines = new(line => Write(standardOutput, line));
-		using LineStream errorLines = new(line => Write(standardError, line));
+		LineStream outputLines = new(line => Write(standardOutput, line));
+		await using (outputLines.ConfigureAwait(false))
+		{
+			LineStream errorLines = new(line => Write(standardError, line));
+			await using (errorLines.ConfigureAwait(false))
+			{
+				await RunAsync(runner, arguments, outputLines, errorLines, cancellationToken)
+					.ConfigureAwait(false);
 
-		await RunAsync(runner, arguments, outputLines, errorLines, cancellationToken)
-			.ConfigureAwait(false);
-
-		outputLines.Complete();
-		errorLines.Complete();
+				outputLines.Complete();
+				errorLines.Complete();
+			}
+		}
 
 		void Write(Stream destination, string line)
 		{
@@ -121,14 +136,16 @@ internal static class WslcLogs
 	// The error output of the container and that of a failed command share one stream, so its end is kept.
 	private static async Task RunAsync(ICliRunner runner, IReadOnlyList<string> arguments, Stream standardOutput, Stream standardError, CancellationToken cancellationToken)
 	{
-		using TailStream error = new(standardError);
-
-		int exitCode = await runner.RunAsync(new CliCommand(WslcCli.EXECUTABLE, arguments), standardOutput, error, cancellationToken)
-			.ConfigureAwait(false);
-
-		if (exitCode != 0)
+		TailStream error = new(standardError);
+		await using (error.ConfigureAwait(false))
 		{
-			throw CliError.ToException(CliResource.Container, new CliResult(exitCode, default, error.Tail));
+			int exitCode = await runner.RunAsync(new CliCommand(WslcCli.EXECUTABLE, arguments), standardOutput, error, cancellationToken)
+				.ConfigureAwait(false);
+
+			if (exitCode != 0)
+			{
+				throw CliError.ToException(CliResource.Container, new CliResult(exitCode, default, error.Tail));
+			}
 		}
 	}
 

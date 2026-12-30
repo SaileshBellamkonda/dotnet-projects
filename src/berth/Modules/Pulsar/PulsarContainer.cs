@@ -39,8 +39,8 @@ public sealed partial class PulsarContainer(PulsarConfiguration configuration) :
 			throw new ArgumentException("Failed to create token. Authentication is not enabled.");
 		}
 
-		List<string> command = new()
-		{
+		List<string> command =
+		[
 			"bin/pulsar",
 			"tokens",
 			"create",
@@ -48,7 +48,7 @@ public sealed partial class PulsarContainer(PulsarConfiguration configuration) :
 			PulsarBuilder.SECRET_KEY_FILE_PATH,
 			"--subject",
 			PulsarBuilder.USERNAME,
-		};
+		];
 
 		if (!Timeout.InfiniteTimeSpan.Equals(expiryTime))
 		{

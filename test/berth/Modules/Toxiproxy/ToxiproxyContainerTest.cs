@@ -90,40 +90,42 @@ public sealed class ToxiproxyContainerTest : IAsyncLifetime
 		string connectionString = new UriBuilder("redis", _toxiproxyContainer.Hostname, _toxiproxyContainer.GetMappedPublicPort(redisProxyPort)).Uri.Authority;
 		// # --8<-- [end:ConnectThroughToxiproxy]
 
-		using ConnectionMultiplexer redis = await ConnectionMultiplexer.ConnectAsync(connectionString)
+		ConnectionMultiplexer redis = await ConnectionMultiplexer.ConnectAsync(connectionString)
 			.ConfigureAwait(true);
-
-		IDatabase db = redis.GetDatabase();
-
-		await db.StringSetAsync(key, value)
-			.ConfigureAwait(true);
-
-		// When
-		double latencyWithoutToxic = await MeasureLatencyAsync(db, key, value)
-			.ConfigureAwait(true);
-
-		// Apply the toxic to the proxy. In this case, add additional
-		// latency to the downstream traffic.
-		// # --8<-- [start:ToxicConfiguration]
-		LatencyToxic latencyToxic = new()
+		await using (redis.ConfigureAwait(true))
 		{
-			Name = "latency_downstream",
-			Stream = ToxicDirection.DownStream,
-			Toxicity = 1
-		};
-		latencyToxic.Attributes.Latency = 1100;
-		latencyToxic.Attributes.Jitter = 100;
+			IDatabase db = redis.GetDatabase();
 
-		await redisProxy.AddAsync(latencyToxic)
-			.ConfigureAwait(true);
-		// # --8<-- [end:ToxicConfiguration]
+			await db.StringSetAsync(key, value)
+				.ConfigureAwait(true);
 
-		double latencyWithToxic = await MeasureLatencyAsync(db, key, value)
-			.ConfigureAwait(true);
+			// When
+			double latencyWithoutToxic = await MeasureLatencyAsync(db, key, value)
+				.ConfigureAwait(true);
 
-		// Then
-		Assert.InRange(latencyWithoutToxic, 0, 250);
-		Assert.InRange(latencyWithToxic, 1000, 1500);
+			// Apply the toxic to the proxy. In this case, add additional
+			// latency to the downstream traffic.
+			// # --8<-- [start:ToxicConfiguration]
+			LatencyToxic latencyToxic = new()
+			{
+				Name = "latency_downstream",
+				Stream = ToxicDirection.DownStream,
+				Toxicity = 1
+			};
+			latencyToxic.Attributes.Latency = 1100;
+			latencyToxic.Attributes.Jitter = 100;
+
+			await redisProxy.AddAsync(latencyToxic)
+				.ConfigureAwait(true);
+			// # --8<-- [end:ToxicConfiguration]
+
+			double latencyWithToxic = await MeasureLatencyAsync(db, key, value)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.InRange(latencyWithoutToxic, 0, 250);
+			Assert.InRange(latencyWithToxic, 1000, 1500);
+		}
 	}
 	// # --8<-- [end:UseToxiproxyContainer]
 

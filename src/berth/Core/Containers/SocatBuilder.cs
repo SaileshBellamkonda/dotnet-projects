@@ -43,7 +43,6 @@ public sealed class SocatBuilder : ContainerBuilder<SocatBuilder, SocatContainer
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private SocatBuilder(SocatConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

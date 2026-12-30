@@ -66,7 +66,6 @@ public sealed class EventHubsBuilder : ContainerBuilder<EventHubsBuilder, EventH
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private EventHubsBuilder(EventHubsConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

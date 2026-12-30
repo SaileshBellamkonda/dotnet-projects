@@ -51,7 +51,6 @@ public sealed class RedisBuilder : ContainerBuilder<RedisBuilder, RedisContainer
 	/// </summary>
 	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
 	private RedisBuilder(RedisConfiguration resourceConfiguration)
-		: base(resourceConfiguration)
 	{
 		DockerResourceConfiguration = resourceConfiguration;
 	}

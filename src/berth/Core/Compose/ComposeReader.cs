@@ -126,15 +126,20 @@ internal sealed class ComposeReader(IContainerRuntime runtime, ICliRunner runner
 			long exitCode = await runtime.Containers.WaitAsync(id, cancellationToken)
 				.ConfigureAwait(false);
 
-			using MemoryStream output = new();
-			using MemoryStream error = new();
+			MemoryStream output = new();
+			await using (output.ConfigureAwait(false))
+			{
+				MemoryStream error = new();
+				await using (error.ConfigureAwait(false))
+				{
+					await runtime.Containers.ReadLogsAsync(id, new ContainerLogsRequest(), output, error, cancellationToken)
+						.ConfigureAwait(false);
 
-			await runtime.Containers.ReadLogsAsync(id, new ContainerLogsRequest(), output, error, cancellationToken)
-				.ConfigureAwait(false);
-
-			return exitCode == 0
-				? Encoding.UTF8.GetString(output.ToArray())
-				: throw Failed(Encoding.UTF8.GetString(error.ToArray()));
+					return exitCode == 0
+						? Encoding.UTF8.GetString(output.ToArray())
+						: throw Failed(Encoding.UTF8.GetString(error.ToArray()));
+				}
+			}
 		}
 		finally
 		{

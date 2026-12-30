@@ -69,17 +69,22 @@ internal sealed class DockerImageCommands(IContainerRuntime runtime, ICliRunner 
 
 		arguments.Add(parameters.FromImage);
 
-		using LineStream output = new(line => progress?.Report(new Models.JSONMessage { Status = line }));
-		using MemoryStream error = new();
-
-		int exitCode = await _runner.RunAsync(new CliCommand(DockerCli.EXECUTABLE, arguments) { Environment = environment }, output, error, cancellationToken)
-			.ConfigureAwait(false);
-
-		output.Complete();
-
-		if (exitCode != 0)
+		LineStream output = new(line => progress?.Report(new Models.JSONMessage { Status = line }));
+		await using (output.ConfigureAwait(false))
 		{
-			throw CliError.ToException(CliResource.Image, new CliResult(exitCode, default, error.ToArray()));
+			MemoryStream error = new();
+			await using (error.ConfigureAwait(false))
+			{
+				int exitCode = await _runner.RunAsync(new CliCommand(DockerCli.EXECUTABLE, arguments) { Environment = environment }, output, error, cancellationToken)
+					.ConfigureAwait(false);
+
+				output.Complete();
+
+				if (exitCode != 0)
+				{
+					throw CliError.ToException(CliResource.Image, new CliResult(exitCode, default, error.ToArray()));
+				}
+			}
 		}
 	}
 
@@ -121,23 +126,28 @@ internal sealed class DockerImageCommands(IContainerRuntime runtime, ICliRunner 
 				secretPaths.Add(id, _runtime.ToRuntimePath(path));
 			}
 
-			using LineStream progressLines = new(line => progress?.Report(new Models.JSONMessage { Stream = line }));
-			using TailStream error = new(progressLines);
-
-			CliCommand command = new(DockerCli.EXECUTABLE, DockerBuildArguments.Build(request, secretPaths))
+			LineStream progressLines = new(line => progress?.Report(new Models.JSONMessage { Stream = line }));
+			await using (progressLines.ConfigureAwait(false))
 			{
-				Environment = DockerBuildArguments.Variables(request.Parameters),
-				StandardInput = request.Context,
-			};
+				TailStream error = new(progressLines);
+				await using (error.ConfigureAwait(false))
+				{
+					CliCommand command = new(DockerCli.EXECUTABLE, DockerBuildArguments.Build(request, secretPaths))
+					{
+						Environment = DockerBuildArguments.Variables(request.Parameters),
+						StandardInput = request.Context,
+					};
 
-			int exitCode = await _runner.RunAsync(command, Stream.Null, error, cancellationToken)
-				.ConfigureAwait(false);
+					int exitCode = await _runner.RunAsync(command, Stream.Null, error, cancellationToken)
+						.ConfigureAwait(false);
 
-			progressLines.Complete();
+					progressLines.Complete();
 
-			if (exitCode != 0)
-			{
-				throw CliError.ToException(CliResource.Image, new CliResult(exitCode, default, error.Tail));
+					if (exitCode != 0)
+					{
+						throw CliError.ToException(CliResource.Image, new CliResult(exitCode, default, error.Tail));
+					}
+				}
 			}
 		}
 		finally
@@ -200,23 +210,27 @@ internal sealed class DockerImageCommands(IContainerRuntime runtime, ICliRunner 
 			arguments.Add(authConfig.ServerAddress);
 		}
 
-		using MemoryStream password = new(Encoding.UTF8.GetBytes(authConfig.Password!)); // Checked by the caller.
+		MemoryStream password = new(Encoding.UTF8.GetBytes(authConfig.Password!));
+		await using (password.ConfigureAwait(false))
+		{
+			CliResult result = await _runner.CaptureAsync(new CliCommand(DockerCli.EXECUTABLE, arguments) { Environment = environment, StandardInput = password }, cancellationToken)
+				.ConfigureAwait(false);
 
-		CliResult result = await _runner.CaptureAsync(new CliCommand(DockerCli.EXECUTABLE, arguments) { Environment = environment, StandardInput = password }, cancellationToken)
-			.ConfigureAwait(false);
-
-		result.EnsureSuccess(CliResource.Image);
+			result.EnsureSuccess(CliResource.Image);
+		}
 	}
 
 	/// <inheritdoc />
 	public async Task LoadAsync(string filePath, CancellationToken cancellationToken = default)
 	{
 		// On standard input, so that a client inside a WSL distribution needs no path of the host.
-		using FileStream input = File.OpenRead(filePath);
+		FileStream input = File.OpenRead(filePath);
+		await using (input.ConfigureAwait(false))
+		{
+			CliResult result = await _runner.CaptureAsync(new CliCommand(DockerCli.EXECUTABLE, ["image", "load"]) { StandardInput = input }, cancellationToken)
+				.ConfigureAwait(false);
 
-		CliResult result = await _runner.CaptureAsync(new CliCommand(DockerCli.EXECUTABLE, ["image", "load"]) { StandardInput = input }, cancellationToken)
-			.ConfigureAwait(false);
-
-		_ = result.EnsureSuccess(CliResource.Image);
+			_ = result.EnsureSuccess(CliResource.Image);
+		}
 	}
 }

@@ -33,7 +33,6 @@ public class VolumeBuilder : AbstractBuilder<VolumeBuilder, IVolume, VolumesCrea
 	/// </summary>
 	/// <param name="dockerResourceConfiguration">The Docker resource configuration.</param>
 	protected VolumeBuilder(IVolumeConfiguration dockerResourceConfiguration)
-		: base(dockerResourceConfiguration)
 	{
 		DockerResourceConfiguration = dockerResourceConfiguration;
 	}

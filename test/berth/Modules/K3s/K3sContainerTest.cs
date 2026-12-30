@@ -17,32 +17,34 @@ public sealed class K3sContainerTest : IAsyncLifetime
 	public async Task CreateNamespaceReturnsHttpStatusCodeCreated()
 	{
 		// Given
-		using MemoryStream kubeconfigStream = new();
-
-		V1Namespace kubernetesNamespace = new()
+		MemoryStream kubeconfigStream = new();
+		await using (kubeconfigStream.ConfigureAwait(true))
 		{
-			Metadata = new V1ObjectMeta
+			V1Namespace kubernetesNamespace = new()
 			{
-				Name = Guid.NewGuid().ToString("D")
-			}
-		};
+				Metadata = new V1ObjectMeta
+				{
+					Name = Guid.NewGuid().ToString("D")
+				}
+			};
 
-		string kubeconfig = await _k3sConainter.GetKubeconfigAsync()
-			.ConfigureAwait(true);
+			string kubeconfig = await _k3sConainter.GetKubeconfigAsync()
+				.ConfigureAwait(true);
 
-		await kubeconfigStream.WriteAsync(Encoding.Default.GetBytes(kubeconfig), TestContext.Current.CancellationToken)
-			.ConfigureAwait(true);
+			await kubeconfigStream.WriteAsync(Encoding.Default.GetBytes(kubeconfig), TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
 
-		KubernetesClientConfiguration clientConfiguration = await KubernetesClientConfiguration.BuildConfigFromConfigFileAsync(kubeconfigStream)
-			.ConfigureAwait(true);
+			KubernetesClientConfiguration clientConfiguration = await KubernetesClientConfiguration.BuildConfigFromConfigFileAsync(kubeconfigStream)
+				.ConfigureAwait(true);
 
-		using Kubernetes client = new(clientConfiguration);
+			using Kubernetes client = new(clientConfiguration);
 
-		// When
-		using HttpOperationResponse<V1Namespace> response = await client.CoreV1.CreateNamespaceWithHttpMessagesAsync(kubernetesNamespace, cancellationToken: TestContext.Current.CancellationToken)
-			.ConfigureAwait(true);
+			// When
+			using HttpOperationResponse<V1Namespace> response = await client.CoreV1.CreateNamespaceWithHttpMessagesAsync(kubernetesNamespace, cancellationToken: TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
 
-		// Then
-		Assert.Equal(HttpStatusCode.Created, response.Response.StatusCode);
+			// Then
+			Assert.Equal(HttpStatusCode.Created, response.Response.StatusCode);
+		}
 	}
 }

@@ -16,15 +16,6 @@ public abstract class AbstractBuilder<TBuilderEntity, TResourceEntity, TCreateRe
 	where TConfigurationEntity : IResourceConfiguration<TCreateResourceEntity>
 {
 	/// <summary>
-	/// Initializes a new instance of the <see cref="AbstractBuilder{TBuilderEntity, TResourceEntity, TCreateResourceEntity, TConfigurationEntity}" /> class.
-	/// </summary>
-	/// <param name="dockerResourceConfiguration">The Docker resource configuration.</param>
-	[SuppressMessage("Style", "IDE0290:Use primary constructor", Justification = "The builder does not keep the argument, which a primary constructor reports as unread.")]
-	protected AbstractBuilder(TConfigurationEntity dockerResourceConfiguration)
-	{
-	}
-
-	/// <summary>
 	/// Gets the Docker resource configuration.
 	/// </summary>
 	protected abstract TConfigurationEntity DockerResourceConfiguration { get; }
