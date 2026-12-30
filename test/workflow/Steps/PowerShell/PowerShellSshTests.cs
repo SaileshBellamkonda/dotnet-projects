@@ -49,6 +49,17 @@ public sealed class PowerShellSshTests(PowerShellSshServerFixture server) : ICla
 		Assert.Equal("0", left.Trim());
 	}
 
+	// 448 is 0700: nobody else on the target can read or swap the copied script
+	[Fact]
+	public async Task Ssh_TheFolderOfTheCopiedScript_IsForItsAccountOnly()
+	{
+		using PowerShellStepsHost host = Host("[int][System.IO.File]::GetUnixFileMode($PSScriptRoot)");
+
+		PowerShellInvokeResultV1 result = await host.InvokeAsync(new PowerShellInvokeRequestV1("test", Target: "linux"));
+
+		Assert.Equal("448", result.Output);
+	}
+
 	[Fact]
 	public async Task Ssh_ReturnsTheExitCodeAndTheErrors()
 	{

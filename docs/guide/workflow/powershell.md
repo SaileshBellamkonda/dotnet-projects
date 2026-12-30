@@ -141,5 +141,9 @@ connection settings read from a secret reference. It does not find a secret that
 A run past its time, or a cancelled step, ends the local `pwsh` with the processes it started. A command that already
 runs on a remote host may continue there. Check the target before you run it again.
 
+A timeout or a cancellation also leaves the copy of the script on an SSH or WinRM target, in a folder named `gb-pwsh-*`
+in the temporary folder of the account. Outside Windows only that account can read it. Remove such folders on the target
+from time to time.
+
 `IdempotencyKey` arrives as `$env:GB_IDEMPOTENCY_KEY` where the script runs. Give a script with an effect a key and let
 it check it.

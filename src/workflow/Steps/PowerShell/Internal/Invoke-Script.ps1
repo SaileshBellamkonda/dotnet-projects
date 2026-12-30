@@ -125,6 +125,7 @@ $stage = 'connect'
 $session = $null
 $folder = $null
 $heard = $null
+$limit = 1024
 try {
 	$limit = $request.GetProperty('limit').GetInt32()
 	$script = $null
@@ -189,7 +190,16 @@ try {
 	# The script is copied, so that its parameters can be splatted into the file and no text becomes a script block.
 	$folder = Invoke-Command -Session $session -ErrorAction Stop -ScriptBlock {
 		$path = Join-Path ([System.IO.Path]::GetTempPath()) ('gb-pwsh-' + [guid]::NewGuid().ToString('N'))
-		$null = New-Item -ItemType Directory -Path $path
+		# Windows PowerShell has no $IsWindows. Its temporary folder is the account's own.
+		if ($PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows) {
+			$null = New-Item -ItemType Directory -Path $path
+		}
+		else {
+			# Created with its mode, whatever the umask of the account is.
+			$null = & mkdir -m 700 -- $path
+			if ($LASTEXITCODE -ne 0) { throw 'The folder for the script could not be created.' }
+		}
+
 		$path
 	}
 	$remote = Invoke-Command -Session $session -ErrorAction Stop -ArgumentList $folder, ([System.IO.Path]::GetFileName($script)) -ScriptBlock {
@@ -212,6 +222,9 @@ catch {
 		if ($text -match 'Host key verification failed') { $status = 'hostkey' }
 		elseif ($text -match 'Permission denied|Access is denied|user name or password') { $status = 'auth' }
 	}
+
+	# Cut after the match, so that the report stays within what the step reads.
+	if ($text.Length -gt $limit) { $text = $text.Substring(0, $limit) }
 
 	Write-Report $status ([pscustomobject]@{ ExitCode = 1; Failed = $true; Errors = $text })
 }

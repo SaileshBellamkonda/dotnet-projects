@@ -43,6 +43,7 @@ internal sealed class PowerShellRedaction
 	public int LongestLength { get; }
 
 	/// <summary>Redacts and then cuts one text.</summary>
+	/// <remarks>A secret that is whole in the text is replaced before anything is dropped, so that dropping never leaves the start of one.</remarks>
 	/// <param name="text">The text of the wrapper.</param>
 	/// <param name="cut">Whether the wrapper cut it, so that its end can hold part of a secret.</param>
 	/// <param name="more">Redacts what else is known, such as the secrets of a connection.</param>
@@ -50,23 +51,25 @@ internal sealed class PowerShellRedaction
 	/// <returns>The text and whether it was cut.</returns>
 	public (string Text, bool Cut) Apply(string text, bool cut, Func<string, string> more, int maxLength)
 	{
-		if (cut)
-		{
-			text = text[..Math.Max(0, text.Length - LongestLength)];
-		}
-
+		int length = text.Length;
 		foreach (string form in _forms)
 		{
 			text = text.Replace(form, REDACTED, StringComparison.Ordinal);
 		}
 
 		text = more(text);
+		if (cut)
+		{
+			// The end can hold part of a secret. A replacement longer than what it replaced moves that part further from the end
+			text = text[..Math.Max(0, text.Length - LongestLength - Math.Max(0, text.Length - length))];
+		}
+
 		if (text.Length <= maxLength)
 		{
 			return (text, cut);
 		}
 
-		int length = char.IsHighSurrogate(text[maxLength - 1]) ? maxLength - 1 : maxLength;
-		return (text[..length], true);
+		int kept = char.IsHighSurrogate(text[maxLength - 1]) ? maxLength - 1 : maxLength;
+		return (text[..kept], true);
 	}
 }

@@ -149,7 +149,7 @@ internal sealed class PowerShellStepsHost : IDisposable
 	{
 		using JsonDocument input = JsonDocument.Parse(request.StandardInput!);
 		string marker = input.RootElement.GetProperty("marker").GetString()!;
-		string line = string.Join('|', marker, status, exitCode, cut ? 1 : 0, 0, failed ? 1 : 0,
+		string line = string.Join('|', marker, status, exitCode, cut ? 1 : 0, cut ? 1 : 0, failed ? 1 : 0,
 			Convert.ToBase64String(Encoding.UTF8.GetBytes(output)), Convert.ToBase64String(Encoding.UTF8.GetBytes(errors)), "end");
 		return new ProcessRunResult(0, $"noise\n{line}\n", string.Empty, false, false, ProcessStop.None, TimeSpan.Zero);
 	}

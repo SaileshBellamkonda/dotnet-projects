@@ -126,6 +126,24 @@ public sealed class PowerShellWrapperInputTests
 		Assert.True(result.Output.Length <= 40);
 	}
 
+	// The secret is whole in what the wrapper kept, but lies across the place where the tail is dropped
+	[Fact]
+	public async Task AWholeSecretAcrossTheDroppedTail_IsNotReturnedInPart()
+	{
+		string text = new string('a', 20) + PowerShellStepsHost.API_TOKEN + "bbbb";
+		using PowerShellStepsHost host = new(
+			static (options, _) => options.MaxOutputLength = 40,
+			program: request => Task.FromResult(PowerShellStepsHost.Report(request, "ok", text, text, cut: true)));
+
+		PowerShellInvokeResultV1 result = await host.InvokeAsync(new PowerShellInvokeRequestV1("say"));
+
+		Assert.True(result.Truncated);
+		Assert.DoesNotContain("tok-", result.Output, StringComparison.Ordinal);
+		Assert.DoesNotContain("tok-", result.Errors, StringComparison.Ordinal);
+		// The 16 characters of the longest secret are dropped from the redacted text, not from the text before
+		Assert.StartsWith(new string('a', 18), result.Output, StringComparison.Ordinal);
+	}
+
 	[Fact]
 	public async Task OmitOutput_LeavesBothTextsOut()
 	{

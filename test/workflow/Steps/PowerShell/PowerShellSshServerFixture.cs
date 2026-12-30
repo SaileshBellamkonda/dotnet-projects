@@ -72,8 +72,8 @@ public sealed class PowerShellSshServerFixture : IAsyncLifetime
 		await _container.StartAsync(limit.Token).ConfigureAwait(false);
 
 		_ = await ExecAsync(
-			"mkdir -p /home/deploy/.ssh && ssh-keygen -q -t ed25519 -N '' -f /tmp/client && cp /tmp/client.pub /home/deploy/.ssh/authorized_keys"
-			+ " && chown -R deploy:deploy /home/deploy/.ssh && chmod 700 /home/deploy/.ssh && ssh-keygen -q -t ed25519 -N '' -f /tmp/other",
+			"mkdir -p ~deploy/.ssh && ssh-keygen -q -t ed25519 -N '' -f /tmp/client && cp /tmp/client.pub ~deploy/.ssh/authorized_keys"
+			+ " && chown -R deploy:deploy ~deploy/.ssh && chmod 700 ~deploy/.ssh && ssh-keygen -q -t ed25519 -N '' -f /tmp/other",
 			limit.Token).ConfigureAwait(false);
 
 		string key = await ExecAsync("cat /tmp/client", limit.Token).ConfigureAwait(false);

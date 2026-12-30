@@ -5,6 +5,8 @@
 
 using System.Text.Json;
 
+using GoldBull.Utils.Processes;
+
 namespace GoldBull.Workflow.Steps.PowerShell;
 
 /// <summary>Runs on the worker with a real pwsh: values are data, and the result is bounded.</summary>
@@ -148,6 +150,54 @@ public sealed class PowerShellRealRunTests
 		Assert.Contains("threw [redacted]", result.Errors, StringComparison.Ordinal);
 		string everything = result.Output + result.Errors + failure + string.Join('\n', host.Log.Entries);
 		Assert.DoesNotContain(PowerShellStepsHost.API_TOKEN, everything, StringComparison.Ordinal);
+	}
+
+	// A stand-in for ssh says far more than the report may hold before it gives its reason
+	[Fact]
+	public async Task ALongRefusalOfSsh_IsStillReportedAsItsKind()
+	{
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in for ssh is a shell script.");
+		DirectoryInfo folder = Directory.CreateTempSubdirectory("pwsh-fake-ssh-");
+		try
+		{
+			string ssh = PowerShellStepsHost.Write(
+				Path.Join(folder.FullName, "ssh"),
+				"#!/bin/sh\nhead -c 200000 /dev/zero | tr '\\0' 'x' >&2\necho >&2\necho 'Host key verification failed.' >&2\nexit 255\n");
+			if (!OperatingSystem.IsWindows())
+			{
+				File.SetUnixFileMode(ssh, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+			}
+
+			using PowerShellStepsHost host = new(
+				static (options, _) => options.MaxOutputLength = 100,
+				program: request => ProcessRunner.RunAsync(WithSshFrom(folder.FullName, request), TestContext.Current.CancellationToken),
+				pwshPath: Pwsh());
+
+			StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
+				() => host.InvokeAsync(new PowerShellInvokeRequestV1("say", Target: "linux")));
+
+			Assert.Contains("host key", failure.Message, StringComparison.Ordinal);
+		}
+		finally
+		{
+			folder.Delete(recursive: true);
+		}
+	}
+
+	private static ProcessRunRequest WithSshFrom(string folder, ProcessRunRequest request)
+	{
+		Dictionary<string, string> environment = new(request.Environment, StringComparer.OrdinalIgnoreCase);
+		environment["PATH"] = folder + Path.PathSeparator + environment["PATH"];
+		return new ProcessRunRequest
+		{
+			FileName = request.FileName,
+			Arguments = request.Arguments,
+			WorkingDirectory = request.WorkingDirectory,
+			Environment = environment,
+			StandardInput = request.StandardInput,
+			Timeout = request.Timeout,
+			MaxOutputLength = request.MaxOutputLength,
+		};
 	}
 
 	[Fact]
