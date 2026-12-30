@@ -164,7 +164,7 @@ RouterOS class skip, not fail.
 
 #### Container images
 
-containerlab and Testcontainers pull an image once, so a registry that limits pulls (`toomanyrequests`) or does not
+containerlab, `ContainerLab` and Berth pull an image once, so a registry that limits pulls (`toomanyrequests`) or does not
 answer for a moment fails a lab or a test. A job whose tests start containers therefore first pulls their images with
 `scripts/pwsh/Get-ContainerImage.ps1`: five attempts, the wait doubling from 15 seconds with jitter; a refusal that a
 retry cannot change (denied, unknown image) is not retried. An image that is still missing fails the job, except the
@@ -175,7 +175,7 @@ VyOS and RouterOS images above, whose tests skip.
   it fails when those files differ. The `build` job runs `-SelfTest`, which resolves every name.
 - A test that starts a new image adds its source file to the script's table and its name to the jobs that run the test.
   No check finds a job that lacks a name: the image is then pulled by the test itself, without retries.
-- The images are not cached between runs, and the Testcontainers resource reaper's image is not pulled ahead.
+- The images are not cached between runs.
 
 #### Timeouts of the lab jobs
 

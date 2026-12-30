@@ -161,7 +161,8 @@ public partial class ProductArchitectureRuleTests
 					|| reference.Product == project.Product
 					|| reference.Product == "foundation"
 					|| string.Equals(reference.Name, sanctioned, StringComparison.Ordinal)
-					|| IsSanctionedAnalyzer(project, edge))
+					|| IsSanctionedAnalyzer(project, edge)
+					|| IsSanctionedSshOfBerth(project, reference))
 				{
 					continue;
 				}
@@ -187,7 +188,7 @@ public partial class ProductArchitectureRuleTests
 
 			foreach (ProjectNode dependency in graph.TransitiveDependenciesOf(project).OrderBy(static dependency => dependency.Name, StringComparer.Ordinal))
 			{
-				if (dependency.Product == project.Product || dependency.Product == "foundation" || permittedViaException.Contains(dependency.Name))
+				if (dependency.Product == project.Product || dependency.Product == "foundation" || permittedViaException.Contains(dependency.Name) || IsSanctionedSshOfBerth(project, dependency))
 				{
 					continue;
 				}

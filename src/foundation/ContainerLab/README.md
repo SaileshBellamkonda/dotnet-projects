@@ -36,7 +36,8 @@ if (result.ExitCode != 0)
 - Publish a port with a bare number (`ports: ["22"]`) and read it with `lab.GetNodeEndpoint("n1", 22)`.
 - `SshBannerWaitStrategy`, `TcpPortOpenWaitStrategy` and `DelegateWaitStrategy` wait for a node to be ready.
 - `SetNetemAsync` and `ResetNetemAsync` add and remove delay, loss, jitter, corruption and rate limits.
-- `ContainerLabOrphanSweeper.SweepOrphansAsync` removes labs left behind by a crashed run.
+- `ContainerLabOrphanSweeper.SweepOrphansAsync` removes labs left behind by a crashed run. Nothing calls it for you: no
+  resource reaper runs.
 
 ## What you also need
 

@@ -5,7 +5,7 @@
 
 using Npgsql;
 
-using Testcontainers.PostgreSql;
+using GoldBull.Berth.Modules.PostgreSql;
 
 namespace GoldBull.Agent.DTFx.Test;
 

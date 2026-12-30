@@ -6,8 +6,6 @@
 using Docker.DotNet;
 using Docker.DotNet.Models;
 
-using DotNet.Testcontainers.Configurations;
-using DotNet.Testcontainers.Containers;
 
 namespace GoldBull.ContainerLab;
 

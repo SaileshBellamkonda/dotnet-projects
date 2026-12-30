@@ -10,19 +10,18 @@ namespace GoldBull.ContainerLab;
 
 /// <summary>
 /// Finds and force-removes the containers and management networks of every lab this library owns but failed to clean up itself
-/// — the orphan-removal backstop for a crashed process (whose helper container Testcontainers' resource reaper has already removed, leaving
-/// the node containers and the network behind), a canceled <see cref="ContainerLabEnvironment.DeployAsync"/> call, or a
-/// <c>containerlab destroy</c> that silently exited non-zero. A lab whose helper container is still alive is in use and is never touched.
+/// — the orphan-removal backstop for a crashed process (once its helper container is gone, which leaves the node
+/// containers and the network behind), a canceled <see cref="ContainerLabEnvironment.DeployAsync"/> call, or a
+/// <c>containerlab destroy</c> that silently exited non-zero. A lab whose helper container is still alive, and whose owning process has not ended, is in use and is never
+/// touched.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Talks to the Docker daemon directly via <c>Docker.DotNet</c> (already a transitive dependency of this project
-/// through <c>Testcontainers</c>; <see cref="Runner.ContainerLabHelperContainer"/> already imports
-/// <c>Docker.DotNet.Models</c>), never through a containerlab helper container — there is nothing to deploy or
+/// Talks to the Docker daemon directly via <c>Docker.DotNet</c> (as
+/// <see cref="Runner.ContainerLabEngineContainer"/> does), never through a containerlab helper container — there is nothing to deploy or
 /// validate here, only Docker resources to list and remove. The client is built with
 /// <c>new DockerClientBuilder().Build()</c>, which resolves the Docker endpoint using the same precedence as the
-/// <c>docker</c> CLI itself (environment variables, the active Docker context, then the platform default) — a
-/// stated, deliberate simplification, not Testcontainers' own fuller host-resolution logic.
+/// <c>docker</c> CLI itself (environment variables, the active Docker context, then the platform default).
 /// </para>
 /// <para>
 /// <b>Algorithm.</b> (1) Lists every container (running or not) carrying the <see cref="ContainerLabEnvironment.OWNERSHIP_LABEL_KEY"/>
@@ -31,7 +30,8 @@ namespace GoldBull.ContainerLab;
 /// ever set on node containers, not on the helper container itself, so its absence on some matches is expected and
 /// handled, not an error). A container with the ownership label and <b>without</b> the run-id label is that lab's
 /// helper container; a lab with a live helper container (see <see cref="IsLiveHelperState"/>) is in use and is left out of
-/// everything below, so only orphaned labs — those with no live helper — are swept. An exited or dead helper counts as gone.
+/// everything below, so only orphaned labs — those with no live helper — are swept. An exited or dead helper counts as
+/// gone, and so does a helper whose <see cref="ContainerLabEnvironment.OWNER_LABEL_KEY"/> label names a process that has ended.
 /// (2) For each distinct orphaned lab name, lists containers a second time, filtered
 /// on containerlab's own auto-injected <c>containerlab=&lt;lab-name&gt;</c> label — an exact key<c>=</c>value match,
 /// scoped to a lab name step 1 already confirmed this library owns, <b>never</b> a bare, host-wide match on the
@@ -56,13 +56,14 @@ namespace GoldBull.ContainerLab;
 /// <para>
 /// <b>Safe to run while other labs are in use.</b> A lab is swept only when it has no live helper container, and the
 /// helper container is what keeps a lab alive: it exists before any node and until the lab is destroyed or its owning
-/// process dies and Testcontainers' resource reaper removes it. So a lab that a concurrently running test or process is
+/// it is removed. So a lab that a concurrently running test or process is
 /// deploying, exercising, or tearing down (on this daemon, from any test assembly or the NetTiller integration tier) is
 /// skipped, and only a lab whose helper container is gone is removed. The helper counts as live in the states listed at
 /// <see cref="IsLiveHelperState"/>, which deliberately include <c>created</c> (a helper in the middle of being started)
-/// so that a sweep never removes a helper out from under a deploy that is still starting it. The one lag that remains: a
-/// lab whose owning process was killed keeps its running helper until the resource reaper removes it (shortly after the process is gone), and
-/// is swept by the first sweep after that.
+/// so that a sweep never removes a helper out from under a deploy that is still starting it. A lab whose owning process was killed keeps
+/// its running helper; a sweep removes it with the lab when it can tell that the process ended, which it can only for a
+/// process of the same machine, PID namespace and WSL distribution as its own (or of this distribution before its last
+/// restart). Nothing sweeps on its own: a caller runs it.
 /// </para>
 /// </remarks>
 /// <seealso cref="ContainerLabOrphanSweepResult"/>
@@ -242,7 +243,8 @@ public static class ContainerLabOrphanSweeper
 	/// <returns>The names of the labs that are in use, using an ordinal string comparer.</returns>
 	/// <remarks>
 	/// Pure and Docker-free, factored out specifically so it is unit-testable without a Docker daemon. A node container never makes its lab live, however
-	/// alive it is: only the helper does, because the helper is what a crashed process loses first (Testcontainers' resource reaper removes it) while the nodes survive.
+	/// alive it is: only the helper does, because the helper stands for the process that deployed the lab, while the nodes outlive it. A helper
+	/// whose owner label names a process that has ended does not either; a helper without that label counts by its state alone.
 	/// </remarks>
 	internal static HashSet<string> FindLiveLabNames(IEnumerable<ContainerListResponse> containers)
 	{
@@ -255,7 +257,8 @@ public static class ContainerLabOrphanSweeper
 				|| !container.Labels.TryGetValue(ContainerLabEnvironment.OWNERSHIP_LABEL_KEY, out string? labName)
 				|| string.IsNullOrWhiteSpace(labName)
 				|| (container.Labels.TryGetValue(ContainerLabEnvironment.RUN_ID_LABEL_KEY, out string? labId) && !string.IsNullOrWhiteSpace(labId))
-				|| !IsLiveHelperState(container.State))
+				|| !IsLiveHelperState(container.State)
+				|| (container.Labels.TryGetValue(ContainerLabEnvironment.OWNER_LABEL_KEY, out string? owner) && Runner.ContainerLabOwner.IsGone(owner)))
 			{
 				continue;
 			}

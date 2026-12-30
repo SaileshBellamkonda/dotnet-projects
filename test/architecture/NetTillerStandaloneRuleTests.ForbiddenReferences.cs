@@ -47,7 +47,7 @@ public partial class NetTillerStandaloneRuleTests
 		ProjectNode pluginExtra = Node(SSH_PROTOCOL_NAME, "NetTiller.Core", "NetTiller.Templates.TextExtract");
 		ProjectNode pluginMissing = Node(TELNET_PROTOCOL_NAME);
 		ProjectNode testsExtra = Node("NetTiller.Protocol.Telnet.Tests", TELNET_PROTOCOL_NAME, TEST_KIT_PROJECT_NAME, SSH_PROTOCOL_NAME);
-		ProjectNode testsExact = Node("NetTiller.Protocol.Ssh.Tests", SSH_PROTOCOL_NAME, TEST_KIT_PROJECT_NAME);
+		ProjectNode testsExact = Node("NetTiller.Protocol.Ssh.Tests", "Berth", SSH_PROTOCOL_NAME, TEST_KIT_PROJECT_NAME);
 
 		// Act
 		List<string> forPluginExtra = NetTillerStandaloneRules.FindUnexpectedReferences(pluginExtra, AllowedProtocolReferences);

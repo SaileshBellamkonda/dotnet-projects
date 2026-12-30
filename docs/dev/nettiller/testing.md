@@ -73,7 +73,7 @@ Traits select the tiers. The runner takes `--filter-trait "Category=X"` (repeate
 | Trait | Selects | Without a Docker engine |
 |---|---|---|
 | none of the below | The hermetic tests: scripted transports, loopback sockets, fakes. | Run, except the tests of `NetTiller.Integration.Workflow.Tests` that run a workflow: they need the shared PostgreSQL container and skip. |
-| `Category=Docker` | Tests that start containers through Testcontainers (an OpenSSH server, a telnet server, the containerlab helper and its labs). | Skipped, with a reason. They **fail** when the engine answers but a container cannot be started. |
+| `Category=Docker` | Tests that start containers through Berth (an OpenSSH server, a telnet server) or `ContainerLab` (the containerlab helper and its labs). | Skipped, with a reason. They **fail** when the engine answers but a container cannot be started. |
 | `Category=Slow` | Tests that take long: the restart test and the port-down classes of the slow drivers in `NetTiller.Integration.Workflow.Tests` (which has a CI step for them) and in the Durable Task integration project, one SSH teardown test, the pattern-timeout test of the signature detector in `NetTiller.Core.Tests` (`SignatureDeviceTypeDetectorPatternTimeoutTests`, about 10 s, because a match-timeout seam does not exist yet), three large-input tests of the configuration diff and redactor in `NetTiller.Core.Tests` (`ConfigDiffTests.Compare_WithLargeIdenticalTexts_ReturnsEqualQuickly`, `ConfigRedactorTests.Redact_WithAdversarialLines_FinishesQuickly` and `ConfigRedactorTests.Redact_WithLargeConfiguration_FinishesQuicklyAndMasksEverySecret`), the session setup latency measurement (`SessionSetupLatencyTests`), and the measurements. | As the other traits of the test decide. |
 | `Category=ContainerLab`, with `Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=Frr`, `Lab=MikroTik` and the other families | The live lab classes: the `ContainerLab/` folder of `NetTiller.Integration.Workflow.Tests` and, with `Category=Docker`, the router classes of the live tier of the Standalone project. | Skipped with a reason; failed when an engine answers and the lab cannot be deployed. |
 | `Category=Perf`, explicit | Measurements, run on request with `--filter-trait "Category=Perf" --explicit only`; the report files go to the directory named by `NETTILLER_LIVE_REPORT_DIR`. | Not run. |
@@ -81,7 +81,7 @@ Traits select the tiers. The runner takes `--filter-trait "Category=X"` (repeate
 There is no switch for the container tiers: each fixture asks the Docker engine itself ([the Docker-backed test tiers](../development-process.md#docker-backed-test-tiers)).
 `--filter-not-trait "Category=Docker"` leaves the Docker tier out without touching Docker, and
 `DOCKER_HOST=unix:///nonexistent.sock` makes no engine answer, so the tier skips. Where the Docker socket is exposed to
-WSL by Rancher Desktop, set `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` first ([Rancher Desktop and WSL2](../containerlab/testing.md#15-rancher-desktop-and-wsl2)).
+WSL by Rancher Desktop, the router labs need `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` ([Rancher Desktop and WSL2](../containerlab/testing.md#15-rancher-desktop-and-wsl2)).
 
 The tests of the Git store in `NetTiller.Management.Archive.Tests` run a real `git` (2.28 or later) in temporary
 directories and fail when there is none. One of them plants hooks and a filter in such a directory, each of which only
@@ -117,7 +117,7 @@ file), so there is one copy of every double and one set of statics. The shared f
 `TestRegistries` and `ProbeDevices` of `Drivers/` are `public`, as are the fixtures that xunit injects into public test classes and the contract adapters; the
 transcript simulators and the scripted servers stay `internal`, and the library grants `InternalsVisibleTo` to the test
 assemblies that use them, each named in its project file. It references `NetTiller.Core`, `NetTiller.Testing`, the umbrella
-`NetTiller.Drivers`, the two protocol packages, `ContainerLab.Testing`, FxSsh, Testcontainers, the DI container package and
+`NetTiller.Drivers`, the two protocol packages, `ContainerLab.Testing`, FxSsh, the Berth core library, the DI container package and
 the two xunit packages its fixtures need, and never the workflow engine, the Durable Task layer or ASP.NET Core, because
 the standalone integration project reaches it ([section 2](../../guide/nettiller/02a-layering-and-feature-model.md#2-projects-packages-and-layering)). The registration of an
 assembly fixture (`[assembly: AssemblyFixture]`) and an xunit collection definition stay in the project that owns the test
@@ -284,7 +284,7 @@ it does not carry (an extension key, templates, a file-transfer command set) and
 platform of its own incomplete in one place for each scenario and checks the message. A package's test project runs the
 scenarios from `NetTiller.Testing`, or derives `DriverContractTests` of the TestKit and gives it the harness of its
 platform; the closure of `NetTiller.TestKit` is heavy (the SSH and Telnet packages, the vendor drivers, FxSsh and
-Testcontainers).
+Berth).
 
 ### 13.3 Workflow step test doubles
 
@@ -369,9 +369,9 @@ comes from the TestKit (a project reference, not a copy; `NetTiller.Core.Tests` 
 `Integration/AssemblyFixtures.cs`), and `IntegrationEnvironment` is only a thin adapter that turns the
 resolved `SshTarget` into client options. The resolution order, the environment variables (`NETTILLER_IT_HOST` and its
 companions, `NETTILLER_IT_ALLOW_WRITES`, `NETTILLER_IT_OPENSSH_IMAGE`), the Docker engine probe, the pinned Strict host key,
-the skip and failure reasons and the `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` hint are those of the OpenSSH tier in
+the skip and failure reasons and their host override hint are those of the OpenSSH tier in
 [section 13.6](integration-tiers.md#136-the-standalone-integration-project-testnettillerintegrationstandalone); nothing is duplicated here.
-The `Testcontainers` package reference of the project is test-only.
+The project's reference to Berth is test-only.
 
 What differs from the standalone project:
 
@@ -388,11 +388,11 @@ What differs from the standalone project:
   bastion: the tests tunnel through it to `127.0.0.1:2222` and pin the two hops by `host:port`. They skip against a
   bring-your-own host, which is never reconfigured.
 - **Lifetime.** One container per test run for the shared target and one for the bastion, started lazily by the first
-  test that needs it, random names, labelled `goldbull.nettiller.it`, removed when the run ends (Testcontainers' reaper
+  test that needs it, random names, labelled `goldbull.nettiller.it`, removed when the run ends (Berth's watchdog
   removes them even after a crash).
 
 ```bash
-export TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1    # only where the reaper is unreachable (Rancher Desktop on WSL)
+export GB_BERTH_HOST_OVERRIDE=127.0.0.1          # only if published ports are not reachable
 dotnet test --project test/nettiller/Core/NetTiller.Core.Tests.csproj                                          # everything; the Docker tier starts two containers
 dotnet test --project test/nettiller/Core/NetTiller.Core.Tests.csproj --filter-not-trait "Category=Docker"     # hermetic only; no Docker is touched
 DOCKER_HOST=unix:///nonexistent.sock dotnet test --project test/nettiller/Core/NetTiller.Core.Tests.csproj    # no engine answers: the Docker tier skips with a reason
@@ -502,7 +502,7 @@ settings of a bring-your-own SSH host and of the image override are described in
 |---|---|---|
 | Every `Category=Docker` test is skipped | No Docker engine answers at the resolved endpoint; the skip reason says which. No environment variable switches the tier on | Start the engine, or point `DOCKER_HOST` at it ([Docker-backed test tiers](../development-process.md#docker-backed-test-tiers)) |
 | A Docker-tier test fails, and does not skip, although an engine answers | The engine answered, but a container or lab could not be started, or a published port stays unreachable. It fails on purpose, so the tier cannot disappear unnoticed | Read the cause in the message, or leave the tier out with `--filter-not-trait "Category=Docker"` ([Docker-backed test tiers](../development-process.md#docker-backed-test-tiers)) |
-| Testcontainers fails at the start of a fixture on Rancher Desktop with WSL2 (`ResourceReaperException: Initialization has been cancelled`) | The resource reaper (Ryuk) is reachable at the wrong host, which counts as a start failure | See [Testcontainers and Docker](../development-process.md#testcontainers-and-docker) and [Rancher Desktop and WSL2](../containerlab/testing.md#15-rancher-desktop-and-wsl2) |
+| A container starts but its published port is not reachable (for example on Rancher Desktop with WSL2) | The port is looked up on the wrong host, which counts as a start failure | Set `GB_BERTH_HOST_OVERRIDE` (Berth containers) or `TESTCONTAINERS_HOST_OVERRIDE` (containerlab labs): [Testcontainers and Docker](../development-process.md#testcontainers-and-docker) and [Rancher Desktop and WSL2](../containerlab/testing.md#15-rancher-desktop-and-wsl2) |
 | The VyOS classes of the ContainerLab tier are skipped on a machine with a Docker engine | The image `ghcr.io/gold-bull/vyos-stream:latest` is not present and the registry denies or does not know the pull | Pull the image, or name another one in `NETTILLER_IT_VYOS_IMAGE` ([the CI pipeline](../ci.md#ci-pipeline)) |
 | A RouterOS class of the ContainerLab tiers is skipped on a machine with a Docker engine | The image `evilfreelancer/docker-routeros@sha256:f8a8...` is not present and the registry denies or does not know the pull | Pull the image, or name another one in `NETTILLER_IT_MIKROTIK_IMAGE` ([the RouterOS node](../containerlab/labs.md#108-the-routeros-node-of-the-standalone-live-tier)) |
 | A RouterOS row fails with `DeviceAuthenticationException` although the password is right | The router refuses most logins after about twenty in a short time and accepts about one in ten seconds ([section 7.1](../../guide/nettiller/07b-platform-notes-and-experimental-drivers.md#71-platform-notes-and-quirks)); the rows of the live tier retry for 90 seconds, and so do the worker hosts of the workflow and Durable Task lab classes (`NetTillerDomain.RetriesRefusedLogins`); a caller of its own does not | Space the logins, or retry the connection with a pause of several seconds |

@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-using Testcontainers.PostgreSql;
+using GoldBull.Berth.Modules.PostgreSql;
 
 namespace GoldBull.Workflow.Store;
 

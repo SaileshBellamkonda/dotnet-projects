@@ -44,7 +44,7 @@ public sealed class OpenSshLabFixture : IAsyncLifetime
 	/// <returns>The lab, with its original state saved.</returns>
 	public async Task<SshLab> RequireAsync()
 	{
-		(SshTarget target, DotNet.Testcontainers.Containers.IContainer container) = await _server.RequireContainerAsync();
+		(SshTarget target, GoldBull.Berth.Containers.IContainer container) = await _server.RequireContainerAsync();
 
 		Task<SshLab> lab;
 		lock (_sync)
@@ -102,7 +102,7 @@ public sealed class OpenSshLabFixture : IAsyncLifetime
 		return new SshScenarioEndpoint("127.0.0.1", SshLabScripts.SSH_PORT, target.HostKeyFingerprintSha256, target.User, target.Password);
 	}
 
-	private static async Task<SshLab> CreateAsync(SshTarget target, DotNet.Testcontainers.Containers.IContainer container)
+	private static async Task<SshLab> CreateAsync(SshTarget target, GoldBull.Berth.Containers.IContainer container)
 	{
 		using CancellationTokenSource limit = new(_snapshotTimeout);
 		SshLab lab = new(target, container);

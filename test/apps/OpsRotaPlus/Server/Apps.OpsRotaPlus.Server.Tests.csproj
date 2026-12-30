@@ -7,7 +7,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 	<ItemGroup>
 		<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
-		<PackageReference Include="Testcontainers.PostgreSql" />
+		<ProjectReference Include="..\..\..\..\src\berth\Modules\PostgreSql\Berth.Modules.PostgreSql.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -19,7 +19,7 @@
 
 	<ItemGroup Label="Package Usings">
 		<Using Include="Microsoft.AspNetCore.Mvc.Testing" />
-		<Using Include="Testcontainers.PostgreSql" />
+		<Using Include="GoldBull.Berth.Modules.PostgreSql" />
 	</ItemGroup>
 
 	<ItemGroup Label="Project Usings">

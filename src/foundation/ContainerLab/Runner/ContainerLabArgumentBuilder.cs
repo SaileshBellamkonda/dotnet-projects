@@ -11,7 +11,7 @@ namespace GoldBull.ContainerLab.Runner;
 /// <remarks>
 /// <para>
 /// Every method returns a fresh <see cref="IReadOnlyList{T}"/> ready to pass to <c>ContainerLabHelperContainer.ExecAsync</c> as the <c>command</c> argument
-/// (Testcontainers' own <c>ExecAsync(IList&lt;string&gt;, CancellationToken)</c> runs it directly, without a shell) — no element is pre-quoted for a shell, so a
+/// (<c>ContainerLabEngineContainer.ExecAsync(IList&lt;string&gt;, CancellationToken)</c> runs it directly, without a shell) — no element is pre-quoted for a shell, so a
 /// caller must not wrap an argument in literal quote characters.
 /// </para>
 /// <para>

@@ -23,7 +23,7 @@ namespace GoldBull.Architecture;
 /// <item>the standalone integration test project (<c>test/nettiller/Integration/Standalone</c>, which proves this by hosting a real ASP.NET Core application and a Generic Host
 /// worker) references only <c>NetTiller.Core</c>, <c>NetTiller.Templates.TextExtract</c>, the lab library <c>ContainerLab</c> (its live tier deploys the router labs with it) and the shared test library
 /// <c>NetTiller.TestKit</c>, and passes the forbidden-project and forbidden-package rules over its whole closure, lab library and test library included; it legitimately references the ASP.NET Core shared framework and the FxSsh and
-/// Testcontainers packages that its tests use, so the web-host rule (d) does not apply to it;</item>
+/// container library that its tests use, so the web-host rule (d) does not apply to it;</item>
 /// <item>the shared test library (<c>test/nettiller/TestKit</c>) is a plain library that references only <c>NetTiller.Core</c>, the umbrella package of the device drivers (<c>NetTiller.Drivers</c>), the two transport packages (its live tier
 /// and its probes build a real client) and the shared Docker test library, and passes rules (a), (b) and (d) itself, so no project that uses it can reach the workflow engine, the DTFx product or ASP.NET Core
 /// through it; a project that uses it also reaches the SSH package, which is why the Telnet package, not the Telnet test project, is the subject of the rule that keeps SSH out of a
@@ -200,13 +200,13 @@ public partial class NetTillerStandaloneRuleTests
 
 	private static readonly ImmutableArray<string> AllowedProtocolReferences = ["NetTiller.Core"];
 
-	private static readonly ImmutableArray<string> AllowedSshProtocolTestsReferences = [SSH_PROTOCOL_NAME, TEST_KIT_PROJECT_NAME];
+	private static readonly ImmutableArray<string> AllowedSshProtocolTestsReferences = ["Berth", SSH_PROTOCOL_NAME, TEST_KIT_PROJECT_NAME];
 
 	private static readonly ImmutableArray<string> AllowedTelnetProtocolTestsReferences = [TELNET_PROTOCOL_NAME, TEST_KIT_PROJECT_NAME];
 
-	private static readonly ImmutableArray<string> AllowedIntegrationReferences = ["ContainerLab", "NetTiller.Core", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine", "NetTiller.Resilience", "NetTiller.Templates.TextExtract", TEST_KIT_PROJECT_NAME];
+	private static readonly ImmutableArray<string> AllowedIntegrationReferences = ["Berth", "ContainerLab", "NetTiller.Core", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine", "NetTiller.Resilience", "NetTiller.Templates.TextExtract", TEST_KIT_PROJECT_NAME];
 
-	private static readonly ImmutableArray<string> AllowedTestKitReferences = ["ContainerLab.Testing", "NetTiller.Core", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Drivers", TESTING_PROJECT_NAME];
+	private static readonly ImmutableArray<string> AllowedTestKitReferences = ["Berth", "ContainerLab.Testing", "NetTiller.Core", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Drivers", TESTING_PROJECT_NAME];
 
 	/// <summary>
 	/// Verifies that the standalone NetTiller projects are derived from the project files: at least the core, the health package, the inventory package, the in-memory and PostgreSQL lease store packages, the compliance package and its baseline rules, the configuration archive package, the profiles package, the template package, the two protocol plugins, the container-lab

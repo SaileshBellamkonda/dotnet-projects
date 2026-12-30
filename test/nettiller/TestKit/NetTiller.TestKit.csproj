@@ -23,7 +23,7 @@
 		<PackageReference Include="FxSsh" />
 		<!-- The live tier builds a real service provider (AddNetTiller); the ASP.NET Core and Generic Host packages stay out of the library. -->
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
-		<PackageReference Include="Testcontainers" />
+		<ProjectReference Include="..\..\..\src\berth\Core\Berth.csproj" />
 		<PackageReference Include="xunit.v3.assert" />
 		<PackageReference Include="xunit.v3.extensibility.core" />
 	</ItemGroup>

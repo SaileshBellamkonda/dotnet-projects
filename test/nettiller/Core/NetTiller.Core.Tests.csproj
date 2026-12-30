@@ -9,7 +9,7 @@
 		<!-- Test-only: the DI tests run a Generic Host to prove ValidateOnStart fails host start. NetTiller itself references no hosting package. -->
 		<PackageReference Include="Microsoft.Extensions.Hosting" />
 		<!-- Test-only: the Docker-tier tests in Integration/ start a throwaway OpenSSH container through the shared SSH target fixture (NetTiller.TestKit). -->
-		<PackageReference Include="Testcontainers" />
+		<ProjectReference Include="..\..\..\src\berth\Core\Berth.csproj" />
 	</ItemGroup>
 
 	<!-- The directory of these test sources, baked into the assembly at build time: the source-scanning contract tests find the product and test folders without depending on the runner's working directory. -->

@@ -21,7 +21,7 @@
 	<ItemGroup>
 		<PackageReference Include="FxSsh" />
 		<PackageReference Include="Npgsql" />
-		<PackageReference Include="Testcontainers.PostgreSql" />
+		<ProjectReference Include="..\..\..\..\src\berth\Modules\PostgreSql\Berth.Modules.PostgreSql.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

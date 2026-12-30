@@ -6,8 +6,6 @@
 using Docker.DotNet;
 using Docker.DotNet.Models;
 
-using DotNet.Testcontainers.Configurations;
-using DotNet.Testcontainers.Containers;
 
 namespace GoldBull.ContainerLab;
 
@@ -45,7 +43,7 @@ namespace GoldBull.ContainerLab;
 /// <b>Required resilience, not speculative hardening.</b> The early Docker spike found <c>destroy --cleanup</c>
 /// failing intermittently on at least one real Docker setup across multiple attempts. Every <c>destroy</c> this
 /// type (and <see cref="DeployedContainerLab"/>) runs is therefore wrapped in a small bounded retry that treats a
-/// non-zero exit code the same as a thrown exception; Testcontainers/Ryuk and <see cref="ContainerLabOrphanSweeper"/>
+/// non-zero exit code the same as a thrown exception; <see cref="ContainerLabOrphanSweeper"/>
 /// remain the real backstops regardless.
 /// </para>
 /// </remarks>
@@ -54,7 +52,10 @@ public static partial class ContainerLabEnvironment
 {
 	internal const string OWNERSHIP_LABEL_KEY = "goldbull.containerlab";
 	internal const string RUN_ID_LABEL_KEY = "goldbull.containerlab.run-id";
-	private const UnixFileModes TOPOLOGY_FILE_PERMISSIONS = UnixFileModes.UserRead | UnixFileModes.UserWrite | UnixFileModes.GroupRead | UnixFileModes.OtherRead;
+
+	// On helper containers only: the process that started them (see Runner.ContainerLabOwner).
+	internal const string OWNER_LABEL_KEY = "goldbull.containerlab.owner";
+	private const UnixFileMode TOPOLOGY_FILE_PERMISSIONS = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
 	private static readonly TimeSpan _destroyRetryDelay = TimeSpan.FromSeconds(2);
 	private static readonly TimeSpan _hostPortReadRetryDelay = TimeSpan.FromMilliseconds(300);
 
@@ -116,7 +117,7 @@ public static partial class ContainerLabEnvironment
 
 			await RunValidateAsync(helper, topologyPath, cancellationToken).ConfigureAwait(false);
 
-			ExecResult deployResult = await helper.ExecAsync(
+			ContainerLabCommandResult deployResult = await helper.ExecAsync(
 				WithContainerlabBinary(Runner.ContainerLabArgumentBuilder.BuildDeploy(topologyPath)), cancellationToken).ConfigureAwait(false);
 			if (deployResult.ExitCode != 0)
 			{
@@ -280,7 +281,7 @@ public static partial class ContainerLabEnvironment
 
 	private static async Task RunValidateAsync(Runner.ContainerLabHelperContainer helper, string topologyPath, CancellationToken cancellationToken)
 	{
-		ExecResult validateResult = await helper.ExecAsync(
+		ContainerLabCommandResult validateResult = await helper.ExecAsync(
 			WithContainerlabBinary(Runner.ContainerLabArgumentBuilder.BuildValidate(topologyPath)), cancellationToken).ConfigureAwait(false);
 		if (validateResult.ExitCode != 0)
 		{

@@ -29,8 +29,8 @@
 		<PackageReference Include="LLL.DurableTask.EFCore.PostgreSQL" />
 		<PackageReference Include="LLL.DurableTask.Server.Grpc" />
 		<PackageReference Include="LLL.DurableTask.Server.Grpc.Client" />
-		<PackageReference Include="Testcontainers" />
-		<PackageReference Include="Testcontainers.PostgreSql" />
+		<ProjectReference Include="..\..\..\..\src\berth\Core\Berth.csproj" />
+		<ProjectReference Include="..\..\..\..\src\berth\Modules\PostgreSql\Berth.Modules.PostgreSql.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

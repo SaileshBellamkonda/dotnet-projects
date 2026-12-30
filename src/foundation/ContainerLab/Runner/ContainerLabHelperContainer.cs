@@ -5,19 +5,12 @@
 
 using Docker.DotNet.Models;
 
-using DotNet.Testcontainers.Builders;
-using DotNet.Testcontainers.Configurations;
-using DotNet.Testcontainers.Containers;
-
 using Microsoft.Extensions.Logging;
-// System.ComponentModel (a repo-wide global using) also declares an IContainer type; an explicit alias disambiguates every use of Testcontainers' own IContainer
-// in this file instead of fully qualifying it at every call site. The alias takes priority over both namespace-level usings above for this one identifier.
-using IContainer = DotNet.Testcontainers.Containers.IContainer;
 
 namespace GoldBull.ContainerLab.Runner;
 
 /// <summary>
-/// Builds, starts, and drives the <c>ghcr.io/srl-labs/clab</c> Testcontainers helper container that runs the real <c>containerlab</c> binary on behalf of this
+/// Builds, starts, and drives the <c>ghcr.io/srl-labs/clab</c> helper container that runs the real <c>containerlab</c> binary on behalf of this
 /// library.
 /// </summary>
 /// <remarks>
@@ -28,11 +21,10 @@ namespace GoldBull.ContainerLab.Runner;
 /// </para>
 /// <para>
 /// <b>1. The bind-mount race.</b> Applying the helper container's multiple bind mounts (<c>docker.sock</c>, <c>netns</c>, <c>/etc/hosts</c>, the containers
-/// directory, and the shared workdir) through a <i>mix</i> of the typed <c>WithBindMount</c> fluent method and <c>HostConfig.Binds</c> (set through
-/// <c>WithCreateParameterModifier</c>) intermittently corrupted the <c>docker.sock</c> bind — the daemon sometimes replaced it with an empty auto-created
+/// directory, and the shared workdir) through a <i>mix</i> of the typed mounts and <c>HostConfig.Binds</c> intermittently corrupted the <c>docker.sock</c> bind — the daemon sometimes replaced it with an empty auto-created
 /// file/directory instead of the real socket (reproduced in 2 of 3 identical runs in one batch; a plain <c>docker run</c> CLI with the same flags worked every
 /// time). Every mount for this container is therefore set exactly once, through a single <c>HostConfig.Binds</c> list inside one <c>WithCreateParameterModifier</c>
-/// call (<see cref="ConfigureHostConfig"/>) — the typed <c>WithBindMount</c> fluent method is never called on this container, for any mount, for any reason.
+/// (<see cref="ConfigureHostConfig"/>); no typed mount is added to this container, for any reason.
 /// The residual flakiness on Rancher Desktop for WSL2 was later traced to bind SOURCES that do not exist on the host (<c>/var/run/netns</c>,
 /// <c>/var/lib/docker/containers</c>, the workdir): each such bind is turned into a private tmpfs instead of a shared directory, intermittently, and the damage
 /// spreads to the other binds of the same container (measured: with those sources absent only 1 to 3 of 8 helpers had working <c>docker.sock</c> and workdir
@@ -68,16 +60,16 @@ internal sealed class ContainerLabHelperContainer : IAsyncDisposable
 	// /var/run is a symlink to /run on every mainstream distro, so the netns directory is created through /run.
 	private static readonly string[] OptionalBindSourceDirectories = ["/run/netns", "/var/lib/docker/containers"];
 
-	private readonly IContainer _container;
+	private readonly ContainerLabEngineContainer _container;
 	private bool _disposed;
 
-	private ContainerLabHelperContainer(IContainer container)
+	private ContainerLabHelperContainer(ContainerLabEngineContainer container)
 	{
 		_container = container;
 	}
 
 	/// <summary>Gets the helper container's reachable hostname.</summary>
-	/// <value>Honors <c>TESTCONTAINERS_HOST_OVERRIDE</c>, exactly as Testcontainers' own <see cref="IContainer.Hostname"/> does — confirmed in the early Docker spike, still required on at least one real Docker setup (Rancher Desktop/WSL2) to reach published ports.</value>
+	/// <value>Honors <c>TESTCONTAINERS_HOST_OVERRIDE</c> — confirmed in the early Docker spike, still required on at least one real Docker setup (Rancher Desktop/WSL2) to reach published ports.</value>
 	public string Hostname => _container.Hostname;
 
 	/// <summary>
@@ -136,7 +128,7 @@ internal sealed class ContainerLabHelperContainer : IAsyncDisposable
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 
-			IContainer? container = null;
+			ContainerLabEngineContainer? container = null;
 			try
 			{
 				container = await CreateAndStartAsync(sharedWorkdirHostPath, labName, options, logger, cancellationToken).ConfigureAwait(false);
@@ -144,7 +136,7 @@ internal sealed class ContainerLabHelperContainer : IAsyncDisposable
 				{
 					// The helper binds the workdir's PARENT (a directory that exists on the host), so the per-lab directory is created from inside.
 					// It is then a real host directory that node containers can bind-mount subpaths of.
-					ExecResult mkdir = await container.ExecAsync(["mkdir", "-p", sharedWorkdirHostPath], cancellationToken).ConfigureAwait(false);
+					ContainerLabCommandResult mkdir = await container.ExecAsync(["mkdir", "-p", sharedWorkdirHostPath], cancellationToken).ConfigureAwait(false);
 					if (mkdir.ExitCode != 0)
 					{
 						throw ContainerLabException.Create(
@@ -199,7 +191,7 @@ internal sealed class ContainerLabHelperContainer : IAsyncDisposable
 	/// This method is asynchronous and supports cancellation via the <paramref name="cancellationToken"/> parameter.
 	/// </para>
 	/// </remarks>
-	public async Task<ExecResult> ExecAsync(IList<string> command, CancellationToken cancellationToken = default)
+	public async Task<ContainerLabCommandResult> ExecAsync(IList<string> command, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(command);
 		ObjectDisposedException.ThrowIf(_disposed, this);
@@ -230,7 +222,7 @@ internal sealed class ContainerLabHelperContainer : IAsyncDisposable
 	/// container mounting the same host path, because the shared workdir is a real daemon-host bind mount, not a container-private layer.
 	/// </para>
 	/// </remarks>
-	public async Task CopyAsync(byte[] content, string path, uint owner, uint group, UnixFileModes permissions, CancellationToken cancellationToken = default)
+	public async Task CopyAsync(byte[] content, string path, uint owner, uint group, UnixFileMode permissions, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(content);
 		ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -297,7 +289,7 @@ internal sealed class ContainerLabHelperContainer : IAsyncDisposable
 		return matches || ContainsEtcHostsFailureMarker(exception.InnerException, depth + 1);
 	}
 
-	private static async Task<IContainer> CreateAndStartAsync(string sharedWorkdirHostPath, string labName, ContainerLabHostOptions options, ILogger? logger, CancellationToken cancellationToken)
+	private static async Task<ContainerLabEngineContainer> CreateAndStartAsync(string sharedWorkdirHostPath, string labName, ContainerLabHostOptions options, ILogger? logger, CancellationToken cancellationToken)
 	{
 		try
 		{
@@ -314,50 +306,34 @@ internal sealed class ContainerLabHelperContainer : IAsyncDisposable
 		}
 	}
 
-	private static async Task<IContainer> BuildAndStartAsync(string sharedWorkdirHostPath, string labName, ContainerLabHostOptions options, bool includeEtcHosts, CancellationToken cancellationToken)
+	private static Task<ContainerLabEngineContainer> BuildAndStartAsync(string sharedWorkdirHostPath, string labName, ContainerLabHostOptions options, bool includeEtcHosts, CancellationToken cancellationToken)
 	{
-		ContainerBuilder builder = new ContainerBuilder(options.ImageTag)
-			.WithPrivileged(true)
-			.WithEntrypoint("sleep")
-			.WithCommand("infinity")
-			.WithLabel(ContainerLabEnvironment.OWNERSHIP_LABEL_KEY, labName)
-			.WithCreateParameterModifier(parameters => ConfigureHostConfig(parameters, sharedWorkdirHostPath, options, includeEtcHosts));
+		HostConfig hostConfig = new() { Privileged = true };
+		ConfigureHostConfig(hostConfig, sharedWorkdirHostPath, options, includeEtcHosts);
 
-		foreach (KeyValuePair<string, string> label in options.ExtraLabels)
+		CreateContainerParameters parameters = SleepingContainer(labName, options.ImageTag, hostConfig, options.ExtraLabels);
+
+		return ContainerLabEngineContainer.StartAsync(parameters, cancellationToken);
+	}
+
+	private static CreateContainerParameters SleepingContainer(string labName, string image, HostConfig hostConfig, IEnumerable<KeyValuePair<string, string>> extraLabels)
+	{
+		Dictionary<string, string> labels = new(StringComparer.Ordinal) { [ContainerLabEnvironment.OWNERSHIP_LABEL_KEY] = labName };
+		foreach (KeyValuePair<string, string> label in extraLabels)
 		{
-			builder = builder.WithLabel(label.Key, label.Value);
+			labels[label.Key] = label.Value;
 		}
 
-		IContainer container = builder.Build();
-		try
-		{
-			await container.StartAsync(cancellationToken).ConfigureAwait(false);
-			return container;
-		}
-		catch (Exception ex) when (ex is not OperationCanceledException)
-		{
-			// The mount-related failures this type exists to handle (the bind-mount race, the /etc/hosts shape) are raised by the container runtime at start
-			// time, after Docker has already created the container — so a failed StartAsync still leaves a real, orphaned container behind unless it is
-			// disposed here. Guarded so a failure during this best-effort cleanup can never mask the original failure being propagated.
-			try
-			{
-				await container.DisposeAsync().ConfigureAwait(false);
-			}
-			catch (Exception disposeEx) when (disposeEx is not OperationCanceledException)
-			{
-				// Best-effort: the original exception rethrown below is what the caller needs to see and act on.
-			}
+		// Last, so that no extra label stands in for it.
+		labels[ContainerLabEnvironment.OWNER_LABEL_KEY] = ContainerLabOwner.Current;
 
-			throw;
-		}
+		return new CreateContainerParameters { Image = image, Entrypoint = ["sleep"], Cmd = ["infinity"], Labels = labels, HostConfig = hostConfig };
 	}
 
 	// Every mount for this container is set here, once, through HostConfig.Binds — never through the typed WithBindMount fluent method on this same
 	// container. See this type's class-level remarks (finding 1) for the real, reproduced race that mixing the two mechanisms causes.
-	private static void ConfigureHostConfig(CreateContainerParameters parameters, string sharedWorkdirHostPath, ContainerLabHostOptions options, bool includeEtcHosts)
+	private static void ConfigureHostConfig(HostConfig hostConfig, string sharedWorkdirHostPath, ContainerLabHostOptions options, bool includeEtcHosts)
 	{
-		parameters.HostConfig ??= new HostConfig();
-		HostConfig hostConfig = parameters.HostConfig;
 		hostConfig.NetworkMode = "host";
 		hostConfig.PidMode = "host";
 
@@ -422,24 +398,16 @@ internal sealed class ContainerLabHelperContainer : IAsyncDisposable
 			return;
 		}
 
-		IContainer bootstrap = new ContainerBuilder(options.ImageTag)
-			.WithEntrypoint("sleep")
-			.WithCommand("infinity")
-			.WithLabel(ContainerLabEnvironment.OWNERSHIP_LABEL_KEY, labName)
-			.WithCreateParameterModifier(parameters =>
-			{
-				parameters.HostConfig ??= new HostConfig();
-				parameters.HostConfig.Binds = [.. ancestors.Select(a => $"{a}:{a}")];
-			})
-			.Build();
+		HostConfig hostConfig = new() { Binds = [.. ancestors.Select(a => $"{a}:{a}")] };
+		CreateContainerParameters parameters = SleepingContainer(labName, options.ImageTag, hostConfig, []);
+
+		ContainerLabEngineContainer bootstrap = await ContainerLabEngineContainer.StartAsync(parameters, cancellationToken).ConfigureAwait(false);
 
 		try
 		{
-			await bootstrap.StartAsync(cancellationToken).ConfigureAwait(false);
-
 			if (mandatory.Count > 0)
 			{
-				ExecResult result = await bootstrap.ExecAsync(["mkdir", "-p", .. mandatory], cancellationToken).ConfigureAwait(false);
+				ContainerLabCommandResult result = await bootstrap.ExecAsync(["mkdir", "-p", .. mandatory], cancellationToken).ConfigureAwait(false);
 				if (result.ExitCode != 0)
 				{
 					throw ContainerLabException.Create(
@@ -464,11 +432,11 @@ internal sealed class ContainerLabHelperContainer : IAsyncDisposable
 	private static List<string> GetDirectoriesToCreate(IEnumerable<string> directories) =>
 		[.. directories.Where(d => !string.Equals(GetTopLevelDirectory(d), d, StringComparison.Ordinal))];
 
-	private static async Task<bool> IsUsableAsync(IContainer container, CancellationToken cancellationToken)
+	private static async Task<bool> IsUsableAsync(ContainerLabEngineContainer container, CancellationToken cancellationToken)
 	{
 		try
 		{
-			ExecResult result = await container.ExecAsync(["sh", "-c", "test -S /var/run/docker.sock"], cancellationToken).ConfigureAwait(false);
+			ContainerLabCommandResult result = await container.ExecAsync(["sh", "-c", "test -S /var/run/docker.sock"], cancellationToken).ConfigureAwait(false);
 			return result.ExitCode == 0;
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)

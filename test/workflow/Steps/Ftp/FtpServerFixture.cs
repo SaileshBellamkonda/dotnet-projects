@@ -12,9 +12,9 @@ using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
-using DotNet.Testcontainers.Configurations;
+using GoldBull.Berth.Configurations;
 
-using IContainer = DotNet.Testcontainers.Containers.IContainer;
+using IContainer = GoldBull.Berth.Containers.IContainer;
 
 namespace GoldBull.Workflow.Steps.Ftp;
 

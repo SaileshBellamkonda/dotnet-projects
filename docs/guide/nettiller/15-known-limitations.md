@@ -13,7 +13,7 @@ causes.
 
 Five kinds of evidence stand behind the behaviour described in this document. The table below says which one applies.
 
-- **Live, committed (Docker).** A committed test runs against a real server in a container started by Testcontainers:
+- **Live, committed (Docker).** A committed test runs against a real server in a container started by Berth:
   an OpenSSH server (`lscr.io/linuxserver/openssh-server`, OpenSSH 10.3 on Alpine) and a BusyBox `telnetd`. These tests
   carry the trait `Category=Docker`. They run where a Docker engine answers and skip, with a reason, where none does;
   an engine that answers but cannot start the container fails them
@@ -462,7 +462,7 @@ the features that do not exist.
 
 `NetTiller.Core`, the protocol, driver, profile, template, health, inventory, lease, resilience, governance and testing
 packages, the configuration archive with its PostgreSQL store, and compliance with its baseline rules are marked
-AOT-compatible. `NetTiller.ContainerLab`, which brings Testcontainers, the three packages of the workflow
+AOT-compatible. `NetTiller.ContainerLab`, which brings `Docker.DotNet`, the three packages of the workflow
 layer, the four step and activity packages of RESTCONF, the five step, activity and orchestration packages of NETCONF and the six engine layers of the compliance pack, whose engines create step clients at run time and serialise by reflection, are not. The smoke host references `NetTiller.Core`, `NetTiller.Protocol.NetConf`, `NetTiller.Protocol.RestConf`, `NetTiller.Protocol.Ssh`, `NetTiller.Protocol.Telnet`,
 the umbrella package of the drivers (and through it every vendor package), `NetTiller.Health`,
 `NetTiller.Leasing.InMemory`, `NetTiller.Resilience` and the four governance packages. It registers the client and the

@@ -1,6 +1,11 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+using GoldBull.Ssh.Channels;
+using GoldBull.Ssh.Keys;
+
+using Microsoft.Extensions.DependencyInjection;
+
 namespace GoldBull.Berth.Modules.Sftp;
 
 public sealed class SftpContainerTest : IAsyncLifetime
@@ -21,13 +26,52 @@ public sealed class SftpContainerTest : IAsyncLifetime
 
 		ushort port = _sftpContainer.GetMappedPublicPort(SftpBuilder.SFTP_PORT);
 
-		using SftpClient sftpClient = new(host, port, SftpBuilder.DEFAULT_USERNAME, SftpBuilder.DEFAULT_PASSWORD);
+		ServiceCollection services = new();
+		services.AddSshClient().UseUnknownHostKeyPolicy("GoldBull.Berth.Tests", new AcceptEveryHostKey());
 
-		// When
-		await sftpClient.ConnectAsync(CancellationToken.None)
-			.ConfigureAwait(true);
+		ServiceProvider provider = services.BuildServiceProvider();
+		await using (provider.ConfigureAwait(true))
+		{
+			SshConnectionIdentity identity = new()
+			{
+				HostName = host,
+				Port = port,
+				UserName = SftpBuilder.DEFAULT_USERNAME,
+				Credentials = new SshCredentialSet { Methods = [new SshPasswordAuthenticationMethod(new DefaultPassword())] },
+			};
 
-		// Then
-		Assert.True(sftpClient.IsConnected);
+			// When
+			ISshConnection connection = await provider.GetRequiredService<ISshClient>()
+				.ConnectAsync(identity, TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			await using (connection.ConfigureAwait(true))
+			{
+#pragma warning disable GBSSH001 // SFTP is experimental.
+				SshSftpClientFactory factory = new(new SshSftpClientOptions { Enabled = true });
+
+				ISshSftpClient sftpClient = await factory.OpenAsync(connection, TestContext.Current.CancellationToken)
+					.ConfigureAwait(true);
+
+				// Then
+				await using (sftpClient.ConfigureAwait(true))
+				{
+					Assert.False(connection.Closed.IsCompleted);
+				}
+#pragma warning restore GBSSH001
+			}
+		}
+	}
+
+	private sealed class AcceptEveryHostKey : ISshUnknownHostKeyPolicy
+	{
+		public ValueTask<bool> AcceptAsync(SshHostKeyContext context, CancellationToken cancellationToken = default) => ValueTask.FromResult(true);
+	}
+
+	private sealed class DefaultPassword : ISshPasswordProvider
+	{
+		public ValueTask<char[]?> GetPasswordAsync(SshPasswordRequest request, CancellationToken cancellationToken = default) => ValueTask.FromResult<char[]?>(SftpBuilder.DEFAULT_PASSWORD.ToCharArray());
+
+		public ValueTask<char[]?> GetNewPasswordAsync(SshPasswordRequest request, CancellationToken cancellationToken = default) => ValueTask.FromResult<char[]?>(null);
 	}
 }

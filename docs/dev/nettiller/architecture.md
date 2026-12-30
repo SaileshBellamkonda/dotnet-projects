@@ -105,7 +105,7 @@ and it covers ASP.NET Core and the concrete host. It is enforced by `test/archit
   [section 13.6](integration-tiers.md#136-the-standalone-integration-project-testnettillerintegrationstandalone)) references anything other
   than `NetTiller.Core`, the four governance packages, `NetTiller.Resilience`, the template package, the foundation lab
   library `ContainerLab` and the shared test library, or reaches the forbidden set (through the test library too). It
-  legitimately references the ASP.NET Core shared framework and the test-only FxSsh and Testcontainers packages, so the
+  legitimately references the ASP.NET Core shared framework and the test-only FxSsh package, so the
   web-host rule does not apply to it;
 - the test library `NetTiller.TestKit` references anything but `NetTiller.Core`, the SSH and Telnet packages (not the
   RESTCONF package), `NetTiller.Drivers`, `NetTiller.Testing` and `ContainerLab.Testing`, or reaches the forbidden set or ASP.NET Core, or
