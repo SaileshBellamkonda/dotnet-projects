@@ -1,0 +1,94 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Fixtures.Images;
+
+[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit injects a class fixture into the constructor of public test classes, which forces its type to be public.")]
+[SuppressMessage("Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Inline expected values keep each test readable.")]
+public sealed class IgnoreFileFixture : TheoryData<string[], string, bool>
+{
+	public IgnoreFileFixture()
+	{
+		string[] ignoreFilesAndDirectories = ["bin/", "obj/*"];
+		string[] ignoreRootFilesAndDirectories = ["/bin", "/obj/*"];
+		string[] ignoreAllRootFilesAndDirectories = ["/*", "!README*.md"];
+		string[] ignoreAllExceptRootDirectory = ["/*", "!/src"];
+		string[] ignoreNestedFilesAndDirectories = ["/*/*"];
+		string[] ignoreWildcardFilesAndDirectories = [".git*", "*cache/*"];
+		string[] ignoreRoot = ["/"];
+		string[] ignoreNodeModules = ["node_modules"];
+		string[] ignoreBuiltInDirectories = ["**/.idea", "**/.vs"];
+		string[] ignoreAllFilesAndDirectories = ["*", "!README*.md"];
+		string[] ignoreNonRecursiveFiles = ["*/temp*"];
+		string[] ignoreNonRecursiveNestedFiles = ["*/*/temp*"];
+		string[] ignoreRecursiveFiles = ["**/*.txt", "**/.idea", "**/.vs", "**/.git", "!**/.gitignore", "!.git/HEAD", "!.git/refs/heads/**", "src/**/lipsum.config"];
+		string[] ignoreSingleCharacterFiles = ["temp?"];
+		string[] ignoreExceptionFiles = ["*.md", "!README*.md", "README-secret.md"];
+		Add(ignoreFilesAndDirectories, "bin/Debug", false);
+		Add(ignoreFilesAndDirectories, "bin-old/Debug", true);
+		Add(ignoreFilesAndDirectories, "obj/Debug", false);
+		Add(ignoreFilesAndDirectories, "obj-old/Debug", true);
+		Add(ignoreFilesAndDirectories, "README.md", true);
+		Add(ignoreRootFilesAndDirectories, "bin/Debug", false);
+		Add(ignoreRootFilesAndDirectories, "obj/Debug", false);
+		Add(ignoreRootFilesAndDirectories, "README.md", true);
+		Add(ignoreAllRootFilesAndDirectories, "bin/Debug", false);
+		Add(ignoreAllRootFilesAndDirectories, "obj/Debug", false);
+		Add(ignoreAllRootFilesAndDirectories, "README.md", true);
+		Add(ignoreAllExceptRootDirectory, "bin/Debug", false);
+		Add(ignoreAllExceptRootDirectory, "src/Program.cs", true);
+		Add(ignoreAllExceptRootDirectory, "README.md", false);
+		Add(ignoreNestedFilesAndDirectories, "bin/Debug", false);
+		Add(ignoreNestedFilesAndDirectories, "bin/Debug/net10.0", false);
+		Add(ignoreNestedFilesAndDirectories, "README.md", true);
+		Add(ignoreWildcardFilesAndDirectories, ".gitignore", false);
+		Add(ignoreWildcardFilesAndDirectories, ".git/config", false);
+		Add(ignoreWildcardFilesAndDirectories, "src/.gitignore", true);
+		Add(ignoreWildcardFilesAndDirectories, "cache/file.txt", false);
+		Add(ignoreWildcardFilesAndDirectories, ".cache/file.txt", false);
+		Add(ignoreWildcardFilesAndDirectories, "cache.txt", true);
+		Add(ignoreRoot, "bin/Debug", true);
+		Add(ignoreRoot, "README.md", true);
+		Add(ignoreNodeModules, "node_modules/file.txt", false);
+		Add(ignoreNodeModules, "node_modules-old/file.txt", true);
+		Add(ignoreBuiltInDirectories, "src/.idea/file.json", false);
+		Add(ignoreBuiltInDirectories, "src/.idea-old/file.json", true);
+		Add(ignoreBuiltInDirectories, "src/.vs/file.json", false);
+		Add(ignoreBuiltInDirectories, "src/.vs-old/file.json", true);
+		Add(ignoreAllFilesAndDirectories, "bin/Debug", false);
+		Add(ignoreAllFilesAndDirectories, "obj/Debug", false);
+		Add(ignoreAllFilesAndDirectories, "README.md", true);
+		Add(ignoreNonRecursiveFiles, "lipsum/temp", false);
+		Add(ignoreNonRecursiveFiles, "lipsum/temp.txt", false);
+		Add(ignoreNonRecursiveFiles, "lipsum/lorem/temp", true);
+		Add(ignoreNonRecursiveNestedFiles, "lipsum/lorem/temp", false);
+		Add(ignoreNonRecursiveNestedFiles, "lipsum/lorem/temp.txt", false);
+		Add(ignoreNonRecursiveNestedFiles, "lipsum/temp", true);
+		Add(ignoreNonRecursiveNestedFiles, "lipsum/lorem/lipsum/temp", true);
+		Add(ignoreRecursiveFiles, "lipsum.txt", false);
+		Add(ignoreRecursiveFiles, "lorem/lipsum/lorem/lipsum.txt", false);
+		Add(ignoreRecursiveFiles, "lorem/lipsum/lorem.txt", false);
+		Add(ignoreRecursiveFiles, "lorem/lipsum.txt", false);
+		Add(ignoreRecursiveFiles, "lorem/lipsum/lipsum.config", true);
+		Add(ignoreRecursiveFiles, "lorem/lipsum.config", true);
+		Add(ignoreRecursiveFiles, "src/.idea/../v17/../lipsum.log", false);
+		Add(ignoreRecursiveFiles, "src/.vs/../v17/../lipsum.log", false);
+		Add(ignoreRecursiveFiles, ".git/logs", false);
+		Add(ignoreRecursiveFiles, "src/lorem/lipsum/lipsum.config", false);
+		Add(ignoreRecursiveFiles, "src/lorem/lipsum.config", false);
+		Add(ignoreRecursiveFiles, "src/lipsum.config", false);
+		Add(ignoreRecursiveFiles, ".gitignore", true);
+		Add(ignoreRecursiveFiles, ".git/HEAD", true);
+		Add(ignoreRecursiveFiles, ".git/refs/heads/main", true);
+		Add(ignoreRecursiveFiles, ".git/refs/heads/bugfix/gh-1119", true);
+		Add(ignoreRecursiveFiles, "src/lorem/temp", true);
+		Add(ignoreRecursiveFiles, "lipsum.config", true);
+		Add(ignoreSingleCharacterFiles, "temp", false);
+		Add(ignoreSingleCharacterFiles, "temp1", false);
+		Add(ignoreSingleCharacterFiles, "temp12", true);
+		Add(ignoreSingleCharacterFiles, "lipsum/temp", true);
+		Add(ignoreExceptionFiles, "CODE_OF_CONDUCT.md", false);
+		Add(ignoreExceptionFiles, "README-secret.md", false);
+		Add(ignoreExceptionFiles, "README.md", true);
+	}
+}

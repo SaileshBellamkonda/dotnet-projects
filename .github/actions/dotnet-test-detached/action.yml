@@ -1,0 +1,197 @@
+# dotnet test on a Windows runner, kept apart from its step. A program that the tests leave behind, such as the wsl.exe
+# that keeps the Docker of a distribution running, can inherit the output of a test step and hold the step open until the
+# job is cancelled, which keeps no log. Here the tests run in a process that inherits nothing of the step and write into a
+# file, which the step prints while they run, with the free memory and disk of the runner every minute and their lowest
+# values after each project. After deadline-minutes the step lists the processes of the run and the
+# commands the library had not finished, stops the tests and fails, so the steps after it still run. The deadline is the time limit of the tests: a --timeout of the tests
+# below it would end them without the list.
+# A runner whose VM stops responding runs neither this nor any step limit; only the job limit ends such a job.
+name: dotnet test, detached (Windows)
+description: Runs the tests of built projects one after the other in processes of their own, with a deadline
+
+inputs:
+  project:
+    description: The test project files, built in the Release configuration before. Several are separated by white space.
+    required: true
+  name:
+    description: >-
+      Names the report, <name>.trx below artifacts/test-results. With several projects each report is
+      <name>-<project>.trx, the project without "Berth.", "Modules." and ".Tests".
+    required: true
+  filter:
+    description: Extra options of dotnet test. They go into a command line as they are, so no option value may contain a space.
+    default: ''
+  deadline-minutes:
+    description: When the tests of a project are stopped. Set it below the limits of the step and the job.
+    required: true
+  total-minutes:
+    description: >-
+      The time all projects have together; a deadline ends no later. Set it below the limit of the step, so the step ends
+      itself and lists the processes. Empty when there is one project.
+    default: ''
+  check-cleanup:
+    description: >-
+      'wsl' looks, after each project and before any prune, for what the tests left on the Docker in the distributions of
+      the library and the watchdog did not remove, and fails the project that left it.
+  prune:
+    description: >-
+      'wslc' removes every container and image of wslc after each project, 'wsl' every one of the Docker in the
+      distributions of the library, so that the images of one project do not fill the disk for the next. Only for a
+      runner that is thrown away.
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: dotnet test
+      shell: pwsh
+      env:
+        TEST_PROJECTS: ${{ inputs.project }}
+        REPORT_NAME: ${{ inputs.name }}
+        FILTER: ${{ inputs.filter }}
+        DEADLINE_MINUTES: ${{ inputs.deadline-minutes }}
+        TOTAL_MINUTES: ${{ inputs.total-minutes }}
+        PRUNE: ${{ inputs.prune }}
+        CHECK_CLEANUP: ${{ inputs.check-cleanup }}
+      run: |
+        $run = Join-Path $env:RUNNER_TEMP "$env:REPORT_NAME.cmd"
+        Set-Content -Path $run -Value @(
+          '@echo off'
+          'chcp 65001 > nul'
+          'dotnet restore "%PROJECT%" -p:ContinuousIntegrationBuild=true > "%RUNNER_TEMP%\%RESULT_NAME%.log" 2>&1'
+          'dotnet test --project "%PROJECT%" -c Release --no-build %FILTER% --report-xunit-trx --report-xunit-trx-filename "%RESULT_NAME%.trx" --results-directory "%GITHUB_WORKSPACE%\artifacts\test-results" >> "%RUNNER_TEMP%\%RESULT_NAME%.log" 2>&1'
+          '> "%RUNNER_TEMP%\%RESULT_NAME%.exit" echo %ERRORLEVEL%'
+        )
+
+        function Show-NewLines {
+          $lines = @(Get-Content -Path $log -ErrorAction SilentlyContinue)
+          $lines | Select-Object -Skip $script:shown | Write-Host
+          $script:shown = [Math]::Max($script:shown, $lines.Count)
+        }
+
+        # The containers take memory from the VM of wslc or of a distribution, and that VM from the runner.
+        function Measure-Machine {
+          $memory = (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB
+          $disk = [IO.DriveInfo]::new($env:SystemDrive).AvailableFreeSpace / 1GB
+          $script:lowestMemory = [Math]::Min($script:lowestMemory, $memory)
+          $script:lowestDisk = [Math]::Min($script:lowestDisk, $disk)
+          if ([DateTime]::UtcNow -ge $script:nextReport) {
+            Write-Host ('Free on the runner: {0:N1} GB of memory, {1:N1} GB on {2}' -f $memory, $disk, $env:SystemDrive)
+            $script:nextReport = [DateTime]::UtcNow.AddMinutes(1)
+          }
+        }
+
+        # What carries a session id and not the id of zeros, which marks what was made without cleanup.
+        function Find-SessionResources([string]$distribution) {
+          $docker = @('--distribution', $distribution, '--user', 'root', '--exec', '/usr/bin/docker')
+          $label = 'label=gb.berth.cleanup-session'
+          foreach ($list in @(@('ps', '--all', '--no-trunc'), @('network', 'ls'), @('volume', 'ls'), @('image', 'ls'))) {
+            $all = @(wsl @docker @list --quiet --filter $label)
+            if ($LASTEXITCODE -ne 0) { "$($list[0]):not-listed"; continue }
+            $kept = @(wsl @docker @list --quiet --filter "$label=00000000-0000-0000-0000-000000000000")
+            $all | Where-Object { $_ -and $_ -notin $kept } | ForEach-Object { "$($list[0]):$_" }
+          }
+        }
+
+        $projects = @($env:TEST_PROJECTS -split '\s+' | Where-Object { $_ })
+        $end = if ($env:TOTAL_MINUTES) { [DateTime]::UtcNow.AddMinutes([int]$env:TOTAL_MINUTES) } else { [DateTime]::MaxValue }
+        $failed = @()
+        foreach ($project in $projects) {
+          $env:PROJECT = $project
+          $env:RESULT_NAME = if ($projects.Count -eq 1) { $env:REPORT_NAME } else {
+            "$env:REPORT_NAME-$([IO.Path]::GetFileNameWithoutExtension($project) -replace '^Berth\.(Modules\.)?' -replace '\.Tests$')"
+          }
+          $log = Join-Path $env:RUNNER_TEMP "$env:RESULT_NAME.log"
+          $exit = Join-Path $env:RUNNER_TEMP "$env:RESULT_NAME.exit"
+          # The Berth tests write the commands of the library here, each with the test or fixture that ran it.
+          $env:GB_BERTH_TEST_CLI_TRACE = Join-Path $env:RUNNER_TEMP "$env:RESULT_NAME.trace"
+          if ([DateTime]::UtcNow -ge $end) {
+            Write-Host "::error::$project did not run: the projects before it used all $env:TOTAL_MINUTES minutes."
+            $failed += $project
+            continue
+          }
+
+          Write-Host "== $env:RESULT_NAME"
+          $script:shown = 0
+          $script:lowestMemory = [double]::MaxValue
+          $script:lowestDisk = [double]::MaxValue
+          $script:nextReport = [DateTime]::UtcNow
+          Measure-Machine
+          # Without -NoNewWindow and without redirection, Start-Process passes no handle of this step on.
+          $tests = Start-Process -FilePath cmd.exe -ArgumentList '/c', "`"$run`"" -WorkingDirectory $env:GITHUB_WORKSPACE -WindowStyle Hidden -PassThru
+          $deadline = [DateTime]::UtcNow.AddMinutes([int]$env:DEADLINE_MINUTES)
+          if ($deadline -gt $end) { $deadline = $end }
+          while (-not $tests.HasExited -and [DateTime]::UtcNow -lt $deadline) {
+            Start-Sleep -Seconds 10
+            Show-NewLines
+            Measure-Machine
+          }
+
+          if (-not $tests.HasExited) {
+            Write-Host "::error::The tests of $project did not end in time and were stopped."
+            Get-CimInstance Win32_Process -Filter "Name='dotnet.exe' OR Name LIKE 'GoldBull.Berth%' OR Name='wsl.exe' OR Name='wslc.exe' OR Name='docker.exe' OR Name='powershell.exe'" |
+              ForEach-Object { "$($_.ProcessId) parent=$($_.ParentProcessId) started=$($_.CreationDate.ToString('HH:mm:ss')) $($_.CommandLine)" }
+            $trace = @(Get-Content -Path $env:GB_BERTH_TEST_CLI_TRACE -ErrorAction SilentlyContinue)
+            $completed = @{}
+            foreach ($line in $trace) {
+              $part = $line -split ' '
+              if ($part[2] -eq 'Completed') { $completed[$part[1]] = $true }
+            }
+            'Commands of the library that had not ended; with an Exited line the program ended and its output did not:'
+            $trace | Where-Object { -not $completed[($_ -split ' ')[1]] }
+            'The last commands of the library:'
+            $trace | Select-Object -Last 30
+            taskkill /T /F /PID $tests.Id
+            Show-NewLines
+            $failed += $project
+          }
+          else {
+            Show-NewLines
+            if (-not (Test-Path $exit)) {
+              Write-Host "::error::The tests of $project ended without an exit code."
+              $failed += $project
+            }
+            elseif ([int](Get-Content -Path $exit -TotalCount 1) -ne 0) {
+              $failed += $project
+            }
+          }
+
+          Write-Host ('Lowest free on the runner during {0}: {1:N1} GB of memory, {2:N1} GB on {3}' -f $env:RESULT_NAME, $script:lowestMemory, $script:lowestDisk, $env:SystemDrive)
+
+          if ($env:CHECK_CLEANUP -eq 'wsl') {
+            $distributions = @(wsl --list --quiet | Where-Object { $_ -like 'berth-*' })
+            if (-not $distributions) { Write-Host "::warning::$project left no distribution to check." }
+            foreach ($name in $distributions) {
+              # The watchdog starts its work when the test process has ended.
+              foreach ($attempt in 1..18) {
+                $left = @(Find-SessionResources $name)
+                if (-not $left) { break }
+                Start-Sleep -Seconds 5
+              }
+              if ($left) {
+                Write-Host "::error::The watchdog of $project left in ${name}: $($left -join ' ')"
+                $failed += $project
+              }
+              else {
+                Write-Host "Nothing of a test run is left in $name."
+              }
+            }
+          }
+
+          if ($env:PRUNE -eq 'wslc') {
+            foreach ($id in @(wslc list --all --quiet --no-trunc)) { wslc rm --force --volumes $id }
+            foreach ($id in @(wslc image ls --quiet --no-trunc | Sort-Object -Unique)) { wslc image rm --force $id }
+          }
+          elseif ($env:PRUNE -eq 'wsl') {
+            foreach ($name in (wsl --list --quiet | Where-Object { $_ -like 'berth-*' })) {
+              wsl --distribution $name --user root --exec /bin/sh -c 'd=/usr/bin/docker; $d ps --all --quiet | xargs -r $d rm --force --volumes; $d system prune --all --force --volumes'
+            }
+          }
+        }
+
+        if ($failed) {
+          Write-Host "Failed: $($failed -join ', ')"
+          exit 1
+        }
+
+        exit 0

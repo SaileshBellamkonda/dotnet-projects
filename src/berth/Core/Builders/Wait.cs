@@ -1,0 +1,25 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Builders;
+
+/// <summary>
+/// Container platform specific wait strategies.
+/// </summary>
+[PublicAPI]
+public static class Wait
+{
+	/// <summary>
+	/// Returns the pre-configured wait strategies for Unix containers.
+	/// </summary>
+	/// <returns>Implementation of <see cref="IWaitForContainerOS" /> for Unix containers.</returns>
+	[PublicAPI]
+	public static IWaitForContainerOS ForUnixContainer() => new WaitForContainerUnix();
+
+	/// <summary>
+	/// Returns the pre-configured wait strategies for Windows containers.
+	/// </summary>
+	/// <returns>Implementation of <see cref="IWaitForContainerOS" /> for Windows containers.</returns>
+	[PublicAPI]
+	public static IWaitForContainerOS ForWindowsContainer() => new WaitForContainerWindows();
+}

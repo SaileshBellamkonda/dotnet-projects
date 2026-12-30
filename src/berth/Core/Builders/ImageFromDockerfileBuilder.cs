@@ -1,0 +1,124 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Builders;
+
+/// <summary>
+/// A fluent Docker image builder.
+/// </summary>
+/// <example>
+///   The default configuration is equivalent to:
+///   <code>
+///   _ = new ImageFromDockerfileBuilder()
+///     .WithRuntime("docker")
+///     .WithLabel(DefaultLabels.Instance)
+///     .WithCleanUp(true)
+///     .WithImageBuildPolicy(PullPolicy.Always)
+///     .WithDockerfile("Dockerfile")
+///     .WithDockerfileDirectory(Directory.GetCurrentDirectory())
+///     .WithName(new DockerImage("localhost/gb-berth", Guid.NewGuid().ToString("D"), string.Empty))
+///     .Build();
+///   </code>
+/// </example>
+[PublicAPI]
+public class ImageFromDockerfileBuilder : AbstractBuilder<ImageFromDockerfileBuilder, IFutureDockerImage, ImageBuildParameters, IImageFromDockerfileConfiguration>, IImageFromDockerfileBuilder<ImageFromDockerfileBuilder>
+{
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ImageFromDockerfileBuilder" /> class.
+	/// </summary>
+	public ImageFromDockerfileBuilder()
+		: this(new ImageFromDockerfileConfiguration())
+	{
+		DockerResourceConfiguration = Init().DockerResourceConfiguration;
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ImageFromDockerfileBuilder" /> class.
+	/// </summary>
+	/// <param name="dockerResourceConfiguration">The Docker resource configuration.</param>
+	private ImageFromDockerfileBuilder(IImageFromDockerfileConfiguration dockerResourceConfiguration)
+	{
+		DockerResourceConfiguration = dockerResourceConfiguration;
+	}
+
+	/// <inheritdoc />
+	protected override IImageFromDockerfileConfiguration DockerResourceConfiguration { get; }
+
+	/// <inheritdoc />
+	public ImageFromDockerfileBuilder WithName(string name) => WithName(new DockerImage(name));
+
+	/// <inheritdoc />
+	public ImageFromDockerfileBuilder WithName(IImage image) => Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(image: image.ApplyImageNameSubstitution()));
+
+	/// <inheritdoc />
+	public ImageFromDockerfileBuilder WithContextDirectory(string contextDirectory) => Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(contextDirectory: contextDirectory));
+
+	/// <inheritdoc />
+	public ImageFromDockerfileBuilder WithDockerfile(string dockerfile)
+	{
+		string dockerfileFilePath = RegexPatterns.CurrentDirectoryPrefix().Replace(dockerfile, string.Empty);
+		return Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(dockerfile: dockerfileFilePath));
+	}
+
+	/// <inheritdoc />
+	public ImageFromDockerfileBuilder WithDockerfileDirectory(string dockerfileDirectory) => Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(dockerfileDirectory: dockerfileDirectory));
+
+	/// <inheritdoc />
+	public ImageFromDockerfileBuilder WithDockerfileDirectory(CommonDirectoryPath commonDirectoryPath, string dockerfileDirectory)
+	{
+		string dockerfileDirectoryPath = Path.Combine(commonDirectoryPath.DirectoryPath, dockerfileDirectory);
+		return Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(dockerfileDirectory: dockerfileDirectoryPath));
+	}
+
+	/// <inheritdoc />
+	public ImageFromDockerfileBuilder WithTarget(string target) => Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(target: target));
+
+	/// <inheritdoc />
+	public ImageFromDockerfileBuilder WithPlatform(string platform) => Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(platform: platform));
+
+	/// <inheritdoc />
+	public ImageFromDockerfileBuilder WithImageBuildPolicy(Func<ImageInspectResponse?, bool> imageBuildPolicy) => Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(imageBuildPolicy: imageBuildPolicy));
+
+	/// <inheritdoc />
+	public ImageFromDockerfileBuilder WithDeleteIfExists(bool deleteIfExists) => Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(deleteIfExists: deleteIfExists));
+
+	/// <inheritdoc />
+	public ImageFromDockerfileBuilder WithBuildArgument(string name, string value)
+	{
+		Dictionary<string, string> buildArguments = new()
+		{ { name, value } };
+		return Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(buildArguments: buildArguments));
+	}
+
+	/// <inheritdoc />
+	public override IFutureDockerImage Build()
+	{
+		Validate();
+		return new FutureDockerImage(DockerResourceConfiguration);
+	}
+
+	/// <inheritdoc />
+	protected sealed override ImageFromDockerfileBuilder Init() => base.Init().WithImageBuildPolicy(PullPolicy.Always).WithDockerfile("Dockerfile").WithDockerfileDirectory(Directory.GetCurrentDirectory()).WithName(new DockerImage(string.Join("/", "localhost", "gb-berth", Guid.NewGuid().ToString("D"))));
+
+	/// <inheritdoc />
+	protected override void Validate()
+	{
+		base.Validate();
+
+		const string reuseNotSupported = "Building an image does not support the reuse feature. To keep the built image, disable the cleanup.";
+		_ = Guard.Argument(DockerResourceConfiguration, nameof(DockerResourceConfiguration.Reuse))
+			.ThrowIf(argument => argument.Value.Reuse == true, argument => new ArgumentException(reuseNotSupported, argument.Name));
+	}
+
+	/// <inheritdoc />
+	protected override ImageFromDockerfileBuilder Clone(IResourceConfiguration<ImageBuildParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new ImageFromDockerfileConfiguration(resourceConfiguration));
+
+	/// <inheritdoc />
+	protected override ImageFromDockerfileBuilder Merge(IImageFromDockerfileConfiguration oldValue, IImageFromDockerfileConfiguration newValue)
+	{
+		ArgumentNullException.ThrowIfNull(oldValue);
+		ArgumentNullException.ThrowIfNull(newValue);
+
+		return new ImageFromDockerfileBuilder(new ImageFromDockerfileConfiguration(oldValue, newValue));
+	}
+}

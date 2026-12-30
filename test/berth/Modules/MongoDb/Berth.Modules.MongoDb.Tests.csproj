@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
+		<PackageReference Include="MongoDB.Driver" />
+		<PackageReference Include="ReflectionMagic" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../../../../src/berth/Modules/MongoDb/Berth.Modules.MongoDb.csproj" />
+		<ProjectReference Include="../../Testing/Berth.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="JetBrains.Annotations" />
+		<Using Include="MongoDB.Driver" />
+		<Using Include="ReflectionMagic" />
+	</ItemGroup>
+</Project>

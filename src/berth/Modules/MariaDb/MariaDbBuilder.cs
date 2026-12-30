@@ -1,0 +1,176 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.MariaDb;
+
+/// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
+[PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
+public sealed class MariaDbBuilder : ContainerBuilder<MariaDbBuilder, MariaDbContainer, MariaDbConfiguration>
+{
+	/// <summary>
+	/// The port that the server listens on in the container.
+	/// </summary>
+	public const ushort MARIA_DB_PORT = 3306;
+
+	/// <summary>
+	/// The database that is created when none is set.
+	/// </summary>
+	public const string DEFAULT_DATABASE = "mariadb";
+
+	/// <summary>
+	/// The user that is created when none is set.
+	/// </summary>
+	public const string DEFAULT_USERNAME = "mariadb";
+
+	/// <summary>
+	/// The password that is set when none is set.
+	/// </summary>
+	public const string DEFAULT_PASSWORD = "mariadb";
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="MariaDbBuilder" /> class.
+	/// </summary>
+	/// <param name="image">
+	/// The full Docker image name, including the image repository and tag
+	/// (e.g., <c>mariadb:10.10@sha256:334b315c10e5d0db1dc2305bfa27f7760335272a157364158dc30b10b70dfa9b</c>).
+	/// </param>
+	/// <remarks>
+	/// Docker image tags available at <see href="https://hub.docker.com/_/mariadb/tags" />.
+	/// <include file="MariaDbBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
+	/// </remarks>
+	public MariaDbBuilder(string image)
+		: this(new DockerImage(image))
+	{
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="MariaDbBuilder" /> class.
+	/// </summary>
+	/// <param name="image">
+	/// An <see cref="IImage" /> instance that specifies the Docker image to be used
+	/// for the container builder configuration.
+	/// </param>
+	/// <remarks>
+	/// Docker image tags available at <see href="https://hub.docker.com/_/mariadb/tags" />.
+	/// <include file="MariaDbBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
+	/// </remarks>
+	public MariaDbBuilder(IImage image)
+		: this(new MariaDbConfiguration())
+	{
+		DockerResourceConfiguration = Init().WithImage(image).DockerResourceConfiguration;
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="MariaDbBuilder" /> class.
+	/// </summary>
+	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
+	private MariaDbBuilder(MariaDbConfiguration resourceConfiguration)
+	{
+		DockerResourceConfiguration = resourceConfiguration;
+	}
+
+	/// <inheritdoc />
+	protected override MariaDbConfiguration DockerResourceConfiguration { get; }
+
+	/// <summary>
+	/// Sets the MariaDb database.
+	/// </summary>
+	/// <remarks>
+	/// <include file="MariaDbBuilder.Generated.xml" path="doc/member[@name='WithDatabase(System.String)']/*" />
+	/// </remarks>
+	/// <param name="database">The MariaDb database.</param>
+	/// <returns>A configured instance of <see cref="MariaDbBuilder" />.</returns>
+	public MariaDbBuilder WithDatabase(string database) => Merge(DockerResourceConfiguration, new MariaDbConfiguration(database: database))
+			.WithEnvironment("MARIADB_DATABASE", database);
+
+	/// <summary>
+	/// Sets the MariaDb username.
+	/// </summary>
+	/// <remarks>
+	/// If <paramref name="username" /> is <c>root</c>, the builder sets
+	/// <c>MARIADB_USER</c> to an empty value, because the image creates the
+	/// root user itself.
+	/// <include file="MariaDbBuilder.Generated.xml" path="doc/member[@name='WithUsername(System.String)']/*" />
+	/// </remarks>
+	/// <param name="username">The MariaDb username.</param>
+	/// <returns>A configured instance of <see cref="MariaDbBuilder" />.</returns>
+	public MariaDbBuilder WithUsername(string username) => Merge(DockerResourceConfiguration, new MariaDbConfiguration(username: username))
+			.WithEnvironment("MARIADB_USER", "root".Equals(username, StringComparison.OrdinalIgnoreCase) ? string.Empty : username);
+
+	/// <summary>
+	/// Sets the MariaDb password.
+	/// </summary>
+	/// <remarks>
+	/// <include file="MariaDbBuilder.Generated.xml" path="doc/member[@name='WithPassword(System.String)']/*" />
+	/// </remarks>
+	/// <param name="password">The MariaDb password.</param>
+	/// <returns>A configured instance of <see cref="MariaDbBuilder" />.</returns>
+	public MariaDbBuilder WithPassword(string password) => Merge(DockerResourceConfiguration, new MariaDbConfiguration(password: password))
+			.WithEnvironment("MARIADB_PASSWORD", password)
+			.WithEnvironment("MARIADB_ROOT_PASSWORD", password);
+
+	/// <inheritdoc />
+	public override MariaDbContainer Build()
+	{
+		Validate();
+
+		// By default, the base builder waits until the container is running. However, for MariaDb, a more advanced waiting strategy is necessary that requires access to the configured database, username and password.
+		// If the user does not provide a custom waiting strategy, append the default MariaDb waiting strategy.
+		MariaDbBuilder mariaDbBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? this : WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new WaitUntil(DockerResourceConfiguration)));
+		return new MariaDbContainer(mariaDbBuilder.DockerResourceConfiguration);
+	}
+
+	/// <inheritdoc />
+	protected override MariaDbBuilder Init() => base.Init()
+			.WithPortBinding(MARIA_DB_PORT, true)
+			.WithDatabase(DEFAULT_DATABASE)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
+			.WithConnectionStringProvider(() => new MariaDbConnectionStringProvider())
+			.WithStartupCallback((container, ct) => container.WriteConfigurationFileAsync(ct));
+
+	/// <inheritdoc />
+	protected override void Validate()
+	{
+		base.Validate();
+
+		_ = Guard.Argument(DockerResourceConfiguration.Username, nameof(DockerResourceConfiguration.Username))
+			.NotNull()
+			.NotEmpty();
+
+		_ = Guard.Argument(DockerResourceConfiguration.Password, nameof(DockerResourceConfiguration.Password))
+			.NotNull()
+			.NotEmpty();
+	}
+
+	/// <inheritdoc />
+	protected override MariaDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new MariaDbConfiguration(resourceConfiguration));
+
+	/// <inheritdoc />
+	protected override MariaDbBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new MariaDbConfiguration(resourceConfiguration));
+
+	/// <inheritdoc />
+	protected override MariaDbBuilder Merge(MariaDbConfiguration oldValue, MariaDbConfiguration newValue) => new(new MariaDbConfiguration(oldValue, newValue));
+
+	/// <summary>
+	/// Waits until the <c>mariadb</c> client runs <c>SELECT 1;</c> successfully.
+	/// </summary>
+	/// <remarks>
+	/// Initializes a new instance of the <see cref="WaitUntil" /> class.
+	/// </remarks>
+	/// <param name="configuration">The container configuration.</param>
+	private sealed class WaitUntil(MariaDbConfiguration configuration) : IWaitUntil
+	{
+		private readonly IList<string> _command = ["mariadb", configuration.Database, "--wait", "--silent", "--execute=SELECT 1;"];
+
+		/// <inheritdoc />
+		public async Task<bool> UntilAsync(IContainer container)
+		{
+			ExecResult execResult = await container.ExecAsync(_command)
+				.ConfigureAwait(false);
+
+			return 0L.Equals(execResult.ExitCode);
+		}
+	}
+}

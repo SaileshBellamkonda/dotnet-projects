@@ -1,0 +1,88 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.Elasticsearch;
+
+/// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="ElasticsearchContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
+[PublicAPI]
+public sealed class ElasticsearchContainer(ElasticsearchConfiguration configuration) : DockerContainer(configuration)
+{
+	private readonly ElasticsearchConfiguration _configuration = configuration;
+
+	/// <summary>
+	/// Gets the Elasticsearch connection string.
+	/// </summary>
+	/// <remarks>
+	/// If TLS is enabled, configure the client to trust the certificate authority
+	/// (CA) of <see cref="GetCertificateAsync" />.
+	/// </remarks>
+	/// <returns>The Elasticsearch connection string.</returns>
+	public string GetConnectionString()
+	{
+		string scheme = _configuration.TlsEnabled ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
+		UriBuilder endpoint = new(scheme, Hostname, GetMappedPublicPort(ElasticsearchBuilder.ELASTICSEARCH_HTTPS_PORT))
+		{
+			UserName = _configuration.Username,
+			Password = _configuration.Password
+		};
+		return endpoint.ToString();
+	}
+
+	/// <summary>
+	/// Gets the Elasticsearch OTLP endpoint.
+	/// </summary>
+	/// <remarks>
+	/// Elasticsearch 9.5 and later accept OTLP over HTTP at:
+	/// <list type="bullet">
+	///     <item>
+	///         <description>
+	///             <c>/_otlp/v1/metrics</c>
+	///         </description>
+	///     </item>
+	///     <item>
+	///         <description>
+	///             <c>/_otlp/v1/logs</c>
+	///         </description>
+	///     </item>
+	///     <item>
+	///         <description>
+	///             <c>/_otlp/v1/traces</c>
+	///         </description>
+	///     </item>
+	/// </list>
+	/// In contrast to the connection string, the endpoint does not contain the
+	/// credentials. Clients must send them in the <c>Authorization</c> header.
+	/// If TLS is enabled, configure the client to trust the certificate authority
+	/// (CA) of <see cref="GetCertificateAsync" />.
+	/// </remarks>
+	/// <returns>The Elasticsearch OTLP endpoint.</returns>
+	public string GetOtlpEndpoint()
+	{
+		const string otlpPath = "/_otlp/";
+		string scheme = _configuration.TlsEnabled ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
+		return new UriBuilder(scheme, Hostname, GetMappedPublicPort(ElasticsearchBuilder.ELASTICSEARCH_HTTPS_PORT), otlpPath).ToString();
+	}
+
+	/// <summary>
+	/// Gets the Elasticsearch HTTP certificate authority (CA).
+	/// </summary>
+	/// <remarks>
+	/// Elasticsearch generates a self-signed certificate authority (CA) during the
+	/// startup that signs the HTTP certificate. Configure the client to trust it
+	/// instead of accepting any certificate. The certificate is only available for
+	/// Elasticsearch 8.0 and later with TLS enabled.
+	/// </remarks>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the certificate has been read, returning the Elasticsearch HTTP certificate authority (CA).</returns>
+	public async Task<X509Certificate2> GetCertificateAsync(CancellationToken ct = default)
+	{
+		byte[] certificateBytes = await ReadFileAsync(ElasticsearchBuilder.ELASTICSEARCH_HTTP_CA_CERTIFICATE_FILE_PATH, ct)
+			.ConfigureAwait(false);
+
+		return X509Certificate2.CreateFromPem(Encoding.Default.GetString(certificateBytes));
+	}
+}

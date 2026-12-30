@@ -1,0 +1,101 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Configurations.Images;
+
+/// <inheritdoc cref="IBuildKitImageFromDockerfileConfiguration" />
+[PublicAPI]
+internal sealed class BuildKitImageFromDockerfileConfiguration : ImageFromDockerfileConfiguration, IBuildKitImageFromDockerfileConfiguration
+{
+	// A builder fills the members that are not nullable when it initializes, merges and validates the
+	// configuration. A bare instance holds null there and is only the input of a merge.
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="BuildKitImageFromDockerfileConfiguration" /> class.
+	/// </summary>
+	/// <param name="cliImage">The Docker CLI image.</param>
+	/// <param name="secrets">A dictionary of build secrets.</param>
+	/// <param name="ssh">A dictionary of SSH agent sockets or private keys.</param>
+	/// <param name="contextDirectory">The context directory.</param>
+	/// <param name="dockerfile">The Dockerfile.</param>
+	/// <param name="dockerfileDirectory">The Dockerfile directory.</param>
+	/// <param name="target">The target.</param>
+	/// <param name="platform">The platform.</param>
+	/// <param name="image">The image.</param>
+	/// <param name="imageBuildPolicy">The image build policy. The policy gets null if the engine does not have the image.</param>
+	/// <param name="buildArguments">A list of build arguments.</param>
+	/// <param name="deleteIfExists">A value indicating whether Berth removes an existing image or not.</param>
+	public BuildKitImageFromDockerfileConfiguration(
+		IImage? cliImage = null,
+		IReadOnlyDictionary<string, IResourceMapping>? secrets = null,
+		IReadOnlyDictionary<string, IEnumerable<string>>? ssh = null,
+		string? contextDirectory = null,
+		string? dockerfile = null,
+		string? dockerfileDirectory = null,
+		string? target = null,
+		string? platform = null,
+		IImage? image = null,
+		Func<ImageInspectResponse?, bool>? imageBuildPolicy = null,
+		IReadOnlyDictionary<string, string>? buildArguments = null,
+		bool? deleteIfExists = null)
+		: base(
+			contextDirectory,
+			dockerfile,
+			dockerfileDirectory,
+			target,
+			platform,
+			image,
+			imageBuildPolicy,
+			buildArguments,
+			deleteIfExists)
+	{
+		CliImage = cliImage!;
+		Secrets = secrets!;
+		Ssh = ssh!;
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="BuildKitImageFromDockerfileConfiguration" /> class.
+	/// </summary>
+	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
+	public BuildKitImageFromDockerfileConfiguration(IResourceConfiguration<ImageBuildParameters> resourceConfiguration)
+		: base(resourceConfiguration)
+	{
+		// Passes the configuration upwards to the base implementations to create an updated immutable copy.
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="BuildKitImageFromDockerfileConfiguration" /> class.
+	/// </summary>
+	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
+	public BuildKitImageFromDockerfileConfiguration(IBuildKitImageFromDockerfileConfiguration resourceConfiguration)
+		: this(new BuildKitImageFromDockerfileConfiguration(), resourceConfiguration)
+	{
+		// Passes the configuration upwards to the base implementations to create an updated immutable copy.
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="BuildKitImageFromDockerfileConfiguration" /> class.
+	/// </summary>
+	/// <param name="oldValue">The old Docker resource configuration.</param>
+	/// <param name="newValue">The new Docker resource configuration.</param>
+	public BuildKitImageFromDockerfileConfiguration(IBuildKitImageFromDockerfileConfiguration oldValue, IBuildKitImageFromDockerfileConfiguration newValue)
+		: base(oldValue, newValue)
+	{
+		CliImage = BuildConfiguration.Combine(oldValue.CliImage, newValue.CliImage);
+		Secrets = BuildConfiguration.Combine(oldValue.Secrets, newValue.Secrets);
+		Ssh = BuildConfiguration.Combine(oldValue.Ssh, newValue.Ssh);
+	}
+
+	/// <inheritdoc />
+	[JsonIgnore]
+	public IImage CliImage { get; } = null!;
+
+	/// <inheritdoc />
+	[JsonIgnore]
+	public IReadOnlyDictionary<string, IResourceMapping> Secrets { get; } = null!;
+
+	/// <inheritdoc />
+	[JsonIgnore]
+	public IReadOnlyDictionary<string, IEnumerable<string>> Ssh { get; } = null!;
+}

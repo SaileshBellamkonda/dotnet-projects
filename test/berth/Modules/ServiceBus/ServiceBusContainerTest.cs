@@ -1,0 +1,129 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.ServiceBus;
+
+[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
+[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit injects a class fixture into the constructor of public test classes, which forces its type to be public.")]
+public abstract class ServiceBusContainerTest : IAsyncLifetime
+{
+	private readonly ServiceBusContainer _serviceBusContainer;
+
+	private ServiceBusContainerTest(ServiceBusContainer serviceBusContainer)
+	{
+		_serviceBusContainer = serviceBusContainer;
+	}
+
+	protected virtual string QueueName => "queue.1";
+
+	// # --8<-- [start:UseServiceBusContainer]
+	public async ValueTask InitializeAsync() => await _serviceBusContainer.StartAsync()
+			.ConfigureAwait(false);
+
+	public async ValueTask DisposeAsync()
+	{
+		await DisposeAsyncCore()
+			.ConfigureAwait(false);
+
+		GC.SuppressFinalize(this);
+	}
+
+	[Fact]
+	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+	public async Task ReceiveMessageReturnsSentMessage()
+	{
+		// Given
+		const string helloServiceBus = "Hello, Service Bus!";
+
+		// By default, the emulator uses the following configuration:
+		// https://learn.microsoft.com/en-us/azure/service-bus-messaging/test-locally-with-service-bus-emulator?tabs=automated-script#interact-with-the-emulator.
+
+		// Upload a custom configuration before the container starts using the
+		// `WithResourceMapping(string, string)` API or one of its overloads:
+		// `WithResourceMapping("Config.json", "/ServiceBus_Emulator/ConfigFiles/")`.
+
+		ServiceBusMessage message = new(helloServiceBus);
+
+		ServiceBusClient client = new(_serviceBusContainer.GetConnectionString());
+		await using ConfiguredAsyncDisposable clientDisposal = client.ConfigureAwait(true);
+
+		ServiceBusSender sender = client.CreateSender(QueueName);
+
+		ServiceBusReceiver receiver = client.CreateReceiver(QueueName);
+
+		// When
+		await sender.SendMessageAsync(message, TestContext.Current.CancellationToken)
+			.ConfigureAwait(true);
+
+		ServiceBusReceivedMessage receivedMessage = await receiver.ReceiveMessageAsync(cancellationToken: TestContext.Current.CancellationToken)
+			.ConfigureAwait(true);
+
+		// Then
+		Assert.NotNull(receivedMessage);
+		Assert.Equal(helloServiceBus, receivedMessage.Body.ToString());
+		Assert.Equal(_serviceBusContainer.GetConnectionString(), _serviceBusContainer.GetConnectionString(ConnectionMode.Host));
+	}
+	// # --8<-- [end:UseServiceBusContainer]
+
+	protected virtual ValueTask DisposeAsyncCore() => _serviceBusContainer.DisposeAsync();
+
+	// # --8<-- [start:CreateServiceBusContainer]
+	[UsedImplicitly]
+	public sealed class ServiceBusDefaultMsSqlConfiguration : ServiceBusContainerTest
+	{
+		public ServiceBusDefaultMsSqlConfiguration()
+			: base(new ServiceBusBuilder(TestSession.GetImageFromDockerfile())
+				.WithAcceptLicenseAgreement(true)
+				.Build())
+		{
+		}
+	}
+	// # --8<-- [end:CreateServiceBusContainer]
+
+	[UsedImplicitly]
+	public sealed class ServiceBusCustomMsSqlConfiguration(ServiceBusContainerTest.DatabaseFixture fixture) : ServiceBusContainerTest(new ServiceBusBuilder(TestSession.GetImageFromDockerfile())
+				.WithAcceptLicenseAgreement(true)
+				// # --8<-- [start:ReuseExistingMsSqlContainer]
+				.WithMsSqlContainer((fixture ?? throw new ArgumentNullException(nameof(fixture))).Network, fixture.Container, DatabaseFixture.DatabaseNetworkAlias)
+				// # --8<-- [end:ReuseExistingMsSqlContainer]
+				.Build()), IClassFixture<DatabaseFixture>
+	{
+	}
+
+	[UsedImplicitly]
+	public sealed class ServiceBusCustomQueueConfiguration : ServiceBusContainerTest, IClassFixture<DatabaseFixture>
+	{
+		public ServiceBusCustomQueueConfiguration()
+			: base(new ServiceBusBuilder(TestSession.GetImageFromDockerfile())
+				.WithAcceptLicenseAgreement(true)
+				// # --8<-- [start:UseCustomConfiguration]
+				.WithConfig("custom-queue-config.json")
+				// # --8<-- [end:UseCustomConfiguration]
+				.Build())
+		{
+		}
+
+		protected override string QueueName => "custom-queue.1";
+	}
+
+	[UsedImplicitly]
+	public sealed class DatabaseFixture
+	{
+		public DatabaseFixture()
+		{
+			Network = new NetworkBuilder()
+				.Build();
+
+			Container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04@sha256:c1aa8afe9b06eab64c9774a4802dcd032205d1be785b1fd51e1c0151e7586b74")
+				.WithNetwork(Network)
+				.WithNetworkAliases(DatabaseNetworkAlias)
+				.Build();
+		}
+
+		public static string DatabaseNetworkAlias => ServiceBusBuilder.DATABASE_NETWORK_ALIAS;
+
+		public INetwork Network { get; }
+
+		public MsSqlContainer Container { get; }
+	}
+}

@@ -1,0 +1,84 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Builders;
+
+/// <summary>
+/// A fluent Docker container builder.
+/// </summary>
+/// <remarks>
+/// The container builder requires a container image, which must be provided through the constructor.
+/// </remarks>
+/// <example>
+///   The default configuration is equivalent to:
+///   <code>
+///   _ = new ContainerBuilder()
+///     .WithRuntime("docker")
+///     .WithLabel(DefaultLabels.Instance)
+///     .WithCleanUp(true)
+///     .WithLogger(ConsoleLogger.Instance)
+///     .WithImagePullPolicy(PullPolicy.Missing)
+///     .WithPortForwarding()
+///     .WithOutputConsumer(Consume.DoNotConsumeStdoutAndStderr())
+///     .WithWaitStrategy(Wait.ForUnixContainer())
+///     .WithStartupCallback((_, ct) => Task.CompletedTask)
+///     .Build();
+///   </code>
+/// </example>
+[PublicAPI]
+public class ContainerBuilder : ContainerBuilder<ContainerBuilder, IContainer, IContainerConfiguration>
+{
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ContainerBuilder" /> class.
+	/// </summary>
+	/// <param name="image">
+	/// The full Docker image name, including the image repository and tag
+	/// (e.g., <c>repository:tag</c>).
+	/// </param>
+	public ContainerBuilder(string image)
+		: this(new DockerImage(image))
+	{
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ContainerBuilder" /> class.
+	/// </summary>
+	/// An <see cref="IImage" /> instance that specifies the Docker image to be used
+	/// for the container builder configuration.
+	public ContainerBuilder(IImage image)
+		: this(new ContainerConfiguration())
+	{
+		DockerResourceConfiguration = Init().WithImage(image).DockerResourceConfiguration;
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ContainerBuilder" /> class.
+	/// </summary>
+	/// <param name="dockerResourceConfiguration">The Docker resource configuration.</param>
+	protected ContainerBuilder(IContainerConfiguration dockerResourceConfiguration)
+	{
+		DockerResourceConfiguration = dockerResourceConfiguration;
+	}
+
+	/// <inheritdoc />
+	protected override IContainerConfiguration DockerResourceConfiguration { get; }
+
+	/// <inheritdoc />
+	public override IContainer Build()
+	{
+		Validate();
+		return new DockerContainer(DockerResourceConfiguration);
+	}
+
+	/// <inheritdoc />
+	protected sealed override ContainerBuilder Init() => base.Init();
+
+	/// <inheritdoc />
+	protected override ContainerBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new ContainerConfiguration(resourceConfiguration));
+
+	/// <inheritdoc />
+	protected override ContainerBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new ContainerConfiguration(resourceConfiguration));
+
+	/// <inheritdoc />
+	protected override ContainerBuilder Merge(IContainerConfiguration oldValue, IContainerConfiguration newValue) => new(new ContainerConfiguration(oldValue, newValue));
+}

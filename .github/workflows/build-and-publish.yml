@@ -12,7 +12,8 @@ name: Build and publish
 # with --no-build, one test project at a time; the NetTiller projects run one trait category at a time (hermetic, Slow,
 # Docker), and the ContainerLab tier is split by lab family into jobs of its own (trait `Lab`), so no hosted runner runs two
 # test hosts or two lab families at once and no job has to fit the whole tier in its timeout. The `pack` job creates the
-# NuGet packages only after every other job has passed. Each job has its own timeout; the ContainerLab values are starting
+# NuGet packages only after every other job has passed, the jobs of Berth on its other runtimes included (job
+# `berth-runtimes`, which calls berth-runtimes.yml). Each job has its own timeout; the ContainerLab values are starting
 # points to be tuned from real runs (docs/dev/containerlab/integration-tier.md section 10.5). The hermetic legs of the NetTiller libraries, of the
 # TextExtract engine and of the TextExtract converter switch code coverage on (input `coverage: true` of the dotnet-test
 # action); the `coverage-gate` job gates the Cobertura files they write against coverage-thresholds.json
@@ -605,6 +606,10 @@ jobs:
         shell: pwsh
         run: ./scripts/pwsh/Update-FrozenScripts.ps1 -SelfTest
 
+      - name: Self-test the expected-skip check
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -SelfTest
+
       # Resolves every image name of the test jobs against the sources that declare the tags.
       - name: Self-test the container image pull
         shell: pwsh
@@ -749,6 +754,110 @@ jobs:
             test/servicenow/DTFx/ServiceNow.DTFx.Tests.csproj
             test/servicenow/Workflow/ServiceNow.Workflow.Tests.csproj
           )
+          # One array, archive and leg of test-berth per batch of Berth modules.
+          berth_core_projects=(
+            test/berth/Core/Berth.Tests.csproj
+          )
+          berth_databases_projects=(
+            test/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.Tests.csproj
+            test/berth/Modules/FirebirdSql/Berth.Modules.FirebirdSql.Tests.csproj
+            test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj
+            test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj
+            test/berth/XunitV3/Berth.XunitV3.Tests.csproj
+          )
+          berth_relational_projects=(
+            test/berth/Modules/MySql/Berth.Modules.MySql.Tests.csproj
+            test/berth/Modules/MsSql/Berth.Modules.MsSql.Tests.csproj
+            test/berth/Modules/MariaDb/Berth.Modules.MariaDb.Tests.csproj
+          )
+          berth_oracle_projects=(
+            test/berth/Modules/Oracle/Berth.Modules.Oracle.Tests.csproj
+          )
+          berth_analytics_projects=(
+            test/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.Tests.csproj
+            test/berth/Modules/QuestDb/Berth.Modules.QuestDb.Tests.csproj
+            test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj
+          )
+          berth_search_projects=(
+            test/berth/Modules/Qdrant/Berth.Modules.Qdrant.Tests.csproj
+            test/berth/Modules/Typesense/Berth.Modules.Typesense.Tests.csproj
+            test/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.Tests.csproj
+            test/berth/Modules/Elasticsearch/Berth.Modules.Elasticsearch.Tests.csproj
+          )
+          berth_search2_projects=(
+            test/berth/Modules/Weaviate/Berth.Modules.Weaviate.Tests.csproj
+            test/berth/Modules/Milvus/Berth.Modules.Milvus.Tests.csproj
+            test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj
+          )
+          berth_ai_projects=(
+            test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj
+          )
+          berth_cloud_projects=(
+            test/berth/Modules/Floci/Berth.Modules.Floci.Tests.csproj
+            test/berth/Modules/RustFs/Berth.Modules.RustFs.Tests.csproj
+            test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj
+            test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj
+            test/berth/Modules/Azurite/Berth.Modules.Azurite.Tests.csproj
+            # Built only: no step runs them, because of the licenses of their images (docs/dev/ci.md).
+            test/berth/Modules/DynamoDb/Berth.Modules.DynamoDb.Tests.csproj
+            test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj
+          )
+          berth_document_projects=(
+            test/berth/Modules/MongoDb/Berth.Modules.MongoDb.Tests.csproj
+            test/berth/Modules/CouchDb/Berth.Modules.CouchDb.Tests.csproj
+            test/berth/Modules/Cassandra/Berth.Modules.Cassandra.Tests.csproj
+            test/berth/Modules/ArangoDb/Berth.Modules.ArangoDb.Tests.csproj
+            test/berth/Modules/Neo4j/Berth.Modules.Neo4j.Tests.csproj
+            test/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.Tests.csproj
+            # Built only: no step runs these three, because of the licenses of their images (docs/dev/ci.md#berth-tests-and-expected-skips).
+            test/berth/Modules/Couchbase/Berth.Modules.Couchbase.Tests.csproj
+            test/berth/Modules/MongoDbAtlasLocal/Berth.Modules.MongoDbAtlasLocal.Tests.csproj
+            test/berth/Modules/RavenDb/Berth.Modules.RavenDb.Tests.csproj
+          )
+          berth_sidecar_projects=(
+            test/berth/Modules/WebDriver/Berth.Modules.WebDriver.Tests.csproj
+            test/berth/Modules/Playwright/Berth.Modules.Playwright.Tests.csproj
+            test/berth/Modules/ServiceBus/Berth.Modules.ServiceBus.Tests.csproj
+            test/berth/Modules/EventHubs/Berth.Modules.EventHubs.Tests.csproj
+          )
+          berth_privileged_projects=(
+            test/berth/Modules/K3s/Berth.Modules.K3s.Tests.csproj
+            test/berth/Modules/Consul/Berth.Modules.Consul.Tests.csproj
+            test/berth/Modules/Vault/Berth.Modules.Vault.Tests.csproj
+            # Built only: no step runs it, because of the license of its image (docs/dev/ci.md#berth-tests-and-expected-skips).
+            test/berth/Modules/Db2/Berth.Modules.Db2.Tests.csproj
+          )
+          berth_google_projects=(
+            test/berth/Modules/BigQuery/Berth.Modules.BigQuery.Tests.csproj
+            test/berth/Modules/Bigtable/Berth.Modules.Bigtable.Tests.csproj
+            test/berth/Modules/Firestore/Berth.Modules.Firestore.Tests.csproj
+            test/berth/Modules/PubSub/Berth.Modules.PubSub.Tests.csproj
+            test/berth/Modules/FakeGcsServer/Berth.Modules.FakeGcsServer.Tests.csproj
+          )
+          berth_tooling_projects=(
+            test/berth/Modules/Papercut/Berth.Modules.Papercut.Tests.csproj
+            test/berth/Modules/Mailpit/Berth.Modules.Mailpit.Tests.csproj
+            test/berth/Modules/Sftp/Berth.Modules.Sftp.Tests.csproj
+            test/berth/Modules/Toxiproxy/Berth.Modules.Toxiproxy.Tests.csproj
+            test/berth/Modules/Keycloak/Berth.Modules.Keycloak.Tests.csproj
+            # Built only: running the Seq tests would accept its licence agreement.
+            test/berth/Modules/Seq/Berth.Modules.Seq.Tests.csproj
+            test/berth/Modules/AspireDashboard/Berth.Modules.AspireDashboard.Tests.csproj
+            test/berth/Modules/Grafana/Berth.Modules.Grafana.Tests.csproj
+          )
+          berth_messaging_projects=(
+            test/berth/Modules/Pulsar/Berth.Modules.Pulsar.Tests.csproj
+            test/berth/Modules/Redpanda/Berth.Modules.Redpanda.Tests.csproj
+            test/berth/Modules/Kafka/Berth.Modules.Kafka.Tests.csproj
+            test/berth/Modules/RabbitMq/Berth.Modules.RabbitMq.Tests.csproj
+            test/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.Tests.csproj
+          )
+          berth_messaging2_projects=(
+            test/berth/Modules/Temporal/Berth.Modules.Temporal.Tests.csproj
+            test/berth/Modules/KurrentDb/Berth.Modules.KurrentDb.Tests.csproj
+            test/berth/Modules/Mosquitto/Berth.Modules.Mosquitto.Tests.csproj
+            test/berth/Modules/Nats/Berth.Modules.Nats.Tests.csproj
+          )
           ssh_projects=(
             test/ssh/Abstractions/Ssh.Abstractions.Tests.csproj
             test/ssh/Protocol/Ssh.Protocol.Tests.csproj
@@ -884,6 +993,7 @@ jobs:
           )
           # Test libraries (not test projects: nothing runs them). Every consumer's `dotnet test --no-build` resolves their output, so each archive that holds a consumer carries them too.
           test_libraries=(
+            test/berth/Testing/Berth.Testing.csproj
             test/dtfx/Testing/DTFx.Testing.csproj
             test/foundation/ContainerLab/Testing/ContainerLab.Testing.csproj
             test/foundation/Logging/Testing/Logging.Testing.csproj
@@ -907,7 +1017,7 @@ jobs:
 
           # Every test project of the filter belongs to exactly one archive: a new test project that nobody lists here would
           # otherwise be built and then never run.
-          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${ssh_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "${ssh_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
+          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${ssh_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "${ssh_libraries[@]}" "${berth_core_projects[@]}" "${berth_databases_projects[@]}" "${berth_relational_projects[@]}" "${berth_oracle_projects[@]}" "${berth_analytics_projects[@]}" "${berth_search_projects[@]}" "${berth_search2_projects[@]}" "${berth_ai_projects[@]}" "${berth_cloud_projects[@]}" "${berth_document_projects[@]}" "${berth_sidecar_projects[@]}" "${berth_tooling_projects[@]}" "${berth_privileged_projects[@]}" "${berth_google_projects[@]}" "${berth_messaging_projects[@]}" "${berth_messaging2_projects[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
           actual=$(jq -r '.solution.projects[]' dotnet-projects.linux.slnf | grep '^test/' | sort)
           if [ "$listed" != "$actual" ]; then
             echo "::error::The test projects of dotnet-projects.linux.slnf and of the 'List the projects of each build archive' step differ."
@@ -927,6 +1037,22 @@ jobs:
           list build-opsrotaplus "${opsrotaplus_projects[@]}" "${test_libraries[@]}"
           list build-logmgmt "${logmgmt_projects[@]}" "${test_libraries[@]}"
           list build-servicenow "${servicenow_projects[@]}" "${test_libraries[@]}"
+          list build-berth-core "${berth_core_projects[@]}" "${test_libraries[@]}"
+          list build-berth-databases "${berth_databases_projects[@]}" "${test_libraries[@]}"
+          list build-berth-relational "${berth_relational_projects[@]}" "${test_libraries[@]}"
+          list build-berth-oracle "${berth_oracle_projects[@]}" "${test_libraries[@]}"
+          list build-berth-analytics "${berth_analytics_projects[@]}" "${test_libraries[@]}"
+          list build-berth-search "${berth_search_projects[@]}" "${test_libraries[@]}"
+          list build-berth-search-2 "${berth_search2_projects[@]}" "${test_libraries[@]}"
+          list build-berth-ai "${berth_ai_projects[@]}" "${test_libraries[@]}"
+          list build-berth-cloud "${berth_cloud_projects[@]}" "${test_libraries[@]}"
+          list build-berth-document "${berth_document_projects[@]}" "${test_libraries[@]}"
+          list build-berth-sidecar "${berth_sidecar_projects[@]}" "${test_libraries[@]}"
+          list build-berth-tooling "${berth_tooling_projects[@]}" "${test_libraries[@]}"
+          list build-berth-messaging "${berth_messaging_projects[@]}" "${test_libraries[@]}"
+          list build-berth-messaging-2 "${berth_messaging2_projects[@]}" "${test_libraries[@]}"
+          list build-berth-privileged "${berth_privileged_projects[@]}" "${test_libraries[@]}"
+          list build-berth-google "${berth_google_projects[@]}" "${test_libraries[@]}"
           list build-ssh "${ssh_projects[@]}" "${test_libraries[@]}" "${ssh_libraries[@]}"
           list build-nettiller "${nettiller_projects[@]}" "${test_libraries[@]}"
           list build-browser "${browser_projects[@]}" "${test_libraries[@]}" "${browser_hosts[@]}" "${asset_hosts[@]}"
@@ -973,6 +1099,86 @@ jobs:
         uses: ./.github/actions/upload-build
         with:
           name: build-servicenow
+
+      - name: Upload build output (Berth core test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-core
+
+      - name: Upload build output (Berth database module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-databases
+
+      - name: Upload build output (Berth relational module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-relational
+
+      - name: Upload build output (Berth Oracle module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-oracle
+
+      - name: Upload build output (Berth analytics module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-analytics
+
+      - name: Upload build output (Berth search module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-search
+
+      - name: Upload build output (Berth second search module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-search-2
+
+      - name: Upload build output (Berth AI module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-ai
+
+      - name: Upload build output (Berth cloud module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-cloud
+
+      - name: Upload build output (Berth document module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-document
+
+      - name: Upload build output (Berth multi-container module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-sidecar
+
+      - name: Upload build output (Berth tooling module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-tooling
+
+      - name: Upload build output (Berth messaging module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-messaging
+
+      - name: Upload build output (Berth messaging-2 module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-messaging-2
+
+      - name: Upload build output (Berth privileged module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-privileged
+
+      - name: Upload build output (Berth Google module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-google
 
       - name: Upload build output (SSH test projects)
         uses: ./.github/actions/upload-build
@@ -2521,6 +2727,672 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # test/berth: the copied tests of Testcontainers for .NET, which all run containers or sit in a project that does.
+  # One leg per batch of modules, so that a failing image stops one leg only; pack needs them all. A leg with several
+  # projects prunes the images between them, and a leg that nears its time limit is split.
+  test-berth:
+    name: Test (Berth, ${{ matrix.leg }})
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - leg: core
+            timeout: 30
+          - leg: databases
+            timeout: 30
+          - leg: relational
+            timeout: 30
+          - leg: oracle
+            timeout: 30
+          - leg: analytics
+            timeout: 30
+          - leg: search
+            timeout: 30
+          - leg: search-2
+            timeout: 30
+          - leg: ai
+            timeout: 30
+          - leg: cloud
+            timeout: 30
+          - leg: document
+            timeout: 30
+          - leg: sidecar
+            timeout: 30
+          - leg: tooling
+            timeout: 30
+          - leg: messaging
+            timeout: 30
+          - leg: messaging-2
+            timeout: 30
+          - leg: privileged
+            timeout: 30
+          - leg: google
+            timeout: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      # Most tests start containers: fail at once when the runner has no engine.
+      - name: Require a Docker engine
+        run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
+
+      - name: Fetch build output
+        uses: ./.github/actions/fetch-build
+        with:
+          pattern: build-berth-${{ matrix.leg }}
+
+      - name: Berth.Tests
+        if: ${{ matrix.leg == 'core' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Core/Berth.Tests.csproj
+          name: berth
+
+      - name: Check that the watchdog cleaned up
+        if: ${{ !cancelled() && matrix.leg == 'core' }}
+        timeout-minutes: 3
+        uses: ./.github/actions/check-watchdog-cleanup
+
+      - name: Berth.Modules.PostgreSql.Tests
+        if: ${{ matrix.leg == 'databases' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj
+          name: berth-postgresql
+
+      # The images of one module would otherwise stay on the runner's disk for the rest of the leg.
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'databases' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Redis.Tests
+        if: ${{ !cancelled() && matrix.leg == 'databases' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj
+          name: berth-redis
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'databases' }}
+        run: docker image prune --all --force
+
+      - name: Berth.XunitV3.Tests
+        if: ${{ !cancelled() && matrix.leg == 'databases' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/XunitV3/Berth.XunitV3.Tests.csproj
+          name: berth-xunitv3
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'databases' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.FirebirdSql.Tests
+        if: ${{ !cancelled() && matrix.leg == 'databases' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/FirebirdSql/Berth.Modules.FirebirdSql.Tests.csproj
+          name: berth-firebirdsql
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'databases' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.CockroachDb.Tests
+        if: ${{ !cancelled() && matrix.leg == 'databases' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.Tests.csproj
+          name: berth-cockroachdb
+
+      - name: Berth.Modules.MySql.Tests
+        if: ${{ matrix.leg == 'relational' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/MySql/Berth.Modules.MySql.Tests.csproj
+          name: berth-mysql
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'relational' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.MariaDb.Tests
+        if: ${{ !cancelled() && matrix.leg == 'relational' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/MariaDb/Berth.Modules.MariaDb.Tests.csproj
+          name: berth-mariadb
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'relational' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.MsSql.Tests
+        if: ${{ !cancelled() && matrix.leg == 'relational' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/MsSql/Berth.Modules.MsSql.Tests.csproj
+          name: berth-mssql
+
+      - name: Berth.Modules.Oracle.Tests
+        if: ${{ matrix.leg == 'oracle' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Oracle/Berth.Modules.Oracle.Tests.csproj
+          name: berth-oracle
+
+      - name: Berth.Modules.ClickHouse.Tests
+        if: ${{ matrix.leg == 'analytics' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj
+          name: berth-clickhouse
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'analytics' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.QuestDb.Tests
+        if: ${{ !cancelled() && matrix.leg == 'analytics' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/QuestDb/Berth.Modules.QuestDb.Tests.csproj
+          name: berth-questdb
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'analytics' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.InfluxDb.Tests
+        if: ${{ !cancelled() && matrix.leg == 'analytics' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.Tests.csproj
+          name: berth-influxdb
+
+      - name: Berth.Modules.Elasticsearch.Tests
+        if: ${{ matrix.leg == 'search' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Elasticsearch/Berth.Modules.Elasticsearch.Tests.csproj
+          name: berth-elasticsearch
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'search' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.OpenSearch.Tests
+        if: ${{ !cancelled() && matrix.leg == 'search' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.Tests.csproj
+          name: berth-opensearch
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'search' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Typesense.Tests
+        if: ${{ !cancelled() && matrix.leg == 'search' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Typesense/Berth.Modules.Typesense.Tests.csproj
+          name: berth-typesense
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'search' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Qdrant.Tests
+        if: ${{ !cancelled() && matrix.leg == 'search' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Qdrant/Berth.Modules.Qdrant.Tests.csproj
+          name: berth-qdrant
+
+      - name: Berth.Modules.Chroma.Tests
+        if: ${{ matrix.leg == 'search-2' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj
+          name: berth-chroma
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'search-2' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Milvus.Tests
+        if: ${{ !cancelled() && matrix.leg == 'search-2' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Milvus/Berth.Modules.Milvus.Tests.csproj
+          name: berth-milvus
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'search-2' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Weaviate.Tests
+        if: ${{ !cancelled() && matrix.leg == 'search-2' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Weaviate/Berth.Modules.Weaviate.Tests.csproj
+          name: berth-weaviate
+
+      - name: Berth.Modules.Ollama.Tests
+        if: ${{ matrix.leg == 'ai' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj
+          name: berth-ollama
+
+      - name: Berth.Modules.Azurite.Tests
+        if: ${{ matrix.leg == 'cloud' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Azurite/Berth.Modules.Azurite.Tests.csproj
+          name: berth-azurite
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'cloud' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.CosmosDb.Tests
+        if: ${{ !cancelled() && matrix.leg == 'cloud' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj
+          name: berth-cosmosdb
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'cloud' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.LowkeyVault.Tests
+        if: ${{ !cancelled() && matrix.leg == 'cloud' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj
+          name: berth-lowkeyvault
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'cloud' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Floci.Tests
+        if: ${{ !cancelled() && matrix.leg == 'cloud' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Floci/Berth.Modules.Floci.Tests.csproj
+          name: berth-floci
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'cloud' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.RustFs.Tests
+        if: ${{ !cancelled() && matrix.leg == 'cloud' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/RustFs/Berth.Modules.RustFs.Tests.csproj
+          name: berth-rustfs
+
+      - name: Berth.Modules.MongoDb.Tests
+        if: ${{ matrix.leg == 'document' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/MongoDb/Berth.Modules.MongoDb.Tests.csproj
+          name: berth-mongodb
+
+      # The images of one module would otherwise stay on the runner's disk for the rest of the leg.
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.CouchDb.Tests
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/CouchDb/Berth.Modules.CouchDb.Tests.csproj
+          name: berth-couchdb
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Cassandra.Tests
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Cassandra/Berth.Modules.Cassandra.Tests.csproj
+          name: berth-cassandra
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.ArangoDb.Tests
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/ArangoDb/Berth.Modules.ArangoDb.Tests.csproj
+          name: berth-arangodb
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Neo4j.Tests
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Neo4j/Berth.Modules.Neo4j.Tests.csproj
+          name: berth-neo4j
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.JanusGraph.Tests
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.Tests.csproj
+          name: berth-janusgraph
+
+      - name: Berth.Modules.EventHubs.Tests
+        if: ${{ matrix.leg == 'sidecar' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/EventHubs/Berth.Modules.EventHubs.Tests.csproj
+          name: berth-eventhubs
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'sidecar' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.ServiceBus.Tests
+        if: ${{ !cancelled() && matrix.leg == 'sidecar' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/ServiceBus/Berth.Modules.ServiceBus.Tests.csproj
+          name: berth-servicebus
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'sidecar' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Playwright.Tests
+        if: ${{ !cancelled() && matrix.leg == 'sidecar' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Playwright/Berth.Modules.Playwright.Tests.csproj
+          name: berth-playwright
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'sidecar' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.WebDriver.Tests
+        if: ${{ !cancelled() && matrix.leg == 'sidecar' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/WebDriver/Berth.Modules.WebDriver.Tests.csproj
+          name: berth-webdriver
+
+      - name: Berth.Modules.Grafana.Tests
+        if: ${{ matrix.leg == 'tooling' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Grafana/Berth.Modules.Grafana.Tests.csproj
+          name: berth-grafana
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'tooling' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.AspireDashboard.Tests
+        if: ${{ !cancelled() && matrix.leg == 'tooling' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/AspireDashboard/Berth.Modules.AspireDashboard.Tests.csproj
+          name: berth-aspiredashboard
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'tooling' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Keycloak.Tests
+        if: ${{ !cancelled() && matrix.leg == 'tooling' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Keycloak/Berth.Modules.Keycloak.Tests.csproj
+          name: berth-keycloak
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'tooling' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Toxiproxy.Tests
+        if: ${{ !cancelled() && matrix.leg == 'tooling' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Toxiproxy/Berth.Modules.Toxiproxy.Tests.csproj
+          name: berth-toxiproxy
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'tooling' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Sftp.Tests
+        if: ${{ !cancelled() && matrix.leg == 'tooling' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Sftp/Berth.Modules.Sftp.Tests.csproj
+          name: berth-sftp
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'tooling' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Mailpit.Tests
+        if: ${{ !cancelled() && matrix.leg == 'tooling' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Mailpit/Berth.Modules.Mailpit.Tests.csproj
+          name: berth-mailpit
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'tooling' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Papercut.Tests
+        if: ${{ !cancelled() && matrix.leg == 'tooling' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Papercut/Berth.Modules.Papercut.Tests.csproj
+          name: berth-papercut
+
+      - name: Berth.Modules.ActiveMq.Tests
+        if: ${{ matrix.leg == 'messaging' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.Tests.csproj
+          name: berth-activemq
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'messaging' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.RabbitMq.Tests
+        if: ${{ !cancelled() && matrix.leg == 'messaging' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/RabbitMq/Berth.Modules.RabbitMq.Tests.csproj
+          name: berth-rabbitmq
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'messaging' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Kafka.Tests
+        if: ${{ !cancelled() && matrix.leg == 'messaging' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Kafka/Berth.Modules.Kafka.Tests.csproj
+          name: berth-kafka
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'messaging' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Redpanda.Tests
+        if: ${{ !cancelled() && matrix.leg == 'messaging' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Redpanda/Berth.Modules.Redpanda.Tests.csproj
+          name: berth-redpanda
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'messaging' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Pulsar.Tests
+        if: ${{ !cancelled() && matrix.leg == 'messaging' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Pulsar/Berth.Modules.Pulsar.Tests.csproj
+          name: berth-pulsar
+
+      - name: Berth.Modules.Nats.Tests
+        if: ${{ matrix.leg == 'messaging-2' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Nats/Berth.Modules.Nats.Tests.csproj
+          name: berth-nats
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'messaging-2' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Mosquitto.Tests
+        if: ${{ !cancelled() && matrix.leg == 'messaging-2' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Mosquitto/Berth.Modules.Mosquitto.Tests.csproj
+          name: berth-mosquitto
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'messaging-2' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.KurrentDb.Tests
+        if: ${{ !cancelled() && matrix.leg == 'messaging-2' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/KurrentDb/Berth.Modules.KurrentDb.Tests.csproj
+          name: berth-kurrentdb
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'messaging-2' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Temporal.Tests
+        if: ${{ !cancelled() && matrix.leg == 'messaging-2' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Temporal/Berth.Modules.Temporal.Tests.csproj
+          name: berth-temporal
+
+      - name: Berth.Modules.K3s.Tests
+        if: ${{ !cancelled() && matrix.leg == 'privileged' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/K3s/Berth.Modules.K3s.Tests.csproj
+          name: berth-k3s
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'privileged' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Consul.Tests
+        if: ${{ !cancelled() && matrix.leg == 'privileged' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Consul/Berth.Modules.Consul.Tests.csproj
+          name: berth-consul
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'privileged' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Vault.Tests
+        if: ${{ !cancelled() && matrix.leg == 'privileged' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Vault/Berth.Modules.Vault.Tests.csproj
+          name: berth-vault
+
+      - name: Berth.Modules.BigQuery.Tests
+        if: ${{ !cancelled() && matrix.leg == 'google' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/BigQuery/Berth.Modules.BigQuery.Tests.csproj
+          name: berth-bigquery
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'google' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Bigtable.Tests
+        if: ${{ !cancelled() && matrix.leg == 'google' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Bigtable/Berth.Modules.Bigtable.Tests.csproj
+          name: berth-bigtable
+
+      - name: Berth.Modules.Firestore.Tests
+        if: ${{ !cancelled() && matrix.leg == 'google' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Firestore/Berth.Modules.Firestore.Tests.csproj
+          name: berth-firestore
+
+      - name: Berth.Modules.PubSub.Tests
+        if: ${{ !cancelled() && matrix.leg == 'google' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/PubSub/Berth.Modules.PubSub.Tests.csproj
+          name: berth-pubsub
+
+      - name: Berth.Modules.FakeGcsServer.Tests
+        if: ${{ !cancelled() && matrix.leg == 'google' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/FakeGcsServer/Berth.Modules.FakeGcsServer.Tests.csproj
+          name: berth-fakegcsserver
+
+      - name: Check the skipped tests
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime docker
+
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-berth-${{ matrix.leg }}
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
   # test/nettiller without its drivers, the two orchestration folders and the samples (the next two jobs) and its integration hosts.
   test-nettiller:
     name: Test (NetTiller)
@@ -3941,6 +4813,14 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # The tests of Berth on the runtimes that test-berth does not cover. pack needs the call, so every job of the called
+  # workflow gates the packages: a failed or cancelled one fails the call, pack is then skipped, and publish with it. A
+  # hosted Windows runner that freezes is cancelled at the job's limit: run the failed jobs again.
+  berth-runtimes:
+    name: Runtimes
+    needs: validate-format
+    uses: ./.github/workflows/berth-runtimes.yml
+
   # The coverage gate: the Cobertura files of the legs that feed coverage-thresholds.json against its minimums (scripts/pwsh/Test-CoverageGate.ps1).
   # On a pull request the minimums of the base branch are the ratchet baseline: a lowered minimum fails.
   coverage-gate:
@@ -3956,6 +4836,7 @@ jobs:
       - test-opsrotaplus
       - test-logmgmt
       - test-servicenow
+      - test-berth
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -4002,6 +4883,8 @@ jobs:
       - test-opsrotaplus
       - test-logmgmt
       - test-servicenow
+      - test-berth
+      - berth-runtimes
       - test-ssh
       - test-nettiller
       - test-nettiller-drivers
@@ -4060,9 +4943,10 @@ jobs:
         shell: pwsh
         run: ./scripts/pwsh/Test-PackageContent.ps1 -PackageDirectory artifacts/nupkg
 
-      # Not on pull requests: the token of a fork cannot write an attestation.
+      # Only for what comes from main, a release branch or a release: an attestation stays in a public log, so a manual run
+      # from another branch writes none. A pull request never does, as the token of a fork cannot write one.
       - name: Attest the build provenance of the packages
-        if: ${{ github.event_name != 'pull_request' }}
+        if: ${{ github.event_name == 'release' || (github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))) }}
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-path: artifacts/nupkg/*.nupkg

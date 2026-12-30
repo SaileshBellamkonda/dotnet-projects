@@ -1,0 +1,72 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.Temporal;
+
+public sealed class TemporalContainerTest : IAsyncLifetime
+{
+	private readonly TemporalContainer _temporalContainer = new TemporalBuilder(TestSession.GetImageFromDockerfile()).Build();
+
+	public async ValueTask InitializeAsync() => await _temporalContainer.StartAsync()
+			.ConfigureAwait(false);
+
+	public ValueTask DisposeAsync() => _temporalContainer.DisposeAsync();
+
+	[Fact]
+	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+	public async Task ListNamespacesReturnsDefaultNamespace()
+	{
+		// Given
+		TemporalClientConnectOptions clientOptions = new()
+		{
+			TargetHost = _temporalContainer.GetGrpcAddress()
+		};
+
+		TemporalClient connectedClient = await TemporalClient.ConnectAsync(clientOptions)
+			.ConfigureAwait(true);
+
+		// When
+		ListNamespacesResponse response = await connectedClient.WorkflowService.ListNamespacesAsync(new ListNamespacesRequest())
+			.ConfigureAwait(true);
+
+		// Then
+		Assert.Contains(response.Namespaces, ns => ns.NamespaceInfo.Name == clientOptions.Namespace);
+		Assert.Equal(_temporalContainer.GetGrpcAddress(), _temporalContainer.GetConnectionString());
+	}
+
+	[Fact]
+	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+	public async Task DescribeWorkflowReturnsStartedWorkflow()
+	{
+		// Given
+		const string workflowType = "my-workflow";
+
+		WorkflowOptions workflowOptions = new()
+		{
+			Id = Guid.NewGuid().ToString("D"),
+			TaskQueue = Guid.NewGuid().ToString("D"),
+			Memo = new Dictionary<string, object> { { "env", "test" } }
+		};
+
+		TemporalClientConnectOptions clientOptions = new()
+		{
+			TargetHost = _temporalContainer.GetGrpcAddress()
+		};
+
+		TemporalClient connectedClient = await TemporalClient.ConnectAsync(clientOptions)
+			.ConfigureAwait(true);
+
+		// When
+		WorkflowHandle runningWorkflow = await connectedClient.StartWorkflowAsync(workflowType, [], workflowOptions)
+			.ConfigureAwait(true);
+
+		WorkflowExecutionDescription workflowDescription = await runningWorkflow.DescribeAsync()
+			.ConfigureAwait(true);
+
+		// Then
+		Assert.Equal(workflowType, workflowDescription.WorkflowType);
+		Assert.Equal(workflowOptions.Id, workflowDescription.Id);
+		Assert.Equal(workflowOptions.TaskQueue, workflowDescription.TaskQueue);
+		Assert.True(workflowDescription.Memo.ContainsKey("env"));
+	}
+}

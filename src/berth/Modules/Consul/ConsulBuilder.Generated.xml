@@ -1,0 +1,23 @@
+<!-- Copyright (c) 2019 - 2026 Andre Hofmeister and other authors. MIT License. Copied from Testcontainers for .NET 4.17.0 and changed. -->
+<doc>
+	<member name="ctor">
+		<para>The builder applies the following default configuration:</para>
+		<list type="bullet">
+			<item>
+				<description>Port: <c>8500</c> (see <see cref="F:GoldBull.Berth.Modules.Consul.ConsulBuilder.CONSUL_HTTP_PORT" />)</description>
+			</item>
+			<item>
+				<description>Port: <c>8502</c> (see <see cref="F:GoldBull.Berth.Modules.Consul.ConsulBuilder.CONSUL_GRPC_PORT" />)</description>
+			</item>
+			<item>
+				<description>Command: <c>agent -dev -client 0.0.0.0</c></description>
+			</item>
+			<item>
+				<description>Create parameter: <c>HostConfig.CapAdd=["IPC_LOCK"]</c></description>
+			</item>
+			<item>
+				<description>Wait strategy: Waits until the HTTP request <c>GET /v1/status/leader</c> to port <c>8500</c> is completed successfully.</description>
+			</item>
+		</list>
+	</member>
+</doc>

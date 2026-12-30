@@ -1,0 +1,71 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.Mosquitto;
+
+/// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="MosquittoContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
+[PublicAPI]
+public sealed class MosquittoContainer(MosquittoConfiguration configuration) : DockerContainer(configuration)
+{
+	private readonly MosquittoConfiguration _configuration = configuration;
+
+	/// <summary>
+	/// Gets the MQTT port.
+	/// </summary>
+	public ushort MqttPort => GetMappedPublicPort(MosquittoBuilder.MQTT_PORT);
+
+	/// <summary>
+	/// Gets the secure MQTT port.
+	/// </summary>
+	public ushort MqttTlsPort => GetMappedPublicPort(MosquittoBuilder.MQTT_TLS_PORT);
+
+	/// <summary>
+	/// Gets the MQTT connection string.
+	/// </summary>
+	/// <returns>An MQTT connection string in the format: <c>mqtt://hostname:port</c>.</returns>
+	public string GetConnectionString() => new UriBuilder("mqtt", Hostname, MqttPort).ToString();
+
+	/// <summary>
+	/// Gets the secure MQTT connection string.
+	/// </summary>
+	/// <returns>A secure MQTT connection string in the format: <c>mqtts://hostname:port</c>.</returns>
+	/// <exception cref="InvalidOperationException">TLS/SSL support is not enabled in the container configuration.</exception>
+	public string GetSecureConnectionString()
+	{
+		ThrowIfTlsNotEnabled();
+		return new UriBuilder("mqtts", Hostname, MqttTlsPort).ToString();
+	}
+
+	/// <summary>
+	/// Gets the MQTT over WebSocket connection string.
+	/// </summary>
+	/// <returns>A WebSocket connection string in the format: <c>ws://hostname:port</c>.</returns>
+	public string GetWsConnectionString() => new UriBuilder("ws", Hostname, GetMappedPublicPort(MosquittoBuilder.MQTT_WS_PORT)).ToString();
+
+	/// <summary>
+	/// Gets the secure MQTT over WebSocket connection string.
+	/// </summary>
+	/// <returns>A secure WebSocket connection string in the format: <c>wss://hostname:port</c>.</returns>
+	/// <exception cref="InvalidOperationException">TLS/SSL support is not enabled in the container configuration.</exception>
+	public string GetWssConnectionString()
+	{
+		ThrowIfTlsNotEnabled();
+		return new UriBuilder("wss", Hostname, GetMappedPublicPort(MosquittoBuilder.MQTT_WSS_PORT)).ToString();
+	}
+
+	/// <summary>
+	/// Throws <see cref="InvalidOperationException" /> when TLS/SSL support is not enabled in the container configuration.
+	/// </summary>
+	/// <exception cref="InvalidOperationException">TLS/SSL support is not enabled in the container configuration.</exception>
+	private void ThrowIfTlsNotEnabled()
+	{
+		if (!_configuration.TlsEnabled)
+		{
+			throw new InvalidOperationException("TLS/SSL support is not enabled in the container configuration.");
+		}
+	}
+}

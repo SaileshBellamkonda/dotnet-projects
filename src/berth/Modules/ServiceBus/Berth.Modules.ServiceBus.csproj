@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>A throwaway Azure Service Bus emulator container for tests, built on GoldBull.Berth and a modified copy of the ServiceBus module of Testcontainers for .NET.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../../Core/Berth.csproj" />
+		<ProjectReference Include="../MsSql/Berth.Modules.MsSql.csproj" />
+	</ItemGroup>
+</Project>

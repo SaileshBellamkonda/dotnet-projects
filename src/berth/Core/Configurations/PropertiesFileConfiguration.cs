@@ -1,0 +1,162 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Configurations;
+
+/// <summary>
+/// Reads and maps the custom configurations from the Berth properties file.
+/// </summary>
+/// <remarks>
+/// Initializes a new instance of the <see cref="PropertiesFileConfiguration" /> class.
+/// </remarks>
+/// <param name="lines">A list of Java properties file lines.</param>
+internal class PropertiesFileConfiguration(params string[] lines) : CustomConfiguration(lines
+			.Select(line => line.Trim())
+			.Where(line => !string.IsNullOrEmpty(line) && !line.StartsWith('#') && !line.StartsWith('!'))
+			.Select(line => line.Split(_keyValueSeparators, 2, StringSplitOptions.RemoveEmptyEntries))
+			.Where(property => 2.Equals(property.Length))
+			.ToDictionary(property => property[0], property => (string?)property[1])), ICustomConfiguration
+{
+	private static readonly char[] _keyValueSeparators = ['=', ':', ' '];
+
+	static PropertiesFileConfiguration()
+	{
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="PropertiesFileConfiguration" /> class.
+	/// </summary>
+	public PropertiesFileConfiguration()
+		: this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".gb-berth.properties"))
+	{
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="PropertiesFileConfiguration" /> class.
+	/// </summary>
+	/// <param name="propertiesFilePath">The Java properties file path.</param>
+	public PropertiesFileConfiguration(string propertiesFilePath)
+		: this(File.Exists(propertiesFilePath)
+			? File.ReadAllLines(propertiesFilePath)
+			: [])
+	{
+	}
+
+	/// <summary>
+	/// Gets the <see cref="ICustomConfiguration" /> instance.
+	/// </summary>
+	public static ICustomConfiguration Instance { get; }
+		= new PropertiesFileConfiguration();
+
+	/// <inheritdoc />
+	public Version? GetDockerApiVersion()
+	{
+		const string propertyName = "docker.api.version";
+		return GetDockerApiVersion(propertyName);
+	}
+
+	/// <inheritdoc />
+	public string? GetDockerConfig()
+	{
+		const string propertyName = "docker.config";
+		return GetDockerConfig(propertyName);
+	}
+
+	/// <inheritdoc />
+	public Uri? GetDockerHost()
+	{
+		const string propertyName = "docker.host";
+		return GetDockerHost(propertyName);
+	}
+
+	/// <inheritdoc />
+	public string? GetDockerContext()
+	{
+		const string propertyName = "docker.context";
+		return GetDockerContext(propertyName);
+	}
+
+	/// <inheritdoc />
+	public string? GetDockerHostOverride()
+	{
+		const string propertyName = "host.override";
+		return GetDockerHostOverride(propertyName);
+	}
+
+	/// <inheritdoc />
+	public string? GetDockerSocketOverride()
+	{
+		const string propertyName = "docker.socket.override";
+		return GetDockerSocketOverride(propertyName);
+	}
+
+	/// <inheritdoc />
+	public JsonDocument? GetDockerAuthConfig()
+	{
+		const string propertyName = "docker.auth.config";
+		return GetDockerAuthConfig(propertyName);
+	}
+
+	/// <inheritdoc />
+	public string? GetDockerCertPath()
+	{
+		const string propertyName = "docker.cert.path";
+		return GetDockerCertPath(propertyName);
+	}
+
+	/// <inheritdoc />
+	public bool GetDockerTls()
+	{
+		const string propertyName = "docker.tls";
+		return GetDockerTls(propertyName);
+	}
+
+	/// <inheritdoc />
+	public bool GetDockerTlsVerify()
+	{
+		const string propertyName = "docker.tls.verify";
+		return GetDockerTlsVerify(propertyName);
+	}
+
+	/// <inheritdoc />
+	public bool GetCleanupDisabled()
+	{
+		const string propertyName = "cleanup.disabled";
+		return GetCleanupDisabled(propertyName);
+	}
+
+	/// <inheritdoc />
+	public string? GetHubImageNamePrefix()
+	{
+		const string propertyName = "hub.image.name.prefix";
+		return GetHubImageNamePrefix(propertyName);
+	}
+
+	/// <inheritdoc />
+	public ushort? GetWaitStrategyRetries()
+	{
+		const string propertyName = "wait.strategy.retries";
+		return GetWaitStrategyRetries(propertyName);
+	}
+
+	/// <inheritdoc />
+	public TimeSpan? GetWaitStrategyInterval()
+	{
+		const string propertyName = "wait.strategy.interval";
+		return GetWaitStrategyInterval(propertyName);
+	}
+
+	/// <inheritdoc />
+	public TimeSpan? GetWaitStrategyTimeout()
+	{
+		const string propertyName = "wait.strategy.timeout";
+		return GetWaitStrategyTimeout(propertyName);
+	}
+
+	/// <inheritdoc />
+	public TimeSpan? GetNamedPipeConnectionTimeout()
+	{
+		const string propertyName = "named.pipe.connection.timeout";
+		return GetWaitStrategyTimeout(propertyName);
+	}
+}

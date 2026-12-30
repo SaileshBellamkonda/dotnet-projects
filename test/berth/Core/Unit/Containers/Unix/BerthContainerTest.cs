@@ -1,0 +1,681 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Unit.Containers.Unix;
+
+[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
+[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
+[SuppressMessage("Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Inline expected values keep each test readable.")]
+public static class BerthContainerTest
+{
+	public sealed class WithConfiguration
+	{
+		[Theory]
+		[InlineData(null)]
+		[InlineData("")]
+		public void ShouldThrowArgumentExceptionWhenContainerBuilderHasNoImage(string? image) => Assert.Throws<ArgumentException>(() => _ = new ContainerBuilder(image!));
+
+		[Fact]
+		public async Task GeneratedContainerName()
+		{
+			// Given
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithEntrypoint(CommonCommands.SleepInfinity)
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.NotEmpty(container.Name);
+		}
+
+		[Fact]
+		public async Task SpecifiedContainerName()
+		{
+			// Given
+			string name = Guid.NewGuid().ToString("D");
+
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithEntrypoint(CommonCommands.SleepInfinity)
+				.WithName(name)
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.EndsWith(name, container.Name, StringComparison.CurrentCulture);
+		}
+
+		[Fact]
+		public async Task Hostname()
+		{
+			// Given
+			string hostname = Guid.NewGuid().ToString("D");
+
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithEntrypoint("/bin/sh", "-c", $"hostname | grep '{hostname}' &> /dev/null")
+				.WithHostname(hostname)
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			long exitCode = await container.GetExitCodeAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.Equal(0, exitCode);
+		}
+
+		[Fact(SkipType = typeof(RuntimeUnderTest), SkipWhen = nameof(RuntimeUnderTest.IsWslc), Skip = "wslc cannot set a MAC address.")]
+		public async Task MacAddress()
+		{
+			// Given
+			const string macAddress = "92:95:5e:30:fe:6d";
+
+			await using INetwork network = new NetworkBuilder()
+				.Build();
+
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithEntrypoint(CommonCommands.SleepInfinity)
+				.WithNetwork(network)
+				.WithMacAddress(macAddress)
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.Equal(macAddress, container.MacAddress);
+		}
+
+		[Fact]
+		public async Task WorkingDirectory()
+		{
+			// Given
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithEntrypoint("/bin/sh", "-c", "test -d /tmp && exit $? || exit $?")
+				.WithWorkingDirectory("/tmp")
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			long exitCode = await container.GetExitCodeAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.Equal(0, exitCode);
+		}
+
+		[Fact]
+		public async Task Entrypoint()
+		{
+			// Given
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithEntrypoint("/bin/sh", "-c", "exit 255")
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			long exitCode = await container.GetExitCodeAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.Equal(255, exitCode);
+		}
+
+		// An engine in another WSL distribution (Rancher Desktop) does not forward a port that the test process has bound before.
+		public static bool RunsOnWsl => Environment.GetEnvironmentVariable("WSL_DISTRO_NAME") != null;
+
+		[Fact(SkipWhen = nameof(RunsOnWsl), Skip = "On WSL with the engine in another distribution (Rancher Desktop), a published host port that this process bound before gets no connection.")]
+		public async Task StaticPortBinding()
+		{
+			// Given
+			const ushort containerPort = 80;
+
+			using Socket socket = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+			socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+			int hostPort = ((IPEndPoint)socket.LocalEndPoint!).Port;
+
+			// Windows does not let an engine publish a port that a socket of this process still holds.
+			if (OperatingSystem.IsWindows())
+			{
+				socket.Close();
+			}
+
+			await using IContainer container = new ContainerBuilder(CommonImages.Nginx)
+				.WithPortBinding(hostPort, containerPort)
+				.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
+					request.ForPort(containerPort)))
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.Equal(hostPort, container.GetMappedPublicPort(containerPort));
+		}
+
+		[Fact]
+		public async Task StaticTcpAndUdpPortBinding()
+		{
+			// Given
+			const ushort containerPort = 53;
+
+			const string tcpContainerPort = "53/tcp";
+
+			const string udpContainerPort = "53/udp";
+
+			// Bind two TCP sockets at the same time to get two distinct host ports.
+			using Socket tcpSocket = BindPortFreeForTcpAndUdp();
+			int tcpHostPort = ((IPEndPoint)tcpSocket.LocalEndPoint!).Port;
+
+			using Socket udpSocket = BindPortFreeForTcpAndUdp();
+			int udpHostPort = ((IPEndPoint)udpSocket.LocalEndPoint!).Port;
+
+			// Windows does not let an engine publish a port that a socket of this process still holds.
+			if (OperatingSystem.IsWindows())
+			{
+				tcpSocket.Close();
+				udpSocket.Close();
+			}
+
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithEntrypoint(CommonCommands.SleepInfinity)
+				.WithPortBinding(tcpHostPort.ToString(CultureInfo.InvariantCulture), tcpContainerPort)
+				.WithPortBinding(udpHostPort.ToString(CultureInfo.InvariantCulture), udpContainerPort)
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			KeyValuePair<ushort, ushort> mappedPublicPort = Assert.Single(container.GetMappedPublicPorts());
+			Assert.Equal(containerPort, mappedPublicPort.Key);
+			Assert.Equal(tcpHostPort, mappedPublicPort.Value);
+			Assert.Equal(tcpHostPort, container.GetMappedPublicPort());
+			Assert.Equal(udpHostPort, container.GetMappedPublicPort(udpContainerPort));
+		}
+
+		// Windows reserves port ranges for one protocol only. The UDP socket is closed at once: Linux would keep the engine off it.
+		private static Socket BindPortFreeForTcpAndUdp()
+		{
+			for (int attempt = 1; ; attempt++)
+			{
+				Socket tcpSocket = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+				tcpSocket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+
+				try
+				{
+					using Socket udpSocket = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+					udpSocket.Bind(tcpSocket.LocalEndPoint!);
+					return tcpSocket;
+				}
+				catch (SocketException) when (attempt < 1000)
+				{
+					tcpSocket.Dispose();
+				}
+			}
+		}
+
+		[Fact]
+		public async Task RandomUdpPortBinding()
+		{
+			// Given
+			const ushort containerPort = 53;
+
+			const string qualifiedContainerPort = "53/udp";
+
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithEntrypoint(CommonCommands.SleepInfinity)
+				.WithPortBinding(qualifiedContainerPort, true)
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.NotEqual(containerPort, container.GetMappedPublicPort(qualifiedContainerPort));
+		}
+
+		[Fact]
+		public async Task RandomTcpPortBinding()
+		{
+			// Given
+			const ushort containerPort = 80;
+
+			await using IContainer container = new ContainerBuilder(CommonImages.Nginx)
+				.WithPortBinding(containerPort, true)
+				.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
+					request.ForPort(containerPort)))
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.NotEqual(containerPort, container.GetMappedPublicPort(containerPort));
+		}
+
+		[Fact]
+		public async Task UnboundPortBindingThrowsException()
+		{
+			// Given
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithEntrypoint(CommonCommands.SleepInfinity)
+				.WithPortBinding(80, true)
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.Throws<InvalidOperationException>(() => container.GetMappedPublicPort(443));
+		}
+
+		[Fact]
+		public async Task ExposedPortWithoutPortBindingThrowsException()
+		{
+			// Given
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithEntrypoint(CommonCommands.SleepInfinity)
+				.WithExposedPort(80)
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.Throws<InvalidOperationException>(() => container.GetMappedPublicPort(80));
+		}
+
+		[Fact]
+		public async Task BindMountAndCommand()
+		{
+			// Given
+			const string target = "tmp";
+
+			const string file = "hostname";
+
+			await using IContainer container = new ContainerBuilder(CommonImages.Nginx)
+				.WithEntrypoint("/bin/sh", "-c")
+				.WithCommand($"hostname > /{target}/{file}")
+				.WithBindMount(TestSession.TempDirectoryPath, $"/{target}")
+				.WithWaitStrategy(Wait.ForUnixContainer().UntilFileExists(Path.Combine(TestSession.TempDirectoryPath, file), waitStrategyModifier: o => o.WithMode(WaitStrategyMode.OneShot)))
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			FileInfo fileInfo = new(Path.Combine(TestSession.TempDirectoryPath, file));
+			Assert.True(fileInfo.Exists);
+			Assert.True(fileInfo.Length > 0);
+		}
+
+		[Fact]
+		public async Task BindMountAndEnvironment()
+		{
+			// Given
+			const string target = "tmp";
+
+			const string file = "dayOfWeek";
+
+			string dayOfWeek = DateTime.UtcNow.DayOfWeek.ToString();
+
+			await using IContainer container = new ContainerBuilder(CommonImages.Nginx)
+				.WithEnvironment("DAY_OF_WEEK", dayOfWeek)
+				.WithEntrypoint("/bin/sh", "-c")
+				.WithCommand($"printf $DAY_OF_WEEK > /{target}/{file}")
+				.WithBindMount(TestSession.TempDirectoryPath, $"/{target}")
+				.WithWaitStrategy(Wait.ForUnixContainer().UntilFileExists(Path.Combine(TestSession.TempDirectoryPath, file), waitStrategyModifier: o => o.WithMode(WaitStrategyMode.OneShot)))
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			FileInfo fileInfo = new(Path.Combine(TestSession.TempDirectoryPath, file));
+			Assert.True(fileInfo.Exists);
+			Assert.True(fileInfo.Length > 0);
+		}
+
+		[Fact]
+		public async Task Runtime()
+		{
+			// Given
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithRuntime(RuntimeUnderTest.Name)
+				.Build();
+
+			// When
+			Exception? exception = await Record.ExceptionAsync(() => container.StartAsync(TestContext.Current.CancellationToken))
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.Null(exception);
+		}
+
+		[Fact]
+		public void WithRuntimeRejectsUnknownName() => Assert.Throws<ArgumentException>(() => new ContainerBuilder(CommonImages.Alpine).WithRuntime("unknown"));
+
+		// Each run writes one line; the output of the first run must not be copied a second time.
+		[Fact]
+		public async Task OutputConsumerGetsOutputOnceAfterRestart()
+		{
+			// Given
+			using IOutputConsumer consumer = Consume.RedirectStdoutAndStderrToStream(new MemoryStream(), new MemoryStream());
+
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithEntrypoint("/bin/sh", "-c")
+				.WithCommand("echo started; trap 'exit 0' TERM; sleep infinity & wait $!")
+				.WithOutputConsumer(consumer)
+				.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("started"))
+				.Build();
+
+			// When
+			for (int run = 0; run < 2; run++)
+			{
+				await container.StartAsync(TestContext.Current.CancellationToken)
+					.ConfigureAwait(true);
+
+				await container.StopAsync(TestContext.Current.CancellationToken)
+					.ConfigureAwait(true);
+			}
+
+			// Then
+			consumer.Stdout.Seek(0, SeekOrigin.Begin);
+
+			using StreamReader reader = new(consumer.Stdout, leaveOpen: true);
+
+			string output = await reader.ReadToEndAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			Assert.Equal("started\nstarted\n", output);
+		}
+
+		// The engine refused the creation for an unknown network; the command line alone would only fail the start.
+		[Fact]
+		public async Task UnknownNetworkFailsBeforeTheContainerIsCreated()
+		{
+			// Given
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithNetwork(Guid.NewGuid().ToString("D"))
+				.Build();
+
+			// When
+			await Assert.ThrowsAsync<DockerNetworkNotFoundException>(() => container.StartAsync(TestContext.Current.CancellationToken))
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.Equal(ContainerStates.Undefined, container.State);
+		}
+
+		// The rows give the engine that a builder used to name; the runtime now takes it from DOCKER_HOST.
+		[Theory]
+		[InlineData("127.0.0.1", "npipe://./pipe/docker_engine")]
+		[InlineData("127.0.0.1", "unix:/var/run/docker.sock")]
+		[InlineData("docker", "http://docker")]
+		[InlineData("docker", "https://docker")]
+		[InlineData("docker", "tcp://docker")]
+		[InlineData("1.1.1.1", "http://1.1.1.1")]
+		[InlineData("1.1.1.1", "https://1.1.1.1")]
+		[InlineData("1.1.1.1", "tcp://1.1.1.1")]
+		public void HostnameShouldMatchDockerGatewayAddress(string expectedHostname, string endpoint)
+		{
+			DockerRuntime runtime = new(new CliRunner(), _ => endpoint, () => false);
+
+			Assert.Equal(expectedHostname, DockerContainer.GetEngineHostname(runtime, null));
+		}
+
+		[Fact]
+		public async Task OutputConsumer()
+		{
+			// Given
+			using IOutputConsumer consumer = Consume.RedirectStdoutAndStderrToStream(new MemoryStream(), new MemoryStream());
+
+			string unixTimeInMilliseconds = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture);
+
+			// When
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithEntrypoint("/bin/sh", "-c")
+				.WithCommand($"printf \"%s\" \"{unixTimeInMilliseconds}\" | tee /dev/stderr")
+				.WithOutputConsumer(consumer)
+				.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged(unixTimeInMilliseconds, o => o.WithMode(WaitStrategyMode.OneShot)))
+				.Build();
+
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			consumer.Stdout.Seek(0, SeekOrigin.Begin);
+			consumer.Stderr.Seek(0, SeekOrigin.Begin);
+
+			using StreamReader stdoutReader = new(consumer.Stdout, leaveOpen: true);
+			string stdout = await stdoutReader.ReadToEndAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			using StreamReader stderrReader = new(consumer.Stderr, leaveOpen: true);
+			string stderr = await stderrReader.ReadToEndAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.Equal(unixTimeInMilliseconds, stdout);
+			Assert.Equal(unixTimeInMilliseconds, stderr);
+		}
+
+		[Fact]
+		public async Task WaitStrategy()
+		{
+			// Given
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithEntrypoint(CommonCommands.SleepInfinity)
+				.WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new WaitUntilFiveSecondsPassedFixture()))
+				.Build();
+
+			// When
+			Exception? exception = await Record.ExceptionAsync(() => container.StartAsync(TestContext.Current.CancellationToken))
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.Null(exception);
+		}
+
+		[Fact]
+		public async Task ExecCommandInRunningContainer()
+		{
+			// Given
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithEntrypoint(CommonCommands.SleepInfinity)
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			ExecResult execResult = await container.ExecAsync(["/bin/sh", "-c", "exit 255"], TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.Equal(255, execResult.ExitCode);
+		}
+
+		[Fact]
+		public async Task ExecCommandInRunningContainerWithStdout()
+		{
+			// Given
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithEntrypoint(CommonCommands.SleepInfinity)
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			ExecResult execResult = await container.ExecAsync(["ping", "-c", "1", "google.com"], TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.Contains("PING google.com", execResult.Stdout, StringComparison.CurrentCulture);
+		}
+
+		[Fact]
+		public async Task ExecCommandInRunningContainerWithStderr()
+		{
+			// Given
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithEntrypoint(CommonCommands.SleepInfinity)
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			ExecResult execResult = await container.ExecAsync(["ping", "-c", "1", "google.invalid"], TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.Contains("ping: bad address 'google.invalid'", execResult.Stderr, StringComparison.CurrentCulture);
+		}
+
+		[Fact]
+		public async Task CopyFileToRunningContainer()
+		{
+			// Given
+			const string dayOfWeekFilePath = "/tmp/dayOfWeek";
+
+			string dayOfWeek = DateTime.UtcNow.DayOfWeek.ToString();
+
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithEntrypoint(CommonCommands.SleepInfinity)
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			await container.CopyAsync(Encoding.Default.GetBytes(dayOfWeek), dayOfWeekFilePath, ct: TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			ExecResult execResult = await container.ExecAsync(["test", "-f", dayOfWeekFilePath], TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.Equal(0, execResult.ExitCode);
+		}
+
+		[Fact]
+		public async Task AutoRemoveFalseShouldNotRemoveContainer()
+		{
+			// Given
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithEntrypoint(CommonCommands.SleepInfinity)
+				.WithAutoRemove(false)
+				.WithCleanUp(false)
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			string id = container.Id;
+
+			await Task.Delay(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.True(DockerCli.ResourceExists(DockerCli.DockerResource.Container, id));
+		}
+
+		[Fact]
+		public async Task AutoRemoveTrueShouldRemoveContainer()
+		{
+			// Given
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithEntrypoint(CommonCommands.SleepInfinity)
+				.WithAutoRemove(true)
+				.WithCleanUp(false)
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			string id = container.Id;
+
+			await container.StopAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			await Task.Delay(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.False(DockerCli.ResourceExists(DockerCli.DockerResource.Container, id));
+		}
+
+		[Fact]
+		public async Task ParameterModifiers()
+		{
+			// Given
+			string name = Guid.NewGuid().ToString("D");
+
+			await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+				.WithEntrypoint(CommonCommands.SleepInfinity)
+				.WithCreateParameterModifier(parameterModifier => parameterModifier.Name = "placeholder")
+				.WithCreateParameterModifier(parameterModifier => parameterModifier.Name = name)
+				.Build();
+
+			// When
+			await container.StartAsync(TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.EndsWith(name, container.Name, StringComparison.CurrentCulture);
+		}
+
+		[Fact]
+		public async Task PullDigest()
+		{
+			// Given
+			await using IContainer container = new ContainerBuilder("alpine@sha256:3451da08fc6ef554a100da3e2df5ac6d598c82f2a774d5f6ed465c3d80cd163a")
+				.WithEntrypoint(CommonCommands.SleepInfinity)
+				.Build();
+
+			// When
+			Exception? exception = await Record.ExceptionAsync(() => container.StartAsync(TestContext.Current.CancellationToken))
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.Null(exception);
+		}
+
+		[Fact]
+		public async Task PullPolicyNever()
+		{
+			await using IContainer container = new ContainerBuilder("alpine:3")
+				.WithEntrypoint(CommonCommands.SleepInfinity)
+				.WithImagePullPolicy(PullPolicy.Never)
+				.Build();
+
+			await Assert.ThrowsAnyAsync<Exception>(() => container.StartAsync(TestContext.Current.CancellationToken))
+				.ConfigureAwait(true);
+		}
+	}
+}

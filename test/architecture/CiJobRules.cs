@@ -3,10 +3,13 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Text.RegularExpressions;
+
 namespace GoldBull.Architecture;
 
 /// <summary>
-/// Which job of the CI workflow runs which test project: the jobs of a product, decided by the folder of the project.
+/// Which job of the CI workflow runs which test project: the jobs of a product, decided by the folder of the project. Also
+/// which jobs of Berth gate the packages.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -27,16 +30,53 @@ namespace GoldBull.Architecture;
 /// Linux. Each SSH test project of the Linux solution filter must have such a step, unless all of its tests need Linux
 /// containers. For a project of the Linux solution filter a step of this job comes on top of
 /// the step in the job of the product and does not replace it; a test project that only the Windows CI solution filter holds has no other job (<see cref="FindWindowsOnlyViolations"/>).
-/// The rule does not read the <c>if:</c> of a step, so it does not tell on which leg of the matrix a step runs.
+/// The step rules do not read the <c>if:</c> of a step, so they do not tell on which leg of the matrix a step runs;
+/// <see cref="FindUnknownLegViolations"/> checks that a compared value names a leg.
+/// </para>
+/// <para>
+/// Berth runs containers on more than one runtime, so its modules are also tested by the module jobs of a workflow of its own,
+/// one job per runtime, whose matrix lists the projects of each leg (<see cref="FindModuleLegViolations"/>).
+/// </para>
+/// <para>
+/// The workflow of the products and the one of the branches both call the workflow of the runtimes, so that each of its jobs
+/// gates the packages (<see cref="FindBerthGateViolations"/>).
 /// </para>
 /// </remarks>
 internal static class CiJobRules
 {
+	/// <summary>The workflow that runs the tests of Berth on a push to a branch on which the workflow of the products does not run.</summary>
+	public const string BERTH_WORKFLOW = ".github/workflows/berth.yml";
+
+	/// <summary>
+	/// The workflow that runs the tests of Berth on the runtimes that the jobs of the products do not cover. Other workflows call it,
+	/// and each of its jobs gates the packages.
+	/// </summary>
+	public const string BERTH_RUNTIMES_WORKFLOW = ".github/workflows/berth-runtimes.yml";
+
+	private const string BERTH_CALL = "./" + BERTH_RUNTIMES_WORKFLOW;
+
+	// The one job of Berth that pack does not reach through the call: the job of the products runs the same tests on the same engine.
+	private const string BERTH_DOCKER_JOB = "docker";
+
+	private const string BERTH_DOCKER_GATE = "test-berth";
+
+	private const string PACK_JOB = "pack";
+
+	private const string BERTH_MODULE_TESTS = "test/berth/Modules/";
+
 	private const string BROWSER_JOB = "test-browser";
 
 	private const string WASM_BROWSER_JOB = "test-browser-wasm";
 
 	private const string OTHER_PLATFORMS_JOB = "build-other-os";
+
+	// The jobs of the workflow of the runtimes that run the tests of the modules, one per runtime.
+	private static readonly string[] _berthModuleJobs = ["wslc-modules", "wsl-modules"];
+
+	private static readonly Regex _matrixComparison = new(
+		@"matrix\.(?<key>[A-Za-z0-9_-]+)\s*[!=]=\s*'(?<value>[^']*)'",
+		RegexOptions.CultureInvariant,
+		TimeSpan.FromSeconds(5));
 
 	private const string SYSTEM_EXCLUSION = " --filter-not-trait Category=WindowsSystem";
 
@@ -54,6 +94,22 @@ internal static class CiJobRules
 	[
 		"test/sap/GuiScripting/Sap.GuiScripting.Tests.csproj",
 		"test/sap/Testing/Sap.GuiScripting.Testing.Tests.csproj",
+	];
+
+	// Test projects that CI builds, as part of their archive, and that no step may run. mongot in the image of the Atlas
+	// Local module is licensed to holders of a bought MongoDB Atlas subscription only. Running the Couchbase Server, Db2
+	// or Seq image accepts its agreement, as does using the RavenDB image, and the free Seq tier may not be used on behalf
+	// of another person. DynamoDB Local is licensed to holders of an AWS account only, and the terms of the Kusto emulator
+	// forbid use for commercial, non-profit or revenue-generating activities.
+	private static readonly string[] _projectsNeverRun =
+	[
+		"test/berth/Modules/Couchbase/Berth.Modules.Couchbase.Tests.csproj",
+		"test/berth/Modules/Db2/Berth.Modules.Db2.Tests.csproj",
+		"test/berth/Modules/DynamoDb/Berth.Modules.DynamoDb.Tests.csproj",
+		"test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj",
+		"test/berth/Modules/MongoDbAtlasLocal/Berth.Modules.MongoDbAtlasLocal.Tests.csproj",
+		"test/berth/Modules/RavenDb/Berth.Modules.RavenDb.Tests.csproj",
+		"test/berth/Modules/Seq/Berth.Modules.Seq.Tests.csproj",
 	];
 
 	// SSH test projects whose every test needs Linux containers, which the Windows runner cannot run.
@@ -80,6 +136,7 @@ internal static class CiJobRules
 		("test/opsrotaplus/", "test-opsrotaplus"),
 		("test/logmgmt/", "test-logmgmt"),
 		("test/servicenow/", "test-servicenow"),
+		("test/berth/", "test-berth"),
 		(CiTestSelectionRules.SSH_TEST_FOLDER, "test-ssh"),
 		("test/nettiller/Drivers/", "test-nettiller-drivers"),
 		("test/nettiller/Workflow/", "test-nettiller-engines"),
@@ -156,7 +213,9 @@ internal static class CiJobRules
 
 		HashSet<string> run = steps.Where(static step => !string.Equals(step.Job, OTHER_PLATFORMS_JOB, StringComparison.Ordinal))
 			.Select(static step => step.Project).OfType<string>().ToHashSet(StringComparer.Ordinal);
-		violations.AddRange(testProjects.Where(project => !run.Contains(project)).Select(project => $"{project}: no step runs it; it belongs to {Describe(JobsFor(project))}."));
+		violations.AddRange(run.Where(static project => _projectsNeverRun.Contains(project, StringComparer.Ordinal))
+			.Select(static project => $"{project}: a step runs it, and CI may not."));
+		violations.AddRange(testProjects.Where(project => !run.Contains(project) && !_projectsNeverRun.Contains(project, StringComparer.Ordinal)).Select(project => $"{project}: no step runs it; it belongs to {Describe(JobsFor(project))}."));
 
 		HashSet<string> runOnOtherPlatforms = steps.Where(static step => string.Equals(step.Job, OTHER_PLATFORMS_JOB, StringComparison.Ordinal))
 			.Select(static step => step.Project).OfType<string>().ToHashSet(StringComparer.Ordinal);
@@ -188,6 +247,142 @@ internal static class CiJobRules
 				.Where(project => !run.Contains(project) && !_windowsProjectsNotRun.Contains(project, StringComparer.Ordinal))
 				.Select(static project => $"{project}: only the Windows CI solution filter holds it and no step of {OTHER_PLATFORMS_JOB} runs it."),
 		];
+	}
+
+	/// <summary>
+	/// Judges the comparisons of a workflow with a value of the matrix: each compared value belongs to an entry of the matrix of
+	/// its job, because a misspelled one leaves its step unrun while the other rules still count it.
+	/// </summary>
+	/// <param name="workflow">The text of the workflow file.</param>
+	/// <returns>One message per comparison with a value that no entry of the matrix has; empty when there is none.</returns>
+	public static List<string> FindUnknownLegViolations(string workflow)
+	{
+		ArgumentNullException.ThrowIfNull(workflow);
+
+		Dictionary<string, WorkflowJob> jobs = CiTimeoutRules.ReadJobs(workflow);
+		List<string> violations = [];
+		string? job = null;
+		foreach (string raw in workflow.Split('\n'))
+		{
+			string line = raw.TrimEnd('\r');
+			if (line.TrimStart().StartsWith('#'))
+			{
+				continue;
+			}
+
+			if (line.Length > 3 && line.StartsWith("  ", StringComparison.Ordinal) && line[2] != ' ' && line.EndsWith(':'))
+			{
+				job = line[2..^1];
+				continue;
+			}
+
+			foreach (Match comparison in _matrixComparison.Matches(line))
+			{
+				string key = comparison.Groups["key"].Value;
+				string value = comparison.Groups["value"].Value;
+				if (job is null || !jobs.TryGetValue(job, out WorkflowJob? current)
+					|| !current.Matrix.Any(entry => string.Equals(entry.GetValueOrDefault(key)?.Trim('\'', '"'), value, StringComparison.Ordinal)))
+				{
+					violations.Add($"{job}: compares matrix.{key} with '{value}', which no entry of the matrix of the job has.");
+				}
+			}
+		}
+
+		return violations;
+	}
+
+	/// <summary>
+	/// Judges the legs of the module jobs of the workflow of the runtimes: the legs of each job hold every test project of a module,
+	/// and none that CI may not run.
+	/// </summary>
+	/// <param name="workflow">The text of the workflow of the runtimes.</param>
+	/// <param name="testProjects">The test projects of the Linux solution filter, as paths from the root of the repository.</param>
+	/// <returns>One message per job and project; empty when the legs of every module job are complete.</returns>
+	public static List<string> FindModuleLegViolations(string workflow, IEnumerable<string> testProjects)
+	{
+		ArgumentNullException.ThrowIfNull(workflow);
+		ArgumentNullException.ThrowIfNull(testProjects);
+
+		Dictionary<string, WorkflowJob> jobs = CiTimeoutRules.ReadJobs(workflow);
+		string[] modules = [.. testProjects.Where(static project => project.StartsWith(BERTH_MODULE_TESTS, StringComparison.Ordinal))];
+		List<string> violations = [];
+
+		foreach (string job in _berthModuleJobs)
+		{
+			HashSet<string> run = jobs.TryGetValue(job, out WorkflowJob? current)
+				? current.Matrix.SelectMany(static entry => entry.GetValueOrDefault("projects", string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToHashSet(StringComparer.Ordinal)
+				: [];
+
+			violations.AddRange(_projectsNeverRun.Where(run.Contains).Select(project => $"{job}: a leg runs {project}, which CI may not run."));
+			violations.AddRange(modules.Where(project => !run.Contains(project) && !_projectsNeverRun.Contains(project, StringComparer.Ordinal)).Select(project => $"{job}: no leg runs {project}."));
+		}
+
+		return violations;
+	}
+
+	/// <summary>
+	/// Judges whether every job of Berth gates the packages: the pack job needs a job that calls the workflow of the runtimes and the
+	/// job that runs what the docker job runs; none of these has a condition; no job of the called workflow has one or continues on
+	/// error, because a skipped job or a hidden failure does not fail the call; and the workflow of the branches holds no job beside
+	/// the docker job and the call.
+	/// </summary>
+	/// <param name="publishWorkflow">The text of the workflow of the products, which packs and publishes.</param>
+	/// <param name="branchWorkflow">The text of the workflow of the branches.</param>
+	/// <param name="runtimesWorkflow">The text of the workflow of the runtimes.</param>
+	/// <returns>One message per problem; empty when every job of Berth gates the packages.</returns>
+	public static List<string> FindBerthGateViolations(string publishWorkflow, string branchWorkflow, string runtimesWorkflow)
+	{
+		ArgumentNullException.ThrowIfNull(publishWorkflow);
+		ArgumentNullException.ThrowIfNull(branchWorkflow);
+		ArgumentNullException.ThrowIfNull(runtimesWorkflow);
+
+		Dictionary<string, WorkflowJob> publish = CiTimeoutRules.ReadJobs(publishWorkflow);
+		List<WorkflowJob> calls = [.. publish.Values.Where(static job => string.Equals(job.Uses, BERTH_CALL, StringComparison.Ordinal))];
+		string[] gates = [BERTH_DOCKER_GATE, .. calls.Select(static job => job.Name)];
+		List<string> violations = [];
+
+		if (calls.Count == 0)
+		{
+			violations.Add($"{CiTimeoutRules.WORKFLOW}: no job calls {BERTH_CALL}, so none of its jobs gates {PACK_JOB}.");
+		}
+
+		if (!publish.TryGetValue(PACK_JOB, out WorkflowJob? pack))
+		{
+			violations.Add($"{PACK_JOB}: the job is missing from {CiTimeoutRules.WORKFLOW}.");
+		}
+		else
+		{
+			if (pack.Condition is not null)
+			{
+				violations.Add($"{PACK_JOB}: has an if:, so it can run although a job that it needs failed.");
+			}
+
+			violations.AddRange(gates.Where(gate => !pack.Needs.Contains(gate, StringComparer.Ordinal))
+				.Select(static gate => $"{PACK_JOB}: does not need {gate}, so a failed test of Berth does not stop the packages."));
+		}
+
+		violations.AddRange(gates.Where(gate => publish.TryGetValue(gate, out WorkflowJob? job) && job.Condition is not null)
+			.Select(static gate => $"{gate}: has an if:, so a run can skip it."));
+
+		Dictionary<string, WorkflowJob> runtimes = CiTimeoutRules.ReadJobs(runtimesWorkflow);
+		if (runtimes.Count == 0)
+		{
+			violations.Add($"{BERTH_RUNTIMES_WORKFLOW}: has no job.");
+		}
+
+		violations.AddRange(runtimes.Values.Where(static job => job.Condition is not null)
+			.Select(static job => $"{BERTH_RUNTIMES_WORKFLOW}: the job {job.Name} has an if:, and a skipped job does not fail the call."));
+
+		if (runtimesWorkflow.Split('\n').Any(static line => line.TrimStart(' ', '-').StartsWith("continue-on-error:", StringComparison.Ordinal)))
+		{
+			violations.Add($"{BERTH_RUNTIMES_WORKFLOW}: continue-on-error hides a failure from {PACK_JOB}.");
+		}
+
+		violations.AddRange(CiTimeoutRules.ReadJobs(branchWorkflow).Values
+			.Where(static job => !string.Equals(job.Name, BERTH_DOCKER_JOB, StringComparison.Ordinal) && !string.Equals(job.Uses, BERTH_CALL, StringComparison.Ordinal))
+			.Select(static job => $"{BERTH_WORKFLOW}: the job {job.Name} does not gate {PACK_JOB}; a job of Berth belongs in {BERTH_RUNTIMES_WORKFLOW}."));
+
+		return violations;
 	}
 
 	private static bool IsWindowsStep(WorkflowTestStep step)

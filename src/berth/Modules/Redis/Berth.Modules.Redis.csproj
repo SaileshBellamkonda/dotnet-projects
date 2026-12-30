@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>A throwaway Redis container for tests, built on GoldBull.Berth and a modified copy of the Redis module of Testcontainers for .NET.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../../Core/Berth.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="GoldBull.Berth.Builders" />
+		<Using Include="GoldBull.Berth.Configurations" />
+		<Using Include="GoldBull.Berth.Containers" />
+		<Using Include="GoldBull.Berth.Images" />
+		<Using Include="GoldBull.Berth.Models" />
+	</ItemGroup>
+</Project>

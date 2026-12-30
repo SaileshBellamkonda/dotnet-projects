@@ -1,0 +1,90 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.MySql;
+
+/// <inheritdoc cref="DockerContainer" />
+/// <summary>
+/// Initializes a new instance of the <see cref="MySqlContainer" /> class.
+/// </summary>
+/// <param name="configuration">The container configuration.</param>
+[PublicAPI]
+public sealed class MySqlContainer(MySqlConfiguration configuration) : DockerContainer(configuration), IDatabaseContainer
+{
+	private static readonly string[] _createFilesDirectoryCommand = ["mkdir", "/var/lib/mysql-files"];
+
+	private readonly MySqlConfiguration _configuration = configuration;
+
+	/// <summary>
+	/// Gets the MySql connection string.
+	/// </summary>
+	/// <returns>The MySql connection string.</returns>
+	public string GetConnectionString()
+	{
+		Dictionary<string, string> properties = new()
+		{
+			{ "Server", Hostname },
+			{ "Port", GetMappedPublicPort(MySqlBuilder.MY_SQL_PORT).ToString(CultureInfo.InvariantCulture) },
+			{ "Database", _configuration.Database },
+			{ "Uid", _configuration.Username },
+			{ "Pwd", _configuration.Password }
+		};
+		return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
+	}
+
+	/// <summary>
+	/// Executes the SQL script in the MySql container.
+	/// </summary>
+	/// <remarks>
+	/// The script content is encoded using <see cref="Encoding.Default" />.
+	/// </remarks>
+	/// <param name="scriptContent">The content of the SQL script to execute.</param>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the SQL script has been executed.</returns>
+	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default) => ExecScriptAsync(scriptContent, Encoding.Default, ct);
+
+	/// <summary>
+	/// Executes the SQL script in the MySql container.
+	/// </summary>
+	/// <param name="scriptContent">The content of the SQL script to execute.</param>
+	/// <param name="encoding">The encoding used to write the script content to the container.</param>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the SQL script has been executed.</returns>
+	public async Task<ExecResult> ExecScriptAsync(string scriptContent, Encoding encoding, CancellationToken ct = default)
+	{
+		ArgumentNullException.ThrowIfNull(encoding);
+
+		string scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
+
+		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FILE_MODE644, ct: ct)
+			.ConfigureAwait(false);
+
+		return await ExecAsync(["mysql", _configuration.Database, $"--execute=source {scriptFilePath};"], ct)
+			.ConfigureAwait(false);
+	}
+
+	/// <summary>
+	/// Creates an empty <c>/var/lib/mysql-files</c> directory.
+	/// </summary>
+	/// <remarks>
+	/// The directory does not exist in the MySql 8.0.28 and earlier Docker images, and
+	/// it is required for the module to start properly.
+	/// </remarks>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the directory has been created.</returns>
+	internal Task CreateMySqlFilesDirectoryAsync(CancellationToken ct = default) => ExecAsync(_createFilesDirectoryCommand, ct);
+
+	/// <summary>
+	/// Writes an unobfuscated MySql configuration file that configures the client
+	/// login path. This prevents warnings about using a password on the command
+	/// line in the <see cref="ExecScriptAsync(string, CancellationToken)" /> result.
+	/// </summary>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the configuration file has been executed.</returns>
+	internal Task WriteConfigurationFileAsync(CancellationToken ct = default)
+	{
+		string config = $"[client]\nprotocol=TCP\nuser={_configuration.Username}\npassword={_configuration.Password}\n";
+
+		return CopyAsync(Encoding.Default.GetBytes(config), "/etc/mysql/my.cnf", fileMode: UnixFileModes.UserRead | UnixFileModes.UserWrite, ct: ct);
+	}
+}

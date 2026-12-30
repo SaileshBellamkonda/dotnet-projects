@@ -1,0 +1,26 @@
+<!-- Copyright (c) 2019 - 2026 Andre Hofmeister and other authors. MIT License. Copied from Testcontainers for .NET 4.17.0 and changed. -->
+<doc>
+	<member name="ctor">
+	<para>The builder applies the following default configuration:</para>
+	<list type="bullet">
+	  <item>
+		<description>Port: <c>2113</c> (see <see cref="F:GoldBull.Berth.Modules.KurrentDb.KurrentDbBuilder.KURRENT_DB_PORT" />)</description>
+	  </item>
+	  <item>
+		<description>Environment variable: <c>KURRENTDB_CLUSTER_SIZE=1</c></description>
+	  </item>
+	  <item>
+		<description>Environment variable: <c>KURRENTDB_RUN_PROJECTIONS=All</c></description>
+	  </item>
+	  <item>
+		<description>Environment variable: <c>KURRENTDB_START_STANDARD_PROJECTIONS=true</c></description>
+	  </item>
+	  <item>
+		<description>Environment variable: <c>KURRENTDB_INSECURE=true</c></description>
+	  </item>
+	  <item>
+		<description>Wait strategy: Waits until the container is healthy.</description>
+	  </item>
+	</list>
+	</member>
+</doc>

@@ -6,8 +6,8 @@
 namespace GoldBull.Architecture;
 
 /// <summary>
-/// One job of the CI workflow, as far as the timeout rules need it: its name, its job-level timeout, whether it selects the
-/// lab tier and the entries of its matrix.
+/// One job of a CI workflow, as far as the rules need it: its name, its job-level timeout, condition and needs, the workflow
+/// it calls, whether it selects the lab tier and the entries of its matrix.
 /// </summary>
 /// <param name="name">The key of the job below <c>jobs:</c>.</param>
 internal sealed class WorkflowJob(string name)
@@ -21,6 +21,22 @@ internal sealed class WorkflowJob(string name)
 	/// Gets or sets the text of the job-level <c>timeout-minutes</c> key, or <see langword="null"/> when the job has none.
 	/// </summary>
 	public string? TimeoutMinutes { get; set; }
+
+	/// <summary>
+	/// Gets or sets the value of the job-level <c>uses:</c> key, the workflow that the job calls, or <see langword="null"/> when the
+	/// job has steps of its own.
+	/// </summary>
+	public string? Uses { get; set; }
+
+	/// <summary>
+	/// Gets or sets the text of the job-level <c>if:</c> key, or <see langword="null"/> when the job has none.
+	/// </summary>
+	public string? Condition { get; set; }
+
+	/// <summary>
+	/// Gets the jobs of the job-level <c>needs:</c> key, written as one name, as a list in brackets or as a list of lines.
+	/// </summary>
+	public List<string> Needs { get; } = [];
 
 	/// <summary>
 	/// Gets or sets a value indicating whether a line of the job selects the lab tier with <c>--filter-trait Category=ContainerLab</c>
@@ -301,6 +317,9 @@ internal static partial class CiTimeoutRules
 		bool inJobs = false;
 		int includeIndent = -1;
 		int entryIndent = -1;
+		string? foldedKey = null;
+		int foldedIndent = -1;
+		bool inNeedsList = false;
 
 		foreach (string raw in workflow.Split('\n'))
 		{
@@ -312,10 +331,24 @@ internal static partial class CiTimeoutRules
 			}
 
 			int indent = line.Length - trimmed.Length;
+
+			// The deeper lines below a key of an entry whose value is a folded block are that value, joined by spaces.
+			if (foldedKey is not null)
+			{
+				if (indent > foldedIndent && current is { Matrix.Count: > 0 })
+				{
+					current.Matrix[^1][foldedKey] = $"{current.Matrix[^1][foldedKey]} {trimmed.TrimEnd()}".TrimStart();
+					continue;
+				}
+
+				foldedKey = null;
+			}
+
 			if (indent == 0)
 			{
 				inJobs = trimmed.StartsWith("jobs:", StringComparison.Ordinal);
 				current = null;
+				inNeedsList = false;
 				continue;
 			}
 
@@ -330,12 +363,39 @@ internal static partial class CiTimeoutRules
 				jobs[current.Name] = current;
 				includeIndent = -1;
 				entryIndent = -1;
+				inNeedsList = false;
 				continue;
 			}
 
 			if (current is null)
 			{
 				continue;
+			}
+
+			if (inNeedsList && indent >= 4 && trimmed.StartsWith("- ", StringComparison.Ordinal))
+			{
+				current.Needs.Add(trimmed[2..].Trim());
+				continue;
+			}
+
+			inNeedsList = false;
+
+			if (indent == 4 && JobLevelKey().Match(trimmed) is { Success: true } jobKey)
+			{
+				string value = jobKey.Groups["value"].Value;
+				switch (jobKey.Groups["key"].Value)
+				{
+					case "needs":
+						inNeedsList = value.Length == 0;
+						current.Needs.AddRange(value.Trim('[', ']').Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
+						break;
+					case "uses":
+						current.Uses = value;
+						break;
+					default:
+						current.Condition = value;
+						break;
+				}
 			}
 
 			if (LabFilter().IsMatch(trimmed))
@@ -379,9 +439,28 @@ internal static partial class CiTimeoutRules
 				trimmed = trimmed[2..].TrimStart();
 			}
 
-			if (current.Matrix.Count > 0 && EntryKey().Match(trimmed) is { Success: true } key)
+			if (current.Matrix.Count == 0)
 			{
-				current.Matrix[^1][key.Groups["key"].Value] = key.Groups["value"].Value;
+				continue;
+			}
+
+			// An entry is one key per line, or all of them in braces on the line of the list item.
+			string[] pairs = trimmed.StartsWith('{') && trimmed.EndsWith('}') ? trimmed[1..^1].Split(',', StringSplitOptions.TrimEntries) : [trimmed];
+			foreach (string pair in pairs)
+			{
+				if (EntryKey().Match(pair) is { Success: true } key)
+				{
+					string value = key.Groups["value"].Value;
+					if (value is ">" or ">-" or ">+")
+					{
+						foldedKey = key.Groups["key"].Value;
+						// The key may follow the dash of its list item, which is deeper than the line.
+						foldedIndent = line.IndexOf(foldedKey, StringComparison.Ordinal);
+						value = string.Empty;
+					}
+
+					current.Matrix[^1][key.Groups["key"].Value] = value;
+				}
 			}
 		}
 
@@ -447,6 +526,13 @@ internal static partial class CiTimeoutRules
 	/// <returns>The compiled pattern, with the group <c>value</c>.</returns>
 	[GeneratedRegex(@"^timeout-minutes:\s*(?<value>[^#]*?)\s*(?:#.*)?$", RegexOptions.CultureInvariant, 2000)]
 	private static partial Regex TimeoutKey();
+
+	/// <summary>
+	/// Matches a <c>needs</c>, <c>uses</c> or <c>if</c> line and captures its key and its value without a trailing comment.
+	/// </summary>
+	/// <returns>The compiled pattern, with the groups <c>key</c> and <c>value</c>.</returns>
+	[GeneratedRegex(@"^(?<key>needs|uses|if):\s*(?<value>[^#]*?)\s*(?:#.*)?$", RegexOptions.CultureInvariant, 2000)]
+	private static partial Regex JobLevelKey();
 
 	/// <summary>
 	/// Matches a value that reads one key of the matrix and nothing else.

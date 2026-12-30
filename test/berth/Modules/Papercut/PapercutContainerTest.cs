@@ -1,0 +1,53 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.Papercut;
+
+public sealed class PapercutContainerTest : IAsyncLifetime
+{
+	private readonly PapercutContainer _papercutContainer = new PapercutBuilder(TestSession.GetImageFromDockerfile()).Build();
+
+	public async ValueTask InitializeAsync() => await _papercutContainer.StartAsync()
+			.ConfigureAwait(false);
+
+	public ValueTask DisposeAsync() => _papercutContainer.DisposeAsync();
+
+	[Fact]
+	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+	public async Task ReceivesSentMessage()
+	{
+		// Given
+		const string subject = "Test";
+
+		using SmtpClient smtpClient = new(_papercutContainer.Hostname, _papercutContainer.SmtpPort);
+
+		using HttpClient httpClient = new();
+		httpClient.BaseAddress = new Uri(_papercutContainer.GetBaseAddress());
+
+		// When
+		smtpClient.Send("from@example.com", "to@example.com", subject, "A test message");
+
+		string messagesJson = await httpClient.GetStringAsync(new Uri("/api/messages", UriKind.Relative), TestContext.Current.CancellationToken)
+			.ConfigureAwait(true);
+
+		JsonDocument jsonDocument = JsonDocument.Parse(messagesJson);
+		Message[]? messages = jsonDocument.RootElement.GetProperty("messages").Deserialize<Message[]>();
+
+		// Then
+		// The API always answers with the array of the messages.
+		Assert.Single(messages!, message => subject.Equals(message.Subject, StringComparison.Ordinal));
+		Assert.Equal(_papercutContainer.GetBaseAddress(), _papercutContainer.GetConnectionString());
+	}
+
+	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The serializer creates it.")]
+	private sealed record Message
+	{
+		public Message(string subject)
+		{
+			Subject = subject;
+		}
+
+		[JsonPropertyName("subject")]
+		public string Subject { get; }
+	}
+}

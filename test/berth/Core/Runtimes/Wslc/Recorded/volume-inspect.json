@@ -1,0 +1,8 @@
+[
+  {
+    "Name": "vf-yes",
+    "Labels": {
+      "probe.filter": "yes"
+    }
+  }
+]

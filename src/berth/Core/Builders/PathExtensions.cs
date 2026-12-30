@@ -1,0 +1,27 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Builders;
+
+/// <summary>
+/// Extensions to convert string values to typed paths.
+/// </summary>
+[PublicAPI]
+public static class PathExtensions
+{
+	/// <summary>
+	/// Converts a string to a typed file path.
+	/// </summary>
+	/// <param name="path">The file path value.</param>
+	/// <returns>The typed file path.</returns>
+	[PublicAPI]
+	public static FilePath AsFile(this string path) => FilePath.Of(path);
+
+	/// <summary>
+	/// Converts a string to a typed directory path.
+	/// </summary>
+	/// <param name="path">The directory path value.</param>
+	/// <returns>The typed directory path.</returns>
+	[PublicAPI]
+	public static DirectoryPath AsDirectory(this string path) => DirectoryPath.Of(path);
+}

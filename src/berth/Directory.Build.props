@@ -1,0 +1,17 @@
+<!--
+	Purpose: Build settings for the Berth projects, a modified copy of Testcontainers for .NET.
+	Import Logic: Imports the parent Directory.Build.props first.
+-->
+<Project>
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<!-- No AOT claim: the copied code serializes its resource configuration with reflection-based System.Text.Json. -->
+	<PropertyGroup>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup Label="Usings">
+		<!-- Berth.Modules.GCloud has no code and no reference to the annotations. -->
+		<Using Include="JetBrains.Annotations" Condition=" '$(MSBuildProjectName)' != 'Berth.Modules.GCloud' " />
+	</ItemGroup>
+</Project>

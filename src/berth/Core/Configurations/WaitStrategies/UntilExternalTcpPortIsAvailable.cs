@@ -1,0 +1,33 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Configurations.WaitStrategies;
+
+internal class UntilExternalTcpPortIsAvailable(int containerPort) : IWaitUntil
+{
+	private readonly int _containerPort = containerPort;
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A connection that fails for any reason means the port is not available yet.")]
+	public async Task<bool> UntilAsync(IContainer container)
+	{
+		ushort hostPort = container.GetMappedPublicPort(_containerPort);
+
+		TcpClient tcpClient = new();
+
+		try
+		{
+			await tcpClient.ConnectAsync(container.Hostname, hostPort)
+				.ConfigureAwait(false);
+
+			return true;
+		}
+		catch
+		{
+			return false;
+		}
+		finally
+		{
+			tcpClient.Dispose();
+		}
+	}
+}

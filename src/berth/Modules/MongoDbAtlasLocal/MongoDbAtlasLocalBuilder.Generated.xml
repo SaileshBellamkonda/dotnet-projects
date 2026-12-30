@@ -1,0 +1,47 @@
+<!-- Copyright (c) 2019 - 2026 Andre Hofmeister and other authors. MIT License. Copied from Testcontainers for .NET 4.17.0 and changed. -->
+<doc>
+	<member name="ctor">
+		<para>The builder applies the following default configuration:</para>
+		<list type="bullet">
+			<item>
+				<description>Port: <c>27017</c> (see <see cref="F:GoldBull.Berth.Modules.MongoDbAtlasLocal.MongoDbAtlasLocalBuilder.MONGO_DB_ATLAS_LOCAL_PORT" />)</description>
+			</item>
+			<item>
+				<description>Environment variable: <c>MONGODB_INITDB_ROOT_USERNAME=mongo</c> (see <see cref="M:GoldBull.Berth.Modules.MongoDbAtlasLocal.MongoDbAtlasLocalBuilder.WithUsername(System.String)" />)</description>
+			</item>
+			<item>
+				<description>Environment variable: <c>MONGODB_INITDB_ROOT_PASSWORD=mongo</c> (see <see cref="M:GoldBull.Berth.Modules.MongoDbAtlasLocal.MongoDbAtlasLocalBuilder.WithPassword(System.String)" />)</description>
+			</item>
+			<item>
+				<description>Environment variable: <c>DO_NOT_TRACK=1</c></description>
+			</item>
+			<item>
+				<description>Wait strategy: Waits until the command <c>runner healthcheck</c> is completed successfully.</description>
+			</item>
+		</list>
+	</member>
+	<member name="WithUsername(System.String)">
+		<para>The method applies the following configuration:</para>
+		<list type="bullet">
+			<item>
+				<description>Environment variable: <c>MONGODB_INITDB_ROOT_USERNAME=</c><paramref name="username" /></description>
+			</item>
+		</list>
+	</member>
+	<member name="WithPassword(System.String)">
+		<para>The method applies the following configuration:</para>
+		<list type="bullet">
+			<item>
+				<description>Environment variable: <c>MONGODB_INITDB_ROOT_PASSWORD=</c><paramref name="password" /></description>
+			</item>
+		</list>
+	</member>
+	<member name="WithInitDatabase(System.String)">
+		<para>The method applies the following configuration:</para>
+		<list type="bullet">
+			<item>
+				<description>Environment variable: <c>MONGODB_INITDB_DATABASE=</c><paramref name="database" /></description>
+			</item>
+		</list>
+	</member>
+</doc>

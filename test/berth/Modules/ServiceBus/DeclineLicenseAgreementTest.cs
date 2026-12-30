@@ -1,0 +1,26 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.ServiceBus;
+
+public sealed partial class DeclineLicenseAgreementTest
+{
+	[GeneratedRegex("The image '.+' requires you to accept a license agreement\\.")]
+	private static partial Regex LicenseAgreementNotAccepted();
+
+	[Fact]
+	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+	public void WithoutAcceptingLicenseAgreementThrowsArgumentException()
+	{
+		ArgumentException exception = Assert.Throws<ArgumentException>(() => new ServiceBusBuilder(TestSession.GetImageFromDockerfile()).Build());
+		Assert.Matches(LicenseAgreementNotAccepted(), exception.Message);
+	}
+
+	[Fact]
+	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+	public void WithLicenseAgreementDeclinedThrowsArgumentException()
+	{
+		ArgumentException exception = Assert.Throws<ArgumentException>(() => new ServiceBusBuilder(TestSession.GetImageFromDockerfile()).WithAcceptLicenseAgreement(false).Build());
+		Assert.Matches(LicenseAgreementNotAccepted(), exception.Message);
+	}
+}

@@ -1,0 +1,1 @@
+Error response from daemon: failed to resolve reference "localhost:35775/none:1": pull access denied, repository does not exist or may require authorization: authorization failed: no basic auth credentials

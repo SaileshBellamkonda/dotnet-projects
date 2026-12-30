@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Purpose: build settings for the Berth tests, a modified copy of the tests of Testcontainers for .NET.
+	Import Logic: imports test/Directory.Build.props first.
+-->
+<Project>
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup Label="Source paths">
+		<!-- CommonDirectoryPath walks up from [CallerFilePath], and the /_/ paths of a CI build lead nowhere. -->
+		<DeterministicSourcePaths>false</DeterministicSourcePaths>
+	</PropertyGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="GoldBull.Berth.Testing" />
+	</ItemGroup>
+</Project>

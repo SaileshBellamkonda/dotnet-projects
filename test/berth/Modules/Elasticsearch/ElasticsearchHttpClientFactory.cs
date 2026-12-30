@@ -1,0 +1,98 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.Elasticsearch;
+
+/// <summary>
+/// Provides authenticated <see cref="HttpClient" /> instances
+/// for an Elasticsearch container over TLS.
+/// </summary>
+internal sealed class ElasticsearchHttpClientFactory : IDisposable
+{
+	private readonly Uri _connectionString;
+
+	private readonly HttpClientHandler _httpClientHandler;
+
+	private readonly AuthenticationHeaderValue _authorization;
+
+	private readonly X509Certificate2 _caCertificate;
+
+	private ElasticsearchHttpClientFactory(
+		Uri connectionString,
+		HttpClientHandler httpClientHandler,
+		AuthenticationHeaderValue authorization,
+		X509Certificate2 caCertificate)
+	{
+		_connectionString = connectionString;
+		_httpClientHandler = httpClientHandler;
+		_authorization = authorization;
+		_caCertificate = caCertificate;
+	}
+
+	/// <summary>
+	/// Creates a new instance of the <see cref="ElasticsearchHttpClientFactory" /> class.
+	/// </summary>
+	/// <param name="elasticsearchContainer">The Elasticsearch container to authenticate against.</param>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the certificate has been read, returning the client factory.</returns>
+	public static async Task<ElasticsearchHttpClientFactory> CreateAsync(
+		ElasticsearchContainer elasticsearchContainer,
+		CancellationToken ct)
+	{
+		X509Certificate2 caCertificate = await elasticsearchContainer.GetCertificateAsync(ct)
+			.ConfigureAwait(false);
+
+		HttpClientHandler httpClientHandler = new()
+		{
+#pragma warning disable CS8619 // The callback declares non-null parameters; a server that sends a certificate provides them.
+			ServerCertificateCustomValidationCallback = CertificateValidations.AuthorityIsRoot(caCertificate)
+		};
+#pragma warning restore CS8619
+
+		try
+		{
+			Uri connectionString = new(elasticsearchContainer.GetConnectionString());
+
+			string parameter = Convert.ToBase64String(Encoding.Default.GetBytes(Uri.UnescapeDataString(connectionString.UserInfo)));
+
+			AuthenticationHeaderValue authorization = new("Basic", parameter);
+
+			return new ElasticsearchHttpClientFactory(connectionString, httpClientHandler, authorization, caCertificate);
+		}
+		catch
+		{
+			// Nothing owns the certificate and handler yet;
+			// dispose of them here so they don't leak.
+			httpClientHandler.Dispose();
+			caCertificate.Dispose();
+			throw;
+		}
+	}
+
+	/// <summary>
+	/// Creates an authenticated <see cref="HttpClient" /> for the Elasticsearch container.
+	/// </summary>
+	/// <remarks>
+	/// The client shares the handler owned by this factory. Disposing the
+	/// client does not dispose the handler, only disposing this factory does.
+	/// This lets callers create multiple clients, or one client used by multiple
+	/// consumers, from a single certificate and handler.
+	/// </remarks>
+	/// <returns>An authenticated <see cref="HttpClient" />.</returns>
+	public HttpClient CreateHttpClient()
+	{
+		HttpClient httpClient = new(_httpClientHandler, false)
+		{
+			BaseAddress = _connectionString
+		};
+		httpClient.DefaultRequestHeaders.Authorization = _authorization;
+		return httpClient;
+	}
+
+	/// <inheritdoc />
+	public void Dispose()
+	{
+		_httpClientHandler.Dispose();
+		_caCertificate.Dispose();
+	}
+}

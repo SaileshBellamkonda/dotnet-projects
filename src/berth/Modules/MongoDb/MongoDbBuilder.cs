@@ -1,0 +1,317 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Modules.MongoDb;
+
+/// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
+[PublicAPI]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
+public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbContainer, MongoDbConfiguration>
+{
+	/// <summary>
+	/// The port that the server listens on in the container.
+	/// </summary>
+	public const ushort MONGO_DB_PORT = 27017;
+
+	/// <summary>
+	/// The username unless another one is set.
+	/// </summary>
+	public const string DEFAULT_USERNAME = "mongo";
+
+	/// <summary>
+	/// The password unless another one is set.
+	/// </summary>
+	public const string DEFAULT_PASSWORD = "mongo";
+
+	private const string INIT_KEY_FILE_SCRIPT_FILE_PATH = "/docker-entrypoint-initdb.d/01-init-keyfile.sh";
+
+	private const string KEY_FILE_FILE_PATH = "/tmp/mongodb-keyfile";
+
+	private const string WAIT_FOR_SHUTDOWN_SCRIPT_FILE_PATH = "/docker-entrypoint-initdb.d/00-wait-for-shutdown.sh";
+
+	// The image's entrypoint sources this script and later runs "mongod --shutdown" on its temporary server, which
+	// returns before that process has ended. The final server then fails to listen now and then, with exit code 48.
+	// The function stands in front of the command and returns once the process is gone, after one minute at most.
+	private static readonly string _waitForShutdownScript = string.Join(
+		"\n",
+		"mongod() {",
+		"	local pid=",
+		"	case \" $* \" in *\" --shutdown \"*) pid=$(cat \"${pidfile:-}\" 2>/dev/null || true) ;; esac",
+		"	command mongod \"$@\" || return",
+		"	[ -n \"$pid\" ] || return 0",
+		"	local tries=600",
+		"	while grep -qs '^State:[[:space:]]*[^ZX]' \"/proc/$pid/status\" && [ $((tries--)) -gt 0 ]; do sleep 0.1; done",
+		"	echo 'The temporary mongod has exited.'",
+		"}",
+		string.Empty);
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="MongoDbBuilder" /> class.
+	/// </summary>
+	/// <param name="image">
+	/// The full Docker image name, including the image repository and tag
+	/// (e.g., <c>mongo:6.0@sha256:8b6d8f5bbedb25cb73517b65cf99f13aeb75ad5b157a56c479287a840bbad3ac</c>).
+	/// </param>
+	/// <remarks>
+	/// Docker image tags available at <see href="https://hub.docker.com/_/mongo/tags" />.
+	/// <include file="MongoDbBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
+	/// </remarks>
+	public MongoDbBuilder(string image)
+		: this(new DockerImage(image))
+	{
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="MongoDbBuilder" /> class.
+	/// </summary>
+	/// <param name="image">
+	/// An <see cref="IImage" /> instance that specifies the Docker image to be used
+	/// for the container builder configuration.
+	/// </param>
+	/// <remarks>
+	/// Docker image tags available at <see href="https://hub.docker.com/_/mongo/tags" />.
+	/// <include file="MongoDbBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
+	/// </remarks>
+	public MongoDbBuilder(IImage image)
+		: this(new MongoDbConfiguration())
+	{
+		DockerResourceConfiguration = Init().WithImage(image).DockerResourceConfiguration;
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="MongoDbBuilder" /> class.
+	/// </summary>
+	/// <param name="resourceConfiguration">The Docker resource configuration.</param>
+	private MongoDbBuilder(MongoDbConfiguration resourceConfiguration)
+	{
+		DockerResourceConfiguration = resourceConfiguration;
+	}
+
+	/// <inheritdoc />
+	protected override MongoDbConfiguration DockerResourceConfiguration { get; }
+
+	/// <summary>
+	/// Sets the MongoDb username.
+	/// </summary>
+	/// <remarks>
+	/// <include file="MongoDbBuilder.Generated.xml" path="doc/member[@name='WithUsername(System.String)']/*" />
+	/// </remarks>
+	/// <param name="username">The MongoDb username.</param>
+	/// <returns>A configured instance of <see cref="MongoDbBuilder" />.</returns>
+	public MongoDbBuilder WithUsername(string username)
+	{
+		string initDbRootUsername = username ?? string.Empty;
+
+		return Merge(DockerResourceConfiguration, new MongoDbConfiguration(username: initDbRootUsername))
+			.WithEnvironment("MONGO_INITDB_ROOT_USERNAME", initDbRootUsername);
+	}
+
+	/// <summary>
+	/// Sets the MongoDb password.
+	/// </summary>
+	/// <remarks>
+	/// <include file="MongoDbBuilder.Generated.xml" path="doc/member[@name='WithPassword(System.String)']/*" />
+	/// </remarks>
+	/// <param name="password">The MongoDb password.</param>
+	/// <returns>A configured instance of <see cref="MongoDbBuilder" />.</returns>
+	public MongoDbBuilder WithPassword(string password)
+	{
+		string initDbRootPassword = password ?? string.Empty;
+
+		return Merge(DockerResourceConfiguration, new MongoDbConfiguration(password: initDbRootPassword))
+			.WithEnvironment("MONGO_INITDB_ROOT_PASSWORD", initDbRootPassword);
+	}
+
+	/// <summary>
+	/// Initializes MongoDB as a single-node replica set.
+	/// </summary>
+	/// <param name="replicaSetName">The replica set name.</param>
+	/// <returns>A configured instance of <see cref="MongoDbBuilder" />.</returns>
+	public MongoDbBuilder WithReplicaSet(string replicaSetName = "rs0")
+	{
+		using StringWriter initKeyFileScript = new();
+		initKeyFileScript.NewLine = "\n";
+		initKeyFileScript.WriteLine("#!/bin/bash");
+		initKeyFileScript.WriteLine("openssl rand -base64 32 > \"" + KEY_FILE_FILE_PATH + "\"");
+		initKeyFileScript.WriteLine("chmod 600 \"" + KEY_FILE_FILE_PATH + "\"");
+
+		return Merge(DockerResourceConfiguration, new MongoDbConfiguration(replicaSetName: replicaSetName))
+			.WithCommand("--replSet", replicaSetName, "--keyFile", KEY_FILE_FILE_PATH, "--bind_ip_all")
+			.WithResourceMapping(Encoding.Default.GetBytes(initKeyFileScript.ToString()), FilePath.Of(INIT_KEY_FILE_SCRIPT_FILE_PATH), fileMode: Unix.FILE_MODE755);
+	}
+
+	/// <inheritdoc />
+	public override MongoDbContainer Build()
+	{
+		Validate();
+
+		IWaitUntil waitUntil;
+
+		if (string.IsNullOrEmpty(DockerResourceConfiguration.ReplicaSetName))
+		{
+			// The wait strategy relies on the configuration of MongoDb. If credentials are
+			// provided, the log message "Waiting for connections" appears twice.
+			waitUntil = new WaitIndicateReadiness(DockerResourceConfiguration);
+		}
+		else
+		{
+			waitUntil = new WaitReplicaSetPrimary();
+		}
+
+		// The image runs the temporary server only to create a user or to run scripts. Adding the script where there is
+		// neither would make it start one.
+		MongoDbBuilder builder = string.IsNullOrEmpty(DockerResourceConfiguration.Username) && string.IsNullOrEmpty(DockerResourceConfiguration.ReplicaSetName)
+			? this
+			: WithResourceMapping(Encoding.Default.GetBytes(_waitForShutdownScript), FilePath.Of(WAIT_FOR_SHUTDOWN_SCRIPT_FILE_PATH), fileMode: Unix.FILE_MODE755);
+
+		// If the user does not provide a custom waiting strategy, append the default MongoDb waiting strategy.
+		MongoDbBuilder mongoDbBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? builder : builder.WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(waitUntil));
+		return new MongoDbContainer(mongoDbBuilder.DockerResourceConfiguration);
+	}
+
+	/// <inheritdoc />
+	protected override MongoDbBuilder Init() => base.Init()
+			.WithPortBinding(MONGO_DB_PORT, true)
+			.WithUsername(DEFAULT_USERNAME)
+			.WithPassword(DEFAULT_PASSWORD)
+			.WithConnectionStringProvider(() => new MongoDbConnectionStringProvider())
+			.WithStartupCallback(InitiateReplicaSetAsync);
+
+	/// <inheritdoc />
+	protected override void Validate()
+	{
+		const string message = "Missing username or password. Both must be specified for a user to be created.";
+
+		base.Validate();
+
+		_ = Guard.Argument(DockerResourceConfiguration.Username, nameof(DockerResourceConfiguration.Username))
+			.NotNull();
+
+		_ = Guard.Argument(DockerResourceConfiguration.Password, nameof(DockerResourceConfiguration.Password))
+			.NotNull();
+
+		_ = Guard.Argument(DockerResourceConfiguration, "Credentials")
+			.ThrowIf(argument => 1.Equals(new[] { argument.Value.Username, argument.Value.Password }.Count(string.IsNullOrWhiteSpace)), argument => new ArgumentException(message, argument.Name));
+	}
+
+	/// <inheritdoc />
+	protected override MongoDbBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration) => Merge(DockerResourceConfiguration, new MongoDbConfiguration(resourceConfiguration));
+
+	/// <inheritdoc />
+	protected override MongoDbBuilder Clone(IContainerConfiguration resourceConfiguration) => Merge(DockerResourceConfiguration, new MongoDbConfiguration(resourceConfiguration));
+
+	/// <inheritdoc />
+	protected override MongoDbBuilder Merge(MongoDbConfiguration oldValue, MongoDbConfiguration newValue) => new(new MongoDbConfiguration(oldValue, newValue));
+
+	/// <summary>
+	/// Initiates the MongoDB replica set.
+	/// </summary>
+	/// <param name="container">The container instance.</param>
+	/// <param name="configuration">The container configuration.</param>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the replica set initiation has been executed.</returns>
+	private static async Task InitiateReplicaSetAsync(MongoDbContainer container, MongoDbConfiguration configuration, CancellationToken ct)
+	{
+		if (string.IsNullOrEmpty(configuration.ReplicaSetName))
+		{
+			return;
+		}
+
+		WaitStrategy readiness = new(new WaitReplicaSetEnabled());
+
+		// The startup callback runs on every start, a container that is restarted or reused
+		// already holds an initiated replica set. Initiating it again throws instead of returning
+		// a result, which would otherwise be retried until the wait strategy times out:
+		// https://github.com/testcontainers/testcontainers-dotnet/issues/1722.
+		string scriptContent = $"try{{var r=rs.initiate({{_id:\"{configuration.ReplicaSetName}\",members:[{{_id:0,host:\"127.0.0.1:27017\"}}]}});quit(r.ok===1?0:1);}}catch(e){{quit(e.codeName===\"AlreadyInitialized\"?0:1);}}";
+
+		async Task<bool> initiate()
+		{
+			ExecResult execResult = await container.ExecScriptAsync(scriptContent, ct)
+				.ConfigureAwait(false);
+
+			return 0L.Equals(execResult.ExitCode);
+		}
+
+		// The official MongoDB image starts mongod twice during the first-time
+		// initialization (bootstrap + final process). Waiting here prevents the
+		// replica set from being initiated while this handover is in progress,
+		// which could otherwise cause the container start to fail:
+		// https://github.com/testcontainers/testcontainers-dotnet/issues/1636.
+		await WaitStrategy.WaitUntilAsync(() => readiness.UntilAsync(container, ct), readiness.Interval, readiness.Timeout, readiness.Retries, ct)
+			.ConfigureAwait(false);
+
+		await WaitStrategy.WaitUntilAsync(initiate, readiness.Interval, readiness.Timeout, readiness.Retries, ct)
+			.ConfigureAwait(false);
+	}
+
+	/// <summary>
+	/// Waits until MongoDB logs <c>Waiting for connections</c> once, or twice if
+	/// a username or password is configured.
+	/// </summary>
+	/// <remarks>
+	/// Initializes a new instance of the <see cref="WaitIndicateReadiness" /> class.
+	/// </remarks>
+	/// <param name="configuration">The container configuration.</param>
+	private sealed class WaitIndicateReadiness(MongoDbConfiguration configuration) : IWaitUntil
+	{
+		private static readonly string[] _lineEndings = ["\r\n", "\n"];
+
+		private readonly int _count = string.IsNullOrEmpty(configuration.Username) && string.IsNullOrEmpty(configuration.Password) ? 1 : 2;
+
+		/// <inheritdoc />
+		public async Task<bool> UntilAsync(IContainer container)
+		{
+			(string? stdout, string? stderr) = await container.GetLogsAsync(since: container.StoppedTime, timestampsEnabled: false)
+				.ConfigureAwait(false);
+
+			return _count.Equals(Array.Empty<string>()
+				.Concat(stdout.Split(_lineEndings, StringSplitOptions.RemoveEmptyEntries))
+				.Concat(stderr.Split(_lineEndings, StringSplitOptions.RemoveEmptyEntries))
+				.Count(line => line.Contains("Waiting for connections", StringComparison.Ordinal)));
+		}
+	}
+
+	/// <summary>
+	/// Waits until the MongoDB shell runs the JavaScript script
+	/// <see cref="ScriptContent" /> successfully.
+	/// </summary>
+	private abstract class WaitUntilScriptBase : IWaitUntil
+	{
+		protected abstract string ScriptContent { get; }
+
+		/// <inheritdoc />
+		public Task<bool> UntilAsync(IContainer container) => UntilAsync((container as MongoDbContainer)!); // Only this module uses the strategy.
+
+		/// <inheritdoc cref="IWaitUntil.UntilAsync" />
+		private async Task<bool> UntilAsync(MongoDbContainer container)
+		{
+			ExecResult execResult = await container.ExecScriptAsync(ScriptContent)
+				.ConfigureAwait(false);
+
+			return 0L.Equals(execResult.ExitCode);
+		}
+	}
+
+	/// <summary>
+	/// Waits until <c>rs.status()</c> reports that the MongoDB node runs with
+	/// replication enabled, whether the replica set is initiated or not.
+	/// </summary>
+	private sealed class WaitReplicaSetEnabled : WaitUntilScriptBase
+	{
+		// rs.status() only answers once the final mongod is serving. The official image
+		// forks a temporary mongod during first-time initialization to create the root
+		// user. That process is not started with --replSet, so it never reports
+		// NotYetInitialized.
+		protected override string ScriptContent => "try{rs.status();quit(0);}catch(e){quit(e.codeName===\"NotYetInitialized\"?0:1);}";
+	}
+
+	/// <summary>
+	/// Waits until the <c>hello</c> command reports that the MongoDB node
+	/// is the writable primary of the replica set.
+	/// </summary>
+	private sealed class WaitReplicaSetPrimary : WaitUntilScriptBase
+	{
+		protected override string ScriptContent => "var r=db.runCommand({hello:1}).isWritablePrimary;quit(r===true?0:1);";
+	}
+}

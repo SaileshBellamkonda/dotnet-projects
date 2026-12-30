@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.Berth" />
+		<Using Include="GoldBull.Berth.Builders" />
+		<Using Include="GoldBull.Berth.Clients" />
+		<Using Include="GoldBull.Berth.Configurations" />
+		<Using Include="GoldBull.Berth.Configurations.AuthConfigs" />
+		<Using Include="GoldBull.Berth.Configurations.Commons" />
+		<Using Include="GoldBull.Berth.Configurations.Containers" />
+		<Using Include="GoldBull.Berth.Configurations.Images" />
+		<Using Include="GoldBull.Berth.Configurations.Networks" />
+		<Using Include="GoldBull.Berth.Configurations.OutputConsumers" />
+		<Using Include="GoldBull.Berth.Configurations.Volumes" />
+		<Using Include="GoldBull.Berth.Configurations.WaitStrategies" />
+		<Using Include="GoldBull.Berth.Containers" />
+		<Using Include="GoldBull.Berth.Images" />
+		<Using Include="GoldBull.Berth.Models" />
+		<Using Include="GoldBull.Berth.Networks" />
+		<Using Include="GoldBull.Berth.Volumes" />
+	</ItemGroup>
+</Project>
