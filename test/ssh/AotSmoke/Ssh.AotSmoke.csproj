@@ -36,6 +36,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\ssh\Abstractions\Ssh.Abstractions.csproj" />
 		<ProjectReference Include="..\..\..\src\ssh\Agent\Ssh.Agent.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Algorithms\BouncyCastle\Ssh.Algorithms.BouncyCastle.csproj" />
 		<ProjectReference Include="..\..\..\src\ssh\Algorithms\Experimental\Ssh.Algorithms.Experimental.csproj" />
 		<ProjectReference Include="..\..\..\src\ssh\Algorithms\Legacy\Ssh.Algorithms.Legacy.csproj" />
 		<ProjectReference Include="..\..\..\src\ssh\Audit\Ssh.Audit.csproj" />
@@ -86,6 +87,7 @@
 	<ItemGroup>
 		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Abstractions$(AssemblyNameSuffix)" />
 		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Agent$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Algorithms.BouncyCastle$(AssemblyNameSuffix)" />
 		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Algorithms.Experimental$(AssemblyNameSuffix)" />
 		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Algorithms.Legacy$(AssemblyNameSuffix)" />
 		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Audit$(AssemblyNameSuffix)" />

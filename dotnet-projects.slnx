@@ -355,6 +355,7 @@
     <Project Path="src/ssh/Signers/Pkcs11/Ssh.Signers.Pkcs11.csproj" />
   </Folder>
   <Folder Name="/src/ssh/Algorithms/">
+    <Project Path="src/ssh/Algorithms/BouncyCastle/Ssh.Algorithms.BouncyCastle.csproj" />
     <Project Path="src/ssh/Algorithms/Legacy/Ssh.Algorithms.Legacy.csproj" />
     <Project Path="src/ssh/Algorithms/Experimental/Ssh.Algorithms.Experimental.csproj" />
   </Folder>
@@ -734,6 +735,7 @@
     <Project Path="test/ssh/Signers/Pkcs11/Ssh.Signers.Pkcs11.Tests.csproj" />
   </Folder>
   <Folder Name="/test/ssh/Algorithms/">
+    <Project Path="test/ssh/Algorithms/BouncyCastle/Ssh.Algorithms.BouncyCastle.Tests.csproj" />
     <Project Path="test/ssh/Algorithms/Legacy/Ssh.Algorithms.Legacy.Tests.csproj" />
     <Project Path="test/ssh/Algorithms/Experimental/Ssh.Algorithms.Experimental.Tests.csproj" />
   </Folder>

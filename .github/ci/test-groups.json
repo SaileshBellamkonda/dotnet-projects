@@ -985,6 +985,12 @@
           "filter": "--filter-not-trait Category=Pending"
         },
         {
+          "name": "ssh-algorithms-bouncycastle",
+          "title": "Ssh.Algorithms.BouncyCastle.Tests",
+          "project": "test/ssh/Algorithms/BouncyCastle/Ssh.Algorithms.BouncyCastle.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
           "name": "ssh-algorithms-legacy",
           "title": "Ssh.Algorithms.Legacy.Tests",
           "project": "test/ssh/Algorithms/Legacy/Ssh.Algorithms.Legacy.Tests.csproj",
