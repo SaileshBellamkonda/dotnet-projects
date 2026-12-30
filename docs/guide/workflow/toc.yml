@@ -68,7 +68,7 @@
   href: kubernetes.md
 - name: Ansible steps
   href: ansible.md
-- name: Messaging with RabbitMQ, Azure Service Bus and Kafka
+- name: Messaging with RabbitMQ, Azure Service Bus, Kafka and Amazon SQS
   href: messaging.md
 - name: Object storage with S3 and Azure Blob
   href: object-storage.md

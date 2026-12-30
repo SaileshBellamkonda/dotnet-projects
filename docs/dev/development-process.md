@@ -317,6 +317,7 @@ or build the image, and the variable that names another tag).
 | `Workflow.Steps.RabbitMq.Tests` (`test/workflow/Steps/RabbitMq`) | A RabbitMQ container (`RabbitMqBrokerFixture`) for the publish step and the consumer |
 | `Workflow.Steps.ServiceBus.Tests` (`test/workflow/Steps/ServiceBus`) | The Service Bus emulator with its SQL Server container (`ServiceBusEmulatorFixture`, entities in `emulator-config.json`) for the send step and the consumer |
 | `Workflow.Steps.Kafka.Tests` (`test/workflow/Steps/Kafka`) | An Apache Kafka container (`KafkaBrokerFixture`) for the produce step and the consumer |
+| `Workflow.Steps.Sqs.Tests` (`test/workflow/Steps/Sqs`) | An ElasticMQ container (`ElasticMqFixture`) for the send step and the consumer |
 | `Workflow.Steps.S3.Tests` (`test/workflow/Steps/S3`) | A SeaweedFS container with its S3 gateway (`SeaweedFsEmulator`, in the library `Workflow.Steps.Emulators`) |
 | `Workflow.Steps.AzureBlob.Tests` (`test/workflow/Steps/AzureBlob`) | An Azurite container (`AzuriteEmulator`, in the same library) |
 | `Workflow.Steps.Ssh.Tests` (`test/workflow/Steps/Ssh`) | An OpenSSH container (`SftpServerFixture`) for the SFTP file steps |

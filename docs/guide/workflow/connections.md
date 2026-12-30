@@ -147,7 +147,8 @@ registers the library, so give a guarded connection to those workers only, or li
 the OpsRotaPlus steps guard the type `opsrotaplus-webhook`, the collaboration step libraries guard their own types
 (`slack`, `teamsbot`, `teamswebhook`, `github`, `gitlab`, `azuredevops` and `jira`), the RabbitMQ library guards
 `rabbitmq`, the [Service Bus library](messaging.md#7-azure-service-bus) guards `servicebus`, the
-[Kafka library](messaging.md#8-apache-kafka) guards `kafka`, and the
+[Kafka library](messaging.md#8-apache-kafka) guards `kafka`, the
+[SQS library](messaging.md#9-amazon-sqs) guards `sqs`, and the
 [object storage libraries](object-storage.md#2-connect-to-a-store) guard `s3` and `azure-storage`.
 
 A step of a [published REST connector](rest-connectors.md#grant-a-connection) needs more: a connection that names it in
