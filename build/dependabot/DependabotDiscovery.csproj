@@ -174,6 +174,7 @@
 		<PackageReference Include="SSH.NET" />
 		<PackageReference Include="StackExchange.Redis" />
 		<PackageReference Include="System.Configuration.ConfigurationManager" />
+		<PackageReference Include="System.DirectoryServices.Protocols" />
 		<PackageReference Include="System.Runtime.Caching" />
 		<PackageReference Include="Telnyx.net" />
 		<PackageReference Include="Twilio" />

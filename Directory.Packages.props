@@ -186,6 +186,7 @@
 		<PackageVersion Include="SSH.NET" Version="2026.0.1" />
 		<PackageVersion Include="Telnyx.net" Version="3.1.0" />
 		<PackageVersion Include="System.Configuration.ConfigurationManager" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<PackageVersion Include="System.DirectoryServices.Protocols" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="System.Runtime.Caching" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Twilio" Version="8.3.0" />
 		<PackageVersion Include="Vonage" Version="8.36.0" />

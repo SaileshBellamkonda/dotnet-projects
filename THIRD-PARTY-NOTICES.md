@@ -1886,6 +1886,13 @@ System.ClientModel, System.Memory.Data, System.Security.Cryptography.ProtectedDa
 Microsoft.Extensions packages, all of Microsoft and under the MIT License. They are NuGet dependencies, and none of
 their files is copied into a package of this repository.
 
+## LDAP client library (repository only, not packaged)
+
+The package GoldBull.Workflow.Steps.Ldap uses the NuGet package System.DirectoryServices.Protocols
+(https://github.com/dotnet/dotnet), under the MIT License. It is a NuGet dependency, and none of its files is copied
+into a package of this repository. On Linux it loads the OpenLDAP client library of the system (libldap, under the
+OpenLDAP Public License), which this repository neither ships nor redistributes.
+
 ## Microsoft.Azure.Cosmos (repository only, not packaged)
 
 The tests of the Berth Cosmos DB module use the NuGet package Microsoft.Azure.Cosmos, under the MIT License, with its
