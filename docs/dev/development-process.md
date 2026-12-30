@@ -309,6 +309,7 @@ or build the image, and the variable that names another tag).
 | `Workflow.Steps.Ftp.Tests` (`test/workflow/Steps/Ftp`) | A pure-ftpd container (`PureFtpdFixture`) and a vsftpd container (`VsftpdFixture`), whose image is built on the first run, which needs the network |
 | `Workflow.Steps.Mail.MailKit.Tests` (`test/workflow/Steps/Mail/MailKit`) | A GreenMail IMAP server container (`GreenMailFixture`) for the mailbox steps |
 | `Workflow.Steps.RabbitMq.Tests` (`test/workflow/Steps/RabbitMq`) | A RabbitMQ container (`RabbitMqBrokerFixture`) for the publish step and the consumer |
+| `Workflow.Steps.ServiceBus.Tests` (`test/workflow/Steps/ServiceBus`) | The Service Bus emulator with its SQL Server container (`ServiceBusEmulatorFixture`, entities in `emulator-config.json`) for the send step and the consumer |
 | `Workflow.Steps.S3.Tests` (`test/workflow/Steps/S3`) | A SeaweedFS container with its S3 gateway (`SeaweedFsEmulator`, in the library `Workflow.Steps.Emulators`) |
 | `Workflow.Steps.AzureBlob.Tests` (`test/workflow/Steps/AzureBlob`) | An Azurite container (`AzuriteEmulator`, in the same library) |
 | `Workflow.Steps.Ssh.Tests` (`test/workflow/Steps/Ssh`) | An OpenSSH container (`SftpServerFixture`) for the SFTP file steps |
@@ -387,9 +388,14 @@ TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1 dotnet test --project test/workflow/Store
 Verified on Rancher Desktop (WSL2 backend): this one setting is enough, with Ryuk enabled. It is the same setting the
 [Docker-backed test tiers](#docker-backed-test-tiers) name in their failure reasons.
 
-The tests that run their containers through [Berth](../guide/berth/index.md) (the RabbitMQ and object storage steps) read
-`GB_BERTH_HOST_OVERRIDE=127.0.0.1` instead, and need the `docker` command on the `PATH`: without it an engine that
-answers makes them fail, not skip.
+The tests that run their containers through [Berth](../guide/berth/index.md) (the RabbitMQ, Service Bus and object
+storage steps) read `GB_BERTH_HOST_OVERRIDE=127.0.0.1` instead, and need the `docker` command on the `PATH`: without it
+an engine that answers makes them fail, not skip.
+
+The Service Bus emulator is licensed for development and test use only
+([licence](https://github.com/Azure/azure-service-bus-emulator-installer/blob/main/EMULATOR_EULA.txt)). Its fixture
+accepts that licence, and Berth accepts the SQL Server licence for the database container beside it, so running these
+tests accepts both.
 
 Disabling Ryuk (`TESTCONTAINERS_RYUK_DISABLED=true`) is not a fix; the `dotnet:csharp` Testcontainers recipe says why,
 and how to find the containers it leaves behind. Here the fixture then fails one step later, opening the database
