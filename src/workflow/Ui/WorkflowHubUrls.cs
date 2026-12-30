@@ -79,6 +79,30 @@ public sealed class WorkflowHubUrls
 	/// <value>A reference relative to the application base.</value>
 	public string Schedules => _root + "/schedules";
 
+	/// <summary>Gets the address of the list of connectors of the hub.</summary>
+	/// <value>A reference relative to the application base.</value>
+	public string Connectors => _root + "/connectors";
+
+	/// <summary>Gets the address of the screen that publishes a connector document to the hub.</summary>
+	/// <value>A reference relative to the application base.</value>
+	public string ConnectorPublish => Connectors + "/publish";
+
+	/// <summary>Gets the address of the screen that drafts a connector from an OpenAPI document.</summary>
+	/// <value>A reference relative to the application base.</value>
+	public string ConnectorImport => Connectors + "/import";
+
+	/// <summary>Gets the address of one connector version of the hub.</summary>
+	/// <param name="name">The name of the connector.</param>
+	/// <param name="version">The version.</param>
+	/// <returns>A reference relative to the application base.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="name"/> is <see langword="null"/>.</exception>
+	public string Connector(string name, int version)
+	{
+		ArgumentNullException.ThrowIfNull(name);
+
+		return $"{Connectors}/{Uri.EscapeDataString(name)}/versions/{version.ToString(CultureInfo.InvariantCulture)}";
+	}
+
 	/// <summary>Gets the address of the list of workers of the hub.</summary>
 	/// <value>A reference relative to the application base.</value>
 	public string Workers => _root + "/workers";

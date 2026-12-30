@@ -90,6 +90,32 @@ internal static class WorkflowApiCall
 		return ReadProblemDetail(response) is { Length: > 0 } detail ? $"{failure} {detail}" : failure;
 	}
 
+	/// <summary>Reads the <c>problems</c> member of a problem response, which lists what is wrong with a document.</summary>
+	/// <param name="response">The response, or <see langword="null"/> when the call threw.</param>
+	/// <returns>The texts of the member; empty when the response has none.</returns>
+	public static IReadOnlyList<string> ReadProblems(IApiResponse? response)
+	{
+		if (response?.Error is not ApiException { Content: { Length: > 0 } content })
+		{
+			return [];
+		}
+
+		try
+		{
+			using JsonDocument problem = JsonDocument.Parse(content);
+
+			return problem.RootElement.ValueKind == JsonValueKind.Object
+				&& problem.RootElement.TryGetProperty("problems", out JsonElement problems)
+				&& problems.ValueKind == JsonValueKind.Array
+					? [.. problems.EnumerateArray().Where(static item => item.ValueKind == JsonValueKind.String).Select(static item => item.GetString()!)]
+					: [];
+		}
+		catch (Exception exception) when (exception is JsonException or InvalidOperationException)
+		{
+			return [];
+		}
+	}
+
 	// The detail member of a problem response; a body that is none says nothing. The client reads a response typed as a
 	// problem into ValidationApiException and leaves any other body as text.
 	private static string? ReadProblemDetail(IApiResponse? response) => response?.Error switch

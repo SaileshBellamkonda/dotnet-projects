@@ -50,6 +50,7 @@ public abstract class WorkflowUiTestContext : BunitContext
 		Services.AddSingleton<IWorkflowApiClient>(ApiClient);
 		Services.AddSingleton<IWorkflowAdminApiClient>(AdminClient);
 		Services.AddSingleton<IWorkflowScheduleApiClient>(ScheduleClient);
+		Services.AddSingleton<IWorkflowConnectorApiClient>(ConnectorClient);
 	}
 
 	/// <summary>Gets the fake the component under test resolves for <see cref="IWorkflowApiClient"/>.</summary>
@@ -63,6 +64,9 @@ public abstract class WorkflowUiTestContext : BunitContext
 
 	/// <summary>Gets the fake the component under test resolves for <see cref="IWorkflowScheduleApiClient"/>.</summary>
 	protected FakeWorkflowScheduleApiClient ScheduleClient { get; } = new();
+
+	/// <summary>Gets the fake the component under test resolves for <see cref="IWorkflowConnectorApiClient"/>.</summary>
+	protected FakeWorkflowConnectorApiClient ConnectorClient { get; } = new();
 
 	/// <summary>Gets the signed-in user of the test.</summary>
 	private protected BunitAuthorizationContext Authorization { get; }

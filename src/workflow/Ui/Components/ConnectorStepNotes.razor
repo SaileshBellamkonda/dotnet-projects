@@ -1,0 +1,29 @@
+@*
+	The step names of a connector as the API gives them, and what a connection has to state before one of them may use it.
+*@
+
+<div class="wf-note" data-testid="wf-connector-steps">
+	<p>A connection that runs these steps has to name them in <code>AllowedSteps</code>:</p>
+	<ul>
+		@foreach (string step in StepNames)
+		{
+			<li><span class="ui-mono wf-detail-id">@step</span></li>
+		}
+	</ul>
+	@if (!Keyed)
+	{
+		<p>No worker is live, or the live workers disagree, so the service key is unknown. A keyed worker names these steps <code>{key}/RestPublished/...</code>.</p>
+	}
+	<p>The connection also needs <code>Limits:AllowedMethods</code> and <code>Limits:AllowedPathPrefixes</code>. Without them the step fails.</p>
+</div>
+
+@code {
+	/// <summary>Gets or sets the step names.</summary>
+	[Parameter]
+	[EditorRequired]
+	public IReadOnlyList<string> StepNames { get; set; } = [];
+
+	/// <summary>Gets or sets whether the names carry the service key of the workers of the hub.</summary>
+	[Parameter]
+	public bool Keyed { get; set; }
+}

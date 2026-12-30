@@ -80,6 +80,8 @@ internal readonly record struct WorkflowHubAddress(string Hub, string Tail)
 			"WORKERS" => urls.Workers,
 			// A schedule belongs to its hub, so another hub shows its list.
 			"SCHEDULES" => urls.Schedules,
+			// So does a connector.
+			"CONNECTORS" => urls.Connectors,
 			"ENTITIES" when segments.Length == 2 && string.Equals(segments[1], "cleanup", StringComparison.OrdinalIgnoreCase) => urls.EntityCleanup,
 			"ENTITIES" => urls.Entities,
 			// The inbox of the approvals package is at the same place below the hub as its own address builder says.

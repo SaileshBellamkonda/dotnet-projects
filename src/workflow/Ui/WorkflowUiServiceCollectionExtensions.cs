@@ -118,6 +118,7 @@ public static class WorkflowUiServiceCollectionExtensions
 		services.TryAddScoped<WorkflowHubAccess>();
 		services.TryAddScoped<InstanceListReturn>();
 		services.TryAddScoped<WorkflowTrail>();
+		services.TryAddScoped<ConnectorDraft>();
 		services.TryAddScoped<WorkflowPermissionProvider>();
 		services.AddScoped<IUiPermissionProvider>(static provider => provider.GetRequiredService<WorkflowPermissionProvider>());
 		services.AddScoped<IUiNavLinkResolver>(static provider => new WorkflowNavLinkResolver(
@@ -156,6 +157,9 @@ public static class WorkflowUiServiceCollectionExtensions
 
 		// The schedule routes are apart from the main client, as a host maps them apart.
 		services.AddUiApiClient<IWorkflowScheduleApiClient>(api, static (client, _) => WorkflowApiClientFactory.CreateSchedules(client));
+
+		// So are the connector routes.
+		services.AddUiApiClient<IWorkflowConnectorApiClient>(api, static (client, _) => WorkflowApiClientFactory.CreateConnectors(client));
 
 		return services;
 	}
@@ -232,6 +236,13 @@ public static class WorkflowUiServiceCollectionExtensions
 					GroupId = WorkflowUiModule.NAV_GROUP_ID,
 					Order = 22,
 					RequiredPermission = WorkflowUiPermissions.SCHEDULES,
+				},
+				new UiNavItem("Connectors", hub?.Connectors ?? urls.Dashboard)
+				{
+					Icon = UiIcons.NODE_STEP,
+					GroupId = WorkflowUiModule.NAV_GROUP_ID,
+					Order = 23,
+					RequiredPermission = WorkflowUiPermissions.CONNECTORS,
 				},
 				new UiNavItem("Workers", hub?.Workers ?? urls.Dashboard)
 				{

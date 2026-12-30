@@ -1,0 +1,188 @@
+@implements IDisposable
+@inject IWorkflowConnectorApiClient ConnectorApiClient
+@inject WorkflowUiUrls Urls
+@inject NavigationManager Navigation
+
+@*
+	Runs one operation of a connector version on a worker: a connection name, a form made from the input schema of the
+	operation, and the instance that runs it.
+*@
+
+<div class="wf-section" data-testid="wf-connector-test">
+	<h2 class="wf-heading wf-note">Test an operation</h2>
+	<Alert Variant="Alert.AlertVariant.Warning" Class="wf-section">
+		A test is a real run: the request is really sent to the service of the connection. The connection has to name the step
+		<span class="ui-mono">@StepName</span> in <code>AllowedSteps</code> and state <code>Limits:AllowedMethods</code> and
+		<code>Limits:AllowedPathPrefixes</code>.
+	</Alert>
+
+	<div class="wf-field wf-section">
+		<Label For="@IdOf("operation")">Operation</Label>
+		<Select Value="@Selected.Name" ValueChanged="Pick">
+			<SelectTrigger id="@IdOf("operation")" data-testid="wf-connector-test-operation" />
+			<SelectContent>
+				@foreach (ConnectorOperation operation in Operations)
+				{
+					<SelectItem Value="@operation.Name" data-testid="@($"wf-connector-test-operation-{operation.Name}")">@operation.Name</SelectItem>
+				}
+			</SelectContent>
+		</Select>
+	</div>
+
+	<div class="wf-field wf-section">
+		<Label For="@IdOf("connection")">Connection name</Label>
+		<Input id="@IdOf("connection")" Value="@_connection" ValueChanged="@(value => _connection = value)" autocomplete="off" data-testid="wf-connector-test-connection" />
+	</div>
+
+	<div class="wf-section">
+		<SchemaForm @key="Selected.Name" Schema="@Selected.InputSchema" Value="@_arguments" ValueChanged="@(value => _arguments = value)"
+					ValidityChanged="@(valid => _valid = valid)" ShowAllErrors="_showErrors" Label="Arguments (JSON)" />
+	</div>
+
+	@if (_error is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-section" data-testid="wf-alert">@_error</Alert>
+	}
+
+	<Button OnClick="RunAsync" Disabled="_running" data-testid="wf-connector-test-run">Run test</Button>
+</div>
+
+@code {
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private readonly string _id = $"wf-connector-test-{Guid.NewGuid():N}";
+	private IReadOnlyList<ConnectorOperation> _operations = [];
+	private string? _operation;
+	private string? _connection;
+	private string? _arguments;
+	private string? _error;
+	private bool _valid = true;
+	private bool _showErrors;
+	private bool _running;
+	private bool _disposed;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public ConnectorTestForm() => _lifetimeToken = _lifetime.Token;
+
+	/// <summary>Gets or sets the task hub.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string TaskHub { get; set; }
+
+	/// <summary>Gets or sets the name of the connector.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string Name { get; set; }
+
+	/// <summary>Gets or sets the version.</summary>
+	[Parameter]
+	[EditorRequired]
+	public int Version { get; set; }
+
+	/// <summary>Gets or sets the connector document, which names at least one operation.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string Document { get; set; }
+
+	/// <summary>Gets or sets the step names of the version.</summary>
+	[Parameter]
+	[EditorRequired]
+	public IReadOnlyList<string> StepNames { get; set; } = [];
+
+	private IReadOnlyList<ConnectorOperation> Operations => _operations;
+
+	private ConnectorOperation Selected
+		=> Operations.FirstOrDefault(operation => string.Equals(operation.Name, _operation, StringComparison.Ordinal)) ?? Operations[0];
+
+	// The name the API gives, which carries the service key of the workers when it is known.
+	private string StepName
+	{
+		get
+		{
+			string tail = $"RestPublished/{Name}/{Selected.Name}";
+
+			return StepNames.FirstOrDefault(step => step.EndsWith(tail, StringComparison.Ordinal)) ?? tail;
+		}
+	}
+
+	/// <inheritdoc/>
+	protected override void OnParametersSet() => _operations = ConnectorDocument.ReadOperations(Document);
+
+	/// <summary>Ends any call.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private string IdOf(string field) => $"{_id}-{field}";
+
+	// What was entered for one operation means nothing for another.
+	private void Pick(string? operation)
+	{
+		if (string.Equals(operation, Selected.Name, StringComparison.Ordinal))
+		{
+			return;
+		}
+
+		_operation = operation;
+		_arguments = null;
+		_valid = true;
+		_showErrors = false;
+		_error = null;
+	}
+
+	private async Task RunAsync()
+	{
+		if (_running)
+		{
+			return;
+		}
+
+		_error = null;
+		_showErrors = !_valid;
+
+		if (string.IsNullOrWhiteSpace(_connection))
+		{
+			_error = "Name the connection to run the test through.";
+			return;
+		}
+
+		if (!_valid || !JsonInput.TryRead(_arguments, out System.Text.Json.JsonElement? arguments)
+			|| arguments is { ValueKind: not System.Text.Json.JsonValueKind.Object })
+		{
+			_error = "The arguments are a JSON object that fits the operation. Correct them.";
+			return;
+		}
+
+		_running = true;
+		TestWorkflowConnectorRequest request = new() { Connection = _connection, Arguments = arguments };
+		string operation = Selected.Name;
+
+		ApiResponse<StartWorkflowResponse>? response = await WorkflowApiCall
+			.TrySendAsync(() => ConnectorApiClient.TestConnectorAsync(TaskHub, Name, Version, operation, request, _lifetimeToken), _lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		_running = false;
+
+		if (response is { IsSuccessStatusCode: true, Content: { } started })
+		{
+			Navigation.NavigateTo(Urls.ForHub(TaskHub).Instance(started.InstanceId));
+		}
+		else
+		{
+			_error = WorkflowApiCall.DescribeRefusal("run the test", response);
+		}
+	}
+}
