@@ -46,6 +46,8 @@
   href: script.md
 - name: Running PowerShell
   href: powershell.md
+- name: Running Terraform and OpenTofu
+  href: terraform.md
 - name: Slack messages and approval cards
   href: collaboration-slack.md
 - name: Teams messages and approval cards

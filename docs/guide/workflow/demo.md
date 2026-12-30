@@ -113,6 +113,8 @@ expires. See [protect the routes](collaboration-approvals.md#5-protect-the-route
 | `Demo:Chat:Teams:TenantId`, `:ConversationId` | none | The tenant whose users may decide, and where the card is posted. |
 | `Demo:Chat:Teams:Users:<object id>` | none | The demo user that a Teams user stands for. |
 | `Demo:Chat:Slack:Connection`, `Demo:Chat:Teams:Connection` | `slack`, `teamsbot` | The connection of the app. |
+| `Demo:Terraform:BinaryPath` | none | A `terraform` or `tofu` program, as an absolute path; it turns on the `InfrastructureChange` sample. |
+| `Demo:Terraform:PlanDirectory` | a folder in the local application data | Where the sample saves its plans, as an absolute path. |
 | `Observability:OtlpEndpoint` | none | Where to send telemetry over OTLP. |
 
 The API also answers `/health`. The demo stops with a message that says why when the environment is not Development (the
@@ -181,6 +183,10 @@ Seeded instances:
 `demo-reconciliation` waits for its next night, and `demo-import` has failed. The import remembers in memory that a batch
 has failed once, so after a restart on your own database the first rewind of an older failed import fails again.
 
+With `Demo:Terraform:BinaryPath` set, the hub has the workflow `InfrastructureChange` too: it plans a configuration that
+holds one `terraform_data` resource, waits for an approval that names the hash of the plan, and applies that plan. See
+[Running Terraform and OpenTofu](terraform.md).
+
 The hub also has the [schedule](schedules.md) `demo-reconciliation-daily`, which starts `NightlyReconciliation` once a
 day, first a day after it was created. Open **Schedules** to trigger, pause or change it. One scheduler runs for each
 hub.
@@ -199,6 +205,7 @@ something to map or resolve, again after `Build()`.
 | `demo-dashboards` | The dashboard screens, their PostgreSQL store, the workflow data they read and the starter dashboard. |
 | `workflow-client` | One client for each hub. |
 | `workflow-worker` | One worker for each hub, with its workflows, steps and entities. |
+| `workflow-terraform` | The opt-in plan, approve and apply sample. |
 | `workflow-approvals` | Who may decide, the approval notices, the approval routes and the opt-in chat approval. |
 | `workflow-maintenance` | The store maintenance of each hub. |
 | `workflow-api` | The REST API and the admin routes. |
