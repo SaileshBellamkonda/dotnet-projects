@@ -5,6 +5,23 @@ updates:
   # Not "/": Dependabot evaluates every project it finds again before each group below, which for the whole solution does
   # not fit the 55 minutes GitHub gives a job. The folder holds one project that references every package of
   # Directory.Packages.props, which is still the file the updates edit.
+  # The bundle in dist is committed, and CI compares it with the sources: run 'npm run build' on the update branch.
+  - package-ecosystem: npm
+    directory: /.github/actions/build-archives
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      actions-toolkit:
+        applies-to: version-updates
+        patterns:
+          - "@actions/*"
+
   - package-ecosystem: nuget
     directory: /build/dependabot
     schedule:

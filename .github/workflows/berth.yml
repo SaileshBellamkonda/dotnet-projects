@@ -1,7 +1,6 @@
-# Berth tests on a push to a branch on which build-and-publish.yml does not run. The tests on the runtimes other than the
-# Docker of Ubuntu are in berth-runtimes.yml, which build-and-publish.yml calls too, so that they gate the packages on
-# main, the release branches, pull requests and releases. The docker job is here only: on those, the test-berth job of
-# build-and-publish.yml runs its tests and the same skip check.
+# Berth tests on a push to a branch on which build-and-publish.yml does not run. They build the Berth projects only and
+# run the same test groups and runtimes as build-and-publish.yml (.github/ci/test-groups.json). The docker job is here
+# only: on the other branches the berth groups of the Linux tests run the tests of the Docker of Ubuntu.
 name: Berth
 
 on:
@@ -17,11 +16,18 @@ on:
       - 'Directory.*'
       - 'global.json'
       - 'scripts/pwsh/Test-ExpectedSkips.ps1'
-      - '.github/actions/dotnet-test/**'
-      - '.github/actions/dotnet-test-detached/**'
+      - '.github/ci/test-groups.json'
+      - 'scripts/pwsh/Invoke-CiTestGroup.ps1'
+      - 'dotnet-projects.berth.slnf'
+      - 'scripts/pwsh/*-BerthRuntime.ps1'
+      - 'scripts/pwsh/Get-CiMatrix.ps1'
+      - 'scripts/pwsh/Invoke-DetachedTest.ps1'
+      - '.github/actions/build-archives/**'
+      - '.github/actions/fetch-build/**'
       - '.github/actions/check-watchdog-cleanup/**'
       - '.github/workflows/berth.yml'
-      - '.github/workflows/berth-runtimes.yml'
+      - '.github/workflows/ci-build.yml'
+      - '.github/workflows/ci-test.yml'
   workflow_dispatch:
 
 permissions:
@@ -32,8 +38,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  prepare:
+    name: Prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      linux-runtimes: ${{ steps.matrix.outputs.linux-runtimes }}
+      windows-runtimes: ${{ steps.matrix.outputs.windows-runtimes }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Compute the test matrices
+        id: matrix
+        shell: pwsh
+        run: ./scripts/pwsh/Get-CiMatrix.ps1
+
+  build-linux:
+    name: Build (linux-x64)
+    uses: ./.github/workflows/ci-build.yml
+    with:
+      os: linux
+      runner: ubuntu-24.04
+      solution: dotnet-projects.berth.slnf
+      packages: false
+
+  build-windows:
+    name: Build (windows-x64)
+    uses: ./.github/workflows/ci-build.yml
+    with:
+      os: windows
+      runner: windows-2025
+      solution: dotnet-projects.berth.slnf
+
   docker:
     name: Berth (docker, Ubuntu)
+    needs: build-linux
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -52,23 +92,20 @@ jobs:
       - name: Require a Docker engine
         run: docker info --format 'server {{.ServerVersion}} {{.OSType}}/{{.Architecture}}'
 
-      - name: Build
-        run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+      # The core group of CI, whose Docker tests and skip check these are.
+      - name: Fetch build output
+        uses: ./.github/actions/fetch-build
+        with:
+          pattern: build-linux-berth-core
 
       - name: Test Berth
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/berth/Core/Berth.Tests.csproj
-          name: berth-docker
+        shell: pwsh
+        run: ./scripts/pwsh/Invoke-CiTestGroup.ps1 -Group berth-core
 
       - name: Check that the watchdog cleaned up
         if: ${{ !cancelled() }}
         timeout-minutes: 3
         uses: ./.github/actions/check-watchdog-cleanup
-
-      - name: Check the skipped tests
-        shell: pwsh
-        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime docker
 
       # A Linux engine always skips the Windows container tests, so without their lines the check must fail on this run.
       - name: Prove that an unlisted skip fails the check
@@ -92,6 +129,20 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  runtimes:
-    name: Runtimes
-    uses: ./.github/workflows/berth-runtimes.yml
+  test-linux-runtimes:
+    name: Test (Berth runtimes, linux-x64)
+    needs: [prepare, build-linux]
+    uses: ./.github/workflows/ci-test.yml
+    with:
+      os: linux
+      runner: ubuntu-24.04
+      matrix: ${{ needs.prepare.outputs.linux-runtimes }}
+
+  test-windows-runtimes:
+    name: Test (Berth runtimes, windows-x64)
+    needs: [prepare, build-windows]
+    uses: ./.github/workflows/ci-test.yml
+    with:
+      os: windows
+      runner: windows-2025
+      matrix: ${{ needs.prepare.outputs.windows-runtimes }}

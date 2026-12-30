@@ -5,146 +5,52 @@
 
 namespace GoldBull.Architecture;
 
-public partial class CiTestSelectionTests
+/// <summary>Every run of an SSH test project leaves out the cases that are not implemented yet.</summary>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+public class CiPendingSelectionTests
 {
 	private const string SSH_PROJECT = "test/ssh/Client/Ssh.Client.Tests.csproj";
 
-	/// <summary>Verifies that the real workflow has SSH test steps, on both platforms, and that each leaves out the pending cases.</summary>
+	/// <summary>Verifies that every SSH run of the real config excludes the pending cases.</summary>
 	[Fact]
-	public void TestSteps_OfTheRealWorkflow_LeaveOutThePendingSshCases()
+	public void SshRuns_OfTheRealConfig_LeaveOutThePendingCases()
 	{
-		// Arrange
-		string workflow = ReadWorkflow();
+		CiConfig config = CiConfig.Read();
 
-		// Act
-		List<string> violations = CiTestSelectionRules.FindPendingViolations(workflow);
-		List<string> jobs = CiTestSelectionRules.ReadSteps(workflow)
-			.Where(static step => step.Project?.StartsWith(CiTestSelectionRules.SSH_TEST_FOLDER, StringComparison.Ordinal) == true)
-			.Select(static step => step.Job)
-			.Distinct(StringComparer.Ordinal)
-			.Order(StringComparer.Ordinal)
-			.ToList();
+		List<string> violations = CiTestSelectionRules.FindPendingViolations(config);
 
-		// Assert
-		Assert.Equal(["build-other-os", "test-ssh"], jobs);
-		Assert.True(violations.Count == 0, ViolationMessage.Describe("SSH test steps that run the pending cases", violations));
+		Assert.Contains(config.Runs, static pair => pair.Run.Project is { } project && CiTestSelectionRules.IsSshTestProject(project));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("SSH test runs that run the pending cases", violations));
 	}
 
-	/// <summary>Verifies that an SSH step whose filter does not exclude the pending cases is reported.</summary>
-	/// <param name="filter">The filter of the step, or <see langword="null"/> for a step without one.</param>
+	/// <summary>Verifies which filters pass.</summary>
+	/// <param name="project">The project of the run.</param>
+	/// <param name="filter">The filter of the run.</param>
+	/// <param name="expected">The number of findings.</param>
 	[Theory]
-	[InlineData(null)]
-	[InlineData("--filter-not-trait Category=Docker")]
-	[InlineData("--filter-trait Category=Pending")]
-	[InlineData("--filter-not-trait \"Category=Pending\"")]
-	[InlineData("--filter-not-trait Category=Docker Category=Pending")]
-	[InlineData("${{ inputs.filter }}")]
-	public void Rule_ReportsAnSshStepWithoutThePendingExclusion(string? filter)
+	[InlineData(SSH_PROJECT, "", 1)]
+	[InlineData(SSH_PROJECT, "--filter-not-trait Category=Docker", 1)]
+	[InlineData(SSH_PROJECT, "--filter-trait Category=Pending", 1)]
+	[InlineData(SSH_PROJECT, "--filter-not-trait \"Category=Pending\"", 1)]
+	[InlineData(SSH_PROJECT, "--filter-not-trait Category=Docker Category=Pending", 1)]
+	[InlineData("test/apps/Cli/Ssh/Apps.Cli.Ssh.Tests.csproj", "", 1)]
+	[InlineData(SSH_PROJECT, "--filter-not-trait Category=Pending", 0)]
+	[InlineData(SSH_PROJECT, "--filter-trait Category=Docker --filter-not-trait Category=Pending", 0)]
+	[InlineData("test/unit/Unit.Tests.csproj", "", 0)]
+	public void Rule_ReportsAnSshRunWithoutThePendingExclusion(string project, string filter, int expected)
 	{
-		// Act
-		List<string> violations = CiTestSelectionRules.FindPendingViolations(TestStep(SSH_PROJECT, filter));
-
-		// Assert
-		string violation = Assert.Single(violations);
-		Assert.StartsWith($"test-a: the step 'Sample' of {SSH_PROJECT} ", violation, StringComparison.Ordinal);
-		Assert.EndsWith("add --filter-not-trait Category=Pending", violation, StringComparison.Ordinal);
-	}
-
-	/// <summary>Verifies that the step of the SSH command-line tool is judged like those of the libraries.</summary>
-	[Fact]
-	public void Rule_ReportsAStepOfTheSshCommandLineToolWithoutThePendingExclusion()
-	{
-		// Act
-		List<string> violations = CiTestSelectionRules.FindPendingViolations(TestStep("test/apps/Cli/Ssh/Apps.Cli.Ssh.Tests.csproj", filter: null));
-
-		// Assert
-		Assert.Single(violations);
-	}
-
-	/// <summary>Verifies that an SSH step with the exclusion passes, with or without other options.</summary>
-	/// <param name="filter">The filter of the step.</param>
-	[Theory]
-	[InlineData("--filter-not-trait Category=Pending")]
-	[InlineData("\"--filter-not-trait Category=Pending\"")]
-	[InlineData("--filter-trait Category=Docker --filter-not-trait Category=Pending")]
-	public void Rule_AcceptsAnSshStepWithThePendingExclusion(string filter)
-	{
-		// Act
-		List<string> violations = CiTestSelectionRules.FindPendingViolations(TestStep(SSH_PROJECT, filter));
-
-		// Assert
-		Assert.Empty(violations);
-	}
-
-	/// <summary>Verifies that a test command of a script is judged like a step of the test action.</summary>
-	[Fact]
-	public void Rule_ReportsAnSshTestCommandWithoutThePendingExclusion()
-	{
-		// Arrange
-		string without = Workflow("  test-a:", "    steps:", "      - name: Sample", $"        run: dotnet test --project {SSH_PROJECT}");
-		string with = Workflow("  test-a:", "    steps:", "      - name: Sample", $"        run: dotnet test --project {SSH_PROJECT} --filter-not-trait Category=Pending");
-
-		// Act
-		List<string> reported = CiTestSelectionRules.FindPendingViolations(without);
-		List<string> accepted = CiTestSelectionRules.FindPendingViolations(with);
-
-		// Assert
-		Assert.StartsWith($"test-a: the dotnet test command of the step 'Sample' of {SSH_PROJECT} ", Assert.Single(reported), StringComparison.Ordinal);
-		Assert.Empty(accepted);
-	}
-
-	/// <summary>Verifies that the steps of other products are not judged.</summary>
-	[Fact]
-	public void Rule_IgnoresAStepOfAnotherProduct()
-	{
-		// Act
-		List<string> violations = CiTestSelectionRules.FindPendingViolations(TestStep(UNIT_PROJECT, filter: null));
-
-		// Assert
-		Assert.Empty(violations);
-	}
-
-	/// <summary>Verifies that removing the exclusion from the first SSH step of a job of the real workflow is reported for that job.</summary>
-	/// <param name="job">The job.</param>
-	[Theory]
-	[InlineData("test-ssh")]
-	[InlineData("build-other-os")]
-	public void Rule_RealWorkflowWithoutAPendingExclusion_IsReportedForTheJob(string job)
-	{
-		// Arrange
-		string workflow = ReadWorkflow();
-		string mutated = WithoutFirstOccurrenceAfter(workflow, $"  {job}:", CiTestSelectionRules.PENDING_EXCLUSION);
-
-		// Act
-		List<string> violations = CiTestSelectionRules.FindPendingViolations(mutated);
-
-		// Assert
-		Assert.NotEqual(workflow, mutated);
-		Assert.StartsWith($"{job}: the step ", Assert.Single(violations), StringComparison.Ordinal);
-	}
-
-	/// <summary>
-	/// Builds a workflow with one job that holds one step of the test action.
-	/// </summary>
-	/// <param name="project">The project of the step.</param>
-	/// <param name="filter">The filter of the step, or <see langword="null"/> for a step without one.</param>
-	/// <returns>The workflow text.</returns>
-	private static string TestStep(string project, string? filter)
-	{
-		List<string> lines =
-		[
-			"  test-a:",
-			"    steps:",
-			"      - name: Sample",
-			"        uses: ./.github/actions/dotnet-test",
-			"        with:",
-			$"          project: {project}",
-		];
-		if (filter is not null)
+		CiConfig config = CiConfig.Parse(new JsonObject
 		{
-			lines.Add($"          filter: {filter}");
-		}
+			["groups"] = new JsonArray(new JsonObject
+			{
+				["id"] = "test-a",
+				["os"] = new JsonArray("linux"),
+				["runs"] = new JsonArray(new JsonObject { ["name"] = "sample", ["title"] = "Sample", ["project"] = project, ["filter"] = filter }),
+			}),
+		});
 
-		return Workflow([.. lines]);
+		List<string> violations = CiTestSelectionRules.FindPendingViolations(config);
+
+		Assert.Equal(expected, violations.Count);
 	}
 }

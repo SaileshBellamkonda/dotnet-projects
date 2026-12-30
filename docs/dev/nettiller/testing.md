@@ -93,16 +93,16 @@ CI runs each project and each tier as its own step from one Release build, with 
 
 | Project | Job and steps |
 |---|---|
-| `NetTiller.Acme.Tests`, `NetTiller.ContainerLab.Tests`, the four governance test projects, `NetTiller.Health.Tests`, `NetTiller.Inventory.Tests`, `NetTiller.Inventory.NetBox.Tests`, `NetTiller.Inventory.Nautobot.Tests`, `NetTiller.Leasing.InMemory.Tests`, `NetTiller.Leasing.PostgreSQL.Tests`, `NetTiller.Profiles.Tests`, `NetTiller.Protocol.RestConf.Tests`, `NetTiller.Protocol.RestConf.Workflow.Steps.Tests`, `NetTiller.Protocol.RestConf.DTFx.Activities.Tests`, `NetTiller.Protocol.Telnet.Tests`, `NetTiller.Resilience.Tests`, `NetTiller.Templates.TextExtract.Tests` and `NetTiller.Testing.Tests` | `test-nettiller`: one step each (the steps that feed the [coverage gate](#139-the-coverage-gate) collect coverage). The `TextExtract` and converter tests run in `test-foundation`, `Architecture.Tests` in `test-architecture`. |
-| The eleven vendor test projects and `NetTiller.Drivers.Tests` | `test-nettiller-drivers`: one step each. |
-| The three sample test projects, `NetTiller.Workflow.Tests`, `NetTiller.Workflow.Steps.Tests`, `NetTiller.DTFx.Tests` and `NetTiller.DTFx.Activities.Tests` | `test-nettiller-engines`: one step each. |
-| `NetTiller.Core.Tests`, `NetTiller.Protocol.Ssh.Tests` (and `ContainerLab.Tests`) | `test-nettiller`: a hermetic step (`--filter-not-trait Category=Docker`) and a Docker step (`--filter-trait Category=Docker`) for each; `ContainerLab.Tests` the same way in `test-foundation`. |
-| `NetTiller.Integration.Standalone.Tests` | `test-nettiller-standalone`: a hermetic step and a Docker step (`--filter-trait Category=Docker --filter-not-trait Category=ContainerLab`); `test-live`: the live tier (`--filter-trait Category=ContainerLab`, the Gated tier excepted; legs `Lab=MikroTik` and `other`). |
-| `NetTiller.Integration.Workflow.Tests` | `test-nettiller-workflow`: a hermetic step (`--filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab --filter-not-trait Category=Slow`), a Slow step (`--filter-trait Category=Slow --filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab`) in that job, and a Docker step (`--filter-trait Category=Docker --filter-not-trait Category=ContainerLab`) in `test-nettiller-workflow-docker`; `test-clab`: one leg per lab family (`Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik`, and `other` for the remaining `Category=ContainerLab` classes). |
+| `NetTiller.Acme.Tests`, `NetTiller.ContainerLab.Tests`, the four governance test projects, `NetTiller.Health.Tests`, `NetTiller.Inventory.Tests`, `NetTiller.Inventory.NetBox.Tests`, `NetTiller.Inventory.Nautobot.Tests`, `NetTiller.Leasing.InMemory.Tests`, `NetTiller.Leasing.PostgreSQL.Tests`, `NetTiller.Profiles.Tests`, `NetTiller.Protocol.RestConf.Tests`, `NetTiller.Protocol.RestConf.Workflow.Steps.Tests`, `NetTiller.Protocol.RestConf.DTFx.Activities.Tests`, `NetTiller.Protocol.Telnet.Tests`, `NetTiller.Resilience.Tests`, `NetTiller.Templates.TextExtract.Tests` and `NetTiller.Testing.Tests` | `nettiller`: one step each (the steps that feed the [coverage gate](#139-the-coverage-gate) collect coverage). The `TextExtract` and converter tests run in `foundation`, `Architecture.Tests` in `architecture`. |
+| The eleven vendor test projects and `NetTiller.Drivers.Tests` | `nettiller-drivers`: one step each. |
+| The three sample test projects, `NetTiller.Workflow.Tests`, `NetTiller.Workflow.Steps.Tests`, `NetTiller.DTFx.Tests` and `NetTiller.DTFx.Activities.Tests` | `nettiller-engines`: one step each. |
+| `NetTiller.Core.Tests`, `NetTiller.Protocol.Ssh.Tests` (and `ContainerLab.Tests`) | `nettiller`: a hermetic step (`--filter-not-trait Category=Docker`) and a Docker step (`--filter-trait Category=Docker`) for each; `ContainerLab.Tests` the same way in `foundation`. |
+| `NetTiller.Integration.Standalone.Tests` | `nettiller-standalone`: a hermetic step and a Docker step (`--filter-trait Category=Docker --filter-not-trait Category=ContainerLab`); `live-*`: the live tier (`--filter-trait Category=ContainerLab`, the Gated tier excepted; legs `Lab=MikroTik` and `other`). |
+| `NetTiller.Integration.Workflow.Tests` | `nettiller-workflow`: a hermetic step (`--filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab --filter-not-trait Category=Slow`), a Slow step (`--filter-trait Category=Slow --filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab`) in that job, and a Docker step (`--filter-trait Category=Docker --filter-not-trait Category=ContainerLab`) in `nettiller-workflow-docker`; `clab-*`: one leg per lab family (`Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik`, and `other` for the remaining `Category=ContainerLab` classes). |
 | `NetTiller.Integration.AotSmoke` | `aot-smoke` ([section 13.8](integration-tiers.md#138-the-native-aot-smoke-host)). |
 
-The hermetic step of `NetTiller.Integration.Workflow.Tests` starts the shared PostgreSQL container too, so `test-nettiller-workflow`,
-`test-nettiller-workflow-docker` and the `test-clab` legs first require a Docker engine (the `docker info` step). Test counts drift as the suites grow,
+The hermetic step of `NetTiller.Integration.Workflow.Tests` starts the shared PostgreSQL container too, so `nettiller-workflow`,
+`nettiller-workflow-docker` and the `clab-*` legs first require a Docker engine (the `docker info` step). Test counts drift as the suites grow,
 so they are not listed here; the runner's `--list-tests` option with the filter of a step prints the current number.
 
 ### 13.2 Test doubles (`NetTiller.TestKit` and `test/nettiller/Core/TestDoubles`)
@@ -415,12 +415,12 @@ No workflow unit test needs a container. The live workflows run in `NetTiller.In
 
 CI gates line and branch coverage of the NetTiller libraries and of the TextExtract engine and converter they build on
 (the same file also gates the other products and more foundation libraries, see [Coverage gate](../ci.md#coverage-gate)).
-The `dotnet-test` steps with `coverage: true` (for NetTiller, the hermetic legs of the unit-test projects) collect
+The test runs with `coverage` (for NetTiller, the hermetic legs of the unit-test projects) collect
 coverage with the `Microsoft.Testing.Extensions.CodeCoverage` extension that `test/Directory.Build.targets` gives every
 `.Tests` project.
 The `coverage-gate` job compares the Cobertura files they write with the minimums in `coverage-thresholds.json` through
-`scripts/pwsh/Test-CoverageGate.ps1`. A missed minimum fails the run and blocks `pack`; on a pull request a minimum that
-is lower than the one on the base branch fails too. The `build` job runs a self-test of the gate script first.
+`scripts/pwsh/Test-CoverageGate.ps1`. A missed minimum fails the run and blocks `publish`; on a pull request a minimum that
+is lower than the one on the base branch fails too. The `prepare` job runs a self-test of the gate script first.
 
 | Package | Fed by the legs |
 |---|---|

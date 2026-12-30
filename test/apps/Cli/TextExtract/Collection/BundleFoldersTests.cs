@@ -84,10 +84,9 @@ public sealed class BundleFoldersTests
 	public void BesidePlatformsFile_RealPlatformFileAndCommittedFolders_FindsNoFolderBesideTheSharedFile()
 	{
 		// Arrange
-		string platformsFile = typeof(BundleFoldersTests).Assembly
-			.GetCustomAttributes<AssemblyMetadataAttribute>()
-			.Single(static attribute => attribute.Key == "BundlePlatformsFile")
-			.Value!;
+		string platformsFile = RepositoryPaths.Rebase(
+			typeof(BundleFoldersTests).Assembly,
+			typeof(BundleFoldersTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(static attribute => attribute.Key == "BundlePlatformsFile").Value!);
 		IReadOnlyList<string> folders = BundleFolders.Committed();
 
 		// Act

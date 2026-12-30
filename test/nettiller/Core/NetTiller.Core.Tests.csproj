@@ -33,4 +33,7 @@
 		<Using Include="GoldBull.NetTiller.Core.Telemetry.LoggedEvent" Alias="LoggedEvent" />
 		<Using Include="GoldBull.NetTiller.Core.Telemetry.ThrowingLogger" Alias="ThrowingLogger" />
 	</ItemGroup>
+
+	<Import Project="..\..\shared\RepositoryPaths.props" />
+
 </Project>

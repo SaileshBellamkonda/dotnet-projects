@@ -92,4 +92,5 @@
 		<Using Include="GoldBull.NetTiller.TestKit.Live" />
 		<Using Include="GoldBull.NetTiller.TestKit.TestDoubles" />
 	</ItemGroup>
+
 </Project>

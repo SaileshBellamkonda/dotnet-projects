@@ -1,0 +1,42 @@
+name: CI verify packages
+
+# Opens the packages that the Linux build uploaded and checks their content (package-content.json), then attests their
+# build provenance. Nothing is built or packed here.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Download packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: nupkg
+          path: artifacts/nupkg
+
+      # No build and no test misses a font, a style sheet or a read-me that a package lost: open the packages and look
+      # (package-content.json), before anything is uploaded.
+      - name: Check the content of the packages
+        shell: pwsh
+        run: ./scripts/pwsh/Test-PackageContent.ps1 -PackageDirectory artifacts/nupkg
+
+      # Only for what comes from main, a release branch or a release: an attestation stays in a public log, so a manual run
+      # from another branch writes none. A pull request never does, as the token of a fork cannot write one.
+      - name: Attest the build provenance of the packages
+        if: ${{ github.event_name == 'release' || (github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))) }}
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: artifacts/nupkg/*.nupkg

@@ -24,7 +24,7 @@ internal static class BundleFolders
 			.FirstOrDefault(static candidate => candidate.Key == KEY);
 		Assert.NotNull(attribute);
 		Assert.False(string.IsNullOrEmpty(attribute.Value), $"The assembly metadata '{KEY}' is empty.");
-		IReadOnlyList<string> folders = Split(attribute.Value);
+		IReadOnlyList<string> folders = [.. Split(attribute.Value).Select(static folder => RepositoryPaths.Rebase(typeof(BundleFolders).Assembly, folder))];
 		Assert.All(folders, static folder => Assert.True(Directory.Exists(folder), $"The bundle directory '{folder}' does not exist."));
 		return folders;
 	}

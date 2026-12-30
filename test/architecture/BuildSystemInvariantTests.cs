@@ -45,7 +45,7 @@ public partial class BuildSystemInvariantTests
 	/// <summary>
 	/// The repository-relative path of the CI workflow.
 	/// </summary>
-	private const string CI_WORKFLOW_PATH = ".github/workflows/build-and-publish.yml";
+	private const string CI_WORKFLOW_PATH = CiWorkflowText.BUILD;
 
 	/// <summary>
 	/// Projects intentionally missing from <see cref="LINUX_SOLUTION_FILTER_FILE_NAME"/>: <c>Sap.NCo</c> needs binaries CI cannot restore, the tests of <c>Sap.GuiScripting</c> and its testing package
@@ -299,27 +299,21 @@ public partial class BuildSystemInvariantTests
 	];
 
 	/// <summary>
-	/// Verifies that the jobs which build and pack the packages restore them in the <c>Release</c> configuration, as a continuous integration build.
+	/// Verifies that the job which builds and packs restores in the <c>Release</c> configuration, as a continuous integration build.
 	/// </summary>
-	/// <param name="job">The key of the job in the workflow.</param>
 	/// <remarks>
 	/// A restore without a configuration evaluates <c>Debug</c>, where <c>IsPackable</c> is <see langword="false"/> and the pinned Source Link package of
-	/// <see cref="INJECTION_PROPS_PATH"/> is not in the restore graph; the <c>--no-restore</c> build and pack that follow in <c>Release</c> would then run without it.
+	/// <see cref="INJECTION_PROPS_PATH"/> is not in the restore graph; the <c>--no-restore</c> build that follows in <c>Release</c> would then pack without it.
 	/// <c>ContinuousIntegrationBuild</c> selects the package validation baseline, which only a restore can download.
 	/// </remarks>
-	[Theory]
-	[InlineData("build")]
-	[InlineData("pack")]
-	public void CiWorkflow_ShouldRestoreTheBuildAndPackJobsInRelease(string job)
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void CiWorkflow_ShouldRestoreTheBuildJobInRelease()
 	{
-		// Arrange
-		string[] workflow = File.ReadAllLines(Path.Combine(ProjectReferenceGraph.Instance.RepositoryRoot, CI_WORKFLOW_PATH));
+		List<string> job = CiWorkflowText.Jobs(CiWorkflowText.Read(CI_WORKFLOW_PATH))["build"];
 
-		// Act
-		List<string> restores = RestoreCommands(workflow, job);
+		string restore = Assert.Single(job, static line => line.StartsWith("run: dotnet restore", StringComparison.Ordinal));
 
-		// Assert
-		string restore = Assert.Single(restores);
 		Assert.Contains("-p:Configuration=Release", restore.Split(' '));
 		Assert.Contains("-p:ContinuousIntegrationBuild=true", restore.Split(' '));
 	}
@@ -395,21 +389,6 @@ public partial class BuildSystemInvariantTests
 	}
 
 	private static string Normalize(string? condition) => (condition ?? string.Empty).Replace(" ", string.Empty, StringComparison.Ordinal).Replace("\"", "'", StringComparison.Ordinal);
-
-	// The restore commands of one job of the workflow: a job is a key at two spaces below jobs:, and a restore step runs a line that starts with "dotnet restore".
-	private static List<string> RestoreCommands(string[] workflow, string job)
-	{
-		int start = Array.IndexOf(workflow, $"  {job}:");
-		Assert.True(start >= 0, $"{CI_WORKFLOW_PATH} has no job '{job}'.");
-
-		return
-		[
-			.. workflow.Skip(start + 1)
-				.TakeWhile(static line => !(line.Length > 2 && line.StartsWith("  ", StringComparison.Ordinal) && line[2] != ' ' && line[2] != '#'))
-				.Select(static line => line.Trim())
-				.Where(static line => line.StartsWith("run: dotnet restore", StringComparison.Ordinal)),
-		];
-	}
 
 	private static List<string> CompressionPatterns(string file)
 		=> [.. XDocument.Load(file).Descendants("CompressionIncludePatterns").Select(static property => property.Value.Trim())];

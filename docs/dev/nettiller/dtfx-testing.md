@@ -8,7 +8,7 @@ The Durable Task layer of NetTiller has three test projects and the RESTCONF and
 tests](testing.md#131-running-the-tests) and [Docker-backed test
 tiers](../development-process.md#docker-backed-test-tiers) describe; this section is what is specific to the Durable
 Task projects. No test counts are listed here; the runner's `--list-tests` option with the filter of a step prints the
-current number. The two unit-test projects run in the `test-nettiller-engines` job of CI, one step each; the integration project has
+current number. The two unit-test projects run in the `nettiller-engines` test group of CI, one step each; the integration project has
 jobs of its own (below).
 
 | Project | Path | Covers |
@@ -102,16 +102,16 @@ drivers.
 | `Postgres/` | The Docker tier: `Device/RunCommands`, a fleet, worker restart and server restart over a real PostgreSQL container (`PostgresOrchestrationTests`), and `Device/RunCommands` and the `Config/Push` push against a real OpenSSH server (`OpenSshOrchestrationTests`); `PostgresFixtureTests` is hermetic. |
 | `ContainerLab/` | The fixtures of the live lab tier (`ContainerLabNetTillerFixture`, `ClabLabs`, `NetTillerWorkerHost`, `ContainerLabCollectionDefinition`, the image and secret helpers) and the lab classes, one `Lab` trait per family (`VyOS`, `Mixed`, `SrLinux`, `Frr`, `MikroTik`, `PortDown`, `Fleet`, `FleetPins`, `JumpHost`, `Netem`, `SshdRestart`): fleets, jump hosts, network impairment, an `sshd` that restarts mid-orchestration, the deny lists against real nodes (`NokiaSrlGovernanceContainerLabTests`, `VyosGovernanceContainerLabTests`), explicit performance baselines of FRR, SR Linux and VyOS, the port-down orchestration against real nodes (a RouterOS node with no data link included, [`containerlab/labs.md` section 10.9](../containerlab/labs.md#109-the-routeros-node-of-the-workflow-and-durable-task-lab-tiers)). `NetTillerWorkerHost` takes a service-collection hook for a test that adds registrations. The fixtures and their own tests run in the hermetic leg. The Workflow project has a folder built the same way, which [The NetTiller integration tier](../containerlab/integration-tier.md#10-the-nettiller-integration-tier) describes (shared labs, one non-parallel collection, the deploy lock). |
 
-**CI legs.** The project runs a hermetic and a Slow step in the `test-nettiller-dtfx` job, a Docker step in the
-`test-nettiller-dtfx-docker` job, and five legs of the `test-clab-dtfx` job:
+**CI legs.** The project runs a hermetic and a Slow step in the `nettiller-dtfx` test group, a Docker step in the
+`nettiller-dtfx-docker` test group, and five legs of the `clab-dtfx-*` job:
 
 | Step or leg | Filter |
 |---|---|
 | hermetic | `--filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab --filter-not-trait Category=Slow` |
 | Slow | `--filter-trait Category=Slow --filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab` |
 | Docker | `--filter-trait Category=Docker --filter-not-trait Category=ContainerLab` |
-| `test-clab-dtfx` (`vyos`, `mixed`, `srlinux`, `mikrotik`) | `--filter-trait Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik` |
-| `test-clab-dtfx` (`other`) | `Category=ContainerLab` without those four labs and `Lab=Gated` |
+| `clab-dtfx-*` (`vyos`, `mixed`, `srlinux`, `mikrotik`) | `--filter-trait Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik` |
+| `clab-dtfx-*` (`other`) | `Category=ContainerLab` without those four labs and `Lab=Gated` |
 
 The performance rows carry the `Slow`, `ContainerLab` and `Perf` traits and run only on request
 (`--filter-trait "Category=Perf" --explicit only`). The Slow step excludes `Docker`, so the kernel-backed classes of the

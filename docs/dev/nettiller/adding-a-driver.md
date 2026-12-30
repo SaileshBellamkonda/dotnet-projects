@@ -87,8 +87,8 @@ These steps add a platform to this repository as a vendor package. `NetTiller.Co
    `Transcript`, `Documentation` or `Inherited` (the last three are unverified). **A platform that has devices to test
    against allows only `Capture` patterns.** Nothing enforces this for every platform, so it is a review item.
 8. **Write the tests** in `test/nettiller/Drivers/<Vendor>/NetTiller.Drivers.<Vendor>.Tests`
-   ([section 13.15](testing.md#1315-vendor-test-projects-and-the-aggregate-checks)) and add the project to a step of the
-   `test-nettiller-drivers` job of `.github/workflows/build-and-publish.yml`. Mirror a sibling:
+   ([section 13.15](testing.md#1315-vendor-test-projects-and-the-aggregate-checks)) and add the project as a run of the
+   `nettiller-drivers` group of `.github/ci/test-groups.json`. Mirror a sibling:
    - the description: it validates clean, and the facts the engine relies on (prompts, setup, commands, commit model,
      save, retrieval) are what the device does;
    - the driver and the verbs: the keys resolve to a new driver instance each time, the verbs add and remove what they

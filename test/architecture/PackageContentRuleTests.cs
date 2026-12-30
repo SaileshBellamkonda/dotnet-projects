@@ -33,19 +33,23 @@ public class PackageContentRuleTests
 	private static readonly ImmutableArray<string> _sampleWorkflow =
 	[
 		"jobs:",
-		"  build:",
+		"  prepare:",
 		"    steps:",
 		"      - name: Self-test",
 		"        run: " + PackageContentRules.SELF_TEST_COMMAND,
-		"",
-		"  pack:",
+		"  publish:",
+		"    needs: [verify-packages]",
+	];
+
+	private static readonly ImmutableArray<string> _sampleVerify =
+	[
+		"jobs:",
+		"  verify:",
 		"    steps:",
-		"      - name: Pack",
-		"        run: dotnet pack all.slnf -c Release",
 		"      - name: Check",
 		"        run: " + PackageContentRules.CHECK_COMMAND,
-		"      - name: Upload",
-		"        uses: actions/upload-artifact@v7",
+		"      - name: Attest",
+		"        uses: actions/attest@v4",
 	];
 
 	/// <summary>
@@ -87,19 +91,14 @@ public class PackageContentRuleTests
 	}
 
 	/// <summary>
-	/// Verifies that the workflow checks the script in the build job and the packages before it uploads them.
+	/// Verifies that the workflows check the script and, before anything is published, the packages.
 	/// </summary>
 	[Fact]
-	public void Workflow_ShouldCheckThePackagesBeforeUploadingThem()
+	public void Workflow_ShouldCheckThePackagesBeforePublishingThem()
 	{
-		// Arrange
-		string workflow = RepositoryFiles.ReadText(ProjectReferenceGraph.Instance.RepositoryRoot, PackageContentRules.WORKFLOW_PATH)!;
+		List<string> violations = PackageContentRules.FindWorkflowViolations(CiWorkflowText.Read(CiWorkflowText.MAIN), CiWorkflowText.Read(CiWorkflowText.VERIFY));
 
-		// Act
-		List<string> violations = PackageContentRules.FindWorkflowViolations(workflow);
-
-		// Assert
-		Assert.True(violations.Count == 0, ViolationMessage.Describe($"{PackageContentRules.WORKFLOW_PATH} does not check the packages", violations));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("the workflows do not check the packages", violations));
 	}
 
 	/// <summary>
@@ -227,29 +226,27 @@ public class PackageContentRuleTests
 	}
 
 	/// <summary>
-	/// Control: the workflow sample is clean, and loses that when a command is removed or the check runs after the upload.
+	/// Control: the workflow samples are clean, and lose that when a command is removed, the check runs after the attestation or publish does not wait.
 	/// </summary>
 	[Fact]
 	public void WorkflowRule_ShouldReportARemovedOrMisplacedStep()
 	{
-		// Arrange
-		string workflow = string.Join('\n', _sampleWorkflow);
+		string main = string.Join('\n', _sampleWorkflow);
+		string verify = string.Join('\n', _sampleVerify);
 		string check = "        run: " + PackageContentRules.CHECK_COMMAND;
-		string withoutSelfTest = workflow.Replace(PackageContentRules.SELF_TEST_COMMAND, "true", StringComparison.Ordinal);
-		string withoutCheck = workflow.Replace(check, "        run: true", StringComparison.Ordinal);
-		string checkAfterUpload = withoutCheck + "\n      - name: Late\n" + check;
+		string withoutCheck = verify.Replace(check, "        run: true", StringComparison.Ordinal);
 
-		// Act
-		List<string> clean = PackageContentRules.FindWorkflowViolations(workflow);
-		List<string> noSelfTest = PackageContentRules.FindWorkflowViolations(withoutSelfTest);
-		List<string> noCheck = PackageContentRules.FindWorkflowViolations(withoutCheck);
-		List<string> late = PackageContentRules.FindWorkflowViolations(checkAfterUpload);
+		List<string> clean = PackageContentRules.FindWorkflowViolations(main, verify);
+		List<string> noSelfTest = PackageContentRules.FindWorkflowViolations(main.Replace(PackageContentRules.SELF_TEST_COMMAND, "true", StringComparison.Ordinal), verify);
+		List<string> noCheck = PackageContentRules.FindWorkflowViolations(main, withoutCheck);
+		List<string> late = PackageContentRules.FindWorkflowViolations(main, withoutCheck + "\n      - name: Late\n" + check);
+		List<string> noWait = PackageContentRules.FindWorkflowViolations(main.Replace("[verify-packages]", "[]", StringComparison.Ordinal), verify);
 
-		// Assert
 		Assert.Empty(clean);
-		Assert.StartsWith("build:", Assert.Single(noSelfTest), StringComparison.Ordinal);
-		Assert.StartsWith("pack:", Assert.Single(noCheck), StringComparison.Ordinal);
-		Assert.StartsWith("pack:", Assert.Single(late), StringComparison.Ordinal);
+		Assert.StartsWith("prepare:", Assert.Single(noSelfTest), StringComparison.Ordinal);
+		Assert.StartsWith("verify:", Assert.Single(noCheck), StringComparison.Ordinal);
+		Assert.StartsWith("verify:", Assert.Single(late), StringComparison.Ordinal);
+		Assert.StartsWith("publish:", Assert.Single(noWait), StringComparison.Ordinal);
 	}
 
 	/// <summary>

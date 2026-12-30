@@ -65,6 +65,7 @@ jobs:
           config: |
             paths-ignore:
               - "**/wwwroot/vendor/**"
+              - ".github/actions/*/dist/**"
 
       # Debug, without ContinuousIntegrationBuild: a new analyzer warning is the build workflow's to fail, not the scan's.
       # No shared compiler server, so that the CodeQL tracer sees every compilation.

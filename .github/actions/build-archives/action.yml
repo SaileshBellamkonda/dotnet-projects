@@ -1,0 +1,26 @@
+name: Build archives
+description: >-
+  Packs, uploads and deletes the build-output archives that .github/ci/test-groups.json names for the build of one operating
+  system, one at a time, and fails when a test project of the solution filter is run by no group. The fetch-build action
+  extracts an archive again. For the Linux build it also gathers the packages into artifacts/nupkg and uploads them as the
+  artifact 'nupkg'. The code is src/index.ts, bundled into dist by 'npm run build'; commit both.
+
+inputs:
+  os:
+    description: Operating system of the build, linux or windows. It names the artifacts (build-<os>-<archive>).
+    required: true
+  solution:
+    description: The solution filter that was built.
+    required: true
+  config:
+    description: The CI config.
+    required: false
+    default: .github/ci/test-groups.json
+
+  packages:
+    description: Whether the Linux build collects and uploads the packages.
+    default: 'true'
+
+runs:
+  using: node24
+  main: dist/index.js

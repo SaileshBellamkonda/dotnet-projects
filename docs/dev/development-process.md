@@ -183,7 +183,7 @@ Some vendored templates were changed by hand (`templates/LOCAL_TEMPLATES`): afte
 tests, which name the changes to apply again, and the architecture tests
 ([locally changed templates](nettiller/adding-a-driver.md)).
 
-The targets run when one of those packages is produced: by `dotnet pack` (the CI `pack` job) or by any build with
+The targets run when one of those packages is produced: by `dotnet pack` (the CI `build-linux` job) or by any build with
 `GeneratePackageOnBuild` turned on, which `Release` sets ([Configurations](#configurations)). A `Release` build, publish
 or run that includes one of those projects, directly or through a reference, therefore needs `pwsh`; without it the step
 fails with `error MSB3073: The command "pwsh ..."`. The tool is not probed first. `Debug` and `ReleaseLocal` never run
@@ -246,8 +246,8 @@ pwsh scripts/pwsh/Invoke-Tests.ps1 -Tier All -WhatIf                  # print th
   `NetTiller.Integration.Workflow.Tests`, `Workflow.Store.PostgreSQL.Tests`, `Workflow.Store.Http.Tests`, `Workflow.Api.Tests`,
   `OpsRotaPlus.PostgreSQL.Tests` and the three sample agents' integration projects (`Agent.General.Tests`, `Agent.Test.Tests`,
   `Agent.DTFx.Test.Tests`). The script lists them by name at its top.
-- **Not run.** The four browser projects (they need Chrome and run `dotnet` themselves; CI runs them in `test-browser` and
-  `test-browser-wasm`), the
+- **Not run.** The four browser projects (they need Chrome and run `dotnet` themselves; CI runs them in `browser` and
+  `browser-wasm`), the
   ContainerLab labs and the Gated tier (run them directly with `dotnet test --project <project> --filter-trait Category=ContainerLab`,
   see [Docker-backed test tiers](#docker-backed-test-tiers)), and the projects outside the Linux solution filter (`Sap.NCo`, the SAP tests,
   `WinNative.Tests`, the native-AOT smoke hosts). The script ends with this list.
@@ -411,7 +411,7 @@ ordinary `dotnet test` does not run them. Run them with the script, which needs 
 It copies the repository into a `mcr.microsoft.com/dotnet/sdk` container, publishes the test projects there and runs them
 as root with `--fail-skips on`, so a skip is a failure. A `container-setup.sh` beside a test project prepares accounts and
 files in the container. Nothing changes on the host. `DOCKER` names the docker command when it is not on the path. CI runs
-the script as the last step of the `build` job ([CI pipeline](ci.md#ci-pipeline)).
+the script in the `ssh-root` test group ([test groups](ci.md#test-groups)).
 
 ### ContainerLab tiers
 
@@ -426,8 +426,8 @@ families exist as Durable Task orchestrations in the `ContainerLab/` folder of `
 router classes of the `Live/` folder of `NetTiller.Integration.Standalone.Tests` deploy one router per class through the
 public API alone. Its Gated classes (cEOS, IOL) deploy only when the user has put the image in the local image store, and CI never selects them. All follow the [Docker-backed test tiers](#docker-backed-test-tiers) rule: no environment variable
 gates any of them, so an unfiltered `dotnet test` runs them whenever a Docker engine answers. CI runs the
-`ContainerLab` tier of the workflow project as parallel `test-clab` legs, one lab family per runner (`test-clab-dtfx` for
-the DTFx project, `test-live` for the standalone router classes; [CI pipeline](#ci-pipeline)). See
+`ContainerLab` tier of the workflow project as parallel `clab-*` legs, one lab family per runner (`clab-dtfx-*` for
+the DTFx project, `live-*` for the standalone router classes; [CI pipeline](#ci-pipeline)). See
 [`containerlab/testing.md` section 11](containerlab/testing.md#11-testing) for the skip-vs-fail discipline and how to run each tier,
 and [`containerlab/integration-tier.md` section 10](containerlab/integration-tier.md#10-the-nettiller-integration-tier) for the lab classes.
 
@@ -573,13 +573,12 @@ See [Code Standards > Infrastructure Patterns](code-standards.md#infrastructure-
    vendor count in `NetTillerAotSmokeRuleTests`, `BannedApiScanTests` and `ReflectionScanTests`, the project list of
    `NetTillerStandaloneRuleTests.NetTillerProjects_ShouldHoldTheUmbrellaAndEveryVendorDriverProject`, and the vendor names
    in `VendorFolderExcludesTests` (`NetTiller.Drivers.Tests`). In CI
-   ([CI Build Scope](#ci-build-scope)) its test project joins the NetTiller list of the `build` job's
-   `List the projects of each build archive` step and gets a step with coverage in `test-nettiller-drivers` and a
-   `coverage-thresholds.json` entry. A package with templates also adds its `templates` folder to the lint list, to
+   ([CI Build Scope](#ci-build-scope)) its test project gets a run with `coverage` in the `nettiller-drivers` group of
+   `.github/ci/test-groups.json` and a `coverage-thresholds.json` entry. A package with templates also adds its `templates` folder to the lint list, to
    `ThirdPartyNoticeRules.VendoredTemplateFolders` and to the folder items of `TextExtract.Tests` and
    `Apps.Cli.TextExtract.Tests` (`ThirdPartyNoticeRules.ConformanceProjects`)
 6. A new package of a product that the coverage gate measures needs an entry in `coverage-thresholds.json`, and the CI
-   step of its test project sets `coverage: true` ([Coverage gate](ci.md#coverage-gate))
+   run of its test project sets `coverage` ([Coverage gate](ci.md#coverage-gate))
 
 See [Code Standards > Namespace Configuration Rules](code-standards.md#namespace-configuration-rules) and [Architecture
 > Namespace Conventions](architecture.md#namespace-conventions).

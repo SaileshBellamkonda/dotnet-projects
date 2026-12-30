@@ -24,4 +24,7 @@
 			<_Parameter2>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))</_Parameter2>
 		</AssemblyAttribute>
 	</ItemGroup>
+
+	<Import Project="..\..\shared\RepositoryPaths.props" />
+
 </Project>

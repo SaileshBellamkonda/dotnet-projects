@@ -14,9 +14,7 @@ namespace GoldBull.Architecture;
 /// The gate itself (<c>scripts/pwsh/Test-CoverageGate.ps1</c>) compares the measured numbers with the minimums. These tests do not measure anything; they read the files that configure the gate.
 /// </para>
 /// <para>
-/// The workflow is read line by line, with no YAML package, in the shape <c>build-and-publish.yml</c> has: a job is a key at two spaces below <c>jobs:</c>, its steps are list items at six spaces, and the inputs of a
-/// step sit at ten. A leg is a step whose inputs name it (<c>name:</c>) and switch coverage on (<c>coverage: true</c>). The rules are plain functions of the workflow text, so the controls feed
-/// them a sample workflow, and mutations of it, and the same function judges the real file.
+/// A leg is a run of <c>.github/ci/test-groups.json</c> that switches coverage on. The wiring of the gate is read from the workflows.
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
@@ -26,7 +24,7 @@ public partial class CoverageGateConfigurationTests
 
 	private const string SCRIPT_PATH = "scripts/pwsh/Test-CoverageGate.ps1";
 
-	private const string WORKFLOW_PATH = ".github/workflows/build-and-publish.yml";
+	private const string CONFIG_PATH = CiConfig.PATH;
 
 	private const string ROOT_FOLDER = "(root)";
 
@@ -42,89 +40,11 @@ public partial class CoverageGateConfigurationTests
 
 	private const string NETCONF_COVERAGE_LEG = "nettiller-netconf";
 
-	private const string BUILD_JOB = "build";
-
-	private const string GATE_JOB = "coverage-gate";
-
-	private const string PACK_JOB = "pack";
-
 	private const string SELF_TEST_COMMAND = "Test-CoverageGate.ps1 -SelfTest";
 
 	private const string GATE_COMMAND = "Test-CoverageGate.ps1 @arguments";
 
-	private const string UPLOAD_PATH_LINE = "path: artifacts/coverage";
-
-	private const string DOWNLOAD_PATTERN_LINE = "pattern: coverage-*";
-
 	private static readonly string[] _metrics = ["line", "branch"];
-
-	/// <summary>
-	/// A workflow of the shape the rules expect: the build job runs the self-test, two test jobs host coverage legs and upload them (one lists its dependency as a block, one inline), a Docker leg without
-	/// coverage sits beside a coverage leg, the gate waits for both hosts and downloads the uploads, and the pack job waits for the gate.
-	/// </summary>
-	private static readonly string[] _sampleLines =
-	[
-		"name: Sample",
-		"jobs:",
-		"  build:",
-		"    steps:",
-		"      - name: Self-test the coverage gate",
-		"        shell: pwsh",
-		"        run: ./scripts/pwsh/Test-CoverageGate.ps1 -SelfTest",
-		"  test-a:",
-		"    needs: build",
-		"    steps:",
-		"      - name: A",
-		"        uses: ./.github/actions/dotnet-test",
-		"        with:",
-		"          project: a.csproj",
-		"          name: leg-a",
-		"          coverage: true",
-		"      - name: Upload coverage",
-		"        uses: actions/upload-artifact@v7",
-		"        with:",
-		"          name: coverage-a",
-		"          path: artifacts/coverage",
-		"  test-b:",
-		"    needs:",
-		"      - build",
-		"    steps:",
-		"      - name: B",
-		"        uses: ./.github/actions/dotnet-test",
-		"        with:",
-		"          project: b.csproj",
-		"          filter: --filter-not-trait Category=Docker",
-		"          name: leg-b",
-		"          coverage: true",
-		"      - name: B (Docker)",
-		"        uses: ./.github/actions/dotnet-test",
-		"        with:",
-		"          project: b.csproj",
-		"          filter: --filter-trait Category=Docker",
-		"          name: leg-b-docker",
-		"      - name: Upload coverage",
-		"        uses: actions/upload-artifact@v7",
-		"        with:",
-		"          name: coverage-b",
-		"          path: artifacts/coverage",
-		"  coverage-gate:",
-		"    needs: [test-a, test-b]",
-		"    steps:",
-		"      - name: Download coverage",
-		"        uses: actions/download-artifact@v8",
-		"        with:",
-		"          pattern: coverage-*",
-		"          path: artifacts/coverage",
-		"      - name: Coverage gate",
-		"        shell: pwsh",
-		"        run: |",
-		"          $arguments = @{ CoverageDirectory = 'artifacts/coverage' }",
-		"          ./scripts/pwsh/Test-CoverageGate.ps1 @arguments",
-		"  pack:",
-		"    needs: [test-a, test-b, coverage-gate]",
-		"    steps:",
-		"      - run: echo pack",
-	];
 
 	/// <summary>
 	/// Verifies that every package names a source folder that exists, with a project file in it, and that every folder entry is a folder of that project (or the root files of it).
@@ -225,58 +145,52 @@ public partial class CoverageGateConfigurationTests
 	}
 
 	/// <summary>
-	/// Verifies that every leg that feeds a package is a step of the CI workflow that switches coverage on, under that name, and that every package has at least one feed.
+	/// Verifies that every leg that feeds a package is a run that collects coverage, and that every package has a feed.
 	/// </summary>
 	[Fact]
 	public void Thresholds_ShouldBeFedOnlyByLegsThatCollectCoverageInCi()
 	{
-		// Arrange
-		string repositoryRoot = ProjectReferenceGraph.Instance.RepositoryRoot;
-		HashSet<string> legs = CoverageLegsOf(ReadWorkflow(repositoryRoot));
+		HashSet<string> legs = CoverageLegsOf(CiConfig.Read());
 
-		// Act
-		List<string> violations = FindFeedsWithoutLegs(FeedsOf(ReadThresholds(repositoryRoot)), legs);
+		List<string> violations = FindFeedsWithoutLegs(FeedsOf(ReadThresholds(ProjectReferenceGraph.Instance.RepositoryRoot)), legs);
 
-		// Assert
 		Assert.NotEmpty(legs);
 		Assert.True(violations.Count == 0, ViolationMessage.Describe("coverage-thresholds.json names a leg that CI does not run with coverage", violations));
 	}
 
 	/// <summary>
-	/// Verifies that every leg of the workflow that switches coverage on feeds at least one package: a leg nobody reads costs run time and measures nothing.
+	/// Verifies that every run that collects coverage feeds at least one package: a leg nobody reads costs run time and measures nothing.
 	/// </summary>
 	[Fact]
-	public void CiWorkflow_ShouldRunWithCoverageOnlyTheLegsThatFeedAPackage()
+	public void CiConfig_ShouldRunWithCoverageOnlyTheLegsThatFeedAPackage()
 	{
-		// Arrange
-		string repositoryRoot = ProjectReferenceGraph.Instance.RepositoryRoot;
-		HashSet<string> legs = CoverageLegsOf(ReadWorkflow(repositoryRoot));
+		HashSet<string> legs = CoverageLegsOf(CiConfig.Read());
 
-		// Act
-		List<string> violations = FindLegsWithoutFeeds(FeedsOf(ReadThresholds(repositoryRoot)), legs);
+		List<string> violations = FindLegsWithoutFeeds(FeedsOf(ReadThresholds(ProjectReferenceGraph.Instance.RepositoryRoot)), legs);
 
-		// Assert
 		Assert.NotEmpty(legs);
-		Assert.True(violations.Count == 0, ViolationMessage.Describe($"{WORKFLOW_PATH} collects coverage in a leg that coverage-thresholds.json does not read", violations));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe($"{CONFIG_PATH} collects coverage in a leg that coverage-thresholds.json does not read", violations));
+	}
+
+	/// <summary>Verifies that the legs are unique, well named and run on Linux, where alone the script collects coverage.</summary>
+	[Fact]
+	public void CiConfig_ShouldNameEachLegOnceAndRunItOnLinux()
+	{
+		List<string> violations = FindLegViolations(CiConfig.Read());
+
+		Assert.True(violations.Count == 0, ViolationMessage.Describe($"{CONFIG_PATH} has a spoiled coverage leg", violations));
 	}
 
 	/// <summary>
-	/// Verifies the wiring of the real workflow: the build job runs the self-test of the gate script, the gate job runs the gate and waits for every job that hosts a coverage leg,
-	/// each host uploads the coverage directory, and the pack job waits for the gate. The gate script must be in the tree.
+	/// Verifies the wiring of the real workflows: the self-test of the gate script runs, the test jobs upload the coverage, the gate job waits for them, downloads it and runs the gate, and publish waits for the gate.
 	/// </summary>
 	[Fact]
-	public void CiWorkflow_ShouldRunTheGateScriptAndItsSelfTestAndWireTheGateJob()
+	public void CiWorkflows_ShouldRunTheGateScriptAndItsSelfTestAndWireTheGateJob()
 	{
-		// Arrange
-		string repositoryRoot = ProjectReferenceGraph.Instance.RepositoryRoot;
-		string workflow = ReadWorkflow(repositoryRoot);
+		List<string> violations = FindWorkflowViolations(CiWorkflowText.Read(CiWorkflowText.MAIN), CiWorkflowText.Read(CiWorkflowText.TEST));
 
-		// Act
-		List<string> violations = FindWorkflowViolations(workflow);
-
-		// Assert
-		Assert.True(File.Exists(Path.Combine(repositoryRoot, SCRIPT_PATH)), $"{SCRIPT_PATH} is missing.");
-		Assert.True(violations.Count == 0, ViolationMessage.Describe($"{WORKFLOW_PATH} does not wire the coverage gate", violations));
+		Assert.True(File.Exists(Path.Combine(ProjectReferenceGraph.Instance.RepositoryRoot, SCRIPT_PATH)), $"{SCRIPT_PATH} is missing.");
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("the workflows do not wire the coverage gate", violations));
 	}
 
 	/// <summary>
@@ -382,13 +296,6 @@ public partial class CoverageGateConfigurationTests
 		JsonNode.Parse(RepositoryFiles.ReadText(repositoryRoot, THRESHOLDS_PATH) ?? throw new InvalidOperationException($"{THRESHOLDS_PATH} is missing."))!.AsObject();
 
 	/// <summary>
-	/// Reads the text of the real workflow.
-	/// </summary>
-	/// <param name="repositoryRoot">The absolute path of the repository root.</param>
-	/// <returns>The text of the workflow file.</returns>
-	private static string ReadWorkflow(string repositoryRoot) => RepositoryFiles.ReadText(repositoryRoot, WORKFLOW_PATH) ?? string.Empty;
-
-	/// <summary>
 	/// Lists what keeps one package from being gated: no entry, another root, a feed that is not its leg, or a minimum that is missing.
 	/// </summary>
 	/// <param name="thresholds">The parsed thresholds file.</param>
@@ -421,10 +328,4 @@ public partial class CoverageGateConfigurationTests
 
 		return violations;
 	}
-
-	/// <summary>
-	/// Joins the lines of the sample workflow.
-	/// </summary>
-	/// <returns>The sample as workflow text.</returns>
-	private static string Sample() => string.Join('\n', _sampleLines);
 }

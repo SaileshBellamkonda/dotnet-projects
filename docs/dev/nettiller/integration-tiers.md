@@ -11,8 +11,8 @@ test-only packages FxSsh and Testcontainers (both MIT), and has no `InternalsVis
 the test library grants it access to the test library's own internals. `Architecture.Tests` asserts that this list of
 nine projects stays exactly as it is and that no workflow-engine or Durable Task project or package is reachable through
 any of them. It runs in
-the default `dotnet test` and in CI (the `test-nettiller-standalone` job runs its hermetic part and its Docker tier as
-separate steps and `test-live` runs its live tier; see [the CI pipeline](../ci.md#ci-pipeline)).
+the default `dotnet test` and in CI (the `nettiller-standalone` test group runs its hermetic part and its Docker tier as
+separate steps and `live-*` runs its live tier; see [the CI pipeline](../ci.md#ci-pipeline)).
 
 | Folder | Content |
 |---|---|
@@ -22,7 +22,7 @@ separate steps and `test-live` runs its live tier; see [the CI pipeline](../ci.m
 | `Docker/` | **OpenSSH-tier** tests against a real OpenSSH server (`[Trait("Category", "Docker")]`: commands, writes, detection and the deny-list denials), and the lab rows (below). |
 | `Governance/` | The governance projects combined in one host, and the unverified marks of the deny lists ([governance rows](#governance-rows)). |
 | `Hosting/` | The standalone-host proof: a real `WebApplication` and a Generic Host worker. |
-| `Live/` | The live tier, Core and `ContainerLab` only: `LinuxLiveTests` (the whole life of a session against a real `sshd`) and one class per router lab (`VyosLiveTests`, `FrrLiveTests`, `SrlLiveTests`, `MikroTikLiveTests`: open and a show command, a configuration set read back, the commit model of the platform, a rejected command, detection without a hint (not for RouterOS), a cancellation within a second, close and two sessions to one node; `MikroTikLiveTests` adds the identity and its prompt, the export, listings and port flags, the lines after a rejected line, a cancelled command and the question of a missing argument; traits `Category=Docker`, `Category=ContainerLab` and `Lab=`, guarded by `LiveTraitCoverageTests`), and the explicit performance baselines (`LinuxPerfBaselineTests`, `Category=Perf`). The router classes run in the `test-live` job of CI, one leg per lab family (`Lab=MikroTik`, and `other`). `AristaEosLiveTests` (cEOS) and `CiscoIosLiveTests` (IOL) are the opt-in Gated tier (`Lab=Gated`, images supplied by the user and never pulled, never selected by CI, written from the drivers and not yet run against a real image; [`containerlab/labs.md` section 10.10](../containerlab/labs.md#1010-the-gated-tier-ceos-and-cisco-iol)). The Gated rows take their output parser from a container with the default drivers and templates, and their configuration normalizer from one with the default drivers (`TestNormalizers`). |
+| `Live/` | The live tier, Core and `ContainerLab` only: `LinuxLiveTests` (the whole life of a session against a real `sshd`) and one class per router lab (`VyosLiveTests`, `FrrLiveTests`, `SrlLiveTests`, `MikroTikLiveTests`: open and a show command, a configuration set read back, the commit model of the platform, a rejected command, detection without a hint (not for RouterOS), a cancellation within a second, close and two sessions to one node; `MikroTikLiveTests` adds the identity and its prompt, the export, listings and port flags, the lines after a rejected line, a cancelled command and the question of a missing argument; traits `Category=Docker`, `Category=ContainerLab` and `Lab=`, guarded by `LiveTraitCoverageTests`), and the explicit performance baselines (`LinuxPerfBaselineTests`, `Category=Perf`). The router classes run in the `live-*` job of CI, one leg per lab family (`Lab=MikroTik`, and `other`). `AristaEosLiveTests` (cEOS) and `CiscoIosLiveTests` (IOL) are the opt-in Gated tier (`Lab=Gated`, images supplied by the user and never pulled, never selected by CI, written from the drivers and not yet run against a real image; [`containerlab/labs.md` section 10.10](../containerlab/labs.md#1010-the-gated-tier-ceos-and-cisco-iol)). The Gated rows take their output parser from a container with the default drivers and templates, and their configuration normalizer from one with the default drivers (`TestNormalizers`). |
 
 The transcript simulators (`*Script.cs`, `ScriptedDeviceTransport`, `ScriptChunk`) and the scripted-server fixtures are
 not part of this project: they live in `NetTiller.TestKit` ([section 13.2](testing.md#132-test-doubles-nettillertestkit-and-testnettillercoretestdoubles)),
@@ -453,7 +453,7 @@ reachable from the host, if its NetTiller references differ from the allowed lis
 directly or calls a vendor verb, or if it stops being an executable that is published native with fatal trimming and AOT
 warnings that are listed one by one.
 
-The project is not part of the Linux solution filter; the `aot-smoke` job builds it. The job checks that `clang` and the
+The project is not part of the Linux solution filter; the native-AOT jobs build it. The Linux job checks that `clang` and the
 zlib headers exist, publishes the host native for `linux-x64` with `-p:ContinuousIntegrationBuild=true` (every trimming
 or AOT warning is an error), runs it with `expect-native`, builds and runs the same program as managed code
 (`-p:PublishAot=false`), and compares both outputs with the expected file and with each other, which tells a stale

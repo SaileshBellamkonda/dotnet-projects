@@ -1,0 +1,129 @@
+name: CI build
+
+# Builds one solution filter in Release with ContinuousIntegrationBuild=true (analyzer, code-style and documentation
+# warnings are errors) and uploads the build output that the test jobs of this operating system need. The Linux build also
+# publishes the Workflow hosts, collects the packages that Release packs on build and writes their SBOM. No test runs here.
+on:
+  workflow_call:
+    inputs:
+      os:
+        description: linux or windows.
+        type: string
+        required: true
+      runner:
+        type: string
+        required: true
+      solution:
+        type: string
+        required: true
+      packages:
+        description: Whether the Linux build also packs, publishes the Workflow hosts and writes the SBOM.
+        type: boolean
+        default: true
+      major:
+        type: string
+        default: ''
+      minor:
+        type: string
+        default: ''
+      patch:
+        type: string
+        default: ''
+      suffix:
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 50
+    # The version of a release; an empty variable leaves the MSBuild default of Directory.Build.props in place.
+    env:
+      MajorVersion: ${{ inputs.major }}
+      MinorVersion: ${{ inputs.minor }}
+      PatchVersion: ${{ inputs.patch }}
+      VersionSuffix: ${{ inputs.suffix }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Full history so SourceLink can resolve commit information for deterministic packages.
+          fetch-depth: 0
+
+      - name: Clean storage
+        uses: ./.github/actions/clean-storage
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: dotnet restore ${{ inputs.solution }} -p:Configuration=Release -p:ContinuousIntegrationBuild=true
+
+      # Only the Linux build's packages are published.
+      - name: Build (warnings as errors)
+        run: dotnet build ${{ inputs.solution }} -c Release -p:ContinuousIntegrationBuild=true --no-restore ${{ (inputs.os == 'windows' || !inputs.packages) && '-p:GeneratePackageOnBuild=false' || '' }}
+
+      - name: Upload the build output
+        uses: ./.github/actions/build-archives
+        with:
+          os: ${{ inputs.os }}
+          solution: ${{ inputs.solution }}
+          packages: ${{ inputs.packages }}
+
+      # The Workflow hosts as a Release publish carries them, with the trimmed WebAssembly client, for WasmTrimmedPublishTests.
+      # After the archives, so that they hold the build output only.
+      - name: Publish the Workflow WebAssembly client
+        if: ${{ inputs.os == 'linux' && inputs.packages }}
+        run: dotnet publish src/apps/Workflow/Wasm/Apps.Workflow.Wasm.csproj -c Release -f net10.0 -p:ContinuousIntegrationBuild=true -o artifacts/workflow-trim/wasm
+
+      - name: Publish the Workflow Server host
+        if: ${{ inputs.os == 'linux' && inputs.packages }}
+        run: dotnet publish src/apps/Workflow/Server/Apps.Workflow.Server.csproj -c Release -f net10.0 -p:ContinuousIntegrationBuild=true -o artifacts/workflow-trim/server
+
+      - name: Upload the published Workflow hosts
+        if: ${{ inputs.os == 'linux' && inputs.packages }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: publish-workflow
+          path: artifacts/workflow-trim
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Restore the tools
+        if: ${{ inputs.os == 'linux' && inputs.packages }}
+        run: dotnet tool restore
+
+      # The dependencies come from the restore output below src/, so that test and benchmark packages are not listed.
+      # The supplier is the Authors value of Directory.Build.props. The version is asked of MSBuild: the release outputs
+      # in the environment are empty on every other trigger, where the build files supply the version of the pack.
+      - name: Generate the SBOM
+        if: ${{ inputs.os == 'linux' && inputs.packages }}
+        run: |
+          version="$(dotnet msbuild src/foundation/Utils/Utils.csproj -getProperty:PackageVersion -p:Configuration=Release)"
+          dotnet tool run sbom-tool generate \
+            -b artifacts/nupkg \
+            -bc src \
+            -pn GoldBull \
+            -pv "${version:?no package version}" \
+            -ps "Sailesh Bellamkonda"
+
+      - name: Upload the SBOM
+        if: ${{ inputs.os == 'linux' && inputs.packages }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: sbom
+          path: artifacts/nupkg/_manifest
+          if-no-files-found: error
