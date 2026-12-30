@@ -1878,6 +1878,12 @@ Azure.Security.KeyVault.Secrets, those of the Event Hubs module Azure.Messaging.
 module Azure.Messaging.ServiceBus, all under the MIT License. Their dependencies are Microsoft packages under the MIT
 License. In these tests they are dependencies of a test project only.
 
+The package GoldBull.Connections.Azure signs in with the NuGet package Azure.Identity (MIT), which depends on
+Azure.Core, Microsoft.Identity.Client, Microsoft.Identity.Client.Extensions.Msal, Microsoft.IdentityModel.Abstractions,
+System.ClientModel, System.Memory.Data, System.Security.Cryptography.ProtectedData, Microsoft.Bcl.AsyncInterfaces and
+Microsoft.Extensions packages, all of Microsoft and under the MIT License. They are NuGet dependencies, and none of
+their files is copied into a package of this repository.
+
 ## Microsoft.Azure.Cosmos (repository only, not packaged)
 
 The tests of the Berth Cosmos DB module use the NuGet package Microsoft.Azure.Cosmos, under the MIT License, with its
@@ -1899,8 +1905,10 @@ runs the tests accepts those terms.
 
 The tests of the Berth DynamoDb, Floci and RustFs modules use the NuGet packages AWSSDK.CloudWatchLogs, AWSSDK.DynamoDBv2,
 AWSSDK.S3, AWSSDK.SimpleNotificationService and AWSSDK.SQS with their dependency AWSSDK.Core, the AWS SDK for .NET of
-Amazon, which declare the Apache License, Version 2.0; the license text is the one given above under Scripts. They are
-dependencies of test projects only, and none of their files is copied into a package of this repository.
+Amazon, which declare the Apache License, Version 2.0; the license text is the one given above under Scripts. The package
+GoldBull.Connections.Aws signs requests with AWSSDK.Core, which is a NuGet dependency of it and has no package dependencies
+of its own on .NET 8 or later. The service packages are dependencies of test projects only, and none of the files of
+these packages is copied into a package of this repository.
 
 ## Selenium.WebDriver (repository only, not packaged)
 

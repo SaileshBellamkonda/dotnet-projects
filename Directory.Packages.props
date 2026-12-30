@@ -49,6 +49,11 @@
 	</PropertyGroup>
 
 	<ItemGroup Label="Runtime Dependencies">
+		<!--
+			The sign-in package Connections.Aws signs requests with it (Apache-2.0, no package dependencies on .NET 8 or later;
+			license verified in the restored package 2026-12-30). It is the version the AWS service packages below ask for.
+		-->
+		<PackageVersion Include="AWSSDK.Core" Version="4.0.101.1" />
 		<PackageVersion Include="AWSSDK.CloudWatchLogs" Version="4.0.103.2" />
 		<PackageVersion Include="AWSSDK.DynamoDBv2" Version="4.0.103.3" />
 		<PackageVersion Include="AWSSDK.S3" Version="4.0.102.2" />
