@@ -104,3 +104,17 @@ OpenApiImportResult result = OpenApiConnectorImporter.Import(
 - A JSON request body is one argument, `body`. A multipart or binary body, a cookie parameter, a list or object in a
   query or header, `TRACE`, callbacks and webhooks are not expressed. Paging is not guessed.
 - Server addresses, examples and defaults are not taken into the definition.
+
+## Published connectors
+
+A worker can also run connectors that are published to its task hub, without a restart:
+
+```csharp
+builder.Services.AddConnections(builder.Configuration);
+builder.Services.AddWorkflowWorker(worker => worker.AddRestPublishedConnectors());
+```
+
+Each operation is the step `RestPublished/{connector}/{operation}`, and `{key}/RestPublished/...` on a keyed worker,
+which passes its key to `AddRestPublishedConnectors`. The store of the worker has to read connectors. A published step
+uses a connection only when its `AllowedSteps` names the step and it sets both `Limits:AllowedMethods` and
+`Limits:AllowedPathPrefixes`. A retired version still runs, a blocked one does not.
