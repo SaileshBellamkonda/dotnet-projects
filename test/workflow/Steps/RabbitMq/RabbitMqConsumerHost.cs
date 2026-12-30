@@ -36,7 +36,8 @@ internal sealed class RabbitMqConsumerHost : IAsyncDisposable
 		Dictionary<string, string?>? settings = null,
 		FakeRabbitMqBroker? broker = null,
 		bool allowPlaintext = false,
-		IWorkflowTriggerProcessor? processor = null)
+		IWorkflowTriggerProcessor? processor = null,
+		StoreOutage? outage = null)
 	{
 		RecordingLoggerFactory log = new();
 		IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(settings ?? RabbitMqStepsHost.Connection()).Build();
@@ -46,6 +47,10 @@ internal sealed class RabbitMqConsumerHost : IAsyncDisposable
 		_ = services.AddConnections(configuration);
 		_ = services.AddInMemoryWorkflowStore(static store => store.HubName = "default");
 		_ = services.AddWorkflowClient();
+		if (outage is not null)
+		{
+			_ = services.AddSingleton(provider => outage.Wrap(provider.GetRequiredService<WorkflowClient>()));
+		}
 		_ = services.AddRabbitMqWorkflowConsumer(SUBSCRIPTION, options =>
 		{
 			options.Connection = RabbitMqStepsHost.NAME;

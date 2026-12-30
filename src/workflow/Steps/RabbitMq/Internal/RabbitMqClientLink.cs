@@ -73,17 +73,30 @@ internal sealed class RabbitMqClientLink(IConnection connection) : IRabbitMqLink
 	public async Task<IRabbitMqSubscription> SubscribeAsync(
 		string queue, ushort prefetch, Func<IRabbitMqSubscription, RabbitMqDelivery, Task> handle, CancellationToken cancellationToken)
 	{
-		CreateChannelOptions channelOptions = new(
-			publisherConfirmationsEnabled: false, publisherConfirmationTrackingEnabled: false, consumerDispatchConcurrency: prefetch);
-		IChannel channel = await connection.CreateChannelAsync(channelOptions, cancellationToken).ConfigureAwait(false);
+		IChannel channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
 		RabbitMqClientSubscription subscription = new(channel);
 		try
 		{
 			await channel.BasicQosAsync(prefetchSize: 0, prefetch, global: false, cancellationToken).ConfigureAwait(false);
 			AsyncEventingBasicConsumer consumer = new(channel);
-			// The body is copied before the first await, while the buffer of the client still holds it.
-			consumer.ReceivedAsync += (_, delivered) => handle(
-				subscription, RabbitMqDelivery.From(delivered.DeliveryTag, delivered.RoutingKey, delivered.BasicProperties, delivered.Body));
+			// The handling is not awaited: the dispatcher of the client has to stay free for the cancel of the broker while deliveries are held.
+			// The prefetch bounds how many run. The body is copied before this returns, while the buffer of the client still holds it.
+			consumer.ReceivedAsync += (_, delivered) =>
+			{
+				_ = handle(subscription, RabbitMqDelivery.From(delivered.DeliveryTag, delivered.RoutingKey, delivered.BasicProperties, delivered.Body));
+				return Task.CompletedTask;
+			};
+			// A closed channel, also by a lost connection, and a cancel by the broker: a deleted queue or the acknowledgement timeout.
+			channel.ChannelShutdownAsync += (_, shutdown) =>
+			{
+				subscription.Close($"{shutdown.ReplyCode} {shutdown.ReplyText}");
+				return Task.CompletedTask;
+			};
+			consumer.UnregisteredAsync += (_, _) =>
+			{
+				subscription.Close("the broker cancelled the consumer");
+				return Task.CompletedTask;
+			};
 			_ = await channel.BasicConsumeAsync(queue, autoAck: false, consumer, cancellationToken).ConfigureAwait(false);
 			return subscription;
 		}
@@ -122,5 +135,17 @@ internal sealed class RabbitMqClientLink(IConnection connection) : IRabbitMqLink
 	}
 
 	/// <inheritdoc/>
-	public ValueTask DisposeAsync() => connection.DisposeAsync();
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A connection that is given up may fail to close.")]
+	[SuppressMessage("Roslynator", "RCS1075:Avoid empty catch clause that catches System.Exception", Justification = "A connection that is given up may fail to close.")]
+	public async ValueTask DisposeAsync()
+	{
+		try
+		{
+			await connection.DisposeAsync().ConfigureAwait(false);
+		}
+		catch (Exception)
+		{
+			// A lost connection has nothing left to close.
+		}
+	}
 }

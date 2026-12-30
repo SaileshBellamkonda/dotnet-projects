@@ -52,6 +52,11 @@ internal sealed class FakeRabbitMqBroker
 
 	private Link? _subscribed;
 
+	private TaskCompletionSource<string> _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+	/// <summary>Ends the current subscription, as a cancel of the broker, a closed channel or a lost connection does.</summary>
+	public void CloseSubscription(string reason) => _closed.TrySetResult(reason);
+
 	/// <summary>Gets whether a consumer has subscribed.</summary>
 	public bool IsSubscribed => _handle is not null;
 
@@ -93,11 +98,14 @@ internal sealed class FakeRabbitMqBroker
 
 	private sealed class Link(FakeRabbitMqBroker broker) : IRabbitMqLink, IRabbitMqSubscription
 	{
+		public Task<string> Closed => broker._closed.Task;
+
 		public Task<IRabbitMqSubscription> SubscribeAsync(
 			string queue, ushort prefetch, Func<IRabbitMqSubscription, RabbitMqDelivery, Task> handle, CancellationToken cancellationToken)
 		{
 			broker.Subscriptions.Add((queue, prefetch));
 			broker._subscribed = this;
+			broker._closed = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
 			broker._handle = handle;
 			return Task.FromResult<IRabbitMqSubscription>(new Subscription(this));
 		}
@@ -139,6 +147,8 @@ internal sealed class FakeRabbitMqBroker
 
 		private sealed class Subscription(Link link) : IRabbitMqSubscription
 		{
+			public Task<string> Closed { get; } = link.Closed;
+
 			public Task AcknowledgeAsync(ulong deliveryTag, CancellationToken cancellationToken) => link.AcknowledgeAsync(deliveryTag, cancellationToken);
 
 			public Task RejectAsync(ulong deliveryTag, CancellationToken cancellationToken) => link.RejectAsync(deliveryTag, cancellationToken);

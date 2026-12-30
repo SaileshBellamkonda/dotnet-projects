@@ -5,6 +5,8 @@
 
 using System.Security.Cryptography;
 
+using DotNet.Testcontainers.Containers;
+
 namespace GoldBull.Workflow.Steps.RabbitMq;
 
 /// <summary>A RabbitMQ broker in a container; its tests skip where no Docker engine answers.</summary>
@@ -43,6 +45,13 @@ public sealed class RabbitMqBrokerFixture : IAsyncLifetime
 		{
 			await _container.DisposeAsync().ConfigureAwait(false);
 		}
+	}
+
+	/// <summary>Runs <c>rabbitmqctl</c> in the broker.</summary>
+	internal async Task ControlAsync(params string[] arguments)
+	{
+		ExecResult result = await _container!.ExecAsync(["rabbitmqctl", .. arguments], TestContext.Current.CancellationToken).ConfigureAwait(true);
+		Assert.True(result.ExitCode == 0, result.Stderr);
 	}
 
 	/// <summary>Gets the AMQP address of the broker, with its credentials, or skips the test.</summary>
