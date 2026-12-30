@@ -1912,12 +1912,13 @@ AWSSDK.S3, AWSSDK.SimpleNotificationService and AWSSDK.SQS with their dependency
 Amazon, which declare the Apache License, Version 2.0; the license text is the one given above under Scripts. They are
 dependencies of test projects only, and none of their files is copied into a package of this repository.
 
-The workflow S3 steps use the package AWSSDK.S3 (https://github.com/aws/aws-sdk-net) by Amazon Web Services. It depends
-on AWSSDK.Core and AWSSDK.Extensions.Numerics from the same repository, and on System.IO.Hashing
-(https://github.com/dotnet/dotnet), Copyright (c) Microsoft Corporation. They are NuGet dependencies, and none of their
-files is copied into a package of this repository. The AWS packages are licensed under the Apache License, Version 2.0,
-which their NuGet packages declare; the license text is the one given above under Scripts. System.IO.Hashing is licensed
-under the MIT License, which its NuGet package declares.
+The workflow S3 steps use the package AWSSDK.S3 and the workflow SQS steps the package AWSSDK.SQS
+(https://github.com/aws/aws-sdk-net) by Amazon Web Services. They depend on AWSSDK.Core and, through it or directly, on
+AWSSDK.Extensions.Numerics from the same repository and on System.IO.Hashing (https://github.com/dotnet/dotnet),
+Copyright (c) Microsoft Corporation. They are NuGet dependencies, and none of their files is copied into a package of this
+repository. The AWS packages are licensed under the Apache License, Version 2.0, which their NuGet packages declare and
+the License.txt of their repository holds; the license text is the one given above under Scripts. System.IO.Hashing is
+licensed under the MIT License, which its NuGet package declares.
 
 ## Selenium.WebDriver (repository only, not packaged)
 

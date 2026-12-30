@@ -57,7 +57,11 @@
 		-->
 		<PackageVersion Include="AWSSDK.S3" Version="4.1.100.3" />
 		<PackageVersion Include="AWSSDK.SimpleNotificationService" Version="4.0.100.9" />
-		<PackageVersion Include="AWSSDK.SQS" Version="4.0.100.9" />
+		<!--
+			The SQS client of the workflow SQS steps and of the Berth Floci module tests (Apache-2.0; licence expression of the
+			restored package 2026-12-30). It resolves the same AWSSDK.Core as AWSSDK.S3.
+		-->
+		<PackageVersion Include="AWSSDK.SQS" Version="4.1.100.2" />
 		<PackageVersion Include="Azure.Data.Tables" Version="12.11.0" />
 		<PackageVersion Include="Azure.Identity" Version="1.21.0" />
 		<PackageVersion Include="Azure.Messaging.EventHubs" Version="5.12.2" />
