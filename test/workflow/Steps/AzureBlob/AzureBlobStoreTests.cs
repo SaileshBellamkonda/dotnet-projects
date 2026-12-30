@@ -38,6 +38,61 @@ public sealed class AzureBlobStoreTests(AzureBlobStoreFixture store) : IClassFix
 		Assert.Equal("one", got.Content);
 	}
 
+	[Fact]
+	public async Task PutV1Async_AndGetV1Async_WithFiles_CopyTheContent()
+	{
+		DirectoryInfo folder = Directory.CreateTempSubdirectory("blob-step-");
+		try
+		{
+			string source = Path.Combine(folder.FullName, "in.bin");
+			string target = Path.Combine(folder.FullName, "out.bin");
+			byte[] content = new byte[200_000];
+			System.Security.Cryptography.RandomNumberGenerator.Fill(content);
+			await File.WriteAllBytesAsync(source, content, TestContext.Current.CancellationToken).ConfigureAwait(true);
+			using ServiceProvider provider = AzureBlobStepsHost.Services(store.RequireConnection(), options =>
+			{
+				options.AllowedDestinations.Add("data/*");
+				options.AllowedRoots.Add(folder.FullName);
+			});
+
+			AzureBlobPutResultV1 put = await provider.PutAsync(new AzureBlobPutRequestV1(AzureBlobStepsHost.NAME, "data", "files/a.bin", LocalPath: source)).ConfigureAwait(true);
+			AzureBlobGetResultV1 got = await provider.GetAsync(new AzureBlobGetRequestV1(AzureBlobStepsHost.NAME, "data", "files/a.bin", target)).ConfigureAwait(true);
+
+			Assert.Equal(content, await File.ReadAllBytesAsync(target, TestContext.Current.CancellationToken).ConfigureAwait(true));
+			Assert.Equal((200_000L, put.Sha256, null), (got.Size, got.Sha256, got.Content));
+			_ = await Assert.ThrowsAsync<StepFailureException>(
+				() => provider.GetAsync(new AzureBlobGetRequestV1(AzureBlobStepsHost.NAME, "data", "files/a.bin", target))).ConfigureAwait(true);
+		}
+		finally
+		{
+			folder.Delete(recursive: true);
+		}
+	}
+
+	[Fact]
+	public async Task GetV1Async_BytesThatAreNoText_NeedAsBase64()
+	{
+		using ServiceProvider provider = Services();
+		_ = await provider.PutAsync(new AzureBlobPutRequestV1(AzureBlobStepsHost.NAME, "data", "bytes/a.bin", ContentBase64: "//4=", Overwrite: true)).ConfigureAwait(true);
+
+		_ = await Assert.ThrowsAsync<StepFailureException>(
+			() => provider.GetAsync(new AzureBlobGetRequestV1(AzureBlobStepsHost.NAME, "data", "bytes/a.bin"))).ConfigureAwait(true);
+		AzureBlobGetResultV1 got = await provider.GetAsync(new AzureBlobGetRequestV1(AzureBlobStepsHost.NAME, "data", "bytes/a.bin", AsBase64: true)).ConfigureAwait(true);
+
+		Assert.Equal("//4=", got.Content);
+	}
+
+	[Fact]
+	public async Task PutV1Async_EmptyContent_IsReadBack()
+	{
+		using ServiceProvider provider = Services();
+
+		_ = await provider.PutAsync(new AzureBlobPutRequestV1(AzureBlobStepsHost.NAME, "data", "empty/a", Text: string.Empty, Overwrite: true)).ConfigureAwait(true);
+		AzureBlobGetResultV1 got = await provider.GetAsync(new AzureBlobGetRequestV1(AzureBlobStepsHost.NAME, "data", "empty/a")).ConfigureAwait(true);
+
+		Assert.Equal((0L, string.Empty), (got.Size, got.Content));
+	}
+
 	private ServiceProvider Services()
 		=> AzureBlobStepsHost.Services(store.RequireConnection(), static options => options.AllowedDestinations.Add("data/*"));
 }

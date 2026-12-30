@@ -3,6 +3,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
+
+using Azure.Core;
+
 using GoldBull.Workflow.Steps.AzureBlob.Internal;
 
 namespace GoldBull.Workflow.Steps.AzureBlob;
@@ -48,16 +52,22 @@ public static class WorkflowStepsAzureBlobWorkerBuilderExtensions
 				"The AzureBlob steps need the connection services: call AddConnections.")
 			.ValidateOnStart();
 
+		// Not TryAdd: each registration adds its own prefix, and the connections join them.
+		_ = builder.Services.AddSingleton(new GuardedConnectionType(AzureBlobConnector.TYPE, [key is null ? "AzureBlob/" : $"{key}/AzureBlob/"]));
+
+		builder.Services.TryAddSingleton(static provider => new AzureBlobConnector(
+			provider.GetRequiredService<IConnectionSecrets>(), name => provider.GetKeyedService<TokenCredential>(name)));
 		builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IConnectionTester, AzureBlobConnectionTester>(static provider => new AzureBlobConnectionTester(
-			provider.GetRequiredService<IConnectionSecrets>(),
+			provider.GetRequiredService<AzureBlobConnector>(),
 			provider.GetRequiredService<IOptionsMonitor<AzureBlobStepOptions>>(),
 			provider.GetService<TimeProvider>() ?? TimeProvider.System)));
 		builder.Services.TryAddKeyedTransient<IAzureBlobSteps>(key, (provider, _) => new AzureBlobSteps(
 			provider.GetRequiredService<IConnectionSource>(),
-			provider.GetRequiredService<IConnectionSecrets>(),
+			provider.GetRequiredService<AzureBlobConnector>(),
 			provider.GetRequiredService<IConnectionRedactor>(),
 			provider.GetRequiredService<IOptionsMonitor<AzureBlobStepOptions>>().Get(optionsName),
-			provider.GetService<ILogger<AzureBlobSteps>>()));
+			provider.GetService<ILogger<AzureBlobSteps>>(),
+			provider.GetService<IMeterFactory>()));
 
 		return builder.AddAnnotatedStepsFromInterface<IAzureBlobSteps>(serviceKey);
 	}
