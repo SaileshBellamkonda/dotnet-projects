@@ -43,6 +43,21 @@ public sealed partial class ConnectTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("Case", "TC-CONNECT-007")]
+	public async Task Connection_SaysWhatTheServerIdentifiedItselfWith()
+	{
+		await using TestServer server = new() { Identification = new SshIdentification("TestServer_1", "lab build") };
+		await using TestClient client = TestClient.Knowing(server.Connector, server.Entry());
+		Task<SshConnection> accepted = server.AcceptAsync(Token);
+
+		await using ISshConnection connection = await client.ConnectAsync(TestClient.Identity(), Token);
+		await accepted;
+
+		ISshServerIdentificationSource source = Assert.IsType<ISshServerIdentificationSource>(connection, exactMatch: false);
+		Assert.Equal("SSH-2.0-TestServer_1 lab build", source.ServerIdentification);
+	}
+
+	[Fact]
 	[Trait("Case", "TC-CONNECT-004")]
 	public async Task NoListener_FailsWithoutRetrying()
 	{

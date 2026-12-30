@@ -37,6 +37,15 @@ SshSessionExit exit = await program.Completion;
 `UseReconnectPolicy` and `UsePoolPolicy` change its behaviour. Three points about the pool are easy to read more into than
 it does.
 
+A connection of the client also has `ISshServerKeySource`, the host key the server proved, and
+`ISshServerIdentificationSource`, the identification line the server sent, such as `SSH-2.0-product_1.0`:
+
+```csharp
+string? banner = (connection as ISshServerIdentificationSource)?.ServerIdentification;
+```
+
+The server chooses that line, so it proves nothing about the server.
+
 ## Revoked host keys
 
 A pooled connection was verified when it was made. Before it is used again, the pool asks the host key verifier of its

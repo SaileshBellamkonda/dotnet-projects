@@ -17,11 +17,15 @@ internal sealed class SshClientConnection(
 	SshPublicKey? hostKey,
 	SshClientForwarding forwarding,
 	SshClientAudit audit,
-	SshHostKeyCheck? trust)
-	: ISshRemoteForwardingConnection, ISshServerKeySource, ISshDroppableConnection
+	SshHostKeyCheck? trust,
+	string serverIdentification)
+	: ISshRemoteForwardingConnection, ISshServerKeySource, ISshServerIdentificationSource, ISshDroppableConnection
 {
 	/// <summary>Gets the key the server was trusted with when the connection was made.</summary>
 	public SshPublicKey? HostKey => hostKey;
+
+	/// <summary>Gets the identification line the server sent.</summary>
+	public string ServerIdentification => serverIdentification;
 
 	// The inner connection is one of the protocol library, which can be dropped.
 	public bool IsEnded => ((ISshDroppableConnection)inner).IsEnded;

@@ -283,7 +283,7 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 			SshKeepalive.Start(connection, activity, interval!.Value, mostMissed, clock, logger);
 		}
 
-		return new SshClientConnection(connection, session.Exits, exchange.HostKey, session.Forwarding, audit, exchange.Trust);
+		return new SshClientConnection(connection, session.Exits, exchange.HostKey, session.Forwarding, audit, exchange.Trust, transport.PeerIdentification!.ToString());
 	}
 
 	private static void Failed(Activity? span, ILogger? logger, TimeProvider clock, long started, Exception failure)

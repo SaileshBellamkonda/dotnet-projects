@@ -48,6 +48,9 @@ internal sealed class TestServer : IAsyncDisposable
 	/// <summary>Gets what sets up what a connection of this server serves.</summary>
 	public Action<SshConnectionOptions>? ConfigureConnection { get; init; }
 
+	/// <summary>Gets what this server identifies itself with; the library's own where <see langword="null"/>.</summary>
+	public SshIdentification? Identification { get; init; }
+
 	/// <summary>Gets the method name of every authentication request that arrived.</summary>
 	public ConcurrentQueue<string> AuthenticationRequests { get; } = new();
 
@@ -67,7 +70,7 @@ internal sealed class TestServer : IAsyncDisposable
 	/// <summary>Runs the key exchange on the next carrier.</summary>
 	public async Task<SshTransport> AcceptTransportAsync(ISshCarrier carrier, CancellationToken cancellationToken)
 	{
-		SshServerTransportOptions options = new() { Registry = _provider.GetRequiredService<ISshRegistry>(), HostKeys = [_hostKey] };
+		SshServerTransportOptions options = new() { Registry = _provider.GetRequiredService<ISshRegistry>(), HostKeys = [_hostKey], Identification = Identification };
 		SshTransport transport = await SshTransport.AcceptAsync(carrier, options, cancellationToken);
 		_accepted.Add(transport);
 
