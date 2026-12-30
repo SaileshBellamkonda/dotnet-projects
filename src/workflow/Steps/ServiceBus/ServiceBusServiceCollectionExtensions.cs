@@ -25,6 +25,7 @@ public static class ServiceBusServiceCollectionExtensions
 	/// Thrown when the host starts without the connection services, or the options name no connection, or not exactly one source, or the trigger
 	/// options cannot be used.
 	/// </exception>
+	/// <exception cref="InvalidOperationException">Thrown when the host starts and the queue or subscription requires sessions.</exception>
 	/// <remarks>
 	/// The host registers the connection services with <c>AddConnections</c> and a workflow client. The consumer asks the connection for the step
 	/// name <c>ServiceBus/Consume</c>. A connection without TLS needs <see cref="ServiceBusStepOptions.AllowPlaintext"/> on the unkeyed options.
@@ -51,7 +52,15 @@ public static class ServiceBusServiceCollectionExtensions
 		ServiceBusRegistration.AddShared(services, name, ServiceBusRegistration.STEP_PREFIX);
 		_ = services.AddSingleton<IHostedService>(provider => new ServiceBusConsumer(
 			name,
-			provider.GetRequiredService<IOptionsMonitor<ServiceBusConsumerOptions>>()));
+			provider.GetRequiredService<IOptionsMonitor<ServiceBusConsumerOptions>>(),
+			provider.GetRequiredService<IOptionsMonitor<WorkflowTriggerOptions>>(),
+			provider.GetRequiredService<IOptionsMonitor<ServiceBusStepOptions>>(),
+			provider.GetRequiredService<IWorkflowTriggerProcessor>(),
+			provider.GetRequiredService<IConnectionSource>(),
+			provider.GetRequiredService<IConnectionRedactor>(),
+			provider.GetRequiredService<ServiceBusConnector>(),
+			provider.GetService<TimeProvider>() ?? TimeProvider.System,
+			provider.GetService<ILogger<ServiceBusConsumer>>()));
 
 		return services;
 	}
