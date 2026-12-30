@@ -52,5 +52,7 @@
   href: collaboration-azure-devops.md
 - name: Jira steps
   href: collaboration-jira.md
+- name: Messaging with RabbitMQ
+  href: messaging.md
 - name: Store and observability
   href: store-and-observability.md
