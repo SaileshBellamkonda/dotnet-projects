@@ -22,12 +22,17 @@ public static class RabbitMqServiceCollectionExtensions
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> or <paramref name="configure"/> is <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is <see langword="null"/>, empty or white space.</exception>
 	/// <exception cref="OptionsValidationException">
-	/// Thrown when the host starts without the connection services, or the options name no connection or no queue, or the trigger options cannot
-	/// be used.
+	/// Thrown when the host starts without the connection services, or the options name no connection or no queue, or not exactly one way to dead
+	/// letter, or the trigger options cannot be used.
 	/// </exception>
 	/// <remarks>
+	/// <para>
 	/// The host registers the connection services with <c>AddConnections</c> and a workflow client. The consumer asks the connection for the step
-	/// name <c>RabbitMq/Consume</c>.
+	/// name <c>RabbitMq/Consume</c>. A connection without TLS needs <see cref="RabbitMqStepOptions.AllowPlaintext"/> on the unkeyed options.
+	/// </para>
+	/// <para>
+	/// The consumer declares no queue and no exchange. A broker that cannot be used is tried again and does not stop the host.
+	/// </para>
 	/// </remarks>
 	public static IServiceCollection AddRabbitMqWorkflowConsumer(this IServiceCollection services, string name, Action<RabbitMqConsumerOptions> configure)
 	{
@@ -39,6 +44,12 @@ public static class RabbitMqServiceCollectionExtensions
 			.Configure(configure)
 			.Validate(static options => !string.IsNullOrWhiteSpace(options.Connection), "RabbitMqConsumerOptions.Connection must name a connection.")
 			.Validate(static options => !string.IsNullOrWhiteSpace(options.Queue), "RabbitMqConsumerOptions.Queue must name a queue.")
+			.Validate(
+				static options => string.IsNullOrWhiteSpace(options.DeadLetterQueue) == options.UseBrokerDeadLettering,
+				"RabbitMqConsumerOptions needs exactly one of DeadLetterQueue and UseBrokerDeadLettering.")
+			.Validate(
+				static options => !string.Equals(options.DeadLetterQueue, options.Queue, StringComparison.Ordinal),
+				"RabbitMqConsumerOptions.DeadLetterQueue must not be the consumed queue.")
 			.ValidateOnStart();
 
 		_ = services.AddWorkflowTrigger(name, trigger => configure(new RabbitMqConsumerOptions(trigger)));
@@ -47,9 +58,14 @@ public static class RabbitMqServiceCollectionExtensions
 		_ = services.AddSingleton<IHostedService>(provider => new RabbitMqConsumer(
 			name,
 			provider.GetRequiredService<IOptionsMonitor<RabbitMqConsumerOptions>>(),
+			provider.GetRequiredService<IOptionsMonitor<WorkflowTriggerOptions>>(),
+			provider.GetRequiredService<IOptionsMonitor<RabbitMqStepOptions>>(),
 			provider.GetRequiredService<IWorkflowTriggerProcessor>(),
 			provider.GetRequiredService<IConnectionSource>(),
-			provider.GetRequiredService<RabbitMqConnector>()));
+			provider.GetRequiredService<IConnectionRedactor>(),
+			provider.GetRequiredService<RabbitMqConnector>(),
+			provider.GetService<TimeProvider>() ?? TimeProvider.System,
+			provider.GetService<ILogger<RabbitMqConsumer>>()));
 
 		return services;
 	}

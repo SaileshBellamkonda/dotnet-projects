@@ -107,6 +107,7 @@ public sealed class RabbitMqStepsRegistrationTests
 		{
 			options.Connection = RabbitMqStepsHost.NAME;
 			options.Queue = "orders.in";
+			options.DeadLetterQueue = "orders.dead";
 			options.Trigger.WorkflowName = "Order";
 			options.Trigger.HeaderAllowList.Add("x-tenant");
 		});
@@ -120,15 +121,21 @@ public sealed class RabbitMqStepsRegistrationTests
 	}
 
 	[Theory]
-	[InlineData("", "orders.in")]
-	[InlineData("broker", "")]
-	public void AddRabbitMqWorkflowConsumer_WithoutConnectionOrQueue_FailsAtStart(string connection, string queue)
+	[InlineData("", "orders.in", "orders.dead", false)]
+	[InlineData("broker", "", "orders.dead", false)]
+	// Exactly one way to dead letter, and never back into the queue that is consumed.
+	[InlineData("broker", "orders.in", null, false)]
+	[InlineData("broker", "orders.in", "orders.dead", true)]
+	[InlineData("broker", "orders.in", "orders.in", false)]
+	public void AddRabbitMqWorkflowConsumer_UnusableOptions_FailsAtStart(string connection, string queue, string? deadLetterQueue, bool brokerDeadLettering)
 	{
 		ServiceCollection services = new();
 		_ = services.AddRabbitMqWorkflowConsumer(SUBSCRIPTION, options =>
 		{
 			options.Connection = connection;
 			options.Queue = queue;
+			options.DeadLetterQueue = deadLetterQueue;
+			options.UseBrokerDeadLettering = brokerDeadLettering;
 			options.Trigger.WorkflowName = "Order";
 		});
 		using ServiceProvider provider = Build(services);

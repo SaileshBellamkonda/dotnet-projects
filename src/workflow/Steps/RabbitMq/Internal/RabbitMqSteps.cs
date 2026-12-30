@@ -47,7 +47,8 @@ internal sealed class RabbitMqSteps(
 		catch (Exception exception)
 		{
 			_failures.Add(1, tags);
-			StepFailureException failure = await RabbitMqFailure.CreateAsync(exception, redactor, connection, request.Connection, secretForms).ConfigureAwait(false);
+			StepFailureException failure = await RabbitMqFailure.CreateAsync(
+				exception, redactor, connection, $"RabbitMq publish on the connection '{request.Connection}' failed", secretForms).ConfigureAwait(false);
 			logger?.LogException(failure.Message, failure);
 			throw failure;
 		}

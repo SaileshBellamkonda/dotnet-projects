@@ -9,7 +9,7 @@ using RabbitMQ.Client.Exceptions;
 
 namespace GoldBull.Workflow.Steps.RabbitMq.Internal;
 
-/// <summary>Turns what a publish threw into a failure that names the connection and holds no secret of it.</summary>
+/// <summary>Turns what a publish or a consumer threw into a failure that holds no secret of the connection.</summary>
 /// <remarks>
 /// A broker can repeat what it was sent, and the messages of the client quote its replies. So such text loses the secrets before it is cut, and
 /// the exception is never kept as inner exception.
@@ -20,15 +20,15 @@ internal static class RabbitMqFailure
 	private const string REDACTED = "***";
 	private const int MAX_LENGTH = 2_048;
 
-	/// <summary>Creates the failure of a publish.</summary>
+	/// <summary>Creates the failure of a publish or of a consumer.</summary>
 	/// <param name="exception">What was thrown.</param>
 	/// <param name="redactor">Redacts the secrets of the connection.</param>
 	/// <param name="connection">The connection, or <see langword="null"/> when none was found.</param>
-	/// <param name="connectionName">The name the request gave.</param>
+	/// <param name="prefix">What failed, which starts the message.</param>
 	/// <param name="secretForms">The secrets the broker was sent.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the failure.</returns>
 	public static async Task<StepFailureException> CreateAsync(
-		Exception exception, IConnectionRedactor redactor, ConnectionDefinition? connection, string connectionName, IReadOnlyList<string> secretForms)
+		Exception exception, IConnectionRedactor redactor, ConnectionDefinition? connection, string prefix, IReadOnlyList<string> secretForms)
 	{
 		if (exception is StepFailureException own)
 		{
@@ -40,7 +40,6 @@ internal static class RabbitMqFailure
 			return Failure(refused.Message);
 		}
 
-		string prefix = $"RabbitMq publish on the connection '{connectionName}' failed";
 		Task<string> Redacted(string text) => RedactAsync(text, redactor, connection, secretForms);
 
 		return exception switch
