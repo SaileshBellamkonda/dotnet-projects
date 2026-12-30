@@ -285,6 +285,9 @@ The canonical writers of the library write `k: { … }` in place of all the shor
 
 The full profile adds to the productions above; it removes none. Every document of the data profile therefore parses the
 same way under it. Under the data profile, every production that appears only in this section is an error.
+The scope of a `let` name, an `import` alias and a `type` name is the map that holds its entry. In one map, each `let`
+name and alias is declared once and equals no key of that map, and each `type` name is declared once. A record type
+declares each field once.
 
 Expressions stand only inside `( … )`, inside `${ … }` of an interpolated string, as a tag payload and inside
 `where ( … )`. Elsewhere a full-profile value is a literal, a list, a map, a tag, an interpolated string, a reference or

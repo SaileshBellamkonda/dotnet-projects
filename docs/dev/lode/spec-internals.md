@@ -80,7 +80,7 @@ emits for the value.
 | Tag | Kind | String format | Canonical form |
 |---|---|---|---|
 | `duration` | Duration | see [Durations](#durations) | literal, `1h30min` |
-| `datetime` | Timestamp | RFC 3339 `date-time`, `T` required | literal, `2026-12-12T09:30:00Z` |
+| `datetime` | Timestamp | RFC 3339 `date-time`, `T` required, narrower offsets | literal, `2026-12-12T09:30:00Z` |
 | `date` | Date | `yyyy-MM-dd`, years 0001 to 9999 | literal, `2026-12-12` |
 | `time` | Time | `HH:mm:ss` with an optional fraction | literal, `09:30:00` |
 | `decimal` | Number | a decimal integer, fraction or exponent form | number literal |
@@ -96,6 +96,7 @@ Additional rules for the formats:
 - Timestamps and times carry at most 7 fraction digits. More digits are a diagnostic, never rounded. Trailing zeros in
   the fraction are dropped, and a zero fraction is left out.
 - A leap second (`60` in the seconds field) is not accepted.
+- An offset lies between `-14:00` and `+14:00`, the range of .NET `DateTimeOffset`. RFC 3339 allows hours up to 23.
 - A timestamp needs an offset. The canonical form writes `Z` for a zero offset, including `-00:00`, although RFC 3339
   section 4.3 reads that as an unknown local offset.
 - An IPv4 field has no leading zeros. An address has no zone identifier and no prefix length.
@@ -122,7 +123,7 @@ These public names are fixed before the code is written. Namespaces follow the p
 | `Utf8LodeReader` | `GoldBull.Lode` | `ref struct` reader over UTF-8 bytes |
 | `LodeWriter` | `GoldBull.Lode` | writer over `IBufferWriter<byte>` |
 | `LodeNode` | `GoldBull.Lode` | document model, including tagged values |
-| `LodeLimits` | `GoldBull.Lode` | host-tunable read limits |
+| `LodeLimits` | `GoldBull.Lode` | host-tunable limits of reading, evaluation, validation and resolution |
 | `LodeDiagnostic` | `GoldBull.Lode` | one diagnostic |
 | `LodeSerializerContext` | `GoldBull.Lode` | base class of generated serializer metadata |
 | `LodeTypeInfo<T>` | `GoldBull.Lode` | serializer metadata of one type |
@@ -166,7 +167,7 @@ The guide holds the catalogue of single codes, and the core library holds one co
 | `Line` | 1-based line, `0` when not applicable |
 | `Column` | 1-based column in UTF-16 code units, `0` when not applicable |
 | `ByteOffset` | 0-based offset into the UTF-8 input, `-1` when not applicable |
-| `Excerpt` | at most 80 UTF-16 code units of the offending input, possibly empty |
+| `Excerpt` | at most 80 UTF-16 code units from the position to the end of its line, possibly empty |
 | `Path` | data path such as `routes[0].path`, when known |
 | `Source` | name of the document or schema, when known |
 

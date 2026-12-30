@@ -193,7 +193,8 @@ half: 0.5min
 | timestamp | date, `T`, time, then `Z` or `±HH:mm` | `2026-12-12T09:30:00Z` |
 
 The fields are those of RFC 3339. `T` and `Z` are upper case, seconds are required, a fraction has at most 7 digits and
-the second `60` is not accepted. A year is 0001 to 9999. A literal that names a date or time that does not exist is an
+the second `60` is not accepted. A year is 0001 to 9999, and an offset lies between `-14:00` and `+14:00`,
+which is narrower than RFC 3339 allows. A literal that names a date or time that does not exist is an
 error.
 
 The longest literal wins: `2026-12-12` is a date, also inside an expression, where a subtraction needs spaces around
