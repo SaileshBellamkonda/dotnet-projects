@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\workflow\Steps\PowerShell\Workflow.Steps.PowerShell.csproj" />
+		<ProjectReference Include="..\..\..\..\src\foundation\Connections\Connections.csproj" />
+		<ProjectReference Include="..\Testing\Workflow.Steps.Testing.csproj" />
+		<ProjectReference Include="..\..\..\..\src\berth\Core\Berth.csproj" />
+		<!-- DockerEngineProbe: the container tests skip where no engine answers. -->
+		<ProjectReference Include="..\..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="Dockerfile" Link="PowerShellSsh.Dockerfile" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
+	</ItemGroup>
+</Project>
