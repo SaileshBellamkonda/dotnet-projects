@@ -51,6 +51,8 @@ internal sealed class RestPublishedCatalog(RestPublishedConnectors connectors, s
 				known = found.Definition is { } definition ? Describe(definition, logger) : [];
 			}
 
+			// Kept at once, so that a listing cancelled part way is continued by the next one and not started over.
+			_described[key] = known;
 			described[key] = known;
 			steps.AddRange(known);
 		}

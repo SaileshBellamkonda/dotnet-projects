@@ -8,6 +8,8 @@ using System.Diagnostics.CodeAnalysis;
 using GoldBull.Workflow.History;
 using GoldBull.Workflow.Store;
 
+using Microsoft.Extensions.Logging.Abstractions;
+
 namespace GoldBull.Workflow.Steps.Rest.Published;
 
 // Which stored version a published step runs, and when it sends nothing.
@@ -234,5 +236,34 @@ public sealed class PublishedStepLoadingTests
 		Assert.Equal(WorkflowStatus.Failed, state.Status);
 		Assert.Equal(300, fault.Reads.Count);
 		Assert.Empty(host.Server.Requests);
+	}
+
+	private static Task<WorkflowConnectorVersion?> Cancelled(Action cancel, CancellationToken token)
+	{
+		cancel();
+		return Task.FromCanceled<WorkflowConnectorVersion?>(token);
+	}
+
+	// A listing that is cancelled must not start over, or a slow store with many versions never gets a list published.
+	[Fact]
+	public async Task ACancelledListing_IsContinuedByTheNextOne()
+	{
+		using PublishedHost host = new();
+		(IPublishingTestStore store, FaultingStore fault) = FaultingStore.Around(host.Store());
+		await host.PublishAsync(PublishedHost.Document(version: 1), version: 1).ConfigureAwait(true);
+		await host.PublishAsync(PublishedHost.Document(version: 2), version: 2).ConfigureAwait(true);
+		RestPublishedCatalog catalog = new(new RestPublishedConnectors(), WorkflowPublishedSteps.PREFIX);
+		using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(host.Token);
+		int reads = 0;
+		Action cancel = cancellation.Cancel;
+		CancellationToken cancelled = cancellation.Token;
+		fault.Read = (_, _, _) => Interlocked.Increment(ref reads) == 2 ? Cancelled(cancel, cancelled) : null;
+		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => catalog.ListAsync(store, NullLogger.Instance, cancellation.Token)).ConfigureAwait(true);
+		fault.Reads.Clear();
+
+		IReadOnlyList<WorkflowStepDescriptor> steps = await catalog.ListAsync(store, NullLogger.Instance, host.Token).ConfigureAwait(true);
+
+		Assert.Single(fault.Reads);
+		Assert.Equal(["V1", "V2"], steps.Select(static step => step.Version).Distinct().Order());
 	}
 }

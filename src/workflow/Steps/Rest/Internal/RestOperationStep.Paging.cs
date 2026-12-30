@@ -44,7 +44,18 @@ internal sealed partial class RestOperationStep
 			{
 				int failed = refused.StatusCode!.Value;
 				RestErrorMapping? mapped = Mapping(operation, failed);
-				return mapped?.Outcome == RestErrorOutcome.Empty ? Finish(call, cap, failed, null, 0, truncated: false) : throw Failed(call, failed, mapped, message: null);
+				if (mapped?.Outcome == RestErrorOutcome.Empty)
+				{
+					if (refused.PagesRead == 0)
+					{
+						return Finish(call, cap, failed, null, 0, truncated: false);
+					}
+
+					// A null body would drop the items already read, so a later page fails as if the status had no entry.
+					mapped = null;
+				}
+
+				throw Failed(call, failed, mapped, message: null);
 			}
 
 			// Below both limits, only the size can have cut the list.

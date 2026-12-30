@@ -63,8 +63,8 @@ public sealed class RestOperationPagingTests
 	[Theory]
 	[InlineData("500 Internal Server Error", typeof(RestOperationTransientException))]
 	[InlineData("403 Forbidden", typeof(RestOperationException))]
-	[InlineData("404 Not Found", null)]
-	public async Task Run_PageThatFails_IsMappedByItsStatusAlone(string status, Type? expected)
+	[InlineData("404 Not Found", typeof(RestOperationException))]
+	public async Task Run_LaterPageThatFails_FailsByItsStatusAlone(string status, Type expected)
 	{
 		using RestStepsHost host = new();
 		host.Server.Respond = request => Number(request) == 1 ? Page(host, PagingStyle.Cursor, 1) : Answer($$"""{"m":"{{MARKER}}"}""", status);
@@ -73,15 +73,25 @@ public sealed class RestOperationPagingTests
 			Errors = new Dictionary<string, RestErrorMapping> { ["404"] = new() { Outcome = RestErrorOutcome.Empty, Message = "m" } },
 		};
 
-		if (expected is null)
-		{
-			Assert.Equal("""{"status":404,"body":null,"pages":0,"truncated":false}""", (await host.RunAsync(operation)).ToJsonString());
-			return;
-		}
-
 		Exception failure = await Assert.ThrowsAnyAsync<Exception>(() => host.RunAsync(operation)).ConfigureAwait(true);
 		Assert.Equal(expected, failure.GetType());
 		Assert.DoesNotContain(MARKER, failure.ToString(), StringComparison.Ordinal);
+	}
+
+	// "empty" says that there is no list at all, which only the first page can say: later, items were already read.
+	[Fact]
+	public async Task Run_FirstPageMappedToEmpty_SucceedsWithANullBody()
+	{
+		using RestStepsHost host = new();
+		host.Server.Respond = static _ => Answer("{}", "404 Not Found");
+		RestOperationDefinition operation = Paged(PagingStyle.Cursor) with
+		{
+			Errors = new Dictionary<string, RestErrorMapping> { ["404"] = new() { Outcome = RestErrorOutcome.Empty } },
+		};
+
+		JsonNode result = await host.RunAsync(operation);
+
+		Assert.Equal("""{"status":404,"body":null,"pages":0,"truncated":false}""", result.ToJsonString());
 	}
 
 	[Fact]

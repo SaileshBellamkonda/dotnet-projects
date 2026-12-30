@@ -44,6 +44,7 @@ internal sealed partial class RestOperationStep(
 
 		RestRequest request = BuildRequest(call, target.Definition, arguments, key);
 		CheckApiKeyNames(call, connection, target.Definition, key);
+		CheckDelivery(call, context, target.Definition, request);
 
 		return target.Definition.Paging is { } paging
 			? await PageAsync(call, connection, context, target.Definition, paging, request).ConfigureAwait(false)
@@ -147,6 +148,20 @@ internal sealed partial class RestOperationStep(
 		}
 	}
 
+	private static bool Repeatable(RestOperationDefinition operation, RestRequest request)
+		=> RestRequest.IsRead(operation.Method) || operation.Idempotent || request.IdempotencyKey is not null;
+
+	// Past the worker's limit an earlier delivery may have sent the request, for example before the worker crashed.
+	private static void CheckDelivery(RestCall call, StepRunContext context, RestOperationDefinition operation, RestRequest request)
+	{
+		if (context.MaxDeliveryAttempts > 0 && context.DeliveryCount > context.MaxDeliveryAttempts && !Repeatable(operation, request))
+		{
+			throw call.Final(string.Create(
+				CultureInfo.InvariantCulture,
+				$"nothing is sent: this is delivery {context.DeliveryCount} of the step, over the worker's limit of {context.MaxDeliveryAttempts}, and the service cannot recognise a repeat of this write. An earlier delivery may have sent it."));
+		}
+	}
+
 	private static bool IsSuccess(int status) => status is >= 200 and < 300;
 
 	private static int ResponseBytes(ConnectionDefinition connection)
@@ -217,7 +232,7 @@ internal sealed partial class RestOperationStep(
 		}
 
 		using HttpRequestMessage message = request.CreateMessage(HttpMethod.Parse(operation.Method), address);
-		bool repeatable = RestRequest.IsRead(operation.Method) || operation.Idempotent || request.IdempotencyKey is not null;
+		bool repeatable = Repeatable(operation, request);
 		int cap = ResponseBytes(connection);
 		int? status = null;
 		try

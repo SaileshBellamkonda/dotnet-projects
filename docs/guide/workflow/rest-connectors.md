@@ -176,6 +176,12 @@ It can still reach the service twice. A worker that crashes or loses its lease a
 prevents a second effect.** With a key, the connection also retries the write itself, see
 [Workflow connections](connections.md#4-use-a-connection-in-a-step).
 
+A step that was delivered more often than the worker's `MaxDeliveryAttempts` (10 by default, 0 for no limit) refuses a
+write that is neither `idempotent` nor called with a key: it fails as not retriable and sends nothing. Only a published
+step gets that far, see [Steps that no worker can run](#steps-that-no-worker-can-run). Reads, `idempotent` operations and
+writes with a key still run. The count includes deliveries to workers that could not run the step, so such a write can be
+refused although nothing was sent.
+
 ## 5. Paging
 
 Only a `GET` operation can page. `items` selects the list of one page, and the result body is the items of all pages.
@@ -189,7 +195,11 @@ Only a `GET` operation can page. `items` selects the list of one page, and the r
 
 `maxPages` (1 to 1,000) and `maxItems` (1 to 100,000) are required, and `pageSize` is 1 to 1,000. When one of the two
 maxima stops the reading, `truncated` is `true`. All pages together have to fit `MaxResponseBytes`, or the call fails. A
-status other than 2xx on any page is treated as in section 4, and every failure of a `GET` may be retried.
+status other than 2xx on any page is treated as in section 4, and every failure of a `GET` may be retried. One
+exception: `outcome: empty` applies only when the first page fails. When a later page fails, the call fails, because
+items were already read.
+
+`output.select` of a paged operation sees the status 200, empty `headers` and the items of all pages as `body`.
 
 ## 6. Import an OpenAPI document
 
@@ -308,6 +318,10 @@ A built-in connector follows the ordinary [rules of a connection](connections.md
 A version is `Active`, `Retired` or `Blocked`. A retired version leaves the step catalogue and still runs, so that
 running instances finish. A blocked version fails every call, including calls of running instances, and cannot be
 unblocked. A published document is not changed: publish a higher version.
+
+A caller restricted to name patterns gets `404` on retire and block while no live worker that runs published connectors
+is registered, or while the live ones use different service keys, because the step names cannot be checked against the
+patterns. To block a version then, use an unrestricted caller.
 
 ### Steps that no worker can run
 
