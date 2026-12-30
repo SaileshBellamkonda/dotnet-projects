@@ -32,7 +32,7 @@ jobs:
   prepare:
     name: Prepare
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 6
     outputs:
       major: ${{ steps.version.outputs.major }}
       minor: ${{ steps.version.outputs.minor }}
@@ -230,7 +230,7 @@ jobs:
     name: Coverage gate
     needs: test-linux
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 7
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

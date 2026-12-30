@@ -12,13 +12,13 @@ jobs:
   smoke:
     name: ${{ matrix.rid }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { rid: linux-x64, runner: ubuntu-24.04, exe: '' }
-          - { rid: win-x64, runner: windows-2022, exe: .exe }
+          - { rid: linux-x64, runner: ubuntu-24.04, exe: '', timeout: 13 }
+          - { rid: win-x64, runner: windows-2022, exe: .exe, timeout: 16 }
     # The steps are bash scripts on both platforms.
     defaults:
       run:

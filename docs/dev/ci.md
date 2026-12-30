@@ -87,7 +87,7 @@ output.
 | `os` | `linux`, `windows` or both. |
 | `windowsBuild` | The Windows jobs of the group take the output of the Windows build, not of the Linux one. |
 | `archive` | The build archive the group fetches; `archives` names the shared lists of projects (test libraries, hosts) that each archive also carries. |
-| `timeout` | Minutes of the Linux job; a Windows job gets 60. |
+| `timeout`, `windowsJobTimeout` | Minutes of the Linux and of the Windows job ([job timeouts](#job-timeouts)). |
 | `docker`, `images` | The group needs a Docker engine; the images to pull first ([Container images](#container-images)). |
 | `checkImages`, `freeDisk`, `ntcTemplates`, `publishedHosts` | Lab image checks, disk clean-up, the ntc-templates fixtures, the published Workflow hosts. |
 | `windowsRuntime` | The Berth runtime on which the Windows job runs the Linux containers of the group ([Windows runs](#windows-runs)). |
@@ -104,14 +104,14 @@ in which no test is left to run fails.
 | Group | Test projects |
 |---|---|
 | `architecture` | `Architecture.Tests`: the rules of the repository itself. |
-| `foundation` | `test/foundation` (`WinNative.Tests` excepted), the database deployment tool, the TextExtract converter app with the lint of the bundled templates, and the SSH command-line tool. |
-| `workflow`, `workflow-api` | `test/workflow`, the Workflow Server app, the agent samples and the workflow demo; `workflow-api` holds the two longest suites. |
+| `foundation`, `foundation-containers` | `test/foundation` (`WinNative.Tests` excepted), the database deployment tool, the TextExtract converter app with the lint of the bundled templates, and the SSH command-line tool; `foundation-containers` holds the projects that wait for containers. |
+| `workflow`, `workflow-store`, `workflow-api`, `workflow-store-http` | `test/workflow`, the Workflow Server app, the agent samples and the workflow demo: `workflow-store` holds the stores, FTP and mail, the last two one long suite each. |
 | `dtfx`, `opsrotaplus`, `logmgmt`, `servicenow` | The tests of the product, its apps and samples. |
-| `ssh`, `ssh-root` | `test/ssh` without the `Category=Pending` cases; the tests that need SYSTEM on Windows, and those that need root in a throwaway container. |
-| `nettiller`, `nettiller-drivers`, `nettiller-engines` | `test/nettiller` except its integration hosts: the drivers, NetTiller on the two engines, and the rest. |
-| `browser`, `browser-wasm` | The browser tests. |
+| `ssh`, `ssh-server`, `ssh-interop`, `ssh-root` | `test/ssh` without the `Category=Pending` cases: `ssh-server` holds the server side and the tests that need SYSTEM on Windows, `ssh-interop` those against OpenSSH, `ssh-root` those that need root in a throwaway container. |
+| `nettiller`, `nettiller-protocols`, `nettiller-management`, `nettiller-drivers`, `nettiller-engines` | `test/nettiller` except its integration hosts: the core and SSH, the other protocols, management and governance, the drivers, and NetTiller on the two engines. |
+| `browser`, `browser-screens`, `browser-wasm`, `browser-wasm-screens`, `browser-wasm-accessibility` | The browser tests; a project that is too long for one job is divided by test class. |
 | `nettiller-standalone`, `nettiller-workflow`, `nettiller-workflow-docker`, `nettiller-dtfx`, `nettiller-dtfx-docker` | The integration hosts of NetTiller, without their ContainerLab tiers. |
-| `clab-<lab>`, `clab-dtfx-<lab>`, `live-<lab>` | The ContainerLab tiers, one lab family per group. |
+| `clab-<lab>`, `clab-dtfx-<lab>`, `live-<lab>` | The ContainerLab tiers, one lab family per group; the mixed family has a second group, `-linkfault`, for some of its link-fault tests. |
 | `berth-<leg>` | `test/berth` on the Docker of Ubuntu, Linux only ([Berth tests](#berth-tests-and-expected-skips)). |
 | `berth-nerdctl-*`, `berth-core-*`, `berth-modules-<leg>`, `berth-selection`, `berth-network-*`, `berth-windows-engine` | `test/berth` on the other runtimes. |
 | `winnative` | `WinNative.Tests`, on Windows from the Windows build. |
@@ -130,7 +130,7 @@ the same WSL engine, so its tests and the kernel-backed `Port/Down` lab run ther
 The Windows jobs run the assemblies of the **Linux** build. A group takes the Windows build (`windowsBuild`) only when it
 needs files of that build: a `net10.0-windows` project (`winnative`), a test that starts a sibling program by its
 executable (`ssh`), or a web host run from its build output, whose static asset manifest holds paths of the build machine
-(`workflow`, `workflow-api`, `browser`, `browser-wasm`), or Berth tests, which find repository folders from compile-time paths (every
+(the `workflow*` and `browser*` groups), or Berth tests, which find repository folders from compile-time paths (every
 Windows group with `runtimes`). The Windows build runs on the image of those jobs, `windows-2025`. A test that reads the sources moves a baked path onto its own checkout with
 `RepositoryPaths.Rebase` (`test/shared`).
 
@@ -151,8 +151,7 @@ them can hang. `.github/actions/clean-storage` removes preinstalled SDKs on Linu
 `NTC_TEMPLATES_TESTS_DIR`; a clone that fails fails the job.
 
 Rules a change to the workflows must keep: build once and never build in a test job (the native-AOT jobs excepted, which
-publish from source); a job that needs Docker checks the engine first; `|| true` on diagnostics only; no job runs longer
-than 30 minutes except the builds and the Windows test jobs (60). `test/architecture` checks the groups against the folders, the filters, the timeouts
+publish from source); a job that needs Docker checks the engine first; `|| true` on diagnostics only. `test/architecture` checks the groups against the folders, the filters, the timeouts
 and the coverage wiring.
 
 - **Every `Category=ContainerLab` class carries exactly one `Lab` trait.** `LabTraitCoverageTests` (hermetic) fails
@@ -183,16 +182,18 @@ VyOS and RouterOS images above, whose tests skip.
   No check finds a job that lacks a name: the image is then pulled by the test itself, without retries.
 - The images are not cached between runs.
 
-#### Timeouts of the lab jobs
+#### Job timeouts
 
-The lab groups set their own `timeout` in `.github/ci/test-groups.json`. The values are starting points, to be tuned from
-measured runs ([the measured costs of the ContainerLab tier](containerlab/integration-tier.md#105-measured-costs)).
+A job that hangs holds one of the runners that the account may use at once, so every job ends soon after the time it
+normally takes: its latest measured run, rounded up to a whole minute, plus five.
 
-| Group | `timeout` |
-|---|---|
-| `clab-vyos`, `clab-mixed`, `clab-srlinux`, `clab-other` and their `clab-dtfx-` counterparts | 30 |
-| `clab-mikrotik`, `clab-dtfx-mikrotik` | 25 |
-| `live-mikrotik`, `live-other` | 25 |
+- A group sets `timeout` for its Linux job and `windowsJobTimeout` for its Windows job; a runtime of `runtimes` sets its
+  own `timeout`. `Get-CiMatrix.ps1` fails when one is missing. The workflows set the limits of the other jobs.
+- A test job that takes more than 15 minutes is divided: by test project, or for a single long project by test class or
+  method, with one group that excludes exactly what the others include, so that a new test still runs.
+- A new or divided group starts with an estimate from the durations in the logs and test results; set it from its first
+  runs. `ssh-interop` has more room on Windows, where its tests have not yet passed on a hosted runner.
+- Raise a limit when a job grows, not to cover a hang.
 
 #### Berth tests and expected skips
 
@@ -229,7 +230,8 @@ A key of `runtimes` names the runtime of one job of the group. Its settings:
 
 | Setting | Meaning |
 |---|---|
-| `require` | What `scripts/pwsh/Initialize-BerthRuntime.ps1` installs or checks first; `Show-BerthRuntime.ps1` shows the state of the same engines after the runs. |
+| `require` | What `scripts/pwsh/Initialize-BerthRuntime.ps1` installs or checks first; `Show-BerthRuntime.ps1` shows the state of the same engines after the runs. For `wslc` it pulls the first image with a limit of two minutes and up to two retries. |
+| `timeout` | Minutes of the job ([job timeouts](#job-timeouts)). |
 | `select` | `false` leaves `GB_BERTH_RUNTIME` unset, so that the library chooses the runtime. |
 | `deadline`, `total` | On Windows, the minutes of one run and of all runs of the group; a run may set its own `deadline`. |
 | `prune` | Remove the containers and images of the runtime after each run. |
@@ -512,16 +514,16 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 
 | Leg (`name` of the run) | Group | Test project | Selection |
 |---|---|---|---|
-| `apps-cli-database` | `foundation` | `Apps.Cli.Database.Tests` | the whole project |
+| `apps-cli-database` | `foundation-containers` | `Apps.Cli.Database.Tests` | the whole project |
 | `apps-cli-textextract` | `foundation` | `Apps.Cli.TextExtract.Tests` | the whole project |
 | `codetools-generator` | `foundation` | `CodeTools.Tests` | the whole project |
 | `compliance-abstractions` | `foundation` | `Compliance.Abstractions.Tests` | the whole project |
 | `logging-abstractions` | `foundation` | `Logging.Abstractions.Tests` | the whole project |
 | `connections` | `foundation` | `Connections.Tests` | the whole project |
-| `connections-postgresql-hermetic` | `foundation` | `Connections.PostgreSQL.Tests` | `--filter-not-trait Category=Docker` |
-| `connections-postgresql-docker` | `foundation` | `Connections.PostgreSQL.Tests` | `--filter-trait Category=Docker` |
+| `connections-postgresql-hermetic` | `foundation-containers` | `Connections.PostgreSQL.Tests` | `--filter-not-trait Category=Docker` |
+| `connections-postgresql-docker` | `foundation-containers` | `Connections.PostgreSQL.Tests` | `--filter-trait Category=Docker` |
 | `textextract-engine` | `foundation` | `TextExtract.Tests` | the whole project |
-| `nettiller-acme` | `nettiller` | `NetTiller.Acme.Tests` | the whole project |
+| `nettiller-acme` | `nettiller-management` | `NetTiller.Acme.Tests` | the whole project |
 | `nettiller-dtfx` | `nettiller-engines` | `NetTiller.DTFx.Tests` | the whole project |
 | `nettiller-dtfx-activities` | `nettiller-engines` | `NetTiller.DTFx.Activities.Tests` | the whole project |
 | `nettiller-drivers-mikrotik` | `nettiller-drivers` | `NetTiller.Drivers.MikroTik.Tests` | the whole project |
@@ -536,39 +538,39 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `nettiller-drivers-arista` | `nettiller-drivers` | `NetTiller.Drivers.Arista.Tests` | the whole project |
 | `nettiller-drivers-cisco` | `nettiller-drivers` | `NetTiller.Drivers.Cisco.Tests` | the whole project |
 | `nettiller-drivers` | `nettiller-drivers` | `NetTiller.Drivers.Tests` | the whole project |
-| `nettiller-governance-approval` | `nettiller` | `NetTiller.Governance.Approval.Tests` | the whole project |
-| `nettiller-governance-auditchain` | `nettiller` | `NetTiller.Governance.AuditChain.Tests` | the whole project |
-| `nettiller-governance-denylists` | `nettiller` | `NetTiller.Governance.DenyLists.Tests` | the whole project |
-| `nettiller-governance-policyengine` | `nettiller` | `NetTiller.Governance.PolicyEngine.Tests` | the whole project |
-| `nettiller-health` | `nettiller` | `NetTiller.Health.Tests` | the whole project |
-| `nettiller-inventory` | `nettiller` | `NetTiller.Inventory.Tests` | the whole project |
-| `nettiller-inventory-nautobot` | `nettiller` | `NetTiller.Inventory.Nautobot.Tests` | the whole project |
-| `nettiller-inventory-netbox` | `nettiller` | `NetTiller.Inventory.NetBox.Tests` | the whole project |
-| `nettiller-leasing-inmemory` | `nettiller` | `NetTiller.Leasing.InMemory.Tests` | the whole project |
-| `nettiller-management-archive` | `nettiller` | `NetTiller.Management.Archive.Tests` | the whole project |
-| `nettiller-management-compliance` | `nettiller` | `NetTiller.Management.Compliance.Tests` | the whole project |
-| `nettiller-management-compliance-baselines` | `nettiller` | `NetTiller.Management.Compliance.Baselines.Tests` | the whole project |
-| `nettiller-management-compliance-workflow-steps` | `nettiller` | `NetTiller.Management.Compliance.Workflow.Steps.Tests` | the whole project |
-| `nettiller-management-compliance-dtfx-activities` | `nettiller` | `NetTiller.Management.Compliance.DTFx.Activities.Tests` | the whole project |
-| `nettiller-profiles` | `nettiller` | `NetTiller.Profiles.Tests` | the whole project |
-| `nettiller-telnet` | `nettiller` | `NetTiller.Protocol.Telnet.Tests` | the whole project |
-| `nettiller-netconf` | `nettiller` | `NetTiller.Protocol.NetConf.Tests` | the whole project |
-| `nettiller-netconf-workflow-steps` | `nettiller` | `NetTiller.Protocol.NetConf.Workflow.Steps.Tests` | the whole project |
-| `nettiller-netconf-dtfx-activities` | `nettiller` | `NetTiller.Protocol.NetConf.DTFx.Activities.Tests` | the whole project |
-| `nettiller-restconf` | `nettiller` | `NetTiller.Protocol.RestConf.Tests` | the whole project |
-| `nettiller-restconf-workflow-steps` | `nettiller` | `NetTiller.Protocol.RestConf.Workflow.Steps.Tests` | the whole project |
-| `nettiller-restconf-dtfx-activities` | `nettiller` | `NetTiller.Protocol.RestConf.DTFx.Activities.Tests` | the whole project |
-| `nettiller-resilience` | `nettiller` | `NetTiller.Resilience.Tests` | the whole project |
-| `nettiller-templates-textextract` | `nettiller` | `NetTiller.Templates.TextExtract.Tests` | the whole project |
-| `nettiller-testing` | `nettiller` | `NetTiller.Testing.Tests` | the whole project |
+| `nettiller-governance-approval` | `nettiller-management` | `NetTiller.Governance.Approval.Tests` | the whole project |
+| `nettiller-governance-auditchain` | `nettiller-management` | `NetTiller.Governance.AuditChain.Tests` | the whole project |
+| `nettiller-governance-denylists` | `nettiller-management` | `NetTiller.Governance.DenyLists.Tests` | the whole project |
+| `nettiller-governance-policyengine` | `nettiller-management` | `NetTiller.Governance.PolicyEngine.Tests` | the whole project |
+| `nettiller-health` | `nettiller-management` | `NetTiller.Health.Tests` | the whole project |
+| `nettiller-inventory` | `nettiller-management` | `NetTiller.Inventory.Tests` | the whole project |
+| `nettiller-inventory-nautobot` | `nettiller-management` | `NetTiller.Inventory.Nautobot.Tests` | the whole project |
+| `nettiller-inventory-netbox` | `nettiller-management` | `NetTiller.Inventory.NetBox.Tests` | the whole project |
+| `nettiller-leasing-inmemory` | `nettiller-management` | `NetTiller.Leasing.InMemory.Tests` | the whole project |
+| `nettiller-management-archive` | `nettiller-management` | `NetTiller.Management.Archive.Tests` | the whole project |
+| `nettiller-management-compliance` | `nettiller-management` | `NetTiller.Management.Compliance.Tests` | the whole project |
+| `nettiller-management-compliance-baselines` | `nettiller-management` | `NetTiller.Management.Compliance.Baselines.Tests` | the whole project |
+| `nettiller-management-compliance-workflow-steps` | `nettiller-management` | `NetTiller.Management.Compliance.Workflow.Steps.Tests` | the whole project |
+| `nettiller-management-compliance-dtfx-activities` | `nettiller-management` | `NetTiller.Management.Compliance.DTFx.Activities.Tests` | the whole project |
+| `nettiller-profiles` | `nettiller-management` | `NetTiller.Profiles.Tests` | the whole project |
+| `nettiller-telnet` | `nettiller-protocols` | `NetTiller.Protocol.Telnet.Tests` | the whole project |
+| `nettiller-netconf` | `nettiller-protocols` | `NetTiller.Protocol.NetConf.Tests` | the whole project |
+| `nettiller-netconf-workflow-steps` | `nettiller-protocols` | `NetTiller.Protocol.NetConf.Workflow.Steps.Tests` | the whole project |
+| `nettiller-netconf-dtfx-activities` | `nettiller-protocols` | `NetTiller.Protocol.NetConf.DTFx.Activities.Tests` | the whole project |
+| `nettiller-restconf` | `nettiller-protocols` | `NetTiller.Protocol.RestConf.Tests` | the whole project |
+| `nettiller-restconf-workflow-steps` | `nettiller-protocols` | `NetTiller.Protocol.RestConf.Workflow.Steps.Tests` | the whole project |
+| `nettiller-restconf-dtfx-activities` | `nettiller-protocols` | `NetTiller.Protocol.RestConf.DTFx.Activities.Tests` | the whole project |
+| `nettiller-resilience` | `nettiller-management` | `NetTiller.Resilience.Tests` | the whole project |
+| `nettiller-templates-textextract` | `nettiller-protocols` | `NetTiller.Templates.TextExtract.Tests` | the whole project |
+| `nettiller-testing` | `nettiller-protocols` | `NetTiller.Testing.Tests` | the whole project |
 | `nettiller-workflow` | `nettiller-engines` | `NetTiller.Workflow.Tests` | the whole project |
 | `nettiller-workflow-steps` | `nettiller-engines` | `NetTiller.Workflow.Steps.Tests` | the whole project |
 | `nettiller-core-hermetic` | `nettiller` | `NetTiller.Core.Tests` | `--filter-not-trait Category=Docker` |
 | `nettiller-ssh-hermetic` | `nettiller` | `NetTiller.Protocol.Ssh.Tests` | `--filter-not-trait Category=Docker` |
 | `http` | `foundation` | `Http.Tests` | the whole project |
 | `json` | `foundation` | `Json.Tests` | the whole project |
-| `postgresql-hermetic` | `foundation` | `PostgreSQL.Tests` | `--filter-not-trait Category=Docker` |
-| `postgresql-docker` | `foundation` | `PostgreSQL.Tests` | `--filter-trait Category=Docker` |
+| `postgresql-hermetic` | `foundation-containers` | `PostgreSQL.Tests` | `--filter-not-trait Category=Docker` |
+| `postgresql-docker` | `foundation-containers` | `PostgreSQL.Tests` | `--filter-trait Category=Docker` |
 | `ui` | `foundation` | `Ui.Tests` | the whole project |
 | `ui-abstractions` | `foundation` | `Ui.Abstractions.Tests` | the whole project |
 | `ui-shell` | `foundation` | `Ui.Shell.Tests` | the whole project |
@@ -580,15 +582,15 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-steps-data-hermetic` | `workflow` | `Workflow.Steps.Data.Tests` | `--filter-not-trait Category=Docker` |
 | `workflow-steps-data-docker` | `workflow` | `Workflow.Steps.Data.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-files` | `workflow` | `Workflow.Steps.Files.Tests` | the whole project |
-| `workflow-steps-ftp-hermetic` | `workflow` | `Workflow.Steps.Ftp.Tests` | `--filter-not-trait Category=Docker` |
-| `workflow-steps-ftp-docker` | `workflow` | `Workflow.Steps.Ftp.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-ftp-hermetic` | `workflow-store` | `Workflow.Steps.Ftp.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-ftp-docker` | `workflow-store` | `Workflow.Steps.Ftp.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-github` | `workflow` | `Workflow.Steps.GitHub.Tests` | the whole project |
 | `workflow-steps-gitlab` | `workflow` | `Workflow.Steps.GitLab.Tests` | the whole project |
 | `workflow-steps-http` | `workflow` | `Workflow.Steps.Http.Tests` | the whole project |
 | `workflow-steps-jira` | `workflow` | `Workflow.Steps.Jira.Tests` | the whole project |
-| `workflow-steps-mail` | `workflow` | `Workflow.Steps.Mail.Tests` | the whole project |
-| `workflow-steps-mail-mailkit-hermetic` | `workflow` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-not-trait Category=Docker` |
-| `workflow-steps-mail-mailkit-docker` | `workflow` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-mail` | `workflow-store` | `Workflow.Steps.Mail.Tests` | the whole project |
+| `workflow-steps-mail-mailkit-hermetic` | `workflow-store` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-mail-mailkit-docker` | `workflow-store` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-script` | `workflow` | `Workflow.Steps.Script.Tests` | the whole project |
 | `workflow-steps-slack` | `workflow` | `Workflow.Steps.Slack.Tests` | the whole project |
 | `workflow-steps-ssh-hermetic` | `workflow` | `Workflow.Steps.Ssh.Tests` | `--filter-not-trait Category=Docker` |
@@ -598,8 +600,8 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-steps-webhook` | `workflow` | `Workflow.Steps.Webhook.Tests` | the whole project |
 | `workflow-ui` | `workflow` | `Workflow.Ui.Tests` | the whole project |
 | `workflow-ui-approvals` | `workflow` | `Workflow.Ui.Approvals.Tests` | the whole project |
-| `workflow-store-http` | `workflow-api` | `Workflow.Store.Http.Tests` | the whole project |
-| `workflow-store-inmemory` | `workflow` | `Workflow.Store.InMemory.Tests` | the whole project |
+| `workflow-store-http` | `workflow-store-http` | `Workflow.Store.Http.Tests` | the whole project |
+| `workflow-store-inmemory` | `workflow-store` | `Workflow.Store.InMemory.Tests` | the whole project |
 | `workflow-api` | `workflow-api` | `Workflow.Api.Tests` | the whole project |
 | `workflow-analyzers` | `workflow` | `Workflow.Analyzers.Tests` | the whole project |
 | `dtfx-core` | `dtfx` | `DTFx.Core.Tests` | the whole project |

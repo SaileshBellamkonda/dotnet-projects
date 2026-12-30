@@ -376,8 +376,7 @@ Mode and RouterOS 6.
 **CI.** The `live-*` job runs this tier as a matrix over two legs, one runner each: `mikrotik`
 (`--filter-trait Lab=MikroTik`) and `other` (`--filter-trait Category=ContainerLab --filter-not-trait Lab=MikroTik --filter-not-trait Lab=Gated`, the
 FRR, SR Linux and VyOS classes; the Gated tier of [section 10.10](#1010-the-gated-tier-ceos-and-cisco-iol) is excluded). The `mikrotik` leg first pulls the RouterOS image and says in the job summary when that
-fails, because the class then skips. Both legs share the job's one literal `timeout-minutes` of 25
-([the lab job timeouts](../ci.md#timeouts-of-the-lab-jobs)). No run on a hosted runner is recorded.
+fails, because the class then skips. Each leg has a `timeout` of its own ([job timeouts](../ci.md#job-timeouts)).
 
 ```bash
 export TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1    # Rancher Desktop/WSL2 only

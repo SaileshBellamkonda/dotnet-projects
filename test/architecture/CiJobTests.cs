@@ -165,7 +165,7 @@ public class CiJobTests
 		CiConfig config = CiConfig.Read();
 		Assert.All(
 			_restConfAndNetConf.Where(static project => project.StartsWith("test/", StringComparison.Ordinal)),
-			project => Assert.Contains(config.Runs, pair => pair.Run.Project == project && pair.Group.Id == "nettiller" && pair.Group.OsOf(pair.Run).Contains(os)));
+			project => Assert.Contains(config.Runs, pair => pair.Run.Project == project && pair.Group.Id == "nettiller-protocols" && pair.Group.OsOf(pair.Run).Contains(os)));
 	}
 
 	[Fact]

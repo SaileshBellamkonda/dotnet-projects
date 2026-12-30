@@ -55,6 +55,9 @@ internal static partial class CiTestSelectionRules
 	// The categories whose tests start Linux containers.
 	private static readonly string[] _containerCategories = ["Docker", "ContainerLab"];
 
+	// A filter on classes or methods only narrows what the trait filters select, so judging without it never misses a class.
+	private static readonly string[] _narrowingOptions = ["--filter-class", "--filter-not-class", "--filter-method", "--filter-not-method"];
+
 	/// <summary>
 	/// Gets the traits of a class of a lab family that CI never runs.
 	/// </summary>
@@ -113,7 +116,7 @@ internal static partial class CiTestSelectionRules
 					excluded.Add(trait);
 				}
 			}
-			else if (token.StartsWith("--filter", StringComparison.Ordinal) || token.StartsWith("--treenode", StringComparison.Ordinal))
+			else if ((token.StartsWith("--filter", StringComparison.Ordinal) && !_narrowingOptions.Contains(token, StringComparer.Ordinal)) || token.StartsWith("--treenode", StringComparison.Ordinal))
 			{
 				return new SelectionResult(SelectionVerdict.Unjudgeable, $"the option {token} is not one that this rule evaluates");
 			}

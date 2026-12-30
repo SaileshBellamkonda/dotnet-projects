@@ -29,14 +29,14 @@ $ErrorActionPreference = 'Stop'
 
 $config = Get-Content -LiteralPath $ConfigPath -Raw | ConvertFrom-Json -AsHashtable
 
-# The longest a test job may run; a Windows run of a group gets all of it, because no Windows duration is known to be shorter.
-$longestTimeout = 60
-
 function ConvertTo-Entry([hashtable]$Group, [string]$Os, [string]$Build, [string]$Runtime) {
 	$settings = if ($Runtime) { $Group.runtimes[$Runtime] } else { @{} }
 	$linux = $Os -eq 'linux'
 	# The Berth runtime on which a Windows job of the group runs Linux containers.
 	$windowsRuntime = if (-not $linux -and -not $Runtime) { "$($Group['windowsRuntime'])" } else { '' }
+	# A Berth runtime has its own job timeout; a group without one has a timeout per operating system.
+	$timeout = if ($Runtime) { $settings['timeout'] } elseif ($linux) { $Group['timeout'] } else { $Group['windowsJobTimeout'] }
+	if (-not $timeout) { throw "The group '$($Group.id)' has no job timeout for $Os $Runtime." }
 	return [ordered]@{
 		id             = $Group.id
 		name           = if ($Runtime) { "$($Group.id) ($Runtime)" } else { $Group.id }
@@ -47,7 +47,7 @@ function ConvertTo-Entry([hashtable]$Group, [string]$Os, [string]$Build, [string
 		skips          = $Runtime
 		archive        = "$($Group['archive'])"
 		build          = $Build
-		timeout        = if ($linux) { $Group.timeout } else { $longestTimeout }
+		timeout        = $timeout
 		# A hosted Windows runner cannot run Linux containers, so what the containers need stays on Linux.
 		docker         = $linux -and [bool]$Group['docker']
 		images         = if ($linux) { @($Group['images']) -join ' ' } else { '' }

@@ -229,11 +229,9 @@ is why labs are shared per class and the tier is split by lab family:
 and `PrepareDuration`), and `Lab_RecordsTheImageThatRanAndWhatTheDeployCost` writes them to the run log, so a run
 reports its own figures.
 
-The CI timeouts of the lab jobs are starting values, to be tuned from real runs, and not measurements of this tier:
-`clab-*` and `clab-dtfx-*` allow 30 minutes to the VyOS, Mixed and SR Linux legs and to the `other` leg, and 25
-to the RouterOS leg (the Workflow class took 7 min 14 s and 7 min 35 s, and the Durable Task class 7 min 1 s and 6 min 55 s, on the reference box, boot of the lab included,
-[section 10.9](labs.md#109-the-routeros-node-of-the-workflow-and-durable-task-lab-tiers); the limit is double that plus the image
-pulls), and `live-*` allows 25 to each of its two legs ([the lab job timeouts](../ci.md#timeouts-of-the-lab-jobs)).
+The CI timeouts of the lab jobs follow the latest runs of each job ([job timeouts](../ci.md#job-timeouts)). They are not
+measurements of this tier (on the reference box, the Workflow class took 7 min 14 s and 7 min 35 s, and the Durable Task class 7 min 1 s and 6 min 55 s, boot of the lab included,
+[section 10.9](labs.md#109-the-routeros-node-of-the-workflow-and-durable-task-lab-tiers)).
 
 ### 10.6 Writing a new live test
 

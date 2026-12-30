@@ -52,6 +52,27 @@ function Install-Nerdctl {
 	bash -c 'nohup bash -c ''sleep 720; ps -eo pid,ppid,lstart,args | grep -E "nerdctl|buildctl|Berth.Tests" > "$RUNNER_TEMP/hung-processes.txt"'' > /dev/null 2>&1 &'
 }
 
+# A pull of wslc can hang without ending, so each attempt has a deadline; two more follow the first.
+function Get-WslcImage([string]$Image) {
+	$attempts = 3
+	for ($attempt = 1; $attempt -le $attempts; $attempt++) {
+		Write-Host "wslc pull $Image (attempt $attempt of $attempts)"
+		$pull = Start-Process -FilePath wslc -ArgumentList 'pull', $Image -NoNewWindow -PassThru
+		# Without the handle, ExitCode of a process that has ended is empty.
+		$null = $pull.Handle
+		if ($pull.WaitForExit([TimeSpan]::FromMinutes(2))) {
+			if ($pull.ExitCode -eq 0) { return }
+			Write-Host "The pull ended with exit code $($pull.ExitCode)."
+		}
+		else {
+			$pull.Kill($true)
+			Write-Host 'The pull did not end within 2 minutes.'
+		}
+		if ($attempt -lt $attempts) { Start-Sleep -Seconds (15 * $attempt) }
+	}
+	throw "wslc could not pull $Image in $attempts attempts."
+}
+
 # The service of the runner's engine is at times not running yet when a job starts.
 function Start-WindowsEngine {
 	$service = Get-Service -Name docker
@@ -76,6 +97,7 @@ foreach ($need in ($Require -split ' ' | Where-Object { $_ })) {
 		'wslc' {
 			wslc version
 			# Also shows the processors and the memory that the VM of wslc has.
+			Get-WslcImage 'alpine:3.20.0'
 			wslc run --rm alpine:3.20.0 sh -c 'nproc; head -n 1 /proc/meminfo'
 		}
 		'wsl' { wsl --version }

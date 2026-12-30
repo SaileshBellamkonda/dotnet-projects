@@ -184,7 +184,8 @@ public class CiTestSelectionTests
 	/// <param name="verdict">The name of the expected <see cref="SelectionVerdict"/>.</param>
 	[Theory]
 	[InlineData(null, "Selected")]
-	[InlineData("--filter-class Foo", "Unjudgeable")]
+	[InlineData("--filter-query Foo", "Unjudgeable")]
+	[InlineData("--filter-class Foo", "Selected")]
 	[InlineData("--filter-trait", "Unjudgeable")]
 	[InlineData("--filter-trait Category", "Unjudgeable")]
 	[InlineData("--filter-not-trait =Docker", "Unjudgeable")]
@@ -220,7 +221,7 @@ public class CiTestSelectionTests
 	[InlineData(LAB_PROJECT, "--filter-trait Lab=Gated", true)]
 	[InlineData(LAB_PROJECT, "--filter-trait Lab=MikroTik", false)]
 	[InlineData(LAB_PROJECT, "", true)]
-	[InlineData(LAB_PROJECT, "--filter-class Foo", true)]
+	[InlineData(LAB_PROJECT, "--filter-query Foo", true)]
 	[InlineData(LAB_PROJECT, "--filter-trait Category=Docker --filter-not-trait \"Lab=Gated\"", true)]
 	[InlineData(UNIT_PROJECT, "", false)]
 	[InlineData(UNIT_PROJECT, "--filter-trait Category=Docker", false)]

@@ -154,7 +154,8 @@
         "linux",
         "windows"
       ],
-      "timeout": 15,
+      "timeout": 7,
+      "windowsJobTimeout": 8,
       "runs": [
         {
           "name": "architecture",
@@ -171,21 +172,12 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 30,
+      "timeout": 11,
+      "windowsJobTimeout": 15,
       "docker": true,
-      "images": [
-        "Postgres",
-        "ClabHelper",
-        "AlpineLatest"
-      ],
+      "images": [],
       "ntcTemplates": true,
       "runs": [
-        {
-          "name": "apps-cli-database",
-          "title": "Apps.Cli.Database.Tests",
-          "project": "test/apps/Cli/Database/Apps.Cli.Database.Tests.csproj",
-          "coverage": true
-        },
         {
           "name": "apps-cli-ssh",
           "title": "Apps.Cli.Ssh.Tests",
@@ -257,20 +249,6 @@
           "coverage": true
         },
         {
-          "name": "connections-postgresql-hermetic",
-          "title": "Connections.PostgreSQL.Tests (hermetic)",
-          "project": "test/foundation/Connections/PostgreSQL/Connections.PostgreSQL.Tests.csproj",
-          "filter": "--filter-not-trait Category=Docker",
-          "coverage": true
-        },
-        {
-          "name": "connections-postgresql-docker",
-          "title": "Connections.PostgreSQL.Tests (Docker)",
-          "project": "test/foundation/Connections/PostgreSQL/Connections.PostgreSQL.Tests.csproj",
-          "filter": "--filter-trait Category=Docker",
-          "coverage": true
-        },
-        {
           "name": "http",
           "title": "Http.Tests",
           "project": "test/foundation/Http/Http.Tests.csproj",
@@ -286,20 +264,6 @@
           "name": "logging-abstractions",
           "title": "Logging.Abstractions.Tests",
           "project": "test/foundation/Logging/Abstractions/Logging.Abstractions.Tests.csproj",
-          "coverage": true
-        },
-        {
-          "name": "postgresql-hermetic",
-          "title": "PostgreSQL.Tests (hermetic)",
-          "project": "test/foundation/PostgreSQL/PostgreSQL.Tests.csproj",
-          "filter": "--filter-not-trait Category=Docker",
-          "coverage": true
-        },
-        {
-          "name": "postgresql-docker",
-          "title": "PostgreSQL.Tests (Docker)",
-          "project": "test/foundation/PostgreSQL/PostgreSQL.Tests.csproj",
-          "filter": "--filter-trait Category=Docker",
           "coverage": true
         },
         {
@@ -336,6 +300,60 @@
           "name": "utils",
           "title": "Utils.Tests",
           "project": "test/foundation/Utils/Utils.Tests.csproj"
+        }
+      ]
+    },
+    {
+      "id": "foundation-containers",
+      "archive": "foundation",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "timeout": 8,
+      "windowsJobTimeout": 13,
+      "docker": true,
+      "images": [
+        "Postgres",
+        "ClabHelper",
+        "AlpineLatest"
+      ],
+      "ntcTemplates": true,
+      "runs": [
+        {
+          "name": "apps-cli-database",
+          "title": "Apps.Cli.Database.Tests",
+          "project": "test/apps/Cli/Database/Apps.Cli.Database.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "connections-postgresql-hermetic",
+          "title": "Connections.PostgreSQL.Tests (hermetic)",
+          "project": "test/foundation/Connections/PostgreSQL/Connections.PostgreSQL.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "connections-postgresql-docker",
+          "title": "Connections.PostgreSQL.Tests (Docker)",
+          "project": "test/foundation/Connections/PostgreSQL/Connections.PostgreSQL.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "postgresql-hermetic",
+          "title": "PostgreSQL.Tests (hermetic)",
+          "project": "test/foundation/PostgreSQL/PostgreSQL.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "postgresql-docker",
+          "title": "PostgreSQL.Tests (Docker)",
+          "project": "test/foundation/PostgreSQL/PostgreSQL.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
         },
         {
           "name": "containerlab-hermetic",
@@ -360,7 +378,8 @@
       ],
       "windowsRuntime": "wsl",
       "windowsBuild": true,
-      "timeout": 30,
+      "timeout": 14,
+      "windowsJobTimeout": 18,
       "docker": true,
       "images": [
         "Postgres"
@@ -416,20 +435,6 @@
           "coverage": true
         },
         {
-          "name": "workflow-steps-ftp-hermetic",
-          "title": "Workflow.Steps.Ftp.Tests (hermetic)",
-          "project": "test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj",
-          "filter": "--filter-not-trait Category=Docker",
-          "coverage": true
-        },
-        {
-          "name": "workflow-steps-ftp-docker",
-          "title": "Workflow.Steps.Ftp.Tests (Docker)",
-          "project": "test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj",
-          "filter": "--filter-trait Category=Docker",
-          "coverage": true
-        },
-        {
           "name": "workflow-steps-github",
           "title": "Workflow.Steps.GitHub.Tests",
           "project": "test/workflow/Steps/GitHub/Workflow.Steps.GitHub.Tests.csproj",
@@ -451,26 +456,6 @@
           "name": "workflow-steps-jira",
           "title": "Workflow.Steps.Jira.Tests",
           "project": "test/workflow/Steps/Jira/Workflow.Steps.Jira.Tests.csproj",
-          "coverage": true
-        },
-        {
-          "name": "workflow-steps-mail",
-          "title": "Workflow.Steps.Mail.Tests",
-          "project": "test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj",
-          "coverage": true
-        },
-        {
-          "name": "workflow-steps-mail-mailkit-hermetic",
-          "title": "Workflow.Steps.Mail.MailKit.Tests (hermetic)",
-          "project": "test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj",
-          "filter": "--filter-not-trait Category=Docker",
-          "coverage": true
-        },
-        {
-          "name": "workflow-steps-mail-mailkit-docker",
-          "title": "Workflow.Steps.Mail.MailKit.Tests (Docker)",
-          "project": "test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj",
-          "filter": "--filter-trait Category=Docker",
           "coverage": true
         },
         {
@@ -530,17 +515,6 @@
           "coverage": true
         },
         {
-          "name": "workflow-store-postgresql",
-          "title": "Workflow.Store.PostgreSQL.Tests",
-          "project": "test/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Tests.csproj"
-        },
-        {
-          "name": "workflow-store-inmemory",
-          "title": "Workflow.Store.InMemory.Tests",
-          "project": "test/workflow/Store/InMemory/Workflow.Store.InMemory.Tests.csproj",
-          "coverage": true
-        },
-        {
           "name": "workflow-testing",
           "title": "Workflow.Testing.Tests",
           "project": "test/workflow/Testing/Workflow.Testing.Tests.csproj"
@@ -581,6 +555,69 @@
       ]
     },
     {
+      "id": "workflow-store",
+      "archive": "workflow",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "windowsBuild": true,
+      "timeout": 17,
+      "windowsJobTimeout": 19,
+      "docker": true,
+      "images": [
+        "Postgres"
+      ],
+      "runs": [
+        {
+          "name": "workflow-steps-ftp-hermetic",
+          "title": "Workflow.Steps.Ftp.Tests (hermetic)",
+          "project": "test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-ftp-docker",
+          "title": "Workflow.Steps.Ftp.Tests (Docker)",
+          "project": "test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-mail",
+          "title": "Workflow.Steps.Mail.Tests",
+          "project": "test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-mail-mailkit-hermetic",
+          "title": "Workflow.Steps.Mail.MailKit.Tests (hermetic)",
+          "project": "test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-mail-mailkit-docker",
+          "title": "Workflow.Steps.Mail.MailKit.Tests (Docker)",
+          "project": "test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-store-postgresql",
+          "title": "Workflow.Store.PostgreSQL.Tests",
+          "project": "test/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Tests.csproj"
+        },
+        {
+          "name": "workflow-store-inmemory",
+          "title": "Workflow.Store.InMemory.Tests",
+          "project": "test/workflow/Store/InMemory/Workflow.Store.InMemory.Tests.csproj",
+          "coverage": true
+        }
+      ]
+    },
+    {
       "id": "workflow-api",
       "archive": "workflow",
       "windowsBuild": true,
@@ -589,7 +626,32 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 30,
+      "timeout": 17,
+      "windowsJobTimeout": 16,
+      "docker": true,
+      "images": [
+        "Postgres"
+      ],
+      "runs": [
+        {
+          "name": "workflow-api",
+          "title": "Workflow.Api.Tests",
+          "project": "test/workflow/Api/Workflow.Api.Tests.csproj",
+          "coverage": true
+        }
+      ]
+    },
+    {
+      "id": "workflow-store-http",
+      "archive": "workflow",
+      "windowsBuild": true,
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "timeout": 12,
+      "windowsJobTimeout": 13,
       "docker": true,
       "images": [
         "Postgres"
@@ -599,12 +661,6 @@
           "name": "workflow-store-http",
           "title": "Workflow.Store.Http.Tests",
           "project": "test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj",
-          "coverage": true
-        },
-        {
-          "name": "workflow-api",
-          "title": "Workflow.Api.Tests",
-          "project": "test/workflow/Api/Workflow.Api.Tests.csproj",
           "coverage": true
         }
       ]
@@ -617,7 +673,8 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 20,
+      "timeout": 7,
+      "windowsJobTimeout": 9,
       "docker": true,
       "images": [
         "Postgres"
@@ -674,7 +731,8 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 20,
+      "timeout": 11,
+      "windowsJobTimeout": 15,
       "docker": true,
       "images": [
         "Postgres"
@@ -795,7 +853,8 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 15,
+      "timeout": 7,
+      "windowsJobTimeout": 8,
       "docker": true,
       "images": [
         "Postgres"
@@ -827,7 +886,8 @@
         "linux",
         "windows"
       ],
-      "timeout": 15,
+      "timeout": 7,
+      "windowsJobTimeout": 7,
       "runs": [
         {
           "name": "servicenow-api-client",
@@ -858,11 +918,10 @@
       ],
       "windowsRuntime": "wsl",
       "windowsBuild": true,
-      "timeout": 15,
+      "timeout": 13,
+      "windowsJobTimeout": 15,
       "docker": true,
-      "images": [
-        "OpenSshInterop"
-      ],
+      "images": [],
       "runs": [
         {
           "name": "ssh-abstractions",
@@ -881,13 +940,6 @@
           "title": "Ssh.Client.Tests",
           "project": "test/ssh/Client/Ssh.Client.Tests.csproj",
           "filter": "--filter-not-trait Category=Pending"
-        },
-        {
-          "name": "ssh-server",
-          "title": "Ssh.Server.Tests",
-          "project": "test/ssh/Server/Ssh.Server.Tests.csproj",
-          "filter": "--filter-not-trait Category=Pending",
-          "windowsFilter": "--filter-not-trait Category=WindowsSystem"
         },
         {
           "name": "ssh-tunnels-tcp",
@@ -962,12 +1014,6 @@
           "filter": "--filter-not-trait Category=Pending"
         },
         {
-          "name": "ssh-agent",
-          "title": "Ssh.Agent.Tests",
-          "project": "test/ssh/Agent/Ssh.Agent.Tests.csproj",
-          "filter": "--filter-not-trait Category=Pending"
-        },
-        {
           "name": "ssh-authentication-gssapi",
           "title": "Ssh.Authentication.Gssapi.Tests",
           "project": "test/ssh/Authentication/Gssapi/Ssh.Authentication.Gssapi.Tests.csproj",
@@ -1013,6 +1059,102 @@
           "name": "ssh-profiles-cnsa",
           "title": "Ssh.Profiles.Cnsa.Tests",
           "project": "test/ssh/Profiles/Cnsa/Ssh.Profiles.Cnsa.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-automation",
+          "title": "Ssh.Automation.Tests",
+          "project": "test/ssh/Automation/Ssh.Automation.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-certificates",
+          "title": "Ssh.Certificates.Tests",
+          "project": "test/ssh/Certificates/Ssh.Certificates.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-signatures",
+          "title": "Ssh.Signatures.Tests",
+          "project": "test/ssh/Signatures/Ssh.Signatures.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-authentication-kem",
+          "title": "Ssh.Authentication.Kem.Tests",
+          "project": "test/ssh/Authentication/Kem/Ssh.Authentication.Kem.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-algorithms-experimental",
+          "title": "Ssh.Algorithms.Experimental.Tests",
+          "project": "test/ssh/Algorithms/Experimental/Ssh.Algorithms.Experimental.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-extensions-experimental",
+          "title": "Ssh.Extensions.Experimental.Tests",
+          "project": "test/ssh/Extensions/Experimental/Ssh.Extensions.Experimental.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-fuzz",
+          "title": "Ssh.Fuzz.Tests",
+          "project": "test/ssh/Fuzz/Ssh.Fuzz.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        }
+      ]
+    },
+    {
+      "id": "ssh-interop",
+      "archive": "ssh",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "windowsBuild": true,
+      "timeout": 12,
+      "windowsJobTimeout": 30,
+      "docker": true,
+      "images": [
+        "OpenSshInterop"
+      ],
+      "runs": [
+        {
+          "name": "ssh-interop",
+          "title": "Ssh.Interop.Tests",
+          "project": "test/ssh/Interop/Ssh.Interop.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending",
+          "windowsTimeout": "20m"
+        }
+      ]
+    },
+    {
+      "id": "ssh-server",
+      "archive": "ssh",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "windowsBuild": true,
+      "timeout": 13,
+      "windowsJobTimeout": 15,
+      "docker": true,
+      "images": [],
+      "runs": [
+        {
+          "name": "ssh-server",
+          "title": "Ssh.Server.Tests",
+          "project": "test/ssh/Server/Ssh.Server.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending",
+          "windowsFilter": "--filter-not-trait Category=WindowsSystem"
+        },
+        {
+          "name": "ssh-agent",
+          "title": "Ssh.Agent.Tests",
+          "project": "test/ssh/Agent/Ssh.Agent.Tests.csproj",
           "filter": "--filter-not-trait Category=Pending"
         },
         {
@@ -1079,24 +1221,6 @@
           }
         },
         {
-          "name": "ssh-automation",
-          "title": "Ssh.Automation.Tests",
-          "project": "test/ssh/Automation/Ssh.Automation.Tests.csproj",
-          "filter": "--filter-not-trait Category=Pending"
-        },
-        {
-          "name": "ssh-certificates",
-          "title": "Ssh.Certificates.Tests",
-          "project": "test/ssh/Certificates/Ssh.Certificates.Tests.csproj",
-          "filter": "--filter-not-trait Category=Pending"
-        },
-        {
-          "name": "ssh-signatures",
-          "title": "Ssh.Signatures.Tests",
-          "project": "test/ssh/Signatures/Ssh.Signatures.Tests.csproj",
-          "filter": "--filter-not-trait Category=Pending"
-        },
-        {
           "name": "ssh-testing",
           "title": "Ssh.Testing.Tests",
           "project": "test/ssh/Testing/Ssh.Testing.Tests.csproj",
@@ -1106,37 +1230,6 @@
           "name": "ssh-hostkeys-rotation",
           "title": "Ssh.HostKeys.Rotation.Tests",
           "project": "test/ssh/HostKeys/Rotation/Ssh.HostKeys.Rotation.Tests.csproj",
-          "filter": "--filter-not-trait Category=Pending"
-        },
-        {
-          "name": "ssh-authentication-kem",
-          "title": "Ssh.Authentication.Kem.Tests",
-          "project": "test/ssh/Authentication/Kem/Ssh.Authentication.Kem.Tests.csproj",
-          "filter": "--filter-not-trait Category=Pending"
-        },
-        {
-          "name": "ssh-algorithms-experimental",
-          "title": "Ssh.Algorithms.Experimental.Tests",
-          "project": "test/ssh/Algorithms/Experimental/Ssh.Algorithms.Experimental.Tests.csproj",
-          "filter": "--filter-not-trait Category=Pending"
-        },
-        {
-          "name": "ssh-extensions-experimental",
-          "title": "Ssh.Extensions.Experimental.Tests",
-          "project": "test/ssh/Extensions/Experimental/Ssh.Extensions.Experimental.Tests.csproj",
-          "filter": "--filter-not-trait Category=Pending"
-        },
-        {
-          "name": "ssh-interop",
-          "title": "Ssh.Interop.Tests",
-          "project": "test/ssh/Interop/Ssh.Interop.Tests.csproj",
-          "filter": "--filter-not-trait Category=Pending",
-          "windowsTimeout": "20m"
-        },
-        {
-          "name": "ssh-fuzz",
-          "title": "Ssh.Fuzz.Tests",
-          "project": "test/ssh/Fuzz/Ssh.Fuzz.Tests.csproj",
           "filter": "--filter-not-trait Category=Pending"
         },
         {
@@ -1154,7 +1247,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 25,
+      "timeout": 15,
       "docker": true,
       "runs": [
         {
@@ -1172,7 +1265,53 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 30,
+      "timeout": 14,
+      "windowsJobTimeout": 18,
+      "docker": true,
+      "images": [
+        "Postgres",
+        "OpenSsh"
+      ],
+      "ntcTemplates": true,
+      "runs": [
+        {
+          "name": "nettiller-core-hermetic",
+          "title": "NetTiller.Core.Tests (hermetic)",
+          "project": "test/nettiller/Core/NetTiller.Core.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-docker",
+          "title": "NetTiller.Core.Tests (Docker)",
+          "project": "test/nettiller/Core/NetTiller.Core.Tests.csproj",
+          "filter": "--filter-trait Category=Docker"
+        },
+        {
+          "name": "nettiller-ssh-hermetic",
+          "title": "NetTiller.Protocol.Ssh.Tests (hermetic)",
+          "project": "test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-ssh-docker",
+          "title": "NetTiller.Protocol.Ssh.Tests (Docker)",
+          "project": "test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj",
+          "filter": "--filter-trait Category=Docker"
+        }
+      ]
+    },
+    {
+      "id": "nettiller-management",
+      "archive": "nettiller",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "timeout": 13,
+      "windowsJobTimeout": 16,
       "docker": true,
       "images": [
         "Postgres",
@@ -1292,6 +1431,31 @@
           "coverage": true
         },
         {
+          "name": "nettiller-resilience",
+          "title": "NetTiller.Resilience.Tests",
+          "project": "test/nettiller/Resilience/NetTiller.Resilience.Tests.csproj",
+          "coverage": true
+        }
+      ]
+    },
+    {
+      "id": "nettiller-protocols",
+      "archive": "nettiller",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "timeout": 13,
+      "windowsJobTimeout": 14,
+      "docker": true,
+      "images": [
+        "Postgres",
+        "OpenSsh"
+      ],
+      "ntcTemplates": true,
+      "runs": [
+        {
           "name": "nettiller-telnet",
           "title": "NetTiller.Protocol.Telnet.Tests",
           "project": "test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj",
@@ -1346,12 +1510,6 @@
           "filter": "--filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab"
         },
         {
-          "name": "nettiller-resilience",
-          "title": "NetTiller.Resilience.Tests",
-          "project": "test/nettiller/Resilience/NetTiller.Resilience.Tests.csproj",
-          "coverage": true
-        },
-        {
           "name": "nettiller-templates-textextract",
           "title": "NetTiller.Templates.TextExtract.Tests",
           "project": "test/nettiller/Templates/TextExtract/NetTiller.Templates.TextExtract.Tests.csproj",
@@ -1362,32 +1520,6 @@
           "title": "NetTiller.Testing.Tests",
           "project": "test/nettiller/Testing/NetTiller.Testing.Tests.csproj",
           "coverage": true
-        },
-        {
-          "name": "nettiller-core-hermetic",
-          "title": "NetTiller.Core.Tests (hermetic)",
-          "project": "test/nettiller/Core/NetTiller.Core.Tests.csproj",
-          "filter": "--filter-not-trait Category=Docker",
-          "coverage": true
-        },
-        {
-          "name": "nettiller-docker",
-          "title": "NetTiller.Core.Tests (Docker)",
-          "project": "test/nettiller/Core/NetTiller.Core.Tests.csproj",
-          "filter": "--filter-trait Category=Docker"
-        },
-        {
-          "name": "nettiller-ssh-hermetic",
-          "title": "NetTiller.Protocol.Ssh.Tests (hermetic)",
-          "project": "test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj",
-          "filter": "--filter-not-trait Category=Docker",
-          "coverage": true
-        },
-        {
-          "name": "nettiller-ssh-docker",
-          "title": "NetTiller.Protocol.Ssh.Tests (Docker)",
-          "project": "test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj",
-          "filter": "--filter-trait Category=Docker"
         }
       ]
     },
@@ -1398,7 +1530,8 @@
         "linux",
         "windows"
       ],
-      "timeout": 30,
+      "timeout": 15,
+      "windowsJobTimeout": 14,
       "docker": true,
       "runs": [
         {
@@ -1449,7 +1582,8 @@
         "linux",
         "windows"
       ],
-      "timeout": 30,
+      "timeout": 10,
+      "windowsJobTimeout": 11,
       "docker": true,
       "runs": [
         {
@@ -1535,7 +1669,8 @@
       ],
       "windowsRuntime": "wsl",
       "windowsBuild": true,
-      "timeout": 30,
+      "timeout": 15,
+      "windowsJobTimeout": 19,
       "docker": true,
       "images": [
         "Postgres"
@@ -1544,7 +1679,8 @@
         {
           "name": "apps-workflow-server-selenium",
           "title": "Apps.Workflow.Server.Selenium.Tests",
-          "project": "test/apps/Workflow/Server/Selenium/Apps.Workflow.Server.Selenium.Tests.csproj"
+          "project": "test/apps/Workflow/Server/Selenium/Apps.Workflow.Server.Selenium.Tests.csproj",
+          "filter": "--filter-not-class GoldBull.Apps.Workflow.Server.Selenium.ScreenAccessibilityTests GoldBull.Apps.Workflow.Server.Selenium.WorkflowBrowserTests GoldBull.Apps.Workflow.Server.Selenium.LiveUpdateTests"
         },
         {
           "name": "ui-customhost-selenium",
@@ -1566,6 +1702,30 @@
       ]
     },
     {
+      "id": "browser-screens",
+      "archive": "browser",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "windowsBuild": true,
+      "timeout": 13,
+      "windowsJobTimeout": 15,
+      "docker": true,
+      "images": [
+        "Postgres"
+      ],
+      "runs": [
+        {
+          "name": "apps-workflow-server-selenium-screens",
+          "title": "Apps.Workflow.Server.Selenium.Tests",
+          "project": "test/apps/Workflow/Server/Selenium/Apps.Workflow.Server.Selenium.Tests.csproj",
+          "filter": "--filter-class GoldBull.Apps.Workflow.Server.Selenium.ScreenAccessibilityTests GoldBull.Apps.Workflow.Server.Selenium.WorkflowBrowserTests GoldBull.Apps.Workflow.Server.Selenium.LiveUpdateTests"
+        }
+      ]
+    },
+    {
       "id": "browser-wasm",
       "archive": "browser",
       "os": [
@@ -1573,15 +1733,59 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 30,
+      "timeout": 9,
+      "windowsJobTimeout": 12,
       "docker": true,
       "publishedHosts": true,
       "runs": [
         {
           "name": "apps-workflow-wasm-selenium",
           "title": "Apps.Workflow.Wasm.Selenium.Tests",
-          "windowsTimeout": "27m",
-          "project": "test/apps/Workflow/Wasm/Selenium/Apps.Workflow.Wasm.Selenium.Tests.csproj"
+          "project": "test/apps/Workflow/Wasm/Selenium/Apps.Workflow.Wasm.Selenium.Tests.csproj",
+          "filter": "--filter-not-class GoldBull.Apps.Workflow.Wasm.Selenium.WasmScreenAccessibilityTests GoldBull.Apps.Workflow.Wasm.Selenium.WasmBreadcrumbTests GoldBull.Apps.Workflow.Wasm.Selenium.WasmLiveUpdateTests GoldBull.Apps.Workflow.Wasm.Selenium.WasmKeyboardTests GoldBull.Apps.Workflow.Wasm.Selenium.WasmRunGraphPreviewTests GoldBull.Apps.Workflow.Wasm.Selenium.WasmHubSwitchTests"
+        }
+      ]
+    },
+    {
+      "id": "browser-wasm-screens",
+      "archive": "browser",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 12,
+      "windowsJobTimeout": 15,
+      "docker": true,
+      "publishedHosts": true,
+      "runs": [
+        {
+          "name": "apps-workflow-wasm-selenium-screens",
+          "title": "Apps.Workflow.Wasm.Selenium.Tests",
+          "project": "test/apps/Workflow/Wasm/Selenium/Apps.Workflow.Wasm.Selenium.Tests.csproj",
+          "filter": "--filter-class GoldBull.Apps.Workflow.Wasm.Selenium.WasmBreadcrumbTests GoldBull.Apps.Workflow.Wasm.Selenium.WasmLiveUpdateTests GoldBull.Apps.Workflow.Wasm.Selenium.WasmKeyboardTests GoldBull.Apps.Workflow.Wasm.Selenium.WasmRunGraphPreviewTests GoldBull.Apps.Workflow.Wasm.Selenium.WasmHubSwitchTests"
+        }
+      ]
+    },
+    {
+      "id": "browser-wasm-accessibility",
+      "archive": "browser",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 14,
+      "windowsJobTimeout": 19,
+      "docker": true,
+      "publishedHosts": true,
+      "runs": [
+        {
+          "name": "apps-workflow-wasm-selenium-accessibility",
+          "title": "Apps.Workflow.Wasm.Selenium.Tests",
+          "project": "test/apps/Workflow/Wasm/Selenium/Apps.Workflow.Wasm.Selenium.Tests.csproj",
+          "filter": "--filter-class GoldBull.Apps.Workflow.Wasm.Selenium.WasmScreenAccessibilityTests",
+          "windowsTimeout": "18m"
         }
       ]
     },
@@ -1593,7 +1797,8 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 30,
+      "timeout": 11,
+      "windowsJobTimeout": 15,
       "docker": true,
       "images": [
         "OpenSsh",
@@ -1621,7 +1826,8 @@
         "linux",
         "windows"
       ],
-      "timeout": 30,
+      "timeout": 18,
+      "windowsJobTimeout": 18,
       "docker": true,
       "runs": [
         {
@@ -1647,7 +1853,8 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 30,
+      "timeout": 12,
+      "windowsJobTimeout": 14,
       "docker": true,
       "images": [
         "Postgres",
@@ -1670,7 +1877,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 15,
       "docker": true,
       "images": [
         "ClabHelper",
@@ -1698,7 +1905,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 16,
       "docker": true,
       "images": [
         "ClabHelper",
@@ -1715,7 +1922,37 @@
           "name": "clab-mixed",
           "title": "ContainerLab tier (mixed)",
           "project": "test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj",
-          "filter": "--filter-trait Lab=Mixed",
+          "filter": "--filter-trait Lab=Mixed --filter-not-method *.LinkFault_SrlDisablesAPort* *.LinkFault_FrrShutsAPort* *.LinkFault_LinuxHostDownsItsInterface*",
+          "os": [
+            "linux"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clab-mixed-linkfault",
+      "archive": "nettiller-workflow",
+      "os": [
+        "linux"
+      ],
+      "timeout": 19,
+      "docker": true,
+      "images": [
+        "ClabHelper",
+        "OpenSsh",
+        "SrLinux",
+        "Frr"
+      ],
+      "freeDisk": true,
+      "checkImages": [
+        "vyos"
+      ],
+      "runs": [
+        {
+          "name": "clab-mixed-linkfault",
+          "title": "ContainerLab tier (mixed)",
+          "project": "test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj",
+          "filter": "--filter-trait Lab=Mixed --filter-method *.LinkFault_SrlDisablesAPort* *.LinkFault_FrrShutsAPort* *.LinkFault_LinuxHostDownsItsInterface*",
           "os": [
             "linux"
           ]
@@ -1728,7 +1965,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 15,
       "docker": true,
       "images": [
         "ClabHelper",
@@ -1754,7 +1991,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 25,
+      "timeout": 15,
       "docker": true,
       "images": [
         "ClabHelper"
@@ -1781,7 +2018,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 18,
       "docker": true,
       "images": [
         "ClabHelper",
@@ -1809,7 +2046,8 @@
         "linux",
         "windows"
       ],
-      "timeout": 30,
+      "timeout": 15,
+      "windowsJobTimeout": 16,
       "docker": true,
       "runs": [
         {
@@ -1834,7 +2072,8 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 30,
+      "timeout": 11,
+      "windowsJobTimeout": 16,
       "docker": true,
       "images": [
         "Postgres",
@@ -1857,7 +2096,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 13,
       "docker": true,
       "images": [
         "ClabHelper",
@@ -1885,7 +2124,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 16,
       "docker": true,
       "images": [
         "ClabHelper",
@@ -1902,7 +2141,37 @@
           "name": "clab-dtfx-mixed",
           "title": "ContainerLab tier (mixed)",
           "project": "test/nettiller/Integration/DTFx/NetTiller.Integration.DTFx.Tests.csproj",
-          "filter": "--filter-trait Lab=Mixed",
+          "filter": "--filter-trait Lab=Mixed --filter-not-method *.LinkFault_SrlDisablesAPort* *.LinkFault_FrrShutsAPort* *.LinkFault_LinuxHostDownsItsInterface*",
+          "os": [
+            "linux"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clab-dtfx-mixed-linkfault",
+      "archive": "nettiller-dtfx",
+      "os": [
+        "linux"
+      ],
+      "timeout": 16,
+      "docker": true,
+      "images": [
+        "ClabHelper",
+        "OpenSsh",
+        "SrLinux",
+        "Frr"
+      ],
+      "freeDisk": true,
+      "checkImages": [
+        "vyos"
+      ],
+      "runs": [
+        {
+          "name": "clab-dtfx-mixed-linkfault",
+          "title": "ContainerLab tier (mixed)",
+          "project": "test/nettiller/Integration/DTFx/NetTiller.Integration.DTFx.Tests.csproj",
+          "filter": "--filter-trait Lab=Mixed --filter-method *.LinkFault_SrlDisablesAPort* *.LinkFault_FrrShutsAPort* *.LinkFault_LinuxHostDownsItsInterface*",
           "os": [
             "linux"
           ]
@@ -1915,7 +2184,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 15,
       "docker": true,
       "images": [
         "ClabHelper",
@@ -1941,7 +2210,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 25,
+      "timeout": 15,
       "docker": true,
       "images": [
         "ClabHelper"
@@ -1968,7 +2237,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 18,
       "docker": true,
       "images": [
         "ClabHelper",
@@ -1995,7 +2264,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 25,
+      "timeout": 12,
       "docker": true,
       "images": [
         "ClabHelper"
@@ -2022,7 +2291,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 25,
+      "timeout": 12,
       "docker": true,
       "images": [
         "ClabHelper",
@@ -2051,7 +2320,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 8,
       "docker": true,
       "watchdogCheck": true,
       "runs": [
@@ -2077,7 +2346,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 8,
       "docker": true,
       "runs": [
         {
@@ -2126,7 +2395,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 8,
       "docker": true,
       "runs": [
         {
@@ -2163,7 +2432,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 7,
       "docker": true,
       "runs": [
         {
@@ -2188,7 +2457,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 7,
       "docker": true,
       "runs": [
         {
@@ -2225,7 +2494,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 12,
       "docker": true,
       "runs": [
         {
@@ -2268,7 +2537,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 8,
       "docker": true,
       "runs": [
         {
@@ -2305,7 +2574,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 7,
       "docker": true,
       "runs": [
         {
@@ -2330,7 +2599,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 8,
       "docker": true,
       "runs": [
         {
@@ -2379,7 +2648,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 9,
       "docker": true,
       "runs": [
         {
@@ -2434,7 +2703,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 9,
       "docker": true,
       "runs": [
         {
@@ -2477,7 +2746,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 10,
       "docker": true,
       "runs": [
         {
@@ -2538,7 +2807,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 10,
       "docker": true,
       "runs": [
         {
@@ -2587,7 +2856,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 7,
       "docker": true,
       "runs": [
         {
@@ -2630,7 +2899,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 7,
       "docker": true,
       "runs": [
         {
@@ -2667,7 +2936,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 7,
       "docker": true,
       "runs": [
         {
@@ -2713,13 +2982,14 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 8,
       "runtimes": {
         "nerdctl": {
           "require": [
             "nerdctl"
           ],
-          "watchdogEngine": "sudo nerdctl"
+          "watchdogEngine": "sudo nerdctl",
+          "timeout": 8
         }
       },
       "runs": [
@@ -2737,13 +3007,14 @@
       "os": [
         "linux"
       ],
-      "timeout": 30,
+      "timeout": 7,
       "runtimes": {
         "nerdctl": {
           "require": [
             "nerdctl"
           ],
-          "watchdogEngine": "sudo nerdctl"
+          "watchdogEngine": "sudo nerdctl",
+          "timeout": 7
         }
       },
       "runs": [
@@ -2768,12 +3039,13 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 30,
+      "timeout": 11,
       "runtimes": {
         "wslc": {
           "require": [
             "wslc"
-          ]
+          ],
+          "timeout": 11
         }
       },
       "runs": [
@@ -2800,13 +3072,14 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 30,
+      "timeout": 14,
       "runtimes": {
         "wsl": {
           "require": [
             "wsl"
           ],
-          "checkCleanup": true
+          "checkCleanup": true,
+          "timeout": 14
         }
       },
       "runs": [
@@ -2826,7 +3099,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 30,
+      "timeout": 12,
       "runtimes": {
         "wslc": {
           "require": [
@@ -2834,7 +3107,8 @@
           ],
           "deadline": 10,
           "total": 20,
-          "prune": true
+          "prune": true,
+          "timeout": 10
         },
         "wsl": {
           "require": [
@@ -2843,7 +3117,8 @@
           "deadline": 15,
           "total": 21,
           "prune": true,
-          "checkCleanup": true
+          "checkCleanup": true,
+          "timeout": 12
         }
       },
       "runs": [
@@ -2886,7 +3161,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 30,
+      "timeout": 14,
       "runtimes": {
         "wslc": {
           "require": [
@@ -2894,7 +3169,8 @@
           ],
           "deadline": 10,
           "total": 20,
-          "prune": true
+          "prune": true,
+          "timeout": 13
         },
         "wsl": {
           "require": [
@@ -2903,7 +3179,8 @@
           "deadline": 15,
           "total": 21,
           "prune": true,
-          "checkCleanup": true
+          "checkCleanup": true,
+          "timeout": 14
         }
       },
       "runs": [
@@ -2940,7 +3217,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 30,
+      "timeout": 15,
       "runtimes": {
         "wslc": {
           "require": [
@@ -2948,7 +3225,8 @@
           ],
           "deadline": 10,
           "total": 20,
-          "prune": true
+          "prune": true,
+          "timeout": 12
         },
         "wsl": {
           "require": [
@@ -2957,7 +3235,8 @@
           "deadline": 15,
           "total": 21,
           "prune": true,
-          "checkCleanup": true
+          "checkCleanup": true,
+          "timeout": 15
         }
       },
       "runs": [
@@ -3006,7 +3285,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 30,
+      "timeout": 18,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3014,7 +3293,8 @@
           ],
           "deadline": 10,
           "total": 20,
-          "prune": true
+          "prune": true,
+          "timeout": 13
         },
         "wsl": {
           "require": [
@@ -3023,7 +3303,8 @@
           "deadline": 15,
           "total": 21,
           "prune": true,
-          "checkCleanup": true
+          "checkCleanup": true,
+          "timeout": 18
         }
       },
       "runs": [
@@ -3060,7 +3341,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 30,
+      "timeout": 14,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3068,7 +3349,8 @@
           ],
           "deadline": 10,
           "total": 20,
-          "prune": true
+          "prune": true,
+          "timeout": 14
         },
         "wsl": {
           "require": [
@@ -3077,7 +3359,8 @@
           "deadline": 15,
           "total": 21,
           "prune": true,
-          "checkCleanup": true
+          "checkCleanup": true,
+          "timeout": 12
         }
       },
       "runs": [
@@ -3132,7 +3415,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 30,
+      "timeout": 16,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3140,7 +3423,8 @@
           ],
           "deadline": 10,
           "total": 20,
-          "prune": true
+          "prune": true,
+          "timeout": 16
         },
         "wsl": {
           "require": [
@@ -3149,7 +3433,8 @@
           "deadline": 15,
           "total": 21,
           "prune": true,
-          "checkCleanup": true
+          "checkCleanup": true,
+          "timeout": 16
         }
       },
       "runs": [
@@ -3216,7 +3501,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 30,
+      "timeout": 12,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3224,7 +3509,8 @@
           ],
           "deadline": 10,
           "total": 20,
-          "prune": true
+          "prune": true,
+          "timeout": 12
         },
         "wsl": {
           "require": [
@@ -3233,7 +3519,8 @@
           "deadline": 15,
           "total": 21,
           "prune": true,
-          "checkCleanup": true
+          "checkCleanup": true,
+          "timeout": 12
         }
       },
       "runs": [
@@ -3276,7 +3563,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 30,
+      "timeout": 12,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3284,7 +3571,8 @@
           ],
           "deadline": 10,
           "total": 20,
-          "prune": true
+          "prune": true,
+          "timeout": 10
         },
         "wsl": {
           "require": [
@@ -3293,7 +3581,8 @@
           "deadline": 15,
           "total": 21,
           "prune": true,
-          "checkCleanup": true
+          "checkCleanup": true,
+          "timeout": 12
         }
       },
       "runs": [
@@ -3336,7 +3625,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 30,
+      "timeout": 20,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3344,7 +3633,8 @@
           ],
           "deadline": 10,
           "total": 20,
-          "prune": true
+          "prune": true,
+          "timeout": 16
         },
         "wsl": {
           "require": [
@@ -3353,7 +3643,8 @@
           "deadline": 15,
           "total": 21,
           "prune": true,
-          "checkCleanup": true
+          "checkCleanup": true,
+          "timeout": 20
         }
       },
       "runs": [
@@ -3408,7 +3699,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 30,
+      "timeout": 14,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3416,7 +3707,8 @@
           ],
           "deadline": 10,
           "total": 20,
-          "prune": true
+          "prune": true,
+          "timeout": 12
         },
         "wsl": {
           "require": [
@@ -3425,7 +3717,8 @@
           "deadline": 15,
           "total": 21,
           "prune": true,
-          "checkCleanup": true
+          "checkCleanup": true,
+          "timeout": 14
         }
       },
       "runs": [
@@ -3462,7 +3755,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 30,
+      "timeout": 9,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3470,7 +3763,8 @@
           ],
           "deadline": 10,
           "total": 20,
-          "prune": true
+          "prune": true,
+          "timeout": 8
         },
         "wsl": {
           "require": [
@@ -3479,7 +3773,8 @@
           "deadline": 15,
           "total": 21,
           "prune": true,
-          "checkCleanup": true
+          "checkCleanup": true,
+          "timeout": 9
         }
       },
       "runs": [
@@ -3510,7 +3805,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 30,
+      "timeout": 8,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3518,7 +3813,8 @@
             "wsl",
             "windows-engine"
           ],
-          "select": false
+          "select": false,
+          "timeout": 8
         }
       },
       "runs": [
@@ -3538,7 +3834,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 30,
+      "timeout": 15,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3547,7 +3843,8 @@
             "wslc",
             "firewall-log"
           ],
-          "select": false
+          "select": false,
+          "timeout": 15
         }
       },
       "runs": [
@@ -3583,7 +3880,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 30,
+      "timeout": 15,
       "runtimes": {
         "wsl": {
           "require": [
@@ -3591,7 +3888,8 @@
             "wsl",
             "firewall-log"
           ],
-          "select": false
+          "select": false,
+          "timeout": 15
         }
       },
       "runs": [
@@ -3619,13 +3917,14 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 30,
+      "timeout": 11,
       "runtimes": {
         "windows": {
           "require": [
             "windows-engine",
             "windows-containers"
-          ]
+          ],
+          "timeout": 11
         }
       },
       "runs": [
@@ -3645,7 +3944,8 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 15,
+      "timeout": 6,
+      "windowsJobTimeout": 6,
       "runs": [
         {
           "name": "winnative",

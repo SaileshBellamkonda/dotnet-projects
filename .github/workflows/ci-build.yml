@@ -40,7 +40,7 @@ jobs:
   build:
     name: Build
     runs-on: ${{ inputs.runner }}
-    timeout-minutes: 50
+    timeout-minutes: ${{ inputs.os == 'linux' && 31 || 20 }}
     # The version of a release; an empty variable leaves the MSBuild default of Directory.Build.props in place.
     env:
       MajorVersion: ${{ inputs.major }}

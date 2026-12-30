@@ -108,31 +108,44 @@ internal static class CiJobRules
 	// SSH test projects whose every test needs Linux containers.
 	private static readonly string[] _sshProjectsNotRunOnWindows = ["test/ssh/Interop/Ssh.Interop.Tests.csproj"];
 
+	// A product whose tests would keep one job for more than a quarter of an hour has several groups.
+	private static readonly string[] _browserGroups = ["browser", "browser-screens"];
+
+	private static readonly string[] _wasmBrowserGroups = ["browser-wasm", "browser-wasm-screens", "browser-wasm-accessibility"];
+
+	private static readonly string[] _foundationGroups = ["foundation", "foundation-containers"];
+
+	private static readonly string[] _workflowGroups = ["workflow", "workflow-store"];
+
+	private static readonly string[] _sshGroups = ["ssh", "ssh-server", "ssh-interop"];
+
+	private static readonly string[] _netTillerGroups = ["nettiller", "nettiller-protocols", "nettiller-management"];
+
 	// Longest prefix first where one is below another.
-	private static readonly (string Prefix, string Group)[] _folders =
+	private static readonly (string Prefix, string[] Groups)[] _folders =
 	[
-		("test/architecture/", "architecture"),
-		("test/foundation/WinNative/", "winnative"),
-		("test/foundation/", "foundation"),
-		("test/apps/Cli/", "foundation"),
-		("test/apps/OpsRotaPlus/", "opsrotaplus"),
-		("test/apps/Workflow/", "workflow"),
-		("test/workflow/Api/", "workflow-api"),
-		("test/workflow/Store/Http/", "workflow-api"),
-		("test/workflow/", "workflow"),
-		("test/samples/Agents/", "workflow"),
-		("test/samples/Web/", "workflow"),
-		("test/samples/DTFx/", "dtfx"),
-		("test/dtfx/", "dtfx"),
-		("test/opsrotaplus/", "opsrotaplus"),
-		("test/logmgmt/", "logmgmt"),
-		("test/servicenow/", "servicenow"),
-		(CiTestSelectionRules.SSH_TEST_FOLDER, "ssh"),
-		("test/nettiller/Drivers/", "nettiller-drivers"),
-		("test/nettiller/Workflow/", "nettiller-engines"),
-		("test/nettiller/DTFx/", "nettiller-engines"),
-		("test/nettiller/Samples/", "nettiller-engines"),
-		("test/nettiller/", "nettiller"),
+		("test/architecture/", ["architecture"]),
+		("test/foundation/WinNative/", ["winnative"]),
+		("test/foundation/", _foundationGroups),
+		("test/apps/Cli/", _foundationGroups),
+		("test/apps/OpsRotaPlus/", ["opsrotaplus"]),
+		("test/apps/Workflow/", _workflowGroups),
+		("test/workflow/Api/", ["workflow-api"]),
+		("test/workflow/Store/Http/", ["workflow-store-http"]),
+		("test/workflow/", _workflowGroups),
+		("test/samples/Agents/", _workflowGroups),
+		("test/samples/Web/", _workflowGroups),
+		("test/samples/DTFx/", ["dtfx"]),
+		("test/dtfx/", ["dtfx"]),
+		("test/opsrotaplus/", ["opsrotaplus"]),
+		("test/logmgmt/", ["logmgmt"]),
+		("test/servicenow/", ["servicenow"]),
+		(CiTestSelectionRules.SSH_TEST_FOLDER, _sshGroups),
+		("test/nettiller/Drivers/", ["nettiller-drivers"]),
+		("test/nettiller/Workflow/", ["nettiller-engines"]),
+		("test/nettiller/DTFx/", ["nettiller-engines"]),
+		("test/nettiller/Samples/", ["nettiller-engines"]),
+		("test/nettiller/", _netTillerGroups),
 	];
 
 	/// <summary>Gets the groups that run the integration hosts of NetTiller and their labs.</summary>
@@ -156,7 +169,7 @@ internal static class CiJobRules
 
 		if (project.EndsWith(".Selenium.Tests.csproj", StringComparison.Ordinal))
 		{
-			return [project.Contains(".Wasm.", StringComparison.Ordinal) ? "browser-wasm" : "browser"];
+			return project.Contains(".Wasm.", StringComparison.Ordinal) ? _wasmBrowserGroups : _browserGroups;
 		}
 
 		if (project.StartsWith("test/berth/", StringComparison.Ordinal))
@@ -164,8 +177,7 @@ internal static class CiJobRules
 			return [.. _berthLegs.Select(static leg => "berth-" + leg), .. _berthRuntimeGroups];
 		}
 
-		string? group = _folders.Where(folder => project.StartsWith(folder.Prefix, StringComparison.Ordinal)).Select(static folder => folder.Group).FirstOrDefault();
-		return group is null ? [] : [group];
+		return _folders.Where(folder => project.StartsWith(folder.Prefix, StringComparison.Ordinal)).Select(static folder => folder.Groups).FirstOrDefault() ?? [];
 	}
 
 	/// <summary>

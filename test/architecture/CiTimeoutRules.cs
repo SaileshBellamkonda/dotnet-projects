@@ -11,7 +11,7 @@ namespace GoldBull.Architecture;
 /// <remarks>
 /// A group is one job, so every group has a timeout of at most <see cref="LONGEST_TIMEOUT"/> minutes. The lab tier runs
 /// in the groups of <see cref="LabGroups"/> only, one lab family each and one catch-all group per <see cref="LabTiers"/> entry,
-/// on Linux only.
+/// on Linux only. A family of <see cref="SplitFamilies"/> has a second group, which runs the tests that its first one excludes.
 /// </remarks>
 internal static partial class CiTimeoutRules
 {
@@ -40,10 +40,21 @@ internal static partial class CiTimeoutRules
 		("live", [("MikroTik", "-mikrotik")]),
 	];
 
+	/// <summary>The suffix of the second group of a family of <see cref="SplitFamilies"/>.</summary>
+	public const string LINK_FAULT_SUFFIX = "-linkfault";
+
+	/// <summary>The family groups that are too long for one job, with the test methods that the second group runs.</summary>
+	public static readonly ImmutableArray<(string Id, string Methods)> SplitFamilies =
+	[
+		("clab-mixed", "*.LinkFault_SrlDisablesAPort* *.LinkFault_FrrShutsAPort* *.LinkFault_LinuxHostDownsItsInterface*"),
+		("clab-dtfx-mixed", "*.LinkFault_SrlDisablesAPort* *.LinkFault_FrrShutsAPort* *.LinkFault_LinuxHostDownsItsInterface*"),
+	];
+
 	/// <summary>Gets the groups that may select the lab tier.</summary>
 	public static readonly ImmutableArray<string> LabGroups =
 	[
 		.. LabTiers.SelectMany(static tier => tier.Families.Select(family => tier.Prefix + family.Suffix).Append(tier.Prefix + CATCH_ALL_SUFFIX)),
+		.. SplitFamilies.Select(static split => split.Id + LINK_FAULT_SUFFIX),
 	];
 
 	/// <summary>
@@ -141,9 +152,15 @@ internal static partial class CiTimeoutRules
 			{
 				string id = prefix + suffix;
 				string expected = $"--filter-trait Lab={family}";
-				violations.AddRange(FiltersOf(config, id)
-					.Where(filter => filter != expected)
-					.Select(filter => $"{id}: the filter '{filter}' is not '{expected}'"));
+				string? methods = SplitFamilies.Where(split => split.Id == id).Select(static split => split.Methods).FirstOrDefault();
+				if (methods is null)
+				{
+					violations.AddRange(MismatchesOf(config, id, expected));
+					continue;
+				}
+
+				violations.AddRange(MismatchesOf(config, id, $"{expected} --filter-not-method {methods}"));
+				violations.AddRange(MismatchesOf(config, id + LINK_FAULT_SUFFIX, $"{expected} --filter-method {methods}"));
 			}
 
 			string catchAll = prefix + CATCH_ALL_SUFFIX;
@@ -161,6 +178,11 @@ internal static partial class CiTimeoutRules
 
 		return violations;
 	}
+
+	private static IEnumerable<string> MismatchesOf(CiConfig config, string id, string expected)
+		=> FiltersOf(config, id)
+			.Where(filter => filter != expected)
+			.Select(filter => $"{id}: the filter '{filter}' is not '{expected}'");
 
 	private static IEnumerable<string> FiltersOf(CiConfig config, string id)
 		=> config.Groups.Where(group => group.Id == id).SelectMany(static group => group.Runs).Select(static run => run.Filter);

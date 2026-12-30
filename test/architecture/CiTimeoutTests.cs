@@ -72,6 +72,8 @@ public class CiTimeoutTests
 	[Theory]
 	[InlineData("clab-mikrotik", "--filter-trait Lab=MikroTik --filter-trait Lab=Gated")]
 	[InlineData("clab-dtfx-vyos", "--filter-trait Category=ContainerLab")]
+	[InlineData("clab-mixed", "--filter-trait Lab=Mixed")]
+	[InlineData("clab-dtfx-mixed-linkfault", "--filter-trait Lab=Mixed --filter-method *.LinkFault_*")]
 	[InlineData("clab-other", "--filter-trait Category=ContainerLab --filter-not-trait Lab=VyOS --filter-not-trait Lab=Mixed --filter-not-trait Lab=SrLinux --filter-not-trait Lab=MikroTik")]
 	[InlineData("clab-dtfx-other", "--filter-trait Category=ContainerLab --filter-not-trait Lab=VyOS --filter-not-trait Lab=Mixed --filter-not-trait Lab=SrLinux --filter-not-trait Lab=Gated")]
 	[InlineData("live-other", "--filter-trait Category=ContainerLab --filter-not-trait Lab=MikroTik --filter-not-trait Lab=Gated --filter-not-trait Lab=Ghost")]
