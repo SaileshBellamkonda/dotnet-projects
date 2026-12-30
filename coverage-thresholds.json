@@ -1949,16 +1949,16 @@
         "workflow-steps-azureblob-hermetic",
         "workflow-steps-azureblob-docker"
       ],
-      "line": 90.0,
-      "branch": 80.0,
+      "line": 92.8,
+      "branch": 80.8,
       "folders": {
         "(root)": {
-          "line": 90.0,
-          "branch": 80.0
+          "line": 99.0,
+          "branch": 93.1
         },
         "Internal": {
-          "line": 90.0,
-          "branch": 80.0
+          "line": 91.1,
+          "branch": 79.2
         }
       }
     },
