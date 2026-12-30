@@ -33,6 +33,8 @@
 		<!-- The chat approval gates. -->
 		<ProjectReference Include="..\..\..\src\workflow\Steps\Slack\Workflow.Steps.Slack.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Steps\Teams\Workflow.Steps.Teams.csproj" />
+		<!-- The plan, approve, apply sample, off unless a program is configured. -->
+		<ProjectReference Include="..\..\..\src\workflow\Steps\Terraform\Workflow.Steps.Terraform.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Ui\Workflow.Ui.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Ui\Dashboards\Workflow.Ui.Dashboards.csproj" />
 		<!-- The dashboards beside the workflow screens, stored in the same database. -->
@@ -52,6 +54,10 @@
 		<None Include="..\..\..\database\postgresql\core\*.pgsql" Link="database\core\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="..\..\..\database\postgresql\workflow\*.pgsql" Link="database\workflow\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="..\..\..\database\postgresql\dashboards\*.pgsql" Link="database\dashboards\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup Label="Terraform sample">
+		<None Include="Platform\terraform\main.tf" Link="terraform\demo\main.tf" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<ItemGroup>

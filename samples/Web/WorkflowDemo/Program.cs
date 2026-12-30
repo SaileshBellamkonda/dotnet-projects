@@ -98,6 +98,17 @@ internal sealed class Program
 		builder.Services.AddWorkflowWorker(PlatformHubRegistration.Register, serviceKey: DemoHubs.PLATFORM);
 		#endregion
 
+		#region workflow-terraform
+		// Off unless a terraform or tofu program is configured: then a plan, approve, apply workflow on the platform hub.
+		if (DemoTerraform.Read(builder.Configuration) is { } terraform)
+		{
+			terraform.Configure(builder.Services);
+			builder.Services.AddWorkflowWorker(DemoTerraform.Register, serviceKey: DemoHubs.PLATFORM);
+			builder.Services.AddWorkflowApprovalGate(
+				static provider => new DemoApprovalGate(provider.GetRequiredService<ILogger<DemoApprovalGate>>()), serviceKey: DemoHubs.PLATFORM);
+		}
+		#endregion
+
 		#region workflow-approvals
 		builder.Services.AddSingleton<IWorkflowApprovalAuthorizer, DemoApprovalAuthorizer>();
 		builder.Services.AddSingleton<IWorkflowApprovalUserResolver, DemoApprovalUserResolver>();
