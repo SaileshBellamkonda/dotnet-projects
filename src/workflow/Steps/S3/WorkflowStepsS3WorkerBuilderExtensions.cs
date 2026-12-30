@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
+
 using GoldBull.Workflow.Steps.S3.Internal;
 
 namespace GoldBull.Workflow.Steps.S3;
@@ -48,6 +50,9 @@ public static class WorkflowStepsS3WorkerBuilderExtensions
 				"The S3 steps need the connection services: call AddConnections.")
 			.ValidateOnStart();
 
+		// Not TryAdd: each registration adds its own prefix, and the connections join them.
+		_ = builder.Services.AddSingleton(new GuardedConnectionType(S3Connector.TYPE, [key is null ? "S3/" : $"{key}/S3/"]));
+
 		builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IConnectionTester, S3ConnectionTester>(static provider => new S3ConnectionTester(
 			provider.GetRequiredService<IConnectionSecrets>(),
 			provider.GetRequiredService<IOptionsMonitor<S3StepOptions>>(),
@@ -57,7 +62,8 @@ public static class WorkflowStepsS3WorkerBuilderExtensions
 			provider.GetRequiredService<IConnectionSecrets>(),
 			provider.GetRequiredService<IConnectionRedactor>(),
 			provider.GetRequiredService<IOptionsMonitor<S3StepOptions>>().Get(optionsName),
-			provider.GetService<ILogger<S3Steps>>()));
+			provider.GetService<ILogger<S3Steps>>(),
+			provider.GetService<IMeterFactory>()));
 
 		return builder.AddAnnotatedStepsFromInterface<IS3Steps>(serviceKey);
 	}

@@ -38,6 +38,50 @@ public sealed class S3StoreTests(S3StoreFixture store) : IClassFixture<S3StoreFi
 		Assert.Equal("one", got.Content);
 	}
 
+	[Fact]
+	public async Task PutV1Async_AndGetV1Async_WithFiles_CopyTheContent()
+	{
+		DirectoryInfo folder = Directory.CreateTempSubdirectory("s3-step-");
+		try
+		{
+			string source = Path.Combine(folder.FullName, "in.bin");
+			string target = Path.Combine(folder.FullName, "out.bin");
+			byte[] content = new byte[200_000];
+			System.Security.Cryptography.RandomNumberGenerator.Fill(content);
+			await File.WriteAllBytesAsync(source, content, TestContext.Current.CancellationToken).ConfigureAwait(true);
+			using ServiceProvider provider = S3StepsHost.Services(store.RequireConnection(), options =>
+			{
+				options.AllowedDestinations.Add("data/*");
+				options.AllowedRoots.Add(folder.FullName);
+			});
+
+			S3PutResultV1 put = await provider.PutAsync(new S3PutRequestV1(S3StepsHost.NAME, "data", "files/a.bin", LocalPath: source)).ConfigureAwait(true);
+			S3GetResultV1 got = await provider.GetAsync(new S3GetRequestV1(S3StepsHost.NAME, "data", "files/a.bin", target)).ConfigureAwait(true);
+
+			Assert.Equal(content, await File.ReadAllBytesAsync(target, TestContext.Current.CancellationToken).ConfigureAwait(true));
+			Assert.Equal((200_000L, put.Sha256, null), (got.Size, got.Sha256, got.Content));
+			_ = await Assert.ThrowsAsync<StepFailureException>(
+				() => provider.GetAsync(new S3GetRequestV1(S3StepsHost.NAME, "data", "files/a.bin", target))).ConfigureAwait(true);
+		}
+		finally
+		{
+			folder.Delete(recursive: true);
+		}
+	}
+
+	[Fact]
+	public async Task GetV1Async_BytesThatAreNoText_NeedAsBase64()
+	{
+		using ServiceProvider provider = Services();
+		_ = await provider.PutAsync(new S3PutRequestV1(S3StepsHost.NAME, "data", "bytes/a.bin", ContentBase64: "//4=", Overwrite: true)).ConfigureAwait(true);
+
+		_ = await Assert.ThrowsAsync<StepFailureException>(
+			() => provider.GetAsync(new S3GetRequestV1(S3StepsHost.NAME, "data", "bytes/a.bin"))).ConfigureAwait(true);
+		S3GetResultV1 got = await provider.GetAsync(new S3GetRequestV1(S3StepsHost.NAME, "data", "bytes/a.bin", AsBase64: true)).ConfigureAwait(true);
+
+		Assert.Equal("//4=", got.Content);
+	}
+
 	private ServiceProvider Services()
 		=> S3StepsHost.Services(store.RequireConnection(), static options => options.AllowedDestinations.Add("data/*"));
 }
