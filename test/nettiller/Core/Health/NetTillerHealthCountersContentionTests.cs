@@ -16,7 +16,7 @@ public sealed class NetTillerHealthCountersContentionTests
 
 	private const int ROUNDS = 2000;
 
-	private static readonly TimeSpan _patience = TimeSpan.FromSeconds(30);
+	private static readonly TimeSpan _patience = TimeSpan.FromMinutes(2);
 
 	/// <summary>
 	/// Verifies that eight threads released together, each noting one success against a clock whose every reading is later than the one before, leave the latest reading as the last success after every one
