@@ -35,6 +35,7 @@ internal static class ServiceBusRegistration
 			provider.GetRequiredService<IConnectionSecrets>(), name => provider.GetKeyedService<TokenCredential>(name)));
 		services.TryAddEnumerable(ServiceDescriptor.Singleton<IConnectionTester, ServiceBusConnectionTester>(static provider => new ServiceBusConnectionTester(
 			provider.GetRequiredService<ServiceBusConnector>(),
+			provider.GetRequiredService<IOptionsMonitor<ServiceBusStepOptions>>(),
 			provider.GetService<TimeProvider>() ?? TimeProvider.System)));
 	}
 }

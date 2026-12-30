@@ -10,7 +10,8 @@ namespace GoldBull.Workflow.Steps.ServiceBus;
 /// <para>
 /// Every request names a connection of type <c>servicebus</c>. It has either <c>ConnectionString</c>, or <c>Namespace</c>, the fully
 /// qualified name of the namespace, with a <c>TokenCredential</c> that the host registers as a keyed service under the name of the
-/// connection.
+/// connection. A connection string with <c>UseDevelopmentEmulator=true</c> uses no TLS and needs
+/// <see cref="ServiceBusStepOptions.AllowPlaintext"/>.
 /// </para>
 /// <para>
 /// A connection that names no <c>AllowedSteps</c> can be used by the steps and consumers of this library only.

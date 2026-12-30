@@ -14,20 +14,28 @@ internal sealed class FakeServiceBus
 
 	public List<ServiceBusSendRequestV1> Sent { get; } = [];
 
-	public Exception? ConnectFailure { get; init; }
+	public Exception? ConnectFailure { get; set; }
 
 	public Exception? SendFailure { get; init; }
+
+	public Exception? ProbeFailure { get; init; }
+
+	/// <summary>Gets or sets whether the links opened so far are lost.</summary>
+	public bool Closed { get; set; }
+
+	public int DisposedLinks { get; private set; }
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The connector owns the link; it holds nothing.")]
 	public Task<IServiceBusLink> ConnectAsync(ServiceBusConnectionSettings settings, CancellationToken cancellationToken)
 	{
 		Connections.Add(settings);
+		Closed = false;
 		return ConnectFailure is null ? Task.FromResult<IServiceBusLink>(new Link(this)) : Task.FromException<IServiceBusLink>(ConnectFailure);
 	}
 
 	private sealed class Link(FakeServiceBus bus) : IServiceBusLink
 	{
-		public bool IsOpen => true;
+		public bool IsOpen => !bus.Closed;
 
 		public Task SendAsync(ServiceBusSendRequestV1 request, CancellationToken cancellationToken)
 		{
@@ -40,6 +48,13 @@ internal sealed class FakeServiceBus
 			return Task.CompletedTask;
 		}
 
-		public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+		public Task ProbeAsync(CancellationToken cancellationToken)
+			=> bus.ProbeFailure is null ? Task.CompletedTask : Task.FromException(bus.ProbeFailure);
+
+		public ValueTask DisposeAsync()
+		{
+			bus.DisposedLinks++;
+			return ValueTask.CompletedTask;
+		}
 	}
 }

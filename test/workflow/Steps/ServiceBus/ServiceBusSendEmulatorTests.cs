@@ -14,6 +14,13 @@ public sealed class ServiceBusSendEmulatorTests(ServiceBusEmulatorFixture emulat
 {
 	private static CancellationToken Token => TestContext.Current.CancellationToken;
 
+	// The emulator speaks AMQP without TLS, which the host has to allow.
+	private static void Allow(ServiceBusStepOptions options, string destination)
+	{
+		options.AllowedDestinations.Add(destination);
+		options.AllowPlaintext = true;
+	}
+
 	[Theory]
 	[InlineData(0)]
 	[InlineData(5)]
@@ -21,7 +28,7 @@ public sealed class ServiceBusSendEmulatorTests(ServiceBusEmulatorFixture emulat
 	{
 		string connectionString = emulator.RequireConnectionString();
 		using ServiceProvider provider = ServiceBusStepsHost.Services(
-			null, static options => options.AllowedDestinations.Add("queue.1"), ServiceBusStepsHost.Connection(connectionString));
+			null, static options => Allow(options, "queue.1"), ServiceBusStepsHost.Connection(connectionString));
 		DateTimeOffset? scheduled = delaySeconds == 0 ? null : DateTimeOffset.UtcNow.AddSeconds(delaySeconds);
 		string messageId = Guid.NewGuid().ToString("N");
 
@@ -38,5 +45,33 @@ public sealed class ServiceBusSendEmulatorTests(ServiceBusEmulatorFixture emulat
 		Assert.Equal(
 			(messageId, "{\"id\":1}", "application/json", "created", "a"),
 			(received.MessageId, received.Body.ToString(), received.ContentType, received.Subject, (string)received.ApplicationProperties["tenant"]));
+	}
+
+	[Fact]
+	public async Task SendV1Async_ToAQueueThatDoesNotExist_Fails()
+	{
+		string connectionString = emulator.RequireConnectionString();
+		using ServiceProvider provider = ServiceBusStepsHost.Services(
+			null, static options => Allow(options, "*"), ServiceBusStepsHost.Connection(connectionString));
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.SendAsync(new ServiceBusSendRequestV1(ServiceBusStepsHost.NAME, "no-such-queue", "{}", "id-1"))).ConfigureAwait(true);
+
+		Assert.Contains(ServiceBusStepsHost.NAME, failure.Message, StringComparison.Ordinal);
+		Assert.Contains("MessagingEntityNotFound", failure.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task SendConnectionTester_AgainstTheEmulator_Succeeds()
+	{
+		using ServiceProvider provider = ServiceBusStepsHost.Services(
+			null, static options => Allow(options, "*"), ServiceBusStepsHost.Connection(emulator.RequireConnectionString()));
+		IConnectionTester tester = provider.GetServices<IConnectionTester>().Single(static candidate => candidate.Type == "servicebus");
+		ConnectionDefinition connection = await provider.GetRequiredService<IConnectionSource>()
+			.GetAsync(ServiceBusStepsHost.NAME, Token).ConfigureAwait(true)
+			?? throw new InvalidOperationException("The host configures the connection.");
+
+		ConnectionTestResult result = await tester.TestAsync(connection, Token).ConfigureAwait(true);
+
+		Assert.Equal((true, ConnectionFailureReason.None), (result.Succeeded, result.Reason));
 	}
 }
