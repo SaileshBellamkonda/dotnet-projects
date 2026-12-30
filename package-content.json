@@ -11,6 +11,15 @@
 				"Microsoft.Azure.DurableTask.Core": "[3.7.0, 3.8.0)"
 			}
 		},
+		"GoldBull.Lode.Generators": {
+			"project": "src/foundation/Lode/Generators/Lode.Generators.csproj",
+			"files": [
+				"analyzers/dotnet/cs/GoldBull.Lode.Generators.dll",
+				"analyzers/dotnet/cs/GoldBull.Lode.Generators.pdb",
+				"build/GoldBull.Lode.Generators.props",
+				"buildTransitive/GoldBull.Lode.Generators.props"
+			]
+		},
 		"GoldBull.LogMgmt.PostgreSQL": {
 			"project": "src/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.csproj",
 			"files": [

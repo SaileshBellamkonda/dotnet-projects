@@ -110,6 +110,10 @@
     <Project Path="src/foundation/Logging/Abstractions/Logging.Abstractions.csproj" />
     <Project Path="src/foundation/TextExtract/TextExtract.csproj" />
   </Folder>
+  <Folder Name="/src/foundation/Lode/">
+    <Project Path="src/foundation/Lode/Lode.csproj" />
+    <Project Path="src/foundation/Lode/Generators/Lode.Generators.csproj" />
+  </Folder>
   <Folder Name="/src/foundation/Ui/">
     <Project Path="src/foundation/Ui/Ui.csproj" />
     <Project Path="src/foundation/Ui/Abstractions/Ui.Abstractions.csproj" />
@@ -542,6 +546,11 @@
   <Folder Name="/test/foundation/ContainerLab/">
     <Project Path="test/foundation/ContainerLab/ContainerLab.Tests.csproj" />
     <Project Path="test/foundation/ContainerLab/Testing/ContainerLab.Testing.csproj" />
+  </Folder>
+  <Folder Name="/test/foundation/Lode/">
+    <Project Path="test/foundation/Lode/Lode.Tests.csproj" />
+    <Project Path="test/foundation/Lode/Generators/Lode.Generators.Tests.csproj" />
+    <Project Path="test/foundation/LodeAotSmoke/Lode.AotSmoke.csproj" />
   </Folder>
   <Folder Name="/test/foundation/Ui/">
     <Project Path="test/foundation/Ui/Ui.Tests.csproj" />

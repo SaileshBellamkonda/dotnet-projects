@@ -67,7 +67,7 @@ public partial class ProductArchitectureRuleTests
 	/// <summary>
 	/// The projects checked by <see cref="DependencyFreeProjects_ShouldDeclareNoPackageReferences"/>.
 	/// </summary>
-	private static readonly ImmutableArray<string> _dependencyFreeProjects = ["Workflow.Abstractions", "TextExtract", "NetTiller.Protocol.Telnet"];
+	private static readonly ImmutableArray<string> _dependencyFreeProjects = ["Workflow.Abstractions", "TextExtract", "Lode", "NetTiller.Protocol.Telnet"];
 
 	/// <summary>
 	/// Package name prefixes/exact names common enough across products that they never count as the one

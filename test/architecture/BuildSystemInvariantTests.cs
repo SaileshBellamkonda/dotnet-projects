@@ -49,8 +49,8 @@ public partial class BuildSystemInvariantTests
 
 	/// <summary>
 	/// Projects intentionally missing from <see cref="LINUX_SOLUTION_FILTER_FILE_NAME"/>: <c>Sap.NCo</c> needs binaries CI cannot restore, the tests of <c>Sap.GuiScripting</c> and its testing package
-	/// target Windows, <c>WinNative.Tests</c> belongs to Windows, and the NetTiller, JSON and SSH AOT smoke hosts are published from source, outside the solution filter's build. Update this set — not
-	/// the filter alone — when adding or removing such a project.
+	/// target Windows, <c>WinNative.Tests</c> belongs to Windows, and the NetTiller, JSON, Lode and SSH AOT smoke hosts are tested by publishing them from source, not by the solution filter's build.
+	/// <c>Lode.Tests</c> and <c>Lode.Generators.Tests</c> are left out as well: the CI workflow has no test step for them. Update this set, not the filter alone, when adding or removing such a project.
 	/// </summary>
 	private static readonly ImmutableArray<string> ExcludedFromLinuxFilter =
 	[
@@ -60,8 +60,11 @@ public partial class BuildSystemInvariantTests
 		"test/sap/Testing/Sap.GuiScripting.Testing.Tests.csproj",
 		"test/foundation/WinNative/WinNative.Tests.csproj",
 		"test/foundation/JsonAotSmoke/Json.AotSmoke.csproj",
+		"test/foundation/LodeAotSmoke/Lode.AotSmoke.csproj",
 		"test/nettiller/Integration/AotSmoke/NetTiller.Integration.AotSmoke.csproj",
 		"test/ssh/AotSmoke/Ssh.AotSmoke.csproj",
+		"test/foundation/Lode/Lode.Tests.csproj",
+		"test/foundation/Lode/Generators/Lode.Generators.Tests.csproj",
 	];
 
 	/// <summary>
@@ -71,11 +74,14 @@ public partial class BuildSystemInvariantTests
 
 	/// <summary>
 	/// Projects intentionally missing from <see cref="WINDOWS_CI_SOLUTION_FILTER_FILE_NAME"/>: <c>Sap.NCo</c> needs binaries CI cannot restore. A project that references it belongs here too.
+	/// <c>Lode.Tests</c> and <c>Lode.Generators.Tests</c> are left out because the CI workflow has no test step for them.
 	/// </summary>
 	private static readonly ImmutableArray<string> ExcludedFromWindowsCiFilter =
 	[
 		"src/sap/NCo/Sap.NCo.csproj",
 		"test/sap/NCo/Sap.NCo.Tests.csproj",
+		"test/foundation/Lode/Lode.Tests.csproj",
+		"test/foundation/Lode/Generators/Lode.Generators.Tests.csproj",
 	];
 
 	/// <summary>
