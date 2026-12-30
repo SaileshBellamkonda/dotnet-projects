@@ -48,7 +48,7 @@ updates:
         update-types: ["version-update:semver-major"]
       # CodeTools stays on the 4.4 API (CS9057 otherwise) and shares the name with the current entry. Update by hand.
       - dependency-name: "Microsoft.CodeAnalysis.CSharp"
-      # Held ahead of the version Testcontainers asks for (Directory.Packages.props explains); moved by hand.
+      # Moved by hand (Directory.Packages.props explains).
       - dependency-name: "Docker.DotNet.Enhanced"
       # Transitive pins that stay within their major, for the consumers built against it.
       - dependency-name: "AngleSharp"
@@ -68,12 +68,6 @@ updates:
           - "Microsoft.Bcl.*"
           - "Microsoft.Data.Sqlite"
           - "System.*"
-      testcontainers:
-        applies-to: version-updates
-        patterns:
-          - "Testcontainers"
-          - "Testcontainers.*"
-          - "SSH.NET"
       durabletask:
         applies-to: version-updates
         patterns:
