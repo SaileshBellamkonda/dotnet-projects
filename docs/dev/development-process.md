@@ -307,6 +307,7 @@ or build the image, and the variable that names another tag).
 | `Ui.DashboardHost.Selenium.Tests` (`test/samples/Ui/DashboardHost`) | A PostgreSQL container for the security journeys (`DashboardSecurityTests`), which also need Chrome; the other classes need no container |
 | `Ui.ShellApp.Selenium.Tests` (`test/samples/Ui/ShellApp`) | A PostgreSQL container for the approval demo of the samples (`ShellApprovalTests`), which also needs Chrome; the other classes need no container |
 | `Workflow.Store.PostgreSQL.Tests` (`test/workflow/Store/PostgreSQL`) | One PostgreSQL container with the core and workflow schemas (`PostgreSqlContainerFixture`) |
+| `Workflow.Steps.Container.Tests` (`test/workflow/Steps/Container`) | Containers of a small Alpine image that the container step runs and removes; a GoldBull.Berth container brings the image to the engine |
 | `Workflow.Steps.Data.Tests` (`test/workflow/Steps/Data`) | A PostgreSQL container without a schema script (`PostgreSqlServerFixture`) for the transaction step |
 | `Workflow.Steps.Ftp.Tests` (`test/workflow/Steps/Ftp`) | A pure-ftpd container (`PureFtpdFixture`) and a vsftpd container (`VsftpdFixture`), whose image is built on the first run, which needs the network |
 | `Workflow.Steps.Kubernetes.Tests` (`test/workflow/Steps/Kubernetes`) | A privileged k3s container (`K3sFixture`); the cluster tests skip with the reason where the host refuses a privileged container, and the job test where it cannot start a pod inside k3s |
