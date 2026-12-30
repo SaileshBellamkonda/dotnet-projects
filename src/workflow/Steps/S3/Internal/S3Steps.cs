@@ -23,18 +23,6 @@ internal sealed partial class S3Steps(
 	private readonly Counter<long> _runs = MeterOf(meterFactory).CreateCounter<long>("step.s3.runs");
 	private readonly Counter<long> _failures = MeterOf(meterFactory).CreateCounter<long>("step.s3.failures");
 
-	/// <inheritdoc/>
-	public Task<S3ListResultV1> ListV1Async(S3ListRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc/>
-	public Task<S3DeleteResultV1> DeleteV1Async(S3DeleteRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc/>
-	public Task<S3SignedLinkResultV1> SignedLinkV1Async(S3SignedLinkRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
 	// Counts the run and turns whatever it throws into a failure without the secrets of the connection
 	private async Task<T> RunAsync<T>(
 		string operation, string connectionName, StepRunContext? context, Func<Call, Task<T>> step, CancellationToken cancellationToken)
@@ -70,6 +58,17 @@ internal sealed partial class S3Steps(
 	// What can be refused about one object without a connection
 	private void RequireObject(string connection, string bucket, string key)
 	{
+		RequireBucket(connection, bucket);
+		if (string.IsNullOrEmpty(key) || key[0] == '/' || HasParentSegment(key))
+		{
+			throw Refused("A Key is required, which does not start with '/' and has no '..' segment.");
+		}
+
+		RequireAllowed($"{bucket}/{key}");
+	}
+
+	private static void RequireBucket(string connection, string bucket)
+	{
 		if (string.IsNullOrWhiteSpace(connection))
 		{
 			throw Refused("A Connection is required.");
@@ -80,14 +79,9 @@ internal sealed partial class S3Steps(
 		{
 			throw Refused("A Bucket is required, and its name holds no '/'.");
 		}
-
-		if (string.IsNullOrEmpty(key) || key[0] == '/' || key.Split('/', '\\').Contains(".."))
-		{
-			throw Refused("A Key is required, which does not start with '/' and has no '..' segment.");
-		}
-
-		RequireAllowed($"{bucket}/{key}");
 	}
+
+	private static bool HasParentSegment(string key) => key.Split('/', '\\').Contains("..");
 
 	private void RequireAllowed(string destination)
 	{
