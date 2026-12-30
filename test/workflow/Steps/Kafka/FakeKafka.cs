@@ -3,6 +3,11 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
+using System.Text;
+
+using Confluent.Kafka;
+
 using GoldBull.Workflow.Steps.Kafka.Internal;
 
 namespace GoldBull.Workflow.Steps.Kafka;
@@ -20,6 +25,57 @@ internal sealed class FakeKafka
 
 	public Exception? ProbeFailure { get; init; }
 
+	/// <summary>Gets the records of the topic, in the order in which they are given out.</summary>
+	public List<KafkaRecord> Records { get; } = [];
+
+	/// <summary>Gets the committed offset of each partition, which a later subscription starts from.</summary>
+	public ConcurrentDictionary<int, long> Committed { get; } = new();
+
+	/// <summary>Gets every commit.</summary>
+	public ConcurrentQueue<(int Partition, long Offset)> Commits { get; } = new();
+
+	public List<KafkaSource> Sources { get; } = [];
+
+	public Exception? SubscribeFailure { get; set; }
+
+	/// <summary>Gets or sets what the next call of <c>Consume</c> throws, once.</summary>
+	public Exception? ConsumeFailure { get; set; }
+
+	public KafkaException? Error { get; set; }
+
+	private int _polls;
+	private volatile bool _paused;
+
+	/// <summary>Gets how often a subscription was polled.</summary>
+	public int Polls => Volatile.Read(ref _polls);
+
+	public bool Paused => _paused;
+
+	/// <summary>Gets or sets whether records are given out also while paused, as of a partition that was assigned after the pause.</summary>
+	public bool IgnoresPause { get; set; }
+
+	/// <summary>Adds a record to partition 0, or to the one given.</summary>
+	public void Add(string value = "{}", int partition = 0, string? key = null, Dictionary<string, string>? headers = null)
+	{
+		lock (Records)
+		{
+			long offset = Records.Count(record => record.Partition == partition);
+			Records.Add(new KafkaRecord(
+				partition, offset, key, Encoding.UTF8.GetBytes(value),
+				headers ?? new Dictionary<string, string> { ["goldbull-message-id"] = $"m-{partition}-{offset}" }, null));
+		}
+	}
+
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The consumer owns the subscription and disposes it.")]
+	public Task<IKafkaSubscription> SubscribeAsync(KafkaConnectionSettings settings, KafkaSource source, CancellationToken cancellationToken)
+	{
+		Connections.Add(settings);
+		Sources.Add(source);
+		return SubscribeFailure is null
+			? Task.FromResult<IKafkaSubscription>(new Subscription(this))
+			: Task.FromException<IKafkaSubscription>(SubscribeFailure);
+	}
+
 	/// <summary>Gets or sets whether the links opened so far can still be used.</summary>
 	public bool LinksOpen { get; set; } = true;
 
@@ -28,6 +84,64 @@ internal sealed class FakeKafka
 	{
 		Connections.Add(settings);
 		return ConnectFailure is null ? Task.FromResult<IKafkaLink>(new Link(this)) : Task.FromException<IKafkaLink>(ConnectFailure);
+	}
+
+	// Reads the records from the committed offsets on, as a member that joins its group does
+	private sealed class Subscription(FakeKafka kafka) : IKafkaSubscription
+	{
+		private readonly Dictionary<int, long> _positions = new(kafka.Committed);
+
+		public KafkaRecord? Consume(TimeSpan timeout)
+		{
+			_ = Interlocked.Increment(ref kafka._polls);
+			if (kafka.ConsumeFailure is { } failure)
+			{
+				kafka.ConsumeFailure = null;
+				throw failure;
+			}
+
+			KafkaRecord? next = null;
+			if (!kafka._paused || kafka.IgnoresPause)
+			{
+				lock (kafka.Records)
+				{
+					next = kafka.Records.FirstOrDefault(record => record.Offset >= _positions.GetValueOrDefault(record.Partition));
+				}
+			}
+
+			if (next is null)
+			{
+				Thread.Sleep(5);
+				return null;
+			}
+
+			_positions[next.Partition] = next.Offset + 1;
+			return next;
+		}
+
+		public void SetPaused(bool paused) => kafka._paused = paused;
+
+		public void Rewind(KafkaRecord record) => _positions[record.Partition] = record.Offset;
+
+		public void Commit(IReadOnlyCollection<(int Partition, long Offset)> offsets)
+		{
+			foreach ((int partition, long offset) in offsets)
+			{
+				kafka.Committed[partition] = offset;
+				kafka.Commits.Enqueue((partition, offset));
+			}
+		}
+
+		public KafkaException? TakeError()
+		{
+			KafkaException? error = kafka.Error;
+			kafka.Error = null;
+			return error;
+		}
+
+		public string ReadIdScope() => "topic-id";
+
+		public void Dispose() => kafka._paused = false;
 	}
 
 	private sealed class Link(FakeKafka kafka) : IKafkaLink

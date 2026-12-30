@@ -40,16 +40,23 @@ internal sealed class KafkaClientLink : IKafkaLink
 	/// <inheritdoc/>
 	public bool IsOpen => !_fatal;
 
-	/// <summary>Gives the configuration of the producer of a connection.</summary>
+	/// <summary>Gives the settings that a producer and a consumer of a connection share.</summary>
 	/// <param name="settings">The settings.</param>
-	/// <returns>The configuration: a record counts as produced when every in-sync replica has it, and a retry writes it once.</returns>
-	public static ProducerConfig Configure(KafkaConnectionSettings settings) => new()
+	/// <returns>The configuration.</returns>
+	public static ClientConfig Client(KafkaConnectionSettings settings) => new()
 	{
 		BootstrapServers = settings.BootstrapServers,
 		SecurityProtocol = settings.SecurityProtocol,
 		SaslMechanism = settings.SaslMechanism,
 		SaslUsername = settings.User,
 		SaslPassword = settings.Password,
+	};
+
+	/// <summary>Gives the configuration of the producer of a connection.</summary>
+	/// <param name="settings">The settings.</param>
+	/// <returns>The configuration: a record counts as produced when every in-sync replica has it, and a retry writes it once.</returns>
+	public static ProducerConfig Configure(KafkaConnectionSettings settings) => new(Client(settings))
+	{
 		Acks = Acks.All,
 		EnableIdempotence = true,
 		MessageTimeoutMs = (int)_messageTimeout.TotalMilliseconds,

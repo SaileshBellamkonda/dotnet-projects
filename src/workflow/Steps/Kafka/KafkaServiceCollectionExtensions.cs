@@ -47,7 +47,16 @@ public static class KafkaServiceCollectionExtensions
 
 		KafkaRegistration.AddShared(services, name, KafkaRegistration.STEP_PREFIX);
 		_ = services.AddSingleton<IHostedService>(provider => new KafkaConsumer(
-			name, provider.GetRequiredService<IOptionsMonitor<KafkaConsumerOptions>>()));
+			name,
+			provider.GetRequiredService<IOptionsMonitor<KafkaConsumerOptions>>(),
+			provider.GetRequiredService<IOptionsMonitor<WorkflowTriggerOptions>>(),
+			provider.GetRequiredService<IOptionsMonitor<KafkaStepOptions>>(),
+			provider.GetRequiredService<IWorkflowTriggerProcessor>(),
+			provider.GetRequiredService<IConnectionSource>(),
+			provider.GetRequiredService<IConnectionRedactor>(),
+			provider.GetRequiredService<KafkaConnector>(),
+			provider.GetService<TimeProvider>() ?? TimeProvider.System,
+			provider.GetService<ILogger<KafkaConsumer>>()));
 
 		return services;
 	}
