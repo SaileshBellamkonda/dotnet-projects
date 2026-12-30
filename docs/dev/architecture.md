@@ -45,7 +45,7 @@ benchmark/         # Mirrors test/: benchmarks of the libraries, run by hand
 ```
 
 `src/foundation/` holds every project with no product knowledge: `Cli`, `CodeTools`, `Compliance.Abstractions`,
-`Connections` (with `Connections.Abstractions` and `Connections.PostgreSQL`), `ContainerLab`, `ContainerRuntimes`, `DataSources.Abstractions`, `Http`, `Json`, `Logging.Abstractions`, `Lode`, `Lode.Generators`, `Lode.Expressions`, `Lode.Schema`, `Lode.AspNetCore`, `Lode.Http`, `PostgreSQL`,
+`Connections` (with `Connections.Abstractions`, `Connections.Aws`, `Connections.Azure` and `Connections.PostgreSQL`), `ContainerLab`, `ContainerRuntimes`, `DataSources.Abstractions`, `Http`, `Json`, `Logging.Abstractions`, `Lode`, `Lode.Generators`, `Lode.Expressions`, `Lode.Schema`, `Lode.AspNetCore`, `Lode.Http`, `PostgreSQL`,
 `TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the ten
 product folders holds that product's own contracts, implementations, and (where applicable) presentation
 projects. For example, `src/workflow/` alone contains the engine (`Workflow`, `Workflow.Abstractions`), its REST

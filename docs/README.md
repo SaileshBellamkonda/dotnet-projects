@@ -19,6 +19,7 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | Page | What it covers |
 |---|---|
 | [Workflow](guide/workflow/index.md) | Engine, storage, REST API and client, schedules, step libraries, HTTP requests, the demo |
+| [Workflow cloud sign-in and long operations](guide/workflow/cloud-sign-in.md) | Azure and AWS sign-in for `Http/Send`, and waiting for long operations on durable timers |
 | [Workflow webhooks](guide/workflow/webhooks.md) | Verified deliveries that start a workflow or raise an event |
 | [Workflow data transforms](guide/workflow/transform.md) | CSV, XML and JSON conversion, mapping and templates, with their limits |
 | [Workflow cryptography and webhook sending](guide/workflow/crypto-and-webhook-send.md) | Hash, MAC, sign and verify with configured keys, and send signed webhooks |

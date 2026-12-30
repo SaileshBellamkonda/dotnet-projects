@@ -30,6 +30,8 @@
   href: database.md
 - name: HTTP requests
   href: http.md
+- name: Cloud sign-in and long operations
+  href: cloud-sign-in.md
 - name: Sending and reading mail
   href: mail.md
 - name: Data transforms
