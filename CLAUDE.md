@@ -106,7 +106,8 @@ git ls-files --eol -m | rg 'w/(mixed|lf)'                                       
 ## Working in this repo
 
 - **Follow existing patterns exactly**: match a sibling implementation in `src/`; no new conventions without discussion.
-- **Copied code**: a file under `src/berth` or `test/berth` headed `Copied from Testcontainers for .NET` is upstream's:
+- **Copied code**: a file under `src/berth`, `test/berth` or `src/foundation/ContainerRuntimes` headed
+  `Copied from Testcontainers for .NET` is upstream's:
   keep the header. [Merging a new release](docs/dev/architecture.md#berth-and-its-upstream).
 - **Committed-content boundaries**: committed files and commit messages never link to, cite or depend on git-ignored,
   local-only or out-of-repo paths (`.claude/plans/`, `.claude/memory/`, `.coderag/memory/`, absolute or sibling-clone

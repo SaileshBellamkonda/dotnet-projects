@@ -44,7 +44,7 @@ benchmark/         # Mirrors test/: benchmarks of the libraries, run by hand
 ```
 
 `src/foundation/` holds every project with no product knowledge: `Cli`, `CodeTools`, `Compliance.Abstractions`,
-`Connections` (with `Connections.Abstractions` and `Connections.PostgreSQL`), `ContainerLab`, `Http`, `Json`, `Logging.Abstractions`, `PostgreSQL`,
+`Connections` (with `Connections.Abstractions` and `Connections.PostgreSQL`), `ContainerLab`, `ContainerRuntimes`, `Http`, `Json`, `Logging.Abstractions`, `PostgreSQL`,
 `TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the nine
 product folders holds that product's own contracts, implementations, and (where applicable) presentation
 projects. For example, `src/workflow/` alone contains the engine (`Workflow`, `Workflow.Abstractions`), its REST
@@ -63,6 +63,12 @@ signers, audit and server operations. Each project and what it references is lis
 `src/berth/` holds the core `Berth` (in `Core/`), one `Berth.Modules.<Name>` project per module under `Modules/`, and
 the xunit helpers `Berth.Xunit` and `Berth.XunitV3`. It is a modified copy of Testcontainers for .NET
 ([Berth and its upstream](#berth-and-its-upstream)); how to use it is in [the Berth guide](../guide/berth/index.md).
+
+The engines are driven by the foundation library `ContainerRuntimes` (`src/foundation/ContainerRuntimes`), which other
+foundation projects and products can use without Berth: `IContainerRuntime` and its operations, one class per runtime, the
+models, and `ContainerRuntime`, which chooses a runtime by name or required capabilities. Berth keeps what its containers
+need on top: builders, wait strategies, cleanup, compose, port forwarding, its settings and the move from `wslc` to
+`wsl` (`Runtimes/Selection` in the core). The library grants Berth access to its internals.
 
 `src/nettiller/` holds a core and the packages around it: `Core` (the engine), `Profiles`, `Protocol/{NetConf,RestConf,Ssh,Telnet}`,
 `Templates/TextExtract`, `Drivers` (the umbrella `NetTiller.Drivers`, with one `Drivers/<Vendor>` project for each of the
@@ -765,7 +771,8 @@ publish, pack and CI): [the build commands](development-process.md#build-command
 `5edbe99a009d1d3bafaeec4ff4f45b85745b291f`. No tool follows upstream: a new release is merged by hand.
 
 A copied `.cs` or `.xml` file says `Copied from Testcontainers for .NET 4.17.0 and changed` in its header. A `.cs` file
-without that line was written for Berth and has no upstream counterpart.
+without that line was written for Berth and has no upstream counterpart. A few copied types are in
+`src/foundation/ContainerRuntimes` (`ExecResult`, `FilterByProperty`, `Platform`), whose package ships the notice too.
 
 ### Where upstream files are
 
@@ -791,7 +798,8 @@ without that line was written for Berth and has no upstream counterpart.
 - What upstream marks `[Obsolete]` is left out: a builder always takes an image, and the xunit base classes have an
   abstract `Configure()`.
 - Upstream's `Usings.cs` files are `Using` items in the project files and `{src,test}/berth/Directory.Build.props`.
-- `Docker.DotNet` is gone. `Runtimes/` drives each engine through its command line, and `Models/` holds own types with
+- `Docker.DotNet` is gone. `src/foundation/ContainerRuntimes` drives each engine through its command line, and its
+  `Models/` holds own types with
   the names that `Docker.DotNet.Models` had, so copied code that only reads them changes its `using` lines alone.
 - `WithRuntime` replaces `WithDockerEndpoint` and the endpoint authentication providers.
 - A watchdog script (`Cleanup/`) replaces the Ryuk container, and `Compose/` replaces the compose container.
@@ -809,7 +817,7 @@ client, the compose container, the resource reaper's state, exception and events
 2. Apply each change to its counterpart by the table and rules above. Changes to files that were not copied need no
    merge, unless they add behaviour that Berth implements itself: then write it in Berth's own code.
 3. A change that reaches `Docker.DotNet` (a new API call, or a model property that is newly read or set) has to be
-   implemented for every runtime under `Runtimes/`.
+   implemented for every runtime under `src/foundation/ContainerRuntimes`.
 4. Follow upstream's versions of the packages that Berth references, in `Directory.Packages.props` and
    `build/dependabot/DependabotDiscovery.csproj`, after checking their licences.
 5. Change the release number in the headers of all copied files, in the `testcontainers-dotnet` section of

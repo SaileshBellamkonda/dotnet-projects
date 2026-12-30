@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<Description>Throwaway containers for tests with a fluent builder API, based on a modified copy of Testcontainers for .NET.</Description>
-		<!-- LibraryImport generates unsafe marshalling code (SYSLIB1062). -->
-		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -41,18 +39,24 @@
 		<Using Include="GoldBull.Berth.Configurations.WaitStrategies" />
 		<Using Include="GoldBull.Berth.Containers" />
 		<Using Include="GoldBull.Berth.Images" />
-		<Using Include="GoldBull.Berth.Models" />
 		<Using Include="GoldBull.Berth.Networking" />
 		<Using Include="GoldBull.Berth.Networks" />
-		<Using Include="GoldBull.Berth.Runtimes.Cli" />
-		<Using Include="GoldBull.Berth.Runtimes.Docker" />
 		<Using Include="GoldBull.Berth.Runtimes.Selection" />
-		<Using Include="GoldBull.Berth.Runtimes.Windows" />
-		<Using Include="GoldBull.Berth.Runtimes.Wsl" />
-		<Using Include="GoldBull.Berth.Runtimes.Wslc" />
 		<Using Include="GoldBull.Berth.Volumes" />
+		<Using Include="GoldBull.ContainerRuntimes" />
+		<Using Include="GoldBull.ContainerRuntimes.Cli" />
+		<Using Include="GoldBull.ContainerRuntimes.Docker" />
+		<Using Include="GoldBull.ContainerRuntimes.Models" />
+		<Using Include="GoldBull.ContainerRuntimes.Selection" />
+		<Using Include="GoldBull.ContainerRuntimes.Windows" />
+		<Using Include="GoldBull.ContainerRuntimes.Wsl" />
+		<Using Include="GoldBull.ContainerRuntimes.Wslc" />
 		<Using Include="ICSharpCode.SharpZipLib.Tar" />
 		<Using Include="Microsoft.Extensions.Logging" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../../foundation/ContainerRuntimes/ContainerRuntimes.csproj" />
 	</ItemGroup>
 
 	<!-- PrivateAssets: with ImportBuildFiles, a consumer of Berth gets no global usings of the SSH packages. -->

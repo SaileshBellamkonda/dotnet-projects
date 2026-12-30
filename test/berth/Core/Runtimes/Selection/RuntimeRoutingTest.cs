@@ -1,4 +1,4 @@
-using GoldBull.Berth.Runtimes.Docker;
+using GoldBull.Berth.Runtimes.Selection;
 
 
 namespace GoldBull.Berth.Runtimes.Selection;
@@ -18,7 +18,7 @@ public sealed class RuntimeRoutingTest
 	[Fact]
 	public void ReasonsNameWhatWslcCannotDo()
 	{
-		GoldBull.Berth.Models.CreateContainerParameters parameters = new()
+		GoldBull.ContainerRuntimes.Models.CreateContainerParameters parameters = new()
 		{
 			HostConfig = new() { Privileged = true, ExtraHosts = ["a:127.0.0.1"], CgroupnsMode = "host" },
 		};

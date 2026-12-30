@@ -19,13 +19,6 @@ GoldBull.Berth.Platform.Linux.ReusableResourceTest+UnsupportedBuilderConfigurati
 # Skipped when a Docker host or context is set in ~/.gb-berth.properties.
 GoldBull.Berth.Unit.Builders.DockerConfigTests+DockerContextConfigurationTests.ReturnsActiveEndpointWhenDockerContextIsUnset | docker | The Docker CLI does not know about the properties file.
 
-# Skipped on Windows only.
-GoldBull.Berth.Runtimes.Docker.DockerImageCommandsTest.FilesWithSecretsArePrivate | docker | Windows has no Unix file modes.
-GoldBull.Berth.Runtimes.Docker.DockerContainerCommandsTest.CopiedArchiveIsPrivate | docker | Windows has no Unix file modes.
-
-# Skipped everywhere but on Windows.
-GoldBull.Berth.Runtimes.Cli.CliRunnerTest.FileInputRunDoesNotWaitForAProcessLeftBehind | docker | Only Windows runs a command with its input from a file.
-
 # Skipped on the wslc runtime (a Windows host).
 GoldBull.Berth.Platform.Linux.BuildKitImageFromDockerfileTest.AppliesImageBuildParametersToBuildCommand | wslc | The test mounts the engine socket, which wslc cannot do.
 GoldBull.Berth.Platform.Linux.BuildKitImageFromDockerfileTest.AppliesLabelsAndBuildArgumentsToImage | wslc | The test mounts the engine socket, which wslc cannot do.
@@ -44,15 +37,11 @@ GoldBull.Berth.Unit.Images.ImageFromDockerfileTest.BuildsImageForPlatform | wslc
 GoldBull.Berth.Platform.Windows.WindowsContainerTest+UntilCommandIsCompleted.ContainerIsRunning | wslc | wslc runs no Windows containers.
 GoldBull.Berth.Platform.Windows.WindowsContainerTest+UntilExternalTcpPortIsAvailable.ContainerIsRunning | wslc | wslc runs no Windows containers.
 GoldBull.Berth.Platform.Windows.WindowsContainerTest+UntilInternalTcpPortIsAvailable.ContainerIsRunning | wslc | wslc runs no Windows containers.
-GoldBull.Berth.Runtimes.Docker.DockerContainerCommandsTest.CopiedArchiveIsPrivate | wslc | Windows has no Unix file modes.
-GoldBull.Berth.Runtimes.Docker.DockerImageCommandsTest.FilesWithSecretsArePrivate | wslc | Windows has no Unix file modes.
 
 # Skipped on the wsl runtime (a Windows host).
 GoldBull.Berth.Platform.Windows.WindowsContainerTest+UntilCommandIsCompleted.ContainerIsRunning | wsl | wsl runs no Windows containers.
 GoldBull.Berth.Platform.Windows.WindowsContainerTest+UntilInternalTcpPortIsAvailable.ContainerIsRunning | wsl | wsl runs no Windows containers.
 GoldBull.Berth.Platform.Windows.WindowsContainerTest+UntilExternalTcpPortIsAvailable.ContainerIsRunning | wsl | wsl runs no Windows containers.
-GoldBull.Berth.Runtimes.Docker.DockerContainerCommandsTest.CopiedArchiveIsPrivate | wsl | Windows has no Unix file modes.
-GoldBull.Berth.Runtimes.Docker.DockerImageCommandsTest.FilesWithSecretsArePrivate | wsl | Windows has no Unix file modes.
 
 # Skipped on the nerdctl runtime.
 GoldBull.Berth.Platform.Linux.BuildKitImageFromDockerfileTest.AppliesImageBuildParametersToBuildCommand | nerdctl | The test mounts the engine socket, which nerdctl does not have.
@@ -90,7 +79,6 @@ GoldBull.Berth.Platform.Linux.NetworkConnectTest.ConnectsRunningContainerToExist
 GoldBull.Berth.Platform.Windows.WindowsContainerTest+UntilCommandIsCompleted.ContainerIsRunning | nerdctl | nerdctl runs no Windows containers.
 GoldBull.Berth.Platform.Windows.WindowsContainerTest+UntilInternalTcpPortIsAvailable.ContainerIsRunning | nerdctl | nerdctl runs no Windows containers.
 GoldBull.Berth.Platform.Windows.WindowsContainerTest+UntilExternalTcpPortIsAvailable.ContainerIsRunning | nerdctl | nerdctl runs no Windows containers.
-GoldBull.Berth.Runtimes.Cli.CliRunnerTest.FileInputRunDoesNotWaitForAProcessLeftBehind | nerdctl | Only Windows runs a command with its input from a file.
 GoldBull.Berth.Unit.Configurations.WaitUntilExternalTcpPortIsAvailable.SucceedsWhenPortIsMappedButNotListening | nerdctl | A port is published without a proxy, so a port nothing listens on refuses the connection.
 GoldBull.Berth.Unit.Networks.TestcontainerNetworkBuilderTest.CreateNetworkAssignsOptions | nerdctl | The inspection of a network names no options.
 GoldBull.Berth.Unit.Images.ImageFromDockerfileTest.BuildsDockerScratchImage | nerdctl | nerdctl 2.4.5 crashes when it inspects an image without layers.

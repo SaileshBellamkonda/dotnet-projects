@@ -18,11 +18,11 @@ internal static partial class RuntimeRouting
 	/// <param name="parameters">The container, as it would be created.</param>
 	/// <param name="pauseSupport">Whether the builder declared that the container is paused.</param>
 	/// <returns>The settings, none when the container runs on <c>wslc</c>.</returns>
-	public static IReadOnlyList<string> GetReasons(Models.CreateContainerParameters parameters, bool pauseSupport)
+	public static IReadOnlyList<string> GetReasons(CreateContainerParameters parameters, bool pauseSupport)
 	{
 		ArgumentNullException.ThrowIfNull(parameters);
 
-		Models.HostConfig? host = parameters.HostConfig;
+		HostConfig? host = parameters.HostConfig;
 		List<string> reasons = [];
 
 		if (host?.Privileged == true)

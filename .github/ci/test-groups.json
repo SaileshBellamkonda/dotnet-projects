@@ -240,6 +240,11 @@
           "coverage": true
         },
         {
+          "name": "container-runtimes",
+          "title": "ContainerRuntimes.Tests",
+          "project": "test/foundation/ContainerRuntimes/ContainerRuntimes.Tests.csproj"
+        },
+        {
           "name": "connections-abstractions",
           "title": "Connections.Abstractions.Tests",
           "project": "test/foundation/Connections/Abstractions/Connections.Abstractions.Tests.csproj",

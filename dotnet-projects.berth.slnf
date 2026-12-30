@@ -3,6 +3,7 @@
     "path": "dotnet-projects.slnx",
     "projects": [
       "src/berth/Core/Berth.csproj",
+      "src/foundation/ContainerRuntimes/ContainerRuntimes.csproj",
       "src/berth/Modules/Floci/Berth.Modules.Floci.csproj",
       "src/berth/Modules/GCloud/Berth.Modules.GCloud.csproj",
       "src/berth/Modules/Grafana/Berth.Modules.Grafana.csproj",

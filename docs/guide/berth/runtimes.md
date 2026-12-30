@@ -1,6 +1,7 @@
 # Berth runtimes
 
-A runtime is one way of running containers.
+A runtime is one way of running containers. The package `GoldBull.ContainerRuntimes` drives them; Berth depends on it,
+and code that only needs an engine can use it alone.
 
 | Runtime | Host | Containers | Command |
 |---|---|---|---|
