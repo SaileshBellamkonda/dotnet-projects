@@ -106,6 +106,21 @@ public sealed class RabbitMqPublishBrokerTests(RabbitMqBrokerFixture server) : I
 		Assert.DoesNotContain(WRONG, failure.ToString(), StringComparison.Ordinal);
 	}
 
+	[Theory]
+	[InlineData(true, ConnectionFailureReason.None)]
+	[InlineData(false, ConnectionFailureReason.Unauthorized)]
+	public async Task TestAsync_AgainstTheBroker_SaysWhetherTheConnectionSignsIn(bool rightPassword, ConnectionFailureReason reason)
+	{
+		using ServiceProvider provider = Services(server.RequireAddress(), rightPassword ? server.Password : "zq9-wrong-password");
+		IConnectionTester tester = provider.GetServices<IConnectionTester>().Single(static candidate => candidate.Type == "rabbitmq");
+		ConnectionDefinition connection = await provider.GetRequiredService<IConnectionSource>().GetAsync(RabbitMqStepsHost.NAME, Token).ConfigureAwait(true)
+			?? throw new InvalidOperationException("The host configures the connection.");
+
+		ConnectionTestResult result = await tester.TestAsync(connection, Token).ConfigureAwait(true);
+
+		Assert.Equal((rightPassword, reason), (result.Succeeded, result.Reason));
+	}
+
 	private static RabbitMqPublishRequestV1 Message(string exchange, string routingKey) => new(RabbitMqStepsHost.NAME, exchange, routingKey, "{}", "id-1");
 
 	private static ServiceProvider Services(Uri address, string password) => RabbitMqStepsHost.Services(

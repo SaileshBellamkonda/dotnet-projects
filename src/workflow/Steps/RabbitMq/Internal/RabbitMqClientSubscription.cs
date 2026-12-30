@@ -13,6 +13,14 @@ namespace GoldBull.Workflow.Steps.RabbitMq.Internal;
 internal sealed class RabbitMqClientSubscription(IChannel channel) : IRabbitMqSubscription
 {
 	private readonly SemaphoreSlim _turn = new(1, 1);
+	private readonly TaskCompletionSource<string> _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+	/// <inheritdoc/>
+	public Task<string> Closed => _closed.Task;
+
+	/// <summary>Records that the broker delivers no more; the first call says why.</summary>
+	/// <param name="reason">What the broker or the client said.</param>
+	public void Close(string reason) => _ = _closed.TrySetResult(reason);
 
 	/// <inheritdoc/>
 	public Task AcknowledgeAsync(ulong deliveryTag, CancellationToken cancellationToken)

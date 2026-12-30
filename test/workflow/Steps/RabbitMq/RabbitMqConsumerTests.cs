@@ -159,6 +159,64 @@ public sealed class RabbitMqConsumerTests
 		Assert.Empty(broker.DeadLetters);
 	}
 
+	[Theory]
+	[InlineData("CONNECTION_FORCED")]
+	[InlineData("the consumer was cancelled")]
+	public async Task Consumer_SubscriptionEndedByTheBroker_SubscribesAgain(string reason)
+	{
+		FakeRabbitMqBroker broker = new();
+		await using RabbitMqConsumerHost host = await RabbitMqConsumerHost.StartAsync(Dead, broker: broker).ConfigureAwait(true);
+		await RabbitMqConsumerHost.UntilAsync(() => broker.IsSubscribed).ConfigureAwait(true);
+
+		broker.CloseSubscription(reason);
+		await RabbitMqConsumerHost.UntilAsync(() => broker.Subscriptions.Count == 2).ConfigureAwait(true);
+
+		Assert.Contains(reason, host.Log.Text, StringComparison.Ordinal);
+		Assert.Equal(2, broker.Connections.Count);
+		Assert.Equal(1, broker.DisposedLinks);
+	}
+
+	// The broker takes an unsettled message back, so the dispatch of the old subscription has nothing left to settle.
+	[Fact]
+	public async Task Consumer_SubscriptionEndedWhileDispatching_GivesUpTheDeliveryAndSubscribesAgain()
+	{
+		FakeRabbitMqBroker broker = new();
+		GatedProcessor processor = new();
+		await using RabbitMqConsumerHost host = await RabbitMqConsumerHost.StartAsync(Dead, broker: broker, processor: processor).ConfigureAwait(true);
+		await RabbitMqConsumerHost.UntilAsync(() => broker.IsSubscribed).ConfigureAwait(true);
+		Task handled = broker.DeliverAsync(tag: 7);
+		await processor.Entered.Task.WaitAsync(Token).ConfigureAwait(true);
+
+		broker.CloseSubscription("PRECONDITION_FAILED");
+		await handled.WaitAsync(TimeSpan.FromSeconds(30), Token).ConfigureAwait(true);
+		await RabbitMqConsumerHost.UntilAsync(() => broker.Subscriptions.Count == 2).ConfigureAwait(true);
+
+		Assert.Empty(broker.Acknowledged);
+		Assert.Empty(broker.Rejected);
+		Assert.Empty(broker.DeadLetters);
+	}
+
+	// While one dispatch is being repeated the store is away: what else arrives waits and takes no part.
+	[Fact]
+	public async Task Consumer_WhileTheProcessorHolds_DoesNotDispatchFurtherDeliveries()
+	{
+		FakeRabbitMqBroker broker = new();
+		GatedProcessor processor = new();
+		processor.Release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		processor.Settle.SetResult(new WorkflowTriggerResult(WorkflowTriggerOutcome.Accepted));
+		await using RabbitMqConsumerHost host = await RabbitMqConsumerHost.StartAsync(Dead, broker: broker, processor: processor).ConfigureAwait(true);
+		await RabbitMqConsumerHost.UntilAsync(() => broker.IsSubscribed).ConfigureAwait(true);
+
+		Task handled = broker.DeliverAsync(tag: 4);
+
+		Assert.False(handled.IsCompleted);
+		Assert.False(processor.Entered.Task.IsCompleted);
+		Assert.Empty(broker.Acknowledged);
+		processor.Release.SetResult();
+		await handled.ConfigureAwait(true);
+		Assert.Equal([4UL], broker.Acknowledged);
+	}
+
 	// AMQP header strings arrive as bytes.
 	[Fact]
 	public void Consumer_Delivery_DecodesHeadersAsUtf8AndCopiesTheBody()
@@ -218,20 +276,4 @@ public sealed class RabbitMqConsumerTests
 	}
 
 	private static void Dead(RabbitMqConsumerOptions options) => options.DeadLetterQueue = "orders.dead";
-
-	// A processor that stays in the dispatch until the test settles it, as the real one does while it repeats a failing message.
-	private sealed class GatedProcessor : IWorkflowTriggerProcessor
-	{
-		public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-		public TaskCompletionSource<WorkflowTriggerResult> Settle { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-		public Task<WorkflowTriggerResult> ProcessAsync(string subscription, WorkflowTriggerMessage message, CancellationToken cancellationToken = default)
-		{
-			_ = Entered.TrySetResult();
-			return Settle.Task.WaitAsync(cancellationToken);
-		}
-
-		public Task WaitWhileHoldingAsync(string subscription, CancellationToken cancellationToken = default) => Task.CompletedTask;
-	}
 }

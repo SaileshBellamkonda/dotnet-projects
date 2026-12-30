@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
+
 using Microsoft.Extensions.Hosting;
 
 namespace GoldBull.Workflow.Steps.RabbitMq.Internal;
@@ -24,8 +26,16 @@ namespace GoldBull.Workflow.Steps.RabbitMq.Internal;
 /// Until then it is unsettled: a consumer that stops leaves it in the queue.
 /// </para>
 /// <para>
+/// While the processor holds because the store is away, further deliveries wait unsettled, so the consumer holds at most
+/// <c>MaxConcurrency</c> of them and the broker sends no more. Nothing is rejected or requeued for it.
+/// </para>
+/// <para>
 /// The processor repeats a failing message for minutes, and a store outage without limit. The broker has a delivery acknowledgement timeout,
-/// 30 minutes by default, past which it takes the delivery back.
+/// 30 minutes by default, past which it takes the delivery back and ends the subscription.
+/// </para>
+/// <para>
+/// A subscription that the broker ends, by a cancel, a closed channel or a lost connection, is given up with its dispatches and opened again.
+/// What was unsettled comes again and is de-duplicated by the processor.
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Matches this repo's UPPER_SNAKE_CASE convention for const fields.")]
@@ -56,6 +66,7 @@ internal sealed class RabbitMqConsumer(
 		{
 			List<string> secretForms = [];
 			ConnectionDefinition? connection = null;
+			long started = time.GetTimestamp();
 			try
 			{
 				connection = await connections.GetForStepAsync(settings.Connection, STEP_NAME, stoppingToken).ConfigureAwait(false);
@@ -68,13 +79,20 @@ internal sealed class RabbitMqConsumer(
 			catch (Exception exception)
 			{
 				await LogAsync(exception, connection, secretForms).ConfigureAwait(false);
+
+				// A subscription that lasted starts over; one that fails or is ended at once waits longer each time
+				if (time.GetElapsedTime(started) > backoff.MaxDelay)
+				{
+					delay = backoff.InitialDelay;
+				}
+
 				await Task.Delay(delay, time, stoppingToken).ConfigureAwait(false);
 				delay = Next(delay, backoff);
 			}
 		}
 	}
 
-	// Subscribes and stays until the host stops; the subscription is given up before its link
+	// Subscribes and stays until the broker ends the subscription or the host stops; the dispatches end first, then the subscription, then the link
 	private async Task ConsumeAsync(
 		ConnectionDefinition connection, RabbitMqConsumerOptions settings, List<string> secretForms, CancellationToken stoppingToken)
 	{
@@ -83,14 +101,37 @@ internal sealed class RabbitMqConsumer(
 		await using ConfiguredAsyncDisposable linkScope = link.ConfigureAwait(false);
 
 		ushort prefetch = (ushort)Math.Clamp(triggers.Get(name).MaxConcurrency, 1, ushort.MaxValue);
+		using CancellationTokenSource ended = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+		ConcurrentDictionary<Task, bool> running = new();
 		IRabbitMqSubscription subscription = await link.SubscribeAsync(
 			settings.Queue,
 			prefetch,
-			(subscribed, delivery) => HandleAsync(link, subscribed, delivery, connection, secretForms, stoppingToken),
+			(subscribed, delivery) => Track(running, HandleAsync(link, subscribed, delivery, connection, secretForms, ended.Token)),
 			stoppingToken).ConfigureAwait(false);
 		await using ConfiguredAsyncDisposable subscriptionScope = subscription.ConfigureAwait(false);
 
-		await Task.Delay(Timeout.InfiniteTimeSpan, time, stoppingToken).ConfigureAwait(false);
+		try
+		{
+			string reason = await subscription.Closed.WaitAsync(stoppingToken).ConfigureAwait(false);
+			throw new InvalidOperationException($"The broker ended the subscription: {reason}");
+		}
+		finally
+		{
+			await ended.CancelAsync().ConfigureAwait(false);
+			await Task.WhenAll(running.Keys).ConfigureAwait(false);
+		}
+	}
+
+	private static Task Track(ConcurrentDictionary<Task, bool> running, Task handling)
+	{
+		_ = running.TryAdd(handling, true);
+		_ = handling.ContinueWith(
+			static (done, state) => ((ConcurrentDictionary<Task, bool>)state!).TryRemove(done, out _),
+			running,
+			CancellationToken.None,
+			TaskContinuationOptions.ExecuteSynchronously,
+			TaskScheduler.Default);
+		return handling;
 	}
 
 	// Never throws: what cannot be settled stays with the broker
@@ -101,6 +142,7 @@ internal sealed class RabbitMqConsumer(
 	{
 		try
 		{
+			await processor.WaitWhileHoldingAsync(name, stoppingToken).ConfigureAwait(false);
 			WorkflowTriggerResult result = await processor.ProcessAsync(name, delivery.Message, stoppingToken).ConfigureAwait(false);
 			switch (result.Outcome)
 			{
@@ -120,7 +162,7 @@ internal sealed class RabbitMqConsumer(
 		}
 		catch (Exception) when (stoppingToken.IsCancellationRequested)
 		{
-			// The host stops: the delivery stays unsettled.
+			// The host stops or the subscription ended: the delivery stays unsettled.
 		}
 		catch (Exception exception)
 		{
