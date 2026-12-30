@@ -310,6 +310,7 @@ or build the image, and the variable that names another tag).
 | `Workflow.Steps.Data.Tests` (`test/workflow/Steps/Data`) | A PostgreSQL container without a schema script (`PostgreSqlServerFixture`) for the transaction step |
 | `Workflow.Steps.Ftp.Tests` (`test/workflow/Steps/Ftp`) | A pure-ftpd container (`PureFtpdFixture`) and a vsftpd container (`VsftpdFixture`), whose image is built on the first run, which needs the network |
 | `Workflow.Steps.Kubernetes.Tests` (`test/workflow/Steps/Kubernetes`) | A privileged k3s container (`K3sFixture`); the cluster tests skip with the reason where the host refuses a privileged container, and the job test where it cannot start a pod inside k3s |
+| `Workflow.Steps.Ldap.Tests` (`test/workflow/Steps/Ldap`) | An OpenLDAP container (`LdapServerFixture`), whose image is built on the first run, which needs the network |
 | `Workflow.Steps.Mail.MailKit.Tests` (`test/workflow/Steps/Mail/MailKit`) | A GreenMail IMAP server container (`GreenMailFixture`) for the mailbox steps |
 | `Workflow.Steps.PowerShell.Tests` (`test/workflow/Steps/PowerShell`) | A container with an SSH server that offers the PowerShell subsystem (`PowerShellSshServerFixture`), whose image is built on the first run, which needs the network |
 | `Workflow.Steps.Ssh.Tests` (`test/workflow/Steps/Ssh`) | An OpenSSH container (`SftpServerFixture`) for the SFTP file steps |

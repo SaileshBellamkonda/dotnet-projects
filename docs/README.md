@@ -36,6 +36,7 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | [Workflow Kubernetes steps](guide/workflow/kubernetes.md) | The allow lists, what stays refused, applying manifests, jobs and rollouts |
 | [Workflow PowerShell step](guide/workflow/powershell.md) | Run configured scripts on the worker, over SSH or WinRM, and what that does not protect against |
 | [Workflow Terraform steps](guide/workflow/terraform.md) | Plan, approve and apply exactly that plan with Terraform or OpenTofu, and read the outputs |
+| [Workflow directory steps](guide/workflow/directory.md) | Manage users and group membership in LDAP, Active Directory and Entra ID within allowed trees, domains and groups |
 | [Workflow script step](guide/workflow/script.md) | Run configured programs without a shell, and what that does not protect against |
 | [DTFx](guide/dtfx/index.md) | The Durable Task Framework stack: when to use it, authoring activities and orchestrations |
 | [NetTiller](guide/nettiller/index.md) | Network-device automation: core engine, drivers, transports, workflow steps, third-party packages |
