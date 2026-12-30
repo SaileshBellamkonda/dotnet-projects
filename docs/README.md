@@ -94,7 +94,7 @@ New to the code base? Read [Architecture](dev/architecture.md), then [Code stand
 |---|---|
 | [Workflow engine and storage](dev/workflow/engine-and-storage.md) | Dispatch, replay, entities, the PostgreSQL provider |
 | [Workflow REST API](dev/workflow/rest-api-and-clients.md) | The OpenAPI shape golden |
-| [Workflow step libraries](dev/workflow/step-libraries.md) | The OpsRotaPlus steps, adding a step library |
+| [Workflow step libraries](dev/workflow/step-libraries.md) | The OpsRotaPlus steps, adding a step library, message consumers and the trigger core |
 | [DTFx internals](dev/dtfx/internals.md) | Isolation rule, engine constraints, testing orchestrations |
 
 ### NetTiller and ContainerLab internals

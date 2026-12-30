@@ -107,3 +107,33 @@ Rules for a library whose steps reach an external service. What a user of a conn
 See `docs/guide/workflow/authoring-guide.md` for how a workflow author consumes any of this once registered
 (`WorkflowBase<TInput, TResult>`, `context.CreateClient<T>()`), and `docs/dev/architecture.md` for the full
 product/tier dependency rules this pattern is an instance of.
+
+## 11. Message consumers and the trigger core
+
+A broker library has steps that send and a consumer that starts a workflow, or raises an event, for each message.
+What the consumers share is in `GoldBull.Workflow.Triggers` (`src/workflow/Triggers/`): message keys, instance ids,
+filtering, the dispatch and its repeats. It references `Workflow` and the foundation `Json` and `Utils` projects, and
+no broker SDK. Its options and outcomes are in its `README.md`; what a user of a broker sees is in
+[Workflow messaging](../../guide/workflow/messaging.md).
+
+`Workflow.Steps.{RabbitMq,ServiceBus,Kafka,Sqs}` each reference it and register a consumer the same way. Follow them
+for another broker:
+
+- `Add{Broker}WorkflowConsumer(this IServiceCollection services, string name, Action<{Broker}ConsumerOptions> configure)`
+  in `{Broker}ServiceCollectionExtensions`. It validates the named options with `ValidateOnStart`.
+- The trigger subscription is registered under the same name, with
+  `AddWorkflowTrigger(name, trigger => configure(new {Broker}ConsumerOptions(trigger)))`. One `configure` delegate
+  sets the broker options and the trigger options, so it runs more than once and must only set options.
+- `Internal/{Broker}Registration.AddShared` adds what the steps and the consumer share: the connector, the connection
+  tester, the start check for the connection services and the `GuardedConnectionType` with the `{Broker}/` prefix.
+- The consumer is a `BackgroundService` added with `AddSingleton<IHostedService>`. `AddHostedService` adds one service
+  for each type, so a second subscription would get no consumer.
+- It asks for its connection with `GetForStepAsync` and the step name `{Broker}/Consume`. A connection that lists
+  `AllowedSteps` has to admit that name.
+- It waits on `IWorkflowTriggerProcessor.WaitWhileHoldingAsync` before it takes more messages, and passes each one to
+  `ProcessAsync`. A `Rejected` result is dead lettered; every other outcome is acknowledged. A message whose dead
+  letter is not confirmed is not acknowledged.
+- A message can stay with the processor for minutes, so the consumer keeps the broker's lock on it alive where the
+  broker has one.
+- A failing broker does not stop the host: the consumer logs, waits as `WorkflowTriggerOptions.Backoff` says and
+  connects again.
