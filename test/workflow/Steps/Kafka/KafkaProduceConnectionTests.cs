@@ -29,6 +29,15 @@ public sealed class KafkaProduceConnectionTests
 			(settings.BootstrapServers, settings.SecurityProtocol, settings.SaslMechanism, settings.User, settings.Password));
 	}
 
+	// A broker on its own cannot show the wait for every replica, so this reads what the client is told
+	[Fact]
+	public void ProduceConfiguration_WaitsForEveryInSyncReplicaAndProducesOnce()
+	{
+		ProducerConfig config = KafkaClientLink.Configure(new KafkaConnectionSettings { BootstrapServers = "broker:9092" });
+
+		Assert.Equal((Acks.All, true), (config.Acks, config.EnableIdempotence));
+	}
+
 	[Theory]
 	[InlineData("Plaintext")]
 	[InlineData("SaslPlaintext")]
