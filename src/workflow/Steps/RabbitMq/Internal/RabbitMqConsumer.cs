@@ -37,6 +37,10 @@ namespace GoldBull.Workflow.Steps.RabbitMq.Internal;
 /// A subscription that the broker ends, by a cancel, a closed channel or a lost connection, is given up with its dispatches and opened again.
 /// What was unsettled comes again and is de-duplicated by the processor.
 /// </para>
+/// <para>
+/// The consumer gives its subscription up in the same way when a delivery fails in a way nothing expected, such as a processor that throws or
+/// an acknowledgement that fails: left unsettled on a subscription that stays, it would keep its prefetch slot.
+/// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Matches this repo's UPPER_SNAKE_CASE convention for const fields.")]
 internal sealed class RabbitMqConsumer(
@@ -103,17 +107,19 @@ internal sealed class RabbitMqConsumer(
 		ushort prefetch = (ushort)Math.Clamp(triggers.Get(name).MaxConcurrency, 1, ushort.MaxValue);
 		using CancellationTokenSource ended = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
 		ConcurrentDictionary<Task, bool> running = new();
+		TaskCompletionSource<string> gaveUp = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		IRabbitMqSubscription subscription = await link.SubscribeAsync(
 			settings.Queue,
 			prefetch,
-			(subscribed, delivery) => Track(running, HandleAsync(link, subscribed, delivery, connection, secretForms, ended.Token)),
+			(subscribed, delivery) => Track(running, HandleAsync(link, subscribed, delivery, connection, secretForms, gaveUp, ended.Token)),
 			stoppingToken).ConfigureAwait(false);
 		await using ConfiguredAsyncDisposable subscriptionScope = subscription.ConfigureAwait(false);
 
 		try
 		{
-			string reason = await subscription.Closed.WaitAsync(stoppingToken).ConfigureAwait(false);
-			throw new InvalidOperationException($"The broker ended the subscription: {reason}");
+			Task<string> over = await Task.WhenAny(subscription.Closed, gaveUp.Task).WaitAsync(stoppingToken).ConfigureAwait(false);
+			string reason = await over.ConfigureAwait(false);
+			throw new InvalidOperationException(over == gaveUp.Task ? reason : $"The broker ended the subscription: {reason}");
 		}
 		finally
 		{
@@ -134,11 +140,11 @@ internal sealed class RabbitMqConsumer(
 		return handling;
 	}
 
-	// Never throws: what cannot be settled stays with the broker
+	// Never throws: what cannot be settled goes back to the broker with the subscription
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The client must not see a failure of the handler.")]
 	private async Task HandleAsync(
 		IRabbitMqLink link, IRabbitMqSubscription subscription, RabbitMqDelivery delivery,
-		ConnectionDefinition connection, List<string> secretForms, CancellationToken stoppingToken)
+		ConnectionDefinition connection, List<string> secretForms, TaskCompletionSource<string> gaveUp, CancellationToken stoppingToken)
 	{
 		try
 		{
@@ -167,6 +173,9 @@ internal sealed class RabbitMqConsumer(
 		catch (Exception exception)
 		{
 			await LogAsync(exception, connection, secretForms).ConfigureAwait(false);
+
+			// The next subscription waits its turn like any other, so a delivery that fails every time does not spin
+			_ = gaveUp.TrySetResult("The consumer gave up the subscription, so that the broker takes back what could not be settled.");
 		}
 	}
 

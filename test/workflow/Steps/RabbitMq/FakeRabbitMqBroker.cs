@@ -42,6 +42,9 @@ internal sealed class FakeRabbitMqBroker
 	/// <summary>Gets the dead letters that were confirmed.</summary>
 	public ConcurrentQueue<(string Queue, string Reason)> DeadLetters { get; } = new();
 
+	/// <summary>Gets or sets the failure of an acknowledgement, on a channel that stays open.</summary>
+	public Exception? AcknowledgeFailure { get; set; }
+
 	/// <summary>Gets or sets how many of the next dead letters are not confirmed.</summary>
 	public int DeadLetterFailures { get; set; }
 
@@ -125,6 +128,11 @@ internal sealed class FakeRabbitMqBroker
 
 		public Task AcknowledgeAsync(ulong deliveryTag, CancellationToken cancellationToken)
 		{
+			if (broker.AcknowledgeFailure is { } failure)
+			{
+				return Task.FromException(failure);
+			}
+
 			broker.Acknowledged.Enqueue(deliveryTag);
 			return Task.CompletedTask;
 		}

@@ -196,6 +196,40 @@ public sealed class RabbitMqConsumerTests
 		Assert.Empty(broker.DeadLetters);
 	}
 
+	// A delivery that nothing settles keeps its prefetch slot, and as many of them as MaxConcurrency stop the queue. Giving up the subscription
+	// makes the broker take them back.
+	[Fact]
+	public async Task Consumer_DispatchThrows_GivesUpTheSubscriptionSoThatTheDeliveryComesAgain()
+	{
+		FakeRabbitMqBroker broker = new();
+		GatedProcessor processor = new();
+		processor.Settle.SetException(new InvalidOperationException("no client of that key"));
+		await using RabbitMqConsumerHost host = await RabbitMqConsumerHost.StartAsync(Dead, broker: broker, processor: processor).ConfigureAwait(true);
+		await RabbitMqConsumerHost.UntilAsync(() => broker.IsSubscribed).ConfigureAwait(true);
+
+		await broker.DeliverAsync(tag: 7).ConfigureAwait(true);
+		await RabbitMqConsumerHost.UntilAsync(() => broker.Subscriptions.Count == 2).ConfigureAwait(true);
+
+		Assert.Contains("no client of that key", host.Log.Text, StringComparison.Ordinal);
+		Assert.Empty(broker.Acknowledged);
+		Assert.Empty(broker.Rejected);
+		Assert.Equal(1, broker.DisposedLinks);
+	}
+
+	[Fact]
+	public async Task Consumer_AcknowledgementFailsOnAnOpenChannel_GivesUpTheSubscription()
+	{
+		FakeRabbitMqBroker broker = new() { AcknowledgeFailure = new IOException("not written") };
+		await using RabbitMqConsumerHost host = await RabbitMqConsumerHost.StartAsync(Dead, broker: broker).ConfigureAwait(true);
+		await RabbitMqConsumerHost.UntilAsync(() => broker.IsSubscribed).ConfigureAwait(true);
+
+		await broker.DeliverAsync(tag: 7).ConfigureAwait(true);
+		await RabbitMqConsumerHost.UntilAsync(() => broker.Subscriptions.Count == 2).ConfigureAwait(true);
+
+		Assert.Contains("not written", host.Log.Text, StringComparison.Ordinal);
+		Assert.Empty(broker.Acknowledged);
+	}
+
 	// While one dispatch is being repeated the store is away: what else arrives waits and takes no part.
 	[Fact]
 	public async Task Consumer_WhileTheProcessorHolds_DoesNotDispatchFurtherDeliveries()
