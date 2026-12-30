@@ -80,6 +80,7 @@ $imageSources = [ordered]@{
 	Azurite         = @{ Repository = 'mcr.microsoft.com/azure-storage/azurite'; Files = @('test/workflow/Steps/Emulators/AzuriteEmulator.cs') }
 	ClabHelper      = @{ Repository = 'ghcr.io/srl-labs/clab'; Files = @('src/foundation/ContainerLab/Runner/ContainerLabHostOptions.cs') }
 	Frr             = @{ Repository = 'quay.io/frrouting/frr'; Files = $vendorLabs }
+	Kafka           = @{ Repository = 'apache/kafka'; Files = @('test/workflow/Steps/Kafka/KafkaBrokerFixture.cs') }
 	LdapServer      = @{ Repository = 'mcr.microsoft.com/dotnet/sdk'; Files = @('test/workflow/Steps/Ldap/Dockerfile') }
 	OpenSsh         = @{ Repository = 'lscr.io/linuxserver/openssh-server'; Files = @('test/nettiller/TestKit/Fixtures/SshTargetFixture.cs') + $openSshLabs }
 	# The SSH interoperability tests pin the digest too.

@@ -540,6 +540,7 @@ is mostly tested in its Docker tier and is fed by both of its legs. `GoldBull.Wo
 legs too, since its transaction step is tested against PostgreSQL, and so is `GoldBull.Workflow.Steps.Mail.MailKit`,
 whose mailbox steps are tested against an IMAP server, `GoldBull.Workflow.Steps.Ssh`, whose SFTP file steps are tested
 against an OpenSSH server, `GoldBull.Workflow.Steps.Ftp`, whose steps are tested against two FTP servers,
+`GoldBull.Workflow.Steps.Kafka`, whose produce step is tested against a broker,
 `GoldBull.Workflow.Steps.RabbitMq`, whose publish step is tested against a broker, `GoldBull.Workflow.Steps.ServiceBus`,
 whose send step is tested against the Service Bus emulator, `GoldBull.Workflow.Steps.S3`,
 whose steps are tested against an S3 compatible server, and `GoldBull.Workflow.Steps.AzureBlob`, whose steps are tested
@@ -635,6 +636,8 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-steps-gitlab` | `workflow` | `Workflow.Steps.GitLab.Tests` | the whole project |
 | `workflow-steps-http` | `workflow` | `Workflow.Steps.Http.Tests` | the whole project |
 | `workflow-steps-jira` | `workflow` | `Workflow.Steps.Jira.Tests` | the whole project |
+| `workflow-steps-kafka-hermetic` | `test-workflow-brokers` | `Workflow.Steps.Kafka.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-kafka-docker` | `test-workflow-brokers` | `Workflow.Steps.Kafka.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-mail` | `workflow-store` | `Workflow.Steps.Mail.Tests` | the whole project |
 | `workflow-steps-mail-mailkit-hermetic` | `workflow-store` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-not-trait Category=Docker` |
 | `workflow-steps-mail-mailkit-docker` | `workflow-store` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-trait Category=Docker` |
@@ -768,8 +771,9 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   CI and need a Docker engine for their `Docker` classes; without one, add `--filter-not-trait Category=Docker` to those
   lines (`GoldBull.Apps.Cli.Database` then misses its minimum).
   `postgresql-docker` needs the engine too, and without it `GoldBull.PostgreSQL` misses its minimum.
-  `workflow-steps-azureblob-docker`, `workflow-steps-data-docker`, `workflow-steps-ftp-docker`, `workflow-steps-mail-mailkit-docker`,
-  `workflow-steps-rabbitmq-docker`, `workflow-steps-s3-docker`, `workflow-steps-servicebus-docker` and `workflow-steps-ssh-docker` need it as well.
+  `workflow-steps-azureblob-docker`, `workflow-steps-data-docker`, `workflow-steps-ftp-docker`, `workflow-steps-kafka-docker`,
+  `workflow-steps-mail-mailkit-docker`, `workflow-steps-rabbitmq-docker`, `workflow-steps-s3-docker`,
+  `workflow-steps-servicebus-docker` and `workflow-steps-ssh-docker` need it as well.
 
   ```bash
   dotnet build dotnet-projects.linux.slnf -c Release
@@ -857,6 +861,8 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg workflow-steps-gitlab test/workflow/Steps/GitLab/Workflow.Steps.GitLab.Tests.csproj
   leg workflow-steps-http test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
   leg workflow-steps-jira test/workflow/Steps/Jira/Workflow.Steps.Jira.Tests.csproj
+  leg workflow-steps-kafka-hermetic test/workflow/Steps/Kafka/Workflow.Steps.Kafka.Tests.csproj --filter-not-trait Category=Docker
+  leg workflow-steps-kafka-docker test/workflow/Steps/Kafka/Workflow.Steps.Kafka.Tests.csproj --filter-trait Category=Docker
   leg workflow-steps-mail test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
   leg workflow-steps-mail-mailkit-hermetic test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj --filter-not-trait Category=Docker
   leg workflow-steps-mail-mailkit-docker test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj --filter-trait Category=Docker

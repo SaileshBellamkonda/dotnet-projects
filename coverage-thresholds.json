@@ -2581,6 +2581,25 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.Kafka": {
+      "root": "src/workflow/Steps/Kafka",
+      "feeds": [
+        "workflow-steps-kafka-hermetic",
+        "workflow-steps-kafka-docker"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        },
+        "Internal": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Kubernetes": {
       "root": "src/workflow/Steps/Kubernetes",
       "feeds": [
