@@ -276,7 +276,8 @@ benchmark; never take a value from a device recording.
 
 ### Docker-backed test tiers
 
-Tests that need containers (Testcontainers: OpenSSH, PostgreSQL, a telnet server; containerlab labs) carry
+Tests that need containers (through [Berth](../guide/berth/index.md): OpenSSH, PostgreSQL, a telnet server; through
+`ContainerLab`: containerlab labs) carry
 `[Trait("Category", "Docker")]`. The live classes that deploy real labs carry `[Trait("Category", "ContainerLab")]` and
 one `[Trait("Lab", ...)]` naming their lab family instead: the `ContainerLab/` folders of
 `NetTiller.Integration.Workflow.Tests` and `NetTiller.Integration.DTFx.Tests`, and the router classes of the `Live/`
@@ -345,52 +346,43 @@ with `dotnet test --project test/nettiller/Integration/Standalone/NetTiller.Inte
 The classes were written from the drivers and the vendor documentation and have not been run against a real image; how to
 prepare the images and what is unverified: [`containerlab/labs.md` section 10.10](containerlab/labs.md#1010-the-gated-tier-ceos-and-cisco-iol).
 
-On Rancher Desktop for WSL2 set `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` in the environment first
-([Testcontainers and Docker](#testcontainers-and-docker)). Without it the engine answers but the tests **fail** with a
-reason that names the setting, by design; it is never a skip. `dotnet test --filter-trait "Category=Docker"` from the
-repository root matches every Docker-tier class of the solution at once; scope it with `--project` to run one project's
+On a WSL kernel the router classes of the `Live/` folder **fail** at once unless `TESTCONTAINERS_HOST_OVERRIDE` is set
+([Testcontainers and Docker](#testcontainers-and-docker)); it is never a skip.
+`dotnet test --filter-trait "Category=Docker"` from the repository root matches every Docker-tier class of the solution at once; scope it with `--project` to run one project's
 tier, as in the commands above.
 
 ### Testcontainers and Docker
 
-The PostgreSQL test projects (the foundation `PostgreSQL`, workflow store, workflow API, database steps, OpsRotaPlus, LogMgmt and sample agent projects) start a
-real `postgres:16-alpine` container via `Testcontainers.PostgreSql`, and need a working Docker daemon to do it. They
-follow the [Docker-backed test tiers](#docker-backed-test-tiers) rule: their container classes carry `Category=Docker`
-and their fixtures ask the engine first, so without a Docker engine those tests **skip** with the reason, and with an
-engine that cannot start the container they **fail**. (`NetTiller.Integration.Workflow.Tests` starts its own PostgreSQL
-container in `NetTillerPostgreSqlFixture`, which follows the same rule.) See [CI pipeline](#ci-pipeline) for how CI runs
-them.
+The tests no longer use Testcontainers. Two libraries start their containers, and each has settings of its own:
 
-**On Rancher Desktop on WSL2**, these tests fail even though Docker itself works fine:
+| Containers | Started by | Host of a published port |
+|---|---|---|
+| Test fixtures (PostgreSQL, OpenSSH, telnet and other servers), the workflow demo and the store benchmark | [Berth](../guide/berth/index.md) (`src/berth`) | `GB_BERTH_HOST_OVERRIDE`; else the host of an engine reached over the network; else what the runtime reports (for Docker on a local socket outside a container, `127.0.0.1`) |
+| The containerlab helper, and so every lab | `ContainerLab`, through `Docker.DotNet` | `TESTCONTAINERS_HOST_OVERRIDE`; else the host of a `tcp`, `http` or `https` `DOCKER_HOST`; else `localhost` |
 
-```
-Xunit.MicrosoftTestingPlatform.XunitException: Collection fixture type '...PostgreSqlContainerFixture' threw in InitializeAsync
-DotNet.Testcontainers.Containers.ResourceReaperException: Initialization has been cancelled.
-```
+The PostgreSQL test projects (the foundation `PostgreSQL`, workflow store, workflow API, database steps, OpsRotaPlus,
+LogMgmt and sample agent projects) start a real `postgres:16-alpine` container through Berth's PostgreSql module, and
+need a working Docker daemon to do it. They follow the [Docker-backed test tiers](#docker-backed-test-tiers) rule: their
+container classes carry `Category=Docker` and their fixtures ask the engine first, so without a Docker engine those
+tests **skip** with the reason, and with an engine that cannot start the container they **fail**.
+(`NetTiller.Integration.Workflow.Tests` starts its own PostgreSQL container in `NetTillerPostgreSqlFixture`, which
+follows the same rule.) See [CI pipeline](#ci-pipeline) for how CI runs them.
 
-The Docker daemon runs inside a separate VM/network namespace from the WSL2 caller, and Testcontainers auto-detects
-the wrong host address for reaching a container's published port: its internal Docker bridge gateway (e.g.
-`172.17.0.1`), which is unreachable from the WSL2 side. The first published port it needs is the one of **Ryuk**, its
-resource-reaper sidecar (a best-effort cleanup safety net that removes leftover containers if the test process crashes
-ungracefully), so Ryuk's registration handshake times out first and takes the whole fixture down with it.
+Berth runs no Ryuk container: [a watchdog process](../guide/berth/runtimes.md#cleanup) removes what a test run leaves,
+and `GB_BERTH_CLEANUP_DISABLED` turns that off. `ContainerLab` has no automatic cleanup after a killed process
+([crash-safe cleanup](../guide/containerlab/crash-safe-cleanup-bridge-and-integration-tier.md#8-crash-safe-cleanup)).
 
-Set `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` in the environment so that Testcontainers uses an
-address that is reachable from this side of the VM boundary:
+**On Rancher Desktop on WSL2** neither library picks the Docker bridge gateway outside a container, so a local socket
+needs no override for a published port to resolve; this has not been re-measured there. Two things still ask for one:
+
+- The router classes of the `Live/` folder fail at once on a WSL kernel without `TESTCONTAINERS_HOST_OVERRIDE`, and the
+  failure and skip reasons of the NetTiller and `ContainerLab` fixtures name that variable, also where the container is
+  Berth's, which does not read it.
+- If a published port is not reachable, set the variable of the library that started the container:
 
 ```bash
-TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1 dotnet test --project test/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Tests.csproj
-```
-
-Verified on Rancher Desktop (WSL2 backend): this one setting is enough, with Ryuk enabled. It is the same setting the
-[Docker-backed test tiers](#docker-backed-test-tiers) name in their failure reasons.
-
-Disabling Ryuk (`TESTCONTAINERS_RYUK_DISABLED=true`) is not a fix; the `dotnet:csharp` Testcontainers recipe says why,
-and how to find the containers it leaves behind. Here the fixture then fails one step later, opening the database
-connection:
-
-```
-Npgsql.NpgsqlException: Failed to connect to 172.17.0.1:xxxxx
-System.TimeoutException: Timeout during connection attempt
+export GB_BERTH_HOST_OVERRIDE=127.0.0.1        # Berth containers
+export TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1  # containerlab labs
 ```
 
 **Suites that start many in-process hosts** (for example `NetTiller.Integration.Workflow.Tests` and `Workflow.Api.Tests`) also

@@ -87,9 +87,9 @@ client over real gRPC, the real Core client and SSH transport, and real SSH devi
 `NetTiller.Governance.DenyLists` (for the denial classes), `NetTiller.Templates.TextExtract`, `NetTiller.DTFx`,
 `NetTiller.DTFx.Activities` and `NetTiller.TestKit`, which holds the scripted-server fixtures (the OpenSSH target and lab
 fixtures included), the transcript simulators and the captured FRR status text; the Docker engine probe comes from
-`ContainerLab.Testing`, which the TestKit references. Its packages are the test-only FxSsh, Testcontainers.PostgreSql
-and `LLL.DurableTask.EFCore.PostgreSQL`, plus Testcontainers and the LLL in-memory, gRPC server and gRPC client
-packages. The TestKit grants the project access to the TestKit's own internals ([Test
+`ContainerLab.Testing`, which the TestKit references. Its test-only packages are FxSsh,
+`LLL.DurableTask.EFCore.PostgreSQL` and the LLL in-memory, gRPC server and gRPC client packages; its containers come from
+Berth. The TestKit grants the project access to the TestKit's own internals ([Test
 doubles](testing.md#132-test-doubles-nettillertestkit-and-testnettillercoretestdoubles)). Both worker hosts add every
 vendor driver and every template pack (`DtfxHost` with `AddEveryDriver`, the lab host `NetTillerWorkerHost` with the
 TestKit's `AddNetTillerWithDefaultDrivers`), which is how the lab classes of FRR, VyOS and the other platforms get their
@@ -222,7 +222,8 @@ The classes of the slow drivers and the commit-lost classes carry `[Trait("Categ
 **Run it.**
 
 ```bash
-export TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1    # only where the reaper is unreachable (Rancher Desktop on WSL)
+export TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1    # containerlab labs on Rancher Desktop/WSL
+export GB_BERTH_HOST_OVERRIDE=127.0.0.1          # Berth containers, only if their ports are not reachable
 P=test/nettiller/Integration/DTFx/NetTiller.Integration.DTFx.Tests.csproj
 
 dotnet test --project $P                                                                              # everything (Docker and lab tiers run when an engine answers)
@@ -234,15 +235,15 @@ DOCKER_HOST=unix:///nonexistent.sock dotnet test --project $P                   
 ```
 
 The environment variables are those of the standalone project (`NETTILLER_IT_HOST` and its companions for the OpenSSH
-tests, `NETTILLER_IT_OPENSSH_IMAGE`, `NETTILLER_IT_TRACE`, `TESTCONTAINERS_HOST_OVERRIDE`; [the standalone integration
+tests, `NETTILLER_IT_OPENSSH_IMAGE`, `NETTILLER_IT_TRACE`, `GB_BERTH_HOST_OVERRIDE`, `TESTCONTAINERS_HOST_OVERRIDE`; [the standalone integration
 project](integration-tiers.md#136-the-standalone-integration-project-testnettillerintegrationstandalone)) plus
 `NETTILLER_IT_POSTGRES_IMAGE` (default `postgres:16-alpine`), `NETTILLER_IT_VYOS_IMAGE` and
 `NETTILLER_IT_MIKROTIK_IMAGE` ([ContainerLab testing](../containerlab/testing.md#11-testing)). `PostgresFixture` starts one
 PostgreSQL container per test run,
 only when a Docker-tagged test asks for a database (the container carries the label
-`goldbull.nettiller.it=dtfx-postgres-tests` and the Testcontainers reaper removes it), creates a database per host, and
+`goldbull.nettiller.it=dtfx-postgres-tests` and Berth's watchdog removes it), creates a database per host, and
 never throws. It follows the skip-or-fail rule of the Docker tiers: when no Docker engine answers the tests skip with
-the reason and the `TESTCONTAINERS_HOST_OVERRIDE` hint, and when the engine answers everything else fails them: a
+the reason and the host override hint, and when the engine answers everything else fails them: a
 container that cannot be created or started (or whose start exceeds its 120 second bound), and one that started but does
 not accept a connection (retried for up to 30 seconds). So does a `NETTILLER_IT_POSTGRES_IMAGE` that is not a valid image
 reference, decided before Docker is contacted (no container is created); a blank value means the default image and a

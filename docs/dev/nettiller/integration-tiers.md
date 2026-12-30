@@ -7,7 +7,7 @@ only**, over real SSH. It references only `NetTiller.Core`, `NetTiller.Templates
 `NetTiller.Governance` projects and `NetTiller.Resilience`, the lab library `ContainerLab` (the router labs of the live
 tier) and the shared test library `NetTiller.TestKit` (which brings the SSH and Telnet transport packages, the umbrella
 `NetTiller.Drivers`, `NetTiller.Testing` and `ContainerLab.Testing`), plus the ASP.NET Core shared framework and the
-test-only packages FxSsh and Testcontainers (both MIT), and has no `InternalsVisibleTo` access to any product project;
+test-only package FxSsh (MIT), and has no `InternalsVisibleTo` access to any product project;
 the test library grants it access to the test library's own internals. `Architecture.Tests` asserts that this list of
 nine projects stays exactly as it is and that no workflow-engine or Durable Task project or package is reachable through
 any of them. It runs in
@@ -108,7 +108,7 @@ order:
    not a port number (1 to 65535), no answer within 20 seconds, a rejected pin or login, and an exception while probing
    it. Connection-level errors are retried for a moment; a rejected host key or login is not, because it cannot heal and
    repeated login failures count against the source address on OpenSSH 10.3.
-2. **Testcontainers**: `lscr.io/linuxserver/openssh-server` at a pinned tag (replace it with
+2. **Berth container**: `lscr.io/linuxserver/openssh-server` at a pinned tag (replace it with
    `NETTILLER_IT_OPENSSH_IMAGE`), with `SUDO_ACCESS=true`. The host-key fingerprint comes from
    `ssh-keygen -lf /config/ssh_host_keys/ssh_host_ed25519_key.pub` run inside the container and is cross-checked against
    what `TestConnectionAsync` reports.
@@ -122,7 +122,7 @@ host (any problem with it is a failure); a `NETTILLER_IT_OPENSSH_IMAGE` that is 
 failure, decided before Docker is contacted: parsing a reference needs no daemon, and a skip would hide the mistake; a
 blank value means the default image); the engine probe (**no answer is the one skip**); the container start, bounded at
 60 seconds; the pinned connection with the container's own host key. Once the engine has answered, everything that goes
-wrong is a **failure**: no image that can be pulled, an unreachable resource reaper, a start that times out, a container
+wrong is a **failure**: no image that can be pulled, a start that times out, a container
 that started and cannot be reached with its own host key or whose key cannot be read, because a skip would let the whole
 Docker tier disappear unnoticed. The PostgreSQL container of the workflow integration project and the lab fixtures below
 follow the same rule. To leave the tier out on purpose, use `--filter-not-trait "Category=Docker"`, or point
@@ -138,18 +138,19 @@ follow the same rule. To leave the tier out on purpose, use `--filter-not-trait 
 | `NETTILLER_IT_MIKROTIK_IMAGE` | Replaces the RouterOS image of the live tier and of the workflow and Durable Task lab tiers (`evilfreelancer/docker-routeros@sha256:f8a8...`, RouterOS 7.23.8, pinned by digest, by default). A blank value means the default. An image that the registry denies or does not know skips the RouterOS classes; any other pull failure fails them. The exact-version assertion applies to the default image only. |
 | `NETTILLER_IT_TRACE` | A file that receives the scripted server's line-by-line trace. |
 | `NETTILLER_IT_RECORD` | A directory that receives the recorded session fixtures of the live tier ([recorded session fixtures](#recorded-session-fixtures)); unset writes nothing. |
-| `TESTCONTAINERS_HOST_OVERRIDE` | A Testcontainers setting, never set by the code; see below. |
+| `GB_BERTH_HOST_OVERRIDE` | A Berth setting: the host of the published ports of the OpenSSH, telnet and PostgreSQL containers. Never set by the code; see below. |
+| `TESTCONTAINERS_HOST_OVERRIDE` | The same for the containerlab helper and its labs (`ContainerLab` reads it). Never set by the code; see below. |
 
-**Rancher Desktop and WSL.** When the Docker socket is exposed to a WSL distribution by Rancher Desktop, Testcontainers
-connects to its resource reaper (Ryuk) at the wrong host and fails after 60 seconds with
-`ResourceReaperException: Initialization has been cancelled`. The engine answers the probe, so this is a start failure:
-without the fix the Docker tests **fail** (after that 60 second wait) and everything else still passes. Set
-`TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` in the environment that runs the tests; the failure message names it. Rancher
+**Rancher Desktop and WSL.** A published port is looked up on the local host unless an override or a network engine
+says otherwise ([Testcontainers and Docker](../development-process.md#testcontainers-and-docker)). The router classes of
+the live tier fail at once on a WSL kernel without `TESTCONTAINERS_HOST_OVERRIDE`, and the failure reasons name that
+variable; a Berth container reads `GB_BERTH_HOST_OVERRIDE` instead. Rancher
 also forwards only Docker-assigned host ports to WSL, which the lab fixtures account for
 ([forwarded host ports](../containerlab/testing.md#151-only-docker-assigned-host-ports-are-forwarded)).
 
 ```bash
-export TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1    # only where the reaper is unreachable (Rancher Desktop on WSL)
+export TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1    # containerlab labs on Rancher Desktop/WSL
+export GB_BERTH_HOST_OVERRIDE=127.0.0.1          # Berth containers, only if their ports are not reachable
 dotnet test --project test/nettiller/Integration/Standalone/NetTiller.Integration.Standalone.Tests.csproj                                   # everything
 dotnet test --project test/nettiller/Integration/Standalone/NetTiller.Integration.Standalone.Tests.csproj --filter-trait "Category=Docker"      # only the Docker tier
 dotnet test --project test/nettiller/Integration/Standalone/NetTiller.Integration.Standalone.Tests.csproj --filter-not-trait "Category=Docker"  # everything but the Docker tier (no Docker is touched)
@@ -237,7 +238,7 @@ devices. It references `NetTiller.Core`, `NetTiller.Workflow.Abstractions`, `Net
 (`Workflow.Store.PostgreSQL`) and the test project of that store (`Workflow.Store.PostgreSQL.Tests`), `ContainerLab` and
 `NetTiller.ContainerLab` (for the kernel-backed `Port/Down` suite and the `ContainerLab/` folder) and
 `NetTiller.TestKit`, which holds the scripted-server and lab fixtures, the transcript simulators, the captured FRR
-status text and the captured RouterOS 7 sessions. The test-only packages are FxSsh, Npgsql and Testcontainers.PostgreSql. The TestKit grants the project access
+status text and the captured RouterOS 7 sessions. The test-only packages are FxSsh and Npgsql; its containers come from Berth. The TestKit grants the project access
 to the TestKit's own internals ([section 13.2](testing.md#132-test-doubles-nettillertestkit-and-testnettillercoretestdoubles)). The
 root namespace is `GoldBull.Integration.NetTiller.Workflow`.
 
@@ -397,12 +398,12 @@ network and host PID; the fixtures, the scenarios and the run commands are in
 decides ([section 13.6](#136-the-standalone-integration-project-testnettillerintegrationstandalone)). The variables are
 those of the standalone project for the OpenSSH side (`NETTILLER_IT_HOST` and its companions for
 `OpenSshWorkflowTests.cs`, `NETTILLER_IT_OPENSSH_IMAGE`, `NETTILLER_IT_TRACE`, `NETTILLER_IT_VYOS_IMAGE` for the VyOS image
-of the labs) plus `NETTILLER_IT_POSTGRES_IMAGE` (default `postgres:16-alpine`). On WSL2 with Rancher Desktop, set
-`TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` (every failure reason names it; the code never sets it); see also
-[Testcontainers and Docker](../development-process.md#testcontainers-and-docker).
+of the labs) plus `NETTILLER_IT_POSTGRES_IMAGE` (default `postgres:16-alpine`). On WSL2 with Rancher Desktop, see
+[Testcontainers and Docker](../development-process.md#testcontainers-and-docker) for the host overrides.
 
 ```bash
-export TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1    # only where the reaper is unreachable (Rancher Desktop on WSL)
+export TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1    # containerlab labs on Rancher Desktop/WSL
+export GB_BERTH_HOST_OVERRIDE=127.0.0.1          # Berth containers, only if their ports are not reachable
 dotnet test --project test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj                                          # everything (a Docker engine runs the workflows)
 dotnet test --project test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj --filter-not-trait "Category=Slow"         # without the slow classes
 dotnet test --project test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj --filter-not-trait "Category=ContainerLab" # without the containerlab labs
@@ -496,7 +497,7 @@ image is pulled; a class whose image is not in the local image store is skipped 
 
 | Class | Target | Traits | Image (variable that replaces it) |
 |---|---|---|---|
-| `ClixonRestConfLiveTests` | The Clixon example server, one container that Testcontainers starts, with certificates made for the run | `Category=Docker`, `Lab=Clixon` | `clixon/hello`, by digest (`NETTILLER_IT_CLIXON_IMAGE`) |
+| `ClixonRestConfLiveTests` | The Clixon example server, one container that Berth starts, with certificates made for the run | `Category=Docker`, `Lab=Clixon` | `clixon/hello`, by digest (`NETTILLER_IT_CLIXON_IMAGE`) |
 | `CeosRestConfLiveTests` | An Arista cEOS node that containerlab deploys | `Category=Docker`, `Category=ContainerLab`, `Lab=Gated` | `nt-it-ceos:local` (`NETTILLER_IT_CEOS_IMAGE`), as the [Gated router tier](../containerlab/labs.md#1010-the-gated-tier-ceos-and-cisco-iol) |
 
 ```bash
@@ -529,7 +530,7 @@ without the image in the local image store the class is skipped with the instruc
 
 | Class | Target | Traits | Image (variable that replaces it) |
 |---|---|---|---|
-| `Netopeer2NetConfLiveTests` | A Netopeer2 server, one container that Testcontainers starts, with certificates made for the run | `Category=Docker`, `Category=ContainerLab`, `Lab=Netopeer2` | `sysrepo/netopeer2`, by digest (`NETTILLER_IT_NETOPEER2_IMAGE`) |
+| `Netopeer2NetConfLiveTests` | A Netopeer2 server, one container that Berth starts, with certificates made for the run | `Category=Docker`, `Category=ContainerLab`, `Lab=Netopeer2` | `sysrepo/netopeer2`, by digest (`NETTILLER_IT_NETOPEER2_IMAGE`) |
 
 ```bash
 dotnet test --project test/nettiller/Protocol/NetConf/Live/NetTiller.Protocol.NetConf.Live.Tests.csproj

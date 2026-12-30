@@ -4,23 +4,23 @@
 
 **What is built**: the internal `ResolveTopologyForDeploy` tags every node with two labels,
 `goldbull.containerlab=<resolved-lab-name>` and `goldbull.containerlab.run-id=<labId>`, and the helper container
-itself also carries `goldbull.containerlab=<resolved-lab-name>` (but not the run-id label). Testcontainers' own
-resource reaper (Ryuk) removes the **helper container** when the test session ends or crashes, because
-Testcontainers created and tagged that one container itself.
+itself also carries `goldbull.containerlab=<resolved-lab-name>` (but not the run-id label) and
+`goldbull.containerlab.owner`, which names the process that started it (machine, process ID and start time). No
+resource reaper runs: when that process is killed, the helper, the nodes and the management network stay until
+something removes them.
 
-**`ContainerLabOrphanSweeper.SweepOrphansAsync`** is the maintenance/crash-recovery utility for everything Ryuk does
-not reach, and it removes **true orphans only**: labs whose helper container is gone. A crashed process loses its
-helper first (Ryuk removes it) while the node containers and the management network survive, so the helper is the
-liveness signal. The sweeper talks to the Docker daemon directly via `Docker.DotNet` (not through a helper container)
-and works like this:
+**`ContainerLabOrphanSweeper.SweepOrphansAsync`** is the maintenance/crash-recovery utility for that, and it removes
+**true orphans only**: labs with no live helper container, a running helper whose owning process has ended counting as
+gone. Nothing runs it on its own: a caller calls it. The sweeper talks to the Docker daemon directly via
+`Docker.DotNet` (not through a helper container) and works like this:
 
 1. It lists every container, in any state, carrying the `goldbull.containerlab` label (any value, a key-exists
    filter). A container with that label and *without* the run-id label is its lab's helper (the run-id label is only
    ever set on node containers); the label's value is the lab name.
 2. A lab whose helper is in a **live state** (`IsLiveHelperState`: `running`, `restarting`, `paused`, or `created`; a
    helper in the middle of being started, which a sweep must never remove from under a deploy) is in use and is left
-   out completely: helper, nodes and network. An `exited` or `dead` helper counts as gone, and so does a lab with no
-   helper at all.
+   out completely: helper, nodes and network. An `exited` or `dead` helper counts as gone, and so do a helper whose
+   owning process has ended and a lab with no helper at all.
 3. For each remaining (orphaned) lab name it unions in every container carrying containerlab's own auto-injected
    `containerlab=<lab-name>` label: an exact key=value match, scoped to a lab name already confirmed owned, never a
    bare, host-wide match on the `containerlab` key alone, which could catch an unrelated, hand-run containerlab lab on a
@@ -32,24 +32,27 @@ and works like this:
 **It is safe to call while other labs are in use** anywhere on the same Docker daemon (another test assembly, another
 terminal, the NetTiller integration tier), because a live lab is never touched. (Earlier versions removed every
 `goldbull.containerlab`-owned resource host-wide, live or not; that rule, and the advice never to run two tiers at the
-same time that came with it, no longer applies.) The one lag: a lab whose owning process was killed keeps its running
-helper until Ryuk removes it, shortly after the process is gone, and is swept by the first sweep after that.
+same time that came with it, no longer applies.)
+
+**When it can tell that an owner ended.** Only for a process of the same machine, PID namespace and WSL distribution as
+the sweeping one, or of this distribution before its last restart. A helper started anywhere else (another machine or
+container, another distribution, Windows seen from WSL) is treated as live however long ago its process died; remove
+its lab by hand, or sweep from where it was started.
 
 **What it does not sweep**: the shared-workdir directories under `SharedWorkdirBasePath` (a deliberate, documented
 scope cut) or a lab's own caller-supplied `Mgmt` network, only the default `clab-mgmt-<labId>` name
 `ResolveTopologyForDeploy` generates.
 
 `test/foundation/ContainerLab/Docker/ContainerLabOrphanSweeperDockerTests.cs` confirms it against a real daemon: with a
-live lab and a lab whose helper was reaped, a sweep removes only the orphaned lab. Its class sits in the
+live lab and a lab whose helper is gone, a sweep removes only the orphaned lab, and it removes a running helper of an
+ended process while it keeps one of the running process. Its class sits in the
 `"ContainerLab Docker"` xUnit collection with every other Docker-tier class of `ContainerLab.Tests` so that labs deploy
 one after another and so that no engine probe runs while `ContainerLabOrphanSweeperDockerDaemonUnavailableTests`
 briefly changes the process-wide `DOCKER_HOST`; the sweeper does not rely on serial execution to leave a lab alone.
 
-**Not built yet**: a reaper piggy-back (injecting Testcontainers' own
-session-reaper label into `topology.defaults.labels`, so Ryuk would also reap the *node* containers containerlab
-creates directly) was never implemented. `ContainerLabOrphanSweeper` remains a separately-invoked utility (a test
-assembly's own teardown, or a maintenance script), never called automatically by `DeployAsync`,
-`DeployedContainerLab.DisposeAsync`, or any other library code.
+**Not built**: a resource reaper, or any other automatic cleanup. `ContainerLabOrphanSweeper` remains a
+separately-invoked utility (a test assembly's own teardown, or a maintenance script), never called automatically by
+`DeployAsync`, `DeployedContainerLab.DisposeAsync`, or any other library code.
 
 See [section 14](troubleshooting.md#14-troubleshooting) for a manual cleanup recipe, and prefer `SweepOrphansAsync` over
 it: unlike the sweeper, the manual recipe also removes labs that are in use.

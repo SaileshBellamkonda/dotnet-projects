@@ -18,7 +18,7 @@ target.
 
 containerlab has no .NET client and no Docker-API-level SDK; it is a CLI-only Go binary. Rather than reimplement a
 client against its internal data model, `ContainerLab` wraps the real, pinned `containerlab` CLI: it runs
-`containerlab` itself inside a Testcontainers-managed **helper container** (the officially published
+`containerlab` itself inside a **helper container** that it creates through the Docker Engine API (the officially published
 `ghcr.io/srl-labs/clab:0.79.0` image), which talks to the same Docker daemon as the test process over a bind-mounted
 `/var/run/docker.sock`. This needs no host install of containerlab, no `sudo`, and no SUID bit. It is the only backend that
 is exercisable on this repository's reference dev box (section 15 of `docs/dev/containerlab/testing.md`), which has no KVM
@@ -83,10 +83,10 @@ product or ASP.NET Core (`NetTillerStandaloneRuleTests`, see `docs/dev/architect
 Dependency edges this feature introduces:
 
 ```
-ContainerLab                    → foundation only (zero hand-written ProjectReferences; just the Testcontainers package)
+ContainerLab                    → foundation only (zero hand-written ProjectReferences; just the Docker.DotNet.Enhanced package)
 NetTiller.ContainerLab           → ContainerLab (foundation, always allowed) + NetTiller.Core (same product, ordinary intra-product edge)
 NetTiller.Integration.Workflow   → both of the above, plus NetTiller.TestKit and its pre-existing NetTiller.Workflow*/Workflow.Store.PostgreSQL(.Tests) references
-ContainerLab.Testing            → no project (just the Testcontainers package)
+ContainerLab.Testing            → no project (just the Docker.DotNet.Enhanced package)
 NetTiller.TestKit                → NetTiller.Core, NetTiller.Testing, NetTiller.Drivers, NetTiller.Protocol.Ssh, NetTiller.Protocol.Telnet, ContainerLab.Testing
 ```
 
@@ -100,10 +100,8 @@ under `test/` that compiles a linked source file fails `BuildSystemInvariantTest
 so that the foundation test project never needs a file of a product's test tree. The tests of the probe itself stay in
 `ContainerLab.Tests` (`test/foundation/ContainerLab/Fixtures/Shared`).
 
-**`Directory.Packages.props`**: the `Testcontainers` `PackageVersion` entry (`4.17.0`, MIT) moved from "Test
-Dependencies" to "Runtime Dependencies", the first time this repository ships it as a real, non-test dependency.
-`Testcontainers.PostgreSql` (the Workflow/OpsRotaPlus Postgres store tiers' own dependency, still test-only) stays
-pinned to the same `4.17.0` version line.
+**`Directory.Packages.props`**: `Docker.DotNet.Enhanced` (MIT), the Docker Engine API client, is a runtime dependency
+of `ContainerLab` and also serves the engine probe of `ContainerLab.Testing`.
 
 No third-party YAML library and no JSON-schema-validation package were added: the topology document is emitted by a
 small hand-rolled writer ([section 3](#3-building-a-topology)), and the topology is validated by the real, pinned
@@ -202,8 +200,8 @@ that (section 10.3 of `docs/dev/containerlab/integration-tier.md`).
 
 **The emitter is a fixed, hand-rolled subset of containerlab's schema, not a general YAML library**, deliberately,
 to avoid a new third-party dependency's own AOT-compatibility risk. The library's own code is built with the trim and
-AOT analyzers on; the package does not claim AOT compatibility, because Testcontainers, which drives the helper
-container, is not safe for it. It models exactly:
+AOT analyzers on; the package does not claim AOT compatibility, because `Docker.DotNet`, which drives the helper
+container, serialises by reflection. It models exactly:
 
 - top level: `name`, `prefix`
 - `mgmt`: `network`, `ipv4-subnet`, `ipv6-subnet` (the literal string `"auto"` is a valid subnet value per
@@ -247,7 +245,7 @@ because containerlab renders a topology file through Go's `text/template` engine
 
 | Property | Default | Meaning |
 |---|---|---|
-| `ImageTag` | `ghcr.io/srl-labs/clab:0.79.0` (`DEFAULT_IMAGE_TAG`) | The helper image tag. Only the default has been confirmed end-to-end; overriding it is the caller's own risk. |
+| `ImageTag` | `ghcr.io/srl-labs/clab:0.79.0` (`DEFAULT_IMAGE_TAG`) | The helper image tag. Only the default has been confirmed end-to-end; overriding it is the caller's own risk. It is pulled when the engine lacks it, without registry credentials: pull it beforehand from a registry that needs them. |
 | `SharedWorkdirBasePath` | `/tmp/goldbull-containerlab/` (`DEFAULT_SHARED_WORKDIR_BASE_PATH`) | The base host path under which every lab's per-deploy shared workdir is created. It must be an absolute path below `/` without `.`, `..` or empty segments, or the deploy throws `ArgumentException`. The helper bind-mounts this directory (the workdir's parent), and it is created on the Docker host before the helper starts (step 3 below). |
 | `HelperContainerMaxStartAttempts` | `15` | How many times `ContainerLabHelperContainer.StartAsync` retries container creation plus its readiness check before throwing `HelperContainerUnavailable`. |
 | `HelperContainerStartRetryDelay` | `300` milliseconds | The delay between those attempts. |
@@ -305,7 +303,7 @@ and with every source created first the flake was gone in the measurement. The b
    still unbound after that throws `[CLAB:Unknown]`; a Docker client that cannot be created throws
    `[CLAB:DockerDaemonUnavailable]`. The client is `new DockerClientBuilder().Build()`: `DOCKER_HOST`, then the active
    Docker context, then the platform default, the same resolution `ContainerLabOrphanSweeper` and the tests' engine
-   probe use, which is a different resolution from the Testcontainers endpoint the helper itself runs on.
+   probe use, and the helper container runs on the same one.
 9. Returns a `DeployedContainerLab` wrapping the helper container, the resolved lab name, the topology's own
    resolved `Prefix` (used later to resolve the correct netem container reference, [section 7](#7-netem-and-exec)),
    the topology path, the shared workdir path, and the resolved port map.
@@ -359,8 +357,9 @@ data is read back through containerlab at all; step 8 reads it from the Docker A
 `DeployedContainerLab.GetNodeEndpoint(nodeName, containerPort)` returns a `ContainerLabNodeEndpoint { Host, Port }`,
 a **published port**, never a management-network IP address. Two separate resolutions produce the two halves:
 
-- `Host` comes from the helper container's own Testcontainers `IContainer.Hostname` property (which honors
-  `TESTCONTAINERS_HOST_OVERRIDE`), never a hardcoded `"127.0.0.1"` literal;
+- `Host` is where the helper container's published ports are reached: the `TESTCONTAINERS_HOST_OVERRIDE` variable (the
+  name is kept although Testcontainers is not used), else the host of a `tcp`, `http` or `https` `DOCKER_HOST`, else
+  `localhost`;
 - `Port` comes from the port map `DeployAsync` built ([section 4](#4-deploy-validate-inspect-and-destroy), step 8): for
   a bare port entry, the host port the Docker daemon **assigned**, read back from the node container's published-port
   bindings through the Docker API.
@@ -378,9 +377,9 @@ same box where the explicit mapping was refused.
 
 **The limitation that remains.** An explicit `"host:container"` entry is still accepted and is passed through
 unchanged, but on Rancher Desktop/WSL2 it inherits the forwarding limitation: the node is not reachable from the test
-process through it. Use a bare port number wherever the lab must be reachable from the test process. The setup also
-still needs `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` so that `Host` is an address the test process can reach
-(section 15 of `docs/dev/containerlab/testing.md`).
+process through it. Use a bare port number wherever the lab must be reachable from the test process. Where `Host` is
+not an address the test process can reach (for example an engine selected by a Docker context, or a test run inside a
+container), set `TESTCONTAINERS_HOST_OVERRIDE` (section 15 of `docs/dev/containerlab/testing.md`).
 
 A published port can be reachable and still hang: a node image that deletes its own default route (the FRRouting
 image does) cannot answer a source outside the management subnet, which on Rancher Desktop is how the host reaches it
