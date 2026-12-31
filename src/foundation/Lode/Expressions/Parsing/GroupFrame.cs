@@ -20,6 +20,10 @@ internal sealed class GroupFrame(DocumentParser document, OperatorCount operator
 	private TextPosition _open;
 	private TextPosition _content;
 
+	/// <summary>Gets where the group ends.</summary>
+	/// <value>The offset of the byte after <c>)</c>, once the frame has returned.</value>
+	public int End { get; private set; }
+
 	/// <inheritdoc/>
 	public override void Run(ref Parser parser)
 	{
@@ -43,6 +47,7 @@ internal sealed class GroupFrame(DocumentParser document, OperatorCount operator
 				part.ExpressionStart = _open;
 			}
 
+			End = parser.Token.End;
 			parser.Advance();
 			parser.Return(parser.Value);
 		}

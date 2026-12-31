@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Lode.Diagnostics;
 using GoldBull.Lode.Reading;
 
 namespace GoldBull.Lode.Expressions;
@@ -11,13 +12,15 @@ namespace GoldBull.Lode.Expressions;
 /// What one operation may spend, with everything it imports.
 /// </summary>
 /// <param name="limits">The limits.</param>
+/// <param name="maxSteps">The steps of the operation, when they are not those of <see cref="LodeLimits.MaxExpressionSteps"/>.</param>
+/// <param name="stepCode">The code of too many steps.</param>
 /// <remarks>
 /// <para>
 /// Each budget is charged before what it bounds is made or done. A method that returns <see langword="false"/> has found the
 /// limit breached; the caller reports it.
 /// </para>
 /// </remarks>
-internal sealed class EvaluationLimits(LodeLimits limits)
+internal sealed class EvaluationLimits(LodeLimits limits, long? maxSteps = null, string stepCode = DiagnosticCodes.GBLD0016)
 {
 	private long _nodes;
 	private long _steps;
@@ -28,6 +31,18 @@ internal sealed class EvaluationLimits(LodeLimits limits)
 	/// <summary>Gets the limits.</summary>
 	/// <value>Those of the operation.</value>
 	public LodeLimits Limits { get; } = limits;
+
+	/// <summary>Gets the most steps of the operation.</summary>
+	/// <value>The limit that <see cref="TryCountSteps"/> checks.</value>
+	public long MaxSteps { get; } = maxSteps ?? limits.MaxExpressionSteps;
+
+	/// <summary>Gets the code of too many steps.</summary>
+	/// <value>A constant of <see cref="DiagnosticCodes"/>.</value>
+	public string StepCode { get; } = stepCode;
+
+	/// <summary>Gets the most bytes of one imported document.</summary>
+	/// <value><see langword="null"/> without a limit of its own.</value>
+	public int? MaxImportBytes { get; init; }
 
 	/// <summary>Gets or sets the time left for resolvers.</summary>
 	/// <value>Starts at <see cref="LodeLimits.ResolveTimeout"/>.</value>
@@ -49,9 +64,9 @@ internal sealed class EvaluationLimits(LodeLimits limits)
 
 	/// <summary>Counts evaluation work.</summary>
 	/// <param name="steps">The steps.</param>
-	/// <returns><see langword="false"/> above <see cref="LodeLimits.MaxExpressionSteps"/>.</returns>
+	/// <returns><see langword="false"/> above <see cref="MaxSteps"/>.</returns>
 	public bool TryCountSteps(long steps)
-		=> (_steps = Sum(_steps, steps)) <= Limits.MaxExpressionSteps;
+		=> (_steps = Sum(_steps, steps)) <= MaxSteps;
 
 	/// <summary>Counts the bytes of a string that evaluation creates.</summary>
 	/// <param name="bytes">The UTF-8 length.</param>

@@ -57,10 +57,32 @@ internal sealed partial class Evaluator
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the data.</returns>
 	/// <exception cref="EvaluationException">Thrown at the first error.</exception>
 	/// <exception cref="OperationCanceledException">Thrown when the operation is cancelled.</exception>
-	public async ValueTask<LodeNode> RunAsync(LodeNode root, SourceDocument document)
+	public ValueTask<LodeNode> RunAsync(LodeNode root, SourceDocument document)
+		=> DriveAsync(EvaluateDocument(root, document));
+
+	/// <summary>Evaluates one part of a document that was checked, with the names of a scope.</summary>
+	/// <param name="node">The part.</param>
+	/// <param name="scope">The names it sees.</param>
+	/// <param name="depth">The levels of evaluation that are in progress around it.</param>
+	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the value.</returns>
+	/// <exception cref="EvaluationException">Thrown at the first error.</exception>
+	/// <exception cref="OperationCanceledException">Thrown when the operation is cancelled.</exception>
+	public ValueTask<LodeNode> EvaluateInAsync(LodeNode node, Scope scope, int depth)
+	{
+		_depth = depth;
+		_peak = depth;
+		_followed.Clear();
+		return DriveAsync(Demand(new Cell(node, scope, 1, "rule"), default));
+	}
+
+	/// <summary>Gets the imported documents that were read.</summary>
+	/// <value>By their <c>import</c> entry.</value>
+	internal Dictionary<ImportNode, (LodeNode Root, SourceDocument Document)> Imported { get; } = new(ReferenceEqualityComparer.Instance);
+
+	private async ValueTask<LodeNode> DriveAsync(IEnumerable<object> first)
 	{
 		Stack<IEnumerator<object>> steps = new();
-		steps.Push(EvaluateDocument(root, document).GetEnumerator());
+		steps.Push(first.GetEnumerator());
 		try
 		{
 			while (steps.TryPeek(out IEnumerator<object>? step))
@@ -116,7 +138,7 @@ internal sealed partial class Evaluator
 
 		if (!_budget.TryCountSteps(steps))
 		{
-			throw Error(scope, DiagnosticCodes.GBLD0016, _expression, Text(Limits.MaxExpressionSteps));
+			throw Error(scope, _budget.StepCode, _expression, Text(_budget.MaxSteps));
 		}
 	}
 

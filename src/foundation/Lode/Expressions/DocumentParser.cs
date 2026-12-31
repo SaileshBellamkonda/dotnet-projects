@@ -81,7 +81,7 @@ internal sealed class DocumentParser : FullProfileSyntax
 		parser.Advance();
 		parser.Push(keyword == "let"
 			? new LetFrame(this, text, start) { Depth = map.Depth + 1 }
-			: new TypeDeclarationFrame(this, text, start) { Depth = map.Depth + 1 });
+			: new TypeDeclarationFrame(this, text, start, name.Start) { Depth = map.Depth + 1 });
 	}
 
 	/// <inheritdoc/>

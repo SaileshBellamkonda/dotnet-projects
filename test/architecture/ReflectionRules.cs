@@ -13,7 +13,7 @@ namespace GoldBull.Architecture;
 internal sealed record ReflectionAllowance(string Path, string Reason);
 
 /// <summary>
-/// The reflection rule: the NetTiller libraries, the text-extraction engine and the Lode libraries without web, HTTP, schema
+/// The reflection rule: the NetTiller libraries, the text-extraction engine and the Lode libraries without web, HTTP
 /// or generator concerns are trim- and NativeAOT-clean, so they discover nothing by reflection.
 /// </summary>
 /// <remarks>
@@ -101,10 +101,10 @@ internal static partial class ReflectionRules
 
 	/// <summary>
 	/// The folders below a root that the rule leaves out: the nested Lode projects that are not part of the core, namely the
-	/// source generator, the schema package and the web and HTTP integrations.
+	/// source generator and the web and HTTP integrations.
 	/// </summary>
 	public static readonly ImmutableArray<string> ExcludedFolders =
-		["src/foundation/Lode/Generators", "src/foundation/Lode/AspNetCore", "src/foundation/Lode/Http", "src/foundation/Lode/Schema"];
+		["src/foundation/Lode/Generators", "src/foundation/Lode/AspNetCore", "src/foundation/Lode/Http"];
 
 	/// <summary>
 	/// The files that may use a banned construct: the one reader of embedded resources. Each entry needs a reason, and its file must exist and still use a banned construct.

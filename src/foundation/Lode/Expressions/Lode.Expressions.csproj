@@ -15,6 +15,7 @@
 	<ItemGroup>
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Lode.AspNetCore$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Lode.Expressions.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Lode.Schema$(AssemblyNameSuffix)" />
 	</ItemGroup>
 
 	<ItemGroup Label="System Usings">

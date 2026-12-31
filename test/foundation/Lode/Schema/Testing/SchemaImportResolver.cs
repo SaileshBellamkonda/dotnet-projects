@@ -1,0 +1,31 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Text;
+
+using GoldBull.Lode.Expressions;
+
+namespace GoldBull.Lode.Schema.Testing;
+
+/// <summary>
+/// A resolver that holds its documents.
+/// </summary>
+/// <param name="documents">Each reference with its document.</param>
+internal sealed class SchemaImportResolver(params (string Reference, string Document)[] documents) : ILodeImportResolver
+{
+	/// <inheritdoc/>
+	public ValueTask<LodeImportResult> ResolveAsync(string reference, string? importingSource, CancellationToken cancellationToken = default)
+	{
+		foreach ((string name, string document) in documents)
+		{
+			if (string.Equals(name, reference, StringComparison.Ordinal))
+			{
+				return ValueTask.FromResult(LodeImportResult.Loaded(Encoding.UTF8.GetBytes(document), reference));
+			}
+		}
+
+		return ValueTask.FromResult(LodeImportResult.Blocked);
+	}
+}

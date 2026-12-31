@@ -132,7 +132,8 @@ internal static class NameCheck
 				break;
 			case TypeNode type:
 				Names clause = new(names, [], true);
-				foreach (LodeNode where in type.Clauses)
+				AddDefaults(type.Type, names, children);
+				foreach ((LodeNode where, _, _) in type.Clauses)
 				{
 					Add(where, clause);
 				}
@@ -140,6 +141,37 @@ internal static class NameCheck
 				break;
 			default:
 				break;
+		}
+	}
+
+	// A default sees the names of the map that declares its type. The fields are walked with a list, not with calls.
+	private static void AddDefaults(TypeSyntax declared, Names? names, List<(LodeNode Node, Names? Names)> children)
+	{
+		Stack<TypeSyntax> pending = new();
+		pending.Push(declared);
+		while (pending.TryPop(out TypeSyntax? type))
+		{
+			foreach (TypeTerm term in type.Alternatives.SelectMany(static alternative => alternative))
+			{
+				if (term.Item is { } item)
+				{
+					pending.Push(item);
+				}
+
+				if (term.Key is { } key)
+				{
+					pending.Push(key);
+				}
+
+				foreach (FieldSyntax field in term.Fields)
+				{
+					pending.Push(field.Type);
+					if (field.Default is { } value)
+					{
+						children.Add((value, names));
+					}
+				}
+			}
 		}
 	}
 

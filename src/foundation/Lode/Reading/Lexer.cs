@@ -47,6 +47,10 @@ internal ref partial struct Lexer
 		_column = 1;
 	}
 
+	/// <summary>Gets the bytes of the document.</summary>
+	/// <value>All of them.</value>
+	public readonly ReadOnlySpan<byte> Input => _input;
+
 	/// <summary>Gets a value indicating whether a <c>t"</c> is a token of its own.</summary>
 	/// <value>Set for a reader of the full profile, which then reads the parts with <see cref="ReadTemplatePart"/>.</value>
 	public bool SplitTemplates { get; init; }

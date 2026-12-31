@@ -111,6 +111,10 @@ change whether the limit is breached.
 - `MaxNodes` counts every value that is read or created, the root and intermediate results included. A value copied through a
   reference, a spread or a comprehension counts again each time, and the count is checked before the copy is made.
 - Entries removed with `/-` count like other entries.
+- While a schema is loaded, `MaxNodes` also bounds the tags of its types. For each declared type, imported ones included,
+  count 1 for each tag term directly in its alternatives and, for each direct term that names a declared type, the number
+  of distinct tags that type can carry. Terms inside records, lists, maps and tag payloads do not count. When the sum over
+  all types exceeds `MaxNodes`, the error is `GBLD0012` at the term that passes it.
 - `MaxNumberChars` counts every character of a number or duration literal: sign, prefix, point, `_` and units included.
 - The schema that `%schema` names counts as one of `MaxImports`, like each schema that it imports.
 - `MaxStringBytes`, `MaxKeyBytes` and `MaxNumberChars` apply to computed values as to written ones. An evaluator works

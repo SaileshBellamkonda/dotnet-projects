@@ -143,7 +143,7 @@ internal sealed partial class Evaluator
 	}
 
 	// The text that interpolation gives a value; null for a value that has none.
-	private static string? TextOf(LodeNode value)
+	internal static string? TextOf(LodeNode value)
 		=> value switch
 		{
 			LodeString text => text.Value,

@@ -33,7 +33,7 @@ internal static class TreeNotation
 			SpreadNode spread => "..." + Of(spread.Value),
 			LetNode let => $"let {let.Name}={Of(let.Value)}",
 			ImportNode import => $"import {import.Reference} as {import.Alias}",
-			TypeNode type => Join("type " + type.Name, type.Clauses, string.Empty),
+			TypeNode type => Join("type " + type.Name, [.. type.Clauses.Select(static clause => clause.Rule)], string.Empty),
 			LodeStandardTag computed => $"@{computed.Name}({Of(computed.Argument)})",
 			LodeScope scope => Scope(scope),
 			LodeMap map => "{" + string.Join(", ", map.Entries.Select(entry => entry.Key + ": " + Of(entry.Value))) + "}",

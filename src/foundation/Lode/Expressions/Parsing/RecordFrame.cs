@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using GoldBull.Lode.Diagnostics;
+using GoldBull.Lode.Expressions.Syntax;
 using GoldBull.Lode.Model;
 using GoldBull.Lode.Reading;
 
@@ -18,7 +19,10 @@ internal sealed class RecordFrame(DocumentParser document, OperatorCount operato
 {
 	private readonly HashSet<string> _fields = new(StringComparer.Ordinal);
 	private State _state;
+	private readonly List<FieldSyntax> _declared = [];
 	private TypeFrame? _field;
+	private string _name = string.Empty;
+	private bool _optional;
 
 	private enum State
 	{
@@ -31,12 +35,21 @@ internal sealed class RecordFrame(DocumentParser document, OperatorCount operato
 	/// <value>0 without a field.</value>
 	public int Height { get; private set; }
 
+	/// <summary>Gets the fields.</summary>
+	/// <value>In the order of their declaration.</value>
+	public IReadOnlyList<FieldSyntax> Fields => _declared;
+
 	/// <inheritdoc/>
 	public override void Run(ref Parser parser)
 	{
 		if (_state == State.Type && _field is not null)
 		{
 			Height = Math.Max(Height, _field.Height);
+			_declared.Add(new FieldSyntax(_name, _optional, _field.Syntax));
+		}
+		else if (_state == State.Default)
+		{
+			_declared[^1].Default = parser.Value;
 		}
 
 		if (_state == State.Start)
@@ -55,6 +68,7 @@ internal sealed class RecordFrame(DocumentParser document, OperatorCount operato
 		{
 			_state = State.Default;
 			parser.Advance();
+			_declared[^1].DefaultAt = parser.Token.Start;
 			parser.ReadValueAt(Depth + 1);
 			return;
 		}
@@ -101,8 +115,10 @@ internal sealed class RecordFrame(DocumentParser document, OperatorCount operato
 			return;
 		}
 
+		_name = name;
 		parser.Advance();
-		if (parser.IsOperator("?"u8) && !parser.Token.SpaceBefore)
+		_optional = parser.IsOperator("?"u8) && !parser.Token.SpaceBefore;
+		if (_optional)
 		{
 			parser.Advance();
 		}

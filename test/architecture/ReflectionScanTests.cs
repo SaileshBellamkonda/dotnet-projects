@@ -12,7 +12,7 @@ namespace GoldBull.Architecture;
 /// <remarks>
 /// <para>
 /// The scope is every file below <c>src/nettiller/Core</c>, <c>src/nettiller/Governance/Approval</c>, <c>src/nettiller/Governance/AuditChain</c>, <c>src/nettiller/Governance/DenyLists</c>, <c>src/nettiller/Governance/PolicyEngine</c>, <c>src/nettiller/Health</c>, <c>src/nettiller/Inventory</c>, <c>src/nettiller/Leasing</c>, <c>src/nettiller/Management</c>, <c>src/nettiller/Profiles</c>, <c>src/nettiller/Protocol</c>, <c>src/nettiller/Resilience</c> and <c>src/nettiller/Testing</c>, plus <c>src/foundation/TextExtract</c> and
-/// <c>src/foundation/Lode</c> (without its generator, schema, web and HTTP projects) once those folders exist, except the files below a folder that holds the project of an engine-facing layer of a pack (a project with a <c>Workflow</c> or <c>DTFx</c> name segment). The template-parsing projects are not scanned. The controls below feed samples to the same rule
+/// <c>src/foundation/Lode</c> (without its generator, web and HTTP projects) once those folders exist, except the files below a folder that holds the project of an engine-facing layer of a pack (a project with a <c>Workflow</c> or <c>DTFx</c> name segment). The template-parsing projects are not scanned. The controls below feed samples to the same rule
 /// function, so a pattern that stopped matching turns the suite red.
 /// </para>
 /// </remarks>

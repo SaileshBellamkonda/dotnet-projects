@@ -166,8 +166,10 @@ no AOT claim; the rest of `GoldBull.Lode.AspNetCore` is compatible with native A
 |---|---|
 | `LodeContent<T>` | an `HttpContent` that writes a value with the Lode media type |
 | `GetFromLodeAsync`, `PostAsLodeAsync` | `HttpClient` extensions that read and write typed values |
+| `ReadFromLodeAsync` | reads the value of a response, such as the one that `PostAsLodeAsync` returns |
+| `ReadLodeResultAsync` | reads the value together with the warnings, such as `GBLD0515` |
 | `LodeContentSerializer` | an implementation of the Refit `IHttpContentSerializer` |
-| `AddLodeHttpClient` | registers a named `HttpClient` |
+| `AddLodeHttpClient` | registers a named `HttpClient` that buffers no more than the size limit of its serializer context |
 
 A client treats a response body as input from an untrusted sender. It reads it under the data profile with the general
 [default limits](05-profiles-and-safety.md#2-limits), ignores `%schema` and gives the reader no resolver and no host

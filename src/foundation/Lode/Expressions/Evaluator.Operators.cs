@@ -110,6 +110,13 @@ internal sealed partial class Evaluator
 		=> Error(scope, DiagnosticCodes.GBLD0403, binary.At, binary.Symbol, left.Kind + ", " + right.Kind);
 
 	private static int Order(Scope scope, BinaryNode binary, LodeNode left, LodeNode right)
+		=> Compare(left, right) ?? throw Mismatch(scope, binary, left, right);
+
+	/// <summary>Compares two values as the order operators do.</summary>
+	/// <param name="left">The first.</param>
+	/// <param name="right">The second.</param>
+	/// <returns>The sign of the difference, or <see langword="null"/> for two values that have no order.</returns>
+	internal static int? Compare(LodeNode left, LodeNode right)
 		=> (left, right) switch
 		{
 			(LodeInteger or LodeNumber, LodeInteger or LodeNumber) => DecimalValue.Compare(DecimalValue.From(left), DecimalValue.From(right)),
@@ -118,7 +125,7 @@ internal sealed partial class Evaluator
 			(LodeDate first, LodeDate second) => first.Value.CompareTo(second.Value),
 			(LodeTime first, LodeTime second) => first.Value.CompareTo(second.Value),
 			(LodeTimestamp first, LodeTimestamp second) => first.Value.UtcTicks.CompareTo(second.Value.UtcTicks),
-			_ => throw Mismatch(scope, binary, left, right),
+			_ => null,
 		};
 
 	private static int CompareByCodePoint(string first, string second)

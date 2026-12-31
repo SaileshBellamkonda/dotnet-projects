@@ -64,6 +64,27 @@ internal ref partial struct Parser
 	public readonly string Text(Token token)
 		=> _lexer.GetText(token);
 
+	/// <summary>Takes the current token, which is a whole literal, without disturbing the frame that runs.</summary>
+	/// <returns>The value of the literal.</returns>
+	public LodeNode TakeScalar()
+	{
+		Step step = _step;
+		ReadValue();
+		if (_step != Step.Stopped)
+		{
+			_step = step;
+		}
+
+		return _value;
+	}
+
+	/// <summary>Gets the text between two byte offsets of the document.</summary>
+	/// <param name="start">The first byte.</param>
+	/// <param name="end">The byte after the last one.</param>
+	/// <returns>The text.</returns>
+	public readonly string Between(int start, int end)
+		=> Encoding.UTF8.GetString(_lexer.Input[start..end]);
+
 	/// <summary>Opens a frame, which runs next.</summary>
 	/// <param name="frame">The frame.</param>
 	public void Push(SyntaxFrame frame)

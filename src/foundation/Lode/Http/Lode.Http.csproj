@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Lode.Http
+	Lode bodies for HttpClient and Refit. A response body is read as input from an untrusted sender.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>HttpClient integration of Lode: request content, typed client extensions with a size limit on responses, and a Refit content serializer.</Description>
+		<IsAotCompatible>true</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Http\Http.csproj" />
+		<ProjectReference Include="..\Lode.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+		<Using Include="System.Buffers" />
+		<Using Include="System.Net" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+	</ItemGroup>
+</Project>

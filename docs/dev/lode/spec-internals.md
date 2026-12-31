@@ -176,6 +176,14 @@ options and result, the limits), `Model` (the values), `Writing` (the writer), `
 | `Utf8LodeReader.SchemaReference`, `.SchemaPin` | `GoldBull.Lode` | values of `%schema` |
 | `LodeAspNetCoreOptions.IncludeDiagnosticExcerpts` | `GoldBull.Lode.AspNetCore` | puts excerpts in problem details; off by default |
 | `LodeBody<T>.Diagnostics` | `GoldBull.Lode.AspNetCore` | warnings of the read, such as `GBLD0515` |
+| `LodeSchema`, `LodeSchemaLoadResult` | `GoldBull.Lode.Schema` | a loaded schema and the answer of loading one |
+| `LodeSchemaOptions` | `GoldBull.Lode.Schema` | options of loading a schema |
+| `HttpClientLodeExtensions` | `GoldBull.Lode.Http` | holds the `HttpClient` and response extensions |
+| `ReadFromLodeAsync`, `ReadLodeResultAsync` | `GoldBull.Lode.Http` | `HttpResponseMessage` extensions |
+| `LodeHttpClientBuilderExtensions` | `GoldBull.Lode.Http` | holds `AddLodeHttpClient` |
+| `AspNetCoreLodeServiceCollectionExtensions` | `GoldBull.Lode.AspNetCore` | holds `AddLode` and `WithLodeOptions` |
+| `LodeAspNetCoreOptions` | `GoldBull.Lode.AspNetCore` | options of request and response handling |
+| `LodeProblemDetails` | `GoldBull.Lode.AspNetCore` | problem result from diagnostics |
 
 ### Expressions
 
@@ -198,6 +206,67 @@ ValueTask<LodeImportResult> ILodeImportResolver.ResolveAsync(
 - `LodeImportResult` is `Loaded(ReadOnlyMemory<byte> content, string source)`, `NotFound` or `Blocked`, with `Status`,
   `Content` and `Source`.
 - `LodeImportStatus` is `Loaded`, `NotFound` or `Blocked`.
+
+### Schema
+
+```csharp
+public static ValueTask<LodeSchemaLoadResult> LodeSchema.LoadAsync(
+    ReadOnlyMemory<byte> utf8, LodeSchemaOptions? options = null, CancellationToken cancellationToken = default);
+
+public ValueTask<LodeReadResult> LodeSchema.ValidateAsync(
+    ReadOnlyMemory<byte> utf8, string? sourceName = null, CancellationToken cancellationToken = default);
+
+public ValueTask<LodeReadResult> LodeSchema.ValidateAsync(LodeNode value, CancellationToken cancellationToken = default);
+```
+
+- `LodeSchema` has `TypeNames`; `LodeSchemaLoadResult` has `Schema` and `Diagnostics`.
+- `LodeSchemaOptions` has `TypeName`, `Limits`, `SourceName` and `ImportResolver`.
+
+### HTTP
+
+```csharp
+public static Task<T> GetFromLodeAsync<T>(
+    this HttpClient client, string? requestUri, LodeSerializerContext context, CancellationToken cancellationToken = default);
+
+public static Task<HttpResponseMessage> PostAsLodeAsync<T>(
+    this HttpClient client, string? requestUri, T value, LodeSerializerContext context,
+    CancellationToken cancellationToken = default);
+
+public static Task<T> ReadFromLodeAsync<T>(
+    this HttpResponseMessage response, LodeSerializerContext context, CancellationToken cancellationToken = default);
+
+public static Task<LodeDeserializeResult<T>> ReadLodeResultAsync<T>(
+    this HttpResponseMessage response, LodeSerializerContext context, CancellationToken cancellationToken = default);
+
+public static IHttpClientBuilder AddLodeHttpClient(
+    this IServiceCollection services, string name, LodeSerializerContext context, Action<HttpClient>? configure = null);
+
+public LodeContent(T value, LodeSerializerContext context);
+public LodeContentSerializer(LodeSerializerContext context);
+public LodeHttpException(string message, HttpStatusCode? statusCode, IReadOnlyList<LodeDiagnostic> diagnostics);
+```
+
+`LodeHttpException` derives from `HttpRequestException`, also has the three standard exception constructors, and has
+`Diagnostics`.
+
+### ASP.NET Core
+
+```csharp
+public static IServiceCollection AddLode(
+    this IServiceCollection services, LodeSerializerContext context, Action<LodeAspNetCoreOptions>? configure = null);
+
+public static TBuilder WithLodeOptions<TBuilder>(this TBuilder builder, Action<LodeAspNetCoreOptions> configure);
+
+public static LodeResult<T> LodeResults.Ok<T>(T value);
+public static LodeResult<T> LodeResults.Create<T>(T value, int statusCode);
+
+public static IResult LodeProblemDetails.FromDiagnostics(IReadOnlyList<LodeDiagnostic> diagnostics);
+```
+
+- `LodeAspNetCoreOptions` has `Profile`, `Limits` (default `LodeLimits.Request`), `AllowLargerRequests`, `Lenient`,
+  `RejectUnknownTags`, `IncludeDiagnosticExcerpts`, `SerializerContexts` and `MediaTypes`.
+- `LodeBody<T>` has `Value` and `Diagnostics`; `LodeResult<T>` has `Value`, `StatusCode` and `ContentType`.
+- `LodeInputFormatter` and `LodeOutputFormatter` have parameterless constructors.
 
 ## Diagnostics
 

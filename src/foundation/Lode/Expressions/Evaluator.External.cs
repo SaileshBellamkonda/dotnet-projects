@@ -255,6 +255,11 @@ internal sealed partial class Evaluator
 	private IEnumerable<object> EvaluateImported(LodeImportResult loaded, ImportNode import, Scope scope, int level)
 	{
 		SourceDocument importer = scope.Document;
+		if (loaded.Content.Length > _budget.MaxImportBytes)
+		{
+			throw Error(scope, DiagnosticCodes.GBLD0514, import.ReferenceAt, Text(_budget.MaxImportBytes.Value));
+		}
+
 		if (!_budget.TryCountInputBytes(loaded.Content.Length))
 		{
 			throw Error(scope, DiagnosticCodes.GBLD0019, import.At, Text(Limits.MaxTotalBytes));
@@ -275,6 +280,7 @@ internal sealed partial class Evaluator
 			NameCheck.Run(root, _options.HostFunctions, document);
 		}
 
+		Imported[import] = (root, document);
 		Scope outer = new(null, document);
 		Cell cell = new(root, outer, level, import.Alias);
 		outer.Root = cell;

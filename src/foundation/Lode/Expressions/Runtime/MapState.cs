@@ -50,6 +50,20 @@ internal sealed class MapState
 		}
 	}
 
+	/// <summary>Initializes the entries of a map whose values are computed already.</summary>
+	/// <param name="values">The map.</param>
+	/// <param name="outer">The names around the map.</param>
+	public MapState(LodeMap values, Scope outer)
+	{
+		Scope = new Scope(outer, outer.Document) { Map = this };
+		foreach ((string name, LodeNode value) in values.Entries)
+		{
+			Cell cell = new(value, Scope);
+			_keys.Add(name, cell);
+			Entries.Add((name, cell));
+		}
+	}
+
 	/// <summary>Gets the names of the map.</summary>
 	/// <value>The scope of its entries.</value>
 	public Scope Scope { get; }

@@ -39,6 +39,9 @@
 	<ItemGroup>
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Lode.AspNetCore$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Lode.Expressions$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Lode.Http$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Lode.Schema$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Lode.Schema.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Lode.Expressions.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Lode.Tests$(AssemblyNameSuffix)" />
 	</ItemGroup>

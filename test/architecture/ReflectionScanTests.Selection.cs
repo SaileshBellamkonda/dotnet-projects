@@ -57,7 +57,7 @@ public partial class ReflectionScanTests
 	[InlineData("src/foundation/Lode/Lode.csproj", true)]
 	[InlineData("src/foundation/Lode/Expressions/Sample.cs", true)]
 	[InlineData("src/foundation/Lode/Generators/Sample.cs", false)]
-	[InlineData("src/foundation/Lode/Schema/Sample.cs", false)]
+	[InlineData("src/foundation/Lode/Schema/Sample.cs", true)]
 	[InlineData("src/foundation/Lode/AspNetCore/Sample.cs", false)]
 	[InlineData("src/foundation/Lode/Http/Sample.cs", false)]
 	[InlineData("src/foundation/Lode/HttpLike/Sample.cs", true)]
