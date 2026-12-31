@@ -1037,7 +1037,19 @@
           "title": "Ssh.Fuzz.Tests",
           "project": "test/ssh/Fuzz/Ssh.Fuzz.Tests.csproj",
           "filter": "--filter-not-trait Category=Pending"
-        },
+        }
+      ]
+    },
+    {
+      "id": "ssh-system",
+      "archive": "ssh",
+      "os": [
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 15,
+      "windowsJobTimeout": 15,
+      "runs": [
         {
           "name": "ssh-windows-system",
           "title": "SSH Windows SYSTEM tests",

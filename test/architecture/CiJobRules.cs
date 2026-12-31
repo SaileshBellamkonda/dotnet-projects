@@ -116,7 +116,7 @@ internal static class CiJobRules
 
 	private static readonly string[] _workflowGroups = ["workflow", "workflow-store"];
 
-	private static readonly string[] _sshGroups = ["ssh", "ssh-server", "ssh-interop"];
+	private static readonly string[] _sshGroups = ["ssh", "ssh-system", "ssh-server", "ssh-interop"];
 
 	private static readonly string[] _netTillerGroups = ["nettiller", "nettiller-protocols", "nettiller-management"];
 
