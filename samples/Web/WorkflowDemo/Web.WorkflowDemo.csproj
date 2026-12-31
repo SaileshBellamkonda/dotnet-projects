@@ -34,6 +34,11 @@
 		<ProjectReference Include="..\..\..\src\workflow\Steps\Slack\Workflow.Steps.Slack.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Steps\Teams\Workflow.Steps.Teams.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Ui\Workflow.Ui.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Ui\Dashboards\Workflow.Ui.Dashboards.csproj" />
+		<!-- The dashboards beside the workflow screens, stored in the same database. -->
+		<ProjectReference Include="..\..\..\src\dashboards\Ui\Dashboards.Ui.csproj" />
+		<ProjectReference Include="..\..\..\src\dashboards\Ui\Server\Dashboards.Ui.Server.csproj" />
+		<ProjectReference Include="..\..\..\src\dashboards\PostgreSQL\Dashboards.PostgreSQL.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Ui\Approvals\Workflow.Ui.Approvals.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Workflow\Workflow.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Store\InMemory\Workflow.Store.InMemory.csproj" />
@@ -46,6 +51,7 @@
 	<ItemGroup Label="Schema scripts">
 		<None Include="..\..\..\database\postgresql\core\*.pgsql" Link="database\core\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="..\..\..\database\postgresql\workflow\*.pgsql" Link="database\workflow\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="..\..\..\database\postgresql\dashboards\*.pgsql" Link="database\dashboards\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<ItemGroup>

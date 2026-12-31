@@ -15,9 +15,9 @@ internal static class DemoPostgreSql
 	private const string IMAGE = "postgres:16-alpine";
 
 	/// <summary>Gets the schema scripts, in the order they are applied; the build copies them beside the demo.</summary>
-	/// <value>Every script of the <c>core</c> folder, then every script of the <c>workflow</c> folder, each folder by leading number.</value>
+	/// <value>Every script of the <c>core</c>, <c>workflow</c> and <c>dashboards</c> folders, in that order, each folder by leading number.</value>
 	/// <exception cref="InvalidOperationException">A schema folder holds no script.</exception>
-	public static IReadOnlyList<string> SchemaScripts => [.. ScriptsOf("core"), .. ScriptsOf("workflow")];
+	public static IReadOnlyList<string> SchemaScripts => [.. ScriptsOf("core"), .. ScriptsOf("workflow"), .. ScriptsOf("dashboards")];
 
 	/// <summary>Starts a PostgreSQL container and applies the schema scripts to it.</summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
