@@ -18,11 +18,14 @@ public sealed class DiagnosticTests
 	[Trait("Case", "TC-DIAG-001")]
 	public void DiagnosticCodes_ShouldHoldExactlyTheCodesOfTheCatalogue()
 	{
+		// Arrange
+		string[] expected = [.. DiagnosticCatalogue.Rows.Select(r => r.Data.Item1).Order(StringComparer.Ordinal)];
+
 		// Act
 		string[] constants = [.. typeof(DiagnosticCodes).GetFields().Where(f => f.IsLiteral).Select(f => f.GetRawConstantValue()).OfType<string>().Order(StringComparer.Ordinal)];
 
 		// Assert
-		Assert.Equal(DiagnosticCatalogue.Rows.Select(r => r.Data.Item1).Order(StringComparer.Ordinal).ToArray(), constants);
+		Assert.Equal(expected, constants);
 	}
 
 	/// <summary>Each code has the severity and the message template of the catalogue.</summary>
@@ -31,7 +34,6 @@ public sealed class DiagnosticTests
 	/// <param name="template">The expected message template.</param>
 	[Theory]
 	[Trait("Case", "TC-DIAG-001")]
-	[Trait("Category", "Pending")]
 	[MemberData(nameof(DiagnosticCatalogue.Rows), MemberType = typeof(DiagnosticCatalogue))]
 	public void DiagnosticFactory_ShouldDescribeEveryCode(string code, LodeDiagnosticSeverity severity, string template)
 	{
