@@ -1,0 +1,13 @@
+{
+  "since": "1.0",
+  "level": "expressions",
+  "profile": "full",
+  "imports": {},
+  "diagnostics": [
+    {
+      "code": "GBLD0413",
+      "line": 1,
+      "column": 8
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "since": "1.0",
+  "level": "core",
+  "registry": {
+    "type": "Shape",
+    "derived": {
+      "Circle": {
+        "r": "number"
+      },
+      "Rect": {
+        "w": "number",
+        "h": "number"
+      }
+    }
+  },
+  "diagnostics": [
+    {
+      "code": "GBLD0306",
+      "line": 1,
+      "column": 1
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "since": "1.0",
+  "level": "core",
+  "options": {
+    "MaxNodes": 3
+  },
+  "diagnostics": [
+    {
+      "code": "GBLD0012",
+      "line": 1,
+      "column": 8
+    }
+  ]
+}

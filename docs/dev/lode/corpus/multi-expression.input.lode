@@ -1,0 +1,10 @@
+let env: "prod"
+let endpoints: ["orders"]
+retries: (
+  env == "prod"
+    ? 5
+    : 3
+)
+routes: ([for e in endpoints:
+  @Get({ path: t"/${e}"; handler: t"List-${e}" })
+])

@@ -1,0 +1,18 @@
+{
+  "since": "1.0",
+  "level": "schema",
+  "options": {
+    "MaxSchemaBytes": 4
+  },
+  "validate": true,
+  "schemas": {
+    "s.lode": "gbld0514-schema-size.ref-s.lode"
+  },
+  "diagnostics": [
+    {
+      "code": "GBLD0514",
+      "line": 1,
+      "column": 9
+    }
+  ]
+}

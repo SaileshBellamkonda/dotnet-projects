@@ -1,0 +1,12 @@
+{
+  "since": "1.0",
+  "level": "core",
+  "requestBody": true,
+  "diagnostics": [
+    {
+      "code": "GBLD0515",
+      "line": 1,
+      "column": 1
+    }
+  ]
+}

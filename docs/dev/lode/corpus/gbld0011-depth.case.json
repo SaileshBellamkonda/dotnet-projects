@@ -1,0 +1,14 @@
+{
+  "since": "1.0",
+  "level": "core",
+  "options": {
+    "MaxDepth": 2
+  },
+  "diagnostics": [
+    {
+      "code": "GBLD0011",
+      "line": 1,
+      "column": 5
+    }
+  ]
+}

@@ -29,6 +29,7 @@ Each code has one severity.
 | `GBLD04xx` | expressions |
 | `GBLD05xx` | schema and validation |
 | `GBLD06xx` | lint |
+| `GBLD07xx` | source generator, reported by the build |
 
 ## 2. Encoding and limits
 
@@ -85,6 +86,14 @@ The limits are defined in [profiles and safety](05-profiles-and-safety.md#2-limi
 | `GBLD0117` | Error | invalid base64 | the start of the literal |
 | `GBLD0118` | Error | invalid hexadecimal bytes | the start of the literal |
 
+A token that starts with a digit, after an optional sign, is read as the first of these that fits, and a malformed one
+gets that code:
+
+1. four digits, `-` and a digit start a date or timestamp (`GBLD0115`, as for `2026-1-2`);
+2. two digits, `:` and a digit start a time (`GBLD0115`, as for `09:30`);
+3. a decimal number followed directly by `d`, `h`, `m` or `s` is a duration (`GBLD0113`, as for `1s1h` and `1m`);
+4. anything else is a number (`GBLD0112`, as for `1abc`).
+
 `GBLD0104` includes a `\u{…}` escape above U+10FFFF. `GBLD0112` includes a number that is followed directly by an identifier
 character, such as `1abc`, and a leading zero. `GBLD0115` includes more than 7 fraction digits and an offset outside
 `-14:00` to `+14:00`, a narrower range than that of RFC 3339. `GBLD0116` includes a second of 60.
@@ -112,6 +121,10 @@ character, such as `1abc`, and a leading zero. `GBLD0115` includes more than 7 f
 
 `GBLD0225` is not reported when the lenient option is set; the reader reports `GBLD0602` instead.
 
+After a complete entry or element, anything on the same line other than a separator or a closing character is `GBLD0203`,
+so `v: 1 + 2` in the full profile is `GBLD0203` at the `+`. A line that starts with something that is no key, such as
+`+ 1`, is `GBLD0201`.
+
 ## 5. Data model
 
 | Code | Severity | Message | Points at |
@@ -124,13 +137,22 @@ character, such as `1abc`, and a leading zero. `GBLD0115` includes more than 7 f
 | `GBLD0306` | Error | tag `@<tag>` is not registered for `<type>` | the tag |
 | `GBLD0307` | Error | `<type>` needs a tag | the value |
 | `GBLD0308` | Error | value does not fit `<type>` | the value |
+| `GBLD0309` | Error | invalid JSON: `<reason>` | the first character that is wrong |
+| `GBLD0310` | Error | string cannot be written: `<code point>` | no position |
+
+`GBLD0302` points at the start of the later key path or label chain, also when the conflict is in a later segment of it.
+`GBLD0309` points at the first character at which the input stops being the start of any JSON text, or at the end of an
+input that is cut short. `GBLD0011` on a tag points at the `(` of the payload, and on a dotted key or label chain at the
+segment or label that creates the level over the limit. `GBLD0014` on a tag name points at the `@`, and on a key path at
+the segment that is too long.
 
 `GBLD0302` covers every conflict of [desugaring](03-grammar.md#75-desugaring): the same full path written twice, adding to
 a complete key and giving a value to a map that labels or dotted keys imply.
 
 `GBLD0305` is reported only when the program rejects unknown tags, and then also in place of `GBLD0306` for an unknown
 tag when a document is bound to a program type. `GBLD0306` to `GBLD0308` come from binding a document to a program
-type, as do `GBLD0505` and `GBLD0506` for a missing or unknown field.
+type, as do `GBLD0505` and `GBLD0506` for a missing or unknown field. `GBLD0308` is also a value that has no JSON form,
+and `GBLD0309` is JSON input that [a converter](09-interop-and-canonical-form.md#1-json-to-lode) cannot read.
 
 ## 6. Expressions
 
@@ -182,6 +204,8 @@ twice in a record type.
 | `GBLD0519` | Error | default of `<name>` completes itself without end | the default |
 | `GBLD0520` | Error | `<value>` must not equal `<literal>` | the value |
 
+`GBLD0516` points at the reference that closes the cycle, taking the declarations in document order.
+
 A program reports `GBLD0515` for a request body, which never chooses its schema.
 
 ## 8. Lint
@@ -230,9 +254,21 @@ before it. A validator reports every violation of the data, up to `MaxDiagnostic
 first. A breached limit stops any operation, except
 `MaxDiagnostics`.
 
-Diagnostics are returned sorted by line, then column, then code. Diagnostics equal in all three keep the order in which
-they were found.
+Diagnostics are returned sorted by line, then column, then code, except `GBLD0024`, which comes last. Diagnostics equal in
+all three keep the order in which they were found.
 
-At most `MaxDiagnostics` diagnostics are returned, followed by `GBLD0024` when more were found. An error takes the place
+At most `MaxDiagnostics` diagnostics are returned, followed by `GBLD0024` when more were found. `GBLD0024` is always
+last, although it has no position. An error takes the place
 of a warning that is already kept when the list is full. An operation that found an error fails even if the error was
 dropped, and a validator MAY stop once the list holds `MaxDiagnostics` errors.
+
+## 12. Source generator
+
+These are build diagnostics of the [source generator](11-dotnet-binding-and-aot.md#2-serializer-metadata). A reader never
+reports them.
+
+| Code | Severity | Message | Points at |
+|---|---|---|---|
+| `GBLD0701` | Error | type `<type>` is not supported | the member |
+| `GBLD0702` | Error | invalid registry: `<reason>` | the attribute |
+| `GBLD0703` | Error | registry file `<path>` is missing, out of date or not needed | the file |

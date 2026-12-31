@@ -1,0 +1,1 @@
+motd:"Welcome to orders-api.\n  Indented lines keep their extra indent.\nLast line.";allowed-ips:[@ip("10.0.0.1"),@ip("10.0.0.2"),@ip("10.0.0.3")];listen:{host:"0.0.0.0";port:8080;tls:{cert:"/etc/tls/cert.pem";key:"/etc/tls/key.pem"}}

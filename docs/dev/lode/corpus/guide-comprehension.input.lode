@@ -1,0 +1,4 @@
+%profile full
+
+let ports: [8000, 8001, 9000]
+listeners: ([for p in ports if p < 9000: { port: p }])

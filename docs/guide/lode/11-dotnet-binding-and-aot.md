@@ -121,10 +121,10 @@ into a type discriminator. The JSON produced for the other values is:
 | Float | the string `NaN`, `Infinity` or `-Infinity`, which binds only when named floating-point literals are allowed |
 | String | a string |
 | Bytes | a base64 string |
-| Timestamp | an ISO 8601 string with an offset |
+| Timestamp | an ISO 8601 string with a `±HH:mm` offset, `+00:00` for zero, and no trailing zero in the fraction |
 | Date | a `yyyy-MM-dd` string |
-| Time | an `HH:mm:ss` string, with a fraction when it has one |
-| Duration | a string of the form [`[-][d.]hh:mm:ss[.fffffff]`](https://learn.microsoft.com/dotnet/standard/base-types/standard-timespan-format-strings) |
+| Time | an `HH:mm:ss` string, with a fraction without trailing zeros when it has one |
+| Duration | a string of the form [`[-][d.]hh:mm:ss[.fffffff]`](https://learn.microsoft.com/dotnet/standard/base-types/standard-timespan-format-strings), with seven fraction digits |
 | Uuid, IpAddress, Uri | a string |
 | List | an array |
 | Map | an object |

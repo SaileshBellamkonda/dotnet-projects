@@ -1,0 +1,2 @@
+listen { host: "example.com"; port: 443 }
+url: t"https://${listen.host}:${listen.port}/"

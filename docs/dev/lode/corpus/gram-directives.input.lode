@@ -1,0 +1,5 @@
+%lode 1
+%profile data
+%schema "s#T"
+
+a: 1

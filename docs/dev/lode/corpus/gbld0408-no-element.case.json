@@ -1,0 +1,12 @@
+{
+  "since": "1.0",
+  "level": "expressions",
+  "profile": "full",
+  "diagnostics": [
+    {
+      "code": "GBLD0408",
+      "line": 2,
+      "column": 6
+    }
+  ]
+}

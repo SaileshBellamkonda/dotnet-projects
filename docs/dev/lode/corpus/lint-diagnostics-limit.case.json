@@ -1,0 +1,19 @@
+{
+  "since": "1.0",
+  "level": "core",
+  "options": {
+    "MaxDiagnostics": 1
+  },
+  "diagnostics": [
+    {
+      "code": "GBLD0601",
+      "line": 1,
+      "column": 9
+    },
+    {
+      "code": "GBLD0024",
+      "line": 0,
+      "column": 0
+    }
+  ]
+}

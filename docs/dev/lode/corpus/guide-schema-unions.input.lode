@@ -1,0 +1,6 @@
+type Handler: {
+  path: string & =~"^/"
+  handler: string & len(1..64)
+}
+type Route: @Get(Handler) | @Post(Handler)
+type Routes: list<Route> & len(>= 1)

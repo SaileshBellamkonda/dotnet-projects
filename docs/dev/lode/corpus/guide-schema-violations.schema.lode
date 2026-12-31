@@ -1,0 +1,19 @@
+%lode 1
+
+type Env: "dev" | "staging" | "prod"
+
+type Listen: {
+  host: string = "127.0.0.1"
+  port: int & 1..65535
+}
+
+type Config: {
+  name: string & len(1..64)
+  env: Env = "dev"
+  replicas: int & 1..50 = 1
+  timeout: duration & 1s..5min = 30s
+  started?: datetime
+  listen: Listen
+  tags: list<string & =~"^[a-z-]+$">
+}
+where (env != "prod" || replicas >= 2)

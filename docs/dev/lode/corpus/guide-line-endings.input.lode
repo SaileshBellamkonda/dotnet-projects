@@ -1,0 +1,6 @@
+timeout:
+  30s
+service "billing"
+{
+  port: 8080
+}

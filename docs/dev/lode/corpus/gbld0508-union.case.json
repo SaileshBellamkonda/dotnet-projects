@@ -1,0 +1,13 @@
+{
+  "since": "1.0",
+  "level": "schema",
+  "schema": "gbld0508-union.schema.lode",
+  "type": "T",
+  "diagnostics": [
+    {
+      "code": "GBLD0508",
+      "line": 1,
+      "column": 4
+    }
+  ]
+}

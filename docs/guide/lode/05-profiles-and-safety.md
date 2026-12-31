@@ -89,7 +89,9 @@ document. A document imported twice counts twice.
 
 The root is depth 1. Each of the following adds a level: a map, a list, a tag payload, a map that a label or a dotted key
 implies, a parenthesized expression, the arguments of a call, an index step, an interpolation, a comprehension, a
-record, list, map or tag type, a `len(…)` term, and a nested block comment.
+record, list, map or tag type, and a `len(…)` term.
+
+Block comment nesting is counted on its own, from 1 for the outermost comment, and compared with `MaxDepth`.
 
 The depth of a computed value is checked like that of a written one.
 
@@ -106,9 +108,11 @@ change whether the limit is breached.
 
 ### 2.2 Values, bytes and numbers
 
-- `MaxNodes` counts every value that is read or created, including intermediate results. A value copied through a
+- `MaxNodes` counts every value that is read or created, the root and intermediate results included. A value copied through a
   reference, a spread or a comprehension counts again each time, and the count is checked before the copy is made.
 - Entries removed with `/-` count like other entries.
+- `MaxNumberChars` counts every character of a number or duration literal: sign, prefix, point, `_` and units included.
+- The schema that `%schema` names counts as one of `MaxImports`, like each schema that it imports.
 - `MaxStringBytes`, `MaxKeyBytes` and `MaxNumberChars` apply to computed values as to written ones. An evaluator works
   out the size of a string or a product before it allocates it.
 - `MaxNumberChars` also applies to the string argument of `@decimal` and `@duration`, and a reader checks it before it

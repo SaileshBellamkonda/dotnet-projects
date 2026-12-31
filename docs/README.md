@@ -125,6 +125,36 @@ New to the code base? Read [Architecture](dev/architecture.md), then [Code stand
 | Page | What it covers |
 |---|---|
 | [Specification internals](dev/lode/spec-internals.md) | Shared contracts: data model, standard tags, API names, diagnostics, versions, corpus format, glossary |
+| [Test vectors](dev/lode/test-vectors.md) | The conformance vectors and their results |
+| [Design decisions](dev/lode/design-decisions.md) | Why the language is the way it is |
+
+### Lode test cases
+
+The numbered cases the Lode tests are written from.
+
+| Page | What it covers |
+|---|---|
+| [Lexical](dev/lode/test-cases/lexical-00001.md) | Encoding, comments, names, numbers and strings |
+| [Literals](dev/lode/test-cases/literals-00001.md) | Duration, date, time and bytes literals |
+| [Grammar](dev/lode/test-cases/grammar-00001.md) | Documents, separators, blocks and keys |
+| [Directives](dev/lode/test-cases/directives-00001.md) | Directives and versions |
+| [Data model](dev/lode/test-cases/data-model-00001.md) | Value kinds, equality, tags and standard tags |
+| [Diagnostics](dev/lode/test-cases/diagnostics-00001.md) | Diagnostics, and the tests of the packaging promises |
+| [Limits](dev/lode/test-cases/limits-00001.md) | Limits of reading |
+| [Writer](dev/lode/test-cases/writer-00001.md) | The pretty writer |
+| [Canonical](dev/lode/test-cases/canonical-00001.md) | Compact and sorted forms |
+| [Json](dev/lode/test-cases/json-00001.md) | JSON transcoding |
+| [Serialization](dev/lode/test-cases/serialization-00001.md) | Serialization and polymorphism |
+| [Generator](dev/lode/test-cases/generator-00001.md) | Source generator and registry file |
+| [Expressions](dev/lode/test-cases/expressions-00001.md) | Expression syntax and operators |
+| [Evaluation](dev/lode/test-cases/evaluation-00001.md) | References, let, spread and standard functions |
+| [Imports](dev/lode/test-cases/imports-00001.md) | Host functions and imports |
+| [Evaluation limits](dev/lode/test-cases/evaluation-limits-00001.md) | Limits of evaluation |
+| [Schema](dev/lode/test-cases/schema-00001.md) | Schema loading and validation |
+| [Resolver](dev/lode/test-cases/resolver-00001.md) | Schema references and resolvers |
+| [Aspnetcore](dev/lode/test-cases/aspnetcore-00001.md) | ASP.NET Core integration |
+| [Http client](dev/lode/test-cases/http-client-00001.md) | HttpClient integration |
+| [Conformance](dev/lode/test-cases/conformance-00001.md) | Conformance corpus, hostile input and AOT |
 
 ### Other internals
 

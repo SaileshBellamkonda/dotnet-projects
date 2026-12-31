@@ -1,0 +1,6 @@
+a: @b64("Cg==")
+b: x"0a"
+c: @hex("0a")
+d: @duration("0.5min")
+e: @decimal("19.90")
+f: @datetime("2026-12-12T09:30:00-00:00")

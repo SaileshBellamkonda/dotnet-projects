@@ -1,0 +1,18 @@
+{
+  "since": "1.0",
+  "level": "expressions",
+  "profile": "full",
+  "options": {
+    "MaxTotalBytes": 30
+  },
+  "imports": {
+    "a.lode": "gbld0019-total-bytes.ref-a.lode"
+  },
+  "diagnostics": [
+    {
+      "code": "GBLD0019",
+      "line": 1,
+      "column": 1
+    }
+  ]
+}

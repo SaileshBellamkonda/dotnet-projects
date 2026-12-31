@@ -1,0 +1,4 @@
+%profile full
+
+let endpoints: ["orders", "customers"]
+paths: ([for e in endpoints: t"/${e}"])

@@ -1,0 +1,15 @@
+{
+  "since": "1.0",
+  "level": "expressions",
+  "profile": "full",
+  "options": {
+    "MaxPatternSize": 3
+  },
+  "diagnostics": [
+    {
+      "code": "GBLD0026",
+      "line": 1,
+      "column": 12
+    }
+  ]
+}

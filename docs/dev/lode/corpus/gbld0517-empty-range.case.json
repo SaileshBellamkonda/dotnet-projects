@@ -1,0 +1,14 @@
+{
+  "since": "1.0",
+  "level": "schema",
+  "schema": "gbld0517-empty-range.schema.lode",
+  "type": "T",
+  "diagnostics": [
+    {
+      "code": "GBLD0517",
+      "line": 1,
+      "column": 9,
+      "source": "schema"
+    }
+  ]
+}

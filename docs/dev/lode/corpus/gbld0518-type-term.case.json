@@ -1,0 +1,14 @@
+{
+  "since": "1.0",
+  "level": "schema",
+  "schema": "gbld0518-type-term.schema.lode",
+  "type": "T",
+  "diagnostics": [
+    {
+      "code": "GBLD0518",
+      "line": 1,
+      "column": 9,
+      "source": "schema"
+    }
+  ]
+}

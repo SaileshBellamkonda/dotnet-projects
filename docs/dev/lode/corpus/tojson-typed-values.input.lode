@@ -1,0 +1,12 @@
+a: null
+b: 19.90
+c: @f64("inf")
+d: b"Cg=="
+e: 2026-12-12T09:30:00Z
+f: 2026-12-12
+g: 09:30:00.5
+h: 1h30min
+i: @uuid("6F1C2C4E-0A3B-4C55-9D52-1D1F0F6C9A11")
+j: @ip("10.0.0.1")
+k: @uri("https://example.com/a")
+l: [true, {}]

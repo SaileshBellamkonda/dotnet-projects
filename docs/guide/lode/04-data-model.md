@@ -91,7 +91,8 @@ An integer literal has any size. It normalizes to base 10 without separators or 
 `0`.
 
 A literal with a fraction or an exponent is a Number, and it keeps its digits, including trailing zeros. Only separators,
-a leading plus sign, the case of the exponent marker and a plus sign in the exponent are normalized, so `1E+3` is `1e3`.
+a leading plus sign, the case of the exponent marker, a plus sign in the exponent and leading zeros of the exponent are
+normalized, so `1E+03` is `1e3`.
 The type that the value is bound to decides whether it becomes a `double` or a `decimal`; the document does not.
 
 A Duration is a count of 100 nanosecond ticks in a signed 64-bit integer; a literal outside that range is `GBLD0113`, and a
@@ -116,8 +117,8 @@ unit: @Empty
 ## 6. Equality
 
 Two values are equal when they have the same kind and the same normalized content. Values of different kinds are never
-equal: the Integer `1`, the Number `1.0` and the String `"1"` are three values. Equal values have the same canonical
-form.
+equal: the Integer `1`, the Number `1.0` and the String `"1"` are three values. In one layout and
+entry order, equal values have the same canonical form.
 
 | Kind | Equal when |
 |---|---|

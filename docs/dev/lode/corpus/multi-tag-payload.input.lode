@@ -1,0 +1,5 @@
+route: @Get({
+  path: "/orders"
+  handler: "List"
+  tags: ["public", "read"]
+})

@@ -1,0 +1,16 @@
+{
+  "since": "1.0",
+  "level": "schema",
+  "options": {
+    "MaxValidationSteps": 1
+  },
+  "schema": "gbld0023-validation-steps.schema.lode",
+  "type": "T",
+  "diagnostics": [
+    {
+      "code": "GBLD0023",
+      "line": 1,
+      "column": 2
+    }
+  ]
+}

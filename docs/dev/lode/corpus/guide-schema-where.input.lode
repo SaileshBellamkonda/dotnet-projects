@@ -1,0 +1,9 @@
+type Port: int
+where (value % 2 == 0)
+
+type Scale: {
+  replicas: int
+  env: string
+}
+where (env != "prod" || replicas >= 2)
+where (replicas <= 50)

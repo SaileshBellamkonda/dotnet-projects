@@ -147,13 +147,13 @@ With the registry of the example in section 4, a `Circle` and a `Rect` are writt
 Stable:
 
 ```lode
-first:@Circle({r:2.5});second:@Rect({w:2;h:3})
+first:@Circle({r:2.5});second:@Rect({w:2.5;h:3.5})
 ```
 
 Minimal:
 
 ```lode
-first:{r:2.5};second:@Rect({w:2;h:3})
+first:{r:2.5};second:@Rect({w:2.5;h:3.5})
 ```
 
 ## 6. Evolution

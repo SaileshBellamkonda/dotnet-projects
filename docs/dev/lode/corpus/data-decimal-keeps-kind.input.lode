@@ -1,0 +1,2 @@
+a: @decimal("-3")
+b: @decimal("1.0")

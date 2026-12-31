@@ -212,7 +212,8 @@ offset            = %s"Z" / (sign 2DIGIT ":" 2DIGIT)
 
 ### 7.1 Tokens
 
-The longest token wins. A literal or a reserved word MUST NOT be followed directly by an identifier character. A block
+The longest token wins. A literal or a reserved word MUST NOT be followed directly by an identifier character;
+[the lexical codes](08-diagnostics.md#3-lexical) say which code a number that breaks this rule gets. A block
 comment nests: each `/*` inside it needs its own `*/`.
 
 A string prefix, the `(` of a tag and the `?` of an optional field are glued: no whitespace or comment stands between

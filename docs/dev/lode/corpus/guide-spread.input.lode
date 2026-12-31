@@ -1,0 +1,6 @@
+%profile full
+
+let common: { retries: 3 }
+let extra: ["eu"]
+service { ...common; name: "orders" }
+tags: ["prod", ...extra]

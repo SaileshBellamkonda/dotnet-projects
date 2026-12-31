@@ -1,0 +1,4 @@
+%profile full
+
+import "./defaults.lode" as defaults
+service { ...defaults; name: "orders" }

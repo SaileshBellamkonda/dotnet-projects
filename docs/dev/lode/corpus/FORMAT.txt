@@ -1,0 +1,48 @@
+Lode conformance corpus
+=======================
+
+Every vector is a group of files in this folder that share a name. The files are read byte for byte: line endings, the
+byte order mark and invalid bytes are part of a vector, so an editor must not change them. Git does not convert them.
+
+  <name>.case.json                         description of the vector
+  <name>.input.lode or <name>.input.json   input, as exact bytes
+  <name>.expected.lode or .expected.json   expected output of a vector that succeeds
+  <name>.schema.lode                       schema document of a vector that validates
+  <name>.ref-<reference>.lode              content that a resolver returns
+
+The description is a JSON object.
+
+  since        required  lowest language version the vector needs, such as "1.0"
+  level        required  core, schema or expressions
+  profile      optional  data (default) or full
+  options      optional  reader settings: lenient, and limit values named as the members of LodeLimits
+  diagnostics  optional  list of objects with code, line, column and, for a diagnostic outside the input, source
+                         (schema, or the reference of an imported document); line and column are 0 for no position
+
+The options may also hold rejectUnknownTags. A limit that is a time is written "hh:mm:ss[.fffffff]".
+
+The following members say what the program provides. A vector without them runs with no host function, no resolver
+and no program type.
+
+  schema         file with the schema document that the program validates against
+  type           the type of that schema, or of the schema that %schema names
+  validate       true when the input is validated and there is no schema member, so the schema is the one that
+                 %schema names
+  schemas        object for the schema resolver: each reference that it allows, with the file that it returns, or null
+                 for a resolver that never answers; an empty object is an empty allow-list; no member, no resolver
+  imports        the same for the import resolver
+  hostFunctions  object with one member for each registered function: {"returns": "<Lode value>"}, {"fails": true}
+                 or {"waits": true}, which does not return in time
+  registry       the program type that the input is bound to: type, the name of the base type, and derived, which maps
+                 each tag to the members of its record type and their value kinds
+  requestBody    true when the input is an HTTP request body
+  convert        json when the input is read and then converted to JSON
+
+With a schema or with validate, the expected .lode file holds the validated value, with its defaults.
+
+The expected .lode file holds the compact canonical form of the data that was read, without a trailing line ending. An
+empty root map is `{}`. A vector with a diagnostic of severity Error has no expected file. The listed
+diagnostics are all the diagnostics of the operation, in order.
+
+A vector with a .input.json file converts JSON to Lode. A vector that converts Lode to JSON has a .expected.json file,
+which is compared by JSON value.

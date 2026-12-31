@@ -219,7 +219,7 @@ The standard functions are always available. An unknown name is `GBLD0404`. A wr
 - `split` compares code points. Without a match the result holds the whole string, adjacent separators give empty strings,
   and an empty separator is `GBLD0406`.
 - `lower` and `upper` use the simple case mappings of Unicode, which map one scalar value to one and do not depend on a
-  culture.
+  culture. So `upper` leaves `ß` unchanged.
 - `trim` removes spaces, tabs, carriage returns and line feeds.
 - `string` takes the kinds that have a text; any other is `GBLD0406`.
 

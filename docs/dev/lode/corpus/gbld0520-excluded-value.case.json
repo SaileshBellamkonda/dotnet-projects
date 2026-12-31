@@ -1,0 +1,13 @@
+{
+  "since": "1.0",
+  "level": "schema",
+  "schema": "gbld0520-excluded-value.schema.lode",
+  "type": "T",
+  "diagnostics": [
+    {
+      "code": "GBLD0520",
+      "line": 1,
+      "column": 4
+    }
+  ]
+}

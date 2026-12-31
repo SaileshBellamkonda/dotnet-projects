@@ -1,0 +1,14 @@
+{
+  "since": "1.0",
+  "level": "schema",
+  "schema": "gbld0510-type-not-found.schema.lode",
+  "type": "T",
+  "diagnostics": [
+    {
+      "code": "GBLD0510",
+      "line": 1,
+      "column": 14,
+      "source": "schema"
+    }
+  ]
+}

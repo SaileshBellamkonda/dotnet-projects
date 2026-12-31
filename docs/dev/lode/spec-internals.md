@@ -45,14 +45,14 @@ diagnostic.
 
 Integer literals normalize to base 10 without digit separators or a leading plus sign, and `-0` becomes `0`. A literal
 with a fraction or an exponent is a Number. A Number keeps its digits, including trailing zeros. Only digit separators,
-a leading plus sign, the case of the exponent marker and a plus sign in the exponent are normalized (`1E+3` becomes
+a leading plus sign, the case of the exponent marker, a plus sign and leading zeros in the exponent are normalized (`1E+03` becomes
 `1e3`). Binding to `double` or `decimal` is decided by the target type, not by the document.
 
 ### Equality
 
 Two values are equal when they have the same kind and the same normalized content. Values of different kinds are never
-equal, so the Integer `1`, the Number `1.0` and the String `"1"` are three different values. Equal values have the same
-canonical form.
+equal, so the Integer `1`, the Number `1.0` and the String `"1"` are three different values. In one layout and entry
+order, equal values have the same canonical form.
 
 | Kind | Rule |
 |---|---|
@@ -149,6 +149,12 @@ These public names are fixed before the code is written. Namespaces follow the p
 | `LodeResult<T>`, `LodeResults` | `GoldBull.Lode.AspNetCore` | response result and its factory |
 | `AddLode` | `GoldBull.Lode.AspNetCore` | registration of options, limits and metadata |
 | `LodeInputFormatter`, `LodeOutputFormatter` | `GoldBull.Lode.AspNetCore` | MVC formatters |
+| `LodeSchemaOptions.TypeName` | `GoldBull.Lode.Schema` | the schema type the program chooses |
+| `HttpSchemaResolverOptions.ResolveHost` | `GoldBull.Lode.Schema` | host name lookup, replaceable; DNS by default |
+| `Utf8LodeReader.Version`, `.Profile` | `GoldBull.Lode` | values of `%lode` and `%profile` |
+| `Utf8LodeReader.SchemaReference`, `.SchemaPin` | `GoldBull.Lode` | values of `%schema` |
+| `LodeAspNetCoreOptions.IncludeDiagnosticExcerpts` | `GoldBull.Lode.AspNetCore` | puts excerpts in problem details; off by default |
+| `LodeBody<T>.Diagnostics` | `GoldBull.Lode.AspNetCore` | warnings of the read, such as `GBLD0515` |
 
 ## Diagnostics
 
@@ -165,6 +171,7 @@ Codes have the form `GBLDnnnn`. A code keeps its meaning and is never reused. Th
 | GBLD04xx | expressions |
 | GBLD05xx | schema and validation |
 | GBLD06xx | lint |
+| GBLD07xx | source generator |
 
 The guide holds the catalogue of single codes, and the core library holds one constant per code.
 
@@ -201,7 +208,7 @@ The directives are `%lode`, `%profile` and `%schema`, all of version 1.0. A docu
 | malformed header | diagnostic |
 
 With the lenient option, a reader parses a document whose minor is above its own and fails at the first construct it
-does not know. The option has no effect on a different major.
+does not know, with the code of that error. The option has no effect on a different major.
 
 Minor versions are additive: they add syntax or standard tags and never change the meaning of a document that was valid
 under an earlier minor of the same major. A new major version may break documents. A writer declares the lowest version
@@ -220,6 +227,8 @@ a vector. One vector is a group of files that share a name.
 | `<name>.case.json` | description of the vector |
 | `<name>.input.lode` or `<name>.input.json` | input, as exact bytes |
 | `<name>.expected.lode` or `<name>.expected.json` | expected output, for a vector that succeeds |
+| `<name>.schema.lode` | schema document of a vector that validates |
+| `<name>.ref-<reference>.lode` | content that a resolver returns |
 
 The description is a JSON object.
 
@@ -228,13 +237,42 @@ The description is a JSON object.
 | `since` | yes | lowest language version the vector needs, such as `"1.0"` |
 | `level` | yes | `core`, `schema` or `expressions` |
 | `profile` | no | `data` (default) or `full` |
-| `options` | no | reader settings: `lenient` and limit values |
-| `diagnostics` | no | list of `code`, `line` and `column` objects |
+| `options` | no | reader settings: `lenient`, `rejectUnknownTags` and limit values, a time written `hh:mm:ss[.fffffff]` |
+| `diagnostics` | no | list of `code`, `line` and `column` objects, with `source` when outside the input |
+
+`source` is `schema` or the reference of an imported document. The following members say what the program provides. A
+vector without them runs with no host function, no resolver and no program type.
+
+| Member | Content |
+|---|---|
+| `schema` | file with the schema document that the program validates against |
+| `type` | the type of that schema, or of the schema that `%schema` names |
+| `validate` | `true` when the input is validated and the schema is the one that `%schema` names |
+| `schemas` | object for the schema resolver: each allowed reference with the file it returns, or `null` for a resolver that never answers; an empty object is an empty allow-list |
+| `imports` | the same for the import resolver |
+| `hostFunctions` | object of registered functions: `{"returns": "<Lode value>"}`, `{"fails": true}` or `{"waits": true}` |
+| `registry` | the program type the input is bound to: `type`, the base type name, and `derived`, mapping each tag to the members of its record type and their value kinds |
+| `requestBody` | `true` when the input is an HTTP request body |
+| `convert` | `json` when the input is read and then converted to JSON |
 
 For a successful vector the expected `.lode` file holds the compact canonical form of the data that was read, without a
-trailing newline. A vector that converts Lode to JSON has an expected `.json` file, compared by JSON value. A vector
-that has a diagnostic of severity `Error` has no expected file. The listed diagnostics are all the diagnostics the
-reader reports, in order.
+trailing newline; with `schema` or `validate` it holds the validated value, with its defaults. A vector that converts Lode to JSON has an expected `.json` file, compared by JSON value. A vector
+that has a diagnostic of severity `Error` has no expected file. The listed diagnostics are all the diagnostics of the
+operation, in order.
+
+## Test cases
+
+Code is written test first, in three steps.
+
+1. The cases are written in `test-cases/<feature>-<5 digits>.md`, one `## TC-<AREA>-<nnn> title` heading per case, with
+   its clause, preconditions, input and expected result.
+2. The public skeleton is added with failing tests. Each test names its case with `[Trait("Case", "TC-AREA-001")]` and
+   carries `[Trait("Category", "Pending")]` until its code exists.
+3. The code is written, and `Category=Pending` is removed from each test as it passes.
+
+`LodeTestCaseRuleTests` (`test/architecture`) checks the documents and ties them to the tests under
+`test/foundation/Lode`. Every test there names a case. Once one case of an area has a test, every case of that area needs
+one.
 
 ## Glossary
 
@@ -248,7 +286,7 @@ reader reports, in order.
 | standard tag | a built-in tag that normalizes to a typed value |
 | tagged value | a user or unknown tag with its payload |
 | closed registry | the tag aliases declared on a polymorphic base type |
-| canonical form | the one text a writer emits for a value, pretty or compact |
+| canonical form | the text a writer emits for a value in one layout and entry order; unique per value when sorted |
 | corpus | the machine-readable conformance vectors |
 | vector | one input with its expected result |
 

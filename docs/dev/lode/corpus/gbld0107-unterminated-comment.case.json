@@ -1,0 +1,11 @@
+{
+  "since": "1.0",
+  "level": "core",
+  "diagnostics": [
+    {
+      "code": "GBLD0107",
+      "line": 1,
+      "column": 6
+    }
+  ]
+}

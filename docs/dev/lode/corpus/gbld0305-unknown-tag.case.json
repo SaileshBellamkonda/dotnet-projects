@@ -1,0 +1,14 @@
+{
+  "since": "1.0",
+  "level": "core",
+  "options": {
+    "rejectUnknownTags": true
+  },
+  "diagnostics": [
+    {
+      "code": "GBLD0305",
+      "line": 1,
+      "column": 4
+    }
+  ]
+}
