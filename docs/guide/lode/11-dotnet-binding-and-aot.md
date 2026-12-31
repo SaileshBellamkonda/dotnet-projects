@@ -34,6 +34,41 @@ The context gives one `LodeTypeInfo<T>` for each listed type, and for the types 
 that names members and types directly, and a switch over the UTF-8 bytes of each tag. It uses no reflection. A type
 without metadata cannot be bound, and a program MUST NOT fall back to reflection for it.
 
+`LodeSerializer`, in the namespace `GoldBull.Lode.Serialization`, reads and writes values with a context. The attributes
+are in `GoldBull.Lode.Serialization.Attributes`.
+
+```csharp
+Drawing drawing = new("wheel", new Circle(2.5));
+
+byte[] text = LodeSerializer.Serialize(drawing, DrawingContext.Default);
+
+LodeDeserializeResult<Drawing> result = LodeSerializer.Deserialize<Drawing>(text, DrawingContext.Default);
+if (result.Succeeded)
+{
+    Drawing read = result.Value!;
+}
+```
+
+| Method | Result |
+|---|---|
+| `Deserialize<T>(ReadOnlySpan<byte> utf8, LodeSerializerContext context, string? sourceName = null)` | `LodeDeserializeResult<T>` with `Succeeded`, `Value` and `Diagnostics` |
+| `Serialize<T>(T value, LodeSerializerContext context)` | `byte[]`, the pretty form in UTF-8 |
+| `SerializeToNode<T>(T value, LodeSerializerContext context)` | `LodeNode` |
+
+A document that cannot be read or bound gives diagnostics, not an exception. An exception that a constructor or a setter
+of a bound type throws is not turned into a diagnostic. All three methods throw `InvalidOperationException` when the
+context holds no metadata for `T`. The two writing methods also throw it for a runtime type that no registry holds, a
+null member that is not nullable, and a value that breaches a limit.
+
+The generated context has a `Default` instance when the program declares no constructor for it. Options are given to the
+constructor:
+
+```csharp
+DrawingContext context = new(new LodeSerializerOptions { WriterMode = WriterMode.Minimal });
+```
+
+`LodeSerializerOptions` holds `WriterMode`, `Limits`, `RejectUnknownTags` and `Lenient`.
+
 A member is bound to the key that is its name in camel case, compared exactly.
 
 A writer writes a `decimal`, `double` or `float` member as a Number. When the digits have neither a fraction nor an

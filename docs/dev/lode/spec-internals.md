@@ -122,8 +122,9 @@ remainder below one millisecond stays on the `ms` component as a fraction. Zero 
 
 These public names are fixed before the code is written. A namespace is the root namespace of the package plus one segment
 for each folder. In `GoldBull.Lode` the folders are `Diagnostics` (diagnostics and their codes), `Reading` (the reader, its
-options and result, the limits), `Model` (the values), `Writing` (the writer), `Canonical` (the compact writer) and
-`Interop` (conversion from and to JSON).
+options and result, the limits), `Model` (the values), `Writing` (the writer), `Canonical` (the compact writer),
+`Interop` (conversion from and to JSON) and `Serialization` (binding to .NET types), with `Serialization/Attributes` and
+`Serialization/Converters`.
 
 | Name | Package | Role |
 |---|---|---|
@@ -138,6 +139,12 @@ options and result, the limits), `Model` (the values), `Writing` (the writer), `
 | `ILodeImportResolver` | `GoldBull.Lode.Expressions` | loads a document named by `import` |
 | `LodeHostFunctions` | `GoldBull.Lode.Expressions` | registry of `host.` functions |
 | `LodeDiagnostic` | `GoldBull.Lode` | one diagnostic |
+| `LodeSerializer` | `GoldBull.Lode` | `Deserialize<T>`, `Serialize<T>` and `SerializeToNode<T>` over a context |
+| `LodeDeserializeResult<T>` | `GoldBull.Lode` | `Succeeded`, `Value` and `Diagnostics` of a read |
+| `LodeSerializerOptions`, `WriterMode` | `GoldBull.Lode` | options of a context: `WriterMode`, `Limits`, `RejectUnknownTags`, `Lenient` |
+| `LodeMetadata`, `LodeMember<T>`, `LodeMemberValues` | `GoldBull.Lode` | factory and member descriptions that generated code calls |
+| `LodeTag`, `LodeRegistryEntry`, `LodeTagSwitch` | `GoldBull.Lode` | tags and registry entries of generated code |
+| `PrimitiveConverters` | `GoldBull.Lode` | metadata of the built-in scalar types |
 | `LodeSerializerContext` | `GoldBull.Lode` | base class of generated serializer metadata |
 | `LodeTypeInfo<T>` | `GoldBull.Lode` | serializer metadata of one type |
 | `LodeSerializableAttribute` | `GoldBull.Lode` | marks a type for generation |
