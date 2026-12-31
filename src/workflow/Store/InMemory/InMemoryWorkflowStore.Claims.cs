@@ -196,14 +196,22 @@ internal sealed partial class InMemoryWorkflowStore
 	}
 
 	/// <summary>
-	/// Claims the step of the level whose turn it is that has been claimable longest, or else of the highest level that
-	/// has one. Of ten turns eight start at High, one at Normal and one at Low.
+	/// Claims a step of the level whose turn it is, or else of the highest level that has one. Of ten turns eight start at
+	/// High, one at Normal and one at Low. Within the level it is the step that has been claimable longest, or the one with
+	/// the smallest tag in weighted order.
 	/// </summary>
 	private StepClaim? TryClaimStep(InMemoryHub hub, DateTime now)
 	{
 		if (hub.Rates.Values.Any(rate => rate.WakeAt <= now))
 		{
 			AdmitWaiting(hub, now);
+		}
+
+		bool isWeighted = IsWeighted(hub);
+		if (isWeighted)
+		{
+			// A delayed step or an expired lease comes due without an operation that would admit.
+			EnterReadySet(hub, now);
 		}
 
 		WorkflowStepPriority first = (_stepClaimTurn % 10) switch
@@ -215,7 +223,8 @@ internal sealed partial class InMemoryWorkflowStore
 		InMemoryStepMessage? next = hub.StepMessages.Values
 			.Where(step => IsClaimable(step, now))
 			.OrderBy(step => step.Priority == first ? 0 : (int)step.Priority)
-			.ThenBy(step => step.VisibleAt)
+			.ThenBy(step => isWeighted ? step.FairTag : null)
+			.ThenBy(step => isWeighted ? default : step.VisibleAt)
 			.ThenBy(step => step.Sequence)
 			.FirstOrDefault();
 
@@ -230,6 +239,7 @@ internal sealed partial class InMemoryWorkflowStore
 		next.LockedUntil = lockedUntil;
 		next.VisibleAt = lockedUntil;
 		next.IsClaimed = true;
+		next.IsFairReady = false;
 		next.DequeueCount++;
 		_stepClaimTurn++;
 		Publish(WorkflowChangeKind.StepClaimed, next.InstanceId, next.ExecutionId);

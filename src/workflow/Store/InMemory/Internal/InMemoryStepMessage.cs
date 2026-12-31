@@ -60,6 +60,15 @@ internal sealed class InMemoryStepMessage
 	/// <summary>Gets or sets what the token of <see cref="RateStartAt"/> cost the rate, to give it back.</summary>
 	internal TimeSpan RateInterval { get; set; }
 
+	/// <summary>Gets or sets the place of the step in weighted order, or <see langword="null"/> while it has none.</summary>
+	internal long? FairTag { get; set; }
+
+	/// <summary>Gets or sets the weight <see cref="FairTag"/> was made with.</summary>
+	internal int FairWeight { get; set; }
+
+	/// <summary>Gets or sets whether the step has entered the ready set of weighted order.</summary>
+	internal bool IsFairReady { get; set; }
+
 	/// <summary>Gets or sets the token of the lease, or <see langword="null"/> when nobody holds the step.</summary>
 	internal Guid? LockToken { get; set; }
 

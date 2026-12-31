@@ -103,7 +103,7 @@ public sealed class InMemoryWorkflowStoreFacetTests : IAsyncDisposable
 			typeof(IWorkflowStore), typeof(IWorkflowStateStore), typeof(IWorkAvailableSignal), typeof(IWorkflowNameFilteringStore),
 			typeof(IWorkflowEntityStore), typeof(IWorkflowInsightsStore), typeof(IWorkflowStoreMaintenance), typeof(IWorkflowWorkerRegistry),
 			typeof(IWorkflowChangeFeed), typeof(IWorkflowApprovalStore), typeof(IWorkflowStepQueueStore), typeof(IWorkflowLogStore),
-			typeof(IWorkflowConnectorStore), typeof(IWorkflowConnectorPublishingStore),
+			typeof(IWorkflowConnectorStore), typeof(IWorkflowConnectorPublishingStore), typeof(IWorkflowLimitStore),
 			typeof(IAsyncDisposable),
 		];
 

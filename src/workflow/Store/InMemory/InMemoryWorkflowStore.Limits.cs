@@ -149,9 +149,7 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 				.Select(group => new WorkflowFairnessUsage
 				{
 					Key = group.Key,
-					Weight = hub.FairnessKeys.GetValueOrDefault(group.Key)?.Weight
-						?? hub.FairnessSettings?.DefaultWeight
-						?? WorkflowLimitConstants.MIN_WEIGHT,
+					Weight = WeightOf(hub, group.Key),
 					MaxRunning = RunningCapOf(hub, group.Key),
 					Running = group.Count(step => !step.IsWaiting),
 					Waiting = group.Count(step => step.IsWaiting),
@@ -190,9 +188,10 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 	}
 
 	/// <summary>
-	/// Admits every waiting step that has room in its limit, its rate and the cap of its key, the higher level first and the
-	/// older step first within a level. Every operation that queues, removes or releases a step ends here, so no step
-	/// that could run is left waiting and a newer one never passes it. The caller holds the lock of the database.
+	/// Admits every waiting step that has room in its limit, its rate and the cap of its key, the higher level first. Within
+	/// a level the older step comes first, or the smaller tag in weighted order. Every operation that queues, removes or
+	/// releases a step ends here, so no step that could run is left waiting and a newer one never passes it. In weighted
+	/// order the steps are tagged here as well. The caller holds the lock of the database.
 	/// </summary>
 	/// <returns>The number of steps admitted.</returns>
 	private int AdmitWaiting(InMemoryHub hub, DateTime now)
@@ -203,9 +202,16 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 			rate.WakeAt = null;
 		}
 
+		bool isWeighted = IsWeighted(hub);
+		if (isWeighted)
+		{
+			TagSteps(hub, now);
+		}
+
 		InMemoryStepMessage[] waiting = [.. hub.StepMessages.Values
 			.Where(step => step.IsWaiting)
 			.OrderBy(step => step.Priority)
+			.ThenBy(step => isWeighted ? step.FairTag : null)
 			.ThenBy(step => step.Sequence)];
 		if (waiting.Length == 0)
 		{
@@ -250,6 +256,11 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 		}
 
 		RemoveIdleRates(hub, now);
+		if (isWeighted)
+		{
+			EnterReadySet(hub, now);
+		}
+
 		if (admitted > 0)
 		{
 			_database.GetWorkSignal(HubName).Raise(WorkflowWorkItemKind.Workflow);
