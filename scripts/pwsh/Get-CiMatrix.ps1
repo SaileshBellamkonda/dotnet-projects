@@ -42,7 +42,7 @@ function ConvertTo-Entry([hashtable]$Group, [string]$Os, [string]$Build, [string
 		name           = if ($Runtime) { "$($Group.id) ($Runtime)" } else { $Group.id }
 		suffix         = if ($Runtime) { "-$Runtime" } else { '' }
 		runtime        = $Runtime
-		require        = if ($windowsRuntime) { $windowsRuntime } else { @($settings['require']) -join ' ' }
+		require        = if ($windowsRuntime) { (@($windowsRuntime) + @($Group['windowsRequire']) | Where-Object { $_ }) -join ' ' } else { @($settings['require']) -join ' ' }
 		# The expected-skip list is kept per runtime.
 		skips          = $Runtime
 		archive        = "$($Group['archive'])"

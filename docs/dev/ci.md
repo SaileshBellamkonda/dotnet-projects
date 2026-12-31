@@ -91,6 +91,7 @@ output.
 | `docker`, `images` | The group needs a Docker engine; the images to pull first ([Container images](#container-images)). |
 | `checkImages`, `freeDisk`, `ntcTemplates`, `publishedHosts` | Lab image checks, disk clean-up, the ntc-templates fixtures, the published Workflow hosts. |
 | `windowsRuntime` | The Berth runtime on which the Windows job runs the Linux containers of the group ([Windows runs](#windows-runs)). |
+| `windowsRequire` | Further requirements of that runtime, as `Initialize-BerthRuntime.ps1` takes them. |
 | `watchdogCheck` | After the runs, fail on anything a Berth test session left on the engine. |
 | `runtimes` | The Berth runtimes of the group, one job each ([Berth tests](#berth-tests-and-expected-skips)). |
 | `runs` | The steps of the group. |
@@ -107,7 +108,7 @@ in which no test is left to run fails.
 | `foundation`, `foundation-containers` | `test/foundation` (`WinNative.Tests` excepted), the database deployment tool, the TextExtract converter app with the lint of the bundled templates, and the SSH command-line tool; `foundation-containers` holds the projects that wait for containers. |
 | `workflow`, `workflow-store`, `workflow-api`, `workflow-store-http` | `test/workflow`, the Workflow Server app, the agent samples and the workflow demo: `workflow-store` holds the stores, FTP and mail, the last two one long suite each. |
 | `dtfx`, `opsrotaplus`, `logmgmt`, `servicenow` | The tests of the product, its apps and samples. |
-| `ssh`, `ssh-server`, `ssh-interop`, `ssh-root` | `test/ssh` without the `Category=Pending` cases: `ssh-server` holds the server side and the tests that need SYSTEM on Windows, `ssh-interop` those against OpenSSH, `ssh-root` those that need root in a throwaway container. |
+| `ssh`, `ssh-server`, `ssh-interop`, `ssh-root` | `test/ssh` without the `Category=Pending` cases: the tests that need SYSTEM on Windows run in `ssh`, `ssh-server` holds the server side, `ssh-interop` those against OpenSSH, `ssh-root` those that need root in a throwaway container. |
 | `nettiller`, `nettiller-protocols`, `nettiller-management`, `nettiller-drivers`, `nettiller-engines` | `test/nettiller` except its integration hosts: the core and SSH, the other protocols, management and governance, the drivers, and NetTiller on the two engines. |
 | `browser`, `browser-screens`, `browser-wasm`, `browser-wasm-screens`, `browser-wasm-accessibility` | The browser tests; a project that is too long for one job is divided by test class. |
 | `nettiller-standalone`, `nettiller-workflow`, `nettiller-workflow-docker`, `nettiller-dtfx`, `nettiller-dtfx-docker` | The integration hosts of NetTiller, without their ContainerLab tiers. |
@@ -125,7 +126,9 @@ limited to `linux` by its `os`. A group with `runtimes` selects its tests itself
 A group with `windowsRuntime` runs its `Category=Docker` tests on Windows too: Berth starts their containers in WSL
 (`GB_BERTH_RUNTIME`), and each run is a process of its own with a deadline, as in the runtime groups. `ContainerLab` uses
 the same WSL engine, so its tests and the kernel-backed `Port/Down` lab run there. The ContainerLab tiers (`clab-*`,
-`live-*`) stay on Linux, because their tests manage images with `Docker.DotNet` from the host.
+`live-*`) stay on Linux, because their tests manage images with `Docker.DotNet` from the host. `ssh-interop` sets
+`windowsRequire` to `wsl-mirrored`: with the default (NAT) networking of a hosted runner, several large transfers at once
+over a published port stall, with or without SSH (`PublishedPortTransferTests`).
 
 The Windows jobs run the assemblies of the **Linux** build. A group takes the Windows build (`windowsBuild`) only when it
 needs files of that build: a `net10.0-windows` project (`winnative`), a test that starts a sibling program by its

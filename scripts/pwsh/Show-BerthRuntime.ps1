@@ -66,6 +66,7 @@ if ($needs -contains 'wslc') {
 if ($needs -contains 'wsl') {
 	wsl --list --verbose
 	foreach ($name in (wsl --list --quiet | Where-Object { $_ -like 'berth-*' })) {
+		"Networking of WSL: $(wsl --distribution $name --user root --exec wslinfo --networking-mode)"
 		wsl --distribution $name --user root --exec /usr/bin/docker ps --all
 		wsl --distribution $name --user root --exec /usr/bin/docker network ls
 		foreach ($id in (wsl --distribution $name --user root --exec /usr/bin/docker ps --all --quiet)) {

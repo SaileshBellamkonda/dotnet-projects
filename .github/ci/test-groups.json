@@ -919,7 +919,7 @@
       "windowsRuntime": "wsl",
       "windowsBuild": true,
       "timeout": 13,
-      "windowsJobTimeout": 15,
+      "windowsJobTimeout": 20,
       "docker": true,
       "images": [],
       "runs": [
@@ -1102,6 +1102,14 @@
           "title": "Ssh.Fuzz.Tests",
           "project": "test/ssh/Fuzz/Ssh.Fuzz.Tests.csproj",
           "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-windows-system",
+          "title": "SSH Windows SYSTEM tests",
+          "script": "scripts/pwsh/Invoke-SshSystemTests.ps1",
+          "os": [
+            "windows"
+          ]
         }
       ]
     },
@@ -1113,6 +1121,7 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
+      "windowsRequire": "wsl-mirrored",
       "windowsBuild": true,
       "timeout": 12,
       "windowsJobTimeout": 30,
@@ -1140,7 +1149,7 @@
       "windowsRuntime": "wsl",
       "windowsBuild": true,
       "timeout": 13,
-      "windowsJobTimeout": 15,
+      "windowsJobTimeout": 18,
       "docker": true,
       "images": [],
       "runs": [
@@ -1231,14 +1240,6 @@
           "title": "Ssh.HostKeys.Rotation.Tests",
           "project": "test/ssh/HostKeys/Rotation/Ssh.HostKeys.Rotation.Tests.csproj",
           "filter": "--filter-not-trait Category=Pending"
-        },
-        {
-          "name": "ssh-windows-system",
-          "title": "SSH Windows SYSTEM tests",
-          "script": "scripts/pwsh/Invoke-SshSystemTests.ps1",
-          "os": [
-            "windows"
-          ]
         }
       ]
     },
