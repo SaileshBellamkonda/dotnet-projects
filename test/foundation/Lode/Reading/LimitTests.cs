@@ -16,7 +16,6 @@ public sealed class LimitTests
 	/// <summary>Every limit has its default.</summary>
 	[Fact]
 	[Trait("Case", "TC-LIMIT-001")]
-	[Trait("Category", "Pending")]
 	public void LodeLimits_ShouldHaveTheDefaultsOfTheTable()
 	{
 		// Act
@@ -51,23 +50,17 @@ public sealed class LimitTests
 	/// <param name="create">Creates limits that set it.</param>
 	[Theory]
 	[Trait("Case", "TC-LIMIT-002")]
-	[Trait("Category", "Pending")]
 	[MemberData(nameof(Setters))]
 	public void LodeLimits_ShouldRefuseALimitThatIsNotPositive(string member, Func<int, LodeLimits> create)
 	{
-		// Act
-		Exception? zero = Record.Exception(() => create(0));
-		Exception? negative = Record.Exception(() => create(-1));
-
-		// Assert
-		Assert.True(zero is ArgumentOutOfRangeException, member + " accepted 0 or threw another exception");
-		Assert.True(negative is ArgumentOutOfRangeException, member + " accepted -1 or threw another exception");
+		// Act and assert
+		Assert.Equal(member, Assert.Throws<ArgumentOutOfRangeException>(() => create(0)).ParamName);
+		Assert.Equal(member, Assert.Throws<ArgumentOutOfRangeException>(() => create(-1)).ParamName);
 	}
 
 	/// <summary>The request defaults are smaller in two limits.</summary>
 	[Fact]
 	[Trait("Case", "TC-LIMIT-003")]
-	[Trait("Category", "Pending")]
 	public void Request_ShouldLowerTheDocumentAndValueLimitsOnly()
 	{
 		// Act
