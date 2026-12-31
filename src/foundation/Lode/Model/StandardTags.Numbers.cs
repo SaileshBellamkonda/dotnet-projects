@@ -94,6 +94,14 @@ internal static partial class StandardTags
 
 		output.AsSpan(start + zeros, length - start - zeros).CopyTo(output.AsSpan(start));
 		length -= zeros;
+
+		// A zero exponent has no sign.
+		if (output[start] == '0' && output[start - 1] == '-')
+		{
+			output[start - 1] = '0';
+			length--;
+		}
+
 		return true;
 	}
 

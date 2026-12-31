@@ -76,9 +76,10 @@ Code spans that a bullet lists side by side are separate documents, each read on
 
 ## TC-LEX-012 Identifiers and hyphens
 
-- Clause: 02 §4, §4.1
-- Input: `build-id: 1⏎_x9: 2⏎a-: 3⏎"content type": 4`.
-- Expected: Keys `build-id`, `_x9`, `a-` and `content type` in this order.
+- Clause: 02 §4, §4.1, §11
+- Input: `build-id: 1⏎_x9: 2⏎a-: 3⏎"content type": 4`; and the characters `$.a` given to the lexer.
+- Expected: Keys `build-id`, `_x9`, `a-` and `content type` in this order. `$.a` is the token `$`, `.` and the name
+  `a`, with no diagnostic.
 
 ## TC-LEX-013 Reserved words as keys
 
@@ -90,7 +91,7 @@ Code spans that a bullet lists side by side are separate documents, each read on
 
 - Clause: 02 §4; 08 §3; GBLD0101
 - Input: `a: ^`, and `é: 1`.
-- Expected: GBLD0101 at 1:4 and at 1:1.
+- Expected: GBLD0101 at 1:4 and at 1:1. `$` is not such a character (TC-LEX-012).
 
 ## TC-LEX-015 Quoted string escapes
 

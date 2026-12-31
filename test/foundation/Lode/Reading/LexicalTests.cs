@@ -17,7 +17,6 @@ public sealed class LexicalTests
 	/// <param name="hex">The bytes of the document in hexadecimal.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-001")]
-	[Trait("Category", "Pending")]
 	[InlineData("613A2022FF22")]
 	[InlineData("613A2022EDA08022")]
 	public void Read_ShouldRefuseInvalidUtf8AtItsFirstByte(string hex)
@@ -33,7 +32,6 @@ public sealed class LexicalTests
 	/// <summary>A byte order mark is refused at the start.</summary>
 	[Fact]
 	[Trait("Case", "TC-LEX-002")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldRefuseAByteOrderMark()
 	{
 		// Act
@@ -49,7 +47,6 @@ public sealed class LexicalTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-003")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: \"\uffff\"", 1, 5)]
 	[InlineData("a: \"\ufdd0\"", 1, 5)]
 	[InlineData("// \U0001fffe", 1, 4)]
@@ -68,7 +65,6 @@ public sealed class LexicalTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-004")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: \"\u0001\"", 1, 5)]
 	[InlineData("a: 1 // \u007f", 1, 9)]
 	[InlineData("a: \u000c1", 1, 4)]
@@ -87,7 +83,6 @@ public sealed class LexicalTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-005")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 1\rb: 2", 1, 5)]
 	public void Read_ShouldRefuseACarriageReturnAlone(string text, int line, int column)
 	{
@@ -103,7 +98,6 @@ public sealed class LexicalTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-005")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 1\r\nb: 2", "{a: 1, b: 2}")]
 	public void Read_ShouldTreatCarriageReturnLineFeedAsOneLineEnding(string text, string expected)
 	{
@@ -119,7 +113,6 @@ public sealed class LexicalTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-006")]
-	[Trait("Category", "Pending")]
 	[InlineData("\ta:\t1\n      b: 2", "{a: 1, b: 2}")]
 	[InlineData("a: 1", "{a: 1}")]
 	public void Read_ShouldIgnoreIndentationAndAMissingFinalLineEnding(string text, string expected)
@@ -136,7 +129,6 @@ public sealed class LexicalTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-007")]
-	[Trait("Category", "Pending")]
 	[InlineData("// c\na: /* x /* y */ z */ 1 // d\n///// e\nb: 2", "{a: 1, b: 2}")]
 	public void Read_ShouldSkipLineAndNestedBlockComments(string text, string expected)
 	{
@@ -152,7 +144,6 @@ public sealed class LexicalTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-008")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 1 /* x\ny */ b: 2", "{a: 1, b: 2}")]
 	public void Read_ShouldSeparateEntriesByACommentOverLines(string text, string expected)
 	{
@@ -169,7 +160,6 @@ public sealed class LexicalTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-008")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 1 /* x */ b: 2", 1, 14)]
 	public void Read_ShouldNotSeparateEntriesByACommentOnOneLine(string text, int line, int column)
 	{
@@ -186,7 +176,6 @@ public sealed class LexicalTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-009")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 1 /* x", 1, 6)]
 	[InlineData("/* a /* b */", 1, 1)]
 	public void Read_ShouldRefuseAnUnterminatedBlockComment(string text, int line, int column)
@@ -201,7 +190,6 @@ public sealed class LexicalTests
 	/// <summary>A documentation comment does not change the data.</summary>
 	[Fact]
 	[Trait("Case", "TC-LEX-010")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldIgnoreADocumentationComment()
 	{
 		// Act
@@ -218,7 +206,6 @@ public sealed class LexicalTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-011")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 1\n/- b: 2\nc: 3", "{a: 1, c: 3}")]
 	[InlineData("/- x { y: 1 }\nc: 3", "{c: 3}")]
 	public void Read_ShouldLeaveOutARemovedEntry(string text, string expected)
@@ -236,7 +223,6 @@ public sealed class LexicalTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-011")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 1\n/- b: ]", 2, 7)]
 	public void Read_ShouldRefuseARemovedEntryThatIsNotValid(string text, int line, int column)
 	{
@@ -252,7 +238,6 @@ public sealed class LexicalTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-012")]
-	[Trait("Category", "Pending")]
 	[InlineData("build-id: 1\n_x9: 2\na-: 3\n\"content type\": 4", "{build-id: 1, _x9: 2, a-: 3, content type: 4}")]
 	public void Read_ShouldAcceptIdentifiersWithHyphensAndQuotedKeys(string text, string expected)
 	{
@@ -268,7 +253,6 @@ public sealed class LexicalTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-013")]
-	[Trait("Category", "Pending")]
 	[InlineData("true: 1\nnull: 2\ntype: \"queue\"\nwhere: \"eu\"\nlet: 3\nimport: 4", "{true: 1, null: 2, type: \"queue\", where: \"eu\", let: 3, import: 4}")]
 	public void Read_ShouldAcceptReservedWordsAsKeys(string text, string expected)
 	{
@@ -285,7 +269,6 @@ public sealed class LexicalTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-014")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: ^", 1, 4)]
 	[InlineData("\u00e9: 1", 1, 1)]
 	public void Read_ShouldRefuseACharacterThatStartsNoToken(string text, int line, int column)
@@ -302,7 +285,6 @@ public sealed class LexicalTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-015")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: \"\\\"\\\\\\/\\b\\f\\n\\r\\t\"", "{a: \"\"\\/\u0008\u000c\n\r\t\"}")]
 	[InlineData("b: \"\\u0041\\u{1F600}\\uD83D\\uDE00\"", "{b: \"A\U0001f600\U0001f600\"}")]
 	public void Read_ShouldDecodeTheEscapesOfAQuotedString(string text, string expected)
@@ -320,7 +302,6 @@ public sealed class LexicalTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-016")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: \"\\q\"", 1, 5)]
 	[InlineData("a: \"\\u12\"", 1, 5)]
 	[InlineData("a: \"\\u{110000}\"", 1, 5)]
@@ -340,7 +321,6 @@ public sealed class LexicalTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-017")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: \"\\uD800\"", 1, 5)]
 	[InlineData("a: \"\\uDC00\"", 1, 5)]
 	[InlineData("a: \"\\uD800x\"", 1, 5)]
@@ -362,7 +342,6 @@ public sealed class LexicalTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-018")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: \"x\ty\"", "GBLD0103", 1, 6)]
 	[InlineData("a: \"x", "GBLD0102", 1, 4)]
 	[InlineData("a: \"x\nb: 1", "GBLD0102", 1, 4)]
@@ -380,7 +359,6 @@ public sealed class LexicalTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-019")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: r#\"^\\d+\"q\"\"#", "{a: \"^\\d+\"q\"\"}")]
 	[InlineData("b: r##\"x\"#y\"##", "{b: \"x\"#y\"}")]
 	[InlineData("c: r#\"1\r\n2\"#", "{c: \"1\n2\"}")]
@@ -399,7 +377,6 @@ public sealed class LexicalTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-020")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: r#\"x\"", 1, 4)]
 	[InlineData("a: r##\"x\"#", 1, 4)]
 	public void Read_ShouldRefuseAnUnterminatedRawString(string text, int line, int column)
@@ -416,7 +393,6 @@ public sealed class LexicalTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-021")]
-	[Trait("Category", "Pending")]
 	[InlineData("motd: \"\"\"\n    Hello,\n      world\n\n    \"\"\"", "{motd: \"Hello,\n  world\n\"}")]
 	public void Read_ShouldRemoveTheMarginOfAMultilineString(string text, string expected)
 	{
@@ -432,8 +408,7 @@ public sealed class LexicalTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-022")]
-	[Trait("Category", "Pending")]
-	[InlineData("a: \"\"\"\r\n  x\\ty\r\n  \"\"\\\"\r\n  \"\"\";b: 1", "{a: \"x\ty\n\"\"\", b: 1}")]
+	[InlineData("a: \"\"\"\r\n  x\\ty\r\n  \"\"\\\"\r\n  \"\"\";b: 1", "{a: \"x\ty\n\"\"\"\", b: 1}")]
 	public void Read_ShouldApplyEscapesAndNormalizeLineEndingsOfAMultilineString(string text, string expected)
 	{
 		// Act
@@ -449,7 +424,6 @@ public sealed class LexicalTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-023")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: \"\"\"x\"\"\"", 1, 7)]
 	public void Read_ShouldRefuseTextAfterTheOpeningDelimiter(string text, int line, int column)
 	{
@@ -466,7 +440,6 @@ public sealed class LexicalTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-024")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: \"\"\"\n    x\n  y\n    \"\"\"", 3, 1)]
 	public void Read_ShouldRefuseALineWithoutTheMargin(string text, int line, int column)
 	{
@@ -484,7 +457,6 @@ public sealed class LexicalTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-025")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: \"\"\"\nx", "GBLD0110", 1, 4)]
 	[InlineData("a: \"\"\"\n  x\"\"\"\n  \"\"\"", "GBLD0111", 2, 4)]
 	public void Read_ShouldRefuseAMultilineStringThatIsNotClosed(string text, string code, int line, int column)
@@ -502,7 +474,6 @@ public sealed class LexicalTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-026")]
-	[Trait("Category", "Pending")]
 	[InlineData("r#\"k\"#: 1", 1, 1)]
 	[InlineData("a r#\"x\"# { }", 1, 3)]
 	public void Read_ShouldRefuseARawStringAsKeyOrLabel(string text, int line, int column)
@@ -519,7 +490,6 @@ public sealed class LexicalTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-027")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: b\"AA==\"", "{a: bytes:00}")]
 	[InlineData("b \"x\" { }", "{b: {x: {}}}")]
 	public void Read_ShouldReadAPrefixAsBytesOnlyWhenGluedToTheQuote(string text, string expected)
@@ -536,7 +506,6 @@ public sealed class LexicalTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-028")]
-	[Trait("Category", "Pending")]
 	[InlineData("[42, -7, +5, 1_000, 0xFF, 0b1010, -0, 123456789012345678901234567890]", "[42, -7, 5, 1000, 255, 10, 0, 123456789012345678901234567890]")]
 	public void Read_ShouldReadEveryIntegerForm(string text, string expected)
 	{
@@ -552,7 +521,6 @@ public sealed class LexicalTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-029")]
-	[Trait("Category", "Pending")]
 	[InlineData("[19.90, 1E+3, +6.02e23, -0.0, 1_0.5_0]", "[n:19.90, n:1e3, n:6.02e23, n:-0.0, n:10.50]")]
 	public void Read_ShouldKeepTheDigitsOfANumber(string text, string expected)
 	{
@@ -569,7 +537,6 @@ public sealed class LexicalTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-030")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 1abc", 1, 4)]
 	[InlineData("a: 007", 1, 4)]
 	[InlineData("a: 1__0", 1, 4)]
@@ -590,7 +557,6 @@ public sealed class LexicalTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-031")]
-	[Trait("Category", "Pending")]
 	[InlineData("[2026-12-12, 10:00:00]", "[date:2026-12-12, time:10:00:00.0000000]")]
 	public void Read_ShouldTakeTheLongestToken(string text, string expected)
 	{
@@ -607,7 +573,6 @@ public sealed class LexicalTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LEX-031")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: nullx", 1, 4)]
 	public void Read_ShouldNotSplitAnIdentifierAtAReservedWord(string text, int line, int column)
 	{

@@ -32,6 +32,11 @@
 		<None Remove="Http\**\*" />
 	</ItemGroup>
 
+	<!-- The conformance corpus lives beside the contributor docs and is copied next to the tests, which read it. -->
+	<ItemGroup>
+		<Content Include="..\..\..\docs\dev\lode\corpus\**\*" Link="corpus\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\foundation\Lode\Lode.csproj" />
 	</ItemGroup>

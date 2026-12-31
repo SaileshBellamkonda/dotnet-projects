@@ -95,7 +95,6 @@ public sealed class LimitTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LIMIT-004")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 12345", "{a: 12345}")]
 	public void Read_ShouldReadADocumentOfTheLargestSize(string text, string expected)
 	{
@@ -112,7 +111,6 @@ public sealed class LimitTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LIMIT-004")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 123456", 0, 0)]
 	public void Read_ShouldRefuseADocumentLargerThanTheLimit(string text, int line, int column)
 	{
@@ -126,7 +124,6 @@ public sealed class LimitTests
 	/// <summary>The size is checked before anything is allocated for the content.</summary>
 	[Fact]
 	[Trait("Case", "TC-LIMIT-004")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldRefuseAHugeDocumentWithoutCopyingIt()
 	{
 		// Arrange
@@ -146,7 +143,6 @@ public sealed class LimitTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LIMIT-005")]
-	[Trait("Category", "Pending")]
 	[InlineData("[[1]]", "[[1]]")]
 	public void Read_ShouldReadNestingOfTheLargestDepth(string text, string expected)
 	{
@@ -163,7 +159,6 @@ public sealed class LimitTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LIMIT-005")]
-	[Trait("Category", "Pending")]
 	[InlineData("[[[1]]]", 1, 3)]
 	[InlineData("{a: {b: {}}}", 1, 9)]
 	[InlineData("a.b.c: 1", 1, 3)]
@@ -183,7 +178,6 @@ public sealed class LimitTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LIMIT-006")]
-	[Trait("Category", "Pending")]
 	[InlineData("[", 65)]
 	[InlineData("/*", 129)]
 	public void Read_ShouldStopDeepNestingEarly(string opener, int column)
@@ -204,7 +198,6 @@ public sealed class LimitTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LIMIT-007")]
-	[Trait("Category", "Pending")]
 	[InlineData("[1, 2, 3]", "[1, 2, 3]")]
 	public void Read_ShouldReadTheLargestValueCount(string text, string expected)
 	{
@@ -221,7 +214,6 @@ public sealed class LimitTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LIMIT-007")]
-	[Trait("Category", "Pending")]
 	[InlineData("[1, 2, 3, 4]", 1, 11)]
 	[InlineData("/- a: [1, 2, 3, 4]\nb: 1", 1, 14)]
 	public void Read_ShouldRefuseMoreValuesThanTheLimit(string text, int line, int column)
@@ -236,7 +228,6 @@ public sealed class LimitTests
 	/// <summary>The millionth element is one value too many, as the list counts.</summary>
 	[Fact]
 	[Trait("Case", "TC-LIMIT-008")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldStopAtTheDefaultValueCount()
 	{
 		// Arrange
@@ -255,7 +246,6 @@ public sealed class LimitTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LIMIT-009")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: \"abcd\"", "{a: \"abcd\"}")]
 	public void Read_ShouldReadAStringOfTheLargestLength(string text, string expected)
 	{
@@ -272,7 +262,6 @@ public sealed class LimitTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LIMIT-009")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: \"abcde\"", 1, 4)]
 	[InlineData("a: \"\u00e9\u00e9\u00e9\"", 1, 4)]
 	[InlineData("a: x\"0102030405\"", 1, 4)]
@@ -291,7 +280,6 @@ public sealed class LimitTests
 	/// <summary>The length is checked before the string is allocated.</summary>
 	[Fact]
 	[Trait("Case", "TC-LIMIT-010")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldRefuseAHugeStringBeforeBuildingIt()
 	{
 		// Arrange
@@ -313,7 +301,6 @@ public sealed class LimitTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LIMIT-011")]
-	[Trait("Category", "Pending")]
 	[InlineData("abc: 1", "{abc: 1}")]
 	public void Read_ShouldReadAKeyOfTheLargestLength(string text, string expected)
 	{
@@ -330,7 +317,6 @@ public sealed class LimitTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LIMIT-011")]
-	[Trait("Category", "Pending")]
 	[InlineData("abcd: 1", 1, 1)]
 	[InlineData("\"\u00e9\u00e9\": 1", 1, 1)]
 	[InlineData("a \"abcd\" { }", 1, 3)]
@@ -350,7 +336,6 @@ public sealed class LimitTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LIMIT-012")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 1234", "{a: 1234}")]
 	public void Read_ShouldReadANumberOfTheLargestLength(string text, string expected)
 	{
@@ -367,7 +352,6 @@ public sealed class LimitTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LIMIT-012")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 12345", 1, 4)]
 	[InlineData("a: -1234", 1, 4)]
 	[InlineData("a: 1_000", 1, 4)]
@@ -390,7 +374,6 @@ public sealed class LimitTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LIMIT-013")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: ", "", 4)]
 	[InlineData("a: @decimal(\"", "\")", 13)]
 	public void Read_ShouldRefuseAHugeNumberBeforeParsingIt(string prefix, string suffix, int column)
@@ -412,7 +395,6 @@ public sealed class LimitTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LIMIT-014")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: []\nb: ^", 1, 4)]
 	public void Read_ShouldStopAtABreach(string text, int line, int column)
 	{
@@ -428,7 +410,6 @@ public sealed class LimitTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LIMIT-015")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: {} /* /* */ */", "{a: {}}")]
 	public void Read_ShouldCountCommentNestingByItself(string text, string expected)
 	{
@@ -445,7 +426,6 @@ public sealed class LimitTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-LIMIT-015")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: {} /* /* /* */ */ */", 1, 13)]
 	public void Read_ShouldRefuseCommentsNestedBeyondTheLimit(string text, int line, int column)
 	{
@@ -461,7 +441,6 @@ public sealed class LimitTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-LIMIT-016")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 1", "{a: 1}")]
 	public void Read_ShouldCountTheRootAsAValue(string text, string expected)
 	{
@@ -475,7 +454,6 @@ public sealed class LimitTests
 	/// <summary>The second entry is the third value.</summary>
 	[Fact]
 	[Trait("Case", "TC-LIMIT-016")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldRefuseASecondEntryWithTwoValuesAllowed()
 	{
 		// Act

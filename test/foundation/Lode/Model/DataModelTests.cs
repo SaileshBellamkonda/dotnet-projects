@@ -20,7 +20,6 @@ public sealed class DataModelTests
 	/// <summary>Every kind of value can be written in a data document.</summary>
 	[Fact]
 	[Trait("Case", "TC-MODEL-001")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldGiveEveryValueOneKind()
 	{
 		// Act
@@ -37,7 +36,6 @@ public sealed class DataModelTests
 	/// <param name="second">The index of another.</param>
 	[Theory]
 	[Trait("Case", "TC-MODEL-002")]
-	[Trait("Category", "Pending")]
 	[InlineData(0, 1)]
 	[InlineData(0, 2)]
 	[InlineData(0, 3)]
@@ -60,7 +58,6 @@ public sealed class DataModelTests
 	/// <param name="text">The document.</param>
 	[Theory]
 	[Trait("Case", "TC-MODEL-003")]
-	[Trait("Category", "Pending")]
 	[InlineData("[19.9, 19.90]")]
 	public void Equals_ShouldDistinguishNumbersWithOtherDigits(string text)
 	{
@@ -75,7 +72,6 @@ public sealed class DataModelTests
 	/// <param name="text">The document.</param>
 	[Theory]
 	[Trait("Case", "TC-MODEL-003")]
-	[Trait("Category", "Pending")]
 	[InlineData("[1E+3, 1e3]")]
 	public void Equals_ShouldMatchNumbersOfOneNormalizedText(string text)
 	{
@@ -90,7 +86,6 @@ public sealed class DataModelTests
 	/// <param name="text">The document.</param>
 	[Theory]
 	[Trait("Case", "TC-MODEL-004")]
-	[Trait("Category", "Pending")]
 	[InlineData("[@f64(\"nan\"), @f64(\"nan\")]")]
 	[InlineData("[2026-12-12T09:30:00Z, 2026-12-12T09:30:00+00:00]")]
 	[InlineData("[2026-12-12T09:30:00Z, 2026-12-12T09:30:00-00:00]")]
@@ -108,7 +103,6 @@ public sealed class DataModelTests
 	/// <param name="text">The document.</param>
 	[Theory]
 	[Trait("Case", "TC-MODEL-004")]
-	[Trait("Category", "Pending")]
 	[InlineData("[2026-12-12T10:00:00+01:00, 2026-12-12T09:00:00Z]")]
 	[InlineData("[\"\u00e9\", \"e\u0301\"]")]
 	public void Equals_ShouldDistinguishOffsetsAndUnnormalizedStrings(string text)
@@ -124,7 +118,6 @@ public sealed class DataModelTests
 	/// <param name="text">The document.</param>
 	[Theory]
 	[Trait("Case", "TC-MODEL-005")]
-	[Trait("Category", "Pending")]
 	[InlineData("[{a: 1; b: 2}, {b: 2; a: 1}]")]
 	public void Equals_ShouldIgnoreTheOrderOfAMap(string text)
 	{
@@ -139,7 +132,6 @@ public sealed class DataModelTests
 	/// <param name="text">The document.</param>
 	[Theory]
 	[Trait("Case", "TC-MODEL-005")]
-	[Trait("Category", "Pending")]
 	[InlineData("[[1, 2], [2, 1]]")]
 	public void Equals_ShouldKeepTheOrderOfAList(string text)
 	{
@@ -155,7 +147,6 @@ public sealed class DataModelTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-MODEL-005")]
-	[Trait("Category", "Pending")]
 	[InlineData("{b: 2; a: 1}", "{b: 2, a: 1}")]
 	public void Read_ShouldKeepTheWrittenOrderOfAMap(string text, string expected)
 	{
@@ -170,7 +161,6 @@ public sealed class DataModelTests
 	/// <param name="text">The document.</param>
 	[Theory]
 	[Trait("Case", "TC-MODEL-006")]
-	[Trait("Category", "Pending")]
 	[InlineData("[1E+3, 1e3]")]
 	[InlineData("[@f64(\"nan\"), @f64(\"nan\")]")]
 	[InlineData("[2026-12-12T09:30:00Z, 2026-12-12T09:30:00+00:00]")]
@@ -190,7 +180,6 @@ public sealed class DataModelTests
 	/// <summary>No payload, a null payload and an empty map are three values.</summary>
 	[Fact]
 	[Trait("Case", "TC-MODEL-007")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldTellATagWithoutPayloadFromOneWithAPayload()
 	{
 		// Act
@@ -210,7 +199,6 @@ public sealed class DataModelTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-MODEL-008")]
-	[Trait("Category", "Pending")]
 	[InlineData("[@DateTime(\"x\"), @Duration(1)]", "[@DateTime(\"x\"), @Duration(1)]")]
 	public void Read_ShouldTreatTagNamesAsCaseSensitive(string text, string expected)
 	{
@@ -226,7 +214,6 @@ public sealed class DataModelTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-MODEL-009")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: @Get({\n  path: \"/\"\n})", "{a: @Get({path: \"/\"})}")]
 	public void Read_ShouldReadAPayloadOverLines(string text, string expected)
 	{
@@ -243,7 +230,6 @@ public sealed class DataModelTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-MODEL-009")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: @Empty (1)", 1, 11)]
 	public void Read_ShouldNotTakeASpacedParenthesisAsPayload(string text, int line, int column)
 	{
@@ -260,7 +246,6 @@ public sealed class DataModelTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-MODEL-010")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: @t(1, 2)", 1, 8)]
 	public void Read_ShouldRefuseASecondPayload(string text, int line, int column)
 	{
@@ -276,7 +261,6 @@ public sealed class DataModelTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-MODEL-011")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: @Foo({x: 1})", "{a: @Foo({x: 1})}")]
 	public void Read_ShouldKeepAnUnknownTag(string text, string expected)
 	{
@@ -293,7 +277,6 @@ public sealed class DataModelTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-MODEL-012")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: @Foo", 1, 4)]
 	public void Read_ShouldRefuseAnUnknownTagOnRequest(string text, int line, int column)
 	{
@@ -309,7 +292,6 @@ public sealed class DataModelTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-MODEL-012")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: @duration(\"1s\")", "{a: ticks:10000000}")]
 	public void Read_ShouldStillReadAStandardTagWhenUnknownTagsAreRefused(string text, string expected)
 	{

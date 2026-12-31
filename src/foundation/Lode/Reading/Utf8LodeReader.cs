@@ -3,6 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Lode.Diagnostics;
+using GoldBull.Lode.Model;
+
 namespace GoldBull.Lode.Reading;
 
 /// <summary>
@@ -16,32 +19,57 @@ namespace GoldBull.Lode.Reading;
 /// </remarks>
 public ref struct Utf8LodeReader
 {
+	private readonly ReadOnlySpan<byte> _utf8;
+	private readonly LodeReaderOptions _options;
+
 	/// <summary>Initializes a reader of a document.</summary>
 	/// <param name="utf8">The bytes of the document.</param>
 	/// <param name="options">The options, or <see langword="null"/> for the defaults.</param>
 	public Utf8LodeReader(ReadOnlySpan<byte> utf8, LodeReaderOptions? options = null)
 	{
-		throw new NotImplementedException();
+		_utf8 = utf8;
+		_options = options ?? new LodeReaderOptions();
 	}
 
 	/// <summary>Gets the language version of the document.</summary>
 	/// <value>The value of <c>%lode</c>, or 1.0 without one. Set by <see cref="ReadDocument"/>.</value>
-	public Version? Version { get; }
+	public Version? Version { get; private set; }
 
 	/// <summary>Gets the profile the document says it was written for.</summary>
 	/// <value>The value of <c>%profile</c>, or <see cref="LodeProfile.Data"/> without one. Set by <see cref="ReadDocument"/>.</value>
-	public LodeProfile Profile { get; }
+	public LodeProfile Profile { get; private set; }
 
 	/// <summary>Gets the schema that the document names.</summary>
 	/// <value>The reference of <c>%schema</c>, or <see langword="null"/>. The reader never loads it.</value>
-	public string? SchemaReference { get; }
+	public string? SchemaReference { get; private set; }
 
 	/// <summary>Gets the pin of the schema that the document names.</summary>
 	/// <value>The 64 hexadecimal digits after <c>sha256:</c>, or <see langword="null"/>.</value>
-	public string? SchemaPin { get; }
+	public string? SchemaPin { get; private set; }
 
 	/// <summary>Reads the whole document.</summary>
 	/// <returns>The data and the diagnostics.</returns>
+	/// <exception cref="NotSupportedException">
+	/// Thrown when the profile of the options is <see cref="LodeProfile.Full"/> and the document uses a construct of that
+	/// profile, which is not read yet.
+	/// </exception>
 	public LodeReadResult ReadDocument()
-		=> throw new NotImplementedException();
+	{
+		LodeLimits limits = _options.Limits ?? new LodeLimits();
+		DiagnosticBag diagnostics = new(limits.MaxDiagnostics, _options.SourceName);
+		if (_utf8.Length > limits.MaxDocumentBytes)
+		{
+			string largest = limits.MaxDocumentBytes.ToString(CultureInfo.InvariantCulture);
+			diagnostics.Add(DiagnosticFactory.Create(DiagnosticCodes.GBLD0010, 0, 0, -1, string.Empty, _options.SourceName, largest));
+			return new LodeReadResult(null, diagnostics.ToList());
+		}
+
+		Parser parser = new(_utf8, _options, limits, diagnostics);
+		LodeNode? document = parser.Parse();
+		Version = parser.Version;
+		Profile = parser.Profile;
+		SchemaReference = parser.SchemaReference;
+		SchemaPin = parser.SchemaPin;
+		return new LodeReadResult(document, diagnostics.ToList());
+	}
 }

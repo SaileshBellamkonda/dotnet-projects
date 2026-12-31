@@ -31,6 +31,8 @@ internal ref partial struct Lexer
 	private int _line;
 	private int _column;
 	private bool _failed;
+	private int _documentationStart;
+	private int _documentationEnd;
 
 	/// <summary>Initializes a lexer at the start of a document.</summary>
 	/// <param name="utf8">The bytes of the document.</param>
@@ -53,6 +55,7 @@ internal ref partial struct Lexer
 	{
 		int before = _offset;
 		bool lineBreak = false;
+		_documentationStart = -1;
 		if (_failed)
 		{
 			return ErrorToken();
@@ -70,6 +73,11 @@ internal ref partial struct Lexer
 		}
 
 		Token token = new(TokenKind.EndOfInput, Position, _offset, _offset > before, lineBreak);
+		if (_documentationStart >= 0)
+		{
+			token = token with { DocumentationStart = _documentationStart, DocumentationLength = _documentationEnd - _documentationStart };
+		}
+
 		if (_offset == _input.Length)
 		{
 			return token;
@@ -140,7 +148,7 @@ internal ref partial struct Lexer
 			(byte)'.' => TokenKind.Dot,
 			(byte)'@' => TokenKind.At,
 			(byte)'+' or (byte)'-' or (byte)'*' or (byte)'/' or (byte)'%' or (byte)'=' or (byte)'!' or (byte)'<' or (byte)'>'
-				or (byte)'?' or (byte)'|' or (byte)'&' => TokenKind.Operator,
+				or (byte)'?' or (byte)'|' or (byte)'&' or (byte)'$' => TokenKind.Operator,
 			_ => TokenKind.Error,
 		};
 
@@ -244,12 +252,23 @@ internal ref partial struct Lexer
 			}
 			else if (next == '/' && Peek(1) == '/')
 			{
+				bool documentation = Peek(2) == '/' && Peek(3) != '/';
+				if (documentation && _documentationStart < 0)
+				{
+					_documentationStart = _offset;
+				}
+
 				while (_offset < _input.Length && Peek(0) is not ((byte)'\n' or (byte)'\r'))
 				{
 					if (!ConsumeCharacter(out _, warn: true))
 					{
 						return false;
 					}
+				}
+
+				if (documentation)
+				{
+					_documentationEnd = _offset;
 				}
 			}
 			else if (next == '/' && Peek(1) == '*')

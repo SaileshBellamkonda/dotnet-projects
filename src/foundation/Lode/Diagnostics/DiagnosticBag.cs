@@ -23,6 +23,10 @@ internal sealed class DiagnosticBag(int limit, string? source)
 	/// <value>The name, or <see langword="null"/>.</value>
 	public string? Source => source;
 
+	/// <summary>Gets a value indicating whether an error was added.</summary>
+	/// <value><see langword="true"/> once a diagnostic of severity error was added, kept or not.</value>
+	public bool HasErrors { get; private set; }
+
 	/// <summary>Records that a warning was found and not kept.</summary>
 	public void Drop()
 		=> _dropped = true;
@@ -31,6 +35,7 @@ internal sealed class DiagnosticBag(int limit, string? source)
 	/// <param name="diagnostic">The diagnostic.</param>
 	public void Add(LodeDiagnostic diagnostic)
 	{
+		HasErrors |= diagnostic.Severity == LodeDiagnosticSeverity.Error;
 		if (HasRoom)
 		{
 			_kept.Add(diagnostic);

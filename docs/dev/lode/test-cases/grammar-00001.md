@@ -149,5 +149,6 @@ Code spans that a bullet lists side by side are separate documents, each read on
 ## TC-GRAM-024 Full-profile constructs in a data document
 
 - Clause: 05 §1.1; 03 §8; GBLD0301
-- Input: `retries: (1 + 2)`, `let a: 1`, `import "x" as y`, `type T: int`, `a: t"x"`, `...x`, `port: other`.
-- Expected: GBLD0301 at the first token of each construct: 1:10, 1:1, 1:1, 1:1, 1:4, 1:1 and 1:7.
+- Input: `retries: (1 + 2)`, `let a: 1`, `import "x" as y`, `type T: int`, `a: t"x"`, `...x`, `port: other`,
+  `port: $.other`, `$`.
+- Expected: GBLD0301 at the first token of each construct: 1:10, 1:1, 1:1, 1:1, 1:4, 1:1, 1:7, 1:7 and 1:1.

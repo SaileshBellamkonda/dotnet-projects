@@ -47,7 +47,6 @@ public sealed class DiagnosticTests
 	/// <summary>A diagnostic carries its position, excerpt and source.</summary>
 	[Fact]
 	[Trait("Case", "TC-DIAG-002")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldFillEveryMemberOfADiagnostic()
 	{
 		// Act
@@ -64,7 +63,6 @@ public sealed class DiagnosticTests
 	/// <summary>A character outside the basic plane counts twice and a tab once.</summary>
 	[Fact]
 	[Trait("Case", "TC-DIAG-003")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldCountColumnsInUtf16CodeUnits()
 	{
 		// Act
@@ -79,7 +77,6 @@ public sealed class DiagnosticTests
 	/// <summary>CR LF is one line ending and the excerpt stops before it.</summary>
 	[Fact]
 	[Trait("Case", "TC-DIAG-004")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldPositionAfterCarriageReturnLineFeed()
 	{
 		// Act
@@ -93,7 +90,6 @@ public sealed class DiagnosticTests
 	/// <summary>The excerpt is bounded and splits no surrogate pair.</summary>
 	[Fact]
 	[Trait("Case", "TC-DIAG-005")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldCutTheExcerptAtEightyCodeUnits()
 	{
 		// Act
@@ -108,7 +104,6 @@ public sealed class DiagnosticTests
 	/// <summary>An excerpt cannot reorder or move the text around it.</summary>
 	[Fact]
 	[Trait("Case", "TC-DIAG-006")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldReplaceControlAndBidiCharactersInTheExcerpt()
 	{
 		// Act
@@ -121,7 +116,6 @@ public sealed class DiagnosticTests
 	/// <summary>Text from the document is cut in a message.</summary>
 	[Fact]
 	[Trait("Case", "TC-DIAG-007")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldCutALongPlaceholder()
 	{
 		// Arrange
@@ -137,7 +131,6 @@ public sealed class DiagnosticTests
 	/// <summary>Bidi controls in comments and strings warn and stay in the data.</summary>
 	[Fact]
 	[Trait("Case", "TC-DIAG-008")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldWarnAboutBidiControlCharacters()
 	{
 		// Act
@@ -152,7 +145,6 @@ public sealed class DiagnosticTests
 	/// <summary>Warnings found before the error are returned, in order.</summary>
 	[Fact]
 	[Trait("Case", "TC-DIAG-009")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldKeepTheWarningsBeforeAnError()
 	{
 		// Act
@@ -166,7 +158,6 @@ public sealed class DiagnosticTests
 	/// <summary>A last warning without position says that diagnostics were dropped.</summary>
 	[Fact]
 	[Trait("Case", "TC-DIAG-010")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldDropDiagnosticsBeyondTheLimit()
 	{
 		// Act
@@ -182,7 +173,6 @@ public sealed class DiagnosticTests
 	/// <summary>The error is never the diagnostic that is dropped.</summary>
 	[Fact]
 	[Trait("Case", "TC-DIAG-011")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldLetAnErrorReplaceAKeptWarning()
 	{
 		// Act

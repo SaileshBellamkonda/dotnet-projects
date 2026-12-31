@@ -195,6 +195,21 @@ public sealed class LexerTests
 		Assert.Equal(expected, tokens);
 	}
 
+	/// <summary>The dollar sign that starts a reference is a token.</summary>
+	/// <param name="text">The document.</param>
+	/// <param name="expected">The tokens.</param>
+	[Theory]
+	[Trait("Case", "TC-LEX-012")]
+	[InlineData("$.a", "$ . id:a")]
+	public void Next_ShouldReadADollarAsAToken(string text, string expected)
+	{
+		// Act
+		string tokens = LexerNotation.Of(text);
+
+		// Assert
+		Assert.Equal(expected, tokens);
+	}
+
 	/// <summary>A character that starts no token is refused.</summary>
 	/// <param name="text">The document.</param>
 	/// <param name="expected">The tokens.</param>
@@ -203,7 +218,6 @@ public sealed class LexerTests
 	[InlineData("a: ^", "id:a : !GBLD0101@1:4")]
 	[InlineData("\u00e9: 1", "!GBLD0101@1:1")]
 	[InlineData("r#x", "id:r !GBLD0101@1:2")]
-	[InlineData("$", "!GBLD0101@1:1")]
 	[InlineData("a\ufeff", "id:a !GBLD0101@1:2")]
 	public void Next_ShouldRefuseACharacterThatStartsNoToken(string text, string expected)
 	{
@@ -491,5 +505,27 @@ public sealed class LexerTests
 
 		// Assert
 		Assert.Equal(expected, tokens);
+	}
+
+	/// <summary>A documentation comment is kept with the token that follows it.</summary>
+	/// <param name="text">The document.</param>
+	/// <param name="expected">The text of the comment, or null.</param>
+	[Theory]
+	[Trait("Case", "TC-LEX-010")]
+	[InlineData("/// one\na", "one")]
+	[InlineData("/// one\r\n  ///two\r\n// plain\r\n\r\na", "one\ntwo")]
+	[InlineData("//// not\n// plain\na", null)]
+	[InlineData("a", null)]
+	public void GetDocumentation_ShouldReturnTheDocumentationBeforeAToken(string text, string? expected)
+	{
+		// Arrange
+		byte[] utf8 = Encoding.UTF8.GetBytes(text);
+		Lexer lexer = new(utf8, new LodeLimits(), new DiagnosticBag(10, null));
+
+		// Act
+		string? documentation = lexer.GetDocumentation(lexer.Next());
+
+		// Assert
+		Assert.Equal(expected, documentation);
 	}
 }

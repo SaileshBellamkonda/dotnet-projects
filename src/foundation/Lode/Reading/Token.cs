@@ -22,4 +22,20 @@ internal readonly record struct Token(
 	bool SpaceBefore,
 	bool LineBreakBefore,
 	int ByteLength = 0,
-	object? Value = null);
+	object? Value = null)
+{
+	/// <summary>Gets the offset of the first documentation comment before the token.</summary>
+	/// <value>The offset in bytes; meaningful only when <see cref="DocumentationLength"/> is not zero.</value>
+	public int DocumentationStart { get; init; }
+
+	/// <summary>Gets the bytes from the first to the last documentation comment before the token.</summary>
+	/// <value><c>0</c> without a documentation comment.</value>
+	public int DocumentationLength { get; init; }
+
+	/// <summary>Gets the value of a literal.</summary>
+	/// <typeparam name="T">The type that the kind of the token gives the value.</typeparam>
+	/// <returns>The value.</returns>
+	/// <exception cref="InvalidOperationException">Thrown when the token has no value.</exception>
+	public T Literal<T>()
+		=> (T)(Value ?? throw new InvalidOperationException("The token has no value."));
+}

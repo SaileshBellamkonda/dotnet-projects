@@ -63,6 +63,7 @@ public sealed class StandardTagValueTests
 	[InlineData("+1_0.5_0", "10.50")]
 	[InlineData("1e-007", "1e-7")]
 	[InlineData("1e00", "1e0")]
+	[InlineData("5e-00", "5e0")]
 	public void TryCreate_ShouldNormalizeADecimal(string argument, string expected)
 	{
 		// Act

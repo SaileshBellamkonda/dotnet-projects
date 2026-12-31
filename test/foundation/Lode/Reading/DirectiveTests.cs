@@ -17,7 +17,6 @@ public sealed class DirectiveTests
 	/// <param name="text">The document.</param>
 	[Theory]
 	[Trait("Case", "TC-DIR-001")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 1")]
 	public void Read_ShouldDefaultToVersionOne(string text)
 	{
@@ -33,7 +32,6 @@ public sealed class DirectiveTests
 	/// <param name="text">The document.</param>
 	[Theory]
 	[Trait("Case", "TC-DIR-002")]
-	[Trait("Category", "Pending")]
 	[InlineData("%lode 1\na: 1")]
 	[InlineData("%lode 1.0\na: 1")]
 	public void Read_ShouldReadVersionHeaders(string text)
@@ -52,7 +50,6 @@ public sealed class DirectiveTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-DIR-003")]
-	[Trait("Category", "Pending")]
 	[InlineData("%lode 1.1\na: 1", 1, 7)]
 	public void Read_ShouldRefuseANewerMinorVersion(string text, int line, int column)
 	{
@@ -66,7 +63,6 @@ public sealed class DirectiveTests
 	/// <summary>A lenient reader warns and reads.</summary>
 	[Fact]
 	[Trait("Case", "TC-DIR-004")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldAcceptANewerMinorVersionLeniently()
 	{
 		// Act
@@ -81,7 +77,6 @@ public sealed class DirectiveTests
 	/// <summary>Lenient reading does not accept unknown directives.</summary>
 	[Fact]
 	[Trait("Case", "TC-DIR-004")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldStillRefuseAnUnknownDirectiveLeniently()
 	{
 		// Act
@@ -96,7 +91,6 @@ public sealed class DirectiveTests
 	/// <param name="lenient">Whether the reader is lenient.</param>
 	[Theory]
 	[Trait("Case", "TC-DIR-005")]
-	[Trait("Category", "Pending")]
 	[InlineData(false)]
 	[InlineData(true)]
 	public void Read_ShouldRefuseAnotherMajorVersion(bool lenient)
@@ -114,7 +108,6 @@ public sealed class DirectiveTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-DIR-006")]
-	[Trait("Category", "Pending")]
 	[InlineData("%lode one", 1, 7)]
 	[InlineData("%lode 01", 1, 7)]
 	[InlineData("%lode 1.", 1, 7)]
@@ -130,7 +123,6 @@ public sealed class DirectiveTests
 	/// <summary>The version header needs its argument.</summary>
 	[Fact]
 	[Trait("Case", "TC-DIR-006")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldRefuseAVersionHeaderWithoutArgument()
 	{
 		// Act
@@ -147,7 +139,6 @@ public sealed class DirectiveTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-DIR-007")]
-	[Trait("Category", "Pending")]
 	[InlineData("%profile data\nretries: 3", "{retries: 3}")]
 	public void Read_ShouldReadADocumentThatDeclaresTheDataProfile(string text, string expected)
 	{
@@ -164,7 +155,6 @@ public sealed class DirectiveTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-DIR-007")]
-	[Trait("Category", "Pending")]
 	[InlineData("%profile full\nretries: 3", 1, 1)]
 	public void Read_ShouldRefuseAFullProfileDocumentWithTheDataProfile(string text, int line, int column)
 	{
@@ -181,7 +171,6 @@ public sealed class DirectiveTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-DIR-008")]
-	[Trait("Category", "Pending")]
 	[InlineData("%profile fast", 1, 10)]
 	public void Read_ShouldRefuseAnUnknownProfile(string text, int line, int column)
 	{
@@ -198,7 +187,6 @@ public sealed class DirectiveTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-DIR-009")]
-	[Trait("Category", "Pending")]
 	[InlineData("%include \"a\"\na: 1", 1, 1)]
 	public void Read_ShouldRefuseAnUnknownDirective(string text, int line, int column)
 	{
@@ -215,7 +203,6 @@ public sealed class DirectiveTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-DIR-010")]
-	[Trait("Category", "Pending")]
 	[InlineData("%profile data\n%profile data", 2, 1)]
 	public void Read_ShouldRefuseADirectiveGivenTwice(string text, int line, int column)
 	{
@@ -232,7 +219,6 @@ public sealed class DirectiveTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-DIR-011")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 1\n%profile data", 2, 1)]
 	public void Read_ShouldRefuseADirectiveAfterAnEntry(string text, int line, int column)
 	{
@@ -249,7 +235,6 @@ public sealed class DirectiveTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-DIR-012")]
-	[Trait("Category", "Pending")]
 	[InlineData("%profile data\n%lode 1", 2, 1)]
 	public void Read_ShouldRefuseAVersionHeaderThatIsNotFirst(string text, int line, int column)
 	{
@@ -263,7 +248,6 @@ public sealed class DirectiveTests
 	/// <summary>The reader records the schema and its pin and loads nothing.</summary>
 	[Fact]
 	[Trait("Case", "TC-DIR-013")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldRecordTheSchemaDirectiveWithoutLoadingIt()
 	{
 		// Arrange
@@ -286,7 +270,6 @@ public sealed class DirectiveTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-DIR-014")]
-	[Trait("Category", "Pending")]
 	[InlineData("%schema a.lode", 1, 9)]
 	[InlineData("%schema \"a\" sha256:abc", 1, 13)]
 	public void Read_ShouldRefuseAnInvalidSchemaArgument(string text, int line, int column)
@@ -303,7 +286,6 @@ public sealed class DirectiveTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-DIR-015")]
-	[Trait("Category", "Pending")]
 	[InlineData("// c\n%lode 1 // d\n/* e */\na: 1", "{a: 1}")]
 	public void Read_ShouldAllowCommentsAroundDirectives(string text, string expected)
 	{

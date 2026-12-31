@@ -18,7 +18,6 @@ public sealed class GrammarTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-001")]
-	[Trait("Category", "Pending")]
 	[InlineData("", "{}")]
 	[InlineData("\n\n", "{}")]
 	[InlineData("// only a comment", "{}")]
@@ -37,7 +36,6 @@ public sealed class GrammarTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-002")]
-	[Trait("Category", "Pending")]
 	[InlineData("42", "42")]
 	[InlineData("\"a\"", "\"a\"")]
 	[InlineData("[1]", "[1]")]
@@ -59,7 +57,6 @@ public sealed class GrammarTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-003")]
-	[Trait("Category", "Pending")]
 	[InlineData("42\na: 1", 2, 1)]
 	public void Read_ShouldRefuseContentAfterARootValue(string text, int line, int column)
 	{
@@ -75,7 +72,6 @@ public sealed class GrammarTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-004")]
-	[Trait("Category", "Pending")]
 	[InlineData("\"k\": 1", "{k: 1}")]
 	[InlineData("a.b: 1", "{a: {b: 1}}")]
 	[InlineData("a \"x\" { }", "{a: {x: {}}}")]
@@ -94,7 +90,6 @@ public sealed class GrammarTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-005")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 1\nb: 2", "{a: 1, b: 2}")]
 	[InlineData("a: 1;b: 2", "{a: 1, b: 2}")]
 	[InlineData("a: 1;\nb: 2;", "{a: 1, b: 2}")]
@@ -114,7 +109,6 @@ public sealed class GrammarTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-006")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 1;;b: 2", 1, 6)]
 	[InlineData(";a: 1", 1, 1)]
 	[InlineData("a: 1\n;\n;b: 2", 3, 1)]
@@ -133,7 +127,6 @@ public sealed class GrammarTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-007")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 1 b: 2", 1, 6)]
 	[InlineData("a: {x: 1} b: 2", 1, 11)]
 	[InlineData("[1 2]", 1, 4)]
@@ -152,7 +145,6 @@ public sealed class GrammarTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-008")]
-	[Trait("Category", "Pending")]
 	[InlineData("timeout:\n  30s", "{timeout: ticks:300000000}")]
 	[InlineData("timeout\n: 30s", "{timeout: ticks:300000000}")]
 	[InlineData("service \"billing\"\n{\n  port: 8080\n}", "{service: {billing: {port: 8080}}}")]
@@ -171,7 +163,6 @@ public sealed class GrammarTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-009")]
-	[Trait("Category", "Pending")]
 	[InlineData("port: 8080\n  + 1", 2, 3)]
 	public void Read_ShouldNotContinueAValueOnTheNextLine(string text, int line, int column)
 	{
@@ -187,7 +178,6 @@ public sealed class GrammarTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-010")]
-	[Trait("Category", "Pending")]
 	[InlineData("name:\"api\";listen:{host:\"0.0.0.0\";port:8080};tags:[\"a\",\"b\"]", "{name: \"api\", listen: {host: \"0.0.0.0\", port: 8080}, tags: [\"a\", \"b\"]}")]
 	public void Read_ShouldReadTheCompactForm(string text, string expected)
 	{
@@ -203,7 +193,6 @@ public sealed class GrammarTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-011")]
-	[Trait("Category", "Pending")]
 	[InlineData("[1,2,]", "[1, 2]")]
 	[InlineData("[\n1\n2\n]", "[1, 2]")]
 	[InlineData("[1\n,\n2]", "[1, 2]")]
@@ -224,7 +213,6 @@ public sealed class GrammarTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-012")]
-	[Trait("Category", "Pending")]
 	[InlineData("[1,,2]", 1, 4)]
 	[InlineData("[,1]", 1, 2)]
 	public void Read_ShouldRefuseAnEmptyElement(string text, int line, int column)
@@ -242,7 +230,6 @@ public sealed class GrammarTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-013")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: }", 1, 4)]
 	[InlineData("a 1", 1, 3)]
 	[InlineData("{a: 1]", 1, 6)]
@@ -260,7 +247,6 @@ public sealed class GrammarTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-014")]
-	[Trait("Category", "Pending")]
 	[InlineData("a:", 3)]
 	[InlineData("a: {", 5)]
 	[InlineData("[1,", 4)]
@@ -278,7 +264,6 @@ public sealed class GrammarTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-015")]
-	[Trait("Category", "Pending")]
 	[InlineData("listen { host: \"h\"; port: 1 }\nk \"a\" \"b\" { v: 1 }", "{listen: {host: \"h\", port: 1}, k: {a: {b: {v: 1}}}}")]
 	public void Read_ShouldReadBlocksAndLabelledBlocks(string text, string expected)
 	{
@@ -295,7 +280,6 @@ public sealed class GrammarTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-016")]
-	[Trait("Category", "Pending")]
 	[InlineData("a\"x\" { }", 1, 2)]
 	public void Read_ShouldRefuseALabelWithoutASpace(string text, int line, int column)
 	{
@@ -311,7 +295,6 @@ public sealed class GrammarTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-017")]
-	[Trait("Category", "Pending")]
 	[InlineData("log.level: \"info\"\n\"a.b\": 1", "{log: {level: \"info\"}, a.b: 1}")]
 	public void Read_ShouldTellDottedKeysFromQuotedKeys(string text, string expected)
 	{
@@ -328,7 +311,6 @@ public sealed class GrammarTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-018")]
-	[Trait("Category", "Pending")]
 	[InlineData("a .b: 1", 1, 2)]
 	[InlineData("a. b: 1", 1, 3)]
 	public void Read_ShouldRefuseWhitespaceAroundTheDotOfAKey(string text, int line, int column)
@@ -345,7 +327,6 @@ public sealed class GrammarTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-019")]
-	[Trait("Category", "Pending")]
 	[InlineData("service \"a\" {}\nx: 1\nservice \"b\" {}\nlog.level: \"i\"\nlog.file: \"f\"", "{service: {a: {}, b: {}}, x: 1, log: {level: \"i\", file: \"f\"}}")]
 	public void Read_ShouldMergeImpliedMapsInFirstAppearanceOrder(string text, string expected)
 	{
@@ -362,7 +343,6 @@ public sealed class GrammarTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-020")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 1\na: 2", 2, 1)]
 	[InlineData("service \"a\" {}\nservice \"a\" {}", 2, 1)]
 	[InlineData("{a: 1; a: 2}", 1, 8)]
@@ -379,7 +359,6 @@ public sealed class GrammarTests
 	/// <summary>The message names the key.</summary>
 	[Fact]
 	[Trait("Case", "TC-GRAM-020")]
-	[Trait("Category", "Pending")]
 	public void Read_ShouldNameTheDuplicateKey()
 	{
 		// Act
@@ -395,7 +374,6 @@ public sealed class GrammarTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-021")]
-	[Trait("Category", "Pending")]
 	[InlineData("log: {level: \"i\"}\nlog.file: \"f\"", 2, 1)]
 	[InlineData("log.level: \"i\"\nlog: {file: \"f\"}", 2, 1)]
 	[InlineData("a: {}\na \"b\" {}", 2, 1)]
@@ -414,7 +392,6 @@ public sealed class GrammarTests
 	/// <param name="expected">The notation of the data, or the expected text.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-022")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 1\n/- a: 2", "{a: 1}")]
 	public void Read_ShouldNotCountARemovedEntryAsADuplicate(string text, string expected)
 	{
@@ -431,7 +408,6 @@ public sealed class GrammarTests
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-023")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 1abc\nb: \"x", 1, 4)]
 	public void Read_ShouldStopAtTheFirstError(string text, int line, int column)
 	{
@@ -442,13 +418,71 @@ public sealed class GrammarTests
 		outcome.AssertError("GBLD0112", line, column);
 	}
 
+	/// <summary>A binary minus in a parenthesized expression has space on each side.</summary>
+	/// <param name="text">The document.</param>
+	/// <param name="column">The expected column.</param>
+	[Theory]
+	[Trait("Case", "TC-GRAM-024")]
+	[InlineData("a: (x -1)", 7)]
+	[InlineData("a: (x -y)", 7)]
+	[InlineData("a: ([1]- 1)", 8)]
+	[InlineData("a: ([1] -1)", 9)]
+	public void Read_ShouldRefuseABinaryMinusWithoutSpace(string text, int column)
+	{
+		// Act
+		LodeReadOutcome outcome = LodeInput.Read(text, () => new LodeReaderOptions { Profile = LodeProfile.Full });
+
+		// Assert
+		outcome.AssertError("GBLD0208", 1, column);
+	}
+
+	/// <summary>An encoding or lexical error inside a parenthesized expression is reported once, and alone.</summary>
+	/// <param name="text">The document.</param>
+	/// <param name="column">The expected column.</param>
+	[Theory]
+	[Trait("Case", "TC-GRAM-024")]
+	[InlineData("a: (x - ^)", 9)]
+	[InlineData("a: (x ^)", 7)]
+	[InlineData("a: (^)", 5)]
+	public void Read_ShouldReportALexicalErrorInAnExpressionOnce(string text, int column)
+	{
+		// Act
+		LodeReadOutcome outcome = LodeInput.Read(text, () => new LodeReaderOptions { Profile = LodeProfile.Full });
+
+		// Assert
+		outcome.AssertError("GBLD0101", 1, column);
+	}
+
+	/// <summary>Until expressions are read, a construct of the full profile is not supported under that profile.</summary>
+	/// <param name="text">The document.</param>
+	[Theory]
+	[Trait("Case", "TC-GRAM-024")]
+	[InlineData("retries: (1 + 2)")]
+	[InlineData("let a: 1")]
+	[InlineData("import \"x\" as y")]
+	[InlineData("type T: int")]
+	[InlineData("a: t\"x\"")]
+	[InlineData("...x")]
+	[InlineData("port: other")]
+	[InlineData("port: $.other")]
+	public void Read_ShouldNotSupportAFullProfileConstructYet(string text)
+	{
+		// Arrange
+		byte[] utf8 = Encoding.UTF8.GetBytes(text);
+
+		// Act
+		Exception? exception = Record.Exception(() => new Utf8LodeReader(utf8, new LodeReaderOptions { Profile = LodeProfile.Full }).ReadDocument());
+
+		// Assert
+		Assert.IsType<NotSupportedException>(exception);
+	}
+
 	/// <summary>Each construct of the full profile is reported at its first token.</summary>
 	/// <param name="text">The document.</param>
 	/// <param name="line">The expected line.</param>
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-024")]
-	[Trait("Category", "Pending")]
 	[InlineData("retries: (1 + 2)", 1, 10)]
 	[InlineData("let a: 1", 1, 1)]
 	[InlineData("import \"x\" as y", 1, 1)]
@@ -456,6 +490,8 @@ public sealed class GrammarTests
 	[InlineData("a: t\"x\"", 1, 4)]
 	[InlineData("...x", 1, 1)]
 	[InlineData("port: other", 1, 7)]
+	[InlineData("port: $.other", 1, 7)]
+	[InlineData("$", 1, 1)]
 	public void Read_ShouldRefuseFullProfileConstructsInADataDocument(string text, int line, int column)
 	{
 		// Act
