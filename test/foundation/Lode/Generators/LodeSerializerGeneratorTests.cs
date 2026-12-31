@@ -13,6 +13,7 @@ public sealed class LodeSerializerGeneratorTests
 {
 	/// <summary>A compilation with nothing to serialize gets no generated source and no diagnostic.</summary>
 	[Fact]
+	[Trait("Case", "TC-BASE-005")]
 	public void LodeSerializerGenerator_OnACompilationWithoutSerializableTypes_ShouldAddNothing()
 	{
 		// Arrange

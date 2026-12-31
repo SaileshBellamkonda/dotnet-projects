@@ -159,6 +159,7 @@ public sealed class AotGuardTests
 	/// compilation.
 	/// </summary>
 	[Fact]
+	[Trait("Case", "TC-BASE-002")]
 	public void Assembly_ReferencesOnlyTheBaseClassLibrary()
 	{
 		// Act
@@ -175,6 +176,7 @@ public sealed class AotGuardTests
 	/// would make the library depend on a package or another project, which the core library must not.
 	/// </summary>
 	[Fact]
+	[Trait("Case", "TC-BASE-002")]
 	public void Assembly_UsesNothingOutsideTheBaseClassLibrary()
 	{
 		// Act
@@ -188,6 +190,7 @@ public sealed class AotGuardTests
 
 	/// <summary>Each referenced assembly is one of the shared framework: it is found in the directory of the runtime, not next to the application.</summary>
 	[Fact]
+	[Trait("Case", "TC-BASE-002")]
 	public void Assembly_ReferencedAssemblies_LiveInTheSharedFramework()
 	{
 		// Arrange
@@ -208,6 +211,7 @@ public sealed class AotGuardTests
 
 	/// <summary>The assembly refers to no other product of the repository.</summary>
 	[Fact]
+	[Trait("Case", "TC-BASE-002")]
 	public void Assembly_ReferencesNoOtherProduct()
 	{
 		// Act
@@ -219,6 +223,7 @@ public sealed class AotGuardTests
 
 	/// <summary>The project file declares no package reference and no project reference (a foundation project without dependencies).</summary>
 	[Fact]
+	[Trait("Case", "TC-BASE-002")]
 	public void Project_DeclaresNoPackageOrProjectReference()
 	{
 		// Arrange
@@ -242,6 +247,7 @@ public sealed class AotGuardTests
 	/// The dependency manifest of the test host lists no dependency of the library.
 	/// </summary>
 	[Fact]
+	[Trait("Case", "TC-BASE-002")]
 	public void Assembly_DependencyManifest_ListsNoDependency()
 	{
 		// Arrange
@@ -258,6 +264,7 @@ public sealed class AotGuardTests
 
 	/// <summary>The assembly uses no reflection emission, expression trees, serializers or loaders: no type of those namespaces is referenced.</summary>
 	[Fact]
+	[Trait("Case", "TC-BASE-003")]
 	public void Assembly_UsesNoForbiddenNamespaces()
 	{
 		// Act
@@ -274,6 +281,7 @@ public sealed class AotGuardTests
 
 	/// <summary>The assembly uses no type of <c>System.Reflection</c> but the attributes the compiler writes for the assembly itself.</summary>
 	[Fact]
+	[Trait("Case", "TC-BASE-003")]
 	public void Assembly_UsesNoReflectionTypes()
 	{
 		// Act
@@ -291,6 +299,7 @@ public sealed class AotGuardTests
 
 	/// <summary>The assembly does not create objects by name or type: no <c>Activator</c>, no <c>Type.GetType</c>, no <c>Assembly.Load</c>.</summary>
 	[Fact]
+	[Trait("Case", "TC-BASE-003")]
 	public void Assembly_DoesNotActivateOrResolveTypesByName()
 	{
 		// Act
@@ -309,6 +318,7 @@ public sealed class AotGuardTests
 
 	/// <summary>The assembly is marked trimmable and AOT-compatible.</summary>
 	[Fact]
+	[Trait("Case", "TC-BASE-003")]
 	public void Assembly_IsMarkedTrimmableAndAotCompatible()
 	{
 		// Act
@@ -325,6 +335,7 @@ public sealed class AotGuardTests
 
 	/// <summary>No public member asks its callers for unreferenced code or dynamic code: the assembly is safe to trim and publish ahead of time.</summary>
 	[Fact]
+	[Trait("Case", "TC-BASE-003")]
 	public void Assembly_PublicMembers_DemandNothingFromTheTrimmer()
 	{
 		// Act
@@ -336,6 +347,7 @@ public sealed class AotGuardTests
 
 	/// <summary>The assembly keeps no static mutable state: every static field is a constant or read-only, and none holds a cache or a random source.</summary>
 	[Fact]
+	[Trait("Case", "TC-BASE-004")]
 	public void Assembly_HasNoStaticMutableState()
 	{
 		// Act

@@ -564,6 +564,7 @@ sources, build files, test and sample projects or the CI workflow:
 | `SealedClassRuleTests` | Every public class under `src/` is sealed, abstract, static, a record, an exception or listed with a reason in `SealedClassRules.Allowances`, and every listed class is still open. Partial classes of the Blazor component folders are not judged. |
 | `SshProductRuleTests` | [The `ssh` product rules](#the-ssh-product): references, contract projects, and no SSH library, and no third-party cryptography library outside the BouncyCastle project. |
 | `SshCitationRuleTests`, `SshNameRuleTests`, `SshExperimentalRuleTests`, `SshSourceRuleTests`, `SshProvenanceRuleTests`, `SshTestCaseRuleTests` | Source, naming, marking and test-case rules of the `ssh` product ([what each checks](ssh/README.md#architecture-checks)). |
+| `LodeTestCaseRuleTests` | The case documents of `docs/dev/lode/test-cases/` are well formed and match the tests under `test/foundation/Lode/` (the rules of `SshTestCaseRuleTests`, without exempt folders). |
 | `WorkflowAnalyzerReferenceRuleTests` | Every project under `src/` with workflow code (a `WorkflowRunContext` parameter, or a class based on `WorkflowBase` or `WorkflowDefinition`) references `Workflow.Analyzers` as a private analyzer. The workflow testing package is exempt. |
 | `TelemetryCardinalityRuleTests` | A separate, unrelated rule guarding metric-tag cardinality. Not part of the product/tier model. |
 

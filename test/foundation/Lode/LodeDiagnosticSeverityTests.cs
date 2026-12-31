@@ -18,6 +18,7 @@ public sealed class LodeDiagnosticSeverityTests
 {
 	/// <summary>The severities are information, warning and error, from the least to the most serious.</summary>
 	[Fact]
+	[Trait("Case", "TC-BASE-001")]
 	public void LodeDiagnosticSeverity_ShouldListTheSeveritiesFromLeastToMostSerious()
 	{
 		// Act
