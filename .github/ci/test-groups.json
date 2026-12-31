@@ -701,6 +701,11 @@
           "project": "test/dashboards/Dashboards/Dashboards.Tests.csproj"
         },
         {
+          "name": "dashboards",
+          "title": "Dashboards.Ui.Tests",
+          "project": "test/dashboards/Ui/Dashboards.Ui.Tests.csproj"
+        },
+        {
           "name": "dashboards-postgresql",
           "title": "Dashboards.PostgreSQL.Tests",
           "project": "test/dashboards/PostgreSQL/Dashboards.PostgreSQL.Tests.csproj"
