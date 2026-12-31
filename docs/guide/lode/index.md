@@ -1,9 +1,9 @@
 # Lode: typed configuration and data text
 
-> **Scope**: These pages are the specification of the Lode language (`GoldBull.Lode`): its syntax, data model,
-> profiles, expressions, schema and constraints, diagnostics, canonical form, HTTP and .NET binding, and conformance
-> levels. They say what a document means and what a reader reports. The packages are in development. Contributor
-> material, such as the test vectors and design decisions, is under `docs/dev/lode/`.
+> **Scope**: These pages are the specification of the Lode language (`GoldBull.Lode`): its syntax, data model, profiles,
+> expressions, schema and constraints, diagnostics, canonical form, HTTP and .NET binding, and conformance levels. They
+> say what a document means and what a reader reports. No package has been released yet. Contributor material, such as
+> the test vectors and design decisions, is under `docs/dev/lode/`.
 
 Lode is a text format for configuration and data. It has typed values (durations, timestamps, bytes, decimals), tagged
 values for polymorphic data, comments, and a schema with constraints in the same syntax. A document is data by default;

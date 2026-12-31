@@ -172,7 +172,7 @@ public sealed class GeneratorTests
 		Assert.Null(result.Results[0].Exception);
 	}
 
-	/// <summary>The listing is the text of the guide.</summary>
+	/// <summary>The listing is the text of the guide; a tab of the literal stands for its two spaces.</summary>
 	[Fact]
 	[Trait("Case", "TC-GEN-008")]
 	public void Listing_ShouldEqualTheGuideExample()
@@ -181,23 +181,23 @@ public sealed class GeneratorTests
 			%lode 1
 
 			"Contoso.Shapes.Shape" {
-			  default: "Circle"
-			  tags {
-			    "Circle" {
-			      type: "Contoso.Shapes.Circle"
-			      payload: "record"
-			      aliases: [
-			        "Disc"
-			      ]
-			    }
-			    "Rect" {
-			      type: "Contoso.Shapes.Rect"
-			      payload: "record"
-			    }
-			  }
+				default: "Circle"
+				tags {
+					"Circle" {
+						type: "Contoso.Shapes.Circle"
+						payload: "record"
+						aliases: [
+							"Disc"
+						]
+					}
+					"Rect" {
+						type: "Contoso.Shapes.Rect"
+						payload: "record"
+					}
+				}
 			}
 
-			""".ReplaceLineEndings("\n"),
+			""".ReplaceLineEndings("\n").Replace("\t", "  ", StringComparison.Ordinal),
 			GeneratorHarness.Listing(Samples.SHAPES));
 
 	/// <summary>Bases, tags and aliases are sorted, and absent keys are left out.</summary>
@@ -209,33 +209,33 @@ public sealed class GeneratorTests
 			%lode 1
 
 			"Contoso.First" {
-			  tags {
-			    "Id" {
-			      type: "Contoso.Id"
-			      payload: "newtype"
-			    }
-			  }
+				tags {
+					"Id" {
+						type: "Contoso.Id"
+						payload: "newtype"
+					}
+				}
 			}
 
 			"Contoso.Second" {
-			  default: "zeta"
-			  tags {
-			    "Off" {
-			      type: "Contoso.Off"
-			      payload: "unit"
-			    }
-			    "zeta" {
-			      type: "Contoso.Z"
-			      payload: "record"
-			      aliases: [
-			        "b"
-			        "y"
-			      ]
-			    }
-			  }
+				default: "zeta"
+				tags {
+					"Off" {
+						type: "Contoso.Off"
+						payload: "unit"
+					}
+					"zeta" {
+						type: "Contoso.Z"
+						payload: "record"
+						aliases: [
+							"b"
+							"y"
+						]
+					}
+				}
 			}
 
-			""".ReplaceLineEndings("\n"),
+			""".ReplaceLineEndings("\n").Replace("\t", "  ", StringComparison.Ordinal),
 			GeneratorHarness.Listing(Samples.ORDERED));
 
 	/// <summary>The listing reads as a data document.</summary>

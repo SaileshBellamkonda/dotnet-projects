@@ -15,8 +15,6 @@ LodeDeserializeResult<Drawing> read = LodeSerializer.Deserialize<Drawing>(utf8, 
 The registries of a project are recorded in `LodeRegistry.lode` in the folder of the project file. The build fails
 when that file differs from the registries. Build once with `-p:LodeUpdateRegistry=true` to write it, and commit it.
 
-The package is in development.
-
 The language is specified in the [Lode guide](https://saileshbellamkonda.github.io/dotnet-projects/lode/index.html).
 
 ## Install

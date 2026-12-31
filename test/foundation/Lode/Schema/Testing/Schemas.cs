@@ -19,25 +19,28 @@ namespace GoldBull.Lode.Schema.Testing;
 /// </summary>
 internal static class Schemas
 {
+	// The indentation inside the schema, which a source indented with tabs cannot write as it is.
+	private const string INDENT = "  ";
+
 	/// <summary>The schema of the first section of the chapter on schemas.</summary>
-	public const string CONFIG = """
+	public const string CONFIG = $$"""
 		%lode 1
 
 		type Env: "dev" | "staging" | "prod"
 
 		type Listen: {
-		  host: string = "127.0.0.1"
-		  port: int & 1..65535
+		{{INDENT}}host: string = "127.0.0.1"
+		{{INDENT}}port: int & 1..65535
 		}
 
 		type Config: {
-		  name: string & len(1..64)
-		  env: Env = "dev"
-		  replicas: int & 1..50 = 1
-		  timeout: duration & 1s..5min = 30s
-		  started?: datetime
-		  listen: Listen
-		  tags: list<string & =~"^[a-z-]+$">
+		{{INDENT}}name: string & len(1..64)
+		{{INDENT}}env: Env = "dev"
+		{{INDENT}}replicas: int & 1..50 = 1
+		{{INDENT}}timeout: duration & 1s..5min = 30s
+		{{INDENT}}started?: datetime
+		{{INDENT}}listen: Listen
+		{{INDENT}}tags: list<string & =~"^[a-z-]+$">
 		}
 		where (env != "prod" || replicas >= 2)
 		""";
