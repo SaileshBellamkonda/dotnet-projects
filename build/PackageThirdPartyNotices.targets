@@ -31,7 +31,7 @@
 	section is shipped by every member of the family, so one target serves them all, and
 	build/AfterMicrosoftNetSdkProps.props sets the property centrally for each project that embeds vendored
 	templates, never in a project file. The testcontainers-dotnet target is gated on a family property of the same kind
-	(EmbedsTestcontainersSource), set for every project that holds the copied source. The Oxidized, DatabaseTool, DurableTask, Fonts, Scripts and distribution-reference targets are gated on the exact project name instead:
+	(EmbedsTestcontainersSource), set for every project that holds the copied source. The Oxidized, DatabaseTool, DurableTask, Fonts, Scripts, distribution-reference and OpenConfig targets are gated on the exact project name instead:
 	each serves a single package rather than a family, and no opt-in property exists for it — inventing one only to
 	carry a notice is what the rule below rules out.
 
@@ -153,6 +153,17 @@
 		<Exec Command="pwsh -NoProfile -File &quot;$(MSBuildThisFileDirectory)../scripts/pwsh/New-PackageThirdPartyNotices.ps1&quot; -SourcePath &quot;$(MSBuildThisFileDirectory)../THIRD-PARTY-NOTICES.md&quot; -SectionHeading &quot;DurableTask&quot; -OutputPath &quot;$(_DurableTaskNoticesOutputPath)&quot;" />
 		<ItemGroup>
 			<None Include="$(_DurableTaskNoticesOutputPath)" Pack="true" PackagePath="THIRD-PARTY-NOTICES.DurableTask.md" Visible="false" />
+		</ItemGroup>
+	</Target>
+	<!-- OpenConfig: the gNMI package holds code generated from the gNMI and gNOI protocol definitions and the definitions they import (Apache-2.0) — see THIRD-PARTY-NOTICES.md and scripts/pwsh/New-PackageThirdPartyNotices.ps1. -->
+	<Target Name="GenerateOpenConfigThirdPartyNotices" BeforeTargets="_GetPackageFiles"
+			Condition=" '$(MSBuildProjectName)' == 'NetTiller.Protocol.Gnmi' And '$(IsPackable)' == 'true' ">
+		<PropertyGroup>
+			<_OpenConfigNoticesOutputPath>$(IntermediateOutputPath)THIRD-PARTY-NOTICES.OpenConfig.md</_OpenConfigNoticesOutputPath>
+		</PropertyGroup>
+		<Exec Command="pwsh -NoProfile -File &quot;$(MSBuildThisFileDirectory)../scripts/pwsh/New-PackageThirdPartyNotices.ps1&quot; -SourcePath &quot;$(MSBuildThisFileDirectory)../THIRD-PARTY-NOTICES.md&quot; -SectionHeading &quot;OpenConfig gNMI and gNOI protocol definitions&quot; -OutputPath &quot;$(_OpenConfigNoticesOutputPath)&quot;" />
+		<ItemGroup>
+			<None Include="$(_OpenConfigNoticesOutputPath)" Pack="true" PackagePath="THIRD-PARTY-NOTICES.OpenConfig.md" Visible="false" />
 		</ItemGroup>
 	</Target>
 </Project>

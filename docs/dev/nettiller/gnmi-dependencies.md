@@ -43,8 +43,8 @@ binaries, not their build files. The binaries run on the build machine only and 
 
 Not checked: known vulnerabilities, package signatures, the `Grpc.Tools` binaries for other platforms, the notice files
 of the two `Microsoft.Extensions` packages, and any licence statement for the code `grpc_csharp_plugin` generates.
-`THIRD-PARTY-NOTICES.md` has no gRPC or protobuf entry today. Check the licences and that file again before adding or
-upgrading one of these packages.
+`THIRD-PARTY-NOTICES.md` names these libraries only as references that are not bundled, in the section for the
+protocol definitions. Check the licences and that file again before adding or upgrading one of these packages.
 
 ## Vendored protocol definitions
 
@@ -88,8 +88,8 @@ The files import each other as `github.com/openconfig/<repository>/<path>`, so t
 layout. `gnsi/pathz/pathz.proto` imports `gnmi.proto`. The well-known types `any`, `descriptor`, `duration` and
 `struct` come from the protobuf packages and are not vendored.
 
-The files must stay byte-identical. `.gitattributes` converts text files to CRLF on checkout, so the vendored folder
-needs a `-text` rule before the files are added.
+The files must stay byte-identical. `.gitattributes` converts text files to CRLF on checkout, so a `-text` rule
+exempts the vendored files.
 
 ### Licence of the definitions
 
@@ -103,17 +103,23 @@ Apache-2.0 permits shipping the definitions and the code generated from them ins
 - keep the copyright and licence headers in any source it ships
 - mark any changed file, which does not arise while the files stay unmodified
 
-`THIRD-PARTY-NOTICES.md` needs a section that names the four repositories, their revisions, the licence and the
-copyright (2016 to 2024, Google Inc.), followed by the licence text. It does not have that section yet. NetTiller
-packages declare `MIT` by default, while the vendored files and the code generated from them stay under Apache-2.0.
+The section `OpenConfig gNMI and gNOI protocol definitions` of `THIRD-PARTY-NOTICES.md` names the four
+repositories, their revisions, the licence and the copyright (2016 to 2024, Google Inc.), followed by the licence
+text. The package ships it as `THIRD-PARTY-NOTICES.OpenConfig.md`. The package holds the generated code and not the
+`.proto` files. It declares `MIT`, the NetTiller default, while the vendored files and the code generated from them
+stay under Apache-2.0.
+
+The four `LICENSE` files differ only in a leading blank line and in the placeholder brackets of the appendix. The
+section quotes the one of `openconfig/gnmi`.
 
 Contributor agreements and any patent position beyond the Apache-2.0 grant were not examined.
 
 ### Generated code
 
 The generated types are internal to the package (`Access="Internal"` on the `Protobuf` items), so no OpenConfig type is
-part of its public API. Client code is generated for `gnmi.proto` and for gNOI's `system`, `file`, `os` and
-`factory_reset` (`GrpcServices="Client"`); every other file uses `GrpcServices="None"`.
+part of its public API. Client and server code is generated for `gnmi.proto` and for gNOI's `system`, `file`, `os` and
+`factory_reset` (`GrpcServices="Both"`, and the tests use the server bases); every other file uses
+`GrpcServices="None"`.
 
 Some generated names clash with .NET names:
 
