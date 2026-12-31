@@ -138,6 +138,17 @@ These public names are fixed before the code is written. Namespaces follow the p
 | `HttpSchemaResolver` | `GoldBull.Lode.Schema` | resolver for `https` addresses |
 | `LodeContent<T>` | `GoldBull.Lode.Http` | `HttpContent` for a Lode body |
 | `GetFromLodeAsync`, `PostAsLodeAsync` | `GoldBull.Lode.Http` | `HttpClient` extensions |
+| `LodeContentSerializer` | `GoldBull.Lode.Http` | Refit `IHttpContentSerializer` |
+| `AddLodeHttpClient` | `GoldBull.Lode.Http` | registers a named `HttpClient` |
+| `LodeHttpException` | `GoldBull.Lode.Http` | failed response, with its diagnostics |
+| `LodeLimits.Request` | `GoldBull.Lode` | default limits of request bodies |
+| `IsNewtype`, `ReadAliases` | `GoldBull.Lode` | members of `LodeDerivedTypeAttribute` |
+| `LodeRegistry.lode`, `LodeUpdateRegistry` | `GoldBull.Lode.Generators` | registry file and the MSBuild property that rewrites it |
+| `LodeSerializerOptions` | `GoldBull.Lode` | serializer options, including the writer mode |
+| `LodeBody<T>` | `GoldBull.Lode.AspNetCore` | request body binding for Minimal APIs |
+| `LodeResult<T>`, `LodeResults` | `GoldBull.Lode.AspNetCore` | response result and its factory |
+| `AddLode` | `GoldBull.Lode.AspNetCore` | registration of options, limits and metadata |
+| `LodeInputFormatter`, `LodeOutputFormatter` | `GoldBull.Lode.AspNetCore` | MVC formatters |
 
 ## Diagnostics
 

@@ -37,8 +37,9 @@ in `@Circle({ r: (size * 2) })`.
 
 A reader first checks every expression of a document, including the branches that evaluation will skip, for unknown
 names (`GBLD0401`), unknown functions (`GBLD0404`) and unregistered host functions (`GBLD0405`). So
-`(false ? nosuch : 1)` is an error. Errors of kinds, access, arithmetic, arguments and cycles arise only from what is
-evaluated.
+`(false ? nosuch : 1)` is an error. A [`where` clause](#12-where-clauses) is the exception for unknown names: its
+names are the fields of the value that it checks, so an unknown one is reported when the clause runs. Errors of kinds,
+access, arithmetic, arguments and cycles arise only from what is evaluated.
 
 It then evaluates entries in document order, operands from left to right, and follows each reference when it needs it.
 Every entry is evaluated, including a `let` that nothing uses. The first error in this order stops the operation. The
@@ -241,7 +242,8 @@ replicas: (env == "prod" ? 3 : 1)
 A host function returns a Lode value, which counts towards the limits like any other. A function that fails, or returns
 something that is not a Lode value, is `GBLD0415`; the diagnostic does not carry the failure text of the function, which
 may hold a secret. A program that registers a function
-gives every document it evaluates that access.
+gives every document it evaluates that access, except [schema documents](07-schema-and-constraints.md#1-schema-documents)
+and [HTTP request bodies](10-http-and-aspnetcore.md#2-requests).
 
 Each call costs 100 steps plus its argument and result sizes. The evaluator passes the function a cancellation token that
 is cancelled when `HostTimeout` is spent, and reports `GBLD0029`. It cannot stop a function that ignores the token.
@@ -258,13 +260,17 @@ import "./defaults.lode" as defaults
 service { ...defaults; name: "orders" }
 ```
 
-- Only a resolver that the program registers loads an import, under the rules of
+- Only an `ILodeImportResolver` that the program registers loads an import, in every document, under the rules of
   [resolving](05-profiles-and-safety.md#4-resolving-schemas-and-imports). Without one, or when it cannot load the
   reference, the error is `GBLD0410`; a reference outside its allow-list is `GBLD0413`.
+- An [HTTP request body](10-http-and-aspnetcore.md#2-requests) is read without a resolver.
 - A relative reference is read against the folder or address of the importing document.
 - The imported document is read and evaluated with the same profile, host functions and limits, so what the program
   registers is open to imported content too.
-- It sees no name of the importing document, and only its data is visible to the importer.
+- In a [schema document](07-schema-and-constraints.md#1-schema-documents) an import also brings the types of the imported
+  document into scope.
+- It sees no name of the importing document, and only its data is visible to the importer, except
+  in a schema document.
 - A document that imports itself, directly or through others, is `GBLD0411`.
 - A diagnostic inside an imported document names it in `Source`.
 

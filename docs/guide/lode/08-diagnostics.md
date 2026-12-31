@@ -128,8 +128,9 @@ character, such as `1abc`, and a leading zero. `GBLD0115` includes more than 7 f
 `GBLD0302` covers every conflict of [desugaring](03-grammar.md#75-desugaring): the same full path written twice, adding to
 a complete key and giving a value to a map that labels or dotted keys imply.
 
-`GBLD0305` is reported only when the program rejects unknown tags, and then also in place of `GBLD0306` for an unknown tag when a document
-is bound to a program type. `GBLD0306` to `GBLD0308` come from binding a document to a program type.
+`GBLD0305` is reported only when the program rejects unknown tags, and then also in place of `GBLD0306` for an unknown
+tag when a document is bound to a program type. `GBLD0306` to `GBLD0308` come from binding a document to a program
+type, as do `GBLD0505` and `GBLD0506` for a missing or unknown field.
 
 ## 6. Expressions
 
@@ -153,7 +154,8 @@ is bound to a program type. `GBLD0306` to `GBLD0308` come from binding a documen
 
 `GBLD0412` covers patterns in expressions and in types. `GBLD0414` covers the
 [scope rule](03-grammar.md#8-the-full-profile): a `let` name, `import` alias or `type` name declared twice in one map, a
-`let` name or alias that equals a key of its map, and a field declared twice in a record type.
+`let` name or alias that equals a key of its map, a `type` declaration that uses a built-in name, and a field declared
+twice in a record type.
 
 ## 7. Schema and validation
 
@@ -176,6 +178,9 @@ is bound to a program type. `GBLD0306` to `GBLD0308` come from binding a documen
 | `GBLD0515` | Warning | `%schema` is ignored here | the `%` |
 | `GBLD0516` | Error | type `<name>` refers to itself without passing through data | the name |
 | `GBLD0517` | Error | range `<range>` is empty | the range |
+| `GBLD0518` | Error | invalid type term: `<reason>` | the term |
+| `GBLD0519` | Error | default of `<name>` completes itself without end | the default |
+| `GBLD0520` | Error | `<value>` must not equal `<literal>` | the value |
 
 A program reports `GBLD0515` for a request body, which never chooses its schema.
 

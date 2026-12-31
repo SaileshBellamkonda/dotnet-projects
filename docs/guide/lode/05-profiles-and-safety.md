@@ -79,6 +79,8 @@ stops the operation. The one exception is `MaxDiagnostics`, which only shortens 
 | `HostTimeout` | 10 seconds | time spent in host functions | `GBLD0029` |
 | `MaxDiagnostics` | 100 | diagnostics returned | `GBLD0024` |
 
+An HTTP server uses smaller defaults for [request bodies](10-http-and-aspnetcore.md#2-requests).
+
 A limit is breached when the count exceeds it; a count equal to the limit is allowed. `MaxImports`, `MaxTotalBytes`,
 `MaxNodes`, the step and byte budgets, `ResolveTimeout` and `HostTimeout` count once for the whole operation, not per
 document. A document imported twice counts twice.
@@ -123,7 +125,8 @@ size. Matching costs one step, plus the number of
 
 A call of a host function costs 100 steps, plus the cost of its arguments and its result.
 
-A validation step is one value checked against one type term. The `where` clauses of a type and pattern matching are
+A validation step is one value checked against one type term, plus one for every 64 bytes, list elements or map entries
+that the check reads. The `where` clauses of a type and pattern matching are
 charged to the validation budget at the same rates.
 
 A pattern is a .NET regular expression, and it MUST be matched as `RegexOptions.NonBacktracking` matches it, in time
@@ -178,7 +181,8 @@ for a schema and `GBLD0413` for an import.
   whether a file exists. It then resolves symbolic links and checks the result again.
 - A relative reference is read against the folder or address of the document that holds it. A document without a location
   has no base, and its relative references cannot be resolved.
-- An address resolver accepts `https` only, to allowed hosts. It refuses loopback, private and link-local addresses
+- An address resolver accepts `https` only, to allowed hosts, and only content served as
+  `application/vnd.goldbull.lode` or a media type with the `+lode` suffix. It refuses loopback, private and link-local addresses
   unless the list names them, checking the address it connects to. It follows no redirect to another host. Plain `http`
   is possible only to a loopback address and only when the program turns it on.
 - A resolver reads no more than the size limit of the content and stops at `ResolveTimeout`.
@@ -192,6 +196,7 @@ the limits bound what the language itself costs. A document can still use them i
 trusts.
 
 No host function and no import is available unless the program provides it. A program that allows a function such as
-reading an environment variable gives every document it evaluates that access. What a host function returns counts
+reading an environment variable gives every document it evaluates that access, except
+[HTTP request bodies](10-http-and-aspnetcore.md#2-requests). What a host function returns counts
 towards the limits. An evaluator passes each host function a cancellation token that is cancelled when `HostTimeout` is
 spent, and cannot stop a function that ignores it.
