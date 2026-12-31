@@ -369,15 +369,16 @@ Why, and what else is checked for this product: [the SSH libraries](ssh/README.m
 
 `src/foundation/Ui` holds the component kit (`Ui`), the contracts that UI modules and shells share
 (`Ui.Abstractions`), the default shell (`Ui.Shell`) and the server half of that shell (`Ui.Shell.Server`). These
-rules apply to them, to `Workflow.Ui` and to `Workflow.Ui.Approvals` (`UiLayeringRuleTests`); the workflow API
+rules apply to them, to `Workflow.Ui`, `Workflow.Ui.Approvals` and `OpsRotaPlus.Ui` (`UiLayeringRuleTests`); the API
 projects are not judged. How to build on them is in [the UI shell guide](../guide/ui/shell.md).
 
-- `Ui`, `Ui.Abstractions`, `Workflow.Ui` and `Workflow.Ui.Approvals` never reach `Ui.Shell` or a project below it, so
+- `Ui`, `Ui.Abstractions`, `Workflow.Ui`, `Workflow.Ui.Approvals` and `OpsRotaPlus.Ui` never reach `Ui.Shell` or a project below it, so
   any shell can host a UI module.
 - `Ui.Shell.Server` references `Ui.Abstractions` and nothing else, so another shell can reuse it.
 - Of these projects only `Ui.Shell.Server` takes the ASP.NET Core shared framework, which a browser build cannot take:
   no other one gets it from a `FrameworkReference`, the web SDK, a package that brings it or a referenced project.
 - `Workflow.Ui` references exactly `Ui`, `Ui.Abstractions` and `Workflow.Api.Client`.
+- `OpsRotaPlus.Ui` references exactly `Ui`, `Ui.Abstractions` and `OpsRotaPlus.Api.Client`.
 - `Workflow.Ui.Approvals` references no project besides those three and `Workflow.Ui`. Nothing among `Ui`,
   `Ui.Abstractions` and `Workflow.Ui` reaches it: a host routes every page of an assembly it loads, so only a separate
   project leaves the [approval inbox](../guide/ui/workflow-screens.md#approval-inbox-opt-in) out of a host that did not add it.
