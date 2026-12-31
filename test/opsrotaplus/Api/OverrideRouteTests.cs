@@ -48,6 +48,7 @@ public sealed class OverrideRouteTests
 		_data.Returns(nameof(IOpsRotaPlusDataOperations.GetUserByExternalIdAsync), arguments => (string)arguments[0]! == "alice" ? Samples.User("alice", _alice) : null);
 		_data.Returns(nameof(IOpsRotaPlusDataOperations.GetUserByIdAsync), arguments => Samples.User("user", (Guid)arguments[0]!));
 		_data.Returns(nameof(IOpsRotaPlusDataOperations.GetAssignmentGroupByIdAsync), Samples.AssignmentGroup());
+		HasShift(Samples.Id, Now.AddHours(9));
 		_contacts.Returns(nameof(IOpsRotaPlusContactResolver.ResolveUserAddressAsync), "someone@example.com");
 		_overrides.Returns(nameof(IOpsRotaPlusOverrideStore.CreateAsync), Samples.Id);
 		_overrides.Returns(nameof(IOpsRotaPlusOverrideStore.CancelAsync), true);
@@ -94,6 +95,22 @@ public sealed class OverrideRouteTests
 		using HttpResponseMessage response = await client.PostAsJsonAsync(ROUTE, Request(_alice), TestContext.Current.CancellationToken).ConfigureAwait(true);
 
 		Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+	}
+
+	// Naming oneself must not be enough: the override would keep the new person from handing over in that group and time.
+	[Theory]
+	[InlineData(false, 9, HttpStatusCode.Forbidden)]
+	[InlineData(true, 8, HttpStatusCode.Forbidden)]
+	[InlineData(true, 9, HttpStatusCode.Created)]
+	public async Task Create_WithRespond_NeedsAShiftOfOnesOwnThatLastsToTheEnd(bool inTheGroup, int shiftEndsInHours, HttpStatusCode expected)
+	{
+		HasShift(inTheGroup ? Samples.Id : Samples.OtherId, Now.AddHours(shiftEndsInHours));
+		using ApiHost host = await StartAsync().ConfigureAwait(true);
+
+		using HttpResponseMessage response = await CreateAsync(host, RESPOND, Request(_alice)).ConfigureAwait(true);
+
+		Assert.Equal(expected, response.StatusCode);
+		Assert.Equal(expected == HttpStatusCode.Created ? 1 : 0, _overrides.Calls.Count(static call => call.Name == nameof(IOpsRotaPlusOverrideStore.CreateAsync)));
 	}
 
 	[Fact]
@@ -347,6 +364,15 @@ public sealed class OverrideRouteTests
 			.AddSingleton(_overrides.Instance)
 			.AddSingleton(_contacts.Instance)
 			.AddSingleton<IOpsRotaPlusHandOverNotifier>(_notifier));
+
+	// What the store answers for the shifts of the caller.
+	private void HasShift(Guid assignmentGroupId, DateTimeOffset end) =>
+		_data.Returns(
+			nameof(IOpsRotaPlusDataOperations.GetShiftRostersByUserAsync),
+			(IReadOnlyList<ShiftRoster>)
+			[
+				Samples.Shift(_alice) with { AssignmentGroupId = assignmentGroupId, StartTime = Now.UtcDateTime, EndTime = end.UtcDateTime },
+			]);
 
 	private static CreateOverrideRequest Request(Guid? replaced) => new()
 	{

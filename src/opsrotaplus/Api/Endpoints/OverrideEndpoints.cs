@@ -108,6 +108,12 @@ internal static partial class OverrideEndpoints
 			return Forbidden("Only a manager hands over the shifts of another user or of a whole group.");
 		}
 
+		if (!await CallerUser.IsGrantedAsync(context, OpsRotaPlusApiPolicyNames.MANAGE).ConfigureAwait(false)
+			&& !await HasShiftToTheEndAsync(data, request, cancellationToken).ConfigureAwait(false))
+		{
+			return Forbidden("Hand over only up to the end of a shift of yours in this group.");
+		}
+
 		if (await data.GetAssignmentGroupByIdAsync(request.AssignmentGroupId, cancellationToken).ConfigureAwait(false) is null)
 		{
 			errors.Add("assignmentGroupId", "There is no such assignment group.");
@@ -226,6 +232,17 @@ internal static partial class OverrideEndpoints
 			|| (replacedUserId is { } replaced
 				&& await CallerUser.FindAsync(context, data, cancellationToken).ConfigureAwait(false) is { } caller
 				&& caller.Id == replaced);
+
+	// Naming oneself is not enough: an override for a time one does not work changes no page, yet it keeps the new person
+	// from handing over in that group and time.
+	private static async Task<bool> HasShiftToTheEndAsync(IOpsRotaPlusDataOperations data, CreateOverrideRequest request, CancellationToken cancellationToken)
+	{
+		IReadOnlyList<ShiftRoster> shifts = await data
+			.GetShiftRostersByUserAsync(request.ReplacedUserId!.Value, request.StartTime.UtcDateTime, request.EndTime.UtcDateTime, cancellationToken)
+			.ConfigureAwait(false);
+
+		return shifts.Any(shift => shift.AssignmentGroupId == request.AssignmentGroupId && shift.EndTime >= request.EndTime.UtcDateTime);
+	}
 
 	private static async Task<bool> HasPersonalAddressAsync(IOpsRotaPlusContactResolver contacts, Guid userId, CancellationToken cancellationToken)
 	{
