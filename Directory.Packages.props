@@ -172,7 +172,7 @@
 		<PackageVersion Include="Telnyx.net" Version="3.1.0" />
 		<PackageVersion Include="System.Configuration.ConfigurationManager" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="System.Runtime.Caching" Version="$(NuGet_Microsoft_Extensions_Version)" />
-		<PackageVersion Include="Twilio" Version="8.3.0" />
+		<PackageVersion Include="Twilio" Version="8.3.1" />
 		<PackageVersion Include="Vonage" Version="8.36.0" />
 		<PackageVersion Include="UnDotNet.HtmlToText" Version="1.3.1" />
 		<!-- Ui.Shell.Server forwards browser calls with its IHttpForwarder (MIT, Microsoft; latest release verified on nuget.org 2026-11-26). -->
