@@ -97,6 +97,14 @@ internal sealed class FakeWorkflowStoreApiClient : IWorkflowStoreApiClient
 		=> Task.FromResult(ApprovalCheckpointResponse!);
 
 	/// <inheritdoc/>
+	public Task<ApiResponse<string>> CheckpointWorkflowWithLimitsAsync(string taskHub, WorkflowStoreCheckpoint checkpoint, CancellationToken cancellationToken = default)
+		=> throw new NotImplementedException();
+
+	/// <inheritdoc/>
+	public Task<ApiResponse<string>> SendLimitMessagesAsync(string taskHub, IReadOnlyList<WorkflowOutboundMessage> messages, CancellationToken cancellationToken = default)
+		=> throw new NotImplementedException();
+
+	/// <inheritdoc/>
 	public Task<ApiResponse<WorkflowApproval>> GetApprovalAsync(string taskHub, string approvalId, CancellationToken cancellationToken = default)
 		=> throw new NotImplementedException();
 

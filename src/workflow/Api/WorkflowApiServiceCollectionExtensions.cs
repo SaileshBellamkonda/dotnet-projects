@@ -50,6 +50,11 @@ public static partial class WorkflowApiServiceCollectionExtensions
 	/// </param>
 	/// <param name="environment">The host environment, used to confine the authorization bypass to Development.</param>
 	/// <returns><paramref name="services"/>, for chaining.</returns>
+	/// <remarks>
+	/// With <see cref="WorkflowApiOptions.EnableStore"/>, the host also admits the waiting steps of every configured hub
+	/// (<see cref="WorkflowServiceCollectionExtensions.AddWorkflowLimitBackstop"/>), since remote workers cannot. The host
+	/// then has to register an <see cref="IWorkflowStore"/> keyed by each hub name.
+	/// </remarks>
 	/// <exception cref="ArgumentNullException">
 	/// <paramref name="services"/>, <paramref name="options"/>, or <paramref name="environment"/> is <see langword="null"/>.
 	/// </exception>
@@ -85,6 +90,15 @@ public static partial class WorkflowApiServiceCollectionExtensions
 
 		services.AddSingleton(options);
 		services.AddSingleton<WorkflowApiPlanes>();
+
+		if (options.EnableStore)
+		{
+			foreach (string taskHub in options.TaskHubs.Keys)
+			{
+				services.AddWorkflowLimitBackstop(taskHub);
+			}
+		}
+
 		services.TryAddSingleton<ConnectorStepNames>();
 
 		// Around the whole pipeline, so that a connector request refused before its handler runs is logged too.

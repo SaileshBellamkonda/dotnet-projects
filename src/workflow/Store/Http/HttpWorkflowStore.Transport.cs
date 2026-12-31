@@ -171,8 +171,12 @@ internal sealed partial class HttpWorkflowStore
 	}
 
 	/// <inheritdoc/>
-	/// <remarks>Messages that ask a finished instance to run again take a route of their own, which only a server that delivers them has.</remarks>
-	/// <exception cref="WorkflowStoreConfigurationException">A message asks for a run again and the server cannot deliver it; nothing was sent.</exception>
+	/// <remarks>
+	/// Messages with a limit, a priority or a fairness key take a route of their own, which only a server that enforces
+	/// them has. Otherwise messages that ask a finished instance to run again take another, which only a server that
+	/// delivers them has.
+	/// </remarks>
+	/// <exception cref="WorkflowStoreConfigurationException">The server cannot enforce the limits of a message or deliver its request to run again; nothing was sent.</exception>
 	public async Task SendMessagesAsync(IReadOnlyList<WorkflowOutboundMessage> messages, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(messages);
@@ -182,17 +186,22 @@ internal sealed partial class HttpWorkflowStore
 			return;
 		}
 
+		bool carriesLimits = CarriesStepLimits(messages);
 		bool asksToRunAgain = messages.Any(static message => message.RevivesForRerun);
 		ApiResponse<string> response = await ExecuteAsync(
 			StoreMetrics.OPERATION_SEND_MESSAGES,
-			ct => asksToRunAgain
-				? client.SendRerunMessagesAsync(HubName, messages, ct)
-				: client.SendMessagesAsync(HubName, messages, ct),
+			ct => carriesLimits
+				? client.SendLimitMessagesAsync(HubName, messages, ct)
+				: asksToRunAgain
+					? client.SendRerunMessagesAsync(HubName, messages, ct)
+					: client.SendMessagesAsync(HubName, messages, ct),
 			cancellationToken).ConfigureAwait(false);
 
 		if (!response.IsSuccessStatusCode)
 		{
-			throw asksToRunAgain ? TranslateRerunFailure(response) : TranslateFailure(response);
+			throw carriesLimits ? TranslateLimitFailure(response)
+				: asksToRunAgain ? TranslateRerunFailure(response)
+				: TranslateFailure(response);
 		}
 	}
 
@@ -203,6 +212,19 @@ internal sealed partial class HttpWorkflowStore
 	/// <see cref="SendMessagesAsync"/> with nothing sent.
 	/// </remarks>
 	public bool CanReviveForRerun => true;
+
+	/// <inheritdoc/>
+	/// <remarks>
+	/// Always <see langword="true"/>, as <see cref="CanReviveForRerun"/> is and for the same reason: a server that cannot
+	/// enforce a limit refuses the call that carries it. This class does not implement <see cref="IWorkflowLimitStore"/>.
+	/// </remarks>
+	public bool SupportsStepLimits => true;
+
+	/// <summary>Determines whether a message has a limit, a priority or a fairness key, which decides its route.</summary>
+	/// <param name="messages">The messages.</param>
+	/// <returns><see langword="true"/> when one of them does.</returns>
+	private static bool CarriesStepLimits(IReadOnlyList<WorkflowOutboundMessage> messages)
+		=> messages.Any(static message => message.Limit is not null || message.Priority != WorkflowStepPriority.Normal || message.FairnessKey is not null);
 
 	#endregion
 }

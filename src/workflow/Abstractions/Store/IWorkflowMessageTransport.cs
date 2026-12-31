@@ -153,8 +153,8 @@ public interface IWorkflowMessageTransport
 	/// rather than run without them. A message with a <see cref="WorkflowOutboundMessage.Limit"/>, a
 	/// <see cref="WorkflowOutboundMessage.Priority"/> other than <see cref="WorkflowStepPriority.Normal"/> or a
 	/// <see cref="WorkflowOutboundMessage.FairnessKey"/> sent to a store that returns <see langword="false"/> fails as
-	/// <see cref="Exceptions.WorkflowStoreConfigurationException"/>. A provider that returns <see langword="true"/> also
-	/// implements <see cref="IWorkflowLimitStore"/>.
+	/// <see cref="Exceptions.WorkflowStoreConfigurationException"/>. A provider that returns <see langword="true"/> either
+	/// implements <see cref="IWorkflowLimitStore"/> or forwards such steps to a server that enforces them.
 	/// </remarks>
 	bool SupportsStepLimits => false;
 }

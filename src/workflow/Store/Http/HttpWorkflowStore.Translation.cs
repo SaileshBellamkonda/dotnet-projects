@@ -107,6 +107,16 @@ internal sealed partial class HttpWorkflowStore
 				response.StatusCode.ToString())
 			: TranslateFailure(response);
 
+	/// <summary>Like <see cref="TranslateApprovalFailure{T}"/>, for the routes that take step limits, where a <c>409</c> still means a lost lease.</summary>
+	/// <param name="response">The failed response.</param>
+	/// <returns>The translated exception.</returns>
+	private static WorkflowStoreException TranslateLimitFailure<T>(ApiResponse<T> response)
+		=> response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.NotImplemented && !IsDeletedHub(response)
+			? new WorkflowStoreConfigurationException(
+				$"The store plane cannot enforce step limits, priority or fairness keys for this task hub: the hub is unknown, the server predates step limits, or its store does not support what was sent. Nothing was written. {DescribeFailure(response)}",
+				response.StatusCode.ToString())
+			: TranslateLeaseFailure(response);
+
 	/// <summary>Translates a failed connector read, whose caller gives up on a configuration failure and tries again on any other.</summary>
 	/// <param name="response">The failed response.</param>
 	/// <returns>The translated exception.</returns>

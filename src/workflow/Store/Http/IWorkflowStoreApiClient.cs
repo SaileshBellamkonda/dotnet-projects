@@ -75,6 +75,15 @@ internal interface IWorkflowStoreApiClient
 	[Headers("Content-Type: application/json")]
 	Task<ApiResponse<string>> CheckpointWorkflowAsync(string taskHub, [Body] WorkflowStoreCheckpoint checkpoint, CancellationToken cancellationToken = default);
 
+	/// <summary>Like <see cref="CheckpointWorkflowAsync"/>, for a checkpoint with a step that has a limit, a priority or a fairness key.</summary>
+	/// <remarks>
+	/// A route of its own, so that a server predating step limits answers <c>404</c> and applies nothing instead of queuing
+	/// the step unlimited. It applies approvals too.
+	/// </remarks>
+	[Post("/v1/api/{taskHub}/store/checkpoint/limits")]
+	[Headers("Content-Type: application/json")]
+	Task<ApiResponse<string>> CheckpointWorkflowWithLimitsAsync(string taskHub, [Body] WorkflowStoreCheckpoint checkpoint, CancellationToken cancellationToken = default);
+
 	/// <summary>Atomically records a step's response and consumes the claim that produced it.</summary>
 	[Post("/v1/api/{taskHub}/store/complete-step")]
 	[Headers("Content-Type: application/json")]
@@ -98,6 +107,12 @@ internal interface IWorkflowStoreApiClient
 	[Post("/v1/api/{taskHub}/store/send-messages/rerun")]
 	[Headers("Content-Type: application/json")]
 	Task<ApiResponse<string>> SendRerunMessagesAsync(string taskHub, [Body] IReadOnlyList<WorkflowOutboundMessage> messages, CancellationToken cancellationToken = default);
+
+	/// <summary>Enqueues messages of which at least one has a limit, a priority or a fairness key.</summary>
+	/// <remarks>A route of its own, for the reason given on <see cref="CheckpointWorkflowWithLimitsAsync"/>.</remarks>
+	[Post("/v1/api/{taskHub}/store/send-messages/limits")]
+	[Headers("Content-Type: application/json")]
+	Task<ApiResponse<string>> SendLimitMessagesAsync(string taskHub, [Body] IReadOnlyList<WorkflowOutboundMessage> messages, CancellationToken cancellationToken = default);
 
 	/// <summary>Reads one execution's current state.</summary>
 	[Get("/v1/api/{taskHub}/store/state/{instanceId}")]
