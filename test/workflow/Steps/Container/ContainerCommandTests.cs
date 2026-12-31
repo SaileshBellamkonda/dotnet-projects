@@ -153,8 +153,27 @@ public sealed class ContainerCommandTests
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => host.RunAsync());
 
 		Assert.Contains(setting, failure.Message, StringComparison.Ordinal);
+		Assert.Equal(setting == "HostConfig.MemorySwap", failure.Message.Contains("ContainerStepOptions.AllowSwap", StringComparison.Ordinal));
 		Assert.Equal(["rm", "--force", "--volumes", "0123abcd"], cli.Arguments("rm"));
 		Assert.DoesNotContain(cli.Commands, static command => command.Arguments[0] == "start");
+	}
+
+	[Fact]
+	public async Task WithAllowSwap_TheMemoryLimitStays_AndSwapIsNotLimited()
+	{
+		FakeCli cli = new();
+		using ContainerStepsHost host = new(
+			static options =>
+			{
+				options.Endpoint = new Uri(ENDPOINT);
+				options.AllowSwap = true;
+			},
+			engines: new ContainerEngines { Runtime = variables => DockerRuntime.Create(cli, variables) });
+
+		_ = await host.RunAsync();
+
+		string line = string.Join(' ', cli.Arguments("create"));
+		Assert.Contains("--memory 536870912 --memory-swap -1 ", line, StringComparison.Ordinal);
 	}
 
 	[Fact]
@@ -167,6 +186,82 @@ public sealed class ContainerCommandTests
 
 		Assert.Contains("HostConfig.CapDrop", failure.Message, StringComparison.Ordinal);
 		Assert.DoesNotContain(cli.Commands, static command => command.Arguments[0] == "create");
+	}
+
+	[Theory]
+	[InlineData(3, 100_000, "ok\nbbbbbbb")]
+	[InlineData(100_000, 3, "aaaaaaabbb")]
+	[InlineData(100_000, 100_000, "aaaaabbbbb")]
+	public async Task EachStream_HasItsShareOfTheCut(int outputLength, int errorLength, string expected)
+	{
+		FakeCli cli = new()
+		{
+			Logs = (output, error) =>
+			{
+				output.Write(Encoding.UTF8.GetBytes(outputLength == 3 ? "ok\n" : new string('a', outputLength)));
+				error.Write(Encoding.UTF8.GetBytes(new string('b', errorLength)));
+				return 0;
+			},
+		};
+		using ContainerStepsHost host = new(
+			static options =>
+			{
+				options.Endpoint = new Uri(ENDPOINT);
+				options.MaxLogLength = 10;
+			},
+			engines: new ContainerEngines { Runtime = variables => DockerRuntime.Create(cli, variables) });
+
+		ContainerRunResultV1 result = await host.RunAsync();
+
+		Assert.Equal((expected, true), (result.Logs, result.Truncated));
+	}
+
+	// E2BIG, and ERROR_FILENAME_EXCED_RANGE of Windows
+	[Theory]
+	[InlineData(7)]
+	[InlineData(206)]
+	public async Task AnArgumentTheSystemCannotPass_IsNamedAsSuch(int error)
+	{
+		FakeCli cli = new() { OnCreate = new System.ComponentModel.Win32Exception(error) };
+		using ContainerStepsHost host = Host(cli);
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => host.RunAsync());
+
+		Assert.Contains("longer than the operating system allows", failure.Message, StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData("GODEBUG")]
+	[InlineData("GOTRACEBACK")]
+	[InlineData("http_proxy")]
+	[InlineData("NO_PROXY")]
+	[InlineData("DOCKER_HOST")]
+	[InlineData("BUILDKIT_PROGRESS")]
+	[InlineData("LD_PRELOAD")]
+	[InlineData("PATH")]
+	[InlineData("HOME")]
+	[InlineData("SSL_CERT_FILE")]
+	public async Task AValueOfSeveralLines_ThatWouldSteerTheCommand_IsRefused(string name)
+	{
+		FakeCli cli = new();
+		using ContainerStepsHost host = Host(cli);
+		ContainerRunRequestV1 request = ContainerStepsHost.Request() with { Environment = new Dictionary<string, string> { [name] = "a\nb" } };
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => host.RunAsync(request));
+
+		Assert.Contains("docker command", failure.Message, StringComparison.Ordinal);
+		Assert.Empty(cli.Commands);
+	}
+
+	[Fact]
+	public async Task SuchAName_WithOneLine_GoesIntoTheContainer()
+	{
+		FakeCli cli = new();
+		using ContainerStepsHost host = Host(cli);
+
+		_ = await host.RunAsync(ContainerStepsHost.Request() with { Environment = new Dictionary<string, string> { ["HTTP_PROXY"] = "http://proxy:3128" } });
+
+		Assert.Contains("HTTP_PROXY=http://proxy:3128\n", Assert.Single(cli.EnvironmentFiles), StringComparison.Ordinal);
 	}
 
 	[Fact]

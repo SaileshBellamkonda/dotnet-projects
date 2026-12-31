@@ -257,6 +257,21 @@ public sealed class DockerCreateArgumentsTest
 		Assert.Equal(["rm", "--force", "--volumes", "id"], runner.Commands[^1].Arguments);
 	}
 
+	/// <summary>
+	/// The removal of such a container has a time limit, and its failure leaves the refusal of the setting.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task RemovalAfterADiscardedLimitIsBounded()
+	{
+		DiscardingRunner runner = new();
+
+		_ = await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(
+			() => new DockerRuntime(runner).Containers.CreateAsync(Restricted(), TestContext.Current.CancellationToken));
+
+		Assert.True(runner.RemovalCanBeCancelled);
+	}
+
 	private static CliResult Engine(string os) => FakeCliRunner.Success($"{{\"Server\":{{\"Os\":\"{os}\"}}}}\n");
 
 	private static GoldBull.ContainerRuntimes.Models.CreateContainerParameters Restricted()
@@ -274,6 +289,30 @@ public sealed class DockerCreateArgumentsTest
 				LogConfig = new() { Type = "json-file", Config = new Dictionary<string, string> { ["max-size"] = "10", ["max-file"] = "2" } },
 			},
 		};
+
+	// Creates without the limit, and fails the removal.
+	private sealed class DiscardingRunner : ICliRunner
+	{
+		public bool RemovalCanBeCancelled { get; private set; }
+
+		public Task<int> RunAsync(CliCommand command, Stream standardOutput, Stream standardError, CancellationToken cancellationToken = default)
+		{
+			switch (command.Arguments[0])
+			{
+				case "version":
+					standardOutput.Write(Engine("linux").Output.Span);
+					return Task.FromResult(0);
+				case "create":
+					standardOutput.Write("id\n"u8);
+					standardError.Write("WARNING: PIDs limit discarded.\n"u8);
+					return Task.FromResult(0);
+				default:
+					RemovalCanBeCancelled = cancellationToken.CanBeCanceled;
+					standardError.Write("Error response from daemon: busy\n"u8);
+					return Task.FromResult(1);
+			}
+		}
+	}
 
 	private static async Task<IReadOnlyList<string>> CreateAsync(GoldBull.ContainerRuntimes.Models.CreateContainerParameters parameters)
 	{

@@ -4,7 +4,9 @@
 // ----------------------------------------------------------------------------------
 
 using System.Buffers;
+using System.ComponentModel;
 using System.Diagnostics.Metrics;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -66,10 +68,15 @@ internal sealed partial class ContainerSteps(
 			StepFailureException failure = exception switch
 			{
 				StepFailureException refused => refused,
+				RuntimeSettingNotSupportedException { Setting.Name: "HostConfig.MemorySwap" } => Refuse(
+					"The container engine cannot limit swap (HostConfig.MemorySwap). Set ContainerStepOptions.AllowSwap to run without a swap limit."),
 				RuntimeSettingNotSupportedException unsupported => Refuse($"The container engine cannot keep the container within the limits of the step: {unsupported.Setting.Name}."),
 				DockerImageNotFoundException => Refuse("The image is not on the engine; the step does not pull images."),
 				// The message of the engine can repeat what was sent to it
 				DockerApiException api => Refuse($"The container engine refused the call: {Shorten(new ContainerRedaction(known).Apply(api.Message))}"),
+				// E2BIG, and ERROR_FILENAME_EXCED_RANGE of Windows
+				Win32Exception { NativeErrorCode: 7 or 206 } => Refuse(
+					"A command argument or an environment value is longer than the operating system allows for the docker command."),
 				ConnectionException => Refuse("A secret of the image could not be read."),
 				_ => Refuse($"The container engine could not be used: {exception.GetType().Name}."),
 			};
@@ -85,6 +92,12 @@ internal sealed partial class ContainerSteps(
 			active.Add(-1);
 		}
 	}
+
+	// Any other value is set in the environment of the docker command itself
+	private static bool FitsIntoEnvironmentFile(string name, string value)
+		=> value.AsSpan().IndexOfAny('\r', '\n') < 0 && Encoding.UTF8.GetByteCount(name) + 1 + Encoding.UTF8.GetByteCount(value) < 64 * 1024;
+
+	private static bool SteersTheCommand(string name) => SteeringVariable().IsMatch(name);
 
 	private static StepFailureException Refuse(string message) => new(message, (FailureDetails?)null);
 
@@ -116,6 +129,11 @@ internal sealed partial class ContainerSteps(
 			{
 				throw Refuse("An environment variable of the request has no usable name or value, or is one the host fills.");
 			}
+		}
+
+		if (request.Environment?.Any(static pair => !FitsIntoEnvironmentFile(pair.Key, pair.Value) && SteersTheCommand(pair.Key)) == true)
+		{
+			throw Refuse("A value of several lines or of 64 KiB cannot be given to a variable that would change how the docker command runs.");
 		}
 
 		// Who chooses what runs beside a secret can print it in any form
@@ -327,7 +345,8 @@ internal sealed partial class ContainerSteps(
 			CapDrop = ["ALL"],
 			SecurityOpt = ["no-new-privileges"],
 			Memory = options.MemoryLimitBytes,
-			MemorySwap = options.MemoryLimitBytes,
+			// -1 is no limit; left unset, an engine that cannot limit swap would warn all the same
+			MemorySwap = options.AllowSwap ? -1 : options.MemoryLimitBytes,
 			NanoCPUs = options.NanoCpus,
 			PidsLimit = options.PidsLimit,
 			// Bounds the disk the logs take on the engine
@@ -395,4 +414,10 @@ internal sealed partial class ContainerSteps(
 
 	[GeneratedRegex(@"^[A-Za-z_][A-Za-z0-9_]*\z", RegexOptions.CultureInvariant)]
 	private static partial Regex Variable();
+
+	// What the docker command, its runtime, its TLS and its helpers read
+	[GeneratedRegex(
+		@"^(PATH|HOME|USERPROFILE|TMPDIR|GODEBUG|GOTRACEBACK|GOGC|GOMEMLIMIT|GOMAXPROCS|.*_PROXY|(DOCKER|CONTAINERD|NERDCTL|BUILDKIT|BUILDX|LD|DYLD|WSL|SSL_CERT|XDG|SSH)_.*|WSLENV)\z",
+		RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+	private static partial Regex SteeringVariable();
 }

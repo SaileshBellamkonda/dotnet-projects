@@ -14,7 +14,8 @@
 - The image, command and plain environment values are kept in the workflow history. Put no secret in them.
 - The disk that a container writes to is not limited.
 - The engine runs Linux containers and applies every limit. A run fails on a Windows engine, and on an engine that says it
-  drops a limit, such as one whose kernel has no swap or process limits.
+  drops a limit, such as one whose kernel cannot limit processes or swap (`docker info` then warns `No swap limit support`).
+  For swap alone, `AllowSwap` lifts this.
 
 ## 2. Set it up
 
@@ -41,7 +42,8 @@ builder.Services.AddWorkflowWorker(worker => worker.AddContainerSteps());
 |---|---|---|
 | `AllowedImages` | empty | The images that may run, each with the secrets it gets |
 | `Endpoint` | found by `docker` | `unix`, `npipe` or a loopback address |
-| `MemoryLimitBytes` | 512 MiB | Memory of one container, swap included |
+| `MemoryLimitBytes` | 512 MiB | Memory of one container, swap included unless `AllowSwap` is set |
+| `AllowSwap` | `false` | Containers keep the memory limit and may swap without one; needed on an engine that cannot limit swap |
 | `NanoCpus` | 1,000,000,000 | One processor |
 | `PidsLimit` | 256 | Processes of one container |
 | `AllowNetwork` | `false` | Whether containers get the bridge network; without it they have none |
@@ -100,6 +102,11 @@ ContainerRunResultV1 result = await containers.RunV1Async(new ContainerRunReques
 is a result, not a failure: check `ExitCode`. `OmitOutput` leaves the logs out. The command and the plain environment
 names are arguments of the `docker` process, which other accounts of the worker machine can list.
 
+The operating system limits what a process takes: 128 KiB for one argument or one environment value on Linux, and 32,767
+characters for the whole command line on Windows. A run that needs more fails. A variable of a request whose value has
+several lines, or 64 KiB or more, is set in the environment of the `docker` process, so such a value is refused for names
+that would change how `docker` runs, such as `PATH`, `HOME`, `GODEBUG`, `*_PROXY` and `DOCKER_*`.
+
 ### 3.1 The key
 
 The key names the container within its workflow instance: another instance with the same key has a container of its own.
@@ -120,7 +127,8 @@ A container whose worker stops for good, and that nothing repeats, stays on the 
 
 The engine keeps the logs in two files of 10 MiB. When a container wrote so much that the older one can be gone, or more
 than `MaxLogLength`, `Truncated` is `true` and the logs hold the end. The logs are the standard output, followed by the
-standard error; the order between the two is not kept.
+standard error; the order between the two is not kept. When they are longer than `MaxLogLength`, each has half of it, and
+what one does not use goes to the other.
 
 A registration with a key, such as `AddContainerSteps("tools")`, has its own options, and its step is
 `tools/Container/Run`.

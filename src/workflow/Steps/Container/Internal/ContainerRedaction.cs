@@ -57,14 +57,16 @@ internal sealed class ContainerRedaction
 		return text;
 	}
 
-	/// <summary>Redacts both streams and joins them, the standard output first, cut to a length from the start.</summary>
+	/// <summary>Redacts both streams and joins them, the standard output first, each cut from its start to its share of a length.</summary>
 	/// <remarks>Each stream is redacted by itself: a chunk of one must never split a secret of the other.</remarks>
 	public (string Text, bool Cut) ApplyAndCut(ContainerLogs logs, int maxLength)
 	{
 		(string output, bool outputCut) = ApplyAndCut(Encoding.UTF8.GetString(logs.Output.Tail), logs.Output.Cut, maxLength);
 		(string error, bool errorCut) = ApplyAndCut(Encoding.UTF8.GetString(logs.Error.Tail), logs.Error.Cut, maxLength);
-		(string text, bool cut) = Keep(output + error, maxLength);
-		return (text, cut || outputCut || errorCut);
+		// Each stream has half, and what one does not use goes to the other
+		(string keptError, bool errorTrimmed) = Keep(error, maxLength - Math.Min(output.Length, maxLength / 2));
+		(string keptOutput, bool outputTrimmed) = Keep(output, maxLength - keptError.Length);
+		return (keptOutput + keptError, outputCut || errorCut || outputTrimmed || errorTrimmed);
 	}
 
 	/// <summary>Redacts the end of a text and cuts it to a length.</summary>
@@ -94,6 +96,6 @@ internal sealed class ContainerRedaction
 		}
 
 		int start = text.Length - maxLength;
-		return (text[(char.IsLowSurrogate(text[start]) ? start + 1 : start)..], true);
+		return (text[(start < text.Length && char.IsLowSurrogate(text[start]) ? start + 1 : start)..], true);
 	}
 }

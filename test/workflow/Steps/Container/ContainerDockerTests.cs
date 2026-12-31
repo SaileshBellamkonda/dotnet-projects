@@ -27,7 +27,7 @@ public sealed class ContainerDockerTests
 	}
 
 	// The step does not pull: Berth brings the image to the engine with a container of its own, which is removed at once
-	private static async Task<ContainerStepsHost> HostAsync()
+	private static async Task PullAsync()
 	{
 		Assert.SkipWhen(!await HasEngineAsync().ConfigureAwait(false), "No Docker engine answers the docker command.");
 
@@ -36,8 +36,37 @@ public sealed class ContainerDockerTests
 		{
 			await pulled.StartAsync(Token).ConfigureAwait(false);
 		}
+	}
 
-		return new ContainerStepsHost(static options => options.AllowedImages.Add(new ContainerImageOptions { Image = IMAGE }), engine: true);
+	private static ContainerStepsHost CreateHost(bool allowSwap)
+		=> new(
+			options =>
+			{
+				options.AllowedImages.Add(new ContainerImageOptions { Image = IMAGE });
+				options.AllowSwap = allowSwap;
+			},
+			engine: true);
+
+	// Why the default options are refused: the engine cannot limit swap, as some kernels cannot; null where it can
+	private static async Task<string?> RefusalOfTheDefaultAsync()
+	{
+		using ContainerStepsHost host = CreateHost(allowSwap: false);
+		try
+		{
+			_ = await host.RunAsync(Run("true")).ConfigureAwait(false);
+			return null;
+		}
+		catch (StepFailureException failure) when (failure.Message.Contains("HostConfig.MemorySwap", StringComparison.Ordinal))
+		{
+			return failure.Message;
+		}
+	}
+
+	// Allows swap only where the engine cannot limit it, so that the limit is tested where it can
+	private static async Task<ContainerStepsHost> HostAsync()
+	{
+		await PullAsync().ConfigureAwait(false);
+		return CreateHost(await RefusalOfTheDefaultAsync().ConfigureAwait(false) is not null);
 	}
 
 	private static ContainerRunRequestV1 Run(string script, string? key = null) => new()
@@ -66,6 +95,18 @@ public sealed class ContainerDockerTests
 		Assert.DoesNotContain("eth0", result.Logs, StringComparison.Ordinal);
 		Assert.Contains("NoNewPrivs:\t1", result.Logs, StringComparison.Ordinal);
 		Assert.Contains("CapEff:\t0000000000000000", result.Logs, StringComparison.Ordinal);
+		Assert.Equal(0, await LeftAsync());
+	}
+
+	[Fact]
+	public async Task AnEngineThatCannotLimitSwap_IsRefused_AndKeepsNoContainer()
+	{
+		await PullAsync();
+
+		string? refusal = await RefusalOfTheDefaultAsync();
+
+		Assert.SkipWhen(refusal is null, "The engine limits swap.");
+		Assert.Contains("ContainerStepOptions.AllowSwap", refusal!, StringComparison.Ordinal);
 		Assert.Equal(0, await LeftAsync());
 	}
 

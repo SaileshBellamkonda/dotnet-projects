@@ -28,6 +28,9 @@ internal sealed class FakeCli : ICliRunner
 	/// <summary>Gets or sets what <c>create</c> warns about.</summary>
 	public string Warnings { get; set; } = string.Empty;
 
+	/// <summary>Gets or sets what the start of <c>create</c> throws.</summary>
+	public Exception? OnCreate { get; set; }
+
 	/// <summary>Gets the arguments of the one command with this name.</summary>
 	public IReadOnlyList<string> Arguments(string command)
 		=> Assert.Single(Commands, entry => entry.Arguments[0] == command).Arguments;
@@ -44,6 +47,11 @@ internal sealed class FakeCli : ICliRunner
 				exitCode = 1;
 				break;
 			case "create":
+				if (OnCreate is not null)
+				{
+					throw OnCreate;
+				}
+
 				int file = arguments.IndexOf("--env-file");
 				if (file >= 0)
 				{

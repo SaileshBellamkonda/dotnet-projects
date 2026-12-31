@@ -23,6 +23,13 @@ public sealed class ContainerStepOptions
 	/// <value>512 MiB by default.</value>
 	public long MemoryLimitBytes { get; set; } = 512L * 1024 * 1024;
 
+	/// <summary>Gets or sets whether containers may swap without a limit.</summary>
+	/// <value>
+	/// <see langword="false"/>, the default, counts swap in <see cref="MemoryLimitBytes"/> and refuses an engine that cannot limit
+	/// swap. <see langword="true"/> keeps the memory limit and limits no swap, which such an engine needs.
+	/// </value>
+	public bool AllowSwap { get; set; }
+
 	/// <summary>Gets or sets the processor share of one container in billionths of a processor.</summary>
 	/// <value>One processor by default.</value>
 	public long NanoCpus { get; set; } = 1_000_000_000;
