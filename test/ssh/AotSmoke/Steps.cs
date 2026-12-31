@@ -321,6 +321,9 @@ internal static class MiddlewareSteps
 	public static async Task RunAsync(SmokeServer server, CancellationToken cancellationToken)
 	{
 		SmokeOutput.Section("middleware");
+
+		// The sessions of the earlier steps passed the same middleware.
+		server.Trace.Ran.Clear();
 		SmokeContext context = new()
 		{
 			ServerName = null,
