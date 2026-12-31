@@ -470,7 +470,10 @@ public static class WorkflowServiceCollectionExtensions
 			provider.GetRequiredKeyedService<IWorkflowStore>(key),
 			provider.GetService<TimeProvider>() ?? TimeProvider.System,
 			provider.GetService<ILoggerFactory>()?.CreateLogger<WorkflowLimitBackstopHostedService>()
-				?? (ILogger)Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance));
+				?? (ILogger)Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance)
+		{
+			Meter = provider.GetService<IMeterFactory>()?.Create(WorkflowEngineMeter.Instance.Name, "V1") ?? WorkflowEngineMeter.Instance,
+		});
 
 		return services;
 	}

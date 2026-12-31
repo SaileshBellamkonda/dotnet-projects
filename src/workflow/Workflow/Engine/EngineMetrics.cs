@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Limits;
+
 namespace GoldBull.Workflow.Engine;
 
 /// <summary>
@@ -75,6 +77,15 @@ internal sealed class EngineMetrics
 	/// forbids as a tag — the cardinality rule above is about unbounded values, not tags in general.
 	/// </remarks>
 	internal const string STATUS_TAG = "workflow.status";
+
+	/// <summary>Tags a limit measurement with the name of the limit, never with a limit key or a fairness key.</summary>
+	internal const string LIMIT_NAME_TAG = "workflow.limit.name";
+
+	/// <summary>Tags a limit measurement with whether the hub defines the limit.</summary>
+	internal const string LIMIT_DEFINED_TAG = "workflow.limit.defined";
+
+	/// <summary>Tags a measurement with the task hub it was read from.</summary>
+	internal const string HUB_NAME_TAG = "workflow.hub.name";
 
 	/// <summary>The value used wherever a name has not been resolved against the registration catalog.</summary>
 	internal const string UNRESOLVED_NAME = "<unresolved>";
@@ -237,6 +248,8 @@ internal sealed class EngineMetrics
 	private readonly Counter<long> _scheduleMissed;
 	private readonly ConcurrentDictionary<WorkflowStatus, long> _instanceCountsByStatus = new();
 
+	private readonly ConcurrentDictionary<string, LimitSteps[]> _limitStepsByHub = new(StringComparer.Ordinal);
+
 	private EngineMetrics(Meter meter)
 	{
 		_fetchDuration = meter.CreateHistogram<double>("workflow.engine.work_item.fetch.duration", "ms");
@@ -264,6 +277,8 @@ internal sealed class EngineMetrics
 		// here owns a timer. UpdateInstanceCounts is what keeps the observed values current — see its own remarks
 		// for who calls it and why a synchronous callback cannot query the store directly.
 		meter.CreateObservableGauge("workflow.engine.instances.by_status", ObserveInstanceCounts);
+		meter.CreateObservableGauge("workflow.engine.limit.step.waiting", () => ObserveLimitSteps(static steps => steps.Waiting));
+		meter.CreateObservableGauge("workflow.engine.limit.step.admitted", () => ObserveLimitSteps(static steps => steps.Admitted));
 	}
 
 	/// <summary>Gets the one instrument set belonging to a meter, creating it on first use.</summary>
@@ -465,6 +480,26 @@ internal sealed class EngineMetrics
 		}
 	}
 
+	/// <summary>Publishes the steps each limit of one hub has, replacing what was reported for the hub before.</summary>
+	/// <param name="hub">The task hub the usage was read from.</param>
+	/// <param name="usage">The usage, one entry for each name and key; the keys of a name are summed.</param>
+	/// <remarks>A name that has no step any more has no entry, so it is no longer reported.</remarks>
+	internal void UpdateLimitSteps(string hub, IReadOnlyList<WorkflowLimitUsage> usage)
+		=> _limitStepsByHub[hub] =
+		[
+			.. usage
+				.GroupBy(static entry => entry.Name, StringComparer.Ordinal)
+				.Select(static name => new LimitSteps(
+					name.Key,
+					name.First().IsDefined,
+					name.Sum(static entry => (long)entry.Waiting),
+					name.Sum(static entry => (long)entry.Running))),
+		];
+
+	/// <summary>Stops reporting the limit steps of one hub, for a reader that stopped or whose read failed.</summary>
+	/// <param name="hub">The task hub.</param>
+	internal void ClearLimitSteps(string hub) => _ = _limitStepsByHub.TryRemove(hub, out _);
+
 	/// <summary>Maps a workflow's terminal status onto the turn outcome an operator groups by.</summary>
 	/// <param name="status">The status the completion action carried.</param>
 	/// <returns>The matching <c>TURN_*</c> value.</returns>
@@ -495,4 +530,21 @@ internal sealed class EngineMetrics
 			yield return new Measurement<long>(entry.Value, new KeyValuePair<string, object?>(STATUS_TAG, entry.Key.ToString()));
 		}
 	}
+
+	private IEnumerable<Measurement<long>> ObserveLimitSteps(Func<LimitSteps, long> count)
+	{
+		foreach (KeyValuePair<string, LimitSteps[]> hub in _limitStepsByHub)
+		{
+			foreach (LimitSteps steps in hub.Value)
+			{
+				yield return new Measurement<long>(
+					count(steps),
+					new(HUB_NAME_TAG, hub.Key),
+					new(LIMIT_NAME_TAG, steps.Name),
+					new(LIMIT_DEFINED_TAG, steps.IsDefined));
+			}
+		}
+	}
+
+	private readonly record struct LimitSteps(string Name, bool IsDefined, long Waiting, long Admitted);
 }

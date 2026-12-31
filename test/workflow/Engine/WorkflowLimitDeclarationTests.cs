@@ -3,13 +3,17 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
 using System.Threading.Channels;
+
+using Doubles = GoldBull.Workflow.Engine.WorkflowSchedulerHostedServiceTests;
 
 namespace GoldBull.Workflow.Engine;
 
 /// <summary>
 /// Proves what a host declares about limits and fairness reaches the store when the worker starts, without replacing a
-/// stored value, and that the backstop asks the store to admit waiting steps at its interval.
+/// stored value, that the backstop asks the store to admit waiting steps at its interval, and that it reports the steps
+/// of each limit from the usage it reads, without ever showing a key.
 /// </summary>
 /// <remarks>
 /// The store is a double that only records the calls of <see cref="IWorkflowLimitStore"/> and keeps what was stored
@@ -19,6 +23,8 @@ namespace GoldBull.Workflow.Engine;
 public sealed class WorkflowLimitDeclarationTests
 {
 	private const string HUB = "tenant-a";
+	private const string WAITING = "workflow.engine.limit.step.waiting";
+	private const string ADMITTED = "workflow.engine.limit.step.admitted";
 
 	private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(30);
 
@@ -198,6 +204,118 @@ public sealed class WorkflowLimitDeclarationTests
 		await StopAsync(provider).ConfigureAwait(true);
 	}
 
+	[Fact]
+	public async Task TheBackstop_ReportsWaitingAndAdmittedStepsByLimitAndHub_UntilItStops()
+	{
+		LimitStore store = new() { Usage = _usage };
+		ManualTimeProvider clock = new();
+		using Meter meter = new("GoldBull.Workflow.Tests.Limits");
+		using WorkflowLimitBackstopHostedService backstop = new(store, clock, new Doubles.RecordingLogger()) { Meter = meter };
+		await backstop.StartAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
+		await RunPassesAsync(store, clock, 2).ConfigureAwait(true);
+
+		// The two keys of "api" are summed: a key is never a tag.
+		Assert.Equal(
+			[
+				$"{ADMITTED} 0 workflow.hub.name=scripted-hub;workflow.limit.defined=False;workflow.limit.name=ghost",
+				$"{ADMITTED} 3 workflow.hub.name=scripted-hub;workflow.limit.defined=True;workflow.limit.name=api",
+				$"{WAITING} 3 workflow.hub.name=scripted-hub;workflow.limit.defined=False;workflow.limit.name=ghost",
+				$"{WAITING} 4 workflow.hub.name=scripted-hub;workflow.limit.defined=True;workflow.limit.name=api",
+			],
+			Observe(meter));
+
+		await backstop.StopAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+		Assert.Empty(Observe(meter));
+	}
+
+	[Fact]
+	public async Task AnUndefinedName_IsWarnedOnce_WithoutItsKeys()
+	{
+		LimitStore store = new()
+		{
+			Usage =
+			[
+				.. _usage,
+				new WorkflowLimitUsage { Name = "ghost", Key = "secret-c", IsDefined = false, Waiting = 1 },
+			],
+		};
+		ManualTimeProvider clock = new();
+		Doubles.RecordingLogger logger = new();
+		using WorkflowLimitBackstopHostedService backstop = new(store, clock, logger);
+		await backstop.StartAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
+		await RunPassesAsync(store, clock, 3).ConfigureAwait(true);
+		await backstop.StopAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+		(LogLevel level, string message, _) = Assert.Single(logger.Entries);
+		Assert.Equal(LogLevel.Warning, level);
+		Assert.Contains("ghost", message, StringComparison.Ordinal);
+		Assert.Contains("scripted-hub", message, StringComparison.Ordinal);
+		Assert.DoesNotContain("secret", message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task AFailedUsageRead_ReportsNothingAndDoesNotEndTheBackstop()
+	{
+		LimitStore store = new() { Usage = _usage };
+		ManualTimeProvider clock = new();
+		Doubles.RecordingLogger logger = new();
+		using Meter meter = new("GoldBull.Workflow.Tests.Limits.Failing");
+		using WorkflowLimitBackstopHostedService backstop = new(store, clock, logger) { Meter = meter };
+		await backstop.StartAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
+		await RunPassesAsync(store, clock, 2).ConfigureAwait(true);
+		store.FailUsage = true;
+		await RunPassesAsync(store, clock, 2).ConfigureAwait(true);
+
+		Assert.Empty(Observe(meter));
+		Assert.Contains(logger.Entries, static entry => entry.Exception is WorkflowStoreException);
+
+		await backstop.StopAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
+	}
+
+	// Two keys of a defined limit, and a name the hub does not define.
+	private static readonly WorkflowLimitUsage[] _usage =
+	[
+		new() { Name = "api", Key = "secret-a", IsDefined = true, Running = 2, Waiting = 1 },
+		new() { Name = "api", Key = "secret-b", IsDefined = true, Running = 1, Waiting = 3 },
+		new() { Name = "ghost", IsDefined = false, Waiting = 3 },
+	];
+
+	// A pass is known to be over once the next one asked for an admission, so this runs `count` ticks, of which all but the
+	// last are complete on return.
+	private static async Task RunPassesAsync(LimitStore store, ManualTimeProvider clock, int count)
+	{
+		ManualTimer timer = Assert.Single(clock.BackstopTimers);
+		for (int pass = 0; pass < count; pass++)
+		{
+			int next = store.Admissions + 1;
+			timer.Fire();
+			await store.WaitForAdmissionsAsync(next, TestContext.Current.CancellationToken).ConfigureAwait(false);
+		}
+	}
+
+	private static List<string> Observe(Meter meter)
+	{
+		List<string> measurements = [];
+		using MeterListener listener = new()
+		{
+			// By instance: other tests publish meters of their own at the same time.
+			InstrumentPublished = (instrument, publishing) =>
+			{
+				if (ReferenceEquals(instrument.Meter, meter))
+				{
+					publishing.EnableMeasurementEvents(instrument);
+				}
+			},
+		};
+		listener.SetMeasurementEventCallback<long>((instrument, value, tags, _) => measurements.Add(
+			$"{instrument.Name} {value} {string.Join(';', tags.ToArray().Select(static tag => $"{tag.Key}={tag.Value}").Order(StringComparer.Ordinal))}"));
+		listener.Start();
+		listener.RecordObservableInstruments();
+		measurements.Sort(StringComparer.Ordinal);
+		return measurements;
+	}
+
 	private static ServiceProvider BuildWorkerHost(IWorkflowStore store, TimeProvider clock, Action<IWorkflowWorkerBuilder>? configure)
 	{
 		ServiceCollection services = new();
@@ -284,6 +402,10 @@ public sealed class WorkflowLimitDeclarationTests
 
 		public bool FailFirstAdmission { get; init; }
 
+		public IReadOnlyList<WorkflowLimitUsage> Usage { get; init; } = [];
+
+		public bool FailUsage { get; set; }
+
 		public int Admissions => Volatile.Read(ref _admissions);
 
 		public async Task WaitForAdmissionsAsync(int count, CancellationToken cancellationToken)
@@ -331,7 +453,10 @@ public sealed class WorkflowLimitDeclarationTests
 
 		public Task<IReadOnlyList<WorkflowLimitDefinition>> ListLimitsAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-		public Task<IReadOnlyList<WorkflowLimitUsage>> GetLimitUsageAsync(string? name = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+		public Task<IReadOnlyList<WorkflowLimitUsage>> GetLimitUsageAsync(string? name = null, CancellationToken cancellationToken = default)
+			=> FailUsage
+				? Task.FromException<IReadOnlyList<WorkflowLimitUsage>>(new WorkflowStoreException("The store is away."))
+				: Task.FromResult(Usage);
 
 		public Task<WorkflowFairnessSettings> GetFairnessSettingsAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
 

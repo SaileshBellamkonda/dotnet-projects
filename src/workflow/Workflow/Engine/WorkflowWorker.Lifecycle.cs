@@ -85,7 +85,7 @@ public sealed partial class WorkflowWorker
 
 				if (_store is not null)
 				{
-					_limitBackstop = new WorkflowLimitBackstopHostedService(_store, TimeProvider, Logger);
+					_limitBackstop = new WorkflowLimitBackstopHostedService(_store, TimeProvider, Logger) { Meter = Meter };
 					await _limitBackstop.StartAsync(cancellationToken).ConfigureAwait(false);
 				}
 
