@@ -42,7 +42,7 @@
 			move it together with the Resilience property when the band moves.
 		-->
 		<NuGet_Microsoft_Extensions_Compliance_Version>10.11.1</NuGet_Microsoft_Extensions_Compliance_Version>
-		<NuGet_OpenTelemetry_Version>1.21.0</NuGet_OpenTelemetry_Version>
+		<NuGet_OpenTelemetry_Version>1.22.0</NuGet_OpenTelemetry_Version>
 		<NuGet_Refit_Version>18.2.1</NuGet_Refit_Version>
 		<NuGet_Roslynator_Version>5.1.0</NuGet_Roslynator_Version>
 		<NuGet_XUnit_V3_Version>4.0.4</NuGet_XUnit_V3_Version>
