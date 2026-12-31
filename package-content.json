@@ -31,6 +31,16 @@
 				"database/postgresql/logging/00003-query-audit-truncate.pgsql"
 			]
 		},
+		"GoldBull.LogMgmt.Ui": {
+			"project": "src/logmgmt/Ui/LogMgmt.Ui.csproj",
+			"files": [
+				"build/GoldBull.LogMgmt.Ui.props",
+				"build/Microsoft.AspNetCore.StaticWebAssetEndpoints.props",
+				"build/Microsoft.AspNetCore.StaticWebAssets.props",
+				"buildTransitive/GoldBull.LogMgmt.Ui.props",
+				"staticwebassets/logmgmt-ui.css"
+			]
+		},
 		"GoldBull.Connections.PostgreSQL": {
 			"project": "src/foundation/Connections/PostgreSQL/Connections.PostgreSQL.csproj",
 			"files": [

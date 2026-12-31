@@ -277,6 +277,7 @@
     <Project Path="src/logmgmt/Grpc/LogMgmt.Grpc.csproj" />
     <Project Path="src/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.csproj" />
     <Project Path="src/logmgmt/Serilog/LogMgmt.Serilog.csproj" />
+    <Project Path="src/logmgmt/Ui/LogMgmt.Ui.csproj" />
   </Folder>
   <Folder Name="/src/opsrotaplus/">
     <Project Path="src/opsrotaplus/Abstractions/OpsRotaPlus.Abstractions.csproj" />
@@ -587,6 +588,7 @@
     <Project Path="test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj" />
     <Project Path="test/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.Tests.csproj" />
     <Project Path="test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj" />
+    <Project Path="test/logmgmt/Ui/LogMgmt.Ui.Tests.csproj" />
   </Folder>
   <Folder Name="/test/nettiller/">
     <Project Path="test/nettiller/Core/NetTiller.Core.Tests.csproj" />

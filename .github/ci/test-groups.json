@@ -739,6 +739,12 @@
           "coverage": true
         },
         {
+          "name": "logmgmt-ui",
+          "title": "LogMgmt.Ui.Tests",
+          "project": "test/logmgmt/Ui/LogMgmt.Ui.Tests.csproj",
+          "coverage": true
+        },
+        {
           "name": "logmgmt-serilog",
           "title": "LogMgmt.Serilog.Tests",
           "project": "test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj",

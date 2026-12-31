@@ -565,6 +565,28 @@
         }
       }
     },
+    "GoldBull.LogMgmt.Ui": {
+      "root": "src/logmgmt/Ui",
+      "feeds": [
+        "logmgmt-ui"
+      ],
+      "line": 96.0,
+      "branch": 85.0,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 80.2
+        },
+        "Components": {
+          "line": 94.5,
+          "branch": 91.5
+        },
+        "Pages": {
+          "line": 97.1,
+          "branch": 81.6
+        }
+      }
+    },
     "GoldBull.NetTiller.Core": {
       "root": "src/nettiller/Core",
       "feeds": [

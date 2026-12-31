@@ -1,0 +1,49 @@
+/* The results keep their own scrolling, which the virtualized list measures. */
+.lm-results {
+	max-height: 70vh;
+	overflow: auto;
+}
+
+/* Log text is shown as it was written, line breaks included, and never widens the page. */
+.lm-text {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.lm-drawer {
+	overflow: auto;
+}
+
+.lm-fields {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 0.25rem 1rem;
+}
+
+.lm-field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+/* One line each and of one height, as the virtualized list expects. */
+.lm-row {
+	display: flex;
+	gap: 0.75rem;
+	width: 100%;
+	height: 36px;
+	align-items: center;
+	text-align: left;
+}
+
+.lm-time,
+.lm-level {
+	flex: none;
+	font-variant-numeric: tabular-nums;
+}
+
+.lm-message {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}

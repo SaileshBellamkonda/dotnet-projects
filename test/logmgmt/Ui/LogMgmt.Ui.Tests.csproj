@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	LogMgmt.Ui.Tests
+	bUnit tests of the log screens and the module, with the real API client over a stub handler.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="bunit" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\logmgmt\Ui\LogMgmt.Ui.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Bunit" />
+		<Using Include="Refit" />
+	</ItemGroup>
+</Project>

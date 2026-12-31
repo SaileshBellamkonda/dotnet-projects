@@ -1,0 +1,82 @@
+@page "/logs"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+<PageHeader Title="Log search" Description="Times are UTC." />
+
+<FilterBar OnApply="SubmitAsync" ApplyText="Search" AriaLabel="Log filters">
+	<div class="lm-field">
+		<Label For="lm-from">From (UTC)</Label>
+		<Input id="lm-from" type="datetime-local" step="1" Value="@_form.From" ValueChanged="@(value => _form.From = value ?? string.Empty)" data-testid="lm-from" />
+	</div>
+	<div class="lm-field">
+		<Label For="lm-to">To (UTC)</Label>
+		<Input id="lm-to" type="datetime-local" step="1" Value="@_form.To" ValueChanged="@(value => _form.To = value ?? string.Empty)" data-testid="lm-to" />
+	</div>
+	<div class="lm-field">
+		<Label For="lm-level">Lowest level</Label>
+		<Select Value="@(_form.Level.Length == 0 ? ANY_LEVEL : _form.Level)" ValueChanged="@(value => _form.Level = value is null || value == ANY_LEVEL ? string.Empty : value)">
+			<SelectTrigger id="lm-level" />
+			<SelectContent>
+				@foreach (string level in s_levels)
+				{
+					<SelectItem Value="@level">@level</SelectItem>
+				}
+			</SelectContent>
+		</Select>
+	</div>
+	<div class="lm-field">
+		<Label For="lm-applications">Application ids</Label>
+		<Input id="lm-applications" Value="@_form.Applications" ValueChanged="@(value => _form.Applications = value ?? string.Empty)" data-testid="lm-applications" />
+	</div>
+	<div class="lm-field">
+		<Label For="lm-trace">Trace id</Label>
+		<Input id="lm-trace" Value="@_form.Trace" ValueChanged="@(value => _form.Trace = value ?? string.Empty)" data-testid="lm-trace" />
+	</div>
+	<div class="lm-field">
+		<Label For="lm-text">Text</Label>
+		<Input id="lm-text" Value="@_form.Text" ValueChanged="@(value => _form.Text = value ?? string.Empty)" data-testid="lm-text" />
+	</div>
+	<div class="lm-field">
+		<Label For="lm-properties">Properties (key=value, one a line)</Label>
+		<Textarea id="lm-properties" Value="@_form.Properties" ValueChanged="@(value => _form.Properties = value ?? string.Empty)" data-testid="lm-properties" />
+	</div>
+</FilterBar>
+
+@if (_invalid is not null)
+{
+	<p class="lm-invalid" role="alert" data-testid="lm-invalid">@_invalid</p>
+}
+
+@if (_entries.Count > 0)
+{
+	<LogResultList Entries="_entries" OnSelect="ShowDetail" />
+}
+
+@if (_busy)
+{
+	<StateView Kind="ViewStateKind.Loading" Message="Searching…" />
+}
+else if (_failure is { } failure)
+{
+	<StateView Kind="failure" Message="@_failureMessage" OnRetry="@(failure == ViewStateKind.Error ? EventCallback.Factory.Create(this, RetryAsync) : default)" />
+}
+else if (_answered && _entries.Count == 0 && _cursor is null)
+{
+	<StateView Kind="ViewStateKind.Empty" Message="No entries match." />
+}
+
+@if (_selected is not null && _request is not null)
+{
+	<LogDetail Entry="_selected" From="_request.From" To="_request.To" OnClose="CloseDetail" />
+}
+
+@if (_cursor is not null)
+{
+	bool partial = _entries.Count < PAGE_SIZE;
+	if (partial)
+	{
+		<p class="ui-text-muted" data-testid="lm-partial">The range is not searched to its end yet, and more can be found.</p>
+	}
+
+	<Button Variant="Button.ButtonVariant.Outline" Disabled="_busy" OnClick="MoreAsync" data-testid="lm-more">@(partial ? "Search further" : "Load more")</Button>
+}
