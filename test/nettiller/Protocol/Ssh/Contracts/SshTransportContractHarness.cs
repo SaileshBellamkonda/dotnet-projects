@@ -62,17 +62,14 @@ internal sealed class SshTransportContractHarness : ITransportContractHarness
 
 		public TimeProvider TimeProvider => TimeProvider.System;
 
-		public ValueTask SendAsync(string text, CancellationToken cancellationToken)
-		{
-			shell.Send(Encoding.UTF8.GetBytes(text));
-			return ValueTask.CompletedTask;
-		}
+		public async ValueTask SendAsync(string text, CancellationToken cancellationToken) =>
+			_ = await shell.SendAsync(Encoding.UTF8.GetBytes(text));
 
 		public async ValueTask SendPartsAsync(IReadOnlyList<byte[]> parts, CancellationToken cancellationToken)
 		{
 			foreach (byte[] part in parts)
 			{
-				shell.Send(part);
+				_ = await shell.SendAsync(part);
 				await Task.Delay(_partPause, cancellationToken);
 			}
 		}
@@ -86,7 +83,7 @@ internal sealed class SshTransportContractHarness : ITransportContractHarness
 					try
 					{
 						await Task.Delay(delay, _shutdown.Token);
-						shell.Send(bytes);
+						_ = await shell.SendAsync(bytes);
 					}
 					catch (OperationCanceledException)
 					{
@@ -99,11 +96,11 @@ internal sealed class SshTransportContractHarness : ITransportContractHarness
 
 		public async ValueTask FloodAsync(string unit, long count, CancellationToken cancellationToken) =>
 			await Task.Run(
-				() =>
+				async () =>
 				{
 					foreach (byte[] packet in TransportContractFlood.Packets(unit, count, PACKET_BYTES))
 					{
-						if (!shell.Send(packet))
+						if (!await shell.SendAsync(packet))
 						{
 							break;
 						}
@@ -111,11 +108,7 @@ internal sealed class SshTransportContractHarness : ITransportContractHarness
 				},
 				cancellationToken);
 
-		public ValueTask CloseAsync(CancellationToken cancellationToken)
-		{
-			shell.Close();
-			return ValueTask.CompletedTask;
-		}
+		public async ValueTask CloseAsync(CancellationToken cancellationToken) => await shell.CloseAsync();
 
 		public ValueTask DropAsync(CancellationToken cancellationToken)
 		{

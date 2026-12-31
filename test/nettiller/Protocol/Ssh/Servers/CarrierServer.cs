@@ -3,11 +3,11 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Net.Sockets;
-using System.Threading.Channels;
+using System.Runtime.CompilerServices;
 
-using FxSsh;
-using FxSsh.Services;
+using GoldBull.NetTiller.TestKit.Fixtures;
+
+using LibraryChannel = GoldBull.Ssh.Channels.ISshChannel;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
@@ -22,7 +22,7 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// with). For exec: <c>echo TEXT</c>, <c>cat</c> (echoes the input until its end), <c>exit N</c>, <c>flood N</c> and <c>hold</c> (never ends).
 /// </para>
 /// <para>
-/// What it cannot do is stated where a scenario needs it: it has no extended data (no standard error), no keyboard-interactive login, no server-side session limit, and its keep-alive probes are
+/// What it cannot do is stated where a scenario needs it: it writes no extended data (no standard error), offers no keyboard-interactive login, has no server-side session limit, and its keep-alive probes are
 /// global requests, not channel requests, so the Docker tier proves the channel-level answers.
 /// </para>
 /// </remarks>
@@ -31,22 +31,21 @@ internal sealed partial class CarrierServer : IDisposable
 	/// <summary>The loopback address the server listens on.</summary>
 	internal const string HOST = "127.0.0.1";
 
-	// FxSsh refuses one channel-data packet of more than about 32 KB, so a large output is sent in several packets.
-	private const int MAX_DATA_PACKET_BYTES = 16 * 1024;
-
 	private const string PROMPT = "lab$ ";
 
-	private static readonly TimeSpan _stopTimeout = TimeSpan.FromSeconds(5);
-
-	private static readonly TimeSpan _replyMargin = TimeSpan.FromMilliseconds(50);
+	private const int UNANSWERED_PROBE_LIMIT = 3;
 
 	private readonly CarrierServerOptions _options;
 
-	private readonly SshServer _server;
+	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "Dispose stops it, within its time limit.")]
+	private readonly InProcessSshHost _server;
 
 	private readonly CancellationTokenSource _shutdown = new();
 
-	private readonly ConcurrentDictionary<Session, byte> _sessions = new();
+	// Read once: the programs that are still running when the server is disposed must not touch the disposed source.
+	private readonly CancellationToken _stopping;
+
+	private readonly ConditionalWeakTable<ISshConnection, ChannelCount> _connections = [];
 
 	private readonly ConcurrentQueue<string> _authAttempts = new();
 
@@ -78,10 +77,13 @@ internal sealed partial class CarrierServer : IDisposable
 
 	/// <summary>Initializes a new instance of the <see cref="CarrierServer"/> class and starts listening on a free port.</summary>
 	/// <param name="options">What the server accepts; <see langword="null"/> for the defaults.</param>
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The host owns the key and disposes it.")]
 	internal CarrierServer(CarrierServerOptions? options = null)
 	{
 		_options = options ?? new CarrierServerOptions();
-		(_server, Port) = Start();
+		_stopping = _shutdown.Token;
+		_server = new InProcessSshHost(0, _options.HostKey.CreatePrivateKey(), Configure, OnConnectionAccepted, _errors.Enqueue);
+		Port = _server.Port;
 	}
 
 	/// <summary>Gets the port the server listens on.</summary>
@@ -121,7 +123,7 @@ internal sealed partial class CarrierServer : IDisposable
 	internal IReadOnlyList<string> AuthAttempts => [.. _authAttempts];
 
 	/// <summary>Gets the users that logged in with a password or a key.</summary>
-	/// <value>One entry per accepted attempt.</value>
+	/// <value>One entry per accepted password or signature.</value>
 	internal IReadOnlyList<string> Logins => [.. _logins];
 
 	/// <summary>Gets the commands of the exec requests.</summary>
@@ -136,8 +138,8 @@ internal sealed partial class CarrierServer : IDisposable
 	/// <value>The requests.</value>
 	internal IReadOnlyList<string> PtyRequests => [.. _ptyRequests];
 
-	/// <summary>Gets what went wrong inside the server library.</summary>
-	/// <value>The failures, as type and message.</value>
+	/// <summary>Gets what went wrong inside the server.</summary>
+	/// <value>The errors the server logged and the failures of its programs.</value>
 	internal IReadOnlyList<string> Errors => [.. _errors];
 
 	/// <summary>Gets the channel requests refused because the connection already carried <see cref="CarrierServerOptions.MaxChannelsPerConnection"/> channels (<c>exec</c> or <c>shell</c>), in order.</summary>
@@ -149,12 +151,11 @@ internal sealed partial class CarrierServer : IDisposable
 	internal int DisconnectAll()
 	{
 		int count = 0;
-		foreach (Session session in _sessions.Keys)
+		foreach (SshServerConnectionInfo connection in _server.Connections.List())
 		{
-			if (TryDisconnect(session))
-			{
-				count++;
-			}
+			// Not awaited: the disconnect message is on its way when the call returns, and the end of the connection is what the tests wait for.
+			Forget(_server.Connections.DisconnectAsync(connection.ConnectionId, SshDisconnectReason.ByApplication, "closed by the test server").AsTask());
+			count++;
 		}
 
 		return count;
@@ -194,208 +195,134 @@ internal sealed partial class CarrierServer : IDisposable
 		_shutdown.Cancel();
 		Volatile.Read(ref _shell)?.ResumeReading();
 
-		// FxSsh stops the listener and disconnects its sessions synchronously; bound it so a stuck session can never hang the test run.
-		Task stop = Task.Run(_server.Stop);
-		_ = stop.Wait(_stopTimeout);
+		// Bounded, so a stuck session can never hang the test run.
+		_ = _server.Stop();
 		_shutdown.Dispose();
 	}
 
-	private static int? TryReadBoundPort(SshServer server)
+	private static void Forget(Task disconnect) =>
+		_ = disconnect.ContinueWith(static finished => _ = finished.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+
+	// Counts down when the client closed the channel. A connection that ends as a whole closes nothing, so its channels stay counted.
+	private static void WhenClosedByTheClient(LibraryChannel channel, Action closed)
 	{
-		// FxSsh does not expose the endpoint it listens on when it is told to bind port 0; the listener is a private field.
-		foreach (FieldInfo field in typeof(SshServer).GetFields(BindingFlags.Instance | BindingFlags.NonPublic))
-		{
-			if (field.FieldType == typeof(TcpListener) && field.GetValue(server) is TcpListener { LocalEndpoint: IPEndPoint endpoint })
+		ISshConnection connection = channel.Connection;
+		_ = channel.Closed.ContinueWith(
+			_ =>
 			{
-				return endpoint.Port;
-			}
-		}
-
-		return null;
+				if (!connection.Closed.IsCompleted)
+				{
+					closed();
+				}
+			},
+			CancellationToken.None,
+			TaskContinuationOptions.ExecuteSynchronously,
+			TaskScheduler.Default);
 	}
 
-	private static bool TryDisconnect(Session session)
-	{
-		try
-		{
-			session.Disconnect(DisconnectReason.ByApplication, "closed by the test server");
-			return true;
-		}
-		catch (Exception ex) when (ex is ObjectDisposedException or IOException or SocketException or InvalidOperationException or SshConnectionException)
-		{
-			_ = ex;
-			return false;
-		}
-	}
-
-	private static void TrySend(SessionChannel channel, ReadOnlyMemory<byte> data)
-	{
-		try
-		{
-			channel.SendData(data);
-		}
-		catch (Exception ex) when (ex is ObjectDisposedException or IOException or SocketException or InvalidOperationException or SshConnectionException)
-		{
-			// The client is gone: nothing to tell it.
-			_ = ex;
-		}
-	}
-
-	private static void TrySend(SessionChannel channel, string text) => TrySend(channel, Encoding.UTF8.GetBytes(text));
-
-	private static void TryClose(SessionChannel channel, uint exitStatus)
-	{
-		try
-		{
-			channel.SendEof();
-			channel.SendClose(exitStatus);
-		}
-		catch (Exception ex) when (ex is ObjectDisposedException or IOException or SocketException or InvalidOperationException or SshConnectionException)
-		{
-			_ = ex;
-		}
-	}
-
-	// FxSsh answers a request when its handler returns, and a channel that was closed cannot be answered any more (RFC 4254 section 5.3): the client would end the connection. So a channel that the
-	// handler of a request ends is closed a moment after it returned.
-	private static void CloseAfterTheReply(SessionChannel channel, uint exitStatus) =>
-		_ = Task.Delay(_replyMargin).ContinueWith(_ => TryClose(channel, exitStatus), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
-
-	private (SshServer Server, int Port) Start()
-	{
-		SshServer server = new(new StartingInfo(IPAddress.Loopback, 0, "SSH-2.0-NetTillerCarrierServer"));
-		server.AddHostKey(HostKeyMaterial.Algorithm, _options.HostKey.Pem);
-		server.ExceptionRaised += (_, exception) => _errors.Enqueue(exception.GetType().Name + ": " + exception.Message);
-		server.ConnectionAccepted += OnConnectionAccepted;
-		server.Start();
-		return TryReadBoundPort(server) is int port
-			? (server, port)
-			: throw new InvalidOperationException("The port the in-process server is bound to cannot be read from this version of the server library.");
-	}
-
-	private void OnConnectionAccepted(object? sender, Session session)
+	private Action OnConnectionAccepted(EndPoint? remote)
 	{
 		_ = Interlocked.Increment(ref _accepted);
 		_ = Interlocked.Increment(ref _active);
-		_ = _sessions.TryAdd(session, 0);
-		TaskCompletionSource ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
-		session.Disconnected += (_, _) =>
-		{
-			_ = ended.TrySetResult();
-			_ = _sessions.TryRemove(session, out _);
-			_ = Interlocked.Decrement(ref _active);
-		};
+		return () => _ = Interlocked.Decrement(ref _active);
+	}
 
-		ChannelCount channels = new();
-		session.ServiceRegistered += (_, service) =>
-		{
-			if (service is UserAuthService auth)
+	private ChannelCount ChannelsOf(ISshConnection connection) =>
+		_connections.GetValue(
+			connection,
+			opened =>
 			{
-				auth.UserAuth += OnUserAuth;
-			}
-			else if (service is ConnectionService connection)
-			{
-				connection.PtyReceived += (_, pty) => _ptyRequests.Enqueue(string.Create(CultureInfo.InvariantCulture, $"{pty.Terminal} {pty.WidthChars}x{pty.HeightRows}"));
-				connection.CommandOpened += (_, args) => OnCommandOpened(channels, args);
-				connection.TcpForwardRequest += (_, args) => OnForwardRequested(args, ended.Task);
 				if (_options.KeepaliveIdle is { } idle)
 				{
-					session.ConfigureKeepalive(idle);
+					_ = Task.Run(() => ProbeAsync(opened, idle), CancellationToken.None);
 				}
-			}
-		};
-	}
 
-	private void OnUserAuth(object? sender, UserAuthArgs args)
-	{
-		bool accepted = args.Username is not null && args.AuthMethod switch
-		{
-			"password" => _options.Accounts.TryGetValue(args.Username, out string? password) && string.Equals(password, args.Password, StringComparison.Ordinal),
-			"publickey" => _options.AuthorizedKeys.TryGetValue(args.Username, out List<byte[]>? keys) && keys.Exists(key => key.AsSpan().SequenceEqual(args.Key)),
-			_ => false,
-		};
-		args.Result = accepted;
-		_authAttempts.Enqueue(string.Create(CultureInfo.InvariantCulture, $"{args.AuthMethod}:{args.Username}:{accepted}"));
-		if (accepted)
-		{
-			_logins.Enqueue(args.Username!);
-		}
-	}
+				return new ChannelCount();
+			});
 
-	private void OnCommandOpened(ChannelCount channels, CommandRequestedArgs args)
+	// A probe at every interval; the connection is ended when this many probes in a row have no answer. A failure is an answer too.
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The prober is a background task: the end of the connection or of the server ends it.")]
+	private async Task ProbeAsync(ISshConnection connection, TimeSpan idle)
 	{
-		_ = Interlocked.Increment(ref _channelRequests);
-		if (_options.MaxChannelsPerConnection is { } limit)
+		List<Task> unanswered = [];
+		try
 		{
-			if (!channels.TryOpen(limit))
+			while (!connection.Closed.IsCompleted)
 			{
-				// FxSsh answers the request with a failure once this handler returns. The transport does not judge the answer to an exec request, so the device ends the channel as well, the way a
-				// device that cannot serve a request does.
-				_refusedChannels.Enqueue(args.ShellType);
-				args.Agreed = false;
-				CloseAfterTheReply(args.Channel, 1);
-				return;
+				await Task.Delay(idle, _stopping);
+				_ = unanswered.RemoveAll(static probe => probe.IsCompletedSuccessfully);
+				if (unanswered.Count >= UNANSWERED_PROBE_LIMIT)
+				{
+					Forget(connection.DisconnectAsync(SshDisconnectReason.ByApplication, "no answer to the keep-alive probes").AsTask());
+					return;
+				}
+
+				unanswered.Add(connection.SendGlobalRequestAsync(new SshRequest("keepalive@openssh.com", default, WantReply: true), _stopping).AsTask());
 			}
-
-			args.Channel.CloseReceived += (_, _) => channels.Close();
 		}
-
-		switch (args.ShellType)
+		catch (Exception ex) when (ex is not OutOfMemoryException)
 		{
-			case "shell":
-				args.Agreed = true;
-				_ = Interlocked.Increment(ref _shells);
-				StartShell(args.Channel);
-				break;
-			case "exec" when args.CommandText is not null && _options.RefuseExecAndStaySilent:
-				// FxSsh answers the refused request with a channel failure and nothing else. The SSH library of the client does not look at the answer, so the channel looks like a command that is still starting.
-				args.Agreed = false;
-				_execRequests.Enqueue(args.CommandText);
-				_ = Interlocked.Increment(ref _silentExecChannels);
-				args.Channel.CloseReceived += (_, _) => Interlocked.Decrement(ref _silentExecChannels);
-				break;
-			case "exec" when args.CommandText is not null:
-				args.Agreed = true;
-				_execRequests.Enqueue(args.CommandText);
-				StartExec(args.Channel, args.CommandText);
-				break;
-			default:
-				args.Agreed = false;
-				break;
+			_ = ex;
 		}
 	}
 
-	private void StartExec(SessionChannel channel, string command)
+	// Offers an exec command to the handler of the options, then to the built-in commands; returns the program that serves the channel.
+	private Task StartExec(LibraryChannel channel, string command)
 	{
-		if (_options.ExecHandler is { } handler && handler(channel, command, _shutdown.Token))
+		if (_options.ExecHandler?.Invoke(channel, command, _stopping) is { } program)
 		{
-			return;
+			return program;
 		}
 
 		string[] words = command.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
 		switch (words.Length > 0 ? words[0] : string.Empty)
 		{
 			case "echo":
-				TrySend(channel, (words.Length > 1 ? words[1] : string.Empty) + "\n");
-				CloseAfterTheReply(channel, 0);
-				break;
+				return AnswerAsync(channel, (words.Length > 1 ? words[1] : string.Empty) + "\n", 0);
 			case "exit" when words.Length == 2:
-				CloseAfterTheReply(channel, uint.Parse(words[1], CultureInfo.InvariantCulture));
-				break;
+				return AnswerAsync(channel, null, uint.Parse(words[1], CultureInfo.InvariantCulture));
 			case "cat":
-				channel.DataReceived += (_, data) => TrySend(channel, data.ToArray());
-				channel.EofReceived += (_, _) => TryClose(channel, 0);
-				break;
+				return Task.Run(() => CatAsync(channel), CancellationToken.None);
 			case "flood" when words.Length == 2:
-				_ = Task.Run(() => Flood(channel, long.Parse(words[1], CultureInfo.InvariantCulture), (byte)'z', closeAfterwards: true), _shutdown.Token);
-				break;
+				_ = ServerChannel.DrainAsync(channel);
+				return Task.Run(() => FloodAsync(channel, long.Parse(words[1], CultureInfo.InvariantCulture), (byte)'z', closeAfterwards: true), _stopping);
 			case "hold":
-				TrySend(channel, "started\n");
-				break;
+				_ = ServerChannel.DrainAsync(channel);
+				return ServerChannel.TryWriteAsync(channel, "started\n", _stopping);
 			default:
-				TrySend(channel, "unknown command\n");
-				CloseAfterTheReply(channel, 127);
-				break;
+				return AnswerAsync(channel, "unknown command\n", 127);
+		}
+	}
+
+	private async Task AnswerAsync(LibraryChannel channel, string? output, uint exitStatus)
+	{
+		_ = ServerChannel.DrainAsync(channel);
+		if (output is not null)
+		{
+			_ = await ServerChannel.TryWriteAsync(channel, output, _stopping);
+		}
+
+		await ServerChannel.CloseAfterTheReplyAsync(channel, exitStatus);
+	}
+
+	// Echoes the input until its end.
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The end of the channel or of the connection ends the program, however it shows.")]
+	private async Task CatAsync(LibraryChannel channel)
+	{
+		byte[] buffer = new byte[16 * 1024];
+		try
+		{
+			int read;
+			while ((read = await channel.Stream.ReadAsync(buffer, _stopping)) > 0)
+			{
+				_ = await ServerChannel.TryWriteAsync(channel, buffer.AsMemory(0, read), _stopping);
+			}
+
+			await ServerChannel.TryCloseAsync(channel, 0);
+		}
+		catch (Exception ex) when (ex is not OutOfMemoryException)
+		{
+			_ = ex;
 		}
 	}
 }

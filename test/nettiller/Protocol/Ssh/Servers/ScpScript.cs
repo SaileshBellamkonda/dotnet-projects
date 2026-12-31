@@ -5,7 +5,7 @@
 
 using System.Threading.Channels;
 
-using FxSsh.Services;
+using LibraryChannel = GoldBull.Ssh.Channels.ISshChannel;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
@@ -17,7 +17,7 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// <para>
 /// The script is attached to a <see cref="CarrierServer"/> through <see cref="CarrierServerOptions.ExecHandler"/>. It plays the protocol from the other end, written from the description of the
 /// protocol and not from the client under test: acknowledgement bytes, the header line, the data, the trailing zero byte. Every refusal carries <see cref="MARKER"/> in its text, so a test proves that
-/// device text reaches no message. The protocol is lock-step, so the channel events of the server library are enough (nothing here depends on data that arrives after the client has gone).
+/// device text reaches no message. The protocol is lock-step (nothing here depends on data that arrives after the client has gone). The input is consumed as it arrives, also by a device that no longer answers.
 /// </para>
 /// </remarks>
 internal sealed partial class ScpScript
@@ -25,7 +25,6 @@ internal sealed partial class ScpScript
 	/// <summary>The text every refusal of the script carries; a message of the client must never contain it.</summary>
 	internal const string MARKER = "DEVICE-TEXT-MARKER-7f3a";
 
-	// FxSsh refuses one channel-data packet of more than about 32 KB.
 	private const int MAX_PACKET_BYTES = 16 * 1024;
 
 	private int _open;
@@ -127,32 +126,34 @@ internal sealed partial class ScpScript
 	/// <param name="channel">The channel of the request.</param>
 	/// <param name="command">The command text, as the shell of the device would receive it.</param>
 	/// <param name="shutdown">Ends the script when the server stops.</param>
-	/// <returns><see langword="true"/> when the command was an SCP command and the script took the channel.</returns>
-	internal bool Handle(SessionChannel channel, string command, CancellationToken shutdown)
+	/// <returns>The program of the channel when the command was an SCP command and the script took it; otherwise <see langword="null"/>.</returns>
+	[SuppressMessage("Usage", "RCS1210:Return completed task instead of returning null", Justification = "Null says that the command is not one of this handler.")]
+	internal Task? Handle(LibraryChannel channel, string command, CancellationToken shutdown)
 	{
 		bool sink = command.StartsWith("scp -t ", StringComparison.Ordinal);
 		if (!sink && !command.StartsWith("scp -f ", StringComparison.Ordinal))
 		{
-			return false;
+			return null;
 		}
 
 		string path = ShellWord(command[7..]);
 		Peer peer = new(this, channel, path, shutdown);
 		_ = Interlocked.Increment(ref _open);
 
-		// The handlers are attached before this method returns: the client may send the first byte the instant the channel is open.
-		channel.DataReceived += (_, data) => peer.Incoming.Writer.TryWrite(data.ToArray());
-		channel.EofReceived += (_, _) => peer.Incoming.Writer.TryComplete();
-		channel.CloseReceived += (_, _) =>
-		{
-			_ = Interlocked.Decrement(ref _open);
-			_ = peer.Incoming.Writer.TryComplete();
-
-			// A server answers the close of the client with its own, whatever the command is doing; a client that waits for it waits for the library's limit otherwise.
-			peer.Close(0);
-		};
-		_ = Task.Run(() => peer.RunAsync(sink), CancellationToken.None);
-		return true;
+		// The count goes down when the client closes the channel. A connection that ends as a whole closes nothing.
+		ISshConnection connection = channel.Connection;
+		_ = channel.Closed.ContinueWith(
+			closed =>
+			{
+				if (!connection.Closed.IsCompleted)
+				{
+					_ = Interlocked.Decrement(ref _open);
+				}
+			},
+			CancellationToken.None,
+			TaskContinuationOptions.ExecuteSynchronously,
+			TaskScheduler.Default);
+		return Task.Run(() => peer.RunAsync(sink), CancellationToken.None);
 	}
 
 	/// <summary>Reads one word the way a POSIX shell does: single quotes, an escaped character outside quotes.</summary>

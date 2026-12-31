@@ -31,7 +31,7 @@ internal sealed class InProcessSshHost : IDisposable
 	private readonly SshEcdsaPrivateKey _hostKey;
 
 	/// <summary>Initializes a new instance of the <see cref="InProcessSshHost"/> class and starts listening.</summary>
-	/// <param name="port">The port on the loopback address.</param>
+	/// <param name="port">The port on the loopback address, or 0 for a free one (see <see cref="Port"/>).</param>
 	/// <param name="hostKey">The host key, which the host owns from here on.</param>
 	/// <param name="configure">Adds the verifiers, policies and handlers of the server.</param>
 	/// <param name="accepted">Is told of each connection the server accepts, with the address of the client; returns what is run when the connection has ended.</param>
@@ -59,7 +59,7 @@ internal sealed class InProcessSshHost : IDisposable
 		_ = builder.AddHostKey(OWNER, "host", hostKey);
 		SshServerListenOptions listen = new() { Port = port };
 		listen.Addresses.Add(IPAddress.Loopback.ToString());
-		_ = builder.UseListener(OWNER, new CountingListenerFactory(new SshTcpServerListenerFactory(listen), accepted));
+		_ = builder.UseListener(OWNER, new CountingListenerFactory(new SshTcpServerListenerFactory(listen), accepted, bound => Port = bound));
 		configure(builder);
 		_provider = services.BuildServiceProvider();
 		bool started = false;
@@ -82,6 +82,10 @@ internal sealed class InProcessSshHost : IDisposable
 			}
 		}
 	}
+
+	/// <summary>Gets the port the server listens on.</summary>
+	/// <value>The bound port.</value>
+	internal int Port { get; private set; }
 
 	/// <summary>Gets the identification string of the server, which its transport assembly versions.</summary>
 	/// <value>The string without the line end.</value>
@@ -125,10 +129,18 @@ internal sealed class InProcessSshHost : IDisposable
 	/// <inheritdoc/>
 	public void Dispose() => _ = Stop();
 
-	private sealed class CountingListenerFactory(ISshServerListenerFactory inner, Func<EndPoint?, Action> accepted) : ISshServerListenerFactory
+	private sealed class CountingListenerFactory(ISshServerListenerFactory inner, Func<EndPoint?, Action> accepted, Action<int> listening) : ISshServerListenerFactory
 	{
-		public async ValueTask<ISshServerListener> ListenAsync(CancellationToken cancellationToken = default) =>
-			new CountingListener(await inner.ListenAsync(cancellationToken).ConfigureAwait(false), accepted);
+		public async ValueTask<ISshServerListener> ListenAsync(CancellationToken cancellationToken = default)
+		{
+			ISshServerListener listener = await inner.ListenAsync(cancellationToken).ConfigureAwait(false);
+			if (listener.LocalEndPoint is IPEndPoint bound)
+			{
+				listening(bound.Port);
+			}
+
+			return new CountingListener(listener, accepted);
+		}
 	}
 
 	private sealed class CountingListener(ISshServerListener inner, Func<EndPoint?, Action> accepted) : ISshServerListener

@@ -4,87 +4,58 @@
 // ----------------------------------------------------------------------------------
 
 using System.Net.Sockets;
-using System.Threading.Channels;
 
-using FxSsh;
-using FxSsh.Services;
+using GoldBull.Ssh.Protocol.Packets;
+
+using LibraryChannel = GoldBull.Ssh.Channels.ISshChannel;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
 internal sealed partial class CarrierServer
 {
-	private void OnForwardRequested(TcpRequestArgs args, Task connectionEnded)
+	// The fields of the open, RFC 4254 section 7.2: the host and port to connect to, then the address of the originator.
+	private static (string Host, int Port) ParseTarget(ReadOnlySpan<byte> data)
 	{
-		_ = Interlocked.Increment(ref _channelRequests);
-		_forwardRequests.Enqueue(string.Create(CultureInfo.InvariantCulture, $"{args.Host}:{args.Port}"));
-		SessionChannel channel = args.Channel;
-		if (!_options.ForwardAllowed(args.Host, args.Port))
-		{
-			TryClose(channel, 1);
-			return;
-		}
-
-		// The handlers are attached before this method returns: the client may send the first bytes (the identification string of an SSH client) the instant the channel is open.
-		Channel<byte[]> toTarget = System.Threading.Channels.Channel.CreateUnbounded<byte[]>(new UnboundedChannelOptions { SingleReader = true, SingleWriter = true });
-		channel.DataReceived += (_, data) => _ = toTarget.Writer.TryWrite(data.ToArray());
-		channel.EofReceived += (_, _) => toTarget.Writer.TryComplete();
-		channel.CloseReceived += (_, _) => toTarget.Writer.TryComplete();
-		_ = Task.Run(() => ForwardAsync(channel, args.Host, args.Port, toTarget.Reader, connectionEnded), _shutdown.Token);
+		SshDataReader reader = new(data);
+		string host = reader.ReadText();
+		return (host, (int)reader.ReadUInt32());
 	}
 
-	private async Task ForwardAsync(SessionChannel channel, string host, int port, ChannelReader<byte[]> fromClient, Task connectionEnded)
+	[SuppressMessage("Reliability", "CA2025:Ensure tasks using IDisposable instances complete before the instances are disposed", Justification = "The disposal of the target is what ends an upstream copy that is still running after its time.")]
+	private async Task ForwardAsync(LibraryChannel channel, string host, int port)
 	{
 		using TcpClient target = new();
 		try
 		{
-			await target.ConnectAsync(host, port, _shutdown.Token);
+			await target.ConnectAsync(host, port, _stopping);
 		}
 		catch (Exception ex) when (ex is SocketException or OperationCanceledException or IOException)
 		{
-			TryClose(channel, 1);
+			await ServerChannel.TryCloseAsync(channel, 1);
 			return;
 		}
 
 		NetworkStream stream = target.GetStream();
 
-		// A real server ends what it forwards when the connection that asked for it ends. FxSsh drops the messages still queued at that moment, the close of this channel among them.
-		_ = connectionEnded.ContinueWith(
+		// A real server ends what it forwards when the connection that asked for it ends.
+		_ = channel.Connection.Closed.ContinueWith(
 			static (_, state) => EndForwarding((Socket)state!),
 			target.Client,
 			CancellationToken.None,
 			TaskContinuationOptions.None,
 			TaskScheduler.Default);
-		Task upstream = Task.Run(
-			async () =>
-			{
-				try
-				{
-					await foreach (byte[] chunk in fromClient.ReadAllAsync(_shutdown.Token))
-					{
-						await stream.WriteAsync(chunk, _shutdown.Token);
-					}
-
-					target.Client.Shutdown(SocketShutdown.Send);
-				}
-				catch (Exception ex) when (ex is SocketException or IOException or ObjectDisposedException or OperationCanceledException)
-				{
-					_ = ex;
-				}
-			},
-			_shutdown.Token);
+		Task upstream = Task.Run(() => ForwardUpstreamAsync(channel, target.Client, stream), CancellationToken.None);
 
 		try
 		{
 			byte[] buffer = new byte[8192];
-			while (true)
+			int read;
+			while ((read = await stream.ReadAsync(buffer, _stopping)) > 0)
 			{
-				int read = await stream.ReadAsync(buffer, _shutdown.Token);
-				if (read <= 0)
+				if (!await ServerChannel.TryWriteAsync(channel, buffer.AsMemory(0, read), _stopping))
 				{
 					break;
 				}
-
-				TrySend(channel, buffer.AsMemory(0, read).ToArray());
 			}
 		}
 		catch (Exception ex) when (ex is SocketException or IOException or ObjectDisposedException or OperationCanceledException)
@@ -92,8 +63,28 @@ internal sealed partial class CarrierServer
 			_ = ex;
 		}
 
-		TryClose(channel, 0);
+		await ServerChannel.TryCloseAsync(channel, 0);
 		_ = await Task.WhenAny(upstream, Task.Delay(TimeSpan.FromSeconds(2)));
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The end of the channel, of the connection or of the target ends the copy, however it shows.")]
+	private async Task ForwardUpstreamAsync(LibraryChannel channel, Socket target, NetworkStream stream)
+	{
+		byte[] buffer = new byte[8192];
+		try
+		{
+			int read;
+			while ((read = await channel.Stream.ReadAsync(buffer, _stopping)) > 0)
+			{
+				await stream.WriteAsync(buffer.AsMemory(0, read), _stopping);
+			}
+
+			target.Shutdown(SocketShutdown.Send);
+		}
+		catch (Exception ex) when (ex is not OutOfMemoryException)
+		{
+			_ = ex;
+		}
 	}
 
 	private static void EndForwarding(Socket target)
@@ -109,36 +100,25 @@ internal sealed partial class CarrierServer
 		}
 	}
 
-	/// <summary>The channels one connection carries now, for <see cref="CarrierServerOptions.MaxChannelsPerConnection"/>.</summary>
-	private sealed class ChannelCount
+	/// <summary>Serves a <c>direct-tcpip</c> channel.</summary>
+	private sealed class ForwardGate(CarrierServer server) : ISshChannelHandler
 	{
-		private readonly Lock _gate = new();
+		public string ChannelType => "direct-tcpip";
 
-		private int _open;
-
-		internal bool TryOpen(int limit)
+		public async ValueTask HandleAsync(ISshChannelOpenRequest request, CancellationToken cancellationToken = default)
 		{
-			lock (_gate)
-			{
-				if (_open >= limit)
-				{
-					return false;
-				}
+			(string host, int port) = ParseTarget(request.Data.Span);
+			_ = server.ChannelsOf(request.Connection);
+			_ = Interlocked.Increment(ref server._channelRequests);
+			server._forwardRequests.Enqueue(string.Create(CultureInfo.InvariantCulture, $"{host}:{port}"));
+			LibraryChannel channel = await request.AcceptAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
 
-				_open++;
-				return true;
-			}
-		}
-
-		internal void Close()
-		{
-			lock (_gate)
-			{
-				if (_open > 0)
-				{
-					_open--;
-				}
-			}
+			// An allowed target is served until it or the client ends; a refused one is accepted and ended at once.
+			Task forwarding = server._options.ForwardAllowed(host, port)
+				? server.ForwardAsync(channel, host, port)
+				: ServerChannel.TryCloseAsync(channel, 1);
+			await channel.Closed.ConfigureAwait(false);
+			await forwarding.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 		}
 	}
 }

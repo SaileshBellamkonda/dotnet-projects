@@ -5,6 +5,8 @@
 
 using System.Net.Sockets;
 
+using GoldBull.NetTiller.TestKit.Fixtures;
+
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
 /// <summary>
@@ -97,7 +99,7 @@ public sealed class ConnectBehaviourTests
 		await using IDeviceTransport transport = await SshHarness.Factory(SshHarness.Pinned(server)).CreateAsync(request, Ct);
 
 		DeviceConnectionDetails details = Assert.IsAssignableFrom<IDeviceConnectionDetailsSource>(transport).ConnectionDetails;
-		Assert.Equal("SSH-2.0-NetTillerCarrierServer", details.ServerVersion);
+		Assert.Equal(InProcessSshHost.Identification, details.ServerVersion);
 		Assert.Equal(HostKeyMaterial.Algorithm, details.HostKeyName);
 		Assert.Equal(server.FingerprintSha256, details.HostKeyFingerprintSha256);
 	}

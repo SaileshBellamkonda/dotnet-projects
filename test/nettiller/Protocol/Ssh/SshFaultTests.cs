@@ -14,7 +14,7 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// the stalled shell (the read timeout is the lower bound, and a generous upper bound keeps a read timeout that is ignored from passing) and the window in which the keep-alive probes of the client are counted.
 /// </summary>
 /// <remarks>
-/// The server drops a connection with an SSH disconnect message, which FxSsh can send at any stage, and answers a request it does not agree to with a failure; FxSsh cannot refuse the open of a channel, so the refusal of a channel by the limit of the server arrives as a channel
+/// The server drops a connection with an SSH disconnect message, which it can send at any stage, and answers a request it does not agree to with a failure; its limit of channels refuses the request and not the open, so the refusal arrives as a channel
 /// that ends, not as the open failure of a device that is out of sessions (that path is covered against a real OpenSSH server in the Docker tier). The server sends no keep-alive probes of its own, so keep-alive starvation in the sense of server-side probes is not expressed here (the probes of a server are covered with the server of the carrier tests). The keep-alive of the client is counted by a <see cref="CountingRelay"/> in front of the server.
 /// </remarks>
 [Collection(SshExclusiveCollection.NAME)]
@@ -146,7 +146,7 @@ public sealed partial class SshFaultTests
 	}
 
 	/// <summary>
-	/// Verifies a shell that stalls on a live connection: the device swallows a command without echoing it and never answers, while the SSH layer of the server (FxSsh) goes on answering. Documented (section 17.4, "A command waits for its echo, but not for ever"): "The wait for
+	/// Verifies a shell that stalls on a live connection: the device swallows a command without echoing it and never answers, while the SSH layer of the server goes on answering. Documented (section 17.4, "A command waits for its echo, but not for ever"): "The wait for
 	/// the echo is the read timeout capped at 10 s, so a device that never echoes fails at the read timeout, or after ten seconds, and not after the longest timeout a caller can set". The read timeout of the call here is 2 s, below the cap, so the call fails at 2 s: with the read
 	/// timeout (ReadTimeout, impact Unknown, not retriable because the command was written) and not with a connection failure; the session is poisoned; the next call connects afresh. The wait is bounded from below by the read timeout (a quarter of a second of tolerance for a timer that fires early on a loaded host)
 	/// and, generously, from above by 8 s: a read timeout of the call that the engine ignored would wait for the 10 s cap of the echo wait (the default of the options is 15 s) and fail the bound. This test makes no claim about the keep-alive of the client
@@ -224,7 +224,7 @@ public sealed partial class SshFaultTests
 
 	/// <summary>
 	/// Verifies a device that accepts fewer channels than the client allows (one, as the IOS family does): the request of the file channel on the connection that carries the shell is refused by the server. Documented: "it also lets the library try a channel open once, so a
-	/// channel that the server refuses is reported the same way and the connection survives". FxSsh answers the request with a failure and cannot refuse the open, so the refusal arrives as a channel that ends before anything was said, which the SCP transfer reports as its
+	/// channel that the server refuses is reported the same way and the connection survives". The server agrees to the open and answers the request with a failure, so the refusal arrives as a channel that ends before anything was said, which the SCP transfer reports as its
 	/// own fixed failure (FileTransferFailed, retriable, impact Unknown); the connection survives, the reserved channel is given back, and the shell goes on answering.
 	/// </summary>
 	[Fact(Timeout = HANG_GUARD)]
@@ -254,7 +254,7 @@ public sealed partial class SshFaultTests
 	}
 
 	/// <summary>
-	/// Verifies the open of an exec channel alone against the same limited server (one channel per connection, held by the shell). Documented: "it also lets the library try a channel open once, so a channel that the server refuses is reported the same way". FxSsh agrees to the
+	/// Verifies the open of an exec channel alone against the same limited server (one channel per connection, held by the shell). Documented: "it also lets the library try a channel open once, so a channel that the server refuses is reported the same way". The server agrees to the
 	/// open and refuses the exec request, so nothing is reported at the open: the call returns a channel whose stream ends empty, which is the shape that the SCP transfer above reports as its own failure. The server counted the refusal, the reserved channel returns to the budget when
 	/// the channel is disposed, and the shell goes on answering. The open failure of a device that is out of sessions (a DeviceBusyException) is covered against a real OpenSSH server in the Docker tier.
 	/// </summary>
