@@ -12,7 +12,7 @@ These cases pin what the server does with no middleware registered: which check 
 ## TC-MWPIN-002 Draining makes an attach unavailable
 
 - Clause: GoldBull design
-- Preconditions: A held session, and a server that is draining.
+- Preconditions: A held session, a server with a network process, and the connection that attaches draining. A server in one process refuses the resume channel itself, as administratively prohibited.
 - Input: Attach to the session.
 - Expected: The attach is refused as to be tried later and the session stays held. The policy is not asked and no `policy-decision` event is recorded.
 
