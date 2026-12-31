@@ -36,6 +36,7 @@ internal static class RemoteExclusions
 		[Name<CarrierServerTests>("CarrierBeyondTheUnauthenticatedLimit_IsRefused")] = GIVEN_CARRIER,
 		[Name<AuthorityLimitTests>("Attach_OfADroppedConnectionsSession_MovesItOnce")] = HOSTED,
 		[Name<HandlerRoleTests>("ServerTheJumpHostConnectsTo_ReachesNoHandlerOfItsServer")] = SERVER_CHANNEL,
+		[Name<PeerTextFilterTests>("RegisteredFilter_AppliesToTheConnectionsOfTheServer")] = HANDLER,
 		[Name<TelemetryContentTests>("Failures_OfPlugInsAndClients_AreNamedByTypeAndSayNothingElse")] = HANDLER,
 		[Name<TelemetryContentTests>("ChannelOfAnotherType_IsCountedAsOther_WithHowItsOpenEnded")] = HANDLER,
 		[Name<HostRegistrationTests>("Extension_ThatIsRegistered_IsAnnouncedToClients")] = HANDLER,

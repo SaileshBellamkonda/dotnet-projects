@@ -66,6 +66,9 @@ filters run in the order they were added, each on what the one before returned; 
 and escaped as before; the log text of a debug message is escaped and not cut. A filter that throws drops the text, the
 connection goes on and event 18009 names the type of the error, once per connection.
 
+A [separated server](accounts.md) reads the peer in its network process, so add the filter in the registration method
+that the network process runs too.
+
 | Text | Where it is logged |
 |------|--------------------|
 | `SoftwareVersion` | event 18000 |
