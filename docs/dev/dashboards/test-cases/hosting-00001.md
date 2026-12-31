@@ -50,3 +50,10 @@ Each case is a rule of our own, so the clause names the rule. Host tests run the
 - Preconditions: The in-process catalog and the browser catalog over the endpoints.
 - Input: Run the same operations on each.
 - Expected: The same values and statuses.
+
+## TC-HOST-008 Workflow demo
+
+- Clause: GoldBull design: the demo shows workflow screens and dashboards under one sign-in
+- Preconditions: The demo on the database container it started.
+- Input: Open the dashboard list.
+- Expected: The starter dashboard is listed, its stored definition passes the engine's validation.
