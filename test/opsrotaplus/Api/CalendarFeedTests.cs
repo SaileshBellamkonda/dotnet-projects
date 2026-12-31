@@ -125,6 +125,27 @@ public sealed class CalendarFeedTests : IDisposable
 		Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddOpsRotaPlusApi(options));
 	}
 
+	// A blank claim would name no caller, and a limit of none would refuse every request.
+	[Theory]
+	[InlineData(" ", 1, 1, 1, 1)]
+	[InlineData("sub", 0, 1, 1, 1)]
+	[InlineData("sub", 1, 0, 1, 1)]
+	[InlineData("sub", 1, 1, 0, 1)]
+	[InlineData("sub", 1, 1, 1, 0)]
+	public void AddOpsRotaPlusApi_OptionsThatCannotWork_AreRefused(string claim, int acknowledgeAddress, int acknowledge, int calendarAddress, int calendar)
+	{
+		OpsRotaPlusApiOptions options = new()
+		{
+			UserClaimType = claim,
+			AcknowledgeRequestsPerAddressPerMinute = acknowledgeAddress,
+			AcknowledgeRequestsPerMinute = acknowledge,
+			CalendarRequestsPerAddressPerMinute = calendarAddress,
+			CalendarRequestsPerMinute = calendar,
+		};
+
+		Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddOpsRotaPlusApi(options));
+	}
+
 	[Theory]
 	[InlineData(READ, "alice")]
 	[InlineData(MANAGE, null)]
