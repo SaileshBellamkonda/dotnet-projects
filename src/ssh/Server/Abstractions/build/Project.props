@@ -14,6 +14,7 @@
 		<Using Include="GoldBull.Ssh.Server.Features" />
 		<Using Include="GoldBull.Ssh.Server.Handlers" />
 		<Using Include="GoldBull.Ssh.Server.Hosting" />
+		<Using Include="GoldBull.Ssh.Server.Middleware" />
 		<Using Include="GoldBull.Ssh.Server.Policy" />
 	</ItemGroup>
 </Project>

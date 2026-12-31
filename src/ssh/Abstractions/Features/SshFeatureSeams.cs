@@ -111,4 +111,10 @@ public static class SshFeatureSeams
 
 	/// <summary>Hooks that take part in the connections of a client or a server, keyed by feature. Several all apply.</summary>
 	public const string CONNECTION_HOOK = "connection-hook";
+
+	/// <summary>Middleware of a server, ordered.</summary>
+	public const string SERVER_MIDDLEWARE = "server-middleware";
+
+	/// <summary>Middleware of a client, ordered.</summary>
+	public const string CLIENT_MIDDLEWARE = "client-middleware";
 }
