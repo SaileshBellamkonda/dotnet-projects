@@ -10,7 +10,7 @@ namespace GoldBull.ContainerLab.Wait;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Deliberately not a copy of Testcontainers' own <c>IWaitUntil</c>: that interface probes a container's internal state through the Docker API (for example its
+/// Deliberately not like a container wait strategy that probes a container's internal state through the Docker API (for example its
 /// health check or log output), a target reached through the Docker daemon. An implementation of this interface instead opens a real TCP connection to
 /// <see cref="ContainerLabNodeEndpoint.Host"/>/<see cref="ContainerLabNodeEndpoint.Port"/> from the calling process — the same published-port endpoint
 /// <c>DeployedContainerLab.GetNodeEndpoint</c> (a different layer, not part of this folder) returns — and there is no Docker API involved at all.

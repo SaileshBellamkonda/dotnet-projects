@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
-		<PackageReference Include="Testcontainers" />
+		<ProjectReference Include="..\..\..\..\src\berth\Core\Berth.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -12,8 +12,8 @@
 	</ItemGroup>
 
 	<ItemGroup Label="Package Usings">
-		<Using Include="DotNet.Testcontainers.Builders" />
-		<Using Include="DotNet.Testcontainers.Containers" />
+		<Using Include="GoldBull.Berth.Builders" />
+		<Using Include="GoldBull.Berth.Containers" />
 		<Using Include="Renci.SshNet.Common" />
 	</ItemGroup>
 

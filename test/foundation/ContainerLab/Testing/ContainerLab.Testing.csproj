@@ -12,9 +12,13 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
-		<!-- The client DockerEngineProbe pings the engine with; it is the one Testcontainers drives the engine with. -->
+		<!-- For the NetTiller test projects that manage images and containers themselves and get the client from here. -->
 		<PackageReference Include="Docker.DotNet.Enhanced" />
-		<PackageReference Include="Testcontainers" />
+	</ItemGroup>
+
+	<!-- The probe asks the runtime that ContainerLab chooses. The usings stay out, so that no consumer gets the types of ContainerLab unasked. -->
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\foundation\ContainerLab\ContainerLab.csproj" ImportBuildFiles="false" />
 	</ItemGroup>
 
 	<!-- The test assemblies that use the probe, the lock and the closed ports. A new consumer is added here and nowhere else. -->

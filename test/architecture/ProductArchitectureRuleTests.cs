@@ -407,6 +407,16 @@ public partial class ProductArchitectureRuleTests
 		=> edge is { AnalyzerOnly: true, Name: "Workflow.Analyzers" } && SanctionedEngineTarget(project) == "Workflow";
 
 	/// <summary>
+	/// Says whether a project of <c>berth</c> reaches a project of <c>ssh</c>, which it may: Berth forwards host ports to
+	/// its containers over SSH.
+	/// </summary>
+	/// <param name="project">The referencing project.</param>
+	/// <param name="target">The referenced or reached project.</param>
+	/// <returns><see langword="true"/> for a berth project and an ssh target.</returns>
+	private static bool IsSanctionedSshOfBerth(ProjectNode project, ProjectNode target)
+		=> project.Product == "berth" && target.Product == "ssh";
+
+	/// <summary>
 	/// Gets the one project that an engine-facing layer may reference across the product boundary.
 	/// </summary>
 	/// <param name="project">The project.</param>

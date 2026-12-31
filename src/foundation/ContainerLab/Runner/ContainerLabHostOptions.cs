@@ -16,7 +16,7 @@ namespace GoldBull.ContainerLab.Runner;
 /// <para>
 /// <see cref="ImageTag"/> defaults to the exact tag the early Docker spike confirmed resolves and works end-to-end against a real Docker daemon
 /// (<see cref="DEFAULT_IMAGE_TAG"/>, no <c>v</c> prefix). <see cref="HelperContainerMaxStartAttempts"/> and <see cref="HelperContainerStartRetryDelay"/> tune the
-/// bounded-retry-with-backoff startup sequence that the early Docker spike found necessary (not merely defensive): a real race in how Testcontainers applies multiple
+/// bounded-retry-with-backoff startup sequence that the early Docker spike found necessary (not merely defensive): a real race in how the engine applies multiple
 /// bind mounts, and the best-effort <c>/etc/hosts</c> fallback, both documented on <c>ContainerLabHelperContainer</c>.
 /// </para>
 /// </remarks>

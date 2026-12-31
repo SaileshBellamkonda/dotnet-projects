@@ -37,6 +37,7 @@ public class ContainerConfiguration : ResourceConfiguration<CreateContainerParam
 	/// <param name="autoRemove">A value indicating whether Docker removes the container after it exits or not.</param>
 	/// <param name="privileged">A value indicating whether the privileged flag is set or not.</param>
 	/// <param name="pauseSupport">A value indicating whether the container has to support pause.</param>
+	/// <param name="logMasks">The patterns of the secrets that are hidden where a command is logged.</param>
 	public ContainerConfiguration(
 		IImage? image = null,
 		Func<ImageInspectResponse?, bool>? imagePullPolicy = null,
@@ -61,7 +62,8 @@ public class ContainerConfiguration : ResourceConfiguration<CreateContainerParam
 		Func<IContainer, IContainerConfiguration, IConnectionStringProvider>? connectionStringProviderFactory = null,
 		bool? autoRemove = null,
 		bool? privileged = null,
-		bool? pauseSupport = null)
+		bool? pauseSupport = null,
+		IEnumerable<Regex>? logMasks = null)
 	{
 		AutoRemove = autoRemove;
 		Privileged = privileged;
@@ -85,6 +87,7 @@ public class ContainerConfiguration : ResourceConfiguration<CreateContainerParam
 		ExtraHosts = extraHosts!;
 		OutputConsumer = outputConsumer!;
 		WaitStrategies = waitStrategies!;
+		LogMasks = logMasks!;
 		StartupCallback = startupCallback!;
 		ConnectionStringProviderFactory = connectionStringProviderFactory;
 	}
@@ -137,6 +140,7 @@ public class ContainerConfiguration : ResourceConfiguration<CreateContainerParam
 		ExtraHosts = BuildConfiguration.Combine(oldValue.ExtraHosts, newValue.ExtraHosts);
 		OutputConsumer = BuildConfiguration.Combine(oldValue.OutputConsumer, newValue.OutputConsumer);
 		WaitStrategies = BuildConfiguration.Combine<IEnumerable<WaitStrategy>>(oldValue.WaitStrategies, newValue.WaitStrategies);
+		LogMasks = BuildConfiguration.Combine(oldValue.LogMasks, newValue.LogMasks);
 		StartupCallback = BuildConfiguration.Combine(oldValue.StartupCallback, newValue.StartupCallback);
 		ConnectionStringProviderFactory = BuildConfiguration.Combine(oldValue.ConnectionStringProviderFactory, newValue.ConnectionStringProviderFactory);
 		AutoRemove = (oldValue.AutoRemove == true) || (newValue.AutoRemove == true);
@@ -223,6 +227,10 @@ public class ContainerConfiguration : ResourceConfiguration<CreateContainerParam
 	/// <inheritdoc />
 	[JsonIgnore]
 	public IEnumerable<WaitStrategy> WaitStrategies { get; } = null!;
+
+	/// <inheritdoc />
+	[JsonIgnore]
+	public IEnumerable<Regex> LogMasks { get; } = null!;
 
 	/// <inheritdoc />
 	[JsonIgnore]

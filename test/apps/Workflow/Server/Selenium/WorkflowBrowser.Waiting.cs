@@ -65,6 +65,8 @@ internal sealed partial class WorkflowBrowser
 	public void WaitUntilInteractive()
 	{
 		ClickUntil(PaletteButton, () => IsShown(OpenPalette), "the command palette to open");
+		// The palette is shown before it takes the focus, and an Escape pressed until then goes to the page and is lost.
+		WaitUntil(() => (bool)Script("return document.activeElement?.closest('.ui-shell-palette') != null;")!, "the focus in the command palette");
 		Press(Keys.Escape);
 		WaitUntil(() => !IsShown(OpenPalette), "the command palette to close");
 		WaitUntil(() => !IsShown(Spinner), "the page to be read");

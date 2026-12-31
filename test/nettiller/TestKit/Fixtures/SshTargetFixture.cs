@@ -5,11 +5,11 @@
 
 using System.Security.Cryptography;
 
-using DotNet.Testcontainers.Builders;
-using DotNet.Testcontainers.Containers;
-using DotNet.Testcontainers.Images;
+using GoldBull.Berth.Builders;
+using GoldBull.Berth.Containers;
+using GoldBull.Berth.Images;
 
-using IContainer = DotNet.Testcontainers.Containers.IContainer;
+using IContainer = GoldBull.Berth.Containers.IContainer;
 
 namespace GoldBull.NetTiller.TestKit.Fixtures;
 

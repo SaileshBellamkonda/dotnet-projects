@@ -12,6 +12,7 @@ using System.Security.Cryptography.X509Certificates;
 
 using Docker.DotNet;
 using Docker.DotNet.Models;
+using ContainerExecInspectResponse = Docker.DotNet.Models.ContainerExecInspectResponse;
 
 namespace GoldBull.NetTiller.Protocol.RestConf.Live;
 

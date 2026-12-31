@@ -36,13 +36,10 @@ internal static class PackageContentRules
 	/// <summary>The list of the files the packages must hold.</summary>
 	public const string MANIFEST_PATH = "package-content.json";
 
-	/// <summary>The CI workflow.</summary>
-	public const string WORKFLOW_PATH = ".github/workflows/build-and-publish.yml";
-
-	/// <summary>The command of the build job that checks the script itself.</summary>
+	/// <summary>The command of the prepare job that checks the script itself.</summary>
 	public const string SELF_TEST_COMMAND = "./scripts/pwsh/Test-PackageContent.ps1 -SelfTest";
 
-	/// <summary>The command of the pack job that checks the packages.</summary>
+	/// <summary>The command of the verify job that checks the packages.</summary>
 	public const string CHECK_COMMAND = "./scripts/pwsh/Test-PackageContent.ps1 -PackageDirectory artifacts/nupkg";
 
 	/// <summary>The folder of a package that holds its static web assets.</summary>
@@ -178,28 +175,35 @@ internal static class PackageContentRules
 	}
 
 	/// <summary>
-	/// Judges whether the workflow runs the script: its self-test in the build job, and the check of the packages after
-	/// they are packed and before they are uploaded.
+	/// Judges whether the workflows run the script: its self-test in the prepare job, and the check of the packages in the
+	/// verify job, before their provenance is attested and before anything is published.
 	/// </summary>
-	/// <param name="workflow">The text of the workflow.</param>
+	/// <param name="main">The text of the calling workflow.</param>
+	/// <param name="verify">The text of the package verification workflow.</param>
 	/// <returns>One message per problem; empty when the script is wired.</returns>
-	public static List<string> FindWorkflowViolations(string workflow)
+	public static List<string> FindWorkflowViolations(string main, string verify)
 	{
-		ArgumentNullException.ThrowIfNull(workflow);
+		ArgumentNullException.ThrowIfNull(main);
+		ArgumentNullException.ThrowIfNull(verify);
 
+		Dictionary<string, List<string>> jobs = CiWorkflowText.Jobs(main);
 		List<string> violations = [];
-		if (!JobLines(workflow, "build").Contains("run: " + SELF_TEST_COMMAND, StringComparer.Ordinal))
+		if (!jobs.TryGetValue("prepare", out List<string>? prepare) || !prepare.Contains("run: " + SELF_TEST_COMMAND))
 		{
-			violations.Add($"build: no step runs {SELF_TEST_COMMAND}");
+			violations.Add($"prepare: no step runs {SELF_TEST_COMMAND}");
 		}
 
-		string[] pack = JobLines(workflow, "pack");
-		int packed = Array.FindIndex(pack, static line => line.StartsWith("run: dotnet pack ", StringComparison.Ordinal));
-		int check = Array.IndexOf(pack, "run: " + CHECK_COMMAND);
-		int upload = Array.FindIndex(pack, static line => line.StartsWith("uses: actions/upload-artifact@", StringComparison.Ordinal));
-		if (packed < 0 || check < packed || upload < check)
+		List<string> steps = CiWorkflowText.Jobs(verify).GetValueOrDefault("verify") ?? [];
+		int check = steps.IndexOf("run: " + CHECK_COMMAND);
+		int attest = steps.FindIndex(static line => line.StartsWith("uses: actions/attest@", StringComparison.Ordinal));
+		if (check < 0 || attest < check)
 		{
-			violations.Add($"pack: no step runs {CHECK_COMMAND} after 'dotnet pack' and before the upload");
+			violations.Add($"verify: no step runs {CHECK_COMMAND} before the attestation");
+		}
+
+		if (!jobs.TryGetValue("publish", out List<string>? publish) || !CiWorkflowText.Needs(publish).Contains("verify-packages"))
+		{
+			violations.Add("publish: does not wait for 'verify-packages'");
 		}
 
 		return violations;
@@ -315,20 +319,4 @@ internal static class PackageContentRules
 	/// <param name="projectFile">The absolute path of the project file.</param>
 	/// <returns>The value, or <see langword="null"/> when the project sets none.</returns>
 	private static string? ReadmeOf(string projectFile) => XDocument.Load(projectFile).Descendants("PackageReadmeFile").LastOrDefault()?.Value.Trim();
-
-	/// <summary>
-	/// Gets the trimmed lines of one job of the workflow: everything indented below its key.
-	/// </summary>
-	/// <param name="workflow">The text of the workflow.</param>
-	/// <param name="job">The key of the job.</param>
-	/// <returns>The lines; empty when there is no such job.</returns>
-	private static string[] JobLines(string workflow, string job)
-	{
-		string[] lines = workflow.ReplaceLineEndings("\n").Split('\n');
-		int start = Array.IndexOf(lines, $"  {job}:");
-
-		return start < 0
-			? []
-			: [.. lines.Skip(start + 1).TakeWhile(static line => string.IsNullOrWhiteSpace(line) || line.StartsWith("    ", StringComparison.Ordinal)).Select(static line => line.Trim())];
-	}
 }

@@ -20,7 +20,7 @@ public sealed partial class FileTransferServiceLocalFileTests
 	public async Task TransferAsync_PutOfALocalFileThatShrinksWhileItIsSent_FailsAndRemovesTheNewFileOnTheDevice()
 	{
 		// Arrange
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "A file that is being read cannot be rewritten here.");
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "The sharing mode keeps Windows writers out; the Windows test covers that.");
 		using TempDirectory root = new();
 		string local = root.WriteFile("image.bin", _image);
 		(MemoryCommandSet commandSet, ScriptedFileTransferProvider provider) = DeviceHolding(null);
@@ -45,7 +45,7 @@ public sealed partial class FileTransferServiceLocalFileTests
 	public async Task TransferAsync_PutOfALocalFileThatChangesWhileItIsSent_OverAnExistingFile_FailsAsPossiblyPartial()
 	{
 		// Arrange
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "A file that is being read cannot be rewritten here.");
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "The sharing mode keeps Windows writers out; the Windows test covers that.");
 		using TempDirectory root = new();
 		string local = root.WriteFile("image.bin", _image);
 		(MemoryCommandSet commandSet, ScriptedFileTransferProvider provider) = DeviceHolding(_older);
@@ -60,6 +60,29 @@ public sealed partial class FileTransferServiceLocalFileTests
 		Assert.Equal("The upload failed after it started, and the file at the destination may be incomplete or replaced.", failure.Message);
 		Assert.Equal("The local file changed while it was being sent.", failure.InnerException?.Message);
 		Assert.Empty(commandSet.Calls);
+	}
+
+	/// <summary>
+	/// Verifies that on Windows a local file cannot be rewritten while it is sent, because it is opened for shared reading only, and that what was planned arrives.
+	/// </summary>
+	[Fact]
+	public async Task TransferAsync_PutOfALocalFileThatIsRewrittenWhileItIsSent_OnWindows_KeepsTheWriterOut()
+	{
+		// Arrange
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "Sharing modes keep a writer out on Windows only.");
+		using TempDirectory root = new();
+		string local = root.WriteFile("image.bin", _image);
+		(MemoryCommandSet commandSet, ScriptedFileTransferProvider provider) = DeviceHolding(null);
+		provider.BeforeTransfer = async token => _ = await Assert.ThrowsAsync<IOException>(() => File.WriteAllBytesAsync(local, _changed, token));
+		await using DeviceSession session = await OpenAsync();
+		FileTransferPlan plan = PlanOf(PutFile("image.bin"), commandSet, root.Path);
+
+		// Act
+		FileTransferResult result = await RunAsync(session, provider, plan);
+
+		// Assert
+		Assert.True(result.Verified);
+		Assert.Equal(_image, commandSet.Files[REMOTE]);
 	}
 
 	/// <summary>
@@ -118,11 +141,12 @@ public sealed partial class FileTransferServiceLocalFileTests
 	public async Task TransferAsync_PutOfALocalFileThatFailsToReadWhileItIsSent_FailsWithTheFixedText(bool synchronous)
 	{
 		// Arrange
-		Assert.SkipUnless(OperatingSystem.IsLinux(), "The file that cannot be read is the memory of the process.");
+		using TempDirectory root = new();
+		using FileStream? holder = UnreadableContent(root, out string transferRoot, out string name);
 		(MemoryCommandSet commandSet, ScriptedFileTransferProvider scripted) = DeviceHolding(null);
 		IFileTransferProvider provider = synchronous ? new SynchronousProvider() : scripted;
 		await using DeviceSession session = await OpenAsync();
-		FileTransferPlan plan = PlanOf(PutFile(UNREADABLE_FILE), commandSet, UNREADABLE_ROOT);
+		FileTransferPlan plan = PlanOf(PutFile(name), commandSet, transferRoot);
 
 		// Act
 		DeviceFileTransferException failure = await Assert.ThrowsAsync<DeviceFileTransferException>(
@@ -142,10 +166,11 @@ public sealed partial class FileTransferServiceLocalFileTests
 	public async Task TransferAsync_PutOfALocalFileThatFailsToReadForItsDigest_SendsNothing()
 	{
 		// Arrange
-		Assert.SkipUnless(OperatingSystem.IsLinux(), "The file that cannot be read is the memory of the process.");
+		using TempDirectory root = new();
+		using FileStream? holder = UnreadableContent(root, out string transferRoot, out string name);
 		(MemoryCommandSet commandSet, ScriptedFileTransferProvider provider) = DeviceHolding(_older);
 		await using DeviceSession session = await OpenAsync();
-		FileTransferPlan plan = PlanOf(PutFile(UNREADABLE_FILE, overwrite: true), commandSet, UNREADABLE_ROOT);
+		FileTransferPlan plan = PlanOf(PutFile(name, overwrite: true), commandSet, transferRoot);
 
 		// Act
 		DeviceFileTransferException failure = await Assert.ThrowsAsync<DeviceFileTransferException>(() => RunAsync(session, provider, plan));

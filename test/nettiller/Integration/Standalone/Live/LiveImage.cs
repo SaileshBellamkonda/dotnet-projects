@@ -5,6 +5,11 @@
 
 using Docker.DotNet;
 using Docker.DotNet.Models;
+using JSONMessage = Docker.DotNet.Models.JSONMessage;
+using DockerApiException = Docker.DotNet.DockerApiException;
+using DockerImageNotFoundException = Docker.DotNet.DockerImageNotFoundException;
+using ImageInspectResponse = Docker.DotNet.Models.ImageInspectResponse;
+using ImagesCreateParameters = Docker.DotNet.Models.ImagesCreateParameters;
 
 namespace GoldBull.Integration.NetTiller.Standalone;
 

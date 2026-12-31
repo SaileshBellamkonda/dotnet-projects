@@ -3,7 +3,7 @@
 	<ItemGroup>
 		<!-- A real server: what is measured is the cost of commits and notifications. -->
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
-		<PackageReference Include="Testcontainers.PostgreSql" />
+		<ProjectReference Include="..\..\..\..\src\berth\Modules\PostgreSql\Berth.Modules.PostgreSql.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

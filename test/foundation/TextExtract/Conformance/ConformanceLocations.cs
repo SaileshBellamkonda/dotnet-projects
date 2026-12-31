@@ -94,7 +94,8 @@ internal static class ConformanceLocations
 		{
 			if (string.Equals(attribute.Key, key, StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(attribute.Value))
 			{
-				return attribute.Value;
+				// A list is split by the caller, so each of its paths is moved by itself here.
+				return string.Join(';', attribute.Value.Split(';').Select(static path => RepositoryPaths.Rebase(typeof(ConformanceLocations).Assembly, path)));
 			}
 		}
 

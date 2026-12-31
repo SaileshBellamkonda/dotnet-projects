@@ -105,6 +105,40 @@ public sealed partial class AgentClientTests
 		Assert.Single(await listing);
 	}
 
+	[Fact]
+	[Trait("Case", "TC-AGENT-047")]
+	[SupportedOSPlatform("windows")]
+	public async Task PipeConnector_SaysALostConnectionAsAStreamDoes()
+	{
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "Named pipes are a Windows feature.");
+		string name = $"goldbull-{Guid.NewGuid():N}";
+		NamedPipeServerStream server = new(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+		ISshDuplex connection;
+
+		await using (server)
+		{
+			Task waiting = server.WaitForConnectionAsync(Token);
+			connection = await new SshNamedPipeAgentConnector($@"\\.\pipe\{name}").ConnectAsync(Token);
+			await waiting;
+		}
+
+		Assert.Equal(0, await connection.Stream.ReadAsync(new byte[1], Token));
+		await Assert.ThrowsAsync<SshDisconnectedException>(async () => await connection.Stream.WriteAsync(new byte[1], Token));
+		await connection.DisposeAsync();
+		await Assert.ThrowsAsync<ObjectDisposedException>(async () => _ = await connection.Stream.ReadAsync(new byte[1], Token));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AGENT-047")]
+	[SupportedOSPlatform("windows")]
+	public async Task PipeConnector_WithNothingListening_IsUnavailable()
+	{
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "Named pipes are a Windows feature.");
+		await using SshAgentClient client = new(new SshNamedPipeAgentConnector($@"\\.\pipe\goldbull-{Guid.NewGuid():N}"));
+
+		await AssertFailureAsync(SshKeyFailure.DeviceUnavailable, () => client.GetIdentitiesAsync(Token).AsTask());
+	}
+
 	/// <summary>A directory of its own for one socket.</summary>
 	private sealed class SocketDirectory : IDisposable
 	{

@@ -26,7 +26,7 @@ public abstract class AbstractBuilder<TBuilderEntity, TResourceEntity, TCreateRe
 		_ = Guard.Argument(runtime, nameof(runtime))
 			.NotNull()
 			.NotEmpty()
-			.ThrowIf(argument => !RuntimeRegistry.Default.Contains(argument.Value), argument => new ArgumentException($"Unknown runtime '{argument.Value}'.", argument.Name));
+			.ThrowIf(argument => !RuntimeProvider.Registry.Contains(argument.Value), argument => new ArgumentException($"Unknown runtime '{argument.Value}'.", argument.Name));
 
 		return Clone(new ResourceConfiguration<TCreateResourceEntity>(runtime: runtime));
 	}

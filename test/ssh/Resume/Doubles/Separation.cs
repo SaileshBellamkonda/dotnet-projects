@@ -48,7 +48,7 @@ internal static class Separation
 		services.Configure<SshServerSeparationOptions>(static options => (options.Enabled, options.KeepsIdentity) = (true, true));
 		services.Configure<SshServerOptions>(static options => options.PumpInProcessCarriers = true);
 		services.AddOptions<SshServerSeparationOptions>().PostConfigure<IServiceProvider>(static (options, provider) =>
-			options.Command ??= new SshNetworkCommand(Path.Combine(AppContext.BaseDirectory, CHILD), [])
+			options.Command ??= new SshNetworkCommand(Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? CHILD + ".exe" : CHILD), [])
 			{
 				Suffix = Registered(provider),
 			});

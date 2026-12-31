@@ -117,7 +117,8 @@ public sealed class DeviceWaitWorkflowTests(NetTillerPostgreSqlFixture postgres)
 		DeviceTargetV2 target = WorkflowOperations.Target(ClosedPorts.Reserve(), "cisco_ios", "closed");
 
 		// Act
-		WorkflowRun<DeviceProbeResultV2> run = await Host.RunWaitAsync(Wait(target, TimeSpan.FromSeconds(3)), TestContext.Current.CancellationToken);
+		// The window holds the first probe and one more: a refused connection takes some 2 s to report on Windows.
+		WorkflowRun<DeviceProbeResultV2> run = await Host.RunWaitAsync(Wait(target, TimeSpan.FromSeconds(8)), TestContext.Current.CancellationToken);
 
 		// Assert
 		DeviceProbeResultV2 probe = run.Completed;

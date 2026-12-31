@@ -48,14 +48,22 @@ public sealed class FtpStepsVsftpdTests(VsftpdFixture server) : IClassFixture<Vs
 		Assert.Contains($"\"213 {content.Length}\"", record, StringComparison.Ordinal);
 	}
 
-	// The control for the test above: by IP address .NET resumes no session, and the server then takes no data connection
+	// The control for the test above: by IP address .NET resumes no session, and the server then takes no data connection.
+	// The TLS of Windows resumes one for an address too.
 	[Fact]
-	public async Task Upload_WithADataConnectionOfItsOwnTlsSession_IsRefused()
+	public async Task Upload_ByIpAddress_IsRefusedUnlessWindowsResumesTheSession()
 	{
 		Assert.SkipUnless(server.Host == "localhost", "The server is reached by an IP address anyway on a remote Docker engine.");
 		string folder = NewFolder();
 		_ = await server.RunAsync($"mkdir {folder}", Token);
 		using ServiceProvider provider = server.Services(options: null, ("Host", IPAddress.Loopback.ToString()));
+
+		if (OperatingSystem.IsWindows())
+		{
+			_ = await UploadAsync(provider, $"/{folder}/a.txt");
+
+			return;
+		}
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => UploadAsync(provider, $"/{folder}/a.txt"));
 

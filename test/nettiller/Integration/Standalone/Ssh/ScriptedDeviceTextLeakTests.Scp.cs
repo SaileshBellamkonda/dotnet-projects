@@ -68,7 +68,7 @@ public sealed partial class ScriptedDeviceTextLeakTests
 			DeviceConnectionException failure = await Assert.ThrowsAsync<DeviceConnectionException>(() => rig.Client.TransferFileAsync(target, request, bound.Token));
 
 			// Assert
-			Assert.Contains(MARKER, raw.Message, StringComparison.Ordinal);
+			AssertControlCarriesMarker(raw, ScriptedFaultStage.KeyExchange);
 			Assert.Single(rig.Server.Faults);
 			Assert.NotEmpty(rig.Logs.Entries);
 			DeviceTextProbe.AssertAbsent(MARKER, failure, rig.Logs);

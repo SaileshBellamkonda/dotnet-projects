@@ -19,7 +19,7 @@
 
 	<ItemGroup>
 		<None Include="Assets/**/*" Exclude="Assets/.gitattributes" CopyToOutputDirectory="PreserveNewest" />
-		<None Include="Runtimes/*/Recorded/*" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="../../foundation/ContainerRuntimes/Docker/Recorded/*.json" Link="Docker/Recorded/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<ItemGroup Label="Usings">
@@ -28,14 +28,17 @@
 		<Using Include="GoldBull.Berth.Cleanup" />
 		<Using Include="GoldBull.Berth.Compose" />
 		<Using Include="GoldBull.Berth.Networking" />
-		<Using Include="GoldBull.Berth.Runtimes.Cli" />
-		<Using Include="GoldBull.Berth.Runtimes.Windows" />
-		<Using Include="GoldBull.Berth.Runtimes.Wsl" />
-		<Using Include="GoldBull.Berth.Runtimes.Wslc" />
+		<Using Include="GoldBull.ContainerRuntimes.Cli" />
+		<Using Include="GoldBull.ContainerRuntimes.Docker" />
+		<Using Include="GoldBull.ContainerRuntimes.Selection" />
+		<Using Include="GoldBull.ContainerRuntimes.Windows" />
+		<Using Include="GoldBull.ContainerRuntimes.Wsl" />
+		<Using Include="GoldBull.ContainerRuntimes.Wslc" />
+		<Using Include="GoldBull.Berth.Runtimes.Docker" />
+		<Using Include="GoldBull.Berth.Runtimes.Selection" />
 		<Using Include="GoldBull.Berth.Fixtures.Configurations" />
 		<Using Include="GoldBull.Berth.Fixtures.Containers.Unix" />
 		<Using Include="GoldBull.Berth.Fixtures.Images" />
-		<Using Include="GoldBull.Berth.Runtimes.Docker" />
 		<Using Include="ICSharpCode.SharpZipLib.Tar" />
 		<Using Include="JetBrains.Annotations" />
 		<Using Include="Microsoft.Extensions.Logging" />

@@ -180,9 +180,9 @@ internal static partial class Logging
 
 	public static void ConnectToDockerNetwork(this ILogger logger, string networkId, string containerId) => ConnectToDockerNetworkCore(logger, new TruncatedId(containerId), new TruncatedId(networkId));
 
-	public static void ExecuteCommandInDockerContainer(this ILogger logger, string id, IEnumerable<string> command)
+	public static void ExecuteCommandInDockerContainer(this ILogger logger, string id, IEnumerable<string> command, IEnumerable<Regex> logMasks)
 	{
-		string commandLine = string.Join(" ", command);
+		string commandLine = LogMask.Apply(command, logMasks);
 		ExecuteCommandInDockerContainerCore(logger, commandLine, new TruncatedId(id));
 	}
 

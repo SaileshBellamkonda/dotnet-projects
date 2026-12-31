@@ -163,7 +163,10 @@ public sealed class GovernanceCombinationTests
 		// Act
 		CommandResult allowed = await host.Client.SendCommandAsync(host.Target, _scenario.ShowCommand, cancellationToken: limit.Token);
 		DeviceUnsupportedException denied = await Assert.ThrowsAsync<DeviceUnsupportedException>(() => host.Client.SendCommandAsync(host.Target, $"reload {SECRET_TOKEN}", cancellationToken: limit.Token));
-		string[] records = [.. await File.ReadAllLinesAsync(auditPath, limit.Token)];
+		// The sink still holds the file for writing, so the reader has to share that access, which Windows enforces.
+		await using FileStream audit = new(auditPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+		using StreamReader reader = new(audit);
+		string[] records = (await reader.ReadToEndAsync(limit.Token)).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 		await using FileStream chain = new(auditPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
 		AuditChainVerification verification = await AuditChainVerifier.VerifyAsync(chain, limit.Token);
 

@@ -379,7 +379,13 @@ public class DockerContainer : Resource, IContainer
 	public Task<byte[]> ReadFileAsync(string filePath, CancellationToken ct = default) => _client.ReadFileAsync(Id, filePath, ct);
 
 	/// <inheritdoc />
-	public Task<ExecResult> ExecAsync(IList<string> command, CancellationToken ct = default) => _client.ExecAsync(Id, command, ct);
+	public Task<ExecResult> ExecAsync(IList<string> command, CancellationToken ct = default)
+	{
+		// Logged here, where the secrets of the configuration are known.
+		Logger.ExecuteCommandInDockerContainer(Id, command, _configuration.LogMasks ?? []);
+
+		return _client.ExecAsync(Id, command, ct);
+	}
 
 	/// <inheritdoc />
 	public string GetConnectionString(ConnectionMode connectionMode = ConnectionMode.Host)

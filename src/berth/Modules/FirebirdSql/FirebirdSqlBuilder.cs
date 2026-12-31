@@ -116,6 +116,7 @@ public sealed class FirebirdSqlBuilder(FirebirdSqlConfiguration resourceConfigur
 
 	/// <inheritdoc />
 	protected override FirebirdSqlBuilder Init() => base.Init()
+			.WithLogMask(LogMask.ValueOf("-pass"))
 			.WithPortBinding(FIREBIRD_SQL_PORT, true)
 			.WithDatabase(DEFAULT_DATABASE)
 			.WithUsername(DEFAULT_USERNAME)

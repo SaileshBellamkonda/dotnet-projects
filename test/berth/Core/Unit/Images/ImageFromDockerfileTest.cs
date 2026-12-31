@@ -29,10 +29,10 @@ public sealed class ImageFromDockerfileTest : IDisposable
 			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-jammy"),
 			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-noble"),
 			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-alpine"),
-			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new GoldBull.Berth.Images.Platform("linux/amd64")),
-			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new GoldBull.Berth.Images.Platform("linux/arm64")),
-			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new GoldBull.Berth.Images.Platform("linux/arm/v6")),
-			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new GoldBull.Berth.Images.Platform("linux/arm/v7")),
+			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new ContainerRuntimes.Models.Platform("linux/amd64")),
+			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new ContainerRuntimes.Models.Platform("linux/arm64")),
+			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new ContainerRuntimes.Models.Platform("linux/arm/v6")),
+			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new ContainerRuntimes.Models.Platform("linux/arm/v7")),
 			new DockerImage("mcr.microsoft.com/dotnet/sdk:8.0-alpine"),
 			new DockerImage("mcr.microsoft.com/dotnet/runtime:8.0-alpine"),
 			new DockerImage("mcr.microsoft.com/dotnet/sdk:8.0.414"),
@@ -59,7 +59,7 @@ public sealed class ImageFromDockerfileTest : IDisposable
 	public void DockerfileArchiveGetBaseImagesForTargetPlatform()
 	{
 		// Given
-		Berth.Images.Platform targetPlatform = new("linux/s390x");
+		ContainerRuntimes.Models.Platform targetPlatform = new("linux/s390x");
 
 		DockerImage[] expected =
 		[
@@ -68,10 +68,10 @@ public sealed class ImageFromDockerfileTest : IDisposable
 			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-jammy", targetPlatform),
 			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-noble", targetPlatform),
 			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-alpine", targetPlatform),
-			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new GoldBull.Berth.Images.Platform("linux/amd64")),
-			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new GoldBull.Berth.Images.Platform("linux/arm64")),
-			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new GoldBull.Berth.Images.Platform("linux/arm/v6")),
-			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new GoldBull.Berth.Images.Platform("linux/arm/v7")),
+			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new ContainerRuntimes.Models.Platform("linux/amd64")),
+			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new ContainerRuntimes.Models.Platform("linux/arm64")),
+			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new ContainerRuntimes.Models.Platform("linux/arm/v6")),
+			new DockerImage("mcr.microsoft.com/dotnet/aspnet:8.0-azurelinux3.0", new ContainerRuntimes.Models.Platform("linux/arm/v7")),
 			new DockerImage("mcr.microsoft.com/dotnet/sdk:8.0-alpine"),
 			new DockerImage("mcr.microsoft.com/dotnet/runtime:8.0-alpine", targetPlatform),
 			new DockerImage("mcr.microsoft.com/dotnet/sdk:8.0.414", targetPlatform),

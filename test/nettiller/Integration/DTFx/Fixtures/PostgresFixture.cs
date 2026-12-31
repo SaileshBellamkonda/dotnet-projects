@@ -3,11 +3,11 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using DotNet.Testcontainers.Images;
+using GoldBull.Berth.Images;
 
 using Npgsql;
 
-using Testcontainers.PostgreSql;
+using GoldBull.Berth.Modules.PostgreSql;
 
 namespace GoldBull.Integration.NetTiller.DTFx;
 

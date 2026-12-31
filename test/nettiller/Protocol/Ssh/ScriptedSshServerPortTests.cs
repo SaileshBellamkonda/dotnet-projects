@@ -199,7 +199,8 @@ public sealed class ScriptedSshServerPortTests
 		}));
 
 		// Assert
-		Assert.Equal(SocketError.AddressAlreadyInUse, failure.SocketErrorCode);
+		// Windows reports a port that another socket holds for itself as access denied.
+		Assert.Equal(OperatingSystem.IsWindows() ? SocketError.AccessDenied : SocketError.AddressAlreadyInUse, failure.SocketErrorCode);
 		Assert.Equal(5, probes);
 	}
 

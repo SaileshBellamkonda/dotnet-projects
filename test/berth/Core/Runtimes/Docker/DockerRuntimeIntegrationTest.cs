@@ -42,7 +42,7 @@ public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 	[Fact]
 	public async Task ContainerGoesThroughItsLife()
 	{
-		GoldBull.Berth.Models.CreateContainerParameters parameters = Parameters("sh", "-c", "touch /ready; exec sleep 600");
+		GoldBull.ContainerRuntimes.Models.CreateContainerParameters parameters = Parameters("sh", "-c", "touch /ready; exec sleep 600");
 		parameters.Env = ["SINGLE=a b", "MULTI=line1\nline2"];
 		parameters.WorkingDir = "/tmp";
 		parameters.Healthcheck = new() { Test = ["CMD-SHELL", "test -f /ready"], Interval = TimeSpan.FromSeconds(1) };
@@ -66,7 +66,7 @@ public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 
 		await Containers.PauseAsync(id, Token);
 		Assert.Equal("paused", (await Containers.InspectAsync(id, Token)).State!.Status);
-		GoldBull.Berth.Models.DockerApiException paused = await Assert.ThrowsAsync<GoldBull.Berth.Models.DockerApiException>(() => Containers.ExecAsync(id, ["true"], Token));
+		GoldBull.ContainerRuntimes.Models.DockerApiException paused = await Assert.ThrowsAsync<GoldBull.ContainerRuntimes.Models.DockerApiException>(() => Containers.ExecAsync(id, ["true"], Token));
 		Assert.Equal(HttpStatusCode.Conflict, paused.StatusCode);
 		await Containers.UnpauseAsync(id, Token);
 
@@ -75,7 +75,7 @@ public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 		Assert.Contains(await Containers.ListAsync(new FilterByProperty().Add("label", _label), Token), entry => entry.ID == id);
 
 		await Containers.RemoveAsync(id, Token);
-		await Assert.ThrowsAsync<GoldBull.Berth.Models.DockerContainerNotFoundException>(() => Containers.InspectAsync(id, Token));
+		await Assert.ThrowsAsync<GoldBull.ContainerRuntimes.Models.DockerContainerNotFoundException>(() => Containers.InspectAsync(id, Token));
 	}
 
 	/// <summary>
@@ -86,9 +86,9 @@ public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 	public async Task PublishedPortIsReachable()
 	{
 		await _runtime.Images.PullAsync(new() { FromImage = WEB_IMAGE }, null, null, Token);
-		GoldBull.Berth.Models.CreateContainerParameters parameters = Parameters();
+		GoldBull.ContainerRuntimes.Models.CreateContainerParameters parameters = Parameters();
 		parameters.Image = WEB_IMAGE;
-		parameters.HostConfig.PortBindings = new Dictionary<string, IList<GoldBull.Berth.Models.PortBinding>> { ["80/tcp"] = [new()] };
+		parameters.HostConfig.PortBindings = new Dictionary<string, IList<GoldBull.ContainerRuntimes.Models.PortBinding>> { ["80/tcp"] = [new()] };
 
 		string id = await Containers.CreateAsync(parameters, Token);
 		await Containers.StartAsync(id, Token);
@@ -136,9 +136,9 @@ public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 			}
 		}
 
-		await Assert.ThrowsAsync<GoldBull.Berth.Models.DockerApiException>(() => Containers.CopyToAsync(id, "/no/such/dir", Archive("x", data), Token));
-		await Assert.ThrowsAsync<GoldBull.Berth.Models.DockerApiException>(() => Containers.CopyFromAsync(id, "/no/such/file", Token));
-		await Assert.ThrowsAsync<GoldBull.Berth.Models.DockerContainerNotFoundException>(() => Containers.CopyToAsync("berth-missing", "/tmp", Archive("x", data), Token));
+		await Assert.ThrowsAsync<GoldBull.ContainerRuntimes.Models.DockerApiException>(() => Containers.CopyToAsync(id, "/no/such/dir", Archive("x", data), Token));
+		await Assert.ThrowsAsync<GoldBull.ContainerRuntimes.Models.DockerApiException>(() => Containers.CopyFromAsync(id, "/no/such/file", Token));
+		await Assert.ThrowsAsync<GoldBull.ContainerRuntimes.Models.DockerContainerNotFoundException>(() => Containers.CopyToAsync("berth-missing", "/tmp", Archive("x", data), Token));
 	}
 
 	/// <summary>
@@ -166,7 +166,7 @@ public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 	[Fact]
 	public async Task ShortAutoRemovedRunKeepsItsOutput()
 	{
-		GoldBull.Berth.Models.CreateContainerParameters parameters = Parameters("sh", "-c", "echo out; echo err >&2; exit 3");
+		GoldBull.ContainerRuntimes.Models.CreateContainerParameters parameters = Parameters("sh", "-c", "echo out; echo err >&2; exit 3");
 		parameters.HostConfig = new() { AutoRemove = true };
 		string id = await Containers.CreateAsync(parameters, Token);
 
@@ -188,11 +188,11 @@ public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 	[InlineData(true)]
 	public async Task AttachedStartOfAMissingExecutableThrows(bool autoRemove)
 	{
-		GoldBull.Berth.Models.CreateContainerParameters parameters = Parameters("no-such-command");
+		GoldBull.ContainerRuntimes.Models.CreateContainerParameters parameters = Parameters("no-such-command");
 		parameters.HostConfig = new() { AutoRemove = autoRemove };
 		string id = await Containers.CreateAsync(parameters, Token);
 
-		await Assert.ThrowsAsync<GoldBull.Berth.Models.DockerApiException>(
+		await Assert.ThrowsAsync<GoldBull.ContainerRuntimes.Models.DockerApiException>(
 			() => Containers.StartAttachedAsync(id, Stream.Null, Stream.Null, Token, Token));
 	}
 
@@ -233,7 +233,7 @@ public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 		}
 	}
 
-	private GoldBull.Berth.Models.CreateContainerParameters Parameters(params string[] command)
+	private GoldBull.ContainerRuntimes.Models.CreateContainerParameters Parameters(params string[] command)
 	{
 		string[] label = _label.Split('=');
 

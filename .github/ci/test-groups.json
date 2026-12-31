@@ -1,0 +1,3756 @@
+{
+  "notRunOnCi": [
+    "test/sap/GuiScripting/Sap.GuiScripting.Tests.csproj",
+    "test/sap/Testing/Sap.GuiScripting.Testing.Tests.csproj",
+    "test/berth/Modules/Couchbase/Berth.Modules.Couchbase.Tests.csproj",
+    "test/berth/Modules/Db2/Berth.Modules.Db2.Tests.csproj",
+    "test/berth/Modules/DynamoDb/Berth.Modules.DynamoDb.Tests.csproj",
+    "test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj",
+    "test/berth/Modules/MongoDbAtlasLocal/Berth.Modules.MongoDbAtlasLocal.Tests.csproj",
+    "test/berth/Modules/RavenDb/Berth.Modules.RavenDb.Tests.csproj",
+    "test/berth/Modules/Seq/Berth.Modules.Seq.Tests.csproj"
+  ],
+  "lists": {
+    "testLibraries": [
+      "test/berth/Testing/Berth.Testing.csproj",
+      "test/dtfx/Testing/DTFx.Testing.csproj",
+      "test/foundation/ContainerLab/Testing/ContainerLab.Testing.csproj",
+      "test/foundation/Logging/Testing/Logging.Testing.csproj",
+      "test/foundation/Ui/TestIdentityProvider/Ui.TestIdentityProvider.csproj",
+      "test/nettiller/TestKit/NetTiller.TestKit.csproj",
+      "test/opsrotaplus/Notifications/Testing/OpsRotaPlus.Notifications.Testing.csproj",
+      "test/servicenow/Testing/ServiceNow.Testing.csproj",
+      "test/ssh/TestKit/Ssh.TestKit.csproj",
+      "test/workflow/Steps/Mail/Testing/Workflow.Steps.Mail.Testing.csproj",
+      "test/workflow/Steps/Testing/Workflow.Steps.Testing.csproj"
+    ],
+    "sshLibraries": [
+      "test/ssh/FrontEndHost/Ssh.FrontEndHost.csproj",
+      "test/ssh/SeparationHost/Ssh.SeparationHost.csproj",
+      "test/ssh/Server/TestKit/Ssh.Server.TestKit.csproj"
+    ],
+    "assetHosts": [
+      "src/foundation/Ui/Shell/Ui.Shell.csproj",
+      "src/foundation/Ui/Ui.csproj",
+      "src/workflow/Ui/Workflow.Ui.csproj"
+    ],
+    "workflowHosts": [
+      "src/apps/Workflow/Server/Apps.Workflow.Server.csproj",
+      "src/apps/Workflow/Wasm/Apps.Workflow.Wasm.csproj",
+      "samples/Web/WorkflowDemo/Web.WorkflowDemo.csproj"
+    ],
+    "browserHosts": [
+      "samples/Ui/CustomHost/Ui.CustomHost.csproj",
+      "samples/Ui/ShellApp/Ui.ShellApp.csproj",
+      "samples/Ui/ShellApp.Client/Ui.ShellApp.Client.csproj",
+      "samples/Web/WorkflowApi/Web.WorkflowApi.csproj",
+      "samples/Web/WorkflowWorker/Web.WorkflowWorker.csproj",
+      "src/apps/Workflow/Server/Apps.Workflow.Server.csproj",
+      "src/apps/Workflow/Wasm/Apps.Workflow.Wasm.csproj",
+      "test/apps/Workflow/Server/Apps.Workflow.Server.Tests.csproj"
+    ]
+  },
+  "archives": {
+    "architecture": [
+      "testLibraries"
+    ],
+    "foundation": [
+      "testLibraries",
+      "assetHosts"
+    ],
+    "workflow": [
+      "testLibraries",
+      "workflowHosts",
+      "assetHosts"
+    ],
+    "opsrotaplus": [
+      "testLibraries"
+    ],
+    "ssh": [
+      "testLibraries",
+      "sshLibraries"
+    ],
+    "nettiller": [
+      "testLibraries"
+    ],
+    "browser": [
+      "testLibraries",
+      "browserHosts",
+      "assetHosts"
+    ],
+    "nettiller-standalone": [
+      "testLibraries"
+    ],
+    "nettiller-workflow": [
+      "testLibraries"
+    ],
+    "nettiller-dtfx": [
+      "testLibraries"
+    ],
+    "winnative": [],
+    "berth-core": [
+      "testLibraries"
+    ],
+    "berth-databases": [
+      "testLibraries"
+    ],
+    "berth-search": [
+      "testLibraries"
+    ],
+    "berth-cloud": [
+      "testLibraries"
+    ],
+    "berth-messaging": [
+      "testLibraries"
+    ],
+    "berth-data": [
+      "testLibraries"
+    ],
+    "dtfx-logmgmt-servicenow": [
+      "testLibraries"
+    ]
+  },
+  "groups": [
+    {
+      "id": "architecture",
+      "archive": "architecture",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "timeout": 7,
+      "windowsJobTimeout": 8,
+      "runs": [
+        {
+          "name": "architecture",
+          "title": "Architecture.Tests",
+          "project": "test/architecture/Architecture.Tests.csproj"
+        }
+      ]
+    },
+    {
+      "id": "foundation",
+      "archive": "foundation",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "timeout": 11,
+      "windowsJobTimeout": 15,
+      "docker": true,
+      "images": [],
+      "ntcTemplates": true,
+      "runs": [
+        {
+          "name": "apps-cli-ssh",
+          "title": "Apps.Cli.Ssh.Tests",
+          "project": "test/apps/Cli/Ssh/Apps.Cli.Ssh.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "apps-cli-textextract",
+          "title": "Apps.Cli.TextExtract.Tests",
+          "project": "test/apps/Cli/TextExtract/Apps.Cli.TextExtract.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "textextract-lint",
+          "title": "Lint the bundled TextExtract templates",
+          "project": "test/apps/Cli/TextExtract/Apps.Cli.TextExtract.Tests.csproj",
+          "assembly": "GoldBull.Apps.Cli.TextExtract.dll",
+          "arguments": [
+            "lint",
+            "src/nettiller/Drivers/MikroTik/templates",
+            "src/nettiller/Drivers/PaloAlto/templates",
+            "src/nettiller/Drivers/Juniper/templates",
+            "src/nettiller/Drivers/Fortinet/templates",
+            "src/nettiller/Drivers/Huawei/templates",
+            "src/nettiller/Drivers/Linux/templates",
+            "src/nettiller/Drivers/Vyos/templates",
+            "src/nettiller/Drivers/Arista/templates",
+            "src/nettiller/Drivers/Cisco/templates",
+            "--max-warnings",
+            "TX0206=1",
+            "--max-warnings",
+            "TX0603=21",
+            "--max-warnings",
+            "TX0604=48"
+          ]
+        },
+        {
+          "name": "cli",
+          "title": "Cli.Tests",
+          "project": "test/foundation/Cli/Cli.Tests.csproj"
+        },
+        {
+          "name": "codetools-generator",
+          "title": "CodeTools.Tests",
+          "project": "test/foundation/CodeTools/CodeTools.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "compliance-abstractions",
+          "title": "Compliance.Abstractions.Tests",
+          "project": "test/foundation/Compliance/Abstractions/Compliance.Abstractions.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "container-runtimes",
+          "title": "ContainerRuntimes.Tests",
+          "project": "test/foundation/ContainerRuntimes/ContainerRuntimes.Tests.csproj"
+        },
+        {
+          "name": "connections-abstractions",
+          "title": "Connections.Abstractions.Tests",
+          "project": "test/foundation/Connections/Abstractions/Connections.Abstractions.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "connections",
+          "title": "Connections.Tests",
+          "project": "test/foundation/Connections/Connections.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "http",
+          "title": "Http.Tests",
+          "project": "test/foundation/Http/Http.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "json",
+          "title": "Json.Tests",
+          "project": "test/foundation/Json/Json.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "logging-abstractions",
+          "title": "Logging.Abstractions.Tests",
+          "project": "test/foundation/Logging/Abstractions/Logging.Abstractions.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "textextract-engine",
+          "title": "TextExtract.Tests",
+          "project": "test/foundation/TextExtract/TextExtract.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "ui",
+          "title": "Ui.Tests",
+          "project": "test/foundation/Ui/Ui.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "ui-abstractions",
+          "title": "Ui.Abstractions.Tests",
+          "project": "test/foundation/Ui/Abstractions/Ui.Abstractions.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "ui-shell",
+          "title": "Ui.Shell.Tests",
+          "project": "test/foundation/Ui/Shell/Ui.Shell.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "ui-shell-server",
+          "title": "Ui.Shell.Server.Tests",
+          "project": "test/foundation/Ui/Shell/Server/Ui.Shell.Server.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "utils",
+          "title": "Utils.Tests",
+          "project": "test/foundation/Utils/Utils.Tests.csproj"
+        }
+      ]
+    },
+    {
+      "id": "foundation-containers",
+      "archive": "foundation",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "timeout": 8,
+      "windowsJobTimeout": 13,
+      "docker": true,
+      "images": [
+        "Postgres",
+        "ClabHelper",
+        "AlpineLatest"
+      ],
+      "ntcTemplates": true,
+      "runs": [
+        {
+          "name": "apps-cli-database",
+          "title": "Apps.Cli.Database.Tests",
+          "project": "test/apps/Cli/Database/Apps.Cli.Database.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "connections-postgresql-hermetic",
+          "title": "Connections.PostgreSQL.Tests (hermetic)",
+          "project": "test/foundation/Connections/PostgreSQL/Connections.PostgreSQL.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "connections-postgresql-docker",
+          "title": "Connections.PostgreSQL.Tests (Docker)",
+          "project": "test/foundation/Connections/PostgreSQL/Connections.PostgreSQL.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "postgresql-hermetic",
+          "title": "PostgreSQL.Tests (hermetic)",
+          "project": "test/foundation/PostgreSQL/PostgreSQL.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "postgresql-docker",
+          "title": "PostgreSQL.Tests (Docker)",
+          "project": "test/foundation/PostgreSQL/PostgreSQL.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "containerlab-hermetic",
+          "title": "ContainerLab.Tests (hermetic)",
+          "project": "test/foundation/ContainerLab/ContainerLab.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker"
+        },
+        {
+          "name": "containerlab-docker",
+          "title": "ContainerLab.Tests (Docker)",
+          "project": "test/foundation/ContainerLab/ContainerLab.Tests.csproj",
+          "filter": "--filter-trait Category=Docker"
+        }
+      ]
+    },
+    {
+      "id": "workflow",
+      "archive": "workflow",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "windowsBuild": true,
+      "timeout": 14,
+      "windowsJobTimeout": 18,
+      "docker": true,
+      "images": [
+        "Postgres"
+      ],
+      "runs": [
+        {
+          "name": "apps-workflow-server",
+          "title": "Apps.Workflow.Server.Tests",
+          "project": "test/apps/Workflow/Server/Apps.Workflow.Server.Tests.csproj"
+        },
+        {
+          "name": "workflow",
+          "title": "Workflow.Tests",
+          "project": "test/workflow/Workflow.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-azuredevops",
+          "title": "Workflow.Steps.AzureDevOps.Tests",
+          "project": "test/workflow/Steps/AzureDevOps/Workflow.Steps.AzureDevOps.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-connections",
+          "title": "Workflow.Steps.Connections.Tests",
+          "project": "test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-crypto",
+          "title": "Workflow.Steps.Crypto.Tests",
+          "project": "test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-data-hermetic",
+          "title": "Workflow.Steps.Data.Tests (hermetic)",
+          "project": "test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-data-docker",
+          "title": "Workflow.Steps.Data.Tests (Docker)",
+          "project": "test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-files",
+          "title": "Workflow.Steps.Files.Tests",
+          "project": "test/workflow/Steps/Files/Workflow.Steps.Files.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-github",
+          "title": "Workflow.Steps.GitHub.Tests",
+          "project": "test/workflow/Steps/GitHub/Workflow.Steps.GitHub.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-gitlab",
+          "title": "Workflow.Steps.GitLab.Tests",
+          "project": "test/workflow/Steps/GitLab/Workflow.Steps.GitLab.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-http",
+          "title": "Workflow.Steps.Http.Tests",
+          "project": "test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-jira",
+          "title": "Workflow.Steps.Jira.Tests",
+          "project": "test/workflow/Steps/Jira/Workflow.Steps.Jira.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-script",
+          "title": "Workflow.Steps.Script.Tests",
+          "project": "test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-slack",
+          "title": "Workflow.Steps.Slack.Tests",
+          "project": "test/workflow/Steps/Slack/Workflow.Steps.Slack.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-ssh-hermetic",
+          "title": "Workflow.Steps.Ssh.Tests (hermetic)",
+          "project": "test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-ssh-docker",
+          "title": "Workflow.Steps.Ssh.Tests (Docker)",
+          "project": "test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-teams",
+          "title": "Workflow.Steps.Teams.Tests",
+          "project": "test/workflow/Steps/Teams/Workflow.Steps.Teams.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-transform",
+          "title": "Workflow.Steps.Transform.Tests",
+          "project": "test/workflow/Steps/Transform/Workflow.Steps.Transform.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-webhook",
+          "title": "Workflow.Steps.Webhook.Tests",
+          "project": "test/workflow/Steps/Webhook/Workflow.Steps.Webhook.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-ui-approvals",
+          "title": "Workflow.Ui.Approvals.Tests",
+          "project": "test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-ui",
+          "title": "Workflow.Ui.Tests",
+          "project": "test/workflow/Ui/Workflow.Ui.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-testing",
+          "title": "Workflow.Testing.Tests",
+          "project": "test/workflow/Testing/Workflow.Testing.Tests.csproj"
+        },
+        {
+          "name": "workflow-analyzers",
+          "title": "Workflow.Analyzers.Tests",
+          "project": "test/workflow/Analyzers/Workflow.Analyzers.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "agent-general",
+          "title": "Agent.General.Tests",
+          "project": "test/samples/Agents/General/Agent.General.Tests.csproj"
+        },
+        {
+          "name": "agent-test",
+          "title": "Agent.Test.Tests",
+          "project": "test/samples/Agents/Test/Agent.Test.Tests.csproj"
+        },
+        {
+          "name": "web-workflowdemo",
+          "title": "Web.WorkflowDemo.Tests (hermetic)",
+          "project": "test/samples/Web/WorkflowDemo/Web.WorkflowDemo.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker"
+        },
+        {
+          "name": "web-workflowdemo-docker",
+          "title": "Web.WorkflowDemo.Tests (Docker)",
+          "project": "test/samples/Web/WorkflowDemo/Web.WorkflowDemo.Tests.csproj",
+          "filter": "--filter-trait Category=Docker"
+        },
+        {
+          "name": "web-workflowworker",
+          "title": "Web.WorkflowWorker.Tests",
+          "project": "test/samples/Web/WorkflowWorker/Web.WorkflowWorker.Tests.csproj"
+        }
+      ]
+    },
+    {
+      "id": "workflow-store",
+      "archive": "workflow",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "windowsBuild": true,
+      "timeout": 17,
+      "windowsJobTimeout": 19,
+      "docker": true,
+      "images": [
+        "Postgres"
+      ],
+      "runs": [
+        {
+          "name": "workflow-steps-ftp-hermetic",
+          "title": "Workflow.Steps.Ftp.Tests (hermetic)",
+          "project": "test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-ftp-docker",
+          "title": "Workflow.Steps.Ftp.Tests (Docker)",
+          "project": "test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-mail",
+          "title": "Workflow.Steps.Mail.Tests",
+          "project": "test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-mail-mailkit-hermetic",
+          "title": "Workflow.Steps.Mail.MailKit.Tests (hermetic)",
+          "project": "test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-mail-mailkit-docker",
+          "title": "Workflow.Steps.Mail.MailKit.Tests (Docker)",
+          "project": "test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-store-postgresql",
+          "title": "Workflow.Store.PostgreSQL.Tests",
+          "project": "test/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Tests.csproj"
+        },
+        {
+          "name": "workflow-store-inmemory",
+          "title": "Workflow.Store.InMemory.Tests",
+          "project": "test/workflow/Store/InMemory/Workflow.Store.InMemory.Tests.csproj",
+          "coverage": true
+        }
+      ]
+    },
+    {
+      "id": "workflow-api",
+      "archive": "workflow",
+      "windowsBuild": true,
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "timeout": 17,
+      "windowsJobTimeout": 16,
+      "docker": true,
+      "images": [
+        "Postgres"
+      ],
+      "runs": [
+        {
+          "name": "workflow-api",
+          "title": "Workflow.Api.Tests",
+          "project": "test/workflow/Api/Workflow.Api.Tests.csproj",
+          "coverage": true
+        }
+      ]
+    },
+    {
+      "id": "workflow-store-http",
+      "archive": "workflow",
+      "windowsBuild": true,
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "timeout": 12,
+      "windowsJobTimeout": 13,
+      "docker": true,
+      "images": [
+        "Postgres"
+      ],
+      "runs": [
+        {
+          "name": "workflow-store-http",
+          "title": "Workflow.Store.Http.Tests",
+          "project": "test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj",
+          "coverage": true
+        }
+      ]
+    },
+    {
+      "id": "dtfx-logmgmt-servicenow",
+      "archive": "dtfx-logmgmt-servicenow",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "timeout": 9,
+      "windowsJobTimeout": 11,
+      "docker": true,
+      "images": [
+        "Postgres"
+      ],
+      "runs": [
+        {
+          "name": "dtfx-core",
+          "title": "DTFx.Core.Tests",
+          "project": "test/dtfx/Core/DTFx.Core.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "dtfx-activities-data",
+          "title": "DTFx.Activities.Data.Tests",
+          "project": "test/dtfx/Activities/Data/DTFx.Activities.Data.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "dtfx-activities-http",
+          "title": "DTFx.Activities.Http.Tests",
+          "project": "test/dtfx/Activities/Http/DTFx.Activities.Http.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "dtfx-activities-mail",
+          "title": "DTFx.Activities.Mail.Tests",
+          "project": "test/dtfx/Activities/Mail/DTFx.Activities.Mail.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "dtfx-activities-ssh",
+          "title": "DTFx.Activities.Ssh.Tests",
+          "project": "test/dtfx/Activities/Ssh/DTFx.Activities.Ssh.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "agent-dtfx-general",
+          "title": "Agent.DTFx.General.Tests",
+          "project": "test/samples/DTFx/Agents/General/Agent.DTFx.General.Tests.csproj"
+        },
+        {
+          "name": "agent-dtfx-test",
+          "title": "Agent.DTFx.Test.Tests",
+          "project": "test/samples/DTFx/Agents/Test/Agent.DTFx.Test.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-grpc",
+          "title": "LogMgmt.Grpc.Tests",
+          "project": "test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "logmgmt-serilog",
+          "title": "LogMgmt.Serilog.Tests",
+          "project": "test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "logmgmt-postgresql",
+          "title": "LogMgmt.PostgreSQL.Tests",
+          "project": "test/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.Tests.csproj"
+        },
+        {
+          "name": "servicenow-api-client",
+          "title": "ServiceNow.Api.Client.Tests",
+          "project": "test/servicenow/Api/Client/ServiceNow.Api.Client.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "servicenow-dtfx",
+          "title": "ServiceNow.DTFx.Tests",
+          "project": "test/servicenow/DTFx/ServiceNow.DTFx.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "servicenow-workflow",
+          "title": "ServiceNow.Workflow.Tests",
+          "project": "test/servicenow/Workflow/ServiceNow.Workflow.Tests.csproj",
+          "coverage": true
+        }
+      ]
+    },
+    {
+      "id": "opsrotaplus",
+      "archive": "opsrotaplus",
+      "windowsBuild": true,
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "timeout": 11,
+      "windowsJobTimeout": 15,
+      "docker": true,
+      "images": [
+        "Postgres"
+      ],
+      "runs": [
+        {
+          "name": "opsrotaplus-notifications-azurenotificationhubs",
+          "title": "OpsRotaPlus.Notifications.AzureNotificationHubs.Tests",
+          "project": "test/opsrotaplus/Notifications/AzureNotificationHubs/OpsRotaPlus.Notifications.AzureNotificationHubs.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "opsrotaplus-notifications-gmail",
+          "title": "OpsRotaPlus.Notifications.Gmail.Tests",
+          "project": "test/opsrotaplus/Notifications/Gmail/OpsRotaPlus.Notifications.Gmail.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "opsrotaplus-notifications-outlook",
+          "title": "OpsRotaPlus.Notifications.Outlook.Tests",
+          "project": "test/opsrotaplus/Notifications/Outlook/OpsRotaPlus.Notifications.Outlook.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "opsrotaplus-notifications-plivo",
+          "title": "OpsRotaPlus.Notifications.Plivo.Tests",
+          "project": "test/opsrotaplus/Notifications/Plivo/OpsRotaPlus.Notifications.Plivo.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "opsrotaplus-notifications-sinch",
+          "title": "OpsRotaPlus.Notifications.Sinch.Tests",
+          "project": "test/opsrotaplus/Notifications/Sinch/OpsRotaPlus.Notifications.Sinch.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "opsrotaplus-notifications-slack",
+          "title": "OpsRotaPlus.Notifications.Slack.Tests",
+          "project": "test/opsrotaplus/Notifications/Slack/OpsRotaPlus.Notifications.Slack.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "opsrotaplus-notifications-smtp",
+          "title": "OpsRotaPlus.Notifications.Smtp.Tests",
+          "project": "test/opsrotaplus/Notifications/Smtp/OpsRotaPlus.Notifications.Smtp.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "opsrotaplus-notifications-teams",
+          "title": "OpsRotaPlus.Notifications.Teams.Tests",
+          "project": "test/opsrotaplus/Notifications/Teams/OpsRotaPlus.Notifications.Teams.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "opsrotaplus-notifications-telnyx",
+          "title": "OpsRotaPlus.Notifications.Telnyx.Tests",
+          "project": "test/opsrotaplus/Notifications/Telnyx/OpsRotaPlus.Notifications.Telnyx.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "opsrotaplus-notifications-twilio",
+          "title": "OpsRotaPlus.Notifications.Twilio.Tests",
+          "project": "test/opsrotaplus/Notifications/Twilio/OpsRotaPlus.Notifications.Twilio.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "opsrotaplus-notifications-vonage",
+          "title": "OpsRotaPlus.Notifications.Vonage.Tests",
+          "project": "test/opsrotaplus/Notifications/Vonage/OpsRotaPlus.Notifications.Vonage.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "opsrotaplus-notifications-webhook",
+          "title": "OpsRotaPlus.Notifications.Webhook.Tests",
+          "project": "test/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "opsrotaplus-alerts",
+          "title": "OpsRotaPlus.Alerts.Tests",
+          "project": "test/opsrotaplus/Alerts/OpsRotaPlus.Alerts.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "opsrotaplus-api",
+          "title": "OpsRotaPlus.Api.Tests",
+          "project": "test/opsrotaplus/Api/OpsRotaPlus.Api.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "apps-opsrotaplus-server",
+          "title": "Apps.OpsRotaPlus.Server.Tests",
+          "project": "test/apps/OpsRotaPlus/Server/Apps.OpsRotaPlus.Server.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-workflow",
+          "title": "OpsRotaPlus.Workflow.Tests",
+          "project": "test/opsrotaplus/Workflow/OpsRotaPlus.Workflow.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "opsrotaplus-workflow-abstractions",
+          "title": "OpsRotaPlus.Workflow.Abstractions.Tests",
+          "project": "test/opsrotaplus/Workflow/Abstractions/OpsRotaPlus.Workflow.Abstractions.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-postgresql",
+          "title": "OpsRotaPlus.PostgreSQL.Tests",
+          "project": "test/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.Tests.csproj"
+        }
+      ]
+    },
+    {
+      "id": "ssh",
+      "archive": "ssh",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "windowsBuild": true,
+      "timeout": 13,
+      "windowsJobTimeout": 20,
+      "docker": true,
+      "images": [],
+      "runs": [
+        {
+          "name": "ssh-abstractions",
+          "title": "Ssh.Abstractions.Tests",
+          "project": "test/ssh/Abstractions/Ssh.Abstractions.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-protocol",
+          "title": "Ssh.Protocol.Tests",
+          "project": "test/ssh/Protocol/Ssh.Protocol.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-client",
+          "title": "Ssh.Client.Tests",
+          "project": "test/ssh/Client/Ssh.Client.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-tunnels-tcp",
+          "title": "Ssh.Tunnels.Tcp.Tests",
+          "project": "test/ssh/Tunnels/Tcp/Ssh.Tunnels.Tcp.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-tunnels-socks5",
+          "title": "Ssh.Tunnels.Socks5.Tests",
+          "project": "test/ssh/Tunnels/Socks5/Ssh.Tunnels.Socks5.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-tunnels-httpconnect",
+          "title": "Ssh.Tunnels.HttpConnect.Tests",
+          "project": "test/ssh/Tunnels/HttpConnect/Ssh.Tunnels.HttpConnect.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-tunnels-x11",
+          "title": "Ssh.Tunnels.X11.Tests",
+          "project": "test/ssh/Tunnels/X11/Ssh.Tunnels.X11.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-carriers-proxy",
+          "title": "Ssh.Carriers.Proxy.Tests",
+          "project": "test/ssh/Carriers/Proxy/Ssh.Carriers.Proxy.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-carriers-tls",
+          "title": "Ssh.Carriers.Tls.Tests",
+          "project": "test/ssh/Carriers/Tls/Ssh.Carriers.Tls.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-carriers-websocket",
+          "title": "Ssh.Carriers.WebSocket.Tests",
+          "project": "test/ssh/Carriers/WebSocket/Ssh.Carriers.WebSocket.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-carriers-proxyprotocol",
+          "title": "Ssh.Carriers.ProxyProtocol.Tests",
+          "project": "test/ssh/Carriers/ProxyProtocol/Ssh.Carriers.ProxyProtocol.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-carriers-callhome",
+          "title": "Ssh.Carriers.CallHome.Tests",
+          "project": "test/ssh/Carriers/CallHome/Ssh.Carriers.CallHome.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-sftp-protocol",
+          "title": "Ssh.Sftp.Protocol.Tests",
+          "project": "test/ssh/Sftp/Protocol/Ssh.Sftp.Protocol.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-sftp-client",
+          "title": "Ssh.Sftp.Client.Tests",
+          "project": "test/ssh/Sftp/Client/Ssh.Sftp.Client.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-sftp-server",
+          "title": "Ssh.Sftp.Server.Tests",
+          "project": "test/ssh/Sftp/Server/Ssh.Sftp.Server.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-authentication-gssapi",
+          "title": "Ssh.Authentication.Gssapi.Tests",
+          "project": "test/ssh/Authentication/Gssapi/Ssh.Authentication.Gssapi.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-certificates-x509",
+          "title": "Ssh.Certificates.X509.Tests",
+          "project": "test/ssh/Certificates/X509/Ssh.Certificates.X509.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-publickeys",
+          "title": "Ssh.PublicKeys.Tests",
+          "project": "test/ssh/PublicKeys/Ssh.PublicKeys.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-hostkeys-dns",
+          "title": "Ssh.HostKeys.Dns.Tests",
+          "project": "test/ssh/HostKeys/Dns/Ssh.HostKeys.Dns.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-signers-certificatestore",
+          "title": "Ssh.Signers.CertificateStore.Tests",
+          "project": "test/ssh/Signers/CertificateStore/Ssh.Signers.CertificateStore.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-signers-pkcs11",
+          "title": "Ssh.Signers.Pkcs11.Tests",
+          "project": "test/ssh/Signers/Pkcs11/Ssh.Signers.Pkcs11.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-algorithms-legacy",
+          "title": "Ssh.Algorithms.Legacy.Tests",
+          "project": "test/ssh/Algorithms/Legacy/Ssh.Algorithms.Legacy.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-profiles-cnsa",
+          "title": "Ssh.Profiles.Cnsa.Tests",
+          "project": "test/ssh/Profiles/Cnsa/Ssh.Profiles.Cnsa.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-automation",
+          "title": "Ssh.Automation.Tests",
+          "project": "test/ssh/Automation/Ssh.Automation.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-certificates",
+          "title": "Ssh.Certificates.Tests",
+          "project": "test/ssh/Certificates/Ssh.Certificates.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-signatures",
+          "title": "Ssh.Signatures.Tests",
+          "project": "test/ssh/Signatures/Ssh.Signatures.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-authentication-kem",
+          "title": "Ssh.Authentication.Kem.Tests",
+          "project": "test/ssh/Authentication/Kem/Ssh.Authentication.Kem.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-algorithms-experimental",
+          "title": "Ssh.Algorithms.Experimental.Tests",
+          "project": "test/ssh/Algorithms/Experimental/Ssh.Algorithms.Experimental.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-extensions-experimental",
+          "title": "Ssh.Extensions.Experimental.Tests",
+          "project": "test/ssh/Extensions/Experimental/Ssh.Extensions.Experimental.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-fuzz",
+          "title": "Ssh.Fuzz.Tests",
+          "project": "test/ssh/Fuzz/Ssh.Fuzz.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        }
+      ]
+    },
+    {
+      "id": "ssh-system",
+      "archive": "ssh",
+      "os": [
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 15,
+      "windowsJobTimeout": 15,
+      "runs": [
+        {
+          "name": "ssh-windows-system",
+          "title": "SSH Windows SYSTEM tests",
+          "script": "scripts/pwsh/Invoke-SshSystemTests.ps1",
+          "os": [
+            "windows"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ssh-interop",
+      "archive": "ssh",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "windowsBuild": true,
+      "timeout": 12,
+      "windowsJobTimeout": 30,
+      "docker": true,
+      "images": [
+        "OpenSshInterop"
+      ],
+      "runs": [
+        {
+          "name": "ssh-interop",
+          "title": "Ssh.Interop.Tests",
+          "project": "test/ssh/Interop/Ssh.Interop.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending",
+          "windowsTimeout": "20m",
+          "env": {
+            "GB_BERTH_WSL_DIRECT_ADDRESS": "true"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ssh-server",
+      "archive": "ssh",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "windowsBuild": true,
+      "timeout": 13,
+      "windowsJobTimeout": 18,
+      "docker": true,
+      "images": [],
+      "runs": [
+        {
+          "name": "ssh-server",
+          "title": "Ssh.Server.Tests",
+          "project": "test/ssh/Server/Ssh.Server.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending",
+          "windowsFilter": "--filter-not-trait Category=WindowsSystem"
+        },
+        {
+          "name": "ssh-agent",
+          "title": "Ssh.Agent.Tests",
+          "project": "test/ssh/Agent/Ssh.Agent.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-audit",
+          "title": "Ssh.Audit.Tests",
+          "project": "test/ssh/Audit/Ssh.Audit.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-audit-syslog",
+          "title": "Ssh.Audit.Syslog.Tests",
+          "project": "test/ssh/Audit/Syslog/Ssh.Audit.Syslog.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-recording",
+          "title": "Ssh.Recording.Tests",
+          "project": "test/ssh/Recording/Ssh.Recording.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-server-policy",
+          "title": "Ssh.Server.Policy.Tests",
+          "project": "test/ssh/Server/Policy/Ssh.Server.Policy.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-server-accounts",
+          "title": "Ssh.Server.Accounts.Tests",
+          "project": "test/ssh/Server/Accounts/Ssh.Server.Accounts.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-server-admin",
+          "title": "Ssh.Server.Admin.Tests",
+          "project": "test/ssh/Server/Admin/Ssh.Server.Admin.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-server-terminal",
+          "title": "Ssh.Server.Terminal.Tests",
+          "project": "test/ssh/Server/Terminal/Ssh.Server.Terminal.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-broker",
+          "title": "Ssh.Broker.Tests",
+          "project": "test/ssh/Broker/Ssh.Broker.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-resume",
+          "title": "Ssh.Resume.Tests",
+          "project": "test/ssh/Resume/Ssh.Resume.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-resume-separated",
+          "title": "Ssh.Resume.Tests (separated)",
+          "project": "test/ssh/Resume/Ssh.Resume.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending",
+          "env": {
+            "GOLDBULL_SSH_TEST_AUTHORITY": "Remote"
+          }
+        },
+        {
+          "name": "ssh-testing",
+          "title": "Ssh.Testing.Tests",
+          "project": "test/ssh/Testing/Ssh.Testing.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
+          "name": "ssh-hostkeys-rotation",
+          "title": "Ssh.HostKeys.Rotation.Tests",
+          "project": "test/ssh/HostKeys/Rotation/Ssh.HostKeys.Rotation.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        }
+      ]
+    },
+    {
+      "id": "ssh-root",
+      "os": [
+        "linux"
+      ],
+      "timeout": 15,
+      "docker": true,
+      "runs": [
+        {
+          "name": "ssh-root",
+          "title": "SSH root tests",
+          "script": "scripts/pwsh/Invoke-SshRootTests.ps1"
+        }
+      ]
+    },
+    {
+      "id": "nettiller",
+      "archive": "nettiller",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "timeout": 14,
+      "windowsJobTimeout": 18,
+      "docker": true,
+      "images": [
+        "Postgres",
+        "OpenSsh"
+      ],
+      "ntcTemplates": true,
+      "runs": [
+        {
+          "name": "nettiller-core-hermetic",
+          "title": "NetTiller.Core.Tests (hermetic)",
+          "project": "test/nettiller/Core/NetTiller.Core.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-docker",
+          "title": "NetTiller.Core.Tests (Docker)",
+          "project": "test/nettiller/Core/NetTiller.Core.Tests.csproj",
+          "filter": "--filter-trait Category=Docker"
+        },
+        {
+          "name": "nettiller-ssh-hermetic",
+          "title": "NetTiller.Protocol.Ssh.Tests (hermetic)",
+          "project": "test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-ssh-docker",
+          "title": "NetTiller.Protocol.Ssh.Tests (Docker)",
+          "project": "test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj",
+          "filter": "--filter-trait Category=Docker"
+        }
+      ]
+    },
+    {
+      "id": "nettiller-management",
+      "archive": "nettiller",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "timeout": 13,
+      "windowsJobTimeout": 16,
+      "docker": true,
+      "images": [
+        "Postgres",
+        "OpenSsh"
+      ],
+      "ntcTemplates": true,
+      "runs": [
+        {
+          "name": "nettiller-acme",
+          "title": "NetTiller.Acme.Tests",
+          "project": "test/nettiller/Acme/NetTiller.Acme.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "containerlab-nettiller",
+          "title": "NetTiller.ContainerLab.Tests",
+          "project": "test/nettiller/ContainerLab/NetTiller.ContainerLab.Tests.csproj"
+        },
+        {
+          "name": "nettiller-governance-approval",
+          "title": "NetTiller.Governance.Approval.Tests",
+          "project": "test/nettiller/Governance/Approval/NetTiller.Governance.Approval.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-governance-auditchain",
+          "title": "NetTiller.Governance.AuditChain.Tests",
+          "project": "test/nettiller/Governance/AuditChain/NetTiller.Governance.AuditChain.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-governance-denylists",
+          "title": "NetTiller.Governance.DenyLists.Tests",
+          "project": "test/nettiller/Governance/DenyLists/NetTiller.Governance.DenyLists.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-governance-policyengine",
+          "title": "NetTiller.Governance.PolicyEngine.Tests",
+          "project": "test/nettiller/Governance/PolicyEngine/NetTiller.Governance.PolicyEngine.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-health",
+          "title": "NetTiller.Health.Tests",
+          "project": "test/nettiller/Health/NetTiller.Health.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-inventory",
+          "title": "NetTiller.Inventory.Tests",
+          "project": "test/nettiller/Inventory/NetTiller.Inventory.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-inventory-nautobot",
+          "title": "NetTiller.Inventory.Nautobot.Tests",
+          "project": "test/nettiller/Inventory/Nautobot/NetTiller.Inventory.Nautobot.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-inventory-netbox",
+          "title": "NetTiller.Inventory.NetBox.Tests",
+          "project": "test/nettiller/Inventory/NetBox/NetTiller.Inventory.NetBox.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-leasing-inmemory",
+          "title": "NetTiller.Leasing.InMemory.Tests",
+          "project": "test/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-leasing-postgresql",
+          "title": "NetTiller.Leasing.PostgreSQL.Tests",
+          "project": "test/nettiller/Leasing/PostgreSQL/NetTiller.Leasing.PostgreSQL.Tests.csproj"
+        },
+        {
+          "name": "nettiller-management-archive",
+          "title": "NetTiller.Management.Archive.Tests",
+          "project": "test/nettiller/Management/Archive/NetTiller.Management.Archive.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-management-archive-postgresql",
+          "title": "NetTiller.Management.Archive.PostgreSQL.Tests",
+          "project": "test/nettiller/Management/Archive/PostgreSQL/NetTiller.Management.Archive.PostgreSQL.Tests.csproj"
+        },
+        {
+          "name": "nettiller-management-compliance",
+          "title": "NetTiller.Management.Compliance.Tests",
+          "project": "test/nettiller/Management/Compliance/NetTiller.Management.Compliance.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-management-compliance-baselines",
+          "title": "NetTiller.Management.Compliance.Baselines.Tests",
+          "project": "test/nettiller/Management/Compliance/Baselines/NetTiller.Management.Compliance.Baselines.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-management-compliance-workflow-steps",
+          "title": "NetTiller.Management.Compliance.Workflow.Steps.Tests",
+          "project": "test/nettiller/Management/Compliance/Workflow/Steps/NetTiller.Management.Compliance.Workflow.Steps.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-management-compliance-dtfx-activities",
+          "title": "NetTiller.Management.Compliance.DTFx.Activities.Tests",
+          "project": "test/nettiller/Management/Compliance/DTFx/Activities/NetTiller.Management.Compliance.DTFx.Activities.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-profiles",
+          "title": "NetTiller.Profiles.Tests",
+          "project": "test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-resilience",
+          "title": "NetTiller.Resilience.Tests",
+          "project": "test/nettiller/Resilience/NetTiller.Resilience.Tests.csproj",
+          "coverage": true
+        }
+      ]
+    },
+    {
+      "id": "nettiller-protocols",
+      "archive": "nettiller",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "timeout": 13,
+      "windowsJobTimeout": 14,
+      "docker": true,
+      "images": [
+        "Postgres",
+        "OpenSsh"
+      ],
+      "ntcTemplates": true,
+      "runs": [
+        {
+          "name": "nettiller-telnet",
+          "title": "NetTiller.Protocol.Telnet.Tests",
+          "project": "test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-netconf",
+          "title": "NetTiller.Protocol.NetConf.Tests",
+          "project": "test/nettiller/Protocol/NetConf/NetTiller.Protocol.NetConf.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-netconf-workflow-steps",
+          "title": "NetTiller.Protocol.NetConf.Workflow.Steps.Tests",
+          "project": "test/nettiller/Protocol/NetConf/Workflow/Steps/NetTiller.Protocol.NetConf.Workflow.Steps.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-netconf-dtfx-activities",
+          "title": "NetTiller.Protocol.NetConf.DTFx.Activities.Tests",
+          "project": "test/nettiller/Protocol/NetConf/DTFx/Activities/NetTiller.Protocol.NetConf.DTFx.Activities.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-restconf",
+          "title": "NetTiller.Protocol.RestConf.Tests",
+          "project": "test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-restconf-workflow-steps",
+          "title": "NetTiller.Protocol.RestConf.Workflow.Steps.Tests",
+          "project": "test/nettiller/Protocol/RestConf/Workflow/Steps/NetTiller.Protocol.RestConf.Workflow.Steps.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-netconf-live",
+          "title": "NetTiller.Protocol.NetConf.Live.Tests",
+          "project": "test/nettiller/Protocol/NetConf/Live/NetTiller.Protocol.NetConf.Live.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab"
+        },
+        {
+          "name": "nettiller-restconf-dtfx-activities",
+          "title": "NetTiller.Protocol.RestConf.DTFx.Activities.Tests",
+          "project": "test/nettiller/Protocol/RestConf/DTFx/Activities/NetTiller.Protocol.RestConf.DTFx.Activities.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-restconf-live",
+          "title": "NetTiller.Protocol.RestConf.Live.Tests",
+          "project": "test/nettiller/Protocol/RestConf/Live/NetTiller.Protocol.RestConf.Live.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab"
+        },
+        {
+          "name": "nettiller-templates-textextract",
+          "title": "NetTiller.Templates.TextExtract.Tests",
+          "project": "test/nettiller/Templates/TextExtract/NetTiller.Templates.TextExtract.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-testing",
+          "title": "NetTiller.Testing.Tests",
+          "project": "test/nettiller/Testing/NetTiller.Testing.Tests.csproj",
+          "coverage": true
+        }
+      ]
+    },
+    {
+      "id": "nettiller-engines",
+      "archive": "nettiller",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "timeout": 15,
+      "windowsJobTimeout": 14,
+      "docker": true,
+      "runs": [
+        {
+          "name": "nettiller-dtfx",
+          "title": "NetTiller.DTFx.Tests",
+          "project": "test/nettiller/DTFx/NetTiller.DTFx.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-dtfx-activities",
+          "title": "NetTiller.DTFx.Activities.Tests",
+          "project": "test/nettiller/DTFx/Activities/NetTiller.DTFx.Activities.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-sample-dtfx",
+          "title": "NetTiller.Sample.DTFx.Activities.Tests",
+          "project": "test/nettiller/Samples/NetTiller.Sample.DTFx.Activities.Tests/NetTiller.Sample.DTFx.Activities.Tests.csproj"
+        },
+        {
+          "name": "nettiller-plugin-sample",
+          "title": "NetTiller.Sample.Tests",
+          "project": "test/nettiller/Samples/NetTiller.Sample.Tests/NetTiller.Sample.Tests.csproj"
+        },
+        {
+          "name": "nettiller-sample-workflow",
+          "title": "NetTiller.Sample.Workflow.Steps.Tests",
+          "project": "test/nettiller/Samples/NetTiller.Sample.Workflow.Steps.Tests/NetTiller.Sample.Workflow.Steps.Tests.csproj"
+        },
+        {
+          "name": "nettiller-workflow",
+          "title": "NetTiller.Workflow.Tests",
+          "project": "test/nettiller/Workflow/NetTiller.Workflow.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-workflow-steps",
+          "title": "NetTiller.Workflow.Steps.Tests",
+          "project": "test/nettiller/Workflow/Steps/NetTiller.Workflow.Steps.Tests.csproj",
+          "coverage": true
+        }
+      ]
+    },
+    {
+      "id": "nettiller-drivers",
+      "archive": "nettiller",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "timeout": 10,
+      "windowsJobTimeout": 11,
+      "docker": true,
+      "runs": [
+        {
+          "name": "nettiller-drivers-mikrotik",
+          "title": "NetTiller.Drivers.MikroTik.Tests",
+          "project": "test/nettiller/Drivers/MikroTik/NetTiller.Drivers.MikroTik.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-drivers-nokia",
+          "title": "NetTiller.Drivers.Nokia.Tests",
+          "project": "test/nettiller/Drivers/Nokia/NetTiller.Drivers.Nokia.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-drivers-paloalto",
+          "title": "NetTiller.Drivers.PaloAlto.Tests",
+          "project": "test/nettiller/Drivers/PaloAlto/NetTiller.Drivers.PaloAlto.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-drivers-juniper",
+          "title": "NetTiller.Drivers.Juniper.Tests",
+          "project": "test/nettiller/Drivers/Juniper/NetTiller.Drivers.Juniper.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-drivers-fortinet",
+          "title": "NetTiller.Drivers.Fortinet.Tests",
+          "project": "test/nettiller/Drivers/Fortinet/NetTiller.Drivers.Fortinet.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-drivers-huawei",
+          "title": "NetTiller.Drivers.Huawei.Tests",
+          "project": "test/nettiller/Drivers/Huawei/NetTiller.Drivers.Huawei.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-drivers-linux",
+          "title": "NetTiller.Drivers.Linux.Tests",
+          "project": "test/nettiller/Drivers/Linux/NetTiller.Drivers.Linux.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-drivers-frr",
+          "title": "NetTiller.Drivers.Frr.Tests",
+          "project": "test/nettiller/Drivers/Frr/NetTiller.Drivers.Frr.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-drivers-vyos",
+          "title": "NetTiller.Drivers.Vyos.Tests",
+          "project": "test/nettiller/Drivers/Vyos/NetTiller.Drivers.Vyos.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-drivers-arista",
+          "title": "NetTiller.Drivers.Arista.Tests",
+          "project": "test/nettiller/Drivers/Arista/NetTiller.Drivers.Arista.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-drivers-cisco",
+          "title": "NetTiller.Drivers.Cisco.Tests",
+          "project": "test/nettiller/Drivers/Cisco/NetTiller.Drivers.Cisco.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "nettiller-drivers",
+          "title": "NetTiller.Drivers.Tests",
+          "project": "test/nettiller/Drivers/NetTiller.Drivers.Tests.csproj",
+          "coverage": true
+        }
+      ]
+    },
+    {
+      "id": "browser",
+      "archive": "browser",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "windowsBuild": true,
+      "timeout": 15,
+      "windowsJobTimeout": 19,
+      "docker": true,
+      "images": [
+        "Postgres"
+      ],
+      "runs": [
+        {
+          "name": "apps-workflow-server-selenium",
+          "title": "Apps.Workflow.Server.Selenium.Tests",
+          "project": "test/apps/Workflow/Server/Selenium/Apps.Workflow.Server.Selenium.Tests.csproj",
+          "filter": "--filter-not-class GoldBull.Apps.Workflow.Server.Selenium.ScreenAccessibilityTests GoldBull.Apps.Workflow.Server.Selenium.WorkflowBrowserTests GoldBull.Apps.Workflow.Server.Selenium.LiveUpdateTests"
+        },
+        {
+          "name": "ui-customhost-selenium",
+          "title": "Ui.CustomHost.Selenium.Tests",
+          "project": "test/samples/Ui/CustomHost/Ui.CustomHost.Selenium.Tests.csproj"
+        },
+        {
+          "name": "ui-shellapp-selenium",
+          "title": "Ui.ShellApp.Selenium.Tests (hermetic)",
+          "project": "test/samples/Ui/ShellApp/Ui.ShellApp.Selenium.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker"
+        },
+        {
+          "name": "ui-shellapp-selenium-docker",
+          "title": "Ui.ShellApp.Selenium.Tests (Docker)",
+          "project": "test/samples/Ui/ShellApp/Ui.ShellApp.Selenium.Tests.csproj",
+          "filter": "--filter-trait Category=Docker"
+        }
+      ]
+    },
+    {
+      "id": "browser-screens",
+      "archive": "browser",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "windowsBuild": true,
+      "timeout": 13,
+      "windowsJobTimeout": 15,
+      "docker": true,
+      "images": [
+        "Postgres"
+      ],
+      "runs": [
+        {
+          "name": "apps-workflow-server-selenium-screens",
+          "title": "Apps.Workflow.Server.Selenium.Tests",
+          "project": "test/apps/Workflow/Server/Selenium/Apps.Workflow.Server.Selenium.Tests.csproj",
+          "filter": "--filter-class GoldBull.Apps.Workflow.Server.Selenium.ScreenAccessibilityTests GoldBull.Apps.Workflow.Server.Selenium.WorkflowBrowserTests GoldBull.Apps.Workflow.Server.Selenium.LiveUpdateTests"
+        }
+      ]
+    },
+    {
+      "id": "browser-wasm",
+      "archive": "browser",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 9,
+      "windowsJobTimeout": 12,
+      "docker": true,
+      "publishedHosts": true,
+      "runs": [
+        {
+          "name": "apps-workflow-wasm-selenium",
+          "title": "Apps.Workflow.Wasm.Selenium.Tests",
+          "project": "test/apps/Workflow/Wasm/Selenium/Apps.Workflow.Wasm.Selenium.Tests.csproj",
+          "filter": "--filter-not-class GoldBull.Apps.Workflow.Wasm.Selenium.WasmScreenAccessibilityTests GoldBull.Apps.Workflow.Wasm.Selenium.WasmBreadcrumbTests GoldBull.Apps.Workflow.Wasm.Selenium.WasmLiveUpdateTests GoldBull.Apps.Workflow.Wasm.Selenium.WasmKeyboardTests GoldBull.Apps.Workflow.Wasm.Selenium.WasmRunGraphPreviewTests GoldBull.Apps.Workflow.Wasm.Selenium.WasmHubSwitchTests"
+        }
+      ]
+    },
+    {
+      "id": "browser-wasm-screens",
+      "archive": "browser",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 12,
+      "windowsJobTimeout": 15,
+      "docker": true,
+      "publishedHosts": true,
+      "runs": [
+        {
+          "name": "apps-workflow-wasm-selenium-screens",
+          "title": "Apps.Workflow.Wasm.Selenium.Tests",
+          "project": "test/apps/Workflow/Wasm/Selenium/Apps.Workflow.Wasm.Selenium.Tests.csproj",
+          "filter": "--filter-class GoldBull.Apps.Workflow.Wasm.Selenium.WasmBreadcrumbTests GoldBull.Apps.Workflow.Wasm.Selenium.WasmLiveUpdateTests GoldBull.Apps.Workflow.Wasm.Selenium.WasmKeyboardTests GoldBull.Apps.Workflow.Wasm.Selenium.WasmRunGraphPreviewTests GoldBull.Apps.Workflow.Wasm.Selenium.WasmHubSwitchTests"
+        }
+      ]
+    },
+    {
+      "id": "browser-wasm-accessibility",
+      "archive": "browser",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 14,
+      "windowsJobTimeout": 19,
+      "docker": true,
+      "publishedHosts": true,
+      "runs": [
+        {
+          "name": "apps-workflow-wasm-selenium-accessibility",
+          "title": "Apps.Workflow.Wasm.Selenium.Tests",
+          "project": "test/apps/Workflow/Wasm/Selenium/Apps.Workflow.Wasm.Selenium.Tests.csproj",
+          "filter": "--filter-class GoldBull.Apps.Workflow.Wasm.Selenium.WasmScreenAccessibilityTests",
+          "windowsTimeout": "18m"
+        }
+      ]
+    },
+    {
+      "id": "nettiller-standalone",
+      "archive": "nettiller-standalone",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "timeout": 11,
+      "windowsJobTimeout": 15,
+      "docker": true,
+      "images": [
+        "OpenSsh",
+        "Alpine"
+      ],
+      "runs": [
+        {
+          "name": "standalone-hermetic",
+          "title": "NetTiller.Integration.Standalone.Tests (hermetic)",
+          "project": "test/nettiller/Integration/Standalone/NetTiller.Integration.Standalone.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab"
+        },
+        {
+          "name": "standalone-docker",
+          "title": "NetTiller.Integration.Standalone.Tests (Docker)",
+          "project": "test/nettiller/Integration/Standalone/NetTiller.Integration.Standalone.Tests.csproj",
+          "filter": "--filter-trait Category=Docker --filter-not-trait Category=ContainerLab"
+        }
+      ]
+    },
+    {
+      "id": "nettiller-workflow",
+      "archive": "nettiller-workflow",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "timeout": 18,
+      "windowsJobTimeout": 18,
+      "docker": true,
+      "runs": [
+        {
+          "name": "workflow-hermetic",
+          "windowsTimeout": "15m",
+          "title": "NetTiller.Integration.Workflow.Tests (hermetic)",
+          "project": "test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab --filter-not-trait Category=Slow"
+        },
+        {
+          "name": "workflow-slow",
+          "title": "NetTiller.Integration.Workflow.Tests (Slow)",
+          "project": "test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj",
+          "filter": "--filter-trait Category=Slow --filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab"
+        }
+      ]
+    },
+    {
+      "id": "nettiller-workflow-docker",
+      "archive": "nettiller-workflow",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "timeout": 12,
+      "windowsJobTimeout": 14,
+      "docker": true,
+      "images": [
+        "Postgres",
+        "OpenSsh",
+        "ClabHelper",
+        "Alpine"
+      ],
+      "runs": [
+        {
+          "name": "workflow-docker",
+          "title": "NetTiller.Integration.Workflow.Tests (Docker)",
+          "project": "test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj",
+          "filter": "--filter-trait Category=Docker --filter-not-trait Category=ContainerLab"
+        }
+      ]
+    },
+    {
+      "id": "clab-vyos",
+      "archive": "nettiller-workflow",
+      "os": [
+        "linux"
+      ],
+      "timeout": 15,
+      "docker": true,
+      "images": [
+        "ClabHelper",
+        "Alpine"
+      ],
+      "freeDisk": true,
+      "checkImages": [
+        "vyos"
+      ],
+      "runs": [
+        {
+          "name": "clab-vyos",
+          "title": "ContainerLab tier (vyos)",
+          "project": "test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj",
+          "filter": "--filter-trait Lab=VyOS",
+          "os": [
+            "linux"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clab-mixed",
+      "archive": "nettiller-workflow",
+      "os": [
+        "linux"
+      ],
+      "timeout": 16,
+      "docker": true,
+      "images": [
+        "ClabHelper",
+        "OpenSsh",
+        "SrLinux",
+        "Frr"
+      ],
+      "freeDisk": true,
+      "checkImages": [
+        "vyos"
+      ],
+      "runs": [
+        {
+          "name": "clab-mixed",
+          "title": "ContainerLab tier (mixed)",
+          "project": "test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj",
+          "filter": "--filter-trait Lab=Mixed --filter-not-method *.LinkFault_SrlDisablesAPort* *.LinkFault_FrrShutsAPort* *.LinkFault_LinuxHostDownsItsInterface*",
+          "os": [
+            "linux"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clab-mixed-linkfault",
+      "archive": "nettiller-workflow",
+      "os": [
+        "linux"
+      ],
+      "timeout": 19,
+      "docker": true,
+      "images": [
+        "ClabHelper",
+        "OpenSsh",
+        "SrLinux",
+        "Frr"
+      ],
+      "freeDisk": true,
+      "checkImages": [
+        "vyos"
+      ],
+      "runs": [
+        {
+          "name": "clab-mixed-linkfault",
+          "title": "ContainerLab tier (mixed)",
+          "project": "test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj",
+          "filter": "--filter-trait Lab=Mixed --filter-method *.LinkFault_SrlDisablesAPort* *.LinkFault_FrrShutsAPort* *.LinkFault_LinuxHostDownsItsInterface*",
+          "os": [
+            "linux"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clab-srlinux",
+      "archive": "nettiller-workflow",
+      "os": [
+        "linux"
+      ],
+      "timeout": 15,
+      "docker": true,
+      "images": [
+        "ClabHelper",
+        "SrLinux",
+        "Alpine"
+      ],
+      "freeDisk": true,
+      "runs": [
+        {
+          "name": "clab-srlinux",
+          "title": "ContainerLab tier (srlinux)",
+          "project": "test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj",
+          "filter": "--filter-trait Lab=SrLinux",
+          "os": [
+            "linux"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clab-mikrotik",
+      "archive": "nettiller-workflow",
+      "os": [
+        "linux"
+      ],
+      "timeout": 15,
+      "docker": true,
+      "images": [
+        "ClabHelper"
+      ],
+      "freeDisk": true,
+      "checkImages": [
+        "routeros"
+      ],
+      "runs": [
+        {
+          "name": "clab-mikrotik",
+          "title": "ContainerLab tier (mikrotik)",
+          "project": "test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj",
+          "filter": "--filter-trait Lab=MikroTik",
+          "os": [
+            "linux"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clab-other",
+      "archive": "nettiller-workflow",
+      "os": [
+        "linux"
+      ],
+      "timeout": 18,
+      "docker": true,
+      "images": [
+        "ClabHelper",
+        "OpenSsh",
+        "Alpine",
+        "Frr"
+      ],
+      "freeDisk": true,
+      "runs": [
+        {
+          "name": "clab-other",
+          "title": "ContainerLab tier (other)",
+          "project": "test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj",
+          "filter": "--filter-trait Category=ContainerLab --filter-not-trait Lab=VyOS --filter-not-trait Lab=Mixed --filter-not-trait Lab=SrLinux --filter-not-trait Lab=MikroTik --filter-not-trait Lab=Gated",
+          "os": [
+            "linux"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nettiller-dtfx",
+      "archive": "nettiller-dtfx",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "timeout": 15,
+      "windowsJobTimeout": 16,
+      "docker": true,
+      "runs": [
+        {
+          "name": "dtfx-hermetic",
+          "title": "NetTiller.Integration.DTFx.Tests (hermetic)",
+          "project": "test/nettiller/Integration/DTFx/NetTiller.Integration.DTFx.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab --filter-not-trait Category=Slow"
+        },
+        {
+          "name": "dtfx-slow",
+          "title": "NetTiller.Integration.DTFx.Tests (Slow)",
+          "project": "test/nettiller/Integration/DTFx/NetTiller.Integration.DTFx.Tests.csproj",
+          "filter": "--filter-trait Category=Slow --filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab"
+        }
+      ]
+    },
+    {
+      "id": "nettiller-dtfx-docker",
+      "archive": "nettiller-dtfx",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "windowsRuntime": "wsl",
+      "timeout": 11,
+      "windowsJobTimeout": 16,
+      "docker": true,
+      "images": [
+        "Postgres",
+        "OpenSsh",
+        "ClabHelper",
+        "Alpine"
+      ],
+      "runs": [
+        {
+          "name": "dtfx-docker",
+          "title": "NetTiller.Integration.DTFx.Tests (Docker)",
+          "project": "test/nettiller/Integration/DTFx/NetTiller.Integration.DTFx.Tests.csproj",
+          "filter": "--filter-trait Category=Docker --filter-not-trait Category=ContainerLab"
+        }
+      ]
+    },
+    {
+      "id": "clab-dtfx-vyos",
+      "archive": "nettiller-dtfx",
+      "os": [
+        "linux"
+      ],
+      "timeout": 13,
+      "docker": true,
+      "images": [
+        "ClabHelper",
+        "Alpine"
+      ],
+      "freeDisk": true,
+      "checkImages": [
+        "vyos"
+      ],
+      "runs": [
+        {
+          "name": "clab-dtfx-vyos",
+          "title": "ContainerLab tier (vyos)",
+          "project": "test/nettiller/Integration/DTFx/NetTiller.Integration.DTFx.Tests.csproj",
+          "filter": "--filter-trait Lab=VyOS",
+          "os": [
+            "linux"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clab-dtfx-mixed",
+      "archive": "nettiller-dtfx",
+      "os": [
+        "linux"
+      ],
+      "timeout": 16,
+      "docker": true,
+      "images": [
+        "ClabHelper",
+        "OpenSsh",
+        "SrLinux",
+        "Frr"
+      ],
+      "freeDisk": true,
+      "checkImages": [
+        "vyos"
+      ],
+      "runs": [
+        {
+          "name": "clab-dtfx-mixed",
+          "title": "ContainerLab tier (mixed)",
+          "project": "test/nettiller/Integration/DTFx/NetTiller.Integration.DTFx.Tests.csproj",
+          "filter": "--filter-trait Lab=Mixed --filter-not-method *.LinkFault_SrlDisablesAPort* *.LinkFault_FrrShutsAPort* *.LinkFault_LinuxHostDownsItsInterface*",
+          "os": [
+            "linux"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clab-dtfx-mixed-linkfault",
+      "archive": "nettiller-dtfx",
+      "os": [
+        "linux"
+      ],
+      "timeout": 16,
+      "docker": true,
+      "images": [
+        "ClabHelper",
+        "OpenSsh",
+        "SrLinux",
+        "Frr"
+      ],
+      "freeDisk": true,
+      "checkImages": [
+        "vyos"
+      ],
+      "runs": [
+        {
+          "name": "clab-dtfx-mixed-linkfault",
+          "title": "ContainerLab tier (mixed)",
+          "project": "test/nettiller/Integration/DTFx/NetTiller.Integration.DTFx.Tests.csproj",
+          "filter": "--filter-trait Lab=Mixed --filter-method *.LinkFault_SrlDisablesAPort* *.LinkFault_FrrShutsAPort* *.LinkFault_LinuxHostDownsItsInterface*",
+          "os": [
+            "linux"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clab-dtfx-srlinux",
+      "archive": "nettiller-dtfx",
+      "os": [
+        "linux"
+      ],
+      "timeout": 15,
+      "docker": true,
+      "images": [
+        "ClabHelper",
+        "SrLinux",
+        "Alpine"
+      ],
+      "freeDisk": true,
+      "runs": [
+        {
+          "name": "clab-dtfx-srlinux",
+          "title": "ContainerLab tier (srlinux)",
+          "project": "test/nettiller/Integration/DTFx/NetTiller.Integration.DTFx.Tests.csproj",
+          "filter": "--filter-trait Lab=SrLinux",
+          "os": [
+            "linux"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clab-dtfx-mikrotik",
+      "archive": "nettiller-dtfx",
+      "os": [
+        "linux"
+      ],
+      "timeout": 15,
+      "docker": true,
+      "images": [
+        "ClabHelper"
+      ],
+      "freeDisk": true,
+      "checkImages": [
+        "routeros"
+      ],
+      "runs": [
+        {
+          "name": "clab-dtfx-mikrotik",
+          "title": "ContainerLab tier (mikrotik)",
+          "project": "test/nettiller/Integration/DTFx/NetTiller.Integration.DTFx.Tests.csproj",
+          "filter": "--filter-trait Lab=MikroTik",
+          "os": [
+            "linux"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clab-dtfx-other",
+      "archive": "nettiller-dtfx",
+      "os": [
+        "linux"
+      ],
+      "timeout": 18,
+      "docker": true,
+      "images": [
+        "ClabHelper",
+        "OpenSsh",
+        "Alpine",
+        "Frr"
+      ],
+      "freeDisk": true,
+      "runs": [
+        {
+          "name": "clab-dtfx-other",
+          "title": "ContainerLab tier (other)",
+          "project": "test/nettiller/Integration/DTFx/NetTiller.Integration.DTFx.Tests.csproj",
+          "filter": "--filter-trait Category=ContainerLab --filter-not-trait Lab=VyOS --filter-not-trait Lab=Mixed --filter-not-trait Lab=SrLinux --filter-not-trait Lab=MikroTik --filter-not-trait Lab=Gated",
+          "os": [
+            "linux"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "live-mikrotik",
+      "archive": "nettiller-standalone",
+      "os": [
+        "linux"
+      ],
+      "timeout": 12,
+      "docker": true,
+      "images": [
+        "ClabHelper"
+      ],
+      "freeDisk": true,
+      "checkImages": [
+        "routeros"
+      ],
+      "runs": [
+        {
+          "name": "standalone-live-mikrotik",
+          "title": "NetTiller.Integration.Standalone.Tests (live labs, mikrotik)",
+          "project": "test/nettiller/Integration/Standalone/NetTiller.Integration.Standalone.Tests.csproj",
+          "filter": "--filter-trait Lab=MikroTik",
+          "os": [
+            "linux"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "live-other",
+      "archive": "nettiller-standalone",
+      "os": [
+        "linux"
+      ],
+      "timeout": 12,
+      "docker": true,
+      "images": [
+        "ClabHelper",
+        "Frr",
+        "SrLinux"
+      ],
+      "freeDisk": true,
+      "checkImages": [
+        "vyos"
+      ],
+      "runs": [
+        {
+          "name": "standalone-live-other",
+          "title": "NetTiller.Integration.Standalone.Tests (live labs, other)",
+          "project": "test/nettiller/Integration/Standalone/NetTiller.Integration.Standalone.Tests.csproj",
+          "filter": "--filter-trait Category=ContainerLab --filter-not-trait Lab=MikroTik --filter-not-trait Lab=Gated",
+          "os": [
+            "linux"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "berth-core",
+      "archive": "berth-core",
+      "os": [
+        "linux"
+      ],
+      "timeout": 8,
+      "docker": true,
+      "watchdogCheck": true,
+      "runs": [
+        {
+          "name": "berth",
+          "title": "Berth.Tests",
+          "project": "test/berth/Core/Berth.Tests.csproj"
+        },
+        {
+          "name": "berth-core-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "berth-data",
+      "archive": "berth-data",
+      "os": [
+        "linux"
+      ],
+      "timeout": 14,
+      "docker": true,
+      "runs": [
+        {
+          "name": "berth-postgresql",
+          "title": "Berth.Modules.PostgreSql.Tests",
+          "project": "test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-redis",
+          "title": "Berth.Modules.Redis.Tests",
+          "project": "test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-xunitv3",
+          "title": "Berth.XunitV3.Tests",
+          "project": "test/berth/XunitV3/Berth.XunitV3.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-firebirdsql",
+          "title": "Berth.Modules.FirebirdSql.Tests",
+          "project": "test/berth/Modules/FirebirdSql/Berth.Modules.FirebirdSql.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-cockroachdb",
+          "title": "Berth.Modules.CockroachDb.Tests",
+          "project": "test/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-databases-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        },
+        {
+          "name": "berth-mysql",
+          "title": "Berth.Modules.MySql.Tests",
+          "project": "test/berth/Modules/MySql/Berth.Modules.MySql.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-mariadb",
+          "title": "Berth.Modules.MariaDb.Tests",
+          "project": "test/berth/Modules/MariaDb/Berth.Modules.MariaDb.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-mssql",
+          "title": "Berth.Modules.MsSql.Tests",
+          "project": "test/berth/Modules/MsSql/Berth.Modules.MsSql.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-relational-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        },
+        {
+          "name": "berth-oracle",
+          "title": "Berth.Modules.Oracle.Tests",
+          "project": "test/berth/Modules/Oracle/Berth.Modules.Oracle.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-oracle-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        },
+        {
+          "name": "berth-mongodb",
+          "title": "Berth.Modules.MongoDb.Tests",
+          "project": "test/berth/Modules/MongoDb/Berth.Modules.MongoDb.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-couchdb",
+          "title": "Berth.Modules.CouchDb.Tests",
+          "project": "test/berth/Modules/CouchDb/Berth.Modules.CouchDb.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-cassandra",
+          "title": "Berth.Modules.Cassandra.Tests",
+          "project": "test/berth/Modules/Cassandra/Berth.Modules.Cassandra.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-arangodb",
+          "title": "Berth.Modules.ArangoDb.Tests",
+          "project": "test/berth/Modules/ArangoDb/Berth.Modules.ArangoDb.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-neo4j",
+          "title": "Berth.Modules.Neo4j.Tests",
+          "project": "test/berth/Modules/Neo4j/Berth.Modules.Neo4j.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-janusgraph",
+          "title": "Berth.Modules.JanusGraph.Tests",
+          "project": "test/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-document-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        }
+      ]
+    },
+    {
+      "id": "berth-search",
+      "archive": "berth-search",
+      "os": [
+        "linux"
+      ],
+      "timeout": 15,
+      "docker": true,
+      "runs": [
+        {
+          "name": "berth-elasticsearch",
+          "title": "Berth.Modules.Elasticsearch.Tests",
+          "project": "test/berth/Modules/Elasticsearch/Berth.Modules.Elasticsearch.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-opensearch",
+          "title": "Berth.Modules.OpenSearch.Tests",
+          "project": "test/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-typesense",
+          "title": "Berth.Modules.Typesense.Tests",
+          "project": "test/berth/Modules/Typesense/Berth.Modules.Typesense.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-qdrant",
+          "title": "Berth.Modules.Qdrant.Tests",
+          "project": "test/berth/Modules/Qdrant/Berth.Modules.Qdrant.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-search-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        },
+        {
+          "name": "berth-chroma",
+          "title": "Berth.Modules.Chroma.Tests",
+          "project": "test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-milvus",
+          "title": "Berth.Modules.Milvus.Tests",
+          "project": "test/berth/Modules/Milvus/Berth.Modules.Milvus.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-weaviate",
+          "title": "Berth.Modules.Weaviate.Tests",
+          "project": "test/berth/Modules/Weaviate/Berth.Modules.Weaviate.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-search-2-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        },
+        {
+          "name": "berth-ollama",
+          "title": "Berth.Modules.Ollama.Tests",
+          "project": "test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-ai-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        }
+      ]
+    },
+    {
+      "id": "berth-cloud",
+      "archive": "berth-cloud",
+      "os": [
+        "linux"
+      ],
+      "timeout": 15,
+      "docker": true,
+      "runs": [
+        {
+          "name": "berth-azurite",
+          "title": "Berth.Modules.Azurite.Tests",
+          "project": "test/berth/Modules/Azurite/Berth.Modules.Azurite.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-cosmosdb",
+          "title": "Berth.Modules.CosmosDb.Tests",
+          "project": "test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-lowkeyvault",
+          "title": "Berth.Modules.LowkeyVault.Tests",
+          "project": "test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-floci",
+          "title": "Berth.Modules.Floci.Tests",
+          "project": "test/berth/Modules/Floci/Berth.Modules.Floci.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-rustfs",
+          "title": "Berth.Modules.RustFs.Tests",
+          "project": "test/berth/Modules/RustFs/Berth.Modules.RustFs.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-cloud-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        },
+        {
+          "name": "berth-bigquery",
+          "title": "Berth.Modules.BigQuery.Tests",
+          "project": "test/berth/Modules/BigQuery/Berth.Modules.BigQuery.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-bigtable",
+          "title": "Berth.Modules.Bigtable.Tests",
+          "project": "test/berth/Modules/Bigtable/Berth.Modules.Bigtable.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-firestore",
+          "title": "Berth.Modules.Firestore.Tests",
+          "project": "test/berth/Modules/Firestore/Berth.Modules.Firestore.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-pubsub",
+          "title": "Berth.Modules.PubSub.Tests",
+          "project": "test/berth/Modules/PubSub/Berth.Modules.PubSub.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-fakegcsserver",
+          "title": "Berth.Modules.FakeGcsServer.Tests",
+          "project": "test/berth/Modules/FakeGcsServer/Berth.Modules.FakeGcsServer.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-google-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        },
+        {
+          "name": "berth-clickhouse",
+          "title": "Berth.Modules.ClickHouse.Tests",
+          "project": "test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-questdb",
+          "title": "Berth.Modules.QuestDb.Tests",
+          "project": "test/berth/Modules/QuestDb/Berth.Modules.QuestDb.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-influxdb",
+          "title": "Berth.Modules.InfluxDb.Tests",
+          "project": "test/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-analytics-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        },
+        {
+          "name": "berth-eventhubs",
+          "title": "Berth.Modules.EventHubs.Tests",
+          "project": "test/berth/Modules/EventHubs/Berth.Modules.EventHubs.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-servicebus",
+          "title": "Berth.Modules.ServiceBus.Tests",
+          "project": "test/berth/Modules/ServiceBus/Berth.Modules.ServiceBus.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-playwright",
+          "title": "Berth.Modules.Playwright.Tests",
+          "project": "test/berth/Modules/Playwright/Berth.Modules.Playwright.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-webdriver",
+          "title": "Berth.Modules.WebDriver.Tests",
+          "project": "test/berth/Modules/WebDriver/Berth.Modules.WebDriver.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-sidecar-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        },
+        {
+          "name": "berth-k3s",
+          "title": "Berth.Modules.K3s.Tests",
+          "project": "test/berth/Modules/K3s/Berth.Modules.K3s.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-consul",
+          "title": "Berth.Modules.Consul.Tests",
+          "project": "test/berth/Modules/Consul/Berth.Modules.Consul.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-vault",
+          "title": "Berth.Modules.Vault.Tests",
+          "project": "test/berth/Modules/Vault/Berth.Modules.Vault.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-privileged-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        }
+      ]
+    },
+    {
+      "id": "berth-messaging",
+      "archive": "berth-messaging",
+      "os": [
+        "linux"
+      ],
+      "timeout": 15,
+      "docker": true,
+      "runs": [
+        {
+          "name": "berth-activemq",
+          "title": "Berth.Modules.ActiveMq.Tests",
+          "project": "test/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-rabbitmq",
+          "title": "Berth.Modules.RabbitMq.Tests",
+          "project": "test/berth/Modules/RabbitMq/Berth.Modules.RabbitMq.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-kafka",
+          "title": "Berth.Modules.Kafka.Tests",
+          "project": "test/berth/Modules/Kafka/Berth.Modules.Kafka.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-redpanda",
+          "title": "Berth.Modules.Redpanda.Tests",
+          "project": "test/berth/Modules/Redpanda/Berth.Modules.Redpanda.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-pulsar",
+          "title": "Berth.Modules.Pulsar.Tests",
+          "project": "test/berth/Modules/Pulsar/Berth.Modules.Pulsar.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-messaging-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        },
+        {
+          "name": "berth-nats",
+          "title": "Berth.Modules.Nats.Tests",
+          "project": "test/berth/Modules/Nats/Berth.Modules.Nats.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-mosquitto",
+          "title": "Berth.Modules.Mosquitto.Tests",
+          "project": "test/berth/Modules/Mosquitto/Berth.Modules.Mosquitto.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-kurrentdb",
+          "title": "Berth.Modules.KurrentDb.Tests",
+          "project": "test/berth/Modules/KurrentDb/Berth.Modules.KurrentDb.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-temporal",
+          "title": "Berth.Modules.Temporal.Tests",
+          "project": "test/berth/Modules/Temporal/Berth.Modules.Temporal.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-messaging-2-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        },
+        {
+          "name": "berth-grafana",
+          "title": "Berth.Modules.Grafana.Tests",
+          "project": "test/berth/Modules/Grafana/Berth.Modules.Grafana.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-aspiredashboard",
+          "title": "Berth.Modules.AspireDashboard.Tests",
+          "project": "test/berth/Modules/AspireDashboard/Berth.Modules.AspireDashboard.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-keycloak",
+          "title": "Berth.Modules.Keycloak.Tests",
+          "project": "test/berth/Modules/Keycloak/Berth.Modules.Keycloak.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-toxiproxy",
+          "title": "Berth.Modules.Toxiproxy.Tests",
+          "project": "test/berth/Modules/Toxiproxy/Berth.Modules.Toxiproxy.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-sftp",
+          "title": "Berth.Modules.Sftp.Tests",
+          "project": "test/berth/Modules/Sftp/Berth.Modules.Sftp.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-mailpit",
+          "title": "Berth.Modules.Mailpit.Tests",
+          "project": "test/berth/Modules/Mailpit/Berth.Modules.Mailpit.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-papercut",
+          "title": "Berth.Modules.Papercut.Tests",
+          "project": "test/berth/Modules/Papercut/Berth.Modules.Papercut.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-tooling-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        }
+      ]
+    },
+    {
+      "id": "berth-nerdctl-core",
+      "archive": "berth-core",
+      "os": [
+        "linux"
+      ],
+      "timeout": 8,
+      "runtimes": {
+        "nerdctl": {
+          "require": [
+            "nerdctl"
+          ],
+          "watchdogEngine": "sudo nerdctl",
+          "timeout": 8
+        }
+      },
+      "runs": [
+        {
+          "name": "berth",
+          "title": "Test Berth",
+          "project": "test/berth/Core/Berth.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker --long-running 120 --xunit-diagnostics on --output Detailed --timeout 15m"
+        }
+      ]
+    },
+    {
+      "id": "berth-nerdctl-modules",
+      "archive": "berth-databases",
+      "os": [
+        "linux"
+      ],
+      "timeout": 7,
+      "runtimes": {
+        "nerdctl": {
+          "require": [
+            "nerdctl"
+          ],
+          "watchdogEngine": "sudo nerdctl",
+          "timeout": 7
+        }
+      },
+      "runs": [
+        {
+          "name": "berth-postgresql",
+          "title": "Test the PostgreSql module",
+          "project": "test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed --timeout 8m"
+        },
+        {
+          "name": "berth-redis",
+          "title": "Test the Redis module",
+          "project": "test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed --timeout 8m"
+        }
+      ]
+    },
+    {
+      "id": "berth-core-wslc",
+      "archive": "runtime-core",
+      "os": [
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 11,
+      "runtimes": {
+        "wslc": {
+          "require": [
+            "wslc"
+          ],
+          "timeout": 11
+        }
+      },
+      "runs": [
+        {
+          "name": "berth",
+          "title": "Test Berth",
+          "project": "test/berth/Core/Berth.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker --filter-not-trait Process=PortForwarding --long-running 120 --xunit-diagnostics on --output Detailed",
+          "deadline": 10
+        },
+        {
+          "name": "berth-port-forwarding",
+          "title": "Test port forwarding",
+          "project": "test/berth/Core/Berth.Tests.csproj",
+          "filter": "--filter-trait Process=PortForwarding --long-running 120 --xunit-diagnostics on --output Detailed",
+          "deadline": 8
+        }
+      ]
+    },
+    {
+      "id": "berth-core-wsl",
+      "archive": "runtime-core",
+      "os": [
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 20,
+      "runtimes": {
+        "wsl": {
+          "require": [
+            "wsl"
+          ],
+          "checkCleanup": true,
+          "timeout": 20
+        }
+      },
+      "runs": [
+        {
+          "name": "berth",
+          "title": "Test Berth",
+          "project": "test/berth/Core/Berth.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker --long-running 120 --xunit-diagnostics on --output Detailed",
+          "deadline": 22
+        }
+      ]
+    },
+    {
+      "id": "berth-modules-databases",
+      "archive": "runtime-databases",
+      "os": [
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 15,
+      "runtimes": {
+        "wslc": {
+          "require": [
+            "wslc"
+          ],
+          "deadline": 10,
+          "total": 20,
+          "prune": true,
+          "timeout": 12
+        },
+        "wsl": {
+          "require": [
+            "wsl"
+          ],
+          "deadline": 15,
+          "total": 21,
+          "prune": true,
+          "checkCleanup": true,
+          "timeout": 15
+        }
+      },
+      "runs": [
+        {
+          "name": "berth-postgresql",
+          "title": "Test PostgreSql",
+          "project": "test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-redis",
+          "title": "Test Redis",
+          "project": "test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-xunitv3",
+          "title": "Test XunitV3",
+          "project": "test/berth/XunitV3/Berth.XunitV3.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-firebirdsql",
+          "title": "Test FirebirdSql",
+          "project": "test/berth/Modules/FirebirdSql/Berth.Modules.FirebirdSql.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-cockroachdb",
+          "title": "Test CockroachDb",
+          "project": "test/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-k3s",
+          "title": "Test K3s",
+          "project": "test/berth/Modules/K3s/Berth.Modules.K3s.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-consul",
+          "title": "Test Consul",
+          "project": "test/berth/Modules/Consul/Berth.Modules.Consul.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-vault",
+          "title": "Test Vault",
+          "project": "test/berth/Modules/Vault/Berth.Modules.Vault.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        }
+      ]
+    },
+    {
+      "id": "berth-modules-relational",
+      "archive": "runtime-relational",
+      "os": [
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 14,
+      "runtimes": {
+        "wslc": {
+          "require": [
+            "wslc"
+          ],
+          "deadline": 10,
+          "total": 20,
+          "prune": true,
+          "timeout": 13
+        },
+        "wsl": {
+          "require": [
+            "wsl"
+          ],
+          "deadline": 15,
+          "total": 21,
+          "prune": true,
+          "checkCleanup": true,
+          "timeout": 14
+        }
+      },
+      "runs": [
+        {
+          "name": "berth-mysql",
+          "title": "Test MySql",
+          "project": "test/berth/Modules/MySql/Berth.Modules.MySql.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-mariadb",
+          "title": "Test MariaDb",
+          "project": "test/berth/Modules/MariaDb/Berth.Modules.MariaDb.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-mssql",
+          "title": "Test MsSql",
+          "project": "test/berth/Modules/MsSql/Berth.Modules.MsSql.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-oracle",
+          "title": "Test Oracle",
+          "project": "test/berth/Modules/Oracle/Berth.Modules.Oracle.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        }
+      ]
+    },
+    {
+      "id": "berth-modules-document",
+      "archive": "runtime-document",
+      "os": [
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 15,
+      "runtimes": {
+        "wslc": {
+          "require": [
+            "wslc"
+          ],
+          "deadline": 10,
+          "total": 20,
+          "prune": true,
+          "timeout": 12
+        },
+        "wsl": {
+          "require": [
+            "wsl"
+          ],
+          "deadline": 15,
+          "total": 21,
+          "prune": true,
+          "checkCleanup": true,
+          "timeout": 15
+        }
+      },
+      "runs": [
+        {
+          "name": "berth-mongodb",
+          "title": "Test MongoDb",
+          "project": "test/berth/Modules/MongoDb/Berth.Modules.MongoDb.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-couchdb",
+          "title": "Test CouchDb",
+          "project": "test/berth/Modules/CouchDb/Berth.Modules.CouchDb.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-cassandra",
+          "title": "Test Cassandra",
+          "project": "test/berth/Modules/Cassandra/Berth.Modules.Cassandra.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-arangodb",
+          "title": "Test ArangoDb",
+          "project": "test/berth/Modules/ArangoDb/Berth.Modules.ArangoDb.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-neo4j",
+          "title": "Test Neo4j",
+          "project": "test/berth/Modules/Neo4j/Berth.Modules.Neo4j.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-janusgraph",
+          "title": "Test JanusGraph",
+          "project": "test/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        }
+      ]
+    },
+    {
+      "id": "berth-modules-search",
+      "archive": "runtime-search",
+      "os": [
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 18,
+      "runtimes": {
+        "wslc": {
+          "require": [
+            "wslc"
+          ],
+          "deadline": 10,
+          "total": 20,
+          "prune": true,
+          "timeout": 13
+        },
+        "wsl": {
+          "require": [
+            "wsl"
+          ],
+          "deadline": 15,
+          "total": 21,
+          "prune": true,
+          "checkCleanup": true,
+          "timeout": 18
+        }
+      },
+      "runs": [
+        {
+          "name": "berth-elasticsearch",
+          "title": "Test Elasticsearch",
+          "project": "test/berth/Modules/Elasticsearch/Berth.Modules.Elasticsearch.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-opensearch",
+          "title": "Test OpenSearch",
+          "project": "test/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-typesense",
+          "title": "Test Typesense",
+          "project": "test/berth/Modules/Typesense/Berth.Modules.Typesense.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-qdrant",
+          "title": "Test Qdrant",
+          "project": "test/berth/Modules/Qdrant/Berth.Modules.Qdrant.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        }
+      ]
+    },
+    {
+      "id": "berth-modules-analytics",
+      "archive": "runtime-analytics",
+      "os": [
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 14,
+      "runtimes": {
+        "wslc": {
+          "require": [
+            "wslc"
+          ],
+          "deadline": 10,
+          "total": 20,
+          "prune": true,
+          "timeout": 14
+        },
+        "wsl": {
+          "require": [
+            "wsl"
+          ],
+          "deadline": 15,
+          "total": 21,
+          "prune": true,
+          "checkCleanup": true,
+          "timeout": 12
+        }
+      },
+      "runs": [
+        {
+          "name": "berth-chroma",
+          "title": "Test Chroma",
+          "project": "test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-milvus",
+          "title": "Test Milvus",
+          "project": "test/berth/Modules/Milvus/Berth.Modules.Milvus.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-weaviate",
+          "title": "Test Weaviate",
+          "project": "test/berth/Modules/Weaviate/Berth.Modules.Weaviate.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-clickhouse",
+          "title": "Test ClickHouse",
+          "project": "test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-questdb",
+          "title": "Test QuestDb",
+          "project": "test/berth/Modules/QuestDb/Berth.Modules.QuestDb.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-influxdb",
+          "title": "Test InfluxDb",
+          "project": "test/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-ollama",
+          "title": "Test Ollama",
+          "project": "test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        }
+      ]
+    },
+    {
+      "id": "berth-modules-messaging",
+      "archive": "runtime-messaging",
+      "os": [
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 16,
+      "runtimes": {
+        "wslc": {
+          "require": [
+            "wslc"
+          ],
+          "deadline": 10,
+          "total": 20,
+          "prune": true,
+          "timeout": 16
+        },
+        "wsl": {
+          "require": [
+            "wsl"
+          ],
+          "deadline": 15,
+          "total": 21,
+          "prune": true,
+          "checkCleanup": true,
+          "timeout": 16
+        }
+      },
+      "runs": [
+        {
+          "name": "berth-activemq",
+          "title": "Test ActiveMq",
+          "project": "test/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-rabbitmq",
+          "title": "Test RabbitMq",
+          "project": "test/berth/Modules/RabbitMq/Berth.Modules.RabbitMq.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-kafka",
+          "title": "Test Kafka",
+          "project": "test/berth/Modules/Kafka/Berth.Modules.Kafka.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-redpanda",
+          "title": "Test Redpanda",
+          "project": "test/berth/Modules/Redpanda/Berth.Modules.Redpanda.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-pulsar",
+          "title": "Test Pulsar",
+          "project": "test/berth/Modules/Pulsar/Berth.Modules.Pulsar.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-nats",
+          "title": "Test Nats",
+          "project": "test/berth/Modules/Nats/Berth.Modules.Nats.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-mosquitto",
+          "title": "Test Mosquitto",
+          "project": "test/berth/Modules/Mosquitto/Berth.Modules.Mosquitto.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-kurrentdb",
+          "title": "Test KurrentDb",
+          "project": "test/berth/Modules/KurrentDb/Berth.Modules.KurrentDb.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-temporal",
+          "title": "Test Temporal",
+          "project": "test/berth/Modules/Temporal/Berth.Modules.Temporal.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        }
+      ]
+    },
+    {
+      "id": "berth-modules-cloud",
+      "archive": "runtime-cloud",
+      "os": [
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 18,
+      "runtimes": {
+        "wslc": {
+          "require": [
+            "wslc"
+          ],
+          "deadline": 10,
+          "total": 20,
+          "prune": true,
+          "timeout": 15
+        },
+        "wsl": {
+          "require": [
+            "wsl"
+          ],
+          "deadline": 15,
+          "total": 21,
+          "prune": true,
+          "checkCleanup": true,
+          "timeout": 18
+        }
+      },
+      "runs": [
+        {
+          "name": "berth-azurite",
+          "title": "Test Azurite",
+          "project": "test/berth/Modules/Azurite/Berth.Modules.Azurite.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-cosmosdb",
+          "title": "Test CosmosDb",
+          "project": "test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-lowkeyvault",
+          "title": "Test LowkeyVault",
+          "project": "test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-floci",
+          "title": "Test Floci",
+          "project": "test/berth/Modules/Floci/Berth.Modules.Floci.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-rustfs",
+          "title": "Test RustFs",
+          "project": "test/berth/Modules/RustFs/Berth.Modules.RustFs.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-bigquery",
+          "title": "Test BigQuery",
+          "project": "test/berth/Modules/BigQuery/Berth.Modules.BigQuery.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-bigtable",
+          "title": "Test Bigtable",
+          "project": "test/berth/Modules/Bigtable/Berth.Modules.Bigtable.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-firestore",
+          "title": "Test Firestore",
+          "project": "test/berth/Modules/Firestore/Berth.Modules.Firestore.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-pubsub",
+          "title": "Test PubSub",
+          "project": "test/berth/Modules/PubSub/Berth.Modules.PubSub.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-fakegcsserver",
+          "title": "Test FakeGcsServer",
+          "project": "test/berth/Modules/FakeGcsServer/Berth.Modules.FakeGcsServer.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        }
+      ]
+    },
+    {
+      "id": "berth-modules-tooling",
+      "archive": "runtime-tooling",
+      "os": [
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 20,
+      "runtimes": {
+        "wslc": {
+          "require": [
+            "wslc"
+          ],
+          "deadline": 10,
+          "total": 20,
+          "prune": true,
+          "timeout": 16
+        },
+        "wsl": {
+          "require": [
+            "wsl"
+          ],
+          "deadline": 15,
+          "total": 21,
+          "prune": true,
+          "checkCleanup": true,
+          "timeout": 20
+        }
+      },
+      "runs": [
+        {
+          "name": "berth-grafana",
+          "title": "Test Grafana",
+          "project": "test/berth/Modules/Grafana/Berth.Modules.Grafana.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-aspiredashboard",
+          "title": "Test AspireDashboard",
+          "project": "test/berth/Modules/AspireDashboard/Berth.Modules.AspireDashboard.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-keycloak",
+          "title": "Test Keycloak",
+          "project": "test/berth/Modules/Keycloak/Berth.Modules.Keycloak.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-toxiproxy",
+          "title": "Test Toxiproxy",
+          "project": "test/berth/Modules/Toxiproxy/Berth.Modules.Toxiproxy.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-sftp",
+          "title": "Test Sftp",
+          "project": "test/berth/Modules/Sftp/Berth.Modules.Sftp.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-mailpit",
+          "title": "Test Mailpit",
+          "project": "test/berth/Modules/Mailpit/Berth.Modules.Mailpit.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-papercut",
+          "title": "Test Papercut",
+          "project": "test/berth/Modules/Papercut/Berth.Modules.Papercut.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        }
+      ]
+    },
+    {
+      "id": "berth-modules-sidecar",
+      "archive": "runtime-sidecar",
+      "os": [
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 14,
+      "runtimes": {
+        "wslc": {
+          "require": [
+            "wslc"
+          ],
+          "deadline": 10,
+          "total": 20,
+          "prune": true,
+          "timeout": 12
+        },
+        "wsl": {
+          "require": [
+            "wsl"
+          ],
+          "deadline": 15,
+          "total": 21,
+          "prune": true,
+          "checkCleanup": true,
+          "timeout": 14
+        }
+      },
+      "runs": [
+        {
+          "name": "berth-eventhubs",
+          "title": "Test EventHubs",
+          "project": "test/berth/Modules/EventHubs/Berth.Modules.EventHubs.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-servicebus",
+          "title": "Test ServiceBus",
+          "project": "test/berth/Modules/ServiceBus/Berth.Modules.ServiceBus.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-playwright",
+          "title": "Test Playwright",
+          "project": "test/berth/Modules/Playwright/Berth.Modules.Playwright.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-webdriver",
+          "title": "Test WebDriver",
+          "project": "test/berth/Modules/WebDriver/Berth.Modules.WebDriver.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        }
+      ]
+    },
+    {
+      "id": "berth-selection",
+      "archive": "runtime-core",
+      "os": [
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 8,
+      "runtimes": {
+        "wslc": {
+          "require": [
+            "wslc",
+            "wsl",
+            "windows-engine"
+          ],
+          "select": false,
+          "timeout": 8
+        }
+      },
+      "runs": [
+        {
+          "name": "berth-selection",
+          "title": "Test the choice, the routing and the cleanup after a kill",
+          "project": "test/berth/Core/Berth.Tests.csproj",
+          "filter": "--filter-method GoldBull.Berth.Runtimes.Selection.WindowsHostTest.ChoosesRoutesAndCleansUpAfterAKill --explicit only --long-running 120 --xunit-diagnostics on --output Detailed",
+          "deadline": 14
+        }
+      ]
+    },
+    {
+      "id": "berth-network-wslc",
+      "archive": "runtime-core",
+      "os": [
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 15,
+      "runtimes": {
+        "wslc": {
+          "require": [
+            "windows-engine",
+            "wsl",
+            "wslc",
+            "firewall-log"
+          ],
+          "select": false,
+          "timeout": 15
+        }
+      },
+      "runs": [
+        {
+          "name": "berth-network",
+          "title": "Call Linux from Windows and Windows from Linux",
+          "project": "test/berth/Core/Berth.Tests.csproj",
+          "filter": "--filter-method GoldBull.Berth.Networking.CrossEngineNetworkTest.WslcAndWindowsContainersReachEachOtherByName --explicit only --long-running 120 --xunit-diagnostics on --output Detailed",
+          "deadline": 18
+        },
+        {
+          "name": "berth-compose",
+          "title": "Run a compose project of Linux and Windows services",
+          "project": "test/berth/Core/Berth.Tests.csproj",
+          "filter": "--filter-method GoldBull.Berth.Compose.MixedComposeTest.ALinuxDatabaseAndAWindowsServiceWorkTogetherOnWslc --explicit only --long-running 120 --xunit-diagnostics on --output Detailed",
+          "deadline": 9,
+          "afterSuccess": true
+        },
+        {
+          "name": "berth-network-wslc-wsl",
+          "title": "Call wsl from wslc and wslc from wsl",
+          "project": "test/berth/Core/Berth.Tests.csproj",
+          "filter": "--filter-method GoldBull.Berth.Networking.CrossEngineNetworkTest.WslcAndWslContainersReachEachOtherByName --explicit only --long-running 120 --xunit-diagnostics on --output Detailed",
+          "deadline": 16,
+          "afterSuccess": true
+        }
+      ]
+    },
+    {
+      "id": "berth-network-wsl",
+      "archive": "runtime-core",
+      "os": [
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 15,
+      "runtimes": {
+        "wsl": {
+          "require": [
+            "windows-engine",
+            "wsl",
+            "firewall-log"
+          ],
+          "select": false,
+          "timeout": 15
+        }
+      },
+      "runs": [
+        {
+          "name": "berth-network",
+          "title": "Call Linux from Windows and Windows from Linux",
+          "project": "test/berth/Core/Berth.Tests.csproj",
+          "filter": "--filter-method GoldBull.Berth.Networking.CrossEngineNetworkTest.WslAndWindowsContainersReachEachOtherByName --explicit only --long-running 120 --xunit-diagnostics on --output Detailed",
+          "deadline": 18
+        },
+        {
+          "name": "berth-compose",
+          "title": "Run a compose project of Linux and Windows services",
+          "project": "test/berth/Core/Berth.Tests.csproj",
+          "filter": "--filter-method GoldBull.Berth.Compose.MixedComposeTest.ALinuxDatabaseAndAWindowsServiceWorkTogetherOnWsl --explicit only --long-running 120 --xunit-diagnostics on --output Detailed",
+          "deadline": 9,
+          "afterSuccess": true
+        }
+      ]
+    },
+    {
+      "id": "berth-windows-engine",
+      "archive": "runtime-core",
+      "os": [
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 11,
+      "runtimes": {
+        "windows": {
+          "require": [
+            "windows-engine",
+            "windows-containers"
+          ],
+          "timeout": 11
+        }
+      },
+      "runs": [
+        {
+          "name": "berth",
+          "title": "Test Berth",
+          "project": "test/berth/Core/Berth.Tests.csproj",
+          "filter": "--filter-trait DockerPlatform=Windows --long-running 120 --xunit-diagnostics on --output Detailed",
+          "deadline": 13
+        }
+      ]
+    },
+    {
+      "id": "winnative",
+      "archive": "winnative",
+      "os": [
+        "windows"
+      ],
+      "windowsBuild": true,
+      "timeout": 6,
+      "windowsJobTimeout": 6,
+      "runs": [
+        {
+          "name": "winnative",
+          "title": "WinNative.Tests",
+          "project": "test/foundation/WinNative/WinNative.Tests.csproj"
+        }
+      ]
+    }
+  ]
+}

@@ -23,4 +23,7 @@
 	<ItemGroup>
 		<EmbeddedResource Include="Port\PortStateGolden.txt" LogicalName="PortStateGolden.txt" />
 	</ItemGroup>
+
+	<Import Project="..\..\shared\RepositoryPaths.props" />
+
 </Project>

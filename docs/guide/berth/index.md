@@ -52,6 +52,20 @@ Uri address = new UriBuilder("http", web.Hostname, web.GetMappedPublicPort(80)).
 A wait strategy that never succeeds runs for one hour by default. Set a shorter `wait.strategy.timeout` in CI, see
 [Settings](runtimes.md#settings).
 
+## Secrets in the log
+
+Berth logs each command that runs in a container. The modules hide the passwords of their own commands, and Vault the
+values of `key=value` in its init commands; they are logged as `***`. Add a pattern for a secret of your own:
+
+```csharp
+IContainer container = new ContainerBuilder("alpine:3.22")
+    .WithLogMask(LogMask.ValueOf("--token"))
+    .Build();
+```
+
+A pattern is matched against the arguments joined by spaces, and patterns add up. Only this log line is masked, not the
+output of the command or what the engine records.
+
 ## xunit
 
 `GoldBull.Berth.XunitV3` (xunit v3) and `GoldBull.Berth.Xunit` (xunit v2) hold base classes and fixtures:

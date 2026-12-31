@@ -355,7 +355,7 @@ host references the core, both transports and further runtime packages, twelve N
 Packages are compile-time references: no code is found by name or in a directory.
 
 **Enforced by** the analyzers, the reflection scan above, `NetTillerAotSmokeRuleTests` (the references of the smoke host)
-and the CI job `aot-smoke`, which publishes the host native and compares its output with the managed build
+and the CI native-AOT jobs, which publishes the host native and compares its output with the managed build
 ([section 13.8](integration-tiers.md#138-the-native-aot-smoke-host), [section 15.8](../../guide/nettiller/15-known-limitations.md#158-native-aot-and-trimming)).
 
 #### Metric tags are bounded

@@ -172,6 +172,7 @@ public sealed class MongoDbAtlasLocalBuilder : ContainerBuilder<MongoDbAtlasLoca
 		// process) and that the init scripts have finished. We run it directly instead of
 		// waiting for the image's HEALTHCHECK, whose first probe runs 30 seconds after start.
 		base.Init()
+			.WithLogMask(LogMask.ValueOf("--password"))
 			.WithPortBinding(MONGO_DB_ATLAS_LOCAL_PORT, true)
 			.WithUsername(DEFAULT_USERNAME)
 			.WithPassword(DEFAULT_PASSWORD)

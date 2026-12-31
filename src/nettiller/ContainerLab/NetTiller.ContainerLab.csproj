@@ -5,7 +5,7 @@
 	</PropertyGroup>
 
 	<!--
-		IsAotCompatible: the package builds on the ContainerLab library, which does not claim it because of Testcontainers.
+		IsAotCompatible: the package builds on the ContainerLab library, which does not claim it yet.
 		The package therefore does not claim it; the trim and AOT analyzers stay on for its own code.
 	-->
 	<PropertyGroup>

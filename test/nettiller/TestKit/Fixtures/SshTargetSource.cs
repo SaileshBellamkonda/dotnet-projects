@@ -14,6 +14,6 @@ public enum SshTargetSource
 	/// <summary>A host the developer supplied with <c>NETTILLER_IT_HOST</c> and friends. Only read-only tests run against it unless <c>NETTILLER_IT_ALLOW_WRITES=1</c>.</summary>
 	BringYourOwn = 0,
 
-	/// <summary>A throwaway OpenSSH container started by Testcontainers.</summary>
+	/// <summary>A throwaway OpenSSH container started by Berth.</summary>
 	Container = 1,
 }

@@ -14,8 +14,9 @@ earlier per-tier opt-in variables are gone; no code reads them any more.) The va
 
 | Variable | Read by | Meaning |
 |---|---|---|
-| `TESTCONTAINERS_HOST_OVERRIDE` | Testcontainers (the helper container and its resource reaper, Ryuk, and the PostgreSQL container of `NetTiller.Integration.Workflow.Tests`), so every lab | Set to `127.0.0.1` on Rancher Desktop/WSL2, where it is **required**: without it Ryuk's initialization times out, which is a container start failure and therefore a test *failure*, not a skip ([section 15](#15-rancher-desktop-and-wsl2)). It also decides the `Host` that `GetNodeEndpoint` returns. No test code sets it; the failure and skip reasons name it. |
-| `DOCKER_HOST` | The Docker client of the engine probe, the orphan sweeper and the port read-back | The standard variable. The probe caches its answer per value of it. |
+| `TESTCONTAINERS_HOST_OVERRIDE` | `ContainerLab` (the helper container), so every lab, and the router precheck of the standalone `Live/` folder | The `Host` that `GetNodeEndpoint` returns. Without it: the host of a `tcp`, `http` or `https` `DOCKER_HOST`, else `localhost`. The router classes fail at once on a WSL kernel when it is unset ([section 15](#15-rancher-desktop-and-wsl2)). No test code sets it; the failure and skip reasons name it. |
+| `GB_BERTH_HOST_OVERRIDE` | Berth (the PostgreSQL container of `NetTiller.Integration.Workflow.Tests` and the other test containers) | The host of their published ports; `ContainerLab` does not read it. |
+| `DOCKER_HOST` | The Docker client of the engine probe, the helper container, the orphan sweeper and the port read-back | The standard variable. The probe caches its answer per value of it. |
 | `NETTILLER_IT_MIKROTIK_IMAGE` | `MikroTikRouterLab` of the standalone `Live/` folder, and `MikroTikLab` (through `ClabLabs.ResolveMikroTikImageAsync`) of the `ContainerLab/` folders of the Workflow and DTFx projects | Overrides the default `evilfreelancer/docker-routeros@sha256:f8a8...` (pinned by digest, RouterOS 7.23.8). An unset or empty value selects the default. A pull the registry denies or does not know skips the tests of `MikroTikLiveTests` and `MikroTikContainerLabTests`; any other pull failure fails them, and a malformed value fails them too. The version assertion of the classes then only asks for a `7.` version, because the exact version is that of the default image. |
 | `NETTILLER_IT_VYOS_IMAGE` | The VyOS lab (`VyosLab`) and the mixed lab (`MixedLab`) of the `ContainerLab/` folders of `NetTiller.Integration.Workflow.Tests` and `NetTiller.Integration.DTFx.Tests`, and `VyosRouterLab` of the standalone `Live/` folder | Overrides the default `ghcr.io/gold-bull/vyos-stream:latest`. A pull the registry denies or does not know skips the tests of `VyosLab`; the mixed lab instead deploys without its `vyos` node and skips only the three cases that need it ([section 10.7](labs.md#what-the-mixed-lab-is)). A malformed value fails both. |
 | `NETTILLER_IT_RECORD` | The record test of the standalone live classes for Linux, FRR, SR Linux, VyOS and MikroTik RouterOS | Unset by default. Names the folder that receives the scrubbed session transcript and the results of the run; the committed fixtures and their replay are described in [`nettiller/integration-tiers.md` section 13.6](../nettiller/integration-tiers.md#136-the-standalone-integration-project-testnettillerintegrationstandalone). |
@@ -39,7 +40,7 @@ library:
 
 | Situation | Result |
 |---|---|
-| An engine answers, but the helper container or a lab cannot be started, deployed or prepared (a Ryuk initialization timeout, `HelperContainerUnavailable`, a failed `validate`, a deploy error), or the PostgreSQL container of the workflow tests cannot be started | **Fail**, with the cause and the same hint |
+| An engine answers, but the helper container or a lab cannot be started, deployed or prepared (`HelperContainerUnavailable`, a failed `validate`, a deploy error), or the PostgreSQL container of the workflow tests cannot be started | **Fail**, with the cause and the same hint |
 | A lab deployed, but a published port never accepts a TCP connection (or never sends its SSH banner) | **Fail** |
 | A prerequisite that the topology build skips on purpose: the VyOS image, and the RouterOS image of the standalone live tier and of the Workflow and DTFx lab tiers, when the registry denies the pull or does not know the image | **Skip**, with the registry's reason (the mixed lab still deploys, without its VyOS node, and skips only the cases that need it) |
 | The image of a Gated class (cEOS, IOL) is absent from the local image store (never pulled) | **Skip**, with the tag, the instructions to import or build it and the variable that names another tag ([section 10.10](labs.md#1010-the-gated-tier-ceos-and-cisco-iol)); a present image whose lab fails to deploy or whose router does not answer **fails** |
@@ -58,7 +59,7 @@ How the fixtures apply it:
   `NetTiller.Integration.DTFx.Tests` has a twin of this fixture and of `ClabLabFixture`.
 - **`RouterLab`** (`NetTiller.Integration.Standalone.Tests`, `Live/`) checks the environment first
   (`RouterLabPrecheck`): no Docker engine skips every test of the class with the reason; an engine on a WSL kernel without
-  `TESTCONTAINERS_HOST_OVERRIDE` fails them at once with the hint instead of after the reaper's 60-second timeout. Once an
+  `TESTCONTAINERS_HOST_OVERRIDE` fails them at once with the hint. Once an
   engine answers, a lab that cannot be deployed or prepared, or a node whose SSH port never answers, fails every test of
   the class (the failure is cached). Its deploy runs under the machine-wide deploy lock. The RouterOS lab prepares its
   fresh router after the SSH banner is seen and before the first NetTiller session; a router that never answers the
@@ -87,7 +88,7 @@ carry their own `[Trait("Category","ContainerLab")]`, deliberately separate, bec
 no trait.
 
 ```bash
-export TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1    # required on Rancher Desktop/WSL2 (section 15); leave unset where the reaper is reachable
+export TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1    # Rancher Desktop/WSL2: the router classes require it (section 15)
 
 # ContainerLab.Tests, Docker tier included (it skips by itself when no engine answers)
 dotnet test --project test/foundation/ContainerLab/ContainerLab.Tests.csproj
@@ -113,7 +114,7 @@ Excluding the ContainerLab classes does not make `NetTiller.Integration.Workflow
 of the project needs its PostgreSQL container, and skips without an engine like the lab classes do.
 
 There is no rule left against running the tiers at the same time against one Docker daemon: the orphan sweeper only
-removes labs whose helper is gone ([section 8](../../guide/containerlab/crash-safe-cleanup-bridge-and-integration-tier.md#8-crash-safe-cleanup)), and a machine-wide deploy lock keeps separate
+removes labs whose helper is gone or whose owning process has ended ([section 8](../../guide/containerlab/crash-safe-cleanup-bridge-and-integration-tier.md#8-crash-safe-cleanup)), and a machine-wide deploy lock keeps separate
 test processes from deploying at the same moment ([section 10.1](integration-tier.md#101-shared-labs-one-collection-one-deploy-lock)).
 Tiers that run together still compete for CPU, which stretches every time ([section 10.5](integration-tier.md#105-measured-costs)).
 
@@ -125,10 +126,8 @@ see [CI pipeline](../ci.md#ci-pipeline) and
 ## 15. Rancher Desktop and WSL2
 
 This repository's reference dev box runs Docker through Rancher Desktop on WSL2 (kernel `6.6.87.2-microsoft-standard-WSL2`,
-no KVM, no passwordless `sudo`). Three of its behaviours shaped this library; all were established by live measurement
-on this box, and none is specific to containerlab. The
-third was seen again later: without the override, the PostgreSQL container of the workflow tests fails to start
-with `ResourceReaperException: Initialization has been cancelled`.
+no KVM, no passwordless `sudo`). Its behaviours below shaped this library; they were established by live measurement
+on this box, and none is specific to containerlab.
 
 ### 15.1 Only Docker-assigned host ports are forwarded
 
@@ -161,13 +160,11 @@ original spike. The retry budget stays as insurance ([section 4](../../guide/con
 
 ### 15.3 `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` is required
 
-Why the host is wrong, the failure it causes and the setting are in [Testcontainers and
-Docker](../development-process.md#testcontainers-and-docker). In this library the Ryuk timeout is a container start
-failure, which the tests report as a **failure** ([section 11.2](#112-skip-vs-fail-discipline)). With the override, the
-helper's `Hostname`, and so the `Host` of every `GetNodeEndpoint`, is `127.0.0.1` ([section
-11.1](#111-environment-variables)). Disabling Ryuk instead (`TESTCONTAINERS_RYUK_DISABLED=true`) also removes what
-[section 8](../../guide/containerlab/crash-safe-cleanup-bridge-and-integration-tier.md#8-crash-safe-cleanup) relies on: with no reaper, the helper of a crashed process (`sleep infinity`) keeps
-running, so the sweeper keeps treating its lab as live.
+The router classes of the standalone `Live/` folder require it: on a WSL kernel they fail at once without it
+([section 11.2](#112-skip-vs-fail-discipline)). The library itself resolves the helper's `Hostname`, and so the `Host`
+of every `GetNodeEndpoint`, to the override when set, else the host of a network `DOCKER_HOST`, else `localhost`; that
+default has not been re-measured on this box. Berth containers read `GB_BERTH_HOST_OVERRIDE` instead
+([Testcontainers and Docker](../development-process.md#testcontainers-and-docker)).
 
 ### 15.4 Also seen on this setup
 

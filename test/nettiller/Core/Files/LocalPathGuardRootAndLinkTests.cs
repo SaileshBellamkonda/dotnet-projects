@@ -21,17 +21,17 @@ public sealed class LocalPathGuardRootAndLinkTests
 	public void ResolveInsideRoot_WithTheRootOfTheFileSystem_AcceptsPathsBelowItAndRefusesTheRootItself()
 	{
 		// Arrange
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "A root of the file system that starts with a separator is a Unix form.");
+		string drive = OperatingSystem.IsWindows() ? Path.GetPathRoot(Environment.SystemDirectory)! : "/";
 		string name = "nettiller-" + Guid.NewGuid().ToString("N");
 
 		// Act
-		string root = LocalPathGuard.CanonicalRoot("/");
-		string below = LocalPathGuard.ResolveInsideRoot("/", name + "/file.bin");
-		DeviceFileTransferException refused = Assert.Throws<DeviceFileTransferException>(() => LocalPathGuard.ResolveInsideRoot("/", "."));
+		string root = LocalPathGuard.CanonicalRoot(drive);
+		string below = LocalPathGuard.ResolveInsideRoot(drive, name + "/file.bin");
+		DeviceFileTransferException refused = Assert.Throws<DeviceFileTransferException>(() => LocalPathGuard.ResolveInsideRoot(drive, "."));
 
 		// Assert
-		Assert.Equal("/", root);
-		Assert.Equal("/" + name + "/file.bin", below);
+		Assert.Equal(drive, root);
+		Assert.Equal(Path.Combine(drive, name, "file.bin"), below);
 		Assert.Equal("The local path is outside the file transfer root.", refused.Message);
 	}
 

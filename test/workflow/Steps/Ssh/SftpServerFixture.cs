@@ -7,9 +7,9 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 
-using DotNet.Testcontainers.Configurations;
+using GoldBull.Berth.Configurations;
 
-using IContainer = DotNet.Testcontainers.Containers.IContainer;
+using IContainer = GoldBull.Berth.Containers.IContainer;
 
 namespace GoldBull.Workflow.Steps.Ssh;
 

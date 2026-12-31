@@ -25,13 +25,16 @@ namespace GoldBull.Ssh.Server.Separation;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The network processes are the separation test host. It is started through a link of the test's own, which a test can
-/// point elsewhere after the server has started, and with an argument of the test's own, by which its processes are found.
+/// The network processes are the separation test host. On Linux it is started through a link of the test's own, which a
+/// test can point elsewhere after the server has started, and with an argument of the test's own, by which its processes
+/// are found. Windows needs a privilege for a link and more access to read a command line, so there the test has a copy
+/// of the host of its own, by whose path its processes are found.
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 [SupportedOSPlatform("linux")]
+[SupportedOSPlatform("windows")]
 public sealed class ChildFailureTests : IDisposable
 {
 	private const string HOST = "GoldBull.Ssh.SeparationHost";
@@ -41,6 +44,7 @@ public sealed class ChildFailureTests : IDisposable
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 	private readonly string _marker = "--test-" + Guid.NewGuid().ToString("N");
 	private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("goldbull-ssh-");
+	private readonly SeparationHostCopy? _copy = OperatingSystem.IsWindows() ? new SeparationHostCopy() : null;
 	private readonly AuditRecorder _audit = new();
 	private readonly SshEcdsaPrivateKey _userKey = new(ECDsa.Create(ECCurve.NamedCurves.nistP256));
 
@@ -48,20 +52,24 @@ public sealed class ChildFailureTests : IDisposable
 
 	private CancellationToken Token => _timeout.Token;
 
-	private string Link => Path.Combine(_folder.FullName, HOST);
+	private string Link => _copy?.Program ?? Path.Combine(_folder.FullName, HOST);
+
+	// While this file exists, a network process of the Windows copy says nothing.
+	private string Silence => Path.Combine(_folder.FullName, "silence");
 
 	public void Dispose()
 	{
 		_userKey.Dispose();
 		_timeout.Dispose();
 		_folder.Delete(recursive: true);
+		_copy?.Dispose();
 	}
 
 	[Fact]
 	[Trait("Case", "TC-SEPARATION-051")]
 	public async Task KilledProcess_EndsItsConnectionOnly()
 	{
-		Assert.SkipUnless(OperatingSystem.IsLinux(), "Linux only.");
+		Assert.SkipUnless(OperatingSystem.IsLinux() || OperatingSystem.IsWindows(), "Linux and Windows.");
 		await using ServerHost host = await StartAsync();
 		await using StoreClient client = Client(host);
 		await using ISshConnection first = await ConnectAsync(client);
@@ -83,8 +91,8 @@ public sealed class ChildFailureTests : IDisposable
 		Assert.Equal(COMMAND, await RunAsync(second));
 		SshAuditEvent ended = await RecordedAsync("network-process-ended");
 		Assert.Equal(SshAuditOutcome.Failure, ended.Outcome);
-		// 128 and the number of the signal.
-		Assert.Equal("137", ended.Properties["exit"]);
+		// Linux: 128 and the number of the signal. Windows: the code that Process.Kill ends a process with.
+		Assert.Equal(OperatingSystem.IsWindows() ? "-1" : "137", ended.Properties["exit"]);
 		Assert.Single(_audit.Events, static entry => entry.Action == "network-process-ended");
 	}
 
@@ -93,7 +101,7 @@ public sealed class ChildFailureTests : IDisposable
 	[Trait("Case", "TC-SEPARATION-052")]
 	public async Task ClientThatLeaves_IsNoAbnormalEnd()
 	{
-		Assert.SkipUnless(OperatingSystem.IsLinux(), "Linux only.");
+		Assert.SkipUnless(OperatingSystem.IsLinux() || OperatingSystem.IsWindows(), "Linux and Windows.");
 		await using ServerHost host = await StartAsync();
 		await using StoreClient client = Client(host);
 		ISshConnection connection = await ConnectAsync(client);
@@ -109,7 +117,7 @@ public sealed class ChildFailureTests : IDisposable
 	[Trait("Case", "TC-SEPARATION-053")]
 	public async Task ProcessThatCannotStart_ClosesTheConnectionOnly()
 	{
-		Assert.SkipUnless(OperatingSystem.IsLinux(), "Linux only.");
+		Assert.SkipUnless(OperatingSystem.IsLinux() || OperatingSystem.IsWindows(), "Linux and Windows.");
 		await using ServerHost host = await StartAsync();
 		await using StoreClient client = Client(host);
 		File.Delete(Link);
@@ -118,7 +126,7 @@ public sealed class ChildFailureTests : IDisposable
 
 		SshAuditEvent failed = await RecordedAsync("network-process-failed");
 		Assert.Equal(SshAuditOutcome.Failure, failed.Outcome);
-		PointAt(Path.Combine(AppContext.BaseDirectory, HOST));
+		Restore();
 		await using ISshConnection connection = await ConnectAsync(client);
 		Assert.Equal(COMMAND, await RunAsync(connection));
 	}
@@ -127,13 +135,20 @@ public sealed class ChildFailureTests : IDisposable
 	[Trait("Case", "TC-SEPARATION-054")]
 	public async Task ProcessThatSaysNothing_IsEndedAfterTheStartTime()
 	{
-		Assert.SkipUnless(OperatingSystem.IsLinux(), "Linux only.");
+		Assert.SkipUnless(OperatingSystem.IsLinux() || OperatingSystem.IsWindows(), "Linux and Windows.");
 		await using ServerHost host = await StartAsync(options => options.StartTimeout = TimeSpan.FromSeconds(10));
 		await using StoreClient client = Client(host);
-		string silent = Path.Combine(_folder.FullName, "silent");
-		await File.WriteAllTextAsync(silent, "#!/bin/sh\nexec sleep 60\n", Token);
-		File.SetUnixFileMode(silent, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-		PointAt(silent);
+		if (OperatingSystem.IsWindows())
+		{
+			await File.WriteAllTextAsync(Silence, "", Token);
+		}
+		else
+		{
+			string silent = Path.Combine(_folder.FullName, "silent");
+			await File.WriteAllTextAsync(silent, "#!/bin/sh\nexec sleep 60\n", Token);
+			File.SetUnixFileMode(silent, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+			PointAt(silent);
+		}
 
 		await Assert.ThrowsAnyAsync<Exception>(async () => await ConnectAsync(client));
 
@@ -144,7 +159,7 @@ public sealed class ChildFailureTests : IDisposable
 	[Trait("Case", "TC-SEPARATION-055")]
 	public async Task ProcessOverTheLimit_IsNotStarted()
 	{
-		Assert.SkipUnless(OperatingSystem.IsLinux(), "Linux only.");
+		Assert.SkipUnless(OperatingSystem.IsLinux() || OperatingSystem.IsWindows(), "Linux and Windows.");
 		await using ServerHost host = await StartAsync(options => options.MaximumProcesses = 1);
 		await using StoreClient client = Client(host);
 		ISshConnection first = await ConnectAsync(client);
@@ -169,7 +184,11 @@ public sealed class ChildFailureTests : IDisposable
 
 	private async Task<ServerHost> StartAsync(Action<SshServerSeparationOptions>? configure = null)
 	{
-		PointAt(Path.Combine(AppContext.BaseDirectory, HOST));
+		if (!OperatingSystem.IsWindows())
+		{
+			Restore();
+		}
+
 		MemoryKeyStore authorized = new MemoryKeyStore().With(USER, _userKey.PublicKey);
 
 		return await ServerHost.StartAsync(Token, builder =>
@@ -181,10 +200,26 @@ public sealed class ChildFailureTests : IDisposable
 			{
 				options.Enabled = true;
 				options.KeepsIdentity = true;
-				options.Command = new SshNetworkCommand(Link, []) { Suffix = [_marker] };
+				options.Command = new SshNetworkCommand(Link, [])
+				{
+					Suffix = OperatingSystem.IsWindows() ? [_marker, SeparationHostCopy.SILENT_WHILE + Silence] : [_marker],
+				};
 				configure?.Invoke(options);
 			});
 		});
+	}
+
+	// Makes the program the server starts the test host again.
+	private void Restore()
+	{
+		if (_copy is not null)
+		{
+			_copy.Restore();
+		}
+		else
+		{
+			PointAt(Path.Combine(AppContext.BaseDirectory, HOST));
+		}
 	}
 
 	private void PointAt(string target)
@@ -212,9 +247,14 @@ public sealed class ChildFailureTests : IDisposable
 		return Encoding.UTF8.GetString(output.ToArray());
 	}
 
-	// The processes that were started with this test's argument.
+	// The processes that were started with this test's argument, or from this test's copy.
 	private List<int> Processes()
 	{
+		if (_copy is not null)
+		{
+			return [.. _copy.Processes()];
+		}
+
 		List<int> found = [];
 
 		foreach (string directory in Directory.EnumerateDirectories("/proc"))

@@ -711,6 +711,14 @@
 				"build/GoldBull.Berth.props",
 				"buildTransitive/GoldBull.Berth.props"
 			]
+		},
+		"GoldBull.ContainerRuntimes": {
+			"project": "src/foundation/ContainerRuntimes/ContainerRuntimes.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.ContainerRuntimes.props",
+				"buildTransitive/GoldBull.ContainerRuntimes.props"
+			]
 		}
 	}
 }

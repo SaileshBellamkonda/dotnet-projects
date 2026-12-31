@@ -16,7 +16,7 @@
 		<!-- Test-only: the in-process SSH server of the hermetic tier. -->
 		<PackageReference Include="FxSsh" />
 		<!-- Test-only: the Docker tier configures the OpenSSH container of the target fixture. -->
-		<PackageReference Include="Testcontainers" />
+		<ProjectReference Include="..\..\..\..\src\berth\Core\Berth.csproj" />
 		<!-- Test-only: the registration tests run a Generic Host to prove ValidateOnStart fails host start. The package itself references no hosting package. -->
 		<PackageReference Include="Microsoft.Extensions.Hosting" />
 	</ItemGroup>
@@ -28,4 +28,7 @@
 			<_Parameter2>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))</_Parameter2>
 		</AssemblyAttribute>
 	</ItemGroup>
+
+	<Import Project="..\..\..\shared\RepositoryPaths.props" />
+
 </Project>

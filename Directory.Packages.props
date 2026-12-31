@@ -170,16 +170,6 @@
 		<PackageVersion Include="Spectre.Console.Cli" Version="0.57.2" />
 		<PackageVersion Include="SSH.NET" Version="2026.0.1" />
 		<PackageVersion Include="Telnyx.net" Version="3.1.0" />
-		<!--
-			ContainerLab's runtime dependency, not test-only: it drives containerlab by launching containerlab itself
-			inside a Testcontainers-managed helper container (MIT; verified on nuget.org 2026-12-16, 4.17.0 is the
-			latest release). Testcontainers depends on SSH.NET (>= 2026.0.0), which the SSH.NET pin above also
-			satisfies for NetTiller: keep that pin at or above this floor, or restore fails with NU1109. Bump
-			Testcontainers and SSH.NET together. Testcontainers.PostgreSql (the database of the workflow demo sample and of
-			the PostgreSQL test tiers) must stay on the same version line as this entry.
-		-->
-		<PackageVersion Include="Testcontainers" Version="4.17.0" />
-		<PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
 		<PackageVersion Include="System.Configuration.ConfigurationManager" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="System.Runtime.Caching" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Twilio" Version="8.3.0" />
@@ -232,10 +222,8 @@
 		<PackageVersion Include="bunit" Version="2.15.2" />
 		<PackageVersion Include="Deque.AxeCore.Selenium" Version="4.14.0" />
 		<!--
-			The Docker client of Testcontainers, referenced directly by ContainerLab.Testing, whose engine probe uses its
-			types; ContainerLab and its tests use its types through Testcontainers too. Testcontainers 4.17.0 asks for
-			4.3.3: transitive pinning is on, so this entry deliberately lifts it to 4.6.0. Move it by hand, and build and
-			test ContainerLab after each move (Dependabot ignores it).
+			The Docker Engine API client of the NetTiller tests that manage images and containers themselves, brought by
+			ContainerLab.Testing (MIT). Move it by hand, and build those tests after each move (Dependabot ignores it).
 		-->
 		<PackageVersion Include="Docker.DotNet.Enhanced" Version="4.6.0" />
 		<!--

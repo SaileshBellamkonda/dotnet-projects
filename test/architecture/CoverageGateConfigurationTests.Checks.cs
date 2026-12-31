@@ -37,10 +37,10 @@ public partial class CoverageGateConfigurationTests
 	}
 
 	/// <summary>
-	/// Judges the feeds of the packages against the legs the workflow collects.
+	/// Judges the feeds of the packages against the legs the config collects.
 	/// </summary>
 	/// <param name="feeds">The package names with the names of their feeds.</param>
-	/// <param name="legs">The legs of the workflow that switch coverage on.</param>
+	/// <param name="legs">The legs of the config that switch coverage on.</param>
 	/// <returns>One message per package without a feed, and per feed that is not a leg.</returns>
 	private static List<string> FindFeedsWithoutLegs(IReadOnlyDictionary<string, List<string>> feeds, HashSet<string> legs)
 	{
@@ -54,17 +54,17 @@ public partial class CoverageGateConfigurationTests
 
 			violations.AddRange(
 				list.Where(feed => !legs.Contains(feed))
-					.Select(feed => $"{package}: the leg '{feed}' has no step with 'name: {feed}' and 'coverage: true' in {WORKFLOW_PATH}"));
+					.Select(feed => $"{package}: the leg '{feed}' has no run with \"name\": \"{feed}\" and \"coverage\": true in {CONFIG_PATH}"));
 		}
 
 		return violations;
 	}
 
 	/// <summary>
-	/// Judges the legs the workflow collects against the feeds of the packages.
+	/// Judges the legs the config collects against the feeds of the packages.
 	/// </summary>
 	/// <param name="feeds">The package names with the names of their feeds.</param>
-	/// <param name="legs">The legs of the workflow that switch coverage on.</param>
+	/// <param name="legs">The legs of the config that switch coverage on.</param>
 	/// <returns>One message per leg that feeds no package.</returns>
 	private static List<string> FindLegsWithoutFeeds(IReadOnlyDictionary<string, List<string>> feeds, HashSet<string> legs)
 	{
@@ -74,72 +74,63 @@ public partial class CoverageGateConfigurationTests
 	}
 
 	/// <summary>
-	/// Judges the wiring of the gate in a workflow.
+	/// Lists the legs of a config: the names of its runs that collect coverage.
 	/// </summary>
-	/// <param name="workflow">The text of the workflow file.</param>
-	/// <returns>One message per problem, each naming the job or the leg; empty when the gate is wired.</returns>
-	private static List<string> FindWorkflowViolations(string workflow)
+	/// <param name="config">The config.</param>
+	/// <returns>The names of the legs.</returns>
+	private static HashSet<string> CoverageLegsOf(CiConfig config) =>
+		config.Runs.Where(static pair => pair.Run.Coverage).Select(static pair => pair.Run.Name).ToHashSet(StringComparer.Ordinal);
+
+	/// <summary>Judges the legs of a config.</summary>
+	/// <param name="config">The config.</param>
+	/// <returns>One message per problem.</returns>
+	private static List<string> FindLegViolations(CiConfig config)
 	{
-		Dictionary<string, GateJob> jobs = ReadJobs(workflow);
-		List<(string Job, string Leg)> legs = [.. jobs.Values.SelectMany(static job => job.Legs.Select(leg => (Job: job.Name, Leg: leg)))];
+		(CiGroup Group, CiRun Run)[] legs = [.. config.Runs.Where(static pair => pair.Run.Coverage)];
+		return
+		[
+			.. legs.Length == 0 ? ["no run switches coverage on, so the gate has nothing to read"] : Array.Empty<string>(),
+			.. legs.GroupBy(static pair => pair.Run.Name, StringComparer.Ordinal)
+				.Where(static group => group.Count() > 1)
+				.Select(static group => $"the leg '{group.Key}' is named by {group.Count()} runs; the name of a leg is the name of its coverage file and must be unique"),
+			.. legs.Where(static pair => !LegName().IsMatch(pair.Run.Name))
+				.Select(static pair => $"the leg '{pair.Run.Name}' is not lower-case words joined by hyphens"),
+			.. legs.Where(static pair => !pair.Group.OsOf(pair.Run).Contains(CiConfig.LINUX))
+				.Select(static pair => $"the leg '{pair.Run.Name}' does not run on Linux, where alone coverage is collected"),
+		];
+	}
+
+	/// <summary>Judges the wiring of the gate in the workflows.</summary>
+	/// <param name="main">The text of the calling workflow.</param>
+	/// <param name="test">The text of the test workflow.</param>
+	/// <returns>One message per problem, each naming the job.</returns>
+	private static List<string> FindWorkflowViolations(string main, string test)
+	{
+		Dictionary<string, List<string>> jobs = CiWorkflowText.Jobs(main);
 		List<string> violations = [];
 
-		if (legs.Count == 0)
+		void Require(Dictionary<string, List<string>> workflow, string job, string line, string problem)
 		{
-			violations.Add("no step switches coverage on ('coverage: true'), so the gate has nothing to read");
-		}
-
-		violations.AddRange(
-			legs.GroupBy(static pair => pair.Leg, StringComparer.Ordinal)
-				.Where(static group => group.Count() > 1)
-				.Select(static group => $"the leg '{group.Key}' is named by {group.Count()} steps; the name of a leg is the name of its coverage file and must be unique"));
-		violations.AddRange(
-			legs.Select(static pair => pair.Leg)
-				.Distinct(StringComparer.Ordinal)
-				.Where(static leg => !LegName().IsMatch(leg))
-				.Select(static leg => $"the leg '{leg}' is not lower-case words joined by hyphens"));
-
-		if (!jobs.TryGetValue(BUILD_JOB, out GateJob? build))
-		{
-			violations.Add($"{BUILD_JOB}: the job is missing from {WORKFLOW_PATH}");
-		}
-		else if (!build.Lines.Any(static line => line.Contains(SELF_TEST_COMMAND, StringComparison.Ordinal)))
-		{
-			violations.Add($"{BUILD_JOB}: no step runs {SELF_TEST_COMMAND}");
-		}
-
-		string[] hosts = [.. legs.Select(static pair => pair.Job).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
-		violations.AddRange(
-			hosts.Select(host => jobs[host])
-				.Where(static job => !job.Lines.Contains(UPLOAD_PATH_LINE))
-				.Select(static job => $"{job.Name}: runs a coverage leg but no step uploads '{UPLOAD_PATH_LINE}'"));
-
-		if (!jobs.TryGetValue(GATE_JOB, out GateJob? gate))
-		{
-			violations.Add($"{GATE_JOB}: the job is missing from {WORKFLOW_PATH}");
-		}
-		else
-		{
-			if (!gate.Lines.Any(static line => line.Contains(GATE_COMMAND, StringComparison.Ordinal)))
+			if (!workflow.TryGetValue(job, out List<string>? lines) || !lines.Any(own => own.Contains(line, StringComparison.Ordinal)))
 			{
-				violations.Add($"{GATE_JOB}: no step runs {GATE_COMMAND}");
+				violations.Add($"{job}: {problem}");
 			}
-
-			if (!gate.Lines.Contains(DOWNLOAD_PATTERN_LINE))
-			{
-				violations.Add($"{GATE_JOB}: no step downloads '{DOWNLOAD_PATTERN_LINE}'");
-			}
-
-			violations.AddRange(hosts.Where(host => !gate.Needs.Contains(host, StringComparer.Ordinal)).Select(host => $"{GATE_JOB}: does not wait for '{host}', which runs a coverage leg"));
 		}
 
-		if (!jobs.TryGetValue(PACK_JOB, out GateJob? pack))
+		Require(jobs, "prepare", SELF_TEST_COMMAND, $"no step runs {SELF_TEST_COMMAND}");
+		Require(CiWorkflowText.Jobs(test), "test", "path: artifacts/coverage", "no step uploads the coverage");
+		Require(CiWorkflowText.Jobs(test), "test", "name: coverage-${{ matrix.id }}", "the uploads are not named coverage-<group>");
+		Require(jobs, "coverage-gate", "pattern: coverage-*", "no step downloads 'pattern: coverage-*'");
+		Require(jobs, "coverage-gate", GATE_COMMAND, $"no step runs {GATE_COMMAND}");
+
+		if (!jobs.TryGetValue("coverage-gate", out List<string>? gate) || !CiWorkflowText.Needs(gate).Contains("test-linux"))
 		{
-			violations.Add($"{PACK_JOB}: the job is missing from {WORKFLOW_PATH}");
+			violations.Add("coverage-gate: does not wait for 'test-linux'");
 		}
-		else if (!pack.Needs.Contains(GATE_JOB, StringComparer.Ordinal))
+
+		if (!jobs.TryGetValue("publish", out List<string>? publish) || !CiWorkflowText.Needs(publish).Contains("coverage-gate"))
 		{
-			violations.Add($"{PACK_JOB}: does not wait for '{GATE_JOB}', so packages could be made from a run whose coverage gate failed");
+			violations.Add("publish: does not wait for 'coverage-gate', so packages could be published from a run whose coverage gate failed");
 		}
 
 		return violations;
@@ -180,225 +171,6 @@ public partial class CoverageGateConfigurationTests
 		return violations;
 	}
 
-	/// <summary>
-	/// Replaces or removes one line of the sample, searched only in the lines of one job.
-	/// </summary>
-	/// <param name="job">The job whose lines are searched, from its key line to the line before the next job.</param>
-	/// <param name="find">The line to replace.</param>
-	/// <param name="replacement">The line that replaces it; empty removes the line.</param>
-	/// <returns>The changed sample as workflow text.</returns>
-	private static string Mutate(string job, string find, string replacement)
-	{
-		List<string> lines = [.. _sampleLines];
-		int start = lines.IndexOf($"  {job}:");
-		Assert.True(start >= 0, $"The sample has no job '{job}'.");
-		int next = lines.FindIndex(start + 1, static line => line.Length > 2 && line.StartsWith("  ", StringComparison.Ordinal) && line[2] != ' ');
-		int end = next < 0 ? lines.Count : next;
-		int index = lines.FindIndex(start, end - start, line => string.Equals(line, find, StringComparison.Ordinal));
-		Assert.True(index >= 0, $"The job '{job}' of the sample has no line '{find}'.");
-
-		if (string.IsNullOrEmpty(replacement))
-		{
-			lines.RemoveAt(index);
-		}
-		else
-		{
-			lines[index] = replacement;
-		}
-
-		return string.Join('\n', lines);
-	}
-
-	/// <summary>
-	/// Removes the <c>coverage: true</c> line of the step that names a leg in the real workflow.
-	/// </summary>
-	/// <param name="workflow">The workflow text.</param>
-	/// <param name="leg">The name of the leg.</param>
-	/// <returns>The workflow without that line, or unchanged when the leg or the line is missing.</returns>
-	private static string WithoutCoverageOf(string workflow, string leg)
-	{
-		List<string> lines = [.. workflow.Split('\n')];
-		int at = lines.FindIndex(line => InputName().Match(line.TrimEnd('\r')) is { Success: true } match && match.Groups["value"].Value == leg);
-		int coverage = at < 0 ? -1 : lines.FindIndex(at + 1, line => CoverageOn().IsMatch(line.TrimEnd('\r')));
-		if (coverage == at + 1)
-		{
-			lines.RemoveAt(coverage);
-		}
-
-		return string.Join('\n', lines);
-	}
-
-	/// <summary>
-	/// Rewrites the <c>needs</c> of one job of the real workflow so that it lacks what the gate rule needs: the pack job loses the gate, the gate job loses every host.
-	/// </summary>
-	/// <param name="workflow">The workflow text.</param>
-	/// <param name="job">The job whose <c>needs:</c> line is rewritten.</param>
-	/// <param name="removed">The one name to take out of the list, or <see langword="null"/> to empty the list down to <c>build</c>.</param>
-	/// <returns>The workflow with the rewritten line, or unchanged when the job has no <c>needs:</c> line.</returns>
-	private static string ReplaceNeedsOf(string workflow, string job, string? removed)
-	{
-		List<string> lines = [.. workflow.Split('\n')];
-		int start = lines.FindIndex(line => string.Equals(line.TrimEnd('\r'), $"  {job}:", StringComparison.Ordinal));
-		int at = start < 0 ? -1 : lines.FindIndex(start + 1, static line => line.StartsWith("    needs:", StringComparison.Ordinal));
-		if (at >= 0)
-		{
-			string[] names = [.. lines[at].TrimEnd('\r')["    needs:".Length..].Trim().Trim('[', ']').Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)];
-			lines[at] = removed is null ? "    needs: [build]" : $"    needs: [{string.Join(", ", names.Where(name => name != removed))}]";
-		}
-
-		return string.Join('\n', lines);
-	}
-
-	/// <summary>
-	/// Reads the legs of a workflow: the steps whose inputs name them and switch coverage on.
-	/// </summary>
-	/// <param name="workflow">The text of the workflow file.</param>
-	/// <returns>The names of the legs.</returns>
-	private static HashSet<string> CoverageLegsOf(string workflow) => new(ReadJobs(workflow).Values.SelectMany(static job => job.Legs), StringComparer.Ordinal);
-
-	/// <summary>
-	/// Reads the jobs of a workflow: the jobs they wait for, the coverage legs their steps run and their lines.
-	/// </summary>
-	/// <param name="workflow">The text of the workflow file.</param>
-	/// <returns>The jobs by name.</returns>
-	private static Dictionary<string, GateJob> ReadJobs(string workflow)
-	{
-		Dictionary<string, GateJob> jobs = new(StringComparer.Ordinal);
-		GateJob? job = null;
-		string? name = null;
-		bool coverage = false;
-		bool inJobs = false;
-		bool inNeedsList = false;
-
-		void EndStep()
-		{
-			if (job is not null && name is not null && coverage)
-			{
-				job.Legs.Add(name);
-			}
-
-			name = null;
-			coverage = false;
-		}
-
-		foreach (string raw in workflow.Split('\n'))
-		{
-			string line = raw.TrimEnd('\r');
-			string trimmed = line.TrimStart();
-			if (trimmed.Length == 0 || trimmed[0] == '#')
-			{
-				continue;
-			}
-
-			int indent = line.Length - trimmed.Length;
-			if (indent == 0)
-			{
-				EndStep();
-				inJobs = trimmed.StartsWith("jobs:", StringComparison.Ordinal);
-				job = null;
-				inNeedsList = false;
-				continue;
-			}
-
-			if (!inJobs)
-			{
-				continue;
-			}
-
-			if (indent == 2 && JobKey().Match(trimmed) is { Success: true } key)
-			{
-				EndStep();
-				job = new GateJob(key.Groups["name"].Value);
-				jobs[job.Name] = job;
-				inNeedsList = false;
-				continue;
-			}
-
-			if (job is null)
-			{
-				continue;
-			}
-
-			job.Lines.Add(trimmed);
-
-			if (indent == 4)
-			{
-				EndStep();
-				inNeedsList = false;
-				if (NeedsKey().Match(trimmed) is { Success: true } needs)
-				{
-					string value = needs.Groups["value"].Value;
-					inNeedsList = value.Length == 0;
-					job.Needs.AddRange(value.Trim('[', ']').Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
-				}
-
-				continue;
-			}
-
-			if (inNeedsList && trimmed.StartsWith("- ", StringComparison.Ordinal))
-			{
-				job.Needs.Add(trimmed[2..].Trim());
-				continue;
-			}
-
-			if (indent == 6 && trimmed.StartsWith("- ", StringComparison.Ordinal))
-			{
-				EndStep();
-			}
-
-			if (InputName().Match(line) is { Success: true } input)
-			{
-				name = input.Groups["value"].Value;
-			}
-			else if (CoverageOn().IsMatch(line))
-			{
-				coverage = true;
-			}
-		}
-
-		EndStep();
-		return jobs;
-	}
-
-	[GeneratedRegex(@"^(?<name>[A-Za-z0-9_-]+):\s*$", RegexOptions.CultureInvariant, 2000)]
-	private static partial Regex JobKey();
-
-	[GeneratedRegex(@"^needs:\s*(?<value>[^#]*?)\s*(?:#.*)?$", RegexOptions.CultureInvariant, 2000)]
-	private static partial Regex NeedsKey();
-
-	[GeneratedRegex(@"^\s{10,}name:\s*(?<value>[A-Za-z0-9._-]+)\s*$", RegexOptions.CultureInvariant, 2000)]
-	private static partial Regex InputName();
-
-	[GeneratedRegex(@"^\s{10,}coverage:\s*true\s*$", RegexOptions.CultureInvariant, 2000)]
-	private static partial Regex CoverageOn();
-
 	[GeneratedRegex(@"^[a-z0-9]+(?:-[a-z0-9]+)*$", RegexOptions.CultureInvariant, 2000)]
 	private static partial Regex LegName();
-
-	/// <summary>
-	/// One job of the workflow, as far as the coverage rules need it.
-	/// </summary>
-	/// <param name="name">The key of the job below <c>jobs:</c>.</param>
-	private sealed class GateJob(string name)
-	{
-		/// <summary>
-		/// Gets the key of the job below <c>jobs:</c>.
-		/// </summary>
-		public string Name { get; } = name;
-
-		/// <summary>
-		/// Gets the jobs this job waits for (<c>needs:</c>), as an inline list, a single name or a block list.
-		/// </summary>
-		public List<string> Needs { get; } = [];
-
-		/// <summary>
-		/// Gets the names of the coverage legs that the steps of this job run.
-		/// </summary>
-		public List<string> Legs { get; } = [];
-
-		/// <summary>
-		/// Gets the lines of the job below its key, without indentation, comments and blank lines.
-		/// </summary>
-		public List<string> Lines { get; } = [];
-	}
 }

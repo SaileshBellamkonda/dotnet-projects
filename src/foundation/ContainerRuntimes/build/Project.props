@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.ContainerRuntimes" />
+		<Using Include="GoldBull.ContainerRuntimes.Docker" />
+		<Using Include="GoldBull.ContainerRuntimes.Models" />
+		<Using Include="GoldBull.ContainerRuntimes.Nerdctl" />
+		<Using Include="GoldBull.ContainerRuntimes.Windows" />
+		<Using Include="GoldBull.ContainerRuntimes.Wsl" />
+		<Using Include="GoldBull.ContainerRuntimes.Wslc" />
+	</ItemGroup>
+</Project>

@@ -3,9 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using DotNet.Testcontainers.Containers;
+using GoldBull.Berth.Containers;
 
-using IContainer = DotNet.Testcontainers.Containers.IContainer;
+using IContainer = GoldBull.Berth.Containers.IContainer;
 
 namespace GoldBull.Integration.NetTiller.Workflow;
 

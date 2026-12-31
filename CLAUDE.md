@@ -106,7 +106,8 @@ git ls-files --eol -m | rg 'w/(mixed|lf)'                                       
 ## Working in this repo
 
 - **Follow existing patterns exactly**: match a sibling implementation in `src/`; no new conventions without discussion.
-- **Copied code**: a file under `src/berth` or `test/berth` headed `Copied from Testcontainers for .NET` is upstream's:
+- **Copied code**: a file under `src/berth`, `test/berth` or `src/foundation/ContainerRuntimes` headed
+  `Copied from Testcontainers for .NET` is upstream's:
   keep the header. [Merging a new release](docs/dev/architecture.md#berth-and-its-upstream).
 - **Committed-content boundaries**: committed files and commit messages never link to, cite or depend on git-ignored,
   local-only or out-of-repo paths (`.claude/plans/`, `.claude/memory/`, `.coderag/memory/`, absolute or sibling-clone
@@ -126,11 +127,11 @@ git ls-files --eol -m | rg 'w/(mixed|lf)'                                       
 foundation/      → foundation/ only
 any project      → foundation/                 ✅
 within a product → any tier                    ✅  but a DTFx-named project never reaches a Workflow-named one, or back
-across products  → ❌  except the engine edge: a nettiller/servicenow/opsrotaplus project with a Workflow name
+across products  → ❌  except berth → ssh (above), and the engine edge: a nettiller/servicenow/opsrotaplus project with a Workflow name
                    segment below a Workflow folder → Workflow; a nettiller/servicenow project with a DTFx segment
                    below a DTFx folder → DTFx.Core; never both
                    (that Workflow layer may also run Workflow.Analyzers, as an analyzer-only reference)
-ssh/               → ssh/ and foundation/ only; never referenced by another product (Apps.* exempt); no SSH
+ssh/               → ssh/ and foundation/ only; never referenced by another product (Apps.* and berth exempt); no SSH
                      library; no third-party cryptography package under src/ssh/
 protocol packages  ❌  under src/, except from Apps.* and from NetTiller.Protocol.<X>.Workflow.Steps /
                    .DTFx.Activities (their own NetTiller.Protocol.<X> only)

@@ -4,7 +4,6 @@
 // ----------------------------------------------------------------------------------
 
 using System.Diagnostics;
-using System.Runtime.Versioning;
 using System.Text;
 
 namespace GoldBull.NetTiller.Management.Archive;
@@ -79,11 +78,9 @@ public sealed partial class GitConfigArchiveStoreTests
 	// The traps are planted in the repository of the store, whose configuration git always reads. Each writes a marker file in the temporary directory and does
 	// nothing else.
 	[Fact]
-	[UnsupportedOSPlatform("windows")]
 	public async Task AddAsync_ToARepositoryWithPlantedHooksFiltersAndConfig_RunsNoneOfThem()
 	{
 		// Arrange
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "The traps are shell scripts.");
 		ConfigArchiveAddResult first = await _sandbox.CreateStore().AddAsync(GitStoreSandbox.Entry(), Ct);
 		(string markers, string elsewhere) = await PlantTrapsAsync();
 		ConfigArchiveEntry changed = GitStoreSandbox.Entry("hostname edge-1\r\nchanged\n", 'b');
@@ -111,14 +108,12 @@ public sealed partial class GitConfigArchiveStoreTests
 	// The control of the test above: plain git, which guards against none of the traps, springs them. Without it a passing test could mean that no trap was
 	// ever set. It runs the planted scripts on purpose, so it runs only where the owner of the machine asks for it.
 	[Fact]
-	[UnsupportedOSPlatform("windows")]
 	public async Task PlantedTraps_RunByPlainGit_LeaveTheirMarkers()
 	{
 		// Arrange
 		Assert.SkipUnless(
 			string.Equals(Environment.GetEnvironmentVariable(HOOK_CONTROL_VARIABLE), "1", StringComparison.Ordinal),
 			"Runs planted hooks and a filter with plain git. Set " + HOOK_CONTROL_VARIABLE + " to 1 to run it.");
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "The traps are shell scripts.");
 		_ = Directory.CreateDirectory(_sandbox.Repository);
 		_ = await _sandbox.GitAsync("init", "--quiet", "--bare");
 		string probe = Path.Combine(_sandbox.Folder, "probe.cfg");
@@ -154,7 +149,6 @@ public sealed partial class GitConfigArchiveStoreTests
 		Assert.Equal(before, GitStoreSandbox.Snapshot(outer));
 	}
 
-	[UnsupportedOSPlatform("windows")]
 	private async Task<(string Markers, string Elsewhere)> PlantTrapsAsync()
 	{
 		string traps = Path.Combine(_sandbox.Folder, "traps");
@@ -172,7 +166,7 @@ public sealed partial class GitConfigArchiveStoreTests
 			await WriteTrapAsync(Path.Combine(hooks, hook), Path.Combine(markers, "configured-" + hook));
 		}
 
-		string Trap(string name) => Path.Combine(traps, name);
+		string Trap(string name) => ShellPath(Path.Combine(traps, name));
 		foreach (string name in (string[])["fsmonitor", "filter-smudge", "textconv", "external-diff", "gpg"])
 		{
 			await WriteTrapAsync(Trap(name), Path.Combine(markers, name));
@@ -183,15 +177,15 @@ public sealed partial class GitConfigArchiveStoreTests
 
 		// Values with a command line are quoted for the shell that git would start them with.
 		string included = Path.Combine(traps, "included.config");
-		await File.WriteAllTextAsync(included, $"[core]\n\thooksPath = \"{hooks}\"\n\tpager = \"'{Trap("external-diff")}'\"\n", Ct);
+		await File.WriteAllTextAsync(included, $"[core]\n\thooksPath = \"{ShellPath(hooks)}\"\n\tpager = \"'{Trap("external-diff")}'\"\n", Ct);
 		await File.AppendAllTextAsync(
 			Path.Combine(_sandbox.Repository, "config"),
 			string.Join(
 				'\n',
 				"[core]",
-				$"\thooksPath = \"{hooks}\"",
+				$"\thooksPath = \"{ShellPath(hooks)}\"",
 				$"\tfsmonitor = \"'{Trap("fsmonitor")}'\"",
-				$"\tworktree = \"{elsewhere}\"",
+				$"\tworktree = \"{ShellPath(elsewhere)}\"",
 				"\tbare = false",
 				"\tautocrlf = true",
 				"[filter \"trap\"]",
@@ -209,7 +203,7 @@ public sealed partial class GitConfigArchiveStoreTests
 				"[gc]",
 				"\tauto = 1",
 				"[include]",
-				$"\tpath = \"{included}\"",
+				$"\tpath = \"{ShellPath(included)}\"",
 				string.Empty),
 			Ct);
 		await File.WriteAllTextAsync(Path.Combine(_sandbox.Repository, "info", "attributes"), "* filter=trap diff=trap text eol=crlf\n", Ct);
@@ -217,11 +211,16 @@ public sealed partial class GitConfigArchiveStoreTests
 		return (markers, elsewhere);
 	}
 
-	// A script that leaves a marker file and nothing else. Line ends are LF, or the shell would not read it.
-	[UnsupportedOSPlatform("windows")]
+	// git reads a backslash in a configuration value as an escape, and the shell of Git for Windows takes forward slashes.
+	private static string ShellPath(string path) => path.Replace(Path.DirectorySeparatorChar, '/');
+
+	// A script that leaves a marker file and nothing else. Line ends are LF, or the shell would not read it. Git for Windows runs it with its own sh.
 	private static async Task WriteTrapAsync(string script, string marker, string then = "")
 	{
-		await File.WriteAllTextAsync(script, "#!/bin/sh\n: > '" + marker + "'\n" + then, Ct);
-		File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+		await File.WriteAllTextAsync(script, "#!/bin/sh\n: > '" + ShellPath(marker) + "'\n" + then, Ct);
+		if (!OperatingSystem.IsWindows())
+		{
+			File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+		}
 	}
 }

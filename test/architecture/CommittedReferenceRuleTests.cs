@@ -467,7 +467,7 @@ public partial class CommittedReferenceRuleTests
 		Assert.Equal(expected, matches);
 	}
 
-	private static void DeleteDirectory(string path)
+	internal static void DeleteDirectory(string path)
 	{
 		foreach (string file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
 		{

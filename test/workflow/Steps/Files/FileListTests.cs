@@ -48,6 +48,19 @@ public sealed class FileListTests
 		Assert.Equal(names.Split(','), result.Entries.Select(static entry => entry.Name).Order(StringComparer.Ordinal));
 	}
 
+	[Fact]
+	public async Task List_PatternInAnotherCase_MatchesOnWindows()
+	{
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "Elsewhere a pattern tells the cases apart.");
+		using FilesStepsHost host = new();
+		FilesStepsHost.Put(host.Root, "a.txt");
+		FilesStepsHost.Put(host.Root, "c.log");
+
+		FileListResultV1 result = await host.ListAsync(host.Root, "A.TXT").ConfigureAwait(true);
+
+		Assert.Equal(["a.txt"], result.Entries.Select(static entry => entry.Name));
+	}
+
 	[Theory]
 	[InlineData(3, null, 3, false)]
 	[InlineData(2, null, 2, true)]

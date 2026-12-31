@@ -52,7 +52,7 @@ internal static class SourceTree
 			throw new DirectoryNotFoundException($"The assembly '{assembly.GetName().Name}' carries no source directory under the metadata key '{key}'.");
 		}
 
-		string directory = Path.GetFullPath(value);
+		string directory = Path.GetFullPath(RepositoryPaths.Rebase(assembly, value));
 		return Directory.Exists(directory)
 			? directory
 			: throw new DirectoryNotFoundException($"The source directory of the metadata key '{key}' does not exist: '{directory}'. The tests that read sources need the checkout that the assembly was built from.");

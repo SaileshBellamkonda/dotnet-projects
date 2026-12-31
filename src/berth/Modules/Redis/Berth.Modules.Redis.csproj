@@ -16,6 +16,6 @@
 		<Using Include="GoldBull.Berth.Configurations" />
 		<Using Include="GoldBull.Berth.Containers" />
 		<Using Include="GoldBull.Berth.Images" />
-		<Using Include="GoldBull.Berth.Models" />
+		<Using Include="GoldBull.ContainerRuntimes.Models" />
 	</ItemGroup>
 </Project>

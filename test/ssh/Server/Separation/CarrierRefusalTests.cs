@@ -30,9 +30,9 @@ public sealed class CarrierRefusalTests
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The relay and the server dispose what they are given.")]
 	public async Task HandedCarrier_WithoutTheSwitch_IsRefused()
 	{
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			Assert.Skip("Linux only.");
+			Assert.Skip("Linux and Windows.");
 			return;
 		}
 
@@ -57,9 +57,9 @@ public sealed class CarrierRefusalTests
 	[Trait("Case", "TC-FRONTEND-002")]
 	public async Task ListenedCarrier_ThatIsNoSocket_IsClosed()
 	{
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			Assert.Skip("Linux only.");
+			Assert.Skip("Linux and Windows.");
 			return;
 		}
 
@@ -79,9 +79,9 @@ public sealed class CarrierRefusalTests
 	[Trait("Case", "TC-FRONTEND-003")]
 	public async Task HandedCarrier_WithTheSwitch_IsServed()
 	{
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			Assert.Skip("Linux only.");
+			Assert.Skip("Linux and Windows.");
 			return;
 		}
 
@@ -110,9 +110,9 @@ public sealed class CarrierRefusalTests
 	[Trait("Case", "TC-FRONTEND-004")]
 	public async Task CarrierLayer_OfASeparatedServer_StopsTheStart()
 	{
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			Assert.Skip("Linux only.");
+			Assert.Skip("Linux and Windows.");
 			return;
 		}
 
@@ -134,9 +134,9 @@ public sealed class CarrierRefusalTests
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The server disposes what it accepts.")]
 	public async Task ListenedCarrier_ThatIsASocket_IsHandedOver()
 	{
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			Assert.Skip("Linux only.");
+			Assert.Skip("Linux and Windows.");
 			return;
 		}
 
@@ -174,15 +174,19 @@ public sealed class CarrierRefusalTests
 	[Trait("Case", "TC-FRONTEND-006")]
 	public async Task Feed_OfAServerThatIsNotSeparated_StopsTheStart()
 	{
-		if (!OperatingSystem.IsLinux() || ServerAuthorities.UnderTest != ServerAuthorityKind.InProcess)
+		if ((!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows()) || ServerAuthorities.UnderTest != ServerAuthorityKind.InProcess)
 		{
-			Assert.Skip("Linux, and a server in one process.");
+			Assert.Skip("Linux and Windows, and a server in one process.");
 			return;
 		}
 
 		await using ServerHost host = new(builder => builder.UseListener(
 			ServerHost.OWNER,
-			new SshFrontEndFeedListenerFactory(new SshFrontEndFeedOptions { SocketPath = "/nowhere/feed", FrontEndAccount = "nobody" })));
+			new SshFrontEndFeedListenerFactory(new SshFrontEndFeedOptions
+			{
+				SocketPath = OperatingSystem.IsWindows() ? @"\\.\pipe\nowhere" : "/nowhere/feed",
+				FrontEndAccount = "nobody",
+			})));
 
 		InvalidOperationException refused = await Assert.ThrowsAsync<InvalidOperationException>(() => host.StartServicesAsync(Token));
 

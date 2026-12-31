@@ -171,6 +171,7 @@ public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbCon
 
 	/// <inheritdoc />
 	protected override MongoDbBuilder Init() => base.Init()
+			.WithLogMask(LogMask.ValueOf("--password"))
 			.WithPortBinding(MONGO_DB_PORT, true)
 			.WithUsername(DEFAULT_USERNAME)
 			.WithPassword(DEFAULT_PASSWORD)

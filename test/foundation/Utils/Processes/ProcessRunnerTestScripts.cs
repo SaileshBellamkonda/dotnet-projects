@@ -132,10 +132,16 @@ internal sealed class ProcessRunnerTestScripts : IDisposable
 		}
 
 		Dictionary<string, string> variables = [];
-		foreach (string name in (string[])["SystemRoot", "PATH", "TEMP"])
+		// Without a profile folder Windows PowerShell cannot keep its cache of modules, and it can then take more than a minute
+		// to start on a machine that has many of them.
+		foreach (string name in (string[])["SystemRoot", "PATH", "TEMP", "USERPROFILE", "LOCALAPPDATA"])
 		{
 			variables[name] = System.Environment.GetEnvironmentVariable(name) ?? string.Empty;
 		}
+
+		// The scripts use built-in cmdlets alone. Searching the other module folders of a hosted runner for them can take more
+		// than a minute the first time.
+		variables["PSModulePath"] = Path.Combine(System.Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "Modules");
 
 		return variables;
 	}

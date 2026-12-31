@@ -13,7 +13,8 @@ public sealed class ScriptRunTests : IDisposable
 {
 	private readonly ScriptStepsHost _host = new();
 
-	public ScriptRunTests() => ScriptStepsHost.SkipOnWindows();
+	// On Windows a loop of cmd.exe itself, which needs no other program and leaves no child behind
+	private static string Sleep => ScriptStepsHost.Script("sleep 60", "for /l %i in (1,0,1) do @rem");
 
 	[Fact]
 	public async Task RunV1Async_CommandWithoutArguments_Runs()
@@ -31,13 +32,14 @@ public sealed class ScriptRunTests : IDisposable
 	{
 		ScriptRunResultV1 result = await _host.RunAsync("words", "first", "second").ConfigureAwait(true);
 
-		Assert.Equal("first\nsecond\n", result.StandardOutput);
+		Assert.Equal("first\nsecond\n", ScriptStepsHost.Lines(result.StandardOutput));
 	}
 
 	/// <summary>No shell reads the command line: an argument is data for the program, whatever it holds.</summary>
 	[Fact]
 	public async Task RunV1Async_ArgumentsWithoutPattern_ArriveUnchanged()
 	{
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "cmd.exe reads its own command line; the Windows test uses a program that does not.");
 		string[] arguments = ["""printf '%s\n' "$@" """, "sh", "two words", "a;b", "$(echo x)", "*"];
 
 		ScriptRunResultV1 result = await _host.RunAsync("shell", arguments).ConfigureAwait(true);
@@ -45,14 +47,41 @@ public sealed class ScriptRunTests : IDisposable
 		Assert.Equal("two words\na;b\n$(echo x)\n*\n", result.StandardOutput);
 	}
 
+	/// <summary>The same on Windows, with a PowerShell script file, which gets its arguments as they are.</summary>
+	[Fact]
+	public async Task RunV1Async_ArgumentsWithoutPattern_ArriveUnchangedOnWindows()
+	{
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows PowerShell is a Windows program.");
+		string script = Path.Join(_host.Outside, "print.ps1");
+		await File.WriteAllTextAsync(script, "foreach ($value in $args) { [Console]::Out.Write($value + \"`n\") }", TestContext.Current.CancellationToken)
+			.ConfigureAwait(true);
+		using ScriptStepsHost host = new(options =>
+		{
+			ScriptCommandOptions printer = ScriptStepsHost.Command(
+				Path.Join(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
+				"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script);
+			printer.AllowArguments = true;
+			options.Commands["printer"] = printer;
+			options.InheritedEnvironment.Add("SystemRoot");
+		});
+
+		ScriptRunResultV1 result = await host.RunAsync("printer", "two words", "a;b", "$(echo x)", "*", "a&b", "%OS%").ConfigureAwait(true);
+
+		Assert.Equal("two words\na;b\n$(echo x)\n*\na&b\n%OS%\n", result.StandardOutput);
+	}
+
 	[Fact]
 	public async Task RunV1Async_StandardInputAndError_AreCarried()
 	{
-		ScriptRunResultV1 result = await _host.RunAsync(new ScriptRunRequestV1("shell", ["cat; echo problem >&2"], StandardInput: "text in"))
+		string script = ScriptStepsHost.Script(
+			"cat; echo problem >&2", $"{Path.Join(Environment.SystemDirectory, "findstr.exe")} .* & echo problem>&2");
+
+		ScriptRunResultV1 result = await _host.RunAsync(new ScriptRunRequestV1("shell", [script], StandardInput: "text in"))
 			.ConfigureAwait(true);
 
-		Assert.Equal("text in", result.StandardOutput);
-		Assert.Equal("problem\n", result.StandardError);
+		// findstr may end the last line that it passes on
+		Assert.Equal("text in", OperatingSystem.IsWindows() ? result.StandardOutput.TrimEnd() : result.StandardOutput);
+		Assert.Equal("problem\n", ScriptStepsHost.Lines(result.StandardError));
 	}
 
 	[Fact]
@@ -60,10 +89,10 @@ public sealed class ScriptRunTests : IDisposable
 	{
 		string folder = Directory.CreateDirectory(Path.Join(_host.Root, "sub")).FullName;
 
-		ScriptRunResultV1 result = await _host.RunAsync(new ScriptRunRequestV1("shell", ["pwd -P"], WorkingDirectory: folder))
+		ScriptRunResultV1 result = await _host.RunAsync(new ScriptRunRequestV1("shell", [ScriptStepsHost.Script("pwd -P", "cd")], WorkingDirectory: folder))
 			.ConfigureAwait(true);
 
-		Assert.EndsWith("/work/sub\n", result.StandardOutput, StringComparison.Ordinal);
+		Assert.EndsWith(ScriptStepsHost.Script("/work/sub\n", "\\work\\sub\n"), ScriptStepsHost.Lines(result.StandardOutput), StringComparison.Ordinal);
 	}
 
 	/// <summary>The program gets the variables the host lets it inherit and those the request may set, and no other.</summary>
@@ -81,7 +110,27 @@ public sealed class ScriptRunTests : IDisposable
 
 		Assert.Equal(
 			["GB_TEST_ALLOWED=from the request", $"{inherited}=from the worker"],
-			result.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal));
+			ScriptStepsHost.Lines(result.StandardOutput).Split('\n', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal));
+	}
+
+	/// <summary>Windows takes names that differ in case for one variable, so the variable of the request replaces the inherited one.</summary>
+	[Fact]
+	public async Task RunV1Async_VariableInAnotherCase_ReplacesTheInheritedOne()
+	{
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "Elsewhere names that differ in case are two variables.");
+		string requested = $"gb_test_case_{Guid.NewGuid():N}";
+		string name = requested.ToUpperInvariant();
+		Environment.SetEnvironmentVariable(name, "of the worker");
+		using ScriptStepsHost host = new(options =>
+		{
+			options.InheritedEnvironment.Add(name);
+			options.Commands["environment"].AllowedEnvironment.Add(requested);
+		});
+
+		ScriptRunResultV1 result = await host.RunAsync(
+			new ScriptRunRequestV1("environment", Environment: new Dictionary<string, string> { [requested] = "of the request" })).ConfigureAwait(true);
+
+		Assert.Equal($"{name}=of the request\n", ScriptStepsHost.Lines(result.StandardOutput));
 	}
 
 	[Fact]
@@ -90,7 +139,7 @@ public sealed class ScriptRunTests : IDisposable
 		ScriptRunResultV1 result = await _host.RunAsync(new ScriptRunRequestV1("environment") { IdempotencyKey = "order-17" })
 			.ConfigureAwait(true);
 
-		Assert.Equal("GB_IDEMPOTENCY_KEY=order-17\n", result.StandardOutput);
+		Assert.Equal("GB_IDEMPOTENCY_KEY=order-17\n", ScriptStepsHost.Lines(result.StandardOutput));
 	}
 
 	[Fact]
@@ -120,7 +169,7 @@ public sealed class ScriptRunTests : IDisposable
 	[InlineData(false)]
 	public async Task RunV1Async_ProgramPastItsTimeout_Fails(bool failOnExitCode)
 	{
-		ScriptRunRequestV1 request = new("shell", ["sleep 60"], Timeout: TimeSpan.FromMilliseconds(500))
+		ScriptRunRequestV1 request = new("shell", [Sleep], Timeout: TimeSpan.FromMilliseconds(500))
 		{
 			FailOnExitCode = failOnExitCode,
 		};
@@ -133,7 +182,7 @@ public sealed class ScriptRunTests : IDisposable
 	{
 		using ScriptStepsHost host = new(static options => options.DefaultTimeout = TimeSpan.FromMilliseconds(500));
 
-		await Assert.ThrowsAsync<StepFailureException>(() => host.RunAsync("shell", "sleep 60")).ConfigureAwait(true);
+		await Assert.ThrowsAsync<StepFailureException>(() => host.RunAsync("shell", Sleep)).ConfigureAwait(true);
 	}
 
 	[Fact]
@@ -141,7 +190,7 @@ public sealed class ScriptRunTests : IDisposable
 	{
 		using ScriptStepsHost host = new(static options => options.MaxOutputLength = 16);
 
-		ScriptRunResultV1 result = await host.RunAsync("shell", "printf '%0100d' 0").ConfigureAwait(true);
+		ScriptRunResultV1 result = await host.RunAsync("shell", ScriptStepsHost.Script("printf '%0100d' 0", "echo " + new string('0', 100))).ConfigureAwait(true);
 
 		Assert.True(result.Truncated);
 		Assert.True(result.StandardOutput.Length <= 16);
@@ -153,7 +202,7 @@ public sealed class ScriptRunTests : IDisposable
 		using CancellationTokenSource cancel = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 		cancel.CancelAfter(TimeSpan.FromMilliseconds(500));
 
-		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _host.Steps.RunV1Async(new ScriptRunRequestV1("shell", ["sleep 60"]), cancel.Token))
+		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _host.Steps.RunV1Async(new ScriptRunRequestV1("shell", [Sleep]), cancel.Token))
 			.ConfigureAwait(true);
 	}
 

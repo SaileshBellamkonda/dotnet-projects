@@ -1,24 +1,50 @@
 name: Clean storage
 description: >-
-  Frees disk space on a GitHub-hosted Linux runner: reports the space, removes the preinstalled Java, Android and Swift
-  SDKs (scripts/pwsh/Clear-RunnerStorage.ps1), hands the runner user's runtime directory back to that user and reports
-  the space again. The job must have checked out the repository first, because the action and its script are files of it.
+  Frees disk space on a GitHub-hosted runner, Linux, Windows or macOS: removes the preinstalled Java, Android and Swift
+  SDKs and reports the free space (scripts/pwsh/Clear-RunnerStorage.ps1). On Linux it also hands the runner user's runtime
+  directory back to that user. The job must have checked out the repository first, because the action and its script are
+  files of it.
+
+inputs:
+  toolchains:
+    description: >-
+      'true' also removes the CodeQL bundle and, on Linux, GHC. A CodeQL job must leave it off.
+    required: false
+    default: 'false'
 
 runs:
   using: composite
   steps:
-    - name: Check disk space
-      shell: bash
-      run: df -h
-
-    # sudo drops the environment; the script refuses to run without GITHUB_ACTIONS.
+    # sudo drops the environment, which names the directories and lets the script run at all (GITHUB_ACTIONS).
     - name: Remove unused SDKs
+      if: ${{ runner.os != 'Windows' }}
       shell: bash
-      run: sudo --preserve-env=GITHUB_ACTIONS pwsh -NoProfile -File ./scripts/pwsh/Clear-RunnerStorage.ps1
+      env:
+        TOOLCHAINS: ${{ inputs.toolchains }}
+      run: |
+        set -euo pipefail
+        names="GITHUB_ACTIONS,ANDROID_HOME,RUNNER_TOOL_CACHE"
+        for name in $(compgen -e | grep '^JAVA_HOME_' || true); do
+          names="$names,$name"
+        done
+        options=()
+        if [ "$TOOLCHAINS" = "true" ]; then
+          options=(-Toolchains)
+        fi
+        sudo --preserve-env="$names" pwsh -NoProfile -File ./scripts/pwsh/Clear-RunnerStorage.ps1 ${options[@]+"${options[@]}"}
+
+    # A Windows runner's user is an administrator already.
+    - name: Remove unused SDKs (Windows)
+      if: ${{ runner.os == 'Windows' }}
+      shell: pwsh
+      env:
+        TOOLCHAINS: ${{ inputs.toolchains }}
+      run: ./scripts/pwsh/Clear-RunnerStorage.ps1 -Toolchains:($env:TOOLCHAINS -eq 'true')
 
     # After the root run above, the first dotnet command of a job failed with EACCES on /run/user/<uid>/.dotnet (the
     # 'NuGet-Migrations' mutex). The listing shows who owns the directory, so a recurrence can be diagnosed.
     - name: Restore runtime directory ownership
+      if: ${{ runner.os == 'Linux' }}
       shell: bash
       run: |
         runtime_dir="/run/user/$(id -u)"
@@ -26,7 +52,3 @@ runs:
         if [ -d "$runtime_dir" ]; then
           sudo chown -R "$(id -u):$(id -g)" "$runtime_dir"
         fi
-
-    - name: Check disk space
-      shell: bash
-      run: df -h

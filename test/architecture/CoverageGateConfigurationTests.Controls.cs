@@ -8,157 +8,66 @@ namespace GoldBull.Architecture;
 public partial class CoverageGateConfigurationTests
 {
 	/// <summary>
-	/// Control (positive and negative): a step with the coverage switch is a leg, a step without it or with another value is not, and the name comes from the step's inputs, not from its display name.
+	/// Control (mutations of the real config): switching coverage off in a leg that feeds a package, and misspelling a feed, are each reported.
 	/// </summary>
 	[Fact]
-	public void LegReader_ShouldAcceptOnlyStepsWithCoverageSwitchedOn()
+	public void Rules_ReportTheRealConfigWhenALegLosesCoverageOrAFeedIsMisspelled()
 	{
-		// Arrange
-		string workflow = string.Join(
-			'\n',
-			[
-				"jobs:",
-				"  test:",
-				"    steps:",
-				"      - name: With coverage",
-				"        uses: ./.github/actions/dotnet-test",
-				"        with:",
-				"          project: a.csproj",
-				"          name: leg-a",
-				"          coverage: true",
-				"      - name: Without coverage",
-				"        uses: ./.github/actions/dotnet-test",
-				"        with:",
-				"          project: b.csproj",
-				"          name: leg-b",
-				"      - name: Switched off",
-				"        uses: ./.github/actions/dotnet-test",
-				"        with:",
-				"          name: leg-c",
-				"          coverage: false",
-				"      - uses: ./.github/actions/dotnet-test",
-				"        with:",
-				"          name: leg-d",
-				"          coverage: true",
-			]);
+		Dictionary<string, List<string>> feeds = FeedsOf(ReadThresholds(ProjectReferenceGraph.Instance.RepositoryRoot));
+		string firstFeed = feeds.Values.SelectMany(static list => list).Order(StringComparer.Ordinal).First();
+		JsonObject root = CiConfig.ReadJson();
+		RunNamed(root, firstFeed).Remove("coverage");
+		Dictionary<string, List<string>> misspelled = feeds.ToDictionary(static pair => pair.Key, pair => pair.Value.Select(feed => feed == firstFeed ? feed + "x" : feed).ToList(), StringComparer.Ordinal);
 
-		// Act
-		HashSet<string> legs = CoverageLegsOf(workflow);
+		List<string> unfed = FindFeedsWithoutLegs(feeds, CoverageLegsOf(CiConfig.Parse(root)));
+		List<string> misspelledFeeds = FindFeedsWithoutLegs(misspelled, CoverageLegsOf(CiConfig.Read()));
+		List<string> unreadLegs = FindLegsWithoutFeeds(misspelled, CoverageLegsOf(CiConfig.Read()));
 
-		// Assert
-		Assert.Equal(["leg-a", "leg-d"], legs.Order(StringComparer.Ordinal));
+		Assert.Contains(unfed, violation => violation.Contains($"the leg '{firstFeed}' has no run", StringComparison.Ordinal));
+		Assert.Contains(misspelledFeeds, violation => violation.Contains($"the leg '{firstFeed}x' has no run", StringComparison.Ordinal));
+		Assert.Contains(unreadLegs, violation => violation.Contains($"the leg '{firstFeed}' feeds no package", StringComparison.Ordinal));
 	}
 
-	/// <summary>
-	/// Control (positive): the sample workflow has no violation, so the reports of the mutations below are caused by the change made to it. The reader finds the legs, the needs of an inline and a block
-	/// list, and the uploads of the sample.
-	/// </summary>
-	[Fact]
-	public void Rules_AcceptAWorkflowOfTheRightShape()
-	{
-		// Arrange
-		string workflow = Sample();
-
-		// Act
-		List<string> violations = FindWorkflowViolations(workflow);
-		Dictionary<string, GateJob> jobs = ReadJobs(workflow);
-
-		// Assert
-		Assert.Empty(violations);
-		Assert.Equal(["leg-a", "leg-b"], CoverageLegsOf(workflow).Order(StringComparer.Ordinal));
-		Assert.Equal(["build"], jobs["test-a"].Needs);
-		Assert.Equal(["build"], jobs["test-b"].Needs);
-		Assert.Equal(["test-a", "test-b"], jobs[GATE_JOB].Needs);
-		Assert.Equal(["test-a", "test-b", GATE_JOB], jobs[PACK_JOB].Needs);
-	}
-
-	/// <summary>
-	/// Control (mutations of the sample): each change that unwires the gate or spoils a leg is reported, and the report names the job or the leg.
-	/// </summary>
-	/// <param name="job">The job of the sample whose lines are searched.</param>
-	/// <param name="find">The line of that job to replace.</param>
-	/// <param name="replacement">The line that replaces it; empty removes the line.</param>
-	/// <param name="expected">A part of the message the change must cause.</param>
+	/// <summary>Control: a leg named twice, a badly named one, one that runs on Windows only and a config without a leg are each reported.</summary>
+	/// <param name="runs">The runs of the sample group.</param>
+	/// <param name="expected">A part of the message.</param>
 	[Theory]
-	[InlineData("build", "        run: ./scripts/pwsh/Test-CoverageGate.ps1 -SelfTest", "", "build: no step runs Test-CoverageGate.ps1 -SelfTest")]
-	[InlineData("build", "        run: ./scripts/pwsh/Test-CoverageGate.ps1 -SelfTest", "        run: ./scripts/pwsh/Test-CoverageGate.ps1", "build: no step runs Test-CoverageGate.ps1 -SelfTest")]
-	[InlineData("build", "  build:", "  compile:", "build: the job is missing")]
-	[InlineData("coverage-gate", "    needs: [test-a, test-b]", "    needs: [test-a]", "coverage-gate: does not wait for 'test-b'")]
-	[InlineData("coverage-gate", "    needs: [test-a, test-b]", "", "coverage-gate: does not wait for 'test-a'")]
-	[InlineData("coverage-gate", "          ./scripts/pwsh/Test-CoverageGate.ps1 @arguments", "          echo skipped", "coverage-gate: no step runs Test-CoverageGate.ps1 @arguments")]
-	[InlineData("coverage-gate", "          pattern: coverage-*", "          pattern: results-*", "coverage-gate: no step downloads 'pattern: coverage-*'")]
-	[InlineData("coverage-gate", "  coverage-gate:", "  gate:", "coverage-gate: the job is missing")]
-	[InlineData("pack", "    needs: [test-a, test-b, coverage-gate]", "    needs: [test-a, test-b]", "pack: does not wait for 'coverage-gate'")]
-	[InlineData("pack", "  pack:", "  publish:", "pack: the job is missing")]
-	[InlineData("test-a", "          path: artifacts/coverage", "          path: artifacts/test-results", "test-a: runs a coverage leg but no step uploads 'path: artifacts/coverage'")]
-	[InlineData("test-b", "          path: artifacts/coverage", "", "test-b: runs a coverage leg but no step uploads 'path: artifacts/coverage'")]
-	[InlineData("test-b", "          name: leg-b", "          name: leg-a", "the leg 'leg-a' is named by 2 steps")]
-	[InlineData("test-b", "          name: leg-b", "          name: Leg_B", "the leg 'Leg_B' is not lower-case words joined by hyphens")]
-	public void Rules_ReportAWorkflowWhoseGateIsUnwiredOrWhoseLegIsSpoiled(string job, string find, string replacement, string expected)
+	[InlineData("""[{"name":"a","title":"A","coverage":true},{"name":"a","title":"B","coverage":true}]""", "is named by 2 runs")]
+	[InlineData("""[{"name":"Leg_B","title":"A","coverage":true}]""", "is not lower-case words joined by hyphens")]
+	[InlineData("""[{"name":"a","title":"A","coverage":true,"os":["windows"]}]""", "does not run on Linux")]
+	[InlineData("""[{"name":"a","title":"A"}]""", "no run switches coverage on")]
+	public void LegRule_ReportsASpoiledLeg(string runs, string expected)
 	{
-		// Arrange
-		string workflow = Mutate(job, find, replacement);
+		CiConfig config = CiConfig.Parse($$"""{"groups":[{"id":"a","os":["linux","windows"],"runs":{{runs}}}]}""");
 
-		// Act
-		List<string> violations = FindWorkflowViolations(workflow);
+		List<string> violations = FindLegViolations(config);
 
-		// Assert
 		Assert.Contains(violations, violation => violation.Contains(expected, StringComparison.Ordinal));
 	}
 
 	/// <summary>
-	/// Control (mutations of the real workflow): switching coverage off in a leg that feeds a package, and misspelling a feed in the thresholds, are each reported against the text that CI runs.
+	/// Control (mutations of the real workflows): removing the self-test, the gate from what publish waits for, the tests from what the gate waits for, or the upload turns the rule red.
 	/// </summary>
-	[Fact]
-	public void Rules_ReportTheRealWorkflowWhenALegLosesCoverageOrAFeedIsMisspelled()
+	/// <param name="find">The text to replace in both workflows.</param>
+	/// <param name="replacement">The replacement.</param>
+	/// <param name="expected">The start of the message.</param>
+	[Theory]
+	[InlineData("Test-CoverageGate.ps1 -SelfTest", "Validate-FileFormat.ps1", "prepare: no step runs")]
+	[InlineData("aot, coverage-gate, test-linux-runtimes,", "aot, test-linux-runtimes,", "publish: does not wait for 'coverage-gate'")]
+	[InlineData("needs: test-linux", "needs: build-linux", "coverage-gate: does not wait for 'test-linux'")]
+	[InlineData("path: artifacts/coverage\n", "path: artifacts/other\n", "test: no step uploads")]
+	[InlineData("pattern: coverage-*", "pattern: results-*", "coverage-gate: no step downloads")]
+	public void Rules_ReportTheRealWorkflowsWhenTheGateIsUnwired(string find, string replacement, string expected)
 	{
-		// Arrange
-		string repositoryRoot = ProjectReferenceGraph.Instance.RepositoryRoot;
-		string workflow = ReadWorkflow(repositoryRoot);
-		Dictionary<string, List<string>> feeds = FeedsOf(ReadThresholds(repositoryRoot));
-		string firstFeed = feeds.Values.SelectMany(static list => list).Order(StringComparer.Ordinal).First();
-		string withoutCoverage = WithoutCoverageOf(workflow, firstFeed);
-		Dictionary<string, List<string>> misspelled = feeds.ToDictionary(static pair => pair.Key, pair => pair.Value.Select(feed => feed == firstFeed ? feed + "x" : feed).ToList(), StringComparer.Ordinal);
+		string main = CiWorkflowText.Read(CiWorkflowText.MAIN);
+		string test = CiWorkflowText.Read(CiWorkflowText.TEST);
+		string changedMain = main.Replace(find, replacement, StringComparison.Ordinal);
+		string changedTest = test.Replace(find, replacement, StringComparison.Ordinal);
 
-		// Act
-		List<string> unfed = FindFeedsWithoutLegs(feeds, CoverageLegsOf(withoutCoverage));
-		List<string> misspelledFeeds = FindFeedsWithoutLegs(misspelled, CoverageLegsOf(workflow));
-		List<string> unreadLegs = FindLegsWithoutFeeds(misspelled, CoverageLegsOf(workflow));
+		List<string> violations = FindWorkflowViolations(changedMain, changedTest);
 
-		// Assert
-		Assert.Empty(FindFeedsWithoutLegs(feeds, CoverageLegsOf(workflow)));
-		Assert.Empty(FindLegsWithoutFeeds(feeds, CoverageLegsOf(workflow)));
-		Assert.NotEqual(workflow, withoutCoverage);
-		Assert.Contains(unfed, violation => violation.Contains($"the leg '{firstFeed}' has no step", StringComparison.Ordinal));
-		Assert.Contains(misspelledFeeds, violation => violation.Contains($"the leg '{firstFeed}x' has no step", StringComparison.Ordinal));
-		Assert.Contains(unreadLegs, violation => violation.Contains($"the leg '{firstFeed}' feeds no package", StringComparison.Ordinal));
-	}
-
-	/// <summary>
-	/// Control (mutations of the real workflow): removing the self-test step from the build job, the gate from the pack job's needs, or a host job from the gate's needs turns the rule red on the text that CI runs.
-	/// </summary>
-	[Fact]
-	public void Rules_ReportTheRealWorkflowWhenTheGateIsUnwired()
-	{
-		// Arrange
-		string workflow = ReadWorkflow(ProjectReferenceGraph.Instance.RepositoryRoot);
-		string withoutSelfTest = workflow.Replace(SELF_TEST_COMMAND, "Validate-FileFormat.ps1", StringComparison.Ordinal);
-		string packWithoutGate = ReplaceNeedsOf(workflow, PACK_JOB, GATE_JOB);
-		string gateWithoutHosts = ReplaceNeedsOf(workflow, GATE_JOB, null);
-
-		// Act
-		List<string> selfTestViolations = FindWorkflowViolations(withoutSelfTest);
-		List<string> packViolations = FindWorkflowViolations(packWithoutGate);
-		List<string> gateViolations = FindWorkflowViolations(gateWithoutHosts);
-
-		// Assert
-		Assert.Empty(FindWorkflowViolations(workflow));
-		Assert.NotEqual(workflow, withoutSelfTest);
-		Assert.NotEqual(workflow, packWithoutGate);
-		Assert.NotEqual(workflow, gateWithoutHosts);
-		Assert.Contains(selfTestViolations, static violation => violation.StartsWith("build: no step runs", StringComparison.Ordinal));
-		Assert.Contains(packViolations, static violation => violation.StartsWith("pack: does not wait for 'coverage-gate'", StringComparison.Ordinal));
-		Assert.Contains(gateViolations, static violation => violation.StartsWith("coverage-gate: does not wait for", StringComparison.Ordinal));
+		Assert.True(changedMain != main || changedTest != test, $"Neither workflow holds '{find}'.");
+		Assert.Contains(violations, violation => violation.StartsWith(expected, StringComparison.Ordinal));
 	}
 
 	/// <summary>
@@ -205,8 +114,12 @@ public partial class CoverageGateConfigurationTests
 		{
 			foreach (DirectoryInfo root in new[] { freed, ignored, forced, missing })
 			{
-				root.Delete(recursive: true);
+				// git marks its objects read-only, which stops a recursive delete on Windows.
+				CommittedReferenceRuleTests.DeleteDirectory(root.FullName);
 			}
 		}
 	}
+
+	private static JsonObject RunNamed(JsonObject root, string name) =>
+		root["groups"]!.AsArray().SelectMany(static group => group!["runs"]!.AsArray()).Select(static run => run!.AsObject()).First(run => run["name"]!.GetValue<string>() == name);
 }

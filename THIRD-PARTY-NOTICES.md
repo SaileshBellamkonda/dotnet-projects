@@ -1622,13 +1622,12 @@ and has no NOTICE file. The full text of the license follows.
    limitations under the License.
 ```
 
-## SharpZipLib, SSH.NET, BouncyCastle and JetBrains.Annotations (repository only, NuGet dependencies)
+## SharpZipLib and JetBrains.Annotations (repository only, NuGet dependencies)
 
-The Berth packages have runtime dependencies on the NuGet packages SharpZipLib
-(https://github.com/icsharpcode/SharpZipLib) and SSH.NET (https://github.com/sshnet/SSH.NET), which depends on
-BouncyCastle.Cryptography (https://github.com/bcgit/bc-csharp). JetBrains.Annotations is used at build time only. None of
-their files is copied into a package of this repository. All are licensed under the MIT License, which their NuGet
-packages declare; the license texts come with the packages and their upstream projects.
+The Berth packages have a runtime dependency on the NuGet package SharpZipLib
+(https://github.com/icsharpcode/SharpZipLib). JetBrains.Annotations is used at build time only. Neither's files are
+copied into a package of this repository. Both are licensed under the MIT License, which their NuGet packages declare;
+the license texts come with the packages and their upstream projects.
 
 ## xUnit.net (repository only, NuGet dependencies)
 

@@ -6,5 +6,5 @@ namespace GoldBull.Berth.Runtimes.Docker;
 internal static class Recorded
 {
 	public static string Text(string name)
-		=> File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Runtimes", "Docker", "Recorded", name));
+		=> File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Docker", "Recorded", name));
 }

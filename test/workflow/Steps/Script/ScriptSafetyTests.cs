@@ -25,8 +25,6 @@ public sealed class ScriptSafetyTests : IDisposable
 	[Fact]
 	public async Task RunV1Async_TimeoutAtTheMaximum_Runs()
 	{
-		ScriptStepsHost.SkipOnWindows();
-
 		ScriptRunResultV1 result = await _host.RunAsync(new ScriptRunRequestV1("fixed", Timeout: TimeSpan.FromHours(1))).ConfigureAwait(true);
 
 		Assert.Equal(0, result.ExitCode);
@@ -79,7 +77,6 @@ public sealed class ScriptSafetyTests : IDisposable
 	[Fact]
 	public async Task RunV1Async_IdempotencyVariable_ComesFromTheKeyOnly()
 	{
-		ScriptStepsHost.SkipOnWindows();
 		using ScriptStepsHost host = new(static options =>
 		{
 			options.InheritedEnvironment.Add(VARIABLE);
@@ -90,7 +87,7 @@ public sealed class ScriptSafetyTests : IDisposable
 		{
 			ScriptRunResultV1 result = await host.RunAsync(new ScriptRunRequestV1("environment")).ConfigureAwait(true);
 
-			Assert.Empty(result.StandardOutput);
+			Assert.Empty(ScriptStepsHost.Lines(result.StandardOutput));
 			_ = await AssertRefusedAsync(
 				host,
 				new ScriptRunRequestV1("environment", Environment: new Dictionary<string, string> { [VARIABLE] = "forged" }))
@@ -105,7 +102,6 @@ public sealed class ScriptSafetyTests : IDisposable
 	[Fact]
 	public async Task RunV1Async_RequestVariable_WinsOverTheInheritedOne()
 	{
-		ScriptStepsHost.SkipOnWindows();
 		string name = $"GB_TEST_BOTH_{Guid.NewGuid():N}";
 		Environment.SetEnvironmentVariable(name, "of the worker");
 		using ScriptStepsHost host = new(options =>
@@ -117,16 +113,34 @@ public sealed class ScriptSafetyTests : IDisposable
 		ScriptRunResultV1 result = await host.RunAsync(
 			new ScriptRunRequestV1("environment", Environment: new Dictionary<string, string> { [name] = "of the request" })).ConfigureAwait(true);
 
-		Assert.Equal($"{name}=of the request\n", result.StandardOutput);
+		Assert.Equal($"{name}=of the request\n", ScriptStepsHost.Lines(result.StandardOutput));
+	}
+
+	/// <summary>Windows takes names that differ in case for one variable, so another case does not slip past the check.</summary>
+	[Fact]
+	public async Task RunV1Async_IdempotencyVariableInAnotherCase_IsRefused()
+	{
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "Elsewhere a name in another case is another variable.");
+		using ScriptStepsHost host = new(static options => options.Commands["environment"].AllowedEnvironment.Add("gb_idempotency_key"));
+
+		_ = await AssertRefusedAsync(
+			host,
+			new ScriptRunRequestV1("environment", Environment: new Dictionary<string, string> { ["gb_idempotency_key"] = "forged" }))
+			.ConfigureAwait(true);
 	}
 
 	/// <summary>The current folder of the worker may be one that a workflow can write to, so a program does not run there.</summary>
 	[Fact]
 	public async Task RunV1Async_WithoutAWorkingFolder_RunsInTheFolderOfTheProgram()
 	{
-		ScriptStepsHost.SkipOnWindows();
+		ScriptRunResultV1 result = await _host.RunAsync("shell", ScriptStepsHost.Script("pwd -P", "cd")).ConfigureAwait(true);
 
-		ScriptRunResultV1 result = await _host.RunAsync("shell", "pwd -P").ConfigureAwait(true);
+		if (OperatingSystem.IsWindows())
+		{
+			// cmd.exe lies in the system folder
+			Assert.Equal($"{Environment.SystemDirectory}\n", ScriptStepsHost.Lines(result.StandardOutput), ignoreCase: true);
+			return;
+		}
 
 		string folder = Directory.ResolveLinkTarget("/bin", returnFinalTarget: true)?.FullName ?? "/bin";
 		Assert.Equal($"{folder}\n", result.StandardOutput);
@@ -186,7 +200,6 @@ public sealed class ScriptSafetyTests : IDisposable
 	[Fact]
 	public async Task RunV1Async_FailureAndLog_RepeatNoInputAndNoOutput()
 	{
-		ScriptStepsHost.SkipOnWindows();
 		RecordingLogger logger = new();
 		using ScriptStepsHost host = new(
 			static options =>
@@ -196,8 +209,9 @@ public sealed class ScriptSafetyTests : IDisposable
 			},
 			services => services.AddSingleton<ILogger<ScriptSteps>>(logger));
 		Dictionary<string, string> variables = new() { ["GB_TEST_ALLOWED"] = "value-secret" };
-		ScriptRunRequestV1 failing = new(
-			"shell", ["echo out-secret; echo err-secret >&2; exit 3", "argument-secret"], StandardInput: "input-secret", Environment: variables);
+		// On Windows the further argument joins the command line, where the trailing rem takes it
+		string script = ScriptStepsHost.Script("echo out-secret; echo err-secret >&2; exit 3", "echo out-secret& echo err-secret>&2& exit 3& rem");
+		ScriptRunRequestV1 failing = new("shell", [script, "argument-secret"], StandardInput: "input-secret", Environment: variables);
 		ScriptRunRequestV1 refused = new("words", ["ARGUMENT-SECRET"], StandardInput: "input-secret");
 
 		StepFailureException first = await Assert.ThrowsAsync<StepFailureException>(() => host.RunAsync(failing)).ConfigureAwait(true);
@@ -238,7 +252,6 @@ public sealed class ScriptSafetyTests : IDisposable
 	[InlineData("linkIn")]
 	public async Task RunV1Async_FixedArgumentBelowAWorkingRoot_IsRefused(string placed)
 	{
-		ScriptStepsHost.SkipOnWindows();
 		string script = string.Empty;
 		using ScriptStepsHost host = new(options =>
 		{
@@ -256,7 +269,14 @@ public sealed class ScriptSafetyTests : IDisposable
 		await File.WriteAllTextAsync(target, content, TestContext.Current.CancellationToken).ConfigureAwait(true);
 		if (target != script)
 		{
-			_ = File.CreateSymbolicLink(script, target);
+			try
+			{
+				_ = File.CreateSymbolicLink(script, target);
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+			{
+				Assert.Skip("This environment does not permit creating symbolic links.");
+			}
 		}
 
 		StepFailureException failure = await AssertRefusedAsync(host, new ScriptRunRequestV1("placed")).ConfigureAwait(true);

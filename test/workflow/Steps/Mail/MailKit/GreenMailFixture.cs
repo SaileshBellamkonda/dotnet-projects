@@ -9,7 +9,7 @@ using MailKit.Security;
 
 using MimeKit;
 
-using IContainer = DotNet.Testcontainers.Containers.IContainer;
+using IContainer = GoldBull.Berth.Containers.IContainer;
 
 namespace GoldBull.Workflow.Steps.Mail;
 

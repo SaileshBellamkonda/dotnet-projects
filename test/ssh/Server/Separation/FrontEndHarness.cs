@@ -38,7 +38,7 @@ internal static class FrontEndHarness
 		{
 			options.Enabled = true;
 			options.KeepsIdentity = true;
-			options.Command = new SshNetworkCommand(Path.Combine(AppContext.BaseDirectory, HOST), []);
+			options.Command = new SshNetworkCommand(Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? HOST + ".exe" : HOST), []);
 		});
 	}
 

@@ -107,6 +107,7 @@ public sealed class MsSqlBuilder : ContainerBuilder<MsSqlBuilder, MsSqlContainer
 
 	/// <inheritdoc />
 	protected override MsSqlBuilder Init() => base.Init()
+			.WithLogMask(LogMask.ValueOf("-P"))
 			.WithPortBinding(MS_SQL_PORT, true)
 			.WithEnvironment("ACCEPT_EULA", "Y")
 			.WithDatabase(DEFAULT_DATABASE)

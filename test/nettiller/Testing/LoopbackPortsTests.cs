@@ -45,6 +45,7 @@ public sealed class LoopbackPortsTests
 		});
 
 		// Assert
-		Assert.Equal(SocketError.AddressAlreadyInUse, failure.SocketErrorCode);
+		// Windows may answer a bind of an exclusively held port with "access denied".
+		Assert.Contains(failure.SocketErrorCode, (SocketError[])[SocketError.AddressAlreadyInUse, SocketError.AccessDenied]);
 	}
 }

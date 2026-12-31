@@ -52,6 +52,17 @@ public sealed class ServerAccountsTests : IDisposable
 		Assert.Contains(named, refused.Message, StringComparison.Ordinal);
 	}
 
+	[Fact]
+	public async Task Accounts_OnWindows_AreRefusedForTheSystem()
+	{
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "Accounts are refused for the system on Windows.");
+
+		InvalidDataException refused = await Assert.ThrowsAsync<InvalidDataException>(
+			() => LoadAsync(""" "accounts": "operatingSystem", "users": [ { "name": "a" } ] """));
+
+		Assert.Contains("needs Linux", refused.Message, StringComparison.Ordinal);
+	}
+
 	[Theory]
 	[InlineData("alice", "", true, false, false, false)]
 	[InlineData("bob", "staff", false, false, true, false)]

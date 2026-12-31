@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Drives container runtimes (Docker, nerdctl, WSL containers, Docker in WSL and Windows containers) through their command lines, behind one interface, and chooses the one that fits the host.</Description>
+		<!-- LibraryImport generates unsafe marshalling code (SYSLIB1062). -->
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<!-- A few small types are copied from testcontainers-dotnet, so the package ships that notice. -->
+		<EmbedsTestcontainersSource>true</EmbedsTestcontainersSource>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+	</ItemGroup>
+
+	<!-- Berth adds to the runtimes what its containers need: its own settings, cleanup and routing. -->
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Berth$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Berth.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)ContainerRuntimes.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="System.Collections.Concurrent" />
+		<Using Include="System.Diagnostics" />
+		<Using Include="System.Diagnostics.CodeAnalysis" />
+		<Using Include="System.Net" />
+		<Using Include="System.Net.Sockets" />
+		<Using Include="System.Runtime.InteropServices" />
+		<Using Include="System.Runtime.Versioning" />
+		<Using Include="System.Security.Cryptography" />
+		<Using Include="System.Text.Json" />
+		<Using Include="System.Text.Json.Nodes" />
+		<Using Include="GoldBull.ContainerRuntimes" />
+		<Using Include="GoldBull.ContainerRuntimes.Cli" />
+		<Using Include="GoldBull.ContainerRuntimes.Docker" />
+		<Using Include="GoldBull.ContainerRuntimes.Models" />
+		<Using Include="GoldBull.ContainerRuntimes.Nerdctl" />
+		<Using Include="GoldBull.ContainerRuntimes.Selection" />
+		<Using Include="GoldBull.ContainerRuntimes.Windows" />
+		<Using Include="GoldBull.ContainerRuntimes.Wsl" />
+		<Using Include="GoldBull.ContainerRuntimes.Wslc" />
+		<Using Include="JetBrains.Annotations" />
+		<Using Include="Microsoft.Extensions.Logging" />
+	</ItemGroup>
+</Project>
