@@ -25,6 +25,7 @@ generated gRPC messages and stubs in `GoldBull.Core.Logging`. Where the packages
 | `GoldBull.LogMgmt.Serilog` | A Serilog batching sink that sends log events to the `Log` service |
 | `GoldBull.LogMgmt.Api` | REST routes that search and read the stored entries: [Searching log entries](search.md) |
 | `GoldBull.LogMgmt.Api.Client` | A typed client of those routes |
+| `GoldBull.LogMgmt.Ui` | A Blazor screen that searches through those routes: [The search screen](search-screen.md) |
 
 The service host needs the `Grpc` package, the `Grpc.AspNetCore` package of gRPC for .NET and a store (the `PostgreSQL`
 package or your own). A sending application needs
