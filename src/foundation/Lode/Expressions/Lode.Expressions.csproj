@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Lode.Expressions
+	Reads and evaluates documents of the full profile. It extends the parser of GoldBull.Lode through its internals.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Evaluator of the full profile of Lode: expressions, references, let, imports and host functions, with limits and no package dependencies.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Lode.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Lode.Expressions.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+	</ItemGroup>
+</Project>

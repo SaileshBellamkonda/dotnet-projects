@@ -44,7 +44,7 @@ benchmark/         # Mirrors test/: benchmarks of the libraries, run by hand
 ```
 
 `src/foundation/` holds every project with no product knowledge: `Cli`, `CodeTools`, `Compliance.Abstractions`,
-`Connections` (with `Connections.Abstractions` and `Connections.PostgreSQL`), `ContainerLab`, `ContainerRuntimes`, `Http`, `Json`, `Logging.Abstractions`, `Lode`, `Lode.Generators`, `PostgreSQL`,
+`Connections` (with `Connections.Abstractions` and `Connections.PostgreSQL`), `ContainerLab`, `ContainerRuntimes`, `Http`, `Json`, `Logging.Abstractions`, `Lode`, `Lode.Generators`, `Lode.Expressions`, `PostgreSQL`,
 `TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the nine
 product folders holds that product's own contracts, implementations, and (where applicable) presentation
 projects. For example, `src/workflow/` alone contains the engine (`Workflow`, `Workflow.Abstractions`), its REST
@@ -393,8 +393,8 @@ the outer project, in `src/` and in `test/`.
 
 ### Package-Weight Budget
 
-- `Workflow.Abstractions`, `TextExtract`, `Lode`, `NetTiller.Protocol.Telnet`, `NetTiller.Protocol.RestConf` and
-  `NetTiller.Protocol.NetConf` declare **zero** `PackageReference`: all six must stay trivially embeddable regardless of a consumer's own package graph.
+- `Workflow.Abstractions`, `TextExtract`, `Lode`, `Lode.Expressions`, `NetTiller.Protocol.Telnet`,
+  `NetTiller.Protocol.RestConf` and `NetTiller.Protocol.NetConf` declare **zero** `PackageReference`: all seven must stay trivially embeddable regardless of a consumer's own package graph.
 - `Connections.Abstractions` declares **no** `PackageReference` and no `ProjectReference`, so that a step library takes
   the contracts alone (no test checks this).
 - `Ui.Abstractions` declares **no** `PackageReference`, `ProjectReference` or `FrameworkReference` of its own: UI modules

@@ -136,8 +136,12 @@ options and result, the limits), `Model` (the values), `Writing` (the writer), `
 | `LodeToJson` | `GoldBull.Lode` | converts Lode data to UTF-8 JSON |
 | `LodeNode` | `GoldBull.Lode` | document model, including tagged values |
 | `LodeLimits` | `GoldBull.Lode` | host-tunable limits of reading, evaluation, validation and resolution |
+| `LodeEvaluator` | `GoldBull.Lode.Expressions` | reads and evaluates a document |
+| `LodeEvaluationOptions` | `GoldBull.Lode.Expressions` | options of an evaluation |
 | `ILodeImportResolver` | `GoldBull.Lode.Expressions` | loads a document named by `import` |
+| `LodeImportResult`, `LodeImportStatus` | `GoldBull.Lode.Expressions` | answer of an import resolver |
 | `LodeHostFunctions` | `GoldBull.Lode.Expressions` | registry of `host.` functions |
+| `LodeHostFunction` | `GoldBull.Lode.Expressions` | delegate of one host function |
 | `LodeDiagnostic` | `GoldBull.Lode` | one diagnostic |
 | `LodeSerializer` | `GoldBull.Lode` | `Deserialize<T>`, `Serialize<T>` and `SerializeToNode<T>` over a context |
 | `LodeDeserializeResult<T>` | `GoldBull.Lode` | `Succeeded`, `Value` and `Diagnostics` of a read |
@@ -162,7 +166,6 @@ options and result, the limits), `Model` (the values), `Writing` (the writer), `
 | `LodeLimits.Request` | `GoldBull.Lode` | default limits of request bodies |
 | `IsNewtype`, `ReadAliases` | `GoldBull.Lode` | members of `LodeDerivedTypeAttribute` |
 | `LodeRegistry.lode`, `LodeUpdateRegistry` | `GoldBull.Lode.Generators` | registry file and the MSBuild property that rewrites it |
-| `LodeSerializerOptions` | `GoldBull.Lode` | serializer options, including the writer mode |
 | `LodeBody<T>` | `GoldBull.Lode.AspNetCore` | request body binding for Minimal APIs |
 | `LodeResult<T>`, `LodeResults` | `GoldBull.Lode.AspNetCore` | response result and its factory |
 | `AddLode` | `GoldBull.Lode.AspNetCore` | registration of options, limits and metadata |
@@ -173,6 +176,28 @@ options and result, the limits), `Model` (the values), `Writing` (the writer), `
 | `Utf8LodeReader.SchemaReference`, `.SchemaPin` | `GoldBull.Lode` | values of `%schema` |
 | `LodeAspNetCoreOptions.IncludeDiagnosticExcerpts` | `GoldBull.Lode.AspNetCore` | puts excerpts in problem details; off by default |
 | `LodeBody<T>.Diagnostics` | `GoldBull.Lode.AspNetCore` | warnings of the read, such as `GBLD0515` |
+
+### Expressions
+
+`Utf8LodeReader` reports `GBLD0301` for a construct of the full profile under either profile. `LodeEvaluator` reads and
+evaluates such documents.
+
+```csharp
+public static ValueTask<LodeReadResult> LodeEvaluator.EvaluateAsync(
+    ReadOnlyMemory<byte> utf8, LodeEvaluationOptions? options = null, CancellationToken cancellationToken = default);
+
+public delegate ValueTask<LodeNode> LodeHostFunction(IReadOnlyList<LodeNode> arguments, CancellationToken cancellationToken);
+
+public void LodeHostFunctions.Register(string name, LodeHostFunction function);
+
+ValueTask<LodeImportResult> ILodeImportResolver.ResolveAsync(
+    string reference, string? importingSource, CancellationToken cancellationToken = default);
+```
+
+- `LodeEvaluationOptions` has `Lenient`, `RejectUnknownTags`, `Limits`, `SourceName`, `HostFunctions` and `ImportResolver`.
+- `LodeImportResult` is `Loaded(ReadOnlyMemory<byte> content, string source)`, `NotFound` or `Blocked`, with `Status`,
+  `Content` and `Source`.
+- `LodeImportStatus` is `Loaded`, `NotFound` or `Blocked`.
 
 ## Diagnostics
 

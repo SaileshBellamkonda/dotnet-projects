@@ -94,6 +94,7 @@
       "src/foundation/Json/Json.csproj",
       "src/foundation/Lode/Lode.csproj",
       "src/foundation/Lode/Generators/Lode.Generators.csproj",
+      "src/foundation/Lode/Expressions/Lode.Expressions.csproj",
       "src/foundation/Logging/Abstractions/Logging.Abstractions.csproj",
       "src/foundation/TextExtract/TextExtract.csproj",
       "src/foundation/Ui/Abstractions/Ui.Abstractions.csproj",
