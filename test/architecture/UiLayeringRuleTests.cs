@@ -20,7 +20,7 @@ public class UiLayeringRuleTests
 	{
 		// Arrange
 		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
-		string[] named = [UiLayeringRules.KIT, UiLayeringRules.CONTRACTS, UiLayeringRules.SHELL, UiLayeringRules.SERVER, UiLayeringRules.WORKFLOW_UI, UiLayeringRules.API_CLIENT, UiLayeringRules.APPROVALS_UI];
+		string[] named = [UiLayeringRules.KIT, UiLayeringRules.CONTRACTS, UiLayeringRules.SHELL, UiLayeringRules.SERVER, UiLayeringRules.WORKFLOW_UI, UiLayeringRules.API_CLIENT, UiLayeringRules.APPROVALS_UI, UiLayeringRules.DATA_SOURCE];
 
 		// Act
 		List<string> missing = [.. named.Where(name => graph.Find(name) is null)];
@@ -181,6 +181,53 @@ public class UiLayeringRuleTests
 		Assert.Equal(["Workflow.Ui.Approvals -> Ui.Shell", "Workflow.Ui.Approvals -> Workflow.Api"], references);
 		Assert.Equal(["Workflow.Ui reaches Workflow.Ui.Approvals"], inbox);
 		Assert.Empty(accepted);
+	}
+
+	/// <summary>
+	/// Verifies the project references of the workflow data source.
+	/// </summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void WorkflowDataSource_ShouldReferenceOnlyTheScreensTheKitTheContractsTheApiClientAndTheDataSourceContract()
+	{
+		List<string> violations = UiLayeringRules.FindDataSourceReferenceViolations(ProjectReferenceGraph.Instance);
+
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("Project references of Workflow.Ui.Dashboards", violations));
+	}
+
+	/// <summary>
+	/// Control (positive and negative) of the data source rules: a shell reference, the framework, a foreign reference and a
+	/// reach back from the workflow screens are reported; the allowed references are not.
+	/// </summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void DataSourceRules_ShouldReportAViolatingDataSource()
+	{
+		XDocument plain = XDocument.Parse("<Project Sdk=\"Microsoft.NET.Sdk\" />");
+		XDocument framework = XDocument.Parse("<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><FrameworkReference Include=\"Microsoft.AspNetCore.App\" /></ItemGroup></Project>");
+		ProjectReferenceGraph dirty = Graph(
+			Node("Workflow.Ui", "workflow/Ui", "Workflow.Ui.Dashboards"),
+			Node("Workflow.Ui.Dashboards", "workflow/Ui/Dashboards", "Ui.Shell", "Workflow.Api"),
+			Node("Ui.Shell", "foundation/Ui/Shell"),
+			Node("Workflow.Api", "workflow/Api"));
+		ProjectReferenceGraph clean = Graph(
+			Node("Ui", "foundation/Ui"),
+			Node("Ui.Abstractions", "foundation/Ui/Abstractions"),
+			Node("DataSources.Abstractions", "foundation/DataSources/Abstractions"),
+			Node("Workflow.Api.Client", "workflow/Api/Client"),
+			Node("Workflow.Ui", "workflow/Ui", "Ui", "Ui.Abstractions", "Workflow.Api.Client"),
+			Node("Workflow.Ui.Dashboards", "workflow/Ui/Dashboards", "DataSources.Abstractions", "Ui", "Ui.Abstractions", "Workflow.Api.Client", "Workflow.Ui"));
+
+		Assert.Contains("Workflow.Ui.Dashboards reaches Ui.Shell", UiLayeringRules.FindShellReaches(dirty));
+		Assert.Contains(
+			"Workflow.Ui.Dashboards takes Microsoft.AspNetCore.App through Workflow.Api: FrameworkReference Microsoft.AspNetCore.App",
+			UiLayeringRules.FindFrameworkViolations(dirty, project => project.Name == "Workflow.Api" ? framework : plain));
+		Assert.Equal(["Workflow.Ui.Dashboards -> Ui.Shell", "Workflow.Ui.Dashboards -> Workflow.Api"], UiLayeringRules.FindDataSourceReferenceViolations(dirty));
+		Assert.Equal(["Workflow.Ui reaches Workflow.Ui.Dashboards"], UiLayeringRules.FindInboxReaches(dirty));
+		Assert.Empty(UiLayeringRules.FindShellReaches(clean));
+		Assert.Empty(UiLayeringRules.FindFrameworkViolations(clean, _ => plain));
+		Assert.Empty(UiLayeringRules.FindDataSourceReferenceViolations(clean));
+		Assert.Empty(UiLayeringRules.FindInboxReaches(clean));
 	}
 
 	/// <summary>
