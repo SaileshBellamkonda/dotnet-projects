@@ -321,6 +321,11 @@ internal sealed class ExpressionParser(DocumentParser document, OperatorCount op
 
 	private bool ReadOperator(ref Parser parser)
 	{
+		if (parser.Token.Kind == TokenKind.Directive)
+		{
+			parser.SplitRemainder();
+		}
+
 		Token token = parser.Token;
 		ReadOnlySpan<byte> raw = parser.Raw(token);
 		if (token.Kind is TokenKind.Integer or TokenKind.Number or TokenKind.Duration && raw[0] == '-')

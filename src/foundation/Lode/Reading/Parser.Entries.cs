@@ -94,10 +94,17 @@ internal ref partial struct Parser
 			}
 
 			last = _token;
+			quoted |= _token.Kind != TokenKind.Identifier;
 			if (!ReadSegment(path, "a key"))
 			{
 				return;
 			}
+		}
+
+		if (!quoted && !removed && IsRootReference(frame, path, start))
+		{
+			ReadRootAsValue();
+			return;
 		}
 
 		int keys = path.Count;
@@ -136,6 +143,25 @@ internal ref partial struct Parser
 		{
 			Expected(keys == path.Count ? "':' or '{'" : "'{'");
 		}
+	}
+
+	// A dotted path that no ':' or '{' can follow, as the first thing in the document, is a reference.
+	private readonly bool IsRootReference(MapFrame frame, List<(string Name, TextPosition At)> path, TextPosition start)
+		=> frame.Closer == TokenKind.EndOfInput
+			&& start.Offset == _rootToken.Start.Offset
+			&& path.Count > 1
+			&& !IsReservedWord(_rootLexer.Raw(_rootToken))
+			&& (_token.Kind == TokenKind.EndOfInput || (_token.Kind == TokenKind.LeftBracket && !_token.SpaceBefore));
+
+	private void ReadRootAsValue()
+	{
+		_lexer = _rootLexer;
+		_token = _rootToken;
+		_ahead = null;
+		_frames.Clear();
+		_nodes = 0;
+		_valueDepth = 1;
+		_step = Step.Value;
 	}
 
 	// The keyword form is a string followed by the word as; otherwise import is a key with a label.

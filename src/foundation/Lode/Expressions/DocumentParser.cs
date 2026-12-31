@@ -64,7 +64,8 @@ internal sealed class DocumentParser : FullProfileSyntax
 		}
 
 		string text = parser.Text(name);
-		bool declared = keyword == "let" ? map.Declare(text) : !_builtInTypes.Contains(text) && map.DeclareType(text);
+		// A removed entry declares nothing, so not even a built-in name is taken.
+		bool declared = keyword == "let" ? map.Declare(text) : map.Discard || (!_builtInTypes.Contains(text) && map.DeclareType(text));
 		if (!declared)
 		{
 			parser.Fail(DiagnosticCodes.GBLD0414, name.Start, text);
@@ -262,9 +263,27 @@ internal sealed class DocumentParser : FullProfileSyntax
 		MapFrame map = parser.CurrentMap;
 		string text = parser.Text(reference);
 		parser.Advance();
+		if (reference.LineBreakBefore)
+		{
+			parser.Fail(DiagnosticCodes.GBLD0201, reference.Start, "a string on the same line");
+			return;
+		}
+
+		if (!reference.SpaceBefore)
+		{
+			parser.Fail(DiagnosticCodes.GBLD0201, reference.Start, "a space");
+			return;
+		}
+
 		if (parser.Token.LineBreakBefore)
 		{
 			parser.Expected("'as'");
+			return;
+		}
+
+		if (!parser.Token.SpaceBefore)
+		{
+			parser.Expected("a space");
 			return;
 		}
 

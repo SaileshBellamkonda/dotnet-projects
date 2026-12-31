@@ -253,7 +253,7 @@ ending separates entries needs one.
 - `[` followed by `for` starts a comprehension inside an expression. A list inside an expression MUST NOT begin with the
   name `for`.
 - `null`, `true` and `false` are always values: never a reference and never a type name. ABNF cannot exclude words, so
-  this rule bounds `reference` and the `identifier` of `type-term`.
+  this rule bounds `reference`, the first `identifier` of `call` and the `identifier` of `type-term`.
 
 ### 7.4 Ranges of values
 
@@ -351,7 +351,7 @@ additive          = multiplicative *(gap "+" gap multiplicative / space "-" spac
 multiplicative    = unary *(gap ("*" / "/" / "%") gap unary)
 unary             = ["!" / "-"] postfix
 postfix           = (call / primary) *access
-call              = reference arguments
+call              = identifier *("." identifier) arguments
 access            = "." identifier / "[" gap expression gap "]"
 arguments         = "(" gap [expression *(gap "," gap expression)] gap ")"
 primary           = value / comprehension

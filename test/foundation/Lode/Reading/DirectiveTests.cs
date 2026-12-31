@@ -272,6 +272,9 @@ public sealed class DirectiveTests
 	[Trait("Case", "TC-DIR-014")]
 	[InlineData("%schema a.lode", 1, 9)]
 	[InlineData("%schema \"a\" sha256:abc", 1, 13)]
+	[InlineData("%schema\"a\"", 1, 8)]
+	[InlineData("%schema /* c */ \"a\"", 1, 9)]
+	[InlineData("%schema \"a\"sha256:0000000000000000000000000000000000000000000000000000000000000000", 1, 12)]
 	public void Read_ShouldRefuseAnInvalidSchemaArgument(string text, int line, int column)
 	{
 		// Act

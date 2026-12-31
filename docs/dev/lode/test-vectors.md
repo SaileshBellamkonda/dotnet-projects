@@ -1264,6 +1264,83 @@ Result:
 import:1;as:2;for:3;in:4;if:5;let:{a:{}}
 ```
 
+### gram-import-without-space
+
+Full profile.
+
+```lode
+import"a" as b
+```
+
+Diagnostics: `GBLD0201` 1:7
+
+### gram-schema-without-space
+
+```lode
+%schema"a"
+```
+
+Diagnostics: `GBLD0224` 1:8
+
+### gram-schema-pin-without-space
+
+```lode
+%schema "a"sha256:0000000000000000000000000000000000000000000000000000000000000000
+```
+
+Diagnostics: `GBLD0224` 1:12
+
+### gram-dotted-reference-root
+
+Full profile.
+
+```lode
+a.b
+```
+
+Diagnostics: `GBLD0401` 1:1
+
+### gram-remainder-without-spaces
+
+Full profile.
+
+```lode
+let a: 7
+let b: 3
+v: (a%b)
+```
+
+Result:
+
+```lode
+v:1
+```
+
+### gram-removed-type-entry
+
+Full profile.
+
+```lode
+/-type int: 3
+v: 1
+```
+
+Result:
+
+```lode
+v:1
+```
+
+### gram-call-on-root
+
+Full profile.
+
+```lode
+a: ($())
+```
+
+Diagnostics: `GBLD0201` 1:6
+
 ## 4. Multi-line values
 
 ### multi-string
@@ -2675,6 +2752,28 @@ Result:
 
 ```lode
 name:"orders-api";env:"prod";replicas:3;timeout:1min;build-id:@uuid("3f2b8c1e-4d5a-4c7e-9a10-2b6f0d8e7a11");allowed-ips:[@ip("10.0.0.1"),@ip("10.0.0.2")];listen:{host:"0.0.0.0";port:8003};routes:[@Get({path:"/orders";handler:"List-orders"}),@Get({path:"/customers";handler:"List-customers"}),@Get({path:"/invoices";handler:"List-invoices"})];url:"http://0.0.0.0:8003/"
+```
+
+### gram-import-comments
+
+Full profile.
+
+Setup: an import resolver gives `a` with the content shown.
+
+Content of `a`:
+
+```lode
+x: 1
+```
+
+```lode
+import/*c*/"a"/*c*/as b
+```
+
+Result:
+
+```lode
+{}
 ```
 
 ### gbld0016-steps

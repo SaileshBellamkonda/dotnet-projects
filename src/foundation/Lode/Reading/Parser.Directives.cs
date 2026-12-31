@@ -139,16 +139,29 @@ internal ref partial struct Parser
 			_diagnostics.Add(_lexer.Report(DiagnosticCodes.GBLD0515, start));
 		}
 
+		// The grammar asks for spaces or tabs before each argument, so a comment does not set one apart.
+		TextPosition word = _lexer.Position;
 		TextPosition at = _lexer.SkipBlanks();
+		if (at.Offset == word.Offset)
+		{
+			return InvalidArgument("%schema", at);
+		}
+
 		Token reference = _lexer.Next();
-		if (reference.Kind != TokenKind.QuotedString || reference.LineBreakBefore)
+		if (reference.Kind != TokenKind.QuotedString || reference.LineBreakBefore || reference.Start.Offset != at.Offset)
 		{
 			return Fail(DiagnosticCodes.GBLD0224, at, "%schema");
 		}
 
 		SchemaReference = _lexer.GetText(reference);
 		SchemaReferenceAt = at;
+		TextPosition end = _lexer.Position;
 		ReadOnlySpan<byte> pin = _lexer.ReadDirectiveWord(out TextPosition pinAt);
+		if (!pin.IsEmpty && pinAt.Offset == end.Offset)
+		{
+			return InvalidArgument("%schema", pinAt);
+		}
+
 		if (pin.IsEmpty)
 		{
 			return true;

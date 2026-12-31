@@ -55,7 +55,19 @@ internal ref partial struct Lexer
 	/// <value>Set for a reader of the full profile, which then reads the parts with <see cref="ReadTemplatePart"/>.</value>
 	public bool SplitTemplates { get; init; }
 
-	private readonly TextPosition Position => new(_line, _column, _offset);
+	/// <summary>Gets the position of the next byte to read.</summary>
+	/// <value>After the last token or word.</value>
+	public readonly TextPosition Position => new(_line, _column, _offset);
+
+	/// <summary>Takes the <c>%</c> of a directive token alone, as the remainder operator.</summary>
+	/// <param name="directive">The token that was read last.</param>
+	/// <returns>The operator; the next token starts right after it.</returns>
+	public Token SplitRemainder(Token directive)
+	{
+		_offset = directive.Start.Offset + 1;
+		_column = directive.Start.Column + 1;
+		return directive with { Kind = TokenKind.Operator, ByteLength = 1, End = _offset };
+	}
 
 	/// <summary>Reads the next token.</summary>
 	/// <returns>The token; <see cref="TokenKind.EndOfInput"/> at the end and <see cref="TokenKind.Error"/> after an error.</returns>

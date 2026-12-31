@@ -56,6 +56,50 @@ foreach (LodeDiagnostic diagnostic in new Utf8LodeReader("a: 1; a: 2"u8).ReadDoc
 	output.AppendLine(string.Create(CultureInfo.InvariantCulture, $"{diagnostic.Code} {diagnostic.Line}:{diagnostic.Column} {diagnostic.Message}"));
 }
 
+// The full profile: names, operators, a comprehension, an import, a host function and a failing evaluation.
+LodeHostFunctions functions = new();
+functions.Register("host.twice", static (arguments, _) => ValueTask.FromResult<LodeNode>(new LodeInteger(((LodeInteger)arguments[0]).Value * 2)));
+LodeEvaluationOptions evaluation = new() { HostFunctions = functions, ImportResolver = new Imports() };
+LodeReadResult evaluated = await LodeEvaluator.EvaluateAsync(
+	"import \"base.lode\" as base\nlet ports: [80, 443]\nopen: ([for p in ports if p > 100 : host.twice(p) + base.offset])\nname: t\"svc-${len(ports)}\"\nwait: (30s * 3)\nmerged: {...base.map; b: ($.name =~ \"^svc\")}"u8.ToArray(),
+	evaluation).ConfigureAwait(false);
+ArrayBufferWriter<byte> compact = new();
+LodeNode data = evaluated.Document ?? throw new InvalidOperationException("The document was not evaluated.");
+output.AppendLine($"evaluated: {new CompactWriter(compact, sorted: false).TryWrite(data, out _)} {Encoding.UTF8.GetString(compact.WrittenSpan)}");
+LodeReadResult cycle = await LodeEvaluator.EvaluateAsync("a: (b)\nb: (a)"u8.ToArray()).ConfigureAwait(false);
+foreach (LodeDiagnostic diagnostic in cycle.Diagnostics)
+{
+	output.AppendLine(string.Create(CultureInfo.InvariantCulture, $"{diagnostic.Code} {diagnostic.Line}:{diagnostic.Column} {diagnostic.Message}"));
+}
+
+// A schema with a default, a pattern, a union and a rule; a document that passes and one that does not.
+LodeSchemaLoadResult loaded = await LodeSchema.LoadAsync(
+	"type Port: int & 1..65535\ntype Service: {\n  name: string & =~\"^[a-z-]+$\" & len(1..32)\n  port: Port = 8080\n  mode: \"fast\" | \"safe\" = \"safe\"\n  replicas: int = 1\n}\nwhere (replicas < 10 || mode == \"safe\")"u8.ToArray(),
+	new LodeSchemaOptions { TypeName = "Service" }).ConfigureAwait(false);
+LodeSchema schema = loaded.Schema ?? throw new InvalidOperationException("The schema was not loaded.");
+foreach (string sample in new[] { "name: \"api\"", "name: \"API\"; port: 70000; extra: 1", "name: \"api\"; mode: \"fast\"; replicas: 12" })
+{
+	LodeReadResult validated = await schema.ValidateAsync(Encoding.UTF8.GetBytes(sample)).ConfigureAwait(false);
+	ArrayBufferWriter<byte> value = new();
+	bool passed = validated.Document is { } valid && new CompactWriter(value, sorted: false).TryWrite(valid, out _);
+	output.AppendLine($"validated: {passed} {Encoding.UTF8.GetString(value.WrittenSpan)}".TrimEnd());
+	foreach (LodeDiagnostic diagnostic in validated.Diagnostics)
+	{
+		output.AppendLine(string.Create(CultureInfo.InvariantCulture, $"{diagnostic.Code} {diagnostic.Line}:{diagnostic.Column} {diagnostic.Path ?? "-"} {diagnostic.Message}"));
+	}
+}
+
+// A document that names its schema, and the two resolvers with nothing allowed, which read and ask nothing.
+LodeReadResult named = await LodeSchema.ValidateReferencedAsync(
+	"%schema \"s.lode#T\"\na: 1"u8.ToArray(),
+	new LodeSchemaOptions { SchemaResolver = new FileSchemaResolver([]) }).ConfigureAwait(false);
+output.AppendLine($"file resolver: {named.Diagnostics[0].Code}");
+using (HttpSchemaResolver http = new(new HttpSchemaResolverOptions()))
+{
+	LodeSchemaResult asked = await http.ResolveAsync("https://schemas.example.com/s.lode", null, 1024).ConfigureAwait(false);
+	output.AppendLine($"http resolver: {asked.Status}");
+}
+
 string printed = output.ToString().ReplaceLineEndings("\n");
 Console.Write(printed);
 

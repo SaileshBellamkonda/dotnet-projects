@@ -157,7 +157,9 @@ options and result, the limits), `Model` (the values), `Writing` (the writer), `
 | `LodeDefaultTypeAttribute` | `GoldBull.Lode` | names the default derived type |
 | `ILodeSchemaResolver` | `GoldBull.Lode.Schema` | loads a schema named by `%schema` |
 | `FileSchemaResolver` | `GoldBull.Lode.Schema` | resolver for local files |
-| `HttpSchemaResolver` | `GoldBull.Lode.Schema` | resolver for `https` addresses |
+| `HttpSchemaResolver` | `GoldBull.Lode.Schema` | resolver for `https` addresses; disposable |
+| `HttpSchemaResolverOptions` | `GoldBull.Lode.Schema` | policy of the address resolver |
+| `LodeSchemaResult`, `LodeSchemaStatus` | `GoldBull.Lode.Schema` | answer of a schema resolver |
 | `LodeContent<T>` | `GoldBull.Lode.Http` | `HttpContent` for a Lode body |
 | `GetFromLodeAsync`, `PostAsLodeAsync` | `GoldBull.Lode.Http` | `HttpClient` extensions |
 | `LodeContentSerializer` | `GoldBull.Lode.Http` | Refit `IHttpContentSerializer` |
@@ -170,7 +172,8 @@ options and result, the limits), `Model` (the values), `Writing` (the writer), `
 | `LodeResult<T>`, `LodeResults` | `GoldBull.Lode.AspNetCore` | response result and its factory |
 | `AddLode` | `GoldBull.Lode.AspNetCore` | registration of options, limits and metadata |
 | `LodeInputFormatter`, `LodeOutputFormatter` | `GoldBull.Lode.AspNetCore` | MVC formatters |
-| `LodeSchemaOptions.TypeName` | `GoldBull.Lode.Schema` | the schema type the program chooses |
+| `LodeSchemaOptions.TypeName`, `.SchemaResolver` | `GoldBull.Lode.Schema` | the schema type the program chooses, and the resolver |
+| `LodeSchema.ValidateReferencedAsync` | `GoldBull.Lode.Schema` | validates a document against the schema that its `%schema` names |
 | `HttpSchemaResolverOptions.ResolveHost` | `GoldBull.Lode.Schema` | host name lookup, replaceable; DNS by default |
 | `Utf8LodeReader.Version`, `.Profile` | `GoldBull.Lode` | values of `%lode` and `%profile` |
 | `Utf8LodeReader.SchemaReference`, `.SchemaPin` | `GoldBull.Lode` | values of `%schema` |
@@ -217,10 +220,25 @@ public ValueTask<LodeReadResult> LodeSchema.ValidateAsync(
     ReadOnlyMemory<byte> utf8, string? sourceName = null, CancellationToken cancellationToken = default);
 
 public ValueTask<LodeReadResult> LodeSchema.ValidateAsync(LodeNode value, CancellationToken cancellationToken = default);
+
+public static ValueTask<LodeReadResult> LodeSchema.ValidateReferencedAsync(
+    ReadOnlyMemory<byte> utf8, LodeSchemaOptions options, string? sourceName = null,
+    CancellationToken cancellationToken = default);
+
+ValueTask<LodeSchemaResult> ILodeSchemaResolver.ResolveAsync(
+    string reference, string? documentSource, int maxBytes, CancellationToken cancellationToken = default);
+
+public FileSchemaResolver(IEnumerable<string> allowedRoots);
+public HttpSchemaResolver(HttpSchemaResolverOptions options);
 ```
 
 - `LodeSchema` has `TypeNames`; `LodeSchemaLoadResult` has `Schema` and `Diagnostics`.
-- `LodeSchemaOptions` has `TypeName`, `Limits`, `SourceName` and `ImportResolver`.
+- `LodeSchemaOptions` has `TypeName`, `Limits`, `SourceName`, `ImportResolver` and `SchemaResolver`.
+- `LodeSchemaResult` is `Loaded(ReadOnlyMemory<byte> content, string source)`, `NotFound`, `Blocked` or `TooLarge`, with
+  `Status`, `Content` and `Source`; `LodeSchemaStatus` has the same four values.
+- `HttpSchemaResolverOptions` has `AllowedHosts`, `AllowLoopbackHttp` and `ResolveHost`
+  (`Func<string, CancellationToken, ValueTask<IPAddress[]>>`). The constructor throws `ArgumentException` for an allowed
+  host that is not a host name or an IP address alone.
 
 ### HTTP
 
@@ -417,6 +435,7 @@ needed. The corners that needed a ruling are these.
 | `list<int>=[]` | the closing `>` of `list<` and `map<` is a token of its own |
 | line ending or comment in a comprehension or around binary `-` | counts as whitespace |
 | `[for` in an expression | always a comprehension; such a list cannot begin with the name `for` |
+| what can be called | only a function name, identifiers joined by `.`; `$()` and `a[0]()` are syntax errors |
 | comment after `let`, `type`, `import` or `as` | allowed if it holds no line ending |
 | look-ahead | at most three tokens |
 | `%lode 01` | an error; version numbers have no leading zeros |

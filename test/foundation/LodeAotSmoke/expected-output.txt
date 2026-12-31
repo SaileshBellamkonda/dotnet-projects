@@ -43,3 +43,14 @@ wait: "00:01:30"
 data: "AQID"
 
 GBLD0302 1:7 duplicate key a
+evaluated: True open:[887];name:"svc-2";wait:1min30s;merged:{a:1;b:true}
+GBLD0402 2:5 reference cycle: a -> b -> a
+validated: True name:"api";port:8080;mode:"safe";replicas:1
+validated: False
+GBLD0503 1:7 name API does not match ^[a-z-]+$
+GBLD0502 1:20 port 70000 is outside 1..65535
+GBLD0506 1:27 extra unknown field extra
+validated: False
+GBLD0507 1:1 - rule failed: (replicas < 10 || mode == "safe")
+file resolver: GBLD0512
+http resolver: Blocked

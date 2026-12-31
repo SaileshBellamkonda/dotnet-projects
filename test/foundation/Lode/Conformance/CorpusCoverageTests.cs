@@ -47,8 +47,8 @@ public sealed class CorpusCoverageTests
 		Assert.Equal(
 			new Dictionary<string, int>
 			{
-				["run"] = 163,
-				["level expressions"] = 42,
+				["run"] = 165,
+				["level expressions"] = 48,
 				["level schema"] = 27,
 			},
 			counts);

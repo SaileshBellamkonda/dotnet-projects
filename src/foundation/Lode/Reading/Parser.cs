@@ -27,6 +27,9 @@ internal ref partial struct Parser
 	private Lexer _lexer;
 	private Token _token;
 	private Token? _ahead;
+	// Where the root starts, to read it again as a value when it is no entry.
+	private Lexer _rootLexer;
+	private Token _rootToken;
 	// Set before the loop reaches a completed value.
 	private LodeNode _value = new LodeNull();
 	private Step _step;
@@ -133,6 +136,8 @@ internal ref partial struct Parser
 
 	private void StartRoot()
 	{
+		_rootLexer = _lexer;
+		_rootToken = _token;
 		if (_token.Kind == TokenKind.Error)
 		{
 			_step = Step.Stopped;

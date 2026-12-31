@@ -43,6 +43,15 @@ internal ref partial struct Parser
 		return next;
 	}
 
+	/// <summary>Reads the current directive token as the remainder operator, where an operator can stand.</summary>
+	/// <remarks>
+	/// <para>
+	/// The lexer takes <c>%</c> before a letter for a directive. No token after it may have been read.
+	/// </para>
+	/// </remarks>
+	public void SplitRemainder()
+		=> _token = _lexer.SplitRemainder(_token);
+
 	/// <summary>Drops the first character of the current token, which is taken on its own.</summary>
 	/// <remarks>
 	/// <para>
