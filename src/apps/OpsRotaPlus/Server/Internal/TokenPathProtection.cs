@@ -14,10 +14,15 @@ using Microsoft.Extensions.Logging;
 
 namespace GoldBull.Apps.OpsRotaPlus.Server.Internal;
 
-/// <summary>Keeps the acknowledge token, which is part of its path, out of logs and traces.</summary>
+/// <summary>Keeps the secrets that are part of a path, of an acknowledge link and of a calendar feed, out of logs and traces.</summary>
 internal static class TokenPathProtection
 {
-	private const string ACKNOWLEDGE_PATH = "/opsrotaplus/v1/ack";
+	// The paths a secret follows, each with what a trace names in its place.
+	private static readonly (string Path, string Template)[] s_secretPaths =
+	[
+		("/opsrotaplus/v1/ack", "/opsrotaplus/v1/ack/{token}"),
+		("/opsrotaplus/v1/calendar", "/opsrotaplus/v1/calendar/{token}.ics"),
+	];
 
 	// The request log of the hosting layer, with the path scope that every log line of a request would carry.
 	private const string HOSTING_CATEGORY = "Microsoft.AspNetCore.Hosting.Diagnostics";
@@ -50,16 +55,19 @@ internal static class TokenPathProtection
 			}
 		});
 
-	/// <summary>Replaces the path tags of the trace of a request to the acknowledge link with its route template.</summary>
+	/// <summary>Replaces the path tags of the trace of a request to a path that holds a secret with the route template.</summary>
 	/// <remarks>The API does this for a request it matches; a mistyped link matches no route and still holds a token.</remarks>
 	public static IApplicationBuilder UseTokenSafeTraces(this IApplicationBuilder app) =>
 		app.Use(static (context, next) =>
 		{
-			if (context.Request.Path.StartsWithSegments(ACKNOWLEDGE_PATH, StringComparison.OrdinalIgnoreCase) && Activity.Current is { } activity)
+			foreach ((string path, string template) in s_secretPaths)
 			{
-				foreach (string tag in s_pathTags.Where(tag => activity.GetTagItem(tag) is not null || tag == "url.path"))
+				if (context.Request.Path.StartsWithSegments(path, StringComparison.OrdinalIgnoreCase) && Activity.Current is { } activity)
 				{
-					activity.SetTag(tag, $"{ACKNOWLEDGE_PATH}/{{token}}");
+					foreach (string tag in s_pathTags.Where(tag => activity.GetTagItem(tag) is not null || tag == "url.path"))
+					{
+						activity.SetTag(tag, template);
+					}
 				}
 			}
 
