@@ -58,10 +58,14 @@ public sealed class PublishedPortTransferTests
 	{
 		string[] distributions = (await WslAsync(cancellationToken, "--list", "--quiet")).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 		string distribution = distributions.First(static name => name.StartsWith("berth-", StringComparison.Ordinal));
-		string output = await WslAsync(cancellationToken, "--distribution", distribution, "--exec", "ip", "-4", "-o", "addr", "show", "eth0");
+		string route = await WslAsync(cancellationToken, "--distribution", distribution, "--user", "root", "--exec", "/bin/sh", "-c", "ip -4 route get 1.1.1.1");
 
-		// 2: eth0    inet 172.20.1.2/20 brd ...
-		return output.Split(' ', StringSplitOptions.RemoveEmptyEntries).SkipWhile(static word => word != "inet").ElementAt(1).Split('/')[0];
+		// 1.1.1.1 via 172.20.0.1 dev eth0  src 172.20.1.2
+		string[] words = route.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		int source = Array.IndexOf(words, "src");
+		Assert.True(source >= 0 && source + 1 < words.Length, $"The distribution {distribution} of WSL has no address: {route}");
+
+		return words[source + 1];
 	}
 
 	private static async Task<string> WslAsync(CancellationToken cancellationToken, params string[] arguments)
