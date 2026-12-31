@@ -6,7 +6,7 @@
 namespace GoldBull.NetTiller.TestKit.Fixtures;
 
 /// <summary>
-/// A real SSH server (the in-process FxSsh server of <see cref="ScriptedSshServer"/>, loopback only) whose shell is played from a recorded transcript instead of a simulator: a client that connects and writes what the recording says the session wrote reads what the recording says the device sent.
+/// A real SSH server (the in-process server of <see cref="ScriptedSshServer"/>, loopback only) whose shell is played from a recorded transcript instead of a simulator: a client that connects and writes what the recording says the session wrote reads what the recording says the device sent.
 /// </summary>
 /// <remarks>
 /// <para>

@@ -27,8 +27,8 @@ public sealed class ScriptedSshServerDeliveryTests
 	private static readonly TimeSpan _deviceFailureErrorWait = TimeSpan.FromSeconds(30);
 
 	/// <summary>
-	/// Verifies that the end of the last line of a client that disconnects right after it is recorded for the golden trace and reaches the simulated device, although FxSsh's own
-	/// message loop is still busy with the previous message when the disconnect arrives (FxSsh drops the messages that are still queued when the session ends).
+	/// Verifies that the end of the last line of a client that disconnects right after it is recorded for the golden trace and reaches the simulated device, although the server
+	/// is still busy with the bytes before it when the disconnect arrives and the connection has ended before the server reads the rest.
 	/// </summary>
 	[Fact(Timeout = TIMEOUT_MILLISECONDS)]
 	public async Task Server_WhenTheClientDisconnectsRightAfterItsLastLine_RecordsTheLineAndPlaysItToTheDevice()
@@ -37,33 +37,35 @@ public sealed class ScriptedSshServerDeliveryTests
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
 		using ScriptedSshServer server = DeviceScenarios.For("linux").StartServer();
 		ScriptedSshServer.ReceivedLog log = server.StartRecording();
-		using ManualResetEventSlim loopIsHeld = new(false);
+		using ManualResetEventSlim readerIsHeld = new(false);
 		using ManualResetEventSlim release = new(false);
 
-		// The handler runs on the message loop of FxSsh and holds it inside the first message, so that the second one is still queued when the client disconnects.
-		server.ShellOpened = (channel, _) => channel.DataReceived += (_, _) =>
+		// The subscriber runs on the reader of the shell and holds it inside the first bytes, so that the rest is still unread when the client disconnects.
+		server.ShellOpened = shellChannel => shellChannel.DataReceived += _ =>
 		{
-			loopIsHeld.Set();
-			Assert.True(release.Wait(TestTime.Soon), "The test did not release the message loop.");
+			readerIsHeld.Set();
+			Assert.True(release.Wait(TestTime.Soon), "The test did not release the reader of the shell.");
 		};
 
 		await using RawSshClient client = await ConnectAsync(server, limit.Token);
 		RawSshShell shell = await client.OpenShellAsync(limit.Token);
 		Assert.NotNull(await shell.ExpectAsync("$ ", TestTime.Soon, limit.Token));
 		await shell.WriteAsync("ex", limit.Token);
-		Assert.True(loopIsHeld.Wait(TestTime.Soon, limit.Token), "The server did not deliver the first message to the message loop.");
+		Assert.True(readerIsHeld.Wait(TestTime.Soon, limit.Token), "The server did not deliver the first message.");
 
 		// Act
 		await shell.WriteAsync("it\n", limit.Token);
 		await client.DisconnectAsync(limit.Token);
-		bool idle = await server.WaitUntilIdleAsync(TestTime.Soon, limit.Token);
+		bool gone = await Eventually.TrueAsync(() => server.ActiveSessions == 0, TestTime.Soon, limit.Token);
 
-		// FxSsh raises Disconnected and then, on the same thread, cancels its message loop and drops what is queued; the delay lets that happen before the loop is released.
+		// The delay lets the end of the connection settle before the reader is released.
 		await Task.Delay(TimeSpan.FromMilliseconds(250), limit.Token);
 		release.Set();
+		bool idle = await server.WaitUntilIdleAsync(TestTime.Soon, limit.Token);
 
 		// Assert
-		Assert.True(idle, "The server did not notice the disconnect.");
+		Assert.True(gone, "The server did not notice the disconnect.");
+		Assert.True(idle, "The server did not read the rest of the line.");
 		ScriptedSshServer.ReceivedChannel channel = Assert.Single(log.Snapshot().Channels);
 		Assert.Equal("exit\n", Encoding.UTF8.GetString(channel.Data.Span));
 		ScriptedDevice device = Assert.Single(server.Devices);
@@ -123,33 +125,33 @@ public sealed class ScriptedSshServerDeliveryTests
 	}
 
 	/// <summary>
-	/// Verifies that disposing the server does not cut a connection whose client has already left but whose last bytes the session thread of the server has not read yet: the dispose
-	/// waits for the session, so the last line is recorded.
+	/// Verifies that disposing the server does not cut a connection whose client has already left but whose last bytes the server has not read yet: the dispose
+	/// waits for the reader, so the last line is recorded.
 	/// </summary>
 	[Fact(Timeout = TIMEOUT_MILLISECONDS)]
-	public async Task Dispose_WhenTheSessionThreadHasNotReadTheLastLine_WaitsForItBeforeItStopsTheServer()
+	public async Task Dispose_WhenTheServerHasNotReadTheLastLine_WaitsForItBeforeItStopsTheServer()
 	{
 		// Arrange
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
-		using ManualResetEventSlim sessionThreadIsHeld = new(false);
+		using ManualResetEventSlim readerIsHeld = new(false);
 		using ManualResetEventSlim release = new(false);
 		ScriptedSshServer server = DeviceScenarios.For("linux").StartServer();
 		try
 		{
 			ScriptedSshServer.ReceivedLog log = server.StartRecording();
 
-			// The subscriber runs on the session thread, after the recorder, and holds it inside the first message: the rest of the line and the disconnect stay unread in the socket.
-			server.ShellOpened = (channel, tap) => tap.Subscribe(channel.ServerChannelId, _ =>
+			// The subscriber runs on the reader of the shell, after the recorder, and holds it inside the first bytes: the rest of the line stays unread.
+			server.ShellOpened = shellChannel => shellChannel.DataReceived += _ =>
 			{
-				sessionThreadIsHeld.Set();
-				Assert.True(release.Wait(TestTime.Soon), "The test did not release the session thread.");
-			});
+				readerIsHeld.Set();
+				Assert.True(release.Wait(TestTime.Soon), "The test did not release the reader of the shell.");
+			};
 
 			await using RawSshClient client = await ConnectAsync(server, limit.Token);
 			RawSshShell shell = await client.OpenShellAsync(limit.Token);
 			Assert.NotNull(await shell.ExpectAsync("$ ", TestTime.Soon, limit.Token));
 			await shell.WriteAsync("ex", limit.Token);
-			Assert.True(sessionThreadIsHeld.Wait(TestTime.Soon, limit.Token), "The server did not deliver the first message.");
+			Assert.True(readerIsHeld.Wait(TestTime.Soon, limit.Token), "The server did not deliver the first message.");
 			await shell.WriteAsync("it\n", limit.Token);
 			await client.DisconnectAsync(limit.Token);
 
@@ -161,7 +163,7 @@ public sealed class ScriptedSshServerDeliveryTests
 			await dispose.WaitAsync(TestTime.Soon, limit.Token);
 
 			// Assert
-			Assert.True(waited, "Dispose did not wait for the session thread to read the rest of the line.");
+			Assert.True(waited, "Dispose did not wait for the reader of the shell to read the rest of the line.");
 			ScriptedSshServer.ReceivedChannel channel = Assert.Single(log.Snapshot().Channels);
 			Assert.Equal("exit\n", Encoding.UTF8.GetString(channel.Data.Span));
 		}
@@ -172,8 +174,7 @@ public sealed class ScriptedSshServerDeliveryTests
 	}
 
 	/// <summary>
-	/// Verifies that a client that closes its TCP stream under FxSsh, without the SSH disconnect, is not an error of the server: FxSsh reports it as a lost connection, which the server counts and does not record in its errors. This is the client
-	/// that leaves inside the window in which the message loop of FxSsh has not read the SSH disconnect (or never gets one).
+	/// Verifies that a client that closes its TCP stream under the SSH session, without the SSH disconnect, is not an error of the server: the connection ends as lost, which the server counts and does not record in its errors.
 	/// </summary>
 	[Fact(Timeout = TIMEOUT_MILLISECONDS)]
 	public async Task Server_WhenTheClientEndsItsTcpStreamWithoutAnSshDisconnect_CountsALostConnectionAndRecordsNoError()
@@ -193,9 +194,9 @@ public sealed class ScriptedSshServerDeliveryTests
 
 		// Assert
 		Assert.True(idle, "The server did not notice that the client was gone.");
-		Assert.True(reported, "FxSsh reported neither a lost connection nor an error for a client whose stream ended.");
+		Assert.True(reported, "The server reported neither a lost connection nor an error for a client whose stream ended.");
 		Assert.Empty(server.Errors);
-		Assert.True(server.LostConnections >= 1, "The server did not count the lost connection (FxSsh may raise it more than once).");
+		Assert.True(server.LostConnections >= 1, "The server did not count the lost connection.");
 	}
 
 	/// <summary>
@@ -228,16 +229,19 @@ public sealed class ScriptedSshServerDeliveryTests
 	}
 
 	/// <summary>
-	/// Verifies which exceptions of FxSsh are a client that left: only the loss of the connection (the reason <c>ConnectionLost</c>), whatever the text, and no other reason and no other kind of exception.
+	/// Verifies which exceptions of the SSH library are a client that left: only the loss of the connection (the reason <c>ConnectionLost</c>), whatever the text, and no other reason and no other kind of exception.
 	/// </summary>
 	[Fact]
 	public void IsClientLeaving_ForEachKindOfException_IsTrueOnlyForTheLossOfTheConnection()
 	{
 		// Arrange
-		FxSsh.SshConnectionException lost = new("Connection lost", FxSsh.DisconnectReason.ConnectionLost);
-		FxSsh.SshConnectionException lostWithOtherText = new("The peer is gone.", FxSsh.DisconnectReason.ConnectionLost);
-		FxSsh.SshConnectionException byApplication = new("Connection lost", FxSsh.DisconnectReason.ByApplication);
-		FxSsh.SshConnectionException withoutReason = new("Connection lost");
+		static SshDisconnectedException Ended(string message, SshDisconnectReason reason) =>
+			new(message) { Disconnect = new SshDisconnect { Reason = reason, SentByPeer = false } };
+
+		SshDisconnectedException lost = Ended("Connection lost", SshDisconnectReason.ConnectionLost);
+		SshDisconnectedException lostWithOtherText = Ended("The peer is gone.", SshDisconnectReason.ConnectionLost);
+		SshDisconnectedException byApplication = Ended("Connection lost", SshDisconnectReason.ByApplication);
+		SshDisconnectedException withoutReason = new("Connection lost");
 		IOException io = new("Connection lost");
 		Exception[] exceptions = [lost, lostWithOtherText, byApplication, withoutReason, io];
 

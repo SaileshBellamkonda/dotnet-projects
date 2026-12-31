@@ -31,15 +31,15 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
-	/// Negative control for the shared test library's reference rule: a library that references anything besides <c>NetTiller.Core</c>, <c>NetTiller.Testing</c>, <c>NetTiller.Drivers</c> and its two transport packages, or that lost one of them, is flagged.
+	/// Negative control for the shared test library's reference rule: a library that references anything besides <c>NetTiller.Core</c>, <c>NetTiller.Testing</c>, <c>NetTiller.Drivers</c>, its two transport packages and <c>Ssh.Server</c>, or that lost one of them, is flagged.
 	/// </summary>
 	[Fact]
 	public void UnexpectedReferenceRule_ShouldFlagAnExtraAndAMissingReferenceOfTheTestKit()
 	{
 		// Arrange
-		ProjectNode extra = Node(TEST_KIT_PROJECT_NAME, "Berth", "ContainerLab.Testing", "NetTiller.Core", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Drivers", "NetTiller.Testing", "Workflow");
+		ProjectNode extra = Node(TEST_KIT_PROJECT_NAME, "Berth", "ContainerLab.Testing", "NetTiller.Core", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Drivers", "NetTiller.Testing", "Ssh.Server", "Workflow");
 		ProjectNode missing = Node(TEST_KIT_PROJECT_NAME);
-		ProjectNode exact = Node(TEST_KIT_PROJECT_NAME, "Berth", "ContainerLab.Testing", "NetTiller.Core", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Drivers", "NetTiller.Testing");
+		ProjectNode exact = Node(TEST_KIT_PROJECT_NAME, "Berth", "ContainerLab.Testing", "NetTiller.Core", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Drivers", "NetTiller.Testing", "Ssh.Server");
 
 		// Act
 		List<string> forExtra = NetTillerStandaloneRules.FindUnexpectedReferences(extra, AllowedTestKitReferences);
@@ -57,6 +57,7 @@ public partial class NetTillerStandaloneRuleTests
 				"NetTiller.TestKit does not reference NetTiller.Protocol.Ssh",
 				"NetTiller.TestKit does not reference NetTiller.Protocol.Telnet",
 				"NetTiller.TestKit does not reference NetTiller.Testing",
+				"NetTiller.TestKit does not reference Ssh.Server",
 			],
 			forMissing);
 		Assert.Empty(forExact);

@@ -20,7 +20,8 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// </remarks>
 public sealed class ScriptedSshServerPortTests
 {
-	private const string BANNER = "SSH-2.0-NetTillerScriptedDevice";
+	// The server of the ssh product greets with its own version, which the version of its transport assembly names.
+	private static readonly string BANNER = InProcessSshHost.Identification;
 
 	// The candidates of these tests lie below the ephemeral ports of Linux and Windows. The system never offers such a port to a server that asks for a free one, so no server of another test takes a candidate between its choice and its use.
 	private const int FIRST_CANDIDATE = 20000;

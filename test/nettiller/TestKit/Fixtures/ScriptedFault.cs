@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using FxSsh;
-
 namespace GoldBull.NetTiller.TestKit.Fixtures;
 
 /// <summary>
@@ -22,7 +20,7 @@ internal sealed record ScriptedFault
 	public ScriptedFaultStage Stage { get; init; } = ScriptedFaultStage.KeyExchange;
 
 	/// <summary>The reason code of the disconnect message (<see cref="ScriptedFaultStage.ScpErrorLine"/> sends none).</summary>
-	public DisconnectReason Reason { get; init; } = DisconnectReason.ByApplication;
+	public SshDisconnectReason Reason { get; init; } = SshDisconnectReason.ByApplication;
 
 	/// <summary>
 	/// Selects the connections the fault strikes by the position in which the server accepted them (1 is the first connection): a test that needs the shell connection to work and

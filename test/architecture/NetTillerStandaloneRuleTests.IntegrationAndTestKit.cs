@@ -191,7 +191,7 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
-	/// Verifies that the shared test library references only <c>NetTiller.Core</c>, the test-support package (the fake clock), the umbrella package of the device drivers, its two transport packages (a real client needs a transport) and the shared Docker test library: it must not grow a reference to a project
+	/// Verifies that the shared test library references only <c>NetTiller.Core</c>, the test-support package (the fake clock), the umbrella package of the device drivers, its two transport packages (a real client needs a transport), the shared Docker test library and <c>Ssh.Server</c> (the in-process SSH servers of the fixtures): it must not grow a reference to a project
 	/// that the standalone integration project, which reaches the library, may not reach itself.
 	/// </summary>
 	[Fact]

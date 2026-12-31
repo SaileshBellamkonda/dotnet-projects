@@ -4,7 +4,7 @@
 	The test code that more than one NetTiller test project needs, shared as a library instead of as source files linked into each project:
 	- TestDoubles/: the transcript simulators (ScriptedDeviceTransport and one stateful script per platform), the captures of real devices and the shared fakes that package tests use (a fake driver context, a descriptor driver, candidate-configuration and
 	setup-latency devices, a wall-clock transport, test sessions); the fake clock of the simulators (ManualTimeProvider) is a type of the test-support package NetTiller.Testing, which the kit references and every project that references the kit therefore sees,
-	- Fixtures/: the helpers of the tests that scan sources (the folders and the comment stripping), the in-process FxSsh server and its device catalogue, the OpenSSH target and lab fixtures (Testcontainers, with the Docker engine probe from ContainerLab.Testing),
+	- Fixtures/: the helpers of the tests that scan sources (the folders and the comment stripping), the in-process SSH server and its device catalogue, the OpenSSH target and lab fixtures (Testcontainers, with the Docker engine probe from ContainerLab.Testing),
 	- Live/: the helpers of the live tier (a Linux node, its client and the measurements) and of the RouterOS labs of the live, workflow and Durable Task integration projects (the first-login preparation of a fresh router, the listing reader, the retry of a login the router refuses), together with the fixtures of the workflow and Durable Task integration projects that need neither engine nor the lab library (the image resolution of the labs, the SSH settings of a lab domain, the held command and the best-effort cleanup, the interface-state seam with its name map, the kernel captures and parser, the device log and faults of the simulated ports),
 	- Drivers/: the registry and normalizer helpers that run the drivers of the umbrella package in the tests (AllDrivers, ProbeDevices, TestNormalizers, TestRegistries),
 	- Contracts/: the framework-neutral scenario sets (no test framework, no reflection) that are built on the doubles of this library or on the SSH package (the SSH channel provider, the session write gate and the connection guard) and the harness interfaces an implementation supplies; every other scenario set (transport, structured output parser, driver, transcript sink, lease coordinator and store, capability provider, feature verb and the governance seams) is a public part of the test-support package NetTiller.Testing,
@@ -37,6 +37,8 @@
 		<!-- The live tier and the probes build a real client, which reaches a device over the SSH transport package; the scripted Telnet client adds the Telnet transport package. -->
 		<ProjectReference Include="..\..\..\src\nettiller\Protocol\Ssh\NetTiller.Protocol.Ssh.csproj" />
 		<ProjectReference Include="..\..\..\src\nettiller\Protocol\Telnet\NetTiller.Protocol.Telnet.csproj" />
+		<!-- The in-process SSH server of the scripted and replay fixtures. -->
+		<ProjectReference Include="..\..\..\src\ssh\Server\Ssh.Server.csproj" />
 		<!-- RouterOS offers no key exchange that the SSH client builds in; the lab clients of that platform add it, as an application would. -->
 		<ProjectReference Include="..\..\..\src\ssh\Algorithms\BouncyCastle\Ssh.Algorithms.BouncyCastle.csproj" />
 		<!-- The Docker engine probe and the machine-wide deploy lock, shared with the foundation ContainerLab tests. -->

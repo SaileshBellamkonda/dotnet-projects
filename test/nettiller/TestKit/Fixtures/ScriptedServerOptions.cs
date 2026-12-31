@@ -55,7 +55,7 @@ internal sealed record ScriptedServerOptions
 
 	/// <summary>
 	/// How many channels one connection may carry at once, shell included; <see langword="null"/> for no limit. A device of the Cisco IOS family accepts one: it refuses a further channel (the exec of an SCP
-	/// transfer) on a connection that already carries a shell. The refusal is the failure of the request, as FxSsh answers a request the application does not agree to.
+	/// transfer) on a connection that already carries a shell. The refusal is the failure of the request, as a server answers a request it does not agree to.
 	/// </summary>
 	public int? MaxChannelsPerConnection { get; init; }
 

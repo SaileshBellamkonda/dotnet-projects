@@ -206,7 +206,7 @@ public partial class NetTillerStandaloneRuleTests
 
 	private static readonly ImmutableArray<string> AllowedIntegrationReferences = ["Berth", "ContainerLab", "NetTiller.Core", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine", "NetTiller.Resilience", "NetTiller.Templates.TextExtract", TEST_KIT_PROJECT_NAME];
 
-	private static readonly ImmutableArray<string> AllowedTestKitReferences = ["Berth", "ContainerLab.Testing", "NetTiller.Core", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Drivers", TESTING_PROJECT_NAME];
+	private static readonly ImmutableArray<string> AllowedTestKitReferences = ["Berth", "ContainerLab.Testing", "NetTiller.Core", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Drivers", TESTING_PROJECT_NAME, "Ssh.Server"];
 
 	/// <summary>
 	/// Verifies that the standalone NetTiller projects are derived from the project files: at least the core, the health package, the inventory package, the in-memory and PostgreSQL lease store packages, the compliance package and its baseline rules, the configuration archive package, the profiles package, the template package, the two protocol plugins, the container-lab

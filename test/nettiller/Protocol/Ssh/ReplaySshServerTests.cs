@@ -10,7 +10,7 @@ using GoldBull.NetTiller.TestKit.Fixtures;
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
 /// <summary>
-/// The replay SSH server of the test kit against a real client of the SSH transport package: an in-process FxSsh server whose shell answers from a recorded transcript, so a session over a real connection reads what the recording says the device sent.
+/// The replay SSH server of the test kit against a real client of the SSH transport package: an in-process server whose shell answers from a recorded transcript, so a session over a real connection reads what the recording says the device sent.
 /// The class also pins the seam of the scripted server that the replay server is built on (a server over transports, the devices of a server that has a simulator).
 /// </summary>
 /// <remarks>
@@ -426,7 +426,7 @@ public sealed class ReplaySshServerTests
 		// Arrange
 		using ScriptedSshServer server = DeviceScenarios.For("linux").StartServer();
 		int devicesWhenTheShellOpened = -1;
-		server.ShellOpened = (_, _) => devicesWhenTheShellOpened = server.Devices.Count;
+		server.ShellOpened = _ => devicesWhenTheShellOpened = server.Devices.Count;
 
 		// Act
 		await using SshShellTransport transport = await ScriptedConnections.ConnectAsync(server, ct);

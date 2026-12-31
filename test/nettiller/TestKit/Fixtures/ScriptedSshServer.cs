@@ -4,78 +4,62 @@
 // ----------------------------------------------------------------------------------
 
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Threading.Channels;
 
-using FxSsh;
-using FxSsh.Algorithms;
-using FxSsh.Services;
+using LibraryChannel = GoldBull.Ssh.Channels.ISshChannel;
 
 namespace GoldBull.NetTiller.TestKit.Fixtures;
 
 /// <summary>
-/// A real SSH server (FxSsh, in process, loopback only) whose shell channel is played by one of the transcript simulators of
+/// A real SSH server (the server of <c>ssh</c>, in process, loopback only) whose shell channel is played by one of the transcript simulators of
 /// <c>NetTiller.Core.Tests</c> (<c>CiscoIosScript</c>, <c>JunosScript</c>, ...). Every accepted shell gets its own <see cref="ScriptedDevice"/>
 /// from the factory, so connections never share state and a test can inspect what each device received afterwards.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The server authenticates with a password only (FxSsh has no keyboard-interactive), offers one ECDSA nistp256 host key that
-/// all servers of the test process share (generated once), and answers the <c>shell</c> request; an <c>exec</c> request (SCP) is refused, unless
-/// <see cref="ScriptedServerOptions.Fault"/> makes the server play an SCP server that fails.
+/// The server authenticates with a password only, offers one ECDSA nistp256 host key that all servers of the test process share (generated once), and answers the <c>shell</c> request; an <c>exec</c> request (SCP) is refused, unless
+/// <see cref="ScriptedServerOptions.Fault"/> makes the server play an SCP server that fails. The session channel is the server's own handler, not the shell handler of the library, so that it can refuse, end and drop what a device would.
 /// Each shell runs a pump: the bytes the client typed are split into lines, each line goes to the simulator, and whatever the simulator
 /// printed is sent back. The simulators run on a fake clock that the pump advances, so delayed transcript chunks cost no real time.
 /// </para>
 /// <para>
-/// The server keeps every byte a client sent before it disconnected. FxSsh would drop the messages it has queued but not yet delivered when a session ends, and a NetTiller client ends its
-/// session right after it wrote the logout, so the channel data is taken off the queue by a <see cref="ChannelDataTap"/> when the session reads it from the socket. A session that is
+/// The server keeps every byte a client sent before it disconnected. A NetTiller client ends its session right after it wrote the logout; the library keeps what has arrived readable after the connection ended, and a reader of its own, apart from the pump, takes it off the channel and records it. A session that is
 /// still open when the server is disposed gets <see cref="Dispose"/> to read what is left of it before the server stops, and the pump knows when its client is gone, so the answer to the
 /// last line is not a failure.
 /// </para>
 /// <para>
-/// <see cref="Errors"/> holds what the server itself got wrong, and it may not be empty when a client leaves: when a client closes its TCP stream while the FxSsh message loop is busy with an earlier message (or the client never sent the SSH
-/// disconnect), the loop can raise an <see cref="SshConnectionException"/> of the reason <see cref="DisconnectReason.ConnectionLost"/>. That is the client going away, so it is counted in <see cref="LostConnections"/> and is not an error (the
-/// race itself was seen once in a lab run and is not reproduced on demand; the tests pin the signature of the exception and how the server classifies it); every other exception that FxSsh raises, and every failure of a pump while its client is still connected, stays in <see cref="Errors"/>.
+/// <see cref="Errors"/> holds what the server itself got wrong, and it may not be empty when a client leaves: a client that closes its TCP stream without the SSH disconnect ends its connection with the reason <see cref="SshDisconnectReason.ConnectionLost"/>. That is the client going away, so it is counted in <see cref="LostConnections"/> and is not an error; every error the server logs, every other failure of a connection, and every failure of a pump while its client is still connected, stays in <see cref="Errors"/>.
 /// </para>
 /// <para>
-/// Nothing here can hang the test run: the pump stops when the server is disposed, and <see cref="Dispose"/> bounds the wait for the sessions, the FxSsh shutdown and the wait for the pumps.
+/// Nothing here can hang the test run: the pump stops when the server is disposed, and <see cref="Dispose"/> bounds the wait for the sessions, the server shutdown and the wait for the pumps.
 /// </para>
 /// <para>
 /// The pump drives an <see cref="IDeviceTransport"/>, so a shell can be played by something other than a transcript simulator: <see cref="Over"/> starts a server whose shells are played by the transports a factory makes (the replay SSH server plays a recorded transcript this way). A transport that
 /// refuses a write with a <see cref="ReplayMismatchException"/> ends its channel (the end of the file and a close) and its message, which the replay masks, is kept in <see cref="Mismatches"/>; it is not sent to the client and it is not an error of the server.
 /// </para>
 /// <para>
-/// The port comes from a throwaway listener: the server asks the operating system for a free loopback port, releases it and starts FxSsh on it, because FxSsh offers no public way to bind port 0 and read the port back. Between the release
-/// and the start another socket can take the port. A holder that does not use address reuse makes the start fail with a <see cref="SocketException"/>; the server then discards that FxSsh instance, probes a new port and tries again, up to five
-/// attempts in all, and the constructor throws the exception of the fifth. A holder that is another FxSsh server does not stop the start: measured on Linux, a second FxSsh server binds a port that an FxSsh server already listens on without an error, so that collision is silent and shows only as a client that
-/// reaches the wrong server (a refused login, a host key or a device that is not the one expected), never as an exception. Test projects run side by side and the system may choose among only a few thousand ports, so two processes did meet on one port.
-/// Both cases are closed by a claim: a process-wide set holds the ports of the servers that run (and of the starts under way), and each of those ports also has a file in the temporary folder (<see cref="PortClaimPath"/>) that the server keeps locked, which other processes of the same user respect. A probed port that is claimed is probed again,
+/// The port comes from a throwaway listener: the server asks the operating system for a free loopback port, releases it and listens on it. Between the release
+/// and the start another socket can take the port. A holder that does not use address reuse makes the start fail with a <see cref="SocketException"/>; the server then discards that instance, probes a new port and tries again, up to five
+/// attempts in all, and the constructor throws the exception of the fifth. Test projects run side by side and the system may choose among only a few thousand ports, so two processes did meet on one port, without an error when the holder allowed it.
+/// That is closed by a claim: a process-wide set holds the ports of the servers that run (and of the starts under way), and each of those ports also has a file in the temporary folder (<see cref="PortClaimPath"/>) that the server keeps locked, which other processes of the same user respect. A probed port that is claimed is probed again,
 /// and <see cref="Dispose"/> gives the port back.
 /// </para>
 /// </remarks>
 internal sealed partial class ScriptedSshServer : IDisposable
 {
-	private const string SERVER_BANNER = "SSH-2.0-NetTillerScriptedDevice";
-
-	private const string HOST_KEY_ALGORITHM = "ecdsa-sha2-nistp256";
-
-	private const string HOST_KEY_CURVE = "nistp256";
-
 	private const int PORT_ATTEMPTS = 5;
 
 	// A probe that keeps offering ports that servers hold is given up after this many offers (the operating system does not hand out a port that a listener holds, so this takes a probe that is not the system's).
 	private const int MAX_PROBES = 20;
 
-	// FxSsh refuses one channel-data packet of more than about 32 KB (SendData throws ArgumentOutOfRangeException; 15 KB works, 34 KB fails), so a large output is sent in
-	// several packets. The size stays well below the limit; SSH itself makes no difference between one packet and several.
-	private const int MAX_DATA_PACKET_BYTES = 16 * 1024;
+	private static readonly TimeSpan _disconnectWait = TimeSpan.FromSeconds(2);
 
-	private static readonly TimeSpan _stopTimeout = TimeSpan.FromSeconds(5);
-
-	// A client that finished ends its session on the next read of the session thread; Dispose lets it do that before it stops the server. A session whose client is still connected delays the stop by this long.
+	// A client that finished has sent its last bytes and its disconnect; Dispose lets the server take them before it stops. A session whose client is still connected delays the stop by this long.
 	private static readonly TimeSpan _sessionDrainTimeout = TimeSpan.FromSeconds(3);
 
-	// FxSsh ends a session in two steps (it drops its socket, then raises Disconnected). A pump that fails in between is judged after the second step, up to this long.
+	// A pump can fail on a connection that is going down before the server has said that the connection ended. It is judged after that, up to this long.
 	private static readonly TimeSpan _sessionEndGrace = TimeSpan.FromSeconds(2);
 
 	// A pump that is blocked in a callback of a test (a stalled line) cannot be cancelled; Dispose waits this long for the pumps to end before it gives up on them.
@@ -86,15 +70,19 @@ internal sealed partial class ScriptedSshServer : IDisposable
 
 	private static readonly string? _tracePath = Environment.GetEnvironmentVariable("NETTILLER_IT_TRACE");
 
-	// The ports that servers of this process listen on or are being started on, each with the locked file that keeps other processes off it. Two FxSsh servers offered the same port would both start and share it without an error (measured on Linux).
+	// The ports that servers of this process listen on or are being started on, each with the locked file that keeps other processes off it. Two sockets that allow address reuse can share a port without an error.
 	private static readonly ConcurrentDictionary<int, FileStream?> _claimedPorts = new();
 
-	private static readonly Lazy<string> _hostKeyPem = new(static () => KeyGenerator.GenerateECDsaKeyPem(HOST_KEY_CURVE));
+	private static readonly Lazy<ECParameters> _hostKeyParameters = new(static () =>
+	{
+		using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+		return key.ExportParameters(includePrivateParameters: true);
+	});
 
 	private static readonly Lazy<string> _fingerprint = new(static () =>
 	{
-		EcdsaKey key = new(HOST_KEY_CURVE, _hostKeyPem.Value);
-		return Convert.ToBase64String(SHA256.HashData(key.CreateKeyAndCertificatesData())).TrimEnd('=');
+		using SshEcdsaPrivateKey key = InProcessSshHost.CreateHostKey(_hostKeyParameters.Value);
+		return InProcessSshHost.Fingerprint(key);
 	});
 
 	private readonly Func<ScriptedDevice>? _deviceFactory;
@@ -125,15 +113,27 @@ internal sealed partial class ScriptedSshServer : IDisposable
 
 	private readonly ConcurrentQueue<Task> _pumps = new();
 
-	private readonly ConcurrentDictionary<Session, byte> _sessions = new();
+	// The tasks that read what the clients send, apart from the pumps: what they have not read yet is lost when the server stops.
+	private readonly ConcurrentQueue<Task> _readers = new();
 
-	private readonly SshServer _server;
+	// The position of each open connection, by the address of its client.
+	private readonly ConcurrentDictionary<EndPoint, Connection> _connections = new();
+
+	// Which connection a connection of the protocol is: told by the policy that is asked before a channel opens.
+	private readonly ConditionalWeakTable<ISshConnection, Connection> _opened = new();
+
+	// The connections that have logged in, in order, until the server says that the protocol runs on them.
+	private readonly ConcurrentQueue<Connection> _loggedIn = new();
+
+	private readonly InProcessSshHost _server;
 
 	private int _activeSessions;
 
 	private int _acceptedSessions;
 
 	private int _lostConnections;
+
+	private long _channelOrder;
 
 	private int _disposed;
 
@@ -193,14 +193,12 @@ internal sealed partial class ScriptedSshServer : IDisposable
 	public static Action<ScriptedSshServer>? Created { get; set; }
 
 	/// <summary>
-	/// Gets or sets a callback that receives the channel of every interactive shell the server accepts and the tap that delivers its data, on the message loop of FxSsh, right after the
-	/// shell started; it is <see langword="null"/> (a no-op) unless a test installs one.
+	/// Gets or sets a callback that receives every interactive shell the server accepts, right after the shell started; it is <see langword="null"/> (a no-op) unless a test installs one.
 	/// </summary>
 	/// <remarks>
-	/// For a test that must hold a thread of the connection at a known point to make the order in which the server handles the messages deterministic: a handler of the channel event
-	/// <c>DataReceived</c> runs on the message loop of FxSsh, a subscriber of the tap runs on the thread that reads the socket.
+	/// For a test that must hold the server at a known point: a subscriber of <see cref="ShellChannel.DataReceived"/> runs on the reader of the shell, after the bytes were recorded and before the simulated device is given them.
 	/// </remarks>
-	public Action<SessionChannel, ChannelDataTap>? ShellOpened { get; set; }
+	public Action<ShellChannel>? ShellOpened { get; set; }
 
 	/// <summary>Gets the loopback address the server listens on.</summary>
 	public static string Host => "127.0.0.1";
@@ -229,10 +227,10 @@ internal sealed partial class ScriptedSshServer : IDisposable
 	/// <summary>Gets what the clients sent, or <see langword="null"/> when <see cref="StartRecording"/> was never called (nothing is recorded then).</summary>
 	public ReceivedLog? Received => _received;
 
-	/// <summary>Gets the unexpected server-side errors (an exception raised by FxSsh or by a pump), not counting the connections that a client dropped (<see cref="LostConnections"/>). A test that does not provoke a fault may assert it is empty.</summary>
+	/// <summary>Gets the unexpected server-side errors (an error the server logs, a connection that failed, a pump), not counting the connections that a client dropped (<see cref="LostConnections"/>). A test that does not provoke a fault may assert it is empty.</summary>
 	public IReadOnlyList<string> Errors => [.. _errors];
 
-	/// <summary>Gets how many times a client closed its TCP stream under FxSsh, which FxSsh reports as an <see cref="SshConnectionException"/> of the reason <see cref="DisconnectReason.ConnectionLost"/>; that is a client that left, not an error of the server.</summary>
+	/// <summary>Gets how many times a client closed its TCP stream without the SSH disconnect, so that its connection ended with the reason <see cref="SshDisconnectReason.ConnectionLost"/>; that is a client that left, not an error of the server.</summary>
 	public int LostConnections => Volatile.Read(ref _lostConnections);
 
 	/// <summary>Gets the lines the server swallowed because <see cref="ScriptedServerOptions.Stall"/> selected them (without their line terminator).</summary>
@@ -245,7 +243,7 @@ internal sealed partial class ScriptedSshServer : IDisposable
 	/// <remarks>
 	/// An entry is recorded when the server begins the injection (this is an attempt, not a confirmed outcome): for a disconnect stage
 	/// (<see cref="ScriptedFaultStage.KeyExchange"/>, <see cref="ScriptedFaultStage.Login"/>, <see cref="ScriptedFaultStage.ShellLine"/>,
-	/// <see cref="ScriptedFaultStage.ScpDisconnect"/>) the entry is added before <c>Session.Disconnect</c> is called and stays even if that call throws (best
+	/// <see cref="ScriptedFaultStage.ScpDisconnect"/>) the entry is added before the disconnect is started and stays even if that fails (best
 	/// effort: the client may already be gone), so it does not prove the client actually received or processed a disconnect message; for
 	/// <see cref="ScriptedFaultStage.ScpErrorLine"/> there is no disconnect at all, only the SCP error line the server sent on the channel. A test that needs to
 	/// know a session actually closed reads <see cref="ActiveSessions"/> or the client-side failure, not this property.
@@ -270,7 +268,7 @@ internal sealed partial class ScriptedSshServer : IDisposable
 	/// <summary>Gets how many SSH connections are open right now.</summary>
 	public int ActiveSessions => Volatile.Read(ref _activeSessions);
 
-	/// <summary>Waits until no connection is open, up to <paramref name="timeout"/>.</summary>
+	/// <summary>Waits until no connection is open and what the clients sent on them has been read, up to <paramref name="timeout"/>.</summary>
 	/// <param name="timeout">The longest wait.</param>
 	/// <param name="cancellationToken">A token that aborts the wait.</param>
 	/// <returns><see langword="true"/> when every connection is closed; <see langword="false"/> when some were still open at the deadline.</returns>
@@ -280,7 +278,7 @@ internal sealed partial class ScriptedSshServer : IDisposable
 		deadline.CancelAfter(timeout);
 		try
 		{
-			while (ActiveSessions > 0)
+			while (!IsIdle)
 			{
 				await Task.Delay(TimeSpan.FromMilliseconds(50), deadline.Token);
 			}
@@ -289,14 +287,17 @@ internal sealed partial class ScriptedSshServer : IDisposable
 		}
 		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
 		{
-			return ActiveSessions == 0;
+			return IsIdle;
 		}
 	}
 
-	/// <summary>Waits until no connection is open, up to <paramref name="timeout"/>, on the calling thread: for code that cannot await (an after-test hook).</summary>
+	/// <summary>Waits as <see cref="WaitUntilIdleAsync"/> does, up to <paramref name="timeout"/>, on the calling thread: for code that cannot await (an after-test hook).</summary>
 	/// <param name="timeout">The longest wait.</param>
 	/// <returns><see langword="true"/> when every connection is closed; <see langword="false"/> when some were still open at the deadline.</returns>
-	public bool WaitUntilIdle(TimeSpan timeout) => SpinWait.SpinUntil(() => ActiveSessions == 0, timeout);
+	public bool WaitUntilIdle(TimeSpan timeout) => SpinWait.SpinUntil(() => IsIdle, timeout);
+
+	// A connection can end while its bytes are still being read, and what was read of them is what the log holds.
+	private bool IsIdle => ActiveSessions == 0 && _readers.All(static reader => reader.IsCompleted);
 
 	/// <summary>
 	/// Sends an <c>SSH_MSG_DISCONNECT</c> with the given description on every connection that is open right now, the way a device that drops its management sessions does.
@@ -307,16 +308,16 @@ internal sealed partial class ScriptedSshServer : IDisposable
 	{
 		ArgumentNullException.ThrowIfNull(description);
 
-		int count = 0;
-		foreach (Session session in _sessions.Keys)
+		List<Task<bool>> disconnects = [];
+		foreach (SshServerConnectionInfo connection in _server.Connections.List())
 		{
-			if (TryDisconnect(session, DisconnectReason.ByApplication, description, "on demand"))
-			{
-				count++;
-			}
+			_faults.Enqueue("on demand");
+			disconnects.Add(_server.Connections.DisconnectAsync(connection.ConnectionId, SshDisconnectReason.ByApplication, description).AsTask());
 		}
 
-		return count;
+		// The message is on its way when this returns, which the wait bounds.
+		_ = Task.WaitAll([.. disconnects], _disconnectWait);
+		return disconnects.Count;
 	}
 
 	/// <summary>
@@ -338,14 +339,13 @@ internal sealed partial class ScriptedSshServer : IDisposable
 			return;
 		}
 
-		// A NetTiller client closes its connection and returns; the session thread of the server may not have read the last bytes of it yet (the logout), and stopping the server discards
-		// what is still unread. Wait for the sessions to end first: the wait costs nothing when the clients are gone and ends as soon as the last session has ended.
+		// A NetTiller client closes its connection and returns; the server may not have read the last bytes of it yet (the logout), and stopping the server discards
+		// what is still unread. Wait for the sessions to end and to be read first: the wait costs nothing when the clients are gone and ends as soon as the last session has ended.
 		_ = WaitUntilIdle(_sessionDrainTimeout);
 		_shutdown.Cancel();
 
-		// FxSsh stops the listener and disconnects its sessions synchronously; bound it so a stuck session can never hang the test run.
-		Task stop = Task.Run(_server.Stop);
-		if (stop.Wait(_stopTimeout))
+		// Bounded so that a stuck session can never hang the test run.
+		if (_server.Stop())
 		{
 			// The listener is closed, so the port can be handed out again. A stop that timed out keeps the port claimed: the listener may still be open.
 			ReleasePort(Port);

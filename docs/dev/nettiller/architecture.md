@@ -108,7 +108,7 @@ and it covers ASP.NET Core and the concrete host. It is enforced by `test/archit
   legitimately references the ASP.NET Core shared framework and the test-only FxSsh package, so the
   web-host rule does not apply to it;
 - the test library `NetTiller.TestKit` references anything but `NetTiller.Core`, the SSH and Telnet packages (not the
-  RESTCONF package), `NetTiller.Drivers`, `NetTiller.Testing` and `ContainerLab.Testing`, or reaches the forbidden set or ASP.NET Core, or
+  RESTCONF package), `NetTiller.Drivers`, `NetTiller.Testing`, `ContainerLab.Testing` and `Ssh.Server` (besides other `ssh` projects, which it may take), or reaches the forbidden set or ASP.NET Core, or
   declares a package that would turn it into a test host (`xunit.v3.mtp-v2`, `Microsoft.Testing.*`);
 - the SSH server library FxSsh is pinned anywhere but in the test dependencies of `Directory.Packages.props`, or is
   declared by a shipped project.

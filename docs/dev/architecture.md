@@ -498,7 +498,8 @@ the outer project, in `src/` and in `test/`.
   protocol package other than itself: the dependency between a protocol package and the core points one way, and the protocol packages do not
   depend on one another (`NetTillerStandaloneRuleTests`).
 - The shared test library `NetTiller.TestKit` references only `NetTiller.Core`, `NetTiller.Drivers`, `NetTiller.Testing`, the
-  SSH and Telnet packages (not the RESTCONF or NETCONF package) and `ContainerLab.Testing`, and declares no test-host package (`xunit.v3.mtp-v2`,
+  SSH and Telnet packages (not the RESTCONF or NETCONF package), `ContainerLab.Testing` and the SSH server of
+  [`ssh`](#the-ssh-product), from which its in-process servers are built, and declares no test-host package (`xunit.v3.mtp-v2`,
   `Microsoft.Testing.*`), so a test project that uses it, the standalone integration project included, cannot reach the
   workflow engine, the DTFx product or ASP.NET Core through it (`NetTillerStandaloneRuleTests`).
 - The SSH server library `FxSsh` is a test dependency only: it is pinned in the test dependencies of

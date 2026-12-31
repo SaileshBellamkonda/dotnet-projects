@@ -40,7 +40,7 @@ public sealed class ScriptedProbeTests
 		Assert.True(probe.Connected, probe.Error);
 		Assert.False(string.IsNullOrWhiteSpace(probe.Prompt));
 		Assert.Equal(deviceType, probe.DeviceType);
-		Assert.StartsWith("SSH-2.0-NetTillerScriptedDevice", probe.ServerVersion, StringComparison.Ordinal);
+		Assert.Equal(InProcessSshHost.Identification, probe.ServerVersion);
 		Assert.Equal("ecdsa-sha2-nistp256", probe.HostKeyName);
 		Assert.Equal(ScriptedSshServer.HostKeyFingerprintSha256, probe.HostKeyFingerprintSha256);
 		Assert.Contains("vt100 511x1000", rig.Server.PtyRequests);
