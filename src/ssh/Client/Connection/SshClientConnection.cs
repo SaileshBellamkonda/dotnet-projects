@@ -18,8 +18,9 @@ internal sealed class SshClientConnection(
 	SshClientForwarding forwarding,
 	SshClientAudit audit,
 	SshHostKeyCheck? trust,
-	string serverIdentification)
-	: ISshRemoteForwardingConnection, ISshServerKeySource, ISshServerIdentificationSource, ISshDroppableConnection
+	string serverIdentification,
+	SshClientGate gate)
+	: ISshReattachingConnection, ISshRemoteForwardingConnection, ISshServerKeySource, ISshServerIdentificationSource, ISshDroppableConnection
 {
 	/// <summary>Gets the key the server was trusted with when the connection was made.</summary>
 	public SshPublicKey? HostKey => hostKey;
@@ -53,31 +54,45 @@ internal sealed class SshClientConnection(
 
 	public Task Closed => inner.Closed;
 
-	public async ValueTask<ISshChannel> OpenChannelAsync(
+	public ValueTask<ISshChannel> OpenChannelAsync(
 		string channelType,
 		SshChannelOptions? options = null,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(channelType);
-		using Activity? span = SshClientTelemetry.StartChannel(channelType);
-		ISshChannel channel;
 
-		try
+		return OpenAsync(channelType, options, judged: true, cancellationToken);
+	}
+
+	public ValueTask<ISshChannel> ReattachSessionAsync(string channelType, SshChannelOptions options, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(channelType);
+		ArgumentNullException.ThrowIfNull(options);
+
+		// Copied first: what is checked is what is sent, whatever the caller does with its buffer meanwhile.
+		ReadOnlyMemory<byte> data = options.Data.ToArray();
+
+		// No middleware is asked, so nothing gets through here but an attach to a session the server holds, which it gives
+		// only to who has the secret of that session.
+		if (channelType != SshClientReattach.CHANNEL_TYPE
+			|| !options.IsSession
+			|| !SshClientReattach.IsAttach(data.Span)
+			|| forwarding.TryDescribeConnect(channelType, data, out _, out _))
 		{
-			await audit.DemandAsync(SshAuditEventTypes.CHANNEL, action: null, channelType, cancellationToken).ConfigureAwait(false);
-			channel = await inner.OpenChannelAsync(channelType, options, cancellationToken).ConfigureAwait(false);
-		}
-		catch (Exception failure)
-		{
-			SshClientTelemetry.Fail(span, failure);
-			SshClientTelemetry.CountChannel(channelType, failure);
-
-			throw;
+			throw new ArgumentException("Only an attach to a held session takes one up.", nameof(options));
 		}
 
-		SshClientTelemetry.CountChannel(channelType, failure: null);
-
-		return new SshClientChannel(this, channel, exits.Of(channel), audit);
+		return OpenAsync(
+			channelType,
+			new SshChannelOptions
+			{
+				Data = data,
+				WindowSize = options.WindowSize,
+				MaximumPacketSize = options.MaximumPacketSize,
+				IsSession = true,
+			},
+			judged: false,
+			cancellationToken);
 	}
 
 	// The channels of a forwarding are matched by the connection the handlers were given to, which is the inner one.
@@ -87,21 +102,42 @@ internal sealed class SshClientConnection(
 		SshForwardingEndpoint target,
 		CancellationToken cancellationToken = default)
 	{
-		await audit.DemandAsync(SshAuditEventTypes.FORWARDING, "listen", $"{binding.Address}:{binding.Port}", cancellationToken)
-			.ConfigureAwait(false);
+		string place = $"{binding.Address}:{binding.Port}";
 
-		return await forwarding.ForwardAsync(inner, protocolName, binding, target, cancellationToken).ConfigureAwait(false);
+		return await gate.ForwardAsync(
+			new SshClientForwardingDescription(forwarding.KindOf(protocolName), SshForwardingOperation.Listen, binding),
+			channelType: null,
+			() => SshClientGate.DeniedListen(place),
+			async token =>
+			{
+				await audit.DemandAsync(SshAuditEventTypes.FORWARDING, "listen", place, token).ConfigureAwait(false);
+
+				return await forwarding.ForwardAsync(inner, protocolName, binding, target, token).ConfigureAwait(false);
+			},
+			cancellationToken).ConfigureAwait(false);
 	}
 
 	// A request that asks the server to listen is one forwarding more, whoever wrote its bytes.
 	public async ValueTask<SshRequestReply> SendGlobalRequestAsync(SshRequest request, CancellationToken cancellationToken = default)
 	{
-		if (forwarding.TryDescribeListen(request, out string? target))
+		if (!forwarding.TryDescribeListen(request, out SshForwardingKind kind, out SshForwardingEndpoint? binding))
 		{
-			await audit.DemandAsync(SshAuditEventTypes.FORWARDING, "listen", target, cancellationToken).ConfigureAwait(false);
+			return await inner.SendGlobalRequestAsync(request, cancellationToken).ConfigureAwait(false);
 		}
 
-		return await inner.SendGlobalRequestAsync(request, cancellationToken).ConfigureAwait(false);
+		string? place = binding is SshForwardingEndpoint asked ? $"{asked.Address}:{asked.Port}" : null;
+
+		return await gate.ForwardAsync(
+			new SshClientForwardingDescription(kind, SshForwardingOperation.Listen, binding),
+			channelType: null,
+			() => SshClientGate.DeniedListen(place),
+			async token =>
+			{
+				await audit.DemandAsync(SshAuditEventTypes.FORWARDING, "listen", place, token).ConfigureAwait(false);
+
+				return await inner.SendGlobalRequestAsync(request, token).ConfigureAwait(false);
+			},
+			cancellationToken).ConfigureAwait(false);
 	}
 
 	public ValueTask RequestKeyExchangeAsync(CancellationToken cancellationToken = default) => inner.RequestKeyExchangeAsync(cancellationToken);
@@ -113,4 +149,58 @@ internal sealed class SshClientConnection(
 		inner.DisconnectAsync(reason, description, cancellationToken);
 
 	public ValueTask DisposeAsync() => inner.DisposeAsync();
+
+	private async ValueTask<ISshChannel> OpenAsync(
+		string channelType,
+		SshChannelOptions? options,
+		bool judged,
+		CancellationToken cancellationToken)
+	{
+		using Activity? span = SshClientTelemetry.StartChannel(channelType);
+		ISshChannel channel;
+
+		try
+		{
+			channel = judged
+				? await JudgedOpenAsync(channelType, options, cancellationToken).ConfigureAwait(false)
+				: await RecordedOpenAsync(channelType, options, cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception failure)
+		{
+			SshClientTelemetry.Fail(span, failure);
+			SshClientTelemetry.CountChannel(channelType, failure);
+
+			throw;
+		}
+
+		SshClientTelemetry.CountChannel(channelType, failure: null);
+
+		return new SshClientChannel(this, channel, exits.Of(channel), audit, gate);
+	}
+
+	private ValueTask<ISshChannel> JudgedOpenAsync(string channelType, SshChannelOptions? options, CancellationToken cancellationToken)
+	{
+		if (forwarding.TryDescribeConnect(channelType, options?.Data ?? default, out SshForwardingKind kind, out SshForwardingEndpoint? target))
+		{
+			return gate.ForwardAsync(
+				new SshClientForwardingDescription(kind, SshForwardingOperation.Connect, target),
+				channelType,
+				() => SshClientGate.DeniedChannel(channelType),
+				token => RecordedOpenAsync(channelType, options, token),
+				cancellationToken);
+		}
+
+		return gate.OpenChannelAsync(
+			options?.IsSession == true ? SshChannelTypes.SESSION : channelType,
+			channelType,
+			token => RecordedOpenAsync(channelType, options, token),
+			cancellationToken);
+	}
+
+	private async ValueTask<ISshChannel> RecordedOpenAsync(string channelType, SshChannelOptions? options, CancellationToken cancellationToken)
+	{
+		await audit.DemandAsync(SshAuditEventTypes.CHANNEL, action: null, channelType, cancellationToken).ConfigureAwait(false);
+
+		return await inner.OpenChannelAsync(channelType, options, cancellationToken).ConfigureAwait(false);
+	}
 }

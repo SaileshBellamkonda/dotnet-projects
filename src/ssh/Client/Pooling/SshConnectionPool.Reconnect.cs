@@ -125,8 +125,9 @@ internal sealed partial class SshConnectionPool
 						return;
 					}
 
-					// Trying again would not change a refused key or login, and can lock an account.
-					if (failure is SshHostKeyException or SshAuthenticationException)
+					// Trying again would not change a refused key or login, and can lock an account. A refusal of the client's own
+					// middleware is final.
+					if (failure is SshHostKeyException or SshAuthenticationException or SshClientMiddlewareRefusedException)
 					{
 						SshClientLog.ReconnectRefused(_client.Logger, number, SshClientTelemetry.ErrorType(failure));
 

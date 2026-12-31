@@ -110,7 +110,10 @@ internal sealed partial class SshClient : ISshCarrierClient
 		}
 	}
 
-	/// <summary>Authenticates a connection whose server is known by its key; on failure the connection is closed.</summary>
+	/// <summary>
+	/// Asks the connect middleware about a connection whose server is known by its key and authenticates it; on failure
+	/// the connection is closed.
+	/// </summary>
 	public async ValueTask<ISshConnection> AuthenticateAsync(
 		SshConnectionIdentity server,
 		SshClientExchange exchange,
@@ -122,22 +125,35 @@ internal sealed partial class SshClient : ISshCarrierClient
 			Activity.Current = span;
 		}
 
-		SshClientSession session;
+		bool authenticating = false;
 
 		try
 		{
-			session = Prepare(server, Copy(exchange.Settings.Authentication), exchange.Settings.Limits, exchange.Clock, exchange.Audit);
+			SshClientGate gate = Gate(server, exchange.Audit);
+			SshClientSession session =
+				Prepare(server, Copy(exchange.Settings.Authentication), exchange.Settings.Limits, exchange.Clock, exchange.Audit, gate);
+
+			// Asked once the server is known by its key and before any credential is sent.
+			return await gate.ConnectAsync(
+				hop: 0,
+				callHome: true,
+				token =>
+				{
+					authenticating = true;
+
+					return CompleteAsync(session, exchange, token);
+				},
+				cancellationToken).ConfigureAwait(false);
 		}
-		catch (Exception failure)
+		catch (Exception failure) when (!authenticating)
 		{
+			// A failed authentication has been told and has closed the transport itself; nothing else has.
 			Failed(exchange.Span, exchange.Logger, exchange.Clock, exchange.Started, failure);
 			exchange.Span?.Dispose();
 			await exchange.Transport.DisposeAsync().ConfigureAwait(false);
 
 			throw;
 		}
-
-		return await CompleteAsync(session, exchange, cancellationToken).ConfigureAwait(false);
 	}
 
 	// Each entry says by itself whom to trust and what to offer, so that nothing registered with the client is offered to

@@ -70,6 +70,12 @@ public static class SshBrokerServiceCollectionExtensions
 			options.Configure(configure);
 		}
 
+		// Brokered connections are made in the broker, so middleware of the brokered client would be skipped.
+		options.Validate<SshClientMiddlewarePipelines>(
+			(_, pipelines) => !HasMiddleware(pipelines, name),
+			$"The {(name is null ? "unnamed client" : $"client '{name}'")} is brokered and has middleware, which brokering skips; "
+			+ $"register it on the broker's client '{own}'.");
+
 		if (name is null)
 		{
 			services.AddSingleton(provider => Broker(provider, name: null, own));
@@ -110,6 +116,14 @@ public static class SshBrokerServiceCollectionExtensions
 			provider.GetService<TimeProvider>(),
 			provider.GetKeyedService<ISshCommandRedactor>(own));
 	}
+
+	private static bool HasMiddleware(SshClientMiddlewarePipelines pipelines, string? name) =>
+		!(pipelines.For<SshConnectMiddlewareContext>(name).IsEmpty
+			&& pipelines.For<SshOperationMiddlewareContext>(name).IsEmpty
+			&& pipelines.For<SshClientCommandMiddlewareContext>(name).IsEmpty
+			&& pipelines.For<SshClientShellMiddlewareContext>(name).IsEmpty
+			&& pipelines.For<SshClientSubsystemMiddlewareContext>(name).IsEmpty
+			&& pipelines.For<SshClientForwardingMiddlewareContext>(name).IsEmpty);
 
 	// A handler would take what a server opens or asks on a connection that several processes share.
 	private static void RequireNoHandler<T>(IServiceProvider provider, string own)

@@ -12,6 +12,11 @@ namespace GoldBull.Ssh.Client.Middleware;
 /// </summary>
 /// <remarks>
 /// <para>
+/// A global request written by the caller is a forwarding when it asks to listen on TCP, or is the listen request of a
+/// forwarding protocol registered with the client. Any other, such as a private request to listen on a Unix socket
+/// where no protocol for it is registered, is sent without asking the middleware.
+/// </para>
+/// <para>
 /// Specification: none (GoldBull design).
 /// </para>
 /// </remarks>

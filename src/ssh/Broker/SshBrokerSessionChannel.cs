@@ -726,10 +726,12 @@ internal sealed class SshBrokerSessionChannel : IAsyncDisposable
 			return false;
 		}
 
+		(string Type, string? Action, string? Asked)? audited = null;
+
 		try
 		{
 			SshRequest request = new(name, data, wantReply);
-			(string Type, string? Action, string? Asked)? audited = name switch
+			audited = name switch
 			{
 				SshSessionRequestNames.EXEC => (SshAuditEventTypes.COMMAND, null, _session.Services.Audit.Stored(SshSessionRequests.ParseCommand(request))),
 				SshSessionRequestNames.SHELL => (SshAuditEventTypes.COMMAND, name, null),
@@ -744,6 +746,16 @@ internal sealed class SshBrokerSessionChannel : IAsyncDisposable
 			}
 
 			return await _channel!.SendRequestAsync(request, stop).ConfigureAwait(false);
+		}
+		catch (SshChannelOpenException refused) when (refused.InnerException is SshClientMiddlewareRefusedException && !stop.IsCancellationRequested)
+		{
+			// The event that allowed it came before the middleware of the broker's client was asked.
+			if (audited is (string type, var action, var asked))
+			{
+				_ = await _session.Services.Audit.DeniedAsync(Shared.Target, _session.Process, type, action, asked).ConfigureAwait(false);
+			}
+
+			return false;
 		}
 		catch (Exception) when (!stop.IsCancellationRequested)
 		{

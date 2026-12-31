@@ -19,8 +19,10 @@ namespace GoldBull.Ssh.Tunnels.Tcp;
 /// Specification: RFC 4254 section 7.2.
 /// </para>
 /// </remarks>
-internal sealed class SshJumpCarrierConnector(ISshConnection jumpHost) : ISshCarrierConnector
+internal sealed class SshJumpCarrierConnector(ISshConnection jumpHost, int hop) : ISshHopCarrierConnector
 {
+	public int Hop => hop;
+
 	public async ValueTask<ISshCarrier> ConnectAsync(EndPoint target, CancellationToken cancellationToken = default)
 	{
 		SshForwardingEndpoint place = target switch

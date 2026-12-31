@@ -471,6 +471,13 @@ internal sealed class SshResumableSession : ISshResumableSession
 		{
 			throw Failed(SshResumeFailure.HostKeyChanged, "The server showed another host key.", exception);
 		}
+		catch (SshClientMiddlewareRefusedException exception)
+		{
+			// Final: the session ends here, so that no later call tries again.
+			GiveUp(SshResumeFailure.Refused, "A middleware of the client refused the connection.", exception);
+
+			throw;
+		}
 	}
 
 	private async ValueTask AttachAsync(ISshConnection connection, SshResumeStream stream, CancellationToken cancellationToken)
@@ -504,10 +511,10 @@ internal sealed class SshResumableSession : ISshResumableSession
 
 		try
 		{
-			channel = await connection.OpenChannelAsync(
-				SshResumeNames.EXTENSION,
-				new SshChannelOptions { Data = SshResumeWire.Attach(candidates, next, read), WindowSize = (uint)_replay, IsSession = true },
-				cancellationToken).ConfigureAwait(false);
+			SshChannelOptions options = new() { Data = SshResumeWire.Attach(candidates, next, read), WindowSize = (uint)_replay, IsSession = true };
+			channel = connection is ISshReattachingConnection reattaching
+				? await reattaching.ReattachSessionAsync(SshResumeNames.EXTENSION, options, cancellationToken).ConfigureAwait(false)
+				: await connection.OpenChannelAsync(SshResumeNames.EXTENSION, options, cancellationToken).ConfigureAwait(false);
 		}
 		catch (SshChannelOpenException refused)
 		{
