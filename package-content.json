@@ -17,7 +17,9 @@
 				"analyzers/dotnet/cs/GoldBull.Lode.Generators.dll",
 				"analyzers/dotnet/cs/GoldBull.Lode.Generators.pdb",
 				"build/GoldBull.Lode.Generators.props",
-				"buildTransitive/GoldBull.Lode.Generators.props"
+				"build/GoldBull.Lode.Generators.targets",
+				"buildTransitive/GoldBull.Lode.Generators.props",
+				"buildTransitive/GoldBull.Lode.Generators.targets"
 			]
 		},
 		"GoldBull.LogMgmt.PostgreSQL": {
