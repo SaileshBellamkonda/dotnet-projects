@@ -31,7 +31,7 @@ public sealed class DeviceChannelProofTests
 	[Fact]
 	public async Task ShelllessConnection_RunsACommand_ThroughCoreTypesOnly()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using ServiceProvider services = Host(server, maxChannels: 2);
 		await using IDeviceTransport transport = await ConnectWithoutShellAsync(services, server);
 
@@ -47,7 +47,7 @@ public sealed class DeviceChannelProofTests
 	[Fact]
 	public async Task Channels_ShareTheBudgetOfTheOneConnection()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using ServiceProvider services = Host(server, maxChannels: 2);
 		await using IDeviceTransport transport = await ConnectWithoutShellAsync(services, server);
 		IDeviceChannelProvider channels = await ProviderOfAsync(services, new ContractCapabilityContext(transport));

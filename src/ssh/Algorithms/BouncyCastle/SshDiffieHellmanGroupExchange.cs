@@ -33,14 +33,14 @@ namespace GoldBull.Ssh.Algorithms.BouncyCastle;
 /// </remarks>
 internal sealed class SshDiffieHellmanGroupExchange : ISshKeyExchangeAlgorithm
 {
-	private const byte GroupMessage = 31;
-	private const byte InitMessage = 32;
-	private const byte ReplyMessage = 33;
-	private const byte RequestMessage = 34;
+	private const byte GROUP_MESSAGE = 31;
+	private const byte INIT_MESSAGE = 32;
+	private const byte REPLY_MESSAGE = 33;
+	private const byte REQUEST_MESSAGE = 34;
 
-	private const int MinimumBits = 2048;
-	private const int PreferredBits = 3072;
-	private const int MaximumBits = 8192;
+	private const int MINIMUM_BITS = 2048;
+	private const int PREFERRED_BITS = 3072;
+	private const int MAXIMUM_BITS = 8192;
 
 	// Smallest first.
 	private static readonly ImmutableArray<DHParameters> _groups =
@@ -90,10 +90,10 @@ internal sealed class SshDiffieHellmanGroupExchange : ISshKeyExchangeAlgorithm
 	/// <inheritdoc/>
 	public IReadOnlyList<SshMessageDeclaration> Messages { get; } =
 	[
-		new(RequestMessage, SentByServer: false, MaximumCount: 1),
-		new(GroupMessage, SentByServer: true, MaximumCount: 1),
-		new(InitMessage, SentByServer: false, MaximumCount: 1),
-		new(ReplyMessage, SentByServer: true, MaximumCount: 1),
+		new(REQUEST_MESSAGE, SentByServer: false, MaximumCount: 1),
+		new(GROUP_MESSAGE, SentByServer: true, MaximumCount: 1),
+		new(INIT_MESSAGE, SentByServer: false, MaximumCount: 1),
+		new(REPLY_MESSAGE, SentByServer: true, MaximumCount: 1),
 	];
 
 	/// <inheritdoc/>
@@ -102,10 +102,10 @@ internal sealed class SshDiffieHellmanGroupExchange : ISshKeyExchangeAlgorithm
 		ArgumentNullException.ThrowIfNull(context);
 
 		ArrayBufferWriter<byte> request = new();
-		SshExchangeData.WriteUInt32(request, MinimumBits);
-		SshExchangeData.WriteUInt32(request, PreferredBits);
-		SshExchangeData.WriteUInt32(request, MaximumBits);
-		await context.SendAsync(new SshMessage(RequestMessage, request.WrittenMemory), cancellationToken).ConfigureAwait(false);
+		SshExchangeData.WriteUInt32(request, MINIMUM_BITS);
+		SshExchangeData.WriteUInt32(request, PREFERRED_BITS);
+		SshExchangeData.WriteUInt32(request, MAXIMUM_BITS);
+		await context.SendAsync(new SshMessage(REQUEST_MESSAGE, request.WrittenMemory), cancellationToken).ConfigureAwait(false);
 
 		SshMessage answer = await context.ReceiveAsync(cancellationToken).ConfigureAwait(false);
 		DHParameters group = ReadGroup(answer);
@@ -113,7 +113,7 @@ internal sealed class SshDiffieHellmanGroupExchange : ISshKeyExchangeAlgorithm
 		SshDiffieHellman pair = new(group.P, group.G, context.Random);
 		ArrayBufferWriter<byte> init = new();
 		SshExchangeData.WriteMpint(init, pair.PublicValue);
-		await context.SendAsync(new SshMessage(InitMessage, init.WrittenMemory), cancellationToken).ConfigureAwait(false);
+		await context.SendAsync(new SshMessage(INIT_MESSAGE, init.WrittenMemory), cancellationToken).ConfigureAwait(false);
 
 		SshMessage reply = await context.ReceiveAsync(cancellationToken).ConfigureAwait(false);
 		ReadReply(reply, group, out byte[] hostKey, out BigInteger serverValue, out byte[] signature);
@@ -121,7 +121,7 @@ internal sealed class SshDiffieHellmanGroupExchange : ISshKeyExchangeAlgorithm
 		byte[] secret = pair.Agree(serverValue);
 		byte[] exchangeHash = new byte[Hash.HashLength];
 		context.ComputeExchangeHash(
-			ExchangeFields(hostKey, new Sizes(MinimumBits, PreferredBits, MaximumBits), group, pair.PublicValue, serverValue),
+			ExchangeFields(hostKey, new Sizes(MINIMUM_BITS, PREFERRED_BITS, MAXIMUM_BITS), group, pair.PublicValue, serverValue),
 			secret,
 			exchangeHash);
 		return new SshKeyExchangeResult
@@ -145,7 +145,7 @@ internal sealed class SshDiffieHellmanGroupExchange : ISshKeyExchangeAlgorithm
 		ArrayBufferWriter<byte> answer = new();
 		SshExchangeData.WriteMpint(answer, group.P);
 		SshExchangeData.WriteMpint(answer, group.G);
-		await context.SendAsync(new SshMessage(GroupMessage, answer.WrittenMemory), cancellationToken).ConfigureAwait(false);
+		await context.SendAsync(new SshMessage(GROUP_MESSAGE, answer.WrittenMemory), cancellationToken).ConfigureAwait(false);
 
 		SshMessage init = await context.ReceiveAsync(cancellationToken).ConfigureAwait(false);
 		BigInteger clientValue = ReadInit(init, group);
@@ -163,15 +163,15 @@ internal sealed class SshDiffieHellmanGroupExchange : ISshKeyExchangeAlgorithm
 		SshExchangeData.WriteString(reply, context.HostKeyBlob.Span);
 		SshExchangeData.WriteMpint(reply, pair.PublicValue);
 		SshExchangeData.WriteString(reply, signature.Span);
-		await context.SendAsync(new SshMessage(ReplyMessage, reply.WrittenMemory), cancellationToken).ConfigureAwait(false);
+		await context.SendAsync(new SshMessage(REPLY_MESSAGE, reply.WrittenMemory), cancellationToken).ConfigureAwait(false);
 		return new SshKeyExchangeResult { SharedSecret = secret, ExchangeHash = exchangeHash };
 	}
 
 	// The smallest group of at least the preferred size, else the largest, within the bounds of both sides.
 	private static DHParameters Choose(Sizes sizes)
 	{
-		uint lowest = Math.Max(sizes.Minimum, MinimumBits);
-		uint highest = Math.Min(sizes.Maximum, MaximumBits);
+		uint lowest = Math.Max(sizes.Minimum, MINIMUM_BITS);
+		uint highest = Math.Min(sizes.Maximum, MAXIMUM_BITS);
 		DHParameters? chosen = null;
 		foreach (DHParameters group in _groups)
 		{
@@ -208,7 +208,7 @@ internal sealed class SshDiffieHellmanGroupExchange : ISshKeyExchangeAlgorithm
 
 	private static Sizes ReadRequest(SshMessage message)
 	{
-		ReadOnlySpan<byte> body = SshExchangeData.Body(message, RequestMessage);
+		ReadOnlySpan<byte> body = SshExchangeData.Body(message, REQUEST_MESSAGE);
 		uint minimum = SshExchangeData.ReadUInt32(ref body);
 		uint preferred = SshExchangeData.ReadUInt32(ref body);
 		uint maximum = SshExchangeData.ReadUInt32(ref body);
@@ -220,11 +220,11 @@ internal sealed class SshDiffieHellmanGroupExchange : ISshKeyExchangeAlgorithm
 
 	private static DHParameters ReadGroup(SshMessage message)
 	{
-		ReadOnlySpan<byte> body = SshExchangeData.Body(message, GroupMessage);
-		BigInteger p = SshExchangeData.ReadMpint(ref body, MaximumBits);
-		BigInteger g = SshExchangeData.ReadMpint(ref body, MaximumBits);
+		ReadOnlySpan<byte> body = SshExchangeData.Body(message, GROUP_MESSAGE);
+		BigInteger p = SshExchangeData.ReadMpint(ref body, MAXIMUM_BITS);
+		BigInteger g = SshExchangeData.ReadMpint(ref body, MAXIMUM_BITS);
 		SshExchangeData.RequireEnd(body);
-		if (p.SignValue <= 0 || p.BitLength < MinimumBits || p.BitLength > MaximumBits || !p.TestBit(0))
+		if (p.SignValue <= 0 || p.BitLength < MINIMUM_BITS || p.BitLength > MAXIMUM_BITS || !p.TestBit(0))
 		{
 			throw SshExchangeData.Failed("The group of the server has no acceptable modulus.");
 		}
@@ -235,7 +235,7 @@ internal sealed class SshDiffieHellmanGroupExchange : ISshKeyExchangeAlgorithm
 
 	private static BigInteger ReadInit(SshMessage message, DHParameters group)
 	{
-		ReadOnlySpan<byte> body = SshExchangeData.Body(message, InitMessage);
+		ReadOnlySpan<byte> body = SshExchangeData.Body(message, INIT_MESSAGE);
 		BigInteger e = SshExchangeData.ReadMpint(ref body, group.P.BitLength);
 		SshExchangeData.RequireEnd(body);
 		return e;
@@ -243,7 +243,7 @@ internal sealed class SshDiffieHellmanGroupExchange : ISshKeyExchangeAlgorithm
 
 	private static void ReadReply(SshMessage message, DHParameters group, out byte[] hostKey, out BigInteger f, out byte[] signature)
 	{
-		ReadOnlySpan<byte> body = SshExchangeData.Body(message, ReplyMessage);
+		ReadOnlySpan<byte> body = SshExchangeData.Body(message, REPLY_MESSAGE);
 		hostKey = SshExchangeData.ReadString(ref body);
 		f = SshExchangeData.ReadMpint(ref body, group.P.BitLength);
 		signature = SshExchangeData.ReadString(ref body);

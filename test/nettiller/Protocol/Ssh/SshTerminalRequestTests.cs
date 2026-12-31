@@ -53,7 +53,7 @@ public sealed class SshTerminalRequestTests
 	[Fact]
 	public async Task Connect_WithTheDefaultTerminal_AsksForTheDocumentedOne()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await using IDeviceTransport transport = await SshHarness.Factory(SshHarness.Pinned(server)).CreateAsync(SshHarness.Request(server), Ct);
 
@@ -65,7 +65,7 @@ public sealed class SshTerminalRequestTests
 	[MemberData(nameof(RequestedTerminals))]
 	public async Task Connect_WithAShell_AsksForTheRequestedTerminalInOnePseudoTerminalRequest(string terminalType, int columns, int rows)
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await using IDeviceTransport transport = await SshHarness.Factory(SshHarness.Pinned(server)).CreateAsync(Request(server, terminalType, columns, rows), Ct);
 
@@ -77,7 +77,7 @@ public sealed class SshTerminalRequestTests
 	[Fact]
 	public async Task Connect_WithoutAShell_SendsNoPseudoTerminalRequestWhateverTheTerminalFieldsSay()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await using IDeviceTransport transport = await SshHarness.Factory(SshHarness.Pinned(server)).CreateAsync(Request(server, "xterm", 200, 50, openShell: false), Ct);
 
@@ -90,7 +90,7 @@ public sealed class SshTerminalRequestTests
 	[MemberData(nameof(UnusableTerminals))]
 	public async Task Factory_WithAnUnusableTerminal_RefusesTheRequestBeforeConnecting(string terminalType, int columns, int rows)
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		SshTransportFactory factory = SshHarness.Factory(SshHarness.Pinned(server));
 
 		ArgumentException failure = await Assert.ThrowsAsync<ArgumentException>(async () => await factory.CreateAsync(Request(server, terminalType, columns, rows), Ct));

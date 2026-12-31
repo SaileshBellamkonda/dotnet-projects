@@ -3,8 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using GoldBull.NetTiller.TestKit.Contracts;
 using GoldBull.NetTiller.Testing.Contracts;
+using GoldBull.NetTiller.TestKit.Contracts;
 
 namespace GoldBull.NetTiller.TestKit.Adapters;
 

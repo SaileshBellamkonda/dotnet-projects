@@ -70,7 +70,7 @@ public sealed class GovernanceCombinationTests
 	{
 		// Arrange
 		List<string> asked = [];
-		using ScriptedSshServer server = _scenario.StartServer();
+		await using ScriptedSshServer server = await _scenario.StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
 		using ScriptedClient host = Client(
 			server,
 			configureServices: services => Register(
@@ -98,7 +98,7 @@ public sealed class GovernanceCombinationTests
 	public async Task PolicyEngineRequireApproval_WhenTheCallbackRefuses_RefusesTheOperationBeforeTheDeviceIsReached()
 	{
 		// Arrange
-		using ScriptedSshServer server = _scenario.StartServer();
+		await using ScriptedSshServer server = await _scenario.StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
 		using ScriptedClient host = Client(
 			server,
 			configureServices: services => Register(
@@ -123,7 +123,7 @@ public sealed class GovernanceCombinationTests
 	public async Task PolicyEngineRequireApproval_WithoutACallback_IsRefused()
 	{
 		// Arrange
-		using ScriptedSshServer server = _scenario.StartServer();
+		await using ScriptedSshServer server = await _scenario.StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
 		using ScriptedClient host = Client(
 			server,
 			configureServices: services => Register(services, static _ => { }, RequireApprovalForTheShowCommand));
@@ -151,7 +151,7 @@ public sealed class GovernanceCombinationTests
 		// Arrange
 		using LabTempDirectory directory = new();
 		string auditPath = Path.Combine(directory.Path, "audit.chain");
-		using ScriptedSshServer server = _scenario.StartServer();
+		await using ScriptedSshServer server = await _scenario.StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
 		using ScriptedClient host = Client(
 			server,
 			configureServices: services => Register(

@@ -20,7 +20,7 @@ public sealed class SshConnectionHostTrimTests
 	public async Task CreateAsync_WithAPaddedHostAndAPin_Connects()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		SshScenarioEndpoint endpoint = SshScenarioEndpoint.For(server);
 		DeviceTransportRequest request = SshHarness.Request(" " + endpoint.Host + "\t", endpoint.Port, endpoint.User, endpoint.Password);
 

@@ -40,7 +40,7 @@ public sealed class ConfigBackupWorkflowTests(NetTillerPostgreSqlFixture postgre
 	public async Task Backup_OfAConfigurationThatDiffersOnlyInVolatileLines_ReturnsTheSameHashAndNoChange()
 	{
 		// Arrange
-		using ScriptedSshServer device = new(SimulatedDevices.Ios(new ConfigStore()));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.Ios(new ConfigStore()), cancellationToken: TestContext.Current.CancellationToken);
 		DeviceTargetV2 target = WorkflowOperations.Target(device, "cisco_ios");
 
 		// Act
@@ -64,7 +64,7 @@ public sealed class ConfigBackupWorkflowTests(NetTillerPostgreSqlFixture postgre
 	{
 		// Arrange
 		ConfigStore store = new();
-		using ScriptedSshServer device = new(SimulatedDevices.Ios(store));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.Ios(store), cancellationToken: TestContext.Current.CancellationToken);
 		DeviceTargetV2 target = WorkflowOperations.Target(device, "cisco_ios");
 		ConfigBackupResultV2 before = (await Host.RunBackupAsync(new ConfigBackupInputV2(target) { Retry = WorkflowOperations.Retry(1) }, TestContext.Current.CancellationToken)).Completed;
 
@@ -86,7 +86,7 @@ public sealed class ConfigBackupWorkflowTests(NetTillerPostgreSqlFixture postgre
 	public async Task Backup_WithIncludeText_ReturnsARedactedSnapshotAndTheHistoryHoldsNoUnredactedText()
 	{
 		// Arrange
-		using ScriptedSshServer device = new(SimulatedDevices.Ios(new ConfigStore()));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.Ios(new ConfigStore()), cancellationToken: TestContext.Current.CancellationToken);
 		ConfigBackupInputV2 input = new(WorkflowOperations.Target(device, "cisco_ios")) { IncludeText = true, Retry = WorkflowOperations.Retry(1) };
 
 		// Act
@@ -111,7 +111,7 @@ public sealed class ConfigBackupWorkflowTests(NetTillerPostgreSqlFixture postgre
 	public async Task Backup_WithoutIncludeText_ReturnsTheHashAndNoTextAndTheHistoryStaysRedacted()
 	{
 		// Arrange
-		using ScriptedSshServer device = new(SimulatedDevices.Ios(new ConfigStore()));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.Ios(new ConfigStore()), cancellationToken: TestContext.Current.CancellationToken);
 		ConfigBackupInputV2 input = new(WorkflowOperations.Target(device, "cisco_ios")) { Retry = WorkflowOperations.Retry(1) };
 
 		// Act
@@ -133,7 +133,7 @@ public sealed class ConfigBackupWorkflowTests(NetTillerPostgreSqlFixture postgre
 	public async Task Backup_OfAStartupConfigurationTheDriverDoesNotHave_FailsUnsupportedWithoutRetry()
 	{
 		// Arrange
-		using ScriptedSshServer device = new(SimulatedDevices.CommitModel("cisco_xr", new ConfigStore()));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.CommitModel("cisco_xr", new ConfigStore()), cancellationToken: TestContext.Current.CancellationToken);
 		ConfigBackupInputV2 input = new(WorkflowOperations.Target(device, "cisco_xr")) { Sources = [DeviceConfigSource.Startup], Retry = WorkflowOperations.Retry(3) };
 
 		// Act
@@ -160,8 +160,8 @@ public sealed class ConfigBackupWorkflowTests(NetTillerPostgreSqlFixture postgre
 		// Arrange
 		ConfigStore unchangedStore = new();
 		ConfigStore changedStore = new();
-		using ScriptedSshServer unchanged = new(SimulatedDevices.Ios(unchangedStore));
-		using ScriptedSshServer changed = new(SimulatedDevices.Ios(changedStore));
+		await using ScriptedSshServer unchanged = await ScriptedSshServer.StartAsync(SimulatedDevices.Ios(unchangedStore), cancellationToken: TestContext.Current.CancellationToken);
+		await using ScriptedSshServer changed = await ScriptedSshServer.StartAsync(SimulatedDevices.Ios(changedStore), cancellationToken: TestContext.Current.CancellationToken);
 		DeviceTargetV2 unchangedTarget = WorkflowOperations.Target(unchanged, "cisco_ios", "unchanged");
 		DeviceTargetV2 changedTarget = WorkflowOperations.Target(changed, "cisco_ios", "changed");
 		DeviceTargetV2 downTarget = WorkflowOperations.Target(ClosedPorts.Reserve(), "cisco_ios", "down");

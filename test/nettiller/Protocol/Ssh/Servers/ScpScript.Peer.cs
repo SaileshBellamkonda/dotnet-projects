@@ -19,7 +19,7 @@ internal sealed partial class ScpScript
 
 		internal async Task RunAsync(bool sink)
 		{
-			Task input = Task.Run(ReceiveAsync, CancellationToken.None);
+			Task input = Task.Run(() => ReceiveAsync(shutdown), CancellationToken.None);
 			try
 			{
 				await (sink ? SinkAsync() : SourceAsync());
@@ -36,13 +36,13 @@ internal sealed partial class ScpScript
 
 		// Takes what the client sends as it arrives, whether or not the script reads it: a device that stops answering still consumes.
 		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The end of the channel, of the connection or of the server ends the input, however it shows.")]
-		private async Task ReceiveAsync()
+		private async Task ReceiveAsync(CancellationToken cancellationToken = default)
 		{
 			byte[] buffer = new byte[MAX_PACKET_BYTES];
 			try
 			{
 				int read;
-				while ((read = await channel.Stream.ReadAsync(buffer, shutdown)) > 0)
+				while ((read = await channel.Stream.ReadAsync(buffer, cancellationToken)) > 0)
 				{
 					_ = Incoming.Writer.TryWrite(buffer.AsSpan(0, read).ToArray());
 				}

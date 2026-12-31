@@ -84,7 +84,7 @@ internal sealed partial class ScriptedSshServer
 		throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"The probe offered only ports that running servers already hold, in {MAX_PROBES} offers."));
 	}
 
-	private static (InProcessSshHost Server, int Port) StartOnAFreePort(Func<int> probe, Func<int, InProcessSshHost> create)
+	private static async Task<(InProcessSshHost Server, int Port)> StartOnAFreePortAsync(Func<int> probe, Func<int, CancellationToken, Task<InProcessSshHost>> create, CancellationToken cancellationToken = default)
 	{
 		// The port is chosen first and claimed, so that no other server of the tests is offered it. A failed attempt costs a fresh server instance.
 		for (int attempt = 1; ; attempt++)
@@ -93,7 +93,7 @@ internal sealed partial class ScriptedSshServer
 			bool started = false;
 			try
 			{
-				InProcessSshHost server = create(port);
+				InProcessSshHost server = await create(port, cancellationToken).ConfigureAwait(false);
 				started = true;
 				return (server, port);
 			}

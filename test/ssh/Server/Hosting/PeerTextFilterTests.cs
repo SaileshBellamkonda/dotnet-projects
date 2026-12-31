@@ -25,7 +25,7 @@ public sealed class PeerTextFilterTests
 		await using ServerHost host = await ServerHost.StartAsync(
 			Token,
 			log: log,
-			configure: static builder => builder.ConfigureObservability(o => o.AddPeerTextFilter(ServerHost.OWNER, "drop", new Dropping())));
+			configure: static builder => builder.ConfigureObservability(observability => observability.AddPeerTextFilter(ServerHost.OWNER, "drop", new Dropping())));
 		await using ClientPeer client = await ClientPeer.LoginAsync(host.Listener.Connect(), Token);
 
 		await client.Connection.DisconnectAsync(SshDisconnectReason.ByApplication, CANARY, Token);

@@ -29,7 +29,7 @@ public sealed partial class SshFaultTests
 		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 
 		// Arrange
-		using ScriptedSshServer server = DeviceScenarios.For(DEVICE_TYPE).StartServer();
+		await using ScriptedSshServer server = await DeviceScenarios.For(DEVICE_TYPE).StartServerAsync(cancellationToken: cancellationToken);
 		using CountingRelay relay = new(server.Port);
 		await using SshShellTransport transport = await ConnectThroughAsync(relay, _interval, cancellationToken);
 		Stopwatch watch = Stopwatch.StartNew();
@@ -54,7 +54,7 @@ public sealed partial class SshFaultTests
 		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 
 		// Arrange
-		using ScriptedSshServer server = DeviceScenarios.For(DEVICE_TYPE).StartServer();
+		await using ScriptedSshServer server = await DeviceScenarios.For(DEVICE_TYPE).StartServerAsync(cancellationToken: cancellationToken);
 		using CountingRelay relay = new(server.Port);
 		await using SshShellTransport transport = await ConnectThroughAsync(relay, TimeSpan.Zero, cancellationToken);
 		long before = relay.ClientBytes;
@@ -79,7 +79,7 @@ public sealed partial class SshFaultTests
 
 		// Arrange
 		using LoopbackTarget silent = new(echo: false);
-		using CarrierServer bastion = new(new CarrierServerOptions { ForwardAllowed = (host, port) => host == CarrierServer.HOST && port == silent.Port });
+		await using CarrierServer bastion = await CarrierServer.StartAsync(new CarrierServerOptions { ForwardAllowed = (host, port) => host == CarrierServer.HOST && port == silent.Port }, cancellationToken: cancellationToken);
 		using CountingRelay relay = new(bastion.Port);
 		SshOptions options = SshHarness.Pinned(CarrierServer.HOST, relay.Port, bastion.FingerprintSha256);
 

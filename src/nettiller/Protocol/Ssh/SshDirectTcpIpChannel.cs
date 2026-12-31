@@ -113,7 +113,7 @@ internal sealed class SshDirectTcpIpChannel : ISshChannel, IDisposable
 			throw new DeviceConnectionException("The device closed the connection.");
 		}
 
-		_ = Task.Run(channel.PumpAsync, CancellationToken.None);
+		_ = Task.Run(() => channel.PumpAsync(CancellationToken.None), CancellationToken.None);
 		return channel;
 	}
 
@@ -171,7 +171,7 @@ internal sealed class SshDirectTcpIpChannel : ISshChannel, IDisposable
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types",
 		Justification = "The pump owns its task: an exception that escaped it would be unobserved, and any failure of the stream means the channel is gone, which ends the data.")]
-	private async Task PumpAsync()
+	private async Task PumpAsync(CancellationToken cancellationToken = default)
 	{
 		byte[] buffer = new byte[PUMP_BUFFER_SIZE];
 		Exception? failure = null;
@@ -179,7 +179,7 @@ internal sealed class SshDirectTcpIpChannel : ISshChannel, IDisposable
 		{
 			while (true)
 			{
-				int read = await _channel.Stream.ReadAsync(buffer, CancellationToken.None).ConfigureAwait(false);
+				int read = await _channel.Stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
 				if (read <= 0)
 				{
 					break;

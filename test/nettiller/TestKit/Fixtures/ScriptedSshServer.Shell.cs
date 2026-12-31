@@ -134,7 +134,7 @@ internal sealed partial class ScriptedSshServer
 						_stalled(line.TrimEnd('\n'));
 						if (_options.EchoStalledLines)
 						{
-							await SendAsync(Encoding.UTF8.GetBytes(line.TrimEnd('\n') + "\r\n"));
+							await SendAsync(Encoding.UTF8.GetBytes(line.TrimEnd('\n') + "\r\n"), _shutdown);
 						}
 
 						continue;
@@ -212,7 +212,7 @@ internal sealed partial class ScriptedSshServer
 				if (text.Length > 0)
 				{
 					Trace(">> " + text);
-					await SendAsync(Encoding.UTF8.GetBytes(text));
+					await SendAsync(Encoding.UTF8.GetBytes(text), _shutdown);
 					continue;
 				}
 
@@ -227,11 +227,11 @@ internal sealed partial class ScriptedSshServer
 		}
 
 		// Waits while the client takes nothing; the library cuts the bytes into packets.
-		private async Task SendAsync(byte[] data)
+		private async Task SendAsync(byte[] data, CancellationToken cancellationToken = default)
 		{
 			if (!_clientClosed)
 			{
-				await _channel.Stream.WriteAsync(data, _shutdown);
+				await _channel.Stream.WriteAsync(data, cancellationToken);
 			}
 		}
 

@@ -168,6 +168,7 @@ internal sealed partial class SshConnection : IAsyncDisposable
 	/// <exception cref="DeviceConnectTimeoutException"><see cref="DeviceTransportRequest.ConnectionTimeout"/> elapsed.</exception>
 	/// <exception cref="DeviceConnectionException">The endpoint cannot be reached or the connection failed.</exception>
 	/// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+	/// <exception cref="InvalidOperationException">The identity hook of <see cref="SshOptions.ConfigureConnectionIdentity"/> returned no identity.</exception>
 	/// <remarks>
 	/// Keys are loaded and the identity hook runs before anything is opened. Everything that was created and is not handed to the returned connection is closed, bounded by the close limit, before the
 	/// exception reaches the caller; so a failed attempt leaves no connection or key behind.
@@ -411,7 +412,7 @@ internal sealed partial class SshConnection : IAsyncDisposable
 	private static async Task ReleaseFailedAsync(BoundedCloser closer, CancellationTokenSource stop, ISshConnection? client, ISshConnection? bastion)
 	{
 		await stop.CancelAsync().ConfigureAwait(false);
-		bool finished = await closer.RunAsync(() => CloseAsync(client, bastion)).ConfigureAwait(false);
+		bool finished = await closer.RunAsync(() => CloseAsync(client, bastion, CancellationToken.None)).ConfigureAwait(false);
 		if (finished)
 		{
 			stop.Dispose();

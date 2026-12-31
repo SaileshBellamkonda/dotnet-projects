@@ -209,17 +209,17 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 	public void Dispose() => ReleaseResources();
 
 	// Opens the channel and sends the command. An open the caller gave up on is abandoned: the library closes a channel the device grants later. No command is sent for it.
-	private static async Task<ILibraryChannel> StartAsync(SshConnection connection, string command, CancellationToken abandoned)
+	private static async Task<ILibraryChannel> StartAsync(SshConnection connection, string command, CancellationToken cancellationToken)
 	{
-		ILibraryChannel channel = await connection.Client.OpenChannelAsync(SshChannelTypes.SESSION, cancellationToken: abandoned).ConfigureAwait(false);
+		ILibraryChannel channel = await connection.Client.OpenChannelAsync(SshChannelTypes.SESSION, cancellationToken: cancellationToken).ConfigureAwait(false);
 		try
 		{
-			abandoned.ThrowIfCancellationRequested();
+			cancellationToken.ThrowIfCancellationRequested();
 			// Asked for before the command starts: what arrives for a stream nobody asked for is discarded.
 			_ = channel.GetExtendedDataStream(SshExtendedDataTypes.STANDARD_ERROR);
 			try
 			{
-				_ = await channel.SendRequestAsync(Command(command, connection.Encoding), abandoned).ConfigureAwait(false);
+				_ = await channel.SendRequestAsync(Command(command, connection.Encoding), cancellationToken).ConfigureAwait(false);
 			}
 			catch (SshException ex) when (ex is not SshDisconnectedException && !SshConnection.HasEnded(connection.Client))
 			{
@@ -278,13 +278,13 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 	private void StartPumps()
 	{
 		Stream error = _channel.GetExtendedDataStream(SshExtendedDataTypes.STANDARD_ERROR);
-		_ = Task.Run(() => PumpAsync(_channel.Stream, _output, _outputDone), CancellationToken.None);
-		_ = Task.Run(() => PumpAsync(error, _error, _errorDone), CancellationToken.None);
+		_ = Task.Run(() => PumpAsync(_channel.Stream, _output, _outputDone, CancellationToken.None), CancellationToken.None);
+		_ = Task.Run(() => PumpAsync(error, _error, _errorDone, CancellationToken.None), CancellationToken.None);
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types",
 		Justification = "A pump owns its task: an exception that escaped it would be unobserved, and any failure of the stream means the channel is gone, which ends the data.")]
-	private async Task PumpAsync(Stream source, SshChannelBuffer target, TaskCompletionSource done)
+	private async Task PumpAsync(Stream source, SshChannelBuffer target, TaskCompletionSource done, CancellationToken cancellationToken = default)
 	{
 		byte[] buffer = new byte[PUMP_BUFFER_SIZE];
 		Exception? failure = null;
@@ -292,7 +292,7 @@ internal sealed class SshExecChannel : ISshChannel, IDisposable
 		{
 			while (true)
 			{
-				int read = await source.ReadAsync(buffer, CancellationToken.None).ConfigureAwait(false);
+				int read = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
 				if (read <= 0)
 				{
 					break;

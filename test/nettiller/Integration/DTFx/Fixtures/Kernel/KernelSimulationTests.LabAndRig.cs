@@ -60,7 +60,7 @@ public sealed partial class KernelSimulationTests
 		KernelLab lab = kernel.AsLab(2);
 
 		// Act
-		using KernelPortRig rig = await KernelPortRig.CreateAsync(lab, PortPlatformCase.For("cisco_ios"), Enum.Parse<PortCondition>(condition), cancellationToken: TestContext.Current.CancellationToken);
+		await using KernelPortRig rig = await KernelPortRig.CreateAsync(lab, PortPlatformCase.For("cisco_ios"), Enum.Parse<PortCondition>(condition), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Equal(new InterfaceStatus(true, adminUp, lowerUp), await rig.ReadDeviceAsync(TestContext.Current.CancellationToken));
@@ -77,7 +77,7 @@ public sealed partial class KernelSimulationTests
 		KernelLab lab = FakeIpKernel.Lab(1).AsLab(1);
 
 		// Act & Assert
-		_ = await Assert.ThrowsAsync<NotSupportedException>(() => KernelPortRig.CreateAsync(lab, PortPlatformCase.For("cisco_ios"), PortCondition.ErrDisabled, cancellationToken: TestContext.Current.CancellationToken));
+		_ = await Assert.ThrowsAsync<NotSupportedException>(async () => await KernelPortRig.CreateAsync(lab, PortPlatformCase.For("cisco_ios"), PortCondition.ErrDisabled, cancellationToken: TestContext.Current.CancellationToken));
 		Assert.Equal(0, lab.LinksTaken);
 	}
 
@@ -93,10 +93,10 @@ public sealed partial class KernelSimulationTests
 		CancellationToken token = TestContext.Current.CancellationToken;
 
 		// Act
-		using KernelPortRig ios = await KernelPortRig.CreateAsync(lab, PortPlatformCase.For("cisco_ios"), cancellationToken: token);
-		using KernelPortRig linux = await KernelPortRig.CreateAsync(lab, PortPlatformCase.For("linux"), cancellationToken: token);
-		using KernelPortRig vyos = await KernelPortRig.CreateAsync(lab, PortPlatformCase.For("vyos"), cancellationToken: token);
-		using KernelPortRig junos = await KernelPortRig.CreateAsync(lab, PortPlatformCase.For("juniper_junos"), cancellationToken: token);
+		await using KernelPortRig ios = await KernelPortRig.CreateAsync(lab, PortPlatformCase.For("cisco_ios"), cancellationToken: token);
+		await using KernelPortRig linux = await KernelPortRig.CreateAsync(lab, PortPlatformCase.For("linux"), cancellationToken: token);
+		await using KernelPortRig vyos = await KernelPortRig.CreateAsync(lab, PortPlatformCase.For("vyos"), cancellationToken: token);
+		await using KernelPortRig junos = await KernelPortRig.CreateAsync(lab, PortPlatformCase.For("juniper_junos"), cancellationToken: token);
 
 		// Assert
 		Assert.Equal("GigabitEthernet0/1", ios.PortName);
@@ -119,7 +119,7 @@ public sealed partial class KernelSimulationTests
 	{
 		// Arrange
 		FakeIpKernel kernel = FakeIpKernel.Lab(1);
-		using KernelPortRig rig = await KernelPortRig.CreateAsync(kernel.AsLab(1), PortPlatformCase.For("cisco_ios"), cancellationToken: TestContext.Current.CancellationToken);
+		await using KernelPortRig rig = await KernelPortRig.CreateAsync(kernel.AsLab(1), PortPlatformCase.For("cisco_ios"), cancellationToken: TestContext.Current.CancellationToken);
 		TaskCompletionSource<DtfxRun<PortDownResultV2>> never = new();
 		Task reaction = rig.BringPeerUpWhenThePortIsEnabledAsync(never.Task, TestContext.Current.CancellationToken);
 
@@ -138,7 +138,7 @@ public sealed partial class KernelSimulationTests
 	public async Task BringPeerUpWhenThePortIsEnabledAsync_WhenTheRunEndsFirst_FailsNamingTheRun()
 	{
 		// Arrange
-		using KernelPortRig rig = await KernelPortRig.CreateAsync(FakeIpKernel.Lab(1).AsLab(1), PortPlatformCase.For("cisco_ios"), cancellationToken: TestContext.Current.CancellationToken);
+		await using KernelPortRig rig = await KernelPortRig.CreateAsync(FakeIpKernel.Lab(1).AsLab(1), PortPlatformCase.For("cisco_ios"), cancellationToken: TestContext.Current.CancellationToken);
 		DtfxRun<PortDownResultV2> ended = new(new OrchestrationState { OrchestrationStatus = OrchestrationStatus.Failed, Output = "\"it broke\"" }, null, "[]");
 
 		// Act
@@ -161,7 +161,7 @@ public sealed partial class KernelSimulationTests
 		// Arrange
 		FakeIpKernel kernel = FakeIpKernel.Lab(1);
 		PortPlatformCase linux = PortPlatformCase.For("linux");
-		using KernelPortRig rig = await KernelPortRig.CreateAsync(kernel.AsLab(1), linux, cancellationToken: TestContext.Current.CancellationToken);
+		await using KernelPortRig rig = await KernelPortRig.CreateAsync(kernel.AsLab(1), linux, cancellationToken: TestContext.Current.CancellationToken);
 		IReadOnlyList<string> expectedPresent = rig.State.ShowLink("eth1");
 		IReadOnlyList<string> expectedMissing = rig.State.ShowLink("eth99");
 

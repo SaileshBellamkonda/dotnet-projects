@@ -38,7 +38,7 @@ public sealed class PeerTextFilterTests
 			_ => [],
 		};
 
-		(Entries log, SshDisconnectedException end) = await DisconnectAsync(filters);
+		(Entries log, SshDisconnectedException end) = await DisconnectAsync(filters, TestContext.Current.CancellationToken);
 
 		(int _, string text) = Assert.Single(log.All, static entry => entry.Id == PEER_DISCONNECTED);
 		Assert.EndsWith(expected, text, StringComparison.Ordinal);
@@ -53,7 +53,7 @@ public sealed class PeerTextFilterTests
 	{
 		Filter failing = new(static (_, text) => throw new InvalidOperationException(text));
 
-		(Entries log, SshDisconnectedException end) = await DisconnectAsync([failing]);
+		(Entries log, SshDisconnectedException end) = await DisconnectAsync([failing], TestContext.Current.CancellationToken);
 
 		Assert.Equal(SshDisconnectReason.ByApplication, end.DisconnectReason);
 		Assert.Contains(log.All, static entry => entry.Id == PEER_DISCONNECTED);
@@ -101,7 +101,7 @@ public sealed class PeerTextFilterTests
 		Assert.Equal(2, log.All.Count(static entry => entry.Text.Contains("[removed]", StringComparison.Ordinal)));
 	}
 
-	private static async Task<(Entries Log, SshDisconnectedException End)> DisconnectAsync(IReadOnlyList<ISshPeerTextFilter> filters)
+	private static async Task<(Entries Log, SshDisconnectedException End)> DisconnectAsync(IReadOnlyList<ISshPeerTextFilter> filters, CancellationToken cancellationToken = default)
 	{
 		await using PeerSession session = new();
 		Entries log = new();
@@ -116,7 +116,8 @@ public sealed class PeerTextFilterTests
 			.WriteString($"bye {CANARY}")
 			.WriteString("")
 			.ToArray());
-		SshDisconnectedException end = await Assert.ThrowsAsync<SshDisconnectedException>(async () => await transport.ReceiveAsync(session.Token));
+		using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(session.Token, cancellationToken);
+		SshDisconnectedException end = await Assert.ThrowsAsync<SshDisconnectedException>(async () => await transport.ReceiveAsync(linked.Token));
 
 		return (log, end);
 	}

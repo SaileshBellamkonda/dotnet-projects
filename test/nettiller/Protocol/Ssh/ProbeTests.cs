@@ -22,7 +22,7 @@ public sealed class ProbeTests
 	[Fact]
 	public async Task ServerProbe2x2_9sSilentCommandCompletes_InProcess()
 	{
-		using CarrierServer server = new(new CarrierServerOptions { KeepaliveIdle = TimeSpan.FromSeconds(2) });
+		await using CarrierServer server = await CarrierServer.StartAsync(new CarrierServerOptions { KeepaliveIdle = TimeSpan.FromSeconds(2) }, cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		_ = await SshHarness.ReadUntilAsync(transport, "lab$ ", TimeSpan.FromSeconds(20), Ct);
 

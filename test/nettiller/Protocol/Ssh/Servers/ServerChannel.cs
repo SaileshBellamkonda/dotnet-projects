@@ -46,14 +46,15 @@ internal static class ServerChannel
 	/// <summary>Ends a program: the end of the output, the exit status and the close.</summary>
 	/// <param name="channel">The channel.</param>
 	/// <param name="exitStatus">The exit status.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A task that completes when the close was sent or cannot be.</returns>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Closing a channel that the client (or the server) already closed carries no information.")]
-	internal static async Task TryCloseAsync(LibraryChannel channel, uint exitStatus)
+	internal static async Task TryCloseAsync(LibraryChannel channel, uint exitStatus, CancellationToken cancellationToken = default)
 	{
 		try
 		{
-			await channel.CompleteWritesAsync().ConfigureAwait(false);
-			_ = await channel.SendRequestAsync(SshSessionRequests.Exit(new SshSessionExit { ExitStatus = exitStatus })).ConfigureAwait(false);
+			await channel.CompleteWritesAsync(cancellationToken).ConfigureAwait(false);
+			_ = await channel.SendRequestAsync(SshSessionRequests.Exit(new SshSessionExit { ExitStatus = exitStatus }), cancellationToken).ConfigureAwait(false);
 			await channel.DisposeAsync().ConfigureAwait(false);
 		}
 		catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -65,23 +66,25 @@ internal static class ServerChannel
 	/// <summary>Ends a program from the handler of the request that started it, after the answer to the request.</summary>
 	/// <param name="channel">The channel.</param>
 	/// <param name="exitStatus">The exit status.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A task that completes when the close was sent or cannot be.</returns>
-	internal static async Task CloseAfterTheReplyAsync(LibraryChannel channel, uint exitStatus)
+	internal static async Task CloseAfterTheReplyAsync(LibraryChannel channel, uint exitStatus, CancellationToken cancellationToken = default)
 	{
-		await Task.Delay(_replyMargin).ConfigureAwait(false);
-		await TryCloseAsync(channel, exitStatus).ConfigureAwait(false);
+		await Task.Delay(_replyMargin, cancellationToken).ConfigureAwait(false);
+		await TryCloseAsync(channel, exitStatus, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>Consumes what the client sends and throws it away, so that its window never fills.</summary>
 	/// <param name="channel">The channel.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A task that completes at the end of the input or of the connection.</returns>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The end of the channel or of the connection ends the reading, however it shows.")]
-	internal static async Task DrainAsync(LibraryChannel channel)
+	internal static async Task DrainAsync(LibraryChannel channel, CancellationToken cancellationToken = default)
 	{
 		byte[] buffer = new byte[16 * 1024];
 		try
 		{
-			while (await channel.Stream.ReadAsync(buffer, CancellationToken.None).ConfigureAwait(false) > 0)
+			while (await channel.Stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false) > 0)
 			{
 			}
 		}

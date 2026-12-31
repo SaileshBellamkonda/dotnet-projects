@@ -22,7 +22,7 @@ public sealed class SshShellAndStreamContractTests
 	public async Task ChannelStream_ReadsAndWritesSynchronously_AndCannotSeek()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		await using ISshChannel channel = await transport.Channels.OpenExecAsync("cat", cancellationToken: Ct);
 		Stream stream = channel.Stream;
@@ -96,7 +96,7 @@ public sealed class SshShellAndStreamContractTests
 	public async Task ChannelOnlyTransport_ReportsItsConnection_AndAbortEndsIt()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport shell = await SshHarness.ConnectAsync(server, Ct);
 		DeviceTransportRequest request = SshHarness.Request(server);
 		SshConnection connection = await SshConnection.OpenAsync(request, SshHarness.Pinned(server), SshHarness.Stack, Ct);
@@ -116,7 +116,7 @@ public sealed class SshShellAndStreamContractTests
 	public async Task Connect_WhenTheConnectionIdentityHookThrows_Fails_AndLeavesNoSession()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		SshOptions options = SshHarness.Pinned(server);
 		options.ConfigureConnectionIdentity = static _ => throw new InvalidOperationException("callback");
 

@@ -44,10 +44,10 @@ public sealed class FleetPushWorkflowTests(NetTillerPostgreSqlFixture postgres) 
 		ErrorPattern = "command not found",
 	};
 
-	private static (ConfigStore Store, ScriptedSshServer Server) Linux(bool ignoreWrites = false, ScriptedServerOptions? options = null)
+	private static async Task<(ConfigStore Store, ScriptedSshServer Server)> LinuxAsync(bool ignoreWrites = false, ScriptedServerOptions? options = null, CancellationToken cancellationToken = default)
 	{
 		ConfigStore store = new() { IgnoreWrites = ignoreWrites };
-		return (store, new ScriptedSshServer(SimulatedDevices.Linux(store), options));
+		return (store, await ScriptedSshServer.StartAsync(SimulatedDevices.Linux(store), options, cancellationToken: cancellationToken));
 	}
 
 	#region Rollout
@@ -59,7 +59,7 @@ public sealed class FleetPushWorkflowTests(NetTillerPostgreSqlFixture postgres) 
 	public async Task FleetPush_WhenTheCanarySucceeds_ChangesEveryDeviceInWaves()
 	{
 		// Arrange
-		List<(ConfigStore Store, ScriptedSshServer Server)> devices = [Linux(), Linux(), Linux(), Linux()];
+		List<(ConfigStore Store, ScriptedSshServer Server)> devices = [await LinuxAsync(cancellationToken: TestContext.Current.CancellationToken), await LinuxAsync(cancellationToken: TestContext.Current.CancellationToken), await LinuxAsync(cancellationToken: TestContext.Current.CancellationToken), await LinuxAsync(cancellationToken: TestContext.Current.CancellationToken)];
 		try
 		{
 			List<DeviceTargetV2> targets = [.. devices.Select((device, index) => WorkflowOperations.Target(device.Server, "linux", $"host-{index + 1}"))];
@@ -82,7 +82,7 @@ public sealed class FleetPushWorkflowTests(NetTillerPostgreSqlFixture postgres) 
 		{
 			foreach ((ConfigStore _, ScriptedSshServer server) in devices)
 			{
-				server.Dispose();
+				await server.DisposeAsync();
 			}
 		}
 	}
@@ -95,8 +95,8 @@ public sealed class FleetPushWorkflowTests(NetTillerPostgreSqlFixture postgres) 
 	public async Task FleetPush_WhenTheCanaryFailsItsVerification_HaltsBeforeAnyOtherDeviceIsTouched()
 	{
 		// Arrange
-		(ConfigStore Store, ScriptedSshServer Server) canary = Linux(ignoreWrites: true);
-		List<(ConfigStore Store, ScriptedSshServer Server)> others = [Linux(), Linux()];
+		(ConfigStore Store, ScriptedSshServer Server) canary = await LinuxAsync(ignoreWrites: true, cancellationToken: TestContext.Current.CancellationToken);
+		List<(ConfigStore Store, ScriptedSshServer Server)> others = [await LinuxAsync(cancellationToken: TestContext.Current.CancellationToken), await LinuxAsync(cancellationToken: TestContext.Current.CancellationToken)];
 		try
 		{
 			List<DeviceTargetV2> targets = [WorkflowOperations.Target(canary.Server, "linux", "canary"), .. others.Select((device, index) => WorkflowOperations.Target(device.Server, "linux", $"later-{index + 1}"))];
@@ -123,10 +123,10 @@ public sealed class FleetPushWorkflowTests(NetTillerPostgreSqlFixture postgres) 
 		}
 		finally
 		{
-			canary.Server.Dispose();
+			await canary.Server.DisposeAsync();
 			foreach ((ConfigStore _, ScriptedSshServer server) in others)
 			{
-				server.Dispose();
+				await server.DisposeAsync();
 			}
 		}
 	}
@@ -140,8 +140,8 @@ public sealed class FleetPushWorkflowTests(NetTillerPostgreSqlFixture postgres) 
 	{
 		// Arrange
 		ScriptedServerOptions refuse = new() { Accounts = new Dictionary<string, string>(StringComparer.Ordinal) { ["somebody-else"] = "another-password" } };
-		(ConfigStore Store, ScriptedSshServer Server) canary = Linux(options: refuse);
-		(ConfigStore Store, ScriptedSshServer Server) later = Linux();
+		(ConfigStore Store, ScriptedSshServer Server) canary = await LinuxAsync(options: refuse, cancellationToken: TestContext.Current.CancellationToken);
+		(ConfigStore Store, ScriptedSshServer Server) later = await LinuxAsync(cancellationToken: TestContext.Current.CancellationToken);
 		try
 		{
 			FleetPushInputV2 input = new([WorkflowOperations.Target(canary.Server, "linux", "canary"), WorkflowOperations.Target(later.Server, "linux", "later")], Change())
@@ -164,8 +164,8 @@ public sealed class FleetPushWorkflowTests(NetTillerPostgreSqlFixture postgres) 
 		}
 		finally
 		{
-			canary.Server.Dispose();
-			later.Server.Dispose();
+			await canary.Server.DisposeAsync();
+			await later.Server.DisposeAsync();
 		}
 	}
 
@@ -177,7 +177,7 @@ public sealed class FleetPushWorkflowTests(NetTillerPostgreSqlFixture postgres) 
 	public async Task FleetPush_WhenAWaveExceedsTheFailureBudget_AbortsAfterThatWave()
 	{
 		// Arrange
-		List<(ConfigStore Store, ScriptedSshServer Server)> devices = [Linux(), Linux(), Linux()];
+		List<(ConfigStore Store, ScriptedSshServer Server)> devices = [await LinuxAsync(cancellationToken: TestContext.Current.CancellationToken), await LinuxAsync(cancellationToken: TestContext.Current.CancellationToken), await LinuxAsync(cancellationToken: TestContext.Current.CancellationToken)];
 		try
 		{
 			List<DeviceTargetV2> targets =
@@ -206,7 +206,7 @@ public sealed class FleetPushWorkflowTests(NetTillerPostgreSqlFixture postgres) 
 		{
 			foreach ((ConfigStore _, ScriptedSshServer server) in devices)
 			{
-				server.Dispose();
+				await server.DisposeAsync();
 			}
 		}
 	}

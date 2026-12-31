@@ -12,7 +12,6 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// <summary>
 /// Tests of <see cref="SshPrivateKeyLoader"/>: which private key forms are read, and what a refused key says (never a byte of the key, never the passphrase).
 /// </summary>
-[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class SshPrivateKeyLoaderTests
 {
 	private const string PASSPHRASE = "loader-passphrase-71c2";

@@ -35,7 +35,7 @@ internal static partial class PortDownScenarios
 	public static async Task AlreadyUpAsync(WorkflowIntegrationHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform, PortCondition.Up);
+		await using PortRig rig = await PortRig.CreateAsync(platform, PortCondition.Up, cancellationToken: cancellationToken);
 
 		// Act
 		WorkflowRun<PortDownResultV2> run = await host.RunPortDownAsync(rig.Input(platform.LongName), cancellationToken);
@@ -60,7 +60,7 @@ internal static partial class PortDownScenarios
 	public static async Task NotFoundAsync(WorkflowIntegrationHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform, PortCondition.Up);
+		await using PortRig rig = await PortRig.CreateAsync(platform, PortCondition.Up, cancellationToken: cancellationToken);
 
 		// Act
 		WorkflowRun<PortDownResultV2> run = await host.RunPortDownAsync(rig.Input(platform.MissingName), cancellationToken);
@@ -80,7 +80,7 @@ internal static partial class PortDownScenarios
 	public static async Task SkippedAdminDownAsync(WorkflowIntegrationHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform, PortCondition.AdminDown);
+		await using PortRig rig = await PortRig.CreateAsync(platform, PortCondition.AdminDown, cancellationToken: cancellationToken);
 
 		// Act
 		WorkflowRun<PortDownResultV2> run = await host.RunPortDownAsync(rig.Input(platform.LongName), cancellationToken);
@@ -101,7 +101,7 @@ internal static partial class PortDownScenarios
 	public static async Task ErrDisabledAsync(WorkflowIntegrationHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform, PortCondition.ErrDisabled);
+		await using PortRig rig = await PortRig.CreateAsync(platform, PortCondition.ErrDisabled, cancellationToken: cancellationToken);
 
 		// Act
 		WorkflowRun<PortDownResultV2> run = await host.RunPortDownAsync(rig.Input(platform.LongName), cancellationToken);
@@ -125,7 +125,7 @@ internal static partial class PortDownScenarios
 	public static async Task DiagnosedAsync(WorkflowIntegrationHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform);
+		await using PortRig rig = await PortRig.CreateAsync(platform, cancellationToken: cancellationToken);
 
 		// Act
 		WorkflowRun<PortDownResultV2> run = await host.RunPortDownAsync(rig.Input(platform.LongName) with { Actions = PortDownActions.Diagnose }, cancellationToken);
@@ -159,7 +159,7 @@ internal static partial class PortDownScenarios
 	public static async Task NotRemediableAsync(WorkflowIntegrationHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform);
+		await using PortRig rig = await PortRig.CreateAsync(platform, cancellationToken: cancellationToken);
 
 		// Act
 		WorkflowRun<PortDownResultV2> run = await host.RunPortDownAsync(rig.Input(platform.LongName) with { Actions = PortDownActions.DiagnoseAndRemediate }, cancellationToken);
@@ -186,7 +186,7 @@ internal static partial class PortDownScenarios
 	public static async Task UnknownStateAsync(WorkflowIntegrationHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform);
+		await using PortRig rig = await PortRig.CreateAsync(platform, cancellationToken: cancellationToken);
 		rig.Faults.StatusText = _unrelatedStatusText;
 
 		// Act
@@ -214,7 +214,7 @@ internal static partial class PortDownScenarios
 	public static async Task DetectedAsync(WorkflowIntegrationHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform, PortCondition.Up);
+		await using PortRig rig = await PortRig.CreateAsync(platform, PortCondition.Up, cancellationToken: cancellationToken);
 
 		// Act
 		WorkflowRun<PortDownResultV2> run = await host.RunPortDownAsync(rig.Input(platform.LongName) with { Target = rig.Target(named: false) }, cancellationToken);
@@ -236,7 +236,7 @@ internal static partial class PortDownScenarios
 	public static async Task DetectedRestoredAsync(WorkflowIntegrationHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform);
+		await using PortRig rig = await PortRig.CreateAsync(platform, cancellationToken: cancellationToken);
 
 		// Act
 		WorkflowRun<PortDownResultV2> run = await host.RunPortDownAsync(rig.Input(platform.LongName) with { Target = rig.Target(named: false) }, cancellationToken);
@@ -260,7 +260,7 @@ internal static partial class PortDownScenarios
 	public static async Task UnsupportedAsync(WorkflowIntegrationHost host, string deviceType, CancellationToken cancellationToken)
 	{
 		// Arrange: a device that would answer, so that nothing in the result can be an accident of an unreachable one.
-		using PortRig rig = PortRig.Create(PortPlatformCase.For("cisco_ios"));
+		await using PortRig rig = await PortRig.CreateAsync(PortPlatformCase.For("cisco_ios"), cancellationToken: cancellationToken);
 		DeviceTargetV2 target = rig.Target() with { DeviceType = deviceType };
 
 		// Act

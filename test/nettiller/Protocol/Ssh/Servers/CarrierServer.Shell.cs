@@ -17,23 +17,23 @@ internal sealed partial class CarrierServer
 		{
 			ShellPeer peer = new(channel, _stopping);
 			Volatile.Write(ref _shell, peer);
-			return Task.Run(peer.ReadAsync, CancellationToken.None);
+			return Task.Run(() => peer.ReadAsync(_stopping), CancellationToken.None);
 		}
 
-		return Task.Run(() => RunShellAsync(channel), CancellationToken.None);
+		return Task.Run(() => RunShellAsync(channel, _stopping), CancellationToken.None);
 	}
 
 	// The commands run one after the other on the reader: a client of these scenarios sends the next one when it has the answer.
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The end of the channel or of the connection ends the shell, however it shows.")]
-	private async Task RunShellAsync(LibraryChannel channel)
+	private async Task RunShellAsync(LibraryChannel channel, CancellationToken cancellationToken = default)
 	{
 		StringBuilder line = new();
 		byte[] buffer = new byte[BLOCK_BYTES];
 		try
 		{
-			_ = await ServerChannel.TryWriteAsync(channel, _options.ShellBanner + PROMPT, _stopping);
+			_ = await ServerChannel.TryWriteAsync(channel, _options.ShellBanner + PROMPT, cancellationToken);
 			int read;
-			while ((read = await channel.Stream.ReadAsync(buffer, _stopping)) > 0)
+			while ((read = await channel.Stream.ReadAsync(buffer, cancellationToken)) > 0)
 			{
 				foreach (byte b in buffer.AsMemory(0, read).ToArray())
 				{
@@ -45,7 +45,7 @@ internal sealed partial class CarrierServer
 					{
 						string command = line.ToString();
 						_ = line.Clear();
-						await RunShellCommandAsync(channel, command);
+						await RunShellCommandAsync(channel, command, cancellationToken);
 					}
 				}
 			}
@@ -56,35 +56,35 @@ internal sealed partial class CarrierServer
 		}
 	}
 
-	private async Task RunShellCommandAsync(LibraryChannel channel, string command)
+	private static async Task RunShellCommandAsync(LibraryChannel channel, string command, CancellationToken cancellationToken = default)
 	{
 		string[] words = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 		switch (words[0])
 		{
 			case "exit":
 				// The instant the client's disposal races with: no pause between the line and the close.
-				await ServerChannel.TryCloseAsync(channel, 0);
+				await ServerChannel.TryCloseAsync(channel, 0, CancellationToken.None);
 				break;
 			case "numbered" when words.Length == 2:
-				await SendNumberedAsync(channel, int.Parse(words[1], CultureInfo.InvariantCulture));
+				await SendNumberedAsync(channel, int.Parse(words[1], CultureInfo.InvariantCulture), cancellationToken);
 				break;
 			case "utf8split":
-				await SendSplitUtf8Async(channel);
+				await SendSplitUtf8Async(channel, cancellationToken);
 				break;
 			case "silent" when words.Length == 2:
-				await Task.Delay(TimeSpan.FromSeconds(int.Parse(words[1], CultureInfo.InvariantCulture)), _stopping);
-				_ = await ServerChannel.TryWriteAsync(channel, "silent done\r\n" + PROMPT, _stopping);
+				await Task.Delay(TimeSpan.FromSeconds(int.Parse(words[1], CultureInfo.InvariantCulture)), cancellationToken);
+				_ = await ServerChannel.TryWriteAsync(channel, "silent done\r\n" + PROMPT, cancellationToken);
 				break;
 			case "flood" when words.Length == 2:
-				await FloodAsync(channel, long.Parse(words[1], CultureInfo.InvariantCulture), (byte)'y', closeAfterwards: false);
+				await FloodAsync(channel, long.Parse(words[1], CultureInfo.InvariantCulture), (byte)'y', closeAfterwards: false, cancellationToken);
 				break;
 			default:
-				_ = await ServerChannel.TryWriteAsync(channel, command + "\r\n" + PROMPT, _stopping);
+				_ = await ServerChannel.TryWriteAsync(channel, command + "\r\n" + PROMPT, cancellationToken);
 				break;
 		}
 	}
 
-	private async Task SendNumberedAsync(LibraryChannel channel, int count)
+	private static async Task SendNumberedAsync(LibraryChannel channel, int count, CancellationToken cancellationToken = default)
 	{
 		StringBuilder batch = new();
 		for (int i = 1; i <= count; i++)
@@ -92,7 +92,7 @@ internal sealed partial class CarrierServer
 			_ = batch.Append(CultureInfo.InvariantCulture, $"line {i:D7}\r\n");
 			if (batch.Length >= BLOCK_BYTES - 64 || i == count)
 			{
-				if (!await ServerChannel.TryWriteAsync(channel, batch.ToString(), _stopping))
+				if (!await ServerChannel.TryWriteAsync(channel, batch.ToString(), cancellationToken))
 				{
 					return;
 				}
@@ -101,21 +101,21 @@ internal sealed partial class CarrierServer
 			}
 		}
 
-		_ = await ServerChannel.TryWriteAsync(channel, "numbered done\r\n" + PROMPT, _stopping);
+		_ = await ServerChannel.TryWriteAsync(channel, "numbered done\r\n" + PROMPT, cancellationToken);
 	}
 
-	private async Task SendSplitUtf8Async(LibraryChannel channel)
+	private static async Task SendSplitUtf8Async(LibraryChannel channel, CancellationToken cancellationToken = default)
 	{
 		// One byte per write, so one per packet: a two-byte, a three-byte and a four-byte character each cross a packet boundary.
 		foreach (byte b in Encoding.UTF8.GetBytes("café € \U0001F600"))
 		{
-			_ = await ServerChannel.TryWriteAsync(channel, (byte[])[b], _stopping);
+			_ = await ServerChannel.TryWriteAsync(channel, (byte[])[b], cancellationToken);
 		}
 
-		_ = await ServerChannel.TryWriteAsync(channel, "\r\n" + PROMPT, _stopping);
+		_ = await ServerChannel.TryWriteAsync(channel, "\r\n" + PROMPT, cancellationToken);
 	}
 
-	private async Task FloodAsync(LibraryChannel channel, long total, byte fill, bool closeAfterwards)
+	private static async Task FloodAsync(LibraryChannel channel, long total, byte fill, bool closeAfterwards, CancellationToken cancellationToken = default)
 	{
 		byte[] block = new byte[BLOCK_BYTES];
 		Array.Fill(block, fill);
@@ -123,7 +123,7 @@ internal sealed partial class CarrierServer
 		while (remaining > 0)
 		{
 			int count = (int)Math.Min(remaining, block.Length);
-			if (!await ServerChannel.TryWriteAsync(channel, block.AsMemory(0, count), _stopping))
+			if (!await ServerChannel.TryWriteAsync(channel, block.AsMemory(0, count), cancellationToken))
 			{
 				return;
 			}
@@ -133,7 +133,7 @@ internal sealed partial class CarrierServer
 
 		if (closeAfterwards)
 		{
-			await ServerChannel.TryCloseAsync(channel, 0);
+			await ServerChannel.TryCloseAsync(channel, 0, CancellationToken.None);
 		}
 	}
 
@@ -154,13 +154,15 @@ internal sealed partial class CarrierServer
 
 		/// <summary>Sends bytes to the client.</summary>
 		/// <param name="data">The bytes.</param>
+		/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 		/// <returns><see langword="true"/> when they were handed to the connection; <see langword="false"/> when the client is gone, in which case the rest is dropped.</returns>
-		internal async Task<bool> SendAsync(ReadOnlyMemory<byte> data)
+		internal async Task<bool> SendAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default)
 		{
-			await _writing.WaitAsync(stopping).ConfigureAwait(false);
+			using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(stopping, cancellationToken);
+			await _writing.WaitAsync(linked.Token).ConfigureAwait(false);
 			try
 			{
-				return await ServerChannel.TryWriteAsync(channel, data, stopping).ConfigureAwait(false);
+				return await ServerChannel.TryWriteAsync(channel, data, linked.Token).ConfigureAwait(false);
 			}
 			finally
 			{
@@ -169,8 +171,9 @@ internal sealed partial class CarrierServer
 		}
 
 		/// <summary>Ends the shell the way a logout does: an end of file and a close with status zero.</summary>
+		/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 		/// <returns>A task that completes when the close was sent or cannot be.</returns>
-		internal Task CloseAsync() => ServerChannel.TryCloseAsync(channel, 0);
+		internal Task CloseAsync(CancellationToken cancellationToken = default) => ServerChannel.TryCloseAsync(channel, 0, cancellationToken);
 
 		/// <summary>Stops consuming what the client writes, so the window of the client fills.</summary>
 		internal void PauseReading()
@@ -202,15 +205,16 @@ internal sealed partial class CarrierServer
 		}
 
 		/// <summary>Records the data of the client until the end of its input; a paused reader keeps the block it has and takes no further one.</summary>
+		/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 		/// <returns>A task that completes at the end of the input or of the connection.</returns>
 		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The end of the channel or of the connection ends the reading, however it shows.")]
-		internal async Task ReadAsync()
+		internal async Task ReadAsync(CancellationToken cancellationToken = default)
 		{
 			byte[] buffer = new byte[BLOCK_BYTES];
 			try
 			{
 				int read;
-				while ((read = await channel.Stream.ReadAsync(buffer, stopping).ConfigureAwait(false)) > 0)
+				while ((read = await channel.Stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
 				{
 					Task resumed;
 					lock (_sync)
@@ -218,7 +222,7 @@ internal sealed partial class CarrierServer
 						resumed = _paused?.Task ?? Task.CompletedTask;
 					}
 
-					await resumed.WaitAsync(stopping).ConfigureAwait(false);
+					await resumed.WaitAsync(cancellationToken).ConfigureAwait(false);
 					lock (_sync)
 					{
 						_received.AddRange(buffer.AsSpan(0, read));

@@ -22,7 +22,7 @@ namespace GoldBull.Ssh.Algorithms.BouncyCastle;
 /// </remarks>
 internal sealed class SshDiffieHellman
 {
-	private const int ExponentSize = 64;
+	private const int EXPONENT_SIZE = 64;
 
 	private readonly BigInteger _prime;
 	private readonly BigInteger _exponent;
@@ -33,7 +33,7 @@ internal sealed class SshDiffieHellman
 	/// <param name="random">The source of the private exponent.</param>
 	public SshDiffieHellman(BigInteger prime, BigInteger generator, ISshRandom random)
 	{
-		byte[] bytes = new byte[ExponentSize];
+		byte[] bytes = new byte[EXPONENT_SIZE];
 		random.Fill(bytes);
 
 		// The top bit keeps the exponent far above 1.

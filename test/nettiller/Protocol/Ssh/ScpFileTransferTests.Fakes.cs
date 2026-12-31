@@ -38,7 +38,7 @@ public sealed partial class ScpFileTransferTests
 		internal static async Task<Rig> StartAsync(CancellationToken cancellationToken, ScpFault fault = ScpFault.None, Action<SshOptions>? configure = null)
 		{
 			ScpScript script = new() { Fault = fault };
-			CarrierServer server = new(new CarrierServerOptions { ExecHandler = script.Handle });
+			CarrierServer server = await CarrierServer.StartAsync(new CarrierServerOptions { ExecHandler = script.Handle }, cancellationToken: cancellationToken);
 			try
 			{
 				SshShellTransport transport = await SshHarness.ConnectAsync(server, cancellationToken, configure);
@@ -46,7 +46,7 @@ public sealed partial class ScpFileTransferTests
 			}
 			catch
 			{
-				server.Dispose();
+				await server.DisposeAsync();
 				throw;
 			}
 		}
@@ -82,7 +82,7 @@ public sealed partial class ScpFileTransferTests
 		public async ValueTask DisposeAsync()
 		{
 			await Transport.DisposeAsync();
-			_server.Dispose();
+			await _server.DisposeAsync();
 		}
 	}
 

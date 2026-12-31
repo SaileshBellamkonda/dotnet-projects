@@ -46,8 +46,8 @@ public sealed class StandaloneWebHostFixture : IAsyncLifetime
 	public async ValueTask InitializeAsync()
 	{
 		DeviceScenario scenario = DeviceScenarios.For(StandaloneApp.DEVICE_TYPE);
-		DefaultServer = scenario.StartServer(ServerOptions(ScriptedCredentials.USER, ScriptedCredentials.PASSWORD), device => device.Outputs["show version"] = RealisticShowVersion.Lines);
-		LabServer = scenario.StartServer(ServerOptions(ScriptedCredentials.LAB_USER, ScriptedCredentials.LAB_PASSWORD), device => device.Outputs["show version"] = RealisticShowVersion.Lines);
+		DefaultServer = await scenario.StartServerAsync(ServerOptions(ScriptedCredentials.USER, ScriptedCredentials.PASSWORD), device => device.Outputs["show version"] = RealisticShowVersion.Lines, cancellationToken: TestContext.Current.CancellationToken);
+		LabServer = await scenario.StartServerAsync(ServerOptions(ScriptedCredentials.LAB_USER, ScriptedCredentials.LAB_PASSWORD), device => device.Outputs["show version"] = RealisticShowVersion.Lines, cancellationToken: TestContext.Current.CancellationToken);
 
 		_app = StandaloneApp.Build(StandaloneApp.Configuration(DefaultServer.Port, LabServer.Port), Aborts);
 		using CancellationTokenSource start = TestTime.Bound(TestContext.Current.CancellationToken, TimeSpan.FromSeconds(30));
@@ -80,8 +80,15 @@ public sealed class StandaloneWebHostFixture : IAsyncLifetime
 			await _app.DisposeAsync();
 		}
 
-		DefaultServer?.Dispose();
-		LabServer?.Dispose();
+		if (DefaultServer is not null)
+		{
+			await DefaultServer.DisposeAsync();
+		}
+
+		if (LabServer is not null)
+		{
+			await LabServer.DisposeAsync();
+		}
 	}
 
 	private static ScriptedServerOptions ServerOptions(string user, string password) => new()

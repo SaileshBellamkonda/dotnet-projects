@@ -36,7 +36,7 @@ public sealed class ScriptedDetectionTests
 	public async Task DetectDeviceTypeAsync_WithoutAHint_RecognizesThePlatformOverRealSsh(string deviceType)
 	{
 		// Arrange
-		using ScriptedRig rig = ScriptedRig.Start(deviceType, configure: static options => options.DeviceType = null);
+		await using ScriptedRig rig = await ScriptedRig.StartAsync(deviceType, configure: static options => options.DeviceType = null, cancellationToken: TestContext.Current.CancellationToken);
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
 
 		// Act
@@ -56,7 +56,7 @@ public sealed class ScriptedDetectionTests
 	public async Task DetectDeviceTypeAsync_WithTheHint_RecognizesThePlatformOverRealSsh(string deviceType)
 	{
 		// Arrange
-		using ScriptedRig rig = ScriptedRig.Start(deviceType);
+		await using ScriptedRig rig = await ScriptedRig.StartAsync(deviceType, cancellationToken: TestContext.Current.CancellationToken);
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
 
 		// Act

@@ -21,7 +21,7 @@ internal static partial class PortDownScenarios
 	public static async Task RestoredAsync(DtfxHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform);
+		await using PortRig rig = await PortRig.CreateAsync(platform, cancellationToken: cancellationToken);
 
 		// Act
 		DtfxRun<PortDownResultV2> run = await host.RunPortDownAsync(rig.Input(platform.LongName), cancellationToken);
@@ -49,7 +49,7 @@ internal static partial class PortDownScenarios
 	{
 		// Arrange
 		string shortName = platform.ShortName ?? throw new InvalidOperationException($"{platform.Key} has no abbreviation.");
-		using PortRig rig = PortRig.Create(platform);
+		await using PortRig rig = await PortRig.CreateAsync(platform, cancellationToken: cancellationToken);
 
 		// Act
 		DtfxRun<PortDownResultV2> run = await host.RunPortDownAsync(rig.Input(shortName, platform.LongName), cancellationToken);
@@ -78,7 +78,7 @@ internal static partial class PortDownScenarios
 	public static async Task StillDownAsync(DtfxHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform);
+		await using PortRig rig = await PortRig.CreateAsync(platform, cancellationToken: cancellationToken);
 		rig.State.NoShutdown = NoShutdownEffect.KeepsFault;
 
 		// Act
@@ -103,7 +103,7 @@ internal static partial class PortDownScenarios
 	public static async Task FlappingAsync(DtfxHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange: no hold-down and no bounce delay, and a port that comes up at once, so the first timer of the orchestration is the stabilization period.
-		using PortRig rig = PortRig.Create(platform);
+		await using PortRig rig = await PortRig.CreateAsync(platform, cancellationToken: cancellationToken);
 		PortDownInputV2 input = rig.Input(platform.LongName) with { StabilizationPeriod = _watchedPeriod };
 
 		// Act
@@ -131,7 +131,7 @@ internal static partial class PortDownScenarios
 	public static async Task RecoveredWithoutActionAsync(DtfxHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform);
+		await using PortRig rig = await PortRig.CreateAsync(platform, cancellationToken: cancellationToken);
 		PortDownInputV2 input = rig.Input(platform.LongName) with { HoldDown = _watchedPeriod };
 
 		// Act
@@ -156,7 +156,7 @@ internal static partial class PortDownScenarios
 	public static async Task PlannedAsync(DtfxHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform);
+		await using PortRig rig = await PortRig.CreateAsync(platform, cancellationToken: cancellationToken);
 
 		// Act
 		DtfxRun<PortDownResultV2> run = await host.RunPortDownAsync(rig.Input(platform.LongName) with { DryRun = true }, cancellationToken);

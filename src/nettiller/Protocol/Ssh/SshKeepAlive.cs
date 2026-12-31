@@ -22,7 +22,7 @@ internal static class SshKeepAlive
 	/// <param name="connection">The connection.</param>
 	/// <param name="interval">The time between two requests.</param>
 	/// <param name="timeProvider">The clock the interval is measured with.</param>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that ends the sending.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task"/> that completes when the sending ended. It never faults.</returns>
 	internal static async Task RunAsync(ISshConnection connection, TimeSpan interval, TimeProvider timeProvider, CancellationToken cancellationToken)
 	{

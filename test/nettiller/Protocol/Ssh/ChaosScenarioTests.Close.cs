@@ -25,7 +25,7 @@ public sealed partial class ChaosScenarioTests
 
 		// Arrange
 		const int cycles = 25;
-		using ScriptedSshServer server = new(static () => RawDevices.Create(static line => ExitOrDump(line, string.Empty)), new ScriptedServerOptions { CloseDelay = TimeSpan.FromMilliseconds(closeDelayMilliseconds) });
+		await using ScriptedSshServer server = await ScriptedSshServer.StartAsync(static () => RawDevices.Create(static line => ExitOrDump(line, string.Empty)), new ScriptedServerOptions { CloseDelay = TimeSpan.FromMilliseconds(closeDelayMilliseconds) }, cancellationToken: cancellationToken);
 		int abandoned = 0;
 		int readersLeft = 0;
 		int closersLeft = 0;
@@ -72,7 +72,7 @@ public sealed partial class ChaosScenarioTests
 
 		// Arrange
 		int abandoned = 0;
-		using ScriptedSshServer server = new(static () => RawDevices.Create(static _ => null), new ScriptedServerOptions { Stall = static _ => true, EchoStalledLines = false });
+		await using ScriptedSshServer server = await ScriptedSshServer.StartAsync(static () => RawDevices.Create(static _ => null), new ScriptedServerOptions { Stall = static _ => true, EchoStalledLines = false }, cancellationToken: cancellationToken);
 		SshShellTransport transport = await ScriptedConnections.ConnectAsync(server, cancellationToken, request: ScriptedConnections.Request(server, onAbandoned: _ => Interlocked.Increment(ref abandoned), closeTimeout: TimeSpan.FromSeconds(10)));
 		bool readerEnded;
 		bool closerEnded;

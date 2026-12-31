@@ -241,8 +241,8 @@ internal sealed class SshShellTransport : IDeviceTransport, IAbortableTransport,
 			CancellationToken.None,
 			TaskContinuationOptions.OnlyOnRanToCompletion,
 			TaskScheduler.Default);
-		_ = Task.Run(ReadLoopAsync, CancellationToken.None);
-		_ = Task.Run(DrainErrorAsync, CancellationToken.None);
+		_ = Task.Run(() => ReadLoopAsync(CancellationToken.None), CancellationToken.None);
+		_ = Task.Run(() => DrainErrorAsync(CancellationToken.None), CancellationToken.None);
 
 		// A connection that is gone ends the waits at once. A channel that the device closed meanwhile still holds what the device sent before: the reader takes it and completes the inbox when the
 		// stream ends.
@@ -254,7 +254,7 @@ internal sealed class SshShellTransport : IDeviceTransport, IAbortableTransport,
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types",
 		Justification = "The reader owns its task: an exception that escaped it would be unobserved, and any failure of the stream means the channel is gone, which is recorded as a close.")]
-	private async Task ReadLoopAsync()
+	private async Task ReadLoopAsync(CancellationToken cancellationToken = default)
 	{
 		byte[] buffer = new byte[READ_BUFFER_SIZE];
 		bool overflowed = false;
@@ -262,7 +262,7 @@ internal sealed class SshShellTransport : IDeviceTransport, IAbortableTransport,
 		{
 			while (true)
 			{
-				int read = await _stream.ReadAsync(buffer, CancellationToken.None).ConfigureAwait(false);
+				int read = await _stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
 				if (read <= 0)
 				{
 					break;
@@ -300,11 +300,11 @@ internal sealed class SshShellTransport : IDeviceTransport, IAbortableTransport,
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types",
 		Justification = "The drain owns its task: an exception that escaped it would be unobserved, and any failure of the stream means the channel is gone.")]
-	private async Task DrainErrorAsync()
+	private async Task DrainErrorAsync(CancellationToken cancellationToken = default)
 	{
 		try
 		{
-			await _shell.Channel.GetExtendedDataStream(SshExtendedDataTypes.STANDARD_ERROR).CopyToAsync(Stream.Null, CancellationToken.None).ConfigureAwait(false);
+			await _shell.Channel.GetExtendedDataStream(SshExtendedDataTypes.STANDARD_ERROR).CopyToAsync(Stream.Null, cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception ex) when (ex is not OutOfMemoryException)
 		{

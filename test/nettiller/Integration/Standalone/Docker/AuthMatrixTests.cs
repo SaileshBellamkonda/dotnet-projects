@@ -375,6 +375,7 @@ public sealed partial class AuthMatrixTests(SshLabFixture fixture) : IClassFixtu
 	// NetTiller's own handler throws on a refused round, so it is wrapped and not followed: every prompt is recorded with whether it got an answer.
 	private static SshConnectionIdentity RecordPrompts(SshConnectionIdentity identity, List<(string Request, bool Answered)> prompts)
 	{
+		// Neither is null: the handler field is private to the method type, and the factory always sets the credentials before the identity hook runs.
 		FieldInfo handler = typeof(SshKeyboardInteractiveAuthenticationMethod).GetField("_handler", BindingFlags.Instance | BindingFlags.NonPublic)!;
 		SshCredentialSet credentials = identity.Credentials!;
 		return identity with

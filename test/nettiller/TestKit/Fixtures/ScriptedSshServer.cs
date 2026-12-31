@@ -13,7 +13,7 @@ using LibraryChannel = GoldBull.Ssh.Channels.ISshChannel;
 namespace GoldBull.NetTiller.TestKit.Fixtures;
 
 /// <summary>
-/// A real SSH server (the server of <c>ssh</c>, in process, loopback only) whose shell channel is played by one of the transcript simulators of
+/// A real SSH server (GoldBull.Ssh.Server, in process, loopback only) whose shell channel is played by one of the transcript simulators of
 /// <c>NetTiller.Core.Tests</c> (<c>CiscoIosScript</c>, <c>JunosScript</c>, ...). Every accepted shell gets its own <see cref="ScriptedDevice"/>
 /// from the factory, so connections never share state and a test can inspect what each device received afterwards.
 /// </summary>
@@ -42,12 +42,12 @@ namespace GoldBull.NetTiller.TestKit.Fixtures;
 /// <para>
 /// The port comes from a throwaway listener: the server asks the operating system for a free loopback port, releases it and listens on it. Between the release
 /// and the start another socket can take the port. A holder that does not use address reuse makes the start fail with a <see cref="SocketException"/>; the server then discards that instance, probes a new port and tries again, up to five
-/// attempts in all, and the constructor throws the exception of the fifth. Test projects run side by side and the system may choose among only a few thousand ports, so two processes did meet on one port, without an error when the holder allowed it.
+/// attempts in all, and the start throws the exception of the fifth. Test projects run side by side and the system may choose among only a few thousand ports, so two processes did meet on one port, without an error when the holder allowed it.
 /// That is closed by a claim: a process-wide set holds the ports of the servers that run (and of the starts under way), and each of those ports also has a file in the temporary folder (<see cref="PortClaimPath"/>) that the server keeps locked, which other processes of the same user respect. A probed port that is claimed is probed again,
 /// and <see cref="Dispose"/> gives the port back.
 /// </para>
 /// </remarks>
-internal sealed partial class ScriptedSshServer : IDisposable
+internal sealed partial class ScriptedSshServer : IAsyncDisposable
 {
 	private const int PORT_ATTEMPTS = 5;
 
@@ -93,6 +93,9 @@ internal sealed partial class ScriptedSshServer : IDisposable
 
 	private readonly CancellationTokenSource _shutdown = new();
 
+	// Read once: a request that arrives after the server was disposed must not touch the disposed source.
+	private readonly CancellationToken _stopping;
+
 	private readonly ConcurrentQueue<ScriptedDevice> _devices = new();
 
 	private readonly ConcurrentQueue<string> _logins = new();
@@ -125,7 +128,8 @@ internal sealed partial class ScriptedSshServer : IDisposable
 	// The connections that have logged in, in order, until the server says that the protocol runs on them.
 	private readonly ConcurrentQueue<Connection> _loggedIn = new();
 
-	private readonly InProcessSshHost _server;
+	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "DisposeAsync stops it, within its time limit.")]
+	private InProcessSshHost _server = null!;
 
 	private int _activeSessions;
 
@@ -139,51 +143,55 @@ internal sealed partial class ScriptedSshServer : IDisposable
 
 	private volatile ReceivedLog? _received;
 
-	/// <summary>Initializes a new instance of the <see cref="ScriptedSshServer"/> class and starts listening on a free loopback port.</summary>
-	/// <param name="deviceFactory">Creates the simulated device of each new shell.</param>
-	/// <param name="options">The behaviour switches; <see langword="null"/> for the defaults.</param>
-	/// <exception cref="SocketException">The server could not bind a port in five attempts (see the remarks of the class).</exception>
-	public ScriptedSshServer(Func<ScriptedDevice> deviceFactory, ScriptedServerOptions? options = null)
-		: this(deviceFactory, options, ProbeLoopbackPort)
+	private ScriptedSshServer(Func<ScriptedDevice>? deviceFactory, Func<ManualTimeProvider, IDeviceTransport>? transportFactory, ScriptedServerOptions? options)
 	{
-	}
-
-	internal ScriptedSshServer(Func<ScriptedDevice> deviceFactory, ScriptedServerOptions? options, Func<int> portProbe)
-		: this(deviceFactory, null, options, portProbe)
-	{
-	}
-
-	private ScriptedSshServer(Func<ScriptedDevice>? deviceFactory, Func<ManualTimeProvider, IDeviceTransport>? transportFactory, ScriptedServerOptions? options, Func<int> portProbe)
-	{
-		if (transportFactory is null)
-		{
-			ArgumentNullException.ThrowIfNull(deviceFactory);
-		}
-
-		ArgumentNullException.ThrowIfNull(portProbe);
-
 		_deviceFactory = deviceFactory;
 		_transportFactory = transportFactory;
 		_options = options ?? new ScriptedServerOptions();
-		(_server, Port) = StartOnAFreePort(portProbe, CreateServer);
-		Created?.Invoke(this);
+		_stopping = _shutdown.Token;
+	}
+
+	/// <summary>Starts a server on a free loopback port whose shells are played by simulated devices.</summary>
+	/// <param name="deviceFactory">Creates the simulated device of each new shell.</param>
+	/// <param name="options">The behaviour switches; <see langword="null"/> for the defaults.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the running server.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="deviceFactory"/> is <see langword="null"/>.</exception>
+	/// <exception cref="SocketException">The server could not bind a port in five attempts (see the remarks of the class).</exception>
+	public static Task<ScriptedSshServer> StartAsync(Func<ScriptedDevice> deviceFactory, ScriptedServerOptions? options = null, CancellationToken cancellationToken = default) =>
+		StartAsync(deviceFactory, options, ProbeLoopbackPort, cancellationToken);
+
+	internal static Task<ScriptedSshServer> StartAsync(Func<ScriptedDevice> deviceFactory, ScriptedServerOptions? options, Func<int> portProbe, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(deviceFactory);
+		ArgumentNullException.ThrowIfNull(portProbe);
+
+		return StartCoreAsync(new ScriptedSshServer(deviceFactory, null, options), portProbe, cancellationToken);
 	}
 
 	/// <summary>Starts a server whose shells are played by the transports a factory makes, in place of the simulated devices, and listens on a free loopback port.</summary>
 	/// <param name="transportFactory">Makes the transport of each new shell, on the fake clock that the pump of the shell advances. <see cref="Devices"/> stays empty.</param>
 	/// <param name="options">The behaviour switches; <see langword="null"/> for the defaults.</param>
-	/// <returns>The running server.</returns>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the running server.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="transportFactory"/> is <see langword="null"/>.</exception>
 	/// <exception cref="SocketException">The server could not bind a port in five attempts (see the remarks of the class).</exception>
-	public static ScriptedSshServer Over(Func<ManualTimeProvider, IDeviceTransport> transportFactory, ScriptedServerOptions? options = null)
+	public static Task<ScriptedSshServer> OverAsync(Func<ManualTimeProvider, IDeviceTransport> transportFactory, ScriptedServerOptions? options = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(transportFactory);
 
-		return new ScriptedSshServer(null, transportFactory, options, ProbeLoopbackPort);
+		return StartCoreAsync(new ScriptedSshServer(null, transportFactory, options), ProbeLoopbackPort, cancellationToken);
+	}
+
+	private static async Task<ScriptedSshServer> StartCoreAsync(ScriptedSshServer server, Func<int> portProbe, CancellationToken cancellationToken)
+	{
+		(server._server, server.Port) = await StartOnAFreePortAsync(portProbe, server.CreateServerAsync, cancellationToken).ConfigureAwait(false);
+		Created?.Invoke(server);
+		return server;
 	}
 
 	/// <summary>
-	/// Gets or sets a callback that observes every instance when its constructor ends (the server already listens, but nobody knows its port yet); it is <see langword="null"/> (a no-op)
+	/// Gets or sets a callback that observes every instance when its start ends (the server already listens, but nobody knows its port yet); it is <see langword="null"/> (a no-op)
 	/// unless a test project installs one.
 	/// </summary>
 	/// <remarks>
@@ -207,7 +215,7 @@ internal sealed partial class ScriptedSshServer : IDisposable
 	public static string HostKeyFingerprintSha256 => _fingerprint.Value;
 
 	/// <summary>Gets the TCP port the server listens on.</summary>
-	public int Port { get; }
+	public int Port { get; private set; }
 
 	/// <summary>Gets a <c>host:port</c> key for host-key pins and log messages.</summary>
 	public string Endpoint => string.Create(CultureInfo.InvariantCulture, $"{Host}:{Port}");
@@ -291,11 +299,6 @@ internal sealed partial class ScriptedSshServer : IDisposable
 		}
 	}
 
-	/// <summary>Waits as <see cref="WaitUntilIdleAsync"/> does, up to <paramref name="timeout"/>, on the calling thread: for code that cannot await (an after-test hook).</summary>
-	/// <param name="timeout">The longest wait.</param>
-	/// <returns><see langword="true"/> when every connection is closed; <see langword="false"/> when some were still open at the deadline.</returns>
-	public bool WaitUntilIdle(TimeSpan timeout) => SpinWait.SpinUntil(() => IsIdle, timeout);
-
 	// A connection can end while its bytes are still being read, and what was read of them is what the log holds.
 	private bool IsIdle => ActiveSessions == 0 && _readers.All(static reader => reader.IsCompleted);
 
@@ -303,8 +306,9 @@ internal sealed partial class ScriptedSshServer : IDisposable
 	/// Sends an <c>SSH_MSG_DISCONNECT</c> with the given description on every connection that is open right now, the way a device that drops its management sessions does.
 	/// </summary>
 	/// <param name="description">The description of the disconnect message.</param>
-	/// <returns>How many connections were disconnected.</returns>
-	public int DisconnectAll(string description)
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns how many connections were disconnected.</returns>
+	public async Task<int> DisconnectAllAsync(string description, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(description);
 
@@ -312,17 +316,25 @@ internal sealed partial class ScriptedSshServer : IDisposable
 		foreach (SshServerConnectionInfo connection in _server.Connections.List())
 		{
 			_faults.Enqueue("on demand");
-			disconnects.Add(_server.Connections.DisconnectAsync(connection.ConnectionId, SshDisconnectReason.ByApplication, description).AsTask());
+			disconnects.Add(_server.Connections.DisconnectAsync(connection.ConnectionId, SshDisconnectReason.ByApplication, description, CancellationToken.None).AsTask());
 		}
 
-		// The message is on its way when this returns, which the wait bounds.
-		_ = Task.WaitAll([.. disconnects], _disconnectWait);
+		// The message is on its way when this completes, which the wait bounds.
+		try
+		{
+			await Task.WhenAll(disconnects).WaitAsync(_disconnectWait, cancellationToken).ConfigureAwait(false);
+		}
+		catch (TimeoutException)
+		{
+			// A connection that does not take the message in time is left to the stop of the server.
+		}
+
 		return disconnects.Count;
 	}
 
 	/// <summary>
 	/// Starts recording what the clients send (connections, channel requests and the bytes of each channel). It records nothing that happened before the call, so call it right after
-	/// the constructor, before the first client connects; a second call returns the same log.
+	/// the server started, before the first client connects; a second call returns the same log.
 	/// </summary>
 	/// <returns>The log.</returns>
 	public ReceivedLog StartRecording()
@@ -332,7 +344,7 @@ internal sealed partial class ScriptedSshServer : IDisposable
 	}
 
 	/// <inheritdoc/>
-	public void Dispose()
+	public async ValueTask DisposeAsync()
 	{
 		if (Interlocked.Exchange(ref _disposed, 1) != 0)
 		{
@@ -341,18 +353,26 @@ internal sealed partial class ScriptedSshServer : IDisposable
 
 		// A NetTiller client closes its connection and returns; the server may not have read the last bytes of it yet (the logout), and stopping the server discards
 		// what is still unread. Wait for the sessions to end and to be read first: the wait costs nothing when the clients are gone and ends as soon as the last session has ended.
-		_ = WaitUntilIdle(_sessionDrainTimeout);
-		_shutdown.Cancel();
+		_ = await WaitUntilIdleAsync(_sessionDrainTimeout, CancellationToken.None).ConfigureAwait(false);
+		await _shutdown.CancelAsync().ConfigureAwait(false);
 
 		// Bounded so that a stuck session can never hang the test run.
-		if (_server.Stop())
+		if (await _server.StopAsync(CancellationToken.None).ConfigureAwait(false))
 		{
 			// The listener is closed, so the port can be handed out again. A stop that timed out keeps the port claimed: the listener may still be open.
 			ReleasePort(Port);
 		}
 
 		// The pumps end on the cancellation; after this the errors of the server are final. A pump never faults (it records what fails), so the wait only ends early or times out.
-		_ = Task.WaitAll([.. _pumps], _pumpJoinTimeout);
+		try
+		{
+			await Task.WhenAll(_pumps).WaitAsync(_pumpJoinTimeout, CancellationToken.None).ConfigureAwait(false);
+		}
+		catch (TimeoutException)
+		{
+			// A stuck pump must not hang the test run.
+		}
+
 		_shutdown.Dispose();
 	}
 }

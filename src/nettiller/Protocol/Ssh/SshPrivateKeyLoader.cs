@@ -91,7 +91,7 @@ internal static class SshPrivateKeyLoader
 	}
 
 	// The one creation site of this file. The exception accepts a null inner exception, which its constructor does not say.
-	private static DeviceAuthenticationException Refused(string detail, Exception? inner = null) => new DeviceAuthenticationException(FAILED + detail, inner!);
+	private static DeviceAuthenticationException Refused(string detail, Exception? inner = null) => new(FAILED + detail, inner!);
 
 	// The key is imported by the key types of the client, so that a key type an application registered, such as the one that signs with ssh-rsa, applies to every format.
 	private static ISshPrivateKey FromPkcs8(byte[] information, ISshRegistry registry)

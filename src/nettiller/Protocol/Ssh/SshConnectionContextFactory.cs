@@ -58,6 +58,7 @@ internal static class SshConnectionContextFactory
 	/// <param name="registry">The key types of the client.</param>
 	/// <returns>A context the caller disposes.</returns>
 	/// <exception cref="DeviceAuthenticationException">No authentication method is configured or a private key cannot be loaded.</exception>
+	/// <exception cref="InvalidOperationException">The identity hook of <see cref="SshConnectionSettings.ConfigureIdentity"/> returned no identity.</exception>
 	internal static SshConnectionContext Create(string host, int port, SshCredentials credentials, SshConnectionSettings settings, ISshRegistry registry)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(host);

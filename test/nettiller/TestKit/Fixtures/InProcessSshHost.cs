@@ -12,12 +12,12 @@ using Microsoft.Extensions.Logging;
 namespace GoldBull.NetTiller.TestKit.Fixtures;
 
 /// <summary>
-/// The SSH server of <c>ssh</c>, listening on one loopback port, without a generic host: what the in-process servers of the tests are built on. It counts the connections, says when each one ends and keeps what the server logs as an error.
+/// GoldBull.Ssh.Server, listening on one loopback port, without a generic host: what the in-process servers of the tests are built on. It counts the connections, says when each one ends and keeps what the server logs as an error.
 /// </summary>
 /// <remarks>
 /// The defences that a server has against strangers (the attempt guard, the limits on new and unauthenticated connections) are set out of the way: the tests of one process log in wrongly on purpose and connect side by side from the same address.
 /// </remarks>
-internal sealed class InProcessSshHost : IDisposable
+internal sealed class InProcessSshHost : IAsyncDisposable
 {
 	private const string OWNER = "NetTiller.TestKit";
 
@@ -25,21 +25,13 @@ internal sealed class InProcessSshHost : IDisposable
 
 	private static readonly TimeSpan _stopTimeout = TimeSpan.FromSeconds(5);
 
-	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "Stop disposes it, asynchronously and within its time limit.")]
+	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "StopAsync disposes it, within its time limit.")]
 	private readonly ServiceProvider _provider;
 
 	private readonly SshEcdsaPrivateKey _hostKey;
 
-	/// <summary>Initializes a new instance of the <see cref="InProcessSshHost"/> class and starts listening.</summary>
-	/// <param name="port">The port on the loopback address, or 0 for a free one (see <see cref="Port"/>).</param>
-	/// <param name="hostKey">The host key, which the host owns from here on.</param>
-	/// <param name="configure">Adds the verifiers, policies and handlers of the server.</param>
-	/// <param name="accepted">Is told of each connection the server accepts, with the address of the client; returns what is run when the connection has ended.</param>
-	/// <param name="error">Receives what the server logs as an error.</param>
-	/// <exception cref="ArgumentOutOfRangeException">The port is out of range.</exception>
-	/// <exception cref="System.Net.Sockets.SocketException">The port cannot be bound.</exception>
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The logger factory holds nothing to dispose.")]
-	internal InProcessSshHost(int port, SshEcdsaPrivateKey hostKey, Action<ISshServerBuilder> configure, Func<EndPoint?, Action> accepted, Action<string> error)
+	private InProcessSshHost(int port, SshEcdsaPrivateKey hostKey, Action<ISshServerBuilder> configure, Func<EndPoint?, Action> accepted, Action<string> error)
 	{
 		_hostKey = hostKey;
 		ServiceCollection services = new();
@@ -62,22 +54,38 @@ internal sealed class InProcessSshHost : IDisposable
 		_ = builder.UseListener(OWNER, new CountingListenerFactory(new SshTcpServerListenerFactory(listen), accepted, bound => Port = bound));
 		configure(builder);
 		_provider = services.BuildServiceProvider();
+	}
+
+	/// <summary>Builds a server and starts listening.</summary>
+	/// <param name="port">The port on the loopback address, or 0 for a free one (see <see cref="Port"/>).</param>
+	/// <param name="hostKey">The host key, which the host owns from here on.</param>
+	/// <param name="configure">Adds the verifiers, policies and handlers of the server.</param>
+	/// <param name="accepted">Is told of each connection the server accepts, with the address of the client; returns what is run when the connection has ended.</param>
+	/// <param name="error">Receives what the server logs as an error.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the listening host.</returns>
+	/// <exception cref="ArgumentOutOfRangeException">The port is out of range.</exception>
+	/// <exception cref="System.Net.Sockets.SocketException">The port cannot be bound.</exception>
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Ownership passes to the caller; a failed start disposes what was built.")]
+	internal static async Task<InProcessSshHost> StartAsync(int port, SshEcdsaPrivateKey hostKey, Action<ISshServerBuilder> configure, Func<EndPoint?, Action> accepted, Action<string> error, CancellationToken cancellationToken = default)
+	{
+		InProcessSshHost host = new(port, hostKey, configure, accepted, error);
 		bool started = false;
 		try
 		{
-			// Binding a socket and starting the accept loop do not wait for anything.
-			foreach (IHostedService service in _provider.GetServices<IHostedService>())
+			foreach (IHostedService service in host._provider.GetServices<IHostedService>())
 			{
-				service.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
+				await service.StartAsync(cancellationToken).ConfigureAwait(false);
 			}
 
 			started = true;
+			return host;
 		}
 		finally
 		{
 			if (!started)
 			{
-				_provider.DisposeAsync().AsTask().GetAwaiter().GetResult();
+				await host._provider.DisposeAsync().ConfigureAwait(false);
 				hostKey.Dispose();
 			}
 		}
@@ -108,8 +116,9 @@ internal sealed class InProcessSshHost : IDisposable
 	internal static string Fingerprint(SshEcdsaPrivateKey hostKey) => Convert.ToBase64String(SHA256.HashData(hostKey.PublicKey.Blob.Span)).TrimEnd('=');
 
 	/// <summary>Stops the server and ends its connections, waiting for it a bounded time.</summary>
-	/// <returns><see langword="true"/> when the server stopped and its listener is closed.</returns>
-	internal bool Stop()
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns <see langword="true"/> when the server stopped and its listener is closed.</returns>
+	internal async Task<bool> StopAsync(CancellationToken cancellationToken = default)
 	{
 		Task stop = Task.Run(async () =>
 		{
@@ -121,13 +130,21 @@ internal sealed class InProcessSshHost : IDisposable
 
 			await _provider.DisposeAsync().ConfigureAwait(false);
 			_hostKey.Dispose();
-		});
+		}, CancellationToken.None);
 
-		return stop.Wait(_stopTimeout);
+		try
+		{
+			await stop.WaitAsync(_stopTimeout, cancellationToken).ConfigureAwait(false);
+			return true;
+		}
+		catch (TimeoutException)
+		{
+			return false;
+		}
 	}
 
 	/// <inheritdoc/>
-	public void Dispose() => _ = Stop();
+	public async ValueTask DisposeAsync() => _ = await StopAsync(CancellationToken.None).ConfigureAwait(false);
 
 	private sealed class CountingListenerFactory(ISshServerListenerFactory inner, Func<EndPoint?, Action> accepted, Action<int> listening) : ISshServerListenerFactory
 	{

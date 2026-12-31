@@ -31,7 +31,7 @@ namespace GoldBull.NetTiller.TestKit.Fixtures;
 /// the recorded session, so the channel stays open until the client closes it.
 /// </para>
 /// </remarks>
-internal sealed class ReplaySshServer : IDisposable
+internal sealed class ReplaySshServer : IAsyncDisposable
 {
 	// The least window: the window of the scripted server by default.
 	private static readonly TimeSpan _minimumWindow = TimeSpan.FromSeconds(2);
@@ -42,16 +42,19 @@ internal sealed class ReplaySshServer : IDisposable
 	// Every idle line costs one window of the six hours that the transport lets its clock run, so the window is bounded.
 	private static readonly TimeSpan _maximumWindow = TimeSpan.FromMinutes(15);
 
-	/// <summary>Initializes a new instance of the <see cref="ReplaySshServer"/> class and starts listening on a free loopback port.</summary>
+	/// <summary>Starts a replay server on a free loopback port.</summary>
 	/// <param name="recording">The recording of a command-line session to serve.</param>
 	/// <param name="mode">How strictly a client has to repeat what the recording says the session wrote.</param>
 	/// <param name="secrets">The secrets, besides the passwords of the accounts, that a client may write and that the text of a diff is masked with; <see langword="null"/> for none.</param>
 	/// <param name="options">The behaviour switches of the server; <see langword="null"/> for the defaults. Its output window is raised to the one the recording needs (<see cref="WindowFor"/>).</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the running server.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="recording"/> is <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentOutOfRangeException"><paramref name="mode"/> is not a member of <see cref="ReplayMode"/>.</exception>
 	/// <exception cref="InvalidDataException">The recording cannot be replayed; the message is fixed and quotes nothing of the recording, and no port was taken.</exception>
 	/// <exception cref="SocketException">The server could not bind a port (see <see cref="ScriptedSshServer"/>).</exception>
-	public ReplaySshServer(SessionRecording recording, ReplayMode mode = ReplayMode.Tolerant, IEnumerable<string?>? secrets = null, ScriptedServerOptions? options = null)
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The returned replay server owns the scripted server and disposes it.")]
+	public static async Task<ReplaySshServer> StartAsync(SessionRecording recording, ReplayMode mode = ReplayMode.Tolerant, IEnumerable<string?>? secrets = null, ScriptedServerOptions? options = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(recording);
 
@@ -59,10 +62,17 @@ internal sealed class ReplaySshServer : IDisposable
 		new ReplayRecordings().Set("validation", recording, mode);
 
 		ScriptedServerOptions given = options ?? new ScriptedServerOptions();
-		Window = TimeSpan.FromTicks(Math.Max(given.DelayedOutputWindow.Ticks, WindowFor(recording).Ticks));
-		ScriptedServerOptions effective = given with { DelayedOutputWindow = Window };
+		TimeSpan window = TimeSpan.FromTicks(Math.Max(given.DelayedOutputWindow.Ticks, WindowFor(recording).Ticks));
+		ScriptedServerOptions effective = given with { DelayedOutputWindow = window };
 		SecretMasker masker = new([.. effective.Accounts.Values, .. secrets ?? []]);
-		Server = ScriptedSshServer.Over(time => new ReplayTransport(recording, mode, time, masker), effective);
+		ScriptedSshServer server = await ScriptedSshServer.OverAsync(time => new ReplayTransport(recording, mode, time, masker), effective, cancellationToken).ConfigureAwait(false);
+		return new ReplaySshServer(server, window);
+	}
+
+	private ReplaySshServer(ScriptedSshServer server, TimeSpan window)
+	{
+		Server = server;
+		Window = window;
 	}
 
 	/// <summary>Gets the SSH server that the clients connect to: its port and endpoint, its host key, and what it counts (connections, errors).</summary>
@@ -113,5 +123,5 @@ internal sealed class ReplaySshServer : IDisposable
 	}
 
 	/// <inheritdoc/>
-	public void Dispose() => Server.Dispose();
+	public ValueTask DisposeAsync() => Server.DisposeAsync();
 }

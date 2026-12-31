@@ -15,8 +15,8 @@ internal sealed partial class ScriptedSshServer
 {
 	private const string OWNER = "NetTiller.TestKit.Scripted";
 
-	private InProcessSshHost CreateServer(int port) =>
-		new(port, InProcessSshHost.CreateHostKey(_hostKeyParameters.Value), Configure, OnConnectionAccepted, _errors.Enqueue);
+	private Task<InProcessSshHost> CreateServerAsync(int port, CancellationToken cancellationToken = default) =>
+		InProcessSshHost.StartAsync(port, InProcessSshHost.CreateHostKey(_hostKeyParameters.Value), Configure, OnConnectionAccepted, _errors.Enqueue, cancellationToken);
 
 	private void Configure(ISshServerBuilder builder)
 	{
@@ -133,7 +133,7 @@ internal sealed partial class ScriptedSshServer
 		internal TaskCompletionSource Ended { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	}
 
-	/// <summary>Everything the server of <c>ssh</c> asks: who may log in, what is allowed, and who serves a session channel.</summary>
+	/// <summary>Everything GoldBull.Ssh.Server asks: who may log in, what is allowed, and who serves a session channel.</summary>
 	private sealed class Gate(ScriptedSshServer server) : ISshPasswordVerifier, ISshAuthorizationPolicy, ISshAuthenticationPolicy, ISshServerConnectionHook, ISshConnectionHookSession, ISshChannelHandler
 	{
 		public string ChannelType => SshChannelTypes.SESSION;

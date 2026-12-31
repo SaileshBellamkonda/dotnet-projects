@@ -14,11 +14,12 @@ public sealed class JumpHostFailureTests
 
 	private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
+	/// <summary>A refused device login names the device and closes both connections.</summary>
 	[Fact]
 	public async Task DeviceAuthenticationFailure_NamesTheDevice_AndClosesBothConnections()
 	{
-		using CarrierServer device = new();
-		using CarrierServer bastion = StartBastion(device.Port);
+		await using CarrierServer device = await CarrierServer.StartAsync(cancellationToken: Ct);
+		await using CarrierServer bastion = await StartBastionAsync(device.Port, Ct);
 		SshOptions options = Options(bastion, device);
 
 		DeviceAuthenticationException failure = await Assert.ThrowsAsync<DeviceAuthenticationException>(
@@ -28,27 +29,29 @@ public sealed class JumpHostFailureTests
 		Assert.Contains($"'{CarrierServer.HOST}:{device.Port}'", failure.Message, StringComparison.Ordinal);
 		Assert.DoesNotContain("jump host", failure.Message, StringComparison.OrdinalIgnoreCase);
 		Assert.DoesNotContain("wrong-device-password-77aa", failure.ToString(), StringComparison.Ordinal);
-		await AssertNoSessionsAsync(bastion, device);
+		await AssertNoSessionsAsync(bastion, device, Ct);
 	}
 
+	/// <summary>A device host key that does not match its pin closes both connections.</summary>
 	[Fact]
 	public async Task DevicePinMismatch_ClosesBothConnections()
 	{
-		using CarrierServer device = new();
-		using CarrierServer bastion = StartBastion(device.Port);
+		await using CarrierServer device = await CarrierServer.StartAsync(cancellationToken: Ct);
+		await using CarrierServer bastion = await StartBastionAsync(device.Port, Ct);
 		SshOptions options = Options(bastion, device);
 		options.HostKeyFingerprints[SshScenarioEndpoint.For(device).PinKey] = HostKeyMaterial.Create().FingerprintSha256;
 
 		_ = await Assert.ThrowsAsync<DeviceHostKeyException>(async () => await SshHarness.Factory(options).CreateAsync(SshHarness.Request(device), Ct));
 
-		await AssertNoSessionsAsync(bastion, device);
+		await AssertNoSessionsAsync(bastion, device, Ct);
 	}
 
+	/// <summary>A refused jump host login is an authentication failure and the device is never contacted.</summary>
 	[Fact]
 	public async Task BastionAuthenticationFailure_IsADeviceRefusal_AndTheDeviceIsNeverContacted()
 	{
-		using CarrierServer device = new();
-		using CarrierServer bastion = StartBastion(device.Port);
+		await using CarrierServer device = await CarrierServer.StartAsync(cancellationToken: Ct);
+		await using CarrierServer bastion = await StartBastionAsync(device.Port, Ct);
 		SshOptions options = JumpHostScenarios.Options(SshScenarioEndpoint.For(bastion), SshScenarioEndpoint.For(device), bastionPassword: "wrong-bastion-password-19bd");
 
 		DeviceAuthenticationException failure = await Assert.ThrowsAsync<DeviceAuthenticationException>(
@@ -57,9 +60,10 @@ public sealed class JumpHostFailureTests
 		Assert.True(failure.IsDeviceRefusal);
 		Assert.Contains($"jump host '{CarrierServer.HOST}:{bastion.Port}'", failure.Message, StringComparison.Ordinal);
 		Assert.Equal(0, device.AcceptedConnections);
-		await AssertNoSessionsAsync(bastion, device);
+		await AssertNoSessionsAsync(bastion, device, Ct);
 	}
 
+	/// <summary>A jump host that is not listening is a connection failure that names it.</summary>
 	[Fact]
 	public async Task BastionThatIsNotListening_IsAConnectionFailure_ThatNamesTheJumpHost()
 	{
@@ -81,6 +85,7 @@ public sealed class JumpHostFailureTests
 		Assert.Contains($"jump host '{CarrierServer.HOST}:{closed}'", failure.Message, StringComparison.Ordinal);
 	}
 
+	/// <summary>Cancelling while the jump host is silent is reported as a cancellation.</summary>
 	[Fact]
 	public async Task CancelWhileTheBastionIsSilent_IsACancellation()
 	{
@@ -95,11 +100,12 @@ public sealed class JumpHostFailureTests
 		_ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => connect.WaitAsync(_bound, Ct));
 	}
 
+	/// <summary>Cancelling while the device is silent closes the jump host connection.</summary>
 	[Fact]
 	public async Task CancelWhileTheDeviceIsSilent_IsACancellation_AndClosesTheBastionConnection()
 	{
 		using LoopbackTarget silent = new(echo: false);
-		using CarrierServer bastion = StartBastion(silent.Port);
+		await using CarrierServer bastion = await StartBastionAsync(silent.Port, Ct);
 		using CancellationTokenSource cancel = CancellationTokenSource.CreateLinkedTokenSource(Ct);
 		SshOptions options = new() { HostKeyVerification = SshHostKeyVerificationMode.AcceptAny, JumpHost = JumpHostAt(bastion.Port) };
 
@@ -111,11 +117,12 @@ public sealed class JumpHostFailureTests
 		Assert.True(await bastion.WaitForNoSessionsAsync(_bound, Ct), "The connection to the jump host was left open.");
 	}
 
+	/// <summary>A silent device behind the jump host times out as the device and closes the jump host connection.</summary>
 	[Fact]
 	public async Task SilentDeviceBehindTheBastion_IsATimeoutOfTheDevice_AndClosesTheBastionConnection()
 	{
 		using LoopbackTarget silent = new(echo: false);
-		using CarrierServer bastion = StartBastion(silent.Port);
+		await using CarrierServer bastion = await StartBastionAsync(silent.Port, Ct);
 		SshOptions options = new() { HostKeyVerification = SshHostKeyVerificationMode.AcceptAny, JumpHost = JumpHostAt(bastion.Port) };
 
 		DeviceConnectTimeoutException failure = await Assert.ThrowsAsync<DeviceConnectTimeoutException>(
@@ -126,24 +133,26 @@ public sealed class JumpHostFailureTests
 		Assert.True(await bastion.WaitForNoSessionsAsync(_bound, Ct), "The connection to the jump host was left open.");
 	}
 
+	/// <summary>Aborting the transport closes both connections.</summary>
 	[Fact]
 	public async Task Abort_ClosesBothConnections()
 	{
-		using CarrierServer device = new();
-		using CarrierServer bastion = StartBastion(device.Port);
+		await using CarrierServer device = await CarrierServer.StartAsync(cancellationToken: Ct);
+		await using CarrierServer bastion = await StartBastionAsync(device.Port, Ct);
 		await using IDeviceTransport transport = await SshHarness.Factory(Options(bastion, device)).CreateAsync(SshHarness.Request(device), Ct);
 
 		((IAbortableTransport)transport).Abort();
 
 		Assert.False(transport.IsAlive);
-		await AssertNoSessionsAsync(bastion, device);
+		await AssertNoSessionsAsync(bastion, device, Ct);
 	}
 
+	/// <summary>Losing the jump host ends the transport of the device.</summary>
 	[Fact]
 	public async Task LosingTheBastion_EndsTheDeviceTransport()
 	{
-		using CarrierServer device = new();
-		using CarrierServer bastion = StartBastion(device.Port);
+		await using CarrierServer device = await CarrierServer.StartAsync(cancellationToken: Ct);
+		await using CarrierServer bastion = await StartBastionAsync(device.Port, Ct);
 		await using IDeviceTransport transport = await SshHarness.Factory(Options(bastion, device)).CreateAsync(SshHarness.Request(device), Ct);
 		await AuthenticationScenarios.AssertShellAnswersAsync(transport, Ct);
 
@@ -152,8 +161,8 @@ public sealed class JumpHostFailureTests
 		Assert.True(await StreamReading.PollAsync(() => !transport.IsAlive, _bound, Ct), "The transport still reports a live connection without its jump host.");
 	}
 
-	private static CarrierServer StartBastion(int targetPort) =>
-		new(new CarrierServerOptions { ForwardAllowed = (host, port) => host == CarrierServer.HOST && port == targetPort });
+	private static Task<CarrierServer> StartBastionAsync(int targetPort, CancellationToken cancellationToken = default) =>
+		CarrierServer.StartAsync(new CarrierServerOptions { ForwardAllowed = (host, port) => host == CarrierServer.HOST && port == targetPort }, cancellationToken);
 
 	private static SshOptions Options(CarrierServer bastion, CarrierServer device) =>
 		JumpHostScenarios.Options(SshScenarioEndpoint.For(bastion), SshScenarioEndpoint.For(device));
@@ -161,9 +170,9 @@ public sealed class JumpHostFailureTests
 	private static SshJumpHostOptions JumpHostAt(int port) =>
 		new() { Host = CarrierServer.HOST, Port = port, Username = CarrierServerOptions.DEFAULT_USER, Password = CarrierServerOptions.DEFAULT_PASSWORD };
 
-	private static async Task AssertNoSessionsAsync(CarrierServer bastion, CarrierServer device)
+	private static async Task AssertNoSessionsAsync(CarrierServer bastion, CarrierServer device, CancellationToken cancellationToken = default)
 	{
-		Assert.True(await bastion.WaitForNoSessionsAsync(_bound, Ct), "The connection to the jump host was left open.");
-		Assert.True(await device.WaitForNoSessionsAsync(_bound, Ct), "The connection to the device was left open.");
+		Assert.True(await bastion.WaitForNoSessionsAsync(_bound, cancellationToken), "The connection to the jump host was left open.");
+		Assert.True(await device.WaitForNoSessionsAsync(_bound, cancellationToken), "The connection to the device was left open.");
 	}
 }

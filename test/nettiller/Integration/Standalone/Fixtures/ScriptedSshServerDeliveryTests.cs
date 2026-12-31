@@ -35,7 +35,7 @@ public sealed class ScriptedSshServerDeliveryTests
 	{
 		// Arrange
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
-		using ScriptedSshServer server = DeviceScenarios.For("linux").StartServer();
+		await using ScriptedSshServer server = await DeviceScenarios.For("linux").StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
 		ScriptedSshServer.ReceivedLog log = server.StartRecording();
 		using ManualResetEventSlim readerIsHeld = new(false);
 		using ManualResetEventSlim release = new(false);
@@ -99,7 +99,7 @@ public sealed class ScriptedSshServerDeliveryTests
 				return true;
 			},
 		};
-		ScriptedSshServer server = DeviceScenarios.For("linux").StartServer(options);
+		ScriptedSshServer server = await DeviceScenarios.For("linux").StartServerAsync(options, cancellationToken: TestContext.Current.CancellationToken);
 		try
 		{
 			await using RawSshClient client = await ConnectAsync(server, limit.Token);
@@ -116,7 +116,7 @@ public sealed class ScriptedSshServerDeliveryTests
 		finally
 		{
 			// Disposing the server waits for the pump, so the errors are final afterwards.
-			server.Dispose();
+			await server.DisposeAsync();
 		}
 
 		// Assert
@@ -135,7 +135,7 @@ public sealed class ScriptedSshServerDeliveryTests
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
 		using ManualResetEventSlim readerIsHeld = new(false);
 		using ManualResetEventSlim release = new(false);
-		ScriptedSshServer server = DeviceScenarios.For("linux").StartServer();
+		ScriptedSshServer server = await DeviceScenarios.For("linux").StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
 		try
 		{
 			ScriptedSshServer.ReceivedLog log = server.StartRecording();
@@ -156,7 +156,7 @@ public sealed class ScriptedSshServerDeliveryTests
 			await client.DisconnectAsync(limit.Token);
 
 			// Act
-			Task dispose = Task.Run(server.Dispose, limit.Token);
+			Task dispose = Task.Run(async () => await server.DisposeAsync(), limit.Token);
 			Task first = await Task.WhenAny(dispose, Task.Delay(TimeSpan.FromMilliseconds(300), limit.Token));
 			bool waited = !ReferenceEquals(first, dispose);
 			release.Set();
@@ -169,7 +169,7 @@ public sealed class ScriptedSshServerDeliveryTests
 		}
 		finally
 		{
-			server.Dispose();
+			await server.DisposeAsync();
 		}
 	}
 
@@ -181,7 +181,7 @@ public sealed class ScriptedSshServerDeliveryTests
 	{
 		// Arrange
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
-		using ScriptedSshServer server = DeviceScenarios.For("linux").StartServer();
+		await using ScriptedSshServer server = await DeviceScenarios.For("linux").StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
 		using Relay relay = new(server.Port);
 		await using RawSshClient client = await ConnectAsync(server, limit.Token, relay.Port);
 		RawSshShell shell = await client.OpenShellAsync(limit.Token);
@@ -209,7 +209,7 @@ public sealed class ScriptedSshServerDeliveryTests
 		// Arrange
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken, _deviceFailureLimit);
 		ScriptedServerOptions options = new() { Stall = static _ => throw new InvalidOperationException("The lab failed on a command.") };
-		using ScriptedSshServer server = DeviceScenarios.For("linux").StartServer(options);
+		await using ScriptedSshServer server = await DeviceScenarios.For("linux").StartServerAsync(options, cancellationToken: TestContext.Current.CancellationToken);
 
 		// Each step is timed and written to the test output, so a run that fails or passes slowly under load says which wait was slow.
 		StepTimings timings = new();

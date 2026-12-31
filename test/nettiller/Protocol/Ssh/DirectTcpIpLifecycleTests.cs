@@ -19,7 +19,7 @@ public sealed class DirectTcpIpLifecycleTests
 	public async Task Open_ThatRunsOutOfTime_IsAConnectTimeout_AndGivesTheSlotBack()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 
 		// Act: a limit under a millisecond has run out when the open starts.
@@ -52,7 +52,7 @@ public sealed class DirectTcpIpLifecycleTests
 	public async Task Open_OnAClientThatWasDisconnected_IsAConnectionFailure_AndGivesTheSlotBack()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		await transport.Connection.Client.DisconnectAsync(cancellationToken: Ct);
 		await Task.Delay(200, Ct);
@@ -70,7 +70,7 @@ public sealed class DirectTcpIpLifecycleTests
 	{
 		// Arrange
 		using LoopbackTarget target = new(echo: true);
-		using CarrierServer server = new(new CarrierServerOptions { ForwardAllowed = (_, port) => port == target.Port });
+		await using CarrierServer server = await CarrierServer.StartAsync(new CarrierServerOptions { ForwardAllowed = (_, port) => port == target.Port }, cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		await using ISshChannel channel = await transport.Channels.OpenDirectTcpIpAsync(CarrierServer.HOST, target.Port, new SshChannelOptions { MaxBufferedBytes = 1024 }, Ct);
 
@@ -87,7 +87,7 @@ public sealed class DirectTcpIpLifecycleTests
 	{
 		// Arrange
 		using LoopbackTarget target = new(echo: true);
-		using CarrierServer server = new(new CarrierServerOptions { ForwardAllowed = (_, port) => port == target.Port });
+		await using CarrierServer server = await CarrierServer.StartAsync(new CarrierServerOptions { ForwardAllowed = (_, port) => port == target.Port }, cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		ISshChannel channel = await transport.Channels.OpenDirectTcpIpAsync(CarrierServer.HOST, target.Port, cancellationToken: Ct);
 		await channel.DisposeAsync();
@@ -109,7 +109,7 @@ public sealed class DirectTcpIpLifecycleTests
 	{
 		// Arrange
 		using LoopbackTarget target = new(echo: true);
-		using CarrierServer server = new(new CarrierServerOptions { ForwardAllowed = (_, port) => port == target.Port });
+		await using CarrierServer server = await CarrierServer.StartAsync(new CarrierServerOptions { ForwardAllowed = (_, port) => port == target.Port }, cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		await using ISshChannel channel = await transport.Channels.OpenDirectTcpIpAsync(CarrierServer.HOST, target.Port, cancellationToken: Ct);
 		await channel.CompleteWritingAsync(Ct);

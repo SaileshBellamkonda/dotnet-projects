@@ -12,14 +12,14 @@ public sealed class JumpHostTests
 {
 	private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-	private static CarrierServer StartBastion(CarrierServer device) =>
-		new(new CarrierServerOptions { ForwardAllowed = (host, port) => host == CarrierServer.HOST && port == device.Port });
+	private static Task<CarrierServer> StartBastionAsync(CarrierServer device, CancellationToken cancellationToken = default) =>
+		CarrierServer.StartAsync(new CarrierServerOptions { ForwardAllowed = (host, port) => host == CarrierServer.HOST && port == device.Port }, cancellationToken);
 
 	[Fact]
 	public async Task Device_AnswersThroughTheBastion_AndCloseEndsBothConnections()
 	{
-		using CarrierServer device = new();
-		using CarrierServer bastion = StartBastion(device);
+		await using CarrierServer device = await CarrierServer.StartAsync(cancellationToken: Ct);
+		await using CarrierServer bastion = await StartBastionAsync(device, TestContext.Current.CancellationToken);
 
 		await JumpHostScenarios.ConnectsThroughTheBastionAsync(SshScenarioEndpoint.For(bastion), SshScenarioEndpoint.For(device), () => bastion.ActiveSessions == 0 && device.ActiveSessions == 0, Ct);
 
@@ -31,8 +31,8 @@ public sealed class JumpHostTests
 	[Fact]
 	public async Task DevicePin_Mismatch_IsRefused_WithTheKeyOfTheDevice()
 	{
-		using CarrierServer device = new();
-		using CarrierServer bastion = StartBastion(device);
+		await using CarrierServer device = await CarrierServer.StartAsync(cancellationToken: Ct);
+		await using CarrierServer bastion = await StartBastionAsync(device, TestContext.Current.CancellationToken);
 
 		await JumpHostScenarios.DevicePinMismatchIsRefusedAsync(SshScenarioEndpoint.For(bastion), SshScenarioEndpoint.For(device), HostKeyMaterial.Create().FingerprintSha256, Ct);
 
@@ -42,8 +42,8 @@ public sealed class JumpHostTests
 	[Fact]
 	public async Task BastionPin_Mismatch_IsRefused_AndTheDeviceIsNeverContacted()
 	{
-		using CarrierServer device = new();
-		using CarrierServer bastion = StartBastion(device);
+		await using CarrierServer device = await CarrierServer.StartAsync(cancellationToken: Ct);
+		await using CarrierServer bastion = await StartBastionAsync(device, TestContext.Current.CancellationToken);
 
 		await JumpHostScenarios.BastionPinMismatchIsRefusedAsync(SshScenarioEndpoint.For(bastion), SshScenarioEndpoint.For(device), HostKeyMaterial.Create().FingerprintSha256, () => device.AcceptedConnections, Ct);
 
@@ -53,8 +53,8 @@ public sealed class JumpHostTests
 	[Fact]
 	public async Task Strict_WithoutABastionPin_OpensNoSocket()
 	{
-		using CarrierServer device = new();
-		using CarrierServer bastion = StartBastion(device);
+		await using CarrierServer device = await CarrierServer.StartAsync(cancellationToken: Ct);
+		await using CarrierServer bastion = await StartBastionAsync(device, TestContext.Current.CancellationToken);
 
 		await JumpHostScenarios.MissingBastionPinOpensNoSocketAsync(SshScenarioEndpoint.For(bastion), SshScenarioEndpoint.For(device), () => bastion.AcceptedConnections, Ct);
 
@@ -64,8 +64,8 @@ public sealed class JumpHostTests
 	[Fact]
 	public async Task BastionAuthenticationFailure_NamesTheJumpHost()
 	{
-		using CarrierServer device = new();
-		using CarrierServer bastion = StartBastion(device);
+		await using CarrierServer device = await CarrierServer.StartAsync(cancellationToken: Ct);
+		await using CarrierServer bastion = await StartBastionAsync(device, TestContext.Current.CancellationToken);
 
 		await JumpHostScenarios.BastionAuthenticationFailureNamesTheJumpHostAsync(SshScenarioEndpoint.For(bastion), SshScenarioEndpoint.For(device), Ct);
 	}
@@ -73,8 +73,8 @@ public sealed class JumpHostTests
 	[Fact]
 	public async Task BastionThatRefusesForwarding_IsAConnectionFailure_NotAHang()
 	{
-		using CarrierServer device = new();
-		using CarrierServer bastion = new();
+		await using CarrierServer device = await CarrierServer.StartAsync(cancellationToken: Ct);
+		await using CarrierServer bastion = await CarrierServer.StartAsync(cancellationToken: Ct);
 		SshOptions options = JumpHostScenarios.Options(SshScenarioEndpoint.For(bastion), SshScenarioEndpoint.For(device));
 		Stopwatch watch = Stopwatch.StartNew();
 

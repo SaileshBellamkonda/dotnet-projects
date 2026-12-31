@@ -17,7 +17,7 @@ public sealed class ExecSetupFailureTests
 	public async Task OpenExec_OnAClientThatWasDisconnected_IsAConnectionFailure_AndGivesTheSlotBack()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		await transport.Connection.Client.DisconnectAsync(cancellationToken: Ct);
 

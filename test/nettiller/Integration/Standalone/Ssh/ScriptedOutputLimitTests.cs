@@ -35,11 +35,12 @@ public sealed class ScriptedOutputLimitTests
 		.. Enumerable.Range(0, FLOOD_LINES).Select(static _ => MARKER + " " + new string('x', 60)),
 	];
 
-	private static ScriptedRig StartRig(int limit) => ScriptedRig.Start(
+	private static Task<ScriptedRig> StartRigAsync(int limit, CancellationToken cancellationToken = default) => ScriptedRig.StartAsync(
 		DEVICE_TYPE,
 		configure: options => options.MaxBufferedOutputLength = limit,
 		withSecret: false,
-		customizeDevice: device => device.Outputs[FLOOD_COMMAND] = _flood);
+		customizeDevice: device => device.Outputs[FLOOD_COMMAND] = _flood,
+		cancellationToken: cancellationToken);
 
 	private static void AssertNamesTheLimitOnly(DeviceOutputLimitExceededException failure, int limit)
 	{
@@ -62,7 +63,7 @@ public sealed class ScriptedOutputLimitTests
 	public async Task SendCommandAsync_WhenTheOutputExceedsTheLimit_FailsWithTheLimitAndReleasesTheDeviceSlot(int limit)
 	{
 		// Arrange
-		using ScriptedRig rig = StartRig(limit);
+		await using ScriptedRig rig = await StartRigAsync(limit, TestContext.Current.CancellationToken);
 		using CancellationTokenSource bound = TestTime.Bound(TestContext.Current.CancellationToken);
 		CommandResult normal = await rig.Client.SendCommandAsync(rig.Target, rig.Scenario.ShowCommand, cancellationToken: bound.Token);
 		Stopwatch stopwatch = Stopwatch.StartNew();
@@ -92,7 +93,7 @@ public sealed class ScriptedOutputLimitTests
 	{
 		// Arrange
 		const int CONNECTION_LIMIT = 1_000;
-		using ScriptedRig rig = StartRig(CONNECTION_LIMIT);
+		await using ScriptedRig rig = await StartRigAsync(CONNECTION_LIMIT, TestContext.Current.CancellationToken);
 		using CancellationTokenSource bound = TestTime.Bound(TestContext.Current.CancellationToken);
 		CommandResult normal = await rig.Client.SendCommandAsync(rig.Target, rig.Scenario.ShowCommand, cancellationToken: bound.Token);
 
@@ -121,7 +122,7 @@ public sealed class ScriptedOutputLimitTests
 	{
 		// Arrange
 		const int COMMAND_LIMIT = 2_000;
-		using ScriptedRig rig = StartRig(16 * 1024 * 1024);
+		await using ScriptedRig rig = await StartRigAsync(16 * 1024 * 1024, TestContext.Current.CancellationToken);
 		using CancellationTokenSource bound = TestTime.Bound(TestContext.Current.CancellationToken);
 
 		// Act
@@ -155,7 +156,7 @@ public sealed class ScriptedOutputLimitTests
 	public async Task ExecuteAsync_WhenTheDeviceFloodsTheChannel_TheTransportFailsTheReadWithTheLimit(int limit)
 	{
 		// Arrange
-		using ScriptedRig rig = StartRig(limit);
+		await using ScriptedRig rig = await StartRigAsync(limit, TestContext.Current.CancellationToken);
 		using CancellationTokenSource bound = TestTime.Bound(TestContext.Current.CancellationToken, TestTime.Soon);
 
 		// Act

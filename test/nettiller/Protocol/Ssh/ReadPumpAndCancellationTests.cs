@@ -16,7 +16,7 @@ public sealed class ReadPumpTests
 	[Fact]
 	public async Task LargeOutput_ArrivesCompleteAndInOrder()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await ReadPumpScenarios.NoDataIsLostAsync(server, 120_000, Ct);
 	}
@@ -24,7 +24,7 @@ public sealed class ReadPumpTests
 	[Fact]
 	public async Task MultiByteCharacters_SplitOverPackets_AreReassembled()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await ReadPumpScenarios.PartialUtf8IsReassembledAsync(server, Ct);
 	}
@@ -32,7 +32,7 @@ public sealed class ReadPumpTests
 	[Fact]
 	public async Task UnreadFlood_IsCutOffAtTheLimit_AndTheConnectionIsTornDown()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await ReadPumpScenarios.FloodIsCutOffAtTheLimitAsync(server, 16 * 1024, Ct);
 	}
@@ -40,7 +40,7 @@ public sealed class ReadPumpTests
 	[Fact]
 	public async Task ReaderThatKeepsUp_NeverReachesTheLimit()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await ReadPumpScenarios.ReaderThatKeepsUpNeverOverflowsAsync(server, Ct);
 	}
@@ -57,7 +57,7 @@ public sealed class CancellationTests
 	[Fact]
 	public async Task CancelledWait_ReturnsWithinOneSecond_AndTheTransportStaysUsable()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await CancellationScenarios.CancelledWaitReturnsPromptlyAsync(server, Ct);
 	}
@@ -65,7 +65,7 @@ public sealed class CancellationTests
 	[Fact]
 	public async Task AlreadyCancelledConnect_OpensNoSocket()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await CancellationScenarios.AlreadyCancelledConnectOpensNoSocketAsync(server);
 	}

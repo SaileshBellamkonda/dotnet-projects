@@ -39,7 +39,7 @@ public sealed class GateAndTimeoutOrchestrationTests(DtfxFixture fixture) : ICla
 		// Arrange
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		using HoldLatch latch = new(HOLD);
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(latch.ServerOptions, customize: scripted => scripted.Outputs[HOLD] = ["held output"]);
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(latch.ServerOptions, customize: scripted => scripted.Outputs[HOLD] = ["held output"], cancellationToken: testToken);
 		DeviceTargetV2 target = DtfxOperations.Target(device, "cisco_ios");
 
 		try
@@ -87,7 +87,7 @@ public sealed class GateAndTimeoutOrchestrationTests(DtfxFixture fixture) : ICla
 		DtfxHostOptions options = new() { Domains = [DtfxDomain.Default], ConfigureCore = static (_, core) => core.SessionAcquireTimeout = TimeSpan.FromSeconds(1) };
 		await using DtfxHost host = await DtfxHost.StartAsync(options, testToken);
 		using HoldLatch latch = new(HOLD);
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(latch.ServerOptions);
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(latch.ServerOptions, cancellationToken: testToken);
 		DeviceTargetV2 target = DtfxOperations.Target(device, "cisco_ios");
 
 		try
@@ -127,8 +127,8 @@ public sealed class GateAndTimeoutOrchestrationTests(DtfxFixture fixture) : ICla
 	{
 		// Arrange
 		CancellationToken testToken = TestContext.Current.CancellationToken;
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer();
-		using ScriptedSshServer other = DeviceScenarios.For("cisco_ios").StartServer();
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(cancellationToken: testToken);
+		await using ScriptedSshServer other = await DeviceScenarios.For("cisco_ios").StartServerAsync(cancellationToken: testToken);
 		DtfxHostOptions options = new()
 		{
 			Domains = [DtfxDomain.Default],

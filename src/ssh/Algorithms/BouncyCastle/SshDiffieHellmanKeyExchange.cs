@@ -24,8 +24,8 @@ namespace GoldBull.Ssh.Algorithms.BouncyCastle;
 /// </remarks>
 internal sealed class SshDiffieHellmanKeyExchange : ISshKeyExchangeAlgorithm
 {
-	private const byte InitMessage = 30;
-	private const byte ReplyMessage = 31;
+	private const byte INIT_MESSAGE = 30;
+	private const byte REPLY_MESSAGE = 31;
 
 	private readonly DHParameters _group;
 
@@ -83,8 +83,8 @@ internal sealed class SshDiffieHellmanKeyExchange : ISshKeyExchangeAlgorithm
 	/// <inheritdoc/>
 	public IReadOnlyList<SshMessageDeclaration> Messages { get; } =
 	[
-		new(InitMessage, SentByServer: false, MaximumCount: 1),
-		new(ReplyMessage, SentByServer: true, MaximumCount: 1),
+		new(INIT_MESSAGE, SentByServer: false, MaximumCount: 1),
+		new(REPLY_MESSAGE, SentByServer: true, MaximumCount: 1),
 	];
 
 	/// <inheritdoc/>
@@ -95,7 +95,7 @@ internal sealed class SshDiffieHellmanKeyExchange : ISshKeyExchangeAlgorithm
 		SshDiffieHellman pair = new(_group.P, _group.G, context.Random);
 		ArrayBufferWriter<byte> init = new();
 		SshExchangeData.WriteMpint(init, pair.PublicValue);
-		await context.SendAsync(new SshMessage(InitMessage, init.WrittenMemory), cancellationToken).ConfigureAwait(false);
+		await context.SendAsync(new SshMessage(INIT_MESSAGE, init.WrittenMemory), cancellationToken).ConfigureAwait(false);
 
 		SshMessage reply = await context.ReceiveAsync(cancellationToken).ConfigureAwait(false);
 		ReadReply(reply, out byte[] hostKey, out BigInteger serverValue, out byte[] signature);
@@ -130,7 +130,7 @@ internal sealed class SshDiffieHellmanKeyExchange : ISshKeyExchangeAlgorithm
 		SshExchangeData.WriteString(reply, context.HostKeyBlob.Span);
 		SshExchangeData.WriteMpint(reply, pair.PublicValue);
 		SshExchangeData.WriteString(reply, signature.Span);
-		await context.SendAsync(new SshMessage(ReplyMessage, reply.WrittenMemory), cancellationToken).ConfigureAwait(false);
+		await context.SendAsync(new SshMessage(REPLY_MESSAGE, reply.WrittenMemory), cancellationToken).ConfigureAwait(false);
 		return new SshKeyExchangeResult { SharedSecret = secret, ExchangeHash = exchangeHash };
 	}
 
@@ -146,7 +146,7 @@ internal sealed class SshDiffieHellmanKeyExchange : ISshKeyExchangeAlgorithm
 
 	private BigInteger ReadInit(SshMessage message)
 	{
-		ReadOnlySpan<byte> body = SshExchangeData.Body(message, InitMessage);
+		ReadOnlySpan<byte> body = SshExchangeData.Body(message, INIT_MESSAGE);
 		BigInteger e = SshExchangeData.ReadMpint(ref body, _group.P.BitLength);
 		SshExchangeData.RequireEnd(body);
 		return e;
@@ -154,7 +154,7 @@ internal sealed class SshDiffieHellmanKeyExchange : ISshKeyExchangeAlgorithm
 
 	private void ReadReply(SshMessage message, out byte[] hostKey, out BigInteger f, out byte[] signature)
 	{
-		ReadOnlySpan<byte> body = SshExchangeData.Body(message, ReplyMessage);
+		ReadOnlySpan<byte> body = SshExchangeData.Body(message, REPLY_MESSAGE);
 		hostKey = SshExchangeData.ReadString(ref body);
 		f = SshExchangeData.ReadMpint(ref body, _group.P.BitLength);
 		signature = SshExchangeData.ReadString(ref body);

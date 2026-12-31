@@ -39,19 +39,19 @@ internal sealed class SshExecEndpointContractHarness : LineEndpointContractHarne
 	}
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The harness owns the server and disposes it.")]
-	internal static SshExecEndpointContractHarness Create()
+	internal static async Task<SshExecEndpointContractHarness> CreateAsync(CancellationToken cancellationToken = default)
 	{
 		LineEchoDevice device = new();
 		CarrierServerOptions options = new() { ExecHandler = (channel, command, stopping) => Serve(device, channel, command, stopping) };
 		options.Accounts[OTHER_USER] = OTHER_PASSWORD;
 
-		return new SshExecEndpointContractHarness(device, new CarrierServer(options));
+		return new SshExecEndpointContractHarness(device, await CarrierServer.StartAsync(options, cancellationToken: cancellationToken));
 	}
 
 	public override async ValueTask DisposeAsync()
 	{
 		await base.DisposeAsync().ConfigureAwait(false);
-		_server.Dispose();
+		await _server.DisposeAsync();
 	}
 
 	// The server side of one exec channel: each line that arrives is answered.

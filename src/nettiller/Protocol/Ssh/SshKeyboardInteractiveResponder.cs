@@ -55,6 +55,7 @@ internal sealed class SshKeyboardInteractiveResponder : ISshPromptHandler
 	/// <summary>Answers one round of the exchange: the first prompt ever seen gets the password, a round without prompts is acknowledged, anything else fails the attempt.</summary>
 	/// <param name="prompts">The number of prompts of the round.</param>
 	/// <returns>The answers, one per prompt, in arrays of their own that the caller clears.</returns>
+	/// <exception cref="ArgumentOutOfRangeException"><paramref name="prompts"/> is negative.</exception>
 	/// <exception cref="SshAuthenticationException">The round holds a prompt after the password was given, or more than one prompt; no prompt of the round is answered.</exception>
 	internal IReadOnlyList<char[]> Respond(int prompts)
 	{

@@ -20,7 +20,7 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// </remarks>
 public sealed class ScriptedSshServerPortTests
 {
-	// The server of the ssh product greets with its own version, which the version of its transport assembly names.
+	// GoldBull.Ssh.Server greets with its own version, which the version of its transport assembly names.
 	private static readonly string BANNER = InProcessSshHost.Identification;
 
 	// The candidates of these tests lie below the ephemeral ports of Linux and Windows. The system never offers such a port to a server that asks for a free one, so no server of another test takes a candidate between its choice and its use.
@@ -34,7 +34,7 @@ public sealed class ScriptedSshServerPortTests
 
 	private static ScriptedDevice NoShell() => throw new NotSupportedException("These tests open no shell.");
 
-	private static ScriptedSshServer Construct(Func<int> probe) => new(NoShell, null, probe);
+	private static Task<ScriptedSshServer> ConstructAsync(Func<int> probe, CancellationToken cancellationToken = default) => ScriptedSshServer.StartAsync(NoShell, null, probe, cancellationToken);
 
 	// A candidate port on which nothing listens, another one at each call.
 	private static int FreePort()
@@ -84,7 +84,7 @@ public sealed class ScriptedSshServerPortTests
 	public async Task Server_WithTheDefaultProbe_ListensOnItsPortAndGreetsWithItsBanner()
 	{
 		// Arrange
-		using ScriptedSshServer server = new(NoShell);
+		await using ScriptedSshServer server = await ScriptedSshServer.StartAsync(NoShell, cancellationToken: Ct);
 
 		// Act
 		string banner = await ReadBannerAsync(server.Port, Ct);
@@ -107,11 +107,11 @@ public sealed class ScriptedSshServerPortTests
 		int probes = 0;
 
 		// Act
-		using ScriptedSshServer server = Construct(() =>
+		await using ScriptedSshServer server = await ConstructAsync(() =>
 		{
 			probes++;
 			return offered.Dequeue();
-		});
+		}, Ct);
 		string banner = await ReadBannerAsync(free, Ct);
 
 		// Assert
@@ -140,11 +140,11 @@ public sealed class ScriptedSshServerPortTests
 		int probes = 0;
 
 		// Act
-		using ScriptedSshServer server = Construct(() =>
+		await using ScriptedSshServer server = await ConstructAsync(() =>
 		{
 			probes++;
 			return offered.Dequeue();
-		});
+		}, Ct);
 		string banner = await ReadBannerAsync(free, Ct);
 
 		// Assert
@@ -167,11 +167,11 @@ public sealed class ScriptedSshServerPortTests
 		int probes = 0;
 
 		// Act
-		using ScriptedSshServer server = Construct(() =>
+		await using ScriptedSshServer server = await ConstructAsync(() =>
 		{
 			probes++;
 			return offered.Dequeue();
-		});
+		}, Ct);
 		string banner = await ReadBannerAsync(free, Ct);
 
 		// Assert
@@ -181,10 +181,10 @@ public sealed class ScriptedSshServerPortTests
 	}
 
 	/// <summary>
-	/// Verifies that the retry is bounded: when every candidate is held the constructor ends after exactly five attempts with the exception of the last one (address in use), and a sixth candidate that is free is never tried.
+	/// Verifies that the retry is bounded: when every candidate is held the start ends after exactly five attempts with the exception of the last one (address in use), and a sixth candidate that is free is never tried.
 	/// </summary>
 	[Fact]
-	public void Server_WhenEveryCandidateIsOccupied_ThrowsTheLastSocketExceptionAfterFiveAttempts()
+	public async Task Server_WhenEveryCandidateIsOccupied_ThrowsTheLastSocketExceptionAfterFiveAttempts()
 	{
 		// Arrange
 		using HeldPorts held = new();
@@ -193,15 +193,14 @@ public sealed class ScriptedSshServerPortTests
 		int probes = 0;
 
 		// Act
-		SocketException failure = Assert.Throws<SocketException>(() => Construct(() =>
+		SocketException failure = await Assert.ThrowsAsync<SocketException>(() => ConstructAsync(() =>
 		{
 			probes++;
 			return offered.Dequeue();
-		}));
+		}, Ct));
 
 		// Assert
-		// Windows reports a port that another socket holds for itself as access denied.
-		Assert.Equal(OperatingSystem.IsWindows() ? SocketError.AccessDenied : SocketError.AddressAlreadyInUse, failure.SocketErrorCode);
+		Assert.Equal(SocketError.AddressAlreadyInUse, failure.SocketErrorCode);
 		Assert.Equal(5, probes);
 	}
 
@@ -209,25 +208,25 @@ public sealed class ScriptedSshServerPortTests
 	/// Verifies that only a failure to bind is retried: a start that fails for another reason (a port number no listener accepts) reaches the caller at once, after one probe, although a further candidate is on offer.
 	/// </summary>
 	[Fact]
-	public void Server_WhenTheStartFailsForAnotherReason_DoesNotRetry()
+	public async Task Server_WhenTheStartFailsForAnotherReason_DoesNotRetry()
 	{
 		// Arrange
 		Queue<int> offered = new([70000, FreePort()]);
 		int probes = 0;
 
 		// Act
-		_ = Assert.Throws<ArgumentOutOfRangeException>(() => Construct(() =>
+		_ = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => ConstructAsync(() =>
 		{
 			probes++;
 			return offered.Dequeue();
-		}));
+		}, Ct));
 
 		// Assert
 		Assert.Equal(1, probes);
 	}
 
 	/// <summary>
-	/// Verifies that a failed start leaves nothing behind: after the five attempts of a constructor that failed, no listener remains on any of the candidate ports once their holders are gone, and the same ports can be handed to a
+	/// Verifies that a failed start leaves nothing behind: after the five attempts of a start that failed, no listener remains on any of the candidate ports once their holders are gone, and the same ports can be handed to a
 	/// server again (the failed attempts gave their ports back).
 	/// </summary>
 	[Fact]
@@ -237,7 +236,7 @@ public sealed class ScriptedSshServerPortTests
 		HeldPorts held = new();
 		List<int> candidates = [.. Enumerable.Range(0, 5).Select(_ => held.Hold())];
 		Queue<int> failing = new(candidates);
-		Assert.Throws<SocketException>(() => Construct(failing.Dequeue));
+		await Assert.ThrowsAsync<SocketException>(() => ConstructAsync(failing.Dequeue, Ct));
 		held.Dispose();
 
 		// Act
@@ -246,7 +245,7 @@ public sealed class ScriptedSshServerPortTests
 			await AssertNothingListensAsync(candidate);
 		}
 
-		using ScriptedSshServer again = Construct(new Queue<int>([candidates[0], FreePort()]).Dequeue);
+		await using ScriptedSshServer again = await ConstructAsync(new Queue<int>([candidates[0], FreePort()]).Dequeue, Ct);
 
 		// Assert
 		Assert.Equal(candidates[0], again.Port);
@@ -263,16 +262,16 @@ public sealed class ScriptedSshServerPortTests
 		// Arrange
 		int first = FreePort();
 		int second = FreePort();
-		using ScriptedSshServer running = Construct(new Queue<int>([first]).Dequeue);
+		await using ScriptedSshServer running = await ConstructAsync(new Queue<int>([first]).Dequeue, Ct);
 		Queue<int> offered = new([first, second]);
 		int probes = 0;
 
 		// Act
-		using ScriptedSshServer other = Construct(() =>
+		await using ScriptedSshServer other = await ConstructAsync(() =>
 		{
 			probes++;
 			return offered.Dequeue();
-		});
+		}, Ct);
 		string banner = await ReadBannerAsync(second, Ct);
 
 		// Assert
@@ -291,12 +290,12 @@ public sealed class ScriptedSshServerPortTests
 		// Arrange
 		int port = FreePort();
 		int spare = FreePort();
-		ScriptedSshServer first = Construct(new Queue<int>([port]).Dequeue);
-		first.Dispose();
+		ScriptedSshServer first = await ConstructAsync(new Queue<int>([port]).Dequeue, Ct);
+		await first.DisposeAsync();
 		await AssertNothingListensAsync(port);
 
 		// Act
-		using ScriptedSshServer again = Construct(new Queue<int>([port, spare]).Dequeue);
+		await using ScriptedSshServer again = await ConstructAsync(new Queue<int>([port, spare]).Dequeue, Ct);
 
 		// Assert
 		Assert.Equal(port, again.Port);
@@ -316,7 +315,7 @@ public sealed class ScriptedSshServerPortTests
 		int Probe() => Interlocked.Increment(ref calls) <= SERVERS ? shared : FreePort();
 
 		// Act
-		ScriptedSshServer[] servers = await Task.WhenAll(Enumerable.Range(0, SERVERS).Select(_ => Task.Run(() => Construct(Probe), Ct)));
+		ScriptedSshServer[] servers = await Task.WhenAll(Enumerable.Range(0, SERVERS).Select(_ => Task.Run(() => ConstructAsync(Probe, Ct), Ct)));
 		try
 		{
 			int[] ports = [.. servers.Select(static server => server.Port)];
@@ -329,7 +328,7 @@ public sealed class ScriptedSshServerPortTests
 		{
 			foreach (ScriptedSshServer server in servers)
 			{
-				server.Dispose();
+				await server.DisposeAsync();
 			}
 		}
 	}
@@ -349,7 +348,7 @@ public sealed class ScriptedSshServerPortTests
 		Queue<int> offered = new([claimed, free]);
 
 		// Act
-		using ScriptedSshServer server = Construct(offered.Dequeue);
+		await using ScriptedSshServer server = await ConstructAsync(offered.Dequeue, Ct);
 
 		// Assert
 		Assert.Equal(free, server.Port);
@@ -361,15 +360,15 @@ public sealed class ScriptedSshServerPortTests
 	/// Verifies that a running server keeps the claim of its port locked, so that another process cannot take it, and that disposing the server unlocks it.
 	/// </summary>
 	[Fact]
-	public void Server_LocksTheClaimOfItsPortUntilItIsDisposed()
+	public async Task Server_LocksTheClaimOfItsPortUntilItIsDisposed()
 	{
 		// Arrange
-		ScriptedSshServer server = new(NoShell);
+		ScriptedSshServer server = await ScriptedSshServer.StartAsync(NoShell, cancellationToken: Ct);
 		string path = ScriptedSshServer.PortClaimPath(server.Port);
 
 		// Act
 		Exception? whileRunning = Record.Exception(() => new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None).Dispose());
-		server.Dispose();
+		await server.DisposeAsync();
 		Exception? afterDisposal = Record.Exception(() => new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None).Dispose());
 
 		// Assert
@@ -382,19 +381,19 @@ public sealed class ScriptedSshServerPortTests
 	/// attempt to start on that port is made.
 	/// </summary>
 	[Fact]
-	public void Server_WhenTheProbeKeepsOfferingAPortThatIsHeld_GivesUpAfterTwentyProbes()
+	public async Task Server_WhenTheProbeKeepsOfferingAPortThatIsHeld_GivesUpAfterTwentyProbes()
 	{
 		// Arrange
 		int held = FreePort();
-		using ScriptedSshServer running = Construct(new Queue<int>([held]).Dequeue);
+		await using ScriptedSshServer running = await ConstructAsync(new Queue<int>([held]).Dequeue, Ct);
 		int probes = 0;
 
 		// Act
-		InvalidOperationException failure = Assert.Throws<InvalidOperationException>(() => Construct(() =>
+		InvalidOperationException failure = await Assert.ThrowsAsync<InvalidOperationException>(() => ConstructAsync(() =>
 		{
 			probes++;
 			return held;
-		}));
+		}, Ct));
 
 		// Assert
 		Assert.Equal(20, probes);

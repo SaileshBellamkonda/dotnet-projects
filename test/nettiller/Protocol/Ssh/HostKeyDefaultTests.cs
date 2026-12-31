@@ -22,7 +22,7 @@ public sealed class HostKeyDefaultTests
 	{
 		// Arrange
 		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: cancellationToken);
 		using SshConnectionContext context = SshConnectionContextFactory.Create(
 			CarrierServer.HOST,
 			server.Port,

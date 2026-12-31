@@ -109,17 +109,17 @@ internal sealed partial class SshConnection
 		}
 
 		// On the pool: the caller may be a continuation of the library, and closing may have to wait for the device.
-		_ = Task.Run(() => TearDownAsync(resources, completion), CancellationToken.None);
+		_ = Task.Run(() => TearDownAsync(resources, completion, CancellationToken.None), CancellationToken.None);
 		return completion.Task;
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types",
 		Justification = "Releasing must never throw: every resource is released even when an earlier one fails, and the failures carry no information the caller can act on.")]
-	private async Task TearDownAsync(IDisposable[] resources, TaskCompletionSource completion)
+	private async Task TearDownAsync(IDisposable[] resources, TaskCompletionSource completion, CancellationToken cancellationToken = default)
 	{
 		try
 		{
-			await _stop.CancelAsync().ConfigureAwait(false);
+			await _stop.CancelAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
 			foreach (IDisposable resource in resources)
 			{
 				try
@@ -132,7 +132,7 @@ internal sealed partial class SshConnection
 				}
 			}
 
-			await CloseAsync(Client, _jump).ConfigureAwait(false);
+			await CloseAsync(Client, _jump, cancellationToken).ConfigureAwait(false);
 			_stop.Dispose();
 		}
 		finally
@@ -143,15 +143,15 @@ internal sealed partial class SshConnection
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types",
 		Justification = "Closing must never throw: the second connection is closed even when the first fails.")]
-	private static async Task CloseAsync(ISshConnection? client, ISshConnection? jump)
+	private static async Task CloseAsync(ISshConnection? client, ISshConnection? jump, CancellationToken cancellationToken = default)
 	{
-		foreach (ISshConnection? connection in new[] { client, jump })
+		foreach (ISshConnection? connection in (ISshConnection?[])[client, jump])
 		{
 			try
 			{
 				if (connection is not null)
 				{
-					await connection.DisposeAsync().ConfigureAwait(false);
+					await connection.DisposeAsync().AsTask().WaitAsync(cancellationToken).ConfigureAwait(false);
 				}
 			}
 			catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -164,7 +164,7 @@ internal sealed partial class SshConnection
 	// Gives up on a close that did not finish: both carriers are closed without telling the peer, which also ends the waits of the close.
 	private static void Drop(ISshConnection? client, ISshConnection? jump)
 	{
-		foreach (ISshConnection? connection in new[] { client, jump })
+		foreach (ISshConnection? connection in (ISshConnection?[])[client, jump])
 		{
 			if (connection is ISshDroppableConnection droppable)
 			{

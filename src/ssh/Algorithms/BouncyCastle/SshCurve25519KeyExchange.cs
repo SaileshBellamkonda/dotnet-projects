@@ -23,9 +23,9 @@ namespace GoldBull.Ssh.Algorithms.BouncyCastle;
 /// </remarks>
 internal sealed class SshCurve25519KeyExchange(string name) : ISshKeyExchangeAlgorithm
 {
-	private const byte InitMessage = 30;
-	private const byte ReplyMessage = 31;
-	private const int KeySize = 32;
+	private const byte INIT_MESSAGE = 30;
+	private const byte REPLY_MESSAGE = 31;
+	private const int KEY_SIZE = 32;
 
 	/// <summary>Gets <c>curve25519-sha256</c>.</summary>
 	/// <value>The method under its registered name.</value>
@@ -56,8 +56,8 @@ internal sealed class SshCurve25519KeyExchange(string name) : ISshKeyExchangeAlg
 	/// <inheritdoc/>
 	public IReadOnlyList<SshMessageDeclaration> Messages { get; } =
 	[
-		new(InitMessage, SentByServer: false, MaximumCount: 1),
-		new(ReplyMessage, SentByServer: true, MaximumCount: 1),
+		new(INIT_MESSAGE, SentByServer: false, MaximumCount: 1),
+		new(REPLY_MESSAGE, SentByServer: true, MaximumCount: 1),
 	];
 
 	/// <inheritdoc/>
@@ -67,7 +67,7 @@ internal sealed class SshCurve25519KeyExchange(string name) : ISshKeyExchangeAlg
 
 		X25519PrivateKeyParameters privateKey = GeneratePrivateKey(context.Random);
 		byte[] clientPublic = privateKey.GeneratePublicKey().GetEncoded();
-		await context.SendAsync(new SshMessage(InitMessage, SshExchangeData.Strings(clientPublic)), cancellationToken).ConfigureAwait(false);
+		await context.SendAsync(new SshMessage(INIT_MESSAGE, SshExchangeData.Strings(clientPublic)), cancellationToken).ConfigureAwait(false);
 
 		SshMessage reply = await context.ReceiveAsync(cancellationToken).ConfigureAwait(false);
 		ReadReply(reply, out byte[] hostKey, out byte[] serverPublic, out byte[] signature);
@@ -100,14 +100,14 @@ internal sealed class SshCurve25519KeyExchange(string name) : ISshKeyExchangeAlg
 
 		ReadOnlyMemory<byte> signature = await context.SignExchangeHashAsync(exchangeHash, cancellationToken).ConfigureAwait(false);
 		byte[] reply = SshExchangeData.Strings(context.HostKeyBlob, serverPublic, signature);
-		await context.SendAsync(new SshMessage(ReplyMessage, reply), cancellationToken).ConfigureAwait(false);
+		await context.SendAsync(new SshMessage(REPLY_MESSAGE, reply), cancellationToken).ConfigureAwait(false);
 		return new SshKeyExchangeResult { SharedSecret = secret, ExchangeHash = exchangeHash };
 	}
 
 	// Any 32 bytes are a private key: X25519 clamps them when it uses them (RFC 7748 section 5).
 	private static X25519PrivateKeyParameters GeneratePrivateKey(ISshRandom random)
 	{
-		byte[] bytes = new byte[KeySize];
+		byte[] bytes = new byte[KEY_SIZE];
 		random.Fill(bytes);
 		X25519PrivateKeyParameters privateKey = new(bytes, 0);
 		CryptographicOperations.ZeroMemory(bytes);
@@ -116,7 +116,7 @@ internal sealed class SshCurve25519KeyExchange(string name) : ISshKeyExchangeAlg
 
 	private static byte[] ReadInit(SshMessage message)
 	{
-		ReadOnlySpan<byte> body = SshExchangeData.Body(message, InitMessage);
+		ReadOnlySpan<byte> body = SshExchangeData.Body(message, INIT_MESSAGE);
 		byte[] clientPublic = SshExchangeData.ReadString(ref body);
 		SshExchangeData.RequireEnd(body);
 		return clientPublic;
@@ -124,7 +124,7 @@ internal sealed class SshCurve25519KeyExchange(string name) : ISshKeyExchangeAlg
 
 	private static void ReadReply(SshMessage message, out byte[] hostKey, out byte[] serverPublic, out byte[] signature)
 	{
-		ReadOnlySpan<byte> body = SshExchangeData.Body(message, ReplyMessage);
+		ReadOnlySpan<byte> body = SshExchangeData.Body(message, REPLY_MESSAGE);
 		hostKey = SshExchangeData.ReadString(ref body);
 		serverPublic = SshExchangeData.ReadString(ref body);
 		signature = SshExchangeData.ReadString(ref body);
@@ -133,7 +133,7 @@ internal sealed class SshCurve25519KeyExchange(string name) : ISshKeyExchangeAlg
 
 	private static byte[] Agree(X25519PrivateKeyParameters privateKey, byte[] peerPublic)
 	{
-		if (peerPublic.Length != KeySize)
+		if (peerPublic.Length != KEY_SIZE)
 		{
 			throw SshExchangeData.Failed("The peer's public key does not have 32 bytes.");
 		}

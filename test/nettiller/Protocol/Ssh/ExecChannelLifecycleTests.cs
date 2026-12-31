@@ -82,7 +82,7 @@ public sealed class ExecChannelLifecycleTests
 	public async Task WaitForExit_ThatIsCancelled_LeavesTheChannelOpen()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		await using ISshChannel channel = await transport.Channels.OpenExecAsync("hold", cancellationToken: Ct);
 		using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(Ct);
@@ -116,7 +116,7 @@ public sealed class ExecChannelLifecycleTests
 	public async Task Write_AfterTheWritingWasCompleted_IsRefused()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		await using ISshChannel channel = await transport.Channels.OpenExecAsync("cat", cancellationToken: Ct);
 		await channel.CompleteWritingAsync(Ct);
@@ -130,7 +130,7 @@ public sealed class ExecChannelLifecycleTests
 	public async Task Write_AfterTheChannelWasDisposed_IsAConnectionFailure()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		ISshChannel channel = await transport.Channels.OpenExecAsync("cat", cancellationToken: Ct);
 		await channel.DisposeAsync();
@@ -149,7 +149,7 @@ public sealed class ExecChannelLifecycleTests
 	{
 		// Arrange
 		using SinkDevice sink = new();
-		using CarrierServer server = new(new CarrierServerOptions { ExecHandler = sink.Handle });
+		await using CarrierServer server = await CarrierServer.StartAsync(new CarrierServerOptions { ExecHandler = sink.Handle }, cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		await using ISshChannel channel = await transport.Channels.OpenExecAsync(SinkDevice.COMMAND, cancellationToken: Ct);
 		using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(Ct);
@@ -175,7 +175,7 @@ public sealed class ExecChannelLifecycleTests
 	{
 		// Arrange
 		using SinkDevice sink = new();
-		using CarrierServer server = new(new CarrierServerOptions { ExecHandler = sink.Handle });
+		await using CarrierServer server = await CarrierServer.StartAsync(new CarrierServerOptions { ExecHandler = sink.Handle }, cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		await using ISshChannel channel = await transport.Channels.OpenExecAsync(SinkDevice.COMMAND, cancellationToken: Ct);
 		Task blocked;
@@ -205,7 +205,7 @@ public sealed class ExecChannelLifecycleTests
 	{
 		// Arrange
 		using SinkDevice sink = new();
-		using CarrierServer server = new(new CarrierServerOptions { ExecHandler = sink.Handle });
+		await using CarrierServer server = await CarrierServer.StartAsync(new CarrierServerOptions { ExecHandler = sink.Handle }, cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		await using ISshChannel channel = await transport.Channels.OpenExecAsync(SinkDevice.COMMAND, cancellationToken: Ct);
 		Task blocked;

@@ -32,7 +32,7 @@ public sealed class TeardownTests
 	{
 		// 300 is the gate; NETTILLER_CLOSE_LOOP_CYCLES raises it for a longer soak (the deadlock this guards against hung about one close in a thousand when the stream was disposed first).
 		int cycles = int.TryParse(Environment.GetEnvironmentVariable("NETTILLER_CLOSE_LOOP_CYCLES"), NumberStyles.None, CultureInfo.InvariantCulture, out int requested) && requested >= 300 ? requested : 300;
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		CloseLoopResult result = await TeardownScenarios.CloseLoopAsync(server, cycles, closeBound: TimeSpan.FromSeconds(5), maxJitterMicroseconds: 2500, Ct);
 
@@ -47,7 +47,7 @@ public sealed class TeardownTests
 	[Fact]
 	public async Task CloseLoop_SmokeRun_ClosesCleanly()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		CloseLoopResult result = await TeardownScenarios.CloseLoopAsync(server, cycles: 20, closeBound: TimeSpan.FromSeconds(5), maxJitterMicroseconds: 2500, Ct);
 
@@ -60,7 +60,7 @@ public sealed class TeardownTests
 	[Fact]
 	public async Task Abort_FromManyThreads_IsIdempotent_AndFreesTheWait()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await TeardownScenarios.AbortFromManyThreadsIsIdempotentAsync(server, Ct);
 	}
@@ -68,7 +68,7 @@ public sealed class TeardownTests
 	[Fact]
 	public async Task DroppedConnection_WakesTheReader()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await TeardownScenarios.DroppedConnectionWakesTheReaderAsync(server, Ct);
 	}
@@ -76,7 +76,7 @@ public sealed class TeardownTests
 	[Fact]
 	public async Task OutputBeforeARemoteClose_IsStillReadable()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await TeardownScenarios.OutputBeforeARemoteCloseIsStillReadableAsync(server, Ct);
 	}
@@ -84,7 +84,7 @@ public sealed class TeardownTests
 	[Fact]
 	public async Task OutputBeforeARemoteClose_IsStillReadable_WhenTheReaderIsBehindTheClose()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await TeardownScenarios.OutputIsStillReadableWhenTheReaderIsBehindTheCloseAsync(server, Ct);
 	}
@@ -92,7 +92,7 @@ public sealed class TeardownTests
 	[Fact]
 	public async Task OutputOfAShellClosedBeforeTheTransportStarted_IsStillReadable()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await TeardownScenarios.OutputOfAShellClosedBeforeTheTransportStartedIsStillReadableAsync(server, Ct);
 	}
@@ -100,7 +100,7 @@ public sealed class TeardownTests
 	[Fact]
 	public async Task TransportStartedOnAClosingConnection_IsClosedAtOnce()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await TeardownScenarios.TransportStartedOnAClosingConnectionIsClosedAtOnceAsync(server, Ct);
 	}
@@ -108,7 +108,7 @@ public sealed class TeardownTests
 	[Fact]
 	public async Task Dispose_IsIdempotent_AndSafeFromManyThreads()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await TeardownScenarios.DisposeIsIdempotentAndConcurrentAsync(server, Ct);
 	}

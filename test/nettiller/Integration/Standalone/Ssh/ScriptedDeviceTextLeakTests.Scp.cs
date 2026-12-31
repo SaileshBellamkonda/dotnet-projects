@@ -22,7 +22,7 @@ public sealed partial class ScriptedDeviceTextLeakTests
 	{
 		// Arrange
 		ScriptedFault fault = Fault(ScriptedFaultStage.ScpErrorLine);
-		using LeakRig control = LeakRig.Start(fault);
+		await using LeakRig control = await LeakRig.StartAsync(fault, cancellationToken: TestContext.Current.CancellationToken);
 		Exception raw = await DeviceTextProbe.RawScpFailureAsync(control.Server, TestContext.Current.CancellationToken);
 
 		// Act, Assert
@@ -37,7 +37,7 @@ public sealed partial class ScriptedDeviceTextLeakTests
 	{
 		// Arrange
 		ScriptedFault fault = Fault(ScriptedFaultStage.ScpDisconnect);
-		using LeakRig control = LeakRig.Start(fault);
+		await using LeakRig control = await LeakRig.StartAsync(fault, cancellationToken: TestContext.Current.CancellationToken);
 		Exception raw = await DeviceTextProbe.RawScpFailureAsync(control.Server, TestContext.Current.CancellationToken);
 
 		// Act, Assert
@@ -54,12 +54,12 @@ public sealed partial class ScriptedDeviceTextLeakTests
 	{
 		// Arrange
 		ScriptedFault fault = Fault(ScriptedFaultStage.KeyExchange, connections: position => position >= 2);
-		using LeakRig control = LeakRig.Start(Fault(ScriptedFaultStage.KeyExchange));
+		await using LeakRig control = await LeakRig.StartAsync(Fault(ScriptedFaultStage.KeyExchange), cancellationToken: TestContext.Current.CancellationToken);
 		Exception raw = await DeviceTextProbe.RawConnectFailureAsync(control.Server, TestContext.Current.CancellationToken);
 		DirectoryInfo root = Directory.CreateTempSubdirectory("nettiller-leak-");
 		try
 		{
-			using LeakRig rig = LeakRig.Start(fault, CreateIosTransferDevice, (options, _) => options.FileTransferRoot = root.FullName);
+			await using LeakRig rig = await LeakRig.StartAsync(fault, CreateIosTransferDevice, (options, _) => options.FileTransferRoot = root.FullName, cancellationToken: TestContext.Current.CancellationToken);
 			using CancellationTokenSource bound = TestTime.Bound(TestContext.Current.CancellationToken);
 			DeviceTarget target = new(rig.Target.Host, rig.Target.Port, "cisco_ios");
 			FileTransferRequest request = new() { Direction = FileTransferDirection.Get, RemotePath = "flash:/leak-test.bin", LocalPath = "leak-test.bin", VerifyHash = false };
@@ -85,7 +85,7 @@ public sealed partial class ScriptedDeviceTextLeakTests
 		DirectoryInfo root = Directory.CreateTempSubdirectory("nettiller-leak-");
 		try
 		{
-			using LeakRig rig = LeakRig.Start(fault, CreateTransferDevice, (options, _) => options.FileTransferRoot = root.FullName);
+			await using LeakRig rig = await LeakRig.StartAsync(fault, CreateTransferDevice, (options, _) => options.FileTransferRoot = root.FullName, cancellationToken: testToken);
 			using CancellationTokenSource bound = TestTime.Bound(testToken);
 			FileTransferRequest request = new() { Direction = FileTransferDirection.Get, RemotePath = "/var/tmp/leak-test.bin", LocalPath = "leak-test.bin", VerifyHash = false };
 

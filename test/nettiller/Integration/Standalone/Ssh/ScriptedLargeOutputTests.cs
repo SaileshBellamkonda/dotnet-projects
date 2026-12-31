@@ -25,7 +25,7 @@ public sealed class ScriptedLargeOutputTests
 	{
 		// Arrange
 		string[] output = [.. Enumerable.Range(0, lines).Select(static index => $"line {index:D5} of a very long device output with some padding to make it bigger")];
-		using ScriptedRig rig = ScriptedRig.Start("linux", customizeDevice: device => device.Outputs["show version"] = output);
+		await using ScriptedRig rig = await ScriptedRig.StartAsync("linux", customizeDevice: device => device.Outputs["show version"] = output, cancellationToken: TestContext.Current.CancellationToken);
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
 
 		// Act

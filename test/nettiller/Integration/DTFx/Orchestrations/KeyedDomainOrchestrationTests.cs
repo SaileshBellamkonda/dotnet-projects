@@ -34,7 +34,7 @@ public sealed class KeyedDomainOrchestrationTests(DtfxFixture fixture) : IClassF
 	public async Task RunCommands_ForATargetInTheLabDomain_UsesTheLabActivitiesAndTheLabAccount()
 	{
 		// Arrange
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(OnlyAccount(ScriptedCredentials.LAB_USER, ScriptedCredentials.LAB_PASSWORD));
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(OnlyAccount(ScriptedCredentials.LAB_USER, ScriptedCredentials.LAB_PASSWORD), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Act
 		DtfxRun<DeviceRunResultV2> run = await RunAsync(DtfxOperations.Target(device, "cisco_ios", serviceKey: DtfxDomain.LAB), TestContext.Current.CancellationToken);
@@ -53,8 +53,8 @@ public sealed class KeyedDomainOrchestrationTests(DtfxFixture fixture) : IClassF
 	public async Task RunCommands_WithTheOtherDomainsAccount_FailsAuthFailed()
 	{
 		// Arrange
-		using ScriptedSshServer labOnly = DeviceScenarios.For("cisco_ios").StartServer(OnlyAccount(ScriptedCredentials.LAB_USER, ScriptedCredentials.LAB_PASSWORD));
-		using ScriptedSshServer defaultOnly = DeviceScenarios.For("cisco_ios").StartServer(OnlyAccount(ScriptedCredentials.USER, ScriptedCredentials.PASSWORD));
+		await using ScriptedSshServer labOnly = await DeviceScenarios.For("cisco_ios").StartServerAsync(OnlyAccount(ScriptedCredentials.LAB_USER, ScriptedCredentials.LAB_PASSWORD), cancellationToken: TestContext.Current.CancellationToken);
+		await using ScriptedSshServer defaultOnly = await DeviceScenarios.For("cisco_ios").StartServerAsync(OnlyAccount(ScriptedCredentials.USER, ScriptedCredentials.PASSWORD), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Act
 		CancellationToken testToken = TestContext.Current.CancellationToken;
@@ -78,8 +78,8 @@ public sealed class KeyedDomainOrchestrationTests(DtfxFixture fixture) : IClassF
 	public async Task RunCommands_OnAFleetOfBothDomains_RoutesEachDeviceToItsOwnCredentials()
 	{
 		// Arrange
-		using ScriptedSshServer defaultDevice = DeviceScenarios.For("cisco_ios").StartServer(OnlyAccount(ScriptedCredentials.USER, ScriptedCredentials.PASSWORD));
-		using ScriptedSshServer labDevice = DeviceScenarios.For("cisco_ios").StartServer(OnlyAccount(ScriptedCredentials.LAB_USER, ScriptedCredentials.LAB_PASSWORD));
+		await using ScriptedSshServer defaultDevice = await DeviceScenarios.For("cisco_ios").StartServerAsync(OnlyAccount(ScriptedCredentials.USER, ScriptedCredentials.PASSWORD), cancellationToken: TestContext.Current.CancellationToken);
+		await using ScriptedSshServer labDevice = await DeviceScenarios.For("cisco_ios").StartServerAsync(OnlyAccount(ScriptedCredentials.LAB_USER, ScriptedCredentials.LAB_PASSWORD), cancellationToken: TestContext.Current.CancellationToken);
 		FleetRunInputV2 input = new(
 			[DtfxOperations.Target(defaultDevice, "cisco_ios", "default-device"), DtfxOperations.Target(labDevice, "cisco_ios", "lab-device", DtfxDomain.LAB)],
 			new CommandRunSpecV2(["show version"]))

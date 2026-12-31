@@ -26,7 +26,7 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// global requests, not channel requests, so the Docker tier proves the channel-level answers.
 /// </para>
 /// </remarks>
-internal sealed partial class CarrierServer : IDisposable
+internal sealed partial class CarrierServer : IAsyncDisposable
 {
 	/// <summary>The loopback address the server listens on.</summary>
 	internal const string HOST = "127.0.0.1";
@@ -37,8 +37,8 @@ internal sealed partial class CarrierServer : IDisposable
 
 	private readonly CarrierServerOptions _options;
 
-	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "Dispose stops it, within its time limit.")]
-	private readonly InProcessSshHost _server;
+	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "DisposeAsync stops it, within its time limit.")]
+	private InProcessSshHost _server = null!;
 
 	private readonly CancellationTokenSource _shutdown = new();
 
@@ -75,20 +75,28 @@ internal sealed partial class CarrierServer : IDisposable
 
 	private int _disposed;
 
-	/// <summary>Initializes a new instance of the <see cref="CarrierServer"/> class and starts listening on a free port.</summary>
-	/// <param name="options">What the server accepts; <see langword="null"/> for the defaults.</param>
-	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The host owns the key and disposes it.")]
-	internal CarrierServer(CarrierServerOptions? options = null)
+	private CarrierServer(CarrierServerOptions? options)
 	{
 		_options = options ?? new CarrierServerOptions();
 		_stopping = _shutdown.Token;
-		_server = new InProcessSshHost(0, _options.HostKey.CreatePrivateKey(), Configure, OnConnectionAccepted, _errors.Enqueue);
-		Port = _server.Port;
+	}
+
+	/// <summary>Starts a server on a free port.</summary>
+	/// <param name="options">What the server accepts; <see langword="null"/> for the defaults.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the listening server.</returns>
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The host owns the key and disposes it; the caller owns the server.")]
+	internal static async Task<CarrierServer> StartAsync(CarrierServerOptions? options = null, CancellationToken cancellationToken = default)
+	{
+		CarrierServer server = await CarrierServer.StartAsync(options, cancellationToken: cancellationToken);
+		server._server = await InProcessSshHost.StartAsync(0, server._options.HostKey.CreatePrivateKey(), server.Configure, server.OnConnectionAccepted, server._errors.Enqueue, cancellationToken).ConfigureAwait(false);
+		server.Port = server._server.Port;
+		return server;
 	}
 
 	/// <summary>Gets the port the server listens on.</summary>
 	/// <value>An ephemeral port.</value>
-	internal int Port { get; }
+	internal int Port { get; private set; }
 
 	/// <summary>Gets the fingerprint of the host key the server presents.</summary>
 	/// <value>Unpadded base64 SHA-256, as a pin is written.</value>
@@ -185,18 +193,18 @@ internal sealed partial class CarrierServer : IDisposable
 	}
 
 	/// <inheritdoc/>
-	public void Dispose()
+	public async ValueTask DisposeAsync()
 	{
 		if (Interlocked.Exchange(ref _disposed, 1) != 0)
 		{
 			return;
 		}
 
-		_shutdown.Cancel();
+		await _shutdown.CancelAsync().ConfigureAwait(false);
 		Volatile.Read(ref _shell)?.ResumeReading();
 
 		// Bounded, so a stuck session can never hang the test run.
-		_ = _server.Stop();
+		_ = await _server.StopAsync(CancellationToken.None).ConfigureAwait(false);
 		_shutdown.Dispose();
 	}
 
@@ -234,7 +242,7 @@ internal sealed partial class CarrierServer : IDisposable
 			{
 				if (_options.KeepaliveIdle is { } idle)
 				{
-					_ = Task.Run(() => ProbeAsync(opened, idle), CancellationToken.None);
+					_ = Task.Run(() => ProbeAsync(opened, idle, _stopping), CancellationToken.None);
 				}
 
 				return new ChannelCount();
@@ -242,22 +250,22 @@ internal sealed partial class CarrierServer : IDisposable
 
 	// A probe at every interval; the connection is ended when this many probes in a row have no answer. A failure is an answer too.
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The prober is a background task: the end of the connection or of the server ends it.")]
-	private async Task ProbeAsync(ISshConnection connection, TimeSpan idle)
+	private static async Task ProbeAsync(ISshConnection connection, TimeSpan idle, CancellationToken cancellationToken = default)
 	{
 		List<Task> unanswered = [];
 		try
 		{
 			while (!connection.Closed.IsCompleted)
 			{
-				await Task.Delay(idle, _stopping);
+				await Task.Delay(idle, cancellationToken);
 				_ = unanswered.RemoveAll(static probe => probe.IsCompletedSuccessfully);
 				if (unanswered.Count >= UNANSWERED_PROBE_LIMIT)
 				{
-					Forget(connection.DisconnectAsync(SshDisconnectReason.ByApplication, "no answer to the keep-alive probes").AsTask());
+					Forget(connection.DisconnectAsync(SshDisconnectReason.ByApplication, "no answer to the keep-alive probes", CancellationToken.None).AsTask());
 					return;
 				}
 
-				unanswered.Add(connection.SendGlobalRequestAsync(new SshRequest("keepalive@openssh.com", default, WantReply: true), _stopping).AsTask());
+				unanswered.Add(connection.SendGlobalRequestAsync(new SshRequest("keepalive@openssh.com", default, WantReply: true), cancellationToken).AsTask());
 			}
 		}
 		catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -278,47 +286,47 @@ internal sealed partial class CarrierServer : IDisposable
 		switch (words.Length > 0 ? words[0] : string.Empty)
 		{
 			case "echo":
-				return AnswerAsync(channel, (words.Length > 1 ? words[1] : string.Empty) + "\n", 0);
+				return AnswerAsync(channel, (words.Length > 1 ? words[1] : string.Empty) + "\n", 0, _stopping);
 			case "exit" when words.Length == 2:
-				return AnswerAsync(channel, null, uint.Parse(words[1], CultureInfo.InvariantCulture));
+				return AnswerAsync(channel, null, uint.Parse(words[1], CultureInfo.InvariantCulture), _stopping);
 			case "cat":
-				return Task.Run(() => CatAsync(channel), CancellationToken.None);
+				return Task.Run(() => CatAsync(channel, _stopping), CancellationToken.None);
 			case "flood" when words.Length == 2:
 				_ = ServerChannel.DrainAsync(channel);
-				return Task.Run(() => FloodAsync(channel, long.Parse(words[1], CultureInfo.InvariantCulture), (byte)'z', closeAfterwards: true), _stopping);
+				return Task.Run(() => FloodAsync(channel, long.Parse(words[1], CultureInfo.InvariantCulture), (byte)'z', closeAfterwards: true, _stopping), _stopping);
 			case "hold":
 				_ = ServerChannel.DrainAsync(channel);
 				return ServerChannel.TryWriteAsync(channel, "started\n", _stopping);
 			default:
-				return AnswerAsync(channel, "unknown command\n", 127);
+				return AnswerAsync(channel, "unknown command\n", 127, _stopping);
 		}
 	}
 
-	private async Task AnswerAsync(LibraryChannel channel, string? output, uint exitStatus)
+	private static async Task AnswerAsync(LibraryChannel channel, string? output, uint exitStatus, CancellationToken cancellationToken = default)
 	{
-		_ = ServerChannel.DrainAsync(channel);
+		_ = ServerChannel.DrainAsync(channel, CancellationToken.None);
 		if (output is not null)
 		{
-			_ = await ServerChannel.TryWriteAsync(channel, output, _stopping);
+			_ = await ServerChannel.TryWriteAsync(channel, output, cancellationToken);
 		}
 
-		await ServerChannel.CloseAfterTheReplyAsync(channel, exitStatus);
+		await ServerChannel.CloseAfterTheReplyAsync(channel, exitStatus, CancellationToken.None);
 	}
 
 	// Echoes the input until its end.
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The end of the channel or of the connection ends the program, however it shows.")]
-	private async Task CatAsync(LibraryChannel channel)
+	private static async Task CatAsync(LibraryChannel channel, CancellationToken cancellationToken = default)
 	{
 		byte[] buffer = new byte[16 * 1024];
 		try
 		{
 			int read;
-			while ((read = await channel.Stream.ReadAsync(buffer, _stopping)) > 0)
+			while ((read = await channel.Stream.ReadAsync(buffer, cancellationToken)) > 0)
 			{
-				_ = await ServerChannel.TryWriteAsync(channel, buffer.AsMemory(0, read), _stopping);
+				_ = await ServerChannel.TryWriteAsync(channel, buffer.AsMemory(0, read), cancellationToken);
 			}
 
-			await ServerChannel.TryCloseAsync(channel, 0);
+			await ServerChannel.TryCloseAsync(channel, 0, CancellationToken.None);
 		}
 		catch (Exception ex) when (ex is not OutOfMemoryException)
 		{

@@ -15,7 +15,7 @@ namespace GoldBull.Ssh.Algorithms.BouncyCastle;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class GroupExchangeTests : IDisposable
 {
-	private const string Name = "diffie-hellman-group-exchange-sha256";
+	private const string NAME = "diffie-hellman-group-exchange-sha256";
 
 	private static readonly byte[] _random = [.. Enumerable.Repeat((byte)0x2B, 64)];
 
@@ -42,7 +42,7 @@ public sealed class GroupExchangeTests : IDisposable
 		BigInteger e = BigInteger.ModPow(2, 12345, p);
 		ScriptedExchange exchange = new(new FixedRandom(_random), Request(minimum, preferred, maximum), Init(Rfc3526.Mpint(e)));
 
-		SshKeyExchangeResult result = await AlgorithmHost.KeyExchange(_provider, Name).RunServerAsync(exchange, Token);
+		SshKeyExchangeResult result = await AlgorithmHost.KeyExchange(_provider, NAME).RunServerAsync(exchange, Token);
 
 		Assert.Equal(31, exchange.Sent[0].Number);
 		Assert.Equal(new PeerDataWriter().WriteString(Rfc3526.Mpint(p)).WriteString(Rfc3526.Mpint(2)).ToArray(), exchange.Sent[0].Body.ToArray());
@@ -66,14 +66,14 @@ public sealed class GroupExchangeTests : IDisposable
 		ScriptedExchange exchange = new(new FixedRandom(_random), Request(minimum, preferred, maximum));
 
 		SshException failure = await Assert.ThrowsAsync<SshException>(
-			async () => await AlgorithmHost.KeyExchange(_provider, Name).RunServerAsync(exchange, Token));
+			async () => await AlgorithmHost.KeyExchange(_provider, NAME).RunServerAsync(exchange, Token));
 
 		Assert.Equal(SshDisconnectReason.KeyExchangeFailed, failure.DisconnectReason);
 		Assert.Empty(exchange.Sent);
 	}
 
 	[Theory]
-	[InlineData(Name, 32)]
+	[InlineData(NAME, 32)]
 	[InlineData("diffie-hellman-group-exchange-sha1", 20)]
 	public async Task Client_AsksForSafeSizesAndHashesTheGroup(string name, int hashLength)
 	{
@@ -125,7 +125,7 @@ public sealed class GroupExchangeTests : IDisposable
 		ScriptedExchange exchange = new(new FixedRandom(_random), Group(modulus, generator));
 
 		SshException failure = await Assert.ThrowsAsync<SshException>(
-			async () => await AlgorithmHost.KeyExchange(_provider, Name).RunClientAsync(exchange, Token));
+			async () => await AlgorithmHost.KeyExchange(_provider, NAME).RunClientAsync(exchange, Token));
 
 		Assert.Equal(SshDisconnectReason.KeyExchangeFailed, failure.DisconnectReason);
 		Assert.Single(exchange.Sent);

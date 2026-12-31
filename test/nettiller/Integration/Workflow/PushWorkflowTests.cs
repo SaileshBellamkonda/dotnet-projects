@@ -62,7 +62,7 @@ public sealed class PushWorkflowTests(NetTillerPostgreSqlFixture postgres) : IAs
 		// Arrange
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		ConfigStore store = new();
-		using ScriptedSshServer device = new(SimulatedDevices.Linux(store));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.Linux(store), cancellationToken: testToken);
 		DeviceTargetV2 target = WorkflowOperations.Target(device, "linux");
 		const string MARKER = "db_host=10.0.0.9";
 
@@ -120,7 +120,7 @@ public sealed class PushWorkflowTests(NetTillerPostgreSqlFixture postgres) : IAs
 	{
 		// Arrange
 		ConfigStore store = new() { PendingReadinessReads = 2 };
-		using ScriptedSshServer device = new(SimulatedDevices.Linux(store));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.Linux(store), cancellationToken: TestContext.Current.CancellationToken);
 		ConfigChangeV2 change = new(["echo 'poll=1' >> " + SimulatedDevices.LINUX_CONFIG_PATH])
 		{
 			Verify = Verify(TimeSpan.FromSeconds(60), SimulatedDevices.LINUX_READINESS_COMMAND, "ready"),
@@ -152,7 +152,7 @@ public sealed class PushWorkflowTests(NetTillerPostgreSqlFixture postgres) : IAs
 	{
 		// Arrange
 		ConfigStore store = new();
-		using ScriptedSshServer device = new(SimulatedDevices.Linux(store));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.Linux(store), cancellationToken: TestContext.Current.CancellationToken);
 		ConfigChangeV2 change = new(["echo 'partial=1' >> " + SimulatedDevices.LINUX_CONFIG_PATH, "definitely-not-a-command"])
 		{
 			RollbackCommands = [$"sed -i '/partial=1/d' {SimulatedDevices.LINUX_CONFIG_PATH}"],
@@ -184,7 +184,7 @@ public sealed class PushWorkflowTests(NetTillerPostgreSqlFixture postgres) : IAs
 	{
 		// Arrange
 		ConfigStore store = new();
-		using ScriptedSshServer device = new(SimulatedDevices.Linux(store));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.Linux(store), cancellationToken: TestContext.Current.CancellationToken);
 		ConfigChangeV2 change = new(["definitely-not-a-command", "echo 'later=1' >> " + SimulatedDevices.LINUX_CONFIG_PATH])
 		{
 			RollbackCommands = ["echo 'rolled-back=1' >> " + SimulatedDevices.LINUX_CONFIG_PATH],
@@ -215,7 +215,7 @@ public sealed class PushWorkflowTests(NetTillerPostgreSqlFixture postgres) : IAs
 	{
 		// Arrange
 		ConfigStore store = new();
-		using ScriptedSshServer device = new(SimulatedDevices.Linux(store));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.Linux(store), cancellationToken: TestContext.Current.CancellationToken);
 		ConfigChangeV2 change = new(["echo 'partial=1' >> " + SimulatedDevices.LINUX_CONFIG_PATH, "definitely-not-a-command"])
 		{
 			RollbackCommands = ["also-not-a-command"],
@@ -246,7 +246,7 @@ public sealed class PushWorkflowTests(NetTillerPostgreSqlFixture postgres) : IAs
 	{
 		// Arrange
 		ConfigStore store = new();
-		using ScriptedSshServer device = new(SimulatedDevices.Linux(store));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.Linux(store), cancellationToken: TestContext.Current.CancellationToken);
 		ConfigChangeV2 change = new(["echo 'unverified=1' >> " + SimulatedDevices.LINUX_CONFIG_PATH])
 		{
 			Verify = QuickVerify($"cat {SimulatedDevices.LINUX_CONFIG_PATH}", "this-never-appears"),
@@ -278,7 +278,7 @@ public sealed class PushWorkflowTests(NetTillerPostgreSqlFixture postgres) : IAs
 		// Arrange
 		ConfigStore store = new();
 		ScriptedServerOptions options = new() { Fault = new ScriptedFault { Text = "dropped by the test", Stage = ScriptedFaultStage.ShellLine, LinePrefix = "echo 'second=1'" } };
-		using ScriptedSshServer device = new(SimulatedDevices.Linux(store), options);
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.Linux(store), options, cancellationToken: TestContext.Current.CancellationToken);
 		ConfigChangeV2 change = new(["echo 'first=1' >> " + SimulatedDevices.LINUX_CONFIG_PATH, "echo 'second=1' >> " + SimulatedDevices.LINUX_CONFIG_PATH])
 		{
 			RollbackCommands = [$"sed -i '/first=1/d' {SimulatedDevices.LINUX_CONFIG_PATH}"],
@@ -312,7 +312,7 @@ public sealed class PushWorkflowTests(NetTillerPostgreSqlFixture postgres) : IAs
 	{
 		// Arrange
 		ConfigStore store = new();
-		using ScriptedSshServer device = new(SimulatedDevices.Ios(store));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.Ios(store), cancellationToken: TestContext.Current.CancellationToken);
 		ConfigChangeV2 change = new(["interface Loopback5", "description nt-it-loopback"])
 		{
 			Verify = QuickVerify("show running-config", "description nt-it-loopback"),

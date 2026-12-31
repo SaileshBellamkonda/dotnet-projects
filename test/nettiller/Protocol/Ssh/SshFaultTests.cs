@@ -54,7 +54,7 @@ public sealed partial class SshFaultTests
 
 		// Arrange
 		ScriptedFault fault = new() { Text = MARKER, Stage = Enum.Parse<ScriptedFaultStage>(stage), Connections = static position => position <= 2 };
-		await using ScriptedDeviceHost host = ScriptedDeviceHost.Start(DEVICE_TYPE, new ScriptedServerOptions { Fault = fault });
+		await using ScriptedDeviceHost host = await ScriptedDeviceHost.StartAsync(DEVICE_TYPE, new ScriptedServerOptions { Fault = fault }, cancellationToken: cancellationToken);
 
 		// Act
 		string toldToTheLibrary = await ScriptedConnections.LibraryFailureTextAsync(host.Server, cancellationToken);
@@ -98,7 +98,7 @@ public sealed partial class SshFaultTests
 
 		// Arrange
 		ScriptedFault fault = new() { Text = MARKER, Stage = ScriptedFaultStage.ShellLine, LinePrefix = SHOW, Connections = static position => position == 1 };
-		await using ScriptedDeviceHost host = ScriptedDeviceHost.Start(DEVICE_TYPE, new ScriptedServerOptions { Fault = fault });
+		await using ScriptedDeviceHost host = await ScriptedDeviceHost.StartAsync(DEVICE_TYPE, new ScriptedServerOptions { Fault = fault }, cancellationToken: cancellationToken);
 
 		// Act
 		(NetTillerException? failure, bool shellStateKnown) = await host.FailureOfAsync(async (session, token) => _ = await session.SendCommandAsync(SHOW, cancellationToken: token), cancellationToken);
@@ -127,7 +127,7 @@ public sealed partial class SshFaultTests
 
 		// Arrange
 		ScriptedFault fault = new() { Text = MARKER, Stage = ScriptedFaultStage.ShellLine, LinePrefix = "commit", Connections = static position => position == 1 };
-		await using ScriptedDeviceHost host = ScriptedDeviceHost.Start(DEVICE_TYPE, new ScriptedServerOptions { Fault = fault });
+		await using ScriptedDeviceHost host = await ScriptedDeviceHost.StartAsync(DEVICE_TYPE, new ScriptedServerOptions { Fault = fault }, cancellationToken: cancellationToken);
 
 		// Act
 		DeviceCommitOutcomeUnknownException unknown = await Assert.ThrowsAsync<DeviceCommitOutcomeUnknownException>(
@@ -161,7 +161,7 @@ public sealed partial class SshFaultTests
 		const string silent = "show silently";
 		TimeSpan readTimeout = TimeSpan.FromSeconds(2);
 		ScriptedServerOptions options = new() { Stall = static line => line.StartsWith(silent, StringComparison.Ordinal), EchoStalledLines = false };
-		await using ScriptedDeviceHost host = ScriptedDeviceHost.Start(DEVICE_TYPE, options);
+		await using ScriptedDeviceHost host = await ScriptedDeviceHost.StartAsync(DEVICE_TYPE, options, cancellationToken: cancellationToken);
 		TimeSpan waited = TimeSpan.Zero;
 
 		// Act
@@ -204,7 +204,7 @@ public sealed partial class SshFaultTests
 		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 
 		// Arrange
-		using ScriptedSshServer server = DeviceScenarios.For(DEVICE_TYPE).StartServer(new ScriptedServerOptions { MaxChannelsPerConnection = 1 });
+		await using ScriptedSshServer server = await DeviceScenarios.For(DEVICE_TYPE).StartServerAsync(new ScriptedServerOptions { MaxChannelsPerConnection = 1 }, cancellationToken: cancellationToken);
 		ScriptedSshServer.ReceivedLog received = server.StartRecording();
 		await using SshShellTransport transport = await ScriptedConnections.ConnectAsync(server, cancellationToken, static options => options.MaxConcurrentChannels = 1);
 
@@ -233,7 +233,7 @@ public sealed partial class SshFaultTests
 		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 
 		// Arrange
-		using ScriptedSshServer server = DeviceScenarios.For(DEVICE_TYPE).StartServer(new ScriptedServerOptions { MaxChannelsPerConnection = 1 });
+		await using ScriptedSshServer server = await DeviceScenarios.For(DEVICE_TYPE).StartServerAsync(new ScriptedServerOptions { MaxChannelsPerConnection = 1 }, cancellationToken: cancellationToken);
 		await using SshShellTransport transport = await ScriptedConnections.ConnectAsync(server, cancellationToken);
 		using MemoryStream content = new(Encoding.ASCII.GetBytes("archive bytes"));
 
@@ -264,7 +264,7 @@ public sealed partial class SshFaultTests
 		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 
 		// Arrange
-		using ScriptedSshServer server = DeviceScenarios.For(DEVICE_TYPE).StartServer(new ScriptedServerOptions { MaxChannelsPerConnection = 1 });
+		await using ScriptedSshServer server = await DeviceScenarios.For(DEVICE_TYPE).StartServerAsync(new ScriptedServerOptions { MaxChannelsPerConnection = 1 }, cancellationToken: cancellationToken);
 		await using SshShellTransport transport = await ScriptedConnections.ConnectAsync(server, cancellationToken);
 
 		// Act

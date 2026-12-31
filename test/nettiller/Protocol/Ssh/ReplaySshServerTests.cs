@@ -71,7 +71,7 @@ public sealed class ReplaySshServerTests
 		CancellationToken ct = TestContext.Current.CancellationToken;
 
 		// Arrange
-		using ReplaySshServer replay = new(MiniSession());
+		await using ReplaySshServer replay = await ReplaySshServer.StartAsync(MiniSession(), cancellationToken: ct);
 		await using SshShellTransport transport = await ScriptedConnections.ConnectAsync(replay.Server, ct);
 
 		// Act
@@ -96,7 +96,7 @@ public sealed class ReplaySshServerTests
 		CancellationToken ct = TestContext.Current.CancellationToken;
 
 		// Arrange
-		using ReplaySshServer replay = new(MiniSession());
+		await using ReplaySshServer replay = await ReplaySshServer.StartAsync(MiniSession(), cancellationToken: ct);
 		await using SshShellTransport transport = await ScriptedConnections.ConnectAsync(replay.Server, ct);
 
 		// Act
@@ -122,7 +122,7 @@ public sealed class ReplaySshServerTests
 		CancellationToken ct = TestContext.Current.CancellationToken;
 
 		// Arrange
-		using ReplaySshServer replay = new(SlowSession(90));
+		await using ReplaySshServer replay = await ReplaySshServer.StartAsync(SlowSession(90), cancellationToken: ct);
 		await using SshShellTransport transport = await ScriptedConnections.ConnectAsync(replay.Server, ct);
 		_ = await SshHarness.ReadUntilAsync(transport, PROMPT, _step, ct);
 
@@ -181,7 +181,7 @@ public sealed class ReplaySshServerTests
 		CancellationToken ct = TestContext.Current.CancellationToken;
 
 		// Arrange
-		using ReplaySshServer replay = new(MiniSession());
+		await using ReplaySshServer replay = await ReplaySshServer.StartAsync(MiniSession(), cancellationToken: ct);
 		await using SshShellTransport transport = await ScriptedConnections.ConnectAsync(replay.Server, ct);
 		_ = await SshHarness.ReadUntilAsync(transport, PROMPT, _step, ct);
 		await transport.WriteAsync("show version\n", ct);
@@ -192,7 +192,7 @@ public sealed class ReplaySshServerTests
 		string rest = await ScriptedConnections.ReadToEndAsync(transport, _step, ct);
 		bool ended = SpinWait.SpinUntil(() => !transport.IsAlive, _step);
 		await transport.DisposeAsync();
-		replay.Dispose();
+		await replay.DisposeAsync();
 
 		// Assert
 		Assert.True(ended);
@@ -215,7 +215,7 @@ public sealed class ReplaySshServerTests
 		CancellationToken ct = TestContext.Current.CancellationToken;
 
 		// Arrange
-		using ReplaySshServer replay = new(MiniSession(), secrets: named ? [secret] : null);
+		await using ReplaySshServer replay = await ReplaySshServer.StartAsync(MiniSession(), secrets: named ? [secret] : null, cancellationToken: ct);
 		await using SshShellTransport transport = await ScriptedConnections.ConnectAsync(replay.Server, ct);
 		_ = await SshHarness.ReadUntilAsync(transport, PROMPT, _step, ct);
 
@@ -224,7 +224,7 @@ public sealed class ReplaySshServerTests
 		_ = await ScriptedConnections.ReadToEndAsync(transport, _step, ct);
 		bool ended = SpinWait.SpinUntil(() => !transport.IsAlive, _step);
 		await transport.DisposeAsync();
-		replay.Dispose();
+		await replay.DisposeAsync();
 
 		// Assert
 		Assert.True(ended);
@@ -246,7 +246,7 @@ public sealed class ReplaySshServerTests
 		CancellationToken ct = TestContext.Current.CancellationToken;
 
 		// Arrange
-		using ReplaySshServer replay = new(MiniSession(), mode);
+		await using ReplaySshServer replay = await ReplaySshServer.StartAsync(MiniSession(), mode, cancellationToken: ct);
 		await using SshShellTransport transport = await ScriptedConnections.ConnectAsync(replay.Server, ct);
 		_ = await SshHarness.ReadUntilAsync(transport, PROMPT, _step, ct);
 
@@ -257,7 +257,7 @@ public sealed class ReplaySshServerTests
 			: await ScriptedConnections.ReadToEndAsync(transport, _step, ct);
 		bool ended = SpinWait.SpinUntil(() => !transport.IsAlive, accepted ? TimeSpan.FromMilliseconds(500) : _step);
 		await transport.DisposeAsync();
-		replay.Dispose();
+		await replay.DisposeAsync();
 
 		// Assert
 		Assert.Equal(accepted ? "show version\r\nVersion 1.2.3\r\nrouter$ " : string.Empty, answer);
@@ -274,7 +274,7 @@ public sealed class ReplaySshServerTests
 		CancellationToken ct = TestContext.Current.CancellationToken;
 
 		// Arrange
-		using ReplaySshServer replay = new(MiniSession());
+		await using ReplaySshServer replay = await ReplaySshServer.StartAsync(MiniSession(), cancellationToken: ct);
 		await using SshShellTransport first = await ScriptedConnections.ConnectAsync(replay.Server, ct);
 		_ = await SshHarness.ReadUntilAsync(first, PROMPT, _step, ct);
 		await first.WriteAsync("reload\n", ct);
@@ -301,7 +301,7 @@ public sealed class ReplaySshServerTests
 		CancellationToken ct = TestContext.Current.CancellationToken;
 
 		// Arrange
-		using ReplaySshServer replay = new(MiniSession());
+		await using ReplaySshServer replay = await ReplaySshServer.StartAsync(MiniSession(), cancellationToken: ct);
 		await using SshShellTransport transport = await ScriptedConnections.ConnectAsync(replay.Server, ct);
 		_ = await SshHarness.ReadUntilAsync(transport, PROMPT, _step, ct);
 
@@ -310,7 +310,7 @@ public sealed class ReplaySshServerTests
 		_ = await ScriptedConnections.ReadToEndAsync(transport, _step, ct);
 		bool ended = SpinWait.SpinUntil(() => !transport.IsAlive, _step);
 		await transport.DisposeAsync();
-		replay.Dispose();
+		await replay.DisposeAsync();
 
 		// Assert
 		Assert.True(ended);
@@ -343,13 +343,13 @@ public sealed class ReplaySshServerTests
 	[InlineData(3, 6)]
 	[InlineData(6, 6)]
 	[InlineData(20, 20)]
-	public void Window_IsTheLargerOfTheWindowOfTheOptionsAndWhatTheRecordingNeeds(double callerSeconds, double expectedSeconds)
+	public async Task Window_IsTheLargerOfTheWindowOfTheOptionsAndWhatTheRecordingNeeds(double callerSeconds, double expectedSeconds)
 	{
 		// Arrange
 		ScriptedServerOptions options = new() { DelayedOutputWindow = TimeSpan.FromSeconds(callerSeconds) };
 
 		// Act
-		using ReplaySshServer replay = new(SlowSession(5), options: options);
+		await using ReplaySshServer replay = await ReplaySshServer.StartAsync(SlowSession(5), options: options, cancellationToken: TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Equal(TimeSpan.FromSeconds(expectedSeconds), replay.Window);
@@ -357,10 +357,10 @@ public sealed class ReplaySshServerTests
 
 	/// <summary>
 	/// Verifies that a recording that cannot be replayed is refused when the server is made, with the fixed message of the replay transport, and not when a client connects: no server is started, so no port is claimed.
-	/// The servers that start while the constructor runs are counted with the hook of the scripted server.
+	/// The servers that start while the server starts are counted with the hook of the scripted server.
 	/// </summary>
 	[Fact]
-	public void Constructor_WithARecordingThatCannotBeReplayed_ThrowsBeforeTheServerStarts()
+	public async Task Constructor_WithARecordingThatCannotBeReplayed_ThrowsBeforeTheServerStarts()
 	{
 		// Arrange
 		SessionRecording empty = Build([]);
@@ -372,7 +372,7 @@ public sealed class ReplaySshServerTests
 		// Act
 		try
 		{
-			refused = Assert.Throws<InvalidDataException>(() => new ReplaySshServer(empty));
+			refused = await Assert.ThrowsAsync<InvalidDataException>(() => ReplaySshServer.StartAsync(empty, cancellationToken: TestContext.Current.CancellationToken));
 		}
 		finally
 		{
@@ -386,10 +386,10 @@ public sealed class ReplaySshServerTests
 
 	/// <summary>Verifies that a server over transports refuses a missing factory, and names it.</summary>
 	[Fact]
-	public void Over_WithoutATransportFactory_ThrowsForTheFactory()
+	public async Task Over_WithoutATransportFactory_ThrowsForTheFactory()
 	{
 		// Act
-		ArgumentNullException refused = Assert.Throws<ArgumentNullException>(() => ScriptedSshServer.Over(null!));
+		ArgumentNullException refused = await Assert.ThrowsAsync<ArgumentNullException>(() => ScriptedSshServer.OverAsync(null!, cancellationToken: TestContext.Current.CancellationToken));
 
 		// Assert
 		Assert.Equal("transportFactory", refused.ParamName);
@@ -402,12 +402,12 @@ public sealed class ReplaySshServerTests
 		CancellationToken ct = TestContext.Current.CancellationToken;
 
 		// Arrange
-		ReplaySshServer replay = new(MiniSession());
+		ReplaySshServer replay = await ReplaySshServer.StartAsync(MiniSession(), cancellationToken: ct);
 		int port = replay.Server.Port;
 
 		// Act
-		replay.Dispose();
-		replay.Dispose();
+		await replay.DisposeAsync();
+		await replay.DisposeAsync();
 		using TcpClient client = new();
 		SocketException refused = await Assert.ThrowsAsync<SocketException>(async () => await client.ConnectAsync(IPAddress.Loopback, port, ct));
 
@@ -424,7 +424,7 @@ public sealed class ReplaySshServerTests
 		CancellationToken ct = TestContext.Current.CancellationToken;
 
 		// Arrange
-		using ScriptedSshServer server = DeviceScenarios.For("linux").StartServer();
+		await using ScriptedSshServer server = await DeviceScenarios.For("linux").StartServerAsync(cancellationToken: ct);
 		int devicesWhenTheShellOpened = -1;
 		server.ShellOpened = _ => devicesWhenTheShellOpened = server.Devices.Count;
 

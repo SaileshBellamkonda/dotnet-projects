@@ -41,7 +41,7 @@ public sealed class RetrySemanticsTests(DtfxFixture fixture) : IClassFixture<Dtf
 	public async Task Retry_OnConnectFailed_RunsTheActivityAgainAndATimeoutAfterACommandDoesNot()
 	{
 		// Arrange
-		using ScriptedSshServer hanging = DeviceScenarios.For("cisco_ios").StartServer(HangOn(HANG_COMMAND));
+		await using ScriptedSshServer hanging = await DeviceScenarios.For("cisco_ios").StartServerAsync(HangOn(HANG_COMMAND), cancellationToken: TestContext.Current.CancellationToken);
 		DeviceTargetV2 refused = DtfxOperations.Target(ClosedPorts.Reserve(), "cisco_ios", "refused");
 		DeviceTargetV2 timesOut = DtfxOperations.Target(hanging, "cisco_ios", "times-out");
 
@@ -74,7 +74,7 @@ public sealed class RetrySemanticsTests(DtfxFixture fixture) : IClassFixture<Dtf
 	public async Task Retry_OnATimeoutAfterADeclaredRead_RunsTheActivityAgain()
 	{
 		// Arrange
-		using ScriptedSshServer hanging = DeviceScenarios.For("cisco_ios").StartServer(HangOn(HANG_COMMAND));
+		await using ScriptedSshServer hanging = await DeviceScenarios.For("cisco_ios").StartServerAsync(HangOn(HANG_COMMAND), cancellationToken: TestContext.Current.CancellationToken);
 		DeviceTargetV2 timesOut = DtfxOperations.Target(hanging, "cisco_ios", "times-out-reading");
 
 		// Act
@@ -102,11 +102,11 @@ public sealed class RetrySemanticsTests(DtfxFixture fixture) : IClassFixture<Dtf
 	{
 		// Arrange
 		DeviceScenario ios = DeviceScenarios.For("cisco_ios");
-		using ScriptedSshServer refusesLogin = ios.StartServer(OnlyAccount("somebody-else", "another-password"));
-		using ScriptedSshServer wrongPin = ios.StartServer();
-		using ScriptedSshServer rejects = ios.StartServer(customize: device => device.Outputs["show bogus"] = ["% Invalid input detected at '^' marker."]);
-		using ScriptedSshServer noTemplate = ios.StartServer(customize: device => device.Outputs["show something-no-template-has"] = ["some output"]);
-		using ScriptedSshServer xr = new(SimulatedDevices.CommitModel("cisco_xr", new ConfigStore()));
+		await using ScriptedSshServer refusesLogin = await ios.StartServerAsync(OnlyAccount("somebody-else", "another-password"), cancellationToken: TestContext.Current.CancellationToken);
+		await using ScriptedSshServer wrongPin = await ios.StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
+		await using ScriptedSshServer rejects = await ios.StartServerAsync(customize: device => device.Outputs["show bogus"] = ["% Invalid input detected at '^' marker."], cancellationToken: TestContext.Current.CancellationToken);
+		await using ScriptedSshServer noTemplate = await ios.StartServerAsync(customize: device => device.Outputs["show something-no-template-has"] = ["some output"], cancellationToken: TestContext.Current.CancellationToken);
+		await using ScriptedSshServer xr = await ScriptedSshServer.StartAsync(SimulatedDevices.CommitModel("cisco_xr", new ConfigStore()), cancellationToken: TestContext.Current.CancellationToken);
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 
 		// Act
@@ -152,8 +152,8 @@ public sealed class RetrySemanticsTests(DtfxFixture fixture) : IClassFixture<Dtf
 	{
 		// Arrange: a command that has a template, answered with a line that no rule of the template takes.
 		DeviceScenario ios = DeviceScenarios.For("cisco_ios");
-		using ScriptedSshServer changes = ios.StartServer(customize: static device => device.Outputs["show clock"] = ["nothing that a clock template reads"]);
-		using ScriptedSshServer reads = ios.StartServer(customize: static device => device.Outputs["show clock"] = ["nothing that a clock template reads"]);
+		await using ScriptedSshServer changes = await ios.StartServerAsync(customize: static device => device.Outputs["show clock"] = ["nothing that a clock template reads"], cancellationToken: TestContext.Current.CancellationToken);
+		await using ScriptedSshServer reads = await ios.StartServerAsync(customize: static device => device.Outputs["show clock"] = ["nothing that a clock template reads"], cancellationToken: TestContext.Current.CancellationToken);
 		const DeviceCommandOptions PARSE_AND_RAISE = DeviceCommandOptions.ParseOutput | DeviceCommandOptions.OnErrorRaiseException;
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 
@@ -183,7 +183,7 @@ public sealed class RetrySemanticsTests(DtfxFixture fixture) : IClassFixture<Dtf
 	{
 		// Arrange
 		ConfigStore store = new();
-		using ScriptedSshServer junos = new(SimulatedDevices.CommitModel("juniper_junos", store));
+		await using ScriptedSshServer junos = await ScriptedSshServer.StartAsync(SimulatedDevices.CommitModel("juniper_junos", store), cancellationToken: TestContext.Current.CancellationToken);
 		ConfigChangeV2 change = new(SimulatedDevices.ChangeLines("juniper_junos", "nt-it-guard")) { CommitAfter = false, BackupBeforeChange = false, CaptureAfterChange = false, SaveMode = ConfigPushSaveMode.None };
 
 		// Act

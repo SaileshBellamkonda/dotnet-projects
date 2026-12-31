@@ -38,7 +38,7 @@ internal sealed class SshCapabilityProviderContractHarness : IDeviceCapabilityPr
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The lease owns the server and the transport; on a failed open the server is disposed here.")]
 	public async ValueTask<IDeviceCapabilityContractLease<ISshChannelProvider>> OpenLeaseAsync(CancellationToken cancellationToken)
 	{
-		CarrierServer server = new();
+		CarrierServer server = await CarrierServer.StartAsync(cancellationToken: cancellationToken);
 		try
 		{
 			IDeviceTransport transport = await SshHarness.Factory(SshHarness.Pinned(server)).CreateAsync(SshHarness.Request(server, closeTimeout: _closeLimit), cancellationToken);
@@ -46,7 +46,7 @@ internal sealed class SshCapabilityProviderContractHarness : IDeviceCapabilityPr
 		}
 		catch
 		{
-			server.Dispose();
+			await server.DisposeAsync();
 			throw;
 		}
 	}
@@ -75,7 +75,7 @@ internal sealed class SshCapabilityProviderContractHarness : IDeviceCapabilityPr
 		public async ValueTask DisposeAsync()
 		{
 			await transport.DisposeAsync();
-			server.Dispose();
+			await server.DisposeAsync();
 		}
 	}
 }

@@ -16,7 +16,7 @@ public sealed class ChannelTests
 	[Fact]
 	public async Task Capabilities_AreReported()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 
 		ChannelScenarios.CapabilitiesAreReported(transport.Channels, SshOptions.DEFAULT_MAX_CONCURRENT_CHANNELS);
@@ -25,7 +25,7 @@ public sealed class ChannelTests
 	[Fact]
 	public async Task Provider_IsTheSameInstance_ForTheLifeOfTheTransport()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 
 		Assert.Same(transport.Channels, transport.Channels);
@@ -34,7 +34,7 @@ public sealed class ChannelTests
 	[Fact]
 	public async Task CapabilityProvider_OffersTheProviderOfThisConnection_AndNothingForOtherTransports()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		SshChannelCapabilityProvider capability = new();
 		FakeCapabilityContext ours = new(transport);
@@ -51,7 +51,7 @@ public sealed class ChannelTests
 	[Fact]
 	public async Task Exec_ReturnsOutputAndExitStatus()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 
 		await ChannelScenarios.ExecReturnsOutputAndStatusAsync(transport.Channels, "echo hello there", "hello there\n", 0, Ct);
@@ -62,7 +62,7 @@ public sealed class ChannelTests
 	[Fact]
 	public async Task Exec_StandardInput_ReachesTheCommand_AndCompleteWritingEndsIt()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 
 		await ChannelScenarios.ExecStandardInputEndsWithCompleteWritingAsync(transport.Channels, "cat", Ct);
@@ -72,7 +72,7 @@ public sealed class ChannelTests
 	public async Task DirectTcpIp_CarriesBytesBothWays_AndEndsOnCompleteWriting()
 	{
 		using LoopbackTarget target = new(echo: true);
-		using CarrierServer server = new(new CarrierServerOptions { ForwardAllowed = (_, port) => port == target.Port });
+		await using CarrierServer server = await CarrierServer.StartAsync(new CarrierServerOptions { ForwardAllowed = (_, port) => port == target.Port }, cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 
 		await ChannelScenarios.DirectTcpIpCarriesBytesBothWaysAsync(transport.Channels, CarrierServer.HOST, target.Port, Ct);
@@ -84,7 +84,7 @@ public sealed class ChannelTests
 	[Fact]
 	public async Task DirectTcpIp_ToATargetTheDeviceRefuses_EndsTheStream()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 
 		await ChannelScenarios.DirectTcpIpToARefusedTargetEndsTheStreamAsync(transport.Channels, CarrierServer.HOST, 9, Ct);
@@ -93,7 +93,7 @@ public sealed class ChannelTests
 	[Fact]
 	public async Task Budget_RefusesAtOnce_AndAClosedChannelGivesItsSlotBack()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct, static options => options.MaxConcurrentChannels = 3);
 
 		await ChannelScenarios.BudgetRefusesAtOnceAndSlotsComeBackAsync(transport, "hold", Ct);
@@ -104,7 +104,7 @@ public sealed class ChannelTests
 	[Fact]
 	public async Task OutputNobodyReads_ClosesOnlyThatChannel_AtItsLimit()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 
 		await ChannelScenarios.OverflowClosesOnlyTheChannelAsync(transport, "flood 20000000", 64 * 1024, Ct);
@@ -113,7 +113,7 @@ public sealed class ChannelTests
 	[Fact]
 	public async Task DisposeOfARunningChannel_IsBounded_AndEndsItsStreams()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 
 		await ChannelScenarios.DisposeOfARunningChannelIsBoundedAsync(transport, "hold", Ct);
@@ -122,7 +122,7 @@ public sealed class ChannelTests
 	[Fact]
 	public async Task CancelledRead_ReturnsWithinOneSecond()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 
 		await ChannelScenarios.CancelledReadReturnsPromptlyAsync(transport.Channels, "hold", Ct);
@@ -131,7 +131,7 @@ public sealed class ChannelTests
 	[Fact]
 	public async Task OpenAfterClose_IsAConnectionFailure()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 
 		await ChannelScenarios.OpenAfterCloseIsAConnectionFailureAsync(transport, Ct);
@@ -140,7 +140,7 @@ public sealed class ChannelTests
 	[Fact]
 	public async Task ConcurrentOpens_AreIndependent()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct, static options => options.MaxConcurrentChannels = 8);
 
 		await ChannelScenarios.ConcurrentOpensAreIndependentAsync(transport.Channels, 6, Ct);
@@ -149,7 +149,7 @@ public sealed class ChannelTests
 	[Fact]
 	public async Task InvalidArguments_AreRejected_BeforeTheBudgetIsTouched()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 
 		await ChannelScenarios.InvalidArgumentsAreRejectedBeforeTheBudgetAsync(transport, Ct);
@@ -159,7 +159,7 @@ public sealed class ChannelTests
 	public async Task TransportDispose_WithOpenChannels_IsBounded_AndLeavesNoAbandonedClose()
 	{
 		using LoopbackTarget target = new(echo: true);
-		using CarrierServer server = new(new CarrierServerOptions { ForwardAllowed = (_, port) => port == target.Port });
+		await using CarrierServer server = await CarrierServer.StartAsync(new CarrierServerOptions { ForwardAllowed = (_, port) => port == target.Port }, cancellationToken: Ct);
 		int abandoned = 0;
 		IDeviceTransport created = await SshHarness.Factory(SshHarness.Pinned(server)).CreateAsync(
 			SshHarness.Request(server, onAbandoned: _ => Interlocked.Increment(ref abandoned), closeTimeout: TimeSpan.FromSeconds(5)),

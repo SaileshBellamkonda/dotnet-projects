@@ -68,7 +68,7 @@ public sealed class PostgresOrchestrationTests(PostgresFixture postgres)
 		// Arrange
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		await using DtfxHost host = await StartHostAsync(testToken);
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer();
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(cancellationToken: testToken);
 
 		// Act
 		DtfxRun<DeviceRunResultV2> run = await host.RunDeviceAsync(new DeviceRunInputV2(DtfxOperations.Target(device, "cisco_ios"), new CommandRunSpecV2([COMMAND])) { Retry = DtfxOperations.Retry(1) }, testToken);
@@ -91,8 +91,8 @@ public sealed class PostgresOrchestrationTests(PostgresFixture postgres)
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		await using DtfxHost host = await StartHostAsync(testToken);
 		DeviceScenario ios = DeviceScenarios.For("cisco_ios");
-		using ScriptedSshServer one = ios.StartServer();
-		using ScriptedSshServer two = ios.StartServer();
+		await using ScriptedSshServer one = await ios.StartServerAsync(cancellationToken: testToken);
+		await using ScriptedSshServer two = await ios.StartServerAsync(cancellationToken: testToken);
 		FleetRunInputV2 input = new(
 			[DtfxOperations.Target(one, "cisco_ios", "one"), DtfxOperations.Target(two, "cisco_ios", "two"), DtfxOperations.Target(ClosedPorts.Reserve(), "cisco_ios", "down")],
 			new CommandRunSpecV2([COMMAND]))
@@ -125,7 +125,7 @@ public sealed class PostgresOrchestrationTests(PostgresFixture postgres)
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		int stalling = 1;
 		await using DtfxHost host = await StartHostAsync(testToken, TimeSpan.FromSeconds(15));
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(new ScriptedServerOptions { Stall = line => Volatile.Read(ref stalling) == 1 && line.StartsWith(COMMAND, StringComparison.Ordinal) });
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(new ScriptedServerOptions { Stall = line => Volatile.Read(ref stalling) == 1 && line.StartsWith(COMMAND, StringComparison.Ordinal) }, cancellationToken: testToken);
 		OrchestrationInstance instance = await host.StartOrchestrationAsync(NetTillerDTFxConstants.ORCH_DEVICE_RUN_NAME, NetTillerDTFxConstants.ORCH_DEVICE_RUN_VERSION, StallingInput(device));
 		await WaitForFailedAttemptAndPendingTimerAsync(host, instance, testToken);
 
@@ -152,7 +152,7 @@ public sealed class PostgresOrchestrationTests(PostgresFixture postgres)
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		int stalling = 1;
 		await using DtfxHost host = await StartHostAsync(testToken, TimeSpan.FromSeconds(15));
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(new ScriptedServerOptions { Stall = line => Volatile.Read(ref stalling) == 1 && line.StartsWith(COMMAND, StringComparison.Ordinal) });
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(new ScriptedServerOptions { Stall = line => Volatile.Read(ref stalling) == 1 && line.StartsWith(COMMAND, StringComparison.Ordinal) }, cancellationToken: testToken);
 		OrchestrationInstance instance = await host.StartOrchestrationAsync(NetTillerDTFxConstants.ORCH_DEVICE_RUN_NAME, NetTillerDTFxConstants.ORCH_DEVICE_RUN_VERSION, StallingInput(device));
 		await WaitForFailedAttemptAndPendingTimerAsync(host, instance, testToken);
 		Uri before = host.ServerAddress;

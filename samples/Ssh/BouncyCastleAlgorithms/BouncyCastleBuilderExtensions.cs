@@ -15,17 +15,17 @@ namespace GoldBull.Ssh.BouncyCastleAlgorithms;
 /// </remarks>
 public static class BouncyCastleBuilderExtensions
 {
-	private const string Owner = "GoldBull.Ssh.BouncyCastleAlgorithms";
-	private const int BuiltForContract = 1;
+	private const string OWNER = "GoldBull.Ssh.BouncyCastleAlgorithms";
+	private const int BUILT_FOR_CONTRACT = 1;
 
 	/// <summary>Adds the cipher as <c>chacha20-poly1305</c> and as <c>chacha20-poly1305@openssh.com</c>.</summary>
 	/// <param name="scope">The scope.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	public static ISshAlgorithmsBuilder AddChaCha20Poly1305(this ISshAlgorithmsBuilder scope)
 	{
-		SshFeatureOperations.RequireContract(scope, Owner, BuiltForContract);
+		SshFeatureOperations.RequireContract(scope, OWNER, BUILT_FOR_CONTRACT);
 		return scope
-			.AddCipher(Owner, new ChaCha20Poly1305Cipher("chacha20-poly1305"))
-			.AddCipher(Owner, new ChaCha20Poly1305Cipher("chacha20-poly1305@openssh.com"));
+			.AddCipher(OWNER, new ChaCha20Poly1305Cipher("chacha20-poly1305"))
+			.AddCipher(OWNER, new ChaCha20Poly1305Cipher("chacha20-poly1305@openssh.com"));
 	}
 }

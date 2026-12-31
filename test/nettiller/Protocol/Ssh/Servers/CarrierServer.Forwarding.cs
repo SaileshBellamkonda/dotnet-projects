@@ -22,16 +22,16 @@ internal sealed partial class CarrierServer
 	}
 
 	[SuppressMessage("Reliability", "CA2025:Ensure tasks using IDisposable instances complete before the instances are disposed", Justification = "The disposal of the target is what ends an upstream copy that is still running after its time.")]
-	private async Task ForwardAsync(LibraryChannel channel, string host, int port)
+	private static async Task ForwardAsync(LibraryChannel channel, string host, int port, CancellationToken cancellationToken = default)
 	{
 		using TcpClient target = new();
 		try
 		{
-			await target.ConnectAsync(host, port, _stopping);
+			await target.ConnectAsync(host, port, cancellationToken);
 		}
 		catch (Exception ex) when (ex is SocketException or OperationCanceledException or IOException)
 		{
-			await ServerChannel.TryCloseAsync(channel, 1);
+			await ServerChannel.TryCloseAsync(channel, 1, CancellationToken.None);
 			return;
 		}
 
@@ -44,15 +44,15 @@ internal sealed partial class CarrierServer
 			CancellationToken.None,
 			TaskContinuationOptions.None,
 			TaskScheduler.Default);
-		Task upstream = Task.Run(() => ForwardUpstreamAsync(channel, target.Client, stream), CancellationToken.None);
+		Task upstream = Task.Run(() => ForwardUpstreamAsync(channel, target.Client, stream, cancellationToken), CancellationToken.None);
 
 		try
 		{
 			byte[] buffer = new byte[8192];
 			int read;
-			while ((read = await stream.ReadAsync(buffer, _stopping)) > 0)
+			while ((read = await stream.ReadAsync(buffer, cancellationToken)) > 0)
 			{
-				if (!await ServerChannel.TryWriteAsync(channel, buffer.AsMemory(0, read), _stopping))
+				if (!await ServerChannel.TryWriteAsync(channel, buffer.AsMemory(0, read), cancellationToken))
 				{
 					break;
 				}
@@ -63,20 +63,20 @@ internal sealed partial class CarrierServer
 			_ = ex;
 		}
 
-		await ServerChannel.TryCloseAsync(channel, 0);
-		_ = await Task.WhenAny(upstream, Task.Delay(TimeSpan.FromSeconds(2)));
+		await ServerChannel.TryCloseAsync(channel, 0, CancellationToken.None);
+		_ = await Task.WhenAny(upstream, Task.Delay(TimeSpan.FromSeconds(2), CancellationToken.None));
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The end of the channel, of the connection or of the target ends the copy, however it shows.")]
-	private async Task ForwardUpstreamAsync(LibraryChannel channel, Socket target, NetworkStream stream)
+	private static async Task ForwardUpstreamAsync(LibraryChannel channel, Socket target, NetworkStream stream, CancellationToken cancellationToken = default)
 	{
 		byte[] buffer = new byte[8192];
 		try
 		{
 			int read;
-			while ((read = await channel.Stream.ReadAsync(buffer, _stopping)) > 0)
+			while ((read = await channel.Stream.ReadAsync(buffer, cancellationToken)) > 0)
 			{
-				await stream.WriteAsync(buffer.AsMemory(0, read), _stopping);
+				await stream.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
 			}
 
 			target.Shutdown(SocketShutdown.Send);
@@ -115,8 +115,8 @@ internal sealed partial class CarrierServer
 
 			// An allowed target is served until it or the client ends; a refused one is accepted and ended at once.
 			Task forwarding = server._options.ForwardAllowed(host, port)
-				? server.ForwardAsync(channel, host, port)
-				: ServerChannel.TryCloseAsync(channel, 1);
+				? ForwardAsync(channel, host, port, server._stopping)
+				: ServerChannel.TryCloseAsync(channel, 1, CancellationToken.None);
 			await channel.Closed.ConfigureAwait(false);
 			await forwarding.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 		}

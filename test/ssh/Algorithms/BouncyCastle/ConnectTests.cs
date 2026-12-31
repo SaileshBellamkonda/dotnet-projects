@@ -21,7 +21,10 @@ public sealed class ConnectTests : IDisposable
 
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
-	public ConnectTests() => _timeout.CancelAfter(TimeSpan.FromMinutes(2));
+	public ConnectTests()
+	{
+		_timeout.CancelAfter(TimeSpan.FromMinutes(2));
+	}
 
 	private CancellationToken Token => _timeout.Token;
 

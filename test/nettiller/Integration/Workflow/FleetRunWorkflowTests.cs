@@ -28,7 +28,7 @@ public sealed class FleetRunWorkflowTests(NetTillerPostgreSqlFixture postgres) :
 	private static ScriptedServerOptions OnlyAccount(string user, string password) => new() { Accounts = new Dictionary<string, string>(StringComparer.Ordinal) { [user] = password } };
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The servers are returned to the caller, which disposes them in a finally block.")]
-	private static List<ScriptedSshServer> StartIos(int count)
+	private static async Task<List<ScriptedSshServer>> StartIosAsync(int count, CancellationToken cancellationToken = default)
 	{
 		DeviceScenario ios = DeviceScenarios.For("cisco_ios");
 		List<ScriptedSshServer> servers = [];
@@ -36,7 +36,7 @@ public sealed class FleetRunWorkflowTests(NetTillerPostgreSqlFixture postgres) :
 		{
 			for (int index = 0; index < count; index++)
 			{
-				servers.Add(ios.StartServer());
+				servers.Add(await ios.StartServerAsync(cancellationToken: cancellationToken));
 			}
 
 			return servers;
@@ -45,7 +45,7 @@ public sealed class FleetRunWorkflowTests(NetTillerPostgreSqlFixture postgres) :
 		{
 			foreach (ScriptedSshServer server in servers)
 			{
-				server.Dispose();
+				await server.DisposeAsync();
 			}
 
 			throw;
@@ -65,10 +65,10 @@ public sealed class FleetRunWorkflowTests(NetTillerPostgreSqlFixture postgres) :
 	{
 		// Arrange
 		DeviceScenario ios = DeviceScenarios.For("cisco_ios");
-		using ScriptedSshServer healthyOne = ios.StartServer();
-		using ScriptedSshServer healthyTwo = ios.StartServer();
-		using ScriptedSshServer refusesLogin = ios.StartServer(OnlyAccount("somebody-else", "another-password"));
-		using ScriptedSshServer wrongKeyPin = ios.StartServer();
+		await using ScriptedSshServer healthyOne = await ios.StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
+		await using ScriptedSshServer healthyTwo = await ios.StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
+		await using ScriptedSshServer refusesLogin = await ios.StartServerAsync(OnlyAccount("somebody-else", "another-password"), cancellationToken: TestContext.Current.CancellationToken);
+		await using ScriptedSshServer wrongKeyPin = await ios.StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
 		DeviceTargetV2[] targets =
 		[
 			WorkflowOperations.Target(healthyOne, "cisco_ios", "healthy-1"),
@@ -112,7 +112,7 @@ public sealed class FleetRunWorkflowTests(NetTillerPostgreSqlFixture postgres) :
 	public async Task RunCommands_WhenTheFirstWaveExceedsTheFailureBudget_AbortsBeforeTheRestOfTheFleet()
 	{
 		// Arrange
-		List<ScriptedSshServer> healthy = StartIos(4);
+		List<ScriptedSshServer> healthy = await StartIosAsync(4, TestContext.Current.CancellationToken);
 		try
 		{
 			List<DeviceTargetV2> targets =
@@ -140,7 +140,7 @@ public sealed class FleetRunWorkflowTests(NetTillerPostgreSqlFixture postgres) :
 		{
 			foreach (ScriptedSshServer server in healthy)
 			{
-				server.Dispose();
+				await server.DisposeAsync();
 			}
 		}
 	}
@@ -153,8 +153,8 @@ public sealed class FleetRunWorkflowTests(NetTillerPostgreSqlFixture postgres) :
 	{
 		// Arrange
 		DeviceScenario ios = DeviceScenarios.For("cisco_ios");
-		using ScriptedSshServer laterOne = ios.StartServer();
-		using ScriptedSshServer laterTwo = ios.StartServer();
+		await using ScriptedSshServer laterOne = await ios.StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
+		await using ScriptedSshServer laterTwo = await ios.StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
 		List<DeviceTargetV2> targets =
 		[
 			WorkflowOperations.Target(ClosedPorts.Reserve(), "cisco_ios", "closed"),

@@ -22,7 +22,7 @@ public sealed partial class ChaosScenarioTests
 
 		// Arrange
 		string dump = Rows(2_000);
-		using ScriptedSshServer server = new(() => RawDevices.Create(line => ExitOrDump(line, dump)), new ScriptedServerOptions { CloseDelay = TimeSpan.Zero });
+		await using ScriptedSshServer server = await ScriptedSshServer.StartAsync(() => RawDevices.Create(line => ExitOrDump(line, dump)), new ScriptedServerOptions { CloseDelay = TimeSpan.Zero }, cancellationToken: cancellationToken);
 		StallingEncoding encoding = new();
 		try
 		{
@@ -58,7 +58,7 @@ public sealed partial class ChaosScenarioTests
 		// Arrange
 		const int limit = 4_000;
 		string flood = Rows(20_000, " " + MARKER);
-		using ScriptedSshServer server = new(() => RawDevices.Create(line => string.Equals(line, "flood", StringComparison.Ordinal) ? new RawDevices.Answer(flood) : null));
+		await using ScriptedSshServer server = await ScriptedSshServer.StartAsync(() => RawDevices.Create(line => string.Equals(line, "flood", StringComparison.Ordinal) ? new RawDevices.Answer(flood) : null), cancellationToken: cancellationToken);
 		await using SshShellTransport transport = await ScriptedConnections.ConnectAsync(server, cancellationToken, request: ScriptedConnections.Request(server, maxBufferedOutputLength: limit));
 		_ = await SshHarness.ReadUntilAsync(transport, RawDevices.PROMPT, TimeSpan.FromSeconds(20), cancellationToken);
 

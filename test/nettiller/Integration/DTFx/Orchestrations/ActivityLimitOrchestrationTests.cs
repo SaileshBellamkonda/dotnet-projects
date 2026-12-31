@@ -44,7 +44,7 @@ public sealed class ActivityLimitOrchestrationTests
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		DtfxHostOptions options = new() { Domains = [DtfxDomain.Default], WorkItemLockTimeout = _lockTimeout, ConfigureActivities = static (_, activity) => activity.ActivityTimeout = _activityLimit };
 		await using DtfxHost host = await DtfxHost.StartAsync(options, testToken);
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(new ScriptedServerOptions { Stall = static line => line.StartsWith("show hang", StringComparison.Ordinal) });
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(new ScriptedServerOptions { Stall = static line => line.StartsWith("show hang", StringComparison.Ordinal) }, cancellationToken: testToken);
 		DeviceRunInputV2 input = new(DtfxOperations.Target(device, "cisco_ios"), new CommandRunSpecV2(["show hang"]) { ReadTimeout = TimeSpan.FromSeconds(8) });
 		long start = Stopwatch.GetTimestamp();
 
@@ -73,7 +73,7 @@ public sealed class ActivityLimitOrchestrationTests
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		DtfxHostOptions options = new() { Domains = [DtfxDomain.Default], WorkItemLockTimeout = _lockTimeout, ConfigureActivities = static (_, activity) => activity.ActivityTimeout = _activityLimit };
 		await using DtfxHost host = await DtfxHost.StartAsync(options, testToken);
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(new ScriptedServerOptions { Stall = static line => line.StartsWith("show hang", StringComparison.Ordinal) });
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(new ScriptedServerOptions { Stall = static line => line.StartsWith("show hang", StringComparison.Ordinal) }, cancellationToken: testToken);
 		DeviceRunInputV2 input = new(DtfxOperations.Target(device, "cisco_ios"), new CommandRunSpecV2(["show hang"]) { ReadTimeout = TimeSpan.FromSeconds(8), Intent = DeviceCommandIntent.ReadOnly }) { Retry = DtfxOperations.Retry(2) };
 
 		// Act
@@ -95,7 +95,7 @@ public sealed class ActivityLimitOrchestrationTests
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		DtfxHostOptions options = new() { Domains = [DtfxDomain.Default], WorkItemLockTimeout = _lockTimeout, ConfigureActivities = static (_, activity) => activity.ActivityTimeout = _activityLimit };
 		await using DtfxHost host = await DtfxHost.StartAsync(options, testToken);
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(new ScriptedServerOptions { Stall = static line => line.StartsWith("show hang", StringComparison.Ordinal) });
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(new ScriptedServerOptions { Stall = static line => line.StartsWith("show hang", StringComparison.Ordinal) }, cancellationToken: testToken);
 		ConfigChangeV2 change = new(["ntp server 10.0.0.1"]) { Guard = new DeviceConfigGuardV2("show hang", SkipIfMatches: "never-matches"), CommitAfter = false, BackupBeforeChange = false, CaptureAfterChange = false, SaveMode = ConfigPushSaveMode.None };
 
 		// Act

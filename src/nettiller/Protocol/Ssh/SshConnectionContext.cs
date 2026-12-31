@@ -49,6 +49,7 @@ internal sealed class SshConnectionContext : ISshHostKeyVerifier, IDisposable
 	/// <remarks>
 	/// The hook of <see cref="SshConnectionSettings.ConfigureIdentity"/> runs here, before anything is opened. The host trust it may have changed is put back: the pins decide.
 	/// </remarks>
+	/// <exception cref="InvalidOperationException">The identity hook of <see cref="SshConnectionSettings.ConfigureIdentity"/> returned no identity.</exception>
 	internal SshConnectionContext(
 		string host,
 		int port,

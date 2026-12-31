@@ -42,7 +42,7 @@ public sealed class VyosCommitPushOrchestrationTests(DtfxFixture fixture) : ICla
 	{
 		// Arrange
 		ConfigStore store = new();
-		using ScriptedSshServer device = new(SimulatedDevices.CommitModel("vyos", store));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.CommitModel("vyos", store), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Act
 		DtfxRun<ConfigPushResultV2> run = await Host.RunPushAsync(new ConfigPushInputV2(DtfxOperations.Target(device, "vyos"), Change(commit: true)) { Retry = DtfxOperations.Retry(1) }, TestContext.Current.CancellationToken);
@@ -66,7 +66,7 @@ public sealed class VyosCommitPushOrchestrationTests(DtfxFixture fixture) : ICla
 	{
 		// Arrange
 		ConfigStore store = new();
-		using ScriptedSshServer device = new(SimulatedDevices.CommitModel("vyos", store));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.CommitModel("vyos", store), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Act
 		DtfxRun<ConfigPushResultV2> run = await Host.RunPushAsync(new ConfigPushInputV2(DtfxOperations.Target(device, "vyos"), Change(commit: false)) { Retry = DtfxOperations.Retry(1) }, TestContext.Current.CancellationToken);

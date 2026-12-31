@@ -24,7 +24,7 @@ internal sealed class SshChannelProviderContractHarness : ISshChannelProviderCon
 	public async ValueTask<ISshChannelProviderContractSession> OpenAsync(int maxConcurrentChannels, CancellationToken cancellationToken)
 	{
 		DeviceTarget device = new();
-		CarrierServer server = new(new CarrierServerOptions { ForwardAllowed = device.IsForwardAllowed });
+		CarrierServer server = await CarrierServer.StartAsync(new CarrierServerOptions { ForwardAllowed = device.IsForwardAllowed }, cancellationToken: cancellationToken);
 		try
 		{
 			SshOptions options = SshHarness.Pinned(server);
@@ -35,7 +35,7 @@ internal sealed class SshChannelProviderContractHarness : ISshChannelProviderCon
 		}
 		catch
 		{
-			server.Dispose();
+			await server.DisposeAsync();
 			device.Dispose();
 			throw;
 		}
@@ -107,7 +107,7 @@ internal sealed class SshChannelProviderContractHarness : ISshChannelProviderCon
 		public async ValueTask DisposeAsync()
 		{
 			await _shell.DisposeAsync();
-			_server.Dispose();
+			await _server.DisposeAsync();
 			_device.Dispose();
 		}
 	}

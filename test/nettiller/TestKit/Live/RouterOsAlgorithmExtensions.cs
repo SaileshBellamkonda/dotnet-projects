@@ -11,7 +11,7 @@ namespace GoldBull.NetTiller.TestKit.Live;
 /// The SSH algorithms a RouterOS lab node needs. RouterOS 7.23.8 offers curve25519 and finite-field Diffie-Hellman for the key exchange and no ECDH on a NIST curve, and the SSH client builds in
 /// neither, so a lab client adds the BouncyCastle package the way an application does. Its host keys (<c>rsa-sha2-256</c>), ciphers and MACs need nothing added.
 /// </summary>
-internal static class RouterOsSsh
+internal static class RouterOsAlgorithmExtensions
 {
 	private const string DEVICE_TYPE = "mikrotik_routeros";
 

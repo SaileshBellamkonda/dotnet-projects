@@ -39,7 +39,7 @@ public sealed class DeviceWaitOrchestrationTests(DtfxFixture fixture) : IClassFi
 	public async Task WaitUntilReachable_OnAReachableDevice_EndsAtTheFirstProbe()
 	{
 		// Arrange
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer();
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
 
 		// Act
 		DtfxRun<DeviceProbeResultV2> run = await Host.RunWaitAsync(Wait(DtfxOperations.Target(device, "cisco_ios"), TimeSpan.FromSeconds(30)), TestContext.Current.CancellationToken);
@@ -62,7 +62,7 @@ public sealed class DeviceWaitOrchestrationTests(DtfxFixture fixture) : IClassFi
 	public async Task WaitUntilReachable_WhenTheLoginIsRefused_GivesUpAtOnceAndReportsAFinalFailure()
 	{
 		// Arrange
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(OnlyAccount("somebody-else", "another-password"));
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(OnlyAccount("somebody-else", "another-password"), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Act
 		DtfxRun<DeviceProbeResultV2> run = await Host.RunWaitAsync(Wait(DtfxOperations.Target(device, "cisco_ios"), TimeSpan.FromSeconds(60)), TestContext.Current.CancellationToken);
@@ -83,7 +83,7 @@ public sealed class DeviceWaitOrchestrationTests(DtfxFixture fixture) : IClassFi
 	public async Task WaitUntilReachable_WhenTheHostKeyDoesNotMatchThePin_GivesUpAtOnceAndReportsAFinalFailure()
 	{
 		// Arrange
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer();
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
 
 		// Act
 		DtfxRun<DeviceProbeResultV2> run = await Host.RunWaitAsync(Wait(DtfxOperations.Target(device, "cisco_ios", serviceKey: DtfxDomain.BAD_PIN), TimeSpan.FromSeconds(60)), TestContext.Current.CancellationToken);

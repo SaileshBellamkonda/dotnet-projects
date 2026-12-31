@@ -30,7 +30,7 @@ public sealed class ScriptedProbeTests
 	public async Task TestConnectionAsync_OverRealSsh_ReportsThePinnedHostKey(string deviceType)
 	{
 		// Arrange
-		using ScriptedRig rig = ScriptedRig.Start(deviceType);
+		await using ScriptedRig rig = await ScriptedRig.StartAsync(deviceType, cancellationToken: TestContext.Current.CancellationToken);
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
 
 		// Act

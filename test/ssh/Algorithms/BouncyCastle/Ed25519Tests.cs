@@ -15,7 +15,7 @@ namespace GoldBull.Ssh.Algorithms.BouncyCastle;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class Ed25519Tests : IDisposable
 {
-	private const string Name = "ssh-ed25519";
+	private const string NAME = "ssh-ed25519";
 
 	// RFC 8032 section 7.1, test 2.
 	private static readonly byte[] _seed = Convert.FromHexString("4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb");
@@ -32,11 +32,11 @@ public sealed class Ed25519Tests : IDisposable
 
 	private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-	private ISshKeyType KeyType => AlgorithmHost.Registry(_provider).KeyTypes.TryGet(Name, out ISshKeyType? type)
+	private ISshKeyType KeyType => AlgorithmHost.Registry(_provider).KeyTypes.TryGet(NAME, out ISshKeyType? type)
 		? type
 		: throw new InvalidOperationException("Not registered.");
 
-	private ISshPublicKeyAlgorithm Algorithm => AlgorithmHost.Registry(_provider).PublicKeyAlgorithms.TryGet(Name, out ISshPublicKeyAlgorithm? algorithm)
+	private ISshPublicKeyAlgorithm Algorithm => AlgorithmHost.Registry(_provider).PublicKeyAlgorithms.TryGet(NAME, out ISshPublicKeyAlgorithm? algorithm)
 		? algorithm
 		: throw new InvalidOperationException("Not registered.");
 
@@ -47,7 +47,7 @@ public sealed class Ed25519Tests : IDisposable
 	{
 		using ISshPrivateKey key = KeyType.ImportAgentPrivateKey(AgentFields(_publicKey, _seed, _publicKey), out _);
 
-		ReadOnlyMemory<byte> signature = await key.SignAsync(Name, _message, Token);
+		ReadOnlyMemory<byte> signature = await key.SignAsync(NAME, _message, Token);
 
 		Assert.Equal(Blob(_publicKey), key.PublicKey.Blob.ToArray());
 		Assert.Equal(Blob(_signature), signature.ToArray());
@@ -80,7 +80,7 @@ public sealed class Ed25519Tests : IDisposable
 		};
 		byte[] publicKey = what == "public key" ? _publicKey[1..] : _publicKey;
 
-		Assert.False(Algorithm.Verify(new SshPublicKey { KeyType = Name, Blob = Blob(publicKey) }, message, signature));
+		Assert.False(Algorithm.Verify(new SshPublicKey { KeyType = NAME, Blob = Blob(publicKey) }, message, signature));
 	}
 
 	[Theory]
@@ -157,10 +157,10 @@ public sealed class Ed25519Tests : IDisposable
 
 		await Assert.ThrowsAsync<SshKeyException>(async () => await key.SignAsync("ssh-rsa", Encoding.ASCII.GetBytes("x"), Token));
 		key.Dispose();
-		await Assert.ThrowsAsync<ObjectDisposedException>(async () => await key.SignAsync(Name, _message, Token));
+		await Assert.ThrowsAsync<ObjectDisposedException>(async () => await key.SignAsync(NAME, _message, Token));
 	}
 
-	private static byte[] Blob(byte[] value) => new PeerDataWriter().WriteString(Name).WriteString(value).ToArray();
+	private static byte[] Blob(byte[] value) => new PeerDataWriter().WriteString(NAME).WriteString(value).ToArray();
 
 	private static byte[] AgentFields(byte[] publicKey, byte[] seed, byte[] second) =>
 		new PeerDataWriter().WriteString(publicKey).WriteString([.. seed, .. second]).ToArray();

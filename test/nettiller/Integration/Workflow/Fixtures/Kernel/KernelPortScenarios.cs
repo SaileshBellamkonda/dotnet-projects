@@ -47,7 +47,7 @@ internal static class KernelPortScenarios
 	public static async Task AlreadyUpAsync(WorkflowIntegrationHost host, KernelLab lab, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using KernelPortRig rig = await KernelPortRig.CreateAsync(lab, platform, PortCondition.Up, cancellationToken: cancellationToken);
+		await using KernelPortRig rig = await KernelPortRig.CreateAsync(lab, platform, PortCondition.Up, cancellationToken: cancellationToken);
 
 		// Act
 		WorkflowRun<PortDownResultV2> run = await host.RunPortDownAsync(rig.Input(), cancellationToken);
@@ -73,7 +73,7 @@ internal static class KernelPortScenarios
 	public static async Task SkippedAdminDownAsync(WorkflowIntegrationHost host, KernelLab lab, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using KernelPortRig rig = await KernelPortRig.CreateAsync(lab, platform, PortCondition.AdminDown, cancellationToken: cancellationToken);
+		await using KernelPortRig rig = await KernelPortRig.CreateAsync(lab, platform, PortCondition.AdminDown, cancellationToken: cancellationToken);
 
 		// Act
 		WorkflowRun<PortDownResultV2> run = await host.RunPortDownAsync(rig.Input(), cancellationToken);
@@ -99,7 +99,7 @@ internal static class KernelPortScenarios
 	public static async Task DiagnosedAsync(WorkflowIntegrationHost host, KernelLab lab, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using KernelPortRig rig = await KernelPortRig.CreateAsync(lab, platform, cancellationToken: cancellationToken);
+		await using KernelPortRig rig = await KernelPortRig.CreateAsync(lab, platform, cancellationToken: cancellationToken);
 
 		// Act
 		WorkflowRun<PortDownResultV2> run = await host.RunPortDownAsync(rig.Input() with { Actions = PortDownActions.Diagnose }, cancellationToken);
@@ -138,7 +138,7 @@ internal static class KernelPortScenarios
 	public static async Task StillDownAsync(WorkflowIntegrationHost host, KernelLab lab, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using KernelPortRig rig = await KernelPortRig.CreateAsync(lab, platform, cancellationToken: cancellationToken);
+		await using KernelPortRig rig = await KernelPortRig.CreateAsync(lab, platform, cancellationToken: cancellationToken);
 
 		// Act
 		WorkflowRun<PortDownResultV2> run = await host.RunPortDownAsync(rig.Input() with { RecoveryTimeout = _stillDownWindow }, cancellationToken);
@@ -165,7 +165,7 @@ internal static class KernelPortScenarios
 	public static async Task RestoredAsync(WorkflowIntegrationHost host, KernelLab lab, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using KernelPortRig rig = await KernelPortRig.CreateAsync(lab, platform, cancellationToken: cancellationToken);
+		await using KernelPortRig rig = await KernelPortRig.CreateAsync(lab, platform, cancellationToken: cancellationToken);
 
 		// Act
 		WorkflowInstanceId instance = await host.StartPortDownAsync(rig.Input());
@@ -197,7 +197,7 @@ internal static class KernelPortScenarios
 	public static async Task FlappingAsync(WorkflowIntegrationHost host, KernelLab lab, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange: no hold-down and no bounce delay, and a peer that comes up as soon as the port is enabled, so the first timer of the workflow is the stabilization period.
-		using KernelPortRig rig = await KernelPortRig.CreateAsync(lab, platform, cancellationToken: cancellationToken);
+		await using KernelPortRig rig = await KernelPortRig.CreateAsync(lab, platform, cancellationToken: cancellationToken);
 		PortDownInputV2 input = rig.Input() with { StabilizationPeriod = _watchedPeriod };
 
 		// Act
@@ -229,7 +229,7 @@ internal static class KernelPortScenarios
 	public static async Task RecoveredWithoutActionAsync(WorkflowIntegrationHost host, KernelLab lab, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using KernelPortRig rig = await KernelPortRig.CreateAsync(lab, platform, cancellationToken: cancellationToken);
+		await using KernelPortRig rig = await KernelPortRig.CreateAsync(lab, platform, cancellationToken: cancellationToken);
 		PortDownInputV2 input = rig.Input() with { HoldDown = _watchedPeriod };
 
 		// Act
@@ -259,7 +259,7 @@ internal static class KernelPortScenarios
 	public static async Task NotFoundAsync(WorkflowIntegrationHost host, KernelLab lab, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using KernelPortRig rig = await KernelPortRig.CreateAsync(lab, platform, PortCondition.Up, cancellationToken: cancellationToken);
+		await using KernelPortRig rig = await KernelPortRig.CreateAsync(lab, platform, PortCondition.Up, cancellationToken: cancellationToken);
 
 		// Act
 		WorkflowRun<PortDownResultV2> run = await host.RunPortDownAsync(rig.Input(platform.MissingName), cancellationToken);
@@ -285,7 +285,7 @@ internal static class KernelPortScenarios
 	public static async Task CommitLostAfterApplyOnShutdownAsync(WorkflowIntegrationHost host, KernelLab lab, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using KernelPortRig rig = await KernelPortRig.CreateAsync(lab, platform, cancellationToken: cancellationToken);
+		await using KernelPortRig rig = await KernelPortRig.CreateAsync(lab, platform, cancellationToken: cancellationToken);
 		rig.Faults.LoseCommit(1, CommitLoss.AfterApply);
 
 		// Act

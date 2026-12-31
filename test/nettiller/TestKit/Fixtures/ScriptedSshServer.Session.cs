@@ -15,16 +15,16 @@ internal sealed partial class ScriptedSshServer
 	private static readonly TimeSpan _replyMargin = TimeSpan.FromMilliseconds(50);
 
 	private static void CloseAfterTheReply(LibraryChannel channel) =>
-		_ = Task.Delay(_replyMargin).ContinueWith(_ => TryCloseAsync(channel, 1), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+		_ = Task.Delay(_replyMargin).ContinueWith(_ => TryCloseAsync(channel, 1, CancellationToken.None), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
 
 	// The end of a program: the end of the output, the exit status and the close.
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Closing a channel that the client (or the server) already closed carries no information; the close is best effort.")]
-	private static async Task TryCloseAsync(LibraryChannel channel, uint exitStatus)
+	private static async Task TryCloseAsync(LibraryChannel channel, uint exitStatus, CancellationToken cancellationToken = default)
 	{
 		try
 		{
-			await channel.CompleteWritesAsync().ConfigureAwait(false);
-			_ = await channel.SendRequestAsync(SshSessionRequests.Exit(new SshSessionExit { ExitStatus = exitStatus })).ConfigureAwait(false);
+			await channel.CompleteWritesAsync(cancellationToken).ConfigureAwait(false);
+			_ = await channel.SendRequestAsync(SshSessionRequests.Exit(new SshSessionExit { ExitStatus = exitStatus }), cancellationToken).ConfigureAwait(false);
 			await channel.DisposeAsync().ConfigureAwait(false);
 		}
 		catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -47,9 +47,9 @@ internal sealed partial class ScriptedSshServer
 			Handlers =
 			[
 				new Request(SshSessionRequestNames.PSEUDO_TERMINAL, OnTerminalAsync),
-				new Request(SshSessionRequestNames.SHELL, (channel, _) => OnProgramAsync(channel, "shell", null)),
-				new Request(SshSessionRequestNames.EXEC, (channel, request) => OnProgramAsync(channel, "exec", SshSessionRequests.ParseCommand(request))),
-				new Request(SshSessionRequestNames.SUBSYSTEM, (channel, request) => OnProgramAsync(channel, "subsystem", SshSessionRequests.ParseSubsystem(request))),
+				new Request(SshSessionRequestNames.SHELL, (channel, _) => OnProgramAsync(channel, "shell", null, server._stopping)),
+				new Request(SshSessionRequestNames.EXEC, (channel, request) => OnProgramAsync(channel, "exec", SshSessionRequests.ParseCommand(request), server._stopping)),
+				new Request(SshSessionRequestNames.SUBSYSTEM, (channel, request) => OnProgramAsync(channel, "subsystem", SshSessionRequests.ParseSubsystem(request), server._stopping)),
 			];
 		}
 
@@ -73,11 +73,11 @@ internal sealed partial class ScriptedSshServer
 		}
 
 		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A failure of the server is recorded on it (tests can assert there is none); the library would answer the request with a failure and say nothing.")]
-		private async ValueTask<bool> OnProgramAsync(LibraryChannel channel, string kind, string? command)
+		private async ValueTask<bool> OnProgramAsync(LibraryChannel channel, string kind, string? command, CancellationToken cancellationToken = default)
 		{
 			try
 			{
-				return await OnProgramCoreAsync(channel, kind, command).ConfigureAwait(false);
+				return await OnProgramCoreAsync(channel, kind, command, cancellationToken).ConfigureAwait(false);
 			}
 			catch (Exception ex) when (ex is not OutOfMemoryException)
 			{
@@ -86,7 +86,7 @@ internal sealed partial class ScriptedSshServer
 			}
 		}
 
-		private async ValueTask<bool> OnProgramCoreAsync(LibraryChannel channel, string kind, string? command)
+		private async ValueTask<bool> OnProgramCoreAsync(LibraryChannel channel, string kind, string? command, CancellationToken cancellationToken = default)
 		{
 			bool shell = string.Equals(kind, "shell", StringComparison.Ordinal);
 			ShellChannel received = new();
@@ -113,7 +113,7 @@ internal sealed partial class ScriptedSshServer
 					StartReading(channel, received, null);
 				}
 
-				return await OnCommandAsync(channel).ConfigureAwait(false);
+				return await OnCommandAsync(channel, cancellationToken).ConfigureAwait(false);
 			}
 
 			Shell pump = _server.CreateShell(channel, Connection);
@@ -123,14 +123,14 @@ internal sealed partial class ScriptedSshServer
 			return true;
 		}
 
-		private async ValueTask<bool> OnCommandAsync(LibraryChannel channel)
+		private async ValueTask<bool> OnCommandAsync(LibraryChannel channel, CancellationToken cancellationToken = default)
 		{
 			if (Connection.Fault is { Stage: ScriptedFaultStage.ScpErrorLine } fault)
 			{
 				_server._faults.Enqueue($"{fault.Stage} on connection {Connection.Position}");
 
 				// The protocol: a status byte (1 is a warning, 2 is fatal) and a line of text. The client reads it as the answer to whichever step it is in.
-				await channel.Stream.WriteAsync(Encoding.UTF8.GetBytes("\u0002" + fault.Text + "\n"), _server._shutdown.Token).ConfigureAwait(false);
+				await channel.Stream.WriteAsync(Encoding.UTF8.GetBytes("\u0002" + fault.Text + "\n"), cancellationToken).ConfigureAwait(false);
 				CloseAfterTheReply(channel);
 				return true;
 			}
@@ -145,19 +145,19 @@ internal sealed partial class ScriptedSshServer
 
 		private void StartReading(LibraryChannel channel, ShellChannel received, Shell? shell)
 		{
-			Reading = Task.Run(() => ReadAsync(channel, received, shell));
+			Reading = Task.Run(() => ReadAsync(channel, received, shell, CancellationToken.None));
 			_server._readers.Enqueue(Reading);
 		}
 
 		// Reads until the end of the input or of the connection; what had arrived when the connection ended is still read.
 		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The reader is a background task: whatever fails is recorded on the server.")]
-		private async Task ReadAsync(LibraryChannel channel, ShellChannel received, Shell? shell)
+		private async Task ReadAsync(LibraryChannel channel, ShellChannel received, Shell? shell, CancellationToken cancellationToken = default)
 		{
 			byte[] buffer = new byte[32 * 1024];
 			try
 			{
 				int read;
-				while ((read = await channel.Stream.ReadAsync(buffer, CancellationToken.None).ConfigureAwait(false)) > 0)
+				while ((read = await channel.Stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
 				{
 					ReadOnlyMemory<byte> data = buffer.AsMemory(0, read);
 					_server._received?.Data(this, data.Span);

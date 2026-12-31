@@ -56,9 +56,9 @@ public sealed partial class ScriptedDeviceTextLeakTests
 	private static async Task AssertConnectFailureIsCleanAsync(ScriptedFaultStage stage, CancellationToken testToken)
 	{
 		// Arrange
-		using LeakRig control = LeakRig.Start(Fault(stage));
+		await using LeakRig control = await LeakRig.StartAsync(Fault(stage), cancellationToken: testToken);
 		Exception raw = await DeviceTextProbe.RawConnectFailureAsync(control.Server, testToken);
-		using LeakRig rig = LeakRig.Start(Fault(stage));
+		await using LeakRig rig = await LeakRig.StartAsync(Fault(stage), cancellationToken: testToken);
 		using CancellationTokenSource bound = TestTime.Bound(testToken);
 
 		// Act
@@ -92,15 +92,15 @@ public sealed partial class ScriptedDeviceTextLeakTests
 	private static async Task AssertBastionFailureIsCleanAsync(ScriptedFaultStage stage, CancellationToken testToken)
 	{
 		// Arrange
-		using LeakRig control = LeakRig.Start(Fault(stage));
+		await using LeakRig control = await LeakRig.StartAsync(Fault(stage), cancellationToken: testToken);
 		Exception raw = await DeviceTextProbe.RawConnectFailureAsync(control.Server, testToken);
-		using LeakRig rig = LeakRig.Start(
+		await using LeakRig rig = await LeakRig.StartAsync(
 			Fault(stage),
 			configureSsh: (ssh, bastion) =>
 			{
 				ssh.JumpHost = new SshJumpHostOptions { Host = ScriptedSshServer.Host, Port = bastion.Port, Username = ScriptedCredentials.USER, Password = ScriptedCredentials.PASSWORD };
 				ssh.HostKeyFingerprints[InsideEndpoint] = ScriptedSshServer.HostKeyFingerprintSha256;
-			});
+			}, cancellationToken: testToken);
 		DeviceTarget inside = new(ScriptedSshServer.Host, INSIDE_PORT, "linux");
 		using CancellationTokenSource bound = TestTime.Bound(testToken);
 
@@ -129,9 +129,9 @@ public sealed partial class ScriptedDeviceTextLeakTests
 	{
 		// Arrange
 		ScriptedFault fault = Fault(ScriptedFaultStage.ShellLine, linePrefix: SHOW_COMMAND);
-		using LeakRig control = LeakRig.Start(fault);
+		await using LeakRig control = await LeakRig.StartAsync(fault, cancellationToken: TestContext.Current.CancellationToken);
 		await DeviceTextProbe.RawShellDropAsync(control.Server, SHOW_COMMAND);
-		using LeakRig rig = LeakRig.Start(fault);
+		await using LeakRig rig = await LeakRig.StartAsync(fault, cancellationToken: TestContext.Current.CancellationToken);
 		using CancellationTokenSource bound = TestTime.Bound(TestContext.Current.CancellationToken);
 
 		// Act
@@ -152,7 +152,7 @@ public sealed partial class ScriptedDeviceTextLeakTests
 	public async Task ExecuteAsync_WhenTheServerDisconnectsTheOpenSession_TheWriteAndReadFailuresAndTheLogsCarryNoDeviceText()
 	{
 		// Arrange
-		using LeakRig rig = LeakRig.Start(fault: null);
+		await using LeakRig rig = await LeakRig.StartAsync(fault: null, cancellationToken: TestContext.Current.CancellationToken);
 		using CancellationTokenSource bound = TestTime.Bound(TestContext.Current.CancellationToken);
 		List<Exception> failures = [];
 		int disconnected = 0;
@@ -165,7 +165,7 @@ public sealed partial class ScriptedDeviceTextLeakTests
 				rig.Target,
 				async (session, token) =>
 				{
-					disconnected = rig.Server.DisconnectAll(MARKER);
+					disconnected = await rig.Server.DisconnectAllAsync(MARKER, TestContext.Current.CancellationToken);
 					failures.Add(await AwaitFailureAsync(() => session.WriteAsync("uname -sr\n", token), token));
 					failures.Add(await AwaitFailureAsync(async () => _ = await session.ReadAsync(token), token));
 					return 0;
@@ -225,7 +225,7 @@ public sealed partial class ScriptedDeviceTextLeakTests
 	public async Task AssertAbsent_WhenTheExceptionOfTheLibraryIsTheInnerException_FindsTheMarker()
 	{
 		// Arrange
-		using LeakRig control = LeakRig.Start(Fault(ScriptedFaultStage.KeyExchange));
+		await using LeakRig control = await LeakRig.StartAsync(Fault(ScriptedFaultStage.KeyExchange), cancellationToken: TestContext.Current.CancellationToken);
 		// Windows may drop the server's disconnect message here, so there an exception that holds the marker stands in.
 		Exception raw = OperatingSystem.IsWindows()
 			? new InvalidOperationException(MARKER)

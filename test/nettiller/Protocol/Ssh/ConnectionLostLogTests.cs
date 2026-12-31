@@ -28,7 +28,7 @@ public sealed class ConnectionLostLogTests
 	public async Task DroppedConnection_WithAShell_LogsTheTypeOfTheFailure_Once()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		using DroppableProxy proxy = new(server.Port);
 		CapturingLogger logger = new();
 		SshOptions options = SshHarness.Pinned(CarrierServer.HOST, proxy.Port, server.FingerprintSha256);
@@ -48,7 +48,7 @@ public sealed class ConnectionLostLogTests
 	public async Task DroppedConnection_WithoutAShell_LogsTheTypeOfTheFailure_Once()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		using DroppableProxy proxy = new(server.Port);
 		CapturingLogger logger = new();
 		DeviceTransportRequest request = new()
@@ -79,7 +79,7 @@ public sealed class ConnectionLostLogTests
 	public async Task ServerDisconnect_InAnOrderlyWay_LogsNoLoss()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		CapturingLogger logger = new();
 		await using SshShellTransport transport = (SshShellTransport)await SshHarness.Factory(SshHarness.Pinned(server)).CreateAsync(SshHarness.Request(CarrierServer.HOST, server.Port, logger: logger), Ct);
 		_ = await SshHarness.ReadUntilAsync(transport, "lab$ ", TimeSpan.FromSeconds(20), Ct);
@@ -97,7 +97,7 @@ public sealed class ConnectionLostLogTests
 	public async Task Dispose_OfAHealthyConnection_LogsNoLoss()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		CapturingLogger logger = new();
 		SshShellTransport transport = (SshShellTransport)await SshHarness.Factory(SshHarness.Pinned(server)).CreateAsync(SshHarness.Request(CarrierServer.HOST, server.Port, logger: logger), Ct);
 		_ = await SshHarness.ReadUntilAsync(transport, "lab$ ", TimeSpan.FromSeconds(20), Ct);
@@ -114,7 +114,7 @@ public sealed class ConnectionLostLogTests
 	public async Task Logout_AtTheRequestOfTheUser_LogsNoLoss()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		CapturingLogger logger = new();
 		await using SshShellTransport transport = (SshShellTransport)await SshHarness.Factory(SshHarness.Pinned(server)).CreateAsync(SshHarness.Request(CarrierServer.HOST, server.Port, logger: logger), Ct);
 		_ = await SshHarness.ReadUntilAsync(transport, "lab$ ", TimeSpan.FromSeconds(20), Ct);
@@ -134,7 +134,7 @@ public sealed class ConnectionLostLogTests
 	{
 		// Arrange
 		const string DEVICE_TEXT = "device-says-password-is-hunter2";
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		CapturingLogger logger = new();
 		await using SshShellTransport transport = (SshShellTransport)await SshHarness.Factory(SshHarness.Pinned(server)).CreateAsync(SshHarness.Request(CarrierServer.HOST, server.Port, logger: logger), Ct);
 		_ = await SshHarness.ReadUntilAsync(transport, "lab$ ", TimeSpan.FromSeconds(20), Ct);

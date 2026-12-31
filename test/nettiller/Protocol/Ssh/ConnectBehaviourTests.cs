@@ -23,12 +23,13 @@ public sealed class ConnectBehaviourTests
 
 	private static ClientKeyMaterial Key { get; } = ClientKeyMaterial.Create();
 
+	/// <summary>An authorized key logs in and the password is never sent.</summary>
 	[Fact]
 	public async Task AuthorizedKey_IsUsedBeforeThePassword_WhichIsNeverSent()
 	{
 		CarrierServerOptions options = new();
 		options.AuthorizedKeys[CarrierServerOptions.DEFAULT_USER] = [Key.PublicBlob];
-		using CarrierServer server = new(options);
+		await using CarrierServer server = await CarrierServer.StartAsync(options, cancellationToken: Ct);
 
 		await using IDeviceTransport transport = await SshHarness.Factory(SshHarness.Pinned(server))
 			.CreateAsync(SshScenarioEndpoint.For(server).Request(privateKey: Key.PrivateKey), Ct);
@@ -38,10 +39,11 @@ public sealed class ConnectBehaviourTests
 		Assert.All(server.AuthAttempts, static attempt => Assert.DoesNotContain("password:", attempt, StringComparison.Ordinal));
 	}
 
+	/// <summary>A key the server refuses is followed by the password.</summary>
 	[Fact]
 	public async Task RefusedKey_FallsBackToThePassword()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await using IDeviceTransport transport = await SshHarness.Factory(SshHarness.Pinned(server))
 			.CreateAsync(SshScenarioEndpoint.For(server).Request(privateKey: Key.PrivateKey), Ct);
@@ -51,12 +53,13 @@ public sealed class ConnectBehaviourTests
 		Assert.Equal($"password:{CarrierServerOptions.DEFAULT_USER}:True", attempts[^1]);
 	}
 
+	/// <summary>A private key read from a file logs in.</summary>
 	[Fact]
 	public async Task PrivateKeyFile_LogsIn()
 	{
 		CarrierServerOptions options = new();
 		options.AuthorizedKeys[CarrierServerOptions.DEFAULT_USER] = [Key.PublicBlob];
-		using CarrierServer server = new(options);
+		await using CarrierServer server = await CarrierServer.StartAsync(options, cancellationToken: Ct);
 		DirectoryInfo directory = Directory.CreateTempSubdirectory("nt-ssh-key-");
 		try
 		{
@@ -74,10 +77,11 @@ public sealed class ConnectBehaviourTests
 		}
 	}
 
+	/// <summary>A missing key file fails authentication before any socket is opened.</summary>
 	[Fact]
 	public async Task MissingPrivateKeyFile_IsAnAuthenticationFailure_BeforeASocketIsOpened()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		string missing = Path.Combine(Path.GetTempPath(), "nt-" + Guid.NewGuid().ToString("N"));
 		DeviceTransportRequest request = SshHarness.Request(CarrierServer.HOST, server.Port, privateKeyPath: missing);
 
@@ -88,12 +92,13 @@ public sealed class ConnectBehaviourTests
 		Assert.Equal(0, server.AcceptedConnections);
 	}
 
+	/// <summary>The connection details report the server version and the host key, with and without a shell.</summary>
 	[Theory]
 	[InlineData(true)]
 	[InlineData(false)]
 	public async Task ConnectionDetails_ReportTheServerVersionAndTheHostKey(bool openShell)
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		DeviceTransportRequest request = SshHarness.Request(CarrierServer.HOST, server.Port, openShell: openShell);
 
 		await using IDeviceTransport transport = await SshHarness.Factory(SshHarness.Pinned(server)).CreateAsync(request, Ct);
@@ -104,10 +109,11 @@ public sealed class ConnectBehaviourTests
 		Assert.Equal(server.FingerprintSha256, details.HostKeyFingerprintSha256);
 	}
 
+	/// <summary>A refused host key is reported with its key type.</summary>
 	[Fact]
 	public async Task RefusedHostKey_NamesTheKeyType()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		SshOptions options = SshHarness.Pinned(CarrierServer.HOST, server.Port, HostKeyMaterial.Create().FingerprintSha256);
 
 		DeviceHostKeyException failure = await Assert.ThrowsAsync<DeviceHostKeyException>(async () => await SshHarness.Factory(options).CreateAsync(SshHarness.Request(server), Ct));
@@ -116,10 +122,11 @@ public sealed class ConnectBehaviourTests
 		Assert.Empty(server.AuthAttempts);
 	}
 
+	/// <summary>Shell text is sent in the encoding the request names.</summary>
 	[Fact]
 	public async Task ShellText_IsSentInTheEncodingOfTheRequest()
 	{
-		using CarrierServer server = new(new CarrierServerOptions { RawShell = true });
+		await using CarrierServer server = await CarrierServer.StartAsync(new CarrierServerOptions { RawShell = true }, cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct, encoding: Encoding.Latin1);
 		Assert.True(await StreamReading.PollAsync(() => server.Shell is not null, _bound, Ct), "The server saw no shell.");
 
@@ -129,6 +136,7 @@ public sealed class ConnectBehaviourTests
 		Assert.Equal([0xE9, (byte)'\n'], server.Shell!.ReceivedBytes());
 	}
 
+	/// <summary>A peer that is not an SSH server is a connection failure that does not repeat its text.</summary>
 	[Theory]
 	[InlineData("")]
 	[InlineData("HTTP/1.1 400 " + PEER_TEXT + "\r\n\r\n")]

@@ -22,7 +22,7 @@ internal static partial class PortDownScenarios
 	public static async Task RejectedShutdownAsync(DtfxHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform);
+		await using PortRig rig = await PortRig.CreateAsync(platform, cancellationToken: cancellationToken);
 		rig.Faults.RejectShutdown = true;
 
 		// Act
@@ -53,7 +53,7 @@ internal static partial class PortDownScenarios
 	public static async Task CommitLostBeforeApplyOnShutdownAsync(DtfxHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform);
+		await using PortRig rig = await PortRig.CreateAsync(platform, cancellationToken: cancellationToken);
 		rig.Faults.LoseCommit(1, CommitLoss.BeforeApply);
 
 		// Act
@@ -83,7 +83,7 @@ internal static partial class PortDownScenarios
 	public static async Task CommitLostAfterApplyOnShutdownAsync(DtfxHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform);
+		await using PortRig rig = await PortRig.CreateAsync(platform, cancellationToken: cancellationToken);
 		rig.Faults.LoseCommit(1, CommitLoss.AfterApply);
 
 		// Act
@@ -111,7 +111,7 @@ internal static partial class PortDownScenarios
 	public static async Task CommitLostBeforeApplyOnNoShutdownAsync(DtfxHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform);
+		await using PortRig rig = await PortRig.CreateAsync(platform, cancellationToken: cancellationToken);
 		rig.Faults.LoseCommit(2, CommitLoss.BeforeApply);
 
 		// Act
@@ -136,7 +136,7 @@ internal static partial class PortDownScenarios
 	public static async Task CommitLostAfterApplyOnNoShutdownAsync(DtfxHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform);
+		await using PortRig rig = await PortRig.CreateAsync(platform, cancellationToken: cancellationToken);
 		rig.Faults.LoseCommit(2, CommitLoss.AfterApply);
 
 		// Act
