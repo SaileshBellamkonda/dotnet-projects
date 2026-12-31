@@ -23,6 +23,7 @@ public abstract class LogUiTestContext : BunitContext
 		AddAuthorization().SetAuthorized("operator");
 		Services.AddLogMgmtUi(Configuration());
 		Services.AddSingleton(_ => LogMgmtApiClientFactory.Create(Api.Client()));
+		Services.AddSingleton(_ => LogMgmtApiClientFactory.CreateHoldClient(Api.Client()));
 		Services.AddSingleton<TimeProvider>(Clock);
 	}
 

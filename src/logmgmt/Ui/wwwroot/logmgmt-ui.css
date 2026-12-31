@@ -47,3 +47,42 @@
 	white-space: nowrap;
 	text-overflow: ellipsis;
 }
+
+.lm-hold-form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0.75rem;
+}
+
+.lm-submit,
+.lm-tag {
+	border: 1px solid currentColor;
+	border-radius: 0.375rem;
+	padding: 0.25rem 0.75rem;
+}
+
+.lm-tag {
+	margin-right: 0.5rem;
+	padding: 0 0.5rem;
+}
+
+.lm-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+
+.lm-table th,
+.lm-table td {
+	padding: 0.25rem 0.75rem 0.25rem 0;
+	text-align: left;
+	overflow-wrap: anywhere;
+}
+
+.lm-confirm {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}

@@ -12,4 +12,7 @@ public static class LogMgmtUiPermissions
 {
 	/// <summary>Opening the log search.</summary>
 	public const string SEARCH = "ui.search";
+
+	/// <summary>Opening the holds and partitions page.</summary>
+	public const string RETENTION = "ui.retention";
 }

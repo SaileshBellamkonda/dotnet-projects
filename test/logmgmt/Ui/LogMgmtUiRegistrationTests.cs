@@ -18,8 +18,10 @@ public sealed class LogMgmtUiRegistrationTests : LogUiTestContext
 	{
 		UiModule module = Assert.Single(Services.GetServices<UiModule>(), static module => module.Id == LogMgmtUiModule.ID);
 
-		UiNavItem item = Assert.Single(module.NavItems);
-		Assert.Equal(("Log search", "logs", LogMgmtUiPermissions.SEARCH, LogMgmtUiModule.NAV_GROUP_ID), (item.Title, item.Href, item.RequiredPermission, item.GroupId));
+		Assert.Equal(
+			[("Log search", "logs", LogMgmtUiPermissions.SEARCH), ("Holds and partitions", "logs/retention", LogMgmtUiPermissions.RETENTION)],
+			module.NavItems.Select(static item => (item.Title, item.Href, item.RequiredPermission!)));
+		Assert.All(module.NavItems, static item => Assert.Equal(LogMgmtUiModule.NAV_GROUP_ID, item.GroupId));
 		Assert.Equal(LogMgmtUiModule.NAV_GROUP_ID, Assert.Single(module.NavGroups).Id);
 		Assert.Equal([LogMgmtUiModule.STYLE_SHEET], module.StyleSheets);
 		Assert.Equal(typeof(LogMgmtUiModule).Assembly, module.Assembly);
@@ -28,7 +30,7 @@ public sealed class LogMgmtUiRegistrationTests : LogUiTestContext
 	[Theory]
 	[InlineData(true)]
 	[InlineData(false)]
-	public async Task Permissions_Search_IsOfferedToASignedInUserOnlyAsync(bool signedIn)
+	public async Task Permissions_Screens_AreOfferedToASignedInUserOnlyAsync(bool signedIn)
 	{
 		if (!signedIn)
 		{
@@ -38,6 +40,7 @@ public sealed class LogMgmtUiRegistrationTests : LogUiTestContext
 		IUiPermissionProvider permissions = Assert.Single(Services.GetServices<IUiPermissionProvider>(), static provider => provider.ModuleId == LogMgmtUiModule.ID);
 
 		Assert.Equal(signedIn, await permissions.IsGrantedAsync(LogMgmtUiPermissions.SEARCH, Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true));
+		Assert.Equal(signedIn, await permissions.IsGrantedAsync(LogMgmtUiPermissions.RETENTION, Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true));
 		Assert.False(await permissions.IsGrantedAsync("ui.other", Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true));
 	}
 

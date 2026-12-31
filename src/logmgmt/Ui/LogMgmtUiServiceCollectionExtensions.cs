@@ -54,6 +54,7 @@ public static class LogMgmtUiServiceCollectionExtensions
 		services.TryAddSingleton(TimeProvider.System);
 		services.AddScoped<IUiPermissionProvider, LogMgmtPermissionProvider>();
 		services.AddUiApiClient<ILogSearchApiClient>(api, static (client, _) => LogMgmtApiClientFactory.Create(client));
+		services.AddUiApiClient<ILogHoldApiClient>(api, static (client, _) => LogMgmtApiClientFactory.CreateHoldClient(client));
 
 		return services;
 	}
@@ -69,6 +70,12 @@ public static class LogMgmtUiServiceCollectionExtensions
 				Icon = UiIcons.FILTER,
 				GroupId = LogMgmtUiModule.NAV_GROUP_ID,
 				RequiredPermission = LogMgmtUiPermissions.SEARCH,
+			},
+			new UiNavItem("Holds and partitions", "logs/retention")
+			{
+				Icon = UiIcons.FILTER,
+				GroupId = LogMgmtUiModule.NAV_GROUP_ID,
+				RequiredPermission = LogMgmtUiPermissions.RETENTION,
 			},
 		],
 		StyleSheets = [LogMgmtUiModule.STYLE_SHEET],

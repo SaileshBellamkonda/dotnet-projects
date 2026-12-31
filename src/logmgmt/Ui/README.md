@@ -1,6 +1,6 @@
 # GoldBull.LogMgmt.Ui
 
-The LogMgmt log search screen for Blazor, as a UI module any shell can host: filters, a virtualized result list and a
+The LogMgmt log search and legal hold screens for Blazor, as a UI module any shell can host: filters, a virtualized result list and a
 detail view with the entries of a trace. It runs on the server and in the browser.
 
 ## Install

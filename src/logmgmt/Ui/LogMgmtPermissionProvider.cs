@@ -11,7 +11,7 @@ namespace GoldBull.LogMgmt.Ui;
 
 /// <summary>
 /// The permissions of the log module. The log API has no route that says what a caller may do, so every signed-in user is
-/// offered the search, and the API refuses a user who may not.
+/// offered the screens, and the API refuses a user who may not.
 /// </summary>
 /// <param name="authentication">Who is signed in.</param>
 internal sealed class LogMgmtPermissionProvider(AuthenticationStateProvider authentication) : CachedUiPermissionProvider(authentication)
@@ -22,6 +22,6 @@ internal sealed class LogMgmtPermissionProvider(AuthenticationStateProvider auth
 	/// <inheritdoc/>
 	protected override Task<IReadOnlySet<string>> LoadPermissionsAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
 		=> Task.FromResult<IReadOnlySet<string>>(user.Identity?.IsAuthenticated == true
-			? new HashSet<string>(StringComparer.Ordinal) { LogMgmtUiPermissions.SEARCH }
+			? new HashSet<string>(StringComparer.Ordinal) { LogMgmtUiPermissions.SEARCH, LogMgmtUiPermissions.RETENTION }
 			: new HashSet<string>(StringComparer.Ordinal));
 }
