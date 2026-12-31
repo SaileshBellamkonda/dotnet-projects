@@ -90,6 +90,19 @@ public sealed class WorkflowFairnessKeyTests
 		Assert.Equal(instanceKey, checkpoint.State!.FairnessKey);
 	}
 
+	// The length limit is that of the contract, so the call is refused in the workflow and not by the store.
+	[Fact]
+	public async Task AStepWithAnOverLongKey_IsRefused()
+	{
+		ScriptedWorkflow definition = new(async (context, _) =>
+			await context.ScheduleStep<string>("A", null, new StepScheduleOptions { FairnessKey = new string('k', WorkflowLimitConstants.MAX_FAIRNESS_KEY_LENGTH + 1) }).ConfigureAwait(true));
+
+		WorkflowStoreCheckpoint checkpoint = await StartAsync(definition, KEY).ConfigureAwait(true);
+
+		Assert.Equal(WorkflowStatus.Failed, checkpoint.State!.Status);
+		Assert.Empty(checkpoint.StepMessages);
+	}
+
 	[Fact]
 	public async Task ASubWorkflow_IsStartedWithTheKeyOfItsParent()
 	{

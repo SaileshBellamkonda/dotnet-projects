@@ -326,6 +326,7 @@ public sealed partial class WorkflowDispatcher
 			TraceParent = traceParent,
 			TraceState = traceState,
 			IsHidden = state.IsHidden,
+			FairnessKey = state.FairnessKey,
 		});
 
 		foreach (WorkflowEvent carryOver in action.CarryoverEvents)

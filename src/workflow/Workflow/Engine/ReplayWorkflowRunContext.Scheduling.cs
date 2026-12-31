@@ -22,6 +22,12 @@ internal sealed partial class ReplayWorkflowRunContext
 			return await ScheduleGlobalStep<TResult>(name, options, parameters).ConfigureAwait(true);
 		}
 
+		// Checked before a task id is taken, so that every replay of a refused call throws the same exception.
+		if (options.FairnessKey is { } fairnessKey)
+		{
+			WorkflowLimitConstants.ValidateFairnessKey(fairnessKey, nameof(options));
+		}
+
 		if (!TryTakeTaskId($"step '{name}'", out int taskId))
 		{
 			return await Never<TResult>().ConfigureAwait(true);
@@ -29,7 +35,7 @@ internal sealed partial class ReplayWorkflowRunContext
 
 		string? serializedInput = _payloadSerializer.Serialize(parameters);
 		RetryScope? retry = Retry.Value;
-		_pendingActions[taskId] = new ScheduleStepAction { Id = taskId, Name = name, Version = version, Input = serializedInput, AttemptTimeout = options.AttemptTimeout, Attempt = retry?.Attempt };
+		_pendingActions[taskId] = new ScheduleStepAction { Id = taskId, Name = name, Version = version, Input = serializedInput, AttemptTimeout = options.AttemptTimeout, Attempt = retry?.Attempt, FairnessKey = options.FairnessKey };
 		if (retry is not null)
 		{
 			_retriedSteps[taskId] = retry;

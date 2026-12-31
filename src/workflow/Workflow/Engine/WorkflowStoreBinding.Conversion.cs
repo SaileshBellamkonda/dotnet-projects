@@ -36,6 +36,7 @@ public sealed partial class WorkflowStoreBinding
 			Version = state.Version,
 			Tags = state.Tags,
 			IsHidden = state.IsHidden,
+			FairnessKey = state.FairnessKey,
 			Status = state.Status,
 
 			// The one field the workflow authors about itself rather than the engine deriving it from history.
@@ -131,6 +132,9 @@ public sealed partial class WorkflowStoreBinding
 		TargetInstanceBootstrap = BuildBootstrap(message),
 		RevivesTerminalInstance = RevivesTerminalInstance(message.Event),
 		RevivesForRerun = RevivesForRerun(message.Event),
+
+		// The store reads the key from the message itself, not from the payload.
+		FairnessKey = (message.Event as StepScheduledRecord)?.FairnessKey,
 	};
 
 	/// <summary>Decides whether an event's message revives a failed instance.</summary>
@@ -208,6 +212,7 @@ public sealed partial class WorkflowStoreBinding
 					$"A workflow-start message for instance '{message.Instance.InstanceId}' carries no workflow name."),
 				Version = started.Version ?? string.Empty,
 				IsHidden = started.IsHidden,
+				FairnessKey = started.FairnessKey,
 
 				// The dispatcher stamps the parent on the child's start record; the store writes it with the instance.
 				Parent = started.Parent,

@@ -13,7 +13,7 @@ internal static class WorkflowStartRequestFactory
 	/// <param name="name">The registered workflow name.</param>
 	/// <param name="version">The registered version, or <see langword="null"/> for the unversioned registration.</param>
 	/// <param name="serializedInput">The input as the text to store, or <see langword="null"/> for none. It is not serialized again.</param>
-	/// <param name="options">Tags, start time, deadline and reuse rule, or <see langword="null"/> for the defaults.</param>
+	/// <param name="options">Tags, start time, deadline, reuse rule and fairness key, or <see langword="null"/> for the defaults.</param>
 	/// <param name="createdAt">The creation time of the execution, in UTC.</param>
 	/// <param name="traceParent">The trace parent that the run continues, or <see langword="null"/>.</param>
 	/// <param name="traceState">The trace state that goes with <paramref name="traceParent"/>, or <see langword="null"/>.</param>
@@ -35,6 +35,7 @@ internal static class WorkflowStartRequestFactory
 			ScheduledStartTime = options?.StartAt,
 			Deadline = options?.Deadline,
 			IsHidden = options?.IsHidden ?? false,
+			FairnessKey = options?.FairnessKey,
 			TraceParent = traceParent,
 			TraceState = traceState,
 		};
@@ -50,6 +51,7 @@ internal static class WorkflowStartRequestFactory
 			Tags = options?.Tags,
 			ScheduledStartTime = options?.StartAt,
 			IsHidden = options?.IsHidden ?? false,
+			FairnessKey = options?.FairnessKey,
 			DedupeStatuses = options?.ReuseIfStatus is { } reuseIfStatus ? [reuseIfStatus] : [],
 		};
 	}

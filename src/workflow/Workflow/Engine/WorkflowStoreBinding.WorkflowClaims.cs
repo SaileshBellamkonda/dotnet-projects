@@ -214,6 +214,7 @@ public sealed partial class WorkflowStoreBinding
 				PendingEvents = [],
 				CustomStatus = published?.CustomStatus,
 				Tags = published?.Tags,
+				FairnessKey = published?.FairnessKey,
 			},
 		};
 
