@@ -1,14 +1,14 @@
 # NetTiller gNMI and gNOI dependencies
 
-The packages, licences, protocol definitions and trimming results behind the planned
-`GoldBull.NetTiller.Protocol.Gnmi` package. Neither the package nor its project exists yet, so what this page says about
-them is the intended setup. Licences, revisions and measurements were read or taken on 31 December 2026.
+The packages, licences, protocol definitions and trimming results behind the
+`GoldBull.NetTiller.Protocol.Gnmi` package. The package registers gNMI as an endpoint protocol and generates code from
+the definitions; it has no client yet. Licences, revisions and measurements were read or taken on 31 December 2026.
 
 ## What the package depends on
 
-gNMI and gNOI are gRPC services described in protocol buffers. The planned package is a client for them: it takes the
-managed gRPC client and the protobuf runtime, and generates its message and client types at build time from vendored
-`.proto` files.
+gNMI and gNOI are gRPC services described in protocol buffers. The package takes the managed gRPC client and the
+protobuf runtime, and generates its message, client and server types at build time from vendored `.proto` files. A
+client for the two services is planned.
 
 ## Packages
 
@@ -29,8 +29,7 @@ These reach a consumer transitively:
 | `Microsoft.Extensions.Logging.Abstractions` | 10.0.16 | MIT | referenced, not embedded | no |
 | `Microsoft.Extensions.DependencyInjection.Abstractions` | 10.0.16 | MIT | referenced, not embedded | no |
 
-`GoldBull.NetTiller.Core` already references both `Microsoft.Extensions` packages, so they add nothing new. Their
-version for the planned project is inferred from the central pin.
+`GoldBull.NetTiller.Core` already references both `Microsoft.Extensions` packages, so they add nothing new.
 
 All of these licences are permissive and can be used from an MIT repository; the Apache-2.0 parts stay under
 Apache-2.0. The duties of Apache-2.0 section 4 and of BSD-3-Clause fall on whoever redistributes a library. GoldBull
@@ -170,8 +169,9 @@ Not measured:
 - At run time: gNOI OS, factory reset and boot configuration calls, compression, a retry that happens, DNS resolution
   or load balancing, and a real device.
 
-Both platforms measured clean, so the package may claim `IsAotCompatible`. To keep the claim, its own analyzers and
-an AOT smoke host have to stay clean.
+Both platforms measured clean for the client stack, but the package makes no claim yet: its project file sets
+`IsAotCompatible` to `false`, with the trim and AOT analyzers on. The claim follows once an AOT smoke host has exercised
+the package, and keeping it then needs the analyzers and that host to stay clean.
 
 A smoke host has to set `PublishAot` in its project file. Passed on the command line, the property also reaches the
 `netstandard2.0` analyzer project in `src/foundation/CodeTools` and the publish fails (NETSDK1207).
@@ -179,14 +179,15 @@ A smoke host has to set `PublishAot` in its project file. Passed on the command 
 Publishing native AOT on Windows needs the Visual Studio Installer folder on `PATH` for the publishing process.
 Without it `vswhere.exe` is not found and the link step fails.
 
-For the implementation: the measured client exported its PEM client certificate to PKCS#12 and loaded it again before
+For the planned client: the measured program exported its PEM client certificate to PKCS#12 and loaded it again before
 use, to avoid the problem Windows TLS has with in-memory keys. The package needs the same for
 `ClientCertificatePem`. That requirement was not verified separately.
 
 ## Package-weight budget
 
-The architecture tests are to hold this row once the project exists. It is not in the
-[budget table](../architecture.md#package-weight-budget) yet.
+The architecture tests hold this row, which is also in the
+[budget table](../architecture.md#package-weight-budget). `Grpc.Tools` stays private (`PrivateAssets=all`), the project
+declares no framework reference and it sets `IsAotCompatible` to `false`.
 
 | Project | Project references | Package references |
 |---|---|---|

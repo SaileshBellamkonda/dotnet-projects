@@ -22,7 +22,9 @@ Durable Task layer is built the same way on the Durable Task base library. A pro
 RESTCONF package `NetTiller.Protocol.RestConf` is a standalone project, and its engine-facing layers are projects below its
 folder, `Workflow/Abstractions`, `Workflow/Steps`, `DTFx/Abstractions` and `DTFx/Activities`, which the package never
 references. The NETCONF package `NetTiller.Protocol.NetConf` is laid out the same way and has a fifth project, the
-orchestrations in `DTFx`.
+orchestrations in `DTFx`. The gNMI package `NetTiller.Protocol.Gnmi` is a standalone project with no layers of its own.
+It registers gNMI as an endpoint protocol and generates internal code from vendored definitions
+([its dependencies](gnmi-dependencies.md)); a client is planned.
 
 Namespaces follow the project names (`GoldBull.NetTiller.Core`, `GoldBull.NetTiller.Protocol.Ssh`, ...). The
 sub-namespaces of `NetTiller.Core` come from its top-level folders; the folders that hold only internal types (`Engine`,
@@ -38,7 +40,7 @@ Guarantee: no standalone NetTiller project references the workflow engine (`Work
 Durable Task project (`DTFx`, `DTFx.*` or any project with a `.DTFx` segment), a package of the workflow engine or the
 Durable Task stack (`GoldBull.Workflow*`, `GoldBull.DTFx*`, `DurableTask`, `LLL.`), ASP.NET Core, or the concrete
 `Microsoft.Extensions.Hosting` packages, directly or transitively. The standalone projects are all projects under
-`src/nettiller` outside the `Workflow` and `DTFx` layers (36 today: the core, profiles, the four protocol packages, the
+`src/nettiller` outside the `Workflow` and `DTFx` layers (37 today: the core, profiles, the five protocol packages, the
 template engine, the 11 vendor packages and the umbrella, health, inventory and its Nautobot and NetBox sources, resilience,
 both lease stores, the configuration archive, its PostgreSQL store, compliance and its baseline rules, the four
 governance packages, testing and ContainerLab). The `Workflow` and `DTFx` projects of the RESTCONF and NETCONF packs are not among them. The list is derived from the project files, so a new package is held to the rules without
@@ -72,8 +74,10 @@ and it covers ASP.NET Core and the concrete host. It is enforced by `test/archit
   `NetTiller.Protocol.Telnet` declares a package, or `NetTiller.Protocol.RestConf` or `NetTiller.Protocol.NetConf`
   declares a package or sets `IsAotCompatible` to anything but `true` (each keeps the claim that the root build file gives every project, so the trim
   and native-AOT analyzers run over it);
+- `NetTiller.Protocol.Gnmi` declares other than `Grpc.Net.Client`, `Google.Protobuf` and `Grpc.Tools`, leaves
+  `Grpc.Tools` public, declares a framework reference, or does not set `IsAotCompatible` to `false`;
 - the test project of a protocol package references anything but that package and the shared test library
-  `NetTiller.TestKit` (the RESTCONF and NETCONF ones may also reference `NetTiller.Testing`), or its closure holds a workflow or
+  `NetTiller.TestKit` (the RESTCONF and NETCONF ones may also reference `NetTiller.Testing`, the gNMI one `NetTiller.Governance.DenyLists`), or its closure holds a workflow or
   Durable Task project or package;
 - the workflow layers or the Durable Task layers of the RESTCONF pack leave their seam. Workflow side:
   `NetTiller.Protocol.RestConf.Workflow.Abstractions` references `NetTiller.Workflow.Abstractions` and may reference

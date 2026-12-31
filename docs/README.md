@@ -106,7 +106,7 @@ New to the code base? Read [Architecture](dev/architecture.md), then [Code stand
 | [NetTiller integration tiers](dev/nettiller/integration-tiers.md) | Standalone and workflow integration projects, native-AOT smoke host |
 | [NetTiller on DTFx testing](dev/nettiller/dtfx-testing.md) | The orchestration harness and the integration project |
 | [Adding a NetTiller driver](dev/nettiller/adding-a-driver.md) | The steps inside the library |
-| [NetTiller gNMI and gNOI dependencies](dev/nettiller/gnmi-dependencies.md) | Packages, licences, vendored protocol definitions and the AOT result for the planned gNMI package |
+| [NetTiller gNMI and gNOI dependencies](dev/nettiller/gnmi-dependencies.md) | Packages, licences, vendored protocol definitions and the AOT result for the gNMI package |
 | [NetTiller driver pages](dev/nettiller/drivers/README.md) | Reference URLs and command scenarios per vendor: [Arista](dev/nettiller/drivers/arista.md), [Cisco](dev/nettiller/drivers/cisco.md), [Fortinet](dev/nettiller/drivers/fortinet.md), [FRR](dev/nettiller/drivers/frr.md), [Huawei](dev/nettiller/drivers/huawei.md), [Juniper](dev/nettiller/drivers/juniper.md), [Linux](dev/nettiller/drivers/linux.md), [MikroTik](dev/nettiller/drivers/mikrotik.md), [Nokia](dev/nettiller/drivers/nokia.md), [Palo Alto](dev/nettiller/drivers/paloalto.md), [VyOS](dev/nettiller/drivers/vyos.md) |
 | [ContainerLab testing](dev/containerlab/testing.md) | Environment variables, skip versus fail, running each tier, Rancher Desktop and WSL2 |
 | [ContainerLab labs](dev/containerlab/labs.md) | Mixed-NOS labs, router nodes, the gated tier |
