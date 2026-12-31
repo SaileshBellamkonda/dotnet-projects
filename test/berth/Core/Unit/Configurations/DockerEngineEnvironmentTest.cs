@@ -3,7 +3,7 @@
 
 // The engine the configuration names reaches the docker command as environment variables. The cases are those of
 // the endpoint providers of the API client; its default endpoints are now the command's own.
-using GoldBull.Berth.Runtimes.Docker;
+using GoldBull.Berth.Runtimes.Selection;
 
 namespace GoldBull.Berth.Unit.Configurations;
 

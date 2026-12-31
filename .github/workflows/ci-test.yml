@@ -1,0 +1,151 @@
+name: CI test
+
+# Runs the test groups of .github/ci/test-groups.json, one job per group, from build output that ci-build.yml uploaded.
+# Docker-backed tests skip when no Docker engine answers, and a skip is green, so a group that needs one requires it first.
+on:
+  workflow_call:
+    inputs:
+      os:
+        description: linux or windows.
+        type: string
+        required: true
+      runner:
+        type: string
+        required: true
+      matrix:
+        description: A job matrix of scripts/pwsh/Get-CiMatrix.ps1.
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(inputs.matrix) }}
+    env:
+      NETTILLER_IT_VYOS_IMAGE: ${{ vars.NETTILLER_IT_VYOS_IMAGE }}
+      NETTILLER_IT_MIKROTIK_IMAGE: ${{ vars.NETTILLER_IT_MIKROTIK_IMAGE }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Require a Docker engine
+        if: ${{ matrix.docker }}
+        run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
+
+      - name: Clean storage
+        if: ${{ matrix.freeDisk }}
+        uses: ./.github/actions/clean-storage
+        with:
+          toolchains: true
+
+      - name: Pull container images
+        if: ${{ matrix.images != '' }}
+        shell: pwsh
+        env:
+          IMAGES: ${{ matrix.images }}
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name ($env:IMAGES -split ' ')
+
+      # An image that cannot be pulled makes the VyOS tests skip, not fail; say so in the job summary.
+      - name: Check the VyOS image
+        if: ${{ contains(matrix.checkImages, 'vyos') }}
+        env:
+          IMAGE: ${{ vars.NETTILLER_IT_VYOS_IMAGE || 'ghcr.io/gold-bull/vyos-stream:latest' }}
+        run: |
+          if pwsh -NoProfile -File ./scripts/pwsh/Get-ContainerImage.ps1 -Image "$IMAGE"; then
+            echo "VyOS image pulled: $IMAGE" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning title=VyOS image not pullable::$IMAGE could not be pulled; the VyOS tests of this group skip, so it does not cover VyOS."
+            echo "VyOS image NOT pullable ($IMAGE): the VyOS tests of this group skipped." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # An image that cannot be pulled makes the RouterOS tests skip, not fail; say so in the job summary.
+      - name: Check the RouterOS image
+        if: ${{ contains(matrix.checkImages, 'routeros') }}
+        env:
+          IMAGE: ${{ vars.NETTILLER_IT_MIKROTIK_IMAGE || 'evilfreelancer/docker-routeros@sha256:f8a8fd412668f5e995d239621caa98b70ba178d2fb0f6eb938fe977e97b166d9' }}
+        run: |
+          if pwsh -NoProfile -File ./scripts/pwsh/Get-ContainerImage.ps1 -Image "$IMAGE"; then
+            echo "RouterOS image pulled: $IMAGE" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning title=RouterOS image not pullable::$IMAGE could not be pulled; the RouterOS tests of this group skip, so it does not cover RouterOS."
+            echo "RouterOS image NOT pullable ($IMAGE): the RouterOS tests of this group skipped." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Fetch build output
+        if: ${{ matrix.archive != '' }}
+        uses: ./.github/actions/fetch-build
+        with:
+          pattern: build-${{ matrix.build }}-${{ matrix.archive }}
+
+      - name: Download the published Workflow hosts
+        if: ${{ matrix.publishedHosts }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: publish-workflow
+          path: artifacts/workflow-trim
+
+      - name: Name the published Workflow Server host
+        if: ${{ matrix.publishedHosts }}
+        shell: bash
+        run: echo "WORKFLOW_TRIMMED_SERVER_PUBLISH=artifacts/workflow-trim/server" >> "$GITHUB_ENV"
+
+      - name: Fetch ntc-templates fixtures
+        if: ${{ matrix.ntcTemplates }}
+        uses: ./.github/actions/fetch-ntc-templates
+
+      - name: Prepare the runtime
+        if: ${{ matrix.require != '' }}
+        shell: pwsh
+        run: ./scripts/pwsh/Initialize-BerthRuntime.ps1 -Require '${{ matrix.require }}'
+
+      - name: Run tests
+        shell: pwsh
+        run: ./scripts/pwsh/Invoke-CiTestGroup.ps1 -Group '${{ matrix.id }}' -Runtime '${{ matrix.runtime }}'
+
+      - name: Show the engines
+        if: ${{ always() && matrix.require != '' }}
+        timeout-minutes: 3
+        shell: pwsh
+        run: ./scripts/pwsh/Show-BerthRuntime.ps1 -Require '${{ matrix.require }}'
+
+      # After the tests of the library, whose watchdog removes what a session made once the session has ended.
+      - name: Check that the watchdog cleaned up
+        if: ${{ !cancelled() && matrix.watchdogEngine != '' }}
+        timeout-minutes: 3
+        uses: ./.github/actions/check-watchdog-cleanup
+        with:
+          engine: ${{ matrix.watchdogEngine }}
+
+      - name: Check the skipped tests
+        if: ${{ !cancelled() && matrix.skips != '' }}
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime '${{ matrix.skips }}'
+
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-${{ inputs.os }}-${{ matrix.id }}${{ matrix.suffix }}
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload coverage
+        if: ${{ always() && inputs.os == 'linux' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-${{ matrix.id }}
+          path: artifacts/coverage
+          if-no-files-found: ignore

@@ -8,17 +8,6 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace GoldBull.Architecture;
 
-/// <summary>
-/// One test step of the CI workflow: the <c>dotnet-test</c> action with its <c>project</c> and <c>filter</c> inputs, or a direct <c>dotnet test</c> command line of a <c>run</c> script.
-/// </summary>
-/// <param name="Job">The key of the job below <c>jobs:</c>.</param>
-/// <param name="Name">The <c>name:</c> of the step, or <c>(unnamed)</c>.</param>
-/// <param name="Project">The test project as the step writes it (after the matrix is expanded), or <see langword="null"/> when the step names none.</param>
-/// <param name="Options">The filter options as the step writes them (after the matrix is expanded), or <see langword="null"/> when the step has no filter.</param>
-/// <param name="Direct">Whether the step is a direct <c>dotnet test</c> command line and not the action.</param>
-/// <param name="Leg">The <c>lab</c> value of the matrix entry that the step was expanded with, or <see langword="null"/> when the step reads no matrix.</param>
-internal sealed record WorkflowTestStep(string Job, string Name, string? Project, string? Options, bool Direct, string? Leg = null);
-
 /// <summary>The outcome of applying a filter to a test class.</summary>
 /// <param name="Verdict">Whether the class is selected.</param>
 /// <param name="Reason">Why the filter could not be judged; <see langword="null"/> otherwise.</param>
@@ -29,25 +18,17 @@ internal sealed record SelectionResult(SelectionVerdict Verdict, string? Reason 
 /// </summary>
 /// <remarks>
 /// <para>
-/// The rule evaluates the filter of each step instead of matching text. A class of the family carries <c>Category=Docker</c>, <c>Category=ContainerLab</c> and <c>Lab=X</c>. The test runner reads the
-/// filter as the <c>dotnet-test</c> action passes it (split at white space): repeated <c>--filter-trait</c> options are alternatives, every <c>--filter-not-trait</c> option that matches the class leaves
-/// it out, and a filter with no <c>--filter-trait</c> option (or no filter at all) selects everything that no <c>--filter-not-trait</c> option excludes. A step whose filter is <c>${{ matrix.filter }}</c> is
-/// judged once per entry of the matrix of its job.
+/// The rule evaluates the options of each run instead of matching text, per operating system (<see cref="CiConfig.OptionsOf"/>). Repeated <c>--filter-trait</c> options are alternatives, every
+/// <c>--filter-not-trait</c> option that matches the class leaves it out, and a filter with no <c>--filter-trait</c> option (or no filter at all) selects everything that no <c>--filter-not-trait</c> option excludes.
 /// </para>
 /// <para>
-/// The rule judges the steps of the projects in <see cref="LabTestProjects"/> only, because only a class of those projects can carry the traits: a unit-test step without a filter selects everything of a
-/// project that has no lab class, which is not a violation. <see cref="FindLabProjectViolations"/> keeps the list true to the sources. A step whose project cannot be resolved, whose filter cannot be
-/// resolved or holds an option the rule does not evaluate (<c>--filter-class</c>, a quoted trait value used as an exclusion) is reported, because a rule that skipped it would pass on the step it cannot read.
-/// </para>
-/// <para>
-/// The workflow is read line by line with no YAML package, like <see cref="CiTimeoutRules"/>: a step is a list item below a job's <c>steps:</c> key, its keys sit two columns right of the dash, and the
-/// inputs of the action are the keys below <c>with:</c>.
+/// The Gated rule judges the runs of the projects in <see cref="LabTestProjects"/> only, because only a class of those projects can carry the traits. A filter with an option the rule does not evaluate is reported.
 /// </para>
 /// </remarks>
 internal static partial class CiTestSelectionRules
 {
 	/// <summary>
-	/// The test projects that hold a class with <c>Category=ContainerLab</c> (so also the classes of any family of <see cref="CiTimeoutRules.NeverSelectedFamilies"/>), as the workflow writes their path.
+	/// The test projects that hold a class with <c>Category=ContainerLab</c> (so also the classes of any family of <see cref="CiTimeoutRules.NeverSelectedFamilies"/>), as the config writes their path.
 	/// </summary>
 	public static readonly ImmutableArray<string> LabTestProjects =
 	[
@@ -71,10 +52,11 @@ internal static partial class CiTestSelectionRules
 	// The command-line tool of the SSH libraries is tested with the other tools, and is one of the SSH test projects all the same.
 	private const string SSH_TOOL_TEST_FOLDER = "test/apps/Cli/Ssh/";
 
-	/// <summary>
-	/// The end of the <c>uses:</c> value of the test action.
-	/// </summary>
-	public const string TEST_ACTION = "actions/dotnet-test";
+	// The categories whose tests start Linux containers.
+	private static readonly string[] _containerCategories = ["Docker", "ContainerLab"];
+
+	// A filter on classes or methods only narrows what the trait filters select, so judging without it never misses a class.
+	private static readonly string[] _narrowingOptions = ["--filter-class", "--filter-not-class", "--filter-method", "--filter-not-method"];
 
 	/// <summary>
 	/// Gets the traits of a class of a lab family that CI never runs.
@@ -134,7 +116,7 @@ internal static partial class CiTestSelectionRules
 					excluded.Add(trait);
 				}
 			}
-			else if (token.StartsWith("--filter", StringComparison.Ordinal) || token.StartsWith("--treenode", StringComparison.Ordinal))
+			else if ((token.StartsWith("--filter", StringComparison.Ordinal) && !_narrowingOptions.Contains(token, StringComparer.Ordinal)) || token.StartsWith("--treenode", StringComparison.Ordinal))
 			{
 				return new SelectionResult(SelectionVerdict.Unjudgeable, $"the option {token} is not one that this rule evaluates");
 			}
@@ -146,95 +128,96 @@ internal static partial class CiTestSelectionRules
 	}
 
 	/// <summary>
-	/// Reads the test steps of a workflow and expands the entries of the matrix of the job that a step reads.
+	/// Judges the test runs of the lab projects of the repository: none may select a class of a family that CI never runs.
 	/// </summary>
-	/// <param name="workflow">The text of the workflow file.</param>
-	/// <returns>The test steps in file order; a step that reads <c>${{ matrix.key }}</c> gives one entry per matrix entry of its job.</returns>
-	public static List<WorkflowTestStep> ReadSteps(string workflow)
-	{
-		ArgumentNullException.ThrowIfNull(workflow);
-
-		Dictionary<string, WorkflowJob> jobs = CiTimeoutRules.ReadJobs(workflow);
-		List<WorkflowTestStep> steps = [];
-		foreach (RawStep raw in ReadRawSteps(workflow))
-		{
-			foreach (WorkflowTestStep step in raw.ToTestSteps())
-			{
-				if (jobs.TryGetValue(step.Job, out WorkflowJob? job) && job.Matrix.Count > 0 && (MatrixExpression().IsMatch(step.Project ?? string.Empty) || MatrixExpression().IsMatch(step.Options ?? string.Empty)))
-				{
-					steps.AddRange(job.Matrix.Select(entry => step with
-					{
-						Project = Substitute(step.Project, entry),
-						Options = Substitute(step.Options, entry),
-						Leg = entry.GetValueOrDefault("lab", "(unnamed)"),
-					}));
-				}
-				else
-				{
-					steps.Add(step);
-				}
-			}
-		}
-
-		return steps;
-	}
+	/// <param name="config">The config.</param>
+	/// <returns>One message per problem, each starting with the id of the group.</returns>
+	public static List<string> FindViolations(CiConfig config) => FindViolations(config, LabTestProjects);
 
 	/// <summary>
-	/// Judges the test steps of the lab projects of the repository: none may select a class of a family that CI never runs.
+	/// Judges the test runs of the given projects.
 	/// </summary>
-	/// <param name="workflow">The text of the workflow file.</param>
-	/// <returns>One message per problem, each starting with the name of the job; empty when no step selects such a class.</returns>
-	public static List<string> FindViolations(string workflow) => FindViolations(workflow, LabTestProjects);
-
-	/// <summary>
-	/// Judges the test steps of the given projects.
-	/// </summary>
-	/// <param name="workflow">The text of the workflow file.</param>
-	/// <param name="labProjects">The test projects that hold lab classes, as the workflow writes their path.</param>
-	/// <returns>One message per problem, each starting with the name of the job; empty when no step of those projects selects a class of a family that CI never runs.</returns>
-	public static List<string> FindViolations(string workflow, IReadOnlyCollection<string> labProjects)
+	/// <param name="config">The config.</param>
+	/// <param name="labProjects">The test projects that hold lab classes, as the config writes their path.</param>
+	/// <returns>One message per problem, each starting with the id of the group.</returns>
+	public static List<string> FindViolations(CiConfig config, IReadOnlyCollection<string> labProjects)
 	{
-		ArgumentNullException.ThrowIfNull(workflow);
+		ArgumentNullException.ThrowIfNull(config);
 		ArgumentNullException.ThrowIfNull(labProjects);
 
 		List<string> violations = [];
-		foreach (WorkflowTestStep step in ReadSteps(workflow))
+		foreach ((CiGroup group, CiRun run) in config.Runs.Where(pair => pair.Run.IsTest && labProjects.Contains(pair.Run.Project!, StringComparer.Ordinal)))
 		{
-			string where = Describe(step);
-			if (step.Project is not { } project || project.Contains('$', StringComparison.Ordinal))
+			foreach (string os in group.OsOf(run))
 			{
-				violations.Add($"{step.Job}: {where} names {(step.Project is null ? "no test project" : $"the test project '{step.Project}'")}, which this rule cannot resolve, so it cannot tell whether the step runs a lab project");
-				continue;
-			}
-
-			if (!labProjects.Contains(project, StringComparer.Ordinal))
-			{
-				continue;
-			}
-
-			if (step.Options is { } options && options.Contains('$', StringComparison.Ordinal))
-			{
-				violations.Add($"{step.Job}: {where} has the filter '{options}', which this rule cannot resolve, so it cannot tell whether the step selects a class of a family that CI never runs");
-				continue;
-			}
-
-			foreach (string family in CiTimeoutRules.NeverSelectedFamilies)
-			{
-				SelectionResult result = Evaluate(step.Options, ClassTraits(family));
-				if (result.Verdict == SelectionVerdict.Unjudgeable)
+				string options = CiConfig.OptionsOf(group, run, os);
+				foreach (string family in CiTimeoutRules.NeverSelectedFamilies)
 				{
-					violations.Add($"{step.Job}: {where} has the filter '{step.Options}', which this rule cannot judge: {result.Reason}");
-					break;
-				}
-
-				if (result.Verdict == SelectionVerdict.Selected)
-				{
-					violations.Add($"{step.Job}: {where} of {project} has {(string.IsNullOrWhiteSpace(step.Options) ? "no filter" : $"the filter '{step.Options}'")}, which selects a class with Category=Docker, Category=ContainerLab and Lab={family}; add --filter-not-trait Lab={family}");
+					SelectionResult result = Evaluate(options, ClassTraits(family));
+					if (result.Verdict == SelectionVerdict.Unjudgeable)
+					{
+						violations.Add($"{group.Id}: the run '{run.Title}' on {os} has the filter '{options}', which this rule cannot judge: {result.Reason}");
+					}
+					else if (result.Verdict == SelectionVerdict.Selected)
+					{
+						violations.Add($"{group.Id}: the run '{run.Title}' of {run.Project} on {os} has {(options.Length == 0 ? "no filter" : $"the filter '{options}'")}, which selects a class with Category=Docker, Category=ContainerLab and Lab={family}; add --filter-not-trait Lab={family}");
+					}
 				}
 			}
 		}
 
 		return violations;
+	}
+
+	/// <summary>
+	/// Judges the Windows runs. A hosted Windows runner cannot run Linux containers itself, so no run may select a class of
+	/// the categories Docker or ContainerLab there, unless its group names a Berth runtime for Linux containers. Such a group
+	/// may run the Docker category, ContainerLab's own tests included, but no lab tier: the tiers manage their images with a
+	/// client of the engine that the Windows host reaches itself.
+	/// </summary>
+	/// <param name="config">The config.</param>
+	/// <param name="script">The text of the script that runs a group.</param>
+	/// <returns>One message per problem.</returns>
+	public static List<string> FindWindowsContainerViolations(CiConfig config, string script)
+	{
+		ArgumentNullException.ThrowIfNull(config);
+		ArgumentNullException.ThrowIfNull(script);
+
+		List<string> violations = [];
+		if (!script.Contains(CiConfig.WINDOWS_EXCLUSION_LINE, StringComparison.Ordinal))
+		{
+			violations.Add($"{CiConfig.SCRIPT_PATH}: does not leave the categories Docker and ContainerLab out on Windows");
+		}
+
+		foreach ((CiGroup group, CiRun run) in config.Runs.Where(static pair => pair.Run.IsTest && pair.Group.Runtimes.IsEmpty && pair.Group.OsOf(pair.Run).Contains(CiConfig.WINDOWS)))
+		{
+			string options = CiConfig.OptionsOf(group, run, CiConfig.WINDOWS);
+			bool asksForLab = run.Filter.Contains("--filter-trait Category=ContainerLab", StringComparison.Ordinal)
+				|| run.Filter.Contains("--filter-trait Lab=", StringComparison.Ordinal);
+			bool asksForDocker = run.Filter.Contains("--filter-trait Category=Docker", StringComparison.Ordinal);
+			bool refused = group.WindowsRuntime is null
+				? asksForLab || asksForDocker || _containerCategories.Any(category => Evaluate(options, [("Category", category)]).Verdict != SelectionVerdict.NotSelected)
+				: asksForLab || (LabTestProjects.Contains(run.Project!, StringComparer.Ordinal)
+					&& Evaluate(options, [("Category", "Docker"), ("Category", "ContainerLab")]).Verdict != SelectionVerdict.NotSelected);
+			if (refused)
+			{
+				violations.Add($"{group.Id}: the run '{run.Title}' runs on Windows with the filter '{run.Filter}', which needs Linux containers that the Windows job does not have; limit it to \"os\": [\"linux\"]");
+			}
+		}
+
+		return violations;
+	}
+
+	/// <summary>
+	/// Names the lines of a workflow that run <c>dotnet test</c> themselves, past the config and the rules that read it.
+	/// </summary>
+	/// <param name="workflow">The text of the workflow file.</param>
+	/// <returns>The lines.</returns>
+	public static List<string> FindDirectTestCommands(string workflow)
+	{
+		ArgumentNullException.ThrowIfNull(workflow);
+
+		return [.. workflow.Split('\n').Select(static line => line.Trim()).Where(static line => !line.StartsWith('#') && line.Contains("dotnet test ", StringComparison.Ordinal))];
 	}
 
 	/// <summary>
@@ -250,19 +233,19 @@ internal static partial class CiTestSelectionRules
 	}
 
 	/// <summary>
-	/// Judges the test steps of the SSH test projects: each must leave out the pending cases.
+	/// Judges the test runs of the SSH test projects: each must leave out the pending cases.
 	/// </summary>
-	/// <param name="workflow">The text of the workflow file.</param>
-	/// <returns>One message per step without <see cref="PENDING_EXCLUSION"/>, each starting with the name of the job; empty when every SSH step has it.</returns>
-	public static List<string> FindPendingViolations(string workflow)
+	/// <param name="config">The config.</param>
+	/// <returns>One message per run without <see cref="PENDING_EXCLUSION"/>, each starting with the id of the group.</returns>
+	public static List<string> FindPendingViolations(CiConfig config)
 	{
-		ArgumentNullException.ThrowIfNull(workflow);
+		ArgumentNullException.ThrowIfNull(config);
 
 		return
 		[
-			.. ReadSteps(workflow)
-				.Where(static step => step.Project is { } project && IsSshTestProject(project) && !ExcludesPending(step.Options))
-				.Select(static step => $"{step.Job}: {Describe(step)} of {step.Project} does not leave out the cases that are not implemented yet; add {PENDING_EXCLUSION}"),
+			.. config.Runs
+				.Where(static pair => pair.Run.IsTest && IsSshTestProject(pair.Run.Project!) && !ExcludesPending(pair.Run.Filter))
+				.Select(static pair => $"{pair.Group.Id}: the run '{pair.Run.Title}' of {pair.Run.Project} does not leave out the cases that are not implemented yet; add {PENDING_EXCLUSION}"),
 		];
 	}
 
@@ -335,17 +318,9 @@ internal static partial class CiTestSelectionRules
 	/// Reports whether the options hold the two words of <see cref="PENDING_EXCLUSION"/> next to each other.
 	/// </summary>
 	/// <param name="options">The filter options, or <see langword="null"/>.</param>
-	/// <returns><see langword="true"/> when they do; a quoted value does not count, because the test action passes the quotes to the runner.</returns>
+	/// <returns><see langword="true"/> when they do; a quoted value does not count, because the quotes would reach the runner.</returns>
 	private static bool ExcludesPending(string? options) =>
 		$" {string.Join(' ', (options ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))} ".Contains($" {PENDING_EXCLUSION} ", StringComparison.Ordinal);
-
-	/// <summary>
-	/// Describes a step for a message.
-	/// </summary>
-	/// <param name="step">The step.</param>
-	/// <returns>The kind of step, its name and its matrix leg.</returns>
-	private static string Describe(WorkflowTestStep step) =>
-		(step.Direct ? $"the dotnet test command of the step '{step.Name}'" : $"the step '{step.Name}'") + (step.Leg is null ? string.Empty : $" [{step.Leg}]");
 
 	/// <summary>
 	/// Gets the directory part of a repository-relative path.
@@ -356,30 +331,5 @@ internal static partial class CiTestSelectionRules
 	{
 		int slash = path.LastIndexOf('/');
 		return slash < 0 ? string.Empty : path[..slash];
-	}
-
-	/// <summary>
-	/// Replaces each <c>${{ matrix.key }}</c> of a value with the value of the entry; an expression whose key the entry lacks stays as written.
-	/// </summary>
-	/// <param name="value">The value, or <see langword="null"/>.</param>
-	/// <param name="entry">The matrix entry.</param>
-	/// <returns>The value with the expressions replaced, or <see langword="null"/> when the value is.</returns>
-	private static string? Substitute(string? value, Dictionary<string, string> entry) =>
-		value is null ? null : MatrixExpression().Replace(value, match => entry.TryGetValue(match.Groups["key"].Value, out string? replacement) ? replacement : match.Value);
-
-	/// <summary>
-	/// Removes a trailing comment and one pair of surrounding quotes from the value of a YAML plain or quoted scalar.
-	/// </summary>
-	/// <param name="value">The text after the colon of a key.</param>
-	/// <returns>The scalar.</returns>
-	private static string CleanValue(string value)
-	{
-		string text = value.Trim();
-		if (text.Length >= 2 && text[0] is ('"' or '\'') && text[^1] == text[0])
-		{
-			return text[1..^1];
-		}
-
-		return TrailingComment().Replace(text, string.Empty);
 	}
 }

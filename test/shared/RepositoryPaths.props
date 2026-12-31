@@ -1,0 +1,12 @@
+<Project>
+
+	<!-- The repository root of the build, for RepositoryPaths.Rebase: paths baked into a test assembly are moved onto the
+	checkout that the test runs in. It ends with a separator, so what follows it in a baked path is relative. -->
+	<ItemGroup>
+		<AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+			<_Parameter1>BuildRepositoryRoot</_Parameter1>
+			<_Parameter2>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\'))</_Parameter2>
+		</AssemblyAttribute>
+	</ItemGroup>
+
+</Project>

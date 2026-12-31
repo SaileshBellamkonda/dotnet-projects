@@ -21,7 +21,7 @@ namespace GoldBull.ContainerLab.Inspect;
 /// remaining fields are nullable because their presence across node states (starting, running, stopped) is not confirmed.
 /// </para>
 /// <para>
-/// No <c>ports</c> field: plain <c>inspect</c> does not report published ports. <c>inspect --details</c>, or a direct Docker.DotNet container inspect by the
+/// No <c>ports</c> field: plain <c>inspect</c> does not report published ports. <c>inspect --details</c>, or a direct container inspect by the
 /// <c>clab-&lt;lab&gt;-&lt;node&gt;</c> container name, is needed for that (see the "Reaching deployed nodes" section of docs/guide/containerlab/index.md) — a concern of
 /// <c>ContainerLabEnvironment</c>/<c>DeployedContainerLab</c>, not this type.
 /// </para>

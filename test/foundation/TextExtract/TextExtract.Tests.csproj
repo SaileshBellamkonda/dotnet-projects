@@ -70,4 +70,7 @@
 			<_Parameter2>@(BundlePlatformFile->'%(FullPath)', ';')</_Parameter2>
 		</AssemblyAttribute>
 	</ItemGroup>
+
+	<Import Project="..\..\shared\RepositoryPaths.props" />
+
 </Project>

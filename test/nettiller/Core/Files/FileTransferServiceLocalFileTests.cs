@@ -69,54 +69,6 @@ public sealed partial class FileTransferServiceLocalFileTests
 	private Task<FileTransferResult> RunAsync(DeviceSession session, ScriptedFileTransferProvider provider, FileTransferPlan plan) =>
 		FileTransferService.TransferAsync(session, provider, plan, FileTransferRig.NewEnvironment(_time), Ct);
 
-	private static void SkipUnlessRefusesToRead(string file)
-	{
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "File modes are a Unix feature.");
-		File.SetUnixFileMode(file, UnixFileMode.None);
-		bool read = false;
-		try
-		{
-			using (File.OpenRead(file))
-			{
-				read = true;
-			}
-		}
-		catch (UnauthorizedAccessException ex)
-		{
-			_ = ex;
-		}
-
-		if (read)
-		{
-			File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite);
-			Assert.Skip("The process may read a file without permission (it runs as a privileged user).");
-		}
-	}
-
-	private static void SkipUnlessRefusesToWrite(string directory)
-	{
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "File modes are a Unix feature.");
-		string probe = Path.Combine(directory, "probe.tmp");
-		File.SetUnixFileMode(directory, UnixFileMode.UserRead | UnixFileMode.UserExecute);
-		bool written = false;
-		try
-		{
-			File.WriteAllBytes(probe, []);
-			written = true;
-		}
-		catch (UnauthorizedAccessException ex)
-		{
-			_ = ex;
-		}
-
-		File.SetUnixFileMode(directory, OWNER_ALL);
-		if (written)
-		{
-			File.Delete(probe);
-			Assert.Skip("The process may write into a directory without permission (it runs as a privileged user).");
-		}
-	}
-
 	#region Download
 
 	/// <summary>
@@ -128,7 +80,7 @@ public sealed partial class FileTransferServiceLocalFileTests
 		// Arrange
 		using TempDirectory root = new();
 		string local = root.WriteFile("image.bin", _older);
-		SkipUnlessRefusesToRead(local);
+		IDisposable refusal = RefuseToRead(local);
 		(MemoryCommandSet commandSet, ScriptedFileTransferProvider provider) = DeviceHolding(_image);
 		await using DeviceSession session = await OpenAsync();
 		FileTransferPlan plan = PlanOf(Get("image.bin", overwrite: true), commandSet, root.Path);
@@ -141,7 +93,7 @@ public sealed partial class FileTransferServiceLocalFileTests
 		}
 		finally
 		{
-			File.SetUnixFileMode(local, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+			refusal.Dispose();
 		}
 
 		// Assert
@@ -160,11 +112,10 @@ public sealed partial class FileTransferServiceLocalFileTests
 		using TempDirectory root = new();
 		string directory = root.Combine("out");
 		_ = Directory.CreateDirectory(directory);
-		SkipUnlessRefusesToWrite(directory);
 		(MemoryCommandSet commandSet, ScriptedFileTransferProvider provider) = DeviceHolding(_image);
 		await using DeviceSession session = await OpenAsync();
 		FileTransferPlan plan = PlanOf(Get("out/image.bin"), commandSet, root.Path);
-		File.SetUnixFileMode(directory, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+		IDisposable refusal = RefuseToWrite(directory);
 
 		// Act
 		DeviceFileTransferException failure;
@@ -174,7 +125,7 @@ public sealed partial class FileTransferServiceLocalFileTests
 		}
 		finally
 		{
-			File.SetUnixFileMode(directory, OWNER_ALL);
+			refusal.Dispose();
 		}
 
 		// Assert
@@ -218,11 +169,12 @@ public sealed partial class FileTransferServiceLocalFileTests
 		using TempDirectory root = new();
 		string directory = root.Combine("out");
 		_ = Directory.CreateDirectory(directory);
-		SkipUnlessRefusesToWrite(directory);
+		SkipUnlessModeRefusesToWrite(directory);
 		(MemoryCommandSet commandSet, ScriptedFileTransferProvider provider) = DeviceHolding(_image);
+		IDisposable? refusal = null;
 		provider.BeforeTransfer = _ =>
 		{
-			File.SetUnixFileMode(directory, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+			refusal = RefuseToRemove(directory);
 			return Task.CompletedTask;
 		};
 		provider.Failure = new DeviceFileTransferException("The SCP download failed.");
@@ -237,7 +189,7 @@ public sealed partial class FileTransferServiceLocalFileTests
 		}
 		finally
 		{
-			File.SetUnixFileMode(directory, OWNER_ALL);
+			refusal?.Dispose();
 		}
 
 		// Assert

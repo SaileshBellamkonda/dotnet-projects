@@ -8,9 +8,9 @@
 	Pulls container images before the tests that need them, retrying a registry that limits or times out.
 
 .DESCRIPTION
-	A registry can answer a pull with 'toomanyrequests' or not answer at all for a moment. containerlab and Testcontainers pull once, so a lab fails to deploy or a test
+	A registry can answer a pull with 'toomanyrequests' or not answer at all for a moment. containerlab and Berth pull once, so a lab fails to deploy or a test
 	fails with 'No such image'. A CI job that needs an image runs this script first: it pulls each image with `docker pull`, waits between attempts (the delay doubles up
-	to two minutes, with jitter), and leaves the image in the engine's store, where containerlab and Testcontainers find it.
+	to two minutes, with jitter), and leaves the image in the engine's store, where containerlab and Berth find it.
 
 	NAMES
 	-Name takes the names of the table $imageSources below. The table holds no tag: a name lists the source files that declare the image, and the reference is read from

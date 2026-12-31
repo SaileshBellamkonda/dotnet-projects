@@ -20,7 +20,16 @@ using GoldBull.Ssh.Tunnels.X11;
 
 using Microsoft.Extensions.DependencyInjection;
 
-// The first line of Main, as a server program has to have it.
+// A test of a Windows network process that says nothing starts it with a file that is there by then.
+if (Array.Find(args, static argument => argument.StartsWith(SeparationHostServices.SILENT_WHILE, StringComparison.Ordinal)) is { } silent
+	&& File.Exists(silent[SeparationHostServices.SILENT_WHILE.Length..]))
+{
+	await Task.Delay(TimeSpan.FromSeconds(60)).ConfigureAwait(false);
+
+	return 1;
+}
+
+// Else the first line of Main, as a server program has to have it.
 if (await SshServerProcess.TryRunChildAsync(args, () => SeparationHostServices.Build(args)).ConfigureAwait(false))
 {
 	return Environment.ExitCode;
@@ -40,6 +49,9 @@ internal static class SeparationHostServices
 {
 	/// <summary>A test starts the program with this to make its names differ from those of the monitor.</summary>
 	public const string EXTRA_SUBSYSTEM = "--extra-subsystem";
+
+	/// <summary>A test starts the program with this and a path to have it say nothing while a file is there.</summary>
+	public const string SILENT_WHILE = "--silent-while=";
 
 	/// <summary>A test starts the program with this to register a host key, which is never made.</summary>
 	public const string HOST_KEY = "--host-key";

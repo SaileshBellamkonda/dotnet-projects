@@ -111,11 +111,17 @@ public sealed class MailboxAttachmentTests
 	[Fact]
 	public async Task Saving_ThroughALinkThatLeadsOutside_IsRefused()
 	{
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "A link needs a privilege on Windows.");
 		using AttachmentFolder folder = new();
 		string outside = folder.Outside("kept.bin", [9]);
 		string link = Path.Combine(folder.Allowed, "link.bin");
-		_ = File.CreateSymbolicLink(link, outside);
+		try
+		{
+			_ = File.CreateSymbolicLink(link, outside);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			Assert.Skip("This environment does not permit creating symbolic links.");
+		}
 
 		_ = await Assert.ThrowsAsync<StepFailureException>(() => SaveAsync(folder.Allowed, link, overwrite: true)).ConfigureAwait(true);
 
@@ -126,10 +132,22 @@ public sealed class MailboxAttachmentTests
 	[Fact]
 	public async Task Saving_IntoAFolderThatBecameALinkWhileTheStepRan_WritesNothingThere()
 	{
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "A link needs a privilege on Windows.");
 		using AttachmentFolder folder = new();
 		string sub = Directory.CreateDirectory(Path.Combine(folder.Allowed, "sub")).FullName;
 		string elsewhere = Directory.CreateDirectory(Path.Combine(Directory.GetParent(folder.Allowed)!.FullName, "elsewhere")).FullName;
+
+		// Probed here: a skip inside the handler of the server would not reach the test
+		string probe = Path.Combine(folder.Allowed, "probe");
+		try
+		{
+			_ = Directory.CreateSymbolicLink(probe, elsewhere);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			Assert.Skip("This environment does not permit creating symbolic links.");
+		}
+
+		Directory.Delete(probe);
 		FakeImapServer server = new()
 		{
 			Handle = async command =>

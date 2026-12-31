@@ -98,6 +98,7 @@
     <Project Path="src/foundation/PostgreSQL/PostgreSQL.csproj" />
     <Project Path="src/foundation/Utils/Utils.csproj" />
     <Project Path="src/foundation/Cli/Cli.csproj" />
+    <Project Path="src/foundation/ContainerRuntimes/ContainerRuntimes.csproj" />
     <Project Path="src/foundation/WinNative/WinNative.csproj" />
     <Project Path="src/foundation/CodeTools/CodeTools.csproj" />
     <Project Path="src/foundation/Compliance/Abstractions/Compliance.Abstractions.csproj" />
@@ -518,6 +519,7 @@
     <Project Path="test/foundation/Cli/Cli.Tests.csproj" />
     <Project Path="test/foundation/CodeTools/CodeTools.Tests.csproj" />
     <Project Path="test/foundation/Compliance/Abstractions/Compliance.Abstractions.Tests.csproj" />
+    <Project Path="test/foundation/ContainerRuntimes/ContainerRuntimes.Tests.csproj" />
     <Project Path="test/foundation/Connections/Abstractions/Connections.Abstractions.Tests.csproj" />
     <Project Path="test/foundation/Connections/Connections.Tests.csproj" />
     <Project Path="test/foundation/Connections/PostgreSQL/Connections.PostgreSQL.Tests.csproj" />

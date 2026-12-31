@@ -30,6 +30,12 @@ public sealed class ClosedPortsTests
 		listener.Start();
 	}
 
+	// Windows reports a port that another socket holds for itself as in use or as access denied.
+	private static void AssertPortTaken(SocketException failure)
+		=> Assert.True(
+			failure.SocketErrorCode == SocketError.AddressAlreadyInUse || (OperatingSystem.IsWindows() && failure.SocketErrorCode == SocketError.AccessDenied),
+			failure.SocketErrorCode.ToString());
+
 	/// <summary>
 	/// Verifies that a server which binds the returned port the way the scripted servers bind (a default listener on the loopback interface or on every interface, or a default socket) cannot: the bind fails with an address-in-use error.
 	/// Without the hold the port is free as soon as the helper returns, which is the window in which another test of the process takes it.
@@ -51,7 +57,7 @@ public sealed class ClosedPortsTests
 		SocketException failure = Assert.Throws<SocketException>(() => ListenLikeAServer(viaSocket, address, port));
 
 		// Assert
-		Assert.Equal(SocketError.AddressAlreadyInUse, failure.SocketErrorCode);
+		AssertPortTaken(failure);
 	}
 
 	/// <summary>
@@ -73,7 +79,7 @@ public sealed class ClosedPortsTests
 		});
 
 		// Assert
-		Assert.Equal(SocketError.AddressAlreadyInUse, failure.SocketErrorCode);
+		AssertPortTaken(failure);
 	}
 
 	/// <summary>

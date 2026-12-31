@@ -158,9 +158,15 @@ public sealed class FtpStepsDownloadTests : IDisposable
 	[Fact]
 	public async Task Download_OntoALinkThatLeadsToItself_FailsBeforeConnecting()
 	{
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "Creating a symbolic link needs a privilege on Windows.");
 		string local = _folder.PathOf("loop");
-		_ = File.CreateSymbolicLink(local, local);
+		try
+		{
+			_ = File.CreateSymbolicLink(local, local);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			Assert.Skip("This environment does not permit creating symbolic links.");
+		}
 		using ServiceProvider provider = Services();
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.Steps().DownloadV1Async(

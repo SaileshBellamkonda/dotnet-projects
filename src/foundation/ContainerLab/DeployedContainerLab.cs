@@ -3,7 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using DotNet.Testcontainers.Containers;
 
 namespace GoldBull.ContainerLab;
 
@@ -14,7 +13,7 @@ namespace GoldBull.ContainerLab;
 /// <para>
 /// Returned by <see cref="ContainerLabEnvironment.DeployAsync"/>. A plain <see cref="IAsyncDisposable"/> rather than
 /// a framework-specific test fixture type: a consuming test project wraps this in its own <c>IAsyncLifetime</c>
-/// fixture, the same way this repository's existing NetTiller fixtures wrap a Testcontainers <c>IContainer</c>,
+/// fixture, the same way this repository's existing NetTiller fixtures wrap a Berth <c>IContainer</c>,
 /// instead of this library depending on a test framework itself.
 /// </para>
 /// <para>
@@ -72,7 +71,7 @@ public sealed class DeployedContainerLab : IAsyncDisposable
 	{
 		ObjectDisposedException.ThrowIf(_disposed, this);
 
-		ExecResult result = await _helper.ExecAsync(
+		ContainerLabCommandResult result = await _helper.ExecAsync(
 			ContainerLabEnvironment.WithContainerlabBinary(Runner.ContainerLabArgumentBuilder.BuildInspect(_topologyPath)), cancellationToken).ConfigureAwait(false);
 		if (result.ExitCode != 0)
 		{
@@ -150,7 +149,7 @@ public sealed class DeployedContainerLab : IAsyncDisposable
 		ArgumentNullException.ThrowIfNull(options);
 		ObjectDisposedException.ThrowIf(_disposed, this);
 
-		ExecResult result = await _helper.ExecAsync(
+		ContainerLabCommandResult result = await _helper.ExecAsync(
 			ContainerLabEnvironment.WithContainerlabBinary(Runner.ContainerLabArgumentBuilder.BuildNetemSet(
 				_prefix, ResolvedLabName, nodeName, interfaceName, options.Delay, options.Jitter, options.Loss, options.Rate, options.Corruption)),
 			cancellationToken).ConfigureAwait(false);
@@ -186,7 +185,7 @@ public sealed class DeployedContainerLab : IAsyncDisposable
 		ArgumentException.ThrowIfNullOrWhiteSpace(interfaceName);
 		ObjectDisposedException.ThrowIf(_disposed, this);
 
-		ExecResult result = await _helper.ExecAsync(
+		ContainerLabCommandResult result = await _helper.ExecAsync(
 			ContainerLabEnvironment.WithContainerlabBinary(Runner.ContainerLabArgumentBuilder.BuildNetemReset(_prefix, ResolvedLabName, nodeName, interfaceName)),
 			cancellationToken).ConfigureAwait(false);
 		if (result.ExitCode != 0)
@@ -241,7 +240,7 @@ public sealed class DeployedContainerLab : IAsyncDisposable
 		ArgumentException.ThrowIfNullOrWhiteSpace(command);
 		ObjectDisposedException.ThrowIf(_disposed, this);
 
-		ExecResult result = await _helper.ExecAsync(
+		ContainerLabCommandResult result = await _helper.ExecAsync(
 			ContainerLabEnvironment.WithContainerlabBinary(Runner.ContainerLabArgumentBuilder.BuildExec(_topologyPath, nodeName, command)),
 			cancellationToken).ConfigureAwait(false);
 		if (result.ExitCode != 0)
@@ -263,7 +262,7 @@ public sealed class DeployedContainerLab : IAsyncDisposable
 	/// Idempotent: calling this more than once after the first call has no further effect. Runs <code>containerlab
 	/// destroy --cleanup</code> with a small bounded retry (the early Docker spike found this step failing
 	/// intermittently on at least one real Docker setup), removes the shared workdir, then disposes the helper
-	/// container; Testcontainers/Ryuk is the backstop if any of this fails.
+	/// container; <see cref="ContainerLabOrphanSweeper"/> is the backstop if any of this fails.
 	/// </para>
 	/// </remarks>
 	public async ValueTask DisposeAsync()

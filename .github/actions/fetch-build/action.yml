@@ -1,6 +1,6 @@
 name: Fetch build output
 description: >-
-  Downloads the build-output archives that the Build job of the CI workflow uploaded (the artifacts whose name matches the
+  Downloads the build-output archives that the build jobs of the CI workflow uploaded (the artifacts whose name matches the
   pattern) and extracts them over the workspace. Each archive is a zstd-compressed tar made at the workspace root, holding the
   bin/Release and obj directories of its projects, so extracting it at the workspace root puts every file back where the build
   left it. The job must have checked out the same commit first, because the sources, the props files and the solution
@@ -29,11 +29,26 @@ runs:
         merge-multiple: true
         path: artifacts/build
 
+    # On Windows a pipe between tar and zstd can hang, so zstd writes the tar file first and the tar of Windows, which
+    # handles long paths, extracts it. Each archive is deleted when it has been used, to keep the runner's disk free.
     - name: Extract build output
-      shell: bash
+      shell: pwsh
       run: |
-        set -euo pipefail
-        for archive in artifacts/build/*.tar.zst; do
-          echo "Extracting $archive"
-          tar --zstd -xf "$archive"
-        done
+        $ErrorActionPreference = 'Stop'
+        $PSNativeCommandUseErrorActionPreference = $true
+        $archives = @(Get-ChildItem -Path artifacts/build -Filter *.tar.zst)
+        if (-not $archives) { throw 'No build archive was downloaded.' }
+        foreach ($archive in $archives) {
+          Write-Host "Extracting $($archive.Name)"
+          if ($IsWindows) {
+            $tar = $archive.FullName -replace '\.zst$'
+            zstd --decompress --quiet --force -o $tar $archive.FullName
+            Remove-Item -LiteralPath $archive.FullName
+            & "$env:SystemRoot\System32\tar.exe" -xf $tar
+            Remove-Item -LiteralPath $tar
+          }
+          else {
+            tar --zstd -xf $archive.FullName
+            Remove-Item -LiteralPath $archive.FullName
+          }
+        }

@@ -3,9 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using DotNet.Testcontainers.Containers;
+using GoldBull.Berth.Containers;
 
-using IContainer = DotNet.Testcontainers.Containers.IContainer;
+using IContainer = GoldBull.Berth.Containers.IContainer;
 
 // The bastion of the jump host tests: an OpenSSH container of its own, so switching on TCP forwarding (which reloads sshd) cannot disturb the tests that use the shared SSH target.
 // Like the shared fixture it does nothing until a jump host test asks for it.

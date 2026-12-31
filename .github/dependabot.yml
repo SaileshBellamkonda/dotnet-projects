@@ -5,6 +5,23 @@ updates:
   # Not "/": Dependabot evaluates every project it finds again before each group below, which for the whole solution does
   # not fit the 55 minutes GitHub gives a job. The folder holds one project that references every package of
   # Directory.Packages.props, which is still the file the updates edit.
+  # The bundle in dist is committed, and CI compares it with the sources: run 'npm run build' on the update branch.
+  - package-ecosystem: npm
+    directory: /.github/actions/build-archives
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      actions-toolkit:
+        applies-to: version-updates
+        patterns:
+          - "@actions/*"
+
   - package-ecosystem: nuget
     directory: /build/dependabot
     schedule:
@@ -31,7 +48,7 @@ updates:
         update-types: ["version-update:semver-major"]
       # CodeTools stays on the 4.4 API (CS9057 otherwise) and shares the name with the current entry. Update by hand.
       - dependency-name: "Microsoft.CodeAnalysis.CSharp"
-      # Held ahead of the version Testcontainers asks for (Directory.Packages.props explains); moved by hand.
+      # Moved by hand (Directory.Packages.props explains).
       - dependency-name: "Docker.DotNet.Enhanced"
       # Transitive pins that stay within their major, for the consumers built against it.
       - dependency-name: "AngleSharp"
@@ -51,12 +68,6 @@ updates:
           - "Microsoft.Bcl.*"
           - "Microsoft.Data.Sqlite"
           - "System.*"
-      testcontainers:
-        applies-to: version-updates
-        patterns:
-          - "Testcontainers"
-          - "Testcontainers.*"
-          - "SSH.NET"
       durabletask:
         applies-to: version-updates
         patterns:

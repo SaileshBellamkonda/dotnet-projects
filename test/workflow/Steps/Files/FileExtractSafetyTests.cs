@@ -29,6 +29,18 @@ public sealed class FileExtractSafetyTests
 	public async Task Extract_AZipNameThatIsNotAllowed_Fails(string name)
 		=> await FailsAsync("data.zip", HostileArchives.Zip("good.txt", name)).ConfigureAwait(true);
 
+	// Windows drops a dot or space at the end of a name, which then is the place of another file
+	[Theory]
+	[InlineData("good.txt.")]
+	[InlineData("good.txt ")]
+	[InlineData("sub./evil.txt")]
+	[InlineData("sub /evil.txt")]
+	public async Task Extract_ANameThatEndsInADotOrSpace_FailsOnWindows(string name)
+	{
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "Such a name is a file of its own elsewhere.");
+		await FailsAsync("data.zip", HostileArchives.Zip("good.txt", name)).ConfigureAwait(true);
+	}
+
 	// Deeper than any tree a workflow packs, and deep enough to make removing it expensive
 	[Fact]
 	public async Task Extract_ADeeplyNestedName_Fails()

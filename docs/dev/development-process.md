@@ -183,7 +183,7 @@ Some vendored templates were changed by hand (`templates/LOCAL_TEMPLATES`): afte
 tests, which name the changes to apply again, and the architecture tests
 ([locally changed templates](nettiller/adding-a-driver.md)).
 
-The targets run when one of those packages is produced: by `dotnet pack` (the CI `pack` job) or by any build with
+The targets run when one of those packages is produced: by `dotnet pack` (the CI `build-linux` job) or by any build with
 `GeneratePackageOnBuild` turned on, which `Release` sets ([Configurations](#configurations)). A `Release` build, publish
 or run that includes one of those projects, directly or through a reference, therefore needs `pwsh`; without it the step
 fails with `error MSB3073: The command "pwsh ..."`. The tool is not probed first. `Debug` and `ReleaseLocal` never run
@@ -246,8 +246,8 @@ pwsh scripts/pwsh/Invoke-Tests.ps1 -Tier All -WhatIf                  # print th
   `NetTiller.Integration.Workflow.Tests`, `Workflow.Store.PostgreSQL.Tests`, `Workflow.Store.Http.Tests`, `Workflow.Api.Tests`,
   `OpsRotaPlus.PostgreSQL.Tests` and the three sample agents' integration projects (`Agent.General.Tests`, `Agent.Test.Tests`,
   `Agent.DTFx.Test.Tests`). The script lists them by name at its top.
-- **Not run.** The four browser projects (they need Chrome and run `dotnet` themselves; CI runs them in `test-browser` and
-  `test-browser-wasm`), the
+- **Not run.** The four browser projects (they need Chrome and run `dotnet` themselves; CI runs them in `browser` and
+  `browser-wasm`), the
   ContainerLab labs and the Gated tier (run them directly with `dotnet test --project <project> --filter-trait Category=ContainerLab`,
   see [Docker-backed test tiers](#docker-backed-test-tiers)), and the projects outside the Linux solution filter (`Sap.NCo`, the SAP tests,
   `WinNative.Tests`, the native-AOT smoke hosts). The script ends with this list.
@@ -276,7 +276,8 @@ benchmark; never take a value from a device recording.
 
 ### Docker-backed test tiers
 
-Tests that need containers (through Testcontainers or Berth: OpenSSH, PostgreSQL, a telnet server; containerlab labs) carry
+Tests that need containers (through [Berth](../guide/berth/index.md): OpenSSH, PostgreSQL, a telnet server; through
+`ContainerLab`: containerlab labs) carry
 `[Trait("Category", "Docker")]`. The live classes that deploy real labs carry `[Trait("Category", "ContainerLab")]` and
 one `[Trait("Lab", ...)]` naming their lab family instead: the `ContainerLab/` folders of
 `NetTiller.Integration.Workflow.Tests` and `NetTiller.Integration.DTFx.Tests`, and the router classes of the `Live/`
@@ -351,61 +352,48 @@ with `dotnet test --project test/nettiller/Integration/Standalone/NetTiller.Inte
 The classes were written from the drivers and the vendor documentation and have not been run against a real image; how to
 prepare the images and what is unverified: [`containerlab/labs.md` section 10.10](containerlab/labs.md#1010-the-gated-tier-ceos-and-cisco-iol).
 
-On Rancher Desktop for WSL2 set `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` in the environment first
-([Testcontainers and Docker](#testcontainers-and-docker)). Without it the engine answers but the tests **fail** with a
-reason that names the setting, by design; it is never a skip. `dotnet test --filter-trait "Category=Docker"` from the
-repository root matches every Docker-tier class of the solution at once; scope it with `--project` to run one project's
+On a WSL kernel the router classes of the `Live/` folder **fail** at once unless `TESTCONTAINERS_HOST_OVERRIDE` is set
+([Testcontainers and Docker](#testcontainers-and-docker)); it is never a skip.
+`dotnet test --filter-trait "Category=Docker"` from the repository root matches every Docker-tier class of the solution at once; scope it with `--project` to run one project's
 tier, as in the commands above.
 
 ### Testcontainers and Docker
 
-The PostgreSQL test projects (the foundation `PostgreSQL`, workflow store, workflow API, database steps, OpsRotaPlus, LogMgmt and sample agent projects) start a
-real `postgres:16-alpine` container via `Testcontainers.PostgreSql`, and need a working Docker daemon to do it. They
-follow the [Docker-backed test tiers](#docker-backed-test-tiers) rule: their container classes carry `Category=Docker`
-and their fixtures ask the engine first, so without a Docker engine those tests **skip** with the reason, and with an
-engine that cannot start the container they **fail**. (`NetTiller.Integration.Workflow.Tests` starts its own PostgreSQL
-container in `NetTillerPostgreSqlFixture`, which follows the same rule.) See [CI pipeline](#ci-pipeline) for how CI runs
-them.
+The tests no longer use Testcontainers. Two libraries start their containers, and each has settings of its own:
 
-**On Rancher Desktop on WSL2**, these tests fail even though Docker itself works fine:
+| Containers | Started by | Host of a published port |
+|---|---|---|
+| Test fixtures (PostgreSQL, OpenSSH, telnet and other servers), the workflow demo and the store benchmark | [Berth](../guide/berth/index.md) (`src/berth`) | `GB_BERTH_HOST_OVERRIDE`; else the host of an engine reached over the network; else what the runtime reports (for Docker on a local socket outside a container, `127.0.0.1`) |
+| The containerlab helper, and so every lab | `ContainerLab`, through `ContainerRuntimes` | `TESTCONTAINERS_HOST_OVERRIDE`; else the host of a `DOCKER_HOST` over the network (with the `docker` command); else `127.0.0.1` |
 
-```
-Xunit.MicrosoftTestingPlatform.XunitException: Collection fixture type '...PostgreSqlContainerFixture' threw in InitializeAsync
-DotNet.Testcontainers.Containers.ResourceReaperException: Initialization has been cancelled.
-```
-
-The Docker daemon runs inside a separate VM/network namespace from the WSL2 caller, and Testcontainers auto-detects
-the wrong host address for reaching a container's published port: its internal Docker bridge gateway (e.g.
-`172.17.0.1`), which is unreachable from the WSL2 side. The first published port it needs is the one of **Ryuk**, its
-resource-reaper sidecar (a best-effort cleanup safety net that removes leftover containers if the test process crashes
-ungracefully), so Ryuk's registration handshake times out first and takes the whole fixture down with it.
-
-Set `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` in the environment so that Testcontainers uses an
-address that is reachable from this side of the VM boundary:
-
-```bash
-TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1 dotnet test --project test/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Tests.csproj
-```
-
-Verified on Rancher Desktop (WSL2 backend): this one setting is enough, with Ryuk enabled. It is the same setting the
-[Docker-backed test tiers](#docker-backed-test-tiers) name in their failure reasons.
-
-The tests that run their containers through [Berth](../guide/berth/index.md) (the RabbitMQ, Service Bus, Kafka, SQS
-and object storage steps) read `GB_BERTH_HOST_OVERRIDE=127.0.0.1` instead, and need the `docker` command on the `PATH`: without it
-an engine that answers makes them fail, not skip.
+The PostgreSQL test projects (the foundation `PostgreSQL`, workflow store, workflow API, database steps, OpsRotaPlus,
+LogMgmt and sample agent projects) start a real `postgres:16-alpine` container through Berth's PostgreSql module, and
+need a working Docker daemon to do it. They follow the [Docker-backed test tiers](#docker-backed-test-tiers) rule: their
+container classes carry `Category=Docker` and their fixtures ask the engine first, so without a Docker engine those
+tests **skip** with the reason, and with an engine that cannot start the container they **fail**.
+(`NetTiller.Integration.Workflow.Tests` starts its own PostgreSQL container in `NetTillerPostgreSqlFixture`, which
+follows the same rule.) See [CI pipeline](#ci-pipeline) for how CI runs them.
 
 The Service Bus emulator is licensed for development and test use only
 ([licence](https://github.com/Azure/azure-service-bus-emulator-installer/blob/main/EMULATOR_EULA.txt)). Its fixture
 accepts that licence, and Berth accepts the SQL Server licence for the database container beside it, so running these
 tests accepts both.
 
-Disabling Ryuk (`TESTCONTAINERS_RYUK_DISABLED=true`) is not a fix; the `dotnet:csharp` Testcontainers recipe says why,
-and how to find the containers it leaves behind. Here the fixture then fails one step later, opening the database
-connection:
+Berth runs no Ryuk container: [a watchdog process](../guide/berth/runtimes.md#cleanup) removes what a test run leaves,
+and `GB_BERTH_CLEANUP_DISABLED` turns that off. `ContainerLab` has no automatic cleanup after a killed process
+([crash-safe cleanup](../guide/containerlab/crash-safe-cleanup-bridge-and-integration-tier.md#8-crash-safe-cleanup)).
 
-```
-Npgsql.NpgsqlException: Failed to connect to 172.17.0.1:xxxxx
-System.TimeoutException: Timeout during connection attempt
+**On Rancher Desktop on WSL2** neither library picks the Docker bridge gateway outside a container, so a local socket
+needs no override for a published port to resolve; this has not been re-measured there. Two things still ask for one:
+
+- The router classes of the `Live/` folder fail at once on a WSL kernel without `TESTCONTAINERS_HOST_OVERRIDE`, and the
+  failure and skip reasons of the NetTiller and `ContainerLab` fixtures name that variable, also where the container is
+  Berth's, which does not read it.
+- If a published port is not reachable, set the variable of the library that started the container:
+
+```bash
+export GB_BERTH_HOST_OVERRIDE=127.0.0.1        # Berth containers
+export TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1  # containerlab labs
 ```
 
 **Suites that start many in-process hosts** (for example `NetTiller.Integration.Workflow.Tests` and `Workflow.Api.Tests`) also
@@ -426,7 +414,7 @@ ordinary `dotnet test` does not run them. Run them with the script, which needs 
 It copies the repository into a `mcr.microsoft.com/dotnet/sdk` container, publishes the test projects there and runs them
 as root with `--fail-skips on`, so a skip is a failure. A `container-setup.sh` beside a test project prepares accounts and
 files in the container. Nothing changes on the host. `DOCKER` names the docker command when it is not on the path. CI runs
-the script as the last step of the `build` job ([CI pipeline](ci.md#ci-pipeline)).
+the script in the `ssh-root` test group ([test groups](ci.md#test-groups)).
 
 ### ContainerLab tiers
 
@@ -441,8 +429,8 @@ families exist as Durable Task orchestrations in the `ContainerLab/` folder of `
 router classes of the `Live/` folder of `NetTiller.Integration.Standalone.Tests` deploy one router per class through the
 public API alone. Its Gated classes (cEOS, IOL) deploy only when the user has put the image in the local image store, and CI never selects them. All follow the [Docker-backed test tiers](#docker-backed-test-tiers) rule: no environment variable
 gates any of them, so an unfiltered `dotnet test` runs them whenever a Docker engine answers. CI runs the
-`ContainerLab` tier of the workflow project as parallel `test-clab` legs, one lab family per runner (`test-clab-dtfx` for
-the DTFx project, `test-live` for the standalone router classes; [CI pipeline](#ci-pipeline)). See
+`ContainerLab` tier of the workflow project as parallel `clab-*` legs, one lab family per runner (`clab-dtfx-*` for
+the DTFx project, `live-*` for the standalone router classes; [CI pipeline](#ci-pipeline)). See
 [`containerlab/testing.md` section 11](containerlab/testing.md#11-testing) for the skip-vs-fail discipline and how to run each tier,
 and [`containerlab/integration-tier.md` section 10](containerlab/integration-tier.md#10-the-nettiller-integration-tier) for the lab classes.
 
@@ -588,13 +576,12 @@ See [Code Standards > Infrastructure Patterns](code-standards.md#infrastructure-
    vendor count in `NetTillerAotSmokeRuleTests`, `BannedApiScanTests` and `ReflectionScanTests`, the project list of
    `NetTillerStandaloneRuleTests.NetTillerProjects_ShouldHoldTheUmbrellaAndEveryVendorDriverProject`, and the vendor names
    in `VendorFolderExcludesTests` (`NetTiller.Drivers.Tests`). In CI
-   ([CI Build Scope](#ci-build-scope)) its test project joins the NetTiller list of the `build` job's
-   `List the projects of each build archive` step and gets a step with coverage in `test-nettiller-drivers` and a
-   `coverage-thresholds.json` entry. A package with templates also adds its `templates` folder to the lint list, to
+   ([CI Build Scope](#ci-build-scope)) its test project gets a run with `coverage` in the `nettiller-drivers` group of
+   `.github/ci/test-groups.json` and a `coverage-thresholds.json` entry. A package with templates also adds its `templates` folder to the lint list, to
    `ThirdPartyNoticeRules.VendoredTemplateFolders` and to the folder items of `TextExtract.Tests` and
    `Apps.Cli.TextExtract.Tests` (`ThirdPartyNoticeRules.ConformanceProjects`)
 6. A new package of a product that the coverage gate measures needs an entry in `coverage-thresholds.json`, and the CI
-   step of its test project sets `coverage: true` ([Coverage gate](ci.md#coverage-gate))
+   run of its test project sets `coverage` ([Coverage gate](ci.md#coverage-gate))
 
 See [Code Standards > Namespace Configuration Rules](code-standards.md#namespace-configuration-rules) and [Architecture
 > Namespace Conventions](architecture.md#namespace-conventions).

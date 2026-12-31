@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Security.AccessControl;
+
 using GoldBull.Apps.Cli.TextExtract.Harness;
 
 namespace GoldBull.Apps.Cli.TextExtract.Lint;
@@ -230,13 +232,15 @@ public sealed class LintPathTests
 	public void Run_FileThatCannotBeRead_IsAnErrorAndTheRunGoesOn()
 	{
 		// Arrange
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "The permissions of a file are those of Unix.");
 		using BundleWorkspace workspace = new();
 		workspace.AddSource("a.textextract", LintSamples.CLEAN);
 		workspace.AddSource("b.textextract", LintSamples.CLEAN);
 		string locked = Path.Combine(workspace.Source, "a.textextract");
+
+		// Windows has no file modes: the file is held without being shared
+		using FileStream? holder = OperatingSystem.IsWindows() ? new FileStream(locked, FileMode.Open, FileAccess.Read, FileShare.None) : null;
 		Chmod(locked, UnixFileMode.None);
-		Assert.SkipWhen(CanRead(locked), "The file can be read although its mode forbids it, as when the tests run as the super-user.");
+		Assert.SkipWhen(holder is null && CanRead(locked), "The file can be read although its mode forbids it, as when the tests run as the super-user.");
 
 		// Act
 		ProbeResult result = workspace.RunWith(["lint", workspace.Source]);
@@ -253,11 +257,11 @@ public sealed class LintPathTests
 	public void Run_SubdirectoryThatCannotBeListed_IsAUsageErrorThatNamesIt()
 	{
 		// Arrange
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "The permissions of a directory are those of Unix.");
 		using BundleWorkspace workspace = new();
 		workspace.AddSource("a.textextract", LintSamples.CLEAN);
 		workspace.AddSource("sub/b.textextract", LintSamples.CLEAN);
 		string locked = Path.Combine(workspace.Source, "sub");
+		using IDisposable? denied = DenyListing(locked);
 		Chmod(locked, UnixFileMode.None);
 
 		try
@@ -283,10 +287,10 @@ public sealed class LintPathTests
 	public void Run_DirectoryThatCannotBeListed_IsAUsageErrorThatNamesIt()
 	{
 		// Arrange
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "The permissions of a directory are those of Unix.");
 		using BundleWorkspace workspace = new();
 		workspace.AddSource("locked/a.textextract", LintSamples.CLEAN);
 		string locked = Path.Combine(workspace.Source, "locked");
+		using IDisposable? denied = DenyListing(locked);
 		Chmod(locked, UnixFileMode.None);
 
 		try
@@ -305,6 +309,10 @@ public sealed class LintPathTests
 			Chmod(locked, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 		}
 	}
+
+	// Windows has no file modes: a deny entry takes the right to list
+	private static DeniedAccess? DenyListing(string directory)
+		=> OperatingSystem.IsWindows() ? DeniedAccess.ToDirectory(directory, FileSystemRights.ListDirectory) : null;
 
 	private static void Chmod(string path, UnixFileMode mode)
 	{

@@ -222,7 +222,7 @@ public sealed partial class GrammarKeywordTests
 		{
 			if (string.Equals(attribute.Key, GRAMMAR_KEY, StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(attribute.Value))
 			{
-				return JsonDocument.Parse(File.ReadAllText(attribute.Value));
+				return JsonDocument.Parse(File.ReadAllText(RepositoryPaths.Rebase(typeof(GrammarKeywordTests).Assembly, attribute.Value)));
 			}
 		}
 

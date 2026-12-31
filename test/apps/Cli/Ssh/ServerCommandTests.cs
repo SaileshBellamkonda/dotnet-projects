@@ -224,8 +224,14 @@ public sealed class ServerCommandTests : IDisposable
 
 		if (root == "link")
 		{
-			Assert.SkipWhen(OperatingSystem.IsWindows(), "A link needs a right that a Windows account may not have.");
-			Directory.CreateSymbolicLink(_folder["link"], _folder["keys"]);
+			try
+			{
+				_ = Directory.CreateSymbolicLink(_folder["link"], _folder["keys"]);
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+			{
+				Assert.Skip("This environment does not permit creating symbolic links.");
+			}
 		}
 
 		await File.WriteAllTextAsync(

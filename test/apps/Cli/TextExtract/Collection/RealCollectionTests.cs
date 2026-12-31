@@ -207,7 +207,7 @@ public sealed partial class RealCollectionTests
 			.FirstOrDefault(candidate => candidate.Key == key);
 		Assert.NotNull(attribute);
 		Assert.False(string.IsNullOrEmpty(attribute.Value), $"The assembly metadata '{key}' is empty.");
-		return attribute.Value;
+		return RepositoryPaths.Rebase(typeof(RealCollectionTests).Assembly, attribute.Value);
 	}
 
 	/// <summary>

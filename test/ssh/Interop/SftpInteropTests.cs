@@ -235,7 +235,12 @@ public sealed class SftpInteropTests : IAsyncLifetime
 		Assert.Contains("folder/renamed", output, StringComparison.Ordinal);
 		Assert.EndsWith("same\n", output, StringComparison.Ordinal);
 		Assert.Equal("small", await File.ReadAllTextAsync(Served("folder", "renamed"), Token));
-		Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(Served("folder", "renamed")));
+		// Windows has no Unix permission bits for the file our server made.
+		if (!OperatingSystem.IsWindows())
+		{
+			Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(Served("folder", "renamed")));
+		}
+
 		Assert.False(File.Exists(Served("gone")));
 		Assert.False(System.IO.Directory.Exists(Served("empty")));
 	}
@@ -244,6 +249,8 @@ public sealed class SftpInteropTests : IAsyncLifetime
 	[Fact]
 	public async Task TheirClient_SymbolicLink()
 	{
+		Assert.SkipUnless(CanMakeSymbolicLinks(), "Making a symbolic link needs a privilege on this machine.");
+
 		OpenSshClient client = await StartOurServerAsync(static options => options.SwapSymbolicLinkPaths = true);
 
 		(_, long exitCode, string error) = await client.RunAsync(
@@ -252,6 +259,26 @@ public sealed class SftpInteropTests : IAsyncLifetime
 
 		OpenSshClient.AssertSucceeded(exitCode, error);
 		Assert.Equal("target", new FileInfo(Served("link")).LinkTarget);
+	}
+
+	// Windows lets an elevated process or a machine in developer mode make them, and no other.
+	private static bool CanMakeSymbolicLinks()
+	{
+		string folder = System.IO.Directory.CreateTempSubdirectory("ssh-interop-link-").FullName;
+		try
+		{
+			_ = File.CreateSymbolicLink(Path.Combine(folder, "link"), "target");
+
+			return true;
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			return false;
+		}
+		finally
+		{
+			System.IO.Directory.Delete(folder, recursive: true);
+		}
 	}
 
 	// Their sftp asks for a hard link and for the size of the file system through extensions under private names, which our

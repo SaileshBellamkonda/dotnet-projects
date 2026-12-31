@@ -4,7 +4,10 @@
 // ----------------------------------------------------------------------------------
 
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 
 using GoldBull.Ssh.Client.Doubles;
 
@@ -103,6 +106,40 @@ public sealed class HostBasedClientTests : IDisposable
 		finally
 		{
 			File.Delete(path);
+		}
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AUTHCLIENT-032")]
+	[SupportedOSPlatform("windows")]
+	public async Task HostKeyFileThatItsListOpensToOthers_IsRefused()
+	{
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "The file is opened to others through its access list.");
+		const string CONTENT = "not-for-other-users";
+		ServiceCollection services = new();
+		services.AddSsh();
+		await using ServiceProvider provider = services.BuildServiceProvider();
+		ISshRegistry registry = provider.GetRequiredService<ISshRegistry>();
+		FileInfo file = new(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()));
+		await File.WriteAllTextAsync(file.FullName, CONTENT, Token);
+
+		try
+		{
+			FileSecurity security = file.GetAccessControl();
+			security.AddAccessRule(new FileSystemAccessRule(
+				new SecurityIdentifier(WellKnownSidType.WorldSid, null), FileSystemRights.Read, AccessControlType.Allow));
+			file.SetAccessControl(security);
+
+			ValueTask<ISshPrivateKey> load = SshHostBasedAuthenticationMethod.LoadHostKeyAsync(file.FullName, registry, cancellationToken: Token);
+			SshKeyException failure = await Assert.ThrowsAsync<SshKeyException>(() => load.AsTask());
+
+			Assert.Equal(SshKeyFailure.UnsafePermissions, failure.Failure);
+			Assert.Contains(file.FullName, failure.Message, StringComparison.Ordinal);
+			Assert.DoesNotContain(CONTENT, failure.ToString(), StringComparison.Ordinal);
+		}
+		finally
+		{
+			File.Delete(file.FullName);
 		}
 	}
 

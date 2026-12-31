@@ -20,7 +20,7 @@ namespace GoldBull.ContainerLab.Exceptions;
 /// <see cref="INVALID_TOPOLOGY"/> (non-retriable) is raised when <c>containerlab validate</c> rejects the rendered topology, or when
 /// <c>ContainerLabEnvironment.ResolveTopologyForDeploy</c> rejects a malformed port entry. <see cref="HELPER_CONTAINER_UNAVAILABLE"/> (retriable) is raised by
 /// <c>ContainerLabHelperContainer</c> when the helper container fails its post-start readiness check across every bounded retry attempt.
-/// <see cref="DOCKER_DAEMON_UNAVAILABLE"/> (retriable) is raised by <c>ContainerLabOrphanSweeper</c> when the Docker client cannot be created or its first
+/// <see cref="DOCKER_DAEMON_UNAVAILABLE"/> (retriable) is raised by <c>ContainerLabOrphanSweeper</c> when no container runtime is available or its first
 /// container listing fails. <see cref="COMMAND_FAILED"/> and <see cref="UNKNOWN"/> are raised at several <c>ContainerLabEnvironment</c>/<c>DeployedContainerLab</c>
 /// call sites (<c>deploy</c>, <c>destroy</c>, <c>inspect</c>, <c>exec</c>, <c>tools netem set|reset</c>) — see each type's own remarks.
 /// </para>

@@ -39,6 +39,8 @@ public partial class WorkflowActionPinRuleTests
 		List<string> files = [.. SCANNED_FOLDERS
 			.SelectMany(folder => Directory.EnumerateFiles(Path.Combine(root, folder), "*", SearchOption.AllDirectories))
 			.Where(IsYamlFile)
+			// The packages an action installs for its own build are not committed.
+			.Where(static file => !file.Contains($"{Path.DirectorySeparatorChar}node_modules{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
 			.Order(StringComparer.Ordinal)];
 
 		// Act

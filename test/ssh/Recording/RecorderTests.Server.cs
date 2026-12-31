@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
@@ -483,6 +484,25 @@ public sealed partial class RecorderTests
 		{
 			Assert.Equal(mode, File.GetUnixFileMode(Folder));
 		}
+	}
+
+	// The parent hands its list down, so a folder that is made takes a list of its own.
+	[Fact]
+	[Trait("Case", "TC-REC-019")]
+	[SupportedOSPlatform("windows")]
+	public async Task NewFolderOfWindows_IsProtectedAndOnlyTheOwners()
+	{
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "Access lists.");
+		string path = Path.Combine(Folder, "new");
+
+		await new SshRecordingDirectory(path).VerifyAsync(Token);
+
+		DirectorySecurity security = new DirectoryInfo(path).GetAccessControl();
+		Assert.True(security.AreAccessRulesProtected);
+		using WindowsIdentity current = WindowsIdentity.GetCurrent();
+		AuthorizationRuleCollection rules = security.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier));
+		Assert.NotEmpty(rules);
+		Assert.All(rules.Cast<FileSystemAccessRule>(), rule => Assert.Equal(current.User, rule.IdentityReference));
 	}
 
 	private static void AssertPrivate(string path)

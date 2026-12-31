@@ -1,6 +1,4 @@
-using Renci.SshNet;
-
-using Renci.SshNet.Common;
+using GoldBull.Ssh.Models;
 
 namespace GoldBull.Berth.Networking;
 
@@ -13,13 +11,11 @@ internal sealed class SshTunnel : IAsyncDisposable
 
 	private static readonly TimeSpan _readyInterval = TimeSpan.FromMilliseconds(500);
 
-	private readonly SshClient _client;
+	private readonly SshForwardingSession _session;
 
-	private readonly List<ForwardedPortRemote> _forwards = [];
-
-	private SshTunnel(SshClient client)
+	private SshTunnel(SshForwardingSession session)
 	{
-		_client = client;
+		_session = session;
 	}
 
 	/// <summary>
@@ -30,6 +26,7 @@ internal sealed class SshTunnel : IAsyncDisposable
 	/// <param name="forwards">Each port to listen on at the server, with the port of this machine its connections go to.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
 	/// <returns>The open tunnel.</returns>
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The tunnel takes the session over.")]
 	public static async Task<SshTunnel> OpenAsync(int port, string password, IReadOnlyList<(ushort Listen, ushort Target)> forwards, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrEmpty(password);
@@ -43,10 +40,8 @@ internal sealed class SshTunnel : IAsyncDisposable
 			foreach ((ushort listen, ushort target) in forwards)
 			{
 				// The server listens on every address, whatever address it is asked for.
-				ForwardedPortRemote forward = new(IPAddress.Any, listen, IPAddress.Loopback, target);
-				tunnel._client.AddForwardedPort(forward);
-				tunnel._forwards.Add(forward);
-				forward.Start();
+				await tunnel._session.ForwardAsync(IPAddress.Any, listen, target, cancellationToken)
+					.ConfigureAwait(false);
 			}
 
 			started = true;
@@ -63,66 +58,24 @@ internal sealed class SshTunnel : IAsyncDisposable
 	}
 
 	/// <inheritdoc />
-	public ValueTask DisposeAsync()
-	{
-		// Stopping a forward tells the server, which fails when the server is gone. A forward that failed counts as
-		// stopped, so the client, which stops those still started, then disposes without sending anything.
-		foreach (ForwardedPortRemote forward in _forwards)
-		{
-			IgnoreLostConnection(forward.Stop);
-		}
-
-		IgnoreLostConnection(_client.Dispose);
-
-		foreach (ForwardedPortRemote forward in _forwards)
-		{
-			forward.Dispose();
-		}
-
-		_forwards.Clear();
-		return ValueTask.CompletedTask;
-	}
-
-	private static void IgnoreLostConnection(Action action)
-	{
-		try
-		{
-			action();
-		}
-		catch (Exception exception) when (exception is SshException or SocketException)
-		{
-			// The server is gone, and with it everything it was to be told about.
-		}
-	}
+	public ValueTask DisposeAsync() => _session.DisposeAsync();
 
 	// The port answers before the server listens, so a connection is tried until one succeeds.
-	private static async Task<SshClient> ConnectAsync(int port, string password, CancellationToken cancellationToken)
+	private static async Task<SshForwardingSession> ConnectAsync(int port, string password, CancellationToken cancellationToken)
 	{
 		long deadline = Environment.TickCount64 + (long)_readyTimeout.TotalMilliseconds;
 
 		while (true)
 		{
-			SshClient? client = new(IPAddress.Loopback.ToString(), port, "root", password);
-
 			try
 			{
-				client.KeepAliveInterval = TimeSpan.FromSeconds(30);
-
-				await client.ConnectAsync(cancellationToken)
+				return await SshForwardingSession.ConnectAsync(IPAddress.Loopback.ToString(), port, "root", password, cancellationToken)
 					.ConfigureAwait(false);
-
-				SshClient connected = client;
-				client = null;
-				return connected;
 			}
-			catch (Exception exception) when (exception is SshException or SocketException && Environment.TickCount64 < deadline)
+			catch (Exception exception) when (exception is SshException or SocketException or IOException && Environment.TickCount64 < deadline)
 			{
 				await Task.Delay(_readyInterval, cancellationToken)
 					.ConfigureAwait(false);
-			}
-			finally
-			{
-				client?.Dispose();
 			}
 		}
 	}

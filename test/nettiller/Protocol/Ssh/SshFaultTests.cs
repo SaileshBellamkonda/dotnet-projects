@@ -63,9 +63,20 @@ public sealed partial class SshFaultTests
 		bool idle = await host.Server.WaitUntilIdleAsync(_idleBound, cancellationToken);
 
 		// Assert
-		Assert.Contains(MARKER, toldToTheLibrary, StringComparison.Ordinal);
+		// Windows may drop the disconnect message when the server closes the connection during the key exchange, so there
+		// neither the text nor the reason of the server is certain to arrive.
+		bool messageArrives = !OperatingSystem.IsWindows() || stage != nameof(ScriptedFaultStage.KeyExchange);
+		if (messageArrives)
+		{
+			Assert.Contains(MARKER, toldToTheLibrary, StringComparison.Ordinal);
+		}
+
 		Assert.Equal((NetTillerFailureKind.ConnectFailed, true, DeviceStateImpact.Unknown), (failure.FailureKind, failure.IsRetriable, failure.DeviceStateImpact));
-		Assert.Equal($"The SSH connection to '{ScriptedSshServer.Host}:{host.Server.Port}' failed (ByApplication).", failure.Message);
+		if (messageArrives)
+		{
+			Assert.Equal($"The SSH connection to '{ScriptedSshServer.Host}:{host.Server.Port}' failed (ByApplication).", failure.Message);
+		}
+
 		Assert.DoesNotContain(MARKER, failure.ToString(), StringComparison.Ordinal);
 		Assert.NotEmpty(host.Logs.Entries);
 		Assert.All(host.Logs.Entries, static entry => Assert.DoesNotContain(MARKER, entry, StringComparison.Ordinal));

@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
 using Docker.DotNet;
+using DockerImageNotFoundException = Docker.DotNet.DockerImageNotFoundException;
 
 namespace GoldBull.NetTiller.Protocol.RestConf.Live;
 

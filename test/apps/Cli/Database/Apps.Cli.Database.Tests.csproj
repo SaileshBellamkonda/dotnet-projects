@@ -6,7 +6,7 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
-		<PackageReference Include="Testcontainers.PostgreSql" />
+		<ProjectReference Include="..\..\..\..\src\berth\Modules\PostgreSql\Berth.Modules.PostgreSql.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -21,6 +21,6 @@
 
 	<ItemGroup Label="Package Usings">
 		<Using Include="Npgsql" />
-		<Using Include="Testcontainers.PostgreSql" />
+		<Using Include="GoldBull.Berth.Modules.PostgreSql" />
 	</ItemGroup>
 </Project>

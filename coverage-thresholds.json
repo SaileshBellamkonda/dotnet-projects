@@ -39,7 +39,17 @@
     "GoldBull.Workflow.Store.PostgreSQL",
     "GoldBull.Workflow.Store.PostgreSQL.Tests",
     "GoldBull.Workflow.Testing",
-    "GoldBull.Workflow.Ui.Tests"
+    "GoldBull.Workflow.Ui.Tests",
+    "GoldBull.Berth",
+    "GoldBull.Berth.Modules.PostgreSql",
+    "GoldBull.ContainerLab",
+    "GoldBull.ContainerRuntimes",
+    "GoldBull.Ssh.Abstractions",
+    "GoldBull.Ssh.Client",
+    "GoldBull.Ssh.Client.Abstractions",
+    "GoldBull.Ssh.Protocol",
+    "GoldBull.Ssh.Server.Abstractions",
+    "GoldBull.Ssh.Tunnels.Tcp"
   ],
   "packages": {
     "GoldBull.Apps.Cli.Database": {

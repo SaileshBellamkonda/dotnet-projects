@@ -126,6 +126,27 @@ public sealed partial class X11Tests
 		Assert.Equal([1, 2, 3], await ReadToEndAsync(stream));
 	}
 
+	[Theory]
+	[InlineData("")]
+	[InlineData("unix")]
+	[Trait("Case", "TC-X11-024")]
+	public async Task LocalDisplayOfWindows_IsReachedByLoopbackTcp(string host)
+	{
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "A local display of Linux is reached by its socket.");
+		using Socket listener = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+		listener.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+		listener.Listen();
+		int port = ((IPEndPoint)listener.LocalEndPoint!).Port;
+		SshX11Display display = new($"{host}:{port - 6000}", DisplayDouble.RealCookie);
+
+		await using ISshDuplex connection = await display.ConnectAsync(Token);
+
+		using Socket accepted = await listener.AcceptAsync(Token);
+		await WriteAsync(connection.Stream, [6, 7]);
+		await using NetworkStream stream = new(accepted);
+		Assert.Equal([6, 7], await ReadAsync(stream, 2));
+	}
+
 	// The socket belongs to the user the tests run as. A socket of another account cannot be made without a second
 	// account, so the refusal of one has no test.
 	[Fact]

@@ -35,9 +35,9 @@ public sealed class CallHomeTests
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The client owns the carrier.")]
 	public async Task CallHome_SeparatedServer_LogsTheClientInAndCallsAgain()
 	{
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			Assert.Skip("Linux only.");
+			Assert.Skip("Linux and Windows.");
 			return;
 		}
 

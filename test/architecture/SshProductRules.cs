@@ -11,7 +11,8 @@ namespace GoldBull.Architecture;
 /// <remarks>
 /// <para>
 /// An <c>ssh</c> project references only <c>ssh</c> and <c>foundation</c> projects, and no other product references it;
-/// applications are exempt, as in every product. A contract project (<c>.Abstractions</c>) declares no package and, of the
+/// applications are exempt, as in every product, and so is <c>berth</c>, which reaches the containers it starts over SSH.
+/// A contract project (<c>.Abstractions</c>) declares no package and, of the
 /// product, references only contract projects.
 /// </para>
 /// <para>
@@ -67,7 +68,7 @@ internal static partial class SshProductRules
 						violations.Add($"{project.Name} ({PRODUCT}) references {edge.Name}, but a contract project references only ssh contracts and foundation");
 					}
 				}
-				else if (target == PRODUCT)
+				else if (target == PRODUCT && project.Product != "berth")
 				{
 					violations.Add($"{project.Name} ({project.Product}) references {edge.Name} of the ssh product");
 				}

@@ -373,11 +373,10 @@ Workflow and DTFx lab tiers run them on the same node, [section 10.9](#109-the-r
 EoIP tunnel (an unreachable tunnel is administratively up and not running; the Workflow and DTFx classes create one), Safe
 Mode and RouterOS 6.
 
-**CI.** The `test-live` job runs this tier as a matrix over two legs, one runner each: `mikrotik`
+**CI.** The `live-*` job runs this tier as a matrix over two legs, one runner each: `mikrotik`
 (`--filter-trait Lab=MikroTik`) and `other` (`--filter-trait Category=ContainerLab --filter-not-trait Lab=MikroTik --filter-not-trait Lab=Gated`, the
 FRR, SR Linux and VyOS classes; the Gated tier of [section 10.10](#1010-the-gated-tier-ceos-and-cisco-iol) is excluded). The `mikrotik` leg first pulls the RouterOS image and says in the job summary when that
-fails, because the class then skips. Both legs share the job's one literal `timeout-minutes` of 25
-([the lab job timeouts](../ci.md#timeouts-of-the-lab-jobs)). No run on a hosted runner is recorded.
+fails, because the class then skips. Each leg has a `timeout` of its own ([job timeouts](../ci.md#job-timeouts)).
 
 ```bash
 export TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1    # Rancher Desktop/WSL2 only
@@ -482,7 +481,7 @@ was followed by an accepted login 5 s later). The first refusals come in the pus
 of the class, the preparation's included. The class took 7 min 14 s and 7 min 35 s, the lab's boot (44 s) included; the Durable Task
 twin took 7 min 1 s and 6 min 55 s, with 56 worker logins (10 refused) and 14 of its own in its first run.
 
-**CI.** `test-clab` and `test-clab-dtfx` each have a `mikrotik` leg (`--filter-trait Lab=MikroTik`, 25 minutes) and the
+**CI.** `clab-*` and `clab-dtfx-*` each have a `mikrotik` leg (`--filter-trait Lab=MikroTik`, 25 minutes) and the
 `other` leg of each excludes it (`--filter-not-trait Lab=MikroTik`). The leg pulls the RouterOS image first and says in
 the job summary when that fails, because the class then skips. `LabTraitCoverageTests` requires `MikroTik` among the
 families in use, and `CiTimeoutTests` fails when a family has a leg and the catch-all does not exclude it, or the reverse,
@@ -541,7 +540,7 @@ until then.
 
 **Why CI never selects the tier.** The images cannot be downloaded anonymously, so a hosted runner cannot have them, and a
 class that skipped there would show green without having tested anything. So `Lab=Gated` has no leg in any lab matrix, every
-catch-all (`other`) leg of `test-clab`, `test-clab-dtfx` and `test-live` excludes it with `--filter-not-trait Lab=Gated`, and
+catch-all (`other`) leg of `clab-*`, `clab-dtfx-*` and `live-*` excludes it with `--filter-not-trait Lab=Gated`, and
 two architecture tests keep it that way: `CiTimeoutTests` (the split rule: no leg selects `Lab=Gated`, every catch-all leg
 excludes it, and the exclusion is allowed although no leg of the family exists) and `CiTestSelectionTests` (it evaluates the
 filter of every test step of the lab projects against a class with `Category=Docker`, `Category=ContainerLab` and `Lab=Gated`

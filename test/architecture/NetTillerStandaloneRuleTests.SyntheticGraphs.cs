@@ -15,9 +15,9 @@ public partial class NetTillerStandaloneRuleTests
 	public void UnexpectedReferenceRule_ShouldFlagAnExtraAndAMissingReference()
 	{
 		// Arrange
-		ProjectNode extra = Node("NetTiller.Integration.Standalone.Tests", "ContainerLab", "NetTiller.Core", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine", "NetTiller.Resilience", "NetTiller.Templates.TextExtract", "NetTiller.TestKit", "Workflow");
-		ProjectNode missing = Node("NetTiller.Integration.Standalone.Tests", "ContainerLab", "NetTiller.Core", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine", "NetTiller.Resilience", "NetTiller.Templates.TextExtract");
-		ProjectNode exact = Node("NetTiller.Integration.Standalone.Tests", "ContainerLab", "NetTiller.Core", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine", "NetTiller.Resilience", "NetTiller.Templates.TextExtract", "NetTiller.TestKit");
+		ProjectNode extra = Node("NetTiller.Integration.Standalone.Tests", "Berth", "ContainerLab", "NetTiller.Core", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine", "NetTiller.Resilience", "NetTiller.Templates.TextExtract", "NetTiller.TestKit", "Workflow");
+		ProjectNode missing = Node("NetTiller.Integration.Standalone.Tests", "Berth", "ContainerLab", "NetTiller.Core", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine", "NetTiller.Resilience", "NetTiller.Templates.TextExtract");
+		ProjectNode exact = Node("NetTiller.Integration.Standalone.Tests", "Berth", "ContainerLab", "NetTiller.Core", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine", "NetTiller.Resilience", "NetTiller.Templates.TextExtract", "NetTiller.TestKit");
 
 		// Act
 		List<string> forExtra = NetTillerStandaloneRules.FindUnexpectedReferences(extra, AllowedIntegrationReferences);
@@ -37,9 +37,9 @@ public partial class NetTillerStandaloneRuleTests
 	public void UnexpectedReferenceRule_ShouldFlagAnExtraAndAMissingReferenceOfTheTestKit()
 	{
 		// Arrange
-		ProjectNode extra = Node(TEST_KIT_PROJECT_NAME, "ContainerLab.Testing", "NetTiller.Core", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Drivers", "NetTiller.Testing", "Workflow");
+		ProjectNode extra = Node(TEST_KIT_PROJECT_NAME, "Berth", "ContainerLab.Testing", "NetTiller.Core", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Drivers", "NetTiller.Testing", "Workflow");
 		ProjectNode missing = Node(TEST_KIT_PROJECT_NAME);
-		ProjectNode exact = Node(TEST_KIT_PROJECT_NAME, "ContainerLab.Testing", "NetTiller.Core", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Drivers", "NetTiller.Testing");
+		ProjectNode exact = Node(TEST_KIT_PROJECT_NAME, "Berth", "ContainerLab.Testing", "NetTiller.Core", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Drivers", "NetTiller.Testing");
 
 		// Act
 		List<string> forExtra = NetTillerStandaloneRules.FindUnexpectedReferences(extra, AllowedTestKitReferences);
@@ -50,6 +50,7 @@ public partial class NetTillerStandaloneRuleTests
 		Assert.Equal(["NetTiller.TestKit references Workflow"], forExtra);
 		Assert.Equal(
 			[
+				"NetTiller.TestKit does not reference Berth",
 				"NetTiller.TestKit does not reference ContainerLab.Testing",
 				"NetTiller.TestKit does not reference NetTiller.Core",
 				"NetTiller.TestKit does not reference NetTiller.Drivers",
@@ -75,8 +76,8 @@ public partial class NetTillerStandaloneRuleTests
 	{
 		// Arrange
 		ProjectReferenceGraph graph = GraphOf(
-			Node("NetTiller.Integration.Standalone.Tests", "NetTiller.Core", "NetTiller.Templates.TextExtract", TEST_KIT_PROJECT_NAME),
-			Node(TEST_KIT_PROJECT_NAME, "NetTiller.Core", forbidden),
+			Node("NetTiller.Integration.Standalone.Tests", "Berth", "NetTiller.Core", "NetTiller.Templates.TextExtract", TEST_KIT_PROJECT_NAME),
+			Node(TEST_KIT_PROJECT_NAME, "Berth", "NetTiller.Core", forbidden),
 			Node("NetTiller.Core"),
 			Node("NetTiller.Templates.TextExtract"),
 			Node(forbidden));
@@ -99,7 +100,7 @@ public partial class NetTillerStandaloneRuleTests
 		// Arrange
 		ProjectReferenceGraph graph = GraphOf(
 			Node("NetTiller.Integration.Standalone.Tests", TEST_KIT_PROJECT_NAME),
-			Node(TEST_KIT_PROJECT_NAME, "NetTiller.Core"),
+			Node(TEST_KIT_PROJECT_NAME, "Berth", "NetTiller.Core"),
 			Node("NetTiller.Core"));
 		ProjectNode testKit = graph.Find(TEST_KIT_PROJECT_NAME)!;
 		ProjectNode standalone = graph.Find("NetTiller.Integration.Standalone.Tests")!;
@@ -157,12 +158,12 @@ public partial class NetTillerStandaloneRuleTests
 	{
 		// Arrange
 		ProjectReferenceGraph dirty = GraphOf(
-			Node("NetTiller.Integration.Standalone.Tests", "NetTiller.Core", "NetTiller.Templates.TextExtract"),
+			Node("NetTiller.Integration.Standalone.Tests", "Berth", "NetTiller.Core", "NetTiller.Templates.TextExtract"),
 			Node("NetTiller.Core", "NetTiller.Helper"),
 			Node("NetTiller.Templates.TextExtract"),
 			Node("NetTiller.Helper", "Workflow.Steps.Ssh"),
 			Node("Workflow.Steps.Ssh"));
-		ProjectReferenceGraph clean = GraphOf(Node("NetTiller.Integration.Standalone.Tests", "NetTiller.Core"), Node("NetTiller.Core"));
+		ProjectReferenceGraph clean = GraphOf(Node("NetTiller.Integration.Standalone.Tests", "Berth", "NetTiller.Core"), Node("NetTiller.Core"));
 		Dictionary<string, ProjectManifest> declaresWorkflow = new() { ["NetTiller.Integration.Standalone.Tests"] = Packages("FxSsh", "GoldBull.Workflow.Api.Client") };
 		Dictionary<string, ProjectManifest> testOnly = new() { ["NetTiller.Integration.Standalone.Tests"] = Packages("FxSsh", "Testcontainers", "xunit.v3.mtp-v2") };
 

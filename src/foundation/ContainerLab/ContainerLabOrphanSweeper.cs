@@ -3,26 +3,21 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using Docker.DotNet;
-using Docker.DotNet.Models;
-
 namespace GoldBull.ContainerLab;
 
 /// <summary>
 /// Finds and force-removes the containers and management networks of every lab this library owns but failed to clean up itself
-/// — the orphan-removal backstop for a crashed process (whose helper container Testcontainers' resource reaper has already removed, leaving
-/// the node containers and the network behind), a canceled <see cref="ContainerLabEnvironment.DeployAsync"/> call, or a
-/// <c>containerlab destroy</c> that silently exited non-zero. A lab whose helper container is still alive is in use and is never touched.
+/// — the orphan-removal backstop for a crashed process (once its helper container is gone, which leaves the node
+/// containers and the network behind), a canceled <see cref="ContainerLabEnvironment.DeployAsync"/> call, or a
+/// <c>containerlab destroy</c> that silently exited non-zero. A lab whose helper container is still alive, and whose owning process has not ended, is in use and is never
+/// touched.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Talks to the Docker daemon directly via <c>Docker.DotNet</c> (already a transitive dependency of this project
-/// through <c>Testcontainers</c>; <see cref="Runner.ContainerLabHelperContainer"/> already imports
-/// <c>Docker.DotNet.Models</c>), never through a containerlab helper container — there is nothing to deploy or
-/// validate here, only Docker resources to list and remove. The client is built with
-/// <c>new DockerClientBuilder().Build()</c>, which resolves the Docker endpoint using the same precedence as the
-/// <c>docker</c> CLI itself (environment variables, the active Docker context, then the platform default) — a
-/// stated, deliberate simplification, not Testcontainers' own fuller host-resolution logic.
+/// Talks to the engine directly through the container runtime that also runs the labs (as
+/// <see cref="Runner.ContainerLabEngineContainer"/> does), never through a containerlab helper container — there is nothing to deploy or
+/// validate here, only Docker resources to list and remove. On Linux that is the <c>docker</c> command, which resolves the engine from the environment and
+/// the current context; on Windows it is Docker in WSL, unless <c>GB_BERTH_RUNTIME</c> or <c>DOCKER_HOST</c> says otherwise.
 /// </para>
 /// <para>
 /// <b>Algorithm.</b> (1) Lists every container (running or not) carrying the <see cref="ContainerLabEnvironment.OWNERSHIP_LABEL_KEY"/>
@@ -31,7 +26,8 @@ namespace GoldBull.ContainerLab;
 /// ever set on node containers, not on the helper container itself, so its absence on some matches is expected and
 /// handled, not an error). A container with the ownership label and <b>without</b> the run-id label is that lab's
 /// helper container; a lab with a live helper container (see <see cref="IsLiveHelperState"/>) is in use and is left out of
-/// everything below, so only orphaned labs — those with no live helper — are swept. An exited or dead helper counts as gone.
+/// everything below, so only orphaned labs — those with no live helper — are swept. An exited or dead helper counts as
+/// gone, and so does a helper whose <see cref="ContainerLabEnvironment.OWNER_LABEL_KEY"/> label names a process that has ended.
 /// (2) For each distinct orphaned lab name, lists containers a second time, filtered
 /// on containerlab's own auto-injected <c>containerlab=&lt;lab-name&gt;</c> label — an exact key<c>=</c>value match,
 /// scoped to a lab name step 1 already confirmed this library owns, <b>never</b> a bare, host-wide match on the
@@ -56,13 +52,14 @@ namespace GoldBull.ContainerLab;
 /// <para>
 /// <b>Safe to run while other labs are in use.</b> A lab is swept only when it has no live helper container, and the
 /// helper container is what keeps a lab alive: it exists before any node and until the lab is destroyed or its owning
-/// process dies and Testcontainers' resource reaper removes it. So a lab that a concurrently running test or process is
+/// it is removed. So a lab that a concurrently running test or process is
 /// deploying, exercising, or tearing down (on this daemon, from any test assembly or the NetTiller integration tier) is
 /// skipped, and only a lab whose helper container is gone is removed. The helper counts as live in the states listed at
 /// <see cref="IsLiveHelperState"/>, which deliberately include <c>created</c> (a helper in the middle of being started)
-/// so that a sweep never removes a helper out from under a deploy that is still starting it. The one lag that remains: a
-/// lab whose owning process was killed keeps its running helper until the resource reaper removes it (shortly after the process is gone), and
-/// is swept by the first sweep after that.
+/// so that a sweep never removes a helper out from under a deploy that is still starting it. A lab whose owning process was killed keeps
+/// its running helper; a sweep removes it with the lab when it can tell that the process ended, which it can only for a
+/// process of the same machine, PID namespace and WSL distribution as its own (or of this distribution before its last
+/// restart). Nothing sweeps on its own: a caller runs it.
 /// </para>
 /// </remarks>
 /// <seealso cref="ContainerLabOrphanSweepResult"/>
@@ -80,7 +77,7 @@ public static class ContainerLabOrphanSweeper
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns what was actually removed (empty when every lab found is in use).</returns>
 	/// <exception cref="Exceptions.ContainerLabException">
-	/// Thrown with code <see cref="Exceptions.ContainerLabErrorCodes.DOCKER_DAEMON_UNAVAILABLE"/> when the Docker client could not be created or the
+	/// Thrown with code <see cref="Exceptions.ContainerLabErrorCodes.DOCKER_DAEMON_UNAVAILABLE"/> when no container runtime is available or the
 	/// first container listing fails — for example the daemon is unreachable. No containerlab helper container is involved in this path at all,
 	/// matching that code's own documented intent ("...for a reason unrelated to the helper container's own startup sequence"). Every later,
 	/// per-item failure (a second lab-scoped listing, a single container removal, a single network removal) is swallowed instead of thrown; see
@@ -92,10 +89,10 @@ public static class ContainerLabOrphanSweeper
 	/// </remarks>
 	public static async Task<ContainerLabOrphanSweepResult> SweepOrphansAsync(CancellationToken cancellationToken = default)
 	{
-		DockerClient client;
+		IContainerRuntime runtime;
 		try
 		{
-			client = new DockerClientBuilder().Build();
+			runtime = await Runner.ContainerLabRuntime.GetAsync(cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
@@ -105,117 +102,100 @@ public static class ContainerLabOrphanSweeper
 				ex);
 		}
 
-		using (client)
+		IReadOnlyList<ContainerListResponse> ownedContainers;
+		try
 		{
-			IList<ContainerListResponse> ownedContainers;
+			ownedContainers = await runtime.Containers.ListAsync(
+				new FilterByProperty().Add(LABEL_FILTER_KEY, ContainerLabEnvironment.OWNERSHIP_LABEL_KEY),
+				cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception ex) when (ex is not OperationCanceledException)
+		{
+			throw Exceptions.ContainerLabException.Create(
+				Exceptions.ContainerLabErrorCodes.DOCKER_DAEMON_UNAVAILABLE,
+				"Listing goldbull.containerlab-owned containers failed.",
+				ex);
+		}
+
+		(HashSet<string> containerIds, HashSet<string> labNames, HashSet<string> labIds) = SelectOrphans(ownedContainers);
+
+		foreach (string labName in labNames)
+		{
+			IReadOnlyList<ContainerListResponse> labContainers;
 			try
 			{
-				ownedContainers = await client.Containers.ListContainersAsync(
-					new ContainersListParameters
-					{
-						All = true,
-						Filters = new Dictionary<string, IDictionary<string, bool>>
-						{
-							[LABEL_FILTER_KEY] = new Dictionary<string, bool> { [ContainerLabEnvironment.OWNERSHIP_LABEL_KEY] = true },
-						},
-					},
+				labContainers = await runtime.Containers.ListAsync(
+					new FilterByProperty().Add(LABEL_FILTER_KEY, $"{CONTAINERLAB_LABEL_KEY}={labName}"),
 					cancellationToken).ConfigureAwait(false);
 			}
 			catch (Exception ex) when (ex is not OperationCanceledException)
 			{
-				throw Exceptions.ContainerLabException.Create(
-					Exceptions.ContainerLabErrorCodes.DOCKER_DAEMON_UNAVAILABLE,
-					"Listing goldbull.containerlab-owned containers failed.",
-					ex);
+				// Best-effort, same philosophy as every later removal below: this lab name's containerlab-native
+				// containers are simply not unioned in; the ownership-label pass above still drives removal.
+				continue;
 			}
 
-			(HashSet<string> containerIds, HashSet<string> labNames, HashSet<string> labIds) = SelectOrphans(ownedContainers);
-
-			foreach (string labName in labNames)
+			foreach (ContainerListResponse container in labContainers)
 			{
-				IList<ContainerListResponse> labContainers;
-				try
+				if (!string.IsNullOrEmpty(container.ID))
 				{
-					labContainers = await client.Containers.ListContainersAsync(
-						new ContainersListParameters
-						{
-							All = true,
-							Filters = new Dictionary<string, IDictionary<string, bool>>
-							{
-								[LABEL_FILTER_KEY] = new Dictionary<string, bool> { [$"{CONTAINERLAB_LABEL_KEY}={labName}"] = true },
-							},
-						},
-						cancellationToken).ConfigureAwait(false);
+					containerIds.Add(container.ID);
 				}
-				catch (Exception ex) when (ex is not OperationCanceledException)
+			}
+		}
+
+		List<string> removedContainerIds = [];
+		foreach (string containerId in containerIds)
+		{
+			try
+			{
+				await runtime.Containers.RemoveAsync(containerId, cancellationToken).ConfigureAwait(false);
+				removedContainerIds.Add(containerId);
+			}
+			catch (Exception ex) when (ex is not OperationCanceledException)
+			{
+				// Best-effort: already removed, a 404, or any other per-item failure must never stop the rest.
+			}
+		}
+
+		List<string> removedNetworkIds = [];
+		if (labIds.Count > 0)
+		{
+			IReadOnlyList<NetworkResponse> networks;
+			try
+			{
+				networks = await runtime.Networks.ListAsync(filters: null, cancellationToken).ConfigureAwait(false);
+			}
+			catch (Exception ex) when (ex is not OperationCanceledException)
+			{
+				networks = [];
+			}
+
+			foreach (NetworkResponse network in networks)
+			{
+				if (!IsOwnedManagementNetwork(network.Name, labIds) || network.ID is null)
 				{
-					// Best-effort, same philosophy as every later removal below: this lab name's containerlab-native
-					// containers are simply not unioned in; the ownership-label pass above still drives removal.
 					continue;
 				}
 
-				foreach (ContainerListResponse container in labContainers)
-				{
-					if (!string.IsNullOrEmpty(container.ID))
-					{
-						containerIds.Add(container.ID);
-					}
-				}
-			}
-
-			List<string> removedContainerIds = [];
-			foreach (string containerId in containerIds)
-			{
 				try
 				{
-					await client.Containers.RemoveContainerAsync(containerId, new ContainerRemoveParameters { Force = true }, cancellationToken).ConfigureAwait(false);
-					removedContainerIds.Add(containerId);
+					await runtime.Networks.DeleteAsync(network.ID, cancellationToken).ConfigureAwait(false);
+					removedNetworkIds.Add(network.ID);
 				}
 				catch (Exception ex) when (ex is not OperationCanceledException)
 				{
-					// Best-effort: already removed, a 404, or any other per-item failure must never stop the rest.
+					// Best-effort: a network still "in use" (its containers' own removal above failed, or is
+					// still settling on the daemon) errors here; swallow and move on, same philosophy as above.
 				}
 			}
-
-			List<string> removedNetworkIds = [];
-			if (labIds.Count > 0)
-			{
-				IList<NetworkResponse> networks;
-				try
-				{
-					networks = await client.Networks.ListNetworksAsync(new NetworksListParameters(), cancellationToken).ConfigureAwait(false);
-				}
-				catch (Exception ex) when (ex is not OperationCanceledException)
-				{
-					networks = [];
-				}
-
-				foreach (NetworkResponse network in networks)
-				{
-					if (!IsOwnedManagementNetwork(network.Name, labIds))
-					{
-						continue;
-					}
-
-					try
-					{
-						await client.Networks.DeleteNetworkAsync(network.ID, cancellationToken).ConfigureAwait(false);
-						removedNetworkIds.Add(network.ID);
-					}
-					catch (Exception ex) when (ex is not OperationCanceledException)
-					{
-						// Best-effort: a network still "in use" (its containers' own removal above failed, or is
-						// still settling on the daemon) errors here; swallow and move on, same philosophy as above.
-					}
-				}
-			}
-
-			return new ContainerLabOrphanSweepResult
-			{
-				RemovedContainerIds = removedContainerIds,
-				RemovedNetworkIds = removedNetworkIds,
-			};
 		}
+
+		return new ContainerLabOrphanSweepResult
+		{
+			RemovedContainerIds = removedContainerIds,
+			RemovedNetworkIds = removedNetworkIds,
+		};
 	}
 
 	/// <summary>
@@ -242,7 +222,8 @@ public static class ContainerLabOrphanSweeper
 	/// <returns>The names of the labs that are in use, using an ordinal string comparer.</returns>
 	/// <remarks>
 	/// Pure and Docker-free, factored out specifically so it is unit-testable without a Docker daemon. A node container never makes its lab live, however
-	/// alive it is: only the helper does, because the helper is what a crashed process loses first (Testcontainers' resource reaper removes it) while the nodes survive.
+	/// alive it is: only the helper does, because the helper stands for the process that deployed the lab, while the nodes outlive it. A helper
+	/// whose owner label names a process that has ended does not either; a helper without that label counts by its state alone.
 	/// </remarks>
 	internal static HashSet<string> FindLiveLabNames(IEnumerable<ContainerListResponse> containers)
 	{
@@ -255,7 +236,8 @@ public static class ContainerLabOrphanSweeper
 				|| !container.Labels.TryGetValue(ContainerLabEnvironment.OWNERSHIP_LABEL_KEY, out string? labName)
 				|| string.IsNullOrWhiteSpace(labName)
 				|| (container.Labels.TryGetValue(ContainerLabEnvironment.RUN_ID_LABEL_KEY, out string? labId) && !string.IsNullOrWhiteSpace(labId))
-				|| !IsLiveHelperState(container.State))
+				|| !IsLiveHelperState(container.State)
+				|| (container.Labels.TryGetValue(ContainerLabEnvironment.OWNER_LABEL_KEY, out string? owner) && Runner.ContainerLabOwner.IsGone(owner)))
 			{
 				continue;
 			}

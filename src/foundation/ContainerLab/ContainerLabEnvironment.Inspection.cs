@@ -3,12 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using Docker.DotNet;
-using Docker.DotNet.Models;
-
-using DotNet.Testcontainers.Configurations;
-using DotNet.Testcontainers.Containers;
-
 namespace GoldBull.ContainerLab;
 
 public static partial class ContainerLabEnvironment
@@ -33,7 +27,7 @@ public static partial class ContainerLabEnvironment
 
 		for (int attempt = 1; attempt <= CONFIRM_NODES_MAX_ATTEMPTS; attempt++)
 		{
-			ExecResult inspectResult = await helper.ExecAsync(
+			ContainerLabCommandResult inspectResult = await helper.ExecAsync(
 				WithContainerlabBinary(Runner.ContainerLabArgumentBuilder.BuildInspect(topologyPath)), cancellationToken).ConfigureAwait(false);
 			if (inspectResult.ExitCode != 0)
 			{

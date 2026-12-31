@@ -14,7 +14,7 @@ namespace GoldBull.Workflow.Store;
 /// connection string set <c>Persist Security Info=true</c> — so it failed SASL/SCRAM authentication against any
 /// password-protected server, forever, on every reconnect attempt. Correctness survived (the store falls back to
 /// polling), but the low-latency signal path was completely broken. <see cref="PostgreSqlContainerFixture"/>'s
-/// container is itself password-protected (Testcontainers.PostgreSql's default credentials), which is exactly
+/// container is itself password-protected (the Berth PostgreSQL module's default credentials), which is exactly
 /// the condition that triggers the bug — this test would have failed before the fix.
 /// </summary>
 /// <param name="fixture">The shared container fixture, injected by xUnit via <see cref="PostgreSqlCollection"/>.</param>

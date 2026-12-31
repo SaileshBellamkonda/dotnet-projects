@@ -2,7 +2,7 @@
 
 Deploys multi-node network topologies from .NET tests: build a topology in code, deploy it, run commands on the nodes,
 impair links, and tear it all down. It drives [containerlab](https://containerlab.dev/) inside a helper container, so
-nothing but Docker has to be installed.
+nothing but Docker (on Windows, WSL2) has to be installed.
 
 ## Install
 
@@ -36,11 +36,13 @@ if (result.ExitCode != 0)
 - Publish a port with a bare number (`ports: ["22"]`) and read it with `lab.GetNodeEndpoint("n1", 22)`.
 - `SshBannerWaitStrategy`, `TcpPortOpenWaitStrategy` and `DelegateWaitStrategy` wait for a node to be ready.
 - `SetNetemAsync` and `ResetNetemAsync` add and remove delay, loss, jitter, corruption and rate limits.
-- `ContainerLabOrphanSweeper.SweepOrphansAsync` removes labs left behind by a crashed run.
+- `ContainerLabOrphanSweeper.SweepOrphansAsync` removes labs left behind by a crashed run. Nothing calls it for you: no
+  resource reaper runs.
 
 ## What you also need
 
-- A Docker engine running Linux containers that allows a privileged helper container and access to its Docker socket.
+- On Linux, the `docker` command and an engine that allows a privileged container and access to its socket; on Windows,
+  WSL2, in which the library makes its own Docker distribution. `GB_BERTH_RUNTIME` names another such runtime.
 - Access to pull the helper image (`ghcr.io/srl-labs/clab`) and your node images. Images that wrap a virtual machine
   also need KVM.
 - To connect NetTiller to a deployed node, add `GoldBull.NetTiller.ContainerLab`.

@@ -10,11 +10,9 @@ namespace GoldBull.ContainerLab.Exec;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Deliberately mirrors the shape of <see cref="DotNet.Testcontainers.Containers.ExecResult"/> — the type this
-/// library already consumes everywhere it execs into the helper container — rather than inventing a different
-/// shape: <see cref="Stdout"/> and <see cref="Stderr"/> are the target command's own captured output, and
-/// <see cref="ExitCode"/> is the target command's own exit status, nullable for the same reason
-/// <see cref="DotNet.Testcontainers.Containers.ExecResult"/>'s own constructor accepts a nullable exit code.
+/// <see cref="Stdout"/> and <see cref="Stderr"/> are the target command's own captured output, and
+/// <see cref="ExitCode"/> is the target command's own exit status, nullable because the output of
+/// <c>containerlab</c> can leave it out.
 /// </para>
 /// <para>
 /// <b>Wire shape CONFIRMED</b> against the real pinned <c>ghcr.io/srl-labs/clab:0.79.0</c> image, captured twice

@@ -44,7 +44,7 @@ benchmark/         # Mirrors test/: benchmarks of the libraries, run by hand
 ```
 
 `src/foundation/` holds every project with no product knowledge: `Cli`, `CodeTools`, `Compliance.Abstractions`,
-`Connections` (with `Connections.Abstractions` and `Connections.PostgreSQL`), `ContainerLab`, `Http`, `Json`, `Logging.Abstractions`, `PostgreSQL`,
+`Connections` (with `Connections.Abstractions` and `Connections.PostgreSQL`), `ContainerLab`, `ContainerRuntimes`, `Http`, `Json`, `Logging.Abstractions`, `PostgreSQL`,
 `TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the nine
 product folders holds that product's own contracts, implementations, and (where applicable) presentation
 projects. For example, `src/workflow/` alone contains the engine (`Workflow`, `Workflow.Abstractions`), its REST
@@ -64,6 +64,12 @@ signers, audit and server operations. Each project and what it references is lis
 `src/berth/` holds the core `Berth` (in `Core/`), one `Berth.Modules.<Name>` project per module under `Modules/`, and
 the xunit helpers `Berth.Xunit` and `Berth.XunitV3`. It is a modified copy of Testcontainers for .NET
 ([Berth and its upstream](#berth-and-its-upstream)); how to use it is in [the Berth guide](../guide/berth/index.md).
+
+The engines are driven by the foundation library `ContainerRuntimes` (`src/foundation/ContainerRuntimes`), which other
+foundation projects and products can use without Berth: `IContainerRuntime` and its operations, one class per runtime, the
+models, and `ContainerRuntime`, which chooses a runtime by name or required capabilities. Berth keeps what its containers
+need on top: builders, wait strategies, cleanup, compose, port forwarding, its settings and the move from `wslc` to
+`wsl` (`Runtimes/Selection` in the core). The library grants Berth access to its internals. `ContainerLab` drives its helper container through it too.
 
 `src/nettiller/` holds a core and the packages around it: `Core` (the engine), `Profiles`, `Protocol/{NetConf,RestConf,Ssh,Telnet}`,
 `Templates/TextExtract`, `Drivers` (the umbrella `NetTiller.Drivers`, with one `Drivers/<Vendor>` project for each of the
@@ -142,10 +148,10 @@ satellite authoring guide is section 18 of [the NetTiller guide](../guide/nettil
   `NetTiller.Acme.Tests` has no source counterpart and stands in for an external package; `Samples/` holds the tests of
   the samples; `Integration/` holds the standalone, workflow and DTFx integration test projects and the smoke host.
 - `NetTiller.Integration.AotSmoke` (`test/nettiller/Integration/AotSmoke`) is an executable, not a test project: the
-  native-AOT smoke host that the CI `aot-smoke` job publishes and runs
+  native-AOT smoke host that the CI native-AOT jobs publish and run
   ([the native-AOT smoke host in CI](ci.md#native-aot-smoke-host)).
 - `Ssh.AotSmoke` (`test/ssh/AotSmoke`) is the same kind of program for the SSH libraries; CI publishes and runs it on
-  Linux (`aot-smoke`) and Windows (`build-other-os`).
+  Linux and Windows (the native-AOT jobs).
 
 **Benchmark Projects**: `benchmark/` mirrors `test/`. The benchmarks of the library that
 `test/<folder>/<Project>.Tests.csproj` tests are in `benchmark/<folder>/<Project>.Benchmarks.csproj`, and the
@@ -265,7 +271,7 @@ Apps.* (App tier)
 ### The Sanctioned Cross-Product Exceptions
 
 No list of edges is kept. Besides `foundation/` (and the exempt `Apps.*` composition roots), the only cross-product
-edges allowed are the edges of an **engine layer** into its engine, decided by the name and the folder of the referring
+edges allowed are those of `berth` into [`ssh`](#the-ssh-product) and the edges of an **engine layer** into its engine, decided by the name and the folder of the referring
 project (`ProductArchitectureRuleTests.SanctionedEngineTarget`, consulted by both the direct-edge rule and the transitive
 rule):
 
@@ -329,7 +335,8 @@ a protocol package `NetTiller.Protocol.<X>` may be referenced only by the `Apps.
 The `ssh` product has stricter rules than the others (`SshProductRuleTests`):
 
 - An `ssh` project references only `ssh` and `foundation` projects, and no other product references `ssh`. Apps are
-  exempt, as everywhere.
+  exempt, as everywhere, and so is `berth`, which forwards host ports to its containers with `Ssh.Client` and
+  `Ssh.Tunnels.Tcp`.
 - A `.Abstractions` project under `src/ssh/` references no `ssh` code project, only other contracts and `foundation`, and
   declares no `PackageReference` of its own, in its project file, its `build/` folder or a `Directory.Build` file below
   `src/ssh/`.
@@ -513,7 +520,7 @@ sources, build files, test and sample projects or the CI workflow:
 | `PackageMetadataRuleTests` | Package metadata comes from the shared build files ([Package Management Rules](#package-management-rules)). The license expression matches the title of `LICENSE`. No packable project outside `src/apps` sets the license, tag or project address. `PackageProjectUrl` is only the fallback to the repository address. |
 | `PackageContentRuleTests` | `package-content.json` names every static file and read-me of the UI libraries as their projects hold them, and the CI workflow checks the packages before it uploads them. |
 | `CredentialLoggingRuleTests` | A named HTTP client that a library registers makes an explicit logging choice, so none keeps the factory's default loggers by accident ([HTTP client logging](../guide/logging.md#18-http-client-logging)). |
-| `CiJobTests` | Each CI job holds the test projects of its product and no other, and every test project of the Linux solution filter has a step, as has one that only the Windows CI filter holds unless declared otherwise ([which job runs which project](ci.md#which-job-runs-which-project)). |
+| `CiJobTests` | Every test run of `.github/ci/test-groups.json` sits in a group of its product; every test project of the Linux solution filter has a run on Linux; the SSH, `NetTiller.Core`, RestConf and NetConf tests also run on Windows; a project that only the Windows CI filter holds runs from the Windows build unless declared otherwise; the job matrices are wired and `publish` waits for every job ([test groups](ci.md#test-groups)). |
 | `WorkflowActionPinRuleTests` | Every action in `.github/workflows` and `.github/actions` is pinned by its full commit, followed by a version comment. Local actions are exempt ([Releases and publishing](ci.md#releases-and-publishing)). |
 | `UiLibraryRuleTests` | No package pin, project, source, style or script file names the UI component library that was removed. |
 | `UiLayeringRuleTests` | The [Blazor UI layering](#blazor-ui-layering) rules and the dependency-free `Ui.Abstractions`. |
@@ -544,8 +551,8 @@ sources, build files, test and sample projects or the CI workflow:
 | `ProductNameScanTests` | No third-party product or library name appears in the code, comments, strings, data or file names under `src/` and `test/` outside the recorded allow-list. |
 | `CoverageGateConfigurationTests` | `coverage-thresholds.json`, the coverage gate script and the CI workflow stay consistent with one another and with the source tree. |
 | `LabBindMountScanTests` | No NetTiller source or test (`src/nettiller`, `test/nettiller`) adds a bind, volume or tmpfs mount to a lab (`ExtraBindMounts`, `BindMounts`, `WithBindMount`, `WithVolumeMount`, `WithMount`, `WithTmpfsMount`, `Binds`): live labs publish a Docker-assigned port and mount nothing. The `ContainerLab` library, which owns the mounts of its helper container, is out of scope. |
-| `CiTimeoutTests` | Every CI job that deploys real labs (`test-live`, and the matrix jobs `test-clab` and `test-clab-dtfx`) ends after a bound: a literal positive `timeout-minutes`, or an expression of the matrix whose every entry carries a positive whole number of minutes; and no other job selects the lab tier with `--filter-trait Category=ContainerLab` or `Lab=...`. The rule pins the shape, not the values. A second test pins the two legs of `test-live` (a `Lab=MikroTik` leg and a catch-all leg that excludes it), so that a router class is run by exactly one leg. The split rule also covers the families that CI never runs (`NeverSelectedFamilies`, today `Gated`): no leg selects one, and every catch-all leg excludes it. |
-| `CiTestSelectionTests` | No test step of the workflow selects a class of a family that CI never runs. The rule evaluates the filter of each step of the projects that hold lab classes (`LabTestProjects`, kept true to the sources by a second test) against a class with `Category=Docker`, `Category=ContainerLab` and `Lab=Gated`: repeated `--filter-trait` options are alternatives, a matching `--filter-not-trait` excludes, and a filter with no positive option (or none at all) selects what is not excluded; a step that reads the matrix is judged once per leg. A step whose project or filter cannot be resolved, or whose filter holds an option the rule does not evaluate, is reported. |
+| `CiTimeoutTests` | Every test group ends after 1 to 30 minutes and every workflow job is bounded; only the lab groups select the lab tier, on Linux only; each tier is split by lab family with no gap or overlap, and no run selects a family that CI never runs (`NeverSelectedFamilies`). |
+| `CiTestSelectionTests` | No run of the lab projects selects a class of a family that CI never runs, SSH runs exclude `Category=Pending`, no Windows run selects `Category=Docker` or `Category=ContainerLab` (a group with a Windows runtime may run `Category=Docker`, but no lab tier), and no workflow calls `dotnet test` itself. A filter that holds an option the rule does not evaluate is reported. |
 | `SealedClassRuleTests` | Every public class under `src/` is sealed, abstract, static, a record, an exception or listed with a reason in `SealedClassRules.Allowances`, and every listed class is still open. Partial classes of the Blazor component folders are not judged. |
 | `SshProductRuleTests` | [The `ssh` product rules](#the-ssh-product): references, contract projects, and no SSH or third-party cryptography library. |
 | `SshCitationRuleTests`, `SshNameRuleTests`, `SshExperimentalRuleTests`, `SshSourceRuleTests`, `SshProvenanceRuleTests`, `SshTestCaseRuleTests` | Source, naming, marking and test-case rules of the `ssh` product ([what each checks](ssh/README.md#architecture-checks)). |
@@ -765,7 +772,8 @@ publish, pack and CI): [the build commands](development-process.md#build-command
 `5edbe99a009d1d3bafaeec4ff4f45b85745b291f`. No tool follows upstream: a new release is merged by hand.
 
 A copied `.cs` or `.xml` file says `Copied from Testcontainers for .NET 4.17.0 and changed` in its header. A `.cs` file
-without that line was written for Berth and has no upstream counterpart.
+without that line was written for Berth and has no upstream counterpart. A few copied types are in
+`src/foundation/ContainerRuntimes` (`ExecResult`, `FilterByProperty`, `Platform`), whose package ships the notice too.
 
 ### Where upstream files are
 
@@ -791,7 +799,8 @@ without that line was written for Berth and has no upstream counterpart.
 - What upstream marks `[Obsolete]` is left out: a builder always takes an image, and the xunit base classes have an
   abstract `Configure()`.
 - Upstream's `Usings.cs` files are `Using` items in the project files and `{src,test}/berth/Directory.Build.props`.
-- `Docker.DotNet` is gone. `Runtimes/` drives each engine through its command line, and `Models/` holds own types with
+- `Docker.DotNet` is gone. `src/foundation/ContainerRuntimes` drives each engine through its command line, and its
+  `Models/` holds own types with
   the names that `Docker.DotNet.Models` had, so copied code that only reads them changes its `using` lines alone.
 - `WithRuntime` replaces `WithDockerEndpoint` and the endpoint authentication providers.
 - A watchdog script (`Cleanup/`) replaces the Ryuk container, and `Compose/` replaces the compose container.
@@ -809,7 +818,7 @@ client, the compose container, the resource reaper's state, exception and events
 2. Apply each change to its counterpart by the table and rules above. Changes to files that were not copied need no
    merge, unless they add behaviour that Berth implements itself: then write it in Berth's own code.
 3. A change that reaches `Docker.DotNet` (a new API call, or a model property that is newly read or set) has to be
-   implemented for every runtime under `Runtimes/`.
+   implemented for every runtime under `src/foundation/ContainerRuntimes`.
 4. Follow upstream's versions of the packages that Berth references, in `Directory.Packages.props` and
    `build/dependabot/DependabotDiscovery.csproj`, after checking their licences.
 5. Change the release number in the headers of all copied files, in the `testcontainers-dotnet` section of

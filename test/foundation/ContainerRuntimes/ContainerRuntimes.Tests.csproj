@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- CA1416: the unit tests drive the Windows-only runtimes with a fake command runner, on every host. -->
+	<PropertyGroup>
+		<NoWarn>$(NoWarn);CA1416</NoWarn>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
+		<PackageReference Include="Moq" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../../../src/foundation/ContainerRuntimes/ContainerRuntimes.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="*/Recorded/*" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup Label="Usings">
+		<Using Include="System.Net" />
+		<Using Include="System.Net.Sockets" />
+		<Using Include="System.Security.Cryptography" />
+		<Using Include="GoldBull.ContainerRuntimes.Cli" />
+		<Using Include="GoldBull.ContainerRuntimes.Selection" />
+		<Using Include="Microsoft.Extensions.Logging" />
+		<Using Include="Microsoft.Extensions.Logging.Abstractions" />
+		<Using Include="Microsoft.Extensions.Logging.Testing" />
+		<Using Include="Moq" />
+		<Using Include="Xunit.Sdk" />
+	</ItemGroup>
+</Project>

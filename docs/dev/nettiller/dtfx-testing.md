@@ -8,7 +8,7 @@ The Durable Task layer of NetTiller has three test projects and the RESTCONF and
 tests](testing.md#131-running-the-tests) and [Docker-backed test
 tiers](../development-process.md#docker-backed-test-tiers) describe; this section is what is specific to the Durable
 Task projects. No test counts are listed here; the runner's `--list-tests` option with the filter of a step prints the
-current number. The two unit-test projects run in the `test-nettiller-engines` job of CI, one step each; the integration project has
+current number. The two unit-test projects run in the `nettiller-engines` test group of CI, one step each; the integration project has
 jobs of its own (below).
 
 | Project | Path | Covers |
@@ -87,9 +87,9 @@ client over real gRPC, the real Core client and SSH transport, and real SSH devi
 `NetTiller.Governance.DenyLists` (for the denial classes), `NetTiller.Templates.TextExtract`, `NetTiller.DTFx`,
 `NetTiller.DTFx.Activities` and `NetTiller.TestKit`, which holds the scripted-server fixtures (the OpenSSH target and lab
 fixtures included), the transcript simulators and the captured FRR status text; the Docker engine probe comes from
-`ContainerLab.Testing`, which the TestKit references. Its packages are the test-only FxSsh, Testcontainers.PostgreSql
-and `LLL.DurableTask.EFCore.PostgreSQL`, plus Testcontainers and the LLL in-memory, gRPC server and gRPC client
-packages. The TestKit grants the project access to the TestKit's own internals ([Test
+`ContainerLab.Testing`, which the TestKit references. Its test-only packages are FxSsh,
+`LLL.DurableTask.EFCore.PostgreSQL` and the LLL in-memory, gRPC server and gRPC client packages; its containers come from
+Berth. The TestKit grants the project access to the TestKit's own internals ([Test
 doubles](testing.md#132-test-doubles-nettillertestkit-and-testnettillercoretestdoubles)). Both worker hosts add every
 vendor driver and every template pack (`DtfxHost` with `AddEveryDriver`, the lab host `NetTillerWorkerHost` with the
 TestKit's `AddNetTillerWithDefaultDrivers`), which is how the lab classes of FRR, VyOS and the other platforms get their
@@ -102,16 +102,16 @@ drivers.
 | `Postgres/` | The Docker tier: `Device/RunCommands`, a fleet, worker restart and server restart over a real PostgreSQL container (`PostgresOrchestrationTests`), and `Device/RunCommands` and the `Config/Push` push against a real OpenSSH server (`OpenSshOrchestrationTests`); `PostgresFixtureTests` is hermetic. |
 | `ContainerLab/` | The fixtures of the live lab tier (`ContainerLabNetTillerFixture`, `ClabLabs`, `NetTillerWorkerHost`, `ContainerLabCollectionDefinition`, the image and secret helpers) and the lab classes, one `Lab` trait per family (`VyOS`, `Mixed`, `SrLinux`, `Frr`, `MikroTik`, `PortDown`, `Fleet`, `FleetPins`, `JumpHost`, `Netem`, `SshdRestart`): fleets, jump hosts, network impairment, an `sshd` that restarts mid-orchestration, the deny lists against real nodes (`NokiaSrlGovernanceContainerLabTests`, `VyosGovernanceContainerLabTests`), explicit performance baselines of FRR, SR Linux and VyOS, the port-down orchestration against real nodes (a RouterOS node with no data link included, [`containerlab/labs.md` section 10.9](../containerlab/labs.md#109-the-routeros-node-of-the-workflow-and-durable-task-lab-tiers)). `NetTillerWorkerHost` takes a service-collection hook for a test that adds registrations. The fixtures and their own tests run in the hermetic leg. The Workflow project has a folder built the same way, which [The NetTiller integration tier](../containerlab/integration-tier.md#10-the-nettiller-integration-tier) describes (shared labs, one non-parallel collection, the deploy lock). |
 
-**CI legs.** The project runs a hermetic and a Slow step in the `test-nettiller-dtfx` job, a Docker step in the
-`test-nettiller-dtfx-docker` job, and five legs of the `test-clab-dtfx` job:
+**CI legs.** The project runs a hermetic and a Slow step in the `nettiller-dtfx` test group, a Docker step in the
+`nettiller-dtfx-docker` test group, and five legs of the `clab-dtfx-*` job:
 
 | Step or leg | Filter |
 |---|---|
 | hermetic | `--filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab --filter-not-trait Category=Slow` |
 | Slow | `--filter-trait Category=Slow --filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab` |
 | Docker | `--filter-trait Category=Docker --filter-not-trait Category=ContainerLab` |
-| `test-clab-dtfx` (`vyos`, `mixed`, `srlinux`, `mikrotik`) | `--filter-trait Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik` |
-| `test-clab-dtfx` (`other`) | `Category=ContainerLab` without those four labs and `Lab=Gated` |
+| `clab-dtfx-*` (`vyos`, `mixed`, `srlinux`, `mikrotik`) | `--filter-trait Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik` |
+| `clab-dtfx-*` (`other`) | `Category=ContainerLab` without those four labs and `Lab=Gated` |
 
 The performance rows carry the `Slow`, `ContainerLab` and `Perf` traits and run only on request
 (`--filter-trait "Category=Perf" --explicit only`). The Slow step excludes `Docker`, so the kernel-backed classes of the
@@ -222,7 +222,8 @@ The classes of the slow drivers and the commit-lost classes carry `[Trait("Categ
 **Run it.**
 
 ```bash
-export TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1    # only where the reaper is unreachable (Rancher Desktop on WSL)
+export TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1    # containerlab labs on Rancher Desktop/WSL
+export GB_BERTH_HOST_OVERRIDE=127.0.0.1          # Berth containers, only if their ports are not reachable
 P=test/nettiller/Integration/DTFx/NetTiller.Integration.DTFx.Tests.csproj
 
 dotnet test --project $P                                                                              # everything (Docker and lab tiers run when an engine answers)
@@ -234,15 +235,15 @@ DOCKER_HOST=unix:///nonexistent.sock dotnet test --project $P                   
 ```
 
 The environment variables are those of the standalone project (`NETTILLER_IT_HOST` and its companions for the OpenSSH
-tests, `NETTILLER_IT_OPENSSH_IMAGE`, `NETTILLER_IT_TRACE`, `TESTCONTAINERS_HOST_OVERRIDE`; [the standalone integration
+tests, `NETTILLER_IT_OPENSSH_IMAGE`, `NETTILLER_IT_TRACE`, `GB_BERTH_HOST_OVERRIDE`, `TESTCONTAINERS_HOST_OVERRIDE`; [the standalone integration
 project](integration-tiers.md#136-the-standalone-integration-project-testnettillerintegrationstandalone)) plus
 `NETTILLER_IT_POSTGRES_IMAGE` (default `postgres:16-alpine`), `NETTILLER_IT_VYOS_IMAGE` and
 `NETTILLER_IT_MIKROTIK_IMAGE` ([ContainerLab testing](../containerlab/testing.md#11-testing)). `PostgresFixture` starts one
 PostgreSQL container per test run,
 only when a Docker-tagged test asks for a database (the container carries the label
-`goldbull.nettiller.it=dtfx-postgres-tests` and the Testcontainers reaper removes it), creates a database per host, and
+`goldbull.nettiller.it=dtfx-postgres-tests` and Berth's watchdog removes it), creates a database per host, and
 never throws. It follows the skip-or-fail rule of the Docker tiers: when no Docker engine answers the tests skip with
-the reason and the `TESTCONTAINERS_HOST_OVERRIDE` hint, and when the engine answers everything else fails them: a
+the reason and the host override hint, and when the engine answers everything else fails them: a
 container that cannot be created or started (or whose start exceeds its 120 second bound), and one that started but does
 not accept a connection (retried for up to 30 seconds). So does a `NETTILLER_IT_POSTGRES_IMAGE` that is not a valid image
 reference, decided before Docker is contacted (no container is created); a blank value means the default image and a

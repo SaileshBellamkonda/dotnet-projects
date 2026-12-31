@@ -381,3 +381,6 @@ FodyWeavers.xsd
 /build/ref/sapnco31/
 
 dist/
+
+# The bundled JavaScript actions run from the repository, so their bundles are committed.
+!.github/actions/*/dist/

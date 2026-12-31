@@ -4,7 +4,6 @@
 // ----------------------------------------------------------------------------------
 
 using System.Diagnostics;
-using System.Runtime.Versioning;
 
 namespace GoldBull.NetTiller.Management.Archive;
 
@@ -12,6 +11,9 @@ namespace GoldBull.NetTiller.Management.Archive;
 public sealed partial class GitConfigArchiveStoreTests
 {
 	private static readonly TimeSpan _patience = TimeSpan.FromSeconds(30);
+
+	// The limit of a git process that hangs; Windows PowerShell, which stands in for it there, takes seconds to start
+	private static readonly TimeSpan _hangLimit = TimeSpan.FromSeconds(OperatingSystem.IsWindows() ? 20 : 5);
 
 	// A host that dies starts nothing more, so the hook throws from the given process on. What a killed git leaves behind is then put on disk by the test, and a
 	// new store stands for the host after its restart.
@@ -163,11 +165,10 @@ public sealed partial class GitConfigArchiveStoreTests
 	}
 
 	[Fact]
-	[UnsupportedOSPlatform("windows")]
 	public async Task AddAsync_WhenGitDoesNotEnd_FailsAtTheTimeLimitAndEndsTheWholeProcessTree()
 	{
 		// Arrange
-		Assert.SkipUnless(OperatingSystem.IsLinux(), "The hung process is a shell script whose child is looked up in /proc.");
+		Assert.SkipUnless(OperatingSystem.IsLinux() || OperatingSystem.IsWindows(), "The child of the hung process is looked up in /proc or by its name on Windows.");
 		_ = await _sandbox.CreateStore().AddAsync(GitStoreSandbox.Entry(), Ct);
 		string child = Path.Combine(_sandbox.Folder, "child.pid");
 		bool hang = true;
@@ -179,7 +180,7 @@ public sealed partial class GitConfigArchiveStoreTests
 					Hang(start, child);
 				}
 			},
-			TimeSpan.FromSeconds(5));
+			_hangLimit);
 
 		try
 		{
@@ -203,11 +204,10 @@ public sealed partial class GitConfigArchiveStoreTests
 	}
 
 	[Fact]
-	[UnsupportedOSPlatform("windows")]
 	public async Task GetLatestAsync_CancelledWhileGitDoesNotEnd_EndsWithACancellationAndEndsGit()
 	{
 		// Arrange
-		Assert.SkipUnless(OperatingSystem.IsLinux(), "The hung process is a shell script whose child is looked up in /proc.");
+		Assert.SkipUnless(OperatingSystem.IsLinux() || OperatingSystem.IsWindows(), "The child of the hung process is looked up in /proc or by its name on Windows.");
 		_ = await _sandbox.CreateStore().AddAsync(GitStoreSandbox.Entry(), Ct);
 		string child = Path.Combine(_sandbox.Folder, "child.pid");
 		GitConfigArchiveStore store = _sandbox.CreateStore(start => Hang(start, child));
@@ -217,7 +217,7 @@ public sealed partial class GitConfigArchiveStoreTests
 		{
 			// Act
 			Task<ConfigArchiveVersion?> read = store.GetLatestAsync("cmdb-100", ConfigSource.Running, cancel.Token);
-			for (int i = 0; i < 100 && !read.IsCompleted && !(File.Exists(child) && new FileInfo(child).Length > 0); i++)
+			for (int i = 0; i < 300 && !read.IsCompleted && !(File.Exists(child) && new FileInfo(child).Length > 0); i++)
 			{
 				await Task.Delay(TimeSpan.FromMilliseconds(100), Ct);
 			}
@@ -323,8 +323,22 @@ public sealed partial class GitConfigArchiveStoreTests
 	}
 
 	// A shell that starts a child, writes its process id and waits for it: a time limit has to end both.
+	// A shell that starts a child, writes its id to the file and waits for it
 	private static void Hang(ProcessStartInfo start, string pidFile)
 	{
+		if (OperatingSystem.IsWindows())
+		{
+			start.FileName = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+			start.ArgumentList.Clear();
+			start.ArgumentList.Add("-NoProfile");
+			start.ArgumentList.Add("-NonInteractive");
+			start.ArgumentList.Add("-Command");
+			start.ArgumentList.Add(
+				"$child = Start-Process -FilePath ping.exe -ArgumentList '-n 600 127.0.0.1' -NoNewWindow -PassThru; "
+				+ $"Set-Content -LiteralPath '{pidFile.Replace("'", "''", StringComparison.Ordinal)}' -Value $child.Id -NoNewline; $child.WaitForExit()");
+			return;
+		}
+
 		start.FileName = "/bin/sh";
 		start.ArgumentList.Clear();
 		start.ArgumentList.Add("-c");
@@ -346,6 +360,20 @@ public sealed partial class GitConfigArchiveStoreTests
 	// The command line tells the sleep of this test from another process that was later given the same id; a process that has ended has none.
 	private static bool IsRunning(int id)
 	{
+		if (OperatingSystem.IsWindows())
+		{
+			// The name tells the ping of this test from most other processes that could be given the same id
+			try
+			{
+				using Process process = Process.GetProcessById(id);
+				return !process.HasExited && process.ProcessName.Equals("ping", StringComparison.OrdinalIgnoreCase);
+			}
+			catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+			{
+				return false;
+			}
+		}
+
 		try
 		{
 			return File.ReadAllText("/proc/" + id.ToString(CultureInfo.InvariantCulture) + "/cmdline").StartsWith("sleep\0600\0", StringComparison.Ordinal);

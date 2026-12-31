@@ -1,4 +1,4 @@
-namespace GoldBull.Berth.Runtimes.Docker;
+namespace GoldBull.ContainerRuntimes.Docker;
 
 /// <summary>
 /// Pins how a container with an output consumer is started. Attaching forwards the signals of the test host to the

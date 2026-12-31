@@ -182,10 +182,16 @@ public abstract partial class EmailSenderContractTests
 	[Fact]
 	public async Task SendEmailV2Async_WithALinkThatLeavesTheAllowedRoot_FailsBeforeAnyConnection()
 	{
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "Creating a symbolic link needs a privilege on Windows.");
 		using AttachmentFolder folder = new();
 		string link = Path.Combine(folder.Allowed, "link.txt");
-		File.CreateSymbolicLink(link, folder.Outside("private.txt", [1]));
+		try
+		{
+			_ = File.CreateSymbolicLink(link, folder.Outside("private.txt", [1]));
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			Assert.Skip("This environment does not permit creating symbolic links.");
+		}
 
 		await AssertRefused(With(new EmailAttachmentV1(LocalPath: link)), settings => settings.AllowedRoots.Add(folder.Allowed)).ConfigureAwait(true);
 	}

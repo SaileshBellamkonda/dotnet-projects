@@ -19,7 +19,13 @@ internal sealed class HttpStepsFiles : IDisposable
 	public string Root { get; }
 
 	/// <summary>Gets every file and folder below the base folder, so that a test sees what a step left behind.</summary>
-	public string[] Entries => [.. Directory.EnumerateFileSystemEntries(Base, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)];
+	public string[] Entries => [.. Below(new DirectoryInfo(Base)).Order(StringComparer.Ordinal)];
+
+	// A link is listed and not followed: Windows would follow one that leads out of the folder into its parents without end.
+	private static IEnumerable<string> Below(DirectoryInfo folder) =>
+		folder.EnumerateFileSystemInfos().SelectMany(static entry => entry is DirectoryInfo { LinkTarget: null } inner
+			? Below(inner).Prepend(inner.FullName)
+			: [entry.FullName]);
 
 	public static void Link(string link, string target)
 	{

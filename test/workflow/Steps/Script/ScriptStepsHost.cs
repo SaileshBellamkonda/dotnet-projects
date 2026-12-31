@@ -13,6 +13,8 @@ internal sealed class ScriptStepsHost : IDisposable
 	/// <summary>Writes each argument on its own line, then the marker file that <c>$0</c> names.</summary>
 	private const string PRINT_AND_MARK = """printf '%s\n' "$@"; printf ran > "$0" """;
 
+	private static readonly string[] _addedByCmd = ["COMSPEC=", "PATHEXT=", "PROMPT=", "SystemRoot="];
+
 	private readonly DirectoryInfo _temporary = Directory.CreateTempSubdirectory("script-steps-");
 	private readonly ServiceProvider _provider;
 
@@ -22,28 +24,36 @@ internal sealed class ScriptStepsHost : IDisposable
 		Outside = Directory.CreateDirectory(Path.Join(_temporary.FullName, "outside")).FullName;
 		Marker = Path.Join(_temporary.FullName, "ran");
 
+		string[] printAndMark = OperatingSystem.IsWindows() ? ["/d", "/c", WritePrintAndMarkBatch()] : ["-c", PRINT_AND_MARK, Marker];
+
 		ServiceCollection services = [];
 		services.Configure<ScriptStepOptions>(Microsoft.Extensions.Options.Options.DefaultName, options =>
 		{
 			options.AllowedWorkingRoots.Add(Root);
 
 			// Takes no argument of a request
-			options.Commands["fixed"] = Command(Shell, "-c", PRINT_AND_MARK, Marker);
+			// cmd.exe ends with code 1, and says nothing, when it is to write a file and SystemRoot is not set.
+			if (OperatingSystem.IsWindows())
+			{
+				options.InheritedEnvironment.Add("SystemRoot");
+			}
+
+			options.Commands["fixed"] = Command(Shell, printAndMark);
 
 			// Takes lower case words only
-			ScriptCommandOptions words = Command(Shell, "-c", PRINT_AND_MARK, Marker);
+			ScriptCommandOptions words = Command(Shell, printAndMark);
 			words.AllowArguments = true;
 			words.ArgumentPattern = "[a-z]+";
 			options.Commands["words"] = words;
 
 			// Takes any script, so that a test can say what the program does
-			ScriptCommandOptions shell = Command(Shell, "-c");
+			ScriptCommandOptions shell = Command(Shell, OperatingSystem.IsWindows() ? ["/d", "/c"] : ["-c"]);
 			shell.AllowArguments = true;
 			shell.AllowStandardInput = true;
 			options.Commands["shell"] = shell;
 
 			// Prints the whole environment of the program
-			ScriptCommandOptions environment = Command(OperatingSystem.IsWindows() ? Shell : "/usr/bin/env");
+			ScriptCommandOptions environment = OperatingSystem.IsWindows() ? Command(Shell, "/d", "/c", "set") : Command("/usr/bin/env");
 			environment.AllowedEnvironment.Add("GB_TEST_ALLOWED");
 			options.Commands["environment"] = environment;
 
@@ -82,8 +92,19 @@ internal sealed class ScriptStepsHost : IDisposable
 		return command;
 	}
 
-	/// <summary>Skips a test that starts a program; the programs used here are those of a Unix system.</summary>
-	public static void SkipOnWindows() => Assert.SkipWhen(OperatingSystem.IsWindows(), "The programs of this test are Unix programs.");
+	/// <summary>Gets the script of the command <c>shell</c> for the platform.</summary>
+	public static string Script(string unix, string windows) => OperatingSystem.IsWindows() ? windows : unix;
+
+	/// <summary>
+	/// Gets the output of a program with the line ends of Unix. On Windows the variables that <c>cmd.exe</c> adds to an
+	/// environment that lacks them are left out of what <c>set</c> prints.
+	/// </summary>
+	public static string Lines(string output)
+		=> OperatingSystem.IsWindows()
+			? string.Concat(output.Split("\r\n", StringSplitOptions.RemoveEmptyEntries)
+				.Where(static line => !_addedByCmd.Any(name => line.StartsWith(name, StringComparison.OrdinalIgnoreCase)))
+				.Select(static line => line + "\n"))
+			: output;
 
 	public Task<ScriptRunResultV1> RunAsync(ScriptRunRequestV1 request)
 		=> Steps.RunV1Async(request, TestContext.Current.CancellationToken);
@@ -95,5 +116,15 @@ internal sealed class ScriptStepsHost : IDisposable
 	{
 		_provider.Dispose();
 		_temporary.Delete(recursive: true);
+	}
+
+	// Does on Windows what PRINT_AND_MARK does; the script stays outside the working root.
+	private string WritePrintAndMarkBatch()
+	{
+		string batch = Path.Join(_temporary.FullName, "print.cmd");
+		File.WriteAllText(
+			batch,
+			string.Join("\r\n", "@echo off", $"echo ran>\"{Marker}\"", ":next", "if \"%~1\"==\"\" exit /b 0", "echo %~1", "shift", "goto next", string.Empty));
+		return batch;
 	}
 }

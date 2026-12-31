@@ -86,7 +86,7 @@ public sealed class BerthImageTest
 	public void Platform_PlatformSpecified_ReturnsPlatform(string platform)
 	{
 		// Given
-		IImage dockerImage = new DockerImage("foo", new GoldBull.Berth.Images.Platform(platform));
+		IImage dockerImage = new DockerImage("foo", new ContainerRuntimes.Models.Platform(platform));
 
 		// When
 		string? result = dockerImage.Platform;

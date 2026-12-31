@@ -13,7 +13,7 @@ causes.
 
 Five kinds of evidence stand behind the behaviour described in this document. The table below says which one applies.
 
-- **Live, committed (Docker).** A committed test runs against a real server in a container started by Testcontainers:
+- **Live, committed (Docker).** A committed test runs against a real server in a container started by Berth:
   an OpenSSH server (`lscr.io/linuxserver/openssh-server`, OpenSSH 10.3 on Alpine) and a BusyBox `telnetd`. These tests
   carry the trait `Category=Docker`. They run where a Docker engine answers and skip, with a reason, where none does;
   an engine that answers but cannot start the container fails them
@@ -64,7 +64,7 @@ Five kinds of evidence stand behind the behaviour described in this document. Th
 | Telemetry, logging, transcripts, health (`NetTiller.Health`) | Fakes: in-process listeners, a recording logger, fake clocks | The owner-only file mode of a transcript is set and checked on Linux; on Windows the directory ACL applies and is not tested. The OpenTelemetry samples of [section 10](10a-instruments-and-logging.md#10-telemetry-and-logging) are not compiled |
 | RESTCONF (`NetTiller.Protocol.RestConf`) | Fakes: a stand-in HTTPS server on the loopback address that serves the paths of the tests, in-memory exchanges, scripted failures and replayed recordings, with the TLS, trust, pin, authentication and redirect rules run against real handshakes | A real device: no YANG library of one was available, so the table of device types is empty. The certificate mode on Windows, other servers' error bodies and statuses, and event streams ([section 19.12](19-restconf.md#1912-limits)) |
 | NETCONF (`NetTiller.Protocol.NetConf`) | Fakes: a stand-in server written from the specifications, in memory and behind a TLS listener on the loopback address, with scripted failures and replayed recordings. Live, committed (Docker, run on demand): a Netopeer2 2.2.35 server, for the pinned TLS connection, capabilities, a subtree read, a confirmed commit of one leaf and its revert when it is not confirmed | A network device: none has been run, so the table of device types is empty and no deviation is documented. Behaviour on Windows, the key file of a PEM certificate included ([section 22.14](22b-netconf-governance-and-operations.md#2214-limits)) |
-| Native AOT | The smoke host (19 steps, device sessions over scripted Telnet devices on loopback, a RESTCONF client over an in-memory device and a NETCONF client over a pair of pipes), published native by the CI job `aot-smoke` | The SSH carrier against a real server under AOT (the host stops at the start of the handshake), file transfer beyond compilation and analysis (the host checks the refusals), Windows, macOS and arm64, the template and testing packages, and reading a port-state profile |
+| Native AOT | The smoke host (19 steps, device sessions over scripted Telnet devices on loopback, a RESTCONF client over an in-memory device and a NETCONF client over a pair of pipes), published native by the CI native-AOT jobs | The SSH carrier against a real server under AOT (the host stops at the start of the handshake), file transfer beyond compilation and analysis (the host checks the refusals), Windows, macOS and arm64, the template and testing packages, and reading a port-state profile |
 | Workflow layer | Hermetic: replay harnesses with fakes and scripted devices. Live: `NetTiller.Integration.Workflow.Tests` runs the workflows over the workflow engine and its PostgreSQL store against OpenSSH containers (Docker tier) and containerlab nodes (ContainerLab tier: Linux, FRRouting, SR Linux, VyOS, RouterOS and the mixed lab) | A real device of any other vendor through the steps |
 
 The Durable Task layer has its own tiers; they are listed in [the DTFx guide](../dtfx/index.md).
@@ -462,13 +462,13 @@ the features that do not exist.
 
 `NetTiller.Core`, the protocol, driver, profile, template, health, inventory, lease, resilience, governance and testing
 packages, the configuration archive with its PostgreSQL store, and compliance with its baseline rules are marked
-AOT-compatible. `NetTiller.ContainerLab`, which brings Testcontainers, the three packages of the workflow
+AOT-compatible. `NetTiller.ContainerLab`, whose `ContainerLab` dependency does not claim it yet, the three packages of the workflow
 layer, the four step and activity packages of RESTCONF, the five step, activity and orchestration packages of NETCONF and the six engine layers of the compliance pack, whose engines create step clients at run time and serialise by reflection, are not. The smoke host references `NetTiller.Core`, `NetTiller.Protocol.NetConf`, `NetTiller.Protocol.RestConf`, `NetTiller.Protocol.Ssh`, `NetTiller.Protocol.Telnet`,
 the umbrella package of the drivers (and through it every vendor package), `NetTiller.Health`,
 `NetTiller.Leasing.InMemory`, `NetTiller.Resilience` and the four governance packages. It registers the client and the
 protocol verbs, binds and validates options, resolves every device type, runs commands, configuration and detection
 against scripted Telnet devices, reads and replaces data over RESTCONF against an in-memory device, reads and commits over NETCONF through a pair of pipes, reads the embedded template packs, and exercises the parsers, health checks, telemetry,
-seams, leases and transcripts. It prints deterministic text, and the CI job `aot-smoke` publishes it native and compares
+seams, leases and transcripts. It prints deterministic text, and the CI native-AOT jobs publish it native and compare
 the output with the managed build (section 13.8 of `docs/dev/nettiller/integration-tiers.md`,
 ci.md (`docs/dev/ci.md`)).
 

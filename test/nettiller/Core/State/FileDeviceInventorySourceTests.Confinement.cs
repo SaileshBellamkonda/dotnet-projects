@@ -131,6 +131,21 @@ public sealed partial class FileDeviceInventorySourceTests
 	}
 
 	/// <summary>
+	/// Verifies that on Windows a file that another process holds without sharing it is refused with the same fixed text.
+	/// </summary>
+	[Fact]
+	public async Task ListAsync_WithAFileThatIsNotShared_IsRefusedWithFixedText()
+	{
+		// Arrange
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "Sharing modes keep readers out on Windows only.");
+		string path = Write("locked.json", VALID_JSON);
+		using FileStream holder = new(path, FileMode.Open, FileAccess.Read, FileShare.None);
+
+		// Act and Assert
+		await AssertRefusedAsync<IOException>(NewSource("locked.json"), FileDeviceInventorySource.FILE_UNAVAILABLE_MESSAGE, "locked");
+	}
+
+	/// <summary>
 	/// Verifies that a file that opens but cannot be read as a file is refused with the same fixed text as a file that cannot be opened, and not with the framework exception of the read: a named pipe inside the root
 	/// opens once a writer is there and has no length, so the size cannot be taken from the open file.
 	/// </summary>

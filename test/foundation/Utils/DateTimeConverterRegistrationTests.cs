@@ -55,6 +55,13 @@ public class DateTimeConverterRegistrationTests
 		_ = services.AddDateTimeConverters();
 		using ServiceProvider provider = services.BuildServiceProvider();
 
+		// Windows registers the Windows zone names only.
+		if (OperatingSystem.IsWindows() && zoneId == "America/Chicago")
+		{
+			Assert.Null(provider.GetKeyedService<IDateTimeConverter>(zoneId));
+			return;
+		}
+
 		IDateTimeConverter converter = provider.GetRequiredKeyedService<IDateTimeConverter>(zoneId);
 
 		Assert.NotNull(converter);

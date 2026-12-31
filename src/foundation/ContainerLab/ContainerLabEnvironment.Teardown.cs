@@ -3,12 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using Docker.DotNet;
-using Docker.DotNet.Models;
-
-using DotNet.Testcontainers.Configurations;
-using DotNet.Testcontainers.Containers;
-
 namespace GoldBull.ContainerLab;
 
 public static partial class ContainerLabEnvironment
@@ -18,11 +12,11 @@ public static partial class ContainerLabEnvironment
 	/// <summary>
 	/// Runs <c>containerlab destroy --cleanup</c> with a small bounded retry, logging (nowhere, today — a future
 	/// piece may add a logger parameter) and swallowing every failure: this is defense-in-depth cleanup, never
-	/// something a caller should have to handle. Testcontainers/Ryuk and <see cref="ContainerLabOrphanSweeper"/> are
+	/// something a caller should have to handle. <see cref="ContainerLabOrphanSweeper"/> are
 	/// the real backstops regardless of whether this method's own retries succeed.
 	/// </summary>
 	/// <remarks>
-	/// A non-zero <see cref="ExecResult.ExitCode"/> from the exec call is treated exactly like a thrown exception:
+	/// A non-zero <see cref="Runner.ContainerLabCommandResult.ExitCode"/> from the exec call is treated exactly like a thrown exception:
 	/// both go through the same bounded retry/give-up/delay sequence below, rather than a non-zero exit being
 	/// mistaken for success (the early Docker spike found <c>destroy --cleanup</c> failing this way, not just throwing,
 	/// on at least one real Docker setup).
@@ -33,7 +27,7 @@ public static partial class ContainerLabEnvironment
 		{
 			try
 			{
-				ExecResult result = await helper.ExecAsync(WithContainerlabBinary(Runner.ContainerLabArgumentBuilder.BuildDestroy(topologyPath)), cancellationToken).ConfigureAwait(false);
+				ContainerLabCommandResult result = await helper.ExecAsync(WithContainerlabBinary(Runner.ContainerLabArgumentBuilder.BuildDestroy(topologyPath)), cancellationToken).ConfigureAwait(false);
 				if (result.ExitCode == 0)
 				{
 					return;
