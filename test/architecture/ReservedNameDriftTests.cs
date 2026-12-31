@@ -21,7 +21,7 @@ namespace GoldBull.Architecture;
 /// name that cannot be resolved, or whose constant has two different values, is a finding and never a skip.
 /// </para>
 /// <para>
-/// The core table holds twenty-eight words. Two more that first-party work uses, <c>Ssh</c> and <c>Sftp</c>, are not in it because the vocabulary rule of the core forbids them as words in the core sources; this file holds them instead, outside that scan,
+/// The core table holds thirty-nine words. Two more that first-party work uses, <c>Ssh</c> and <c>Sftp</c>, are not in it because the vocabulary rule of the core forbids them as words in the core sources; this file holds them instead, outside that scan,
 /// and a first-party name under one of them is accepted only when it is listed, by kind and exact name. The list also holds the bare names that no pack leads (the HTTP steps and activities, the clean-up workflow and orchestration). The list must
 /// shrink: an entry that no source declares any more is a finding, and so is an entry that a reserved word already covers.
 /// </para>
@@ -247,7 +247,7 @@ public partial class ReservedNameDriftTests
 	}
 
 	/// <summary>
-	/// Verifies that the table of reserved first segments in the source of the core holds exactly the twenty-four words that this file holds as fixed literals, so a word added to or dropped from the table fails here until this file changes with it.
+	/// Verifies that the table of reserved first segments in the source of the core holds exactly the thirty-nine words that this file holds as fixed literals, so a word added to or dropped from the table fails here until this file changes with it.
 	/// </summary>
 	[Fact]
 	public void CoreReservedTable_ShouldHoldExactlyTheWordsThisTestHolds()
