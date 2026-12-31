@@ -19,7 +19,7 @@ internal sealed partial class InMemoryWorkflowStore
 		await ExecuteAsync((hub, now) =>
 		{
 			List<WorkflowChange> created = Checkpoint(hub, checkpoint, consumed, now);
-			AdmitWaiting(hub);
+			AdmitWaiting(hub, now);
 
 			// The instance itself too: what its lease held back is claimable now, and its steps wait in its pool.
 			SignalWork([checkpoint.InstanceId, .. checkpoint.WorkflowMessages.Select(message => message.TargetInstanceId)]);
@@ -55,7 +55,7 @@ internal sealed partial class InMemoryWorkflowStore
 			WorkflowOutboundMessage response = completion.Response;
 			CheckTargets([response]);
 			hub.StepMessages.Remove(id);
-			AdmitWaiting(hub);
+			AdmitWaiting(hub, now);
 
 			DateTime availableAt = AsUtc(response.AvailableAt) ?? now;
 			hub.Enqueue(response.TargetInstanceId, response.Payload, availableAt, now);

@@ -54,6 +54,12 @@ internal sealed class InMemoryStepMessage
 	/// <summary>Gets or sets when the step can be claimed, or <see cref="WAITING"/>.</summary>
 	internal required DateTime VisibleAt { get; set; }
 
+	/// <summary>Gets or sets when the rate of its limit lets the step start, or <see langword="null"/> without a token of it.</summary>
+	internal DateTime? RateStartAt { get; set; }
+
+	/// <summary>Gets or sets what the token of <see cref="RateStartAt"/> cost the rate, to give it back.</summary>
+	internal TimeSpan RateInterval { get; set; }
+
 	/// <summary>Gets or sets the token of the lease, or <see langword="null"/> when nobody holds the step.</summary>
 	internal Guid? LockToken { get; set; }
 

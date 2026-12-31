@@ -22,7 +22,7 @@ internal sealed partial class InMemoryWorkflowStore
 		{
 			CreateWorkflow(hub, request, now);
 			// A replacement removed the steps of the instance.
-			AdmitWaiting(hub);
+			AdmitWaiting(hub, now);
 			SignalWork([request.InstanceId]);
 			Publish(WorkflowChangeKind.Created, request.InstanceId, request.ExecutionId);
 			return true;

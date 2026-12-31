@@ -32,6 +32,9 @@ internal sealed class InMemoryHub
 	/// <summary>Gets the step limits, by name.</summary>
 	internal Dictionary<string, WorkflowLimitDefinition> Limits { get; } = new(StringComparer.Ordinal);
 
+	/// <summary>Gets the use of each rated limit, by limit name and key.</summary>
+	internal Dictionary<(string Name, string? Key), InMemoryRate> Rates { get; } = [];
+
 	/// <summary>Gets or sets the fairness settings, or <see langword="null"/> when none were stored.</summary>
 	internal WorkflowFairnessSettings? FairnessSettings { get; set; }
 

@@ -201,6 +201,11 @@ internal sealed partial class InMemoryWorkflowStore
 	/// </summary>
 	private StepClaim? TryClaimStep(InMemoryHub hub, DateTime now)
 	{
+		if (hub.Rates.Values.Any(rate => rate.WakeAt <= now))
+		{
+			AdmitWaiting(hub, now);
+		}
+
 		WorkflowStepPriority first = (_stepClaimTurn % 10) switch
 		{
 			8 => WorkflowStepPriority.Normal,

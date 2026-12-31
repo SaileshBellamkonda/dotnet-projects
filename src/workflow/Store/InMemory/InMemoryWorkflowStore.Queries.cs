@@ -46,10 +46,10 @@ internal sealed partial class InMemoryWorkflowStore
 	{
 		ArgumentNullException.ThrowIfNull(filter);
 
-		return await ExecuteAsync((hub, _) =>
+		return await ExecuteAsync((hub, now) =>
 		{
 			WorkflowPurgeResult result = Purge(hub, filter);
-			AdmitWaiting(hub);
+			AdmitWaiting(hub, now);
 			return result;
 		}, cancellationToken).ConfigureAwait(false);
 	}

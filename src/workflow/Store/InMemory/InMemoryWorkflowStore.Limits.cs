@@ -20,7 +20,7 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 		ArgumentNullException.ThrowIfNull(definition);
 		definition.Validate();
 
-		return await ExecuteAsync((hub, _) =>
+		return await ExecuteAsync((hub, now) =>
 		{
 			if (onlyIfAbsent && hub.Limits.ContainsKey(definition.Name))
 			{
@@ -28,7 +28,7 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 			}
 
 			hub.Limits[definition.Name] = definition;
-			JudgeAgain(hub);
+			JudgeAgain(hub, now);
 			return true;
 		}, cancellationToken).ConfigureAwait(false);
 	}
@@ -38,14 +38,14 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
-		return await ExecuteAsync((hub, _) =>
+		return await ExecuteAsync((hub, now) =>
 		{
 			if (!hub.Limits.Remove(name))
 			{
 				return false;
 			}
 
-			JudgeAgain(hub);
+			JudgeAgain(hub, now);
 			return true;
 		}, cancellationToken).ConfigureAwait(false);
 	}
@@ -84,7 +84,7 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 		ArgumentNullException.ThrowIfNull(settings);
 		settings.Validate();
 
-		return await ExecuteAsync((hub, _) =>
+		return await ExecuteAsync((hub, now) =>
 		{
 			if (onlyIfAbsent && hub.FairnessSettings is not null)
 			{
@@ -92,7 +92,7 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 			}
 
 			hub.FairnessSettings = settings;
-			JudgeAgain(hub);
+			JudgeAgain(hub, now);
 			return true;
 		}, cancellationToken).ConfigureAwait(false);
 	}
@@ -111,7 +111,7 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 		ArgumentNullException.ThrowIfNull(configuration);
 		configuration.Validate();
 
-		return await ExecuteAsync((hub, _) =>
+		return await ExecuteAsync((hub, now) =>
 		{
 			if (onlyIfAbsent && hub.FairnessKeys.ContainsKey(configuration.Key))
 			{
@@ -119,7 +119,7 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 			}
 
 			hub.FairnessKeys[configuration.Key] = configuration;
-			JudgeAgain(hub);
+			JudgeAgain(hub, now);
 			return true;
 		}, cancellationToken).ConfigureAwait(false);
 	}
@@ -129,14 +129,14 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 	{
 		ArgumentNullException.ThrowIfNull(key);
 
-		return await ExecuteAsync((hub, _) =>
+		return await ExecuteAsync((hub, now) =>
 		{
 			if (!hub.FairnessKeys.Remove(key))
 			{
 				return false;
 			}
 
-			JudgeAgain(hub);
+			JudgeAgain(hub, now);
 			return true;
 		}, cancellationToken).ConfigureAwait(false);
 	}
@@ -163,7 +163,7 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 
 	/// <inheritdoc />
 	public Task<int> AdmitWaitingStepsAsync(CancellationToken cancellationToken = default)
-		=> ExecuteAsync((hub, _) => AdmitWaiting(hub), cancellationToken);
+		=> ExecuteAsync(AdmitWaiting, cancellationToken);
 
 	private static DateTime? OldestWaitingAt(IEnumerable<InMemoryStepMessage> steps)
 		=> steps.Where(step => step.IsWaiting).Min(step => (DateTime?)step.QueuedAt);
@@ -178,24 +178,31 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 	/// Applies changed limits, caps or weights: every admitted step that no lease is on waits again and is judged with
 	/// the rest. A leased step keeps its place, also when its lease expired or it was given up for later.
 	/// </summary>
-	private void JudgeAgain(InMemoryHub hub)
+	private void JudgeAgain(InMemoryHub hub, DateTime now)
 	{
+		ReleaseReservedStarts(hub, now);
 		foreach (InMemoryStepMessage step in hub.StepMessages.Values.Where(step => step.LockToken is null))
 		{
 			step.VisibleAt = InMemoryStepMessage.WAITING;
 		}
 
-		AdmitWaiting(hub);
+		AdmitWaiting(hub, now);
 	}
 
 	/// <summary>
-	/// Admits every waiting step that has room in its limit and under the cap of its key, the higher level first and the
+	/// Admits every waiting step that has room in its limit, its rate and the cap of its key, the higher level first and the
 	/// older step first within a level. Every operation that queues, removes or releases a step ends here, so no step
 	/// that could run is left waiting and a newer one never passes it. The caller holds the lock of the database.
 	/// </summary>
 	/// <returns>The number of steps admitted.</returns>
-	private int AdmitWaiting(InMemoryHub hub)
+	private int AdmitWaiting(InMemoryHub hub, DateTime now)
 	{
+		// Every waiting step is judged below, which notes again the rates that are still waited for.
+		foreach (InMemoryRate rate in hub.Rates.Values)
+		{
+			rate.WakeAt = null;
+		}
+
 		InMemoryStepMessage[] waiting = [.. hub.StepMessages.Values
 			.Where(step => step.IsWaiting)
 			.OrderBy(step => step.Priority)
@@ -216,8 +223,9 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 		foreach (InMemoryStepMessage step in waiting)
 		{
 			// A name the hub does not define keeps its steps waiting.
+			WorkflowLimitDefinition? definition = null;
 			if (step.LimitName is not null
-				&& (!hub.Limits.TryGetValue(step.LimitName, out WorkflowLimitDefinition? definition)
+				&& (!hub.Limits.TryGetValue(step.LimitName, out definition)
 					|| underLimit.GetValueOrDefault((step.LimitName, step.LimitKey)) >= definition.MaxConcurrent))
 			{
 				continue;
@@ -228,12 +236,20 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 				continue;
 			}
 
-			// The time it was first due, so that admitted steps are claimed in the order they arrived in.
-			step.VisibleAt = step.AvailableAt;
+			// Last, so that a step blocked for another reason takes no token.
+			if (definition is not null && !TryReserveStart(hub, step, definition, now))
+			{
+				continue;
+			}
+
+			// The time it was first due, so that admitted steps are claimed in the order they arrived in, unless its rate
+			// lets it start only later.
+			step.VisibleAt = step.RateStartAt > step.AvailableAt ? step.RateStartAt.Value : step.AvailableAt;
 			Count(step);
 			admitted++;
 		}
 
+		RemoveIdleRates(hub, now);
 		if (admitted > 0)
 		{
 			_database.GetWorkSignal(HubName).Raise(WorkflowWorkItemKind.Workflow);
