@@ -31,7 +31,15 @@ internal sealed partial class SshAuthoritySession
 	{
 		SshServerConnection host = _host;
 
-		if (!await host.AllowsAsync(SshAuthorizationTarget.Request(host.User, channel, request), channel, cancellationToken).ConfigureAwait(false))
+		SshAuthorizationRequest asked = SshAuthorizationTarget.Request(host.User, channel, request);
+
+		// What starts a program is passed to the custom slot once what runs is known, which the command a key sets decides.
+		bool allowed = request.Name is SshSessionRequestNames.EXEC or SshSessionRequestNames.SHELL or SshSessionRequestNames.SUBSYSTEM
+			? await SshServerRequestPipeline.JudgesAsync(host, asked, host.Approvals.While(channel.Closed), cancellationToken).ConfigureAwait(false)
+				&& await SshServerRequestPipeline.RecordAllowedAsync(host, asked, cancellationToken).ConfigureAwait(false)
+			: await host.AllowsAsync(asked, channel, cancellationToken).ConfigureAwait(false);
+
+		if (!allowed)
 		{
 			return false;
 		}
@@ -99,15 +107,21 @@ internal sealed partial class SshAuthoritySession
 		}
 	}
 
-	private async ValueTask<bool> RunAsync(ISshChannel channel, ISshCommandHandler commands, string command, CancellationToken cancellationToken) =>
-		await _host.Audit.RecordAsync(SshAuditEventTypes.COMMAND, SshAuditOutcome.Success, target: _host.Settings.Redaction.Redact(command), cancellationToken: cancellationToken)
-			.ConfigureAwait(false)
-		&& await StartAsync(channel, command, (session, token) => commands.StartAsync(session, command, token), cancellationToken).ConfigureAwait(false);
+	private ValueTask<bool> RunAsync(ISshChannel channel, ISshCommandHandler commands, string command, CancellationToken cancellationToken) =>
+		SshServerRequestPipeline.PassAsync(
+			async token =>
+				await _host.Audit.RecordAsync(SshAuditEventTypes.COMMAND, SshAuditOutcome.Success, target: _host.Settings.Redaction.Redact(command), cancellationToken: token)
+					.ConfigureAwait(false)
+				&& await StartAsync(channel, command, (session, starting) => commands.StartAsync(session, command, starting), token).ConfigureAwait(false),
+			cancellationToken);
 
-	private async ValueTask<bool> ShellAsync(ISshChannel channel, ISshShellHandler shell, CancellationToken cancellationToken) =>
-		await _host.Audit.RecordAsync(SshAuditEventTypes.COMMAND, SshAuditOutcome.Success, SshSessionRequestNames.SHELL, cancellationToken: cancellationToken)
-			.ConfigureAwait(false)
-		&& await StartAsync(channel, command: null, shell.StartAsync, cancellationToken).ConfigureAwait(false);
+	private ValueTask<bool> ShellAsync(ISshChannel channel, ISshShellHandler shell, CancellationToken cancellationToken) =>
+		SshServerRequestPipeline.PassAsync(
+			async token =>
+				await _host.Audit.RecordAsync(SshAuditEventTypes.COMMAND, SshAuditOutcome.Success, SshSessionRequestNames.SHELL, cancellationToken: token)
+					.ConfigureAwait(false)
+				&& await StartAsync(channel, command: null, shell.StartAsync, token).ConfigureAwait(false),
+			cancellationToken);
 
 	// The policies are asked about what runs, besides what was asked. The program learns what the client asked to run,
 	// where it asked for a command.
@@ -120,26 +134,27 @@ internal sealed partial class SshAuthoritySession
 	{
 		SshAuthorizationRequest runs = SshAuthorizationTarget.Request(_host.User, channel, SshSessionRequests.Command(command));
 
-		if (!await _host.Settings.Authorization
-			.AllowsForcedCommandAsync(runs, _host.Approvals.While(channel.Closed), cancellationToken)
-			.ConfigureAwait(false))
+		if (!await SshServerRequestPipeline.JudgesForcedCommandAsync(_host, runs, _host.Approvals.While(channel.Closed), cancellationToken).ConfigureAwait(false))
 		{
-			_ = await _host.Audit.DeniedAsync(runs, cancellationToken).ConfigureAwait(false);
-
 			return false;
 		}
 
-		if (asked is not null)
-		{
-			lock (_gate)
+		return await SshServerRequestPipeline.PassAsync(
+			async token =>
 			{
-				_variables[SshTextAuthorizedKeys.ORIGINAL_COMMAND_VARIABLE] = asked;
-			}
-		}
+				if (asked is not null)
+				{
+					lock (_gate)
+					{
+						_variables[SshTextAuthorizedKeys.ORIGINAL_COMMAND_VARIABLE] = asked;
+					}
+				}
 
-		return await _host.Audit.RecordAsync(SshAuditEventTypes.COMMAND, SshAuditOutcome.Success, "forced", _host.Settings.Redaction.Redact(command), cancellationToken)
-				.ConfigureAwait(false)
-			&& await StartAsync(channel, command, (session, token) => commands.StartAsync(session, command, token), cancellationToken).ConfigureAwait(false);
+				return await _host.Audit.RecordAsync(SshAuditEventTypes.COMMAND, SshAuditOutcome.Success, "forced", _host.Settings.Redaction.Redact(command), token)
+						.ConfigureAwait(false)
+					&& await StartAsync(channel, command, (session, starting) => commands.StartAsync(session, command, starting), token).ConfigureAwait(false);
+			},
+			cancellationToken).ConfigureAwait(false);
 	}
 
 	private async ValueTask<bool> StartAsync(

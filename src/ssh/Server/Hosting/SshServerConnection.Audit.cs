@@ -52,30 +52,12 @@ internal sealed partial class SshServerConnection
 			return IsSessionOfTheServer(request) || await remote.AuthorizeAsync(request, channel, cancellationToken).ConfigureAwait(false);
 		}
 
-		bool allowed = await _settings.Authorization.AllowsAsync(request, approver, cancellationToken).ConfigureAwait(false);
-
-		if (!allowed)
-		{
-			_ = await Audit.DeniedAsync(request, cancellationToken).ConfigureAwait(false);
-
-			return false;
-		}
-
-		return HasEventOfItsOwn(request) || await Audit.AllowedAsync(request, cancellationToken).ConfigureAwait(false);
+		return await SshServerRequestPipeline.AllowsAsync(this, request, approver, cancellationToken).ConfigureAwait(false);
 	}
 
 	private bool IsSessionOfTheServer(SshAuthorizationRequest request) =>
 		request.Kind == SshAuthorizationKind.ChannelOpen && request.ChannelType == SshChannelTypes.SESSION
 		&& !_settings.ChannelHandlers.Any(static handler => handler.ChannelType == SshChannelTypes.SESSION);
-
-	// An accepted channel, a command, a shell and a subsystem are recorded as such where they start.
-	private static bool HasEventOfItsOwn(SshAuthorizationRequest request) => request.Kind switch
-	{
-		SshAuthorizationKind.ChannelOpen => true,
-		SshAuthorizationKind.ChannelRequest => request.ChannelType == SshChannelTypes.SESSION
-			&& request.RequestName is SshSessionRequestNames.EXEC or SshSessionRequestNames.SHELL or SshSessionRequestNames.SUBSYSTEM,
-		_ => false,
-	};
 
 	// A carrier that is turned away gives this one event.
 	private static SshAuditEvent Refused(SshDisconnectReason reason) => new()

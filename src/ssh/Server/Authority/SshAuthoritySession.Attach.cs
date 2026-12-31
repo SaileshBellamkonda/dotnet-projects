@@ -18,7 +18,7 @@ internal sealed partial class SshAuthoritySession
 		ISshConnection connection,
 		CancellationToken cancellationToken)
 	{
-		if (attaching.Draining)
+		if (SshServerRequestPipeline.Drains(attaching, SshChannelTypes.SESSION, session: true))
 		{
 			return SshSessionAttachDecision.Unavailable;
 		}
@@ -43,11 +43,11 @@ internal sealed partial class SshAuthoritySession
 			ChannelType = SshChannelTypes.SESSION,
 			Data = ReadOnlyMemory<byte>.Empty,
 		};
-		SshSessionAttachDecision decision = await JudgeAsync(attaching, connection, open, forced: false, cancellationToken).ConfigureAwait(false);
+		SshSessionAttachDecision decision = await SshServerRequestPipeline.JudgesAttachAsync(attaching, connection, open, forced: false, cancellationToken).ConfigureAwait(false);
 
 		if (decision == SshSessionAttachDecision.Allowed)
 		{
-			decision = await JudgeAsync(attaching, connection, Asking(attaching.User, connection, started), forced: false, cancellationToken).ConfigureAwait(false);
+			decision = await SshServerRequestPipeline.JudgesAttachAsync(attaching, connection, Asking(attaching.User, connection, started), forced: false, cancellationToken).ConfigureAwait(false);
 		}
 
 		// As at the start: the policies are asked about what runs, besides what was asked.
@@ -55,11 +55,14 @@ internal sealed partial class SshAuthoritySession
 			&& started.Name is SshSessionRequestNames.EXEC or SshSessionRequestNames.SHELL
 			&& SshKeyRestrictions.ForcedCommand(attaching.User.KeyOptions) is string command)
 		{
-			decision = await JudgeAsync(attaching, connection, Asking(attaching.User, connection, SshSessionRequests.Command(command)), forced: true, cancellationToken)
+			decision = await SshServerRequestPipeline.JudgesAttachAsync(attaching, connection, Asking(attaching.User, connection, SshSessionRequests.Command(command)), forced: true, cancellationToken)
 				.ConfigureAwait(false);
 		}
 
-		return decision;
+		// A refusal past the judges leaves the held session, as one that was not approved.
+		return decision == SshSessionAttachDecision.Allowed && !await SshServerRequestPipeline.PassAsync(cancellationToken).ConfigureAwait(false)
+			? SshSessionAttachDecision.NotApproved
+			: decision;
 	}
 
 	/// <summary>Gets whether two logins are the same in all that the policies and the key restrictions judge them by.</summary>
@@ -79,24 +82,4 @@ internal sealed partial class SshAuthoritySession
 		Target = SshAuthorizationTarget.Of(SshChannelTypes.SESSION, asked),
 		Data = asked.Data,
 	};
-
-	// An approval that waits is given up when the attaching connection ends.
-	private static async ValueTask<SshSessionAttachDecision> JudgeAsync(
-		SshServerConnection attaching,
-		ISshConnection connection,
-		SshAuthorizationRequest asked,
-		bool forced,
-		CancellationToken cancellationToken)
-	{
-		SshSessionAttachDecision decision = await attaching.Settings.Authorization
-			.JudgeAsync(asked, attaching.Approvals.While(connection.Closed), forced, cancellationToken)
-			.ConfigureAwait(false);
-
-		if (decision is SshSessionAttachDecision.Refused or SshSessionAttachDecision.NotApproved)
-		{
-			_ = await attaching.Audit.DeniedAsync(asked, cancellationToken).ConfigureAwait(false);
-		}
-
-		return decision;
-	}
 }

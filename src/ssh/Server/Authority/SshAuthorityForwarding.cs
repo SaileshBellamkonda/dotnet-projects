@@ -162,7 +162,7 @@ internal static class SshAuthorityForwarding
 		}
 	}
 
-	/// <summary>Asks the forwarding policies, and records a denial.</summary>
+	/// <summary>Asks the forwarding policies, records a denial, and passes what they allow to the custom slot.</summary>
 	public static async ValueTask<bool> AllowsAsync(SshServerConnection server, SshForwardingContext context, CancellationToken cancellationToken)
 	{
 		bool allowed = await DecideAsync(server, context, cancellationToken).ConfigureAwait(false);
@@ -171,9 +171,11 @@ internal static class SshAuthorityForwarding
 		{
 			string action = context.Operation == SshForwardingOperation.Listen ? "listen" : "connect";
 			await DeniedAsync(server, action, context.Endpoint, cancellationToken).ConfigureAwait(false);
+
+			return false;
 		}
 
-		return allowed;
+		return await SshServerRequestPipeline.PassAsync(cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>Records a forwarding of one kind to or on an endpoint.</summary>

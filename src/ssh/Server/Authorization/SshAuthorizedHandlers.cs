@@ -29,7 +29,7 @@ internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, IS
 		// that its handler refuses first what nobody is to be asked about.
 		bool session = inner is ISshServerSessionChannelHandler;
 
-		if (server.Draining && (session || request.ChannelType == SshChannelTypes.SESSION))
+		if (SshServerRequestPipeline.Drains(server, request.ChannelType, session))
 		{
 			throw Refused();
 		}
