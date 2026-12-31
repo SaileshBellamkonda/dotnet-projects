@@ -21,6 +21,11 @@ public sealed partial class PostgreSqlHiddenSchemaTests(PostgreSqlContainerFixtu
 {
 	private readonly string _hub = $"hidden-schema-{Guid.NewGuid():N}";
 
+	private NpgsqlDataSource? _ownDataSource;
+
+	/// <summary>Gets the shared database, or the own one of the test that made one.</summary>
+	private NpgsqlDataSource DataSource => _ownDataSource ?? fixture.DataSource;
+
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task TheInstancesTable_HasANotNullHiddenFlag_ThatDefaultsToFalse()
@@ -259,7 +264,12 @@ public sealed partial class PostgreSqlHiddenSchemaTests(PostgreSqlContainerFixtu
 	public async Task ADefaultList_ReadsThroughTheIndexOfTheVisibleExecutions(string call, string index)
 	{
 		CancellationToken ct = TestContext.Current.CancellationToken;
-		await EnsurePartitionsAsync(ct).ConfigureAwait(true);
+
+		// Which index the planner takes depends on the share of hidden rows in the whole partition, not of this hub. In the
+		// shared database the rows other test classes leave decide that, so this test reads a database of its own.
+		PostgreSqlOwnDatabase own = new(fixture);
+		await using ConfiguredAsyncDisposable disposal = own.ConfigureAwait(true);
+		_ownDataSource = await own.GetDataSourceAsync(ct).ConfigureAwait(true);
 		await SeedMostlyHiddenExecutionsAsync(ct).ConfigureAwait(true);
 		string[] partitionIndexes = await ReadStringsAsync("""
 			SELECT c.relname::TEXT
@@ -272,9 +282,9 @@ public sealed partial class PostgreSqlHiddenSchemaTests(PostgreSqlContainerFixtu
 
 		// Only the index of the partition that holds the seeded rows counts: the empty ones are always scanned by index. A call
 		// may begin with a SET LOCAL, which the rollback in ExplainAsync undoes: which plan the planner prefers for a table of a
-		// few thousand rows swings with the statistics other test classes leave behind, so a row that asks only whether the
-		// index can serve the call takes the sequential and bitmap scans away.
-		string plans = await RoutinePlans.ExplainAsync(fixture.DataSource, call, _hub, ct).ConfigureAwait(true);
+		// few thousand rows swings with its statistics, so a row that asks only whether the index can serve the call takes
+		// the sequential and bitmap scans away.
+		string plans = await RoutinePlans.ExplainAsync(DataSource, call, _hub, ct).ConfigureAwait(true);
 
 		Assert.Contains(partitionIndexes, partitionIndex => plans.Contains(partitionIndex, StringComparison.Ordinal));
 	}
@@ -321,7 +331,7 @@ public sealed partial class PostgreSqlHiddenSchemaTests(PostgreSqlContainerFixtu
 	/// <summary>Seeds enough executions, nearly all hidden, that the planner has a reason to prefer one index over another.</summary>
 	private async Task SeedMostlyHiddenExecutionsAsync(CancellationToken cancellationToken)
 	{
-		NpgsqlCommand command = fixture.DataSource.CreateCommand("""
+		NpgsqlCommand command = DataSource.CreateCommand("""
 			WITH seeded AS (
 				SELECT 'seed-' || g AS instance_id, g % 100 <> 0 AS hidden, CURRENT_TIMESTAMP - make_interval(secs => g * 0.001) AS created_at
 				FROM generate_series(1, 5000) AS g
@@ -340,7 +350,7 @@ public sealed partial class PostgreSqlHiddenSchemaTests(PostgreSqlContainerFixtu
 			_ = await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
 		}
 
-		NpgsqlCommand analyze = fixture.DataSource.CreateCommand("ANALYZE workflow.executions, workflow.instances");
+		NpgsqlCommand analyze = DataSource.CreateCommand("ANALYZE workflow.executions, workflow.instances");
 		await using (analyze.ConfigureAwait(false))
 		{
 			_ = await analyze.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
@@ -438,7 +448,7 @@ public sealed partial class PostgreSqlHiddenSchemaTests(PostgreSqlContainerFixtu
 	private async Task<string[]> ReadStringsAsync(string sql, CancellationToken cancellationToken, string? value = null)
 	{
 		List<string> rows = [];
-		NpgsqlCommand command = fixture.DataSource.CreateCommand(sql);
+		NpgsqlCommand command = DataSource.CreateCommand(sql);
 		await using (command.ConfigureAwait(false))
 		{
 			_ = command.Parameters.AddWithValue("hub", _hub);
