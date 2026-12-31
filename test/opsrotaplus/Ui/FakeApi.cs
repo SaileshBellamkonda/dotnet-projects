@@ -6,6 +6,7 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Reflection;
+using System.Text;
 
 namespace GoldBull.OpsRotaPlus.Ui;
 
@@ -43,6 +44,15 @@ public class FakeApi : DispatchProxy
 		=> Answer(new ListResponse<T> { Items = items, TotalCount = items.Length });
 
 	private static HttpResponseMessage Message(HttpStatusCode status) => new(status) { RequestMessage = new HttpRequestMessage() };
+
+	/// <summary>Gets a refusal with the problem body the API sends.</summary>
+	internal static ApiResponse<T> Refused<T>(HttpStatusCode status, string problem)
+	{
+		HttpRequestMessage request = new(HttpMethod.Post, "https://rota.example.com/");
+		HttpResponseMessage response = new(status) { RequestMessage = request, Content = new StringContent(problem, Encoding.UTF8, "application/problem+json") };
+		ApiException error = ApiException.Create(request, request.Method, response, _settings).GetAwaiter().GetResult();
+		return new ApiResponse<T>(response, default, _settings, error);
+	}
 
 	internal FakeApi Returns(string member, Func<object?[], object> answer)
 	{

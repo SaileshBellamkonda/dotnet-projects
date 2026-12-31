@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 	OpsRotaPlus.Ui
-	The screens of the OpsRotaPlus product as a UI module that any Blazor shell can host: who is on call and the alerts.
+	The screens of the OpsRotaPlus product as a UI module that any Blazor shell can host: on call, alerts and their
+	configuration.
 	It reaches data only through the typed API client and knows no shell, store or engine.
 -->
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 	<PropertyGroup>
-		<Description>OpsRotaPlus screens for Blazor as a UI module for any shell: who is on call and alerts, over the OpsRotaPlus REST API.</Description>
+		<Description>OpsRotaPlus screens for Blazor as a UI module for any shell: on call, alerts, schedules, escalation, SLA targets, rules, people and calendar feeds, over the OpsRotaPlus REST API.</Description>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 	</PropertyGroup>
 

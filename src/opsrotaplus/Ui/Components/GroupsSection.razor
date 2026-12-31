@@ -1,0 +1,96 @@
+@inherits GoldBull.OpsRotaPlus.Ui.Pages.OpsEditScreen
+
+<section class="ops-screen">
+	<h2>Groups of people</h2>
+
+	@if (Notice is not null)
+	{
+		<p role="status" data-testid="notice">@Notice</p>
+	}
+
+	@if (_failed)
+	{
+		<StateView Kind="ApiCall.StateOf(_status)" Message="@ApiCall.Describe(_status)" OnRetry="LoadAsync" />
+	}
+	else if (_groups is null)
+	{
+		<StateView Kind="ViewStateKind.Loading" />
+	}
+	else
+	{
+		<ul class="ops-cards">
+			@foreach (GroupResponse group in _groups)
+			{
+				<li class="ops-card" data-testid="group-row" @key="group.Id">
+					<h3>@group.Name</h3>
+					@if (group.Description is { } description)
+					{
+						<p>@description</p>
+					}
+					<div class="ops-row">
+						<Button Variant="Button.ButtonVariant.Outline" OnClick="() => ShowMembersAsync(group.Id)" data-testid="group-members">Members</Button>
+						@if (_canManage)
+						{
+							<Button Variant="Button.ButtonVariant.Outline" OnClick="() => Edit(group)" data-testid="group-edit">Edit</Button>
+							<AskFirstButton Text="Switch off" ConfirmText="Switch the group off" TestId="group-deactivate" Disabled="Busy" OnConfirmed="() => DeactivateAsync(group)" />
+							<AskFirstButton Text="Delete" ConfirmText="Delete the group for good" TestId="group-delete" Disabled="Busy" OnConfirmed="() => DeleteAsync(group.Id)" />
+						}
+					</div>
+
+					@if (_shown == group.Id && _members is not null)
+					{
+						<ul class="ops-history">
+							@foreach (UserResponse member in _members)
+							{
+								<li class="ops-row" data-testid="member-row" @key="member.Id">
+									<span>@(member.FullName ?? member.UserId)</span>
+									@if (_canManage)
+									{
+										<Button Variant="Button.ButtonVariant.Ghost" OnClick="() => RemoveMemberAsync(member.Id)" Disabled="Busy" data-testid="member-remove">Take out</Button>
+									}
+								</li>
+							}
+						</ul>
+						@if (_canManage)
+						{
+							<div class="ops-row">
+								<label>
+									Person
+									<select class="ops-field" @bind="_choice" data-testid="member-choice">
+										<option value="">Choose a person</option>
+										@foreach ((Guid id, string name) in _people)
+										{
+											@if (_members.All(member => member.Id != id))
+											{
+												<option value="@id">@name</option>
+											}
+										}
+									</select>
+								</label>
+								<Button OnClick="AddMemberAsync" Disabled="Busy" data-testid="member-add">Add to the group</Button>
+							</div>
+						}
+					}
+				</li>
+			}
+		</ul>
+
+		@if (_canManage)
+		{
+			<div class="ops-card">
+				<h3>@(_editing is null ? "Add a group" : "Change the group")</h3>
+				<div class="ops-filters">
+					<label>Name <input class="ops-field" @bind="_name" data-testid="group-name" /></label>
+					<label>Description <input class="ops-field" @bind="_description" data-testid="group-description" /></label>
+				</div>
+				<div class="ops-row">
+					<Button OnClick="SaveAsync" Disabled="Busy" data-testid="group-save">Save</Button>
+					@if (_editing is not null)
+					{
+						<Button Variant="Button.ButtonVariant.Ghost" OnClick="Clear">Stop changing</Button>
+					}
+				</div>
+			</div>
+		}
+	}
+</section>

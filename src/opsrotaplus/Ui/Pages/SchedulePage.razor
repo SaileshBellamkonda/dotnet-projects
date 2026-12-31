@@ -1,0 +1,164 @@
+@page "/opsrotaplus/schedule"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = OpsRotaPlusApiPolicyNames.READ)]
+@inherits OpsEditScreen
+
+<div class="ops-screen">
+	<PageHeader Title="Schedule" Description="Who works when, with shifts that were handed over." />
+
+	@if (Notice is not null)
+	{
+		<p role="status" data-testid="notice">@Notice</p>
+	}
+
+	@if (_groups is { Count: > 0 })
+	{
+		<div class="ops-filters">
+			<label>
+				Assignment group
+				<select class="ops-field" @onchange="ChooseGroupAsync" data-testid="schedule-group">
+					@foreach (AssignmentGroupResponse group in _groups)
+					{
+						<option value="@group.Id" selected="@(group.Id == _group)">@group.GroupName</option>
+					}
+				</select>
+			</label>
+			<Button Variant="Button.ButtonVariant.Outline" OnClick="() => MoveAsync(-1)" data-testid="schedule-earlier">Earlier</Button>
+			<Button Variant="Button.ButtonVariant.Outline" OnClick="() => MoveAsync(1)" data-testid="schedule-later">Later</Button>
+		</div>
+	}
+
+	@if (_failed)
+	{
+		<StateView Kind="ApiCall.StateOf(_status)" Message="@ApiCall.Describe(_status)" OnRetry="ReloadAsync" />
+	}
+	else if (_groups is { Count: 0 })
+	{
+		<StateView Kind="ViewStateKind.Empty" Message="There is no active assignment group." />
+	}
+	else if (_segments is null)
+	{
+		<StateView Kind="ViewStateKind.Loading" />
+	}
+	else
+	{
+		<section class="ops-card">
+			<h2><LocalTime Value="_from" Format="@TIME_FORMAT" TimeZone="Zone" /> to <LocalTime Value="Until" Format="@TIME_FORMAT" TimeZone="Zone" /></h2>
+			@if (_segments.Count == 0)
+			{
+				<p class="ui-text-muted">Nobody is scheduled in this time.</p>
+			}
+			<ul class="ops-history">
+				@foreach (ScheduleSegmentResponse segment in _segments)
+				{
+					<li data-testid="schedule-segment">
+						<strong>@NameOf(_users, segment.UserId)</strong>
+						<LocalTime Value="AlertContent.Instant(segment.StartTime)" Format="@OFFSET_FORMAT" TimeZone="Zone" />
+						to
+						<LocalTime Value="AlertContent.Instant(segment.EndTime)" Format="@OFFSET_FORMAT" TimeZone="Zone" />
+						@if (segment.OverrideId is { } overrideId)
+						{
+							<div data-testid="schedule-override">
+								<StatusChip Label="Override" Tone="UiTone.Primary" />
+								@if (segment.ReplacedUserId is { } replaced)
+								{
+									<span>In place of @NameOf(_users, replaced)</span>
+								}
+								@if (_overrides.FirstOrDefault(item => item.Id == overrideId) is { } taken)
+								{
+									<span>, set by @Author(taken). @NoticeState(taken)</span>
+								}
+							</div>
+						}
+					</li>
+				}
+			</ul>
+		</section>
+
+		<section class="ops-card">
+			<h2>Overrides</h2>
+			@if (_overrides.Count == 0)
+			{
+				<p class="ui-text-muted">No override in this time.</p>
+			}
+			<ul class="ops-history">
+				@foreach (OverrideResponse item in _overrides)
+				{
+					<li data-testid="override-row" @key="item.Id">
+						<strong>@NameOf(_users, item.UserId)</strong>
+						for @(item.ReplacedUserId is { } replaced ? NameOf(_users, replaced) : "the whole group"),
+						<LocalTime Value="AlertContent.Instant(item.StartTime)" Format="@OFFSET_FORMAT" TimeZone="Zone" />
+						to
+						<LocalTime Value="AlertContent.Instant(item.EndTime)" Format="@OFFSET_FORMAT" TimeZone="Zone" />
+						<div>set by @Author(item). @NoticeState(item)</div>
+						@if (item.Reason is { Length: > 0 } reason)
+						{
+							<div>@reason</div>
+						}
+						@if (MayCancel(item))
+						{
+							<AskFirstButton Text="Take back" ConfirmText="Cancel the override" TestId="override-cancel" Disabled="Busy" OnConfirmed="() => CancelAsync(item.Id)" />
+						}
+					</li>
+				}
+			</ul>
+		</section>
+
+		@if (_canRespond)
+		{
+			<section class="ops-card">
+				<h2>Hand over</h2>
+				@if (!_canManage && _me is null)
+				{
+					<p>Your account is not a user of the rota, so you have no shifts to hand over.</p>
+				}
+				else
+				{
+					<div class="ops-filters">
+						<label>
+							In place of
+							<select class="ops-field" @bind="_replaced" data-testid="override-replaced">
+								@if (_canManage)
+								{
+									<option value="">Everyone on call (whole group)</option>
+									@foreach ((Guid id, string name) in _people)
+									{
+										<option value="@id">@name</option>
+									}
+								}
+								else if (_me is { } me)
+								{
+									<option value="@me">@NameOf(_users, me)</option>
+								}
+							</select>
+						</label>
+						<label>
+							New person
+							<select class="ops-field" @bind="_user" data-testid="override-user">
+								<option value="">Choose a person</option>
+								@foreach ((Guid id, string name) in _people)
+								{
+									<option value="@id">@name</option>
+								}
+							</select>
+						</label>
+						<label>
+							From
+							<input type="datetime-local" class="ops-field" value="@_start" @onchange="args => _start = args.Value as string" data-testid="override-from" />
+							<span class="ui-text-muted" data-testid="override-from-hint">@Hint(_start, later: false)</span>
+						</label>
+						<label>
+							To
+							<input type="datetime-local" class="ops-field" value="@_end" @onchange="args => _end = args.Value as string" data-testid="override-to" />
+							<span class="ui-text-muted" data-testid="override-to-hint">@Hint(_end, later: true)</span>
+						</label>
+						<label>
+							Reason
+							<input class="ops-field" maxlength="1000" @bind="_reason" data-testid="override-reason" />
+						</label>
+						<Button OnClick="SaveAsync" Disabled="Busy" data-testid="override-save">Hand over</Button>
+					</div>
+				}
+			</section>
+		}
+	}
+</div>

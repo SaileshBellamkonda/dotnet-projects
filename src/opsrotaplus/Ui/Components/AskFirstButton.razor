@@ -1,0 +1,74 @@
+@* A button for something that cannot be taken back: it asks once more before it acts. *@
+
+@if (_asking)
+{
+	<span class="ops-row" role="group">
+		@if (ChildContent is not null)
+		{
+			<span>@ChildContent</span>
+		}
+		<Button Variant="Button.ButtonVariant.Destructive" Disabled="@(Disabled || ConfirmDisabled)" OnClick="ConfirmAsync" data-testid="@($"{TestId}-confirm")">@ConfirmText</Button>
+		<Button Variant="Button.ButtonVariant.Ghost" OnClick="() => _asking = false" data-testid="@($"{TestId}-keep")">Keep</Button>
+	</span>
+}
+else
+{
+	<Button Variant="Button.ButtonVariant.Outline" Disabled="Disabled" OnClick="AskAsync" data-testid="@TestId">@Text</Button>
+}
+
+@code {
+	private bool _asking;
+
+	/// <summary>Gets or sets the text of the button.</summary>
+	[Parameter]
+	[EditorRequired]
+	public string Text { get; set; } = string.Empty;
+
+	/// <summary>Gets or sets the text of the button that confirms.</summary>
+	[Parameter]
+	[EditorRequired]
+	public string ConfirmText { get; set; } = string.Empty;
+
+	/// <summary>Gets or sets the test hook of the button.</summary>
+	[Parameter]
+	[EditorRequired]
+	public string TestId { get; set; } = string.Empty;
+
+	/// <summary>Gets or sets whether the button cannot be used.</summary>
+	[Parameter]
+	public bool Disabled { get; set; }
+
+	/// <summary>Gets or sets whether confirming has to wait, for the warning to arrive.</summary>
+	[Parameter]
+	public bool ConfirmDisabled { get; set; }
+
+	/// <summary>Gets or sets what is called when the button is pressed the first time.</summary>
+	[Parameter]
+	public EventCallback OnAsking { get; set; }
+
+	/// <summary>Gets or sets what is called when the user confirms.</summary>
+	[Parameter]
+	public EventCallback OnConfirmed { get; set; }
+
+	/// <summary>Gets or sets the warning shown before the user confirms.</summary>
+	[Parameter]
+	public RenderFragment? ChildContent { get; set; }
+
+	private Task AskAsync()
+	{
+		_asking = true;
+		return OnAsking.InvokeAsync();
+	}
+
+	private Task ConfirmAsync()
+	{
+		// A disabled button can still be clicked before it is drawn.
+		if (Disabled || ConfirmDisabled)
+		{
+			return Task.CompletedTask;
+		}
+
+		_asking = false;
+		return OnConfirmed.InvokeAsync();
+	}
+}

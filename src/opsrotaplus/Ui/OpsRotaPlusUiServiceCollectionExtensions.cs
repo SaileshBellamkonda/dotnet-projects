@@ -79,6 +79,48 @@ public static class OpsRotaPlusUiServiceCollectionExtensions
 				Order = 10,
 				RequiredPermission = OpsRotaPlusApiPolicyNames.READ,
 			},
+			new UiNavItem("Schedule", OpsRotaPlusUiModule.SCHEDULE_PATH)
+			{
+				Icon = UiIcons.NODE_TIMER,
+				GroupId = OpsRotaPlusUiModule.NAV_GROUP_ID,
+				Order = 20,
+				RequiredPermission = OpsRotaPlusApiPolicyNames.READ,
+			},
+			new UiNavItem("Escalation levels", OpsRotaPlusUiModule.ESCALATION_LEVELS_PATH)
+			{
+				Icon = UiIcons.SORT_ASCENDING,
+				GroupId = OpsRotaPlusUiModule.NAV_GROUP_ID,
+				Order = 30,
+				RequiredPermission = OpsRotaPlusApiPolicyNames.READ,
+			},
+			new UiNavItem("SLA targets", OpsRotaPlusUiModule.SLA_TARGETS_PATH)
+			{
+				Icon = UiIcons.NODE_TIMED_OUT,
+				GroupId = OpsRotaPlusUiModule.NAV_GROUP_ID,
+				Order = 40,
+				RequiredPermission = OpsRotaPlusApiPolicyNames.READ,
+			},
+			new UiNavItem("Automation rules", OpsRotaPlusUiModule.AUTOMATION_RULES_PATH)
+			{
+				Icon = UiIcons.NODE_STEP,
+				GroupId = OpsRotaPlusUiModule.NAV_GROUP_ID,
+				Order = 50,
+				RequiredPermission = OpsRotaPlusApiPolicyNames.ADMIN,
+			},
+			new UiNavItem("People", OpsRotaPlusUiModule.PEOPLE_PATH)
+			{
+				Icon = UiIcons.ACCOUNT,
+				GroupId = OpsRotaPlusUiModule.NAV_GROUP_ID,
+				Order = 60,
+				RequiredPermission = OpsRotaPlusApiPolicyNames.READ,
+			},
+			new UiNavItem("Calendar feeds", OpsRotaPlusUiModule.CALENDAR_FEEDS_PATH)
+			{
+				Icon = UiIcons.LIVE_ON,
+				GroupId = OpsRotaPlusUiModule.NAV_GROUP_ID,
+				Order = 70,
+				RequiredPermission = OpsRotaPlusApiPolicyNames.READ,
+			},
 		],
 		StyleSheets = [OpsRotaPlusUiModule.STYLE_SHEET],
 	};

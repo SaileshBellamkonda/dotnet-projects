@@ -64,6 +64,11 @@
 	color: var(--color-foreground);
 }
 
+.ops-address {
+	flex: 1 1 16rem;
+	min-width: 0;
+}
+
 .ops-pairs {
 	display: grid;
 	grid-template-columns: minmax(0, auto) minmax(0, 1fr);

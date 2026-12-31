@@ -1,0 +1,74 @@
+@inherits GoldBull.OpsRotaPlus.Ui.Pages.OpsEditScreen
+
+<section class="ops-screen">
+	<h2>Users</h2>
+
+	@if (Notice is not null)
+	{
+		<p role="status" data-testid="notice">@Notice</p>
+	}
+
+	@if (_failed)
+	{
+		<StateView Kind="ApiCall.StateOf(_status)" Message="@ApiCall.Describe(_status)" OnRetry="LoadAsync" />
+	}
+	else if (_users is null)
+	{
+		<StateView Kind="ViewStateKind.Loading" />
+	}
+	else
+	{
+		<ul class="ops-cards">
+			@foreach (UserResponse user in _users)
+			{
+				<li class="ops-card" data-testid="person-row" @key="user.Id">
+					<h3>@(user.FullName ?? user.UserId)</h3>
+					<p>@user.UserId, @user.Email @user.Phone</p>
+					@if (_isAdmin)
+					{
+						<div class="ops-row">
+							<Button Variant="Button.ButtonVariant.Outline" OnClick="() => Edit(user)" data-testid="person-edit">Edit</Button>
+							<AskFirstButton Text="Switch off" ConfirmText="Switch the person off" TestId="person-deactivate" Disabled="Busy"
+								ConfirmDisabled="_warning is null" OnAsking="() => CheckAsync(user.Id)" OnConfirmed="() => DeactivateAsync(user)">
+								<span data-testid="person-warning">
+									@if (_warning is null)
+									{
+										<span>Checking what still names this person.</span>
+									}
+									else
+									{
+										@foreach (string line in _warning)
+										{
+											<span>@line </span>
+										}
+									}
+								</span>
+							</AskFirstButton>
+							<AskFirstButton Text="Delete" ConfirmText="Delete the person for good" TestId="person-delete" Disabled="Busy" OnConfirmed="() => DeleteAsync(user.Id)" />
+						</div>
+					}
+				</li>
+			}
+		</ul>
+
+		@if (_isAdmin)
+		{
+			<div class="ops-card">
+				<h3>@(_editing is null ? "Add a user" : "Change the user")</h3>
+				<div class="ops-filters">
+					<label>Account id <input class="ops-field" @bind="_userId" disabled="@(_editing is not null)" data-testid="person-userid" /></label>
+					<label>Full name <input class="ops-field" @bind="_name" data-testid="person-name" /></label>
+					<label>E-mail <input type="email" class="ops-field" @bind="_email" data-testid="person-email" /></label>
+					<label>Phone <input type="tel" class="ops-field" @bind="_phone" data-testid="person-phone" /></label>
+				</div>
+				<div class="ops-row">
+					<Button OnClick="SaveAsync" Disabled="Busy" data-testid="person-save">Save</Button>
+					@if (_editing is not null)
+					{
+						<Button Variant="Button.ButtonVariant.Ghost" OnClick="Clear">Stop changing</Button>
+					}
+				</div>
+			</div>
+		}
+	}
+</section>

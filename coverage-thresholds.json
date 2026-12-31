@@ -2451,24 +2451,24 @@
       "feeds": [
         "opsrotaplus-ui"
       ],
-      "line": 93.7,
-      "branch": 79.9,
+      "line": 94.4,
+      "branch": 83.2,
       "folders": {
         "(root)": {
           "line": 99.0,
           "branch": 84.7
         },
         "Components": {
-          "line": 99.0,
-          "branch": 99.0
+          "line": 96.3,
+          "branch": 85.5
         },
         "Pages": {
           "line": 94.1,
-          "branch": 81.0
+          "branch": 83.0
         },
         "Services": {
-          "line": 88.8,
-          "branch": 74.0
+          "line": 90.3,
+          "branch": 81.0
         }
       }
     },

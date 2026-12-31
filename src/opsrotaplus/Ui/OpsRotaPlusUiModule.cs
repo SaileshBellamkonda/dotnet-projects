@@ -27,6 +27,24 @@ public static class OpsRotaPlusUiModule
 	/// <summary>The address of the on-call screen.</summary>
 	public const string ON_CALL_PATH = "opsrotaplus";
 
+	/// <summary>The address of the schedule.</summary>
+	public const string SCHEDULE_PATH = "opsrotaplus/schedule";
+
+	/// <summary>The address of the escalation levels.</summary>
+	public const string ESCALATION_LEVELS_PATH = "opsrotaplus/escalation-levels";
+
+	/// <summary>The address of the SLA targets.</summary>
+	public const string SLA_TARGETS_PATH = "opsrotaplus/sla-targets";
+
+	/// <summary>The address of the automation rules.</summary>
+	public const string AUTOMATION_RULES_PATH = "opsrotaplus/automation-rules";
+
+	/// <summary>The address of the users and groups.</summary>
+	public const string PEOPLE_PATH = "opsrotaplus/people";
+
+	/// <summary>The address of the calendar feeds.</summary>
+	public const string CALENDAR_FEEDS_PATH = "opsrotaplus/calendar-feeds";
+
 	/// <summary>The address of the alert list; one alert is below it.</summary>
 	public const string ALERTS_PATH = "opsrotaplus/alerts";
 }

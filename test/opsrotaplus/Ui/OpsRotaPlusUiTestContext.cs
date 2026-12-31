@@ -43,7 +43,8 @@ public abstract class OpsRotaPlusUiTestContext : BunitContext
 			.Build());
 		Services.AddSingleton(Api.Client);
 		Api.Returns(nameof(IOpsRotaPlusApiClient.ListAssignmentGroupsAsync), FakeApi.Items(Group(GroupId, "network")))
-			.Returns(nameof(IOpsRotaPlusApiClient.ListUsersAsync), FakeApi.Items(Person(AliceId, "Alice Doe"), Person(BobId, "Bob Roe")));
+			.Returns(nameof(IOpsRotaPlusApiClient.ListUsersAsync), FakeApi.Items(Person(AliceId, "Alice Doe"), Person(BobId, "Bob Roe")))
+			.Returns(nameof(IOpsRotaPlusApiClient.GetMeAsync), FakeApi.Answer(new MeResponse { UserId = AliceId, Policies = [] }));
 	}
 
 	private protected FakeApi Api { get; } = FakeApi.Create();
