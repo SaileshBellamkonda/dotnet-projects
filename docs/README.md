@@ -42,7 +42,7 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | [Berth](guide/berth/index.md) | Throwaway containers for tests: runtimes, limits across engines, compose, modules |
 | [ContainerLab](guide/containerlab/index.md) | Multi-node network test labs with containerlab |
 | [ITSM ticket dedup](guide/itsm-ticket-dedup/index.md) | Comparison rules, resolution, the ServiceNow adapter |
-| [LogMgmt](guide/logmgmt/index.md) | gRPC log service, PostgreSQL store, Serilog sink, [search API](guide/logmgmt/search.md) and [screen](guide/logmgmt/search-screen.md), [signed checkpoints](guide/logmgmt/checkpoints.md), [retention and legal holds](guide/logmgmt/retention.md) |
+| [LogMgmt](guide/logmgmt/index.md) | gRPC log service, PostgreSQL store, Serilog sink, [search API](guide/logmgmt/search.md) and [screen](guide/logmgmt/search-screen.md), [signed checkpoints](guide/logmgmt/checkpoints.md), [OTLP export](guide/logmgmt/export.md), [retention and legal holds](guide/logmgmt/retention.md) |
 | [OpsRotaPlus](guide/opsrotaplus/index.md) | On-call rota store, notification vendor adapters, the escalation workflow and the on-call service |
 | [SSH](guide/ssh/index.md) | Overview of the SSH libraries, their pages and their limits |
 | [SFTP over SSH](guide/ssh/sftp.md) | The SFTP client and server, their experimental diagnostic id and path rules |

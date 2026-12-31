@@ -198,6 +198,7 @@ program that hosts the service, sends its own audit entries to it and serves the
 
 - **Old entries** are removed a month at a time, see [retention and legal holds](retention.md).
 - **Tampering** with stored entries can be detected with [signed checkpoints](checkpoints.md).
+- **Export** of what arrived in a time window to an OTLP receiver, see [export](export.md).
 - 🔒 **Authorization is the host's duty.** Without an authorizer ([section 3](#3-hosting-the-log-service)) `GrpcLogApi`
   accepts every caller and trusts the application id it sends. The seam gives you the check per call and the application id of
   the caller; transport security (TLS) and the authorizer itself, including where its keys live, stay yours. Do not expose

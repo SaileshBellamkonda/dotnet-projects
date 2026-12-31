@@ -606,8 +606,8 @@ registrations require version 4.
 
 `logging/00005-checkpoints.pgsql` takes the logging schema to version 5. It adds `logging.checkpoints` and
 `logging.exports`, both append-only, and an index of `logging.logs` on arrival time. On a large table it leaves that
-index to `goldbull-db index-logs`, like the search indexes, and nothing is sealed until it is built. Only the checkpoint
-registration requires version 5. The login of the service needs:
+index to `goldbull-db index-logs`, like the search indexes, and nothing is sealed or exported until it is built. Only the
+checkpoint and [export](logmgmt/export.md) registrations require version 5. The login of the service needs:
 
 ```sql
 GRANT USAGE ON SCHEMA logging TO app_checkpoints;
@@ -628,7 +628,7 @@ starts. The NetTiller lease store is not one of them: it [checks on first use](#
 | `AddLogManagementPostgreSqlInfrastructure` | `logging` |
 | `AddLogManagementPostgreSqlQuery` | `logging` |
 | `AddLogManagementPostgreSqlRetention`, `AddLogManagementPostgreSqlRetentionService` | `logging` |
-| `AddLogManagementPostgreSqlCheckpoints` | `logging` |
+| `AddLogManagementPostgreSqlCheckpoints`, `AddLogManagementPostgreSqlExport` | `logging` |
 | `AddOpsRotaPlusPostgreSQL` | `opsrotaplus` |
 | `AddPostgreSqlOAuth2TokenStore` | `connections` |
 
