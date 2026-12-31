@@ -16,6 +16,10 @@ namespace GoldBull.Lode.Reading;
 /// The reader does not turn the document into a string first. It enforces every limit before it allocates for the value
 /// that breaches it, and it returns no data when it reports an error.
 /// </para>
+/// <para>
+/// The reader reads data and evaluates nothing: a construct of the full profile is <c>GBLD0301</c>, also when the profile
+/// of the options is <see cref="LodeProfile.Full"/>. The <c>GoldBull.Lode.Expressions</c> package evaluates such documents.
+/// </para>
 /// </remarks>
 public ref struct Utf8LodeReader
 {
@@ -43,6 +47,10 @@ public ref struct Utf8LodeReader
 	/// <value>Set for typed reading; <see langword="null"/> when the positions are not wanted.</value>
 	internal SourcePositions? Positions { get; init; }
 
+	/// <summary>Gets what reads the constructs of the full profile.</summary>
+	/// <value>Set by an evaluator; <see langword="null"/> reads those constructs as errors.</value>
+	internal FullProfileSyntax? Syntax { get; init; }
+
 	/// <summary>Gets the language version of the document.</summary>
 	/// <value>The value of <c>%lode</c>, or 1.0 without one. Set by <see cref="ReadDocument"/>.</value>
 	public Version? Version { get; private set; }
@@ -61,10 +69,6 @@ public ref struct Utf8LodeReader
 
 	/// <summary>Reads the whole document.</summary>
 	/// <returns>The data and the diagnostics.</returns>
-	/// <exception cref="NotSupportedException">
-	/// Thrown when the profile of the options is <see cref="LodeProfile.Full"/> and the document uses a construct of that
-	/// profile, which is not read yet.
-	/// </exception>
 	public LodeReadResult ReadDocument()
 	{
 		LodeLimits limits = _options.Limits ?? new LodeLimits();
@@ -76,7 +80,7 @@ public ref struct Utf8LodeReader
 			return new LodeReadResult(null, diagnostics.ToList());
 		}
 
-		Parser parser = new(_utf8, _options, limits, diagnostics) { TagPositions = RecordTags ? TagPositions : null, Positions = Positions };
+		Parser parser = new(_utf8, _options, limits, diagnostics, Syntax) { TagPositions = RecordTags ? TagPositions : null, Positions = Positions };
 		LodeNode? document = parser.Parse();
 		Version = parser.Version;
 		Profile = parser.Profile;

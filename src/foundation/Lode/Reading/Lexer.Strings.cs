@@ -71,6 +71,75 @@ internal ref partial struct Lexer
 		return blank;
 	}
 
+	/// <summary>Reads the text of an interpolated string up to its end or to the next interpolation.</summary>
+	/// <param name="start">Where the string starts.</param>
+	/// <param name="bytes">The length of the text of the string so far; receives the new length.</param>
+	/// <param name="text">The text of this part, with escapes applied.</param>
+	/// <param name="interpolation">Whether a <c>${</c> ends the part, which is read; otherwise the closing quote is.</param>
+	/// <returns><see langword="false"/> after an error.</returns>
+	public bool ReadTemplatePart(TextPosition start, ref int bytes, out string text, out bool interpolation)
+	{
+		text = string.Empty;
+		interpolation = false;
+		ArrayBufferWriter<byte> part = new();
+		while (!_failed && _offset < _input.Length)
+		{
+			byte next = Peek(0);
+			if (next == '"' || (next == '$' && Peek(1) == '{'))
+			{
+				interpolation = next == '$';
+				Advance(interpolation ? 2 : 1);
+				text = Encoding.UTF8.GetString(part.WrittenSpan);
+				return true;
+			}
+
+			if (next is (byte)'\n' or (byte)'\r')
+			{
+				break;
+			}
+
+			if (next == '\t')
+			{
+				return Fail(DiagnosticCodes.GBLD0103, Position);
+			}
+
+			int from = _offset;
+			int length = bytes;
+			if (next == '\\' && Peek(1) == '$')
+			{
+				part.Write("$"u8);
+				bytes++;
+				Advance(2);
+			}
+			else if (next == '\\')
+			{
+				if (!ConsumeEscape(ref bytes))
+				{
+					return false;
+				}
+
+				_ = TryReadEscape(_input[from.._offset], out int value, out _);
+				part.Advance(new Rune(value).EncodeToUtf8(part.GetSpan(4)));
+			}
+			else
+			{
+				if (!ConsumeStringCharacter(ref bytes))
+				{
+					return false;
+				}
+
+				part.Write(_input.Slice(from, bytes - length));
+			}
+
+			if (bytes > _limits.MaxStringBytes)
+			{
+				return Fail(DiagnosticCodes.GBLD0013, start, DiagnosticFactory.Text(_limits.MaxStringBytes));
+			}
+		}
+
+		return !_failed && (Peek(0) == '\r' && Peek(1) != '\n' ? ConsumeLineEnding() : Fail(DiagnosticCodes.GBLD0102, start));
+	}
+
 	private bool ReadQuotedString(ref Token token, TokenKind kind)
 	{
 		TextPosition quote = Position;

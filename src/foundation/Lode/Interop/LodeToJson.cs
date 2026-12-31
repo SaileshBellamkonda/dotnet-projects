@@ -51,10 +51,6 @@ public static class LodeToJson
 	/// <param name="options">The options of the read, or <see langword="null"/> for the defaults.</param>
 	/// <returns>The diagnostics of the read and of the conversion, with the positions in the document.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="output"/> is <see langword="null"/>.</exception>
-	/// <exception cref="NotSupportedException">
-	/// Thrown when the profile of the options is <see cref="LodeProfile.Full"/> and the document uses a construct of that
-	/// profile, which is not read yet.
-	/// </exception>
 	public static IReadOnlyList<LodeDiagnostic> Convert(ReadOnlySpan<byte> lode, IBufferWriter<byte> output, LodeReaderOptions? options = null)
 	{
 		ArgumentNullException.ThrowIfNull(output);

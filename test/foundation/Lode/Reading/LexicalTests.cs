@@ -574,12 +574,15 @@ public sealed class LexicalTests
 	[Theory]
 	[Trait("Case", "TC-LEX-031")]
 	[InlineData("a: nullx", 1, 4)]
+	[InlineData("a: nullable", 1, 4)]
+	[InlineData("a: trueish", 1, 4)]
+	[InlineData("a: false-1", 1, 4)]
 	public void Read_ShouldNotSplitAnIdentifierAtAReservedWord(string text, int line, int column)
 	{
 		// Act
 		LodeReadOutcome outcome = LodeInput.Read(text);
 
 		// Assert
-		outcome.AssertError("GBLD0201", line, column);
+		outcome.AssertError("GBLD0301", line, column);
 	}
 }

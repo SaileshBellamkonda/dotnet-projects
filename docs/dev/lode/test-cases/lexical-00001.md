@@ -192,6 +192,7 @@ Code spans that a bullet lists side by side are separate documents, each read on
 
 ## TC-LEX-031 Longest token wins
 
-- Clause: 02 §7, §9; 03 §7.1
+- Clause: 02 §7, §9; 03 §7.1, §7.3; 05 §1.1
 - Input: `[2026-12-12, 10:00:00]`, and `a: nullx`.
-- Expected: A Date and a Time. The second is GBLD0201 at 1:4.
+- Expected: A Date and a Time. The second is a reference, as a word that only starts with a reserved word is an identifier, so it
+  is GBLD0301 at 1:4.

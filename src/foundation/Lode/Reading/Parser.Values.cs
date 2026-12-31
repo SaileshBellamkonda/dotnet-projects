@@ -38,7 +38,12 @@ internal ref partial struct Parser
 				ReadWordValue();
 				break;
 			case TokenKind.QuotedString or TokenKind.RawString or TokenKind.MultilineString:
-				Scalar(new LodeString(_lexer.GetText(_token)));
+				// Counted before the string is made.
+				if (CountNode(_token.Start))
+				{
+					Take(new LodeString(_lexer.GetText(_token)));
+				}
+
 				break;
 			case TokenKind.Integer:
 				Scalar(new LodeInteger(_token.Literal<BigInteger>()));
@@ -62,19 +67,15 @@ internal ref partial struct Parser
 				Scalar(new LodeBytes(_token.Literal<byte[]>()));
 				break;
 			case TokenKind.TemplateString:
-				Construct("an interpolated string", _token.Start);
+				ReadFullValue("an interpolated string");
 				break;
 			case TokenKind.LeftParenthesis:
-				if (_options.Profile != LodeProfile.Full || CheckBinaryMinus())
-				{
-					Construct("an expression", _token.Start);
-				}
-
+				ReadFullValue("an expression");
 				break;
 			default:
 				if (IsOperator("$"u8))
 				{
-					Construct("a reference", _token.Start);
+					ReadFullValue("a reference");
 				}
 				else
 				{
@@ -85,7 +86,7 @@ internal ref partial struct Parser
 		}
 	}
 
-	// null, true and false; a longer word that starts with one of them is an error, any other is a reference.
+	// null, true and false; any other word, also one that starts with one of them, is a reference.
 	private void ReadWordValue()
 	{
 		ReadOnlySpan<byte> word = _lexer.Raw(_token);
@@ -97,13 +98,21 @@ internal ref partial struct Parser
 		{
 			Scalar(new LodeBoolean(word[0] == 't'));
 		}
-		else if (word.StartsWith("null"u8) || word.StartsWith("true"u8) || word.StartsWith("false"u8))
+		else
 		{
-			Expected("a value");
+			ReadFullValue("a reference");
+		}
+	}
+
+	private void ReadFullValue(string construct)
+	{
+		if (ReadsFullSyntax(out FullProfileSyntax? syntax))
+		{
+			syntax.ReadValue(ref this);
 		}
 		else
 		{
-			Construct("a reference", _token.Start);
+			Refuse(construct, _token.Start);
 		}
 	}
 
@@ -112,11 +121,17 @@ internal ref partial struct Parser
 	{
 		if (CountNode(_token.Start))
 		{
-			_value = value;
-			Positions?.Values.Add(value, _token.Start);
-			Advance();
-			_step = Step.Completed;
+			Take(value);
 		}
+	}
+
+	// The current token is the whole value, which is counted.
+	private void Take(LodeNode value)
+	{
+		_value = value;
+		Positions?.Values.Add(value, _token.Start);
+		Advance();
+		_step = Step.Completed;
 	}
 
 	private void ReadTag()
@@ -164,7 +179,7 @@ internal ref partial struct Parser
 				_step = Step.Completed;
 			}
 		}
-		else if (standard && IsString(_token.Kind))
+		else if (standard && IsString(_token.Kind) && (!ReadsFullSyntax(out _) || Peek().Kind == TokenKind.RightParenthesis))
 		{
 			ReadStandardArgument(name, start);
 		}
@@ -172,7 +187,14 @@ internal ref partial struct Parser
 		{
 			_frames.Add(new TagFrame { Depth = _valueDepth + 1, Name = name, Start = start });
 			_valueDepth++;
-			_step = Step.Value;
+			if (ReadsFullSyntax(out FullProfileSyntax? syntax))
+			{
+				syntax.ReadPayload(ref this);
+			}
+			else
+			{
+				_step = Step.Value;
+			}
 		}
 	}
 
@@ -197,9 +219,17 @@ internal ref partial struct Parser
 				return false;
 			}
 
+			// Only a name with a dot is built up; most names are their first part.
 			string part = _lexer.GetText(_token);
-			joined?.Append(part);
-			name = joined is null ? part : name;
+			if (joined is null)
+			{
+				name = part;
+			}
+			else
+			{
+				joined.Append(part);
+			}
+
 			Advance();
 			more = _token.Kind == TokenKind.Dot && !_token.SpaceBefore;
 			if (more)
@@ -223,14 +253,14 @@ internal ref partial struct Parser
 			return;
 		}
 
-		if (!StandardTags.TryCreate(tag, _lexer.GetText(_token), out LodeNode? value))
+		if (!CountNode(start))
 		{
-			Fail(DiagnosticCodes.GBLD0304, _token.Start, tag);
 			return;
 		}
 
-		if (!CountNode(start))
+		if (!StandardTags.TryCreate(tag, _lexer.GetText(_token), out LodeNode? value))
 		{
+			Fail(DiagnosticCodes.GBLD0304, _token.Start, tag);
 			return;
 		}
 
@@ -263,79 +293,29 @@ internal ref partial struct Parser
 		_frames.RemoveAt(_frames.Count - 1);
 		if (StandardTags.IsStandard(frame.Name))
 		{
-			// Only a payload that is not a string gets here.
-			Fail(DiagnosticCodes.GBLD0303, frame.Start, frame.Name);
-			return;
+			// Only a payload that is not a string literal gets here: in a full document it may compute the string.
+			if (_value is not LodeDeferred argument || !ReadsFullSyntax(out FullProfileSyntax? syntax))
+			{
+				Fail(DiagnosticCodes.GBLD0303, frame.Start, frame.Name);
+				return;
+			}
+
+			LodeStandardTag computed = new(frame.Start, frame.Name, argument);
+			if (!syntax.Accept(ref this, computed))
+			{
+				return;
+			}
+
+			_value = computed;
+		}
+		else
+		{
+			_value = new LodeTagged(frame.Name, _value);
 		}
 
-		_value = new LodeTagged(frame.Name, _value);
 		TagPositions?.Add(_value, frame.Start);
 		Positions?.Values.Add(_value, frame.Start);
 		Advance();
 		_step = Step.Completed;
 	}
-
-	// The one rule of expressions checked so far: a binary minus has space on each side.
-	private bool CheckBinaryMinus()
-	{
-		Stack<TokenKind> open = new();
-		Token token = _token;
-		do
-		{
-			if (token.Kind is TokenKind.LeftParenthesis or TokenKind.LeftBracket or TokenKind.LeftBrace)
-			{
-				if (open.Count == _limits.MaxDepth)
-				{
-					return true;
-				}
-
-				open.Push(token.Kind);
-			}
-			else if (IsCloser(token.Kind))
-			{
-				open.Pop();
-			}
-
-			Token next = _lexer.Next();
-			bool separated = next.LineBreakBefore && open.TryPeek(out TokenKind inner) && inner != TokenKind.LeftParenthesis;
-			if (IsOperand(token.Kind) && !separated)
-			{
-				ReadOnlySpan<byte> raw = _lexer.Raw(next);
-				bool signed = (next.Kind is TokenKind.Integer or TokenKind.Number or TokenKind.Duration) && raw[0] == '-';
-				if (signed)
-				{
-					return Fail(DiagnosticCodes.GBLD0208, next.Start);
-				}
-
-				if (next.Kind == TokenKind.Operator && raw.SequenceEqual("-"u8))
-				{
-					Token after = _lexer.Next();
-					if (after.Kind != TokenKind.Error && !(next.SpaceBefore && after.SpaceBefore))
-					{
-						return Fail(DiagnosticCodes.GBLD0208, next.Start);
-					}
-
-					// The minus is neither an operand nor a bracket, so the scan goes on after it.
-					next = after;
-				}
-			}
-
-			token = next;
-		}
-		while (open.Count > 0 && token.Kind is not (TokenKind.EndOfInput or TokenKind.Error));
-
-		// The lexer reported the error.
-		if (token.Kind == TokenKind.Error)
-		{
-			_step = Step.Stopped;
-			return false;
-		}
-
-		return true;
-	}
-
-	private static bool IsOperand(TokenKind kind)
-		=> kind is TokenKind.Identifier or TokenKind.Integer or TokenKind.Number or TokenKind.Duration or TokenKind.Date
-			or TokenKind.Time or TokenKind.Timestamp or TokenKind.Bytes or TokenKind.QuotedString
-			or TokenKind.RightParenthesis or TokenKind.RightBracket or TokenKind.RightBrace;
 }

@@ -22,6 +22,10 @@ internal sealed class MapBuilder
 	private readonly List<TextPosition> _positions = [];
 	private readonly Dictionary<string, object?> _values = new(StringComparer.Ordinal);
 
+	/// <summary>Gets the number of keys.</summary>
+	/// <value>The keys added so far.</value>
+	public int Count => _keys.Count;
+
 	/// <summary>Looks a key up.</summary>
 	/// <param name="key">The key.</param>
 	/// <param name="value">What the key holds.</param>

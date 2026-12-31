@@ -23,6 +23,7 @@ internal ref partial struct Parser
 	private readonly LodeLimits _limits;
 	private readonly DiagnosticBag _diagnostics;
 	private readonly List<Frame> _frames = [];
+	private readonly FullProfileSyntax? _syntax;
 	private Lexer _lexer;
 	private Token _token;
 	private Token? _ahead;
@@ -31,18 +32,21 @@ internal ref partial struct Parser
 	private Step _step;
 	private int _valueDepth;
 	private int _nodes;
+	private bool _dataDirective;
 
 	/// <summary>Initializes a parser of a document.</summary>
 	/// <param name="utf8">The bytes of the document.</param>
 	/// <param name="options">The options.</param>
 	/// <param name="limits">The limits of the read.</param>
 	/// <param name="diagnostics">Receives errors and warnings.</param>
-	public Parser(ReadOnlySpan<byte> utf8, LodeReaderOptions options, LodeLimits limits, DiagnosticBag diagnostics)
+	/// <param name="syntax">Reads the constructs of the full profile, or <see langword="null"/> when nothing does.</param>
+	public Parser(ReadOnlySpan<byte> utf8, LodeReaderOptions options, LodeLimits limits, DiagnosticBag diagnostics, FullProfileSyntax? syntax = null)
 	{
+		_syntax = syntax;
 		_options = options;
 		_limits = limits;
 		_diagnostics = diagnostics;
-		_lexer = new Lexer(utf8, limits, diagnostics);
+		_lexer = new Lexer(utf8, limits, diagnostics) { SplitTemplates = syntax is not null };
 	}
 
 	// What the loop does with the current token.
@@ -51,6 +55,7 @@ internal ref partial struct Parser
 		Entry,
 		Element,
 		Value,
+		Syntax,
 		Completed,
 		Stopped,
 	}
@@ -108,6 +113,9 @@ internal ref partial struct Parser
 				case Step.Value:
 					ReadValue();
 					break;
+				case Step.Syntax:
+					((SyntaxFrame)_frames[^1]).Run(ref this);
+					break;
 				default:
 					Complete();
 					break;
@@ -164,7 +172,7 @@ internal ref partial struct Parser
 		return next.SpaceBefore || next.Kind is not (TokenKind.LeftParenthesis or TokenKind.LeftBracket);
 	}
 
-	private void Advance()
+	public void Advance()
 	{
 		_token = _ahead ?? _lexer.Next();
 		_ahead = null;
@@ -179,11 +187,11 @@ internal ref partial struct Parser
 	private static bool IsReservedWord(ReadOnlySpan<byte> word)
 		=> word.SequenceEqual("null"u8) || word.SequenceEqual("true"u8) || word.SequenceEqual("false"u8);
 
-	private readonly bool IsOperator(ReadOnlySpan<byte> text)
+	public readonly bool IsOperator(ReadOnlySpan<byte> text)
 		=> _token.Kind == TokenKind.Operator && _lexer.Raw(_token).SequenceEqual(text);
 
 	// Adds the first error, unless the lexer reported one, and stops the loop.
-	private bool Fail(string code, TextPosition at, params ReadOnlySpan<string> values)
+	public bool Fail(string code, TextPosition at, params ReadOnlySpan<string> values)
 	{
 		if (!_diagnostics.HasErrors)
 		{
@@ -195,7 +203,7 @@ internal ref partial struct Parser
 	}
 
 	// The current token cannot stand here; the end of the input has its own code.
-	private bool Expected(string expected)
+	public bool Expected(string expected)
 	{
 		if (_token.Kind == TokenKind.Directive)
 		{
@@ -205,22 +213,22 @@ internal ref partial struct Parser
 		return Fail(_token.Kind == TokenKind.EndOfInput ? DiagnosticCodes.GBLD0202 : DiagnosticCodes.GBLD0201, _token.Start, expected);
 	}
 
-	private bool Construct(string construct, TextPosition at)
+	// The constructs of the full profile are read for a full document by a reader that was given their syntax.
+	private bool ReadsFullSyntax([NotNullWhen(true)] out FullProfileSyntax? syntax)
 	{
-		if (_options.Profile == LodeProfile.Full)
-		{
-			throw new NotSupportedException("The constructs of the full profile are not read yet: " + construct + ".");
-		}
-
-		return Fail(DiagnosticCodes.GBLD0301, at, construct);
+		syntax = _options.Profile == LodeProfile.Full && !_dataDirective ? _syntax : null;
+		return syntax is not null;
 	}
 
-	private bool CountNode(TextPosition at)
+	private bool Refuse(string construct, TextPosition at)
+		=> Fail(DiagnosticCodes.GBLD0301, at, construct);
+
+	public bool CountNode(TextPosition at)
 		=> ++_nodes <= _limits.MaxNodes || Fail(DiagnosticCodes.GBLD0012, at, DiagnosticFactory.Text(_limits.MaxNodes));
 
-	private bool CheckDepth(int depth, TextPosition at)
+	public bool CheckDepth(int depth, TextPosition at)
 		=> depth <= _limits.MaxDepth || Fail(DiagnosticCodes.GBLD0011, at, DiagnosticFactory.Text(_limits.MaxDepth));
 
-	private bool CheckName(int length, TextPosition at)
+	public bool CheckName(int length, TextPosition at)
 		=> length <= _limits.MaxKeyBytes || Fail(DiagnosticCodes.GBLD0014, at, DiagnosticFactory.Text(_limits.MaxKeyBytes));
 }

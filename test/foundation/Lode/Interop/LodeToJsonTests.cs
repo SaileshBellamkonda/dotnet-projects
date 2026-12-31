@@ -135,22 +135,23 @@ public sealed class LodeToJsonTests
 		Assert.Equal(expected, Encoding.UTF8.GetString(output.WrittenSpan));
 	}
 
-	/// <summary>Until expressions are read, a document with a construct of the full profile is not converted.</summary>
+	/// <summary>A document with a construct of the full profile is not converted, since nothing evaluates it.</summary>
 	/// <param name="input">The Lode document.</param>
 	[Theory]
 	[Trait("Case", "TC-JSON-014")]
 	[InlineData("a: (1 + 2)")]
-	public void Convert_ShouldNotSupportAFullProfileConstructYet(string input)
+	public void Convert_ShouldRefuseAFullProfileConstruct(string input)
 	{
 		// Arrange
 		byte[] lode = Encoding.UTF8.GetBytes(input);
 		ArrayBufferWriter<byte> output = new();
 
 		// Act
-		Exception? exception = Record.Exception(() => LodeToJson.Convert(lode, output, new LodeReaderOptions { Profile = LodeProfile.Full }));
+		IReadOnlyList<LodeDiagnostic> diagnostics = LodeInput.Attempt(
+			() => LodeToJson.Convert(lode, output, new LodeReaderOptions { Profile = LodeProfile.Full }));
 
 		// Assert
-		Assert.IsType<NotSupportedException>(exception);
+		Assert.Equal("GBLD0301", Assert.Single(diagnostics).Code);
 		Assert.Equal(0, output.WrittenCount);
 	}
 

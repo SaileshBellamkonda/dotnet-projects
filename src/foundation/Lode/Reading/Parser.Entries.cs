@@ -18,9 +18,20 @@ internal ref partial struct Parser
 			Advance();
 		}
 
+		// The loop reads an entry only inside a map.
+		MapFrame frame = (MapFrame)_frames[^1];
+		frame.Discard = removed;
 		if (IsOperator("..."u8))
 		{
-			Construct("a spread", _token.Start);
+			if (ReadsFullSyntax(out FullProfileSyntax? spread))
+			{
+				spread.ReadSpread(ref this, frame.Depth + 1);
+			}
+			else
+			{
+				Refuse("a spread", _token.Start);
+			}
+
 			return;
 		}
 
@@ -35,12 +46,32 @@ internal ref partial struct Parser
 
 		if (!quoted && (path[0].Name is "let" or "type") && _token.Kind == TokenKind.Identifier)
 		{
-			Construct(path[0].Name, start);
+			if (ReadsFullSyntax(out FullProfileSyntax? declaration))
+			{
+				declaration.ReadDeclaration(ref this, path[0].Name, start);
+			}
+			else
+			{
+				Refuse(path[0].Name, start);
+			}
+
 			return;
 		}
 
-		// The loop reads an entry only inside a map.
-		MapFrame frame = (MapFrame)_frames[^1];
+		if (!quoted && path[0].Name == "import" && _token.Kind == TokenKind.QuotedString && IsImport())
+		{
+			if (ReadsFullSyntax(out FullProfileSyntax? import))
+			{
+				import.ReadDeclaration(ref this, path[0].Name, start);
+			}
+			else
+			{
+				Refuse(path[0].Name, start);
+			}
+
+			return;
+		}
+
 		while (_token.Kind == TokenKind.Dot)
 		{
 			if (_token.SpaceBefore)
@@ -101,14 +132,18 @@ internal ref partial struct Parser
 				OpenMap(depth);
 			}
 		}
-		else if (!quoted && path is [("import", _), _] && keys == 1 && _token.Kind == TokenKind.Identifier && _lexer.Raw(_token).SequenceEqual("as"u8))
-		{
-			Construct("import", start);
-		}
 		else
 		{
 			Expected(keys == path.Count ? "':' or '{'" : "'{'");
 		}
+	}
+
+	// The keyword form is a string followed by the word as; otherwise import is a key with a label.
+	private bool IsImport()
+	{
+		Token next = _lexer.Next();
+		_ahead = next;
+		return next.Kind == TokenKind.Identifier && _lexer.Raw(next).SequenceEqual("as"u8);
 	}
 
 	// Takes one key or label; raw and multi-line strings are refused.
@@ -137,6 +172,11 @@ internal ref partial struct Parser
 	// Walks the key path, making the implied maps, and takes the last key for the value to come.
 	private bool Reserve(MapFrame frame, List<(string Name, TextPosition At)> path, bool removed, TextPosition start)
 	{
+		if (!removed && frame.Declares(path[0].Name))
+		{
+			return Fail(DiagnosticCodes.GBLD0414, path[0].At, path[0].Name);
+		}
+
 		MapBuilder map = removed ? new MapBuilder() : frame.Map;
 		for (int index = 0; index < path.Count - 1; index++)
 		{
@@ -176,7 +216,15 @@ internal ref partial struct Parser
 	{
 		if (IsOperator("..."u8))
 		{
-			Construct("a spread", _token.Start);
+			if (ReadsFullSyntax(out FullProfileSyntax? spread))
+			{
+				spread.ReadSpread(ref this, _frames[^1].Depth + 1);
+			}
+			else
+			{
+				Refuse("a spread", _token.Start);
+			}
+
 			return;
 		}
 
@@ -252,6 +300,12 @@ internal ref partial struct Parser
 		if (_frames.Count == 0)
 		{
 			EndRootValue();
+			return;
+		}
+
+		if (_frames[^1] is SyntaxFrame syntax)
+		{
+			syntax.Run(ref this);
 			return;
 		}
 

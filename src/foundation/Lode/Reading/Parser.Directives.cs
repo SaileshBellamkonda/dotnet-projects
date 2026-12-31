@@ -119,6 +119,7 @@ internal ref partial struct Parser
 		if (word.SequenceEqual("data"u8))
 		{
 			Profile = LodeProfile.Data;
+			_dataDirective = true;
 			return true;
 		}
 
@@ -128,7 +129,7 @@ internal ref partial struct Parser
 		}
 
 		Profile = LodeProfile.Full;
-		return _options.Profile == LodeProfile.Full || Fail(DiagnosticCodes.GBLD0301, start, "%profile full");
+		return ReadsFullSyntax(out _) || Fail(DiagnosticCodes.GBLD0301, start, "%profile full");
 	}
 
 	private bool ReadSchema()

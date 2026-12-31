@@ -47,6 +47,10 @@ internal ref partial struct Lexer
 		_column = 1;
 	}
 
+	/// <summary>Gets a value indicating whether a <c>t"</c> is a token of its own.</summary>
+	/// <value>Set for a reader of the full profile, which then reads the parts with <see cref="ReadTemplatePart"/>.</value>
+	public bool SplitTemplates { get; init; }
+
 	private readonly TextPosition Position => new(_line, _column, _offset);
 
 	/// <summary>Reads the next token.</summary>
@@ -212,6 +216,11 @@ internal ref partial struct Lexer
 		if (Peek(1) == '"' && prefix == 't')
 		{
 			Advance(1);
+			if (SplitTemplates)
+			{
+				return Punctuation(ref token, TokenKind.TemplateString, 1);
+			}
+
 			return ReadQuotedString(ref token, TokenKind.TemplateString);
 		}
 

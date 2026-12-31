@@ -225,6 +225,38 @@ public sealed class LimitTests
 		outcome.AssertError("GBLD0012", line, column);
 	}
 
+	/// <summary>A value is counted before its content is checked or made.</summary>
+	[Fact]
+	[Trait("Case", "TC-LIMIT-007")]
+	public void Read_ShouldCountATagBeforeCheckingItsArgument()
+	{
+		// Act
+		LodeReadOutcome outcome = LodeInput.Read("[@uuid(\"bad\")]", () => new LodeReaderOptions { Limits = new LodeLimits { MaxNodes = 1 } });
+
+		// Assert
+		outcome.AssertError("GBLD0012", 1, 2);
+	}
+
+	/// <summary>No string is made for a value that is one too many.</summary>
+	/// <param name="open">What precedes the text.</param>
+	/// <param name="close">What follows it.</param>
+	[Theory]
+	[Trait("Case", "TC-LIMIT-007")]
+	[InlineData("[\"", "\"]")]
+	[InlineData("[@uri(\"", "\")]")]
+	public void Read_ShouldCountAValueBeforeMakingItsString(string open, string close)
+	{
+		// Arrange
+		byte[] utf8 = Encoding.UTF8.GetBytes(open + new string('x', 2 * 1024 * 1024) + close);
+
+		// Act
+		(LodeReadOutcome outcome, long allocated) = LodeInput.ReadMeasured(utf8, () => new LodeReaderOptions { Limits = new LodeLimits { MaxNodes = 1 } });
+
+		// Assert
+		outcome.AssertError("GBLD0012", 1, 2);
+		Assert.True(allocated < 1024 * 1024, "allocated " + allocated.ToString(CultureInfo.InvariantCulture));
+	}
+
 	/// <summary>The millionth element is one value too many, as the list counts.</summary>
 	[Fact]
 	[Trait("Case", "TC-LIMIT-008")]

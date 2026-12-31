@@ -418,63 +418,28 @@ public sealed class GrammarTests
 		outcome.AssertError("GBLD0112", line, column);
 	}
 
-	/// <summary>A binary minus in a parenthesized expression has space on each side.</summary>
+	/// <summary>The reader evaluates nothing: a construct of the full profile is refused under that profile too.</summary>
 	/// <param name="text">The document.</param>
+	/// <param name="line">The expected line.</param>
 	/// <param name="column">The expected column.</param>
 	[Theory]
 	[Trait("Case", "TC-GRAM-024")]
-	[InlineData("a: (x -1)", 7)]
-	[InlineData("a: (x -y)", 7)]
-	[InlineData("a: ([1]- 1)", 8)]
-	[InlineData("a: ([1] -1)", 9)]
-	public void Read_ShouldRefuseABinaryMinusWithoutSpace(string text, int column)
+	[InlineData("retries: (1 + 2)", 1, 10)]
+	[InlineData("let a: 1", 1, 1)]
+	[InlineData("import \"x\" as y", 1, 1)]
+	[InlineData("type T: int", 1, 1)]
+	[InlineData("a: t\"x\"", 1, 4)]
+	[InlineData("...x", 1, 1)]
+	[InlineData("port: other", 1, 7)]
+	[InlineData("port: $.other", 1, 7)]
+	[InlineData("%profile full\na: 1", 1, 1)]
+	public void Read_ShouldRefuseAFullProfileConstructUnderTheFullProfile(string text, int line, int column)
 	{
 		// Act
 		LodeReadOutcome outcome = LodeInput.Read(text, () => new LodeReaderOptions { Profile = LodeProfile.Full });
 
 		// Assert
-		outcome.AssertError("GBLD0208", 1, column);
-	}
-
-	/// <summary>An encoding or lexical error inside a parenthesized expression is reported once, and alone.</summary>
-	/// <param name="text">The document.</param>
-	/// <param name="column">The expected column.</param>
-	[Theory]
-	[Trait("Case", "TC-GRAM-024")]
-	[InlineData("a: (x - ^)", 9)]
-	[InlineData("a: (x ^)", 7)]
-	[InlineData("a: (^)", 5)]
-	public void Read_ShouldReportALexicalErrorInAnExpressionOnce(string text, int column)
-	{
-		// Act
-		LodeReadOutcome outcome = LodeInput.Read(text, () => new LodeReaderOptions { Profile = LodeProfile.Full });
-
-		// Assert
-		outcome.AssertError("GBLD0101", 1, column);
-	}
-
-	/// <summary>Until expressions are read, a construct of the full profile is not supported under that profile.</summary>
-	/// <param name="text">The document.</param>
-	[Theory]
-	[Trait("Case", "TC-GRAM-024")]
-	[InlineData("retries: (1 + 2)")]
-	[InlineData("let a: 1")]
-	[InlineData("import \"x\" as y")]
-	[InlineData("type T: int")]
-	[InlineData("a: t\"x\"")]
-	[InlineData("...x")]
-	[InlineData("port: other")]
-	[InlineData("port: $.other")]
-	public void Read_ShouldNotSupportAFullProfileConstructYet(string text)
-	{
-		// Arrange
-		byte[] utf8 = Encoding.UTF8.GetBytes(text);
-
-		// Act
-		Exception? exception = Record.Exception(() => new Utf8LodeReader(utf8, new LodeReaderOptions { Profile = LodeProfile.Full }).ReadDocument());
-
-		// Assert
-		Assert.IsType<NotSupportedException>(exception);
+		outcome.AssertError("GBLD0301", line, column);
 	}
 
 	/// <summary>Each construct of the full profile is reported at its first token.</summary>
