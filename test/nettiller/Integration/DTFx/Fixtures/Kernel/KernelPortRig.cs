@@ -11,7 +11,7 @@ namespace GoldBull.Integration.NetTiller.DTFx;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The vendor CLI is the in-process FxSsh scripted server on 127.0.0.1, so NetTiller needs no published port; the port under test is the device end of <see cref="Link"/> (<c>ethK</c> on the device
+/// The vendor CLI is the in-process scripted SSH server on 127.0.0.1, so NetTiller needs no published port; the port under test is the device end of <see cref="Link"/> (<c>ethK</c> on the device
 /// node), reached through the platform's own name for it (<see cref="PortName"/>: <c>GigabitEthernet0/1</c>, or <c>ethK</c> itself for Linux and VyOS, which print Linux names). A condition is
 /// arranged in the kernel before the rig is returned and checked by reading the kernel back: <see cref="PortCondition.OperDown"/> is the peer end taken down, a genuine loss of carrier.
 /// The rig has no err-disabled condition (the kernel has none) and no <see cref="PortRig.State"/> to flip: a test that wants the port to recover or drop acts on the peer, through <see cref="Link"/>.

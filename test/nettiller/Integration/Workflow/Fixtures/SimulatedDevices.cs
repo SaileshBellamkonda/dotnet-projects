@@ -176,8 +176,8 @@ internal static class SimulatedDevices
 	};
 
 	/// <summary>
-	/// Builds the answer to a command that prints a long output (about 75 characters a line). The output is delivered in pieces of 100 lines, each a fixed fake millisecond
-	/// after the previous, because the shared scripted server sends whatever is readable in one SSH data packet and FxSsh refuses a packet of tens of kilobytes (60 KB failed with an ArgumentOutOfRangeException in the pump, 15 KB worked).
+	/// Builds the answer to a command that prints a long output (about 75 characters a line). The output is delivered in pieces of 100 lines, as a device prints it, each a fixed fake millisecond
+	/// after the previous.
 	/// </summary>
 	/// <param name="command">The command, as typed.</param>
 	/// <param name="lines">The number of output lines.</param>

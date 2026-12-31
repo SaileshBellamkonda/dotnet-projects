@@ -20,7 +20,6 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
-		<PackageReference Include="FxSsh" />
 		<!-- The live tier builds a real service provider (AddNetTiller); the ASP.NET Core and Generic Host packages stay out of the library. -->
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
 		<ProjectReference Include="..\..\..\src\berth\Core\Berth.csproj" />

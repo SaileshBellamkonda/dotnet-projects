@@ -38,7 +38,7 @@ internal sealed record CentralItem(bool IsProject, string Include, ImmutableArra
 /// <item>no project in the closure references ASP.NET Core or the concrete generic host, only the DI/Options/Logging abstractions;</item>
 /// <item>the standalone integration test project (<c>test/nettiller/Integration/Standalone</c>, which proves this by hosting a real ASP.NET Core application and a Generic Host
 /// worker) references only <c>NetTiller</c> and <c>NetTiller.Templates.TextExtract</c> and passes the forbidden-project and forbidden-package rules; it legitimately references
-/// the ASP.NET Core shared framework, the FxSsh package (a test dependency pin) and the Berth project (which starts the lab containers), which the shared test library and the integration projects use, so the web-host rule (d) does not apply to it;</item>
+/// the ASP.NET Core shared framework, and the Berth project (which starts the lab containers), which the shared test library and the integration projects use, so the web-host rule (d) does not apply to it;</item>
 /// <item>the use-case profiles package <c>NetTiller.Profiles</c> is one of the standalone projects: it references only <c>NetTiller.Core</c> and declares no package (rule (h)), and the
 /// bodies of the workflow and Durable Task layers (every <c>NetTiller</c> project with a <c>Workflow</c> or <c>DTFx</c> name segment that is not a step or an activity layer and not the step layer or the activity layer of a protocol pack:
 /// <c>NetTiller.Workflow[.Abstractions]</c>, <c>NetTiller.DTFx[.Abstractions]</c> and the same layers of every pack, the contracts and bodies of a protocol pack included) reach neither it, nor the core, nor any pack, nor a step or an activity

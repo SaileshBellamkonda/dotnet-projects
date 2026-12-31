@@ -10,7 +10,7 @@
 		peer node and have the workflow diagnose/remediate the resulting real port-down condition. These classes share one non-parallel xUnit collection
 		(ContainerLab/Fixtures/ContainerLabCollectionDefinition.cs); the lab fixtures probe the Docker engine, so the tests run when one answers and skip with a reason
 		when none does, and a lab that cannot be deployed on an engine that answers fails them,
-	- the real NetTiller client and SSH transport, talking to scripted FxSsh devices on loopback (tier T1) or a real OpenSSH container (tier T2).
+	- the real NetTiller client and SSH transport, talking to scripted SSH devices on loopback (tier T1) or a real OpenSSH container (tier T2).
 	The project follows NetTiller.Integration.Standalone.Tests: it has no InternalsVisibleTo access to any product project, and it shares test code through the NetTiller.TestKit library:
 	the scripted-server fixtures, the transcript simulators, the captured device text, the helpers of the live labs and the fixtures that it has in common with NetTiller.Integration.DTFx.Tests
 	and that need neither engine nor the lab library. The files that both integration projects still have under one name are intentional copies: they use the plumbing of their own engine, or
@@ -19,7 +19,6 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
-		<PackageReference Include="FxSsh" />
 		<PackageReference Include="Npgsql" />
 		<ProjectReference Include="..\..\..\..\src\berth\Modules\PostgreSql\Berth.Modules.PostgreSql.csproj" />
 	</ItemGroup>
@@ -34,7 +33,7 @@
 		<ProjectReference Include="..\..\..\..\src\nettiller\Workflow\Steps\NetTiller.Workflow.Steps.csproj" />
 		<ProjectReference Include="..\..\..\..\src\workflow\Workflow\Workflow.csproj" />
 		<ProjectReference Include="..\..\..\..\src\workflow\Store\PostgreSQL\Workflow.Store.PostgreSQL.csproj" />
-		<!-- The transcript simulators, the scripted FxSsh server and its device catalogue, the OpenSSH target and lab fixtures, the captures of real devices and the Docker engine probe. -->
+		<!-- The transcript simulators, the scripted SSH server and its device catalogue, the OpenSSH target and lab fixtures, the captures of real devices and the Docker engine probe. -->
 		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
 		<ProjectReference Include="..\..\..\workflow\Store\PostgreSQL\Workflow.Store.PostgreSQL.Tests.csproj" />
 	</ItemGroup>

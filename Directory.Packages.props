@@ -227,11 +227,6 @@
 		-->
 		<PackageVersion Include="Docker.DotNet.Enhanced" Version="4.6.0" />
 		<!--
-			Test-only package of the NetTiller test and integration projects (MIT, verified on nuget.org 2026-09-26: FxSsh
-			1.4.0 is the latest release).
-		-->
-		<PackageVersion Include="FxSsh" Version="1.4.0" />
-		<!--
 			The durable EF Core provider of the LLL stack, used only by the Postgres tier of the DTFx integration tests.
 			Its nuspec carries no licence element; its repository (lucaslorentz/durabletask-extensions) is MIT, like the
 			LLL packages pinned above.

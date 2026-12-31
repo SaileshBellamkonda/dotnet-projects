@@ -87,7 +87,7 @@ client over real gRPC, the real Core client and SSH transport, and real SSH devi
 `NetTiller.Governance.DenyLists` (for the denial classes), `NetTiller.Templates.TextExtract`, `NetTiller.DTFx`,
 `NetTiller.DTFx.Activities` and `NetTiller.TestKit`, which holds the scripted-server fixtures (the OpenSSH target and lab
 fixtures included), the transcript simulators and the captured FRR status text; the Docker engine probe comes from
-`ContainerLab.Testing`, which the TestKit references. Its test-only packages are FxSsh,
+`ContainerLab.Testing`, which the TestKit references. Its test-only packages are
 `LLL.DurableTask.EFCore.PostgreSQL` and the LLL in-memory, gRPC server and gRPC client packages; its containers come from
 Berth. The TestKit grants the project access to the TestKit's own internals ([Test
 doubles](testing.md#132-test-doubles-nettillertestkit-and-testnettillercoretestdoubles)). Both worker hosts add every
@@ -255,7 +255,6 @@ the container's `sudo` password as the enable secret, because the Linux driver e
 The command test that only reads never gets the secret and asserts it ran as the login user, so it does not elevate on a
 host it may not write to.
 
-Known limits of the simulated devices: the shared scripted server sends whatever is readable in one SSH data packet and
-FxSsh refuses a packet of about 32 KB and more, so a command with a long output (`SimulatedDevices.Bulk`) is delivered
-in pieces; the predicate of `ScriptedServerOptions.Stall` receives each line **with its terminator**; and a scripted
+Known limits of the simulated devices: a command with a long output (`SimulatedDevices.Bulk`) is delivered in pieces,
+as a device prints it; the predicate of `ScriptedServerOptions.Stall` receives each line **with its terminator**; and a scripted
 device proves the wiring and the flows, not a vendor's behaviour.

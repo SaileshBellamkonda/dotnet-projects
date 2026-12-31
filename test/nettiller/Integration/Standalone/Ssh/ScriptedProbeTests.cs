@@ -7,7 +7,7 @@ namespace GoldBull.Integration.NetTiller.Standalone;
 
 /// <summary>
 /// T1: the connection probe and host-key pinning for every SSH device type of the registry, over a real SSH connection to an in-process
-/// FxSsh server whose shell is a transcript simulator of the platform.
+/// SSH server whose shell is a transcript simulator of the platform.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class ScriptedProbeTests

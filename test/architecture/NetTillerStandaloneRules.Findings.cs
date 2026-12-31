@@ -356,6 +356,29 @@ internal static partial class NetTillerStandaloneRules
 		return violations;
 	}
 
+	/// <summary>
+	/// A package is named by no build file: no <c>PackageReference</c> or <c>GlobalPackageReference</c> declares it and no <c>PackageVersion</c> pins it.
+	/// </summary>
+	/// <param name="buildFiles">The parsed project and build files, keyed by the path that a finding names.</param>
+	/// <param name="packageId">The package id, compared ignoring case.</param>
+	/// <returns>One line per offending item, in the order of the paths; empty when the rule holds.</returns>
+	public static List<string> FindPackageMentions(IReadOnlyDictionary<string, XDocument> buildFiles, string packageId)
+	{
+		ArgumentNullException.ThrowIfNull(buildFiles);
+		ArgumentException.ThrowIfNullOrWhiteSpace(packageId);
+
+		return
+		[
+			.. buildFiles.OrderBy(static file => file.Key, StringComparer.Ordinal)
+				.SelectMany(file => file.Value.Descendants()
+					.Where(static item => item.Name.LocalName is "PackageReference" or "GlobalPackageReference" or "PackageVersion")
+					.Where(item => ((string?)item.Attribute("Include") ?? (string?)item.Attribute("Update") ?? string.Empty)
+						.Split(';', StringSplitOptions.TrimEntries)
+						.Contains(packageId, StringComparer.OrdinalIgnoreCase))
+					.Select(item => $"{file.Key} {(item.Name.LocalName == "PackageVersion" ? "pins" : "declares")} {packageId}")),
+		];
+	}
+
 	private static List<ProjectNode> RootsAndClosures(ProjectReferenceGraph graph, IEnumerable<ProjectNode> roots, CentralReferences central)
 	{
 		ArgumentNullException.ThrowIfNull(graph);

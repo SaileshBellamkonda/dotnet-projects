@@ -22,7 +22,7 @@ namespace GoldBull.Architecture;
 /// <item>no project in the closure references ASP.NET Core or the concrete generic host, only the DI/Options/Logging abstractions;</item>
 /// <item>the standalone integration test project (<c>test/nettiller/Integration/Standalone</c>, which proves this by hosting a real ASP.NET Core application and a Generic Host
 /// worker) references only <c>NetTiller.Core</c>, <c>NetTiller.Templates.TextExtract</c>, the lab library <c>ContainerLab</c> (its live tier deploys the router labs with it) and the shared test library
-/// <c>NetTiller.TestKit</c>, and passes the forbidden-project and forbidden-package rules over its whole closure, lab library and test library included; it legitimately references the ASP.NET Core shared framework and the FxSsh and
+/// <c>NetTiller.TestKit</c>, and passes the forbidden-project and forbidden-package rules over its whole closure, lab library and test library included; it legitimately references the ASP.NET Core shared framework and the
 /// container library that its tests use, so the web-host rule (d) does not apply to it;</item>
 /// <item>the shared test library (<c>test/nettiller/TestKit</c>) is a plain library that references only <c>NetTiller.Core</c>, the umbrella package of the device drivers (<c>NetTiller.Drivers</c>), the two transport packages (its live tier
 /// and its probes build a real client) and the shared Docker test library, and passes rules (a), (b) and (d) itself, so no project that uses it can reach the workflow engine, the DTFx product or ASP.NET Core

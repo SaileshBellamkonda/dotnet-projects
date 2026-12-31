@@ -311,27 +311,51 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
-	/// Verifies that the in-process SSH server library is a test dependency only: its version is pinned in the test dependencies of the central package file and in no other group, and no project below <c>src</c> declares it, so no package that ships depends on it.
+	/// Verifies that the third-party SSH server library is gone: no project or shared build file of the repository declares it and none pins a version of it. The in-process servers of the tests are built on <c>Ssh.Server</c>.
 	/// </summary>
 	[Fact]
-	public void SshServerLibrary_ShouldBePinnedAsATestDependencyAndDeclaredByNoShippedProject()
+	public void SshServerLibrary_ShouldBeNeitherDeclaredNorPinned()
 	{
 		// Arrange
-		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
-		string packagesFile = Path.Combine(graph.RepositoryRoot, "Directory.Packages.props");
+		string root = ProjectReferenceGraph.Instance.RepositoryRoot;
+		string[] folders = ["benchmark", "build", "samples", "src", "test"];
+		string[] patterns = ["*.csproj", "*.props", "*.targets"];
 
 		// Act
-		IEnumerable<XElement> pins = XDocument.Load(packagesFile).Descendants("PackageVersion").Where(static pin => string.Equals((string?)pin.Attribute("Include"), SSH_SERVER_PACKAGE, StringComparison.Ordinal));
-		string[] groups = [.. pins.Select(static pin => (string?)pin.Parent!.Attribute("Label") ?? string.Empty)];
-		string[] shipped =
-		[
-			.. NetTillerStandaloneRules.LoadManifests(graph)
-				.Where(static manifest => manifest.Value.PackageReferences.Contains(SSH_SERVER_PACKAGE, StringComparer.Ordinal))
-				.Select(static manifest => manifest.Key),
-		];
+		Dictionary<string, XDocument> buildFiles = patterns
+			.SelectMany(pattern => Directory.EnumerateFiles(root, pattern, SearchOption.TopDirectoryOnly)
+				.Concat(folders.SelectMany(folder => Directory.EnumerateFiles(Path.Combine(root, folder), pattern, SearchOption.AllDirectories))))
+			.Where(file => !ProjectReferenceGraph.IsInExcludedDirectory(root, file))
+			.ToDictionary(file => Path.GetRelativePath(root, file).Replace('\\', '/'), static file => XDocument.Load(file), StringComparer.Ordinal);
+		List<string> violations = NetTillerStandaloneRules.FindPackageMentions(buildFiles, SSH_SERVER_PACKAGE);
 
 		// Assert
-		Assert.Equal(["Test Dependencies"], groups);
-		Assert.Empty(shipped);
+		Assert.Contains("Directory.Packages.props", buildFiles.Keys);
+		Assert.Contains("build/dependabot/DependabotDiscovery.csproj", buildFiles.Keys);
+		Assert.Contains(TEST_KIT_PROJECT_PATH, buildFiles.Keys);
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The third-party SSH server library is declared or pinned", violations));
+	}
+
+	/// <summary>
+	/// Negative control for the rule above: a version pin, a project reference in any letter case, a global reference and an update in a list are each flagged, while another package is not.
+	/// </summary>
+	[Fact]
+	public void SshServerLibraryRule_ShouldFlagEveryWayOfNamingThePackage()
+	{
+		// Arrange
+		Dictionary<string, XDocument> buildFiles = new(StringComparer.Ordinal)
+		{
+			["a.props"] = XDocument.Parse("<Project><ItemGroup><PackageVersion Include=\"FxSsh\" Version=\"1.0.0\" /></ItemGroup></Project>"),
+			["b.csproj"] = XDocument.Parse("<Project><ItemGroup><PackageReference Include=\"fxssh\" /></ItemGroup></Project>"),
+			["c.targets"] = XDocument.Parse("<Project><ItemGroup><GlobalPackageReference Include=\"FxSsh\" /></ItemGroup></Project>"),
+			["d.props"] = XDocument.Parse("<Project><ItemGroup><PackageReference Update=\"Npgsql;FxSsh\" /></ItemGroup></Project>"),
+			["e.csproj"] = XDocument.Parse("<Project><ItemGroup><PackageReference Include=\"Npgsql\" /></ItemGroup></Project>"),
+		};
+
+		// Act
+		List<string> violations = NetTillerStandaloneRules.FindPackageMentions(buildFiles, SSH_SERVER_PACKAGE);
+
+		// Assert
+		Assert.Equal(["a.props pins FxSsh", "b.csproj declares FxSsh", "c.targets declares FxSsh", "d.props declares FxSsh"], violations);
 	}
 }

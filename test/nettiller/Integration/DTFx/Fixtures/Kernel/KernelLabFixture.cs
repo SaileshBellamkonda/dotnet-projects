@@ -22,7 +22,7 @@ namespace GoldBull.Integration.NetTiller.DTFx;
 /// (<see cref="ContainerLabDeployLock"/>), because other test processes deploy labs on the same daemon, and on its own bounded token, not the first test's, so one cancelled test cannot poison the lab.
 /// </para>
 /// <para>
-/// The nodes need no SSH server and publish nothing: the vendor CLI is played in this process (an FxSsh scripted server on 127.0.0.1), and the lab is reached only through
+/// The nodes need no SSH server and publish nothing: the vendor CLI is played in this process (a scripted SSH server on 127.0.0.1), and the lab is reached only through
 /// <c>DeployedContainerLab.ExecAsync</c>, the one channel that works on this repository's reference box (Rancher Desktop on WSL).
 /// </para>
 /// </remarks>

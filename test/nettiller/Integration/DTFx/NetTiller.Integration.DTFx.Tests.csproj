@@ -4,7 +4,7 @@
 	Integration tests of the Durable Task layer of NetTiller (the real NetTiller.DTFx orchestrations and NetTiller.DTFx.Activities activities) through its
 	PUBLIC surface, composed end to end in one test process:
 	- an in-process Kestrel (h2c) Durable Task gRPC server with EF Core storage, a worker and a task-hub client over real gRPC,
-	- the real NetTiller.Core client and SSH transport, talking to scripted FxSsh devices on loopback (tier T1) or a real OpenSSH container (tier T2),
+	- the real NetTiller.Core client and SSH transport, talking to scripted SSH devices on loopback (tier T1) or a real OpenSSH container (tier T2),
 	- for the Postgres tier, a real PostgreSQL container (Testcontainers) behind the same server; skipped with a reason when no Docker engine answers,
 	- for the ContainerLab folder (namespace GoldBull.Integration.NetTiller.ContainerLab, trait Category=ContainerLab), real nodes of a ContainerLab-deployed
 		containerlab topology (OpenSSH, FRRouting, Nokia SR Linux, VyOS and MikroTik RouterOS, reached over real published ports), where a test can bring a real link down from a real
@@ -24,7 +24,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="FxSsh" />
 		<PackageReference Include="LLL.DurableTask.EFCore.InMemory" />
 		<PackageReference Include="LLL.DurableTask.EFCore.PostgreSQL" />
 		<PackageReference Include="LLL.DurableTask.Server.Grpc" />

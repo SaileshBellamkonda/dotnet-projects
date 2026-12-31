@@ -6,8 +6,7 @@
 only**, over real SSH. It references only `NetTiller.Core`, `NetTiller.Templates.TextExtract`, the four
 `NetTiller.Governance` projects and `NetTiller.Resilience`, the lab library `ContainerLab` (the router labs of the live
 tier) and the shared test library `NetTiller.TestKit` (which brings the SSH and Telnet transport packages, the umbrella
-`NetTiller.Drivers`, `NetTiller.Testing` and `ContainerLab.Testing`), plus the ASP.NET Core shared framework and the
-test-only package FxSsh (MIT), and has no `InternalsVisibleTo` access to any product project;
+`NetTiller.Drivers`, `NetTiller.Testing` and `ContainerLab.Testing`), plus the ASP.NET Core shared framework, and has no `InternalsVisibleTo` access to any product project;
 the test library grants it access to the test library's own internals. `Architecture.Tests` asserts that this list of
 nine projects stays exactly as it is and that no workflow-engine or Durable Task project or package is reachable through
 any of them. It runs in
@@ -29,24 +28,24 @@ not part of this project: they live in `NetTiller.TestKit` ([section 13.2](testi
 which this project references; the manual clock, `ManualTimeProvider`, is in `NetTiller.Testing`. The project registers the `SshTargetFixture` and the jump host bastion fixture as assembly fixtures
 (`Fixtures/AssemblyFixtures.cs`, `Fixtures/JumpHostBastionFixture.cs`).
 
-**Scripted tier: the scripted device over real SSH.** `ScriptedSshServer` is an in-process FxSsh server on a free
-loopback port, with password authentication, one ECDSA host key and a shell channel played by one of the simulators.
-FxSsh cannot bind port 0 and report the port, so the server asks the system for a free port with a throwaway listener,
-releases it and starts FxSsh on it. A bind failure is retried on a new port with a fresh server instance, up to five
-attempts, and a process-wide set of the ports the running servers hold keeps parallel test classes from picking the same
-one; a collision with another process's FxSsh server would be silent (`ScriptedSshServer` remarks). A new simulator instance serves every
+**Scripted tier: the scripted device over real SSH.** `ScriptedSshServer` is an in-process server, built on the server of
+`ssh` (`Ssh.Server`), on a free loopback port, with password authentication, one ECDSA host key and a shell channel
+played by one of the simulators. The test client and this server share one codebase, so a protocol mistake that both
+make passes here: the OpenSSH Docker tier is the only independent check among the tiers of this project that run
+without a lab. The server asks the system for a free port with a throwaway listener, releases it and listens on it. A
+bind failure is retried on a new port with a fresh server instance, up to five attempts, and a claim on the port keeps
+parallel test classes and other test processes from picking the same one (`ScriptedSshServer` remarks). A new simulator instance serves every
 connection, and a test can inspect what each device received (`Applied`, `Running`, `Commits`, `SaveCount`). The
 simulators run on a fake clock that the server advances, so delayed transcript chunks cost no real time, but the driver
-under test runs in real time. FxSsh has no keyboard-interactive login, no Ed25519 host key, no server that offers only
-legacy key exchange and no SCP, so those paths stay in the hermetic tests or in the OpenSSH tier. The server sends an
-answer larger than 16 KB in several channel-data packets (FxSsh refuses one of about 32 KB and more), answers the
+under test runs in real time. The scripted server offers no keyboard-interactive login, no Ed25519 host key, no
+setting that offers only legacy key exchange and no working SCP, so those paths stay in the hermetic tests or in the
+OpenSSH tier. The SSH library cuts a long answer into several channel-data packets, and the server answers the
 client's channel close with its own like a real server (a client that waits for it would otherwise run into its close
 timeout), and hands its `Stall` predicate each line with the `\n` terminator (see
 `ScriptedServerOptions.Stall`). `DeviceScenarios` maps every device type of `AllDrivers.Registry` whose platform accepts
 the transport-authenticated login (`AcceptedLogins`) to a simulator; `ScriptedDeviceCatalogueTests` fails when such a
 device type is registered that has no scenario, so a new driver cannot silently miss the suite. Add the scenario there.
-The server and the channel-data tap that keeps what a client sent (it reads a private field of FxSsh, for which there is
-no public API) stay internal to the TestKit.
+The server and its record of what a client sent stay internal to the TestKit.
 
 **Playing a recording over SSH.** The shell pump drives any `IDeviceTransport`: `ScriptedSshServer.Over(transportFactory,
 options)` starts a server whose shells are played by the transports a factory makes, and `ReplaySshServer` uses it to
@@ -63,7 +62,7 @@ the simulated device printed, with time stamps, to a file (run with `--max-threa
 together).
 
 **Floods and device text.** `ScriptedOutputLimitTests` floods a session with more output than `MaxBufferedOutputLength`
-allows (limits of 2 048 and 8 192 characters; the scripted server sends 16 KB packets, so the transport overflows on the
+allows (limits of 2 048 and 8 192 characters; the packets of the flood are far longer, so the transport overflows on the
 first packet and no pause is needed to leave the output unread): the call fails with a
 `DeviceOutputLimitExceededException` whose `Limit` is the limit and whose message and `ToString()` hold none of the
 output, promptly; the connection is closed and the device slot released (the next command runs); a normal command passes
@@ -77,9 +76,9 @@ host too, and on an exec request), in an SCP error line, and as a disconnect on 
 the marker is in neither the message nor `ToString()` (inner exceptions included) of what NetTiller throws nor in any
 captured log entry. Each connect, SCP and jump-host test carries two proofs that it can fail: a plain client of the SSH
 library (`RawSshClient` of the TestKit) shows that the marker really reaches the SSH stack, and the server records that
-the fault happened. What FxSsh cannot do
-is not proven here: it cannot send the reason of a refused channel (the unit tests of `NetTiller.Protocol.Ssh.Tests` cover that
-text), and the two open-shell tests show only that the server drops the session, not that its description reaches an
+the fault happened. Not proven here:
+the reason text of a refused channel, which the scripted server does not send (the unit tests of
+`NetTiller.Protocol.Ssh.Tests` cover that text), and the two open-shell tests show only that the server drops the session, not that its description reaches an
 exception, so they are regression guards, not leak detectors.
 
 A client call returns as soon as the client is done, which can be before the scripted server has processed the last
@@ -238,7 +237,7 @@ devices. It references `NetTiller.Core`, `NetTiller.Workflow.Abstractions`, `Net
 (`Workflow.Store.PostgreSQL`) and the test project of that store (`Workflow.Store.PostgreSQL.Tests`), `ContainerLab` and
 `NetTiller.ContainerLab` (for the kernel-backed `Port/Down` suite and the `ContainerLab/` folder) and
 `NetTiller.TestKit`, which holds the scripted-server and lab fixtures, the transcript simulators, the captured FRR
-status text and the captured RouterOS 7 sessions. The test-only packages are FxSsh and Npgsql; its containers come from Berth. The TestKit grants the project access
+status text and the captured RouterOS 7 sessions. The test-only package is Npgsql; its containers come from Berth. The TestKit grants the project access
 to the TestKit's own internals ([section 13.2](testing.md#132-test-doubles-nettillertestkit-and-testnettillercoretestdoubles)). The
 root namespace is `GoldBull.Integration.NetTiller.Workflow`.
 

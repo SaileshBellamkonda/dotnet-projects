@@ -502,8 +502,8 @@ the outer project, in `src/` and in `test/`.
   [`ssh`](#the-ssh-product), from which its in-process servers are built, and declares no test-host package (`xunit.v3.mtp-v2`,
   `Microsoft.Testing.*`), so a test project that uses it, the standalone integration project included, cannot reach the
   workflow engine, the DTFx product or ASP.NET Core through it (`NetTillerStandaloneRuleTests`).
-- The SSH server library `FxSsh` is a test dependency only: it is pinned in the test dependencies of
-  `Directory.Packages.props` and no shipped project declares it (`NetTillerStandaloneRuleTests`).
+- The in-process SSH servers of the tests are built on `Ssh.Server`. No project declares the third-party server package
+  `FxSsh`, and `Directory.Packages.props` does not pin it (`NetTillerStandaloneRuleTests`).
 - Every project whose name has a `DTFx` segment (`DTFx.*` and the `*.DTFx*` projects of other products) is not
   AOT-compatible, because the Durable Task stack rides on Castle proxies and the Newtonsoft wire format. The root
   `Directory.Build.props` forces `IsAotCompatible=false` for them, so a per-project setting is redundant, and none may

@@ -13,7 +13,7 @@ namespace GoldBull.Integration.NetTiller.Standalone;
 /// SSH transport).
 /// </summary>
 /// <remarks>
-/// The scripted server sends an answer in packets of 16 KB, and the transport queues the text of one packet in one piece: a packet is longer than every limit used here, so the
+/// The scripted server writes an answer as one block, the SSH library cuts it into packets far longer than every limit used here, and the transport queues the text of one packet in one piece, so the
 /// transport overflows on the first packet of the flood whether or not the reader keeps up. That is why the tests need no pause to leave the output unread.
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]

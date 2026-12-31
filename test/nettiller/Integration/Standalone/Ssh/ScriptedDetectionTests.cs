@@ -6,7 +6,7 @@
 namespace GoldBull.Integration.NetTiller.Standalone;
 
 /// <summary>
-/// T1: the detection of the device type (<see cref="INetTillerClient.DetectDeviceTypeAsync"/>) for every platform that owns a transcript simulator, over a real SSH connection to an in-process FxSsh server whose
+/// T1: the detection of the device type (<see cref="INetTillerClient.DetectDeviceTypeAsync"/>) for every platform that owns a transcript simulator, over a real SSH connection to an in-process SSH server whose
 /// shell plays the platform.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]

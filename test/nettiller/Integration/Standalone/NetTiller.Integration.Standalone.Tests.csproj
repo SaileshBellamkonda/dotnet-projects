@@ -2,7 +2,7 @@
 <!--
 	NetTiller.Integration.Standalone.Tests
 	Integration tests of the standalone NetTiller product (no Workflow) through its PUBLIC API only, over real SSH:
-	- T1: an in-process FxSsh server whose shell is one of the transcript simulators of NetTiller.TestKit, for every SSH driver.
+	- T1: an in-process SSH server (the server of src/ssh) whose shell is one of the transcript simulators of NetTiller.TestKit, for every SSH driver.
 	- T2: a real OpenSSH server (Testcontainers, or a bring-your-own host); skips with a reason when no Docker engine answers.
 	- Standalone guarantee (NetTiller never needs the workflow engine): a real ASP.NET Core WebApplication (Kestrel) and a Generic Host worker started by fixtures.
 	- Live tier (Live/): a real Linux sshd and real router nodes (VyOS, FRRouting, Nokia SR Linux, MikroTik RouterOS) that ContainerLab deploys, through the public client and session API.
@@ -17,7 +17,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="FxSsh" />
 		<ProjectReference Include="..\..\..\..\src\berth\Core\Berth.csproj" />
 	</ItemGroup>
 
@@ -36,7 +35,7 @@
 		<ProjectReference Include="..\..\..\..\src\nettiller\Governance\PolicyEngine\NetTiller.Governance.PolicyEngine.csproj" />
 		<ProjectReference Include="..\..\..\..\src\nettiller\Resilience\NetTiller.Resilience.csproj" />
 		<ProjectReference Include="..\..\..\..\src\nettiller\Templates\TextExtract\NetTiller.Templates.TextExtract.csproj" />
-		<!-- The transcript simulators, the scripted FxSsh server and its device catalogue, the OpenSSH target fixture and the Docker engine probe. It brings the SSH and Telnet transport packages and ContainerLab.Testing with it. -->
+		<!-- The transcript simulators, the scripted SSH server and its device catalogue, the OpenSSH target fixture and the Docker engine probe. It brings the SSH and Telnet transport packages and ContainerLab.Testing with it. -->
 		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
 	</ItemGroup>
 

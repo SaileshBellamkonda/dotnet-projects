@@ -105,11 +105,11 @@ public partial class NetTillerStandaloneRuleTests
 			Node("NetTiller.Core"));
 		ProjectNode testKit = graph.Find(TEST_KIT_PROJECT_NAME)!;
 		ProjectNode standalone = graph.Find("NetTiller.Integration.Standalone.Tests")!;
-		Dictionary<string, ProjectManifest> declaresDurableTask = new() { [TEST_KIT_PROJECT_NAME] = Packages("FxSsh", "LLL.DurableTask.Client") };
-		Dictionary<string, ProjectManifest> declaresAspNet = new() { [TEST_KIT_PROJECT_NAME] = Packages("Microsoft.AspNetCore.Http", "FxSsh") };
+		Dictionary<string, ProjectManifest> declaresDurableTask = new() { [TEST_KIT_PROJECT_NAME] = Packages("Microsoft.Extensions.DependencyInjection", "LLL.DurableTask.Client") };
+		Dictionary<string, ProjectManifest> declaresAspNet = new() { [TEST_KIT_PROJECT_NAME] = Packages("Microsoft.AspNetCore.Http", "Microsoft.Extensions.DependencyInjection") };
 		Dictionary<string, ProjectManifest> declaresFramework = new() { [TEST_KIT_PROJECT_NAME] = new([], ["Microsoft.AspNetCore.App"], null) };
 		Dictionary<string, ProjectManifest> declaresWebSdk = new() { [TEST_KIT_PROJECT_NAME] = new([], [], "Microsoft.NET.Sdk.Web") };
-		Dictionary<string, ProjectManifest> own = new() { [TEST_KIT_PROJECT_NAME] = Packages("FxSsh", "Testcontainers", "xunit.v3.extensibility.core", "xunit.v3.assert") };
+		Dictionary<string, ProjectManifest> own = new() { [TEST_KIT_PROJECT_NAME] = Packages("Microsoft.Extensions.DependencyInjection", "Testcontainers", "xunit.v3.extensibility.core", "xunit.v3.assert") };
 
 		// Act
 		List<string> durableTaskForTestKit = NetTillerStandaloneRules.FindForbiddenPackageReferences(graph, [testKit], CentralReferences.None, declaresDurableTask);
@@ -165,8 +165,8 @@ public partial class NetTillerStandaloneRuleTests
 			Node("NetTiller.Helper", "Workflow.Steps.Ssh"),
 			Node("Workflow.Steps.Ssh"));
 		ProjectReferenceGraph clean = GraphOf(Node("NetTiller.Integration.Standalone.Tests", "Berth", "NetTiller.Core"), Node("NetTiller.Core"));
-		Dictionary<string, ProjectManifest> declaresWorkflow = new() { ["NetTiller.Integration.Standalone.Tests"] = Packages("FxSsh", "GoldBull.Workflow.Api.Client") };
-		Dictionary<string, ProjectManifest> testOnly = new() { ["NetTiller.Integration.Standalone.Tests"] = Packages("FxSsh", "Testcontainers", "xunit.v3.mtp-v2") };
+		Dictionary<string, ProjectManifest> declaresWorkflow = new() { ["NetTiller.Integration.Standalone.Tests"] = Packages("Npgsql", "GoldBull.Workflow.Api.Client") };
+		Dictionary<string, ProjectManifest> testOnly = new() { ["NetTiller.Integration.Standalone.Tests"] = Packages("Npgsql", "Testcontainers", "xunit.v3.mtp-v2") };
 
 		// Act
 		List<string> reachesTheWorkflowProduct = NetTillerStandaloneRules.FindForbiddenProjectReferences(dirty, [dirty.Find("NetTiller.Integration.Standalone.Tests")!], CentralReferences.None);
