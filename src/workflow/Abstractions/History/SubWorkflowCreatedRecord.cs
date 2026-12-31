@@ -36,4 +36,11 @@ public sealed class SubWorkflowCreatedRecord : WorkflowEvent
 	/// </remarks>
 	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
 	public bool IsHidden { get; init; }
+
+	/// <summary>Gets the fairness key the sub-workflow instance was created with, or <see langword="null"/> when it has none.</summary>
+	/// <remarks>
+	/// It is stored and shown in clear text, also when payload encryption is on, so it must hold no personal data or secret. The empty string reads as <see langword="null"/>, which the wire form leaves out. Replay does not
+	/// compare it with what the workflow asks for.
+	/// </remarks>
+	public string? FairnessKey { get; init => field = string.IsNullOrEmpty(value) ? null : value; }
 }

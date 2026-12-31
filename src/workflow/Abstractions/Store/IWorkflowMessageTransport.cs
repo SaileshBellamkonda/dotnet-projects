@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Limits;
+
 namespace GoldBull.Workflow.Store;
 
 /// <summary>
@@ -144,4 +146,15 @@ public interface IWorkflowMessageTransport
 	/// </list>
 	/// </remarks>
 	bool CanReviveForRerun => false;
+
+	/// <summary>Gets whether this store enforces step limits, priority and fairness keys.</summary>
+	/// <remarks>
+	/// Defaults to <see langword="false"/>, so that a provider written before limits existed has such a step refused
+	/// rather than run without them. A message with a <see cref="WorkflowOutboundMessage.Limit"/>, a
+	/// <see cref="WorkflowOutboundMessage.Priority"/> other than <see cref="WorkflowStepPriority.Normal"/> or a
+	/// <see cref="WorkflowOutboundMessage.FairnessKey"/> sent to a store that returns <see langword="false"/> fails as
+	/// <see cref="Exceptions.WorkflowStoreConfigurationException"/>. A provider that returns <see langword="true"/> also
+	/// implements <see cref="IWorkflowLimitStore"/>.
+	/// </remarks>
+	bool SupportsStepLimits => false;
 }

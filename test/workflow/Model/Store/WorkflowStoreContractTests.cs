@@ -161,7 +161,7 @@ public sealed class WorkflowStoreContractTests
 		[
 			"Instance", "Parent", "Name", "Version", "Tags", "Status", "CustomStatus", "CreatedTime",
 			"ScheduledStartTime", "Generation", "LastUpdatedTime", "CompletedTime", "Input", "Output",
-			"FailureDetails", "PendingEvents", "CompressedSize", "Size", "IsHidden",
+			"FailureDetails", "PendingEvents", "CompressedSize", "Size", "IsHidden", "FairnessKey",
 		];
 
 		string[] actual = [.. typeof(WorkflowSnapshot).GetProperties().Select(property => property.Name)];

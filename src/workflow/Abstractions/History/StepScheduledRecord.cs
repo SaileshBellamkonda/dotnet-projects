@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Limits;
+
 namespace GoldBull.Workflow.History;
 
 /// <summary>
@@ -51,4 +53,22 @@ public sealed class StepScheduledRecord : WorkflowEvent
 	/// the innermost one is recorded.
 	/// </remarks>
 	public int? Attempt { get; init; }
+
+	/// <summary>Gets the named limit the step runs under, or <see langword="null"/> when it names none.</summary>
+	/// <remarks>Replay compares steps by name only, so it does not compare this, the priority or the fairness key.</remarks>
+	public WorkflowStepLimit? Limit { get; init; }
+
+	/// <summary>Gets the level the step waits in, or <see langword="null"/> for <see cref="WorkflowStepPriority.Normal"/>.</summary>
+	/// <value><see cref="WorkflowStepPriority.High"/>, <see cref="WorkflowStepPriority.Low"/> or <see langword="null"/>.</value>
+	/// <remarks>
+	/// <see cref="WorkflowStepPriority.Normal"/> reads as <see langword="null"/>, which the wire form leaves out, so a
+	/// history of steps that ask for no level keeps its shape.
+	/// </remarks>
+	public WorkflowStepPriority? Priority { get; init => field = value == WorkflowStepPriority.Normal ? null : value; }
+
+	/// <summary>Gets the fairness key the step is counted and ordered by, or <see langword="null"/> when it has none.</summary>
+	/// <remarks>
+	/// It is stored and shown in clear text, also when payload encryption is on, so it must hold no personal data or secret. The empty string reads as <see langword="null"/>, which the wire form leaves out.
+	/// </remarks>
+	public string? FairnessKey { get; init => field = string.IsNullOrEmpty(value) ? null : value; }
 }
