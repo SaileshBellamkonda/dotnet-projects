@@ -2,7 +2,8 @@
 
 LogMgmt collects log entries from applications over gRPC and stores them in PostgreSQL. Its typical use is an audit trail:
 an application marks the entries of the actions it has to account for, sends those to one log service, and the service
-writes them to a database that is kept apart from the ordinary console and file logs.
+writes them to a database that is kept apart from the ordinary console and file logs. A REST API searches and reads what was
+stored: [Searching log entries](search.md).
 
 - [1. Packages](#1-packages)
 - [2. The database](#2-the-database)
@@ -22,6 +23,8 @@ generated gRPC messages and stubs in `GoldBull.Core.Logging`. Where the packages
 | `GoldBull.LogMgmt.Grpc` | `GrpcLogApi`, the server side of the `Log` service |
 | `GoldBull.LogMgmt.PostgreSQL` | An `ILogRepository` that writes to PostgreSQL |
 | `GoldBull.LogMgmt.Serilog` | A Serilog batching sink that sends log events to the `Log` service |
+| `GoldBull.LogMgmt.Api` | REST routes that search and read the stored entries: [Searching log entries](search.md) |
+| `GoldBull.LogMgmt.Api.Client` | A typed client of those routes |
 
 The service host needs the `Grpc` package, the `Grpc.AspNetCore` package of gRPC for .NET and a store (the `PostgreSQL`
 package or your own). A sending application needs
@@ -187,12 +190,11 @@ using (logger.AuditScope())
 ## 5. Sample
 
 `samples/Web/GrpcTest` is one
-program that hosts the service and sends its own audit entries to it. It authorizes the calls with an `x-api-key` header
+program that hosts the service, sends its own audit entries to it and serves the [search routes](search.md). It authorizes the calls with an `x-api-key` header
 (see [section 3](#3-hosting-the-log-service)).
 
 ## 6. Limits
 
-- **Write only.** The contract and the service store entries; they offer nothing to read or search them.
 - 🔒 **Authorization is the host's duty.** Without an authorizer ([section 3](#3-hosting-the-log-service)) `GrpcLogApi`
   accepts every caller and trusts the application id it sends. The seam gives you the check per call and the application id of
   the caller; transport security (TLS) and the authorizer itself, including where its keys live, stay yours. Do not expose

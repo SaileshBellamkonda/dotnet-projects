@@ -33,7 +33,7 @@ namespaces are the same: `GoldBull.<Product>[.<Component>]`. This guide explains
 | Product | What it does |
 |---|---|
 | [UI shell](ui/shell.md) | A Blazor application shell with sign-in, navigation, permissions, a component kit and theming. |
-| [LogMgmt](logmgmt/index.md) | Central log storage: a gRPC log service, a PostgreSQL store and a Serilog sink, for audit trails. |
+| [LogMgmt](logmgmt/index.md) | Central log storage: a gRPC log service, a PostgreSQL store, a Serilog sink and a search API, for audit trails. |
 | [OpsRotaPlus](opsrotaplus/index.md) | An on-call rota: shift rosters, escalation matrices, a PostgreSQL store, notification vendor adapters, an escalation workflow and an on-call service. |
 | [SSH](ssh/index.md) | SSH-2 client and server libraries with SFTP, forwarding and audit, written from specifications. Under development, built from source only. |
 | [ITSM ticket dedup](itsm-ticket-dedup/index.md) | A workflow that finds duplicate ITSM tickets and closes them, with a ServiceNow adapter. |
