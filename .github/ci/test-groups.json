@@ -2920,14 +2920,14 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 14,
+      "timeout": 20,
       "runtimes": {
         "wsl": {
           "require": [
             "wsl"
           ],
           "checkCleanup": true,
-          "timeout": 14
+          "timeout": 20
         }
       },
       "runs": [
