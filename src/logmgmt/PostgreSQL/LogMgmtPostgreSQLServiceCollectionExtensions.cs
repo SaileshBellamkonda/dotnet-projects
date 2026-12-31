@@ -326,4 +326,24 @@ public static class LogMgmtPostgreSQLServiceCollectionExtensions
 
 		return services;
 	}
+
+	/// <summary>Registers the store that an export reads and records with.</summary>
+	/// <param name="services">The <see cref="IServiceCollection"/> to add services to.</param>
+	/// <param name="npgsqlDataSourceServiceKey">The service key of the <see cref="NpgsqlDataSource"/>, or <see langword="null"/> or white space for the default one.</param>
+	/// <returns>The <see cref="IServiceCollection"/> for method chaining.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> is <see langword="null"/>.</exception>
+	/// <remarks>
+	/// <para>The host fails to start against a <c>logging</c> schema older than version 5.</para>
+	/// <para>The login needs <c>SELECT</c> on <c>logging.logs</c> and <c>INSERT</c> on <c>logging.exports</c>.</para>
+	/// </remarks>
+	public static IServiceCollection AddLogManagementPostgreSqlExport(this IServiceCollection services, string? npgsqlDataSourceServiceKey = null)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+
+		string? dataSourceKey = string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey) ? null : npgsqlDataSourceServiceKey;
+		services.TryAddSingleton<ILogExportStore>(sp => new LogExportStore(sp.GetRequiredKeyedService<NpgsqlDataSource>(dataSourceKey)));
+		SchemaVersionCheck.Register(services, dataSourceKey, SchemaVersionCheck.CHECKPOINT_VERSION, "log export store");
+
+		return services;
+	}
 }
