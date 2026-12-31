@@ -33,6 +33,9 @@ internal sealed partial class SchemaVersionCheck(
 	/// <summary>The version the query and audit stores need.</summary>
 	internal const int QUERY_VERSION = 2;
 
+	/// <summary>The version the retention store and service need.</summary>
+	internal const int RETENTION_VERSION = 4;
+
 	/// <summary>Adds the check of one data source; the check itself is added once.</summary>
 	/// <param name="services">The service collection.</param>
 	/// <param name="dataSourceKey">The service key of the data source, or <see langword="null"/> or white space for the default one.</param>

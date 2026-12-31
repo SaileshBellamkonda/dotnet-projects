@@ -30,10 +30,10 @@ public sealed class CommandLineDatabaseTests(DatabaseServerFixture server) : ICl
 			Assert.Equal(0, run.ExitCode);
 			Assert.Empty(run.Error);
 		});
-		Assert.Equal("schema       installed  available\ncore                 0          1\nlogging              0          3\n", before.Output);
-		Assert.Equal("core/00001-baseline.pgsql\nlogging/00001-baseline.pgsql\nlogging/00002-search.pgsql\nlogging/00003-query-audit-truncate.pgsql\n", plan.Output);
-		Assert.Equal("applied core/00001-baseline.pgsql\napplied logging/00001-baseline.pgsql\napplied logging/00002-search.pgsql\napplied logging/00003-query-audit-truncate.pgsql\n4 scripts applied.\n", apply.Output);
-		Assert.Equal("schema       installed  available\ncore                 1          1\nlogging              3          3\n", after.Output);
+		Assert.Equal("schema       installed  available\ncore                 0          1\nlogging              0          4\n", before.Output);
+		Assert.Equal("core/00001-baseline.pgsql\nlogging/00001-baseline.pgsql\nlogging/00002-search.pgsql\nlogging/00003-query-audit-truncate.pgsql\nlogging/00004-retention.pgsql\n", plan.Output);
+		Assert.Equal("applied core/00001-baseline.pgsql\napplied logging/00001-baseline.pgsql\napplied logging/00002-search.pgsql\napplied logging/00003-query-audit-truncate.pgsql\napplied logging/00004-retention.pgsql\n5 scripts applied.\n", apply.Output);
+		Assert.Equal("schema       installed  available\ncore                 1          1\nlogging              4          4\n", after.Output);
 		Assert.Equal("No pending scripts.\n", again.Output);
 		Assert.Equal("No pending scripts.\n", emptyPlan.Output);
 	}

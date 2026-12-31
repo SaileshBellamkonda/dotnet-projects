@@ -18,6 +18,7 @@ namespace GoldBull.LogMgmt;
 /// <list type="bullet">
 /// <item><see cref="ILogRepository"/> → <see cref="LogRepository"/></item>
 /// <item><see cref="ILogQueryRepository"/> and <see cref="ILogQueryAuditStore"/>, by <see cref="AddLogManagementPostgreSqlQuery"/></item>
+/// <item><see cref="ILogRetentionStore"/>, by <see cref="AddLogManagementPostgreSqlRetention"/></item>
 /// </list>
 /// </para>
 /// <para>
@@ -175,6 +176,92 @@ public static class LogMgmtPostgreSQLServiceCollectionExtensions
 			sp.GetRequiredKeyedService<NpgsqlDataSource>(dataSourceKey)));
 
 		SchemaVersionCheck.Register(services, dataSourceKey, SchemaVersionCheck.QUERY_VERSION, "log query store");
+
+		return services;
+	}
+
+	/// <summary>Registers the PostgreSQL store of legal holds and monthly partitions. It removes no data.</summary>
+	/// <param name="services">The <see cref="IServiceCollection"/> to add services to.</param>
+	/// <param name="serviceKey">The service key of the registration, or <see langword="null"/> or white space for an unkeyed one.</param>
+	/// <param name="npgsqlDataSourceServiceKey">The service key of the <see cref="NpgsqlDataSource"/>, or <see langword="null"/> or white space for the default one.</param>
+	/// <param name="holdLockTimeout">The longest a new hold waits for a running retention, 30 seconds when <see langword="null"/>.</param>
+	/// <returns>The <see cref="IServiceCollection"/> for method chaining.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="holdLockTimeout"/> is not from 1 millisecond to 1 day.</exception>
+	/// <remarks>
+	/// <para>
+	/// Registers <see cref="ILogRetentionStore"/> as a singleton. The host fails to start against a <c>logging</c> schema older
+	/// than version 4.
+	/// </para>
+	/// <para>
+	/// The store does no authorization. The database role needs <c>EXECUTE</c> on the functions it calls.
+	/// </para>
+	/// </remarks>
+	public static IServiceCollection AddLogManagementPostgreSqlRetention(
+		this IServiceCollection services,
+		string? serviceKey = null,
+		string? npgsqlDataSourceServiceKey = null,
+		TimeSpan? holdLockTimeout = null)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+
+		TimeSpan timeout = holdLockTimeout ?? TimeSpan.FromSeconds(30);
+		ArgumentOutOfRangeException.ThrowIfLessThan(timeout, TimeSpan.FromMilliseconds(1), nameof(holdLockTimeout));
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(timeout, TimeSpan.FromDays(1), nameof(holdLockTimeout));
+
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		string? dataSourceKey = string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey) ? null : npgsqlDataSourceServiceKey;
+
+		services.TryAddKeyedSingleton<ILogRetentionStore>(key, (sp, _) => new LogRetentionStore(
+			sp.GetRequiredKeyedService<NpgsqlDataSource>(dataSourceKey),
+			timeout));
+
+		SchemaVersionCheck.Register(services, dataSourceKey, SchemaVersionCheck.RETENTION_VERSION, "log retention store");
+
+		return services;
+	}
+
+	/// <summary>Registers the service that drops the months of stored logs that are older than the kept ones and not held.</summary>
+	/// <param name="services">The <see cref="IServiceCollection"/> to add services to.</param>
+	/// <param name="npgsqlDataSourceServiceKey">The service key of the <see cref="NpgsqlDataSource"/> of the retention login.</param>
+	/// <param name="configure">Sets the options. The service does nothing until <see cref="LogRetentionOptions.Enabled"/> is set.</param>
+	/// <returns>The <see cref="IServiceCollection"/> for method chaining.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> or <paramref name="configure"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">Thrown when the key or the actor is empty or white space.</exception>
+	/// <exception cref="ArgumentOutOfRangeException">Thrown when an option is outside its range.</exception>
+	/// <remarks>
+	/// <para>
+	/// The login must be a member of <c>goldbull_owner</c>, so it needs a data source of its own; do not give the
+	/// application that login for anything else. The host fails to start against a <c>logging</c> schema older than version 4.
+	/// </para>
+	/// </remarks>
+	public static IServiceCollection AddLogManagementPostgreSqlRetentionService(
+		this IServiceCollection services,
+		string npgsqlDataSourceServiceKey,
+		Action<LogRetentionOptions> configure)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+		ArgumentException.ThrowIfNullOrWhiteSpace(npgsqlDataSourceServiceKey);
+		ArgumentNullException.ThrowIfNull(configure);
+
+		LogRetentionOptions options = new();
+		configure(options);
+
+		ArgumentOutOfRangeException.ThrowIfLessThan(options.KeepMonths, 1, nameof(configure));
+		ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(options.Interval, TimeSpan.Zero, nameof(configure));
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(options.Interval, TimeSpan.FromDays(31), nameof(configure));
+		ArgumentOutOfRangeException.ThrowIfLessThan(options.LockTimeout, TimeSpan.FromMilliseconds(1), nameof(configure));
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(options.LockTimeout, TimeSpan.FromDays(1), nameof(configure));
+		ArgumentException.ThrowIfNullOrWhiteSpace(options.Actor, nameof(configure));
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(options.Actor.Length, 255, nameof(configure));
+
+		services.AddSingleton<IHostedService>(sp => new LogRetentionService(
+			sp.GetRequiredKeyedService<NpgsqlDataSource>(npgsqlDataSourceServiceKey),
+			options,
+			sp.GetService<TimeProvider>() ?? TimeProvider.System,
+			sp.GetRequiredService<ILogger<LogRetentionService>>()));
+
+		SchemaVersionCheck.Register(services, npgsqlDataSourceServiceKey, SchemaVersionCheck.RETENTION_VERSION, "log retention service");
 
 		return services;
 	}
