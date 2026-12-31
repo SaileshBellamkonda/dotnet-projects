@@ -640,6 +640,7 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `dashboards-abstractions` | `dtfx-logmgmt-servicenow` | `Dashboards.Abstractions.Tests` | the whole project |
 | `dashboards` | `dtfx-logmgmt-servicenow` | `Dashboards.Tests` | the whole project |
 | `dashboards` | `dtfx-logmgmt-servicenow` | `Dashboards.Ui.Tests` | the whole project |
+| `dashboards` | `dtfx-logmgmt-servicenow` | `Dashboards.Ui.Server.Tests` | the whole project |
 | `dashboards-postgresql` | `dtfx-logmgmt-servicenow` | `Dashboards.PostgreSQL.Tests` | the whole project |
 | `dtfx-core` | `dtfx-logmgmt-servicenow` | `DTFx.Core.Tests` | the whole project |
 | `dtfx-activities-data` | `dtfx-logmgmt-servicenow` | `DTFx.Activities.Data.Tests` | the whole project |

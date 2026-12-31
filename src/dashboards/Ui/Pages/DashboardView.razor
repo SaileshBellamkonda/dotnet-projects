@@ -11,7 +11,7 @@ else
 {
 	<PageHeader Title="@_dashboard.Definition.Title" Description="@_dashboard.Definition.Description" BackHref="dashboards" BackText="Dashboards">
 		<Actions>
-			<DashboardCommands @key="_dashboard.Summary.Id" Summary="_dashboard.Summary" IsReadOnly="_dashboard.IsReadOnly" />
+			<DashboardCommands @key="_dashboard.Summary.Id" Summary="_dashboard.Summary" Dashboard="_dashboard" IsReadOnly="_dashboard.IsReadOnly" />
 		</Actions>
 	</PageHeader>
 

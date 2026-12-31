@@ -20,7 +20,7 @@ public class UiLayeringRuleTests
 	{
 		// Arrange
 		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
-		string[] named = [UiLayeringRules.KIT, UiLayeringRules.CONTRACTS, UiLayeringRules.SHELL, UiLayeringRules.SERVER, UiLayeringRules.WORKFLOW_UI, UiLayeringRules.API_CLIENT, UiLayeringRules.APPROVALS_UI, UiLayeringRules.DATA_SOURCE, UiLayeringRules.DASHBOARDS_UI];
+		string[] named = [UiLayeringRules.KIT, UiLayeringRules.CONTRACTS, UiLayeringRules.SHELL, UiLayeringRules.SERVER, UiLayeringRules.WORKFLOW_UI, UiLayeringRules.API_CLIENT, UiLayeringRules.APPROVALS_UI, UiLayeringRules.DATA_SOURCE, UiLayeringRules.DASHBOARDS_UI, UiLayeringRules.DASHBOARDS_SERVER];
 
 		// Act
 		List<string> missing = [.. named.Where(name => graph.Find(name) is null)];
@@ -181,6 +181,23 @@ public class UiLayeringRuleTests
 		Assert.Equal(["Workflow.Ui.Approvals -> Ui.Shell", "Workflow.Ui.Approvals -> Workflow.Api"], references);
 		Assert.Equal(["Workflow.Ui reaches Workflow.Ui.Approvals"], inbox);
 		Assert.Empty(accepted);
+	}
+
+	/// <summary>
+	/// Verifies the project references of the dashboard server half, and that a violation of them is reported.
+	/// </summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void DashboardServer_ShouldReferenceOnlyTheEngineAndTheContracts()
+	{
+		ProjectReferenceGraph dirty = Graph(
+			Node("Dashboards.Ui.Server", "dashboards/Ui/Server", "Dashboards.Ui", "Dashboards"),
+			Node("Dashboards.Ui", "dashboards/Ui"),
+			Node("Dashboards", "dashboards/Dashboards"));
+
+		Assert.Equal(["Dashboards.Ui.Server -> Dashboards.Ui"], UiLayeringRules.FindDashboardsServerReferenceViolations(dirty));
+		List<string> violations = UiLayeringRules.FindDashboardsServerReferenceViolations(ProjectReferenceGraph.Instance);
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("Project references of Dashboards.Ui.Server", violations));
 	}
 
 	/// <summary>

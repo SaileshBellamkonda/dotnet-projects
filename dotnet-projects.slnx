@@ -171,6 +171,7 @@
     <Project Path="src/dashboards/Dashboards/Dashboards.csproj" />
     <Project Path="src/dashboards/PostgreSQL/Dashboards.PostgreSQL.csproj" />
     <Project Path="src/dashboards/Ui/Dashboards.Ui.csproj" />
+    <Project Path="src/dashboards/Ui/Server/Dashboards.Ui.Server.csproj" />
   </Folder>
   <Folder Name="/src/dtfx/">
     <Project Path="src/dtfx/Core/DTFx.Core.csproj" />
@@ -543,6 +544,7 @@
     <Project Path="test/dashboards/Dashboards/Dashboards.Tests.csproj" />
     <Project Path="test/dashboards/PostgreSQL/Dashboards.PostgreSQL.Tests.csproj" />
     <Project Path="test/dashboards/Ui/Dashboards.Ui.Tests.csproj" />
+    <Project Path="test/dashboards/Ui/Server/Dashboards.Ui.Server.Tests.csproj" />
   </Folder>
   <Folder Name="/test/dtfx/">
     <Project Path="test/dtfx/Core/DTFx.Core.Tests.csproj" />

@@ -16,6 +16,10 @@
 	{
 		<button type="button" class="dash-command" data-testid="@($"dash-copy-{Summary.Id}")" aria-label="@($"Copy {Summary.Name}")" disabled="@_busy" @onclick="CopyAsync">Copy</button>
 	}
+	@if (Summary.IsOwner && Dashboard is not null)
+	{
+		<button type="button" class="dash-command" data-testid="@($"dash-share-{Summary.Id}")" aria-label="@($"Share {Summary.Name}")" @onclick="ShareAsync">Share</button>
+	}
 	@if (Summary.IsOwner)
 	{
 		<button type="button" class="dash-command" data-testid="@($"dash-delete-{Summary.Id}")" aria-label="@($"Delete {Summary.Name}")" disabled="@_busy" @onclick="DeleteAsync">Delete</button>
@@ -39,6 +43,10 @@
 	[Parameter]
 	[EditorRequired]
 	public required DashboardSummary Summary { get; set; }
+
+	/// <summary>Gets or sets the whole dashboard, where the page has it; sharing needs its definition.</summary>
+	[Parameter]
+	public Dashboard? Dashboard { get; set; }
 
 	/// <summary>Gets or sets whether this version cannot save the dashboard.</summary>
 	[Parameter]
@@ -65,6 +73,11 @@
 			_canCreate = await provider.IsGrantedAsync(DashboardsUiPermissions.CREATE);
 		}
 	}
+
+	private Task ShareAsync() => Overlays.ShowDialogAsync<ShareDialog>(
+		"Share dashboard",
+		new OverlayParameters().Add(nameof(ShareDialog.Dashboard), Dashboard!),
+		new OverlayOptions { ShowCloseButton = false });
 
 	private Task ToggleFavoriteAsync() => RunAsync("The favourite could not be stored.", async () =>
 	{

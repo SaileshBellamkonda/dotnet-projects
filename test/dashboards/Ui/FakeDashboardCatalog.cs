@@ -35,6 +35,12 @@ internal sealed class FakeDashboardCatalog : IDashboardCatalog
 
 	public List<(Guid Id, DashboardPreference Preference)> Preferences { get; } = [];
 
+	public bool CanShareWithEveryone { get; set; }
+
+	public List<DashboardShare> Shares { get; } = [];
+
+	public List<IReadOnlyList<DashboardShare>> SavedShares { get; } = [];
+
 	public Task<DashboardResult<IReadOnlyList<DashboardSummary>>> ListAsync(CancellationToken cancellationToken = default)
 	{
 		Reads++;
@@ -49,7 +55,7 @@ internal sealed class FakeDashboardCatalog : IDashboardCatalog
 		Reads++;
 
 		return Task.FromResult(Status == DashboardStatus.Ok
-			? DashboardResult<Dashboard>.Ok(new Dashboard(Fixtures.Summary(id, Definition.Title, Permission == DashboardPermission.Edit), Definition, IsReadOnly, false))
+			? DashboardResult<Dashboard>.Ok(new Dashboard(Fixtures.Summary(id, Definition.Title, Permission == DashboardPermission.Edit), Definition, IsReadOnly, CanShareWithEveryone))
 			: DashboardResult<Dashboard>.Failure(Status));
 	}
 
@@ -83,9 +89,15 @@ internal sealed class FakeDashboardCatalog : IDashboardCatalog
 		return Task.FromResult(DashboardResult.Ok());
 	}
 
-	public Task<DashboardResult<IReadOnlyList<DashboardShare>>> GetSharesAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+	public Task<DashboardResult<IReadOnlyList<DashboardShare>>> GetSharesAsync(Guid id, CancellationToken cancellationToken = default)
+		=> Task.FromResult(DashboardResult<IReadOnlyList<DashboardShare>>.Ok(Shares));
 
-	public Task<DashboardResult> SetSharesAsync(Guid id, IReadOnlyList<DashboardShare> shares, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+	public Task<DashboardResult> SetSharesAsync(Guid id, IReadOnlyList<DashboardShare> shares, CancellationToken cancellationToken = default)
+	{
+		SavedShares.Add(shares);
+
+		return Task.FromResult(DashboardResult.Ok());
+	}
 
 	public Task<DashboardResult> SetPreferenceAsync(Guid id, DashboardPreference preference, CancellationToken cancellationToken = default)
 	{

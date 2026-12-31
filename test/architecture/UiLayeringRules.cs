@@ -54,6 +54,9 @@ internal static class UiLayeringRules
 	/// <summary>The name of the dashboard screens.</summary>
 	public const string DASHBOARDS_UI = "Dashboards.Ui";
 
+	/// <summary>The name of the server half of the dashboard screens.</summary>
+	public const string DASHBOARDS_SERVER = "Dashboards.Ui.Server";
+
 	/// <summary>
 	/// Whether <c>Workflow.Ui</c> must reference every one of the three projects that it may reference.
 	/// </summary>
@@ -74,6 +77,8 @@ internal static class UiLayeringRules
 	private static readonly ImmutableArray<string> _dataSourceReferences = [KIT, CONTRACTS, WORKFLOW_UI, API_CLIENT, "DataSources.Abstractions"];
 
 	private static readonly ImmutableArray<string> _dashboardsUiReferences = [KIT, CONTRACTS, "Dashboards", "Dashboards.Abstractions", "DataSources.Abstractions"];
+
+	private static readonly ImmutableArray<string> _dashboardsServerReferences = [CONTRACTS, "Dashboards", "Dashboards.Abstractions"];
 
 	private static readonly ImmutableArray<string> _inboxFreeProjects = [KIT, CONTRACTS, WORKFLOW_UI];
 
@@ -300,6 +305,21 @@ internal static class UiLayeringRules
 
 		return graph.Find(DASHBOARDS_UI) is { } dashboards
 			? [.. dashboards.References.Where(static edge => !_dashboardsUiReferences.Contains(edge.Name, StringComparer.Ordinal)).Select(static edge => $"{DASHBOARDS_UI} -> {edge.Name}")]
+			: [];
+	}
+
+	/// <summary>
+	/// Finds the references of the dashboard server half to anything but the dashboard engine, its contracts and the
+	/// contracts of the component kit.
+	/// </summary>
+	/// <param name="graph">The project graph.</param>
+	/// <returns>One <c>"A -&gt; B"</c> line per foreign reference; empty when the rule holds.</returns>
+	public static List<string> FindDashboardsServerReferenceViolations(ProjectReferenceGraph graph)
+	{
+		ArgumentNullException.ThrowIfNull(graph);
+
+		return graph.Find(DASHBOARDS_SERVER) is { } server
+			? [.. server.References.Where(static edge => !_dashboardsServerReferences.Contains(edge.Name, StringComparer.Ordinal)).Select(static edge => $"{DASHBOARDS_SERVER} -> {edge.Name}")]
 			: [];
 	}
 

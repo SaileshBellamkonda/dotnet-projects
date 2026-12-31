@@ -386,6 +386,8 @@ rules apply to them, to `Workflow.Ui`, `Workflow.Ui.Approvals`, `Workflow.Ui.Das
   reaches it.
 - `Dashboards.Ui` references no project besides `Dashboards`, `Dashboards.Abstractions`, `DataSources.Abstractions`, `Ui`
   and `Ui.Abstractions`.
+- `Dashboards.Ui.Server`, their server half, takes the ASP.NET Core shared framework and references no project besides
+  `Dashboards`, `Dashboards.Abstractions` and `Ui.Abstractions`; `Dashboards.Ui` never reaches it.
 - The server and browser halves of a host agree through `Ui.Abstractions` only (`UiHostEndpoints`,
   `UiRenderModeSetting`): the browser half lives in `Ui`, the server half in `Ui.Shell.Server`, and neither references
   the other. The browser never holds a token, and calls the APIs through the host's forwarder

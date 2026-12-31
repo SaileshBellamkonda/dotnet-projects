@@ -222,3 +222,34 @@
 	clip-path: inset(50%);
 	white-space: nowrap;
 }
+
+.dash-share,
+.dash-share label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.dash-share .dash-check {
+	flex-direction: row;
+	align-items: center;
+	min-height: 1.5rem;
+}
+
+.dash-share-list li,
+.dash-share-add {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: 0.5rem;
+}
+
+.dash-share input[type="text"],
+.dash-share select {
+	min-height: 2.25rem;
+	padding: 0 0.5rem;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius);
+	background: var(--color-background);
+	color: var(--color-foreground);
+}
