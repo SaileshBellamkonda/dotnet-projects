@@ -3,6 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Buffers.Binary;
+using System.Buffers.Text;
+
 namespace GoldBull.LogMgmt;
 
 /// <summary>The checks of a log query and of its cursor. The limits are those of the public constants of <see cref="LogQuery"/>.</summary>
@@ -139,4 +142,16 @@ public sealed class LogQueryContractTests
 	[InlineData("AAAA")]
 	public void Cursor_Unreadable_Throws(string cursor)
 		=> Assert.Throws<ArgumentException>(() => (Query with { Cursor = cursor }).Validate());
+
+	// The time of a cursor is read from the caller's text, so one that is no time at all has to be refused.
+	[Theory]
+	[InlineData(-1L)]
+	[InlineData(long.MaxValue)]
+	public void Cursor_ImpossibleTime_Throws(long ticks)
+	{
+		byte[] bytes = Base64Url.DecodeFromChars(LogQueryCursor.Encode(Query, s_from, Guid.NewGuid()));
+		BinaryPrimitives.WriteInt64BigEndian(bytes.AsSpan(1), ticks);
+
+		Assert.Throws<ArgumentException>(() => (Query with { Cursor = Base64Url.EncodeToString(bytes) }).Validate());
+	}
 }
