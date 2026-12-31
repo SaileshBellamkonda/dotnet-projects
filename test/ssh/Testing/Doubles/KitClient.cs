@@ -19,10 +19,12 @@ internal sealed class KitClient : IAsyncDisposable
 
 	private readonly ServiceProvider _provider;
 
-	public KitClient(ISshCarrierConnector connector)
+	public KitClient(ISshCarrierConnector connector, Action<ISshClientBuilder>? configure = null)
 	{
 		ServiceCollection services = new();
-		services.AddSshClient().ConfigureTransport(transport => transport.UseCarrierConnector(OWNER, connector));
+		ISshClientBuilder builder = services.AddSshClient();
+		builder.ConfigureTransport(transport => transport.UseCarrierConnector(OWNER, connector));
+		configure?.Invoke(builder);
 		_provider = services.BuildServiceProvider();
 	}
 
