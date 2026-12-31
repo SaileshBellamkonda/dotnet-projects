@@ -38,9 +38,11 @@
     "GoldBull.ContainerLab",
     "GoldBull.ContainerRuntimes",
     "GoldBull.Ssh.Abstractions",
+    "GoldBull.Ssh.Algorithms.BouncyCastle",
     "GoldBull.Ssh.Client",
     "GoldBull.Ssh.Client.Abstractions",
     "GoldBull.Ssh.Protocol",
+    "GoldBull.Ssh.Server",
     "GoldBull.Ssh.Server.Abstractions",
     "GoldBull.Ssh.Tunnels.Tcp"
   ],
