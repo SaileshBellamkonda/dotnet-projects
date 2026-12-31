@@ -75,6 +75,22 @@ public sealed class ChartWidgetTests : DashboardsUiTestContext
 		Assert.True(Option(cut).GetProperty("legend").GetProperty("show").GetBoolean());
 	}
 
+	[Theory]
+	[Trait("Case", "TC-VIEW-016")]
+	[InlineData(DashboardWidgetKinds.TimeSeries)]
+	[InlineData(DashboardWidgetKinds.Bar)]
+	public void Chart_ShouldDrawTheValuesAsTheyAre(string kind)
+	{
+		IRenderedComponent<ChartWidget> cut = RenderChart(kind, Split("alpha", "beta"));
+
+		Assert.All(Option(cut).GetProperty("series").EnumerateArray(), static series =>
+		{
+			Assert.False(series.GetProperty("smooth").GetBoolean());
+			Assert.True(series.GetProperty("showSymbol").GetBoolean());
+			Assert.True(series.GetProperty("symbolSize").GetInt32() >= 4);
+		});
+	}
+
 	private static DataResult Trend(params (string Measure, long Value)[] measures) => Fixtures.Result(
 		[Fixtures.Time("time"), .. measures.Select(static measure => Fixtures.Measure(measure.Measure))],
 		[Fixtures.At(9), .. measures.Select(static measure => Fixtures.Count(measure.Value))]);

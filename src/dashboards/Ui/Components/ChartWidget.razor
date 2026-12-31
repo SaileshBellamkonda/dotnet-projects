@@ -110,6 +110,10 @@
 			{
 				["type"] = type,
 				["name"] = series.Name,
+				// The theme smooths lines, which draws values that are not there, and hides a value between two gaps.
+				["smooth"] = false,
+				["showSymbol"] = true,
+				["symbolSize"] = 6,
 				["data"] = new JsonArray([.. series.Values.Select((value, index) => Point(value, byCategory ? ChartColours.OfStatus(CellText.Of(_data.Categories[index])) : null))]),
 			})]),
 		}.ToJsonString();
