@@ -37,9 +37,11 @@ public static class WorkflowLimitConstants
 	public const int MAX_FAIRNESS_USAGE_KEYS = 100;
 
 	/// <summary>Gets how far ahead of now admission reserves the start times of a rate limit.</summary>
+	/// <value>Five seconds.</value>
 	public static TimeSpan RateHorizon { get; } = TimeSpan.FromSeconds(5);
 
 	/// <summary>Gets how often waiting steps are admitted again as a backstop, see <see cref="Store.IWorkflowLimitStore.AdmitWaitingStepsAsync"/>.</summary>
+	/// <value>Thirty seconds.</value>
 	public static TimeSpan BackstopInterval { get; } = TimeSpan.FromSeconds(30);
 
 	/// <summary>Refuses a text that cannot be the name of a limit.</summary>
@@ -52,7 +54,8 @@ public static class WorkflowLimitConstants
 		ThrowIfTooLong(name, MAX_LIMIT_NAME_LENGTH, paramName);
 	}
 
-	/// <summary>Refuses a text that cannot be the key of a limit. A limit without a key names none, rather than a blank one.</summary>
+	/// <summary>Refuses a text that cannot be the key of a limit.</summary>
+	/// <remarks>A limit without a key names none, rather than a blank one.</remarks>
 	/// <param name="key">The key.</param>
 	/// <param name="paramName">The name of the argument, filled in by the compiler.</param>
 	/// <exception cref="ArgumentException"><paramref name="key"/> is <see langword="null"/>, blank or longer than <see cref="MAX_LIMIT_KEY_LENGTH"/>.</exception>
@@ -62,7 +65,8 @@ public static class WorkflowLimitConstants
 		ThrowIfTooLong(key, MAX_LIMIT_KEY_LENGTH, paramName);
 	}
 
-	/// <summary>Refuses a text that cannot be a fairness key. The empty string is the key of work that has none, and is accepted.</summary>
+	/// <summary>Refuses a text that cannot be a fairness key.</summary>
+	/// <remarks>The empty string is the key of work that has none, and is accepted.</remarks>
 	/// <param name="key">The key.</param>
 	/// <param name="paramName">The name of the argument, filled in by the compiler.</param>
 	/// <exception cref="ArgumentException"><paramref name="key"/> is <see langword="null"/> or longer than <see cref="MAX_FAIRNESS_KEY_LENGTH"/>.</exception>
@@ -70,15 +74,6 @@ public static class WorkflowLimitConstants
 	{
 		ArgumentNullException.ThrowIfNull(key, paramName);
 		ThrowIfTooLong(key, MAX_FAIRNESS_KEY_LENGTH, paramName);
-	}
-
-	// The message leaves the text out: a key must never reach a log.
-	private static void ThrowIfTooLong(string text, int maxLength, string? paramName)
-	{
-		if (text.Length > maxLength)
-		{
-			throw new ArgumentException($"The value has more than {maxLength} characters.", paramName);
-		}
 	}
 
 	internal static void ValidateWeight(int weight, string paramName)
@@ -92,6 +87,15 @@ public static class WorkflowLimitConstants
 		if (cap is int value)
 		{
 			ArgumentOutOfRangeException.ThrowIfNegative(value, paramName);
+		}
+	}
+
+	// The message leaves the text out: an over-long value would bloat it.
+	private static void ThrowIfTooLong(string text, int maxLength, string? paramName)
+	{
+		if (text.Length > maxLength)
+		{
+			throw new ArgumentException($"The value has more than {maxLength} characters.", paramName);
 		}
 	}
 }

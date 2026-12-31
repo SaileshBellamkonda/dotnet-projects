@@ -59,6 +59,17 @@ public sealed class WorkflowLimitContractTests
 		new WorkflowFairnessKey { Key = new string('k', WorkflowLimitConstants.MAX_FAIRNESS_KEY_LENGTH) }.Validate();
 	}
 
+	[Fact]
+	public void AMissingName_IsRefusedWithItsParameter()
+	{
+		Assert.Equal("Name", Assert.Throws<ArgumentNullException>(() => new WorkflowStepLimit(null!).Validate()).ParamName);
+		Assert.Equal("Name", Assert.Throws<ArgumentNullException>(() => new WorkflowLimitDefinition { Name = null! }.Validate()).ParamName);
+	}
+
+	[Fact]
+	public void AMissingFairnessKey_IsRefusedWithItsParameter()
+		=> Assert.Equal("Key", Assert.Throws<ArgumentNullException>(() => new WorkflowFairnessKey { Key = null! }.Validate()).ParamName);
+
 	[Theory]
 	[InlineData("")]
 	[InlineData(" ")]
