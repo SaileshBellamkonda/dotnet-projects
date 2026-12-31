@@ -48,7 +48,7 @@ internal sealed class ServiceBusConnector(IConnectionSecrets secrets, Func<strin
 	/// <exception cref="InvalidOperationException">A setting of the connection is missing or cannot be used.</exception>
 	/// <remarks>
 	/// The settings are read on every call. A link is replaced when it is closed or when they changed, so that a rotated key or a moved namespace
-	/// takes effect.
+	/// takes effect. A link that still works is closed only with the connector, as sends may be on it.
 	/// </remarks>
 	public async Task<IServiceBusLink> GetSharedAsync(
 		ConnectionDefinition connection, bool allowPlaintext, List<string> secretForms, CancellationToken cancellationToken)
@@ -63,7 +63,17 @@ internal sealed class ServiceBusConnector(IConnectionSecrets secrets, Func<strin
 				return shared.Link;
 			}
 
-			await CloseAsync(shared).ConfigureAwait(false);
+			// A link that still works may have sends on it, so it stays open until the connector is disposed.
+			if (shared.Link is { IsOpen: true } working)
+			{
+				shared.Replaced.Add(working);
+			}
+			else
+			{
+				await CloseAsync(shared.Link).ConfigureAwait(false);
+			}
+
+			shared.Link = null;
 			shared.Link = await Connect(settings, cancellationToken).ConfigureAwait(false);
 			shared.Settings = settings;
 			return shared.Link;
@@ -79,7 +89,12 @@ internal sealed class ServiceBusConnector(IConnectionSecrets secrets, Func<strin
 	{
 		foreach (Shared shared in _shared.Values)
 		{
-			await CloseAsync(shared).ConfigureAwait(false);
+			foreach (IServiceBusLink replaced in shared.Replaced)
+			{
+				await CloseAsync(replaced).ConfigureAwait(false);
+			}
+
+			await CloseAsync(shared.Link).ConfigureAwait(false);
 			shared.Gate.Dispose();
 		}
 
@@ -87,14 +102,14 @@ internal sealed class ServiceBusConnector(IConnectionSecrets secrets, Func<strin
 	}
 
 	/// <inheritdoc/>
+	// A service provider that is disposed synchronously needs this, and there is nothing else to wait with.
 	public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
 
+	// No cancellation token: a link that is given up has to be closed also when the step was cancelled.
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A link that is given up may fail to close.")]
 	[SuppressMessage("Roslynator", "RCS1075:Avoid empty catch clause that catches System.Exception", Justification = "A link that is given up may fail to close.")]
-	private static async Task CloseAsync(Shared shared)
+	private static async Task CloseAsync(IServiceBusLink? link)
 	{
-		IServiceBusLink? link = shared.Link;
-		shared.Link = null;
 		if (link is null)
 		{
 			return;
@@ -205,6 +220,8 @@ internal sealed class ServiceBusConnector(IConnectionSecrets secrets, Func<strin
 		public SemaphoreSlim Gate { get; } = new(1, 1);
 
 		public IServiceBusLink? Link { get; set; }
+
+		public List<IServiceBusLink> Replaced { get; } = [];
 
 		public ServiceBusConnectionSettings? Settings { get; set; }
 	}

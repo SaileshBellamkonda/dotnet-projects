@@ -19,7 +19,7 @@ public sealed class RabbitMqPublishConnectionTests
 	public async Task PublishV1Async_WithTheDefaults_UsesTlsAndItsPort()
 	{
 		FakeRabbitMqBroker broker = new();
-		using ServiceProvider provider = Services(broker);
+		await using ServiceProvider provider = Services(broker);
 
 		_ = await provider.PublishAsync(_request).ConfigureAwait(true);
 
@@ -37,7 +37,7 @@ public sealed class RabbitMqPublishConnectionTests
 			("Host", "secret:config:Secrets:Host"), ("Port", "5700"), ("VirtualHost", "shop"), ("Auth:Password", "secret:config:Secrets:Password"));
 		settings["Secrets:Host"] = "inside.example.test";
 		settings["Secrets:Password"] = "from the secret";
-		using ServiceProvider provider = Services(broker, settings);
+		await using ServiceProvider provider = Services(broker, settings);
 
 		_ = await provider.PublishAsync(_request).ConfigureAwait(true);
 
@@ -49,7 +49,7 @@ public sealed class RabbitMqPublishConnectionTests
 	public async Task PublishV1Async_PlaintextThatTheHostDoesNotAllow_FailsBeforeAnyConnection()
 	{
 		FakeRabbitMqBroker broker = new();
-		using ServiceProvider provider = Services(broker, RabbitMqStepsHost.Connection(("Tls", "false")));
+		await using ServiceProvider provider = Services(broker, RabbitMqStepsHost.Connection(("Tls", "false")));
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.PublishAsync(_request)).ConfigureAwait(true);
 
@@ -61,7 +61,7 @@ public sealed class RabbitMqPublishConnectionTests
 	public async Task PublishV1Async_PlaintextThatTheHostAllows_UsesThePlainPort()
 	{
 		FakeRabbitMqBroker broker = new();
-		using ServiceProvider provider = RabbitMqStepsHost.Services(
+		await using ServiceProvider provider = RabbitMqStepsHost.Services(
 			broker,
 			static options =>
 			{
@@ -88,7 +88,7 @@ public sealed class RabbitMqPublishConnectionTests
 	public async Task PublishV1Async_UnusableSetting_FailsBeforeAnyConnection(string key, string? value)
 	{
 		FakeRabbitMqBroker broker = new();
-		using ServiceProvider provider = Services(broker, RabbitMqStepsHost.Connection((key, value)));
+		await using ServiceProvider provider = Services(broker, RabbitMqStepsHost.Connection((key, value)));
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.PublishAsync(_request)).ConfigureAwait(true);
 
@@ -105,7 +105,7 @@ public sealed class RabbitMqPublishConnectionTests
 	public async Task PublishV1Async_StepTheConnectionDoesNotAdmit_FailsBeforeAnyConnection(string? allowed, string stepName, bool admitted)
 	{
 		FakeRabbitMqBroker broker = new();
-		using ServiceProvider provider = Services(
+		await using ServiceProvider provider = Services(
 			broker, allowed is null ? RabbitMqStepsHost.Connection() : RabbitMqStepsHost.Connection(("AllowedSteps:0", allowed)));
 
 		Exception? failure = await Record.ExceptionAsync(() => provider.GetRequiredService<IRabbitMqSteps>()
@@ -119,7 +119,7 @@ public sealed class RabbitMqPublishConnectionTests
 	public async Task PublishV1Async_TwiceOnOneConnection_OpensItOnce()
 	{
 		FakeRabbitMqBroker broker = new();
-		using ServiceProvider provider = Services(broker);
+		await using ServiceProvider provider = Services(broker);
 
 		_ = await provider.PublishAsync(_request).ConfigureAwait(true);
 		_ = await provider.PublishAsync(_request).ConfigureAwait(true);
@@ -132,7 +132,7 @@ public sealed class RabbitMqPublishConnectionTests
 	public async Task PublishV1Async_AfterTheConnectionIsLost_OpensANewOne()
 	{
 		FakeRabbitMqBroker broker = new();
-		using ServiceProvider provider = Services(broker);
+		await using ServiceProvider provider = Services(broker);
 		_ = await provider.PublishAsync(_request).ConfigureAwait(true);
 
 		broker.Closed = true;
@@ -142,28 +142,30 @@ public sealed class RabbitMqPublishConnectionTests
 		Assert.Equal(1, broker.DisposedLinks);
 	}
 
-	// A rotated secret or a moved broker must not keep the old session alive.
+	// Another publish may still be on the replaced connection, so it closes only with the connector.
 	[Fact]
-	public async Task PublishV1Async_AfterTheSettingsChanged_OpensANewConnection()
+	public async Task PublishV1Async_AfterTheSettingsChanged_OpensANewConnectionAndClosesTheOldOneLater()
 	{
 		FakeRabbitMqBroker broker = new();
 		Dictionary<string, string?> settings = RabbitMqStepsHost.Connection(("Auth:Password", "secret:config:Secrets:Password"));
 		settings["Secrets:Password"] = "first";
-		using ServiceProvider provider = Services(broker, settings);
+		await using ServiceProvider provider = Services(broker, settings);
 		_ = await provider.PublishAsync(_request).ConfigureAwait(true);
 
 		provider.GetRequiredService<IConfiguration>()["Secrets:Password"] = "second";
 		_ = await provider.PublishAsync(_request).ConfigureAwait(true);
 
 		Assert.Equal(["first", "second"], broker.Connections.Select(static opened => opened.Password));
-		Assert.Equal(1, broker.DisposedLinks);
+		Assert.Equal(0, broker.DisposedLinks);
+		await provider.DisposeAsync().ConfigureAwait(true);
+		Assert.Equal(2, broker.DisposedLinks);
 	}
 
 	[Fact]
 	public async Task PublishV1Async_AFailedConnection_IsTriedAgain()
 	{
 		FakeRabbitMqBroker broker = new() { ConnectFailure = new IOException("refused") };
-		using ServiceProvider provider = Services(broker);
+		await using ServiceProvider provider = Services(broker);
 		_ = await Assert.ThrowsAsync<StepFailureException>(() => provider.PublishAsync(_request)).ConfigureAwait(true);
 
 		broker.ConnectFailure = null;
