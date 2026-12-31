@@ -136,8 +136,8 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 11,
-      "windowsJobTimeout": 15,
+      "timeout": 13,
+      "windowsJobTimeout": 18,
       "docker": true,
       "images": [],
       "ntcTemplates": true,
@@ -222,6 +222,42 @@
           "name": "json",
           "title": "Json.Tests",
           "project": "test/foundation/Json/Json.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "lode",
+          "title": "Lode.Tests",
+          "project": "test/foundation/Lode/Lode.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "lode-expressions",
+          "title": "Lode.Expressions.Tests",
+          "project": "test/foundation/Lode/Expressions/Lode.Expressions.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "lode-schema",
+          "title": "Lode.Schema.Tests",
+          "project": "test/foundation/Lode/Schema/Lode.Schema.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "lode-aspnetcore",
+          "title": "Lode.AspNetCore.Tests",
+          "project": "test/foundation/Lode/AspNetCore/Lode.AspNetCore.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "lode-http",
+          "title": "Lode.Http.Tests",
+          "project": "test/foundation/Lode/Http/Lode.Http.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "lode-generators",
+          "title": "Lode.Generators.Tests",
+          "project": "test/foundation/Lode/Generators/Lode.Generators.Tests.csproj",
           "coverage": true
         },
         {

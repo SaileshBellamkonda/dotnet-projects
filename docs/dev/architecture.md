@@ -153,8 +153,8 @@ satellite authoring guide is section 18 of [the NetTiller guide](../guide/nettil
   Linux and Windows (the native-AOT jobs).
 - `Lode.AspNetCore.AotSmoke` (`test/foundation/LodeAspNetCoreAotSmoke`) does the same for `Lode.AspNetCore`: it listens
   on a loopback port and calls its own endpoints.
-- `Lode.AotSmoke` (`test/foundation/LodeAotSmoke`) is the same kind of program for `Lode`. It is published and run by hand:
-  CI has no job for it.
+- `Lode.AotSmoke` (`test/foundation/LodeAotSmoke`) is the same kind of program for `Lode`. The native-AOT jobs publish and
+  run both on Linux and Windows.
 
 **Benchmark Projects**: `benchmark/` mirrors `test/`. The benchmarks of the library that
 `test/<folder>/<Project>.Tests.csproj` tests are in `benchmark/<folder>/<Project>.Benchmarks.csproj`, and the

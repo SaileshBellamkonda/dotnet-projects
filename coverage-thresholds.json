@@ -328,6 +328,137 @@
         }
       }
     },
+    "GoldBull.Lode": {
+      "root": "src/foundation/Lode",
+      "feeds": [
+        "lode",
+        "lode-expressions",
+        "lode-schema",
+        "lode-aspnetcore",
+        "lode-http",
+        "lode-generators"
+      ],
+      "line": 95.8,
+      "branch": 87.7,
+      "folders": {
+        "Canonical": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Diagnostics": {
+          "line": 97.7,
+          "branch": 71.9
+        },
+        "Interop": {
+          "line": 94.3,
+          "branch": 87.8
+        },
+        "Model": {
+          "line": 95.1,
+          "branch": 89.6
+        },
+        "Reading": {
+          "line": 97.7,
+          "branch": 96.0
+        },
+        "Serialization": {
+          "line": 93.7,
+          "branch": 80.5
+        },
+        "Writing": {
+          "line": 96.2,
+          "branch": 95.5
+        }
+      }
+    },
+    "GoldBull.Lode.AspNetCore": {
+      "root": "src/foundation/Lode/AspNetCore",
+      "feeds": [
+        "lode-aspnetcore"
+      ],
+      "line": 97.0,
+      "branch": 86.7,
+      "folders": {
+        "(root)": {
+          "line": 96.7,
+          "branch": 87.4
+        },
+        "Mvc": {
+          "line": 99.0,
+          "branch": 65.6
+        }
+      }
+    },
+    "GoldBull.Lode.Expressions": {
+      "root": "src/foundation/Lode/Expressions",
+      "feeds": [
+        "lode-expressions",
+        "lode-schema",
+        "lode-aspnetcore"
+      ],
+      "line": 92.6,
+      "branch": 85.0,
+      "folders": {
+        "(root)": {
+          "line": 91.3,
+          "branch": 82.4
+        },
+        "Parsing": {
+          "line": 92.2,
+          "branch": 88.0
+        },
+        "Runtime": {
+          "line": 96.7,
+          "branch": 92.5
+        },
+        "Syntax": {
+          "line": 99.0,
+          "branch": 99.0
+        }
+      }
+    },
+    "GoldBull.Lode.Generators": {
+      "root": "src/foundation/Lode/Generators",
+      "feeds": [
+        "lode-generators"
+      ],
+      "line": 92.5,
+      "branch": 77.3,
+      "folders": {
+        "(root)": {
+          "line": 92.5,
+          "branch": 77.3
+        }
+      }
+    },
+    "GoldBull.Lode.Http": {
+      "root": "src/foundation/Lode/Http",
+      "feeds": [
+        "lode-http"
+      ],
+      "line": 91.7,
+      "branch": 82.7,
+      "folders": {
+        "(root)": {
+          "line": 91.7,
+          "branch": 82.7
+        }
+      }
+    },
+    "GoldBull.Lode.Schema": {
+      "root": "src/foundation/Lode/Schema",
+      "feeds": [
+        "lode-schema"
+      ],
+      "line": 92.6,
+      "branch": 82.4,
+      "folders": {
+        "(root)": {
+          "line": 92.6,
+          "branch": 82.4
+        }
+      }
+    },
     "GoldBull.Logging.Abstractions": {
       "root": "src/foundation/Logging/Abstractions",
       "feeds": [

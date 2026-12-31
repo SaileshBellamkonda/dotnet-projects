@@ -17,8 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { rid: linux-x64, runner: ubuntu-24.04, exe: '', timeout: 13 }
-          - { rid: win-x64, runner: windows-2022, exe: .exe, timeout: 16 }
+          - { rid: linux-x64, runner: ubuntu-24.04, exe: '', timeout: 18 }
+          - { rid: win-x64, runner: windows-2022, exe: .exe, timeout: 23 }
     # The steps are bash scripts on both platforms.
     defaults:
       run:
@@ -76,6 +76,32 @@ jobs:
           set -uo pipefail
           ./artifacts/json-aot-smoke/GoldBull.Json.AotSmoke${{ matrix.exe }} expect-native > artifacts/json-aot-smoke-actual.txt
 
+      - name: Publish the Lode smoke host (native)
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          dotnet publish test/foundation/LodeAotSmoke -c Release -f net10.0 -r ${{ matrix.rid }} -p:ContinuousIntegrationBuild=true -o artifacts/lode-aot-smoke 2>&1 | tee artifacts/lode-aot-smoke-publish.log
+
+      - name: Run the native Lode smoke host
+        if: ${{ !cancelled() }}
+        run: |
+          set -uo pipefail
+          ./artifacts/lode-aot-smoke/GoldBull.Lode.AotSmoke${{ matrix.exe }} expect-native > artifacts/lode-aot-smoke-actual.txt
+
+      - name: Publish the Lode ASP.NET Core smoke host (native)
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          dotnet publish test/foundation/LodeAspNetCoreAotSmoke -c Release -f net10.0 -r ${{ matrix.rid }} -p:ContinuousIntegrationBuild=true -o artifacts/lode-aspnetcore-aot-smoke 2>&1 | tee artifacts/lode-aspnetcore-aot-smoke-publish.log
+
+      - name: Run the native Lode ASP.NET Core smoke host
+        if: ${{ !cancelled() }}
+        run: |
+          set -uo pipefail
+          ./artifacts/lode-aspnetcore-aot-smoke/GoldBull.Lode.AspNetCore.AotSmoke${{ matrix.exe }} expect-native > artifacts/lode-aspnetcore-aot-smoke-actual.txt
+
       - name: Publish the SSH smoke host (native)
         if: ${{ !cancelled() }}
         run: |
@@ -102,6 +128,20 @@ jobs:
           set -euo pipefail
           dotnet build test/foundation/JsonAotSmoke -c Release -f net10.0 -p:PublishAot=false -p:ContinuousIntegrationBuild=true -o artifacts/json-aot-smoke-jit
           dotnet artifacts/json-aot-smoke-jit/GoldBull.Json.AotSmoke.dll > artifacts/json-aot-smoke-jit-actual.txt
+
+      - name: Run the same Lode program as managed code
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          dotnet build test/foundation/LodeAotSmoke -c Release -f net10.0 -p:PublishAot=false -p:ContinuousIntegrationBuild=true -o artifacts/lode-aot-smoke-jit
+          dotnet artifacts/lode-aot-smoke-jit/GoldBull.Lode.AotSmoke.dll > artifacts/lode-aot-smoke-jit-actual.txt
+
+      - name: Run the same Lode ASP.NET Core program as managed code
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          dotnet build test/foundation/LodeAspNetCoreAotSmoke -c Release -f net10.0 -p:PublishAot=false -p:ContinuousIntegrationBuild=true -o artifacts/lode-aspnetcore-aot-smoke-jit
+          dotnet artifacts/lode-aspnetcore-aot-smoke-jit/GoldBull.Lode.AspNetCore.AotSmoke.dll > artifacts/lode-aspnetcore-aot-smoke-jit-actual.txt
 
       - name: Run the same SSH program as managed code
         if: ${{ !cancelled() }}
@@ -154,6 +194,8 @@ jobs:
           }
           compare NetTiller test/nettiller/Integration/AotSmoke/expected-output.txt artifacts/aot-smoke-actual.txt artifacts/aot-smoke-jit-actual.txt || overall=1
           compare Json test/foundation/JsonAotSmoke/expected-output.txt artifacts/json-aot-smoke-actual.txt artifacts/json-aot-smoke-jit-actual.txt || overall=1
+          compare Lode test/foundation/LodeAotSmoke/expected-output.txt artifacts/lode-aot-smoke-actual.txt artifacts/lode-aot-smoke-jit-actual.txt || overall=1
+          compare Lode.AspNetCore test/foundation/LodeAspNetCoreAotSmoke/expected-output.txt artifacts/lode-aspnetcore-aot-smoke-actual.txt artifacts/lode-aspnetcore-aot-smoke-jit-actual.txt || overall=1
           compare Ssh test/ssh/AotSmoke/expected-output.txt artifacts/ssh-aot-smoke-actual.txt artifacts/ssh-aot-smoke-jit-actual.txt || overall=1
           exit "$overall"
 
@@ -163,7 +205,7 @@ jobs:
           {
             echo "### Trimming and AOT diagnostics of the native publish"
             echo
-            grep -oE '(error|warning) IL[23][0-9]{3}[^[]*' artifacts/aot-smoke-publish.log artifacts/json-aot-smoke-publish.log artifacts/ssh-aot-smoke-publish.log artifacts/ssh-cli-publish.log | sort -u | sed 's/^/- /' || true
+            grep -oE '(error|warning) IL[23][0-9]{3}[^[]*' artifacts/aot-smoke-publish.log artifacts/json-aot-smoke-publish.log artifacts/ssh-aot-smoke-publish.log artifacts/lode-aot-smoke-publish.log artifacts/lode-aspnetcore-aot-smoke-publish.log artifacts/ssh-cli-publish.log | sort -u | sed 's/^/- /' || true
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload results
@@ -181,6 +223,12 @@ jobs:
             artifacts/ssh-aot-smoke-publish.log
             artifacts/ssh-aot-smoke-actual.txt
             artifacts/ssh-aot-smoke-jit-actual.txt
+            artifacts/lode-aot-smoke-publish.log
+            artifacts/lode-aot-smoke-actual.txt
+            artifacts/lode-aot-smoke-jit-actual.txt
+            artifacts/lode-aspnetcore-aot-smoke-publish.log
+            artifacts/lode-aspnetcore-aot-smoke-actual.txt
+            artifacts/lode-aspnetcore-aot-smoke-jit-actual.txt
             artifacts/ssh-cli-publish.log
           retention-days: 7
           if-no-files-found: ignore
