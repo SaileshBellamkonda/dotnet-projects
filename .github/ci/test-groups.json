@@ -486,6 +486,12 @@
           "coverage": true
         },
         {
+          "name": "workflow-steps-rest",
+          "title": "Workflow.Steps.Rest.Tests",
+          "project": "test/workflow/Steps/Rest/Workflow.Steps.Rest.Tests.csproj",
+          "coverage": true
+        },
+        {
           "name": "workflow-steps-script",
           "title": "Workflow.Steps.Script.Tests",
           "project": "test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj",
