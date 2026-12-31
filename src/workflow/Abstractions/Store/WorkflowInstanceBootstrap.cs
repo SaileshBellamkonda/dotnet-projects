@@ -46,4 +46,8 @@ public sealed record WorkflowInstanceBootstrap
 	/// bootstrap. A target that already exists keeps the parent it has.
 	/// </remarks>
 	public ParentWorkflowInfo? Parent { get; init; }
+
+	/// <summary>Gets the fairness key the target instance is created with, or <see langword="null"/> when it has none.</summary>
+	/// <remarks>A store keeps it with the instance and returns it on <see cref="WorkflowSnapshot.FairnessKey"/>. A target that already exists keeps the key it has. It is stored and shown in clear text, also when payload encryption is on, so it must hold no personal data or secret. The empty string reads as <see langword="null"/>.</remarks>
+	public string? FairnessKey { get; init => field = string.IsNullOrEmpty(value) ? null : value; }
 }
