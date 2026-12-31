@@ -10,6 +10,12 @@ namespace GoldBull.Lode.Serialization;
 /// </summary>
 /// <param name="tag">The tag that writers emit.</param>
 /// <param name="readAliases">The further tags that readers accept.</param>
+/// <remarks>
+/// <para>
+/// Supports the code that the source generator emits. It is not for direct use.
+/// </para>
+/// </remarks>
+[EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class LodeTag(string tag, params IReadOnlyList<string> readAliases)
 {
 	/// <summary>Gets the tag that writers emit.</summary>

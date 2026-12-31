@@ -766,7 +766,8 @@ publish, pack and CI): [the build commands](development-process.md#build-command
   `[currentVersion,nextMajor.0.0)` by `build/PackageInternalDependencyRanges.targets` (its header comment holds the
   mechanism and the build-failing guard); the upper bound is stable, because nuget.org rejects a prerelease one (the pack fails on it), so
   the range also admits prereleases of the next major. It needs no per-project changes, and all packable projects share
-  one solution-wide version.
+  one solution-wide version. The `GoldBull.Lode*` packages depend on each other with the exact version
+  `[currentVersion]`, opted in by `src/foundation/Lode/Directory.Build.props`.
 - `CodeTools` (the log-message generator) is an **analyzer package**, `GoldBull.CodeTools`: a development dependency whose
   assembly and PDB are packed to `analyzers/dotnet/cs` (no `lib/`), with no dependency of its own, and with its
   `build/Project.targets` packed as `build/GoldBull.CodeTools.targets`. Inside this repository it reaches every project as the

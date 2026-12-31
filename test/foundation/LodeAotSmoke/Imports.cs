@@ -9,6 +9,6 @@
 internal sealed class Imports : ILodeImportResolver
 {
 	/// <inheritdoc/>
-	public ValueTask<LodeImportResult> ResolveAsync(string reference, string? importingSource, CancellationToken cancellationToken = default)
+	public ValueTask<LodeImportResult> ResolveAsync(string reference, string? importingSource, int maxBytes, CancellationToken cancellationToken = default)
 		=> ValueTask.FromResult(reference == "base.lode" ? LodeImportResult.Loaded("offset: 1; map: {a: 1}"u8.ToArray(), reference) : LodeImportResult.NotFound);
 }

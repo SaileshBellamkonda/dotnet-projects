@@ -18,17 +18,17 @@ internal sealed class SchemaDictionaryResolver(params (string Reference, string 
 	public List<string> Asked { get; } = [];
 
 	/// <inheritdoc/>
-	public ValueTask<LodeSchemaResult> ResolveAsync(string reference, string? documentSource, int maxBytes, CancellationToken cancellationToken = default)
+	public ValueTask<LodeSchemaResolveResult> ResolveAsync(string reference, string? documentSource, int maxBytes, CancellationToken cancellationToken = default)
 	{
 		Asked.Add(reference);
 		foreach ((string name, string schema) in schemas)
 		{
 			if (string.Equals(name, reference, StringComparison.Ordinal))
 			{
-				return ValueTask.FromResult(LodeSchemaResult.Loaded(Encoding.UTF8.GetBytes(schema), "/private/store/" + name));
+				return ValueTask.FromResult(LodeSchemaResolveResult.Loaded(Encoding.UTF8.GetBytes(schema), "/private/store/" + name));
 			}
 		}
 
-		return ValueTask.FromResult(LodeSchemaResult.Blocked);
+		return ValueTask.FromResult(LodeSchemaResolveResult.Blocked);
 	}
 }

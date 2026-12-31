@@ -8,6 +8,12 @@ namespace GoldBull.Lode.Serialization;
 /// <summary>
 /// The values that a document gave for the members of a type, by the index of the member.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Supports the code that the source generator emits. It is not for direct use.
+/// </para>
+/// </remarks>
+[EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class LodeMemberValues
 {
 	private readonly object?[] _values;

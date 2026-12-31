@@ -48,9 +48,9 @@ public sealed class FileSchemaResolverTests
 		using TempFolder folder = new();
 		folder.Write("s.lode", "type T: int");
 
-		LodeSchemaResult result = await ResolveAsync(folder.Root, "s.lode", source).ConfigureAwait(true);
+		LodeSchemaResolveResult result = await ResolveAsync(folder.Root, "s.lode", source).ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.NotFound, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.NotFound, result.Status);
 	}
 
 	/// <summary>A path that leaves the roots is blocked, whether its file exists or not.</summary>
@@ -71,12 +71,12 @@ public sealed class FileSchemaResolverTests
 		using TempFolder folder = new();
 		string asked = reference.Replace("{outer}", folder.Outer, StringComparison.Ordinal);
 
-		LodeSchemaResult absent = await ResolveAsync(folder.Root, asked, folder.Document).ConfigureAwait(true);
+		LodeSchemaResolveResult absent = await ResolveAsync(folder.Root, asked, folder.Document).ConfigureAwait(true);
 		folder.Write(Path.Combine("..", target), "type T: int");
-		LodeSchemaResult present = await ResolveAsync(folder.Root, asked, folder.Document).ConfigureAwait(true);
+		LodeSchemaResolveResult present = await ResolveAsync(folder.Root, asked, folder.Document).ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.Blocked, absent.Status);
-		Assert.Equal(LodeSchemaStatus.Blocked, present.Status);
+		Assert.Equal(LodeSchemaResolveStatus.Blocked, absent.Status);
+		Assert.Equal(LodeSchemaResolveStatus.Blocked, present.Status);
 	}
 
 	/// <summary>A link that leaves the roots is blocked, for a file and for a folder.</summary>
@@ -100,9 +100,9 @@ public sealed class FileSchemaResolverTests
 			File.CreateSymbolicLink(Path.Combine(folder.Root, link), target);
 		}
 
-		LodeSchemaResult result = await ResolveAsync(folder.Root, reference, folder.Document).ConfigureAwait(true);
+		LodeSchemaResolveResult result = await ResolveAsync(folder.Root, reference, folder.Document).ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.Blocked, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.Blocked, result.Status);
 	}
 
 	/// <summary>A link that stays in the roots is followed, and so is a root that is a link.</summary>
@@ -117,9 +117,9 @@ public sealed class FileSchemaResolverTests
 		string alias = Path.Combine(folder.Outer, "alias");
 		Directory.CreateSymbolicLink(alias, folder.Root);
 
-		LodeSchemaResult result = await ResolveAsync(alias, "near.lode", Path.Combine(alias, "data.lode")).ConfigureAwait(true);
+		LodeSchemaResolveResult result = await ResolveAsync(alias, "near.lode", Path.Combine(alias, "data.lode")).ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.Loaded, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.Loaded, result.Status);
 		Assert.Equal(file, result.Source);
 		Assert.Equal("type T: int", Encoding.UTF8.GetString(result.Content.Span));
 	}
@@ -133,9 +133,9 @@ public sealed class FileSchemaResolverTests
 		using TempFolder folder = new();
 		File.CreateSymbolicLink(Path.Combine(folder.Root, "a.lode"), "a.lode");
 
-		LodeSchemaResult result = await ResolveAsync(folder.Root, "a.lode", folder.Document).ConfigureAwait(true);
+		LodeSchemaResolveResult result = await ResolveAsync(folder.Root, "a.lode", folder.Document).ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.Blocked, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.Blocked, result.Status);
 	}
 
 	/// <summary>A resolver without roots blocks every reference.</summary>
@@ -147,9 +147,9 @@ public sealed class FileSchemaResolverTests
 		using TempFolder folder = new();
 		string file = folder.Write("s.lode", "type T: int");
 
-		LodeSchemaResult result = await new FileSchemaResolver([]).ResolveAsync(file, null, 1024, TestContext.Current.CancellationToken).ConfigureAwait(true);
+		LodeSchemaResolveResult result = await new FileSchemaResolver([]).ResolveAsync(file, null, 1024, TestContext.Current.CancellationToken).ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.Blocked, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.Blocked, result.Status);
 	}
 
 	/// <summary>A file that is not there, and a folder, are not found.</summary>
@@ -165,12 +165,12 @@ public sealed class FileSchemaResolverTests
 		using TempFolder folder = new();
 		folder.Write("sub/s.lode", "type T: int");
 
-		LodeSchemaResult result = await ResolveAsync(folder.Root, reference, folder.Document).ConfigureAwait(true);
+		LodeSchemaResolveResult result = await ResolveAsync(folder.Root, reference, folder.Document).ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.NotFound, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.NotFound, result.Status);
 	}
 
-	private static async Task<LodeSchemaResult> ResolveAsync(string root, string reference, string? source)
+	private static async Task<LodeSchemaResolveResult> ResolveAsync(string root, string reference, string? source)
 		=> await new FileSchemaResolver([root]).ResolveAsync(reference, source, 1024, TestContext.Current.CancellationToken).ConfigureAwait(true);
 
 	/// <summary>A pipe below a root is not opened, so it holds nothing up.</summary>
@@ -186,7 +186,7 @@ public sealed class FileSchemaResolverTests
 			await make.WaitForExitAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
 		}
 
-		LodeSchemaResult result = await ResolveAsync(folder.Root, "pipe.lode", folder.Document)
+		LodeSchemaResolveResult result = await ResolveAsync(folder.Root, "pipe.lode", folder.Document)
 			.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 

@@ -32,9 +32,9 @@ public sealed class HttpSchemaResolverTests
 		using FakeHandler handler = new(_ => FakeHandler.Ok("type T: int", mediaType));
 		using HttpSchemaResolver resolver = Web.Resolver(handler);
 
-		LodeSchemaResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
+		LodeSchemaResolveResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.Loaded, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.Loaded, result.Status);
 		Assert.Equal("type T: int", Encoding.UTF8.GetString(result.Content.Span));
 		Assert.Equal(ADDRESS, result.Source);
 	}
@@ -48,11 +48,11 @@ public sealed class HttpSchemaResolverTests
 		using FakeHandler handler = new(_ => FakeHandler.Ok());
 		using HttpSchemaResolver resolver = Web.Resolver(handler);
 
-		LodeSchemaResult result = await Web.AskAsync(resolver, "o.lode", "https://schemas.example.com/data/d.lode").ConfigureAwait(true);
-		LodeSchemaResult nowhere = await Web.AskAsync(resolver, "o.lode").ConfigureAwait(true);
+		LodeSchemaResolveResult result = await Web.AskAsync(resolver, "o.lode", "https://schemas.example.com/data/d.lode").ConfigureAwait(true);
+		LodeSchemaResolveResult nowhere = await Web.AskAsync(resolver, "o.lode").ConfigureAwait(true);
 
 		Assert.Equal("https://schemas.example.com/data/o.lode", result.Source);
-		Assert.Equal(LodeSchemaStatus.NotFound, nowhere.Status);
+		Assert.Equal(LodeSchemaResolveStatus.NotFound, nowhere.Status);
 	}
 
 	/// <summary>Content of another media type is not taken for a schema.</summary>
@@ -67,9 +67,9 @@ public sealed class HttpSchemaResolverTests
 		using FakeHandler handler = new(_ => FakeHandler.Ok("type T: int", mediaType));
 		using HttpSchemaResolver resolver = Web.Resolver(handler);
 
-		LodeSchemaResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
+		LodeSchemaResolveResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.NotFound, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.NotFound, result.Status);
 		Assert.Single(handler.Asked);
 	}
 
@@ -91,9 +91,9 @@ public sealed class HttpSchemaResolverTests
 		using FakeHandler handler = new(_ => FakeHandler.Ok());
 		using HttpSchemaResolver resolver = Web.Resolver(handler);
 
-		LodeSchemaResult result = await Web.AskAsync(resolver, reference, "https://schemas.example.com/d.lode").ConfigureAwait(true);
+		LodeSchemaResolveResult result = await Web.AskAsync(resolver, reference, "https://schemas.example.com/d.lode").ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.Blocked, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.Blocked, result.Status);
 		Assert.Empty(handler.Asked);
 	}
 
@@ -106,9 +106,9 @@ public sealed class HttpSchemaResolverTests
 		using FakeHandler handler = new(_ => FakeHandler.Ok());
 		using HttpSchemaResolver resolver = Web.Resolver(handler, []);
 
-		LodeSchemaResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
+		LodeSchemaResolveResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.Blocked, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.Blocked, result.Status);
 		Assert.Empty(handler.Asked);
 	}
 
@@ -142,9 +142,9 @@ public sealed class HttpSchemaResolverTests
 		using FakeHandler handler = new(_ => FakeHandler.Ok());
 		using HttpSchemaResolver resolver = Web.Resolver(handler);
 
-		LodeSchemaResult result = await Web.AskAsync(resolver, "https://" + host + "/o.lode").ConfigureAwait(true);
+		LodeSchemaResolveResult result = await Web.AskAsync(resolver, "https://" + host + "/o.lode").ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.Blocked, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.Blocked, result.Status);
 		Assert.Empty(handler.Asked);
 	}
 
@@ -162,9 +162,9 @@ public sealed class HttpSchemaResolverTests
 		using FakeHandler handler = new(_ => FakeHandler.Ok());
 		using HttpSchemaResolver resolver = Web.Resolver(handler, [listed]);
 
-		LodeSchemaResult result = await Web.AskAsync(resolver, "https://" + host + "/o.lode").ConfigureAwait(true);
+		LodeSchemaResolveResult result = await Web.AskAsync(resolver, "https://" + host + "/o.lode").ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.Loaded, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.Loaded, result.Status);
 	}
 
 	/// <summary>Plain http reaches a listed loopback address once it is turned on, and nothing else.</summary>
@@ -174,16 +174,16 @@ public sealed class HttpSchemaResolverTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-RESOLVE-014")]
-	[InlineData("127.0.0.1", false, LodeSchemaStatus.Blocked)]
-	[InlineData("127.0.0.1", true, LodeSchemaStatus.Loaded)]
-	[InlineData("10.0.0.1", true, LodeSchemaStatus.Blocked)]
-	[InlineData(Web.PUBLIC, true, LodeSchemaStatus.Blocked)]
-	public async Task ResolveAsync_ShouldAllowPlainHttpToLoopbackOnly(string host, bool on, LodeSchemaStatus expected)
+	[InlineData("127.0.0.1", false, LodeSchemaResolveStatus.Blocked)]
+	[InlineData("127.0.0.1", true, LodeSchemaResolveStatus.Loaded)]
+	[InlineData("10.0.0.1", true, LodeSchemaResolveStatus.Blocked)]
+	[InlineData(Web.PUBLIC, true, LodeSchemaResolveStatus.Blocked)]
+	public async Task ResolveAsync_ShouldAllowPlainHttpToLoopbackOnly(string host, bool on, LodeSchemaResolveStatus expected)
 	{
 		using FakeHandler handler = new(_ => FakeHandler.Ok());
 		using HttpSchemaResolver resolver = Web.Resolver(handler, [host], on);
 
-		LodeSchemaResult result = await Web.AskAsync(resolver, "http://" + host + "/o.lode").ConfigureAwait(true);
+		LodeSchemaResolveResult result = await Web.AskAsync(resolver, "http://" + host + "/o.lode").ConfigureAwait(true);
 
 		Assert.Equal(expected, result.Status);
 	}
@@ -203,9 +203,9 @@ public sealed class HttpSchemaResolverTests
 		using FakeHandler handler = new(_ => FakeHandler.Redirect(target));
 		using HttpSchemaResolver resolver = Web.Resolver(handler, [Web.HOST, "other.example.com", "127.0.0.1"]);
 
-		LodeSchemaResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
+		LodeSchemaResolveResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.Blocked, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.Blocked, result.Status);
 		Assert.Equal([ADDRESS], handler.Asked);
 	}
 
@@ -220,11 +220,11 @@ public sealed class HttpSchemaResolverTests
 		using HttpSchemaResolver followed = Web.Resolver(once);
 		using HttpSchemaResolver looped = Web.Resolver(always);
 
-		LodeSchemaResult result = await Web.AskAsync(followed, ADDRESS).ConfigureAwait(true);
-		LodeSchemaResult loop = await Web.AskAsync(looped, ADDRESS).ConfigureAwait(true);
+		LodeSchemaResolveResult result = await Web.AskAsync(followed, ADDRESS).ConfigureAwait(true);
+		LodeSchemaResolveResult loop = await Web.AskAsync(looped, ADDRESS).ConfigureAwait(true);
 
 		Assert.Equal("https://schemas.example.com/next.lode", result.Source);
-		Assert.Equal(LodeSchemaStatus.NotFound, loop.Status);
+		Assert.Equal(LodeSchemaResolveStatus.NotFound, loop.Status);
 		Assert.InRange(always.Asked.Count, 2, 6);
 	}
 
@@ -247,9 +247,9 @@ public sealed class HttpSchemaResolverTests
 		});
 		using HttpSchemaResolver resolver = Web.Resolver(handler);
 
-		LodeSchemaResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
+		LodeSchemaResolveResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.TooLarge, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.TooLarge, result.Status);
 		Assert.InRange(body.BytesRead, 0, 1025);
 	}
 
@@ -298,15 +298,15 @@ public sealed class HttpSchemaResolverTests
 		});
 		using HttpSchemaResolver resolver = Web.Resolver(handler);
 
-		LodeSchemaResult first = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
-		LodeSchemaResult second = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
-		LodeSchemaResult small = await Web.AskAsync(resolver, ADDRESS, maxBytes: 4).ConfigureAwait(true);
+		LodeSchemaResolveResult first = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
+		LodeSchemaResolveResult second = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
+		LodeSchemaResolveResult small = await Web.AskAsync(resolver, ADDRESS, maxBytes: 4).ConfigureAwait(true);
 
 		string sent = handler.Conditions.ElementAtOrDefault(1) ?? string.Empty;
 		Assert.Equal(first.Content.ToArray(), second.Content.ToArray());
 		Assert.Equal(condition, sent);
 		Assert.Equal(requests, handler.Asked.Count);
-		Assert.Equal(LodeSchemaStatus.TooLarge, small.Status);
+		Assert.Equal(LodeSchemaResolveStatus.TooLarge, small.Status);
 	}
 
 	/// <summary>An entry of the list that is more than a host is refused.</summary>
@@ -366,14 +366,14 @@ public sealed class HttpSchemaResolverTests
 		using HttpSchemaResolver resolver = Web.Resolver(handler);
 		using CancellationTokenSource leaving = new();
 
-		Task<LodeSchemaResult> left = resolver.ResolveAsync(ADDRESS, null, 1024, leaving.Token).AsTask();
-		Task<LodeSchemaResult>[] staying = [.. Enumerable.Range(0, 4).Select(_ => Web.AskAsync(resolver, ADDRESS))];
+		Task<LodeSchemaResolveResult> left = resolver.ResolveAsync(ADDRESS, null, 1024, leaving.Token).AsTask();
+		Task<LodeSchemaResolveResult>[] staying = [.. Enumerable.Range(0, 4).Select(_ => Web.AskAsync(resolver, ADDRESS))];
 		await leaving.CancelAsync().ConfigureAwait(true);
 		gate.SetResult();
-		LodeSchemaResult[] results = await Task.WhenAll(staying).ConfigureAwait(true);
+		LodeSchemaResolveResult[] results = await Task.WhenAll(staying).ConfigureAwait(true);
 
 		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => left).ConfigureAwait(true);
-		Assert.All(results, static result => Assert.Equal(LodeSchemaStatus.Loaded, result.Status));
+		Assert.All(results, static result => Assert.Equal(LodeSchemaResolveStatus.Loaded, result.Status));
 		Assert.Single(handler.Asked);
 	}
 
@@ -388,13 +388,13 @@ public sealed class HttpSchemaResolverTests
 		using HttpSchemaResolver resolver = Web.Resolver(handler);
 		using CancellationTokenSource leaving = new();
 
-		Task<LodeSchemaResult> left = resolver.ResolveAsync(ADDRESS, null, 1024, leaving.Token).AsTask();
+		Task<LodeSchemaResolveResult> left = resolver.ResolveAsync(ADDRESS, null, 1024, leaving.Token).AsTask();
 		await leaving.CancelAsync().ConfigureAwait(true);
 		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => left).ConfigureAwait(true);
 		gate.SetResult();
-		LodeSchemaResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
+		LodeSchemaResolveResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.Loaded, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.Loaded, result.Status);
 	}
 
 	/// <summary>The cache has a size in bytes.</summary>

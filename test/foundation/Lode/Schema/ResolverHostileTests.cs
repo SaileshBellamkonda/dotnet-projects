@@ -35,9 +35,9 @@ public sealed class ResolverHostileTests
 			null,
 			Refuse(opened));
 
-		LodeSchemaResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
+		LodeSchemaResolveResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.Blocked, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.Blocked, result.Status);
 		Assert.Empty(opened);
 	}
 
@@ -54,9 +54,9 @@ public sealed class ResolverHostileTests
 			null,
 			Refuse(opened));
 
-		LodeSchemaResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
+		LodeSchemaResolveResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.Blocked, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.Blocked, result.Status);
 		Assert.Equal(2, lookups);
 		Assert.Empty(opened);
 	}
@@ -73,9 +73,9 @@ public sealed class ResolverHostileTests
 			null,
 			Refuse(opened));
 
-		LodeSchemaResult result = await Web.AskAsync(resolver, "https://schemas.example.com:8443/o.lode").ConfigureAwait(true);
+		LodeSchemaResolveResult result = await Web.AskAsync(resolver, "https://schemas.example.com:8443/o.lode").ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.NotFound, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.NotFound, result.Status);
 		Assert.Equal(new IPEndPoint(IPAddress.Parse(Web.PUBLIC), 8443), Assert.Single(opened));
 	}
 
@@ -94,9 +94,9 @@ public sealed class ResolverHostileTests
 			null,
 			Refuse(opened));
 
-		LodeSchemaResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
+		LodeSchemaResolveResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.NotFound, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.NotFound, result.Status);
 		Assert.Empty(opened);
 	}
 
@@ -118,9 +118,9 @@ public sealed class ResolverHostileTests
 			null,
 			Refuse(opened));
 
-		LodeSchemaResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
+		LodeSchemaResolveResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.NotFound, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.NotFound, result.Status);
 		Assert.Equal(IPAddress.Parse(address), Assert.Single(opened).Address);
 	}
 
@@ -147,9 +147,9 @@ public sealed class ResolverHostileTests
 			null,
 			Refuse(opened));
 
-		LodeSchemaResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
+		LodeSchemaResolveResult result = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
 
-		Assert.Equal(LodeSchemaStatus.Blocked, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.Blocked, result.Status);
 		Assert.Empty(opened);
 	}
 
@@ -160,9 +160,9 @@ public sealed class ResolverHostileTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-RESOLVE-015")]
-	[InlineData("127.0.0.1", LodeSchemaStatus.Loaded, 2)]
-	[InlineData("10.0.0.1", LodeSchemaStatus.Blocked, 1)]
-	public async Task ResolveAsync_ShouldCheckTheConnectionOfARedirect(string second, LodeSchemaStatus expected, int connections)
+	[InlineData("127.0.0.1", LodeSchemaResolveStatus.Loaded, 2)]
+	[InlineData("10.0.0.1", LodeSchemaResolveStatus.Blocked, 1)]
+	public async Task ResolveAsync_ShouldCheckTheConnectionOfARedirect(string second, LodeSchemaResolveStatus expected, int connections)
 	{
 		const string MOVED = "HTTP/1.1 302 Found\r\nLocation: /next.lode\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
 		const string FOUND = "HTTP/1.1 200 OK\r\nContent-Type: application/x+lode\r\nContent-Length: 11\r\nConnection: close\r\n\r\ntype T: int";
@@ -177,7 +177,7 @@ public sealed class ResolverHostileTests
 				return ValueTask.FromResult<Stream>(new ScriptedStream(opened.Count == 1 ? MOVED : FOUND));
 			});
 
-		LodeSchemaResult result = await Web.AskAsync(resolver, "http://localhost/o.lode").ConfigureAwait(true);
+		LodeSchemaResolveResult result = await Web.AskAsync(resolver, "http://localhost/o.lode").ConfigureAwait(true);
 
 		Assert.Equal(expected, result.Status);
 		Assert.Equal(connections, opened.Count);

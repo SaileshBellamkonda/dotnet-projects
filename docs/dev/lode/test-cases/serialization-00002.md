@@ -168,3 +168,10 @@ Code spans that a bullet lists side by side are separate documents or values, ea
 - Clause: GoldBull design: Regex binding
 - Input: Read a Regex from each form with default options, then with `RegexMatchTimeout` of 250 ms.
 - Expected: `MatchTimeout` is 1 second, then 250 ms; never infinite.
+
+## TC-SER-046 Types of generated code are hidden
+
+- Clause: GoldBull design
+- Input: The public types of the core assembly that carry `EditorBrowsable(Never)`.
+- Expected: Exactly `LodeKeyInfo<TKey>`, `LodeMember<T>`, `LodeMemberValues`, `LodeMetadata`, `LodeRegistryEntry`,
+  `LodeTag`, `LodeTagSwitch`, `KeyConverters` and `PrimitiveConverters`.

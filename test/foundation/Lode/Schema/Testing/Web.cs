@@ -51,6 +51,6 @@ internal static class Web
 	/// <param name="source">The source of the document, or null.</param>
 	/// <param name="maxBytes">The size limit.</param>
 	/// <returns>The answer.</returns>
-	public static async Task<LodeSchemaResult> AskAsync(HttpSchemaResolver resolver, string reference, string? source = null, int maxBytes = 1024)
+	public static async Task<LodeSchemaResolveResult> AskAsync(HttpSchemaResolver resolver, string reference, string? source = null, int maxBytes = 1024)
 		=> await resolver.ResolveAsync(reference, source, maxBytes, TestContext.Current.CancellationToken).ConfigureAwait(true);
 }

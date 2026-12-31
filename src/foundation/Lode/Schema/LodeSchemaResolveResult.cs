@@ -8,9 +8,9 @@ namespace GoldBull.Lode.Schema;
 /// <summary>
 /// The answer of a schema resolver.
 /// </summary>
-public sealed class LodeSchemaResult
+public sealed class LodeSchemaResolveResult
 {
-	private LodeSchemaResult(LodeSchemaStatus status, ReadOnlyMemory<byte> content, string? source)
+	private LodeSchemaResolveResult(LodeSchemaResolveStatus status, ReadOnlyMemory<byte> content, string? source)
 	{
 		Status = status;
 		Content = content;
@@ -19,19 +19,19 @@ public sealed class LodeSchemaResult
 
 	/// <summary>Gets the answer that there is nothing to load.</summary>
 	/// <value>The shared instance.</value>
-	public static LodeSchemaResult NotFound { get; } = new(LodeSchemaStatus.NotFound, default, null);
+	public static LodeSchemaResolveResult NotFound { get; } = new(LodeSchemaResolveStatus.NotFound, default, null);
 
 	/// <summary>Gets the answer that the policy refuses the reference.</summary>
 	/// <value>The shared instance.</value>
-	public static LodeSchemaResult Blocked { get; } = new(LodeSchemaStatus.Blocked, default, null);
+	public static LodeSchemaResolveResult Blocked { get; } = new(LodeSchemaResolveStatus.Blocked, default, null);
 
 	/// <summary>Gets the answer that the schema is larger than the limit.</summary>
 	/// <value>The shared instance.</value>
-	public static LodeSchemaResult TooLarge { get; } = new(LodeSchemaStatus.TooLarge, default, null);
+	public static LodeSchemaResolveResult TooLarge { get; } = new(LodeSchemaResolveStatus.TooLarge, default, null);
 
 	/// <summary>Gets what was found.</summary>
 	/// <value>The status.</value>
-	public LodeSchemaStatus Status { get; }
+	public LodeSchemaResolveStatus Status { get; }
 
 	/// <summary>Gets the bytes of the schema as they were received.</summary>
 	/// <value>Empty unless the schema was loaded.</value>
@@ -46,9 +46,9 @@ public sealed class LodeSchemaResult
 	/// <param name="source">Its full path or address.</param>
 	/// <returns>The answer.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="source"/> is <see langword="null"/>.</exception>
-	public static LodeSchemaResult Loaded(ReadOnlyMemory<byte> content, string source)
+	public static LodeSchemaResolveResult Loaded(ReadOnlyMemory<byte> content, string source)
 	{
 		ArgumentNullException.ThrowIfNull(source);
-		return new(LodeSchemaStatus.Loaded, content, source);
+		return new(LodeSchemaResolveStatus.Loaded, content, source);
 	}
 }

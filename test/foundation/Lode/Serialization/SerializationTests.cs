@@ -6,6 +6,7 @@
 using System.Buffers;
 using System.Net;
 using System.Numerics;
+using System.Reflection;
 
 namespace GoldBull.Lode.Serialization;
 
@@ -380,5 +381,32 @@ public sealed class SerializationTests
 		Assert.Equal([("GBLD0308", 1, 10)], SerializationAssert.Errors<Holder<ISet<string>>>("v: [\"a\", \"a\"]"));
 		Assert.Equal([("GBLD0308", 1, 10)], SerializationAssert.Errors<Holder<HashSet<decimal>>>("v: [1.0, 1.00]"));
 		Assert.Equal([("GBLD0308", 1, 32)], SerializationAssert.Errors<Holder<HashSet<DateTimeOffset>>>("v: [2026-12-12T10:00:00+01:00, 2026-12-12T09:00:00Z]"));
+	}
+
+	/// <summary>Only the types that generated code names are hidden.</summary>
+	[Fact]
+	[Trait("Case", "TC-SER-046")]
+	public void ExportedTypes_ShouldHideOnlyWhatGeneratedCodeNames()
+	{
+		// Act
+		string[] hidden = [.. typeof(LodeSerializer).Assembly.GetExportedTypes()
+			.Where(t => t.GetCustomAttribute<EditorBrowsableAttribute>() is { State: EditorBrowsableState.Never })
+			.Select(t => t.Name)
+			.Order(StringComparer.Ordinal)];
+
+		// Assert
+		Assert.Equal(
+			[
+				"KeyConverters",
+				"LodeKeyInfo`1",
+				"LodeMemberValues",
+				"LodeMember`1",
+				"LodeMetadata",
+				"LodeRegistryEntry",
+				"LodeTag",
+				"LodeTagSwitch",
+				"PrimitiveConverters",
+			],
+			hidden);
 	}
 }

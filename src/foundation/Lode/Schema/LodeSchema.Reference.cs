@@ -96,24 +96,24 @@ public sealed partial class LodeSchema
 		}
 
 		long started = TimeProvider.System.GetTimestamp();
-		(LodeSchemaResult? answer, bool late) = await AskAsync(resolver, reference, sourceName, limits, cancellationToken).ConfigureAwait(false);
+		(LodeSchemaResolveResult? answer, bool late) = await AskAsync(resolver, reference, sourceName, limits, cancellationToken).ConfigureAwait(false);
 		TimeSpan spent = TimeProvider.System.GetElapsedTime(started);
 		if (late)
 		{
 			return Refuse(DiagnosticCodes.GBLD0025, limits.ResolveTimeout.ToString());
 		}
 
-		if (answer?.Status == LodeSchemaStatus.Blocked)
+		if (answer?.Status == LodeSchemaResolveStatus.Blocked)
 		{
 			return Refuse(DiagnosticCodes.GBLD0512, shown);
 		}
 
-		if (answer?.Status == LodeSchemaStatus.TooLarge || answer?.Content.Length > limits.MaxSchemaBytes)
+		if (answer?.Status == LodeSchemaResolveStatus.TooLarge || answer?.Content.Length > limits.MaxSchemaBytes)
 		{
 			return Refuse(DiagnosticCodes.GBLD0514, DiagnosticFactory.Text(limits.MaxSchemaBytes));
 		}
 
-		if (answer is not { Status: LodeSchemaStatus.Loaded })
+		if (answer is not { Status: LodeSchemaResolveStatus.Loaded })
 		{
 			return Refuse(DiagnosticCodes.GBLD0511, shown);
 		}
@@ -166,7 +166,7 @@ public sealed partial class LodeSchema
 	private static partial Regex Placeholder();
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Any failure of a resolver is GBLD0511.")]
-	private static async Task<(LodeSchemaResult? Answer, bool Late)> AskAsync(
+	private static async Task<(LodeSchemaResolveResult? Answer, bool Late)> AskAsync(
 		ILodeSchemaResolver resolver,
 		string reference,
 		string? source,
@@ -180,8 +180,8 @@ public sealed partial class LodeSchema
 		try
 		{
 			CancellationToken token = timeout.Token;
-			Task<LodeSchemaResult> call = Task.Run(() => resolver.ResolveAsync(reference, source, limits.MaxSchemaBytes, token).AsTask(), CancellationToken.None);
-			LodeSchemaResult answer = await call.WaitAsync(abandon.Token).ConfigureAwait(false);
+			Task<LodeSchemaResolveResult> call = Task.Run(() => resolver.ResolveAsync(reference, source, limits.MaxSchemaBytes, token).AsTask(), CancellationToken.None);
+			LodeSchemaResolveResult answer = await call.WaitAsync(abandon.Token).ConfigureAwait(false);
 			return (answer, timeout.IsCancellationRequested);
 		}
 		catch (Exception) when (!cancellationToken.IsCancellationRequested)

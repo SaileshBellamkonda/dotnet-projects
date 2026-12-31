@@ -10,6 +10,12 @@ namespace GoldBull.Lode.Serialization.Converters;
 /// <summary>
 /// The key forms of the integer types, <see cref="char"/> and <see cref="System.Guid"/>.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Supports the code that the source generator emits. It is not for direct use.
+/// </para>
+/// </remarks>
+[EditorBrowsable(EditorBrowsableState.Never)]
 [SuppressMessage(
 	"Naming",
 	"CA1720:Identifiers should not contain type names",

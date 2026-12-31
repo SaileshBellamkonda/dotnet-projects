@@ -44,7 +44,7 @@ public sealed class FileSchemaResolver : ILodeSchemaResolver
 
 	/// <inheritdoc/>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="reference"/> is <see langword="null"/>.</exception>
-	public ValueTask<LodeSchemaResult> ResolveAsync(string reference, string? documentSource, int maxBytes, CancellationToken cancellationToken = default)
+	public ValueTask<LodeSchemaResolveResult> ResolveAsync(string reference, string? documentSource, int maxBytes, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(reference);
 		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
@@ -100,7 +100,7 @@ public sealed class FileSchemaResolver : ILodeSchemaResolver
 			_ => false,
 		};
 
-	private LodeSchemaResult Resolve(string reference, string? documentSource, int maxBytes, CancellationToken cancellationToken)
+	private LodeSchemaResolveResult Resolve(string reference, string? documentSource, int maxBytes, CancellationToken cancellationToken)
 	{
 		if (_roots.Length == 0
 			|| reference.Contains('\0', StringComparison.Ordinal)
@@ -108,7 +108,7 @@ public sealed class FileSchemaResolver : ILodeSchemaResolver
 			|| reference.StartsWith("file:", StringComparison.OrdinalIgnoreCase)
 			|| (OperatingSystem.IsWindows() && IsUnsafeOnWindows(reference)))
 		{
-			return LodeSchemaResult.Blocked;
+			return LodeSchemaResolveResult.Blocked;
 		}
 
 		string path = reference;
@@ -116,7 +116,7 @@ public sealed class FileSchemaResolver : ILodeSchemaResolver
 		{
 			if (documentSource is null || !Path.IsPathFullyQualified(documentSource))
 			{
-				return LodeSchemaResult.NotFound;
+				return LodeSchemaResolveResult.NotFound;
 			}
 
 			path = Path.Combine(Path.GetDirectoryName(documentSource) ?? documentSource, reference);
@@ -128,26 +128,26 @@ public sealed class FileSchemaResolver : ILodeSchemaResolver
 			string[] real = [.. _roots.Select(static root => Follow(root) ?? root)];
 			if (!IsBelow(written, _roots) && !IsBelow(written, real))
 			{
-				return LodeSchemaResult.Blocked;
+				return LodeSchemaResolveResult.Blocked;
 			}
 
 			if (Follow(written) is not { } target || !IsBelow(target, real))
 			{
-				return LodeSchemaResult.Blocked;
+				return LodeSchemaResolveResult.Blocked;
 			}
 
 			FileInfo file = new(target);
 			if (!file.Exists)
 			{
-				return LodeSchemaResult.NotFound;
+				return LodeSchemaResolveResult.NotFound;
 			}
 
 			// A pipe or device has no length, and opening one can wait without end, so what has none is not opened.
-			return file.Length == 0 ? LodeSchemaResult.Loaded(ReadOnlyMemory<byte>.Empty, target) : Read(target, maxBytes, cancellationToken);
+			return file.Length == 0 ? LodeSchemaResolveResult.Loaded(ReadOnlyMemory<byte>.Empty, target) : Read(target, maxBytes, cancellationToken);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException or ArgumentException or NotSupportedException)
 		{
-			return LodeSchemaResult.NotFound;
+			return LodeSchemaResolveResult.NotFound;
 		}
 	}
 
@@ -207,12 +207,12 @@ public sealed class FileSchemaResolver : ILodeSchemaResolver
 		}
 	}
 
-	private static LodeSchemaResult Read(string path, int maxBytes, CancellationToken cancellationToken)
+	private static LodeSchemaResolveResult Read(string path, int maxBytes, CancellationToken cancellationToken)
 	{
 		using FileStream file = new(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 1);
 		if (file.CanSeek && file.Length > maxBytes)
 		{
-			return LodeSchemaResult.TooLarge;
+			return LodeSchemaResolveResult.TooLarge;
 		}
 
 		using MemoryStream content = new();
@@ -224,10 +224,10 @@ public sealed class FileSchemaResolver : ILodeSchemaResolver
 			content.Write(chunk, 0, read);
 			if (content.Length > maxBytes)
 			{
-				return LodeSchemaResult.TooLarge;
+				return LodeSchemaResolveResult.TooLarge;
 			}
 		}
 
-		return LodeSchemaResult.Loaded(content.ToArray(), path);
+		return LodeSchemaResolveResult.Loaded(content.ToArray(), path);
 	}
 }

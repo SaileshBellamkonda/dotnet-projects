@@ -275,6 +275,50 @@ public class ImportTests
 		Assert.Equal((1, 1), (diagnostic.Line, diagnostic.Column));
 	}
 
+	/// <summary>A resolver is told the most bytes that the evaluator accepts for one document.</summary>
+	/// <returns>A task.</returns>
+	[Fact]
+	[Trait("Case", "TC-IMPORT-017")]
+	public async Task Evaluate_ShouldTellTheResolverTheMostBytes()
+	{
+		// Arrange
+		FakeImportResolver resolver = Resolver(("a.lode", "k: \"" + new string('x', 145) + "\""), ("b.lode", "k: 1"));
+		LodeEvaluationOptions options = new()
+		{
+			Limits = new LodeLimits { MaxDocumentBytes = 200, MaxTotalBytes = 300 },
+			ImportResolver = resolver,
+		};
+
+		// Act
+		await LodeEvaluator.EvaluateAsync(
+			Encoding.UTF8.GetBytes("import \"a.lode\" as a\nimport \"b.lode\" as b"),
+			options,
+			TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal([200, 109], resolver.MaxBytes);
+	}
+
+	/// <summary>An answer above the limit of a document is refused as that, before it counts towards the total.</summary>
+	/// <returns>A task.</returns>
+	[Fact]
+	[Trait("Case", "TC-IMPORT-017")]
+	public async Task Evaluate_ShouldRefuseAnAnswerAboveTheMostBytes()
+	{
+		// Arrange
+		LodeEvaluationOptions options = new()
+		{
+			Limits = new LodeLimits { MaxDocumentBytes = 100, MaxTotalBytes = 300 },
+			ImportResolver = Resolver(("a.lode", "k: \"" + new string('x', 395) + "\"")),
+		};
+
+		// Act
+		LodeDiagnostic diagnostic = await Evaluation.AssertCodeAsync("import \"a.lode\" as a", "GBLD0010", options);
+
+		// Assert
+		Assert.Equal("a.lode", diagnostic.Source);
+	}
+
 	/// <summary>The time of resolvers is bounded, and the token is cancelled.</summary>
 	/// <returns>A task.</returns>
 	[Fact]

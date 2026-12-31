@@ -20,6 +20,10 @@ internal sealed class FakeImportResolver : ILodeImportResolver
 	/// <value>In the order of the calls.</value>
 	public List<string> Loads { get; } = [];
 
+	/// <summary>Gets the most bytes of each load.</summary>
+	/// <value>In the order of <see cref="Loads"/>.</value>
+	public List<int> MaxBytes { get; } = [];
+
 	/// <summary>Gets a value indicating whether the resolver waits until its token is cancelled.</summary>
 	/// <value>Off by default.</value>
 	public bool Waits { get; init; }
@@ -29,7 +33,7 @@ internal sealed class FakeImportResolver : ILodeImportResolver
 	public bool Cancelled { get; private set; }
 
 	/// <inheritdoc/>
-	public async ValueTask<LodeImportResult> ResolveAsync(string reference, string? importingSource, CancellationToken cancellationToken = default)
+	public async ValueTask<LodeImportResult> ResolveAsync(string reference, string? importingSource, int maxBytes, CancellationToken cancellationToken = default)
 	{
 		if (!Documents.TryGetValue(reference, out string? document))
 		{
@@ -37,6 +41,7 @@ internal sealed class FakeImportResolver : ILodeImportResolver
 		}
 
 		Loads.Add(reference);
+		MaxBytes.Add(maxBytes);
 		if (Waits)
 		{
 			try

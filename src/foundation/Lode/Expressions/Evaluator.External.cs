@@ -234,11 +234,12 @@ internal sealed partial class Evaluator
 		using CancellationTokenSource abandon = CancellationTokenSource.CreateLinkedTokenSource(_cancellationToken);
 		timeout.CancelAfter(_budget.ResolveTime);
 		abandon.CancelAfter(_budget.ResolveTime + _grace);
+		int maxBytes = _budget.NextImportBytes;
 		long started = Stopwatch.GetTimestamp();
 		try
 		{
 			CancellationToken token = timeout.Token;
-			Task<LodeImportResult> call = Task.Run(() => resolver.ResolveAsync(reference, source, token).AsTask(), CancellationToken.None);
+			Task<LodeImportResult> call = Task.Run(() => resolver.ResolveAsync(reference, source, maxBytes, token).AsTask(), CancellationToken.None);
 			LodeImportResult answer = await call.WaitAsync(abandon.Token).ConfigureAwait(false);
 			return (answer, timeout.IsCancellationRequested);
 		}
@@ -252,18 +253,30 @@ internal sealed partial class Evaluator
 		}
 	}
 
+	// The diagnostic of the limit that the document is above.
+	private EvaluationException Oversize(LodeImportResult loaded, ImportNode import, Scope scope)
+	{
+		int length = loaded.Content.Length;
+		if (length > _budget.MaxImportBytes)
+		{
+			return Error(scope, DiagnosticCodes.GBLD0514, import.ReferenceAt, Text(_budget.MaxImportBytes.Value));
+		}
+
+		return length > Limits.MaxDocumentBytes
+			? new EvaluationException(DiagnosticFactory.Create(DiagnosticCodes.GBLD0010, 0, 0, -1, string.Empty, loaded.Source, Text(Limits.MaxDocumentBytes)))
+			: Error(scope, DiagnosticCodes.GBLD0019, import.At, Text(Limits.MaxTotalBytes));
+	}
+
 	private IEnumerable<object> EvaluateImported(LodeImportResult loaded, ImportNode import, Scope scope, int level)
 	{
 		SourceDocument importer = scope.Document;
-		if (loaded.Content.Length > _budget.MaxImportBytes)
+		// Nothing has been counted since the resolver was called, so this is the number that it was given.
+		if (loaded.Content.Length > _budget.NextImportBytes)
 		{
-			throw Error(scope, DiagnosticCodes.GBLD0514, import.ReferenceAt, Text(_budget.MaxImportBytes.Value));
+			throw Oversize(loaded, import, scope);
 		}
 
-		if (!_budget.TryCountInputBytes(loaded.Content.Length))
-		{
-			throw Error(scope, DiagnosticCodes.GBLD0019, import.At, Text(Limits.MaxTotalBytes));
-		}
+		_budget.TryCountInputBytes(loaded.Content.Length);
 
 		for (SourceDocument? above = importer; above is not null; above = above.Parent)
 		{

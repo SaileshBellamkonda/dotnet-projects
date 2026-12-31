@@ -11,6 +11,12 @@ namespace GoldBull.Lode.Serialization;
 /// <param name="tag">The tag that writers emit.</param>
 /// <param name="info">Gets the metadata of the derived type.</param>
 /// <param name="readAliases">The further tags that readers accept.</param>
+/// <remarks>
+/// <para>
+/// Supports the code that the source generator emits. It is not for direct use.
+/// </para>
+/// </remarks>
+[EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class LodeRegistryEntry(string tag, Func<LodeTypeInfo> info, params IReadOnlyList<string> readAliases)
 {
 	/// <summary>Gets the tag that writers emit.</summary>

@@ -128,65 +128,70 @@ options and result, the limits), `Model` (the values), `Writing` (the writer), `
 
 | Name | Package | Role |
 |---|---|---|
-| `Utf8LodeReader` | `GoldBull.Lode` | `ref struct` reader over UTF-8 bytes |
-| `LodeWriter` | `GoldBull.Lode` | writer of the pretty form over `IBufferWriter<byte>` |
-| `CompactWriter` | `GoldBull.Lode` | writer of the compact form over `IBufferWriter<byte>` |
-| `sorted` | `GoldBull.Lode` | constructor argument of both writers, `false` by default; writes map keys in code point order |
-| `JsonToLode` | `GoldBull.Lode` | converts I-JSON to Lode data |
-| `LodeToJson` | `GoldBull.Lode` | converts Lode data to UTF-8 JSON |
-| `LodeNode` | `GoldBull.Lode` | document model, including tagged values |
-| `LodeLimits` | `GoldBull.Lode` | host-tunable limits of reading, evaluation, validation and resolution |
+| `Utf8LodeReader` | `GoldBull.Lode.Reading` | `ref struct` reader over UTF-8 bytes |
+| `LodeWriter` | `GoldBull.Lode.Writing` | writer of the pretty form over `IBufferWriter<byte>` |
+| `CompactWriter` | `GoldBull.Lode.Canonical` | writer of the compact form over `IBufferWriter<byte>` |
+| `sorted` | `GoldBull.Lode.Writing`, `GoldBull.Lode.Canonical` | constructor argument of both writers, `false` by default; writes map keys in code point order |
+| `JsonToLode` | `GoldBull.Lode.Interop` | converts I-JSON to Lode data |
+| `LodeToJson` | `GoldBull.Lode.Interop` | converts Lode data to UTF-8 JSON |
+| `LodeNode` | `GoldBull.Lode.Model` | document model, including tagged values |
+| `LodeLimits` | `GoldBull.Lode.Reading` | host-tunable limits of reading, evaluation, validation and resolution |
 | `LodeEvaluator` | `GoldBull.Lode.Expressions` | reads and evaluates a document |
 | `LodeEvaluationOptions` | `GoldBull.Lode.Expressions` | options of an evaluation |
 | `ILodeImportResolver` | `GoldBull.Lode.Expressions` | loads a document named by `import` |
 | `LodeImportResult`, `LodeImportStatus` | `GoldBull.Lode.Expressions` | answer of an import resolver |
 | `LodeHostFunctions` | `GoldBull.Lode.Expressions` | registry of `host.` functions |
 | `LodeHostFunction` | `GoldBull.Lode.Expressions` | delegate of one host function |
-| `LodeDiagnostic` | `GoldBull.Lode` | one diagnostic |
-| `LodeSerializer` | `GoldBull.Lode` | `Deserialize<T>`, `Serialize<T>` and `SerializeToNode<T>` over a context |
-| `LodeDeserializeResult<T>` | `GoldBull.Lode` | `Succeeded`, `Value` and `Diagnostics` of a read |
-| `LodeSerializerOptions`, `WriterMode` | `GoldBull.Lode` | options of a context: `WriterMode`, `Limits`, `RejectUnknownTags`, `Lenient` |
-| `LodeMetadata`, `LodeMember<T>`, `LodeMemberValues` | `GoldBull.Lode` | factory and member descriptions that generated code calls |
-| `LodeTag`, `LodeRegistryEntry`, `LodeTagSwitch` | `GoldBull.Lode` | tags and registry entries of generated code |
-| `PrimitiveConverters` | `GoldBull.Lode` | metadata of the built-in scalar types |
-| `LodeSerializerContext` | `GoldBull.Lode` | base class of generated serializer metadata |
-| `LodeTypeInfo<T>` | `GoldBull.Lode` | serializer metadata of one type |
-| `LodeSerializableAttribute` | `GoldBull.Lode` | marks a type for generation |
-| `LodePolymorphicAttribute` | `GoldBull.Lode` | marks a polymorphic base type |
-| `LodeDerivedTypeAttribute` | `GoldBull.Lode` | registers a derived type under a tag |
-| `LodeDefaultTypeAttribute` | `GoldBull.Lode` | names the default derived type |
+| `LodeDiagnostic` | `GoldBull.Lode.Diagnostics` | one diagnostic |
+| `LodeSerializer` | `GoldBull.Lode.Serialization` | `Deserialize<T>`, `Serialize<T>` and `SerializeToNode<T>` over a context |
+| `LodeDeserializeResult<T>` | `GoldBull.Lode.Serialization` | `Succeeded`, `Value` and `Diagnostics` of a read |
+| `LodeSerializerOptions`, `WriterMode` | `GoldBull.Lode.Serialization` | options of a context: `WriterMode`, `Limits`, `RejectUnknownTags`, `Lenient` |
+| `LodeMetadata`, `LodeMember<T>`, `LodeMemberValues` | `GoldBull.Lode.Serialization` | factory and member descriptions that generated code calls |
+| `LodeTag`, `LodeRegistryEntry`, `LodeTagSwitch` | `GoldBull.Lode.Serialization` | tags and registry entries of generated code |
+| `PrimitiveConverters` | `GoldBull.Lode.Serialization.Converters` | metadata of the built-in scalar types |
+| `LodeKeyInfo<TKey>`, `KeyConverters` | `GoldBull.Lode.Serialization.Converters` | metadata of dictionary keys |
+| `LodeSerializerContext` | `GoldBull.Lode.Serialization` | base class of generated serializer metadata |
+| `LodeTypeInfo<T>` | `GoldBull.Lode.Serialization` | serializer metadata of one type |
+| `LodeSerializableAttribute` | `GoldBull.Lode.Serialization.Attributes` | marks a type for generation |
+| `LodePolymorphicAttribute` | `GoldBull.Lode.Serialization.Attributes` | marks a polymorphic base type |
+| `LodeDerivedTypeAttribute` | `GoldBull.Lode.Serialization.Attributes` | registers a derived type under a tag |
+| `LodeDefaultTypeAttribute` | `GoldBull.Lode.Serialization.Attributes` | names the default derived type |
 | `ILodeSchemaResolver` | `GoldBull.Lode.Schema` | loads a schema named by `%schema` |
 | `FileSchemaResolver` | `GoldBull.Lode.Schema` | resolver for local files |
 | `HttpSchemaResolver` | `GoldBull.Lode.Schema` | resolver for `https` addresses; disposable |
 | `HttpSchemaResolverOptions` | `GoldBull.Lode.Schema` | policy of the address resolver |
-| `LodeSchemaResult`, `LodeSchemaStatus` | `GoldBull.Lode.Schema` | answer of a schema resolver |
+| `LodeSchemaResolveResult`, `LodeSchemaResolveStatus` | `GoldBull.Lode.Schema` | answer of a schema resolver |
 | `LodeContent<T>` | `GoldBull.Lode.Http` | `HttpContent` for a Lode body |
 | `GetFromLodeAsync`, `PostAsLodeAsync` | `GoldBull.Lode.Http` | `HttpClient` extensions |
 | `LodeContentSerializer` | `GoldBull.Lode.Http` | Refit `IHttpContentSerializer` |
-| `AddLodeHttpClient` | `GoldBull.Lode.Http` | registers a named `HttpClient` |
+| `AddLode` | `GoldBull.Lode.Http` | makes an `IHttpClientBuilder` client speak Lode |
 | `LodeHttpException` | `GoldBull.Lode.Http` | failed response, with its diagnostics |
-| `LodeLimits.Request` | `GoldBull.Lode` | default limits of request bodies |
-| `IsNewtype`, `ReadAliases` | `GoldBull.Lode` | members of `LodeDerivedTypeAttribute` |
+| `LodeLimits.Request` | `GoldBull.Lode.Reading` | default limits of request bodies |
+| `IsNewtype`, `ReadAliases` | `GoldBull.Lode.Serialization.Attributes` | members of `LodeDerivedTypeAttribute` |
 | `LodeRegistry.lode`, `LodeUpdateRegistry` | `GoldBull.Lode.Generators` | registry file and the MSBuild property that rewrites it |
 | `LodeBody<T>` | `GoldBull.Lode.AspNetCore` | request body binding for Minimal APIs |
 | `LodeResult<T>`, `LodeResults` | `GoldBull.Lode.AspNetCore` | response result and its factory |
 | `AddLode` | `GoldBull.Lode.AspNetCore` | registration of options, limits and metadata |
-| `LodeInputFormatter`, `LodeOutputFormatter` | `GoldBull.Lode.AspNetCore` | MVC formatters |
+| `LodeInputFormatter`, `LodeOutputFormatter` | `GoldBull.Lode.AspNetCore.Mvc` | MVC formatters |
 | `LodeSchemaOptions.TypeName`, `.SchemaResolver` | `GoldBull.Lode.Schema` | the schema type the program chooses, and the resolver |
 | `LodeSchema.ValidateReferencedAsync` | `GoldBull.Lode.Schema` | validates a document against the schema that its `%schema` names |
 | `HttpSchemaResolverOptions.ResolveHost` | `GoldBull.Lode.Schema` | host name lookup, replaceable; DNS by default |
-| `Utf8LodeReader.Version`, `.Profile` | `GoldBull.Lode` | values of `%lode` and `%profile` |
-| `Utf8LodeReader.SchemaReference`, `.SchemaPin` | `GoldBull.Lode` | values of `%schema` |
+| `Utf8LodeReader.Version`, `.Profile` | `GoldBull.Lode.Reading` | values of `%lode` and `%profile` |
+| `Utf8LodeReader.SchemaReference`, `.SchemaPin` | `GoldBull.Lode.Reading` | values of `%schema` |
 | `LodeAspNetCoreOptions.IncludeDiagnosticExcerpts` | `GoldBull.Lode.AspNetCore` | puts excerpts in problem details; off by default |
 | `LodeBody<T>.Diagnostics` | `GoldBull.Lode.AspNetCore` | warnings of the read, such as `GBLD0515` |
 | `LodeSchema`, `LodeSchemaLoadResult` | `GoldBull.Lode.Schema` | a loaded schema and the answer of loading one |
 | `LodeSchemaOptions` | `GoldBull.Lode.Schema` | options of loading a schema |
 | `HttpClientLodeExtensions` | `GoldBull.Lode.Http` | holds the `HttpClient` and response extensions |
 | `ReadFromLodeAsync`, `ReadLodeResultAsync` | `GoldBull.Lode.Http` | `HttpResponseMessage` extensions |
-| `LodeHttpClientBuilderExtensions` | `GoldBull.Lode.Http` | holds `AddLodeHttpClient` |
+| `LodeHttpClientBuilderExtensions` | `GoldBull.Lode.Http` | holds `AddLode` |
 | `AspNetCoreLodeServiceCollectionExtensions` | `GoldBull.Lode.AspNetCore` | holds `AddLode` and `WithLodeOptions` |
 | `LodeAspNetCoreOptions` | `GoldBull.Lode.AspNetCore` | options of request and response handling |
 | `LodeProblemDetails` | `GoldBull.Lode.AspNetCore` | problem result from diagnostics |
+
+`LodeMetadata`, `LodeMember<T>`, `LodeMemberValues`, `LodeTag`, `LodeRegistryEntry`, `LodeTagSwitch`,
+`LodeKeyInfo<TKey>`, `KeyConverters` and `PrimitiveConverters` exist for generated code. They carry
+`EditorBrowsable(Never)`, so an editor does not offer them.
 
 ### Expressions
 
@@ -202,13 +207,15 @@ public delegate ValueTask<LodeNode> LodeHostFunction(IReadOnlyList<LodeNode> arg
 public void LodeHostFunctions.Register(string name, LodeHostFunction function);
 
 ValueTask<LodeImportResult> ILodeImportResolver.ResolveAsync(
-    string reference, string? importingSource, CancellationToken cancellationToken = default);
+    string reference, string? importingSource, int maxBytes, CancellationToken cancellationToken = default);
 ```
 
 - `LodeEvaluationOptions` has `Lenient`, `RejectUnknownTags`, `Limits`, `SourceName`, `HostFunctions` and `ImportResolver`.
 - `LodeImportResult` is `Loaded(ReadOnlyMemory<byte> content, string source)`, `NotFound` or `Blocked`, with `Status`,
   `Content` and `Source`.
 - `LodeImportStatus` is `Loaded`, `NotFound` or `Blocked`.
+- `maxBytes` is the least of `MaxDocumentBytes`, `MaxSchemaBytes` for a schema's import and what is left of
+  `MaxTotalBytes`. The evaluator checks the length of what comes back.
 
 ### Schema
 
@@ -225,7 +232,7 @@ public static ValueTask<LodeReadResult> LodeSchema.ValidateReferencedAsync(
     ReadOnlyMemory<byte> utf8, LodeSchemaOptions options, string? sourceName = null,
     CancellationToken cancellationToken = default);
 
-ValueTask<LodeSchemaResult> ILodeSchemaResolver.ResolveAsync(
+ValueTask<LodeSchemaResolveResult> ILodeSchemaResolver.ResolveAsync(
     string reference, string? documentSource, int maxBytes, CancellationToken cancellationToken = default);
 
 public FileSchemaResolver(IEnumerable<string> allowedRoots);
@@ -234,8 +241,8 @@ public HttpSchemaResolver(HttpSchemaResolverOptions options);
 
 - `LodeSchema` has `TypeNames`; `LodeSchemaLoadResult` has `Schema` and `Diagnostics`.
 - `LodeSchemaOptions` has `TypeName`, `Limits`, `SourceName`, `ImportResolver` and `SchemaResolver`.
-- `LodeSchemaResult` is `Loaded(ReadOnlyMemory<byte> content, string source)`, `NotFound`, `Blocked` or `TooLarge`, with
-  `Status`, `Content` and `Source`; `LodeSchemaStatus` has the same four values.
+- `LodeSchemaResolveResult` is `Loaded(ReadOnlyMemory<byte> content, string source)`, `NotFound`, `Blocked` or `TooLarge`, with
+  `Status`, `Content` and `Source`; `LodeSchemaResolveStatus` has the same four values.
 - `HttpSchemaResolverOptions` has `AllowedHosts`, `AllowLoopbackHttp` and `ResolveHost`
   (`Func<string, CancellationToken, ValueTask<IPAddress[]>>`). The constructor throws `ArgumentException` for an allowed
   host that is not a host name or an IP address alone.
@@ -256,8 +263,7 @@ public static Task<T> ReadFromLodeAsync<T>(
 public static Task<LodeDeserializeResult<T>> ReadLodeResultAsync<T>(
     this HttpResponseMessage response, LodeSerializerContext context, CancellationToken cancellationToken = default);
 
-public static IHttpClientBuilder AddLodeHttpClient(
-    this IServiceCollection services, string name, LodeSerializerContext context, Action<HttpClient>? configure = null);
+public static IHttpClientBuilder AddLode(this IHttpClientBuilder builder, LodeSerializerContext context);
 
 public LodeContent(T value, LodeSerializerContext context);
 public LodeContentSerializer(LodeSerializerContext context);

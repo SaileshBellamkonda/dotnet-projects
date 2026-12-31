@@ -12,7 +12,7 @@ namespace GoldBull.Lode.Expressions.Testing;
 internal sealed class BlockingResolver(ManualResetEventSlim release) : ILodeImportResolver
 {
 	/// <inheritdoc/>
-	public ValueTask<LodeImportResult> ResolveAsync(string reference, string? importingSource, CancellationToken cancellationToken = default)
+	public ValueTask<LodeImportResult> ResolveAsync(string reference, string? importingSource, int maxBytes, CancellationToken cancellationToken = default)
 	{
 		release.Wait(TimeSpan.FromSeconds(30), CancellationToken.None);
 		return ValueTask.FromResult(LodeImportResult.NotFound);

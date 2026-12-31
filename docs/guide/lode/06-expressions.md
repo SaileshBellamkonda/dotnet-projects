@@ -263,6 +263,7 @@ service { ...defaults; name: "orders" }
 - Only an `ILodeImportResolver` that the program registers loads an import, in every document, under the rules of
   [resolving](05-profiles-and-safety.md#4-resolving-schemas-and-imports). Without one, or when it cannot load the
   reference, the error is `GBLD0410`; a reference outside its allow-list is `GBLD0413`.
+- The resolver is told the most bytes that the document may have, and SHOULD read no more than one byte above it.
 - An [HTTP request body](10-http-and-aspnetcore.md#2-requests) is read without a resolver.
 - A relative reference is read against the folder or address of the importing document.
 - The imported document is read and evaluated with the same profile, host functions and limits, so what the program

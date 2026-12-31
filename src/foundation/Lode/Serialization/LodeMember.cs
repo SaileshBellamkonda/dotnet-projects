@@ -14,6 +14,12 @@ namespace GoldBull.Lode.Serialization;
 /// <param name="get">Gets the value of the member.</param>
 /// <param name="isNullable">Whether the member accepts null.</param>
 /// <param name="hasDefault">Whether the member has a default value that applies when its key is absent.</param>
+/// <remarks>
+/// <para>
+/// Supports the code that the source generator emits. It is not for direct use.
+/// </para>
+/// </remarks>
+[EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class LodeMember<T>(string name, Func<LodeTypeInfo> info, Func<T, object?> get, bool isNullable = false, bool hasDefault = false)
 {
 	/// <summary>Gets the key.</summary>

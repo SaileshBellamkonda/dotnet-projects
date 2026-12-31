@@ -8,7 +8,7 @@ namespace GoldBull.Lode.Schema;
 /// <summary>
 /// What a schema resolver found.
 /// </summary>
-public enum LodeSchemaStatus
+public enum LodeSchemaResolveStatus
 {
 	/// <summary>The schema was loaded.</summary>
 	Loaded,

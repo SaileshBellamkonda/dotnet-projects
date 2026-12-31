@@ -24,7 +24,7 @@ internal sealed class Flight
 
 	/// <summary>Gets or sets the request.</summary>
 	/// <value>Set once, when the flight is made.</value>
-	public Task<LodeSchemaResult> Answer { get; set; } = Task.FromResult(LodeSchemaResult.NotFound);
+	public Task<LodeSchemaResolveResult> Answer { get; set; } = Task.FromResult(LodeSchemaResolveResult.NotFound);
 
 	/// <summary>Gets or sets the number of callers that wait.</summary>
 	/// <value>Changed under the lock of the owner.</value>

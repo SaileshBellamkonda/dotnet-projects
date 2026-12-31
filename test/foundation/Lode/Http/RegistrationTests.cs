@@ -52,7 +52,8 @@ public sealed class RegistrationTests
 		});
 		ServiceCollection services = new();
 		services.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(new ListLoggerProvider(log)));
-		services.AddLodeHttpClient("shapes", new SampleContext(), client => client.BaseAddress = new Uri("https://api.example/"))
+		services.AddHttpClient("shapes", client => client.BaseAddress = new Uri("https://api.example/"))
+			.AddLode(new SampleContext())
 			.ConfigurePrimaryHttpMessageHandler(() => handler);
 		await using ServiceProvider provider = services.BuildServiceProvider();
 		using HttpClient client = provider.GetRequiredService<IHttpClientFactory>().CreateClient("shapes");
@@ -75,7 +76,7 @@ public sealed class RegistrationTests
 	public async Task RegisteredClient_ShouldBufferNoMoreThanTheContextAllows()
 	{
 		ServiceCollection services = new();
-		services.AddLodeHttpClient("shapes", new SampleContext(new LodeSerializerOptions { Limits = new LodeLimits { MaxDocumentBytes = 100 } }));
+		services.AddHttpClient("shapes").AddLode(new SampleContext(new LodeSerializerOptions { Limits = new LodeLimits { MaxDocumentBytes = 100 } }));
 		await using ServiceProvider provider = services.BuildServiceProvider();
 
 		using HttpClient client = provider.GetRequiredService<IHttpClientFactory>().CreateClient("shapes");
@@ -91,8 +92,8 @@ public sealed class RegistrationTests
 		using FakeHandler handler = new(() => FakeHandler.Answer(ClientTests.TEXT));
 		ServiceCollection services = new();
 		SampleContext context = new();
-		services.AddLodeHttpClient("shapes", context, client => client.BaseAddress = new Uri("https://api.example/"));
-		services.AddLodeHttpClient("shapes", context).ConfigurePrimaryHttpMessageHandler(() => handler);
+		services.AddHttpClient("shapes", client => client.BaseAddress = new Uri("https://api.example/")).AddLode(context);
+		services.AddHttpClient("shapes").AddLode(context).ConfigurePrimaryHttpMessageHandler(() => handler);
 		await using ServiceProvider provider = services.BuildServiceProvider();
 		using HttpClient client = provider.GetRequiredService<IHttpClientFactory>().CreateClient("shapes");
 

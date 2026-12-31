@@ -69,7 +69,7 @@ public sealed partial class HttpSchemaResolver : ILodeSchemaResolver, IDisposabl
 
 	/// <inheritdoc/>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="reference"/> is <see langword="null"/>.</exception>
-	public async ValueTask<LodeSchemaResult> ResolveAsync(
+	public async ValueTask<LodeSchemaResolveResult> ResolveAsync(
 		string reference,
 		string? documentSource,
 		int maxBytes,
@@ -79,12 +79,12 @@ public sealed partial class HttpSchemaResolver : ILodeSchemaResolver, IDisposabl
 		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
 		if (!TryLocate(reference, documentSource, out Uri? address))
 		{
-			return LodeSchemaResult.NotFound;
+			return LodeSchemaResolveResult.NotFound;
 		}
 
 		if (address is null || !IsAllowed(address))
 		{
-			return LodeSchemaResult.Blocked;
+			return LodeSchemaResolveResult.Blocked;
 		}
 
 		string key = address.GetLeftPart(UriPartial.Query);
@@ -98,7 +98,7 @@ public sealed partial class HttpSchemaResolver : ILodeSchemaResolver, IDisposabl
 	}
 
 	// The callers of one address that come together wait for one request.
-	private async Task<LodeSchemaResult> JoinAsync(Uri address, string key, int maxBytes, CancellationToken cancellationToken)
+	private async Task<LodeSchemaResolveResult> JoinAsync(Uri address, string key, int maxBytes, CancellationToken cancellationToken)
 	{
 		Flight? flight;
 		lock (_gate)
@@ -142,7 +142,7 @@ public sealed partial class HttpSchemaResolver : ILodeSchemaResolver, IDisposabl
 		}
 	}
 
-	private async Task<LodeSchemaResult> RequestAsync(Flight flight, Uri address, string key, int maxBytes)
+	private async Task<LodeSchemaResolveResult> RequestAsync(Flight flight, Uri address, string key, int maxBytes)
 	{
 		CancellationToken cancellationToken = flight.Token;
 		try
@@ -152,12 +152,12 @@ public sealed partial class HttpSchemaResolver : ILodeSchemaResolver, IDisposabl
 				IPAddress[] found = await _lookup(address.IdnHost, cancellationToken).ConfigureAwait(false);
 				if (found.Length == 0)
 				{
-					return LodeSchemaResult.NotFound;
+					return LodeSchemaResolveResult.NotFound;
 				}
 
 				if (!Array.TrueForAll(found, candidate => Permits(candidate, address.Scheme == Uri.UriSchemeHttp)))
 				{
-					return LodeSchemaResult.Blocked;
+					return LodeSchemaResolveResult.Blocked;
 				}
 			}
 
@@ -165,7 +165,7 @@ public sealed partial class HttpSchemaResolver : ILodeSchemaResolver, IDisposabl
 		}
 		catch (Exception exception) when (exception is HttpRequestException or IOException or SocketException or ArgumentException)
 		{
-			return IsBlocked(exception) ? LodeSchemaResult.Blocked : LodeSchemaResult.NotFound;
+			return IsBlocked(exception) ? LodeSchemaResolveResult.Blocked : LodeSchemaResolveResult.NotFound;
 		}
 		finally
 		{
@@ -191,8 +191,8 @@ public sealed partial class HttpSchemaResolver : ILodeSchemaResolver, IDisposabl
 		return false;
 	}
 
-	private static LodeSchemaResult Answer(byte[] content, string source, int maxBytes)
-		=> content.Length > maxBytes ? LodeSchemaResult.TooLarge : LodeSchemaResult.Loaded(content, source);
+	private static LodeSchemaResolveResult Answer(byte[] content, string source, int maxBytes)
+		=> content.Length > maxBytes ? LodeSchemaResolveResult.TooLarge : LodeSchemaResolveResult.Loaded(content, source);
 
 	// False for a relative reference without a base; a null address for one that is no address.
 	private static bool TryLocate(string reference, string? documentSource, out Uri? address)
@@ -270,7 +270,7 @@ public sealed partial class HttpSchemaResolver : ILodeSchemaResolver, IDisposabl
 			: AddressPolicy.IsPublic(normal) || _addresses.Contains(normal);
 	}
 
-	private async ValueTask<LodeSchemaResult> FetchAsync(Uri address, string key, CachedSchema? cached, int maxBytes, CancellationToken cancellationToken)
+	private async ValueTask<LodeSchemaResolveResult> FetchAsync(Uri address, string key, CachedSchema? cached, int maxBytes, CancellationToken cancellationToken)
 	{
 		Uri current = address;
 		for (int hop = 0; hop <= MAX_REDIRECTS; hop++)
@@ -288,12 +288,12 @@ public sealed partial class HttpSchemaResolver : ILodeSchemaResolver, IDisposabl
 			{
 				if (response.Headers.Location is not { } location || !Uri.TryCreate(current, location, out Uri? next))
 				{
-					return LodeSchemaResult.NotFound;
+					return LodeSchemaResolveResult.NotFound;
 				}
 
 				if (next.Scheme != current.Scheme || next.Authority != current.Authority || next.UserInfo.Length > 0)
 				{
-					return LodeSchemaResult.Blocked;
+					return LodeSchemaResolveResult.Blocked;
 				}
 
 				current = next;
@@ -308,13 +308,13 @@ public sealed partial class HttpSchemaResolver : ILodeSchemaResolver, IDisposabl
 
 			if (response.StatusCode != HttpStatusCode.OK || !IsLode(response.Content.Headers.ContentType?.MediaType))
 			{
-				return LodeSchemaResult.NotFound;
+				return LodeSchemaResolveResult.NotFound;
 			}
 
 			byte[]? content = await ReadAsync(response.Content, maxBytes, cancellationToken).ConfigureAwait(false);
 			if (content is null)
 			{
-				return LodeSchemaResult.TooLarge;
+				return LodeSchemaResolveResult.TooLarge;
 			}
 
 			// Only what was not redirected is kept, so that a kept response always is that of its own address.
@@ -323,10 +323,10 @@ public sealed partial class HttpSchemaResolver : ILodeSchemaResolver, IDisposabl
 				Keep(key, content, response, null);
 			}
 
-			return LodeSchemaResult.Loaded(content, current.GetLeftPart(UriPartial.Query));
+			return LodeSchemaResolveResult.Loaded(content, current.GetLeftPart(UriPartial.Query));
 		}
 
-		return LodeSchemaResult.NotFound;
+		return LodeSchemaResolveResult.NotFound;
 	}
 
 	private static bool IsLode(string? mediaType)

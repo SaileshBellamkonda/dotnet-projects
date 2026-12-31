@@ -68,6 +68,6 @@ Code spans that a bullet lists side by side are separate documents, each read on
 ## TC-HTTP-011 Credentials are not logged
 
 - Clause: 10 §6
-- Preconditions: A client of `AddLodeHttpClient` with every log level captured.
+- Preconditions: A client with `AddLode` on its builder and every log level captured.
 - Input: A request with `Authorization`, `Cookie` and `Proxy-Authorization`; a response with `Set-Cookie`.
 - Expected: No log record holds any of the four values.

@@ -9,8 +9,14 @@ using GoldBull.Lode.Serialization.Converters;
 namespace GoldBull.Lode.Serialization;
 
 /// <summary>
-/// Makes serializer metadata. The source generator calls these methods; a program may call them by hand.
+/// Makes serializer metadata. The source generator calls these methods.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Supports the code that the source generator emits. It is not for direct use.
+/// </para>
+/// </remarks>
+[EditorBrowsable(EditorBrowsableState.Never)]
 public static class LodeMetadata
 {
 	private static readonly LodeKeyInfo<string> _stringKeys = new(

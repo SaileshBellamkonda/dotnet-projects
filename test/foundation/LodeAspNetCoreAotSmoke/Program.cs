@@ -24,7 +24,7 @@ builder.Logging.ClearProviders();
 builder.WebHost.UseUrls("http://127.0.0.1:0");
 NoteContext context = new();
 builder.Services.AddLode(context);
-builder.Services.AddLodeHttpClient("self", context);
+builder.Services.AddHttpClient("self").AddLode(context);
 WebApplication app = builder.Build();
 app.MapPost("/notes", (LodeBody<Note> body) => LodeResults.Ok(body.Value));
 app.MapPost("/full", (LodeBody<Note> body) => LodeResults.Ok(body.Value)).WithLodeOptions(o => o.Profile = LodeProfile.Full);

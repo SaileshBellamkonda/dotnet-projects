@@ -19,10 +19,15 @@ internal sealed class SchemaImportResolver(params (string Reference, string Docu
 	/// <value>In order.</value>
 	public List<string> Asked { get; } = [];
 
+	/// <summary>Gets the most bytes of each call.</summary>
+	/// <value>In order.</value>
+	public List<int> MaxBytes { get; } = [];
+
 	/// <inheritdoc/>
-	public ValueTask<LodeImportResult> ResolveAsync(string reference, string? importingSource, CancellationToken cancellationToken = default)
+	public ValueTask<LodeImportResult> ResolveAsync(string reference, string? importingSource, int maxBytes, CancellationToken cancellationToken = default)
 	{
 		Asked.Add(reference);
+		MaxBytes.Add(maxBytes);
 		foreach ((string name, string document) in documents)
 		{
 			if (string.Equals(name, reference, StringComparison.Ordinal))

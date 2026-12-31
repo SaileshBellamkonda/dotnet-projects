@@ -52,6 +52,19 @@ public sealed class SchemaLoadingTests
 		Assert.Equal(["GBLD0510@2:13"], Schemas.Where(hidden.Diagnostics));
 	}
 
+	/// <summary>A schema loads its imports with the limit of a schema.</summary>
+	/// <returns>A task.</returns>
+	[Fact]
+	[Trait("Case", "TC-IMPORT-017")]
+	public async Task LoadAsync_ShouldTellTheImportResolverTheMostBytesOfASchema()
+	{
+		SchemaImportResolver resolver = new(("a.lode", "type A: int"));
+
+		await Schemas.LoadAsync("import \"a.lode\" as a\ntype T: {x: A}", limits: new LodeLimits { MaxSchemaBytes = 500 }, resolver: resolver).ConfigureAwait(true);
+
+		Assert.Equal([500], resolver.MaxBytes);
+	}
+
 	/// <summary>Unknown and duplicate type names are errors.</summary>
 	/// <param name="schema">The schema.</param>
 	/// <param name="expected">The diagnostic.</param>

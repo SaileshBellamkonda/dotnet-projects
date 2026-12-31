@@ -16,7 +16,8 @@ dotnet add package GoldBull.Lode.Http
 ## Use
 
 ```csharp
-services.AddLodeHttpClient("shapes", context, client => client.BaseAddress = new Uri("https://api.example/"));
+services.AddHttpClient("shapes", client => client.BaseAddress = new Uri("https://api.example/"))
+	.AddLode(context);
 
 Drawing drawing = await client.GetFromLodeAsync<Drawing>("shapes/1", context, cancellationToken);
 ```

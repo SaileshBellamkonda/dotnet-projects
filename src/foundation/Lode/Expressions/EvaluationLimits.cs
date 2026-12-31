@@ -80,6 +80,11 @@ internal sealed class EvaluationLimits(LodeLimits limits, long? maxSteps = null,
 	public bool TryCountInputBytes(long bytes)
 		=> (_totalBytes = Sum(_totalBytes, bytes)) <= Limits.MaxTotalBytes;
 
+	/// <summary>Gets the most bytes that the next imported document may have.</summary>
+	/// <value>The least of the limit of a document, that of an import and what is left of the total.</value>
+	public int NextImportBytes
+		=> (int)Math.Max(0, Math.Min(Math.Min(Limits.MaxDocumentBytes, MaxImportBytes ?? int.MaxValue), Limits.MaxTotalBytes - _totalBytes));
+
 	/// <summary>Counts an imported document.</summary>
 	/// <returns><see langword="false"/> above <see cref="LodeLimits.MaxImports"/>.</returns>
 	public bool TryCountImport()

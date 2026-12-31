@@ -113,3 +113,11 @@ Code spans that a bullet lists side by side are separate documents, each read on
 - Preconditions: `ResolveTimeout` is 100 ms; the resolver waits for its token.
 - Input: One import.
 - Expected: GBLD0025 at the reference, and the token was cancelled.
+
+## TC-IMPORT-017 The resolver is told the most bytes
+
+- Clause: GoldBull design; 05 §2
+- Preconditions: `MaxDocumentBytes` 200 and `MaxTotalBytes` 300; a schema with `MaxSchemaBytes` 500.
+- Input: A document of 41 bytes that imports `a.lode` (150 bytes) and `b.lode`; a schema that imports a schema.
+- Expected: The resolver is given 200, then 109 (what is left of the total); for the schema, 500. An answer of
+  400 bytes with `MaxDocumentBytes` 100 is GBLD0010 in the imported document, not GBLD0019.

@@ -96,7 +96,7 @@ LodeReadResult named = await LodeSchema.ValidateReferencedAsync(
 output.AppendLine($"file resolver: {named.Diagnostics[0].Code}");
 using (HttpSchemaResolver http = new(new HttpSchemaResolverOptions()))
 {
-	LodeSchemaResult asked = await http.ResolveAsync("https://schemas.example.com/s.lode", null, 1024).ConfigureAwait(false);
+	LodeSchemaResolveResult asked = await http.ResolveAsync("https://schemas.example.com/s.lode", null, 1024).ConfigureAwait(false);
 	output.AppendLine($"http resolver: {asked.Status}");
 }
 

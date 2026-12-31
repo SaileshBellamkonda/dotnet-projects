@@ -14,6 +14,12 @@ namespace GoldBull.Lode.Serialization.Converters;
 /// <summary>
 /// The metadata of the types that map to one kind of value.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Supports the code that the source generator emits. It is not for direct use.
+/// </para>
+/// </remarks>
+[EditorBrowsable(EditorBrowsableState.Never)]
 [SuppressMessage(
 	"Naming",
 	"CA1720:Identifiers should not contain type names",

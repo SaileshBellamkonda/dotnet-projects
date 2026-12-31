@@ -215,10 +215,10 @@ public sealed class ReferenceValidationTests
 
 	private sealed class SilentResolver : ILodeSchemaResolver
 	{
-		public async ValueTask<LodeSchemaResult> ResolveAsync(string reference, string? documentSource, int maxBytes, CancellationToken cancellationToken = default)
+		public async ValueTask<LodeSchemaResolveResult> ResolveAsync(string reference, string? documentSource, int maxBytes, CancellationToken cancellationToken = default)
 		{
 			await Task.Delay(Timeout.InfiniteTimeSpan, CancellationToken.None).ConfigureAwait(false);
-			return LodeSchemaResult.NotFound;
+			return LodeSchemaResolveResult.NotFound;
 		}
 	}
 }

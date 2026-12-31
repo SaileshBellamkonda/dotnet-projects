@@ -9,6 +9,12 @@ namespace GoldBull.Lode.Serialization.Converters;
 /// The text form of the keys of a dictionary whose keys are no strings. A key is read only as it is written.
 /// </summary>
 /// <typeparam name="TKey">The type of the keys.</typeparam>
+/// <remarks>
+/// <para>
+/// Supports the code that the source generator emits. It is not for direct use.
+/// </para>
+/// </remarks>
+[EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class LodeKeyInfo<TKey>
 	where TKey : notnull
 {

@@ -24,5 +24,5 @@ public interface ILodeSchemaResolver
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the schema, or why there is none.</returns>
 	/// <exception cref="OperationCanceledException">Thrown when the operation is cancelled.</exception>
-	ValueTask<LodeSchemaResult> ResolveAsync(string reference, string? documentSource, int maxBytes, CancellationToken cancellationToken = default);
+	ValueTask<LodeSchemaResolveResult> ResolveAsync(string reference, string? documentSource, int maxBytes, CancellationToken cancellationToken = default);
 }

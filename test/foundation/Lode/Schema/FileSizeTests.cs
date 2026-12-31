@@ -29,10 +29,10 @@ public sealed class FileSizeTests
 
 		FileSchemaResolver resolver = new([folder.Root]);
 		long before = GC.GetTotalAllocatedBytes(precise: true);
-		LodeSchemaResult result = await resolver.ResolveAsync(path, null, 1024, TestContext.Current.CancellationToken).ConfigureAwait(true);
+		LodeSchemaResolveResult result = await resolver.ResolveAsync(path, null, 1024, TestContext.Current.CancellationToken).ConfigureAwait(true);
 		long allocated = GC.GetTotalAllocatedBytes(precise: true) - before;
 
-		Assert.Equal(LodeSchemaStatus.TooLarge, result.Status);
+		Assert.Equal(LodeSchemaResolveStatus.TooLarge, result.Status);
 		Assert.InRange(allocated, 0, 1024 * 1024);
 	}
 }

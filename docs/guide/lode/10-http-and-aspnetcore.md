@@ -169,7 +169,12 @@ no AOT claim; the rest of `GoldBull.Lode.AspNetCore` is compatible with native A
 | `ReadFromLodeAsync` | reads the value of a response, such as the one that `PostAsLodeAsync` returns |
 | `ReadLodeResultAsync` | reads the value together with the warnings, such as `GBLD0515` |
 | `LodeContentSerializer` | an implementation of the Refit `IHttpContentSerializer` |
-| `AddLodeHttpClient` | registers a named `HttpClient` that buffers no more than the size limit of its serializer context |
+| `AddLode` | on an `IHttpClientBuilder`: the client asks for Lode, buffers no more than the size limit of its serializer context and logs no credential |
+
+Give `AddLode` and `LodeContentSerializer` the same serializer context. The limit of the first bounds what the
+`HttpClient` buffers, the limit of the second what is read and bound. When they differ, a response that the client
+buffers has to fit both, and one above the first fails with an `HttpRequestException` before the serializer sees it;
+only the limit of the serializer applies to a response that is streamed.
 
 A client treats a response body as input from an untrusted sender. It reads it under the data profile with the general
 [default limits](05-profiles-and-safety.md#2-limits), ignores `%schema` and gives the reader no resolver and no host
@@ -184,6 +189,6 @@ A failure raises `LodeHttpException`, which is an `HttpRequestException`:
   exception carries the diagnostics of its `diagnostics` member, read under the same size limit. Otherwise it carries
   none.
 
-A named client registered by the library MUST NOT produce a log record that holds the value of `Authorization`, `Cookie`,
+A client that `AddLode` configures MUST NOT produce a log record that holds the value of `Authorization`, `Cookie`,
 `Set-Cookie` or `Proxy-Authorization`. Its registration states the choice: it removes the default loggers of the client
 factory or replaces them with loggers that redact these values.
