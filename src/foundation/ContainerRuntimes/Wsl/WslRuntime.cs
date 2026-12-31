@@ -142,8 +142,15 @@ public sealed class WslRuntime : IContainerRuntime
 		=> DockerCreateArguments.GetRejectedSettings(parameters);
 
 	/// <inheritdoc />
-	/// <remarks>WSL forwards the loopback address of the host to the distribution.</remarks>
-	public string GetPublishedPortHost(Models.ContainerInspectResponse? container) => "127.0.0.1";
+	/// <remarks>
+	/// <para>WSL forwards the loopback address of the host to the distribution.</para>
+	/// <para>
+	/// With NAT networking that relay can stall large transfers that go both ways at once. Where the variable
+	/// <c>GB_BERTH_WSL_DIRECT_ADDRESS</c> is <c>true</c>, this is instead the address of the machine of WSL, once the
+	/// runtime has run a command.
+	/// </para>
+	/// </remarks>
+	public string GetPublishedPortHost(Models.ContainerInspectResponse? container) => _distribution.PublishedPortHost;
 
 	/// <inheritdoc />
 	public string ToRuntimePath(string hostPath)

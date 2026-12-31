@@ -127,7 +127,7 @@ A group with `windowsRuntime` runs its `Category=Docker` tests on Windows too: B
 the same WSL engine, so its tests and the kernel-backed `Port/Down` lab run there. The ContainerLab tiers (`clab-*`,
 `live-*`) stay on Linux, because their tests manage images with `Docker.DotNet` from the host. On a hosted runner, large
 transfers over a published port stall in the relay that serves it on the loopback of Windows, so the SSH interoperability
-tests reach the port at the address of the WSL machine (`WslAddress`). Mirrored networking of WSL leaves such a runner
+job sets `GB_BERTH_WSL_DIRECT_ADDRESS` ([the `wsl` runtime](../guide/berth/runtimes.md#wsl)). Mirrored networking of WSL leaves such a runner
 without any network.
 
 The Windows jobs run the assemblies of the **Linux** build. A group takes the Windows build (`windowsBuild`) only when it

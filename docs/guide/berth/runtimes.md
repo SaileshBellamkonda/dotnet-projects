@@ -90,6 +90,13 @@ There the package adds two `iptables` rules, labelled `berth`, once Docker runs.
 network, so the rules apply to all of them, until WSL stops (`wsl --shutdown`). A
 `GB_BERTH_WSL_ROOTFS` file needs `iptables` for this.
 
+With the default (NAT) networking, Windows reaches a published port through a relay of WSL on `127.0.0.1`. That relay can
+stall a connection that moves several hundred kilobytes in both directions at once
+([microsoft/WSL#41680](https://github.com/microsoft/WSL/issues/41680)): the transfer stops and the call times out. Set
+`GB_BERTH_WSL_DIRECT_ADDRESS` to `true` and `Hostname` of a container is the address of the WSL machine instead, which
+goes around the relay. Mirrored networking has no other address, so the variable does nothing there. Certificates made
+for `localhost` or `127.0.0.1` do not match that address, and it changes when WSL starts again.
+
 The package leaves a `wsl.exe` process running so that Docker keeps running in the distribution. It can outlive the
 test process and hold a CI step open after the tests have ended.
 

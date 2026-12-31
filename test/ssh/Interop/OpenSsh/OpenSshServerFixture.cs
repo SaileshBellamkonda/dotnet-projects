@@ -243,8 +243,6 @@ public sealed class OpenSshServerFixture : IAsyncLifetime
 		}
 
 		using CancellationTokenSource limit = new(_startTimeout);
-		// Before the forwarder below, which is itself reached at a published port.
-		await WslAddress.UseForPublishedPortsAsync(limit.Token);
 		MakeUserKeys();
 		using ISshPrivateKey p384 = SshEcdsaKeyType.NistP384.Generate();
 		using ISshPrivateKey p521 = SshEcdsaKeyType.NistP521.Generate();

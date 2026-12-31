@@ -1069,7 +1069,10 @@
           "title": "Ssh.Interop.Tests",
           "project": "test/ssh/Interop/Ssh.Interop.Tests.csproj",
           "filter": "--filter-not-trait Category=Pending",
-          "windowsTimeout": "20m"
+          "windowsTimeout": "20m",
+          "env": {
+            "GB_BERTH_WSL_DIRECT_ADDRESS": "true"
+          }
         }
       ]
     },

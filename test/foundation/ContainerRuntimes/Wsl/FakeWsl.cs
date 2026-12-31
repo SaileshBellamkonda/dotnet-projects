@@ -29,6 +29,11 @@ internal sealed class FakeWsl : ICliRunner
 	/// </summary>
 	public string? NetworkingMode { get; set; } = "nat";
 
+	/// <summary>
+	/// Gets or sets the answer of <c>ip route get</c>.
+	/// </summary>
+	public string Route { get; set; } = string.Empty;
+
 	public List<string> Commands { get; } = [];
 
 	public async Task<int> RunAsync(CliCommand command, Stream standardOutput, Stream standardError, CancellationToken cancellationToken = default)
@@ -107,6 +112,10 @@ internal sealed class FakeWsl : ICliRunner
 			{
 				exitCode = NetworkingMode is null ? 127 : 0;
 				output = NetworkingMode + "\n";
+			}
+			else if (line.EndsWith(" ip -4 route get 1.1.1.1", StringComparison.Ordinal))
+			{
+				output = Route + "\n";
 			}
 			else if (line.StartsWith("/usr/bin/tail ", StringComparison.Ordinal))
 			{

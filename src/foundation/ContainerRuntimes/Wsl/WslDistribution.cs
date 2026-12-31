@@ -27,6 +27,14 @@ internal sealed class WslDistribution
 	/// </summary>
 	public const string ROOTFS_VARIABLE = "GB_BERTH_WSL_ROOTFS";
 
+	/// <summary>
+	/// The variable that, set to <c>true</c>, names published ports by the address of the machine of WSL.
+	/// </summary>
+	public const string DIRECT_ADDRESS_VARIABLE = "GB_BERTH_WSL_DIRECT_ADDRESS";
+
+	// How Windows reaches a published port unless the address of the machine is asked for.
+	private const string LOOPBACK = "127.0.0.1";
+
 	// Written last, so a distribution that has it is complete.
 	private const string MARKER = "/etc/berth-ready";
 
@@ -48,6 +56,9 @@ internal sealed class WslDistribution
 
 	// Set once Docker has answered, so that not every command asks again.
 	private volatile bool _ready;
+
+	// Read again at every start, since the machine of WSL gets another address when it starts again.
+	private volatile string _publishedPortHost = LOOPBACK;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="WslDistribution" /> class.
@@ -71,6 +82,15 @@ internal sealed class WslDistribution
 	/// </summary>
 	/// <value>The name.</value>
 	public string Name => _options.Name;
+
+	/// <summary>
+	/// Gets the host under which Windows reaches the published ports of the engine.
+	/// </summary>
+	/// <value>
+	/// The loopback address; the address of the machine of WSL once <see cref="EnsureStartedAsync" /> has read it, where
+	/// <see cref="DIRECT_ADDRESS_VARIABLE" /> asks for it.
+	/// </value>
+	public string PublishedPortHost => _publishedPortHost;
 
 	/// <summary>
 	/// Makes the next <see cref="EnsureStartedAsync" /> look again whether Docker answers.
@@ -113,7 +133,7 @@ internal sealed class WslDistribution
 				.ConfigureAwait(false);
 
 			// After Docker, which adds its own rules while it starts.
-			await OpenMirroredPortsAsync(limit.Token)
+			await ReachPublishedPortsAsync(limit.Token)
 				.ConfigureAwait(false);
 
 			_ready = true;
@@ -242,7 +262,7 @@ internal sealed class WslDistribution
 		throw new InvalidOperationException($"Docker did not start in the WSL distribution '{Name}'. The last lines of {DAEMON_LOG}: {log.OutputText.Trim()}");
 	}
 
-	private async Task OpenMirroredPortsAsync(CancellationToken cancellationToken)
+	private async Task ReachPublishedPortsAsync(CancellationToken cancellationToken)
 	{
 		// A WSL too old for wslinfo has no mirrored networking either.
 		CliResult mode = await _runner.CaptureAsync(WslCli.Exec(Name, "/usr/bin/env", SEARCH_PATH, "wslinfo", "--networking-mode"), cancellationToken)
@@ -250,6 +270,13 @@ internal sealed class WslDistribution
 
 		if (mode.ExitCode != 0 || !string.Equals(mode.OutputText.Trim(), "mirrored", StringComparison.OrdinalIgnoreCase))
 		{
+			// With mirrored networking the machine has the addresses of Windows, so there is no other one to use.
+			if (string.Equals(_options.GetEnvironmentVariable(DIRECT_ADDRESS_VARIABLE), "true", StringComparison.OrdinalIgnoreCase))
+			{
+				_publishedPortHost = await ReadAddressAsync(cancellationToken)
+					.ConfigureAwait(false);
+			}
+
 			return;
 		}
 
@@ -260,6 +287,21 @@ internal sealed class WslDistribution
 
 		_ = await WslCli.RunAsync(_runner, WslCli.Exec(Name, "/bin/sh", "-c", script), "open the published ports with mirrored networking", cancellationToken)
 			.ConfigureAwait(false);
+	}
+
+	// The source address of the route to the outside, as in "1.1.1.1 via 172.20.0.1 dev eth0 src 172.20.1.2".
+	private async Task<string> ReadAddressAsync(CancellationToken cancellationToken)
+	{
+		CliResult result = await WslCli.RunAsync(_runner, WslCli.Exec(Name, "/usr/bin/env", SEARCH_PATH, "ip", "-4", "route", "get", "1.1.1.1"), "read the address of WSL", cancellationToken)
+			.ConfigureAwait(false);
+
+		string route = result.OutputText.Trim();
+		string[] words = route.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		int source = Array.IndexOf(words, "src");
+
+		return source >= 0 && source + 1 < words.Length
+			? words[source + 1]
+			: throw new InvalidOperationException($"{DIRECT_ADDRESS_VARIABLE} asks for the address of WSL, and the distribution '{Name}' names none: {route}");
 	}
 
 	// Not cancelled or awaited: ending the command would stop Docker under other processes that use it.

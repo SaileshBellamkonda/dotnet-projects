@@ -122,6 +122,50 @@ public sealed class WslDistributionTest : IDisposable
 	}
 
 	/// <summary>
+	/// Published ports keep the loopback address unless the variable asks for the address of the machine of WSL, and
+	/// with mirrored networking also then.
+	/// </summary>
+	/// <param name="mode">The answer of <c>wslinfo</c>.</param>
+	/// <param name="setting">The value of the variable, or <see langword="null" /> when it is not set.</param>
+	/// <param name="host">The host that published ports are reached at.</param>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Theory]
+	[InlineData("nat", null, "127.0.0.1")]
+	[InlineData("nat", "false", "127.0.0.1")]
+	[InlineData("nat", "true", "172.20.1.2")]
+	[InlineData(null, "TRUE", "172.20.1.2")]
+	[InlineData("mirrored", "true", "127.0.0.1")]
+	public async Task PublishedPortsAreNamedAsTheVariableAsks(string? mode, string? setting, string host)
+	{
+		FakeWsl wsl = new() { Registered = true, Ready = true, DaemonRuns = true, NetworkingMode = mode, Route = "1.1.1.1 via 172.20.0.1 dev eth0  src 172.20.1.2 " };
+		if (setting is not null)
+		{
+			_variables["GB_BERTH_WSL_DIRECT_ADDRESS"] = setting;
+		}
+
+		WslDistribution distribution = Distribution(wsl);
+		await distribution.EnsureStartedAsync(TestContext.Current.CancellationToken);
+
+		Assert.Equal(host, distribution.PublishedPortHost);
+	}
+
+	/// <summary>
+	/// A distribution that names no address fails the start, rather than leaving the loopback address in its place.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task MissingAddressOfWslIsReported()
+	{
+		FakeWsl wsl = new() { Registered = true, Ready = true, DaemonRuns = true, NetworkingMode = "nat", Route = "RTNETLINK answers: Network unreachable" };
+		_variables["GB_BERTH_WSL_DIRECT_ADDRESS"] = "true";
+
+		InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+			() => Distribution(wsl).EnsureStartedAsync(TestContext.Current.CancellationToken));
+
+		Assert.Contains("Network unreachable", exception.Message, StringComparison.Ordinal);
+	}
+
+	/// <summary>
 	/// A download with another checksum is refused, removed and not imported.
 	/// </summary>
 	/// <returns>A task that represents the asynchronous test.</returns>
