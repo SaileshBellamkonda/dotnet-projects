@@ -64,7 +64,7 @@ missing argument, another kind of payload or a string that does not have the for
 | Standard tag | String format |
 |---|---|
 | `duration`, `datetime`, `date`, `time` | that of the literal, see [the lexical rules](02-lexical-rules.md) |
-| `decimal` | a decimal integer, fraction or exponent form |
+| `decimal` | a decimal integer, fraction or exponent form, written as a [number literal](02-lexical-rules.md#7-numbers) |
 | `uuid` | 8-4-4-4-12 hexadecimal digits, either case |
 | `ip` | dotted IPv4 or RFC 4291 IPv6 text |
 | `uri` | an RFC 3986 URI reference |
@@ -74,6 +74,14 @@ missing argument, another kind of payload or a string that does not have the for
 
 An IPv4 field has no leading zeros. An address has no zone identifier and no prefix length. Base64 and hexadecimal
 arguments hold no whitespace. The other formats are case-sensitive.
+
+- A `@decimal` argument follows the number literal, so a leading `+` and `_` between digits are allowed, as in
+  `@decimal("+1_000.5")`. The hexadecimal and binary forms are not.
+- Base64 whose unused bits before the padding are not zero is accepted, in `@b64` and in `b"…"`. The canonical form
+  writes them as zero.
+- A timestamp whose instant in UTC falls outside the years 0001 to 9999, such as `0001-01-01T00:00:00+01:00`, does not
+  exist. It is rejected like other impossible dates, with `GBLD0116` for a literal and `GBLD0304` for a `@datetime`
+  argument.
 
 Canonical spellings:
 

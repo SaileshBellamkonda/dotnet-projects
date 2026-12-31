@@ -199,7 +199,7 @@ exponent          = ("e" / "E") [sign] digits
 
 ; ---- durations, dates and times ----
 duration          = ["-"] 1*(duration-number unit)
-duration-number   = 1*DIGIT ["." 1*DIGIT]
+duration-number   = decimal-integer ["." digits]
 unit              = %s"min" / %s"ms" / %s"d" / %s"h" / %s"s"
 
 date              = 4DIGIT "-" 2DIGIT "-" 2DIGIT

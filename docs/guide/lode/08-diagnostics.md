@@ -242,7 +242,7 @@ retries: (1 + 2)
 ## 10. Excerpts
 
 The excerpt is the input from the reported position to the end of that line. It is at most 80 UTF-16 code units, cut so
-that no surrogate pair is split. Control characters and bidi controls in it are replaced by `?`. The excerpt is empty for
+that no surrogate pair is split. Control characters, bidi controls, U+2028 and U+2029 in it are replaced by `?`. The excerpt is empty for
 a diagnostic without a position, at the end of input and for `GBLD0001`.
 
 Every placeholder that a message fills from the document, such as a key, a tag name, a pattern, a rule or the list of

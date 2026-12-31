@@ -177,8 +177,9 @@ A duration literal is one or more pairs of a number and a unit with nothing betw
 | `s` | second |
 | `ms` | millisecond |
 
-The units appear from the largest to the smallest, each at most once. A number MAY have a fraction, and the total MUST
-be a whole number of 100 nanosecond ticks. `m` is not a unit.
+The units appear from the largest to the smallest, each at most once. Each number is written as a decimal
+[number](#7-numbers): it has no leading zeros, and `_` MAY separate two digits, as in `1_000ms`. It MAY have a fraction.
+The total MUST be a whole number of 100 nanosecond ticks. `m` is not a unit.
 
 ```lode
 timeout: 1h30min

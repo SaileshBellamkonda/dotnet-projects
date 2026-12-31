@@ -83,7 +83,7 @@ emits for the value.
 | `datetime` | Timestamp | RFC 3339 `date-time`, `T` required, narrower offsets | literal, `2026-12-12T09:30:00Z` |
 | `date` | Date | `yyyy-MM-dd`, years 0001 to 9999 | literal, `2026-12-12` |
 | `time` | Time | `HH:mm:ss` with an optional fraction | literal, `09:30:00` |
-| `decimal` | Number | a decimal integer, fraction or exponent form | number literal, or `@decimal("...")` without a fraction or exponent |
+| `decimal` | Number | a decimal integer, fraction or exponent form, written as a number literal | number literal, or `@decimal("...")` without a fraction or exponent |
 | `uuid` | Uuid | 8-4-4-4-12 hexadecimal digits, either case | `@uuid("...")`, lower case |
 | `ip` | IpAddress | dotted IPv4 or RFC 4291 IPv6 text | `@ip("...")`, RFC 5952 for IPv6 |
 | `uri` | Uri | RFC 3986 URI reference | `@uri("...")`, text unchanged |
@@ -101,6 +101,10 @@ Additional rules for the formats:
   section 4.3 reads that as an unknown local offset.
 - An IPv4 field has no leading zeros. An address has no zone identifier and no prefix length.
 - Base64 and hexadecimal arguments contain no whitespace.
+- A `decimal` argument allows a leading `+` and `_` between digits, as a number literal does, but not `0x` or `0b`.
+- Base64 with non-zero unused bits before the padding is accepted.
+- A timestamp whose UTC instant falls outside years 0001 to 9999 does not exist and is rejected like other impossible
+  values.
 
 The literals `b"..."` and `x"..."` take the same content as `@b64` and `@hex`.
 
@@ -194,7 +198,8 @@ The guide holds the catalogue of single codes, and the core library holds one co
 | `Source` | name of the document or schema, when known |
 
 Only an `Error` makes an operation fail. The excerpt is cut to its bound without splitting a surrogate pair, so a
-diagnostic never echoes a large part of an untrusted document.
+diagnostic never echoes a large part of an untrusted document. Control characters, bidi controls, U+2028 and U+2029 are
+replaced by `?`.
 
 ## Versions
 
