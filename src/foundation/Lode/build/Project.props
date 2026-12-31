@@ -8,5 +8,9 @@
 
 	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
 		<Using Include="GoldBull.Lode" />
+		<Using Include="GoldBull.Lode.Diagnostics" />
+		<Using Include="GoldBull.Lode.Model" />
+		<Using Include="GoldBull.Lode.Reading" />
+		<Using Include="GoldBull.Lode.Writing" />
 	</ItemGroup>
 </Project>

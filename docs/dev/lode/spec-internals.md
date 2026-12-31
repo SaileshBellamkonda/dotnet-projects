@@ -116,7 +116,9 @@ remainder below one millisecond stays on the `ms` component as a fraction. Zero 
 
 ## API names
 
-These public names are fixed before the code is written. Namespaces follow the package name.
+These public names are fixed before the code is written. A namespace is the root namespace of the package plus one segment
+for each folder. In `GoldBull.Lode` the folders are `Diagnostics` (diagnostics and their codes), `Reading` (the reader, its
+options and result, the limits), `Model` (the values) and `Writing` (the writer).
 
 | Name | Package | Role |
 |---|---|---|
