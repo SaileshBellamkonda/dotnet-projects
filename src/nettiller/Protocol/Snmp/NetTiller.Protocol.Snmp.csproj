@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>SNMP protocol package for NetTiller: registers SNMP as an endpoint protocol of a network device.</Description>
+		<IsAotCompatible>true</IsAotCompatible>
+	</PropertyGroup>
+
+	<!-- Workflow\ and DTFx\ hold projects of their own, so no default item glob may pick up their files. -->
+	<ItemGroup>
+		<Compile Remove="Workflow\**\*;DTFx\**\*" />
+		<Content Remove="Workflow\**\*;DTFx\**\*" />
+		<EmbeddedResource Remove="Workflow\**\*;DTFx\**\*" />
+		<None Remove="Workflow\**\*;DTFx\**\*" />
+		<Resource Remove="Workflow\**\*;DTFx\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Core\NetTiller.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Protocol.Snmp.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.NetTiller.Protocol.Snmp" />
+	</ItemGroup>
+</Project>

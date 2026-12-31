@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Protocol.Snmp.Tests
+	Tests of the SNMP protocol package. No container and no external server: everything runs in process.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- Workflow\ and DTFx\ hold projects of their own, so no default item glob may pick up their files. -->
+	<ItemGroup>
+		<Compile Remove="Workflow\**\*;DTFx\**\*" />
+		<Content Remove="Workflow\**\*;DTFx\**\*" />
+		<EmbeddedResource Remove="Workflow\**\*;DTFx\**\*" />
+		<None Remove="Workflow\**\*;DTFx\**\*" />
+		<Resource Remove="Workflow\**\*;DTFx\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Protocol\Snmp\NetTiller.Protocol.Snmp.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the registration tests bind options from an in-memory configuration. -->
+		<PackageReference Include="Microsoft.Extensions.Configuration" />
+		<!-- Test-only: the registration tests build a service provider. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+</Project>
