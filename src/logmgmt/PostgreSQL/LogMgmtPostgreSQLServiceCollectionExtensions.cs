@@ -17,6 +17,7 @@ namespace GoldBull.LogMgmt;
 /// <b>Registered Services:</b>
 /// <list type="bullet">
 /// <item><see cref="ILogRepository"/> → <see cref="LogRepository"/></item>
+/// <item><see cref="ILogQueryRepository"/> and <see cref="ILogQueryAuditStore"/>, by <see cref="AddLogManagementPostgreSqlQuery"/></item>
 /// </list>
 /// </para>
 /// <para>
@@ -128,6 +129,52 @@ public static class LogMgmtPostgreSQLServiceCollectionExtensions
 		}
 
 		SchemaVersionCheck.Register(services, npgsqlDataSourceServiceKey);
+
+		return services;
+	}
+
+	/// <summary>
+	/// Registers the PostgreSQL store that reads log entries, apart from the one that writes them.
+	/// </summary>
+	/// <param name="services">The <see cref="IServiceCollection"/> to add services to.</param>
+	/// <param name="serviceKey">The service key of the registration, or <see langword="null"/> or white space for an unkeyed one.</param>
+	/// <param name="npgsqlDataSourceServiceKey">The service key of the <see cref="NpgsqlDataSource"/>, or <see langword="null"/> or white space for the default one.</param>
+	/// <param name="statementTimeout">The longest a statement of a search may run, 30 seconds when <see langword="null"/>.</param>
+	/// <returns>The <see cref="IServiceCollection"/> for method chaining.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="statementTimeout"/> is not from 1 millisecond to 1 day.</exception>
+	/// <remarks>
+	/// <para>
+	/// Registers <see cref="ILogQueryRepository"/> and <see cref="ILogQueryAuditStore"/> as singletons. The host fails to
+	/// start against a <c>logging</c> schema older than version 2; the writing registration still accepts version 1.
+	/// </para>
+	/// <para>
+	/// The stores do no authorization or redaction. The database role needs <c>SELECT</c> on <c>logging.logs</c> and
+	/// <c>INSERT</c> on <c>logging.query_audit</c>.
+	/// </para>
+	/// </remarks>
+	public static IServiceCollection AddLogManagementPostgreSqlQuery(
+		this IServiceCollection services,
+		string? serviceKey = null,
+		string? npgsqlDataSourceServiceKey = null,
+		TimeSpan? statementTimeout = null)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+
+		TimeSpan timeout = statementTimeout ?? TimeSpan.FromSeconds(30);
+		ArgumentOutOfRangeException.ThrowIfLessThan(timeout, TimeSpan.FromMilliseconds(1), nameof(statementTimeout));
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(timeout, TimeSpan.FromDays(1), nameof(statementTimeout));
+
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		string? dataSourceKey = string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey) ? null : npgsqlDataSourceServiceKey;
+
+		services.TryAddKeyedSingleton<ILogQueryRepository>(key, (sp, _) => new LogQueryRepository(
+			sp.GetRequiredKeyedService<NpgsqlDataSource>(dataSourceKey),
+			timeout));
+		services.TryAddKeyedSingleton<ILogQueryAuditStore>(key, (sp, _) => new LogQueryAuditStore(
+			sp.GetRequiredKeyedService<NpgsqlDataSource>(dataSourceKey)));
+
+		SchemaVersionCheck.Register(services, dataSourceKey, SchemaVersionCheck.QUERY_VERSION, "log query store");
 
 		return services;
 	}
