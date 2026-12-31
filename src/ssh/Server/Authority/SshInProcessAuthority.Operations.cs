@@ -217,9 +217,10 @@ internal sealed partial class SshInProcessAuthority
 		ISshConnection connection,
 		string protocolName,
 		SshAccountForwardingRequest asked,
+		SshForwardingAsk request,
 		CancellationToken cancellationToken) =>
 		State == SshAuthorityState.LoggedIn
-			? ListenersOfTheConnection().ListenForAccountAsync(connection, protocolName, asked, cancellationToken)
+			? ListenersOfTheConnection().ListenForAccountAsync(connection, protocolName, asked, request, cancellationToken)
 			: ValueTask.FromResult<(SshAuthorityListener, string?)?>(null);
 
 	/// <inheritdoc />

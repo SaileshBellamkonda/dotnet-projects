@@ -25,6 +25,7 @@ internal sealed partial class SshMonitorDispatcher
 		SshMonitorChannel session,
 		ISshAccountForwarding forwarding,
 		ReadOnlyMemory<byte> data,
+		SshForwardingAsk request,
 		CancellationToken cancellationToken)
 	{
 		if (_authority is not SshInProcessAuthority authority
@@ -40,7 +41,7 @@ internal sealed partial class SshMonitorDispatcher
 		try
 		{
 			made = await authority
-				.ListenForAccountAsync(_connection, forwarding.ProtocolName, asked, cancellationToken)
+				.ListenForAccountAsync(_connection, forwarding.ProtocolName, asked, request, cancellationToken)
 				.ConfigureAwait(false);
 		}
 		finally

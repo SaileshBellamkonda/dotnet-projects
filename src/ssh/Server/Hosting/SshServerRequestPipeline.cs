@@ -3,8 +3,13 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
+
+using GoldBull.Ssh.Middleware;
 using GoldBull.Ssh.Protocol.Connection;
+using GoldBull.Ssh.Protocol.Middleware;
 using GoldBull.Ssh.Server.Authorization;
+using GoldBull.Ssh.Server.Middleware;
 using GoldBull.Ssh.Server.Policy;
 
 namespace GoldBull.Ssh.Server.Hosting;
@@ -12,9 +17,13 @@ namespace GoldBull.Ssh.Server.Hosting;
 // The order in which a server judges what a client asks for: a drain, the key restrictions, the policies with their
 // approval, the custom slot, and then what records the request or does it. Each stage says what it applies to, and only
 // the custom slot is common to every request. A check that one path alone has stays on that path, ahead of the slot.
+// What follows the slot is its next, which returns once the request is answered.
 // Specification: none (GoldBull design).
 internal static class SshServerRequestPipeline
 {
+	/// <summary>The property of a denial that names the middleware that refused.</summary>
+	public const string MIDDLEWARE_PROPERTY = "middleware";
+
 	/// <summary>Whether a drain refuses an open: what starts a session, and nothing else. Nothing is recorded for it.</summary>
 	/// <param name="server">The connection that asks.</param>
 	/// <param name="channelType">The type of the channel.</param>
@@ -22,14 +31,24 @@ internal static class SshServerRequestPipeline
 	public static bool Drains(SshServerConnection server, string channelType, bool session) =>
 		server.Draining && (session || channelType == SshChannelTypes.SESSION);
 
-	/// <summary>Runs every stage over a request whose allowance is all that is left to record.</summary>
+	/// <summary>Runs every stage over a request.</summary>
+	/// <param name="server">The connection that asks.</param>
+	/// <param name="request">What is asked for.</param>
+	/// <param name="approver">What approves a request that a policy holds.</param>
+	/// <param name="next">What does the request; its answer is that of the request.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	public static async ValueTask<bool> AllowsAsync(
 		SshServerConnection server,
 		SshAuthorizationRequest request,
 		ISshApprover approver,
+		Func<CancellationToken, ValueTask<bool>> next,
 		CancellationToken cancellationToken) =>
 		await JudgesAsync(server, request, approver, cancellationToken).ConfigureAwait(false)
-		&& await PassAsync(token => RecordAllowedAsync(server, request, token), cancellationToken).ConfigureAwait(false);
+		&& await PassAsync(
+			server,
+			request,
+			async token => await RecordAllowedAsync(server, request, token).ConfigureAwait(false) && await next(token).ConfigureAwait(false),
+			cancellationToken).ConfigureAwait(false);
 
 	/// <summary>Asks the key restrictions, the policies and the approver, and records a denial.</summary>
 	public static async ValueTask<bool> JudgesAsync(
@@ -94,15 +113,122 @@ internal static class SshServerRequestPipeline
 		CancellationToken cancellationToken) =>
 		HasEventOfItsOwn(request) ? ValueTask.FromResult(true) : server.Audit.AllowedAsync(request, cancellationToken);
 
-	/// <summary>The custom slot, after every built-in judge and before what records or does the request. It is empty.</summary>
-	/// <param name="next">What follows the slot.</param>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	public static ValueTask<bool> PassAsync(Func<CancellationToken, ValueTask<bool>> next, CancellationToken cancellationToken) =>
-		next(cancellationToken);
+	/// <summary>Gets whether any middleware runs for a context type.</summary>
+	public static bool Observes<TContext>(SshServerConnection server)
+		where TContext : SshServerContext => Slot<TContext>(server) is not null;
 
-	/// <summary>The custom slot of a request that its caller records and does.</summary>
-	public static ValueTask<bool> PassAsync(CancellationToken cancellationToken) =>
-		PassAsync(static _ => ValueTask.FromResult(true), cancellationToken);
+	/// <summary>The custom slot of a request, over the context of what the request asks for.</summary>
+	/// <returns><see langword="false"/> when a middleware refused, which is recorded, or what follows says so.</returns>
+	public static ValueTask<bool> PassAsync(
+		SshServerConnection server,
+		SshAuthorizationRequest request,
+		Func<CancellationToken, ValueTask<bool>> next,
+		CancellationToken cancellationToken)
+	{
+		ValueTask Refused(string? middleware, CancellationToken token) => RefusedAsync(server, request, middleware, token);
+
+		if (request.Kind == SshAuthorizationKind.ChannelRequest && request.ChannelType == SshChannelTypes.SESSION)
+		{
+			switch (request.RequestName)
+			{
+				case SshSessionRequestNames.EXEC:
+					return PassAsync(
+						server,
+						() => SshServerMiddlewareContexts.Command(server, request, request.Target ?? string.Empty, forced: false, terminal: null),
+						next,
+						Refused,
+						cancellationToken);
+				case SshSessionRequestNames.SHELL:
+					return PassAsync(server, () => SshServerMiddlewareContexts.Shell(server, request, terminal: null, environment: null), next, Refused, cancellationToken);
+				case SshSessionRequestNames.SUBSYSTEM:
+					return PassAsync(server, () => SshServerMiddlewareContexts.Subsystem(server, request, request.Target ?? string.Empty), next, Refused, cancellationToken);
+				default:
+					break;
+			}
+		}
+
+		return PassAsync(server, () => SshServerMiddlewareContexts.Request(server, request), next, Refused, cancellationToken);
+	}
+
+	/// <summary>
+	/// The custom slot, after every built-in judge and before what records or does the request. With no middleware of the
+	/// context it is what follows.
+	/// </summary>
+	/// <param name="server">The connection that asks.</param>
+	/// <param name="context">Makes what the middleware are told.</param>
+	/// <param name="next">What follows the slot.</param>
+	/// <param name="refused">Records the refusal of the named middleware.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns><see langword="false"/> when a middleware refused, or what follows says so.</returns>
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Disposed by whichever comes first, next or the end of the slot.")]
+	public static async ValueTask<bool> PassAsync<TContext>(
+		SshServerConnection server,
+		Func<TContext> context,
+		Func<CancellationToken, ValueTask<bool>> next,
+		Func<string?, CancellationToken, ValueTask> refused,
+		CancellationToken cancellationToken)
+		where TContext : SshServerContext
+	{
+		if (Slot<TContext>(server) is not { } pipeline)
+		{
+			return await next(cancellationToken).ConfigureAwait(false);
+		}
+
+		// What a terminate or a drain waits for, and what keeps the connection from ending as idle while nothing is decided.
+		using IDisposable work = server.Work.Enter();
+		ISshIdleHold? pending = server.HoldIdle();
+		bool answer = false;
+		SshMiddlewareResult result;
+
+		try
+		{
+			result = await pipeline.RunAsync(
+				context(),
+				async (_, token) =>
+				{
+					Interlocked.Exchange(ref pending, null)?.Dispose();
+					answer = await next(token).ConfigureAwait(false);
+				},
+				server.Settings.MiddlewareTimeLimit,
+				cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			Interlocked.Exchange(ref pending, null)?.Dispose();
+		}
+
+		if (result.Outcome == SshMiddlewareOutcome.Allowed)
+		{
+			return answer;
+		}
+
+		await refused(result.Middleware, cancellationToken).ConfigureAwait(false);
+
+		return false;
+	}
+
+	/// <summary>The custom slot of a login, which the time limit of the authentication bounds.</summary>
+	public static async ValueTask<SshMiddlewareResult> PassLoginAsync(
+		SshServerConnection server,
+		SshAuthenticatedUser user,
+		CancellationToken cancellationToken) =>
+		Slot<SshLoginMiddlewareContext>(server) is { } pipeline
+			? await pipeline.RunAsync(SshServerMiddlewareContexts.Login(server, user), static (_, _) => ValueTask.CompletedTask, cancellationToken: cancellationToken)
+				.ConfigureAwait(false)
+			: new SshMiddlewareResult(SshMiddlewareOutcome.Allowed);
+
+	/// <summary>Records that a middleware refused what was asked for.</summary>
+	public static async ValueTask RefusedAsync(
+		SshServerConnection server,
+		SshAuthorizationRequest request,
+		string? middleware,
+		CancellationToken cancellationToken) =>
+		_ = await server.Audit.DeniedAsync(request, middleware, cancellationToken).ConfigureAwait(false);
+
+	/// <summary>Gets the composed middleware of a context type, or <see langword="null"/> when there is none.</summary>
+	public static SshMiddlewarePipeline<TContext>? Slot<TContext>(SshServerConnection server)
+		where TContext : SshServerContext =>
+		server.Settings.Middleware?.For<TContext>(server.Settings.ServerName) is { IsEmpty: false } pipeline ? pipeline : null;
 
 	// An accepted channel, a command, a shell and a subsystem are recorded as such where they start.
 	private static bool HasEventOfItsOwn(SshAuthorizationRequest request) => request.Kind switch

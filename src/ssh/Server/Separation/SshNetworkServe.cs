@@ -125,6 +125,7 @@ internal static class SshNetworkServe
 			Authorities = new Held(authority),
 			Audit = null,
 			Recorder = null,
+			Middleware = null,
 			HostKeys = [],
 			HostKeyProviders = [],
 			CarrierLayers = [],

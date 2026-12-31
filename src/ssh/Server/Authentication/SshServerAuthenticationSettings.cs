@@ -43,10 +43,6 @@ internal sealed class SshServerAuthenticationSettings
 	/// </value>
 	public Func<SshAuthenticatedUser, ISshAuditRecorder?, CancellationToken, ValueTask<bool>>? AuthorizeLogin { get; init; }
 
-	/// <summary>Gets the custom slot of a login, asked after <see cref="AuthorizeLogin"/> and before an account session is opened.</summary>
-	/// <value><see langword="null"/> passes every login.</value>
-	public Func<SshAuthenticatedUser, CancellationToken, ValueTask<bool>>? PassLogin { get; init; }
-
 	/// <summary>Gets what is told of the keys of a login that succeeded.</summary>
 	/// <value><see langword="null"/> for nothing.</value>
 	public ISshKeyUseRecorder? KeyUses { get; init; }

@@ -4,9 +4,11 @@
 // ----------------------------------------------------------------------------------
 
 using GoldBull.Ssh.Channels;
+using GoldBull.Ssh.Features;
 using GoldBull.Ssh.Forwarding;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Hosting;
+using GoldBull.Ssh.Server.Middleware;
 using GoldBull.Ssh.Server.Separation;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +24,9 @@ internal static class ChildRegistration
 {
 	public const string WITH = "--with=";
 	public const string WITHOUT = "--without=";
+
+	// The channel of session resume, which the child registers with its own package.
+	private const string RESUMING = "resume@";
 
 	public static IReadOnlyList<string> Of(IServiceProvider provider)
 	{
@@ -48,9 +53,18 @@ internal static class ChildRegistration
 	// The names of the manifest, and of the request handlers, which the manifest does not hold.
 	private static IReadOnlyList<string> Lines(IServiceProvider provider) =>
 	[
-		.. SshServerManifest.Of(provider, name: null),
+		// A handler of a session asks for its channel as it accepts, so its stand-in has to be one as well.
+		.. SshServerManifest.Of(provider, name: null)
+			.Select(line => SshServerSettings.Serving<ISshChannelHandler>(provider, name: null)
+				.Any(item => item is ISshServerSessionChannelHandler && !item.ChannelType.StartsWith(RESUMING, StringComparison.Ordinal) && line == "channel " + item.ChannelType)
+					? "session-" + line
+					: line),
 		.. SshServerSettings.Serving<ISshChannelRequestHandler>(provider, name: null)
 			.Select(static item => $"request {item.ChannelType} {item.RequestName}"),
 		.. SshServerSettings.Serving<ISshGlobalRequestHandler>(provider, name: null).Select(static item => "global " + item.RequestName),
+		// Registered there as one that cannot be made, so that each separated test shows that none is.
+		.. provider.GetRequiredService<SshServerSetup>()
+			.Factories<ISshServerMiddleware>(provider, name: null, SshFeatureSeams.SERVER_MIDDLEWARE)
+			.Select(static item => "middleware " + item.Key),
 	];
 }

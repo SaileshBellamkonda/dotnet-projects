@@ -43,6 +43,9 @@ internal sealed class Trail : ISshAuditSink, ISshAuthorizationPolicy, ISshForwar
 	/// <summary>Gets the audit events alone, in order.</summary>
 	public IReadOnlyList<string> Events => [.. _entries.Where(static entry => entry.Event).Select(static entry => entry.Text)];
 
+	/// <summary>Gets the events as they were written.</summary>
+	public ConcurrentQueue<SshAuditEvent> Written { get; } = new();
+
 	public void Note(string text) => _entries.Enqueue((false, text));
 
 	public void Clear() => _entries.Clear();
@@ -55,6 +58,7 @@ internal sealed class Trail : ISshAuditSink, ISshAuthorizationPolicy, ISshForwar
 		}
 
 		_entries.Enqueue((true, Describe(auditEvent)));
+		Written.Enqueue(auditEvent);
 
 		return ValueTask.CompletedTask;
 	}

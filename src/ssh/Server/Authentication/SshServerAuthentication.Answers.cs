@@ -5,7 +5,9 @@
 
 using System.Diagnostics.CodeAnalysis;
 
+using GoldBull.Ssh.Middleware;
 using GoldBull.Ssh.Protocol.Authentication;
+using GoldBull.Ssh.Protocol.Middleware;
 using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Authorization;
 
@@ -135,11 +137,15 @@ internal sealed partial class SshServerAuthentication
 		}
 
 		// The custom slot: what the built-in checks allowed can still be refused, and then as they refuse.
-		if (authorized && settings.PassLogin is { } pass)
+		string? middleware = null;
+
+		if (authorized && run.Binding.PassLogin is { } pass)
 		{
 			try
 			{
-				authorized = await BoundedAsync(run, token => pass(user, token), cancellationToken).ConfigureAwait(false);
+				SshMiddlewareResult passed = await BoundedAsync(run, token => pass(user, token), cancellationToken).ConfigureAwait(false);
+				authorized = passed.Outcome == SshMiddlewareOutcome.Allowed;
+				middleware = passed.Middleware;
 			}
 			catch (Exception exception) when (!IsFatal(exception, cancellationToken))
 			{
@@ -156,7 +162,7 @@ internal sealed partial class SshServerAuthentication
 
 		if (!authorized || refusal is not null)
 		{
-			await RecordRefusedAsync(run, user, refusal, cancellationToken).ConfigureAwait(false);
+			await RecordRefusedAsync(run, user, refusal, middleware, cancellationToken).ConfigureAwait(false);
 
 			// The answer is that of any failed request. For keyboard-interactive the failure delay passes here too, as the
 			// method does for a wrong answer; with accounts the rejection below is also held to its minimum time.

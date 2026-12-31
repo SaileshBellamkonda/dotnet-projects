@@ -180,6 +180,9 @@ internal sealed partial class SshServerConnection
 	/// <summary>Gets what of a consumer is running for the connection.</summary>
 	public SshServerWork Work { get; }
 
+	/// <summary>Gets what the middleware of the connection carry from stage to stage.</summary>
+	public SshMiddlewareItems Items { get; } = new();
+
 	/// <summary>Gets what the programs of a session with an endpoint of its own get, by the end of the session.</summary>
 	public ConditionalWeakTable<Task, IReadOnlyDictionary<string, string>> SessionVariables { get; } = [];
 

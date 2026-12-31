@@ -9,6 +9,7 @@ using System.Text;
 using GoldBull.Ssh.Protocol.Keys;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Hosting;
+using GoldBull.Ssh.Server.Middleware;
 using GoldBull.Ssh.Server.Separation.UserProcess;
 
 namespace GoldBull.Ssh.Server.Authority;
@@ -34,19 +35,13 @@ internal sealed partial class SshAuthoritySession
 		SshAuthorizationRequest asked = SshAuthorizationTarget.Request(host.User, channel, request);
 
 		// What starts a program is passed to the custom slot once what runs is known, which the command a key sets decides.
-		bool allowed = request.Name is SshSessionRequestNames.EXEC or SshSessionRequestNames.SHELL or SshSessionRequestNames.SUBSYSTEM
-			? await SshServerRequestPipeline.JudgesAsync(host, asked, host.Approvals.While(channel.Closed), cancellationToken).ConfigureAwait(false)
-				&& await SshServerRequestPipeline.RecordAllowedAsync(host, asked, cancellationToken).ConfigureAwait(false)
-			: await host.AllowsAsync(asked, channel, cancellationToken).ConfigureAwait(false);
+		bool starts = request.Name is SshSessionRequestNames.EXEC or SshSessionRequestNames.SHELL or SshSessionRequestNames.SUBSYSTEM;
+		bool done = starts
+			? await StartsAsync(channel, request, asked, cancellationToken).ConfigureAwait(false)
+			: await host.AllowsAsync(asked, channel, token => ActAsync(channel, request, SshPendingAllowance.Settled, token), cancellationToken)
+				.ConfigureAwait(false);
 
-		if (!allowed)
-		{
-			return false;
-		}
-
-		bool done = await ActAsync(channel, request, cancellationToken).ConfigureAwait(false);
-
-		if (done && request.Name is SshSessionRequestNames.EXEC or SshSessionRequestNames.SHELL or SshSessionRequestNames.SUBSYSTEM)
+		if (done && starts)
 		{
 			lock (_gate)
 			{
@@ -57,7 +52,31 @@ internal sealed partial class SshAuthoritySession
 		return done;
 	}
 
-	private ValueTask<bool> ActAsync(ISshChannel channel, SshRequest request, CancellationToken cancellationToken)
+	private async ValueTask<bool> StartsAsync(ISshChannel channel, SshRequest request, SshAuthorizationRequest asked, CancellationToken cancellationToken)
+	{
+		if (!await SshServerRequestPipeline.JudgesAsync(_host, asked, _host.Approvals.While(channel.Closed), cancellationToken).ConfigureAwait(false))
+		{
+			return false;
+		}
+
+		// Where middleware may refuse what starts, the allowance of the request waits for them.
+		SshServerConnection host = _host;
+		SshPendingAllowance allowance = new(token => SshServerRequestPipeline.RecordAllowedAsync(host, asked, token));
+
+		if (!SshServerRequestPipeline.Observes<SshCommandMiddlewareContext>(host)
+			&& !SshServerRequestPipeline.Observes<SshShellMiddlewareContext>(host)
+			&& !await allowance.RecordAsync(cancellationToken).ConfigureAwait(false))
+		{
+			return false;
+		}
+
+		bool done = await ActAsync(channel, request, allowance, cancellationToken).ConfigureAwait(false);
+
+		// What did not come as far as the slot was allowed all the same.
+		return await allowance.RecordAsync(cancellationToken).ConfigureAwait(false) && done;
+	}
+
+	private ValueTask<bool> ActAsync(ISshChannel channel, SshRequest request, SshPendingAllowance allowance, CancellationToken cancellationToken)
 	{
 		SshServerSettings settings = _host.Settings;
 
@@ -80,17 +99,17 @@ internal sealed partial class SshAuthoritySession
 		{
 			case SshSessionRequestNames.EXEC when runsCommands is { } commands:
 				return forced is null
-					? RunAsync(channel, commands, SshSessionRequests.ParseCommand(request), cancellationToken)
-					: ForceAsync(channel, commands, forced, SshSessionRequests.ParseCommand(request), cancellationToken);
+					? RunAsync(channel, commands, SshSessionRequests.ParseCommand(request), request, allowance, cancellationToken)
+					: ForceAsync(channel, commands, forced, SshSessionRequests.ParseCommand(request), request, allowance, cancellationToken);
 			case SshSessionRequestNames.SHELL when runsShell is { } shell:
-				return forced is null ? ShellAsync(channel, shell, cancellationToken)
-					: runsCommands is { } runner ? ForceAsync(channel, runner, forced, asked: null, cancellationToken)
+				return forced is null ? ShellAsync(channel, shell, request, allowance, cancellationToken)
+					: runsCommands is { } runner ? ForceAsync(channel, runner, forced, asked: null, request, allowance, cancellationToken)
 					: ValueTask.FromResult(false);
 			case SshSessionRequestNames.SUBSYSTEM:
 				// Only the command of a key runs here; a subsystem itself is not a program of the session.
 				return _io is null && forced is not null && SshKeyRestrictions.ReplacesSubsystems(_host.User.KeyOptions)
 					&& runsCommands is { } replacing
-						? ForceAsync(channel, replacing, forced, asked: null, cancellationToken)
+						? ForceAsync(channel, replacing, forced, asked: null, request, allowance, cancellationToken)
 						: ValueTask.FromResult(false);
 			case SshSessionRequestNames.PSEUDO_TERMINAL:
 				return ValueTask.FromResult(SetTerminal(request));
@@ -107,21 +126,89 @@ internal sealed partial class SshAuthoritySession
 		}
 	}
 
-	private ValueTask<bool> RunAsync(ISshChannel channel, ISshCommandHandler commands, string command, CancellationToken cancellationToken) =>
-		SshServerRequestPipeline.PassAsync(
+	private ValueTask<bool> RunAsync(
+		ISshChannel channel,
+		ISshCommandHandler commands,
+		string command,
+		SshRequest request,
+		SshPendingAllowance allowance,
+		CancellationToken cancellationToken) =>
+		PassCommandAsync(
+			channel,
+			request,
+			command,
+			forced: false,
+			allowance,
 			async token =>
 				await _host.Audit.RecordAsync(SshAuditEventTypes.COMMAND, SshAuditOutcome.Success, target: _host.Settings.Redaction.Redact(command), cancellationToken: token)
 					.ConfigureAwait(false)
 				&& await StartAsync(channel, command, (session, starting) => commands.StartAsync(session, command, starting), token).ConfigureAwait(false),
 			cancellationToken);
 
-	private ValueTask<bool> ShellAsync(ISshChannel channel, ISshShellHandler shell, CancellationToken cancellationToken) =>
-		SshServerRequestPipeline.PassAsync(
+	private ValueTask<bool> ShellAsync(
+		ISshChannel channel,
+		ISshShellHandler shell,
+		SshRequest request,
+		SshPendingAllowance allowance,
+		CancellationToken cancellationToken)
+	{
+		SshAuthorizationRequest asked = SshAuthorizationTarget.Request(_host.User, channel, request);
+
+		return SshServerRequestPipeline.PassAsync(
+			_host,
+			() =>
+			{
+				lock (_gate)
+				{
+					return SshServerMiddlewareContexts.Shell(
+						_host, asked, _terminal, new Dictionary<string, string>(_variables, StringComparer.Ordinal));
+				}
+			},
 			async token =>
-				await _host.Audit.RecordAsync(SshAuditEventTypes.COMMAND, SshAuditOutcome.Success, SshSessionRequestNames.SHELL, cancellationToken: token)
+				await allowance.RecordAsync(token).ConfigureAwait(false)
+				&& await _host.Audit.RecordAsync(SshAuditEventTypes.COMMAND, SshAuditOutcome.Success, SshSessionRequestNames.SHELL, cancellationToken: token)
 					.ConfigureAwait(false)
 				&& await StartAsync(channel, command: null, shell.StartAsync, token).ConfigureAwait(false),
+			(middleware, token) => RefusedAsync(asked, allowance, middleware, token),
 			cancellationToken);
+	}
+
+	// The custom slot of what runs as a command.
+	private ValueTask<bool> PassCommandAsync(
+		ISshChannel channel,
+		SshRequest request,
+		string command,
+		bool forced,
+		SshPendingAllowance allowance,
+		Func<CancellationToken, ValueTask<bool>> next,
+		CancellationToken cancellationToken)
+	{
+		SshAuthorizationRequest asked = SshAuthorizationTarget.Request(_host.User, channel, request);
+		// What is refused is named by what would run.
+		SshAuthorizationRequest runs = forced
+			? SshAuthorizationTarget.Request(_host.User, channel, SshSessionRequests.Command(command))
+			: asked;
+
+		return SshServerRequestPipeline.PassAsync(
+			_host,
+			() =>
+			{
+				lock (_gate)
+				{
+					return SshServerMiddlewareContexts.Command(_host, asked, command, forced, _terminal);
+				}
+			},
+			async token => await allowance.RecordAsync(token).ConfigureAwait(false) && await next(token).ConfigureAwait(false),
+			(middleware, token) => RefusedAsync(runs, allowance, middleware, token),
+			cancellationToken);
+	}
+
+	private ValueTask RefusedAsync(SshAuthorizationRequest asked, SshPendingAllowance allowance, string? middleware, CancellationToken cancellationToken)
+	{
+		allowance.Withhold();
+
+		return SshServerRequestPipeline.RefusedAsync(_host, asked, middleware, cancellationToken);
+	}
 
 	// The policies are asked about what runs, besides what was asked. The program learns what the client asked to run,
 	// where it asked for a command.
@@ -130,6 +217,8 @@ internal sealed partial class SshAuthoritySession
 		ISshCommandHandler commands,
 		string command,
 		string? asked,
+		SshRequest request,
+		SshPendingAllowance allowance,
 		CancellationToken cancellationToken)
 	{
 		SshAuthorizationRequest runs = SshAuthorizationTarget.Request(_host.User, channel, SshSessionRequests.Command(command));
@@ -139,7 +228,12 @@ internal sealed partial class SshAuthoritySession
 			return false;
 		}
 
-		return await SshServerRequestPipeline.PassAsync(
+		return await PassCommandAsync(
+			channel,
+			request,
+			command,
+			forced: true,
+			allowance,
 			async token =>
 			{
 				if (asked is not null)

@@ -7,11 +7,16 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
 
+using GoldBull.Ssh.Middleware;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Hosting;
 using GoldBull.Ssh.Server.Policy;
 
 namespace GoldBull.Ssh.Server.Authority;
+
+// What the client asked, which a forwarding answers, and the allowance of that where it waits for the custom slot.
+// Specification: none (GoldBull design).
+internal sealed record SshForwardingAsk(SshAuthorizationKind Kind, string Name, SshPendingAllowance? Allowance = null);
 
 /// <summary>
 /// The decisions about forwarding. Nothing is connected to or listened on before the key attributes and then the
@@ -79,7 +84,9 @@ internal static class SshAuthorityForwarding
 			Originator = open.Originator,
 		};
 
-		if (!await AllowsAsync(server, context, cancellationToken).ConfigureAwait(false))
+		SshForwardingAsk ask = new(SshAuthorizationKind.ChannelOpen, channelType);
+
+		if (!await DecidesAsync(server, context, ask, cancellationToken).ConfigureAwait(false))
 		{
 			throw Prohibited();
 		}
@@ -91,6 +98,31 @@ internal static class SshAuthorityForwarding
 			throw Unreachable();
 		}
 
+		ISshForwardedConnection? carried = null;
+
+		bool passed = await PassAsync(
+			server,
+			context,
+			ask,
+			async token =>
+			{
+				carried = await CarriedAsync(server, connector, target, address, token).ConfigureAwait(false);
+
+				return true;
+			},
+			cancellationToken).ConfigureAwait(false);
+
+		return passed ? carried! : throw Prohibited();
+	}
+
+	// Connects to what was judged, and records it.
+	private static async ValueTask<ISshForwardedConnection> CarriedAsync(
+		SshServerConnection server,
+		ISshForwardingConnector connector,
+		SshForwardingEndpoint target,
+		IPAddress? address,
+		CancellationToken cancellationToken)
+	{
 		SshForwardingEndpoint judged = address is null ? target : new SshForwardingEndpoint(address.ToString(), target.Port);
 		ISshForwardedConnection connected;
 
@@ -162,21 +194,75 @@ internal static class SshAuthorityForwarding
 		}
 	}
 
-	/// <summary>Asks the forwarding policies, records a denial, and passes what they allow to the custom slot.</summary>
-	public static async ValueTask<bool> AllowsAsync(SshServerConnection server, SshForwardingContext context, CancellationToken cancellationToken)
+	/// <summary>Asks the forwarding policies, and records a denial.</summary>
+	public static async ValueTask<bool> DecidesAsync(
+		SshServerConnection server,
+		SshForwardingContext context,
+		SshForwardingAsk asked,
+		CancellationToken cancellationToken)
 	{
-		bool allowed = await DecideAsync(server, context, cancellationToken).ConfigureAwait(false);
-
-		if (!allowed)
+		if (await DecideAsync(server, context, cancellationToken).ConfigureAwait(false))
 		{
-			string action = context.Operation == SshForwardingOperation.Listen ? "listen" : "connect";
-			await DeniedAsync(server, action, context.Endpoint, cancellationToken).ConfigureAwait(false);
-
-			return false;
+			return true;
 		}
 
-		return await SshServerRequestPipeline.PassAsync(cancellationToken).ConfigureAwait(false);
+		// The request that asks for it was allowed all the same.
+		if (asked.Allowance is { } allowance)
+		{
+			_ = await allowance.RecordAsync(cancellationToken).ConfigureAwait(false);
+		}
+
+		await DeniedAsync(server, Action(context), context.Endpoint, cancellationToken).ConfigureAwait(false);
+
+		return false;
 	}
+
+	/// <summary>The custom slot of a forwarding that the policies allow, ahead of what connects or listens.</summary>
+	/// <returns><see langword="false"/> when a middleware refused, which is recorded, or what follows says so.</returns>
+	public static ValueTask<bool> PassAsync(
+		SshServerConnection server,
+		SshForwardingContext context,
+		SshForwardingAsk asked,
+		Func<CancellationToken, ValueTask<bool>> next,
+		CancellationToken cancellationToken) =>
+		SshServerRequestPipeline.PassAsync(
+			server,
+			() => SshServerMiddlewareContexts.Forwarding(server, context, asked, KindOf(server, context.ProtocolName)),
+			async token => (asked.Allowance is not { } allowance || await allowance.RecordAsync(token).ConfigureAwait(false))
+				&& await next(token).ConfigureAwait(false),
+			async (middleware, token) =>
+			{
+				asked.Allowance?.Withhold();
+				_ = await server.Audit
+					.RecordAsync(
+						new SshAuditEvent
+						{
+							Type = SshAuditEventTypes.POLICY_DECISION,
+							Time = default,
+							Outcome = SshAuditOutcome.Denied,
+							Action = $"forward-{Action(context)}",
+							Target = Named(context.Endpoint),
+							Properties = SshServerAudit.Named(middleware),
+						},
+						token)
+					.ConfigureAwait(false);
+			},
+			cancellationToken);
+
+	private static string Action(SshForwardingContext context) =>
+		context.Operation == SshForwardingOperation.Listen ? "listen" : "connect";
+
+	private static SshForwardingKind KindOf(SshServerConnection server, string protocolName) => protocolName switch
+	{
+		"tcpip" => SshForwardingKind.Tcp,
+		"agent" => SshForwardingKind.Agent,
+		"x11" => SshForwardingKind.X11,
+		_ => server.Settings.Forwardings.Select(static item => item.Protocol)
+			.Concat(server.Settings.ForwardingListeners.Select(static item => item.Protocol))
+			.Any(protocol => protocol.Name == protocolName && protocol.DirectChannelType.Contains("streamlocal", StringComparison.Ordinal))
+				? SshForwardingKind.UnixSocket
+				: SshForwardingKind.Other,
+	};
 
 	/// <summary>Records a forwarding of one kind to or on an endpoint.</summary>
 	public static ValueTask<bool> RecordAsync(

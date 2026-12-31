@@ -171,6 +171,7 @@ internal sealed class SshServerStartupCheck(SshServerSetup setup, IServiceProvid
 		Require(session.MaximumTerminalTypeLength > 0, nameof(session.MaximumTerminalTypeLength), failures);
 		Require(server.InteractiveFailureDelay == TimeSpan.Zero || IsTime(server.InteractiveFailureDelay), nameof(server.InteractiveFailureDelay), failures);
 		Require(IsTime(server.ApprovalTimeout), nameof(server.ApprovalTimeout), failures);
+		Require(IsTime(server.MiddlewareTimeLimit), nameof(server.MiddlewareTimeLimit), failures);
 	}
 
 	private static void CheckNames(string seam, IEnumerable<string> names, List<string> failures) =>

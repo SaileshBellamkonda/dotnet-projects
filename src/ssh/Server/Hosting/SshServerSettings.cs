@@ -123,6 +123,17 @@ internal sealed record SshServerSettings
 	/// <summary>Gets the banner a client is sent before authentication; empty for none.</summary>
 	public string Banner { get; init; } = "";
 
+	/// <summary>
+	/// Gets the composed middleware, or <see langword="null"/> when none runs here, as in a network process.
+	/// </summary>
+	public SshServerMiddlewarePipelines? Middleware { get; init; }
+
+	/// <summary>Gets how long a middleware has before its request is refused.</summary>
+	public TimeSpan MiddlewareTimeLimit { get; init; }
+
+	/// <summary>Gets the names of the registered middleware.</summary>
+	public IReadOnlyList<string> MiddlewareNames { get; init; } = [];
+
 	/// <summary>Gets the name of the server, or <see langword="null"/> for the unnamed one.</summary>
 	public string? ServerName { get; init; }
 
@@ -225,6 +236,9 @@ internal sealed record SshServerSettings
 			RunsShell = shell is not null,
 			PumpsInProcessCarriers = options.PumpInProcessCarriers,
 			ServerName = name,
+			Middleware = provider.GetService<SshServerMiddlewarePipelines>(),
+			MiddlewareTimeLimit = options.MiddlewareTimeLimit,
+			MiddlewareNames = [.. setup.Factories<ISshServerMiddleware>(provider, name, SshFeatureSeams.SERVER_MIDDLEWARE).Select(static item => item.Key)],
 			Manifest = separation.Enabled ? SshServerManifest.Of(provider, name) : [],
 			Redaction = redaction,
 			Separation = separation.Enabled ? separation : null,
@@ -259,7 +273,6 @@ internal sealed record SshServerSettings
 					user,
 					new SshServerApprovals(approver, options.ApprovalTimeout, time, audit, redaction, logger),
 					cancellationToken),
-				PassLogin = static (_, cancellationToken) => SshServerRequestPipeline.PassAsync(cancellationToken),
 				IsAdministrator = userName => SshAdministratorAccounts.IsAdministrator(userName, logger),
 				Limits = limits,
 				Options = options,

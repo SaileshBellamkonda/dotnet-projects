@@ -21,6 +21,10 @@ public sealed class SshCommandMiddlewareContext : SshRequestMiddlewareContext
 	/// <value>The forced command when one applies, otherwise the one asked for. It is untrusted.</value>
 	public required string Command { get; init; }
 
+	/// <summary>Gets whether the key of the login set the command, which then runs in place of what was asked.</summary>
+	/// <value><see langword="true"/> for a forced command.</value>
+	public bool Forced { get; init; }
+
 	/// <summary>Gets the pseudo-terminal of the session.</summary>
 	/// <value><see langword="null"/> when there is none.</value>
 	public SshTerminalRequest? Terminal { get; init; }

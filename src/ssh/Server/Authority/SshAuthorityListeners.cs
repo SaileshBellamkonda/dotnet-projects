@@ -104,14 +104,56 @@ internal sealed partial class SshAuthorityListeners(SshServerConnection server, 
 			ResolvedAddress = address,
 		};
 
+		SshForwardingAsk asked = new(
+			SshAuthorizationKind.GlobalRequest,
+			server.Settings.ForwardingListeners.FirstOrDefault(item => item.Protocol.Name == protocolName).Protocol?.ListenRequestName ?? protocolName);
+
 		// A name that did not resolve was judged without an address, and listening on it would resolve it again.
-		if (!await SshAuthorityForwarding.AllowsAsync(server, context, cancellationToken).ConfigureAwait(false)
+		if (!await SshAuthorityForwarding.DecidesAsync(server, context, asked, cancellationToken).ConfigureAwait(false)
 			|| address is null
 			|| !Reserve(protocolName, requested))
 		{
 			return null;
 		}
 
+		SshAuthorityListener? listening = null;
+		bool reached = false;
+
+		try
+		{
+			_ = await SshAuthorityForwarding.PassAsync(
+				server,
+				context,
+				asked,
+				async token =>
+				{
+					reached = true;
+					listening = await OpenAsync(factory, protocolName, requested, address, token).ConfigureAwait(false);
+
+					return listening is not null;
+				},
+				cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			// The place is given back where nothing came to listen.
+			if (!reached)
+			{
+				_ = Keep(entry: null);
+			}
+		}
+
+		return listening;
+	}
+
+	// Records and listens on what was judged, in the place that is reserved.
+	private async ValueTask<SshAuthorityListener?> OpenAsync(
+		ISshForwardingListenerFactory factory,
+		string protocolName,
+		SshForwardingEndpoint requested,
+		IPAddress address,
+		CancellationToken cancellationToken)
+	{
 		if (!await SshAuthorityForwarding.RecordAsync(server, SshAuditOutcome.Success, "listen", requested, cancellationToken)
 			.ConfigureAwait(false))
 		{
@@ -120,6 +162,9 @@ internal sealed partial class SshAuthorityListeners(SshServerConnection server, 
 
 			return null;
 		}
+
+		bool anyAddress = requested.Address.Length == 0;
+		bool loopback = string.Equals(requested.Address, "localhost", StringComparison.OrdinalIgnoreCase);
 
 		Entry? entry = null;
 		bool kept = false;

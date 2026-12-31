@@ -40,9 +40,11 @@ internal sealed partial class SshMonitorDispatcher
 		};
 
 		if (host.Draining
-			|| !await host.AllowsAsync(asked, cancellationToken).ConfigureAwait(false)
-			|| !await host.Audit.RecordAsync(SshAuditEventTypes.CHANNEL, SshAuditOutcome.Success, target: SshChannelTypes.SESSION, cancellationToken: cancellationToken)
-				.ConfigureAwait(false))
+			|| !await host.AllowsAsync(
+				asked,
+				channel: null,
+				token => host.Audit.RecordAsync(SshAuditEventTypes.CHANNEL, SshAuditOutcome.Success, target: SshChannelTypes.SESSION, cancellationToken: token),
+				cancellationToken).ConfigureAwait(false))
 		{
 			return (Refused(SshMonitorRefusal.Denied), null);
 		}

@@ -23,6 +23,7 @@ internal sealed partial class SshAuthorityListeners
 		ISshConnection connection,
 		string protocolName,
 		SshAccountForwardingRequest asked,
+		SshForwardingAsk request,
 		CancellationToken cancellationToken)
 	{
 		SshForwardingContext context = new()
@@ -34,12 +35,48 @@ internal sealed partial class SshAuthorityListeners
 		};
 
 		if (server.UserPrograms is not { } programs
-			|| !await SshAuthorityForwarding.AllowsAsync(server, context, cancellationToken).ConfigureAwait(false)
+			|| !await SshAuthorityForwarding.DecidesAsync(server, context, request, cancellationToken).ConfigureAwait(false)
 			|| !Reserve(protocolName, asked.Binding))
 		{
 			return null;
 		}
 
+		(SshAuthorityListener Listener, string? AuthorityPath)? made = null;
+		bool reached = false;
+
+		try
+		{
+			_ = await SshAuthorityForwarding.PassAsync(
+				server,
+				context,
+				request,
+				async token =>
+				{
+					reached = true;
+					made = await OpenEndpointAsync(programs, protocolName, asked, token).ConfigureAwait(false);
+
+					return made is not null;
+				},
+				cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			// The place is given back where the process of the account was not asked.
+			if (!reached)
+			{
+				_ = Keep(entry: null);
+			}
+		}
+
+		return made;
+	}
+
+	private async ValueTask<(SshAuthorityListener Listener, string? AuthorityPath)?> OpenEndpointAsync(
+		SshUserPrograms programs,
+		string protocolName,
+		SshAccountForwardingRequest asked,
+		CancellationToken cancellationToken)
+	{
 		Entry? entry = null;
 		string? authorityPath = null;
 		bool kept = false;

@@ -33,27 +33,31 @@ internal sealed partial class SshServerConnection
 	/// Asks the policies about something the client asks for, and records a denial, and an allowance where what is
 	/// allowed leaves no event of its own. What cannot be recorded is not allowed.
 	/// </summary>
-	public ValueTask<bool> AllowsAsync(SshAuthorizationRequest request, CancellationToken cancellationToken) =>
-		AllowsAsync(request, channel: null, Approvals, cancellationToken);
-
-	/// <summary>Does the same for a request of a channel, which is not left held for a channel that has closed.</summary>
-	public ValueTask<bool> AllowsAsync(SshAuthorizationRequest request, ISshChannel channel, CancellationToken cancellationToken) =>
-		AllowsAsync(request, channel, Approvals.While(channel.Closed), cancellationToken);
-
-	private async ValueTask<bool> AllowsAsync(
+	/// <summary>
+	/// Does the same and then <paramref name="next"/>, which follows the custom slot. A request of a channel is not left
+	/// held for a channel that has closed.
+	/// </summary>
+	/// <returns><see langword="false"/> when it was refused, or <paramref name="next"/> says so.</returns>
+	public async ValueTask<bool> AllowsAsync(
 		SshAuthorizationRequest request,
 		ISshChannel? channel,
-		ISshApprover approver,
+		Func<CancellationToken, ValueTask<bool>> next,
 		CancellationToken cancellationToken)
 	{
 		// In a network process the monitor judges, records and denies; a session of the server it judges as it opens it.
 		if (_authority is SshRemoteAuthority remote)
 		{
-			return IsSessionOfTheServer(request) || await remote.AuthorizeAsync(request, channel, cancellationToken).ConfigureAwait(false);
+			return (IsSessionOfTheServer(request) || await remote.AuthorizeAsync(request, channel, cancellationToken).ConfigureAwait(false))
+				&& await next(cancellationToken).ConfigureAwait(false);
 		}
 
-		return await SshServerRequestPipeline.AllowsAsync(this, request, approver, cancellationToken).ConfigureAwait(false);
+		ISshApprover approver = channel is null ? Approvals : Approvals.While(channel.Closed);
+
+		return await SshServerRequestPipeline.AllowsAsync(this, request, approver, next, cancellationToken).ConfigureAwait(false);
 	}
+
+	/// <summary>Gets whether the monitor judges for this connection, as this is its network process.</summary>
+	public bool IsJudgedByMonitor => _authority is SshRemoteAuthority;
 
 	private bool IsSessionOfTheServer(SshAuthorizationRequest request) =>
 		request.Kind == SshAuthorizationKind.ChannelOpen && request.ChannelType == SshChannelTypes.SESSION

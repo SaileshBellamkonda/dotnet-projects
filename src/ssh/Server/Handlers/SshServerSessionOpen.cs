@@ -82,7 +82,13 @@ internal sealed class SshServerSessionOpen(SshServerConnection server, ISshChann
 
 	public async ValueTask<ISshChannel> AcceptAsync(SshChannelOptions? options = null, CancellationToken cancellationToken = default)
 	{
-		if (_allowed is null && !await server.AllowsAsync(Open(), cancellationToken).ConfigureAwait(false))
+		// An attach was judged as one. In one process the custom slot comes after every check of this path. A network
+		// process asks the monitor once, below, which judges all of them.
+		bool judged = _allowed is null;
+		bool monitored = server.IsJudgedByMonitor;
+
+		if (judged && !monitored
+			&& !await SshServerRequestPipeline.JudgesAsync(server, Open(), server.Approvals, cancellationToken).ConfigureAwait(false))
 		{
 			throw Refused();
 		}
@@ -111,18 +117,35 @@ internal sealed class SshServerSessionOpen(SshServerConnection server, ISshChann
 		}
 
 		options ??= new SshChannelOptions();
+		SshChannelOptions accepted = new()
+		{
+			Data = options.Data,
+			WindowSize = options.WindowSize,
+			MaximumPacketSize = options.MaximumPacketSize,
+			RequestHandlers = options.RequestHandlers,
+			IsSession = true,
+			IsProgramRunning = _attached,
+		};
 
-		return await request.AcceptAsync(
-			new SshChannelOptions
+		if (!judged || monitored)
+		{
+			return await request.AcceptAsync(accepted, cancellationToken).ConfigureAwait(false);
+		}
+
+		ISshChannel? channel = null;
+
+		return await SshServerRequestPipeline.PassAsync(
+			server,
+			Open(),
+			async token =>
 			{
-				Data = options.Data,
-				WindowSize = options.WindowSize,
-				MaximumPacketSize = options.MaximumPacketSize,
-				RequestHandlers = options.RequestHandlers,
-				IsSession = true,
-				IsProgramRunning = _attached,
+				channel = await request.AcceptAsync(accepted, token).ConfigureAwait(false);
+
+				return true;
 			},
-			cancellationToken).ConfigureAwait(false);
+			cancellationToken).ConfigureAwait(false)
+			? channel!
+			: throw Refused();
 	}
 
 	private static SshChannelOpenException Refused() => new("Authorization refused the channel.")
