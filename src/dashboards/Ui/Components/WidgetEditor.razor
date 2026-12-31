@@ -1,0 +1,127 @@
+@* A widget is built from what the data sources declare. What is applied has passed the checks a save makes. *@
+
+<section class="dash-editor" aria-labelledby="@_headingId" tabindex="-1" @ref="_section">
+	<h2 id="@_headingId">@(Widget.Id.Length == 0 ? "Add widget" : "Configure widget")</h2>
+
+	<label>
+		<span>Data source</span>
+		<select data-testid="dash-editor-source" @onchange="args => ChooseSourceAsync((string)args.Value!)">
+			@foreach (IDataSource source in Sources)
+			{
+				<option value="@source.Id" selected="@(source.Id == _source)">@source.DisplayName</option>
+			}
+			@if (_source != TEXT && Sources.All(source => source.Id != _source))
+			{
+				<option value="@_source" selected>@_source (not available)</option>
+			}
+			<option value="@TEXT" selected="@(_source == TEXT)">Text, no data</option>
+		</select>
+	</label>
+
+	@if (_source == TEXT)
+	{
+		<label>
+			<span>Text</span>
+			<textarea data-testid="dash-editor-text" maxlength="4000" rows="4" value="@_text" @onchange="args => _text = (string?)args.Value ?? string.Empty"></textarea>
+		</label>
+	}
+	else
+	{
+		@if (_scopes.Count > 1)
+		{
+			<label>
+				<span>Scope</span>
+				<select data-testid="dash-editor-scope" @onchange="args => ChooseScopeAsync((string)args.Value!)">
+					<option value="" selected="@(_scope is null)">Picked by the viewer</option>
+					@foreach (DataScope scope in _scopes)
+					{
+						<option value="@scope.Id" selected="@(scope.Id == _scope)">@scope.DisplayName</option>
+					}
+				</select>
+			</label>
+		}
+		<label>
+			<span>Dataset</span>
+			<select data-testid="dash-editor-dataset" @onchange="args => ChooseDataset((string)args.Value!)">
+				@foreach (DatasetDescriptor candidate in Datasets)
+				{
+					<option value="@candidate.Id" selected="@(candidate.Id == _dataset)">@candidate.Title</option>
+				}
+			</select>
+		</label>
+		<label>
+			<span>Visualization</span>
+			<select data-testid="dash-editor-kind" @onchange="args => _kind = (string)args.Value!">
+				@foreach (string kind in KindsOf(Dataset))
+				{
+					<option value="@kind" selected="@(kind == _kind)">@NameOf(kind)</option>
+				}
+			</select>
+		</label>
+		@if (Dataset is { } dataset)
+		{
+			<FilterForm @key="dataset" Descriptors="dataset.Filters" Choices="_filters" />
+			@Selection("Group by", "dash-group", dataset.GroupBy, _groupBy)
+			@Selection("Measures", "dash-measure", dataset.Measures, _measures)
+		}
+	}
+
+	<label>
+		<span>Title</span>
+		<input type="text" data-testid="dash-editor-title" value="@_title" @onchange="args => _title = (string?)args.Value ?? string.Empty" />
+	</label>
+	<label>
+		<span>Width in columns</span>
+		<select data-testid="dash-editor-width" @onchange="args => _width = int.Parse((string)args.Value!, CultureInfo.InvariantCulture)">
+			@for (int columns = 1; columns <= 12; columns++)
+			{
+				int offered = columns;
+				<option value="@offered.ToString(CultureInfo.InvariantCulture)" selected="@(offered == _width)">@offered</option>
+			}
+		</select>
+	</label>
+	<label>
+		<span>Height</span>
+		<select data-testid="dash-editor-height" @onchange="args => _height = (string)args.Value!">
+			<option value="small" selected="@(_height == "small")">Small</option>
+			<option value="medium" selected="@(_height == "medium")">Medium</option>
+			<option value="large" selected="@(_height == "large")">Large</option>
+		</select>
+	</label>
+
+	@if (_problems.Count > 0)
+	{
+		<ul class="dash-problems" role="alert" data-testid="dash-editor-problems">
+			@foreach (string problem in _problems)
+			{
+				<li>@problem</li>
+			}
+		</ul>
+	}
+
+	<div class="dash-editor-actions">
+		<button type="button" class="dash-command" data-testid="dash-editor-preview" @onclick="PreviewAsync">Preview</button>
+		<button type="button" class="dash-command" data-testid="dash-editor-apply" @onclick="ApplyAsync">@(Widget.Id.Length == 0 ? "Add" : "Apply")</button>
+		<button type="button" class="dash-command" data-testid="dash-editor-cancel" @onclick="() => OnCancel.InvokeAsync()">Cancel</button>
+	</div>
+
+	@if (_preview is not null)
+	{
+		<div data-testid="dash-preview">
+			@if (_preview.Kind == DashboardWidgetKinds.Text)
+			{
+				<WidgetFrame Widget="_preview">
+					<Body><TextWidget Widget="_preview" /></Body>
+				</WidgetFrame>
+			}
+			else
+			{
+				<WidgetFrame Widget="_preview" Result="_answer">
+					<ChildContent Context="result">
+						<WidgetContent Widget="_preview" Result="result" />
+					</ChildContent>
+				</WidgetFrame>
+			}
+		</div>
+	}
+</section>

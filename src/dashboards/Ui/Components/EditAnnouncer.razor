@@ -1,0 +1,9 @@
+@* Says what changed to those who cannot see it. The region is always there, so that its changes are read. *@
+
+<div class="dash-announcer" role="status" aria-live="polite">@Message</div>
+
+@code {
+	/// <summary>Gets or sets what happened last.</summary>
+	[Parameter]
+	public string Message { get; set; } = string.Empty;
+}

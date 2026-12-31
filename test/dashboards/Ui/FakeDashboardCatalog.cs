@@ -21,6 +21,20 @@ internal sealed class FakeDashboardCatalog : IDashboardCatalog
 
 	public int Reads { get; private set; }
 
+	public DashboardStatus SaveStatus { get; set; } = DashboardStatus.Ok;
+
+	public IReadOnlyList<string> SaveErrors { get; set; } = [];
+
+	public DashboardPermission Permission { get; set; } = DashboardPermission.Edit;
+
+	public List<(Guid Id, long Version, DashboardDefinition Definition)> Updated { get; } = [];
+
+	public List<(Guid Id, string Title)> Copied { get; } = [];
+
+	public List<Guid> Deleted { get; } = [];
+
+	public List<(Guid Id, DashboardPreference Preference)> Preferences { get; } = [];
+
 	public Task<DashboardResult<IReadOnlyList<DashboardSummary>>> ListAsync(CancellationToken cancellationToken = default)
 	{
 		Reads++;
@@ -35,7 +49,7 @@ internal sealed class FakeDashboardCatalog : IDashboardCatalog
 		Reads++;
 
 		return Task.FromResult(Status == DashboardStatus.Ok
-			? DashboardResult<Dashboard>.Ok(new Dashboard(Fixtures.Summary(id, Definition.Title), Definition, IsReadOnly, false))
+			? DashboardResult<Dashboard>.Ok(new Dashboard(Fixtures.Summary(id, Definition.Title, Permission == DashboardPermission.Edit), Definition, IsReadOnly, false))
 			: DashboardResult<Dashboard>.Failure(Status));
 	}
 
@@ -47,17 +61,38 @@ internal sealed class FakeDashboardCatalog : IDashboardCatalog
 	}
 
 	public Task<DashboardResult<Dashboard>> UpdateAsync(Guid id, long expectedVersion, DashboardDefinition definition, CancellationToken cancellationToken = default)
-		=> throw new NotSupportedException();
+	{
+		Updated.Add((id, expectedVersion, definition));
 
-	public Task<DashboardResult<Dashboard>> CopyAsync(Guid id, string title, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+		return Task.FromResult(SaveStatus == DashboardStatus.Ok
+			? DashboardResult<Dashboard>.Ok(new Dashboard(Fixtures.Summary(id, definition.Title), definition, false, false))
+			: DashboardResult<Dashboard>.Failure(SaveStatus, SaveErrors));
+	}
 
-	public Task<DashboardResult> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+	public Task<DashboardResult<Dashboard>> CopyAsync(Guid id, string title, CancellationToken cancellationToken = default)
+	{
+		Copied.Add((id, title));
+
+		return Task.FromResult(DashboardResult<Dashboard>.Ok(new Dashboard(Fixtures.Summary(Id, title), Definition, false, false)));
+	}
+
+	public Task<DashboardResult> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+	{
+		Deleted.Add(id);
+
+		return Task.FromResult(DashboardResult.Ok());
+	}
 
 	public Task<DashboardResult<IReadOnlyList<DashboardShare>>> GetSharesAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
 	public Task<DashboardResult> SetSharesAsync(Guid id, IReadOnlyList<DashboardShare> shares, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-	public Task<DashboardResult> SetPreferenceAsync(Guid id, DashboardPreference preference, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+	public Task<DashboardResult> SetPreferenceAsync(Guid id, DashboardPreference preference, CancellationToken cancellationToken = default)
+	{
+		Preferences.Add((id, preference));
+
+		return Task.FromResult(DashboardResult.Ok());
+	}
 
 	public Task<DashboardResult<IReadOnlyList<DashboardRevision>>> ListRevisionsAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 

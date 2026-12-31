@@ -18,6 +18,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Dashboards.Ui.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<PackageReference Include="Lumeo" />
 		<PackageReference Include="Lumeo.Charts" />
 		<PackageReference Include="Microsoft.AspNetCore.Components.Authorization" />

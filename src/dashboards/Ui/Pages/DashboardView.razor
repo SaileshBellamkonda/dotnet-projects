@@ -9,7 +9,11 @@
 }
 else
 {
-	<PageHeader Title="@_dashboard.Definition.Title" Description="@_dashboard.Definition.Description" BackHref="dashboards" BackText="Dashboards" />
+	<PageHeader Title="@_dashboard.Definition.Title" Description="@_dashboard.Definition.Description" BackHref="dashboards" BackText="Dashboards">
+		<Actions>
+			<DashboardCommands @key="_dashboard.Summary.Id" Summary="_dashboard.Summary" IsReadOnly="_dashboard.IsReadOnly" />
+		</Actions>
+	</PageHeader>
 
 	@if (_dashboard.IsReadOnly)
 	{
@@ -35,18 +39,7 @@ else
 			{
 				<WidgetFrame Widget="widget" Result="_results.GetValueOrDefault(widget.Id)" Problem="@_problems.GetValueOrDefault(widget.Id)" OnRetry="RefreshNow">
 					<ChildContent Context="result">
-						@if (widget.Kind == DashboardWidgetKinds.Stat)
-						{
-							<StatWidget Widget="widget" Result="result" />
-						}
-						else if (widget.Kind == DashboardWidgetKinds.Table)
-						{
-							<TableWidget Widget="widget" Result="result" />
-						}
-						else
-						{
-							<ChartWidget Widget="widget" Result="result" />
-						}
+						<WidgetContent Widget="widget" Result="result" />
 					</ChildContent>
 				</WidgetFrame>
 			}

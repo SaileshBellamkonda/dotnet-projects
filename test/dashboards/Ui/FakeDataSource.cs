@@ -43,9 +43,15 @@ internal sealed class FakeDataSource : IDataSource
 		Templates = Templates,
 		Datasets =
 		[
-			Dataset("byStatus", DataShape.Categories, Fixtures.Dimension("status"), Fixtures.Measure("count")),
+			Dataset("byStatus", DataShape.Categories, Fixtures.Dimension("status"), Fixtures.Measure("count")) with
+			{
+				Filters = [new DataFilterDescriptor { Field = "status", Title = "Status", Operators = [DataFilterOperator.Equals], AllowedValues = ["Running", "Failed"] }],
+			},
 			Dataset("trend", DataShape.Series, Fixtures.Time("time"), Fixtures.Measure("created"), Fixtures.Measure("failed")),
-			Dataset("list", DataShape.Table, Fixtures.Dimension("name"), Fixtures.Time("started")),
+			Dataset("list", DataShape.Table, Fixtures.Dimension("name"), Fixtures.Time("started")) with
+			{
+				Filters = [new DataFilterDescriptor { Field = "name", Title = "Name", Operators = [DataFilterOperator.Equals, DataFilterOperator.StartsWith] }],
+			},
 		],
 	});
 

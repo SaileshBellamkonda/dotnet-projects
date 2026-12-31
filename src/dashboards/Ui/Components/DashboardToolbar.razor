@@ -102,7 +102,7 @@
 		.Distinct()
 		.Order();
 
-	private static string NameOf(string range) => range switch
+	internal static string NameOf(string range) => range switch
 	{
 		"PT1H" => "Last hour",
 		"PT24H" => "Last 24 hours",
@@ -112,7 +112,7 @@
 		_ => range,
 	};
 
-	private static string IntervalName(int seconds) => seconds switch
+	internal static string IntervalName(int seconds) => seconds switch
 	{
 		0 => "Off",
 		< 60 => $"{seconds} seconds",

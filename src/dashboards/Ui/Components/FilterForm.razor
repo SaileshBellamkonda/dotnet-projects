@@ -1,0 +1,94 @@
+@* One row per filter the dataset declares; nothing else can be entered. *@
+
+@foreach (DataFilterDescriptor filter in Descriptors)
+{
+	FilterChoice choice = ChoiceOf(filter);
+	<fieldset class="dash-filter" @key="filter">
+		<legend>@filter.Title@(filter.IsRequired ? " (required)" : string.Empty)</legend>
+		@if (filter.Operators.Count > 1)
+		{
+			<select aria-label="@($"{filter.Title} comparison")" data-testid="@($"dash-filter-op-{filter.Field}")" @onchange="args => SetOperator(filter, (string)args.Value!)">
+				@foreach (DataFilterOperator comparison in filter.Operators)
+				{
+					<option value="@FilterChoice.NameOf(comparison)" selected="@(comparison == choice.Operator)">@LabelOf(comparison)</option>
+				}
+			</select>
+		}
+		@if (filter.AllowedValues.Count == 0)
+		{
+			<input type="text" maxlength="256" aria-label="@($"{filter.Title} value")" data-testid="@($"dash-filter-{filter.Field}")"
+				value="@string.Join(", ", choice.Values)" @onchange="args => SetText(filter, (string?)args.Value)" />
+			@if (choice.Operator == DataFilterOperator.In)
+			{
+				<span class="ui-text-muted">Separate values with commas.</span>
+			}
+		}
+		else if (choice.Operator == DataFilterOperator.In)
+		{
+			@foreach (string value in filter.AllowedValues)
+			{
+				<label class="dash-check">
+					<input type="checkbox" checked="@choice.Values.Contains(value)" @onchange="args => SetChecked(filter, value, args.Value is true)" />
+					<span>@value</span>
+				</label>
+			}
+		}
+		else
+		{
+			<select aria-label="@($"{filter.Title} value")" data-testid="@($"dash-filter-{filter.Field}")" @onchange="args => SetOne(filter, (string?)args.Value)">
+				<option value="" selected="@(choice.Values.Count == 0)">Any</option>
+				@foreach (string value in filter.AllowedValues)
+				{
+					<option value="@value" selected="@choice.Values.Contains(value)">@value</option>
+				}
+			</select>
+		}
+	</fieldset>
+}
+
+@code {
+	/// <summary>Gets or sets the filters the dataset declares.</summary>
+	[Parameter]
+	[EditorRequired]
+	public IReadOnlyList<DataFilterDescriptor> Descriptors { get; set; } = [];
+
+	/// <summary>Gets or sets the choices by field; the form writes into it.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required IDictionary<string, object> Choices { get; set; }
+
+	private FilterChoice ChoiceOf(DataFilterDescriptor filter)
+		=> Choices.TryGetValue(filter.Field, out object? choice) ? (FilterChoice)choice : new FilterChoice(filter.Operators.Count > 0 ? filter.Operators[0] : DataFilterOperator.Equals, []);
+
+	private void SetOperator(DataFilterDescriptor filter, string name)
+	{
+		DataFilterOperator chosen = filter.Operators.First(comparison => FilterChoice.NameOf(comparison) == name);
+		FilterChoice current = ChoiceOf(filter);
+		Choices[filter.Field] = new FilterChoice(chosen, chosen == DataFilterOperator.In ? current.Values : [.. current.Values.Take(1)]);
+	}
+
+	private void SetOne(DataFilterDescriptor filter, string? value)
+		=> Choices[filter.Field] = ChoiceOf(filter) with { Values = string.IsNullOrEmpty(value) ? [] : [value] };
+
+	private void SetText(DataFilterDescriptor filter, string? text)
+	{
+		FilterChoice current = ChoiceOf(filter);
+		string[] values = current.Operator == DataFilterOperator.In
+			? (text ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+			: string.IsNullOrEmpty(text) ? [] : [text];
+		Choices[filter.Field] = current with { Values = values };
+	}
+
+	private void SetChecked(DataFilterDescriptor filter, string value, bool isChecked)
+	{
+		FilterChoice current = ChoiceOf(filter);
+		Choices[filter.Field] = current with { Values = isChecked ? [.. current.Values, value] : [.. current.Values.Where(other => other != value)] };
+	}
+
+	private static string LabelOf(DataFilterOperator comparison) => comparison switch
+	{
+		DataFilterOperator.In => "is one of",
+		DataFilterOperator.StartsWith => "starts with",
+		_ => "is",
+	};
+}

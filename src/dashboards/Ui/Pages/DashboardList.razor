@@ -4,9 +4,17 @@
 @inject IDashboardCatalog Catalog
 @inject IEnumerable<IDataSource> Sources
 @inject NavigationManager Navigation
+@inject IEnumerable<IUiPermissionProvider> Permissions
 
 <PageTitle>Dashboards</PageTitle>
-<PageHeader Title="Dashboards" />
+<PageHeader Title="Dashboards">
+	<Actions>
+		@if (_canCreate)
+		{
+			<a class="dash-command" data-testid="dash-new" href="dashboards/new">New dashboard</a>
+		}
+	</Actions>
+</PageHeader>
 
 @if (_status is null)
 {
@@ -29,7 +37,7 @@ else
 		@Section("shared", "Shared with me", [.. _dashboards.Where(static dashboard => !dashboard.IsOwner)])
 	}
 
-	@if (_templates.Count > 0)
+	@if (_canCreate && _templates.Count > 0)
 	{
 		<section class="dash-list-section" data-testid="dash-list-templates">
 			<h2>Templates</h2>
@@ -58,6 +66,7 @@ else
 	private IReadOnlyList<RecordColumn<DashboardSummary>> _columns = [];
 	private string? _problem;
 	private bool _creating;
+	private bool _canCreate;
 
 	/// <inheritdoc/>
 	public void Dispose()
@@ -75,6 +84,7 @@ else
 			new RecordColumn<DashboardSummary>("Name") { Template = dashboard => @<a href="@($"dashboards/{dashboard.Id}")">@dashboard.Name</a> },
 			new RecordColumn<DashboardSummary>("Description") { Text = static dashboard => dashboard.Description },
 			new RecordColumn<DashboardSummary>("Updated") { Template = dashboard => @<LocalTime Value="dashboard.UpdatedAt" /> },
+			new RecordColumn<DashboardSummary>("Actions") { Template = dashboard => @<DashboardCommands Summary="dashboard" OnChanged="ReloadAsync" /> },
 		];
 	}
 
@@ -84,6 +94,11 @@ else
 	{
 		if (firstRender)
 		{
+			if (Permissions.FirstOrDefault(static provider => provider.ModuleId == DashboardsUiModule.ID) is { } provider)
+			{
+				_canCreate = await provider.IsGrantedAsync(DashboardsUiPermissions.CREATE, _lifetime.Token);
+			}
+
 			await LoadAsync();
 		}
 	}
@@ -95,6 +110,15 @@ else
 		DashboardResult<IReadOnlyList<DashboardSummary>> result = await Catalog.ListAsync(cancellationToken);
 		_dashboards = result.Value ?? [];
 		_templates = await TemplatesAsync(cancellationToken);
+		_status = result.Status;
+		StateHasChanged();
+	}
+
+	// Keeps what is shown while the list is read again.
+	private async Task ReloadAsync()
+	{
+		DashboardResult<IReadOnlyList<DashboardSummary>> result = await Catalog.ListAsync(_lifetime.Token);
+		_dashboards = result.Value ?? [];
 		_status = result.Status;
 		StateHasChanged();
 	}

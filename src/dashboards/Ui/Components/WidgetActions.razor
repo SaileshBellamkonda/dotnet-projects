@@ -1,0 +1,89 @@
+@* The layout actions of one widget as native buttons: each works by one click or key press, and focus can return to it. *@
+
+<div class="dash-actions" role="group" aria-label="@($"Arrange {Name}")">
+	<button type="button" class="dash-command" data-testid="@($"earlier-{Widget.Id}")" aria-label="@($"Move {Name} earlier")" disabled="@Disabled(EARLIER)" @ref="_buttons[EARLIER]" @onclick="() => RunAsync(EARLIER)">Earlier</button>
+	<button type="button" class="dash-command" data-testid="@($"later-{Widget.Id}")" aria-label="@($"Move {Name} later")" disabled="@Disabled(LATER)" @ref="_buttons[LATER]" @onclick="() => RunAsync(LATER)">Later</button>
+	<button type="button" class="dash-command" data-testid="@($"narrower-{Widget.Id}")" aria-label="@($"Make {Name} narrower")" disabled="@Disabled(NARROWER)" @ref="_buttons[NARROWER]" @onclick="() => RunAsync(NARROWER)">Narrower</button>
+	<button type="button" class="dash-command" data-testid="@($"wider-{Widget.Id}")" aria-label="@($"Make {Name} wider")" disabled="@Disabled(WIDER)" @ref="_buttons[WIDER]" @onclick="() => RunAsync(WIDER)">Wider</button>
+	<button type="button" class="dash-command" data-testid="@($"shorter-{Widget.Id}")" aria-label="@($"Make {Name} shorter")" disabled="@Disabled(SHORTER)" @ref="_buttons[SHORTER]" @onclick="() => RunAsync(SHORTER)">Shorter</button>
+	<button type="button" class="dash-command" data-testid="@($"taller-{Widget.Id}")" aria-label="@($"Make {Name} taller")" disabled="@Disabled(TALLER)" @ref="_buttons[TALLER]" @onclick="() => RunAsync(TALLER)">Taller</button>
+	<button type="button" class="dash-command" data-testid="@($"configure-{Widget.Id}")" aria-label="@($"Configure {Name}")" @ref="_buttons[CONFIGURE]" @onclick="() => RunAsync(CONFIGURE)">Configure</button>
+	<button type="button" class="dash-command" data-testid="@($"duplicate-{Widget.Id}")" aria-label="@($"Duplicate {Name}")" disabled="@Disabled(DUPLICATE)" @ref="_buttons[DUPLICATE]" @onclick="() => RunAsync(DUPLICATE)">Duplicate</button>
+	<button type="button" class="dash-command" data-testid="@($"remove-{Widget.Id}")" aria-label="@($"Remove {Name}")" @ref="_buttons[REMOVE]" @onclick="() => RunAsync(REMOVE)">Remove</button>
+</div>
+
+@code {
+	internal const string EARLIER = "earlier";
+	internal const string LATER = "later";
+	internal const string NARROWER = "narrower";
+	internal const string WIDER = "wider";
+	internal const string SHORTER = "shorter";
+	internal const string TALLER = "taller";
+	internal const string CONFIGURE = "configure";
+	internal const string DUPLICATE = "duplicate";
+	internal const string REMOVE = "remove";
+
+	private readonly Dictionary<string, ElementReference> _buttons = new(StringComparer.Ordinal);
+
+	// Read by the tests, which cannot see where focus goes otherwise.
+	internal IReadOnlyDictionary<string, ElementReference> Buttons => _buttons;
+
+	/// <summary>Gets or sets the widget.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required DashboardWidget Widget { get; set; }
+
+	/// <summary>Gets or sets what the widget is called in the labels.</summary>
+	[Parameter]
+	public string Name { get; set; } = string.Empty;
+
+	/// <summary>Gets or sets the place of the widget.</summary>
+	[Parameter]
+	public int Index { get; set; }
+
+	/// <summary>Gets or sets how many widgets there are.</summary>
+	[Parameter]
+	public int Count { get; set; }
+
+	/// <summary>Gets or sets whether another widget fits.</summary>
+	[Parameter]
+	public bool CanAdd { get; set; }
+
+	/// <summary>Gets or sets what carries out an action.</summary>
+	[Parameter]
+	public EventCallback<string> OnAction { get; set; }
+
+	/// <summary>Puts focus on the button of an action, or on the opposite one when the action has reached its limit.</summary>
+	/// <param name="action">The action.</param>
+	/// <returns>A task that ends when the browser was asked to move focus.</returns>
+	public ValueTask FocusAsync(string action)
+	{
+		string target = Disabled(action) ? action switch
+		{
+			EARLIER => LATER,
+			LATER => EARLIER,
+			NARROWER => WIDER,
+			WIDER => NARROWER,
+			SHORTER => TALLER,
+			TALLER => SHORTER,
+			_ => CONFIGURE,
+		} : action;
+
+		return _buttons[Disabled(target) ? CONFIGURE : target].FocusAsync();
+	}
+
+	private bool Disabled(string action) => action switch
+	{
+		EARLIER => Index <= 0,
+		LATER => Index >= Count - 1,
+		NARROWER => Widget.Width <= 1,
+		WIDER => Widget.Width >= 12,
+		SHORTER => Widget.Height == "small",
+		TALLER => Widget.Height == "large",
+		DUPLICATE => !CanAdd,
+		_ => false,
+	};
+
+	// A click can still arrive for a button that has just reached its limit.
+	private Task RunAsync(string action) => Disabled(action) ? Task.CompletedTask : OnAction.InvokeAsync(action);
+}

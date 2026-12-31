@@ -29,11 +29,16 @@ public static class DashboardsUiServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 
 		services.AddDashboards();
+		services.AddScoped<IUiPermissionProvider, DashboardsPermissionProvider>();
 
 		return services.AddUiModule(new UiModule(DashboardsUiModule.ID, typeof(DashboardList).Assembly)
 		{
 			RoutePrefixes = [ROUTE],
 			NavItems = [new UiNavItem("Dashboards", ROUTE) { Icon = UiIcons.DASHBOARD, Order = 40 }],
+			Commands =
+			[
+				new UiCommand("New dashboard", $"{ROUTE}/new") { Icon = UiIcons.DASHBOARD, RequiredPermissions = [DashboardsUiPermissions.CREATE] },
+			],
 			StyleSheets = [DashboardsUiModule.STYLE_SHEET],
 		});
 	}

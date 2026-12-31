@@ -140,3 +140,85 @@
 	gap: 0.75rem;
 	padding: 0.25rem 0;
 }
+
+.dash-command {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 1.5rem;
+	min-height: 2rem;
+	padding: 0 0.75rem;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius);
+	background: var(--color-background);
+	color: var(--color-foreground);
+	cursor: pointer;
+}
+
+.dash-command:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.dash-commands,
+.dash-actions,
+.dash-editor-actions,
+.dash-savebar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.dash-savebar {
+	margin-bottom: 1rem;
+}
+
+.dash-editor {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	margin-bottom: 1rem;
+	padding: 1rem;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius);
+}
+
+.dash-editor label,
+.dash-filter {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.dash-editor .dash-check {
+	flex-direction: row;
+	align-items: center;
+	min-height: 1.5rem;
+}
+
+.dash-editor select,
+.dash-editor textarea,
+.dash-editor input[type="text"],
+.dash-toolbar input[type="text"] {
+	min-height: 2.25rem;
+	padding: 0 0.5rem;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius);
+	background: var(--color-background);
+	color: var(--color-foreground);
+}
+
+.dash-problems {
+	color: var(--color-destructive);
+}
+
+/* Read aloud, not seen. */
+.dash-announcer {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
