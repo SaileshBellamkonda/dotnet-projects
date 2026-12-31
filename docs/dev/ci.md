@@ -504,7 +504,7 @@ The gate measures line and branch coverage of the packages that `coverage-thresh
   them);
 - the Workflow, DTFx, LogMgmt and ServiceNow packages, the LogMgmt and Workflow PostgreSQL stores excepted;
 - the twelve `OpsRotaPlus.Notifications.<Vendor>` packages, `OpsRotaPlus.Alerts`, `OpsRotaPlus.Api`,
-  `OpsRotaPlus.Api.Client`, `OpsRotaPlus.Workflow` and `OpsRotaPlus.Workflow.Abstractions`, the two API packages fed by
+  `OpsRotaPlus.Api.Client`, `OpsRotaPlus.Ui`, `OpsRotaPlus.Workflow` and `OpsRotaPlus.Workflow.Abstractions`, the two API packages fed by
   the `opsrotaplus-api` leg and the last two by the `opsrotaplus-workflow` leg;
 - the foundation libraries `GoldBull.CodeTools` (the log-message generator), `GoldBull.Compliance.Abstractions`,
   `GoldBull.Http`, `GoldBull.Json`, `GoldBull.Logging.Abstractions`, `GoldBull.PostgreSQL`, `GoldBull.TextExtract`,
