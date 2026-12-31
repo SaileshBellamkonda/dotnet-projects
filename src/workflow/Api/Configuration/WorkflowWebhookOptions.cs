@@ -56,6 +56,13 @@ public sealed class WorkflowWebhookOptions
 	/// <value>The unversioned registration when <see langword="null"/>.</value>
 	public string? WorkflowVersion { get; set; }
 
+	/// <summary>Gets or sets the fairness key of the instances the hook starts.</summary>
+	/// <value>
+	/// The key, at most 200 characters, or <see langword="null"/> for none. It comes only from the configuration, never from
+	/// the delivery. An instance that relays an event carries it too.
+	/// </value>
+	public string? FairnessKey { get; set; }
+
 	/// <summary>Gets or sets the name of the event a <see cref="WorkflowWebhookAction.RaiseEvent"/> hook raises.</summary>
 	public string? EventName { get; set; }
 

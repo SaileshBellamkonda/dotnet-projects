@@ -30,6 +30,13 @@ public sealed record WorkflowScheduleDefinitionModel
 	/// <summary>Gets a value indicating whether the started instances are hidden.</summary>
 	public bool IsHidden { get; init; }
 
+	/// <summary>Gets the fairness key of the instances the schedule starts.</summary>
+	/// <value>
+	/// At most 200 characters. The server ignores it on a create or an update unless the entrypoint reports
+	/// <see cref="WorkflowApiFeatureNames.WORKFLOW_FAIRNESS_KEY"/>.
+	/// </value>
+	public string? FairnessKey { get; init; }
+
 	/// <summary>Gets the five field cron expression or macro such as <c>@daily</c>, or <see langword="null"/> when the schedule runs by <see cref="Interval"/>.</summary>
 	public string? Cron { get; init; }
 

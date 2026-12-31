@@ -51,6 +51,7 @@ Every expression is JMESPath and sees the message as a `WorkflowMessageEvent` wi
 | `Action` | `Start` | `Start` starts a workflow, `RaiseEvent` sends an event to a running one |
 | `WorkflowName`, `WorkflowVersion` | required, none | The workflow that is started or receives the event |
 | `EventName` | none | The event to raise; required for `RaiseEvent` |
+| `FairnessKey` | none | The fairness key of the instances started; never read from a message |
 | `MessageKeyExpression` | message id | The key by which a repeated message is known |
 | `InstanceIdExpression` | none | `Start`: replaces the hash in the instance id. `RaiseEvent`: the target; required |
 | `Filter` | none | Only a message for which it is `true` is handled |

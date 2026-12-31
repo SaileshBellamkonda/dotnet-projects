@@ -85,7 +85,7 @@ internal sealed class WorkflowTriggerRaiseAction(IJmesPathEngine engine, IServic
 			try
 			{
 				// The options validator requires an event name for this action, and a target expression.
-				await StartRelayAsync(client, Relay(prefix, next), target, options.EventName!, message.Input, cancellationToken).ConfigureAwait(false);
+				await StartRelayAsync(client, Relay(prefix, next), target, options, message.Input, cancellationToken).ConfigureAwait(false);
 				return new WorkflowTriggerResult(WorkflowTriggerOutcome.Accepted);
 			}
 			catch (WorkflowInstanceAlreadyExistsException)
@@ -126,7 +126,7 @@ internal sealed class WorkflowTriggerRaiseAction(IJmesPathEngine engine, IServic
 		IWorkflowClient client,
 		string relayId,
 		string target,
-		string eventName,
+		WorkflowTriggerOptions options,
 		string? data,
 		CancellationToken cancellationToken)
 		=> client.StartWorkflowAsync(
@@ -136,10 +136,10 @@ internal sealed class WorkflowTriggerRaiseAction(IJmesPathEngine engine, IServic
 			new PreSerializedPayload(JsonPayloadSerializer.Default.Serialize(new EventRelayWorkflowInput
 			{
 				InstanceId = target,
-				EventName = eventName,
+				EventName = options.EventName!,
 				Data = data is null ? null : JsonElement.Parse(data),
 			})),
-			new StartWorkflowOptions { IsHidden = true },
+			new StartWorkflowOptions { IsHidden = true, FairnessKey = options.FairnessKey },
 			cancellationToken);
 
 	private static WorkflowTriggerResult Rejected(string reason) => new(WorkflowTriggerOutcome.Rejected, reason);

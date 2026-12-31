@@ -353,6 +353,13 @@ public sealed record StartWorkflowRequest
 	/// where <see cref="EntrypointResponse.Features"/> reports that feature.
 	/// </remarks>
 	public bool IsHidden { get; init; }
+
+	/// <summary>Gets the fairness key of the instance.</summary>
+	/// <value>
+	/// At most 200 characters. The server ignores it unless <see cref="EntrypointResponse.Features"/> reports
+	/// <see cref="WorkflowApiFeatureNames.WORKFLOW_FAIRNESS_KEY"/>.
+	/// </value>
+	public string? FairnessKey { get; init; }
 }
 
 /// <summary>The identity of a newly started workflow.</summary>

@@ -179,6 +179,10 @@ internal sealed record StartWorkflowRequest
 	/// <summary>Gets a value indicating whether the instance is created hidden; <see langword="false"/> by default.</summary>
 	/// <remarks><see langword="true"/> creates an instance that lists, counts, trends and recent runs leave out. See <see cref="StartWorkflowOptions.IsHidden"/>.</remarks>
 	public bool IsHidden { get; init; }
+
+	/// <summary>Gets the fairness key of the instance, at most 200 characters.</summary>
+	/// <remarks>Read only where <see cref="Configuration.WorkflowApiOptions.AllowCallerFairnessKey"/> is on.</remarks>
+	public string? FairnessKey { get; init; }
 }
 
 /// <summary>The identity of a newly started workflow.</summary>

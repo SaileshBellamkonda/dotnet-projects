@@ -102,11 +102,13 @@ internal static partial class WorkflowConnectorEndpoints
 			return Refuse(context, StatusCodes.Status501NotImplemented, exception.Message);
 		}
 
+		string? fairnessKey = await context.ResolveFairnessKeyAsync(taskHub, requested: null, cancellationToken).ConfigureAwait(false);
 		WorkflowInstanceId started = await client.StartWorkflowAsync(
 			Guid.NewGuid().ToString("N"),
 			workers.Keyed(WorkflowPublishedSteps.TEST_WORKFLOW_NAME),
 			WorkflowPublishedSteps.TEST_WORKFLOW_VERSION,
 			new PreSerializedPayload(input),
+			fairnessKey is null ? null : new StartWorkflowOptions { FairnessKey = fairnessKey },
 			cancellationToken).ConfigureAwait(false);
 		return TypedResults.Created(
 			new Uri(WorkflowEndpoints.InstanceRouteFor(context, taskHub, started.InstanceId), UriKind.Relative),

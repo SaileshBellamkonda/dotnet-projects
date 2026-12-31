@@ -98,6 +98,14 @@ public sealed class WorkflowApiOptions
 	/// </remarks>
 	public bool EnableLimits { get; set; }
 
+	/// <summary>Gets or sets a value indicating whether a caller may choose the fairness key of what it starts. Off by default.</summary>
+	/// <value>
+	/// Where it is off, the <c>fairnessKey</c> of a start or a schedule is ignored and the key comes from the registered
+	/// <see cref="IWorkflowFairnessKeyResolver"/>. Where it is on, a key in the body wins over the resolver.
+	/// </value>
+	/// <remarks>Turn it on only where every caller is trusted to say which tenant its work counts against.</remarks>
+	public bool AllowCallerFairnessKey { get; set; }
+
 	/// <summary>Gets or sets whether the API serves the connectors published to a task hub. Off by default.</summary>
 	/// <value>
 	/// See <c>MapWorkflowConnectorApi</c>. The host reads this to decide whether to call it, and a route answers only while it is set.

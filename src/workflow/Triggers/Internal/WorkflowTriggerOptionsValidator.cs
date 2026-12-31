@@ -35,6 +35,10 @@ internal sealed class WorkflowTriggerOptionsValidator(IJmesPathEngine engine) : 
 			options.WorkflowName is not (WorkflowNamePatterns.EVENT_RELAY_WORKFLOW_NAME or WorkflowNamePatterns.ENTITY_CALL_WORKFLOW_NAME),
 			"WorkflowName must not be a built-in engine workflow.");
 
+		Require(
+			options.FairnessKey is not { Length: > WorkflowLimitConstants.MAX_FAIRNESS_KEY_LENGTH },
+			"FairnessKey must be at most 200 characters.");
+
 		if (options.Action == WorkflowTriggerAction.RaiseEvent)
 		{
 			Require(!string.IsNullOrWhiteSpace(options.EventName), "EventName is required for RaiseEvent.");

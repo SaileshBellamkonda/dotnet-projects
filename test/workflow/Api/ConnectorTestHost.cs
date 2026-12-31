@@ -117,7 +117,8 @@ internal sealed class ConnectorTestHost : IDisposable
 		bool connectors = true,
 		bool publishing = true,
 		bool registerServices = true,
-		Dictionary<string, string?>? extraSettings = null)
+		Dictionary<string, string?>? extraSettings = null,
+		IWorkflowFairnessKeyResolver? fairnessKeys = null)
 	{
 		_storeServices = store is null
 			? new ServiceCollection()
@@ -150,6 +151,11 @@ internal sealed class ConnectorTestHost : IDisposable
 			if (authorizer is not null)
 			{
 				services.AddSingleton<IWorkflowNameAuthorizer>(authorizer);
+			}
+
+			if (fairnessKeys is not null)
+			{
+				services.AddSingleton(fairnessKeys);
 			}
 
 			if (registerServices)

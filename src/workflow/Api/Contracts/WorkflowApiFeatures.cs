@@ -38,6 +38,9 @@ internal static class WorkflowApiFeatures
 	/// </summary>
 	public const string WORKFLOW_HIDDEN = "workflow.hidden";
 
+	/// <summary>A caller may choose the fairness key of what it starts.</summary>
+	public const string WORKFLOW_FAIRNESS_KEY = "workflow.fairnessKey";
+
 	/// <summary>Reading history a page at a time, as a summary, and one event at a time.</summary>
 	public const string WORKFLOW_HISTORY_SUMMARY = "workflow.historySummary";
 

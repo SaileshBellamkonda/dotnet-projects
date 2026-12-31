@@ -212,11 +212,12 @@ internal static partial class WorkflowEndpoints
 				// Wrapped so that the stored text, or the caller's bytes, reach the new instance unchanged.
 				PreSerializedPayload input = new(request.OverrideInput ? PayloadPassthrough.ToStoredText(request.Input) : started?.Input);
 
-				// Tags describe what the run is for and a hidden run stays hidden, so both carry over. A deadline or a deferred
-				// start belonged to the original run's own moment, and no existing instance is ever replaced.
+				// Tags describe what the run is for, a hidden run stays hidden and the run counts against the same fairness key,
+				// whoever restarts it. A deadline or a deferred start belonged to the original run's own moment, and no existing
+				// instance is ever replaced.
 				IReadOnlyDictionary<string, string>? tags = source.Tags is { Count: > 0 } ? source.Tags : null;
-				StartWorkflowOptions? options = tags is not null || source.IsHidden
-					? new StartWorkflowOptions { Tags = tags, IsHidden = source.IsHidden }
+				StartWorkflowOptions? options = tags is not null || source.IsHidden || source.FairnessKey is not null
+					? new StartWorkflowOptions { Tags = tags, IsHidden = source.IsHidden, FairnessKey = source.FairnessKey }
 					: null;
 				string? version = string.IsNullOrEmpty(source.Version) ? null : source.Version;
 

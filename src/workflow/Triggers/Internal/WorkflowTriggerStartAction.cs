@@ -62,6 +62,7 @@ internal sealed class WorkflowTriggerStartAction(IJmesPathEngine engine)
 				options.WorkflowName,
 				options.WorkflowVersion,
 				new PreSerializedPayload(message.Input),
+				options.FairnessKey is { } fairnessKey ? new StartWorkflowOptions { FairnessKey = fairnessKey } : null,
 				cancellationToken).ConfigureAwait(false);
 			return new WorkflowTriggerResult(WorkflowTriggerOutcome.Accepted);
 		}

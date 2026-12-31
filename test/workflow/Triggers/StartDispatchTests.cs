@@ -36,6 +36,24 @@ public sealed class StartDispatchTests
 		Assert.Equal("""{"x-tenant":"acme"}""", input["headers"]!.ToJsonString());
 	}
 
+	// The key is the subscription's, so that a sender cannot pick whose share of a limit its work uses.
+	[Theory]
+	[InlineData("tenant-a")]
+	[InlineData(null)]
+	public async Task Dispatch_Start_CarriesTheConfiguredFairnessKey_AndNoneFromTheMessage(string? configured)
+	{
+		await using TriggerTestHost host = await TriggerTestHost.CreateAsync(options =>
+		{
+			options.FairnessKey = configured;
+			options.HeaderAllowList.Add("x-fairness-key");
+		});
+		Dictionary<string, string> headers = new() { ["x-fairness-key"] = "from-header" };
+
+		await host.DispatchAsync(TriggerTestHost.Message("""{"fairnessKey":"from-body"}""", headers: headers));
+
+		Assert.Equal(configured, (await host.StateAsync(TriggerTestHost.DerivedId("m-1")))!.FairnessKey);
+	}
+
 	[Fact]
 	public async Task Dispatch_SameMessageAgain_IsDuplicate()
 	{

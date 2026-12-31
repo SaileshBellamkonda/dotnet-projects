@@ -112,6 +112,10 @@ public sealed class ValidationOptionsTests
 		=> AssertRefused(nameof(WorkflowTriggerOptions.HeaderAllowList), static options => options.HeaderAllowList.Add(" "));
 
 	[Fact]
+	public void Validate_FairnessKeyThatIsTooLong_IsRefused()
+		=> AssertRefused(nameof(WorkflowTriggerOptions.FairnessKey), static options => options.FairnessKey = new string('k', 201));
+
+	[Fact]
 	public void Validate_FilterThatDoesNotParse_IsRefused()
 		=> AssertRefused(nameof(WorkflowTriggerOptions.Filter), static options => options.Filter = "body.(");
 

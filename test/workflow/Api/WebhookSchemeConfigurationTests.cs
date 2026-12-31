@@ -41,7 +41,7 @@ public sealed class WebhookSchemeConfigurationTests
 		"bad input", "no tolerance", "tolerance above an hour", "no body", "body above the hard limit", "no attempts", "too many attempts", "zero window",
 		"basic without user", "basic user with a colon", "hmac without settings", "hmac without header", "hmac without body",
 		"hmac with two bodies", "hmac with unknown placeholder", "hmac signs no timestamp header", "hmac timestamp without header",
-		"authorization header", "proxy authorization header", "cookie header", "signature header of hmac",
+		"authorization header", "proxy authorization header", "cookie header", "signature header of hmac", "fairness key too long",
 	];
 
 	private static void Apply(string change, WorkflowWebhookOptions hook)
@@ -94,6 +94,7 @@ public sealed class WebhookSchemeConfigurationTests
 			case "authorization header": hook.AllowedHeaders = ["authorization"]; break;
 			case "proxy authorization header": hook.AllowedHeaders = ["Proxy-Authorization"]; break;
 			case "cookie header": hook.AllowedHeaders = ["COOKIE"]; break;
+			case "fairness key too long": hook.FairnessKey = new string('k', 201); break;
 			case "signature header of hmac": _ = Hmac(); hook.AllowedHeaders = ["x-signature"]; break;
 			default: throw new ArgumentOutOfRangeException(nameof(change), change, "No such change.");
 		}

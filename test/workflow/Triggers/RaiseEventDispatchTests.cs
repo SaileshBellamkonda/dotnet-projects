@@ -33,6 +33,23 @@ public sealed class RaiseEventDispatchTests
 	}
 
 	[Fact]
+	public async Task Dispatch_ForAWaitingTarget_PutsTheConfiguredFairnessKeyOnTheRelay()
+	{
+		await using TriggerTestHost host = await TriggerTestHost.CreateAsync(
+			static options =>
+			{
+				Raise(options);
+				options.FairnessKey = "tenant-a";
+			},
+			withWorker: true);
+		await host.Client.StartWorkflowAsync("order-1", "Orders", "V1", new EmptyInput(), host.Token);
+
+		await host.DispatchAsync(TriggerTestHost.Message());
+
+		Assert.Equal("tenant-a", (await host.StateAsync(Relay(1)))!.FairnessKey);
+	}
+
+	[Fact]
 	public async Task Dispatch_ForARepeatedMessage_TargetReceivesTheEventOnce()
 	{
 		await using TriggerTestHost host = await TriggerTestHost.CreateAsync(

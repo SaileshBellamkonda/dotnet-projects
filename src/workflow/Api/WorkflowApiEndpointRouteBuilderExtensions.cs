@@ -162,6 +162,7 @@ public static partial class WorkflowApiEndpointRouteBuilderExtensions
 							// Listing, counting and reading by id are the state facet's. Trend and runs additionally need the insights
 							// facet, which their own features report. A server that predates it reports no such key.
 							[WorkflowApiFeatures.WORKFLOW_HIDDEN] = store is IWorkflowStateStore,
+							[WorkflowApiFeatures.WORKFLOW_FAIRNESS_KEY] = http.RequestServices.GetRequiredService<WorkflowApiOptions>().AllowCallerFairnessKey,
 							// Paging falls back to slicing here and the summary is cut here, so reading state is all it takes.
 							[WorkflowApiFeatures.WORKFLOW_HISTORY_SUMMARY] = store is IWorkflowStateStore,
 							// Computed here from the instance's state and history.

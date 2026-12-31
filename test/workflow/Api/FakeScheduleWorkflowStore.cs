@@ -42,6 +42,12 @@ internal class FakeScheduleWorkflowStore : FakeWorkflowStore, IWorkflowScheduleS
 	/// <summary>Gets or sets what becomes of each start.</summary>
 	public Func<CreateWorkflowRequest, WorkflowScheduleStartStatus> StartStatus { get; set; } = static _ => WorkflowScheduleStartStatus.Created;
 
+	/// <summary>Gives a stored schedule a fairness key, as code on the server would have.</summary>
+	/// <param name="id">The schedule.</param>
+	/// <param name="key">The key.</param>
+	public void SetFairnessKey(string id, string key)
+		=> _schedules[id] = _schedules[id] with { Definition = _schedules[id].Definition with { FairnessKey = key } };
+
 	/// <summary>Stores a schedule, as a create that already happened.</summary>
 	/// <param name="id">The id of the schedule.</param>
 	/// <param name="paused">Whether it is paused.</param>

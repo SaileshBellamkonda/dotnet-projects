@@ -114,6 +114,11 @@ internal static partial class WorkflowScheduleEndpoints
 					return refusal;
 				}
 
+				definition = definition with
+				{
+					FairnessKey = await context.ResolveFairnessKeyAsync(taskHub, definition.FairnessKey, cancellationToken).ConfigureAwait(false),
+				};
+
 				try
 				{
 					WorkflowSchedule created = await schedules.CreateScheduleAsync(definition, context.Actor(), cancellationToken).ConfigureAwait(false);
@@ -205,11 +210,21 @@ internal static partial class WorkflowScheduleEndpoints
 					return Changed();
 				}
 
+				string? fairnessKey = await context.ResolveFairnessKeyAsync(taskHub, request.Definition.FairnessKey, cancellationToken).ConfigureAwait(false);
+
+				// A caller that may not choose a key cannot send the stored one back, so it stays unless the resolver names one.
+				if (fairnessKey is null && !context.MayChooseFairnessKey())
+				{
+					fairnessKey = (await schedules.GetScheduleAsync(scheduleId, cancellationToken).ConfigureAwait(false))?.Definition.FairnessKey;
+				}
+
+				WorkflowScheduleDefinition definition = request.Definition with { FairnessKey = fairnessKey };
+
 				try
 				{
 					return await context.FoundAsync(
 						taskHub,
-						await schedules.UpdateScheduleAsync(request.Definition, request.Revision, context.Actor(), cancellationToken).ConfigureAwait(false),
+						await schedules.UpdateScheduleAsync(definition, request.Revision, context.Actor(), cancellationToken).ConfigureAwait(false),
 						cancellationToken).ConfigureAwait(false);
 				}
 				catch (ArgumentException exception)

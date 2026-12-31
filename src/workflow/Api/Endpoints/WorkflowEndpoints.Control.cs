@@ -116,8 +116,9 @@ internal static partial class WorkflowEndpoints
 					return InstanceIdTaken(request.InstanceId);
 				}
 			}
-			StartWorkflowOptions? options = request.Tags is not null || request.StartAt is not null || request.ReuseIfStatus is not null || request.IsHidden
-				? new StartWorkflowOptions { Tags = request.Tags, StartAt = request.StartAt, ReuseIfStatus = request.ReuseIfStatus, IsHidden = request.IsHidden }
+			string? fairnessKey = await context.ResolveFairnessKeyAsync(taskHub, request.FairnessKey, cancellationToken).ConfigureAwait(false);
+			StartWorkflowOptions? options = request.Tags is not null || request.StartAt is not null || request.ReuseIfStatus is not null || request.IsHidden || fairnessKey is not null
+				? new StartWorkflowOptions { Tags = request.Tags, StartAt = request.StartAt, ReuseIfStatus = request.ReuseIfStatus, IsHidden = request.IsHidden, FairnessKey = fairnessKey }
 				: null;
 
 			WorkflowInstanceId started;

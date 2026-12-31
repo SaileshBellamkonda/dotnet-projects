@@ -25,6 +25,13 @@ public sealed class WorkflowTriggerOptions
 	/// <value>The version, or <see langword="null"/> for the unversioned registration.</value>
 	public string? WorkflowVersion { get; set; }
 
+	/// <summary>Gets or sets the fairness key of the instances this subscription starts.</summary>
+	/// <value>
+	/// The key, at most 200 characters, or <see langword="null"/> for none. It comes only from here, never from a message. An
+	/// instance that relays an event carries it too.
+	/// </value>
+	public string? FairnessKey { get; set; }
+
 	/// <summary>Gets or sets the name of the event to raise, for <see cref="WorkflowTriggerAction.RaiseEvent"/>.</summary>
 	/// <value>The event name, or <see langword="null"/> for a subscription that starts workflows.</value>
 	public string? EventName { get; set; }
