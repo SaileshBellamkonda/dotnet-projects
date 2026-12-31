@@ -5,7 +5,9 @@
 	{
 		<h2 class="dash-widget-title" id="@_headingId">@Widget.Title</h2>
 	}
-	<div class="dash-widget-body">
+	@* A body that can scroll takes the focus, so that the keyboard can scroll it. *@
+	<div class="dash-widget-body" tabindex="@(Scrolls ? "0" : null)" role="@(Scrolls ? "group" : null)"
+		aria-labelledby="@(Scrolls && Titled ? _headingId : null)" aria-label="@(Scrolls && !Titled ? "Untitled widget" : null)">
 		@if (Body is not null)
 		{
 			@Body
@@ -64,6 +66,8 @@
 	public RenderFragment? Body { get; set; }
 
 	private bool Titled => !string.IsNullOrWhiteSpace(Widget.Title);
+
+	private bool Scrolls => Widget.Kind != DashboardWidgetKinds.Stat;
 
 	private static ViewStateKind KindOf(DataStatus status) => status switch
 	{

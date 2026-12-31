@@ -10,8 +10,8 @@
 	{
 		<a class="dash-command" data-testid="@($"dash-edit-{Summary.Id}")" href="@($"dashboards/{Summary.Id}/edit")" aria-label="@($"Edit {Summary.Name}")">Edit</a>
 	}
-	<button type="button" class="dash-command" data-testid="@($"dash-favourite-{Summary.Id}")" aria-pressed="@(Favorite ? "true" : "false")"
-		aria-label="@($"Favourite {Summary.Name}")" disabled="@_busy" @onclick="ToggleFavoriteAsync">@(Favorite ? "Remove favourite" : "Add favourite")</button>
+	<button type="button" class="dash-command" data-testid="@($"dash-favourite-{Summary.Id}")" 
+		aria-label="@($"{FavoriteCommand}: {Summary.Name}")" disabled="@_busy" @onclick="ToggleFavoriteAsync">@FavoriteCommand</button>
 	@if (_canCreate)
 	{
 		<button type="button" class="dash-command" data-testid="@($"dash-copy-{Summary.Id}")" aria-label="@($"Copy {Summary.Name}")" disabled="@_busy" @onclick="CopyAsync">Copy</button>
@@ -59,6 +59,8 @@
 	private bool CanEdit => !IsReadOnly && (Summary.IsOwner || Summary.Permission == DashboardPermission.Edit);
 
 	private bool Favorite => _favorite ?? Summary.IsFavorite;
+
+	private string FavoriteCommand => Favorite ? "Remove favourite" : "Add favourite";
 
 	private IDashboardCatalog Catalog => (IDashboardCatalog)Services.GetService(typeof(IDashboardCatalog))!;
 

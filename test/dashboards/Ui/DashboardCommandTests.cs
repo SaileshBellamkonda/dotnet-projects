@@ -31,6 +31,22 @@ public sealed class DashboardCommandTests : EditTestContext
 	}
 
 	[Fact]
+	[Trait("Case", "TC-VIEW-019")]
+	public async Task Commands_ShouldBeNamedWithWhatTheyShow()
+	{
+		IRenderedComponent<DashboardList> cut = List();
+		AssertNamed();
+
+		await ClickAsync(cut, $"dash-favourite-{_shared}");
+
+		cut.WaitForAssertion(() => Assert.Equal("Remove favourite", cut.Find($"[data-testid=dash-favourite-{_shared}]").TextContent));
+		AssertNamed();
+
+		void AssertNamed() => Assert.All(cut.FindAll(".dash-commands .dash-command"), static command
+			=> Assert.Contains(command.TextContent.Trim(), command.GetAttribute("aria-label"), StringComparison.OrdinalIgnoreCase));
+	}
+
+	[Fact]
 	[Trait("Case", "TC-EDIT-013")]
 	public async Task Favourite_ShouldBeStored()
 	{

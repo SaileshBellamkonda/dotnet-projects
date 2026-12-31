@@ -77,6 +77,23 @@ public sealed class WidgetStateTests : DashboardsUiTestContext
 		Assert.Empty(Source.Queries);
 	}
 
+	[Theory]
+	[Trait("Case", "TC-VIEW-020")]
+	[InlineData(DashboardWidgetKinds.Table, true)]
+	[InlineData(DashboardWidgetKinds.Bar, true)]
+	[InlineData(DashboardWidgetKinds.Text, true)]
+	[InlineData(DashboardWidgetKinds.Stat, false)]
+	public void Frame_ShouldLetTheKeyboardScrollItsBody(string kind, bool focusable)
+	{
+		IRenderedComponent<WidgetFrame> cut = Render<WidgetFrame>(parameters => parameters.Add(frame => frame.Widget, Fixtures.Widget("w", kind)));
+
+		AngleSharp.Dom.IElement body = cut.Find(".dash-widget-body");
+
+		Assert.Equal(focusable ? "0" : null, body.GetAttribute("tabindex"));
+		Assert.Equal(focusable ? cut.Find("h2").Id : null, body.GetAttribute("aria-labelledby"));
+		Assert.Equal(focusable ? "group" : null, body.GetAttribute("role"));
+	}
+
 	private IRenderedComponent<WidgetFrame> RenderFrame(DataResult? result, Action? retry = null) => Render<WidgetFrame>(parameters => parameters
 		.Add(frame => frame.Widget, Fixtures.Widget("w", DashboardWidgetKinds.Table))
 		.Add(frame => frame.Result, result)
