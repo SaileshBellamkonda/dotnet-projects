@@ -6,7 +6,7 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 	<PropertyGroup>
-		<Description>Dashboards for Blazor as a UI module: the list and view screens with stat, table, text and chart widgets over any registered data source.</Description>
+		<Description>Dashboards for Blazor as a UI module: the list, view and edit screens with stat, table, text and chart widgets over any registered data source.</Description>
 	</PropertyGroup>
 
 	<ItemGroup>
