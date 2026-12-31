@@ -36,6 +36,16 @@
 				"database/postgresql/dashboards/00001-baseline.pgsql"
 			]
 		},
+		"GoldBull.Dashboards.Ui": {
+			"project": "src/dashboards/Ui/Dashboards.Ui.csproj",
+			"files": [
+				"build/GoldBull.Dashboards.Ui.props",
+				"build/Microsoft.AspNetCore.StaticWebAssetEndpoints.props",
+				"build/Microsoft.AspNetCore.StaticWebAssets.props",
+				"buildTransitive/GoldBull.Dashboards.Ui.props",
+				"staticwebassets/dashboards-ui.css"
+			]
+		},
 		"GoldBull.Connections.PostgreSQL": {
 			"project": "src/foundation/Connections/PostgreSQL/Connections.PostgreSQL.csproj",
 			"files": [

@@ -1,0 +1,142 @@
+/*
+ * The dashboard screens. Layout only: every colour is a token of the theme.
+ */
+
+/* Declared on the root because the chart script reads them from there. */
+:root {
+	--color-dash-lane-0: var(--ui-chart-lane-0, var(--color-chart-1));
+	--color-dash-lane-1: var(--ui-chart-lane-1, var(--color-chart-2));
+	--color-dash-lane-2: var(--ui-chart-lane-2, var(--color-chart-3));
+	--color-dash-lane-3: var(--ui-chart-lane-3, var(--color-chart-4));
+	--color-dash-lane-4: var(--ui-chart-lane-4, var(--color-chart-5));
+	--color-dash-lane-5: var(--ui-chart-lane-5, color-mix(in oklch, var(--color-chart-3), var(--color-chart-4)));
+	--color-dash-lane-6: var(--ui-chart-lane-6, color-mix(in oklch, var(--color-chart-1), var(--color-chart-5)));
+	--color-dash-lane-7: var(--ui-chart-lane-7, color-mix(in oklch, var(--color-chart-4), var(--color-chart-5)));
+	--color-dash-other: var(--color-muted-foreground);
+	--color-dash-status-success: var(--color-success);
+	--color-dash-status-failed: var(--color-destructive);
+	--color-dash-status-warning: var(--color-warning);
+	--color-dash-status-running: var(--color-primary);
+	--color-dash-status-pending: var(--color-muted-foreground);
+}
+
+.dash-grid-container {
+	container-type: inline-size;
+}
+
+.dash-grid {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	gap: 1rem;
+}
+
+.dash-w-1 { grid-column: span 1; }
+.dash-w-2 { grid-column: span 2; }
+.dash-w-3 { grid-column: span 3; }
+.dash-w-4 { grid-column: span 4; }
+.dash-w-5 { grid-column: span 5; }
+.dash-w-6 { grid-column: span 6; }
+.dash-w-7 { grid-column: span 7; }
+.dash-w-8 { grid-column: span 8; }
+.dash-w-9 { grid-column: span 9; }
+.dash-w-10 { grid-column: span 10; }
+.dash-w-11 { grid-column: span 11; }
+.dash-w-12 { grid-column: span 12; }
+
+@container (max-width: 64rem) {
+	.dash-w-1, .dash-w-2, .dash-w-3 { grid-column: span 4; }
+	.dash-w-4, .dash-w-5, .dash-w-6 { grid-column: span 6; }
+	.dash-w-7, .dash-w-8, .dash-w-9 { grid-column: span 12; }
+}
+
+@container (max-width: 40rem) {
+	.dash-cell { grid-column: 1 / -1; }
+}
+
+.dash-cell {
+	min-width: 0;
+}
+
+.dash-widget {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	height: 100%;
+	padding: 1rem;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius);
+}
+
+.dash-widget-title {
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.dash-widget-body {
+	overflow: auto;
+}
+
+.dash-h-small .dash-widget-body { max-height: 12rem; }
+.dash-h-medium .dash-widget-body { max-height: 22rem; }
+.dash-h-large .dash-widget-body { max-height: 32rem; }
+
+.dash-text {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.dash-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: 0.75rem;
+	margin-bottom: 1rem;
+}
+
+.dash-toolbar label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.dash-toolbar select {
+	min-height: 2.25rem;
+	padding: 0 0.5rem;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius);
+	background: var(--color-background);
+	color: var(--color-foreground);
+}
+
+.dash-scroll {
+	overflow: auto;
+}
+
+.dash-table-view summary {
+	min-height: 1.5rem;
+	cursor: pointer;
+}
+
+.dash-table-view th,
+.dash-table-view td {
+	padding: 0.25rem 0.5rem;
+	text-align: start;
+}
+
+.dash-notice {
+	margin-bottom: 1rem;
+	padding: 0.75rem 1rem;
+	border: 1px solid var(--color-warning);
+	border-radius: var(--radius);
+}
+
+.dash-list-section {
+	margin-bottom: 1.5rem;
+}
+
+.dash-templates li {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.25rem 0;
+}

@@ -1,0 +1,55 @@
+@page "/dashboards/{Id:guid}"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+<PageTitle>@(_dashboard?.Definition.Title ?? "Dashboard")</PageTitle>
+
+@if (_dashboard is null)
+{
+	<StateView Kind="@Kind" OnRetry="@(Kind == ViewStateKind.Error ? EventCallback.Factory.Create(this, LoadAsync) : default)" />
+}
+else
+{
+	<PageHeader Title="@_dashboard.Definition.Title" Description="@_dashboard.Definition.Description" BackHref="dashboards" BackText="Dashboards" />
+
+	@if (_dashboard.IsReadOnly)
+	{
+		<p class="dash-notice" role="status">This dashboard was saved by a newer version. It is shown read-only.</p>
+	}
+
+	<DashboardToolbar TimeRange="@_range" TimeRangeChanged="ChangeRange" Scopes="_scopes" Scope="@_scope" ScopeChanged="ChangeScope"
+		RefreshSeconds="_refreshSeconds" RefreshSecondsChanged="ChangeRefresh" MinimumRefresh="_floor" LastUpdated="_lastUpdated" OnRefresh="RefreshNow" />
+
+	<DashboardGrid Widgets="_dashboard.Definition.Widgets">
+		<ChildContent Context="widget">
+			@if (widget.Kind == DashboardWidgetKinds.Text)
+			{
+				<WidgetFrame Widget="widget">
+					<Body><TextWidget Widget="widget" /></Body>
+				</WidgetFrame>
+			}
+			else if (widget.Kind is not (DashboardWidgetKinds.Stat or DashboardWidgetKinds.TimeSeries or DashboardWidgetKinds.Bar or DashboardWidgetKinds.Table))
+			{
+				<WidgetFrame Widget="widget" Problem="This version cannot show this kind of widget." />
+			}
+			else
+			{
+				<WidgetFrame Widget="widget" Result="_results.GetValueOrDefault(widget.Id)" Problem="@_problems.GetValueOrDefault(widget.Id)" OnRetry="RefreshNow">
+					<ChildContent Context="result">
+						@if (widget.Kind == DashboardWidgetKinds.Stat)
+						{
+							<StatWidget Widget="widget" Result="result" />
+						}
+						else if (widget.Kind == DashboardWidgetKinds.Table)
+						{
+							<TableWidget Widget="widget" Result="result" />
+						}
+						else
+						{
+							<ChartWidget Widget="widget" Result="result" />
+						}
+					</ChildContent>
+				</WidgetFrame>
+			}
+		</ChildContent>
+	</DashboardGrid>
+}

@@ -1,0 +1,76 @@
+@* A widget with its heading and exactly one of: its content, or the reason there is none. *@
+
+<section class="dash-widget" aria-labelledby="@(Titled ? _headingId : null)" aria-label="@(Titled ? null : "Untitled widget")">
+	@if (Titled)
+	{
+		<h2 class="dash-widget-title" id="@_headingId">@Widget.Title</h2>
+	}
+	<div class="dash-widget-body">
+		@if (Body is not null)
+		{
+			@Body
+		}
+		else if (Problem is not null)
+		{
+			<StateView Kind="ViewStateKind.FeatureOff" Title="Not available" Message="@Problem" />
+		}
+		else if (Result is null)
+		{
+			<StateView Kind="ViewStateKind.Loading" />
+		}
+		else if (Result.Status != DataStatus.Ok)
+		{
+			<StateView Kind="@KindOf(Result.Status)" Title="@(Result.Status == DataStatus.Throttled ? "Too many requests" : null)"
+				Message="@(Result.Status == DataStatus.Throttled ? "The data will be asked for again later." : null)"
+				OnRetry="@(Result.Status is DataStatus.Throttled or DataStatus.Failed ? OnRetry : default)" />
+		}
+		else if (Result.Rows.Count == 0 && !(Widget.Kind == DashboardWidgetKinds.Stat && StatWidget.CountsNothing(Result)))
+		{
+			<StateView Kind="ViewStateKind.Empty" />
+		}
+		else
+		{
+			@ChildContent?.Invoke(Result)
+		}
+	</div>
+</section>
+
+@code {
+	private readonly string _headingId = $"dash-title-{Guid.NewGuid():N}";
+
+	/// <summary>Gets or sets the widget.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required DashboardWidget Widget { get; set; }
+
+	/// <summary>Gets or sets the last answer for the widget; <see langword="null"/> while it is awaited.</summary>
+	[Parameter]
+	public DataResult? Result { get; set; }
+
+	/// <summary>Gets or sets why the widget cannot be shown at all.</summary>
+	[Parameter]
+	public string? Problem { get; set; }
+
+	/// <summary>Gets or sets what the retry button of a failed read does.</summary>
+	[Parameter]
+	public EventCallback OnRetry { get; set; }
+
+	/// <summary>Gets or sets the content of an answer that has something to show.</summary>
+	[Parameter]
+	public RenderFragment<DataResult>? ChildContent { get; set; }
+
+	/// <summary>Gets or sets the content of a widget that reads no data.</summary>
+	[Parameter]
+	public RenderFragment? Body { get; set; }
+
+	private bool Titled => !string.IsNullOrWhiteSpace(Widget.Title);
+
+	private static ViewStateKind KindOf(DataStatus status) => status switch
+	{
+		DataStatus.Forbidden => ViewStateKind.Forbidden,
+		DataStatus.NotFound => ViewStateKind.NotFound,
+		DataStatus.Unavailable => ViewStateKind.FeatureOff,
+		DataStatus.SignInRequired => ViewStateKind.SignInRequired,
+		_ => ViewStateKind.Error,
+	};
+}

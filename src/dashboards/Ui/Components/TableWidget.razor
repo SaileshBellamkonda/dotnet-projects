@@ -1,0 +1,44 @@
+<RecordTable TItem="DataRow" Items="Result.Rows" Columns="_columns" Caption="@(string.IsNullOrWhiteSpace(Widget.Title) ? "Rows" : Widget.Title)" />
+
+@if (Result.IsTruncated)
+{
+	<p class="dash-note ui-text-muted">Showing the first @Result.Rows.Count rows.</p>
+}
+
+@code {
+	private IReadOnlyList<RecordColumn<DataRow>> _columns = [];
+
+	/// <summary>Gets or sets the widget.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required DashboardWidget Widget { get; set; }
+
+	/// <summary>Gets or sets the rows to show.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required DataResult Result { get; set; }
+
+	/// <inheritdoc/>
+	protected override void OnParametersSet()
+		=> _columns = [.. Result.Columns.Select((column, index) => new RecordColumn<DataRow>(string.IsNullOrWhiteSpace(column.Title) ? $"Column {index + 1}" : column.Title)
+		{
+			Template = row => Cell(row, index),
+		})];
+
+	// The first cell of a row carries the row's link.
+	private static RenderFragment Cell(DataRow row, int index) =>
+	@<text>
+		@if (index == 0 && row.Link is not null)
+		{
+			<a href="@row.Link">@CellText.Of(row.Values[index])</a>
+		}
+		else if (row.Values[index].Type == DataValueType.Instant)
+		{
+			<LocalTime Value="row.Values[index].GetInstant()" />
+		}
+		else
+		{
+			@CellText.Of(row.Values[index])
+		}
+	</text>;
+}

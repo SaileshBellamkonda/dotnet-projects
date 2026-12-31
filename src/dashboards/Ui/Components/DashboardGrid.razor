@@ -1,0 +1,25 @@
+@* Twelve columns that collapse by the width of the grid itself. The order of the widgets is the order of reading and focus. *@
+
+<div class="dash-grid-container">
+	<div class="dash-grid">
+		@foreach (DashboardWidget widget in Widgets)
+		{
+			<div class="@($"dash-cell dash-w-{Math.Clamp(widget.Width, 1, 12)} dash-h-{HeightOf(widget)}")" @key="widget">
+				@ChildContent?.Invoke(widget)
+			</div>
+		}
+	</div>
+</div>
+
+@code {
+	/// <summary>Gets or sets the widgets, in the order they are read.</summary>
+	[Parameter]
+	[EditorRequired]
+	public IReadOnlyList<DashboardWidget> Widgets { get; set; } = [];
+
+	/// <summary>Gets or sets what is shown in the cell of a widget.</summary>
+	[Parameter]
+	public RenderFragment<DashboardWidget>? ChildContent { get; set; }
+
+	private static string HeightOf(DashboardWidget widget) => widget.Height is "small" or "large" ? widget.Height : "medium";
+}
