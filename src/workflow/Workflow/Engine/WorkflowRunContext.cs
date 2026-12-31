@@ -28,6 +28,11 @@ public abstract class WorkflowRunContext
 	/// <remarks>Sourced only from the batch's <c>TurnStartedRecord</c>'s <see cref="WorkflowEvent.Timestamp"/> — never <see cref="DateTime.UtcNow"/> — so replaying the same history always yields the same value.</remarks>
 	public abstract DateTime CurrentUtcDateTime { get; }
 
+	/// <summary>Gets the fairness key of this instance, or <see langword="null"/> when it has none.</summary>
+	/// <value>The tenant id that the host gave the start of the instance.</value>
+	/// <remarks>Virtual with a default so that a context deriving from this class keeps compiling and has no key.</remarks>
+	public virtual string? FairnessKey => null;
+
 	/// <summary>Gets the serializer this run uses for user payloads: step and sub-workflow inputs, event data, and the workflow's own input, output and custom status.</summary>
 	/// <remarks>
 	/// The engine's configured <see cref="IPayloadSerializer"/> (the one registered in dependency injection, else

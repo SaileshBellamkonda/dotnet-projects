@@ -26,4 +26,9 @@ public sealed class StepScheduleOptions
 	/// eventual result is simply discarded once nothing is waiting for it.
 	/// </remarks>
 	public CancellationToken? AbandonToken { get; init; }
+
+	/// <summary>Gets the fairness key of this step, or <see langword="null"/> to use the key of the instance.</summary>
+	/// <value>The key that this step is shared out under.</value>
+	/// <remarks>The key is stored and shown in clear text, so use a neutral tenant id and no personal data.</remarks>
+	public string? FairnessKey { get; init; }
 }
