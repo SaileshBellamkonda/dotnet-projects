@@ -85,7 +85,7 @@ public sealed class LogRedactionTests
 		LogRecord shown = redactor.Redact(Record("paid with card 1234 and SSN=42 today", "no card 5678 here"), sensitive);
 
 		Assert.True(redactor.MasksMessages);
-		Assert.False(Redactor().MasksMessages);
+		Assert.True(Redactor().MasksMessages);
 		Assert.Equal("paid with *** and *** today", shown.Message);
 		Assert.Equal(sensitive ? "no *** here" : null, shown.Exception);
 	}
@@ -108,6 +108,45 @@ public sealed class LogRedactionTests
 
 		Assert.Equal(expected, shown.Properties["Password"]);
 		Assert.Equal(sensitive ? "IOException: disk" : null, shown.Exception);
+	}
+
+	[Theory]
+	[InlineData(false, false, "login \"***\" with *** and ***", null)]
+	[InlineData(true, false, "login \"***\" with *** and ***", "*** was refused")]
+	[InlineData(true, true, "login \"hunter2\" with abc and hunter2", "hunter2 was refused")]
+	public void Redact_ValueOfAMaskedKey_IsMaskedInMessageAndException(bool sensitive, bool configured, string message, string? exception)
+	{
+		LogRedactor redactor = new(new LogRedactionOptions { ShowMaskedPropertiesToSensitiveReaders = configured });
+
+		LogRecord shown = redactor.Redact(Record("login \"hunter2\" with abc and hunter2", "hunter2 was refused"), sensitive);
+
+		Assert.Equal((message, exception), (shown.Message, shown.Exception));
+	}
+
+	// A rendered message escapes a quote inside a text value, and a value or a message that was cut at ingest ends with
+	// an ellipsis: what is left of the secret is masked in each case.
+	[Theory]
+	[InlineData("pa\"ss", "value \"pa\\\"ss\" end", "value \"***\" end")]
+	[InlineData("secretvalu\u2026", "got secretvalue123", "got ***")]
+	[InlineData("secretvalue", "got secretva\u2026", "got ***\u2026")]
+	[InlineData("", "nothing to hide", "nothing to hide")]
+	public void Redact_ValueInAnotherForm_IsMasked(string value, string message, string expected)
+	{
+		LogRecord stored = Record(message);
+		stored.Properties["token"] = value;
+		stored.Properties.Remove("Password");
+		stored.Properties.Remove("API_KEY");
+
+		Assert.Equal(expected, Redactor().Redact(stored, canReadSensitive: false).Message);
+	}
+
+	[Fact]
+	public void MasksMessages_NoKeyAndNoPattern_IsFalse()
+	{
+		LogRedactionOptions options = new();
+		options.MaskedPropertyKeys.Clear();
+
+		Assert.False(new LogRedactor(options).MasksMessages);
 	}
 
 	[Fact]

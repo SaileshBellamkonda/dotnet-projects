@@ -109,7 +109,7 @@ Redaction happens when entries are read. The stored entries are not changed.
 
 | Setting of `options.Redaction` | Default | Effect |
 |---|---|---|
-| `MaskedPropertyKeys` | `password`, `secret`, `token`, `authorization`, `apikey`, `api_key`, `api-key`, `api key`, `cookie` | Their values read as `***`, whatever the casing of the key |
+| `MaskedPropertyKeys` | `password`, `secret`, `token`, `authorization`, `apikey`, `api_key`, `api-key`, `api key`, `cookie` | Their values read as `***`, whatever the casing of the key: in the properties, and wherever the same entry repeats them in its message or exception text |
 | `Patterns` | none | Every match in a message or an exception text reads as `***`, for every caller |
 | `PatternTimeout` | 100 ms | When a pattern takes longer on one text, the whole text reads as `***` |
 | `ShowMaskedPropertiesToSensitiveReaders` | `false` | Callers with `logmgmt.read.sensitive` see the values of the masked keys |
@@ -120,32 +120,41 @@ Patterns are .NET regular expressions that have to work without backtracking, so
 refused when the host starts; `(?i)` ignores case. The options are set in code. A host with other rules registers its own
 `ILogRedactor` before `AddLogMgmtApi`.
 
-**What a text search costs with patterns.** The full-text index holds the stored messages. Searching it for a caller
-without `logmgmt.read.sensitive` would tell them whether a guessed word is in a masked part. When patterns are configured,
-such a search therefore does not use the index: it reads the entries that match the other filters, newest first, redacts
+**What a text search costs without the right.** The full-text index holds the stored messages. Searching it for a
+caller without `logmgmt.read.sensitive` would tell them whether a guessed word is in a masked part. As long as a key or a
+pattern is configured, which the default keys are, such a search therefore does not use the index: it reads the entries that match the other filters, newest first, redacts
 them and matches the text against the redacted messages. One request examines at most 5000 entries. It can so return a
 short or empty page with a cursor, and finding a rare word in a large range takes many requests. Narrow the time range and
-the other filters. Callers with the right, and hosts without patterns, search through the index.
+the other filters. Callers with the right search through the index, and so does every caller when
+`MaskedPropertyKeys` and `Patterns` are both empty.
 
 **Limits of redaction.**
 
 - It hides what the keys and patterns name, and nothing else. Keeping secrets out of logs is still the sending
   application's work.
-- Keys are compared whole: `password` does not mask `db_password`.
+- Keys are compared whole: `password` does not mask `db_password`, and a property that holds an object with such a
+  member is not looked into.
+- A value is found in a message or exception text as it was stored, also with its quotes escaped and when it was cut at
+  ingest, down to its first four characters. A value written in another form, encoded or reformatted, stays readable.
 - Patterns are applied to messages and exception text, not to property values, trace ids or span ids.
 - `hasException` tells every caller whether an entry has exception details.
 - Callers with `logmgmt.read.sensitive` search the stored text, so they can learn about masked parts of a message.
+- Only the values of the same entry are masked: a secret that another entry holds as a property is not known.
 
 ## 5. The query audit
 
 Every search and every read by id is recorded in `logging.query_audit` before the answer is sent: the caller, what was
-asked (the filter, the search text included) and the number of entries returned. When the record cannot be written, the
+asked and the number of entries returned. The filter is kept with the search text and with the applications the request
+named, also those the caller may not read; a request that names none is recorded with the applications it searched.
+The value of a masked key is recorded as `***`, and so is the cursor of such a search. A search text is kept as it was
+typed. A request that is refused (`400`, `401`, `403`) is not recorded. When the record cannot be written, the
 request fails with `500` and returns no entry.
 
 The caller is named by the `sub` claim, else by the name identifier, the identity name or the client id. A caller with
 none of these is refused with `403`. A name longer than 255 characters is cut and ends with a hash of the whole name.
 
-The audit has no retention: nothing removes its rows. Plan its size, and remember that it holds the search texts and
+The table refuses updates, deletes and truncation; its owner can still disable or drop the triggers that do so. The
+audit has no retention: nothing removes its rows. Plan its size, and remember that it holds the search texts and
 property values that callers asked for.
 
 ## 6. The client

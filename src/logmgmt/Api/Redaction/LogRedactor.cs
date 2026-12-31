@@ -7,11 +7,20 @@ using System.Text.RegularExpressions;
 
 namespace GoldBull.LogMgmt.Api.Redaction;
 
-/// <summary>Masks configured property keys and patterns and leaves the exception out.</summary>
+/// <summary>
+/// Masks the values of configured property keys, in the properties and wherever they are repeated in the message or the
+/// exception, masks configured patterns and leaves the exception out.
+/// </summary>
 internal sealed class LogRedactor : ILogRedactor
 {
 	/// <summary>What stands for a hidden value.</summary>
 	public const string MASK = "***";
+
+	// What ingest puts at the end of a text it cut.
+	private const char CUT = '\u2026';
+
+	// A shorter rest of a secret at the end of a cut text is left, or ordinary words would be masked.
+	private const int MINIMUM_CUT_VALUE = 4;
 
 	private readonly HashSet<string> _keys;
 
@@ -32,7 +41,7 @@ internal sealed class LogRedactor : ILogRedactor
 	}
 
 	/// <inheritdoc/>
-	public bool MasksMessages => _patterns.Length > 0;
+	public bool MasksMessages => _keys.Count > 0 || _patterns.Length > 0;
 
 	/// <inheritdoc/>
 	public bool IsSensitiveProperty(string key) => _keys.Contains(key);
@@ -42,6 +51,12 @@ internal sealed class LogRedactor : ILogRedactor
 	{
 		ArgumentNullException.ThrowIfNull(record);
 
+		bool showKeys = canReadSensitive && _showKeysToSensitiveReaders;
+
+		// A rendered message repeats the values of its properties, so hiding the property alone would hide nothing.
+		string[] secrets = showKeys
+			? []
+			: [.. record.Properties.Where(property => IsSensitiveProperty(property.Key) && !string.IsNullOrWhiteSpace(property.Value)).Select(static property => property.Value)];
 		LogRecord shown = new()
 		{
 			Id = record.Id,
@@ -50,10 +65,9 @@ internal sealed class LogRedactor : ILogRedactor
 			Level = record.Level,
 			TraceId = record.TraceId,
 			SpanId = record.SpanId,
-			Message = Mask(record.Message),
-			Exception = canReadSensitive && record.Exception is not null ? Mask(record.Exception) : null,
+			Message = Mask(record.Message, secrets),
+			Exception = canReadSensitive && record.Exception is not null ? Mask(record.Exception, secrets) : null,
 		};
-		bool showKeys = canReadSensitive && _showKeysToSensitiveReaders;
 		foreach ((string key, string value) in record.Properties)
 		{
 			shown.Properties[key] = !showKeys && IsSensitiveProperty(key) ? MASK : value;
@@ -81,11 +95,60 @@ internal sealed class LogRedactor : ILogRedactor
 		}
 	}
 
-	// Every pattern is matched against the stored text and the matches are masked together, so that the mask of one
-	// pattern cannot keep another from matching.
-	private string Mask(string text)
+	// Where a value of a masked key stands in a text: as it is, with its quotes escaped as a rendered message has them,
+	// and cut short when the value or the text was cut at ingest.
+	private static void FindValue(string text, string value, List<(int Start, int End)> matches)
+	{
+		if (value.Length > 1 && value[^1] == CUT)
+		{
+			// The rest of the value is unknown, so everything after its start is masked.
+			int start = text.IndexOf(value[..^1], StringComparison.Ordinal);
+			if (start >= 0)
+			{
+				matches.Add((start, text.Length));
+			}
+
+			return;
+		}
+
+		FindAll(text, value, matches);
+		if (value.Contains('"', StringComparison.Ordinal))
+		{
+			FindAll(text, value.Replace("\"", "\\\"", StringComparison.Ordinal), matches);
+		}
+
+		if (text.Length > 0 && text[^1] == CUT)
+		{
+			ReadOnlySpan<char> body = text.AsSpan(0, text.Length - 1);
+			for (int length = Math.Min(value.Length - 1, body.Length); length >= MINIMUM_CUT_VALUE; length--)
+			{
+				if (body.EndsWith(value.AsSpan(0, length), StringComparison.Ordinal))
+				{
+					matches.Add((body.Length - length, body.Length));
+					break;
+				}
+			}
+		}
+	}
+
+	private static void FindAll(string text, string value, List<(int Start, int End)> matches)
+	{
+		for (int start = text.IndexOf(value, StringComparison.Ordinal); start >= 0; start = text.IndexOf(value, start + 1, StringComparison.Ordinal))
+		{
+			matches.Add((start, start + value.Length));
+		}
+	}
+
+	// Every value and pattern is matched against the stored text and the matches are masked together, so that the mask of
+	// one cannot keep another from matching.
+	private string Mask(string text, string[] secrets)
 	{
 		List<(int Start, int End)> matches = [];
+		foreach (string secret in secrets)
+		{
+			FindValue(text, secret, matches);
+		}
+
 		try
 		{
 			foreach (Regex pattern in _patterns)

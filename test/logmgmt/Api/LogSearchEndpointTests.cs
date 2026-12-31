@@ -64,7 +64,7 @@ public sealed class LogSearchEndpointTests
 	[Fact]
 	public async Task Search_Request_GivesEveryFilterToTheStoreAsync()
 	{
-		LogApiHost host = await LogApiHost.StartAsync().ConfigureAwait(true);
+		LogApiHost host = await LogApiHost.StartAsync(WithoutMaskedKeys).ConfigureAwait(true);
 		await using (host.ConfigureAwait(true))
 		{
 			using HttpClient client = host.Client(applications: LogApiHost.FirstApplication);
@@ -296,7 +296,7 @@ public sealed class LogSearchEndpointTests
 	[InlineData(true, true)]
 	public async Task Search_TextWithoutARedactionOfMessages_UsesTheIndexAsync(bool patterns, bool sensitive)
 	{
-		LogApiHost host = await LogApiHost.StartAsync(patterns ? WithPattern : null).ConfigureAwait(true);
+		LogApiHost host = await LogApiHost.StartAsync(patterns ? WithPattern : WithoutMaskedKeys).ConfigureAwait(true);
 		await using (host.ConfigureAwait(true))
 		{
 			using HttpClient client = host.Client(scopes: sensitive ? SENSITIVE : "logmgmt.read", applications: LogApiHost.FirstApplication);
@@ -427,6 +427,91 @@ public sealed class LogSearchEndpointTests
 		Assert.Equal(responses[0], responses[1]);
 		Assert.Contains("nextCursor", responses[0][0], StringComparison.Ordinal);
 	}
+
+	[Fact]
+	public async Task Search_DefaultOptions_TellNothingAboutAMaskedValueAsync()
+	{
+		LogApiHost host = await LogApiHost.StartAsync().ConfigureAwait(true);
+		await using (host.ConfigureAwait(true))
+		{
+			host.Add("login with hunter2 failed", 1, properties: ("password", "hunter2"));
+			using HttpClient client = host.Client(applications: LogApiHost.FirstApplication);
+
+			(_, string secret) = await SearchRawAsync(client, new { from = s_from, to = s_to, text = "hunter2" }).ConfigureAwait(true);
+			(_, string absent) = await SearchRawAsync(client, new { from = s_from, to = s_to, text = "hunter9" }).ConfigureAwait(true);
+			(_, JsonElement found) = await SearchAsync(client, new { from = s_from, to = s_to, text = "login" }).ConfigureAwait(true);
+
+			Assert.Equal(absent, secret);
+			Assert.Equal(["login with *** failed"], Messages(found));
+		}
+	}
+
+	[Fact]
+	public async Task Audit_FilterOnAMaskedKey_HoldsNeitherTheValueNorACursorBuiltFromItAsync()
+	{
+		LogApiHost host = await LogApiHost.StartAsync().ConfigureAwait(true);
+		await using (host.ConfigureAwait(true))
+		{
+			host.Add("one", 1, properties: [("Password", "hunter2"), ("host", "web-1")]);
+			host.Add("two", 2, properties: [("Password", "hunter2"), ("host", "web-1")]);
+			using HttpClient client = host.Client(scopes: SENSITIVE, applications: LogApiHost.FirstApplication);
+			Dictionary<string, string> properties = new() { ["Password"] = "hunter2", ["host"] = "web-1" };
+			(_, JsonElement page) = await SearchAsync(client, new { from = s_from, to = s_to, properties, pageSize = 1 }).ConfigureAwait(true);
+			string cursor = page.GetProperty("nextCursor").GetString()!;
+
+			await SearchAsync(client, new { from = s_from, to = s_to, properties, pageSize = 1, cursor }).ConfigureAwait(true);
+
+			Assert.All(host.Audits.Audits, audit =>
+			{
+				Assert.DoesNotContain("hunter2", audit.Filter, StringComparison.Ordinal);
+				Assert.DoesNotContain(cursor, audit.Filter, StringComparison.Ordinal);
+				using JsonDocument filter = JsonDocument.Parse(audit.Filter);
+				Assert.Equal("***", filter.RootElement.GetProperty("properties").GetProperty("Password").GetString());
+				Assert.Equal("web-1", filter.RootElement.GetProperty("properties").GetProperty("host").GetString());
+			});
+			using JsonDocument second = JsonDocument.Parse(host.Audits.Audits[1].Filter);
+			Assert.Equal("***", second.RootElement.GetProperty("cursor").GetString());
+		}
+	}
+
+	[Fact]
+	public async Task Audit_ApplicationsAskedFor_AreKeptEvenWhenNotAllowedAsync()
+	{
+		LogApiHost host = await LogApiHost.StartAsync().ConfigureAwait(true);
+		await using (host.ConfigureAwait(true))
+		{
+			using HttpClient client = host.Client(applications: LogApiHost.FirstApplication);
+			Guid[] applicationIds = [LogApiHost.SecondApplication, LogApiHost.FirstApplication];
+
+			await SearchAsync(client, new { from = s_from, to = s_to, applicationIds }).ConfigureAwait(true);
+
+			using JsonDocument filter = JsonDocument.Parse(Assert.Single(host.Audits.Audits).Filter);
+			Assert.Equal(applicationIds, filter.RootElement.GetProperty("applicationIds").EnumerateArray().Select(static id => id.GetGuid()));
+			Assert.Equal([LogApiHost.FirstApplication], Assert.Single(host.Repository.Queries).ApplicationIds);
+		}
+	}
+
+	[Theory]
+	[InlineData("logmgmt.read", true)]
+	[InlineData(SENSITIVE, false)]
+	public async Task SearchAndRead_Exceptions_AreReadFromTheStoreOnlyWithTheRightAsync(string scopes, bool excluded)
+	{
+		LogApiHost host = await LogApiHost.StartAsync().ConfigureAwait(true);
+		await using (host.ConfigureAwait(true))
+		{
+			LogRecord record = host.Add("disk full", 1, "IOException");
+			using HttpClient client = host.Client(scopes: scopes, applications: LogApiHost.FirstApplication);
+
+			await SearchAsync(client, new { from = s_from, to = s_to }).ConfigureAwait(true);
+			await SearchAsync(client, new { from = s_from, to = s_to, text = "disk" }).ConfigureAwait(true);
+			using HttpResponseMessage read = await client.GetAsync(ReadUri(record), Token).ConfigureAwait(true);
+
+			Assert.All(host.Repository.Queries, query => Assert.Equal(excluded, query.ExcludeException));
+			Assert.Equal([excluded], host.Repository.ReadsWithoutException);
+		}
+	}
+
+	private static void WithoutMaskedKeys(LogMgmtApiOptions options) => options.Redaction.MaskedPropertyKeys.Clear();
 
 	private static void WithPattern(LogMgmtApiOptions options) => options.Redaction.Patterns.Add("card=\\d+");
 

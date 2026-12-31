@@ -62,6 +62,7 @@ internal static partial class LogSearchEndpoints
 			SpanId = request.SpanId,
 			Text = request.Text,
 			SearchExceptionText = caller.CanReadSensitive,
+			ExcludeException = !caller.CanReadSensitive,
 			Properties = request.Properties ?? new Dictionary<string, string>(),
 			HasException = request.HasException,
 			PageSize = request.PageSize ?? LogQuery.DEFAULT_PAGE_SIZE,
@@ -84,20 +85,24 @@ internal static partial class LogSearchEndpoints
 		[
 			.. page.Records.Select(record => Response(matchRedacted ? record : redactor.Redact(record, caller.CanReadSensitive))),
 		];
+		// The audit keeps what was asked, but not the value of a masked key, nor a cursor, which holds a hash of it.
+		bool masked = request.Properties?.Keys.Any(redactor.IsSensitiveProperty) == true;
 		LogSearchAuditFilter filter = new()
 		{
 			From = query.From!.Value,
 			To = query.To!.Value,
-			ApplicationIds = query.ApplicationIds,
+			ApplicationIds = request.ApplicationIds ?? query.ApplicationIds,
 			MinimumLevel = query.MinimumLevel,
 			TraceId = query.TraceId,
 			SpanId = query.SpanId,
 			Text = query.Text,
 			SearchExceptionText = query.SearchExceptionText,
-			Properties = request.Properties,
+			Properties = request.Properties?.ToDictionary(
+				static property => property.Key,
+				property => redactor.IsSensitiveProperty(property.Key) ? LogRedactor.MASK : property.Value),
 			HasException = query.HasException,
 			PageSize = query.PageSize,
-			Cursor = query.Cursor,
+			Cursor = masked && query.Cursor is not null ? LogRedactor.MASK : query.Cursor,
 		};
 
 		return await RecordAsync(context, caller.Actor, JsonSerializer.Serialize(filter, LogAuditJsonContext.Default.LogSearchAuditFilter), entries.Length, cancellationToken)
@@ -117,7 +122,7 @@ internal static partial class LogSearchEndpoints
 			return Unnamed();
 		}
 
-		LogRecord? record = await repository.GetAsync(id, timestamp, cancellationToken).ConfigureAwait(false);
+		LogRecord? record = await repository.GetAsync(id, timestamp, excludeException: !caller.CanReadSensitive, cancellationToken).ConfigureAwait(false);
 
 		// An entry of another application answers as one that does not exist.
 		if (record is not null && !caller.Access.Allows(record.ApplicationId))

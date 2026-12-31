@@ -91,7 +91,7 @@ public sealed class LogQueryRepositoryTests(LogMgmtPostgreSqlContainerFixture fi
 		await WriteAsync(database, entry);
 
 		LogRecord record = Assert.Single((await repository.SearchAsync(Query, Token).ConfigureAwait(true)).Records);
-		LogRecord? read = await repository.GetAsync(record.Id, record.Timestamp, Token).ConfigureAwait(true);
+		LogRecord? read = await repository.GetAsync(record.Id, record.Timestamp, cancellationToken: Token).ConfigureAwait(true);
 
 		Assert.NotNull(read);
 		foreach (LogRecord actual in new[] { record, read })
@@ -103,8 +103,21 @@ public sealed class LogQueryRepositoryTests(LogMgmtPostgreSqlContainerFixture fi
 			Assert.Equal("v", actual.Properties["k"]);
 		}
 
-		Assert.Null(await repository.GetAsync(record.Id, record.Timestamp.AddSeconds(1), Token).ConfigureAwait(true));
-		Assert.Null(await repository.GetAsync(Guid.NewGuid(), record.Timestamp, Token).ConfigureAwait(true));
+		Assert.Null(await repository.GetAsync(record.Id, record.Timestamp.AddSeconds(1), cancellationToken: Token).ConfigureAwait(true));
+		Assert.Null(await repository.GetAsync(Guid.NewGuid(), record.Timestamp, cancellationToken: Token).ConfigureAwait(true));
+	}
+
+	[Fact]
+	public async Task Search_WithoutExceptions_DoesNotReadThemAsync()
+	{
+		(LogQueryRepository repository, ScratchDatabase database) = await CreateAsync();
+		await WriteAsync(database, Entry("full", s_month) with { Exception = "boom" });
+
+		LogRecord record = Assert.Single((await repository.SearchAsync(Query with { ExcludeException = true }, Token).ConfigureAwait(true)).Records);
+		LogRecord? read = await repository.GetAsync(record.Id, record.Timestamp, excludeException: true, Token).ConfigureAwait(true);
+
+		Assert.Equal(((string?)null, "full"), (record.Exception, record.Message));
+		Assert.Equal(((string?)null, "full"), (read!.Exception, read.Message));
 	}
 
 	[Fact]

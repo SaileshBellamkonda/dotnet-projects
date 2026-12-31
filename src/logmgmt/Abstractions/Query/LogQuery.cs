@@ -51,6 +51,13 @@ public sealed record LogQuery
 	/// <value>The span id, or <see langword="null"/> for no filter.</value>
 	public string? SpanId { get; init; }
 
+	/// <summary>Gets a value indicating whether the entries are returned without their exception details.</summary>
+	/// <value>
+	/// <see langword="false"/> by default. Set it for a caller who may not read them, so that they are not read from the
+	/// store. It selects no entry, so a cursor does not depend on it.
+	/// </value>
+	public bool ExcludeException { get; init; }
+
 	/// <summary>Gets the text to search for, in the web search syntax of PostgreSQL.</summary>
 	/// <value>Whole words, quoted phrases, <c>or</c> and <c>-</c>; <see langword="null"/> or white space for no filter.</value>
 	public string? Text { get; init; }

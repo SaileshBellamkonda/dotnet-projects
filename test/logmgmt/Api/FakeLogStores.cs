@@ -41,8 +41,14 @@ internal sealed class FakeLogQueryRepository : ILogQueryRepository
 		});
 	}
 
-	public Task<LogRecord?> GetAsync(Guid id, DateTimeOffset timestamp, CancellationToken cancellationToken = default)
-		=> Task.FromResult(Records.FirstOrDefault(record => record.Id == id && record.Timestamp == timestamp));
+	public List<bool> ReadsWithoutException { get; } = [];
+
+	public Task<LogRecord?> GetAsync(Guid id, DateTimeOffset timestamp, bool excludeException = false, CancellationToken cancellationToken = default)
+	{
+		ReadsWithoutException.Add(excludeException);
+
+		return Task.FromResult(Records.FirstOrDefault(record => record.Id == id && record.Timestamp == timestamp));
+	}
 
 	public Task<IReadOnlyList<bool>> MatchTextAsync(string searchText, IReadOnlyList<string> texts, CancellationToken cancellationToken = default)
 		=> Task.FromResult<IReadOnlyList<bool>>([.. texts.Select(text => Matches(searchText, text))]);

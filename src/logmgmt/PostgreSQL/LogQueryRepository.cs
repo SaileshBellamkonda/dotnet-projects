@@ -18,6 +18,9 @@ internal sealed class LogQueryRepository(NpgsqlDataSource dataSource, TimeSpan s
 {
 	private const string COLUMNS = "ID, APPLICATION_ID, TIMESTAMP, LEVEL, TRACE_ID, SPAN_ID, EXCEPTION, MESSAGE, PROPERTIES";
 
+	// The same columns for a caller who may not read exception details, which then never leave the database.
+	private const string COLUMNS_WITHOUT_EXCEPTION = "ID, APPLICATION_ID, TIMESTAMP, LEVEL, TRACE_ID, SPAN_ID, NULL::TEXT AS EXCEPTION, MESSAGE, PROPERTIES";
+
 	// The expressions of the two full-text indexes; the planner uses an index only for its own expression.
 	private const string MESSAGE_VECTOR = "TO_TSVECTOR('simple', LEFT(MESSAGE, 100000))";
 	private const string EXCEPTION_VECTOR = "TO_TSVECTOR('simple', LEFT(EXCEPTION, 100000))";
@@ -51,9 +54,9 @@ internal sealed class LogQueryRepository(NpgsqlDataSource dataSource, TimeSpan s
 	}
 
 	/// <inheritdoc/>
-	public async Task<LogRecord?> GetAsync(Guid id, DateTimeOffset timestamp, CancellationToken cancellationToken = default)
+	public async Task<LogRecord?> GetAsync(Guid id, DateTimeOffset timestamp, bool excludeException = false, CancellationToken cancellationToken = default)
 	{
-		NpgsqlBatchCommand read = new($"SELECT {COLUMNS} FROM LOGGING.LOGS WHERE ID = @ID AND TIMESTAMP = @TIMESTAMP");
+		NpgsqlBatchCommand read = new($"SELECT {(excludeException ? COLUMNS_WITHOUT_EXCEPTION : COLUMNS)} FROM LOGGING.LOGS WHERE ID = @ID AND TIMESTAMP = @TIMESTAMP");
 		_ = read.Parameters.AddWithValue("ID", NpgsqlDbType.Uuid, id);
 		_ = read.Parameters.AddWithValue("TIMESTAMP", NpgsqlDbType.TimestampTz, timestamp.UtcDateTime);
 		List<LogRecord> records = await ReadAsync(read, ReadRecords, cancellationToken).ConfigureAwait(false);
@@ -100,7 +103,7 @@ internal sealed class LogQueryRepository(NpgsqlDataSource dataSource, TimeSpan s
 	/// <returns>The statement, which reads one row more than the page size.</returns>
 	internal static string BuildSearch(LogQuery query, NpgsqlParameterCollection parameters)
 	{
-		StringBuilder sql = new($"SELECT {COLUMNS} FROM LOGGING.LOGS WHERE TIMESTAMP >= @FROM AND TIMESTAMP < @TO");
+		StringBuilder sql = new($"SELECT {(query.ExcludeException ? COLUMNS_WITHOUT_EXCEPTION : COLUMNS)} FROM LOGGING.LOGS WHERE TIMESTAMP >= @FROM AND TIMESTAMP < @TO");
 		_ = parameters.AddWithValue("FROM", NpgsqlDbType.TimestampTz, query.From!.Value.UtcDateTime);
 		_ = parameters.AddWithValue("TO", NpgsqlDbType.TimestampTz, query.To!.Value.UtcDateTime);
 

@@ -45,6 +45,7 @@ GoldBull store in a database, run the core scripts only once.
 psql -X -v ON_ERROR_STOP=1 -f database/postgresql/core/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 -f database/postgresql/logging/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00002-search.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00003-query-audit-truncate.pgsql
 ```
 
 The scripts create the `uuid-ossp` and `hstore` extensions. The application's role needs its own grants on the `logging`

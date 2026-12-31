@@ -22,9 +22,10 @@ public interface ILogQueryRepository
 	/// <summary>Returns one entry.</summary>
 	/// <param name="id">The id of the entry.</param>
 	/// <param name="timestamp">The timestamp of the entry.</param>
+	/// <param name="excludeException">Whether the entry is returned without its exception details, which are then not read.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the entry, or <see langword="null"/> when there is none.</returns>
-	Task<LogRecord?> GetAsync(Guid id, DateTimeOffset timestamp, CancellationToken cancellationToken = default);
+	Task<LogRecord?> GetAsync(Guid id, DateTimeOffset timestamp, bool excludeException = false, CancellationToken cancellationToken = default);
 
 	/// <summary>Tells which of the given texts match a search text, the same way a search matches a message.</summary>
 	/// <param name="searchText">The search text, as in <see cref="LogQuery.Text"/>.</param>
