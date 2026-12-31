@@ -211,10 +211,10 @@ their history are not removed either.
 
 ## Database and upgrade
 
-The service needs `opsrotaplus` version 3. Before or with an upgrade, run the
+The service needs `opsrotaplus` version 4. Before or with an upgrade, run the
 [scripts](../database-setup.md#upgrading) above the version your database reports and grant again;
-`opsrotaplus/00003-acknowledge.pgsql` adds a table that has no earlier
-[grant](../database-setup.md#routine-privileges).
+`opsrotaplus/00003-acknowledge.pgsql` and `opsrotaplus/00004-console.pgsql` add
+tables that have no earlier [grant](../database-setup.md#routine-privileges).
 
 ## Known limits
 

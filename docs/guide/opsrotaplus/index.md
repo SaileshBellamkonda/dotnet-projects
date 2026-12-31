@@ -318,7 +318,9 @@ The store needs PostgreSQL 16 or later and the `core` scripts, then the `opsrota
 
 `AddOpsRotaPlusPostgreSQL` also registers `IOpsRotaPlusAlertStore` for alerts, `IOpsRotaPlusSlaStore` for SLA targets,
 `IOpsRotaPlusAlertIntakeStore` to find and update the alert of a delivery, `IOpsRotaPlusAlertQueries` to list alerts and
-read their history, and `IOpsRotaPlusAcknowledgeTokenStore` for the hashed tokens of acknowledge links.
+read their history, `IOpsRotaPlusAcknowledgeTokenStore` for the hashed tokens of acknowledge links,
+`IOpsRotaPlusOverrideStore` for overrides and who is on call, and `IOpsRotaPlusCalendarFeedStore` for calendar feeds,
+kept by the hash of their token.
 
 **Upgrading.** Run the `opsrotaplus` scripts above the version your database reports, in order, before or with the
 package upgrade, then grant again: the store does not start on an older schema.
@@ -326,6 +328,8 @@ package upgrade, then grant again: the store does not start on an older schema.
 - [`opsrotaplus/00002-alerts.pgsql`](../database-setup.md#opsrotaplus-script-00002-alerts-and-sla-targets): during a
   rolling upgrade, an older process reads an on-call level as having no target.
 - [`opsrotaplus/00003-acknowledge.pgsql`](../database-setup.md#opsrotaplus-script-00003-acknowledge-tokens).
+- [`opsrotaplus/00004-console.pgsql`](../database-setup.md#opsrotaplus-script-00004-overrides-and-calendar-feeds): grant
+  right with the script, because older processes need the new grant too.
 
 ## Limits
 
