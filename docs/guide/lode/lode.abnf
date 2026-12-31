@@ -6,7 +6,8 @@ entries           = entry *(entry-sep entry) [entry-sep]
 directive-line    = directive s line-end gap
 directive         = version-directive / profile-directive / schema-directive
 version-directive = %s"%lode" 1*ws version-number
-version-number    = 1*DIGIT ["." 1*DIGIT]
+version-number    = version-part ["." version-part]
+version-part      = "0" / (%x31-39 *DIGIT)
 profile-directive = %s"%profile" 1*ws (%s"data" / %s"full")
 schema-directive  = %s"%schema" 1*ws quoted-string [1*ws %s"sha256:" 64HEXDIG]
 
@@ -29,6 +30,7 @@ line-break        =/ 1*"/" (newline / spanning-comment)
 ; The end of input counts as a line ending wherever line-end or newline is required.
 s                 = *(ws / inline-comment)
 space             = 1*(ws / block-comment / [line-comment] newline)
+blank             = 1*(ws / inline-comment)
 gap               = *(ws / block-comment / [line-comment] newline)
 line-end          = ([line-comment] newline) / spanning-comment
 
@@ -101,12 +103,12 @@ offset            = %s"Z" / (sign 2DIGIT ":" 2DIGIT)
 ; ---- full profile: values and entries ----
 value             =/ template-string / paren-expression / reference
 payload           =/ expression
-entry             =/ let-entry / type-declaration / import-entry / spread
+entry             =/ ["/-" gap] (let-entry / type-declaration / import-entry / spread)
 list              =/ "[" gap list-item *(list-sep list-item) [list-sep] s "]"
 list-item         = value / spread
 
-let-entry         = %s"let" 1*ws identifier gap ":" gap value
-import-entry      = %s"import" 1*ws quoted-string 1*ws %s"as" 1*ws identifier
+let-entry         = %s"let" blank identifier gap ":" gap value
+import-entry      = %s"import" blank quoted-string blank %s"as" blank identifier
 spread            = "..." (reference / paren-expression)
 paren-expression  = "(" gap expression gap ")"
 
@@ -128,8 +130,8 @@ or                = and *(gap "||" gap and)
 and               = equality *(gap "&&" gap equality)
 equality          = relational *(gap ("==" / "!=") gap relational)
 relational        = additive *(gap ("<=" / ">=" / "<" / ">" / "=~") gap additive)
-; A binary minus has a space or tab on each side.
-additive          = multiplicative *(gap "+" gap multiplicative / gap ws "-" ws gap multiplicative)
+; A binary minus has whitespace, a line ending or a comment on each side.
+additive          = multiplicative *(gap "+" gap multiplicative / space "-" space multiplicative)
 multiplicative    = unary *(gap ("*" / "/" / "%") gap unary)
 unary             = ["!" / "-"] postfix
 postfix           = (call / primary) *access
@@ -137,11 +139,11 @@ call              = reference arguments
 access            = "." identifier / "[" gap expression gap "]"
 arguments         = "(" gap [expression *(gap "," gap expression)] gap ")"
 primary           = value / comprehension
-comprehension     = "[" gap %s"for" ws gap identifier ws gap %s"in" ws gap expression
-                    [ws gap %s"if" ws gap expression] gap ":" gap expression gap "]"
+comprehension     = "[" gap %s"for" space identifier space %s"in" space expression
+                    [space %s"if" space expression] gap ":" gap expression gap "]"
 
 ; ---- full profile: types ----
-type-declaration  = %s"type" 1*ws identifier gap ":" gap type *(gap where-clause)
+type-declaration  = %s"type" blank identifier gap ":" gap type *(gap where-clause)
 where-clause      = %s"where" gap paren-expression
 type              = type-choice
 type-choice       = type-all *(s "|" gap type-all)

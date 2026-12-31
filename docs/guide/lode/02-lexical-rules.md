@@ -62,7 +62,7 @@ the hyphen often, and they need no quotes.
 
 The consequence applies to expressions of the full profile: the binary minus MUST have whitespace on both sides.
 `(a - b)` subtracts, `(a-b)` reads the name `a-b`, and `(a -b)` is an error. A `-` directly before an operand, where an
-operator cannot stand, is the unary minus or the sign of a number.
+operator cannot stand, is the sign of a literal when it touches a digit and the unary minus otherwise.
 
 ## 5. Reserved words
 
@@ -161,7 +161,8 @@ has digits on both sides of the point, so `1..5` is read as `1`, `..` and `5`. T
 
 There is no literal for infinity or not-a-number; see [the data model](04-data-model.md#4-numbers).
 
-A literal MUST NOT be followed directly by a letter, a digit or `_`: `1abc` is an error, not two tokens.
+A literal MUST NOT be followed directly by an identifier character (a letter, a digit, `_` or `-`): `1abc` is an error,
+not two tokens.
 
 ## 8. Durations
 

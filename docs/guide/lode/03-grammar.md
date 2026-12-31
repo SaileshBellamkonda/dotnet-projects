@@ -21,7 +21,8 @@ entries           = entry *(entry-sep entry) [entry-sep]
 directive-line    = directive s line-end gap
 directive         = version-directive / profile-directive / schema-directive
 version-directive = %s"%lode" 1*ws version-number
-version-number    = 1*DIGIT ["." 1*DIGIT]
+version-number    = version-part ["." version-part]
+version-part      = "0" / (%x31-39 *DIGIT)
 profile-directive = %s"%profile" 1*ws (%s"data" / %s"full")
 schema-directive  = %s"%schema" 1*ws quoted-string [1*ws %s"sha256:" 64HEXDIG]
 ```
@@ -62,6 +63,7 @@ line-break        =/ 1*"/" (newline / spanning-comment)
 ; The end of input counts as a line ending wherever line-end or newline is required.
 s                 = *(ws / inline-comment)
 space             = 1*(ws / block-comment / [line-comment] newline)
+blank             = 1*(ws / inline-comment)
 gap               = *(ws / block-comment / [line-comment] newline)
 line-end          = ([line-comment] newline) / spanning-comment
 
@@ -216,6 +218,14 @@ comment nests: each `/*` inside it needs its own `*/`.
 A string prefix, the `(` of a tag and the `?` of an optional field are glued: no whitespace or comment stands between
 them and their neighbour.
 
+A `-` that touches a digit is the sign of a number or duration literal. It is the unary minus only before anything else,
+so `(-1)` holds the integer `-1`.
+
+A `.` that follows a tag name and precedes a name belongs to the tag name: `@a.b` is one tag. Access on a tag value
+needs the parentheses, as in `@a().b`.
+
+The `>` that closes `list<` or `map<` is a token of its own, so `>=` there is `>` followed by `=`.
+
 ### 7.2 Strings
 
 A raw string ends at the first quote that is followed by as many `#` as opened it; ABNF cannot count, so this rule bounds
@@ -225,7 +235,9 @@ string, `${` always starts an interpolation.
 
 ### 7.3 Look-ahead
 
-A reader decides each of these with one token of look-ahead, skipping whitespace and comments:
+A reader decides each of these with a look-ahead of at most three tokens, skipping whitespace and comments. Where a line
+ending separates entries needs one.
+
 
 - After a key or a label, `:`, `{` or a further label continues the entry, also on a later line.
 - After a type declaration, a line that starts with `where` followed by `(` continues the declaration. `where:` is a new
@@ -234,7 +246,8 @@ A reader decides each of these with one token of look-ahead, skipping whitespace
   starts with one of them does not continue the line before.
 - `let` followed by an identifier, `type` followed by an identifier and `import` followed by a string and `as` start the
   keyword forms. Otherwise the word is a key.
-- `[` followed by `for` starts a comprehension inside an expression.
+- `[` followed by `for` starts a comprehension inside an expression. A list inside an expression MUST NOT begin with the
+  name `for`.
 - `null`, `true` and `false` are always values: never a reference and never a type name. ABNF cannot exclude words, so
   this rule bounds `reference` and the `identifier` of `type-term`.
 
@@ -246,7 +259,8 @@ The ABNF admits more than the language. A reader also checks:
   ([encoding](02-lexical-rules.md#1-encoding-and-characters));
 - that no escape yields an unpaired surrogate or a noncharacter;
 - the calendar, the order of duration units and the limits of offsets;
-- the base64 padding and the format of standard tag arguments.
+- the base64 padding and the format of standard tag arguments;
+- that `%lode` is the first directive and no directive appears twice.
 
 The end of input counts as a line ending wherever the grammar requires one, so a last line without LF is valid.
 
@@ -297,12 +311,12 @@ a parenthesized expression.
 ; ---- full profile: values and entries ----
 value             =/ template-string / paren-expression / reference
 payload           =/ expression
-entry             =/ let-entry / type-declaration / import-entry / spread
+entry             =/ ["/-" gap] (let-entry / type-declaration / import-entry / spread)
 list              =/ "[" gap list-item *(list-sep list-item) [list-sep] s "]"
 list-item         = value / spread
 
-let-entry         = %s"let" 1*ws identifier gap ":" gap value
-import-entry      = %s"import" 1*ws quoted-string 1*ws %s"as" 1*ws identifier
+let-entry         = %s"let" blank identifier gap ":" gap value
+import-entry      = %s"import" blank quoted-string blank %s"as" blank identifier
 spread            = "..." (reference / paren-expression)
 paren-expression  = "(" gap expression gap ")"
 
@@ -328,8 +342,8 @@ or                = and *(gap "||" gap and)
 and               = equality *(gap "&&" gap equality)
 equality          = relational *(gap ("==" / "!=") gap relational)
 relational        = additive *(gap ("<=" / ">=" / "<" / ">" / "=~") gap additive)
-; A binary minus has a space or tab on each side.
-additive          = multiplicative *(gap "+" gap multiplicative / gap ws "-" ws gap multiplicative)
+; A binary minus has whitespace, a line ending or a comment on each side.
+additive          = multiplicative *(gap "+" gap multiplicative / space "-" space multiplicative)
 multiplicative    = unary *(gap ("*" / "/" / "%") gap unary)
 unary             = ["!" / "-"] postfix
 postfix           = (call / primary) *access
@@ -337,8 +351,8 @@ call              = reference arguments
 access            = "." identifier / "[" gap expression gap "]"
 arguments         = "(" gap [expression *(gap "," gap expression)] gap ")"
 primary           = value / comprehension
-comprehension     = "[" gap %s"for" ws gap identifier ws gap %s"in" ws gap expression
-                    [ws gap %s"if" ws gap expression] gap ":" gap expression gap "]"
+comprehension     = "[" gap %s"for" space identifier space %s"in" space expression
+                    [space %s"if" space expression] gap ":" gap expression gap "]"
 ```
 
 The minus sign follows [the identifier rule](02-lexical-rules.md#41-the-minus-sign-in-identifiers). The language has no
@@ -348,7 +362,7 @@ Type declarations have their own productions:
 
 ```abnf
 ; ---- full profile: types ----
-type-declaration  = %s"type" 1*ws identifier gap ":" gap type *(gap where-clause)
+type-declaration  = %s"type" blank identifier gap ":" gap type *(gap where-clause)
 where-clause      = %s"where" gap paren-expression
 type              = type-choice
 type-choice       = type-all *(s "|" gap type-all)

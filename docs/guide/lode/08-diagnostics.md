@@ -83,8 +83,8 @@ The limits are defined in [profiles and safety](05-profiles-and-safety.md#2-limi
 | `GBLD0117` | Error | invalid base64 | the start of the literal |
 | `GBLD0118` | Error | invalid hexadecimal bytes | the start of the literal |
 
-`GBLD0104` includes a `\u{…}` escape above U+10FFFF. `GBLD0112` includes a number that is followed directly by a letter,
-a digit or `_`, such as `1abc`, and a leading zero. `GBLD0115` includes more than 7 fraction digits and an offset outside
+`GBLD0104` includes a `\u{…}` escape above U+10FFFF. `GBLD0112` includes a number that is followed directly by an identifier
+character, such as `1abc`, and a leading zero. `GBLD0115` includes more than 7 fraction digits and an offset outside
 `-14:00` to `+14:00`, a narrower range than that of RFC 3339. `GBLD0116` includes a second of 60.
 
 ## 4. Syntax and directives

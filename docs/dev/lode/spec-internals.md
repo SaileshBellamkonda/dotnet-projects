@@ -239,6 +239,25 @@ reader reports, in order.
 | corpus | the machine-readable conformance vectors |
 | vector | one input with its expected result |
 
+## Rulings
+
+The grammar was run against a list of ambiguity cases. A line ending or an optional `;` as the entry separator showed no
+input with two readings that differ in where an entry ends, so neither a narrower newline rule nor a mandatory `;` is
+needed. The corners that needed a ruling are these.
+
+| Case | Ruling |
+|---|---|
+| `-1` in an expression | a `-` that touches a digit is the sign of the literal, not the unary minus |
+| `@a.b` | the `.` and name belong to the tag name; access on a tag value is `@a().b` |
+| `/-` before `let`, `type`, `import` or a spread | removes that entry, as it does any other |
+| `list<int>=[]` | the closing `>` of `list<` and `map<` is a token of its own |
+| line ending or comment in a comprehension or around binary `-` | counts as whitespace |
+| `[for` in an expression | always a comprehension; such a list cannot begin with the name `for` |
+| comment after `let`, `type`, `import` or `as` | allowed if it holds no line ending |
+| look-ahead | at most three tokens |
+| `%lode 01` | an error; version numbers have no leading zeros |
+| what may follow a literal | no identifier character, `-` included |
+
 ## Normative keywords
 
 The words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED, NOT RECOMMENDED, MAY and
