@@ -108,6 +108,46 @@ internal sealed class HandContext : LodeSerializerContext
 		Add(LodeMetadata.CreateObject<Router>(
 			[new("routes", () => LodeMetadata.CreateList(() => route, l => l), x => x.Routes)],
 			v => new Router(v.Get<List<Route>>(0))));
+		LodeTypeInfo<Color> color = LodeMetadata.CreateEnum<Color>(new("Red", Color.Red), new("DarkBlue", Color.DarkBlue));
+		LodeTypeInfo<Mode> modes = LodeMetadata.CreateEnum<Mode>(new("Off", Mode.Off), new("On", Mode.On), new("Enabled", Mode.Enabled));
+		AddHolder(modes);
+		Add(LodeMetadata.CreateObject<Paint>(
+			[
+				new("c", () => color, x => x.C),
+				new("n", () => LodeMetadata.CreateNullable(() => color), x => x.N, isNullable: true),
+				new("l", () => LodeMetadata.CreateList(() => color, l => l), x => x.L),
+				new("m", () => LodeMetadata.CreateMap(() => color, d => d), x => x.M),
+			],
+			v => new Paint(v.Get<Color>(0), v.Get<Color?>(1), v.Get<List<Color>>(2), v.Get<Dictionary<string, Color>>(3))));
+		AddHolder(PrimitiveConverters.Char);
+		AddHolder(PrimitiveConverters.DateTime);
+		AddHolder(LodeMetadata.CreateNullable(() => PrimitiveConverters.DateTime));
+		AddHolder(LodeMetadata.CreateList(() => PrimitiveConverters.DateTime, l => l));
+		AddHolder(LodeMetadata.CreateSet<HashSet<int>, int>(() => PrimitiveConverters.Int32, l => [.. l]));
+		AddHolder(LodeMetadata.CreateSet<ISet<string>, string>(() => PrimitiveConverters.String, l => new HashSet<string>(l)));
+		AddHolder(LodeMetadata.CreateSet<HashSet<decimal>, decimal>(() => PrimitiveConverters.Decimal, l => [.. l]));
+		AddHolder(LodeMetadata.CreateSet<HashSet<DateTimeOffset>, DateTimeOffset>(() => PrimitiveConverters.DateTimeOffset, l => [.. l]));
+		Add(LodeMetadata.CreateObject<Chars>(
+			[
+				new("c", () => PrimitiveConverters.Char, x => x.C),
+				new("n", () => LodeMetadata.CreateNullable(() => PrimitiveConverters.Char), x => x.N, isNullable: true),
+				new("l", () => LodeMetadata.CreateList(() => PrimitiveConverters.Char, l => l), x => x.L),
+				new("m", () => LodeMetadata.CreateMap(() => PrimitiveConverters.Char, d => d), x => x.M),
+			],
+			v => new Chars(v.Get<char>(0), v.Get<char?>(1), v.Get<List<char>>(2), v.Get<Dictionary<string, char>>(3))));
+		Add(LodeMetadata.CreateObject<Instants>(
+			[
+				new("a", () => PrimitiveConverters.DateTime, x => x.A),
+				new("b", () => LodeMetadata.CreateNullable(() => PrimitiveConverters.DateTime), x => x.B, isNullable: true),
+			],
+			v => new Instants(v.Get<DateTime>(0), v.Get<DateTime?>(1))));
+		Add(LodeMetadata.CreateObject<Sets>(
+			[
+				new("a", () => LodeMetadata.CreateSet<HashSet<int>, int>(() => PrimitiveConverters.Int32, l => [.. l]), x => x.A),
+				new("b", () => LodeMetadata.CreateSet<ISet<string>, string>(() => PrimitiveConverters.String, l => new HashSet<string>(l)), x => x.B),
+				new("c", () => LodeMetadata.CreateSet<IReadOnlySet<int>, int>(() => PrimitiveConverters.Int32, l => new HashSet<int>(l)), x => x.C),
+			],
+			v => new Sets(v.Get<HashSet<int>>(0), v.Get<ISet<string>>(1), v.Get<IReadOnlySet<int>>(2))));
 		LodeTypeInfo<Wrap>? wrap = null;
 		wrap = LodeMetadata.CreateObject<Wrap>([new("inner", () => wrap!, x => x.Inner, isNullable: true)], v => new Wrap { Inner = v.Get<Wrap?>(0) }, isNewtype: true, new LodeTag("Wrap"));
 		Add(wrap);

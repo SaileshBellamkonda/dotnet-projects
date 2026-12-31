@@ -360,4 +360,158 @@ public sealed class GeneratorTests
 
 		Assert.Equal("GBLD0702", Assert.Single(driver.GetRunResult().Diagnostics).Id);
 	}
+
+	/// <summary>Enum members get a name table and round-trip.</summary>
+	[Fact]
+	[Trait("Case", "TC-GEN-015")]
+	public void Enums_ShouldRoundTripTheirNames()
+	{
+		const string SOURCE = """
+			public enum Color : byte { Red, DarkBlue, @event }
+
+			public sealed record Paint(Color C, Color? N, List<Color> L, Dictionary<string, Color> M);
+
+			[LodeSerializable(typeof(Paint))]
+			public sealed partial class Context : LodeSerializerContext;
+
+			public static class Probe
+			{
+				public static string Run()
+				{
+					var context = Context.Default;
+					var read = LodeSerializer.Deserialize<Paint>("c: \"DarkBlue\"; n: \"event\"; l: [\"Red\"]; m: {x: \"DarkBlue\"}"u8, context).Value!;
+					return Encoding.UTF8.GetString(LodeSerializer.Serialize(read, context)).Replace("\r", "").Replace("\n", " ");
+				}
+			}
+			""";
+
+		Assert.Equal("c: \"DarkBlue\" n: \"event\" l: [   \"Red\" ] m: {   x: \"DarkBlue\" } ", GeneratorHarness.Execute(SOURCE));
+		(_, GeneratorDriverRunResult result) = GeneratorHarness.Run(SOURCE);
+		string code = string.Concat(result.GeneratedTrees.Select(t => t.GetText(TestContext.Current.CancellationToken).ToString()));
+		Assert.DoesNotContain("System.Enum", code, StringComparison.Ordinal);
+		Assert.DoesNotContain("Enum.", code, StringComparison.Ordinal);
+	}
+
+	/// <summary>A dictionary key of an unsupported type is an error at the member.</summary>
+	/// <param name="key">The type of the key.</param>
+	[Theory]
+	[Trait("Case", "TC-GEN-016")]
+	[InlineData("Bits")]
+	[InlineData("bool")]
+	[InlineData("double")]
+	[InlineData("DateTime")]
+	[InlineData("Pair")]
+	public void UnsupportedKey_ShouldBeAnError(string key)
+	{
+		string source = $$"""
+			[Flags] public enum Bits { None, One }
+
+			public sealed record Pair(int X);
+
+			public sealed record Bad(Dictionary<{{key}}, int> Value);
+
+			[LodeSerializable(typeof(Bad))]
+			public sealed partial class Context : LodeSerializerContext;
+			""";
+
+		(_, GeneratorDriverRunResult result) = GeneratorHarness.Run(source);
+
+		Diagnostic diagnostic = Assert.Single(result.Diagnostics);
+		Assert.Equal("GBLD0701", diagnostic.Id);
+		Assert.Contains("Value", diagnostic.Location.SourceTree!.GetText(TestContext.Current.CancellationToken).ToString(diagnostic.Location.SourceSpan), StringComparison.Ordinal);
+		Assert.Null(result.Results[0].Exception);
+	}
+
+	/// <summary>A sorted set needs elements that can be compared.</summary>
+	/// <param name="member">The member type.</param>
+	[Theory]
+	[Trait("Case", "TC-GEN-019")]
+	[InlineData("SortedSet<Plain>")]
+	[InlineData("System.Collections.Immutable.ImmutableSortedSet<Plain>")]
+	[InlineData("SortedSet<KeyValuePair<int, int>>")]
+	[InlineData("SortedSet<byte[]>")]
+	public void SortedSetOfIncomparable_ShouldBeAnError(string member)
+	{
+		string source = $$"""
+			public sealed record Plain(int X);
+
+			public sealed record Bad({{member}} Value);
+
+			[LodeSerializable(typeof(Bad))]
+			public sealed partial class Context : LodeSerializerContext;
+			""";
+
+		(_, GeneratorDriverRunResult result) = GeneratorHarness.Run(source);
+
+		Assert.Equal("GBLD0701", Assert.Single(result.Diagnostics).Id);
+	}
+
+	/// <summary>char, DateTime and set members get metadata and round-trip.</summary>
+	[Fact]
+	[Trait("Case", "TC-GEN-017")]
+	public void CharsDateTimesAndSets_ShouldRoundTrip()
+	{
+		string text = GeneratorHarness.Execute("""
+			public sealed record Item(int X);
+
+			public sealed record All(char C, char? N, DateTime At, DateTime? Then, HashSet<int> A, ISet<string> B, IReadOnlySet<Item> D);
+
+			[LodeSerializable(typeof(All))]
+			public sealed partial class Context : LodeSerializerContext;
+
+			public static class Probe
+			{
+				public static string Run()
+				{
+					var context = Context.Default;
+					var read = LodeSerializer.Deserialize<All>("c: \"a\"; n: \"b\"; at: 2026-12-12T09:30:00Z; then: null; a: [1]; b: [\"x\"]; d: [{x: 2}]"u8, context).Value!;
+					bool all = context.GetTypeInfo<char>() is not null && context.GetTypeInfo<DateTime?>() is not null
+						&& context.GetTypeInfo<HashSet<int>>() is not null && context.GetTypeInfo<ISet<string>>() is not null
+						&& context.GetTypeInfo<IReadOnlySet<Item>>() is not null && context.GetTypeInfo<Item>() is not null;
+					return all + " " + Encoding.UTF8.GetString(LodeSerializer.Serialize(read, context)).Replace("\r", "").Replace("\n", " ");
+				}
+			}
+			""");
+
+		Assert.Equal("True c: \"a\" n: \"b\" at: 2026-12-12T09:30:00Z then: null a: [   1 ] b: [   \"x\" ] d: [   {     x: 2   } ] ", text);
+	}
+
+	/// <summary>Dictionaries with the supported key types and a flags member compile and round-trip.</summary>
+	[Fact]
+	[Trait("Case", "TC-GEN-018")]
+	public void DictionaryKeys_ShouldRoundTrip()
+	{
+		string text = GeneratorHarness.Execute("""
+			public enum Color { Red }
+
+			[Flags] public enum Bits { One = 1, Two = 2 }
+
+			public sealed record All(Dictionary<Color, int> A, Dictionary<int, int> B, Dictionary<char, int> C, Dictionary<Guid, int> D, Bits E);
+
+			[LodeSerializable(typeof(All))]
+			public sealed partial class Context : LodeSerializerContext;
+
+			public static class Probe
+			{
+				public static string Run()
+				{
+					var context = Context.Default;
+					var read = LodeSerializer.Deserialize<All>("a: {Red: 1}; b: {\"2\": 1}; c: {x: 1}; d: {}; e: [\"Two\"]"u8, context).Value!;
+					return Encoding.UTF8.GetString(LodeSerializer.Serialize(read, context)).Replace("\r", "").Replace("\n", " ");
+				}
+			}
+			""");
+
+		Assert.Equal("a: {   Red: 1 } b: {   \"2\": 1 } c: {   x: 1 } d: {} e: [   \"Two\" ] ", text);
+	}
+
+	/// <summary>Every collection, map and further type compiles without reflection.</summary>
+	/// <param name="value">The type whose probe runs.</param>
+	[Theory]
+	[Trait("Case", "TC-GEN-019")]
+	[Trait("Case", "TC-GEN-020")]
+	[InlineData("LinkedList<int>")]
+	[InlineData("Regex")]
+	public void CollectionsAndOtherTypes_ShouldCompileWithoutReflection(string value)
+		=> Assert.StartsWith("ok ", BindingProbe.Read(value, value == "Regex" ? "v: \"a\"" : "v: [1]"), StringComparison.Ordinal);
 }

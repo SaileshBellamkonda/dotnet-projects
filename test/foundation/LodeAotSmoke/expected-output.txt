@@ -1,8 +1,16 @@
 severity 0: Info
 severity 1: Warning
 severity 2: Error
-read: Drawing { Name = wheel, Shape = Circle { R = 2.5 } }
+read: Circle { R = 2.5 } Matte x 2026-12-12T07:30:00.0000000Z 2
 name: "wheel"
 shape: @Circle({
   r: 2.5
 })
+finish: "Matte"
+mark: "x"
+drawn: 2026-12-12T07:30:00Z
+layers: [
+  2
+  1
+]
+catalog: layout: [   "Left"   "Top" ] names: [   "a"   "b" ] frozen: [   1 ] array: [   1   2 ] stack: [   2   1 ] queue: [   1   2 ] sorted: {   "1": "a"   "2": "b" } finishes: {   Matte: 1 } data: b"AQID" pair: [   1   "a" ] long: [   1   2   3   4   5   6   7   8 ] entry: {   key: "id"   value: "x" } version: "1.2" endPoint: "[::1]:80" network: "10.0.0.0/8" pattern: {   pattern: "a+"   options: [     "IgnoreCase"   ] } 

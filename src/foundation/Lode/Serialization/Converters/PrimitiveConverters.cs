@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.Immutable;
 using System.Net;
 using System.Numerics;
 
@@ -83,6 +84,21 @@ public static class PrimitiveConverters
 	/// <value>Reads and writes a String.</value>
 	public static LodeTypeInfo<string> String { get; } = Scalar<string, LodeString>(n => n.Value, v => new LodeString(v));
 
+	/// <summary>Gets the metadata of <see cref="char"/>.</summary>
+	/// <value>Reads a String of one UTF-16 code unit.</value>
+	public static LodeTypeInfo<char> Char { get; } = new ScalarTypeInfo<char>(
+		(LodeNode node, out char value) =>
+		{
+			bool fits = node is LodeString { Value.Length: 1 };
+			value = fits ? ((LodeString)node).Value[0] : default;
+			return fits;
+		},
+		v => new LodeString(new string(v, 1)));
+
+	/// <summary>Gets the metadata of <see cref="DateTime"/>.</summary>
+	/// <value>Reads a Timestamp as a value of kind <see cref="DateTimeKind.Utc"/>.</value>
+	public static LodeTypeInfo<DateTime> DateTime { get; } = Scalar<DateTime, LodeTimestamp>(n => n.Value.UtcDateTime, WriteDateTime);
+
 	/// <summary>Gets the metadata of <c>byte[]</c>.</summary>
 	/// <value>Reads and writes Bytes.</value>
 	public static LodeTypeInfo<byte[]> Bytes { get; } = Scalar<byte[], LodeBytes>(n => n.Value.ToArray(), v => new LodeBytes(v));
@@ -109,11 +125,39 @@ public static class PrimitiveConverters
 
 	/// <summary>Gets the metadata of <see cref="IPAddress"/>.</summary>
 	/// <value>Reads and writes an IpAddress.</value>
-	public static LodeTypeInfo<IPAddress> IPAddress { get; } = Scalar<IPAddress, LodeIpAddress>(n => n.Value, v => new LodeIpAddress(v));
+	public static LodeTypeInfo<IPAddress> IPAddress { get; } = Scalar<IPAddress, LodeIpAddress>(n => n.Value, v => new LodeIpAddress(StringForms.Unscoped(v)));
 
 	/// <summary>Gets the metadata of <see cref="Uri"/>.</summary>
 	/// <value>Reads and writes a Uri, keeping its text.</value>
 	public static LodeTypeInfo<Uri> Uri { get; } = new ScalarTypeInfo<Uri>(TryReadUri, WriteUri);
+
+	/// <summary>Gets the metadata of <c>Memory&lt;byte&gt;</c>.</summary>
+	/// <value>Reads and writes Bytes.</value>
+	public static LodeTypeInfo<Memory<byte>> MemoryBytes { get; } = Scalar<Memory<byte>, LodeBytes>(n => n.Value.ToArray(), v => new LodeBytes(v.Span));
+
+	/// <summary>Gets the metadata of <c>ReadOnlyMemory&lt;byte&gt;</c>.</summary>
+	/// <value>Reads and writes Bytes.</value>
+	public static LodeTypeInfo<ReadOnlyMemory<byte>> ReadOnlyMemoryBytes { get; } = Scalar<ReadOnlyMemory<byte>, LodeBytes>(n => n.Value.ToArray(), v => new LodeBytes(v.Span));
+
+	/// <summary>Gets the metadata of <c>ImmutableArray&lt;byte&gt;</c>.</summary>
+	/// <value>Reads and writes Bytes.</value>
+	public static LodeTypeInfo<ImmutableArray<byte>> ImmutableBytes { get; } = Scalar<ImmutableArray<byte>, LodeBytes>(n => ImmutableArray.Create(n.Value.Span), WriteImmutableBytes);
+
+	/// <summary>Gets the metadata of <c>Version</c>.</summary>
+	/// <value>Reads two to four numbers joined by dots.</value>
+	public static LodeTypeInfo<System.Version> Version { get; } = Text<System.Version>(StringForms.TryReadVersion, v => v.ToString());
+
+	/// <summary>Gets the metadata of <c>IPEndPoint</c>.</summary>
+	/// <value>Reads an address with its port.</value>
+	public static LodeTypeInfo<System.Net.IPEndPoint> IPEndPoint { get; } = Text<System.Net.IPEndPoint>(StringForms.TryReadEndPoint, v => { StringForms.Unscoped(v.Address); return v.ToString(); });
+
+	/// <summary>Gets the metadata of <c>IPNetwork</c>.</summary>
+	/// <value>Reads an address with its prefix length.</value>
+	public static LodeTypeInfo<System.Net.IPNetwork> IPNetwork { get; } = Text<System.Net.IPNetwork>(StringForms.TryReadNetwork, v => { StringForms.Unscoped(v.BaseAddress); return v.ToString(); });
+
+	/// <summary>Gets the metadata of <c>Regex</c>.</summary>
+	/// <value>Reads a pattern, or a map of a pattern and options, within the pattern limits.</value>
+	public static LodeTypeInfo<System.Text.RegularExpressions.Regex> Regex { get; } = new RegexTypeInfo();
 
 	/// <summary>Gets the metadata of <see cref="LodeNode"/>.</summary>
 	/// <value>Keeps any value as it is, tags included.</value>
@@ -130,6 +174,20 @@ public static class PrimitiveConverters
 			},
 			write);
 
+	private static ScalarTypeInfo<T> Text<T>(ScalarReader<string, T> read, Func<T, string> write)
+		=> new(
+			(LodeNode node, [MaybeNullWhen(false)] out T value) =>
+			{
+				value = default;
+				return node is LodeString text && read(text.Value, out value);
+			},
+			v => new LodeString(write(v)));
+
+	private static LodeBytes WriteImmutableBytes(ImmutableArray<byte> value)
+		=> value.IsDefault
+			? throw new InvalidOperationException("The ImmutableArray is not initialized.")
+			: new LodeBytes(value.AsSpan());
+
 	private static ScalarTypeInfo<T> Integer<T>()
 		where T : IBinaryInteger<T>, IMinMaxValue<T>
 		=> new(
@@ -142,6 +200,12 @@ public static class PrimitiveConverters
 				return fits;
 			},
 			v => new LodeInteger(System.Numerics.BigInteger.CreateChecked(v)));
+
+	// Nothing says which instant an Unspecified value means.
+	private static LodeTimestamp WriteDateTime(DateTime value)
+		=> value.Kind == DateTimeKind.Unspecified
+			? throw new InvalidOperationException("A DateTime of kind Unspecified names no instant.")
+			: new LodeTimestamp(new DateTimeOffset(value.ToUniversalTime(), System.TimeSpan.Zero));
 
 	private static bool TryReadUri(LodeNode node, [MaybeNullWhen(false)] out Uri value)
 	{

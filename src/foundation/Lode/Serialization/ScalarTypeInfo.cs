@@ -13,7 +13,7 @@ namespace GoldBull.Lode.Serialization;
 /// <typeparam name="T">The type.</typeparam>
 /// <param name="read">Reads a value.</param>
 /// <param name="write">Writes an object.</param>
-internal sealed class ScalarTypeInfo<T>(ScalarReader<T> read, Func<T, LodeNode> write) : LodeTypeInfo<T>
+internal sealed class ScalarTypeInfo<T>(ScalarReader<LodeNode, T> read, Func<T, LodeNode> write) : LodeTypeInfo<T>
 {
 	/// <inheritdoc/>
 	internal override LodeNode Write(LodeNodeWriter writer, object value, int depth)

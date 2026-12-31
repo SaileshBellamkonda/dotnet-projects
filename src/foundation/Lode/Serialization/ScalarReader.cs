@@ -3,15 +3,14 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using GoldBull.Lode.Model;
-
 namespace GoldBull.Lode.Serialization;
 
 /// <summary>
-/// Reads one kind of value.
+/// Reads one value from another form.
 /// </summary>
+/// <typeparam name="TSource">The form read from.</typeparam>
 /// <typeparam name="T">The type read.</typeparam>
-/// <param name="node">The value.</param>
+/// <param name="source">The source.</param>
 /// <param name="value">The object.</param>
-/// <returns><see langword="false"/> when the value does not fit the type.</returns>
-internal delegate bool ScalarReader<T>(LodeNode node, [MaybeNullWhen(false)] out T value);
+/// <returns><see langword="false"/> when the source does not fit the type.</returns>
+internal delegate bool ScalarReader<in TSource, T>(TSource source, [MaybeNullWhen(false)] out T value);

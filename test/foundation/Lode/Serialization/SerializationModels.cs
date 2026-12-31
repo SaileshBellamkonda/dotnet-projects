@@ -20,6 +20,28 @@ internal sealed record Collections(int[] A, List<int> L, Dictionary<string, int>
 
 internal sealed record Route(string Path);
 
+internal sealed record Chars(char C, char? N, List<char> L, Dictionary<string, char> M);
+
+internal sealed record Instants(DateTime A, DateTime? B);
+
+internal sealed record Sets(HashSet<int> A, ISet<string> B, IReadOnlySet<int> C);
+
+internal enum Color
+{
+	Red,
+	DarkBlue,
+}
+
+[SuppressMessage("Design", "CA1069:Enums values should not be duplicated", Justification = "The alias is what the test is about.")]
+internal enum Mode
+{
+	Off = 0,
+	On = 1,
+	Enabled = 1,
+}
+
+internal sealed record Paint(Color C, Color? N, List<Color> L, Dictionary<string, Color> M);
+
 internal sealed record Router(List<Route> Routes);
 
 internal abstract record Shape;

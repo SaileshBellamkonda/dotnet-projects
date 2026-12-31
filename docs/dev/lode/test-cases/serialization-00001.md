@@ -74,6 +74,94 @@ Code spans that a bullet lists side by side are separate documents, each read on
 - Input: A typed read with `MaxDocumentBytes` 4 of `name: "abc"`; `MaxDepth` 1 of `a: []`.
 - Expected: GBLD0010 and GBLD0011, and no object.
 
+## TC-SER-012 Enum values are their member names
+
+- Clause: 11 §2
+- Preconditions: `enum Color { Red, DarkBlue }` for a member `c`, a nullable member `n`, a `List<Color>` member `l` and a
+  `Dictionary<string, Color>` member `m`.
+- Input: `c: "DarkBlue"; n: null; l: ["Red", "DarkBlue"]; m: {x: "Red"}`, and the same with `n: "Red"`.
+- Expected: The values bind, and writing each record gives the same compact text.
+
+## TC-SER-013 Enum values that do not bind
+
+- Clause: 11 §2; GBLD0308
+- Preconditions: The record of TC-SER-012.
+- Input: `c: 0`, `c: "Green"`, `c: "darkblue"`, `c: ""`, `c: "1"`, `c: "Red, DarkBlue"`, `n: "red"`, `l: ["Red", 1]`,
+  `m: {x: "Green"}`, each with the other members valid.
+- Expected: GBLD0308 at the value for each, the code of a value of the wrong kind or one the type cannot hold, and no
+  object.
+
+## TC-SER-014 Writing an enum value without a name
+
+- Clause: 11 §2
+- Input: `(Color)7` as `c`, as `n`, as a list item and as a dictionary value.
+- Expected: Writing fails with an exception each time, and no number is written.
+
+## TC-SER-015 Enum aliases
+
+- Clause: 11 §2
+- Preconditions: `enum Mode { Off = 0, On = 1, Enabled = 1 }`.
+- Input: Read `"On"` and `"Enabled"`; write `Mode.Enabled`.
+- Expected: Both read as the value 1. Writing gives `"On"`, the first name declared for the value.
+
+## TC-SER-016 Char values
+
+- Clause: 11 §2; GoldBull design: char binding
+- Preconditions: A record with a `char`, a `char?`, a `List<char>` and a `Dictionary<string, char>` member.
+- Input: `c: "a"; n: null; l: ["é", "\""]; m: {x: "\u0000"}`.
+- Expected: The four values bind, and writing gives strings of one code unit that read back equal.
+
+## TC-SER-017 Strings that are no char
+
+- Clause: 11 §2; GoldBull design: char binding; GBLD0308
+- Input: As a `char` value: `""`, `"ab"`, `"\u{1F600}"` (a surrogate pair), `"e\u0301"`, `97`; and `null` for a `char`
+  that is not nullable.
+- Expected: GBLD0308 at the value for each, and no object.
+
+## TC-SER-018 Writing a char that has no text
+
+- Clause: 09 §4.1; GBLD0310
+- Input: A lone surrogate U+D800, U+DC00 and the noncharacter U+FFFF as a `char` member.
+- Expected: GBLD0310 without a position, and nothing written.
+
+## TC-SER-019 DateTime reads as UTC
+
+- Clause: 11 §2; GoldBull design: DateTime binding
+- Input: For `DateTime` and `DateTime?` members: `2026-12-12T09:30:00Z`, `2026-12-12T09:30:00.1234567+02:00`,
+  `2026-12-12T23:00:00-02:00`, `null` for the nullable one.
+- Expected: `09:30:00`, `07:30:00.1234567` of 12 December and `01:00:00` of 13 December, each with `Kind` `Utc`, and null.
+
+## TC-SER-020 DateTime range edges
+
+- Clause: 04 §3; 11 §2; GBLD0116
+- Input: `0001-01-01T00:00:00Z` and `9999-12-31T23:59:59.9999999Z`; then `0001-01-01T00:00:00+01:00` and
+  `9999-12-31T23:00:00-02:00`, whose instants in UTC are outside the range.
+- Expected: The first two bind `DateTime.MinValue` and `DateTime.MaxValue` ticks with `Kind` `Utc` and write back the
+  same text. The last two are GBLD0116 at the literal, reported by the reader before any binding.
+
+## TC-SER-021 Writing a DateTime
+
+- Clause: GoldBull design: DateTime binding
+- Input: A `Utc` value; the `Local` value of the same instant; an `Unspecified` value, also in a nullable member and a
+  list.
+- Expected: The first two write the same literal ending in `Z`. `Unspecified` fails with an exception and nothing is
+  written.
+
+## TC-SER-022 Sets
+
+- Clause: 11 §2; GoldBull design: set binding
+- Preconditions: Members of `HashSet<int>`, `ISet<string>` and `IReadOnlySet<int>`.
+- Input: `a: [3, 1, 2]; b: ["x", "X"]; c: []`.
+- Expected: Sets of three, two and no elements, with the default comparer. Writing a set gives a List in the order in
+  which the set enumerates.
+
+## TC-SER-023 Duplicate set elements
+
+- Clause: GoldBull design: set binding; GBLD0308
+- Input: `[1, 1]` for `HashSet<int>`; `["a", "a"]` for `ISet<string>`; `[1.0, 1.00]` for `HashSet<decimal>`;
+  `[2026-12-12T10:00:00+01:00, 2026-12-12T09:00:00Z]` for `HashSet<DateTimeOffset>`.
+- Expected: GBLD0308 at the second element for each, equality being that of the default comparer, and no object.
+
 ## TC-POLY-001 Tagged record
 
 - Clause: 11 §3; 12 §4

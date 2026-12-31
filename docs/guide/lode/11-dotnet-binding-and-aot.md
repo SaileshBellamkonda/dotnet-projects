@@ -58,7 +58,8 @@ if (result.Succeeded)
 A document that cannot be read or bound gives diagnostics, not an exception. An exception that a constructor or a setter
 of a bound type throws is not turned into a diagnostic. All three methods throw `InvalidOperationException` when the
 context holds no metadata for `T`. The two writing methods also throw it for a runtime type that no registry holds, a
-null member that is not nullable, and a value that breaches a limit.
+null member that is not nullable, a value that breaches a limit and a value that cannot be written, such as an enum
+value without a name. A `char` that is a lone surrogate is `GBLD0310`.
 
 The generated context has a `Default` instance when the program declares no constructor for it. Options are given to the
 constructor:
@@ -67,7 +68,7 @@ constructor:
 DrawingContext context = new(new LodeSerializerOptions { WriterMode = WriterMode.Minimal });
 ```
 
-`LodeSerializerOptions` holds `WriterMode`, `Limits`, `RejectUnknownTags` and `Lenient`.
+`LodeSerializerOptions` holds `WriterMode`, `Limits`, `RejectUnknownTags`, `Lenient` and `RegexMatchTimeout`.
 
 A member is bound to the key that is its name in camel case, compared exactly.
 
@@ -82,26 +83,72 @@ exponent it writes `@decimal("…")`, so that the value reads back as a Number. 
 | Integer | the integer types, `BigInteger` |
 | Number | `decimal`, `double`, `float` |
 | Float | `double`, `float` |
-| String | `string` |
-| Bytes | `byte[]` |
-| Timestamp | `DateTimeOffset` |
+| String | `string`, `char`, enums, `Version`, `IPEndPoint`, `IPNetwork`, `Regex` |
+| Bytes | `byte[]`, `Memory<byte>`, `ReadOnlyMemory<byte>`, `ImmutableArray<byte>` |
+| Timestamp | `DateTimeOffset`, `DateTime` |
 | Date | `DateOnly` |
 | Time | `TimeOnly` |
 | Duration | `TimeSpan` |
 | Uuid | `Guid` |
 | IpAddress | `System.Net.IPAddress` |
 | Uri | `System.Uri`, keeping the original text |
-| List | arrays and list types |
-| Map | records, classes, dictionaries with `string` keys |
+| List | arrays, [collections](#21-collections-tuples-and-other-types), tuples, `[Flags]` enums |
+| Map | records, classes, [dictionaries](#21-collections-tuples-and-other-types), `KeyValuePair<TKey, TValue>`, `Regex` with options |
 | Tagged | a [polymorphic type](#3-polymorphism), `LodeNode` |
 
 A `double`, `float` or `decimal` member also accepts an Integer, such as a hand-written `3`, when the type represents
 the value exactly. A value of another kind, or one that the type cannot hold, an Integer it cannot represent exactly
 included, is `GBLD0308`.
 
+An enum is a String that holds the name of a member exactly as declared, compared with case. A number, or a String that
+names no member, is `GBLD0308`. Writing a value that no declared name has is an error. When two members have one value,
+both names are read and the one declared first is written.
+
+A `[Flags]` enum is a List of names. An empty list is zero, and an unknown name is `GBLD0308`. A value that equals a
+declared member is written as that one name; any other value is written as its single-bit members in declaration order.
+Writing a value with a bit that no member covers is an error.
+
+A `char` is a String of exactly one UTF-16 code unit; any other String is `GBLD0308`.
+
+A `DateTime` is read from a Timestamp with `Kind` `Utc`. Writing one of kind `Utc` uses `Z`, one of kind `Local` is
+converted to UTC, and writing one of kind `Unspecified` is an error.
+
+### 2.1 Collections, tuples and other types
+
+The List collections are arrays, list types, sorted, frozen, read-only, observable and immutable collections,
+`Queue<T>`, `Stack<T>` and `LinkedList<T>`, and the sets such as `HashSet<T>`, `ISet<T>` and `IReadOnlySet<T>`. A writer
+writes the elements in enumeration order, so a `Queue<T>` is written first in, first out and a `Stack<T>` top first. A
+set rejects a duplicate element (`GBLD0308`).
+
+The dictionaries include sorted, frozen, immutable, concurrent and read-only ones. A key is a `string`, an enum that is
+not `[Flags]`, an integer type, a `char` or a `Guid`. A key of another type than `string` is read only in the form in
+which it is written; any other is `GBLD0308`.
+
+A reader builds sorted collections of strings in ordinal order. An element or key of a sorted type must be comparable,
+or the generator reports `GBLD0701`. A custom comparer is not kept. Bound sets and dictionaries hash numbers, enums,
+`char`, `Guid` and `BigInteger` with a random seed, so that a sender cannot choose keys that collide. Elements of other
+types, such as records, use their own hash codes.
+
+A tuple is a List with one element for each item, and its length is fixed. A `KeyValuePair<TKey, TValue>` is a map with
+the keys `key` and `value`.
+
+`Version`, `IPEndPoint` and `IPNetwork` are Strings; an `IPEndPoint` needs a port. Writing an address with a zone
+identifier, such as `fe80::1%3`, is an error.
+
+A `Regex` is a String that holds its pattern, or, when it has options set, a map with the keys `pattern` and `options`,
+a List of `RegexOptions` names. A map without `pattern` is `GBLD0505`, and an unknown option name or another kind of
+value is `GBLD0308`. Reading accepts the option name `Compiled` and ignores it, so that a document cannot force code
+generation at run time; a compiled `Regex` therefore loses that option in a round trip. A pattern over the
+[limits](05-profiles-and-safety.md#2-limits) is `GBLD0022` or `GBLD0026`, too many patterns are `GBLD0027`, and an
+invalid one `GBLD0412`; the `Regex` gets a match timeout, the option `RegexMatchTimeout`, one second by default. A
+`Regex` from an untrusted document runs a pattern that the sender chose. The program accepts that risk, and the timeout
+bounds it.
+
+### 2.2 Maps and members
+
 A map bound to a record or class MUST match its members. A key that no member has is `GBLD0506`. A member that is not
 nullable, has no default value and has no key is `GBLD0505`. A missing nullable member without a default is null. A
-dictionary accepts any string as a key. Binding reports every `GBLD0505` and `GBLD0506`, not only the first.
+dictionary with `string` keys accepts any string. Binding reports every `GBLD0505` and `GBLD0506`, not only the first.
 
 ## 3. Polymorphism
 

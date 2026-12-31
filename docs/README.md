@@ -146,6 +146,7 @@ The numbered cases the Lode tests are written from.
 | [Canonical](dev/lode/test-cases/canonical-00001.md) | Compact and sorted forms |
 | [Json](dev/lode/test-cases/json-00001.md) | JSON transcoding |
 | [Serialization](dev/lode/test-cases/serialization-00001.md) | Serialization and polymorphism |
+| [Serialization types](dev/lode/test-cases/serialization-00002.md) | Collections, dictionary keys and further bound types |
 | [Generator](dev/lode/test-cases/generator-00001.md) | Source generator and registry file |
 | [Expressions](dev/lode/test-cases/expressions-00001.md) | Expression syntax and operators |
 | [Evaluation](dev/lode/test-cases/evaluation-00001.md) | References, let, spread and standard functions |

@@ -94,3 +94,43 @@ Code spans that a bullet lists side by side are separate documents, each read on
 - Clause: 11 §6
 - Input: The build of TC-GEN-012 with `LodeUpdateRegistry` set to `true`.
 - Expected: The build succeeds, the file holds the listing, and the next build without the property succeeds.
+
+## TC-GEN-015 Enum metadata
+
+- Clause: 11 §2
+- Input: A listed record with an enum member, a nullable enum, a list of enums and a dictionary with enum values.
+- Expected: The output compiles without warnings, uses no reflection over the enum, and round-trips the member names.
+
+## TC-GEN-016 Unsupported dictionary keys
+
+- Clause: 08 §12; GBLD0701; GoldBull design: dictionary keys
+- Input: Listed types with a dictionary keyed by a `[Flags]` enum, `bool`, `double`, `DateTime` and a record.
+- Expected: The Error GBLD0701 at the member for each, and no crash.
+
+## TC-GEN-017 Metadata for char, DateTime and sets
+
+- Clause: 11 §2; GoldBull design: these types
+- Input: A listed record with `char`, `char?`, `DateTime`, `DateTime?`, `HashSet<T>`, `ISet<T>` and `IReadOnlySet<T>`
+  members, one set holding a record.
+- Expected: The output compiles without warnings, gives metadata for each reached type, and round-trips.
+
+## TC-GEN-018 Metadata for dictionary key types
+
+- Clause: 11 §2; GoldBull design: dictionary keys
+- Input: A listed type with dictionaries keyed by an enum, each integer type, `char` and `Guid`, and a `[Flags]` enum member.
+- Expected: No GBLD0701; the output compiles without warnings and round-trips.
+
+## TC-GEN-019 Metadata for the collection types
+
+- Clause: GoldBull design: collection binding
+- Input: A listed record with one member of every collection and map type of TC-SER-028 to TC-SER-032.
+- Expected: The output compiles without warnings, uses no reflection, and each member round-trips.
+- Also: a `SortedSet` or `ImmutableSortedSet` of a type that implements neither `IComparable` nor `IComparable<T>` is
+  GBLD0701.
+
+## TC-GEN-020 Metadata for the other types
+
+- Clause: GoldBull design: these types
+- Input: A listed record with byte memory, `ValueTuple`, `Tuple`, `KeyValuePair`, `Version`, `IPEndPoint`, `IPNetwork` and
+  `Regex` members.
+- Expected: The output compiles without warnings, uses no reflection, and each member round-trips.

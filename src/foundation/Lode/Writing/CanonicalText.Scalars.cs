@@ -85,7 +85,7 @@ internal sealed partial class CanonicalText
 
 	// IPAddress also dots the last four bytes of some addresses that RFC 5952 writes in hexadecimal; only an IPv4-mapped
 	// or IPv4-translated address keeps them.
-	private static string Address(IPAddress address)
+	internal static string Address(IPAddress address)
 	{
 		string text = address.ToString();
 		if (address.AddressFamily != AddressFamily.InterNetworkV6 || !text.Contains('.', StringComparison.Ordinal) || address.IsIPv4MappedToIPv6)
@@ -327,12 +327,12 @@ internal sealed partial class CanonicalText
 		return rune.EncodeToUtf16(to);
 	}
 
-	private static string Timestamp(DateTimeOffset value)
+	internal static string Timestamp(DateTimeOffset value)
 		=> value.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture)
 			+ (value.Offset == TimeSpan.Zero ? "Z" : value.ToString("zzz", CultureInfo.InvariantCulture));
 
 	// The largest units first, without zero parts; what is below a millisecond is its fraction.
-	private static string Duration(long ticks)
+	internal static string Duration(long ticks)
 	{
 		if (ticks == 0)
 		{

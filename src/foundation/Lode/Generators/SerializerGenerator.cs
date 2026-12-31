@@ -14,7 +14,7 @@ namespace GoldBull.Lode.Generators;
 /// <summary>
 /// Writes the metadata of one context: a metadata object for each listed type and for each type that they reach.
 /// </summary>
-internal sealed class SerializerGenerator
+internal sealed partial class SerializerGenerator
 {
 	private const string CONVERTERS = "global::GoldBull.Lode.Serialization.Converters.PrimitiveConverters.";
 	private const string METADATA = "global::GoldBull.Lode.Serialization.LodeMetadata.";
@@ -111,13 +111,21 @@ internal sealed class SerializerGenerator
 			int inner = Require(value, asObject: false, at, source);
 			Factory(index, name, $"{METADATA}CreateNullable<{Symbols.Qualified(value)}>(() => Info{inner})");
 		}
-		else if (!asObject && TryCollection(type, out ITypeSymbol? element, out bool map, out string? create))
+		else if (!asObject && type.TypeKind == TypeKind.Enum)
 		{
-			int inner = Require(element, asObject: false, at, source);
-			string elementName = Symbols.Qualified(element);
-			string nullable = element.NullableAnnotation == NullableAnnotation.Annotated ? "true" : "false";
-			string method = map ? "CreateMap" : "CreateList";
-			Factory(index, name, $"{METADATA}{method}<{name}, {elementName}>(() => Info{inner}, static items => {create}, {nullable})");
+			WriteEnum(index, type);
+		}
+		else if (!asObject && IsPair(type))
+		{
+			WritePair(index, (INamedTypeSymbol)type, at, source);
+		}
+		else if (!asObject && TupleItems(type) is { } items)
+		{
+			WriteTuple(index, (INamedTypeSymbol)type, items, at, source);
+		}
+		else if (!asObject && TryCollection(type, out CollectionShape? collection))
+		{
+			WriteCollection(index, collection, at, source);
 		}
 		else if (!asObject && Symbols.Find(type, Symbols.POLYMORPHIC) is not null)
 		{
@@ -291,92 +299,12 @@ internal sealed class SerializerGenerator
 	private static string Special(double number)
 		=> double.IsNaN(number) ? "NaN" : number > 0 ? "PositiveInfinity" : "NegativeInfinity";
 
-	private static string? Converter(ITypeSymbol type)
-	{
-		string? name = type.SpecialType switch
-		{
-			SpecialType.System_Boolean => "Boolean",
-			SpecialType.System_SByte => "SByte",
-			SpecialType.System_Byte => "Byte",
-			SpecialType.System_Int16 => "Int16",
-			SpecialType.System_UInt16 => "UInt16",
-			SpecialType.System_Int32 => "Int32",
-			SpecialType.System_UInt32 => "UInt32",
-			SpecialType.System_Int64 => "Int64",
-			SpecialType.System_UInt64 => "UInt64",
-			SpecialType.System_Decimal => "Decimal",
-			SpecialType.System_Double => "Double",
-			SpecialType.System_Single => "Single",
-			SpecialType.System_String => "String",
-			_ => null,
-		};
-		if (name is null)
-		{
-			name = type is IArrayTypeSymbol { Rank: 1, ElementType.SpecialType: SpecialType.System_Byte }
-				? "Bytes"
-				: Symbols.Bare(type) switch
-				{
-					"global::System.Int128" => "Int128",
-					"global::System.UInt128" => "UInt128",
-					"global::System.Numerics.BigInteger" => "BigInteger",
-					"global::System.DateTimeOffset" => "DateTimeOffset",
-					"global::System.DateOnly" => "DateOnly",
-					"global::System.TimeOnly" => "TimeOnly",
-					"global::System.TimeSpan" => "TimeSpan",
-					"global::System.Guid" => "Guid",
-					"global::System.Net.IPAddress" => "IPAddress",
-					"global::System.Uri" => "Uri",
-					"global::GoldBull.Lode.Model.LodeNode" => "Node",
-					_ => null,
-				};
-		}
-
-		return name is null ? null : CONVERTERS + name;
-	}
-
-	private static bool TryCollection(ITypeSymbol type, [NotNullWhen(true)] out ITypeSymbol? element, out bool map, [NotNullWhen(true)] out string? create)
-	{
-		element = null;
-		map = false;
-		create = null;
-		if (type is IArrayTypeSymbol { Rank: 1 } array)
-		{
-			element = array.ElementType;
-			create = "items.ToArray()";
-			return true;
-		}
-
-		if (type is not INamedTypeSymbol { IsGenericType: true } named)
-		{
-			return false;
-		}
-
-		switch (named.OriginalDefinition.ToDisplayString())
-		{
-			case "System.Collections.Generic.List<T>":
-			case "System.Collections.Generic.IList<T>":
-			case "System.Collections.Generic.IReadOnlyList<T>":
-			case "System.Collections.Generic.ICollection<T>":
-			case "System.Collections.Generic.IReadOnlyCollection<T>":
-			case "System.Collections.Generic.IEnumerable<T>":
-				element = named.TypeArguments[0];
-				create = "items";
-				return true;
-			case "System.Collections.Generic.Dictionary<TKey, TValue>":
-			case "System.Collections.Generic.IDictionary<TKey, TValue>":
-			case "System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>":
-				element = named.TypeArguments[1];
-				create = "items";
-				map = true;
-				return named.TypeArguments[0].SpecialType == SpecialType.System_String;
-			default:
-				return false;
-		}
-	}
-
 	private bool IsSupportable(ITypeSymbol type)
 		=> type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T
-			|| TryCollection(type, out _, out _, out _)
+			|| TryCollection(type, out _)
+			|| IsReachableEnum(type)
+			|| (type is INamedTypeSymbol composite && (IsPair(composite) || TupleItems(composite) is not null)
+				&& _compilation.IsSymbolAccessibleWithin(composite, _context))
 			|| (type is INamedTypeSymbol named && (Symbols.Find(named, Symbols.POLYMORPHIC) is not null
 				|| ObjectShape.Create(named, _compilation, _context) is not null));
 

@@ -13,9 +13,11 @@ namespace GoldBull.Lode.Serialization;
 /// Binds the data of one document to objects and collects the errors.
 /// </summary>
 /// <param name="positions">Where the values and keys of the document stand.</param>
-/// <param name="limit">The number of errors after which binding stops.</param>
-internal sealed class LodeBinder(SourcePositions positions, int limit)
+/// <param name="limits">The limits of the read.</param>
+/// <param name="regexMatchTimeout">The match timeout of the patterns that the document gives.</param>
+internal sealed class LodeBinder(SourcePositions positions, LodeLimits limits, TimeSpan regexMatchTimeout)
 {
+	private readonly HashSet<(string Pattern, int Options)> _patterns = [];
 	private readonly List<(string? Key, int Index)> _path = [];
 
 	/// <summary>Gets the errors.</summary>
@@ -28,7 +30,22 @@ internal sealed class LodeBinder(SourcePositions positions, int limit)
 
 	/// <summary>Gets a value indicating whether no further error is kept.</summary>
 	/// <value>Set once the limit is reached.</value>
-	public bool Full => Errors.Count >= limit;
+	public bool Full => Errors.Count >= limits.MaxDiagnostics;
+
+	/// <summary>Gets the limits of the read.</summary>
+	/// <value>The limits.</value>
+	public LodeLimits Limits => limits;
+
+	/// <summary>Gets the match timeout of the patterns that the document gives.</summary>
+	/// <value>The timeout.</value>
+	public TimeSpan RegexMatchTimeout => regexMatchTimeout;
+
+	/// <summary>Counts a pattern of the document, equal ones once.</summary>
+	/// <param name="pattern">The pattern.</param>
+	/// <param name="options">Its options.</param>
+	/// <returns><see langword="false"/> when the document holds more patterns than an operation may.</returns>
+	public bool TryCountPattern(string pattern, int options)
+		=> _patterns.Contains((pattern, options)) || (_patterns.Count < limits.MaxPatterns && _patterns.Add((pattern, options)));
 
 	/// <summary>Binds one value to a slot.</summary>
 	/// <param name="info">The metadata of the declared type.</param>

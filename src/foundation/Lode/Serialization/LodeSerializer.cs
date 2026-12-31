@@ -41,7 +41,7 @@ public static class LodeSerializer
 			return new LodeDeserializeResult<T>(false, default, read.Diagnostics);
 		}
 
-		LodeBinder binder = new(positions, limits.MaxDiagnostics);
+		LodeBinder binder = new(positions, limits, options.RegexMatchTimeout);
 		if (options.RejectUnknownTags)
 		{
 			RejectUnknownTags(read.Document, context, binder);
@@ -77,7 +77,8 @@ public static class LodeSerializer
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="context"/> is <see langword="null"/>.</exception>
 	/// <exception cref="InvalidOperationException">
 	/// Thrown when the context holds no metadata for the type, a registry does not hold a runtime type, a member that is
-	/// not nullable is null, or the value nests too deeply or holds too many values.
+	/// not nullable is null, the value nests too deeply or holds too many values, an enum value has no declared name, a
+	/// flags value has a bit that no member covers, or an address has a zone identifier.
 	/// </exception>
 	public static LodeNode SerializeToNode<T>(T value, LodeSerializerContext context)
 	{
@@ -98,7 +99,8 @@ public static class LodeSerializer
 	/// <returns>The UTF-8 text.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="context"/> is <see langword="null"/>.</exception>
 	/// <exception cref="InvalidOperationException">
-	/// Thrown when <see cref="SerializeToNode{T}"/> throws, or the text breaches a limit of a document.
+	/// Thrown when <see cref="SerializeToNode{T}"/> throws (so also for an enum value without a declared name or a flags bit
+	/// that no member covers), the text breaches a limit of a document, or a string or key has no text (<c>GBLD0310</c>).
 	/// </exception>
 	public static byte[] Serialize<T>(T value, LodeSerializerContext context)
 	{

@@ -21,6 +21,20 @@ public sealed class LodeSerializerOptions
 	/// <value><see langword="null"/>, the default, for the default limits.</value>
 	public LodeLimits? Limits { get; init; }
 
+	/// <summary>Gets the match timeout of a <see cref="System.Text.RegularExpressions.Regex"/> that a document gives.</summary>
+	/// <value>The default is one second; it cannot be infinite.</value>
+	/// <exception cref="ArgumentOutOfRangeException">Thrown when the value set is zero, negative or longer than a match may run.</exception>
+	public TimeSpan RegexMatchTimeout
+	{
+		get;
+		init
+		{
+			ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(value, TimeSpan.Zero);
+			ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(value.TotalMilliseconds, int.MaxValue);
+			field = value;
+		}
+	} = TimeSpan.FromSeconds(1);
+
 	/// <summary>Gets a value indicating whether a tag that no registry holds is <see cref="DiagnosticCodes.GBLD0305"/>.</summary>
 	/// <value>The default is <see langword="false"/>.</value>
 	public bool RejectUnknownTags { get; init; }
