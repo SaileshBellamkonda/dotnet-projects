@@ -62,7 +62,7 @@ public sealed class LoggingSearchSchemaTests(LogMgmtPostgreSqlContainerFixture f
 
 		Assert.Equal(2L, await ScalarAsync(database, VALID_PARENTS));
 		Assert.Equal(await ScalarAsync(database, LEAF_PARTITIONS), await ScalarAsync(database, INDEXED_PARTITIONS));
-		Assert.Equal(2, await ScalarAsync(database, "SELECT logging.get_version()"));
+		Assert.Equal(3, await ScalarAsync(database, "SELECT logging.get_version()"));
 	}
 
 	[Fact]
@@ -132,6 +132,7 @@ public sealed class LoggingSearchSchemaTests(LogMgmtPostgreSqlContainerFixture f
 	[Theory]
 	[InlineData("UPDATE logging.query_audit SET row_count = 2")]
 	[InlineData("DELETE FROM logging.query_audit")]
+	[InlineData("TRUNCATE logging.query_audit")]
 	public async Task QueryAudit_ChangeOrRemoval_IsRefusedAsync(string statement)
 	{
 		ScratchDatabase database = await CreateAsync(int.MaxValue);

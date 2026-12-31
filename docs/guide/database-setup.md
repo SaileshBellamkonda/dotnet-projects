@@ -88,7 +88,7 @@ On an empty database `status` prints:
 schema       installed  available
 core                 0          1
 connections          0          1
-logging              0          2
+logging              0          3
 nettiller            0          2
 opsrotaplus          0          3
 workflow             0          9
@@ -101,6 +101,7 @@ core/00001-baseline.pgsql
 connections/00001-baseline.pgsql
 logging/00001-baseline.pgsql
 logging/00002-search.pgsql
+logging/00003-query-audit-truncate.pgsql
 nettiller/00001-baseline.pgsql
 nettiller/00002-config-archive.pgsql
 opsrotaplus/00001-baseline.pgsql
@@ -307,6 +308,7 @@ psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/core/0000
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/connections/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00002-search.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00003-query-audit-truncate.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00002-config-archive.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotaplus/00001-baseline.pgsql
@@ -582,6 +584,12 @@ The last row is the work of one request of a caller whose text is matched agains
 redaction itself.
 
 `logging.query_audit` has no retention and grows with use.
+
+### Logging script 00003: query audit truncation
+
+`logging/00003-query-audit-truncate.pgsql` takes the logging schema to version 3. It adds a trigger that rejects
+`TRUNCATE` of `logging.query_audit`; the triggers of script 00002 already reject `UPDATE` and `DELETE`. The owner of the
+table and a superuser can still disable or drop them. No store requires version 3.
 
 ## Startup check
 

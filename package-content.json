@@ -27,7 +27,8 @@
 			"files": [
 				"database/postgresql/core/00001-baseline.pgsql",
 				"database/postgresql/logging/00001-baseline.pgsql",
-				"database/postgresql/logging/00002-search.pgsql"
+				"database/postgresql/logging/00002-search.pgsql",
+				"database/postgresql/logging/00003-query-audit-truncate.pgsql"
 			]
 		},
 		"GoldBull.Connections.PostgreSQL": {
