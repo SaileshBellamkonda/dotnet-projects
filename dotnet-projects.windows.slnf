@@ -137,6 +137,7 @@
       "src/workflow/Steps/Webhook/Workflow.Steps.Webhook.csproj",
       "src/workflow/Ui/Workflow.Ui.csproj",
       "src/workflow/Ui/Approvals/Workflow.Ui.Approvals.csproj",
+      "src/workflow/Ui/Dashboards/Workflow.Ui.Dashboards.csproj",
       "src/dashboards/Abstractions/Dashboards.Abstractions.csproj",
       "src/dashboards/Dashboards/Dashboards.csproj",
       "src/dashboards/PostgreSQL/Dashboards.PostgreSQL.csproj",
@@ -610,7 +611,8 @@
       "test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj",
       "test/workflow/Store/InMemory/Workflow.Store.InMemory.Tests.csproj",
       "test/workflow/Ui/Workflow.Ui.Tests.csproj",
-      "test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj"
+      "test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj",
+      "test/workflow/Ui/Dashboards/Workflow.Ui.Dashboards.Tests.csproj"
     ]
   }
 }

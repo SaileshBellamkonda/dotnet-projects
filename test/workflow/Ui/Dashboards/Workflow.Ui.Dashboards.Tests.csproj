@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Workflow.Ui.Dashboards.Tests
+	The workflow data source against the API client over a handler that records every request, so that what is sent is
+	what is checked.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Configuration" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\workflow\Ui\Dashboards\Workflow.Ui.Dashboards.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="System.Net" />
+		<Using Include="Refit" />
+	</ItemGroup>
+</Project>

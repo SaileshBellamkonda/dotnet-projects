@@ -164,6 +164,7 @@
   <Folder Name="/src/workflow/Ui/">
     <Project Path="src/workflow/Ui/Workflow.Ui.csproj" />
     <Project Path="src/workflow/Ui/Approvals/Workflow.Ui.Approvals.csproj" />
+    <Project Path="src/workflow/Ui/Dashboards/Workflow.Ui.Dashboards.csproj" />
   </Folder>
   <Folder Name="/src/dashboards/">
     <Project Path="src/dashboards/Abstractions/Dashboards.Abstractions.csproj" />
@@ -845,6 +846,7 @@
   <Folder Name="/test/workflow/Ui/">
     <Project Path="test/workflow/Ui/Workflow.Ui.Tests.csproj" />
     <Project Path="test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj" />
+    <Project Path="test/workflow/Ui/Dashboards/Workflow.Ui.Dashboards.Tests.csproj" />
   </Folder>
   <Folder Name="/_/">
     <File Path=".editorconfig" />

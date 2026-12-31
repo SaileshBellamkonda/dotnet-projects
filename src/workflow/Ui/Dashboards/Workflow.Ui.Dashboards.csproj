@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Workflow.Ui.Dashboards
+	The workflow data source of the dashboards, which a host adds explicitly. It reads through the API client that
+	Workflow.Ui registered, with the signed-in user's credential, and knows nothing of the dashboards product. It takes
+	the rules of Workflow.Ui: no shell and no server framework reference, so it runs on the server and in the browser.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Workflow data for dashboards: instance counts, trends, instance lists, recent runs and workers, read with the signed-in user's credential.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Components.Authorization" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\foundation\DataSources\Abstractions\DataSources.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Ui\Abstractions\Ui.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Ui\Ui.csproj" />
+		<ProjectReference Include="..\..\Api\Client\Workflow.Api.Client.csproj" />
+		<ProjectReference Include="..\Workflow.Ui.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Templates">
+		<EmbeddedResource Include="Templates\workflow-overview.json" LogicalName="templates/workflow-overview.json" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Refit" />
+	</ItemGroup>
+</Project>
