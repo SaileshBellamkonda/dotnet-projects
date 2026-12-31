@@ -41,6 +41,8 @@
     ],
     "browserHosts": [
       "samples/Ui/CustomHost/Ui.CustomHost.csproj",
+      "samples/Ui/DashboardHost/Ui.DashboardHost.csproj",
+      "samples/Ui/DashboardHost.Client/Ui.DashboardHost.Client.csproj",
       "samples/Ui/ShellApp/Ui.ShellApp.csproj",
       "samples/Ui/ShellApp.Client/Ui.ShellApp.Client.csproj",
       "samples/Web/WorkflowApi/Web.WorkflowApi.csproj",
@@ -1713,6 +1715,11 @@
           "name": "ui-customhost-selenium",
           "title": "Ui.CustomHost.Selenium.Tests",
           "project": "test/samples/Ui/CustomHost/Ui.CustomHost.Selenium.Tests.csproj"
+        },
+        {
+          "name": "ui-dashboardhost-selenium",
+          "title": "Ui.DashboardHost.Selenium.Tests",
+          "project": "test/samples/Ui/DashboardHost/Ui.DashboardHost.Selenium.Tests.csproj"
         },
         {
           "name": "ui-shellapp-selenium",

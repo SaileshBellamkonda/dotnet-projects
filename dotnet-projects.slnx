@@ -437,6 +437,8 @@
   </Folder>
   <Folder Name="/samples/Ui/">
     <Project Path="samples/Ui/CustomHost/Ui.CustomHost.csproj" />
+    <Project Path="samples/Ui/DashboardHost/Ui.DashboardHost.csproj" />
+    <Project Path="samples/Ui/DashboardHost.Client/Ui.DashboardHost.Client.csproj" />
     <Project Path="samples/Ui/ShellApp/Ui.ShellApp.csproj" />
     <Project Path="samples/Ui/ShellApp.Client/Ui.ShellApp.Client.csproj" />
   </Folder>
@@ -721,6 +723,7 @@
   </Folder>
   <Folder Name="/test/samples/Ui/">
     <Project Path="test/samples/Ui/CustomHost/Ui.CustomHost.Selenium.Tests.csproj" />
+    <Project Path="test/samples/Ui/DashboardHost/Ui.DashboardHost.Selenium.Tests.csproj" />
     <Project Path="test/samples/Ui/ShellApp/Ui.ShellApp.Selenium.Tests.csproj" />
   </Folder>
   <Folder Name="/test/samples/Web/">

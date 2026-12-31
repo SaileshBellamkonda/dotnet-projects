@@ -246,7 +246,7 @@ pwsh scripts/pwsh/Invoke-Tests.ps1 -Tier All -WhatIf                  # print th
   `NetTiller.Integration.Workflow.Tests`, `Workflow.Store.PostgreSQL.Tests`, `Workflow.Store.Http.Tests`, `Workflow.Api.Tests`,
   `OpsRotaPlus.PostgreSQL.Tests` and the three sample agents' integration projects (`Agent.General.Tests`, `Agent.Test.Tests`,
   `Agent.DTFx.Test.Tests`). The script lists them by name at its top.
-- **Not run.** The four browser projects (they need Chrome and run `dotnet` themselves; CI runs them in `browser` and
+- **Not run.** The five browser projects (they need Chrome and run `dotnet` themselves; CI runs them in `browser` and
   `browser-wasm`), the
   ContainerLab labs and the Gated tier (run them directly with `dotnet test --project <project> --filter-trait Category=ContainerLab`,
   see [Docker-backed test tiers](#docker-backed-test-tiers)), and the projects outside the Linux solution filter (`Sap.NCo`, the SAP tests,

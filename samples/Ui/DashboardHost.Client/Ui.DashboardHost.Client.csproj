@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Ui.DashboardHost.Client
+	The browser project of Ui.DashboardHost: the sample data source, which the screens ask on the server or in the browser,
+	and the start of the application in the WebAssembly render mode. Served by Ui.DashboardHost, not run on its own.
+-->
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+	<PropertyGroup>
+		<!-- The assets are part of the host's, instead of making this project a stand-alone site. -->
+		<StaticWebAssetProjectMode>Default</StaticWebAssetProjectMode>
+		<NoDefaultLaunchSettingsFile>true</NoDefaultLaunchSettingsFile>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- Referenced directly: the SDK writes the browser's boot files only then. -->
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\dashboards\Ui\Dashboards.Ui.csproj" />
+		<ProjectReference Include="..\..\..\src\foundation\Ui\Shell\Ui.Shell.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.AspNetCore.Components.WebAssembly.Hosting" />
+	</ItemGroup>
+</Project>
