@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	DataSources.Abstractions.Tests
+	Tests of the data source contract: cell values, queries, results and row links.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\foundation\DataSources\Abstractions\DataSources.Abstractions.csproj" />
+	</ItemGroup>
+</Project>

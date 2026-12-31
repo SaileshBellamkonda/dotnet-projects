@@ -207,6 +207,11 @@
           "coverage": true
         },
         {
+          "name": "datasources-abstractions",
+          "title": "DataSources.Abstractions.Tests",
+          "project": "test/foundation/DataSources/Abstractions/DataSources.Abstractions.Tests.csproj"
+        },
+        {
           "name": "connections",
           "title": "Connections.Tests",
           "project": "test/foundation/Connections/Connections.Tests.csproj",
@@ -680,6 +685,11 @@
         "Postgres"
       ],
       "runs": [
+        {
+          "name": "dashboards-abstractions",
+          "title": "Dashboards.Abstractions.Tests",
+          "project": "test/dashboards/Abstractions/Dashboards.Abstractions.Tests.csproj"
+        },
         {
           "name": "dtfx-core",
           "title": "DTFx.Core.Tests",

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Dashboards.Abstractions.Tests
+	Tests of the definition format and of the catalog and store contracts.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\dashboards\Abstractions\Dashboards.Abstractions.csproj" />
+	</ItemGroup>
+	<ItemGroup>
+		<None Include="Goldens\*.json" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>

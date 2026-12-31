@@ -111,7 +111,7 @@ in which no test is left to run fails.
 | `architecture` | `Architecture.Tests`: the rules of the repository itself. |
 | `foundation`, `foundation-containers` | `test/foundation` (`WinNative.Tests` excepted), the database deployment tool, the TextExtract converter app with the lint of the bundled templates, and the SSH command-line tool; `foundation-containers` holds the projects that wait for containers. |
 | `workflow`, `workflow-store`, `workflow-api`, `workflow-store-http` | `test/workflow`, the Workflow Server app, the agent samples and the workflow demo: `workflow-store` holds the stores, FTP and mail, the last two one long suite each. |
-| `dtfx-logmgmt-servicenow`, `opsrotaplus` | The tests of the products, their apps and samples; three small products share a job. |
+| `dtfx-logmgmt-servicenow`, `opsrotaplus` | The tests of the products, their apps and samples; four small products share a job. |
 | `ssh`, `ssh-system`, `ssh-server`, `ssh-interop`, `ssh-root` | `test/ssh` without the `Category=Pending` cases: the tests that need SYSTEM on Windows run in `ssh-system`, `ssh-server` holds the server side, `ssh-interop` those against OpenSSH, `ssh-root` those that need root in a throwaway container. |
 | `nettiller`, `nettiller-protocols`, `nettiller-management`, `nettiller-drivers`, `nettiller-engines` | `test/nettiller` except its integration hosts: the core and SSH, the other protocols, management and governance, the drivers, and NetTiller on the two engines. |
 | `browser`, `browser-screens`, `browser-wasm`, `browser-wasm-screens`, `browser-wasm-accessibility` | The browser tests; a project that is too long for one job is divided by test class. |
@@ -544,6 +544,7 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `codetools-generator` | `foundation` | `CodeTools.Tests` | the whole project |
 | `compliance-abstractions` | `foundation` | `Compliance.Abstractions.Tests` | the whole project |
 | `logging-abstractions` | `foundation` | `Logging.Abstractions.Tests` | the whole project |
+| `datasources-abstractions` | `foundation` | `DataSources.Abstractions.Tests` | the whole project |
 | `connections` | `foundation` | `Connections.Tests` | the whole project |
 | `connections-postgresql-hermetic` | `foundation-containers` | `Connections.PostgreSQL.Tests` | `--filter-not-trait Category=Docker` |
 | `connections-postgresql-docker` | `foundation-containers` | `Connections.PostgreSQL.Tests` | `--filter-trait Category=Docker` |
@@ -635,6 +636,7 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-store-inmemory` | `workflow-store` | `Workflow.Store.InMemory.Tests` | the whole project |
 | `workflow-api` | `workflow-api` | `Workflow.Api.Tests` | the whole project |
 | `workflow-analyzers` | `workflow` | `Workflow.Analyzers.Tests` | the whole project |
+| `dashboards-abstractions` | `dtfx-logmgmt-servicenow` | `Dashboards.Abstractions.Tests` | the whole project |
 | `dtfx-core` | `dtfx-logmgmt-servicenow` | `DTFx.Core.Tests` | the whole project |
 | `dtfx-activities-data` | `dtfx-logmgmt-servicenow` | `DTFx.Activities.Data.Tests` | the whole project |
 | `dtfx-activities-http` | `dtfx-logmgmt-servicenow` | `DTFx.Activities.Http.Tests` | the whole project |

@@ -102,6 +102,7 @@
     <Project Path="src/foundation/WinNative/WinNative.csproj" />
     <Project Path="src/foundation/CodeTools/CodeTools.csproj" />
     <Project Path="src/foundation/Compliance/Abstractions/Compliance.Abstractions.csproj" />
+    <Project Path="src/foundation/DataSources/Abstractions/DataSources.Abstractions.csproj" />
     <Project Path="src/foundation/Connections/Abstractions/Connections.Abstractions.csproj" />
     <Project Path="src/foundation/Connections/Connections.csproj" />
     <Project Path="src/foundation/Connections/PostgreSQL/Connections.PostgreSQL.csproj" />
@@ -163,6 +164,9 @@
   <Folder Name="/src/workflow/Ui/">
     <Project Path="src/workflow/Ui/Workflow.Ui.csproj" />
     <Project Path="src/workflow/Ui/Approvals/Workflow.Ui.Approvals.csproj" />
+  </Folder>
+  <Folder Name="/src/dashboards/">
+    <Project Path="src/dashboards/Abstractions/Dashboards.Abstractions.csproj" />
   </Folder>
   <Folder Name="/src/dtfx/">
     <Project Path="src/dtfx/Core/DTFx.Core.csproj" />
@@ -530,6 +534,9 @@
     <Project Path="test/berth/Modules/WebDriver/Berth.Modules.WebDriver.Tests.csproj" />
     <Project Path="test/berth/XunitV3/Berth.XunitV3.Tests.csproj" />
   </Folder>
+  <Folder Name="/test/dashboards/">
+    <Project Path="test/dashboards/Abstractions/Dashboards.Abstractions.Tests.csproj" />
+  </Folder>
   <Folder Name="/test/dtfx/">
     <Project Path="test/dtfx/Core/DTFx.Core.Tests.csproj" />
     <Project Path="test/dtfx/Testing/DTFx.Testing.csproj" />
@@ -545,6 +552,7 @@
     <Project Path="test/foundation/CodeTools/CodeTools.Tests.csproj" />
     <Project Path="test/foundation/Compliance/Abstractions/Compliance.Abstractions.Tests.csproj" />
     <Project Path="test/foundation/ContainerRuntimes/ContainerRuntimes.Tests.csproj" />
+    <Project Path="test/foundation/DataSources/Abstractions/DataSources.Abstractions.Tests.csproj" />
     <Project Path="test/foundation/Connections/Abstractions/Connections.Abstractions.Tests.csproj" />
     <Project Path="test/foundation/Connections/Connections.Tests.csproj" />
     <Project Path="test/foundation/Connections/PostgreSQL/Connections.PostgreSQL.Tests.csproj" />
