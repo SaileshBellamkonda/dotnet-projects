@@ -68,7 +68,7 @@ internal sealed class LoopbackServer : IDisposable
 				NetworkStream stream = client.GetStream();
 				using MemoryStream read = new();
 				byte[] buffer = new byte[8192];
-				while (true)
+				do
 				{
 					int count = await stream.ReadAsync(buffer, stop).ConfigureAwait(false);
 					if (count == 0)
@@ -77,11 +77,8 @@ internal sealed class LoopbackServer : IDisposable
 					}
 
 					await read.WriteAsync(buffer.AsMemory(0, count), stop).ConfigureAwait(false);
-					if (Complete(read.ToArray()))
-					{
-						break;
-					}
 				}
+				while (!Complete(read.ToArray()));
 
 				string request = Encoding.UTF8.GetString(read.ToArray());
 				Requests.Enqueue(request);

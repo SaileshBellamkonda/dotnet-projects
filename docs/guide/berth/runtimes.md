@@ -124,6 +124,10 @@ a setting of Berth and is not translated.
 
 ## Cleanup
 
+An engine that drops a limit and only warns gets the container removed again, and the creation fails with
+`RuntimeSettingNotSupportedException`. When that removal fails too, `LeftContainerId` and the message name the container
+that is still on the engine.
+
 Containers, networks, volumes and built images carry the label of their test session. A script process (`sh` on Linux,
 `powershell.exe` on Windows) waits for the test process to end, also when it is killed, and removes them. The next run
 removes what an ended process of the same machine left behind, before it makes its first resource. With much left

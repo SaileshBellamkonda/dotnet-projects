@@ -46,7 +46,7 @@ public sealed class LdapStepTests
 				new LdapRecord(LdapStepsHost.USER, new Dictionary<string, IReadOnlyList<byte[]>>
 				{
 					["cn"] = ["ann"u8.ToArray()],
-					["displayName"] = [new byte[] { 0xff, 0x00 }],
+					["displayName"] = [[0xff, 0x00]],
 					["userPassword;binary"] = ["hash-of-ann"u8.ToArray()],
 					["title"] = ["boss"u8.ToArray()],
 				}),
@@ -183,7 +183,7 @@ public sealed class LdapStepTests
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => host.SetAsync(LdapStepsHost.USER, ("sn", "x")));
 
 		Assert.Contains("[redacted]", failure.Message, StringComparison.Ordinal);
-		Assert.DoesNotContain(LdapStepsHost.PASSWORD, failure.ToString() + string.Join('\n', host.Log.Entries), StringComparison.Ordinal);
+		Assert.DoesNotContain(LdapStepsHost.PASSWORD, failure + string.Join('\n', host.Log.Entries), StringComparison.Ordinal);
 		Assert.Null(failure.InnerException);
 		Assert.NotEmpty(host.Log.Entries);
 	}

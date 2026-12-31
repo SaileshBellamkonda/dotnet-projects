@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
 using System.Net;
 using System.Text.Json.Nodes;
 
@@ -13,7 +14,8 @@ namespace GoldBull.Workflow.Steps.Kubernetes.Internal;
 /// <summary>Runs the steps of <see cref="IKubernetesSteps"/>. Each one asks the guard before it opens the connection.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores come from the repository's UPPER_SNAKE_CASE rule for constant fields.")]
 internal sealed partial class KubernetesSteps(
-	IConnectionSource source, IConnectionSecrets secrets, IConnectionRedactor redactor, KubernetesStepOptions options, ILogger<KubernetesSteps>? logger = null)
+	IConnectionSource source, IConnectionSecrets secrets, IConnectionRedactor redactor, KubernetesStepOptions options, ILogger<KubernetesSteps>? logger = null,
+	IMeterFactory? meterFactory = null)
 	: IKubernetesSteps
 {
 	private const int LONGEST_OBJECT = 256 * 1024;
@@ -21,9 +23,16 @@ internal sealed partial class KubernetesSteps(
 	private const string LAST_APPLIED = "kubectl.kubernetes.io/last-applied-configuration";
 	private const string SECRET_KIND = "core/Secret";
 
-	public async Task<KubernetesGetResultV1> GetV1Async(KubernetesGetRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
+	private readonly Meter _meter = meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance;
+
+	public Task<KubernetesGetResultV1> GetV1Async(KubernetesGetRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
+		return GuardAsync("Kubernetes/Get", "step.kubernetes_get", () => GetAsync(request, context, cancellationToken), cancellationToken);
+	}
+
+	private async Task<KubernetesGetResultV1> GetAsync(KubernetesGetRequestV1 request, StepRunContext? context, CancellationToken cancellationToken)
+	{
 		const string STEP = "Kubernetes/Get";
 		KubernetesGuard.Require(options, "Get", request.Cluster);
 		KubernetesTarget target = KubernetesGuard.Target(options, request.ApiVersion, request.Kind, request.Namespace, request.Name);
@@ -41,9 +50,14 @@ internal sealed partial class KubernetesSteps(
 		return new KubernetesGetResultV1 { Found = true, Item = read, Truncated = truncated };
 	}
 
-	public async Task<KubernetesListResultV1> ListV1Async(KubernetesListRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
+	public Task<KubernetesListResultV1> ListV1Async(KubernetesListRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
+		return GuardAsync("Kubernetes/List", "step.kubernetes_list", () => ListAsync(request, context, cancellationToken), cancellationToken);
+	}
+
+	private async Task<KubernetesListResultV1> ListAsync(KubernetesListRequestV1 request, StepRunContext? context, CancellationToken cancellationToken)
+	{
 		const string STEP = "Kubernetes/List";
 		KubernetesGuard.Require(options, "List", request.Cluster);
 		KubernetesTarget target = KubernetesGuard.Target(options, request.ApiVersion, request.Kind, request.Namespace);
@@ -74,10 +88,14 @@ internal sealed partial class KubernetesSteps(
 		return new KubernetesListResultV1 { Items = read, Truncated = truncated };
 	}
 
-	public async Task<KubernetesStatusResultV1> GetStatusV1Async(
-		KubernetesObjectRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
+	public Task<KubernetesStatusResultV1> GetStatusV1Async(KubernetesObjectRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
+		return GuardAsync("Kubernetes/GetStatus", "step.kubernetes_get_status", () => GetStatusAsync(request, context, cancellationToken), cancellationToken);
+	}
+
+	private async Task<KubernetesStatusResultV1> GetStatusAsync(KubernetesObjectRequestV1 request, StepRunContext? context, CancellationToken cancellationToken)
+	{
 		const string STEP = "Kubernetes/GetStatus";
 		KubernetesGuard.Require(options, "GetStatus", request.Cluster);
 		KubernetesTarget target = KubernetesGuard.Target(options, request.ApiVersion, request.Kind, request.Namespace, request.Name);
@@ -94,6 +112,43 @@ internal sealed partial class KubernetesSteps(
 		return new KubernetesStatusResultV1 { Found = true, State = state, Reason = reason is null ? null : KubernetesCluster.Cut(cluster.Redact(reason), 200) };
 	}
 
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Any failure becomes a StepFailureException that holds no secret.")]
+	private async Task<T> GuardAsync<T>(string step, string meter, Func<Task<T>> run, CancellationToken cancellationToken)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		UpDownCounter<long> active = _meter.CreateUpDownCounter<long>(meter + ".active");
+		_meter.CreateCounter<long>(meter + ".runs").Add(1);
+		active.Add(1);
+		try
+		{
+			return await run().ConfigureAwait(false);
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			throw;
+		}
+		catch (Exception exception) when (exception is not (OutOfMemoryException or StackOverflowException))
+		{
+			_meter.CreateCounter<long>(meter + ".failures").Add(1);
+
+			// Another message could repeat what a server sent, so only the type goes on
+			throw exception switch
+			{
+				StepFailureException refused => refused,
+				// Its message names the connection and the reason only
+				ConnectionException connection when connection.Reason is ConnectionFailureReason.UnknownConnection or ConnectionFailureReason.StepNotAllowed
+					or ConnectionFailureReason.UnknownAuthentication or ConnectionFailureReason.RequestRefused or ConnectionFailureReason.AddressBlocked
+					=> KubernetesRefusal.Of(connection.Message),
+				ConnectionException connection => new StepFailureException(connection.Message, connection),
+				_ => new StepFailureException($"{step} failed with {exception.GetType().Name}.", (FailureDetails?)null),
+			};
+		}
+		finally
+		{
+			active.Add(-1);
+		}
+	}
+
 	private async Task<KubernetesCluster> OpenAsync(string name, string stepName, CancellationToken cancellationToken)
 	{
 		try
@@ -104,8 +159,14 @@ internal sealed partial class KubernetesSteps(
 		catch (ConnectionException exception)
 		{
 			// Its message names the connection and the reason only
-			bool final = exception.Reason is ConnectionFailureReason.UnknownConnection or ConnectionFailureReason.StepNotAllowed;
+			bool final = exception.Reason is ConnectionFailureReason.UnknownConnection or ConnectionFailureReason.StepNotAllowed
+				or ConnectionFailureReason.UnknownAuthentication or ConnectionFailureReason.RequestRefused or ConnectionFailureReason.AddressBlocked;
 			throw final ? KubernetesRefusal.Of(exception.Message) : new StepFailureException(exception.Message, exception);
+		}
+		catch (InvalidOperationException exception)
+		{
+			// A setting of the connection that cannot be used; the message names the setting and never its value
+			throw KubernetesRefusal.Of(exception.Message);
 		}
 	}
 

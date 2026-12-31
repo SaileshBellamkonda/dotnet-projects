@@ -55,10 +55,10 @@ public sealed class PowerShellRegistrationTests
 		Assert.Single(host.Started);
 	}
 
-	public static TheoryData<string> BadOptions() => new()
-	{
+	public static TheoryData<string> BadOptions() =>
+	[
 		"relativePwsh", "relativeRoot", "noFile", "badName", "secretAlsoDeclared", "literalSecret", "zeroTimeout", "maxBelowDefault", "zeroOutput",
-	};
+	];
 
 	[Theory]
 	[MemberData(nameof(BadOptions))]
@@ -85,7 +85,7 @@ public sealed class PowerShellRegistrationTests
 			}
 		}
 
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		IConfiguration configuration = new ConfigurationBuilder().Build();
 		_ = services.AddSingleton(configuration);
 		_ = services.AddConnections(configuration);
@@ -99,7 +99,7 @@ public sealed class PowerShellRegistrationTests
 	[Fact]
 	public void WithoutTheConnectionServices_TheStartCheckFails()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = services.AddWorkflowWorker(static builder => builder.AddPowerShellSteps());
 		using ServiceProvider provider = services.BuildServiceProvider();
 
@@ -112,7 +112,7 @@ public sealed class PowerShellRegistrationTests
 	[Fact]
 	public void TwoRegistrations_AddOneTesterForEachType()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		IConfiguration configuration = new ConfigurationBuilder().Build();
 		_ = services.AddSingleton(configuration);
 		_ = services.AddConnections(configuration);

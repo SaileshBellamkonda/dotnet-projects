@@ -24,7 +24,7 @@ internal sealed class AwsSigV4ConnectionAuthenticator : IConnectionAuthenticator
 	private const string AMAZON_PREFIX = "x-amz-";
 
 	// What the signer writes: a value of the caller would be kept in place of the computed one
-	private static readonly string[] s_written = ["Authorization", "X-Amz-Date", "X-Amz-Content-Sha256", "X-Amz-Security-Token"];
+	private static readonly string[] _written = ["Authorization", "X-Amz-Date", "X-Amz-Content-Sha256", "X-Amz-Security-Token"];
 
 	private readonly IConnectionSecrets _secrets;
 	private readonly TimeProvider _clock;
@@ -68,7 +68,7 @@ internal sealed class AwsSigV4ConnectionAuthenticator : IConnectionAuthenticator
 		byte[]? body = request.Content is { } content ? await content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false) : null;
 		AWSCredentials credentials = await CredentialsAsync(connection, cancellationToken).ConfigureAwait(false);
 
-		foreach (string name in s_written)
+		foreach (string name in _written)
 		{
 			_ = request.Headers.Remove(name);
 

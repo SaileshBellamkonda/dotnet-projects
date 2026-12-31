@@ -68,8 +68,11 @@ internal sealed partial class KubernetesCluster : IDisposable
 			KubernetesClientConfiguration configuration;
 			if (content is not null)
 			{
-				using MemoryStream stream = new(Encoding.UTF8.GetBytes(content));
-				configuration = await KubernetesClientConfiguration.BuildConfigFromConfigFileAsync(stream, context).ConfigureAwait(false);
+				MemoryStream stream = new(Encoding.UTF8.GetBytes(content));
+				await using (stream.ConfigureAwait(false))
+				{
+					configuration = await KubernetesClientConfiguration.BuildConfigFromConfigFileAsync(stream, context).ConfigureAwait(false);
+				}
 			}
 			else
 			{
@@ -219,21 +222,27 @@ internal sealed partial class KubernetesCluster : IDisposable
 
 	private async Task<string> ReadAsync(HttpContent content, CancellationToken cancellationToken)
 	{
-		using Stream stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-		using MemoryStream read = new();
-		byte[] buffer = new byte[81920];
-		int count;
-		while ((count = await stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+		Stream stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+		await using (stream.ConfigureAwait(false))
 		{
-			if (read.Length + count > MOST_RESPONSE_BYTES)
+			MemoryStream read = new();
+			await using (read.ConfigureAwait(false))
 			{
-				throw KubernetesRefusal.Of($"The answer of the cluster of the connection '{_connection.Name}' is larger than 8 MiB.");
+				byte[] buffer = new byte[81920];
+				int count;
+				while ((count = await stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+				{
+					if (read.Length + count > MOST_RESPONSE_BYTES)
+					{
+						throw KubernetesRefusal.Of($"The answer of the cluster of the connection '{_connection.Name}' is larger than 8 MiB.");
+					}
+
+					await read.WriteAsync(buffer.AsMemory(0, count), cancellationToken).ConfigureAwait(false);
+				}
+
+				return Encoding.UTF8.GetString(read.GetBuffer(), 0, (int)read.Length);
 			}
-
-			await read.WriteAsync(buffer.AsMemory(0, count), cancellationToken).ConfigureAwait(false);
 		}
-
-		return Encoding.UTF8.GetString(read.GetBuffer(), 0, (int)read.Length);
 	}
 
 	[LoggerMessage(Level = LogLevel.Warning, Message = "Request to the cluster of the connection {ConnectionName} failed: {Failure}")]

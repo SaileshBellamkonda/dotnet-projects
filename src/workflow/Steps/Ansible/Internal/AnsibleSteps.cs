@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
 using System.Globalization;
 using System.Net;
 using System.Text.Json.Nodes;
@@ -11,31 +12,45 @@ namespace GoldBull.Workflow.Steps.Ansible.Internal;
 
 /// <summary>Runs the steps of <see cref="IAnsibleSteps"/>. Each one asks the guard before it opens the connection.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores come from the repository's UPPER_SNAKE_CASE rule for constant fields.")]
-internal sealed class AnsibleSteps(AnsibleController controller, IConnectionSecrets secrets, AnsibleStepOptions options) : IAnsibleSteps
+internal sealed partial class AnsibleSteps(
+	AnsibleController controller, IConnectionSecrets secrets, AnsibleStepOptions options, IMeterFactory? meterFactory = null) : IAnsibleSteps
 {
 	private const string JOBS = "jobs";
 	private const string WORKFLOW_JOBS = "workflow_jobs";
 
+	private static readonly TimeSpan _cancelTimeout = TimeSpan.FromSeconds(30);
+
+	private readonly Meter _meter = meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance;
+
 	public static bool IsFinished(string status) => status is "successful" or "failed" or "error" or "canceled";
 
 	public Task<AnsibleLaunchResultV1> LaunchJobV1Async(AnsibleLaunchRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default) =>
-		LaunchAsync("Ansible/LaunchJob", context, request, workflow: false, cancellationToken);
+		GuardAsync("Ansible/LaunchJob", "step.ansible_launch_job", () => LaunchAsync("Ansible/LaunchJob", context, request, workflow: false, cancellationToken), cancellationToken);
 
-	public Task<AnsibleLaunchResultV1> LaunchWorkflowJobV1Async(
-		AnsibleLaunchRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default) =>
-		LaunchAsync("Ansible/LaunchWorkflowJob", context, request, workflow: true, cancellationToken);
+	public Task<AnsibleLaunchResultV1> LaunchWorkflowJobV1Async(AnsibleLaunchRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default) =>
+		GuardAsync("Ansible/LaunchWorkflowJob", "step.ansible_launch_workflow_job", () => LaunchAsync("Ansible/LaunchWorkflowJob", context, request, workflow: true, cancellationToken), cancellationToken);
 
-	public async Task<AnsibleJobResultV1> GetJobV1Async(AnsibleJobRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
+	public Task<AnsibleJobResultV1> GetJobV1Async(AnsibleJobRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
+		return GuardAsync("Ansible/GetJob", "step.ansible_get_job", () => GetJobAsync(request, context, cancellationToken), cancellationToken);
+	}
+
+	private async Task<AnsibleJobResultV1> GetJobAsync(AnsibleJobRequestV1 request, StepRunContext? context, CancellationToken cancellationToken)
+	{
 		(AnsibleController.Session session, int template, string status) = await JobAsync(
 			"Ansible/GetJob", context, request.Connection, request.JobId, request.IsWorkflowJob, cancellationToken).ConfigureAwait(false);
 		return new AnsibleJobResultV1 { JobId = request.JobId, TemplateId = template, Status = session.Redact(status), Finished = IsFinished(status) };
 	}
 
-	public async Task<AnsibleCancelResultV1> CancelJobV1Async(AnsibleJobRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
+	public Task<AnsibleCancelResultV1> CancelJobV1Async(AnsibleJobRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
+		return GuardAsync("Ansible/CancelJob", "step.ansible_cancel_job", () => CancelJobAsync(request, context, cancellationToken), cancellationToken);
+	}
+
+	private async Task<AnsibleCancelResultV1> CancelJobAsync(AnsibleJobRequestV1 request, StepRunContext? context, CancellationToken cancellationToken)
+	{
 		const string STEP = "Ansible/CancelJob";
 		(AnsibleController.Session session, _, string status) = await JobAsync(
 			STEP, context, request.Connection, request.JobId, request.IsWorkflowJob, cancellationToken).ConfigureAwait(false);
@@ -67,10 +82,14 @@ internal sealed class AnsibleSteps(AnsibleController controller, IConnectionSecr
 		throw session.Failure(code, body, final: null);
 	}
 
-	public async Task<AnsibleOutputResultV1> GetJobOutputV1Async(
-		AnsibleOutputRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
+	public Task<AnsibleOutputResultV1> GetJobOutputV1Async(AnsibleOutputRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
+		return GuardAsync("Ansible/GetJobOutput", "step.ansible_get_job_output", () => GetJobOutputAsync(request, context, cancellationToken), cancellationToken);
+	}
+
+	private async Task<AnsibleOutputResultV1> GetJobOutputAsync(AnsibleOutputRequestV1 request, StepRunContext? context, CancellationToken cancellationToken)
+	{
 		(AnsibleController.Session session, _, _) = await JobAsync(
 			"Ansible/GetJobOutput", context, request.Connection, request.JobId, workflow: false, cancellationToken).ConfigureAwait(false);
 		if (request.OmitOutput)
@@ -138,7 +157,7 @@ internal sealed class AnsibleSteps(AnsibleController controller, IConnectionSecr
 		{
 			int? run = Number(reply["workflow_job"]) ?? Number(reply["id"]);
 			throw await StopAsync(session, WORKFLOW_JOBS, run,
-				string.Create(CultureInfo.InvariantCulture, $"{step}: the template is sliced and started the workflow job {run}"), cancellationToken).ConfigureAwait(false);
+				string.Create(CultureInfo.InvariantCulture, $"{step}: the template is sliced and started the workflow job {run}")).ConfigureAwait(false);
 		}
 
 		if ((Number(reply[workflow ? "workflow_job" : "job"]) ?? Number(reply["id"])) is not { } id)
@@ -150,22 +169,30 @@ internal sealed class AnsibleSteps(AnsibleController controller, IConnectionSecr
 		if (reply["ignored_fields"] is JsonObject { Count: > 0 })
 		{
 			throw await StopAsync(session, workflow ? WORKFLOW_JOBS : JOBS, id,
-				string.Create(CultureInfo.InvariantCulture, $"{step}: the controller ignored fields of the launch of job {id}"), cancellationToken).ConfigureAwait(false);
+				string.Create(CultureInfo.InvariantCulture, $"{step}: the controller ignored fields of the launch of job {id}")).ConfigureAwait(false);
 		}
 
 		return new AnsibleLaunchResultV1 { JobId = id, Status = session.Redact(Text(reply["status"]) ?? "pending") };
 	}
 
 	// Cancels what was launched and should not run, and gives the failure that says so
-	private static async Task<StepFailureException> StopAsync(
-		AnsibleController.Session session, string collection, int? id, string why, CancellationToken cancellationToken)
+	private static async Task<StepFailureException> StopAsync(AnsibleController.Session session, string collection, int? id, string why)
 	{
 		string message = why + "; it has no id to cancel it by.";
 		if (id is { } run)
 		{
-			(HttpStatusCode cancelled, _) = await session.SendAsync(HttpMethod.Post, Path(collection, run, "cancel/"), body: null, cancellationToken)
-				.ConfigureAwait(false);
-			message = string.Create(CultureInfo.InvariantCulture, $"{why}; the cancel was answered {(int)cancelled}.");
+			// Not the step's token: what should not run has to be cancelled also when the step is
+			using CancellationTokenSource limit = new(_cancelTimeout);
+			try
+			{
+				(HttpStatusCode cancelled, _) = await session.SendAsync(HttpMethod.Post, Path(collection, run, "cancel/"), body: null, limit.Token)
+					.ConfigureAwait(false);
+				message = string.Create(CultureInfo.InvariantCulture, $"{why}; the cancel was answered {(int)cancelled}.");
+			}
+			catch (Exception exception) when (exception is StepFailureException or OperationCanceledException or ConnectionException)
+			{
+				message = why + "; the cancel could not be sent or was not answered.";
+			}
 		}
 
 		session.Log(message);

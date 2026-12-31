@@ -65,6 +65,9 @@ no output of their own.
 A connection reads answers of 1 MiB unless its `MaxResponseBytes` says otherwise. A longer output is left out of the
 result, which then has `Truncated` and `OutputTooLarge` set; the job state is not affected.
 
+A refusal that another attempt cannot change, such as one of the options or of the request, is marked as not retriable.
+An unexpected failure names only the step and the type of the exception.
+
 ## The workflow
 
 `Ansible/RunJob` launches once, waits on durable timers, 1 hour unless `Timeout` says otherwise, and returns the job id.

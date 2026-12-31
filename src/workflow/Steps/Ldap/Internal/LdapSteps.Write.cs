@@ -25,7 +25,7 @@ internal sealed partial class LdapSteps
 	{
 		if (!options.AllowedWriteOperations.Contains(operation, StringComparer.OrdinalIgnoreCase))
 		{
-			throw Refuse($"The step needs '{operation}' in LdapStepOptions.AllowedWriteOperations.");
+			throw Deny($"The step needs '{operation}' in LdapStepOptions.AllowedWriteOperations.");
 		}
 	}
 
@@ -33,7 +33,7 @@ internal sealed partial class LdapSteps
 	{
 		if (attributes is null || attributes.Count == 0)
 		{
-			throw Refuse("The request names no attribute.");
+			throw Deny("The request names no attribute.");
 		}
 
 		Dictionary<string, string[]> writable = new(StringComparer.OrdinalIgnoreCase);
@@ -43,12 +43,12 @@ internal sealed partial class LdapSteps
 			if (!LdapAttributes.IsName(name) || LdapAttributes.IsGuarded(name)
 				|| !options.WritableAttributes.Contains(name, StringComparer.OrdinalIgnoreCase))
 			{
-				throw Refuse("An attribute of the request is not in WritableAttributes, or is never written by this step.");
+				throw Deny("An attribute of the request is not in WritableAttributes, or is never written by this step.");
 			}
 
-			if (values is null || values.Any(static value => string.IsNullOrEmpty(value)) || !writable.TryAdd(name, [.. values]))
+			if (values?.Any(static value => string.IsNullOrEmpty(value)) != false || !writable.TryAdd(name, [.. values]))
 			{
-				throw Refuse("An attribute of the request has an empty value or is named twice.");
+				throw Deny("An attribute of the request has an empty value or is named twice.");
 			}
 		}
 
@@ -77,17 +77,17 @@ internal sealed partial class LdapSteps
 		DistinguishedName name = Within(request.Dn);
 		if (name.LeafTypes.Any(LdapAttributes.IsGuarded))
 		{
-			throw Refuse("The new name is made of an attribute that this step never writes.");
+			throw Deny("The new name is made of an attribute that this step never writes.");
 		}
 
 		if (request.ObjectClasses is not { Count: > 0 } classes || !classes.All(static value => value is not null && LdapAttributes.IsName(value)))
 		{
-			throw Refuse("The request needs object class names.");
+			throw Deny("The request needs object class names.");
 		}
 
 		if (!classes.All(value => options.AllowedObjectClasses.Contains(value, StringComparer.OrdinalIgnoreCase)))
 		{
-			throw Refuse("An object class of the request is not in LdapStepOptions.AllowedObjectClasses.");
+			throw Deny("An object class of the request is not in LdapStepOptions.AllowedObjectClasses.");
 		}
 
 		Dictionary<string, string[]> wanted = Writable(request.Attributes);
@@ -139,7 +139,7 @@ internal sealed partial class LdapSteps
 		DistinguishedName group = Within(request.GroupDn);
 		if (!options.AllowedGroupDns.Any(allowed => group.Matches(DistinguishedName.Parse(allowed))))
 		{
-			throw Refuse("The group is not in AllowedGroupDns.");
+			throw Deny("The group is not in AllowedGroupDns.");
 		}
 
 		string member = Within(request.MemberDn).ToString();
@@ -181,7 +181,7 @@ internal sealed partial class LdapSteps
 
 		if (classes.Any(static value => value is not null && _groupClasses.Contains(value)))
 		{
-			throw Refuse("The member is a group: adding it needs LdapStepOptions.AllowNestedGroups.");
+			throw Deny("The member is a group: adding it needs LdapStepOptions.AllowNestedGroups.");
 		}
 	}
 
@@ -200,7 +200,7 @@ internal sealed partial class LdapSteps
 		}
 
 		return Has("posixGroup") && !Has("group") && !Has("groupOfNames")
-			? throw Refuse("The group is a posixGroup, whose members are user ids and not names; these steps do not change it.")
+			? throw Deny("The group is a posixGroup, whose members are user ids and not names; these steps do not change it.")
 			: "member";
 	}
 
@@ -234,7 +234,7 @@ internal sealed partial class LdapSteps
 		}
 
 		int now = await FlagsAsync(directory, dn, cancellationToken).ConfigureAwait(false);
-		return ((now & ACCOUNT_DISABLED) == 0) == enable
+		return (now & ACCOUNT_DISABLED) == 0 == enable
 			? new LdapWriteResultV1(directory.Redact(dn), false)
 			: throw Refused(directory, "change the account", reply);
 	}
@@ -250,7 +250,7 @@ internal sealed partial class LdapSteps
 			.FirstOrDefault();
 		return int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int flags)
 			? flags
-			: throw Refuse("The entry has no userAccountControl: enabling and disabling work on Active Directory accounts only.");
+			: throw Deny("The entry has no userAccountControl: enabling and disabling work on Active Directory accounts only.");
 	}
 
 	private async Task<LdapWriteResultV1> MoveAsync(LdapMoveRequestV1 request, StepRunContext? context, CancellationToken cancellationToken)
@@ -259,13 +259,13 @@ internal sealed partial class LdapSteps
 		DistinguishedName source = Within(request.Dn);
 		if (options.AllowedBaseDns.Any(allowed => source.Matches(DistinguishedName.Parse(allowed))))
 		{
-			throw Refuse("An allowed tree itself cannot be moved.");
+			throw Deny("An allowed tree itself cannot be moved.");
 		}
 
 		DistinguishedName parent = Within(request.NewParentDn);
 		if (parent.IsWithin(source))
 		{
-			throw Refuse("An entry cannot be moved below itself.");
+			throw Deny("An entry cannot be moved below itself.");
 		}
 
 		string dn = source.ToString();

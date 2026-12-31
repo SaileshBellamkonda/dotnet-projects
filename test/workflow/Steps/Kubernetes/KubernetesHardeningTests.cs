@@ -126,7 +126,7 @@ public sealed class KubernetesHardeningTests
 				new KubernetesGetRequestV1 { Cluster = "k8s", ApiVersion = "v1", Kind = "ConfigMap", Namespace = "apps", Name = "x" }, cancellationToken: Ct));
 
 			Assert.Contains("credential", exception.Message, StringComparison.Ordinal);
-			Assert.DoesNotContain("plugin-secret", exception.ToString() + string.Join('\n', fake.Logs), StringComparison.Ordinal);
+			Assert.DoesNotContain("plugin-secret", exception + string.Join('\n', fake.Logs), StringComparison.Ordinal);
 		}
 		finally
 		{

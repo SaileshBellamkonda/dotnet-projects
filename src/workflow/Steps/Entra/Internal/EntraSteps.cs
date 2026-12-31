@@ -93,6 +93,9 @@ internal sealed partial class EntraSteps(
 
 	private static StepFailureException Refuse(string message) => new(message, (FailureDetails?)null);
 
+	// A refusal that stays the same on every attempt
+	private static StepFailureException Deny(string message) => new(message, new FailureDetails(typeof(StepFailureException).FullName!, message, isNonRetriable: true));
+
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Any failure becomes a StepFailureException that holds no secret.")]
 	private async Task<T> GuardAsync<T>(string step, Func<Task<T>> run, CancellationToken cancellationToken)
 	{
@@ -118,7 +121,13 @@ internal sealed partial class EntraSteps(
 			{
 				StepFailureException refused => refused,
 				// Written by this library or by the connections, which quote nothing of the service
-				ConnectionException or InvalidOperationException => Refuse(exception.Message),
+				ConnectionException
+				{
+					Reason: ConnectionFailureReason.UnknownConnection or ConnectionFailureReason.StepNotAllowed or ConnectionFailureReason.UnknownAuthentication
+						or ConnectionFailureReason.RequestRefused or ConnectionFailureReason.AddressBlocked
+				} => Deny(exception.Message),
+				ConnectionException => Refuse(exception.Message),
+				InvalidOperationException => Deny(exception.Message),
 				_ => Refuse($"{step} failed with {exception.GetType().Name}."),
 			};
 			if (logger is not null)

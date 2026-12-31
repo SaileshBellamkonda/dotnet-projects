@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Security.Cryptography;
+
 using GoldBull.Berth.Builders;
 using GoldBull.Berth.Containers;
 using GoldBull.Berth.Images;
@@ -123,8 +125,11 @@ public sealed class LdapServerFixture : IAsyncLifetime
 		_folder = Directory.CreateTempSubdirectory("ldap-server-");
 		string context = Directory.CreateDirectory(Path.Join(_folder.FullName, "image")).FullName;
 		File.Copy(Path.Join(AppContext.BaseDirectory, "LdapServer.Dockerfile"), Path.Join(context, "Dockerfile"));
+		// Tagged by the content of the Dockerfile, so that an image of an older one is not taken
+		byte[] dockerfile = await File.ReadAllBytesAsync(Path.Join(context, "Dockerfile")).ConfigureAwait(false);
+		string tag = Convert.ToHexStringLower(SHA256.HashData(dockerfile))[..12];
 		IFutureDockerImage image = new ImageFromDockerfileBuilder()
-			.WithName(IMAGE + ":1")
+			.WithName(IMAGE + ":" + tag)
 			.WithDockerfileDirectory(context)
 			.WithDockerfile("Dockerfile")
 			.WithDeleteIfExists(false)

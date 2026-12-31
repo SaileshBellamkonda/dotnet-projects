@@ -59,8 +59,14 @@ internal sealed partial class PowerShellSteps(
 			{
 				StepFailureException refused => refused,
 				// Written by this library or by the connections, which name no value
-				ConnectionException or InvalidOperationException => Refuse(exception.Message),
-				ConfinedPathException => Refuse($"The file of the script '{request.Script}' is not a file below ScriptRoot."),
+				ConnectionException
+				{
+					Reason: ConnectionFailureReason.UnknownConnection or ConnectionFailureReason.StepNotAllowed or ConnectionFailureReason.UnknownAuthentication
+						or ConnectionFailureReason.RequestRefused or ConnectionFailureReason.AddressBlocked
+				} => Deny(exception.Message),
+				ConnectionException => Refuse(exception.Message),
+				InvalidOperationException => Deny(exception.Message),
+				ConfinedPathException => Deny($"The file of the script '{request.Script}' is not a file below ScriptRoot."),
 				_ => Refuse($"{STEP} failed with {exception.GetType().Name}."),
 			};
 			if (logger is not null)
@@ -78,6 +84,9 @@ internal sealed partial class PowerShellSteps(
 
 	private static StepFailureException Refuse(string message) => new(message, (FailureDetails?)null);
 
+	// A refusal that stays the same on every attempt
+	private static StepFailureException Deny(string message) => new(message, new FailureDetails(typeof(StepFailureException).FullName!, message, isNonRetriable: true));
+
 	// Everything is checked before the program starts, and no secret is read before the request passed
 	private async Task<PowerShellInvokeResultV1> RunAsync(PowerShellInvokeRequestV1 request, string? stepName, CancellationToken cancellationToken)
 	{
@@ -86,13 +95,13 @@ internal sealed partial class PowerShellSteps(
 		TimeSpan timeout = CheckTimeout(request.Timeout);
 		if (request.IdempotencyKey is { } key && (string.IsNullOrWhiteSpace(key) || key.Any(char.IsControl)))
 		{
-			throw Refuse("IdempotencyKey must not be blank or hold a control character.");
+			throw Deny("IdempotencyKey must not be blank or hold a control character.");
 		}
 
 		string path = CheckScriptFile(name, script);
 		if (string.IsNullOrWhiteSpace(options.PwshPath))
 		{
-			throw Refuse("PowerShellStepOptions.PwshPath is not set.");
+			throw Deny("PowerShellStepOptions.PwshPath is not set.");
 		}
 
 		ConnectionDefinition? connection = null;
@@ -101,14 +110,14 @@ internal sealed partial class PowerShellSteps(
 		{
 			if (!script.AllowLocal)
 			{
-				throw Refuse($"The script '{name}' does not run on the worker: AllowLocal is not set.");
+				throw Deny($"The script '{name}' does not run on the worker: AllowLocal is not set.");
 			}
 		}
 		else
 		{
 			if (!script.AllowedTargets.Contains(request.Target, StringComparer.Ordinal))
 			{
-				throw Refuse($"The script '{name}' does not allow this target.");
+				throw Deny($"The script '{name}' does not allow this target.");
 			}
 
 			connection = await connections.GetForStepAsync(request.Target, stepName, cancellationToken).ConfigureAwait(false);
@@ -167,7 +176,7 @@ internal sealed partial class PowerShellSteps(
 	private (string Name, PowerShellScriptOptions Script) FindScript(string? name)
 		=> name is not null && options.Scripts.TryGetValue(name, out PowerShellScriptOptions? script)
 			? (name, script)
-			: throw Refuse("The request names no configured script.");
+			: throw Deny("The request names no configured script.");
 
 	private static IReadOnlyDictionary<string, JsonElement> CheckParameters(
 		string name, PowerShellScriptOptions script, IReadOnlyDictionary<string, JsonElement>? parameters)
@@ -182,18 +191,18 @@ internal sealed partial class PowerShellSteps(
 		{
 			if (script.SecretParameters.ContainsKey(parameter))
 			{
-				throw Refuse($"A parameter of the script '{name}' is secret and set by the host, so a request cannot pass it.");
+				throw Deny($"A parameter of the script '{name}' is secret and set by the host, so a request cannot pass it.");
 			}
 
 			// The name of the request is not quoted: it could hold a value
 			if (!script.Parameters.Contains(parameter, StringComparer.OrdinalIgnoreCase))
 			{
-				throw Refuse($"The script '{name}' declares no parameter of a name that the request passes.");
+				throw Deny($"The script '{name}' declares no parameter of a name that the request passes.");
 			}
 
 			if (!seen.Add(parameter))
 			{
-				throw Refuse($"The request passes a parameter of the script '{name}' twice.");
+				throw Deny($"The request passes a parameter of the script '{name}' twice.");
 			}
 		}
 
@@ -205,21 +214,21 @@ internal sealed partial class PowerShellSteps(
 		TimeSpan timeout = requested ?? options.DefaultTimeout;
 		return timeout > TimeSpan.Zero && timeout <= options.MaxTimeout
 			? timeout
-			: throw Refuse($"Timeout must be greater than zero and at most {options.MaxTimeout}.");
+			: throw Deny($"Timeout must be greater than zero and at most {options.MaxTimeout}.");
 	}
 
 	private string CheckScriptFile(string name, PowerShellScriptOptions script)
 	{
 		if (string.IsNullOrWhiteSpace(options.ScriptRoot))
 		{
-			throw Refuse("PowerShellStepOptions.ScriptRoot is not set.");
+			throw Deny("PowerShellStepOptions.ScriptRoot is not set.");
 		}
 
 		ConfinedPathResolver resolver = new([options.ScriptRoot]);
 		string path = resolver.Resolve(Path.Combine(Path.GetFullPath(options.ScriptRoot), script.File), ConfinedPathIntent.Read);
 		return path.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase) && File.Exists(path)
 			? path
-			: throw Refuse($"The file of the script '{name}' is not a .ps1 file that exists.");
+			: throw Deny($"The file of the script '{name}' is not a .ps1 file that exists.");
 	}
 
 	private async Task<Dictionary<string, string>> ReadSecretsAsync(PowerShellScriptOptions script, CancellationToken cancellationToken)
@@ -235,7 +244,7 @@ internal sealed partial class PowerShellSteps(
 				Settings = new Dictionary<string, string> { ["Value"] = reference },
 			};
 			values[parameter] = await secrets.ReadAsync(holder, "Value", cancellationToken).ConfigureAwait(false)
-				?? throw Refuse("A secret parameter could not be read.");
+				?? throw Deny("A secret parameter could not be read.");
 		}
 
 		return values;

@@ -135,6 +135,11 @@ Each text is cut at `MaxOutputLength`. `OmitOutput` leaves both out of the resul
 
 The step replaces the secrets it knows with `[redacted]`: the secret parameters, the password of a WinRM connection and
 connection settings read from a secret reference. It does not find a secret that a script encodes or changes.
+Each secret is looked for as given, trimmed, with LF and with CRLF line ends, as a JSON text writes it, and line by
+line for lines of eight characters or more.
+
+A refusal that another attempt cannot change, such as one of the options or of the request, is marked as not retriable.
+An unexpected failure names only the step and the type of the exception.
 
 ## 6. Timeouts and cancellation
 

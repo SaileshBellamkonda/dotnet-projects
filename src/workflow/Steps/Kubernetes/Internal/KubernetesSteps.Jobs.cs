@@ -15,10 +15,15 @@ internal sealed partial class KubernetesSteps
 	private const string SPEC_HASH = "goldbull.net/spec-hash";
 	private const int LOG_MARGIN = 4096;
 
-	public async Task<KubernetesCreateJobResultV1> CreateJobV1Async(
+	public Task<KubernetesCreateJobResultV1> CreateJobV1Async(
 		KubernetesCreateJobRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
+		return GuardAsync("Kubernetes/CreateJob", "step.kubernetes_create_job", () => CreateJobAsync(request, context, cancellationToken), cancellationToken);
+	}
+
+	private async Task<KubernetesCreateJobResultV1> CreateJobAsync(KubernetesCreateJobRequestV1 request, StepRunContext? context, CancellationToken cancellationToken)
+	{
 		const string STEP = "Kubernetes/CreateJob";
 		KubernetesGuard.Require(options, "CreateJob", request.Cluster);
 		if (string.IsNullOrWhiteSpace(request.Key))
@@ -84,10 +89,14 @@ internal sealed partial class KubernetesSteps
 			: throw cluster.Failure(STEP, status, body);
 	}
 
-	public async Task<KubernetesLogsResultV1> GetLogsV1Async(
-		KubernetesGetLogsRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
+	public Task<KubernetesLogsResultV1> GetLogsV1Async(KubernetesGetLogsRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
+		return GuardAsync("Kubernetes/GetLogs", "step.kubernetes_get_logs", () => GetLogsAsync(request, context, cancellationToken), cancellationToken);
+	}
+
+	private async Task<KubernetesLogsResultV1> GetLogsAsync(KubernetesGetLogsRequestV1 request, StepRunContext? context, CancellationToken cancellationToken)
+	{
 		const string STEP = "Kubernetes/GetLogs";
 		KubernetesGuard.Require(options, "GetLogs", request.Cluster);
 		if (request.Kind is not ("Job" or "Pod") || request.TailLines is <= 0)

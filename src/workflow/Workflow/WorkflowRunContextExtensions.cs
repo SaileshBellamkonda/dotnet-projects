@@ -282,7 +282,7 @@ public static class WorkflowRunContextExtensions
 		ArgumentNullException.ThrowIfNull(retryPolicy);
 		ArgumentNullException.ThrowIfNull(options);
 
-		if (instanceId is not null && instanceId.Contains(":attempt-", StringComparison.Ordinal))
+		if (instanceId?.Contains(":attempt-", StringComparison.Ordinal) == true)
 		{
 			throw new ArgumentException($"Instance id '{instanceId}' must not contain ':attempt-', which is reserved for this method's own retry-attempt suffix.", nameof(instanceId));
 		}

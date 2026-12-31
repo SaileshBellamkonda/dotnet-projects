@@ -95,6 +95,7 @@ public sealed class AnsibleLaunchTests
 		Assert.Empty(fake.Server.Requests);
 		options.TemplatesWithoutLimit.Add(7);
 		_ = await Steps(services).LaunchJobV1Async(request, cancellationToken: Ct);
+		Assert.Contains("POST job_templates/7/launch/", fake.Calls);
 	}
 
 	[Theory]

@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
+
 using GoldBull.Workflow.Builder;
 using GoldBull.Workflow.Steps.Connections.Internal;
 
@@ -51,7 +53,8 @@ public static class WorkflowStepsConnectionsWorkerBuilderExtensions
 			provider.GetRequiredService<IConnectionSource>(),
 			provider.GetRequiredService<IConnectionHttpClientProvider>(),
 			provider.GetRequiredService<IConnectionRedactor>(),
-			provider.GetService<TimeProvider>() ?? TimeProvider.System));
+			provider.GetService<TimeProvider>() ?? TimeProvider.System,
+			provider.GetService<IMeterFactory>()));
 		return builder.AddAnnotatedStepsFromInterface<IAzureOperationSteps>();
 	}
 

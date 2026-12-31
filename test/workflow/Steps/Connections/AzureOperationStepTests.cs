@@ -20,7 +20,7 @@ public sealed class AzureOperationStepTests
 	[InlineData("200 OK", "not json", false)]
 	[InlineData("200 OK", "[1]", false)]
 	[InlineData("200 OK", """{"status":1}""", false)]
-	[InlineData("200 OK", """{}""", false)]
+	[InlineData("200 OK", "{}", false)]
 	[InlineData("302 Found", "", true)]
 	[InlineData("401 Unauthorized", "who", true)]
 	[InlineData("403 Forbidden", "", true)]
@@ -245,7 +245,7 @@ public sealed class AzureOperationStepTests
 		}
 
 		IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = services.AddConnections(configuration);
 		_ = services.AddSingleton(clock ?? TimeProvider.System);
 		_ = services.AddSingleton<IAzureOperationSteps>(static provider => new AzureOperationSteps(

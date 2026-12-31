@@ -56,11 +56,17 @@ public sealed class ContainerRegistrationTests
 	[Fact]
 	public void TheDefaultEngine_IsOpened_WithoutACall()
 	{
-		using ContainerStepsHost host = new(engine: true);
+		using ContainerStepsHost registered = new(engine: true);
+		FakeCli cli = new();
+		using ContainerStepsHost recorded = new(engines: new ContainerEngines { Runtime = variables => DockerRuntime.Create(cli, variables) });
+		Uri address = new("tcp://127.0.0.1:1");
 
-		using IContainerEngine opened = host.Services.GetRequiredService<ContainerEngines>().Open(new Uri("tcp://127.0.0.1:1"));
+		using IContainerEngine opened = registered.Services.GetRequiredService<ContainerEngines>().Open(address);
+		using IContainerEngine probed = recorded.Services.GetRequiredService<ContainerEngines>().Open(address);
 
-		Assert.NotNull(opened);
+		_ = Assert.IsType<DockerContainerEngine>(opened);
+		_ = Assert.IsType<DockerContainerEngine>(probed);
+		Assert.Empty(cli.Commands);
 	}
 
 	[Fact]

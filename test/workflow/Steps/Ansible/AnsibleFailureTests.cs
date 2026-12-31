@@ -48,19 +48,19 @@ public sealed class AnsibleFailureTests
 
 	// Neither a missing connection nor a setting that cannot be used changes with another attempt
 	[Theory]
-	[InlineData("Connections:awx:Type", null)]
-	[InlineData("Connections:awx:BaseAddress", null)]
-	public async Task GetJob_AConnectionThatCannotBeUsed_FailsForGood(string key, string? value)
+	[InlineData("Connections:awx:Type")]
+	[InlineData("Connections:awx:BaseAddress")]
+	public async Task GetJob_AConnectionThatCannotBeUsed_FailsForGood(string key)
 	{
 		using FakeController fake = new();
 		Dictionary<string, string?> settings = fake.Settings;
-		settings[key] = value;
+		settings[key] = null;
 		await using ServiceProvider services = fake.Services(settings: settings);
 
 		StepFailureException exception = await Assert.ThrowsAsync<StepFailureException>(() => Steps(services).GetJobV1Async(Job(), cancellationToken: Ct));
 
 		Assert.Empty(fake.Server.Requests);
-		Assert.NotNull(exception);
+		Assert.True(exception.FailureDetails?.IsNonRetriable);
 	}
 
 	[Theory]

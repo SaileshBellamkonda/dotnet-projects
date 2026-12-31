@@ -21,19 +21,19 @@ internal sealed partial class LdapSteps
 	{
 		if (options.AllowedBaseDns.Count == 0)
 		{
-			throw Refuse("Nothing is allowed until LdapStepOptions.AllowedBaseDns lists a tree.");
+			throw Deny("Nothing is allowed until LdapStepOptions.AllowedBaseDns lists a tree.");
 		}
 
 		DistinguishedName parsed = DistinguishedName.Parse(name);
 		return options.AllowedBaseDns.Any(allowed => parsed.IsWithin(DistinguishedName.Parse(allowed)))
 			? parsed
-			: throw Refuse("A distinguished name of the request lies outside AllowedBaseDns.");
+			: throw Deny("A distinguished name of the request lies outside AllowedBaseDns.");
 	}
 
 	private IList<string> Readable()
 	{
 		IList<string> readable = options.ReadableAttributes ?? [.. LdapAttributes.DefaultReadable];
-		return readable.Count > 0 ? readable : throw Refuse("ReadableAttributes is empty, so nothing is read.");
+		return readable.Count > 0 ? readable : throw Deny("ReadableAttributes is empty, so nothing is read.");
 	}
 
 	private bool IsReadable(string description)
@@ -49,11 +49,11 @@ internal sealed partial class LdapSteps
 		{
 			return names.All(name => name is not null && IsReadable(name))
 				? [.. names]
-				: throw Refuse("An attribute of the request is not in ReadableAttributes, or is never read.");
+				: throw Deny("An attribute of the request is not in ReadableAttributes, or is never read.");
 		}
 
 		string[] readable = [.. Readable().Where(IsReadable)];
-		return readable.Length > 0 ? readable : throw Refuse("ReadableAttributes holds no attribute that may be read.");
+		return readable.Length > 0 ? readable : throw Deny("ReadableAttributes holds no attribute that may be read.");
 	}
 
 	private async Task<LdapSearchResultV1> SearchAsync(LdapSearchRequestV1 request, StepRunContext? context, CancellationToken cancellationToken)
@@ -65,12 +65,12 @@ internal sealed partial class LdapSteps
 		// A filter tells what a value holds even when the value is not returned
 		if (!named.All(IsReadable))
 		{
-			throw Refuse("The filter names an attribute that is not in ReadableAttributes, or is never read.");
+			throw Deny("The filter names an attribute that is not in ReadableAttributes, or is never read.");
 		}
 
 		if (!Enum.IsDefined(request.Scope))
 		{
-			throw Refuse("The scope is not one of a search.");
+			throw Deny("The scope is not one of a search.");
 		}
 
 		using Directory directory = await ConnectAsync(request.Connection, context, cancellationToken).ConfigureAwait(false);

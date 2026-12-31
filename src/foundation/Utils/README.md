@@ -78,6 +78,16 @@ the raw body. It does not look at the age of the message, so compare the timesta
 a tag or a label. Store it with an item you create, and look for it before you create the item again. The same key always
 gives the same marker. The marker is not a secret, so check who created an item before you trust its marker.
 
+## Taking secrets out of text
+
+`GoldBull.Utils.SecretScrubber` replaces known secrets with `[redacted]` in text that a program or a service wrote. Each
+secret is looked for as given, trimmed, with LF and with CRLF line ends, as a JSON text writes it, and line by line for
+lines from a minimum length, eight characters unless you say otherwise. An encoded or cut copy is not found.
+
+```csharp
+string clean = new SecretScrubber([apiToken]).Apply(output);
+```
+
 ## CSV
 
 `GoldBull.Utils.Csv` holds `CsvReader` and `CsvWriter`, which work row by row on a `TextReader` and a `TextWriter` as

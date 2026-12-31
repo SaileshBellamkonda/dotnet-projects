@@ -3,6 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Security.Cryptography;
+using System.Text.Json;
+
 namespace GoldBull.Workflow.Steps.Container;
 
 /// <summary>The step on a real engine. Every case removes its container.</summary>
@@ -48,12 +51,12 @@ public sealed class ContainerDockerTests
 			engine: true);
 
 	// Why the default options are refused: the engine cannot limit swap, as some kernels cannot; null where it can
-	private static async Task<string?> RefusalOfTheDefaultAsync()
+	private static async Task<string?> RefusalOfTheDefaultAsync(string key)
 	{
 		using ContainerStepsHost host = CreateHost(allowSwap: false);
 		try
 		{
-			_ = await host.RunAsync(Run("true")).ConfigureAwait(false);
+			_ = await host.RunAsync(Run("true", key)).ConfigureAwait(false);
 			return null;
 		}
 		catch (StepFailureException failure) when (failure.Message.Contains("HostConfig.MemorySwap", StringComparison.Ordinal))
@@ -66,26 +69,56 @@ public sealed class ContainerDockerTests
 	private static async Task<ContainerStepsHost> HostAsync()
 	{
 		await PullAsync().ConfigureAwait(false);
-		return CreateHost(await RefusalOfTheDefaultAsync().ConfigureAwait(false) is not null);
+		return CreateHost(await RefusalOfTheDefaultAsync(NewKey()).ConfigureAwait(false) is not null);
 	}
 
-	private static ContainerRunRequestV1 Run(string script, string? key = null) => new()
+	private static string NewKey() => Guid.NewGuid().ToString("N");
+
+	private static ContainerRunRequestV1 Run(string script, string key) => new()
 	{
 		Image = IMAGE,
-		Key = key ?? Guid.NewGuid().ToString("N"),
+		Key = key,
 		Command = ["sh", "-c", script],
 	};
 
-	private static async Task<int> LeftAsync()
-		=> (await new DockerRuntime().Containers.ListAsync(new FilterByProperty().Add("label", ContainerSteps.RUN_LABEL), Token).ConfigureAwait(false)).Count;
+	// The name that the step gives the container of a key, under the default options and the instance of the host. Only this test's own
+	// containers are looked at, so that other runs on the same engine do not count.
+	private static string NameOf(string key)
+		=> "gb-run-" + Convert.ToHexStringLower(SHA256.HashData(
+			JsonSerializer.SerializeToUtf8Bytes([string.Empty, "test", key], ContainerJsonContext.Default.StringArray)))[..40];
+
+	// The state of the container of a key, or null where there is none
+	private static async Task<string?> StateAsync(string key, CancellationToken cancellationToken)
+	{
+		try
+		{
+			return (await new DockerRuntime().Containers.InspectAsync(NameOf(key), cancellationToken).ConfigureAwait(false)).State?.Status;
+		}
+		catch (DockerContainerNotFoundException)
+		{
+			return null;
+		}
+	}
+
+	private static async Task WaitUntilRunningAsync(string key)
+	{
+		using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(Token);
+		deadline.CancelAfter(TimeSpan.FromMinutes(1));
+		while (await StateAsync(key, deadline.Token).ConfigureAwait(false) != "running")
+		{
+			await Task.Delay(TimeSpan.FromMilliseconds(100), deadline.Token).ConfigureAwait(false);
+		}
+	}
 
 	[Fact]
 	public async Task ARun_ReturnsItsExitCodeAndBothStreams_AndIsIsolated()
 	{
 		using ContainerStepsHost host = await HostAsync();
 
+		string key = NewKey();
+
 		ContainerRunResultV1 result = await host.RunAsync(Run(
-			"echo out $X; echo err >&2; ls /sys/class/net; grep -E 'NoNewPrivs|CapEff' /proc/self/status; exit 4")
+			"echo out $X; echo err >&2; ls /sys/class/net; grep -E 'NoNewPrivs|CapEff' /proc/self/status; exit 4", key)
 			with
 		{ Environment = new Dictionary<string, string> { ["X"] = "value" } });
 
@@ -95,7 +128,7 @@ public sealed class ContainerDockerTests
 		Assert.DoesNotContain("eth0", result.Logs, StringComparison.Ordinal);
 		Assert.Contains("NoNewPrivs:\t1", result.Logs, StringComparison.Ordinal);
 		Assert.Contains("CapEff:\t0000000000000000", result.Logs, StringComparison.Ordinal);
-		Assert.Equal(0, await LeftAsync());
+		Assert.Null(await StateAsync(key, Token));
 	}
 
 	[Fact]
@@ -103,11 +136,13 @@ public sealed class ContainerDockerTests
 	{
 		await PullAsync();
 
-		string? refusal = await RefusalOfTheDefaultAsync();
+		string key = NewKey();
+
+		string? refusal = await RefusalOfTheDefaultAsync(key);
 
 		Assert.SkipWhen(refusal is null, "The engine limits swap.");
-		Assert.Contains("ContainerStepOptions.AllowSwap", refusal!, StringComparison.Ordinal);
-		Assert.Equal(0, await LeftAsync());
+		Assert.Contains("ContainerStepOptions.AllowSwap", refusal, StringComparison.Ordinal);
+		Assert.Null(await StateAsync(key, Token));
 	}
 
 	[Fact]
@@ -115,9 +150,11 @@ public sealed class ContainerDockerTests
 	{
 		using ContainerStepsHost host = await HostAsync();
 
-		_ = await Assert.ThrowsAsync<StepFailureException>(() => host.RunAsync(Run("sleep 300") with { Timeout = TimeSpan.FromSeconds(2) }));
+		string key = NewKey();
 
-		Assert.Equal(0, await LeftAsync());
+		_ = await Assert.ThrowsAsync<StepFailureException>(() => host.RunAsync(Run("sleep 300", key) with { Timeout = TimeSpan.FromSeconds(2) }));
+
+		Assert.Null(await StateAsync(key, Token));
 	}
 
 	[Fact]
@@ -125,22 +162,25 @@ public sealed class ContainerDockerTests
 	{
 		using ContainerStepsHost host = await HostAsync();
 		using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(Token);
-		stop.CancelAfter(TimeSpan.FromSeconds(3));
+		string key = NewKey();
 
-		_ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => host.RunAsync(Run("sleep 300"), stop.Token));
+		Task<ContainerRunResultV1> run = host.RunAsync(Run("sleep 300", key), stop.Token);
+		await WaitUntilRunningAsync(key);
+		await stop.CancelAsync();
 
-		Assert.Equal(0, await LeftAsync());
+		_ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
+		Assert.Null(await StateAsync(key, Token));
 	}
 
 	[Fact]
 	public async Task ARepeatWhileTheRunLasts_WaitsForIt_AndAnotherCommandFails()
 	{
 		using ContainerStepsHost host = await HostAsync();
-		string key = Guid.NewGuid().ToString("N");
-		ContainerRunRequestV1 request = Run("sleep 5; cat /proc/sys/kernel/random/uuid", key);
+		string key = NewKey();
+		ContainerRunRequestV1 request = Run("sleep 10; cat /proc/sys/kernel/random/uuid", key);
 
 		Task<ContainerRunResultV1> first = host.RunAsync(request);
-		await Task.Delay(TimeSpan.FromSeconds(2), Token);
+		await WaitUntilRunningAsync(key);
 		Task<ContainerRunResultV1> second = host.RunAsync(request);
 		StepFailureException other = await Assert.ThrowsAsync<StepFailureException>(() => host.RunAsync(Run("id", key)));
 		// The one that waited can remove the container before the creator has read it: either of them succeeds
@@ -157,6 +197,6 @@ public sealed class ContainerDockerTests
 			Assert.True(failure.FailureDetails?.IsNonRetriable);
 		}
 
-		Assert.Equal(0, await LeftAsync());
+		Assert.Null(await StateAsync(key, Token));
 	}
 }

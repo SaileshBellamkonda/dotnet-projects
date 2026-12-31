@@ -189,6 +189,9 @@ application may not see looks like no membership.
 user gets access through your reset process, such as self-service password reset or a temporary access pass that an
 administrator issues.
 
+A refusal that another attempt cannot change, such as one of the options or of the request, is marked as not retriable.
+An unexpected failure names only the step and the type of the exception.
+
 ## 4. The connection types are guarded
 
 No other step can use a connection of type `ldap` or `entra`. Naming another step in `AllowedSteps`, such as `Http/Send`,

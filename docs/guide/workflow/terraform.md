@@ -118,6 +118,11 @@ sensitive; those that are sensitive are left out.
 
 The secret variables of the workspace are replaced by `[redacted]` in addresses, apply output and outputs. A value that
 the configuration transforms, such as an encoded or a cut copy, is not recognised.
+Each secret is looked for as given, trimmed, with LF and with CRLF line ends, as a JSON text writes it, and line by
+line for lines of eight characters or more.
+
+A refusal that another attempt cannot change, such as one of the options or of the request, is marked as not retriable.
+An unexpected failure names only the step and the type of the exception.
 
 A failure names the command and its exit code and holds no text of the program, because that text can carry values. To
 see why a command failed, run it in the configuration directory on the worker.

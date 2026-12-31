@@ -12,6 +12,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\Workflow\Workflow.csproj" />
 		<ProjectReference Include="..\..\..\foundation\Connections\Abstractions\Connections.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Utils\Utils.csproj" />
 		<!-- Checks the workflow code at build time. Private, so the package gains no dependency. -->
 		<ProjectReference Include="..\..\Analyzers\Workflow.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
 	</ItemGroup>

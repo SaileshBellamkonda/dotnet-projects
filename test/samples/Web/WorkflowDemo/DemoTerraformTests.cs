@@ -99,6 +99,7 @@ public sealed class DemoTerraformTests
 	private static async Task<WorkflowApprovalResponse> PendingAsync(DemoHubDriver platform, string instanceId)
 	{
 		Stopwatch waited = Stopwatch.StartNew();
+		string last = "no answer";
 		while (waited.Elapsed < TimeSpan.FromSeconds(90))
 		{
 			using ApiResponse<WorkflowApprovalPageResponse> page = await platform.Approvals
@@ -109,9 +110,10 @@ public sealed class DemoTerraformTests
 				return approval;
 			}
 
+			last = $"status {page.StatusCode}, {page.Content?.Approvals.Count ?? 0} approvals, {page.Error?.Message}";
 			await Task.Delay(100, TestContext.Current.CancellationToken).ConfigureAwait(false);
 		}
 
-		throw new TimeoutException("No approval was opened.");
+		throw new TimeoutException($"No approval was opened. The last answer: {last}");
 	}
 }

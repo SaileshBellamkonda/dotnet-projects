@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
+
 using GoldBull.Workflow.Builder;
 using GoldBull.Workflow.Steps.Ansible.Internal;
 
@@ -54,7 +56,8 @@ public static class WorkflowStepsAnsibleWorkerBuilderExtensions
 			provider.GetRequiredService<IConnectionSecrets>(),
 			key is null
 				? provider.GetRequiredService<IOptions<AnsibleStepOptions>>().Value
-				: provider.GetRequiredService<IOptionsMonitor<AnsibleStepOptions>>().Get(key)));
+				: provider.GetRequiredService<IOptionsMonitor<AnsibleStepOptions>>().Get(key),
+			provider.GetService<IMeterFactory>()));
 
 		return builder.AddAnnotatedStepsFromInterface<IAnsibleSteps>(serviceKey);
 	}

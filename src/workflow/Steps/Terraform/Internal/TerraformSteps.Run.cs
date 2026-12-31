@@ -30,7 +30,7 @@ internal sealed partial class TerraformSteps
 
 		// One byte more than the cap is let through, which tells a text at the cap from a longer one
 		return stream.Length > options.MaxPlanJsonBytes
-			? throw Refuse($"The JSON of {command} is longer than MaxPlanJsonBytes.")
+			? throw Deny($"The JSON of {command} is longer than MaxPlanJsonBytes.")
 			: stream.ToArray();
 	}
 

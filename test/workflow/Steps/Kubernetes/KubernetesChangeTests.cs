@@ -18,7 +18,7 @@ public sealed class KubernetesChangeTests
 
 	private const string PRIVILEGED = """
 		{"apiVersion":"apps/v1","kind":"Deployment","metadata":{"name":"web","namespace":"apps","resourceVersion":"1"},
-		"spec":{"replicas":1,"template":{"spec":{"containers":[{"name":"web","image":"nginx:1","securityContext":{"privileged":true}}]}}}}
+		"spec":{"replicas":1,"template":{"spec":{"automountServiceAccountToken":false,"containers":[{"name":"web","image":"nginx:1","securityContext":{"privileged":true}}]}}}}
 		""";
 
 	private const string JOB = """
@@ -114,11 +114,12 @@ public sealed class KubernetesChangeTests
 	{
 		using FakeCluster fake = new();
 		fake.Objects[CONFIGMAPS + "a"] = """{"metadata":{"name":"a","namespace":"apps","resourceVersion":"7"}}""";
+		string? applied = null;
 		fake.Override = (method, target) =>
 		{
 			if (method == "PATCH" && !target.Contains("dryRun", StringComparison.Ordinal))
 			{
-				Assert.Contains("\"resourceVersion\":\"7\"", fake.Server.Requests.Last(), StringComparison.Ordinal);
+				applied = fake.Server.Requests.Last();
 				return LoopbackServer.Response("409 Conflict", """{"reason":"Conflict","message":"modified"}""");
 			}
 
@@ -129,6 +130,7 @@ public sealed class KubernetesChangeTests
 		StepFailureException exception = await Assert.ThrowsAsync<StepFailureException>(
 			() => ApplyAsync(services, "{apiVersion: v1, kind: ConfigMap, metadata: {name: a}}"));
 
+		Assert.Contains("\"resourceVersion\":\"7\"", applied, StringComparison.Ordinal);
 		Assert.False(exception.FailureDetails?.IsNonRetriable ?? false);
 		Assert.Contains("409", exception.Message, StringComparison.Ordinal);
 	}
@@ -178,9 +180,10 @@ public sealed class KubernetesChangeTests
 		fake.Objects[DEPLOYMENT] = PRIVILEGED;
 		await using ServiceProvider services = fake.Services();
 
-		_ = await Assert.ThrowsAsync<StepFailureException>(() => Steps(services).ScaleV1Async(
+		StepFailureException exception = await Assert.ThrowsAsync<StepFailureException>(() => Steps(services).ScaleV1Async(
 			new KubernetesScaleRequestV1 { Cluster = "k8s", Kind = "Deployment", Namespace = "apps", Name = "web", Replicas = 9 }, cancellationToken: Ct));
 
+		Assert.Contains("privileged", exception.Message, StringComparison.Ordinal);
 		Assert.Equal(PRIVILEGED, fake.Objects[DEPLOYMENT]);
 	}
 

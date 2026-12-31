@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -14,9 +15,11 @@ namespace GoldBull.Workflow.Steps.Connections.Internal;
 /// <param name="clients">Gives the client of a connection.</param>
 /// <param name="redactor">Takes the secrets of a connection out of what a service sent.</param>
 /// <param name="clock">The time that an HTTP date of <c>Retry-After</c> is measured from.</param>
+/// <param name="meterFactory">Creates the meter of the step, or none.</param>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores come from the repository's UPPER_SNAKE_CASE rule for constant fields.")]
 internal sealed class AzureOperationSteps(
-	IConnectionSource source, IConnectionHttpClientProvider clients, IConnectionRedactor redactor, TimeProvider clock) : IAzureOperationSteps
+	IConnectionSource source, IConnectionHttpClientProvider clients, IConnectionRedactor redactor, TimeProvider clock,
+	IMeterFactory? meterFactory = null) : IAzureOperationSteps
 {
 	public const string IN_PROGRESS = "InProgress";
 
@@ -33,6 +36,10 @@ internal sealed class AzureOperationSteps(
 
 	private const int MAX_ERROR_CHARS = 500;
 
+	private const string METER = "step.connections_get_azure_operation";
+
+	private readonly Meter _meter = meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance;
+
 	private static readonly TimeSpan _longestRetryAfter = TimeSpan.FromHours(1);
 
 	/// <inheritdoc />
@@ -40,48 +47,72 @@ internal sealed class AzureOperationSteps(
 		GetAzureOperationRequest request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
-		string stepName = context?.StepName ?? STEP;
+		return await GuardAsync(request, context?.StepName ?? STEP, cancellationToken).ConfigureAwait(false);
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Any failure becomes a StepFailureException that holds no secret.")]
+	private async Task<AzureOperationState> GuardAsync(GetAzureOperationRequest request, string stepName, CancellationToken cancellationToken)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		UpDownCounter<long> active = _meter.CreateUpDownCounter<long>(METER + ".active");
+		_meter.CreateCounter<long>(METER + ".runs").Add(1);
+		active.Add(1);
 		try
 		{
-			ConnectionDefinition connection = await source.GetForStepAsync(request.ConnectionName, stepName, cancellationToken).ConfigureAwait(false);
-
-			// The connection of an http type is open to every step, so this one asks for a list of those that may use it
-			if (connection.AllowedSteps.Count == 0)
+			return await GetAsync(request, stepName, cancellationToken).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			throw;
+		}
+		catch (Exception exception) when (exception is not (OutOfMemoryException or StackOverflowException))
+		{
+			_meter.CreateCounter<long>(METER + ".failures").Add(1);
+			throw exception switch
 			{
-				throw Refused($"{STEP} needs a connection that lists its AllowedSteps, which '{connection.Name}' does not.");
-			}
+				StepFailureException refused => refused,
+				// Its message names the connection and the reason only. A refusal of the connection stays the same on every attempt.
+				ConnectionException connection when connection.Reason is ConnectionFailureReason.UnknownConnection or ConnectionFailureReason.StepNotAllowed
+					or ConnectionFailureReason.RequestRefused or ConnectionFailureReason.AddressBlocked or ConnectionFailureReason.UnknownAuthentication
+					=> Refused(connection.Message),
+				ConnectionException connection => new StepFailureException(connection.Message, connection),
+				// A setting of the connection that cannot be used; the message names the setting and never its value
+				InvalidOperationException => Refused(exception.Message),
+				// Its message can quote the service
+				HttpRequestException or IOException or InvalidDataException =>
+					new StepFailureException($"{STEP} could not reach the connection '{request.ConnectionName}'.", (FailureDetails?)null),
+				_ => new StepFailureException($"{STEP} failed with {exception.GetType().Name}.", (FailureDetails?)null),
+			};
+		}
+		finally
+		{
+			active.Add(-1);
+		}
+	}
 
-			// The body of a GET can be returned, so without path prefixes the step would read all that the identity of the connection can
-			IReadOnlyList<string> prefixes = connection.GetList("Limits:AllowedPathPrefixes");
-			if (prefixes.Count == 0 || prefixes.Any(static prefix => prefix.Trim('/').Length == 0))
-			{
-				throw Refused($"{STEP} needs a connection whose 'Limits:AllowedPathPrefixes' name the paths it may read, which '{connection.Name}' does not.");
-			}
+	private async Task<AzureOperationState> GetAsync(GetAzureOperationRequest request, string stepName, CancellationToken cancellationToken)
+	{
+		ConnectionDefinition connection = await source.GetForStepAsync(request.ConnectionName, stepName, cancellationToken).ConfigureAwait(false);
 
-			HttpClient client = await clients.GetClientAsync(connection.Name, stepName, cancellationToken).ConfigureAwait(false);
-			using HttpRequestMessage message = new(HttpMethod.Get, Address(connection.Name, client.BaseAddress!, request.OperationUrl));
-			using HttpResponseMessage response = await client.SendAsync(message, cancellationToken).ConfigureAwait(false);
-			string body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-			IConnectionRedaction redaction = await redactor.CreateAsync(connection, message, cancellationToken).ConfigureAwait(false);
-			return Read(request, response, body, redaction);
-		}
-		catch (ConnectionException exception)
+		// The connection of an http type is open to every step, so this one asks for a list of those that may use it
+		if (connection.AllowedSteps.Count == 0)
 		{
-			// Its message names the connection and the reason only. A refusal of the connection stays the same on every attempt.
-			bool final = exception.Reason is ConnectionFailureReason.UnknownConnection or ConnectionFailureReason.StepNotAllowed
-				or ConnectionFailureReason.RequestRefused or ConnectionFailureReason.AddressBlocked or ConnectionFailureReason.UnknownAuthentication;
-			throw final ? Refused(exception.Message) : new StepFailureException(exception.Message, exception);
+			throw Refused($"{STEP} needs a connection that lists its AllowedSteps, which '{connection.Name}' does not.");
 		}
-		catch (InvalidOperationException exception)
+
+		// The body of a GET can be returned, so without path prefixes the step would read all that the identity of the connection can
+		IReadOnlyList<string> prefixes = connection.GetList("Limits:AllowedPathPrefixes");
+		if (prefixes.Count == 0 || prefixes.Any(static prefix => prefix.Trim('/').Length == 0))
 		{
-			// A setting of the connection that cannot be used; the message names the setting and never its value
-			throw Refused(exception.Message);
+			throw Refused($"{STEP} needs a connection whose 'Limits:AllowedPathPrefixes' name the paths it may read, which '{connection.Name}' does not.");
 		}
-		catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException)
-		{
-			// Its message can quote the service
-			throw new StepFailureException($"{STEP} could not reach the connection '{request.ConnectionName}'.", (FailureDetails?)null);
-		}
+
+		HttpClient client = await clients.GetClientAsync(connection.Name, stepName, cancellationToken).ConfigureAwait(false);
+		using HttpRequestMessage message = new(HttpMethod.Get, Address(connection.Name, client.BaseAddress!, request.OperationUrl));
+		using HttpResponseMessage response = await client.SendAsync(message, cancellationToken).ConfigureAwait(false);
+		string body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+		IConnectionRedaction redaction = await redactor.CreateAsync(connection, message, cancellationToken).ConfigureAwait(false);
+		return Read(request, response, body, redaction);
 	}
 
 	private static StepFailureException Refused(string message) =>

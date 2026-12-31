@@ -68,21 +68,30 @@ internal sealed partial class ContainerSteps(
 			StepFailureException failure = exception switch
 			{
 				StepFailureException refused => refused,
-				RuntimeSettingNotSupportedException { Setting.Name: "HostConfig.MemorySwap" } => Refuse(
+				RuntimeSettingNotSupportedException { Setting.Name: "HostConfig.MemorySwap" } => Deny(
 					"The container engine cannot limit swap (HostConfig.MemorySwap). Set ContainerStepOptions.AllowSwap to run without a swap limit."),
-				RuntimeSettingNotSupportedException unsupported => Refuse($"The container engine cannot keep the container within the limits of the step: {unsupported.Setting.Name}."),
+				RuntimeSettingNotSupportedException unsupported => Deny($"The container engine cannot keep the container within the limits of the step: {unsupported.Setting.Name}."),
 				DockerImageNotFoundException => Refuse("The image is not on the engine; the step does not pull images."),
 				// The message of the engine can repeat what was sent to it
 				DockerApiException api => Refuse($"The container engine refused the call: {Shorten(new ContainerRedaction(known).Apply(api.Message))}"),
 				// E2BIG, and ERROR_FILENAME_EXCED_RANGE of Windows
-				Win32Exception { NativeErrorCode: 7 or 206 } => Refuse(
+				Win32Exception { NativeErrorCode: 7 or 206 } => Deny(
 					"A command argument or an environment value is longer than the operating system allows for the docker command."),
+				ConnectionException
+				{
+					Reason: ConnectionFailureReason.UnknownConnection or ConnectionFailureReason.StepNotAllowed or ConnectionFailureReason.UnknownAuthentication
+						or ConnectionFailureReason.RequestRefused or ConnectionFailureReason.AddressBlocked
+				} => Deny("A secret of the image could not be read."),
 				ConnectionException => Refuse("A secret of the image could not be read."),
 				_ => Refuse($"The container engine could not be used: {exception.GetType().Name}."),
 			};
 			if (logger is not null)
 			{
 				LogFailedStep(logger, STEP, failure.Message);
+				if (exception is RuntimeSettingNotSupportedException { LeftContainerId: { } left })
+				{
+					LogLeftContainer(logger, left, "the engine did not remove the container it had refused.");
+				}
 			}
 
 			throw failure;
@@ -101,8 +110,12 @@ internal sealed partial class ContainerSteps(
 
 	private static StepFailureException Refuse(string message) => new(message, (FailureDetails?)null);
 
+	// A refusal that stays the same on every attempt
+	private static StepFailureException Deny(string message) => new(message, new FailureDetails(typeof(StepFailureException).FullName!, message, isNonRetriable: true));
+
 	// Redacted before it is cut, so that no half of a secret is left
-	private static string Shorten(string text) => text.Length <= MAX_SERVER_TEXT ? text : text[..MAX_SERVER_TEXT];
+	private static string Shorten(string text)
+		=> text.Length <= MAX_SERVER_TEXT ? text : text[..(char.IsHighSurrogate(text[MAX_SERVER_TEXT - 1]) ? MAX_SERVER_TEXT - 1 : MAX_SERVER_TEXT)];
 
 	// Everything of the request is judged here, so that a refused request reaches no engine
 	private (ContainerImageOptions Image, TimeSpan Timeout) Check(ContainerRunRequestV1 request)
@@ -110,42 +123,42 @@ internal sealed partial class ContainerSteps(
 		ContainerImageOptions image = (request.Image is not null && ImageReference.IsImage(request.Image)
 				? options.AllowedImages.FirstOrDefault(entry => ImageReference.Matches(request.Image, entry.Image))
 				: null)
-			?? throw Refuse("The image is not in ContainerStepOptions.AllowedImages.");
+			?? throw Deny("The image is not in ContainerStepOptions.AllowedImages.");
 
 		if (string.IsNullOrWhiteSpace(request.Key) || request.Key.Length > MAX_KEY_LENGTH)
 		{
-			throw Refuse("The request needs a key of at most 256 characters.");
+			throw Deny("The request needs a key of at most 256 characters.");
 		}
 
-		if (request.Command is { } command && command.Any(static argument => argument is null || argument.Contains('\0', StringComparison.Ordinal)))
+		if (request.Command?.Any(static argument => argument?.Contains('\0', StringComparison.Ordinal) != false) == true)
 		{
-			throw Refuse("An argument of the command is missing or holds a null character.");
+			throw Deny("An argument of the command is missing or holds a null character.");
 		}
 
 		foreach ((string name, string value) in request.Environment ?? new Dictionary<string, string>())
 		{
 			// Neither is quoted: a value could stand in the name
-			if (!IsVariable(name) || value is null || value.Contains('\0', StringComparison.Ordinal) || image.SecretEnvironment.ContainsKey(name))
+			if (!IsVariable(name) || value?.Contains('\0', StringComparison.Ordinal) != false || image.SecretEnvironment.ContainsKey(name))
 			{
-				throw Refuse("An environment variable of the request has no usable name or value, or is one the host fills.");
+				throw Deny("An environment variable of the request has no usable name or value, or is one the host fills.");
 			}
 		}
 
 		if (request.Environment?.Any(static pair => !FitsIntoEnvironmentFile(pair.Key, pair.Value) && SteersTheCommand(pair.Key)) == true)
 		{
-			throw Refuse("A value of several lines or of 64 KiB cannot be given to a variable that would change how the docker command runs.");
+			throw Deny("A value of several lines or of 64 KiB cannot be given to a variable that would change how the docker command runs.");
 		}
 
 		// Who chooses what runs beside a secret can print it in any form
 		if (image is { SecretEnvironment.Count: > 0, AllowRequestInput: false } && (request.Command is not null || request.Environment is { Count: > 0 }))
 		{
-			throw Refuse("An image with secrets takes no command and no environment unless its AllowRequestInput is set.");
+			throw Deny("An image with secrets takes no command and no environment unless its AllowRequestInput is set.");
 		}
 
 		TimeSpan timeout = request.Timeout ?? options.DefaultTimeout;
 		return timeout > TimeSpan.Zero && timeout <= options.MaxTimeout
 			? (image, timeout)
-			: throw Refuse("The timeout is not above zero and at most ContainerStepOptions.MaxTimeout.");
+			: throw Deny("The timeout is not above zero and at most ContainerStepOptions.MaxTimeout.");
 	}
 
 	private async Task<Dictionary<string, string>> ReadSecretsAsync(ContainerImageOptions image, CancellationToken cancellationToken)
@@ -161,7 +174,7 @@ internal sealed partial class ContainerSteps(
 				Settings = new Dictionary<string, string> { ["Value"] = reference },
 			};
 			values[variable] = await secrets.ReadAsync(holder, "Value", cancellationToken).ConfigureAwait(false)
-				?? throw Refuse("A secret of the image could not be read.");
+				?? throw Deny("A secret of the image could not be read.");
 		}
 
 		return values;
@@ -259,7 +272,7 @@ internal sealed partial class ContainerSteps(
 		if (!present.Labels.TryGetValue(SPEC_LABEL, out string? held) || held != spec)
 		{
 			// Neither its logs nor its removal: it is not the run that was asked for
-			throw Refuse("The key was used for a run with another image, command or environment.");
+			throw Deny("The key was used for a run with another image, command or environment.");
 		}
 
 		// The values can have changed since it was created, so the ones it holds are taken out as well
@@ -417,7 +430,7 @@ internal sealed partial class ContainerSteps(
 
 	// What the docker command, its runtime, its TLS and its helpers read
 	[GeneratedRegex(
-		@"^(PATH|HOME|USERPROFILE|TMPDIR|GODEBUG|GOTRACEBACK|GOGC|GOMEMLIMIT|GOMAXPROCS|.*_PROXY|(DOCKER|CONTAINERD|NERDCTL|BUILDKIT|BUILDX|LD|DYLD|WSL|SSL_CERT|XDG|SSH)_.*|WSLENV)\z",
+		@"^(PATH|PATHEXT|HOME|USERPROFILE|APPDATA|LOCALAPPDATA|PROGRAMDATA|PROGRAMFILES|SYSTEMROOT|SYSTEMDRIVE|WINDIR|COMSPEC|TEMP|TMP|TMPDIR|SSLKEYLOGFILE|GODEBUG|GOTRACEBACK|GOGC|GOMEMLIMIT|GOMAXPROCS|.*_PROXY|(DOCKER|CONTAINERD|NERDCTL|BUILDKIT|BUILDX|LD|DYLD|WSL|SSL_CERT|XDG|SSH|OTEL|GRPC)_.*|WSLENV)\z",
 		RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
 	private static partial Regex SteeringVariable();
 }

@@ -174,7 +174,7 @@ public sealed class PowerShellRefusalTests
 	[InlineData("linux.example.test other")]
 	public async Task AHostThatIsNotAllowed_IsRefused(string hostName)
 	{
-		using PowerShellStepsHost host = new(settings: (settings, _) => settings["Connections:linux:Host"] = hostName);
+		using PowerShellStepsHost host = new(settings: (settings, self) => settings["Connections:linux:Host"] = hostName);
 
 		string message = await RefusedAsync(host, new PowerShellInvokeRequestV1("say", Target: "linux"));
 

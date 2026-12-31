@@ -118,11 +118,15 @@ public sealed class EntraStepTests
 		_ = await host.CreateAsync(EntraStepsHost.UPN);
 
 		Assert.Equal((EntraStepsHost.ID, true), (first.UserId, first.Changed));
-		string[] passwords = [.. host.Graph.Requests.Where(static request => request.Method == "POST").Select(static request =>
+		GraphRequest[] posts = [.. host.Graph.Requests.Where(static request => request.Method == "POST")];
+		Assert.Equal(2, posts.Length);
+		using JsonDocument withDepartment = JsonDocument.Parse(posts[0].Body);
+		using JsonDocument without = JsonDocument.Parse(posts[1].Body);
+		Assert.Equal("IT", withDepartment.RootElement.GetProperty("department").GetString());
+		Assert.False(without.RootElement.TryGetProperty("department", out _));
+		string[] passwords = [.. new[] { withDepartment, without }.Select(static body =>
 		{
-			using JsonDocument body = JsonDocument.Parse(request.Body);
 			Assert.True(body.RootElement.GetProperty("passwordProfile").GetProperty("forceChangePasswordNextSignIn").GetBoolean());
-			Assert.Equal("IT", body.RootElement.TryGetProperty("department", out JsonElement department) ? department.GetString() : "IT");
 			return body.RootElement.GetProperty("passwordProfile").GetProperty("password").GetString()!;
 		})];
 		Assert.Equal(2, passwords.Distinct().Count());
@@ -164,7 +168,7 @@ public sealed class EntraStepTests
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => host.CreateAsync());
 
-		string said = failure.ToString() + string.Join('\n', host.Log.Entries);
+		string said = failure + string.Join('\n', host.Log.Entries);
 		Assert.Contains("[redacted]", failure.Message, StringComparison.Ordinal);
 		Assert.DoesNotContain(EntraStepsHost.TOKEN, said, StringComparison.Ordinal);
 		Assert.DoesNotContain(password, said, StringComparison.Ordinal);

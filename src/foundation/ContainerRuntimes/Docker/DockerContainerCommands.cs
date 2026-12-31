@@ -69,17 +69,20 @@ internal sealed partial class DockerContainerCommands(IContainerRuntime runtime,
 		// An engine that lacks a limit creates the container without it and only warns.
 		if (HasRestriction(parameters.HostConfig) && DiscardedLimit().Match(result.ErrorText) is { Success: true } discarded)
 		{
-			await RemoveDiscardedAsync(id)
+			bool removed = await RemoveDiscardedAsync(id)
 				.ConfigureAwait(false);
 
-			throw new RuntimeSettingNotSupportedException(_runtime.Name, new SettingRejection(LimitOf(discarded.Value), SupportedByAnotherRuntime: true));
+			throw new RuntimeSettingNotSupportedException(_runtime.Name, new SettingRejection(LimitOf(discarded.Value), SupportedByAnotherRuntime: true))
+			{
+				LeftContainerId = removed ? null : id,
+			};
 		}
 
 		return id;
 	}
 
 	// Also after the caller has given up, and never for ever; the refusal of the setting is the failure to report.
-	private async Task RemoveDiscardedAsync(string id)
+	private async Task<bool> RemoveDiscardedAsync(string id)
 	{
 		using CancellationTokenSource limit = new(_removalTimeout);
 
@@ -87,10 +90,12 @@ internal sealed partial class DockerContainerCommands(IContainerRuntime runtime,
 		{
 			await RemoveAsync(id, limit.Token)
 				.ConfigureAwait(false);
+			return true;
 		}
 		catch (Exception exception) when (exception is Models.DockerApiException or OperationCanceledException or global::System.ComponentModel.Win32Exception)
 		{
-			// The container stays on the engine.
+			// The container stays on the engine, which the refusal says.
+			return false;
 		}
 	}
 

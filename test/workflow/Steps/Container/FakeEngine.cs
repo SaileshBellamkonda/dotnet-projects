@@ -82,14 +82,14 @@ internal sealed class FakeEngine : IContainerEngine
 		return ExitCode;
 	}
 
-	public Task<ContainerLogs> ReadLogsAsync(string id, int maxBytes, CancellationToken cancellationToken)
+	public async Task<ContainerLogs> ReadLogsAsync(string id, int maxBytes, CancellationToken cancellationToken)
 	{
 		Calls.Add("logs");
 		Require(id);
 		using LogTail output = new(maxBytes);
 		using LogTail error = new(maxBytes);
-		output.Write(Encoding.UTF8.GetBytes(Logs));
-		return Task.FromResult(LogTail.ToLogs(output, error));
+		await output.WriteAsync(Encoding.UTF8.GetBytes(Logs), cancellationToken).ConfigureAwait(false);
+		return LogTail.ToLogs(output, error);
 	}
 
 	public Task RemoveAsync(string id, CancellationToken cancellationToken)

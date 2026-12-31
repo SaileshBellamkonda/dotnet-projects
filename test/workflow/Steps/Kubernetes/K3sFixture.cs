@@ -22,7 +22,7 @@ public sealed class K3sFixture : IAsyncLifetime
 	/// <summary>Runs a shell command in the cluster's container, to set up what the steps did not make.</summary>
 	public async Task<string> ShellAsync(string command)
 	{
-		GoldBull.Berth.Containers.ExecResult result = await _container!.ExecAsync(["sh", "-c", command], TestContext.Current.CancellationToken).ConfigureAwait(false);
+		GoldBull.ContainerRuntimes.ExecResult result = await _container!.ExecAsync(["sh", "-c", command], TestContext.Current.CancellationToken).ConfigureAwait(false);
 		return result.Stdout + result.Stderr;
 	}
 

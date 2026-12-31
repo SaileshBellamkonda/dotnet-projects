@@ -408,7 +408,7 @@ internal static class CiJobRules
 		violations.AddRange(CiWorkflowText.ReadJobs(branchWorkflow).Values
 			.Where(static job => job.Uses is null
 				? job.Name is not BERTH_DOCKER_JOB and not PREPARE_JOB
-				: job.Uses != "./" + CiWorkflowText.BUILD && job.Uses != "./" + CiWorkflowText.TEST)
+				: job.Uses is not ("./" + CiWorkflowText.BUILD) and not ("./" + CiWorkflowText.TEST))
 			.Select(static job => $"{BERTH_WORKFLOW}: the job {job.Name} does not gate {PUBLISH_JOB}; a test of Berth belongs in a group of the CI config."));
 
 		return violations;

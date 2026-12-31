@@ -33,7 +33,7 @@ internal sealed partial class EntraSteps
 	{
 		if (options.AllowedUserDomains.Count == 0)
 		{
-			throw Refuse("Nothing is allowed until EntraStepOptions.AllowedUserDomains lists a domain.");
+			throw Deny("Nothing is allowed until EntraStepOptions.AllowedUserDomains lists a domain.");
 		}
 	}
 
@@ -41,7 +41,7 @@ internal sealed partial class EntraSteps
 	{
 		if (!options.AllowedWriteOperations.Contains(operation, StringComparer.OrdinalIgnoreCase))
 		{
-			throw Refuse($"The step needs '{operation}' in EntraStepOptions.AllowedWriteOperations.");
+			throw Deny($"The step needs '{operation}' in EntraStepOptions.AllowedWriteOperations.");
 		}
 	}
 
@@ -56,7 +56,7 @@ internal sealed partial class EntraSteps
 		RequireDomains();
 		if (!Guid.TryParseExact(user, "D", out _) && !InAllowedDomain(user))
 		{
-			throw Refuse("The user is no object id and no principal name of AllowedUserDomains; guests need AllowGuests.");
+			throw Deny("The user is no object id and no principal name of AllowedUserDomains; guests need AllowGuests.");
 		}
 	}
 
@@ -65,7 +65,7 @@ internal sealed partial class EntraSteps
 		ConnectionDefinition connection = await connections.GetForStepAsync(name, context?.StepName, cancellationToken).ConfigureAwait(false);
 		if (!string.Equals(connection.Type, CONNECTION_TYPE, StringComparison.OrdinalIgnoreCase))
 		{
-			throw Refuse($"The connection '{connection.Name}' is not of the type '{CONNECTION_TYPE}'.");
+			throw Deny($"The connection '{connection.Name}' is not of the type '{CONNECTION_TYPE}'.");
 		}
 
 		HttpClient client = await clients.GetClientAsync(connection.Name, context?.StepName, cancellationToken).ConfigureAwait(false);
@@ -93,7 +93,7 @@ internal sealed partial class EntraSteps
 		JsonElement read = graph.Object(answer);
 		return InAllowedDomain(Text(read, "userPrincipalName")) && Guid.TryParseExact(Text(read, "id"), "D", out _)
 			? (read, answer.Redaction)
-			: throw Refuse("The user is not in AllowedUserDomains, or is a guest and AllowGuests is off.");
+			: throw Deny("The user is not in AllowedUserDomains, or is a guest and AllowGuests is off.");
 	}
 
 	private async Task<(JsonElement User, string Id)> RequireUserAsync(
@@ -134,7 +134,7 @@ internal sealed partial class EntraSteps
 		RequireDomains();
 		if (!Enum.IsDefined(request.Property) || string.IsNullOrEmpty(request.Value) || request.Value.Length > 256 || request.Value.Any(char.IsControl))
 		{
-			throw Refuse("The search needs a property and a value of up to 256 characters without control characters.");
+			throw Deny("The search needs a property and a value of up to 256 characters without control characters.");
 		}
 
 		string property = request.Property.ToString();
@@ -196,12 +196,12 @@ internal sealed partial class EntraSteps
 			if (name is null || !PropertyName().IsMatch(name) || _neverWritten.Contains(name)
 				|| !options.WritableProperties.Contains(name, StringComparer.OrdinalIgnoreCase))
 			{
-				throw Refuse("A property of the request is not in WritableProperties, or is never written.");
+				throw Deny("A property of the request is not in WritableProperties, or is never written.");
 			}
 
 			if (!IsPlain(value) || !checkedProperties.TryAdd(name, value))
 			{
-				throw Refuse("A property value is a text, a number, true, false, null or a list of texts, and is named once.");
+				throw Deny("A property value is a text, a number, true, false, null or a list of texts, and is named once.");
 			}
 		}
 
@@ -264,19 +264,19 @@ internal sealed partial class EntraSteps
 		RequireDomains();
 		if (!InAllowedDomain(request.UserPrincipalName))
 		{
-			throw Refuse("The principal name is not one of AllowedUserDomains; guests need AllowGuests.");
+			throw Deny("The principal name is not one of AllowedUserDomains; guests need AllowGuests.");
 		}
 
 		if (string.IsNullOrWhiteSpace(request.DisplayName) || request.DisplayName.Length > 256
 			|| request.MailNickname is null || !Nickname().IsMatch(request.MailNickname))
 		{
-			throw Refuse("The user needs a display name and a mail nickname without spaces and '@'.");
+			throw Deny("The user needs a display name and a mail nickname without spaces and '@'.");
 		}
 
 		Dictionary<string, JsonElement> properties = CheckProperties(request.Properties ?? new Dictionary<string, JsonElement>());
 		if (properties.ContainsKey("displayName") || properties.ContainsKey("mailNickname"))
 		{
-			throw Refuse("DisplayName and MailNickname are parameters of their own.");
+			throw Deny("DisplayName and MailNickname are parameters of their own.");
 		}
 
 		EntraGraph graph = await ConnectAsync("Entra/CreateUser", request.Connection, context, cancellationToken).ConfigureAwait(false);
@@ -291,7 +291,7 @@ internal sealed partial class EntraSteps
 		EntraWriteResultV1 Existing((JsonElement User, IConnectionRedaction Redaction) read)
 			=> Holds(read.User, wanted)
 				? new EntraWriteResultV1(read.Redaction.Redact(Text(read.User, "id")!), false)
-				: throw Refuse("A user of this principal name exists with other values.");
+				: throw Deny("A user of this principal name exists with other values.");
 
 		if (await ReadUserAsync(graph, request.UserPrincipalName, more, cancellationToken).ConfigureAwait(false) is { } present)
 		{
@@ -341,7 +341,7 @@ internal sealed partial class EntraSteps
 		CheckUser(request.User);
 		if (request.Properties is not { Count: > 0 })
 		{
-			throw Refuse("The request names no property.");
+			throw Deny("The request names no property.");
 		}
 
 		Dictionary<string, JsonElement> properties = CheckProperties(request.Properties);
@@ -386,7 +386,7 @@ internal sealed partial class EntraSteps
 		if (!Guid.TryParseExact(request.GroupId, "D", out Guid group)
 			|| !options.AllowedGroupIds.Any(allowed => Guid.TryParseExact(allowed, "D", out Guid listed) && listed == group))
 		{
-			throw Refuse("The group is not in AllowedGroupIds.");
+			throw Deny("The group is not in AllowedGroupIds.");
 		}
 
 		EntraGraph graph = await ConnectAsync("Entra/" + operation, request.Connection, context, cancellationToken).ConfigureAwait(false);
@@ -436,7 +436,7 @@ internal sealed partial class EntraSteps
 		}
 
 		// Not to have seen all of them is not to know that the group is not among them
-		return path is null ? false : throw Refuse("The user is a member of too many groups to tell whether this one is among them.");
+		return path is null ? false : throw Deny("The user is a member of too many groups to tell whether this one is among them.");
 	}
 
 	private async Task<EntraWriteResultV1> RevokeAsync(EntraUserRequestV1 request, StepRunContext? context, CancellationToken cancellationToken)

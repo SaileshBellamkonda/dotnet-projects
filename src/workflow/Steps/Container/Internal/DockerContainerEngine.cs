@@ -52,9 +52,10 @@ internal sealed class ContainerEngines
 				["DOCKER_TLS_VERIFY"] = string.Empty,
 				["DOCKER_CERT_PATH"] = string.Empty,
 			}).Containers)
-			: throw Refuse("The address of the container engine, from the options, DOCKER_HOST or the Docker context, is not a unix or npipe address or on this machine.");
+			: throw Deny("The address of the container engine, from the options, DOCKER_HOST or the Docker context, is not a unix or npipe address or on this machine.");
 
 		static StepFailureException Refuse(string message) => new(message, (FailureDetails?)null);
+		static StepFailureException Deny(string message) => new(message, new FailureDetails(typeof(StepFailureException).FullName!, message, isNonRetriable: true));
 	}
 }
 
@@ -93,19 +94,25 @@ internal sealed class DockerContainerEngine(IRuntimeContainerOperations containe
 
 	public async Task<ContainerLogs> ReadLogsAsync(string id, int maxBytes, CancellationToken cancellationToken)
 	{
-		using LogTail output = new(maxBytes);
-		using LogTail error = new(maxBytes);
-		try
+		LogTail output = new(maxBytes);
+		await using (output.ConfigureAwait(false))
 		{
-			await containers.ReadLogsAsync(id, new ContainerLogsRequest(), output, error, cancellationToken).ConfigureAwait(false);
-		}
-		catch (DockerApiException exception) when (exception is not DockerContainerNotFoundException)
-		{
-			// Its message is the end of the standard error, where a secret can start in the middle and escape the redaction
-			throw new DockerApiException(exception.StatusCode, "the logs could not be read.");
-		}
+			LogTail error = new(maxBytes);
+			await using (error.ConfigureAwait(false))
+			{
+				try
+				{
+					await containers.ReadLogsAsync(id, new ContainerLogsRequest(), output, error, cancellationToken).ConfigureAwait(false);
+				}
+				catch (DockerApiException exception) when (exception is not DockerContainerNotFoundException)
+				{
+					// Its message is the end of the standard error, where a secret can start in the middle and escape the redaction
+					throw new DockerApiException(exception.StatusCode, "the logs could not be read.");
+				}
 
-		return LogTail.ToLogs(output, error);
+				return LogTail.ToLogs(output, error);
+			}
+		}
 	}
 
 	public async Task RemoveAsync(string id, CancellationToken cancellationToken)

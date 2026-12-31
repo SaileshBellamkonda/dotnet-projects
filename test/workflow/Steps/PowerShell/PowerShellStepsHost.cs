@@ -56,7 +56,7 @@ internal sealed class PowerShellStepsHost : IDisposable
 
 		void Record(ProcessRunRequest request) => Started.Enqueue(request);
 
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		IConfiguration built = new ConfigurationBuilder().AddInMemoryCollection(configuration).Build();
 		_ = services.AddSingleton(built);
 		_ = services.AddConnections(built);

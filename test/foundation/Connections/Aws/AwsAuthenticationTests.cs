@@ -79,13 +79,17 @@ public sealed class AwsAuthenticationTests
 	{
 		using LoopbackServer server = new(static (request, number) =>
 			number == 1 ? LoopbackServer.Response("503 Service Unavailable", "", "Retry-After: 0") : Answer(request));
-		using ConnectionHost host = Host(server);
+		using ConnectionHost host = Host(server, new SteppingClock(), static () => new BasicAWSCredentials("AKIDEXAMPLE", SECRET_KEY));
 		HttpClient client = await ClientAsync(host);
 
 		using HttpResponseMessage response = await client.GetAsync(new Uri("things?page=1", UriKind.Relative), Ct);
 
 		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 		Assert.Equal(2, server.Requests.Count);
+		Assert.All(server.Requests, static request => Assert.True(SignatureVerifier.Verifies(request, SECRET_KEY)));
+
+		// The clock moves at every signature, so a request that kept the first signature would have its time too
+		Assert.Equal(2, server.Requests.Select(SignedAt).Distinct().Count());
 	}
 
 	[Fact]
@@ -184,12 +188,24 @@ public sealed class AwsAuthenticationTests
 	[Fact]
 	public async Task Send_PutsNoKeyInLogsOrFailures()
 	{
-		using LoopbackServer server = new(static (_, number) => LoopbackServer.Response(number == 1 ? "401 Unauthorized" : "200 OK"));
+		// The third request gets no answer, so that there is a failure to read
+		using LoopbackServer server = new(static (_, number) => number switch
+		{
+			1 => LoopbackServer.Response("401 Unauthorized"),
+			2 => LoopbackServer.Response("200 OK"),
+			_ => string.Empty,
+		});
 		using ConnectionHost host = Host(server, ("SessionToken", "secret:config:Vault:Session"));
 		HttpClient client = await ClientAsync(host);
 
 		using HttpResponseMessage response = await client.GetAsync(new Uri("things", UriKind.Relative), Ct);
+		using StringContent content = new("body");
+		Exception failure = await Assert.ThrowsAnyAsync<Exception>(() => client.PostAsync(new Uri("things", UriKind.Relative), content, Ct));
 
+		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		Assert.Contains(SESSION, server.Requests.First(), StringComparison.Ordinal);
+		Assert.DoesNotContain("Zq9Mark", failure.ToString(), StringComparison.Ordinal);
+		Assert.DoesNotContain("Signature=", failure.ToString(), StringComparison.Ordinal);
 		Assert.DoesNotContain(host.Logs.Entries, static entry => entry.Contains("Zq9Mark", StringComparison.Ordinal));
 		Assert.DoesNotContain(host.Logs.Entries, static entry => entry.Contains("Signature=", StringComparison.Ordinal));
 	}
@@ -231,11 +247,20 @@ public sealed class AwsAuthenticationTests
 		return request[start..request.IndexOf(',', start)];
 	}
 
+	private static string SignedAt(string request)
+	{
+		int start = request.IndexOf("X-Amz-Date:", StringComparison.OrdinalIgnoreCase);
+		return request[start..request.IndexOf('\r', start)];
+	}
+
 	private static ConnectionHost Host(LoopbackServer server, params (string Key, string? Value)[] auth) =>
 		Host(server, static () => new BasicAWSCredentials("AKIDEXAMPLE", SECRET_KEY), auth);
 
+	private static ConnectionHost Host(LoopbackServer server, Func<AWSCredentials> chain, params (string Key, string? Value)[] auth) =>
+		Host(server, clock: null, chain, auth);
+
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The caller disposes the host.")]
-	private static ConnectionHost Host(LoopbackServer server, Func<AWSCredentials> chain, params (string Key, string? Value)[] auth)
+	private static ConnectionHost Host(LoopbackServer server, TimeProvider? clock, Func<AWSCredentials> chain, params (string Key, string? Value)[] auth)
 	{
 		Dictionary<string, string?> settings = new()
 		{
@@ -257,9 +282,17 @@ public sealed class AwsAuthenticationTests
 
 		return new ConnectionHost(settings, services =>
 			services.AddSingleton<IConnectionAuthenticator>(provider =>
-				new AwsSigV4ConnectionAuthenticator(provider.GetRequiredService<IConnectionSecrets>(), clock: null, chain)));
+				new AwsSigV4ConnectionAuthenticator(provider.GetRequiredService<IConnectionSecrets>(), clock, chain)));
 	}
 
 	private static async Task<HttpClient> ClientAsync(ConnectionHost host) =>
 		await host.Services.GetRequiredService<IConnectionHttpClientProvider>().GetClientAsync("aws", stepName: null, Ct).ConfigureAwait(true);
+
+	// One second later at every reading
+	private sealed class SteppingClock : TimeProvider
+	{
+		private DateTimeOffset _now = DateTimeOffset.UtcNow;
+
+		public override DateTimeOffset GetUtcNow() => _now = _now.AddSeconds(1);
+	}
 }

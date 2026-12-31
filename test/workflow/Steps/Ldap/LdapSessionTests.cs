@@ -5,6 +5,7 @@
 
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 
 namespace GoldBull.Workflow.Steps.Ldap;
 
@@ -19,6 +20,9 @@ public sealed class LdapSessionTests
 	public async Task EveryMode_ConnectsToTheHostOfTheConnection(string mode)
 	{
 		Assert.SkipWhen(OperatingSystem.IsWindows(), "The client of Windows reports these failures in another way.");
+		Assert.SkipUnless(
+			OperatingSystem.IsMacOS() || ((string[])["libldap.so.2", "libldap-2.5.so.0", "libldap-2.4.so.2"]).Any(static name => NativeLibrary.TryLoad(name, out _)),
+			"libldap is not installed.");
 		using TcpListener listener = new(IPAddress.Loopback, 0);
 		listener.Start();
 		LdapSettings settings = new()

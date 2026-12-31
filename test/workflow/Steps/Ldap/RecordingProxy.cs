@@ -40,15 +40,27 @@ internal sealed class RecordingProxy : IDisposable
 		_stop.Cancel();
 		_listener.Dispose();
 		_stop.Dispose();
+		lock (_gate)
+		{
+			// What was kept can still be read
+			_sent.Dispose();
+		}
 	}
 
 	private async Task RunAsync(string host, int port)
 	{
 		CancellationToken token = _stop.Token;
-		while (!token.IsCancellationRequested)
+		try
 		{
-			TcpClient client = await _listener.AcceptTcpClientAsync(token).ConfigureAwait(false);
-			_ = ForwardAsync(client, host, port, token);
+			while (!token.IsCancellationRequested)
+			{
+				TcpClient client = await _listener.AcceptTcpClientAsync(token).ConfigureAwait(false);
+				_ = ForwardAsync(client, host, port, token);
+			}
+		}
+		catch (Exception exception) when (exception is OperationCanceledException or SocketException or ObjectDisposedException)
+		{
+			// The proxy is being disposed
 		}
 	}
 
@@ -58,24 +70,31 @@ internal sealed class RecordingProxy : IDisposable
 		using (client)
 		using (TcpClient server = new())
 		{
-			await server.ConnectAsync(host, port, token).ConfigureAwait(false);
-			NetworkStream from = client.GetStream();
-			NetworkStream to = server.GetStream();
-			// Awaited below, before the streams are disposed
-			Task answers = to.CopyToAsync(from, token);
-			byte[] buffer = new byte[4096];
-			int read;
-			while ((read = await from.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
+			try
 			{
-				lock (_gate)
+				await server.ConnectAsync(host, port, token).ConfigureAwait(false);
+				NetworkStream from = client.GetStream();
+				NetworkStream to = server.GetStream();
+				// Awaited below, before the streams are disposed
+				Task answers = to.CopyToAsync(from, token);
+				byte[] buffer = new byte[4096];
+				int read;
+				while ((read = await from.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
 				{
-					_sent.Write(buffer.AsSpan(0, read));
+					lock (_gate)
+					{
+						_sent.Write(buffer.AsSpan(0, read));
+					}
+
+					await to.WriteAsync(buffer.AsMemory(0, read), token).ConfigureAwait(false);
 				}
 
-				await to.WriteAsync(buffer.AsMemory(0, read), token).ConfigureAwait(false);
+				await answers.ConfigureAwait(false);
 			}
-
-			await answers.ConfigureAwait(false);
+			catch (Exception exception) when (exception is OperationCanceledException or IOException or SocketException or ObjectDisposedException)
+			{
+				// One side hung up or the proxy is being disposed
+			}
 		}
 	}
 }

@@ -163,6 +163,8 @@ public sealed class AzureAuthenticationTests
 
 		using HttpResponseMessage response = await client.GetAsync(new Uri("things", UriKind.Relative), Ct);
 
+		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		Assert.Contains(MARKER, server.Requests.Last(), StringComparison.Ordinal);
 		Assert.DoesNotContain(host.Logs.Entries, static entry => entry.Contains(MARKER, StringComparison.Ordinal) || entry.Contains("Qx7Secret", StringComparison.Ordinal));
 	}
 

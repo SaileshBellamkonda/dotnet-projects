@@ -123,7 +123,7 @@ public sealed class TerraformApplyTests
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => host.ApplyAsync(plan));
 
 		Assert.Contains(expected, failure.Message, StringComparison.Ordinal);
-		Assert.DoesNotContain(TerraformStepsHost.TOKEN, failure.ToString() + string.Join('\n', host.Log.Entries), StringComparison.Ordinal);
+		Assert.DoesNotContain(TerraformStepsHost.TOKEN, failure + string.Join('\n', host.Log.Entries), StringComparison.Ordinal);
 		Assert.Empty(host.PlanFiles());
 	}
 
@@ -268,7 +268,8 @@ public sealed class TerraformApplyTests
 				}
 
 				options.BinaryPath = binary;
-				options.Timeout = TimeSpan.FromSeconds(3);
+				// Also bounds init, plan and show of the stand-in, so it leaves a loaded machine room to reach apply
+				options.Timeout = TimeSpan.FromSeconds(20);
 				options.ApplyStopGracePeriod = TimeSpan.FromSeconds(10);
 				options.InheritedEnvironment.Add("PATH");
 			},

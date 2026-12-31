@@ -100,22 +100,22 @@ public sealed class KubernetesGuardTests
 		Assert.Equal(valid, KubernetesGuard.IsValid(FakeCluster.Allowing(entry)));
 
 	[Theory]
-	[InlineData("""{"containers":[{"name":"a","securityContext":{"privileged":true}}]}""")]
-	[InlineData("""{"initContainers":[{"name":"a","securityContext":{"privileged":"yes"}}]}""")]
-	[InlineData("""{"volumes":[{"name":"v","hostPath":{"path":"/"}}]}""")]
-	[InlineData("""{"hostNetwork":true}""")]
-	[InlineData("""{"hostPID":true}""")]
-	[InlineData("""{"hostIPC":true}""")]
-	[InlineData("""{"securityContext":{"windowsOptions":{"hostProcess":true}}}""")]
-	[InlineData("""{"containers":[{"name":"a","securityContext":{"capabilities":{"add":["SYS_ADMIN"]}}}]}""")]
-	[InlineData("""{"containers":[{"name":"a","securityContext":{"procMount":"Unmasked"}}]}""")]
-	[InlineData("""{"containers":[{"name":"a","env":[{"name":"P","valueFrom":{"secretKeyRef":{"name":"s","key":"k"}}}]}]}""")]
-	[InlineData("""{"containers":[{"name":"a","envFrom":[{"secretRef":{"name":"s"}}]}]}""")]
-	[InlineData("""{"volumes":[{"name":"v","secret":{"secretName":"s"}}]}""")]
-	[InlineData("""{"volumes":[{"name":"v","projected":{"sources":[{"secret":{"name":"s"}}]}}]}""")]
-	[InlineData("""{"volumes":[{"name":"v","csi":{"driver":"d","nodePublishSecretRef":{"name":"s"}}}]}""")]
-	[InlineData("""{"imagePullSecrets":[{"name":"s"}]}""")]
-	public void Guard_APodSpecThatReachesTheHostOrASecret_IsRefusedInEveryTemplate(string spec)
+	[InlineData("""{"containers":[{"name":"a","securityContext":{"privileged":true}}]}""", "AllowPrivilegedPods")]
+	[InlineData("""{"initContainers":[{"name":"a","securityContext":{"privileged":"yes"}}]}""", "AllowPrivilegedPods")]
+	[InlineData("""{"volumes":[{"name":"v","hostPath":{"path":"/"}}]}""", "AllowPrivilegedPods")]
+	[InlineData("""{"hostNetwork":true}""", "AllowPrivilegedPods")]
+	[InlineData("""{"hostPID":true}""", "AllowPrivilegedPods")]
+	[InlineData("""{"hostIPC":true}""", "AllowPrivilegedPods")]
+	[InlineData("""{"securityContext":{"windowsOptions":{"hostProcess":true}}}""", "AllowPrivilegedPods")]
+	[InlineData("""{"containers":[{"name":"a","securityContext":{"capabilities":{"add":["SYS_ADMIN"]}}}]}""", "AllowPrivilegedPods")]
+	[InlineData("""{"containers":[{"name":"a","securityContext":{"procMount":"Unmasked"}}]}""", "AllowPrivilegedPods")]
+	[InlineData("""{"containers":[{"name":"a","env":[{"name":"P","valueFrom":{"secretKeyRef":{"name":"s","key":"k"}}}]}]}""", "AllowSecretReferences")]
+	[InlineData("""{"containers":[{"name":"a","envFrom":[{"secretRef":{"name":"s"}}]}]}""", "AllowSecretReferences")]
+	[InlineData("""{"volumes":[{"name":"v","secret":{"secretName":"s"}}]}""", "AllowSecretReferences")]
+	[InlineData("""{"volumes":[{"name":"v","projected":{"sources":[{"secret":{"name":"s"}}]}}]}""", "AllowSecretReferences")]
+	[InlineData("""{"volumes":[{"name":"v","csi":{"driver":"d","nodePublishSecretRef":{"name":"s"}}}]}""", "AllowSecretReferences")]
+	[InlineData("""{"imagePullSecrets":[{"name":"s"}]}""", "AllowSecretReferences")]
+	public void Guard_APodSpecThatReachesTheHostOrASecret_IsRefusedInEveryTemplate(string spec, string expected)
 	{
 		// The pod itself, the template of a workload and the one of a cron job
 		foreach (string json in (string[])[
@@ -123,7 +123,10 @@ public sealed class KubernetesGuardTests
 			"{\"kind\":\"Deployment\",\"spec\":{\"template\":{\"spec\":" + spec + "}}}",
 			"{\"kind\":\"CronJob\",\"spec\":{\"jobTemplate\":{\"spec\":{\"template\":{\"spec\":" + spec + "}}}}}"])
 		{
-			_ = Assert.Throws<StepFailureException>(() => KubernetesGuard.Workload(FakeCluster.Allowing(), JsonNode.Parse(json)!.AsObject(), "apps", complete: true));
+			// A part of a manifest, so that the token rule, which would refuse most of these by itself, stays out of it
+			StepFailureException exception = Assert.Throws<StepFailureException>(
+				() => KubernetesGuard.Workload(FakeCluster.Allowing(), JsonNode.Parse(json)!.AsObject(), "apps", complete: false));
+			Assert.Contains(expected, exception.Message, StringComparison.Ordinal);
 		}
 	}
 

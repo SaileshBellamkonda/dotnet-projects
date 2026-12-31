@@ -73,7 +73,7 @@ public sealed class LdapServerTests(LdapServerFixture server) : IClassFixture<Ld
 	public async Task Search_Answers_OverEveryMode(string tls)
 	{
 		ArgumentNullException.ThrowIfNull(tls);
-		using ServiceProvider provider = Build(tls, trust: tls != "None");
+		await using ServiceProvider provider = Build(tls, trust: tls != "None");
 
 		LdapSearchResultV1 result = await SearchAsync(provider, "(cn={0})", "ann");
 
@@ -87,7 +87,7 @@ public sealed class LdapServerTests(LdapServerFixture server) : IClassFixture<Ld
 	[InlineData("StartTls")]
 	public async Task ACertificateOfAnUnknownAuthority_IsRefused(string tls)
 	{
-		using ServiceProvider provider = Build(tls, trust: false);
+		await using ServiceProvider provider = Build(tls, trust: false);
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => SearchAsync(provider, "(cn=ann)"));
 
@@ -101,7 +101,7 @@ public sealed class LdapServerTests(LdapServerFixture server) : IClassFixture<Ld
 	{
 		ArgumentNullException.ThrowIfNull(tls);
 		using RecordingProxy proxy = new(server.Host, tls == "Ldaps" ? server.TlsPort : server.Port);
-		using (ServiceProvider provider = Build(tls, port: proxy.Port))
+		await using (ServiceProvider provider = Build(tls, port: proxy.Port))
 		{
 			Assert.Single((await SearchAsync(provider, "(cn=ann)")).Entries);
 		}
@@ -115,7 +115,7 @@ public sealed class LdapServerTests(LdapServerFixture server) : IClassFixture<Ld
 	[Fact]
 	public async Task AWrongPassword_IsUnauthorized()
 	{
-		using ServiceProvider provider = Build(password: "wrong-51aa");
+		await using ServiceProvider provider = Build(password: "wrong-51aa");
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => SearchAsync(provider, "(cn=ann)"));
 
@@ -126,7 +126,7 @@ public sealed class LdapServerTests(LdapServerFixture server) : IClassFixture<Ld
 	[Fact]
 	public async Task AValueWithFilterSyntax_IsTakenAsText()
 	{
-		using ServiceProvider provider = Build();
+		await using ServiceProvider provider = Build();
 
 		Assert.Empty((await SearchAsync(provider, "(cn={0})", "*")).Entries);
 		Assert.Empty((await SearchAsync(provider, "(cn={0})", "ann)(cn=*")).Entries);
@@ -135,7 +135,7 @@ public sealed class LdapServerTests(LdapServerFixture server) : IClassFixture<Ld
 	[Fact]
 	public async Task Search_StopsAtTheLimit()
 	{
-		using ServiceProvider provider = Build(maxResults: 1);
+		await using ServiceProvider provider = Build(maxResults: 1);
 
 		LdapSearchResultV1 result = await SearchAsync(provider, "(sn=*)");
 
@@ -146,25 +146,25 @@ public sealed class LdapServerTests(LdapServerFixture server) : IClassFixture<Ld
 	[Fact]
 	public async Task Entries_AreCreatedChangedAndMoved_AndARepeatSucceeds()
 	{
-		using ServiceProvider provider = Build();
+		await using ServiceProvider provider = Build();
 		ILdapSteps steps = provider.GetRequiredService<ILdapSteps>();
 		// A comma and a plus in the value: the name must reach the server as it was judged
-		string dn = "cn=new\\, one\\+two," + PEOPLE;
-		LdapCreateEntryRequestV1 create = new("dir", dn, ["inetOrgPerson"], new Dictionary<string, IReadOnlyList<string>> { ["sn"] = ["One"], ["cn"] = ["new, one+two"] });
+		const string DN = "cn=new\\, one\\+two," + PEOPLE;
+		LdapCreateEntryRequestV1 create = new("dir", DN, ["inetOrgPerson"], new Dictionary<string, IReadOnlyList<string>> { ["sn"] = ["One"], ["cn"] = ["new, one+two"] });
 
 		Assert.True((await steps.CreateEntryV1Async(create, Context("Ldap/CreateEntry"), Token)).Changed);
 		Assert.False((await steps.CreateEntryV1Async(create, Context("Ldap/CreateEntry"), Token)).Changed);
 
-		LdapSetAttributesRequestV1 set = new("dir", dn, new Dictionary<string, IReadOnlyList<string>> { ["sn"] = ["Two"], ["description"] = [] });
+		LdapSetAttributesRequestV1 set = new("dir", DN, new Dictionary<string, IReadOnlyList<string>> { ["sn"] = ["Two"], ["description"] = [] });
 		_ = await steps.SetAttributesV1Async(set, Context("Ldap/SetAttributes"), Token);
 
-		LdapMoveRequestV1 move = new("dir", dn, GROUPS);
+		LdapMoveRequestV1 move = new("dir", DN, GROUPS);
 		LdapWriteResultV1 moved = await steps.MoveV1Async(move, Context("Ldap/Move"), Token);
 		Assert.True(moved.Changed);
 		Assert.False((await steps.MoveV1Async(move, Context("Ldap/Move"), Token)).Changed);
 		LdapGetEntryResultV1 read = await steps.GetEntryV1Async(new LdapGetEntryRequestV1("dir", moved.Dn), Context("Ldap/GetEntry"), Token);
 		Assert.Equal("Two", Assert.Single(read.Entry!.Attributes["sn"]));
-		Assert.False((await steps.GetEntryV1Async(new LdapGetEntryRequestV1("dir", dn), Context("Ldap/GetEntry"), Token)).Found);
+		Assert.False((await steps.GetEntryV1Async(new LdapGetEntryRequestV1("dir", DN), Context("Ldap/GetEntry"), Token)).Found);
 	}
 
 	[Theory]
@@ -172,7 +172,7 @@ public sealed class LdapServerTests(LdapServerFixture server) : IClassFixture<Ld
 	[InlineData("cn=unique," + GROUPS)]
 	public async Task Members_AreAddedAndRemovedOnce(string group)
 	{
-		using ServiceProvider provider = Build();
+		await using ServiceProvider provider = Build();
 		ILdapSteps steps = provider.GetRequiredService<ILdapSteps>();
 		LdapGroupMemberRequestV1 request = new("dir", group, "cn=ann," + PEOPLE);
 
@@ -185,7 +185,7 @@ public sealed class LdapServerTests(LdapServerFixture server) : IClassFixture<Ld
 	[Fact]
 	public async Task Disable_FailsClearly_OnAServerWithoutTheAccountFlag()
 	{
-		using ServiceProvider provider = Build();
+		await using ServiceProvider provider = Build();
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.GetRequiredService<ILdapSteps>()
 			.DisableUserV1Async(new LdapAccountRequestV1("dir", "cn=ann," + PEOPLE), Context("Ldap/DisableUser"), Token));

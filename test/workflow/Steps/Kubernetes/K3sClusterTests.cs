@@ -95,15 +95,18 @@ public sealed class K3sClusterTests(K3sFixture cluster) : IClassFixture<K3sFixtu
 		KubernetesCreateJobResultV1 second = await steps.CreateJobV1Async(create, cancellationToken: Ct);
 		KubernetesStatusResultV1 status;
 		using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(Ct);
-		limit.CancelAfter(TimeSpan.FromMinutes(3));
+		limit.CancelAfter(TimeSpan.FromMinutes(5));
 		int reads = 0;
 		do
 		{
 			// Some hosts, such as Docker inside WSL, run the API server but refuse the cgroup of a pod. Nothing to do with the steps: skip.
+			// Only a warning about a pod of this job counts, so that another failure is not hidden.
 			if (++reads == 30)
 			{
-				string events = await cluster.ShellAsync("kubectl get events -n default");
-				Assert.SkipWhen(events.Contains("cgroup", StringComparison.Ordinal), "This container host cannot start a pod inside k3s: cgroups are refused.");
+				string events = await cluster.ShellAsync("kubectl get events -n default --field-selector type=Warning");
+				Assert.SkipWhen(
+					events.Split('\n').Any(line => line.Contains($"pod/{first.Name}-", StringComparison.Ordinal) && line.Contains("cgroup", StringComparison.Ordinal)),
+					"This container host cannot start a pod inside k3s: cgroups are refused.");
 			}
 
 			await Task.Delay(TimeSpan.FromSeconds(2), limit.Token);
@@ -111,12 +114,14 @@ public sealed class K3sClusterTests(K3sFixture cluster) : IClassFixture<K3sFixtu
 				new KubernetesObjectRequestV1 { Cluster = "k8s", ApiVersion = "batch/v1", Kind = "Job", Namespace = "default", Name = first.Name },
 				cancellationToken: limit.Token);
 		}
-		while (status.State == "InProgress");
+		while (status.State == "InProgress" && reads < 90);
+
+		Assert.True(status.State == "Complete", $"The job did not complete after {reads} reads; the last one: {status}");
 
 		KubernetesLogsResultV1 logs = await steps.GetLogsV1Async(
 			new KubernetesGetLogsRequestV1 { Cluster = "k8s", Kind = "Job", Namespace = "default", Name = first.Name }, cancellationToken: Ct);
 
-		Assert.Equal((true, false, "Complete"), (first.Created, second.Created, status.State));
+		Assert.Equal((true, false), (first.Created, second.Created));
 		Assert.Contains("hello-from-the-job", logs.Logs, StringComparison.Ordinal);
 	}
 

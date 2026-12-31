@@ -66,7 +66,9 @@ internal sealed class EntraGraph(string step, ConnectionDefinition connection, H
 		string Clean(string text)
 		{
 			string redacted = answer.Redaction.Redact(also is null ? text : text.Replace(also, "[redacted]", StringComparison.Ordinal));
-			return redacted.Length <= MAX_TEXT_LENGTH ? redacted : redacted[..MAX_TEXT_LENGTH];
+			return redacted.Length <= MAX_TEXT_LENGTH
+				? redacted
+				: redacted[..(char.IsHighSurrogate(redacted[MAX_TEXT_LENGTH - 1]) ? MAX_TEXT_LENGTH - 1 : MAX_TEXT_LENGTH)];
 		}
 
 		string message = string.Create(

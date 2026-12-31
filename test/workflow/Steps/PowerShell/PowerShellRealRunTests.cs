@@ -203,10 +203,12 @@ public sealed class PowerShellRealRunTests
 	[Fact]
 	public async Task TheEnvironmentIsBuilt_AndTheIdempotencyKeyIsSet()
 	{
-		Environment.SetEnvironmentVariable("GB_TEST_PWSH_WORKER_SECRET", "of the worker");
+		// A name of this run only: the variable is one of the whole test process
+		string variable = "GB_TEST_PWSH_" + Guid.NewGuid().ToString("N");
+		Environment.SetEnvironmentVariable(variable, "of the worker");
 		try
 		{
-			using PowerShellStepsHost host = Host("\"[$env:GB_TEST_PWSH_WORKER_SECRET] [$env:GB_IDEMPOTENCY_KEY]\"");
+			using PowerShellStepsHost host = Host($"\"[$env:{variable}] [$env:GB_IDEMPOTENCY_KEY]\"");
 
 			PowerShellInvokeResultV1 result = await host.InvokeAsync(new PowerShellInvokeRequestV1("test") { IdempotencyKey = "k-1" });
 
@@ -214,7 +216,7 @@ public sealed class PowerShellRealRunTests
 		}
 		finally
 		{
-			Environment.SetEnvironmentVariable("GB_TEST_PWSH_WORKER_SECRET", null);
+			Environment.SetEnvironmentVariable(variable, null);
 		}
 	}
 
@@ -232,7 +234,7 @@ public sealed class PowerShellRealRunTests
 	[Fact]
 	public async Task Cancellation_EndsTheChildProcesses()
 	{
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "The test looks a process up the Unix way.");
+		Assert.SkipUnless(OperatingSystem.IsLinux(), "The test looks a process up in /proc.");
 		using PowerShellStepsHost host = new(
 			(options, self) => _ = self.AddScript(
 				options, "test", "param($File) $child = Start-Process sleep 60 -PassThru; Set-Content -LiteralPath $File $child.Id; Start-Sleep 60", "File"),

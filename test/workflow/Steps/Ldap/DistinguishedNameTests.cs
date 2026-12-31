@@ -30,7 +30,6 @@ public sealed class DistinguishedNameTests
 	[InlineData("cn=a,ou=people,dc=example,dc=com,dc=evil")]
 	[InlineData("cn=a,ou=people+cn=b,dc=example,dc=com")]
 	[InlineData("cn=a,ou=people\\ ,dc=example,dc=com")]
-	// A long s upper cases to S in .NET; a directory takes it for another letter
 	[InlineData("cn=a,ou=people,dc=example,dc=com\\ ")]
 	public void ANameOutsideTheBase_IsNotWithinIt(string name)
 		=> Assert.False(DistinguishedName.Parse(name).IsWithin(DistinguishedName.Parse(BASE)));

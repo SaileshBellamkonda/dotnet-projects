@@ -121,7 +121,7 @@ public sealed class KubernetesFailureTests
 			cancellationToken: Ct));
 
 		Assert.Contains("Invalid", exception.Message, StringComparison.Ordinal);
-		Assert.DoesNotContain("hunter2", exception.ToString() + string.Join('\n', fake.Logs), StringComparison.Ordinal);
+		Assert.DoesNotContain("hunter2", exception + string.Join('\n', fake.Logs), StringComparison.Ordinal);
 	}
 
 	[Theory]

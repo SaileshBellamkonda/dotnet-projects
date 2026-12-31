@@ -9,6 +9,7 @@
 		<ProjectReference Include="..\..\Workflow\Workflow.csproj" />
 		<ProjectReference Include="..\..\..\foundation\Connections\Abstractions\Connections.Abstractions.csproj" />
 		<ProjectReference Include="..\..\..\foundation\ContainerRuntimes\ContainerRuntimes.csproj" ImportBuildFiles="false" />
+		<ProjectReference Include="..\..\..\foundation\Utils\Utils.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

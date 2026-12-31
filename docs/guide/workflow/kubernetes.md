@@ -93,6 +93,9 @@ the two as well.
 - Logs can hold secrets that the workload printed. `OmitOutput` keeps them out of the history.
 - The manifest of a request is kept in the history, so put no secret value in it.
 
+A refusal that another attempt cannot change, such as one of the options or of the request, is marked as not retriable.
+An unexpected failure names only the step and the type of the exception.
+
 ## Workflows
 
 `Kubernetes/RunJob` creates a job with one attempt, waits for it and returns its state, and its logs when

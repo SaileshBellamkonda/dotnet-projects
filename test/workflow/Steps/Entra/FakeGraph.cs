@@ -51,10 +51,17 @@ internal sealed class FakeGraph : IDisposable
 
 	private async Task AcceptAsync(CancellationToken stop)
 	{
-		while (!stop.IsCancellationRequested)
+		try
 		{
-			TcpClient client = await _listener.AcceptTcpClientAsync(stop).ConfigureAwait(false);
-			_ = ServeAsync(client, stop);
+			while (!stop.IsCancellationRequested)
+			{
+				TcpClient client = await _listener.AcceptTcpClientAsync(stop).ConfigureAwait(false);
+				_ = ServeAsync(client, stop);
+			}
+		}
+		catch (Exception exception) when (exception is OperationCanceledException or SocketException or ObjectDisposedException)
+		{
+			// The server is being disposed
 		}
 	}
 
@@ -62,27 +69,34 @@ internal sealed class FakeGraph : IDisposable
 	{
 		using (client)
 		{
-			NetworkStream stream = client.GetStream();
-			byte[] buffer = new byte[4096];
-			List<byte> received = [];
-			string text = string.Empty;
-			int read;
-			while (!IsComplete(text) && (read = await stream.ReadAsync(buffer, stop).ConfigureAwait(false)) > 0)
+			try
 			{
-				received.AddRange(buffer.AsSpan(0, read));
-				text = Encoding.Latin1.GetString([.. received]);
-			}
+				NetworkStream stream = client.GetStream();
+				byte[] buffer = new byte[4096];
+				List<byte> received = [];
+				string text = string.Empty;
+				int read;
+				while (!IsComplete(text) && (read = await stream.ReadAsync(buffer, stop).ConfigureAwait(false)) > 0)
+				{
+					received.AddRange(buffer.AsSpan(0, read));
+					text = Encoding.Latin1.GetString([.. received]);
+				}
 
-			int end = text.IndexOf("\r\n\r\n", StringComparison.Ordinal);
-			string[] line = text.Split(' ', 3);
-			GraphRequest request = new(line[0], line[1], Encoding.UTF8.GetString(Encoding.Latin1.GetBytes(text[(end + 4)..])), text[..end]);
-			Requests.Enqueue(request);
-			GraphAnswer answer = Answer(request);
-			string header = answer.Header is null ? string.Empty : answer.Header + "\r\n";
-			byte[] reply = Encoding.UTF8.GetBytes(string.Create(
-				CultureInfo.InvariantCulture,
-				$"HTTP/1.1 {answer.Status} X\r\n{header}Content-Type: application/json\r\nContent-Length: {Encoding.UTF8.GetByteCount(answer.Body)}\r\nConnection: close\r\n\r\n{answer.Body}"));
-			await stream.WriteAsync(reply, stop).ConfigureAwait(false);
+				int end = text.IndexOf("\r\n\r\n", StringComparison.Ordinal);
+				string[] line = text.Split(' ', 3);
+				GraphRequest request = new(line[0], line[1], Encoding.UTF8.GetString(Encoding.Latin1.GetBytes(text[(end + 4)..])), text[..end]);
+				Requests.Enqueue(request);
+				GraphAnswer answer = Answer(request);
+				string header = answer.Header is null ? string.Empty : answer.Header + "\r\n";
+				byte[] reply = Encoding.UTF8.GetBytes(string.Create(
+					CultureInfo.InvariantCulture,
+					$"HTTP/1.1 {answer.Status} X\r\n{header}Content-Type: application/json\r\nContent-Length: {Encoding.UTF8.GetByteCount(answer.Body)}\r\nConnection: close\r\n\r\n{answer.Body}"));
+				await stream.WriteAsync(reply, stop).ConfigureAwait(false);
+			}
+			catch (Exception exception) when (exception is OperationCanceledException or IOException or SocketException)
+			{
+				// The client gave up or the server is being disposed
+			}
 		}
 	}
 

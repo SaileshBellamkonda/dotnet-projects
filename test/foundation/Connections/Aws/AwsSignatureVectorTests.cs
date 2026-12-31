@@ -23,7 +23,7 @@ public sealed class AwsSignatureVectorTests
 
 	private const string SECRET_KEY = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY";
 
-	private static readonly DateTimeOffset s_time = new(2013, 5, 24, 0, 0, 0, TimeSpan.Zero);
+	private static readonly DateTimeOffset _time = new(2013, 5, 24, 0, 0, 0, TimeSpan.Zero);
 
 	[Theory]
 	[InlineData("GET", "test.txt", "Range=bytes=0-9", null, "f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41")]
@@ -48,7 +48,7 @@ public sealed class AwsSignatureVectorTests
 			new BasicAWSCredentials(ACCESS_KEY, SECRET_KEY),
 			"us-east-1",
 			"s3",
-			s_time,
+			_time,
 			TestContext.Current.CancellationToken);
 
 		string authorization = signed["Authorization"];
@@ -64,7 +64,7 @@ public sealed class AwsSignatureVectorTests
 
 		IReadOnlyDictionary<string, string> signed = await AwsRequestSigner.SignAsync(
 			HttpMethod.Get, address, new Dictionary<string, string>(), null, new SessionAWSCredentials(ACCESS_KEY, SECRET_KEY, "the-session-token"),
-			"us-east-1", "execute-api", s_time, TestContext.Current.CancellationToken);
+			"us-east-1", "execute-api", _time, TestContext.Current.CancellationToken);
 
 		string request = "GET /prod/a%20b?z=2&a=1 HTTP/1.1\r\nHost: " + address.Authority + "\r\n"
 			+ string.Concat(signed.Select(static header => header.Key + ": " + header.Value + "\r\n")) + "\r\n";

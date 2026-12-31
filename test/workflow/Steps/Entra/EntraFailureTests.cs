@@ -24,7 +24,7 @@ public sealed class EntraFailureTests
 		_ => host.RevokeAsync(),
 	};
 
-	private static async Task<StepFailureException> FailedAsync(EntraStepsHost host, Func<Task> run)
+	private static async Task<StepFailureException> FailedAsync(Func<Task> run)
 		=> await Assert.ThrowsAsync<StepFailureException>(run).ConfigureAwait(true);
 
 	[Theory]
@@ -41,7 +41,7 @@ public sealed class EntraFailureTests
 		using EntraStepsHost host = new();
 		host.Graph.Answer = static _ => new GraphAnswer(403, DENIED);
 
-		StepFailureException failure = await FailedAsync(host, () => Run(host, step));
+		StepFailureException failure = await FailedAsync(() => Run(host, step));
 
 		Assert.Contains("403: Authorization_RequestDenied: Insufficient privileges", failure.Message, StringComparison.Ordinal);
 	}
@@ -55,7 +55,7 @@ public sealed class EntraFailureTests
 		using EntraStepsHost host = new();
 		host.Graph.Answer = static request => request.Method == "GET" ? new GraphAnswer(200, EntraStepsHost.User()) : new GraphAnswer(403, "<html>");
 
-		Assert.Contains("403", (await FailedAsync(host, () => Run(host, step))).Message, StringComparison.Ordinal);
+		Assert.Contains("403", (await FailedAsync(() => Run(host, step))).Message, StringComparison.Ordinal);
 	}
 
 	[Theory]
@@ -68,7 +68,7 @@ public sealed class EntraFailureTests
 	{
 		using EntraStepsHost host = new();
 
-		Assert.Contains("does not exist", (await FailedAsync(host, () => Run(host, step))).Message, StringComparison.Ordinal);
+		Assert.Contains("does not exist", (await FailedAsync(() => Run(host, step))).Message, StringComparison.Ordinal);
 	}
 
 	[Fact]
@@ -77,7 +77,7 @@ public sealed class EntraFailureTests
 		using EntraStepsHost host = new();
 		host.Graph.Answer = static _ => new GraphAnswer(429, DENIED, "Retry-After: 7");
 
-		StepFailureException failure = await FailedAsync(host, () => host.GetAsync());
+		StepFailureException failure = await FailedAsync(() => host.GetAsync());
 
 		Assert.Equal(FailureCategory.Transient, failure.FailureDetails!.Category);
 		Assert.Equal("7", failure.FailureDetails.Properties![WorkflowFailureProperties.RETRY_AFTER_SECONDS]);
@@ -92,7 +92,7 @@ public sealed class EntraFailureTests
 		using EntraStepsHost host = new();
 		host.Graph.Answer = _ => new GraphAnswer(200, body);
 
-		_ = await FailedAsync(host, () => Run(host, step));
+		_ = await FailedAsync(() => Run(host, step));
 	}
 
 	[Fact]
@@ -101,7 +101,7 @@ public sealed class EntraFailureTests
 		using EntraStepsHost host = new();
 		host.Graph.Dispose();
 
-		Assert.Contains("graph", (await FailedAsync(host, () => host.GetAsync())).Message, StringComparison.Ordinal);
+		Assert.Contains("graph", (await FailedAsync(() => host.GetAsync())).Message, StringComparison.Ordinal);
 	}
 
 	[Theory]
@@ -111,7 +111,7 @@ public sealed class EntraFailureTests
 	{
 		using EntraStepsHost host = new();
 
-		_ = await FailedAsync(host, () => host.FindAsync(value));
+		_ = await FailedAsync(() => host.FindAsync(value));
 
 		Assert.Empty(host.Graph.Requests);
 	}
@@ -125,15 +125,32 @@ public sealed class EntraFailureTests
 			options.WritableProperties.Add("mailNickname");
 		});
 
-		_ = await FailedAsync(host, () => host.UpdateAsync());
-		_ = await FailedAsync(host, () => host.UpdateAsync(EntraStepsHost.UPN, ("department", new string('a', 2000))));
-		_ = await FailedAsync(host, () => host.UpdateAsync(EntraStepsHost.UPN, ("businessPhones", _numbers)));
-		_ = await FailedAsync(host, () => host.UpdateAsync(EntraStepsHost.UPN, ("department", "a"), ("Department", "b")));
-		_ = await FailedAsync(host, () => host.CreateAsync(EntraStepsHost.UPN, ("displayName", "x")));
-		_ = await FailedAsync(host, () => host.Steps.CreateUserV1Async(
+		_ = await FailedAsync(() => host.UpdateAsync());
+		_ = await FailedAsync(() => host.UpdateAsync(EntraStepsHost.UPN, ("department", new string('a', 2000))));
+		_ = await FailedAsync(() => host.UpdateAsync(EntraStepsHost.UPN, ("businessPhones", _numbers)));
+		_ = await FailedAsync(() => host.UpdateAsync(EntraStepsHost.UPN, ("department", "a"), ("Department", "b")));
+		_ = await FailedAsync(() => host.CreateAsync(EntraStepsHost.UPN, ("displayName", "x")));
+		_ = await FailedAsync(() => host.Steps.CreateUserV1Async(
 			new EntraCreateUserRequestV1("graph", EntraStepsHost.UPN, "Ann", "a n"), host.Context("Entra/CreateUser"), TestContext.Current.CancellationToken));
 
 		Assert.Empty(host.Graph.Requests);
+	}
+
+	// A property that already holds the number or the truth is not written again, and another value is
+	[Fact]
+	public async Task UpdateUser_WithTheNumberOrTruthThatIsThere_ChangesNothing()
+	{
+		using EntraStepsHost host = new(static options =>
+		{
+			options.WritableProperties.Add("officeNumber");
+			options.WritableProperties.Add("showInAddressList");
+		});
+		string user = EntraStepsHost.User()[..^1] + ",\"officeNumber\":5,\"showInAddressList\":true}";
+		host.Graph.Answer = request => request.Method == "PATCH" ? new GraphAnswer(204) : new GraphAnswer(200, user);
+
+		Assert.False((await host.UpdateAsync(EntraStepsHost.UPN, ("officeNumber", 5), ("showInAddressList", true))).Changed);
+		Assert.True((await host.UpdateAsync(EntraStepsHost.UPN, ("officeNumber", 6))).Changed);
+		Assert.True((await host.UpdateAsync(EntraStepsHost.UPN, ("showInAddressList", false))).Changed);
 	}
 
 	[Fact]
@@ -167,38 +184,23 @@ public sealed class EntraFailureTests
 		Assert.False((await host.CreateAsync()).Changed);
 	}
 
-	[Theory]
-	[InlineData(true)]
-	[InlineData(false)]
-	public async Task Membership_IsLookedForOnEveryPage(bool later)
+	[Fact]
+	public async Task Membership_OnALaterPage_IsFound()
 	{
 		using EntraStepsHost host = new();
-		host.Graph.Answer = request =>
-		{
-			if (request.Path.Contains("skiptoken", StringComparison.Ordinal))
-			{
-				return new GraphAnswer(200, $$"""{"value":[{"id":"{{EntraStepsHost.GROUP}}"}]}""");
-			}
+		AnswerMemberships(host, "users/x/memberOf?$skiptoken=1");
 
-			if (request.Path.Contains("/memberOf", StringComparison.Ordinal))
-			{
-				// The last page, or one that always leads to another
-				string link = host.Graph.Address + (later ? "users/x/memberOf?$skiptoken=1" : "users/x/memberOf?$again=1");
-				return new GraphAnswer(200, $$"""{"value":[],"@odata.nextLink":"{{link}}"}""");
-			}
+		Assert.False((await host.AddAsync()).Changed);
+	}
 
-			return request.Method == "GET" ? new GraphAnswer(200, EntraStepsHost.User()) : new GraphAnswer(request.Method == "DELETE" ? 404 : 400, DENIED);
-		};
+	// Not to have seen all groups is not to know that the user is no member
+	[Fact]
+	public async Task Membership_WithPagesWithoutEnd_Fails()
+	{
+		using EntraStepsHost host = new();
+		AnswerMemberships(host, "users/x/memberOf?$again=1");
 
-		if (later)
-		{
-			Assert.False((await host.AddAsync()).Changed);
-		}
-		else
-		{
-			// Not to have seen all groups is not to know that the user is no member
-			Assert.Contains("too many groups", (await FailedAsync(host, () => host.RemoveAsync())).Message, StringComparison.Ordinal);
-		}
+		Assert.Contains("too many groups", (await FailedAsync(() => host.RemoveAsync())).Message, StringComparison.Ordinal);
 	}
 
 	[Fact]
@@ -221,6 +223,22 @@ public sealed class EntraFailureTests
 			? new GraphAnswer(200, EntraStepsHost.User())
 			: new GraphAnswer(403, DENIED);
 
-		Assert.Contains("403", (await FailedAsync(host, () => host.AddAsync())).Message, StringComparison.Ordinal);
+		Assert.Contains("403", (await FailedAsync(() => host.AddAsync())).Message, StringComparison.Ordinal);
 	}
+
+	// The first page of memberships leads to the given one; a page asked for with a skip token holds the group
+	private static void AnswerMemberships(EntraStepsHost host, string next) => host.Graph.Answer = request =>
+	{
+		if (request.Path.Contains("skiptoken", StringComparison.Ordinal))
+		{
+			return new GraphAnswer(200, $$"""{"value":[{"id":"{{EntraStepsHost.GROUP}}"}]}""");
+		}
+
+		if (request.Path.Contains("/memberOf", StringComparison.Ordinal))
+		{
+			return new GraphAnswer(200, $$"""{"value":[],"@odata.nextLink":"{{host.Graph.Address + next}}"}""");
+		}
+
+		return request.Method == "GET" ? new GraphAnswer(200, EntraStepsHost.User()) : new GraphAnswer(request.Method == "DELETE" ? 404 : 400, DENIED);
+	};
 }

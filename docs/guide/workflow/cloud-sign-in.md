@@ -141,6 +141,8 @@ AwaitAzureOperationResult done = await context.CreateSubWorkflow<AwaitAzureOpera
 - The workflow fails after `Timeout` (1 hour) or `MaxAttempts` (500, at most 1000) reads. Waits are at least 1 second,
   and the first wait of `RetryAfterSeconds` counts against `Timeout`.
 - The connection has to list `Connections/GetAzureOperation` in `AllowedSteps` and set `Limits:AllowedPathPrefixes`.
+- A refusal of the connection or of the address is marked as not retriable. An unexpected failure of the step names only
+  the step and the type of the exception.
   Without prefixes, or with one that covers the whole base path, the step is refused: it can read any address below
   them, not only operations. Keep them as narrow as the operations allow.
 - The `Body` of the last answer is returned only with `IncludeBody = true`, cut at 32 KiB of characters. It is then kept

@@ -171,21 +171,24 @@ public sealed class TerraformPlanTests
 	[Fact]
 	public async Task Plan_GivesTheProgramOnlyWhatIsInherited()
 	{
-		Environment.SetEnvironmentVariable("GB_TEST_TF_INHERITED", "yes");
-		Environment.SetEnvironmentVariable("GB_TEST_TF_OTHER", "no");
+		// Names of this run only: the variables are those of the whole test process
+		string inherited = "GB_TEST_TF_INHERITED_" + Guid.NewGuid().ToString("N");
+		string other = "GB_TEST_TF_OTHER_" + Guid.NewGuid().ToString("N");
+		Environment.SetEnvironmentVariable(inherited, "yes");
+		Environment.SetEnvironmentVariable(other, "no");
 		try
 		{
-			using TerraformStepsHost host = new(static (options, _) => options.InheritedEnvironment.Add("GB_TEST_TF_INHERITED"));
+			using TerraformStepsHost host = new((options, _) => options.InheritedEnvironment.Add(inherited));
 
 			_ = await host.PlanAsync();
 
 			IReadOnlyDictionary<string, string> environment = host.Started.First().Environment;
-			Assert.Equal(["GB_TEST_TF_INHERITED", "TF_INPUT", "TF_IN_AUTOMATION"], environment.Keys.Order(StringComparer.Ordinal));
+			Assert.Equal([inherited, "TF_INPUT", "TF_IN_AUTOMATION"], environment.Keys.Order(StringComparer.Ordinal));
 		}
 		finally
 		{
-			Environment.SetEnvironmentVariable("GB_TEST_TF_INHERITED", null);
-			Environment.SetEnvironmentVariable("GB_TEST_TF_OTHER", null);
+			Environment.SetEnvironmentVariable(inherited, null);
+			Environment.SetEnvironmentVariable(other, null);
 		}
 	}
 

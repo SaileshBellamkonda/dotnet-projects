@@ -38,7 +38,7 @@ internal static class KubernetesGuard
 		options.AllowedClusters.Concat(options.AllowedNamespaces).All(static entry => !string.IsNullOrWhiteSpace(entry) && !entry.Contains('*', StringComparison.Ordinal))
 		&& options.AllowedVerbs.All(static verb => _verbs.Contains(verb, StringComparer.Ordinal))
 		&& options.AllowedKinds.All(IsGroupKind)
-		&& options.AllowedServiceAccounts.All(static entry => entry.Split('/') is [var space, var account] && IsDnsName(space) && IsDnsName(account))
+		&& options.AllowedServiceAccounts.All(static entry => entry.Split('/') is [string space, string account] && IsDnsName(space) && IsDnsName(account))
 		&& options.MaxListItems is > 0 and <= MOST_ITEMS
 		&& options.MaxLogLength is > 0 and <= MOST_LOG_LENGTH;
 

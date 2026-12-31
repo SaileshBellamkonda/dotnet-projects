@@ -19,7 +19,7 @@ internal sealed partial class TerraformSteps
 		CheckVariables(request.Workspace, workspace, request.Variables);
 		if (request.Destroy && !options.AllowDestroy)
 		{
-			throw Refuse("A plan that removes everything needs AllowDestroy.");
+			throw Deny("A plan that removes everything needs AllowDestroy.");
 		}
 
 		Dictionary<string, string> secretValues = await ReadSecretsAsync(workspace, cancellationToken).ConfigureAwait(false);
@@ -83,19 +83,19 @@ internal sealed partial class TerraformSteps
 	{
 		if (!options.AllowApply)
 		{
-			throw Refuse("Applying needs AllowApply.");
+			throw Deny("Applying needs AllowApply.");
 		}
 
 		(TerraformWorkspaceOptions workspace, string directory) = FindWorkspace(request.Workspace);
 		string plans = PlanDirectory();
 		if (request.PlanId is null || !PlanIdPattern().IsMatch(request.PlanId))
 		{
-			throw Refuse("PlanId is not the identifier of a plan.");
+			throw Deny("PlanId is not the identifier of a plan.");
 		}
 
 		if (request.PlanSha256 is null || !HashPattern().IsMatch(request.PlanSha256))
 		{
-			throw Refuse("PlanSha256 is not a SHA-256 in hexadecimal.");
+			throw Deny("PlanSha256 is not a SHA-256 in hexadecimal.");
 		}
 
 		TerraformRedaction redaction = new((await ReadSecretsAsync(workspace, cancellationToken).ConfigureAwait(false)).Values);
@@ -108,7 +108,7 @@ internal sealed partial class TerraformSteps
 			byte[] hash = await HashAsync(claimed, cancellationToken).ConfigureAwait(false);
 			if (!CryptographicOperations.FixedTimeEquals(hash, Convert.FromHexString(request.PlanSha256)))
 			{
-				throw Refuse("The hash of the saved plan is not the one that was passed.");
+				throw Deny("The hash of the saved plan is not the one that was passed.");
 			}
 
 			await InitAsync(directory, cancellationToken).ConfigureAwait(false);
@@ -118,31 +118,34 @@ internal sealed partial class TerraformSteps
 				IReadOnlyList<(string Address, IReadOnlyList<string> Actions)> changes = await ShowAsync(claimed, directory, cancellationToken).ConfigureAwait(false);
 				if (changes.Any(static change => change.Actions.Any(TerraformPlanReader.CanRemove)))
 				{
-					throw Refuse("The plan removes resources, which needs AllowDestroy.");
+					throw Deny("The plan removes resources, which needs AllowDestroy.");
 				}
 			}
 
-			using MemoryStream written = new();
-			started = true;
-			try
+			MemoryStream written = new();
+			await using (written.ConfigureAwait(false))
 			{
-				_ = await RunAsync("apply", ["apply", "-input=false", "-no-color", claimed], directory, written, cancellationToken, 0).ConfigureAwait(false);
-			}
-			catch (ProgramNotStartedException)
-			{
-				started = false;
-				throw;
-			}
-			catch (OperationCanceledException) when (logger is not null)
-			{
-				// The cancellation hides how the program ended
-				LogCancelledApply(logger, request.Workspace);
-				throw;
-			}
+				started = true;
+				try
+				{
+					_ = await RunAsync("apply", ["apply", "-input=false", "-no-color", claimed], directory, written, cancellationToken, 0).ConfigureAwait(false);
+				}
+				catch (ProgramNotStartedException)
+				{
+					started = false;
+					throw;
+				}
+				catch (OperationCanceledException) when (logger is not null)
+				{
+					// The cancellation hides how the program ended
+					LogCancelledApply(logger, request.Workspace);
+					throw;
+				}
 
-			(string output, bool cut) = redaction.ApplyAndCut(
-				Encoding.UTF8.GetString(written.GetBuffer(), 0, (int)written.Length), written.Length >= MAX_TEXT_BYTES, options.MaxOutputLength);
-			return new TerraformApplyResultV1(output.TrimEnd('\r', '\n'), cut);
+				(string output, bool cut) = redaction.ApplyAndCut(
+					Encoding.UTF8.GetString(written.GetBuffer(), 0, (int)written.Length), written.Length >= MAX_TEXT_BYTES, options.MaxOutputLength);
+				return new TerraformApplyResultV1(output.TrimEnd('\r', '\n'), cut);
+			}
 		}
 		finally
 		{
@@ -173,7 +176,7 @@ internal sealed partial class TerraformSteps
 		if (file.LastWriteTimeUtc < clock.GetUtcNow().UtcDateTime - options.PlanRetention)
 		{
 			TerraformPlanStore.Delete(plan);
-			throw Refuse("The saved plan is older than PlanRetention and was removed. Plan again.");
+			throw Deny("The saved plan is older than PlanRetention and was removed. Plan again.");
 		}
 
 		DateTime saved = file.LastWriteTimeUtc;
@@ -222,12 +225,12 @@ internal sealed partial class TerraformSteps
 			// The name of the request is not quoted: it could hold a value
 			if (!WorkflowStepsTerraformWorkerBuilderExtensions.VariableName().IsMatch(variable))
 			{
-				throw Refuse("A variable name of the request is not an identifier.");
+				throw Deny("A variable name of the request is not an identifier.");
 			}
 
 			if (workspace.SecretVariables.ContainsKey(variable))
 			{
-				throw Refuse($"A variable of the workspace '{name}' is secret and set by the host, so a request cannot pass it.");
+				throw Deny($"A variable of the workspace '{name}' is secret and set by the host, so a request cannot pass it.");
 			}
 		}
 	}

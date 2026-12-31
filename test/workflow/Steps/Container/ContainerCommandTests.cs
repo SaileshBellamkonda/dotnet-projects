@@ -91,6 +91,8 @@ public sealed class ContainerCommandTests
 		Assert.All(cli.Commands, command =>
 		{
 			Assert.Equal(used, command.Environment!["DOCKER_HOST"]);
+			// A folder of the host that does not exist, so neither empty nor the configuration of the user
+			Assert.StartsWith(AppContext.BaseDirectory, command.Environment["DOCKER_CONFIG"], StringComparison.Ordinal);
 			Assert.False(Directory.Exists(command.Environment["DOCKER_CONFIG"]));
 			Assert.Equal(string.Empty, command.Environment["DOCKER_CONTEXT"]);
 			Assert.Equal(string.Empty, command.Environment["DOCKER_TLS_VERIFY"]);
@@ -281,7 +283,7 @@ public sealed class ContainerCommandTests
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => host.RunAsync());
 
 		Assert.Contains("logs could not be read", failure.Message, StringComparison.Ordinal);
-		Assert.DoesNotContain(ContainerStepsHost.SECRET[4..], failure.ToString() + string.Join('\n', host.Log.Entries), StringComparison.Ordinal);
+		Assert.DoesNotContain(ContainerStepsHost.SECRET[4..], failure + string.Join('\n', host.Log.Entries), StringComparison.Ordinal);
 		Assert.Contains(cli.Commands, static command => command.Arguments[0] == "rm");
 	}
 }

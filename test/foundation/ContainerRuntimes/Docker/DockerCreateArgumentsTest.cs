@@ -264,12 +264,15 @@ public sealed class DockerCreateArgumentsTest
 	[Fact]
 	public async Task RemovalAfterADiscardedLimitIsBounded()
 	{
-		DiscardingRunner runner = new();
+		using CancellationTokenSource caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+		DiscardingRunner runner = new(caller);
 
-		_ = await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(
-			() => new DockerRuntime(runner).Containers.CreateAsync(Restricted(), TestContext.Current.CancellationToken));
+		RuntimeSettingNotSupportedException failure = await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(
+			() => new DockerRuntime(runner).Containers.CreateAsync(Restricted(), caller.Token));
 
+		Assert.Equal("HostConfig.PidsLimit", failure.Setting.Name);
 		Assert.True(runner.RemovalCanBeCancelled);
+		Assert.False(runner.RemovalFollowsTheCaller);
 	}
 
 	private static CliResult Engine(string os) => FakeCliRunner.Success($"{{\"Server\":{{\"Os\":\"{os}\"}}}}\n");
@@ -290,11 +293,14 @@ public sealed class DockerCreateArgumentsTest
 			},
 		};
 
-	// Creates without the limit, and fails the removal.
-	private sealed class DiscardingRunner : ICliRunner
+	// Creates without the limit, and fails the removal; the caller gives up while the removal runs.
+	private sealed class DiscardingRunner(CancellationTokenSource caller) : ICliRunner
 	{
 		public bool RemovalCanBeCancelled { get; private set; }
 
+		public bool RemovalFollowsTheCaller { get; private set; }
+
+		[System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1849", Justification = "The token has to be cancelled before the next line reads it.")]
 		public Task<int> RunAsync(CliCommand command, Stream standardOutput, Stream standardError, CancellationToken cancellationToken = default)
 		{
 			switch (command.Arguments[0])
@@ -307,7 +313,9 @@ public sealed class DockerCreateArgumentsTest
 					standardError.Write("WARNING: PIDs limit discarded.\n"u8);
 					return Task.FromResult(0);
 				default:
+					caller.Cancel();
 					RemovalCanBeCancelled = cancellationToken.CanBeCanceled;
+					RemovalFollowsTheCaller = cancellationToken.IsCancellationRequested;
 					standardError.Write("Error response from daemon: busy\n"u8);
 					return Task.FromResult(1);
 			}

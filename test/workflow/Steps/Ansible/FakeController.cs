@@ -70,7 +70,7 @@ internal sealed class FakeController : IDisposable
 	public ServiceProvider Services(AnsibleStepOptions? options = null, IReadOnlyDictionary<string, string?>? settings = null)
 	{
 		IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(settings ?? Settings).Build();
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = services.AddConnections(configuration);
 		_ = services.AddSingleton<ISecretResolver>(new Resolver("test", SECRET));
 		_ = services.AddSingleton<ISecretResolver>(new Resolver("lines", "first-line-77aa\n  second-line-88bb\n}\n"));

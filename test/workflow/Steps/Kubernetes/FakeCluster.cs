@@ -79,7 +79,7 @@ internal sealed class FakeCluster : IDisposable
 	public ServiceProvider Services(KubernetesStepOptions? options = null, IReadOnlyDictionary<string, string?>? settings = null)
 	{
 		IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(settings ?? Settings).Build();
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = services.AddConnections(configuration);
 		_ = services.AddSingleton(new GuardedConnectionType("kubernetes", ["Kubernetes/"]));
 		_ = services.AddLogging(logging => logging.AddProvider(new Recorder(Logs)));

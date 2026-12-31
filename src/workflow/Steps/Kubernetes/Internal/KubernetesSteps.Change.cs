@@ -18,9 +18,14 @@ internal sealed partial class KubernetesSteps
 	private const int MOST_OBJECTS = 100;
 	private const int MOST_CHANGE_ATTEMPTS = 5;
 
-	public async Task<KubernetesApplyResultV1> ApplyV1Async(KubernetesApplyRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
+	public Task<KubernetesApplyResultV1> ApplyV1Async(KubernetesApplyRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
+		return GuardAsync("Kubernetes/Apply", "step.kubernetes_apply", () => ApplyAsync(request, context, cancellationToken), cancellationToken);
+	}
+
+	private async Task<KubernetesApplyResultV1> ApplyAsync(KubernetesApplyRequestV1 request, StepRunContext? context, CancellationToken cancellationToken)
+	{
 		const string STEP = "Kubernetes/Apply";
 		KubernetesGuard.Require(options, "Apply", request.Cluster);
 		IReadOnlyList<JsonObject> objects = KubernetesManifest.Read(request.Manifest);
@@ -88,9 +93,14 @@ internal sealed partial class KubernetesSteps
 		};
 	}
 
-	public async Task<KubernetesScaleResultV1> ScaleV1Async(KubernetesScaleRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
+	public Task<KubernetesScaleResultV1> ScaleV1Async(KubernetesScaleRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
+		return GuardAsync("Kubernetes/Scale", "step.kubernetes_scale", () => ScaleAsync(request, context, cancellationToken), cancellationToken);
+	}
+
+	private async Task<KubernetesScaleResultV1> ScaleAsync(KubernetesScaleRequestV1 request, StepRunContext? context, CancellationToken cancellationToken)
+	{
 		const string STEP = "Kubernetes/Scale";
 		KubernetesGuard.Require(options, "Scale", request.Cluster);
 		if (request.Replicas < 0 || request.Kind is not ("Deployment" or "StatefulSet" or "ReplicaSet"))
@@ -104,10 +114,14 @@ internal sealed partial class KubernetesSteps
 		return new KubernetesScaleResultV1 { Replicas = request.Replicas };
 	}
 
-	public async Task<KubernetesRestartResultV1> RestartV1Async(
-		KubernetesRestartRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
+	public Task<KubernetesRestartResultV1> RestartV1Async(KubernetesRestartRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
+		return GuardAsync("Kubernetes/Restart", "step.kubernetes_restart", () => RestartAsync(request, context, cancellationToken), cancellationToken);
+	}
+
+	private async Task<KubernetesRestartResultV1> RestartAsync(KubernetesRestartRequestV1 request, StepRunContext? context, CancellationToken cancellationToken)
+	{
 		const string STEP = "Kubernetes/Restart";
 		KubernetesGuard.Require(options, "Restart", request.Cluster);
 		if (request.Kind is not ("Deployment" or "StatefulSet" or "DaemonSet") || string.IsNullOrWhiteSpace(request.RestartedAt))
@@ -131,10 +145,14 @@ internal sealed partial class KubernetesSteps
 		return new KubernetesRestartResultV1 { Reference = reference };
 	}
 
-	public async Task<KubernetesDeleteResultV1> DeleteV1Async(
-		KubernetesObjectRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
+	public Task<KubernetesDeleteResultV1> DeleteV1Async(KubernetesObjectRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
+		return GuardAsync("Kubernetes/Delete", "step.kubernetes_delete", () => DeleteAsync(request, context, cancellationToken), cancellationToken);
+	}
+
+	private async Task<KubernetesDeleteResultV1> DeleteAsync(KubernetesObjectRequestV1 request, StepRunContext? context, CancellationToken cancellationToken)
+	{
 		const string STEP = "Kubernetes/Delete";
 		KubernetesGuard.Require(options, "Delete", request.Cluster);
 		if (!options.AllowDelete)

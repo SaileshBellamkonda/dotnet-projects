@@ -39,7 +39,7 @@ public sealed class AzureOperationTests
 			? """{"status":"InProgress"}"""
 			: $$$"""{"status":"{{{final}}}","error":{"code":"Conflict","message":"Held by another"}}"""));
 
-		AwaitAzureOperationResult result = await AwaitAsync(server, Input(server) with { AzureAsyncOperation = Url(server, "?api-version=2024") });
+		AwaitAzureOperationResult result = await AwaitAsync(server, Input() with { AzureAsyncOperation = Url(server, "?api-version=2024") });
 
 		Assert.Equal(final, result.Status);
 		Assert.Equal("Conflict: Held by another", result.Error);
@@ -59,7 +59,7 @@ public sealed class AzureOperationTests
 		DateTimeOffset after = default;
 
 		AwaitAzureOperationResult result = await AwaitAsync(
-			server, Input(server) with { Location = Url(server), RetryAfterSeconds = 60, IncludeBody = true }, (start, end) => (before, after) = (start, end));
+			server, Input() with { Location = Url(server), RetryAfterSeconds = 60, IncludeBody = true }, (start, end) => (before, after) = (start, end));
 
 		Assert.Equal("Succeeded", result.Status);
 		Assert.Equal("""{"name":"vm1"}""", result.Body);
@@ -71,7 +71,7 @@ public sealed class AzureOperationTests
 	{
 		using LoopbackServer server = new(static (_, _) => LoopbackServer.Response("200 OK", """{"status":"Succeeded"}"""));
 
-		_ = await AwaitAsync(server, Input(server) with { AzureAsyncOperation = Url(server), Location = Url(server, "/other") });
+		_ = await AwaitAsync(server, Input() with { AzureAsyncOperation = Url(server), Location = Url(server, "/other") });
 
 		Assert.StartsWith("GET /api/" + PATH + " ", Assert.Single(server.Requests), StringComparison.Ordinal);
 	}
@@ -85,7 +85,7 @@ public sealed class AzureOperationTests
 	{
 		using LoopbackServer server = new((_, _) => LoopbackServer.Response(answer));
 
-		AwaitAzureOperationResult result = await AwaitAsync(server, Input(server) with { Location = Url(server) });
+		AwaitAzureOperationResult result = await AwaitAsync(server, Input() with { Location = Url(server) });
 
 		Assert.Equal(expected, result.Status);
 	}
@@ -101,7 +101,7 @@ public sealed class AzureOperationTests
 		ArgumentNullException.ThrowIfNull(address);
 		string url = address.Replace("{authority}", server.Address.Authority, StringComparison.Ordinal);
 
-		(WorkflowSnapshot state, _) = await RunAsync(server, Input(server) with { AzureAsyncOperation = url });
+		(WorkflowSnapshot state, _) = await RunAsync(server, Input() with { AzureAsyncOperation = url });
 
 		Assert.Equal(WorkflowStatus.Failed, state.Status);
 		Assert.Contains("crm", state.FailureDetails!.ErrorMessage, StringComparison.Ordinal);
@@ -115,7 +115,7 @@ public sealed class AzureOperationTests
 	{
 		using LoopbackServer server = new(static (_, _) => LoopbackServer.Response("200 OK", """{"status":"Succeeded"}"""));
 
-		(WorkflowSnapshot state, _) = await RunAsync(server, Input(server) with { AzureAsyncOperation = Url(server) }, allowed);
+		(WorkflowSnapshot state, _) = await RunAsync(server, Input() with { AzureAsyncOperation = Url(server) }, allowed);
 
 		Assert.Equal(WorkflowStatus.Failed, state.Status);
 		Assert.Empty(server.Requests);
@@ -127,7 +127,7 @@ public sealed class AzureOperationTests
 		using LoopbackServer server = new(static (_, _) => LoopbackServer.Response("200 OK", """{"status":"Updating"}"""));
 
 		(WorkflowSnapshot state, _) = await RunAsync(
-			server, Input(server) with { AzureAsyncOperation = Url(server, "?sig=query-part"), Timeout = TimeSpan.FromSeconds(30) });
+			server, Input() with { AzureAsyncOperation = Url(server, "?sig=query-part"), Timeout = TimeSpan.FromSeconds(30) });
 
 		Assert.Equal(WorkflowStatus.Failed, state.Status);
 		Assert.Contains("operations/abc", state.FailureDetails!.ErrorMessage, StringComparison.Ordinal);
@@ -143,7 +143,7 @@ public sealed class AzureOperationTests
 		using LoopbackServer server = new((_, _) => LoopbackServer.Response(answer, body, "Retry-After: " + SECRET, "X-Echo: " + SECRET));
 		using RecordingProvider logs = new();
 
-		(WorkflowSnapshot state, _) = await RunAsync(server, Input(server) with { AzureAsyncOperation = Url(server), IncludeBody = true }, logs: logs);
+		(WorkflowSnapshot state, _) = await RunAsync(server, Input() with { AzureAsyncOperation = Url(server), IncludeBody = true }, logs: logs);
 
 		string kept = (state.Output ?? string.Empty) + state.FailureDetails?.ErrorMessage;
 		Assert.Contains("[redacted]", kept, StringComparison.Ordinal);
@@ -156,9 +156,10 @@ public sealed class AzureOperationTests
 	{
 		using LoopbackServer server = new(static (_, _) => LoopbackServer.Response("200 OK"));
 
-		(WorkflowSnapshot state, _) = await RunAsync(server, Input(server) with { MaxInterval = TimeSpan.FromSeconds(1), MaxAttempts = 2 });
+		(WorkflowSnapshot state, _) = await RunAsync(server, Input() with { MaxInterval = TimeSpan.FromSeconds(1), MaxAttempts = 2 });
 
 		Assert.Equal(WorkflowStatus.Failed, state.Status);
+		Assert.Contains("AzureAsyncOperation or Location", state.FailureDetails?.ErrorMessage, StringComparison.Ordinal);
 		Assert.Empty(server.Requests);
 	}
 
@@ -170,7 +171,7 @@ public sealed class AzureOperationTests
 
 		(WorkflowSnapshot state, _) = await RunAsync(
 			server,
-			Input(server) with { Location = Url(server), Interval = TimeSpan.FromSeconds(5), MaxInterval = TimeSpan.FromSeconds(1), MaxAttempts = 2 });
+			Input() with { Location = Url(server), Interval = TimeSpan.FromSeconds(5), MaxInterval = TimeSpan.FromSeconds(1), MaxAttempts = 2 });
 
 		Assert.Equal(WorkflowStatus.Failed, state.Status);
 		Assert.Equal(2, server.Requests.Count);
@@ -181,7 +182,7 @@ public sealed class AzureOperationTests
 	{
 		using LoopbackServer server = new(static (_, _) => LoopbackServer.Response("200 OK", """{"primaryKey":"a-key"}"""));
 
-		(WorkflowSnapshot state, _) = await RunAsync(server, Input(server) with { Location = Url(server) });
+		(WorkflowSnapshot state, _) = await RunAsync(server, Input() with { Location = Url(server) });
 
 		Assert.Equal(WorkflowStatus.Completed, state.Status);
 		Assert.DoesNotContain("a-key", state.Output, StringComparison.Ordinal);
@@ -194,7 +195,7 @@ public sealed class AzureOperationTests
 	{
 		using LoopbackServer server = new(static (_, _) => LoopbackServer.Response("200 OK", """{"status":"Succeeded"}"""));
 
-		(WorkflowSnapshot state, _) = await RunAsync(server, Input(server) with { AzureAsyncOperation = Url(server) }, prefix: prefix);
+		(WorkflowSnapshot state, _) = await RunAsync(server, Input() with { AzureAsyncOperation = Url(server) }, prefix: prefix);
 
 		Assert.Equal(WorkflowStatus.Failed, state.Status);
 		Assert.Empty(server.Requests);
@@ -209,7 +210,7 @@ public sealed class AzureOperationTests
 
 		_ = await AwaitAsync(
 			server,
-			Input(server) with { AzureAsyncOperation = Url(server), RetryAfterSeconds = 86400, Timeout = TimeSpan.FromSeconds(30) },
+			Input() with { AzureAsyncOperation = Url(server), RetryAfterSeconds = 86400, Timeout = TimeSpan.FromSeconds(30) },
 			(start, end) => waited = end - start);
 
 		Assert.True(waited < TimeSpan.FromMinutes(1), waited.ToString());
@@ -261,7 +262,7 @@ public sealed class AzureOperationTests
 		Assert.Empty(violations);
 	}
 
-	private static AwaitAzureOperationInput Input(LoopbackServer server) => new() { ConnectionName = "crm" };
+	private static AwaitAzureOperationInput Input() => new() { ConnectionName = "crm" };
 
 	private static string Url(LoopbackServer server, string suffix = "") => server.Address.AbsoluteUri + PATH + suffix;
 

@@ -18,7 +18,7 @@ internal sealed class ConnectionHost : IDisposable
 
 	public ConnectionHost(IDictionary<string, string?> settings, Action<IServiceCollection> add)
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = services.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(Logs));
 		_ = services.AddConnections(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
 		add(services);

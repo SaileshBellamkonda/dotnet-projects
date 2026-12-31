@@ -73,7 +73,9 @@ The step does not pull. Pull the allowed images on the engine yourself, with the
 
 `SecretEnvironment` names the variables the step fills from `secret:` references. A request cannot name one of them. Their
 values are replaced with `[redacted]` in the logs and in errors. A value that the program changes, for example by encoding
-it, is not found. Whoever can reach the engine can read the variables of a running container.
+it, is not found.
+Each secret is looked for as given, trimmed, with LF and with CRLF line ends, as a JSON text writes it, and line by
+line for lines of eight characters or more. Whoever can reach the engine can read the variables of a running container.
 
 No secret is on a command line. While a container is created, its variables are in a temporary file that only the worker's
 account can read, and those with several lines are in the environment of the `docker` process. A worker that is killed in
@@ -105,7 +107,11 @@ names are arguments of the `docker` process, which other accounts of the worker 
 The operating system limits what a process takes: 128 KiB for one argument or one environment value on Linux, and 32,767
 characters for the whole command line on Windows. A run that needs more fails. A variable of a request whose value has
 several lines, or 64 KiB or more, is set in the environment of the `docker` process, so such a value is refused for names
-that would change how `docker` runs, such as `PATH`, `HOME`, `GODEBUG`, `*_PROXY` and `DOCKER_*`.
+that would change how `docker` runs, such as `PATH`, `HOME`, `GODEBUG`, `*_PROXY`, `DOCKER_*`, `OTEL_*`,
+`GRPC_*`, `SSLKEYLOGFILE`, `TEMP` and the folder variables of Windows.
+
+A refusal that another attempt cannot change, such as one of the options or of the request, is marked as not retriable.
+An unexpected failure names only the step and the type of the exception.
 
 ### 3.1 The key
 

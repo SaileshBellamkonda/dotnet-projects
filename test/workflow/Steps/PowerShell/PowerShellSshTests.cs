@@ -91,6 +91,7 @@ public sealed class PowerShellSshTests(PowerShellSshServerFixture server) : ICla
 		using PowerShellStepsHost host = Host("'never'", empty);
 
 		_ = await Assert.ThrowsAsync<StepFailureException>(() => host.InvokeAsync(new PowerShellInvokeRequestV1("test", Target: "linux")));
+		_ = await Assert.ThrowsAsync<StepFailureException>(() => host.InvokeAsync(new PowerShellInvokeRequestV1("test", Target: "linux")));
 
 		Assert.Equal(0, new FileInfo(empty).Length);
 	}

@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -23,6 +24,9 @@ internal sealed partial class AnsibleController(IConnectionSource source, IConne
 	private const int LONGEST_MESSAGE = 500;
 	private const int MARGIN = 4096;
 
+	private readonly IConnectionRedactor _redactor = redactor;
+	private readonly ILogger? _logger = logger;
+
 	/// <summary>Opens the connection for one step. A connection of another type is refused.</summary>
 	public async Task<Session> OpenAsync(string step, string stepName, string name, string prefix, AnsibleRedaction redaction, CancellationToken cancellationToken)
 	{
@@ -40,7 +44,8 @@ internal sealed partial class AnsibleController(IConnectionSource source, IConne
 		catch (ConnectionException exception)
 		{
 			// Its message names the connection and the reason only
-			bool final = exception.Reason is ConnectionFailureReason.UnknownConnection or ConnectionFailureReason.StepNotAllowed;
+			bool final = exception.Reason is ConnectionFailureReason.UnknownConnection or ConnectionFailureReason.StepNotAllowed
+				or ConnectionFailureReason.UnknownAuthentication or ConnectionFailureReason.RequestRefused or ConnectionFailureReason.AddressBlocked;
 			throw final ? AnsibleGuard.Refused(exception.Message) : new StepFailureException(exception.Message, exception);
 		}
 		catch (InvalidOperationException exception)
@@ -84,9 +89,12 @@ internal sealed partial class AnsibleController(IConnectionSource source, IConne
 			{
 				try
 				{
-					using MemoryStream read = new();
-					await stream.CopyToAsync(read, cancellationToken).ConfigureAwait(false);
-					return (status, Encoding.UTF8.GetString(read.GetBuffer(), 0, (int)read.Length));
+					MemoryStream read = new();
+					await using (read.ConfigureAwait(false))
+					{
+						await stream.CopyToAsync(read, cancellationToken).ConfigureAwait(false);
+						return (status, Encoding.UTF8.GetString(read.GetBuffer(), 0, (int)read.Length));
+					}
 				}
 				catch (ConnectionException exception) when (exception.Reason == ConnectionFailureReason.ResponseTooLarge)
 				{
@@ -180,7 +188,7 @@ internal sealed partial class AnsibleController(IConnectionSource source, IConne
 		public StepFailureException Failure(HttpStatusCode status, string body, bool? final)
 		{
 			int code = (int)status;
-			string message = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{step}: the controller answered {code}");
+			string message = string.Create(CultureInfo.InvariantCulture, $"{step}: the controller answered {code}");
 			try
 			{
 				if (code != 401 && JsonNode.Parse(body) is JsonObject item && item["detail"] is JsonValue detail && detail.TryGetValue(out string? said))
@@ -271,7 +279,4 @@ internal sealed partial class AnsibleController(IConnectionSource source, IConne
 			}
 		}
 	}
-
-	private readonly IConnectionRedactor _redactor = redactor;
-	private readonly ILogger? _logger = logger;
 }

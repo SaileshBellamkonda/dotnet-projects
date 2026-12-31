@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
+
 using GoldBull.Workflow.Builder;
 using GoldBull.Workflow.Steps.Kubernetes.Internal;
 
@@ -53,10 +55,9 @@ public static class WorkflowStepsKubernetesWorkerBuilderExtensions
 			provider.GetRequiredService<IConnectionSource>(),
 			provider.GetRequiredService<IConnectionSecrets>(),
 			provider.GetRequiredService<IConnectionRedactor>(),
-			key is null
-				? provider.GetRequiredService<IOptions<KubernetesStepOptions>>().Value
-				: provider.GetRequiredService<IOptionsMonitor<KubernetesStepOptions>>().Get(key),
-			provider.GetService<ILogger<KubernetesSteps>>()));
+			provider.GetRequiredService<IOptionsMonitor<KubernetesStepOptions>>().Get(key ?? Options.DefaultName),
+			provider.GetService<ILogger<KubernetesSteps>>(),
+			provider.GetService<IMeterFactory>()));
 
 		return builder.AddAnnotatedStepsFromInterface<IKubernetesSteps>(serviceKey);
 	}

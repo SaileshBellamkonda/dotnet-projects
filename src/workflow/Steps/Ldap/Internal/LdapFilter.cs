@@ -33,7 +33,7 @@ internal static class LdapFilter
 		StringBuilder text = new(value.Length);
 		foreach (char character in value)
 		{
-			if (character is '(' or ')' or '*' or '\\' || character < ' ')
+			if (character is '(' or ')' or '*' or '\\' or < ' ')
 			{
 				_ = text.Append(CultureInfo.InvariantCulture, $"\\{(int)character:x2}");
 			}

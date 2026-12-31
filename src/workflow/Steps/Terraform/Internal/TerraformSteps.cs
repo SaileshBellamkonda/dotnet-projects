@@ -50,6 +50,9 @@ internal sealed partial class TerraformSteps(
 
 	private static StepFailureException Refuse(string message) => new(message, (FailureDetails?)null);
 
+	// A refusal that stays the same on every attempt
+	private static StepFailureException Deny(string message) => new(message, new FailureDetails(typeof(StepFailureException).FullName!, message, isNonRetriable: true));
+
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Any failure becomes a StepFailureException that holds no secret.")]
 	private async Task<T> GuardAsync<T>(string step, string meter, Func<Task<T>> run, CancellationToken cancellationToken)
 	{
@@ -74,8 +77,14 @@ internal sealed partial class TerraformSteps(
 			{
 				StepFailureException refused => refused,
 				// Written by this library or by the connections, which name no value
-				ConnectionException or InvalidOperationException => Refuse(exception.Message),
-				ConfinedPathException => Refuse("The directory of the workspace is not below WorkspaceRoot."),
+				ConnectionException
+				{
+					Reason: ConnectionFailureReason.UnknownConnection or ConnectionFailureReason.StepNotAllowed or ConnectionFailureReason.UnknownAuthentication
+						or ConnectionFailureReason.RequestRefused or ConnectionFailureReason.AddressBlocked
+				} => Deny(exception.Message),
+				ConnectionException => Refuse(exception.Message),
+				InvalidOperationException => Deny(exception.Message),
+				ConfinedPathException => Deny("The directory of the workspace is not below WorkspaceRoot."),
 				_ => Refuse($"{step} failed with {exception.GetType().Name}."),
 			};
 			if (logger is not null)
@@ -95,28 +104,28 @@ internal sealed partial class TerraformSteps(
 	{
 		if (name is null || !options.Workspaces.TryGetValue(name, out TerraformWorkspaceOptions? workspace))
 		{
-			throw Refuse("The request names no configured workspace.");
+			throw Deny("The request names no configured workspace.");
 		}
 
 		if (string.IsNullOrWhiteSpace(options.BinaryPath))
 		{
-			throw Refuse("TerraformStepOptions.BinaryPath is not set.");
+			throw Deny("TerraformStepOptions.BinaryPath is not set.");
 		}
 
 		if (string.IsNullOrWhiteSpace(options.WorkspaceRoot))
 		{
-			throw Refuse("TerraformStepOptions.WorkspaceRoot is not set.");
+			throw Deny("TerraformStepOptions.WorkspaceRoot is not set.");
 		}
 
 		ConfinedPathResolver resolver = new([options.WorkspaceRoot]);
 		string directory = resolver.Resolve(Path.Combine(Path.GetFullPath(options.WorkspaceRoot), workspace.Directory), ConfinedPathIntent.Read);
 		return System.IO.Directory.Exists(directory)
 			? (workspace, directory)
-			: throw Refuse($"The directory of the workspace '{name}' does not exist.");
+			: throw Deny($"The directory of the workspace '{name}' does not exist.");
 	}
 
 	private string PlanDirectory()
-		=> string.IsNullOrWhiteSpace(options.PlanDirectory) ? throw Refuse("TerraformStepOptions.PlanDirectory is not set.") : options.PlanDirectory;
+		=> string.IsNullOrWhiteSpace(options.PlanDirectory) ? throw Deny("TerraformStepOptions.PlanDirectory is not set.") : options.PlanDirectory;
 
 	private async Task<Dictionary<string, string>> ReadSecretsAsync(TerraformWorkspaceOptions workspace, CancellationToken cancellationToken)
 	{
@@ -131,7 +140,7 @@ internal sealed partial class TerraformSteps(
 				Settings = new Dictionary<string, string> { ["Value"] = reference },
 			};
 			values[variable] = await secrets.ReadAsync(holder, "Value", cancellationToken).ConfigureAwait(false)
-				?? throw Refuse("A secret variable could not be read.");
+				?? throw Deny("A secret variable could not be read.");
 		}
 
 		return values;
@@ -161,22 +170,26 @@ internal sealed partial class TerraformSteps(
 				continue;
 			}
 
-			using MemoryStream stream = new();
-			using (Utf8JsonWriter writer = new(stream))
+			MemoryStream stream = new();
+			await using (stream.ConfigureAwait(false))
 			{
-				redaction.Write(writer, value);
-			}
+				Utf8JsonWriter writer = new(stream);
+				await using (writer.ConfigureAwait(false))
+				{
+					redaction.Write(writer, value);
+				}
 
-			using JsonDocument redacted = JsonDocument.Parse(stream.ToArray());
-			string name = redaction.Apply(output.Name);
-			length += name.Length + redacted.RootElement.GetRawText().Length;
-			if (length > options.MaxOutputLength)
-			{
-				truncated = true;
-				continue;
-			}
+				using JsonDocument redacted = JsonDocument.Parse(stream.ToArray());
+				string name = redaction.Apply(output.Name);
+				length += name.Length + redacted.RootElement.GetRawText().Length;
+				if (length > options.MaxOutputLength)
+				{
+					truncated = true;
+					continue;
+				}
 
-			outputs[name] = redacted.RootElement.Clone();
+				outputs[name] = redacted.RootElement.Clone();
+			}
 		}
 
 		return new TerraformOutputResultV1(outputs, truncated);

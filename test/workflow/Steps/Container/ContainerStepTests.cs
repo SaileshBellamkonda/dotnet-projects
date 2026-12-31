@@ -182,7 +182,7 @@ public sealed class ContainerStepTests
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => host.RunAsync());
 
-		Assert.DoesNotContain(ContainerStepsHost.SECRET, failure.ToString() + string.Join('\n', host.Log.Entries), StringComparison.Ordinal);
+		Assert.DoesNotContain(ContainerStepsHost.SECRET, failure + string.Join('\n', host.Log.Entries), StringComparison.Ordinal);
 		Assert.Null(failure.InnerException);
 		Assert.Contains(missingImage ? "not on the engine" : "[redacted]", failure.Message, StringComparison.Ordinal);
 	}
@@ -267,7 +267,16 @@ public sealed class ContainerStepTests
 		};
 		ContainerRunRequestV1 request = ContainerStepsHost.Request() with { Timeout = cancel ? null : TimeSpan.FromMilliseconds(50) };
 
-		_ = await Assert.ThrowsAnyAsync<Exception>(() => host.RunAsync(request, stop.Token));
+		Exception? failure = await Record.ExceptionAsync(() => host.RunAsync(request, stop.Token));
+
+		if (cancel)
+		{
+			_ = Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
+		}
+		else
+		{
+			Assert.Contains("did not end", Assert.IsType<StepFailureException>(failure).Message, StringComparison.Ordinal);
+		}
 
 		Assert.DoesNotContain("remove", host.Engine.Calls);
 		Assert.Single(host.Engine.Containers);
