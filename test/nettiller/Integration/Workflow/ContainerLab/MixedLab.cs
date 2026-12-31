@@ -165,6 +165,9 @@ public sealed class MixedLab : ClabLabFixture
 
 	private const string ROUTER_HOST_KEY_FILE = "/etc/ssh/ssh_host_ecdsa_key.pub";
 
+	// The sshd of VyOS serves an RSA and an Ed25519 key and no ECDSA key, and the SSH client builds in no Ed25519, so it negotiates the RSA key.
+	private const string VYOS_HOST_KEY_FILE = "/etc/ssh/ssh_host_rsa_key.pub";
+
 	/// <summary>The nodes of the lab, in line order. <c>vyos</c> is listed last and exists only when <see cref="HasVyos"/>.</summary>
 	internal static readonly IReadOnlyList<MixedNode> Nodes =
 	[
@@ -267,7 +270,7 @@ public sealed class MixedLab : ClabLabFixture
 	/// <param name="lab">The deployed lab.</param>
 	/// <param name="pinRouters">
 	/// <see langword="false"/> (the default): the router domains accept any host key (the keys are generated per deployment), which is what lets a request through the WRONG domain reach the login and fail as
-	/// <c>AuthFailed</c>. <see langword="true"/>: every router domain is <c>Strict</c> with a <c>host:port</c> pin for its own router (ECDSA, the key the SSH client negotiates with all three), so a request through the
+	/// <c>AuthFailed</c>. <see langword="true"/>: every router domain is <c>Strict</c> with a <c>host:port</c> pin for its own router (the key the SSH client negotiates: ECDSA, RSA for VyOS), so a request through the
 	/// wrong domain is refused as <c>HostKeyRejected</c> before authentication.
 	/// </param>
 	/// <returns>The domains.</returns>
@@ -284,7 +287,7 @@ public sealed class MixedLab : ClabLabFixture
 		return domains;
 	}
 
-	/// <summary>Gets the SHA-256 host key fingerprint (<c>SHA256:...</c>, the ECDSA key) of a node, read at class setup.</summary>
+	/// <summary>Gets the SHA-256 host key fingerprint (<c>SHA256:...</c>, of the ECDSA key, the RSA key for VyOS) of a node, read at class setup.</summary>
 	/// <param name="node">The node name.</param>
 	/// <returns>The fingerprint, in the form NetTiller's host key pins and <c>ssh-keygen -lf</c> use.</returns>
 	internal string HostKey(string node) =>
@@ -428,10 +431,11 @@ public sealed class MixedLab : ClabLabFixture
 				cancellationToken).ConfigureAwait(false);
 		}
 
-		// The ECDSA key of a node's sshd, which the SSH client negotiates: the OpenSSH server image keeps it under /config, the routers under /etc/ssh.
+		// The key of a node's sshd that the SSH client negotiates (ECDSA, RSA for VyOS): the OpenSSH server image keeps it under /config, the routers under /etc/ssh.
 		foreach (string node in NodeNames)
 		{
-			_hostKeys[node] = await ClabLabs.ReadFingerprintAsync(lab, node, Node(node).IsHost ? ClabLabs.OPEN_SSH_HOST_KEY_FILE : ROUTER_HOST_KEY_FILE, cancellationToken).ConfigureAwait(false);
+			string keyFile = Node(node).IsHost ? ClabLabs.OPEN_SSH_HOST_KEY_FILE : node == VYOS ? VYOS_HOST_KEY_FILE : ROUTER_HOST_KEY_FILE;
+			_hostKeys[node] = await ClabLabs.ReadFingerprintAsync(lab, node, keyFile, cancellationToken).ConfigureAwait(false);
 		}
 
 		await MixedAddressing.AssignAsync(lab, this, cancellationToken).ConfigureAwait(false);
