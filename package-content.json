@@ -58,7 +58,8 @@
 				"database/postgresql/core/00001-baseline.pgsql",
 				"database/postgresql/opsrotaplus/00001-baseline.pgsql",
 				"database/postgresql/opsrotaplus/00002-alerts.pgsql",
-				"database/postgresql/opsrotaplus/00003-acknowledge.pgsql"
+				"database/postgresql/opsrotaplus/00003-acknowledge.pgsql",
+				"database/postgresql/opsrotaplus/00004-console.pgsql"
 			]
 		},
 		"GoldBull.Ui": {

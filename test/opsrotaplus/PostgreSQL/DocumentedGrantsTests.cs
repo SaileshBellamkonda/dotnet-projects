@@ -37,6 +37,7 @@ public sealed class DocumentedGrantsTests(OpsRotaPlusPostgreSqlContainerFixture 
 		"GRANT SELECT, INSERT ON opsrotaplus.alert_automations TO app_role",
 		"GRANT SELECT, INSERT ON opsrotaplus.alert_events TO app_role",
 		"GRANT SELECT, INSERT, UPDATE ON opsrotaplus.ack_tokens TO app_role",
+		"GRANT SELECT, INSERT, UPDATE ON opsrotaplus.overrides, opsrotaplus.calendar_feeds TO app_role",
 		"GRANT SELECT, INSERT, UPDATE, DELETE ON opsrotaplus.sla_targets TO app_role",
 		"GRANT EXECUTE ON PROCEDURE opsrotaplus.sp_assign_alert(UUID, UUID, INTEGER, UUID) TO app_role",
 	];
@@ -63,6 +64,7 @@ public sealed class DocumentedGrantsTests(OpsRotaPlusPostgreSqlContainerFixture 
 				await UseAlertsAsync(store, provider.GetRequiredService<IOpsRotaPlusAlertStore>(), cancellationToken).ConfigureAwait(true);
 				await UseIntakeAndTokensAsync(store, provider, cancellationToken).ConfigureAwait(true);
 				await UseSlaTargetsAsync(store, provider.GetRequiredService<IOpsRotaPlusSlaStore>(), cancellationToken).ConfigureAwait(true);
+				await UseOverridesAndFeedsAsync(store, provider, cancellationToken).ConfigureAwait(true);
 			}
 		}
 	}
@@ -269,6 +271,34 @@ public sealed class DocumentedGrantsTests(OpsRotaPlusPostgreSqlContainerFixture 
 		Assert.Single(await targets.ListAsync(groupId, cancellationToken).ConfigureAwait(false));
 		Assert.True(await targets.UpdateAsync(new SlaTargetUpdateRequest { Id = id, ResolveMinutes = 30 }, cancellationToken).ConfigureAwait(false));
 		Assert.True(await targets.DeleteAsync(id, cancellationToken).ConfigureAwait(false));
+	}
+
+	// Every member of the override and calendar feed contracts, with an audit actor as the API sets one.
+	private static async Task UseOverridesAndFeedsAsync(IOpsRotaPlusDataOperations store, ServiceProvider provider, CancellationToken cancellationToken)
+	{
+		using IDisposable actor = OpsRotaPlusAuditActor.Begin("grants");
+		string unique = $"grants-{Guid.NewGuid():N}";
+		Guid groupId = await store.CreateAssignmentGroupAsync(new AssignmentGroupCreateRequest { GroupId = unique, GroupName = unique }, cancellationToken).ConfigureAwait(false);
+		Guid userId = await store.CreateUserAsync(new UserCreateRequest { UserId = unique, Email = $"{unique}@example.test" }, cancellationToken).ConfigureAwait(false);
+		DateTime now = DateTime.UtcNow;
+
+		IOpsRotaPlusOverrideStore overrides = provider.GetRequiredService<IOpsRotaPlusOverrideStore>();
+		Guid id = await overrides.CreateAsync(
+			new OnCallOverrideCreateRequest { AssignmentGroupId = groupId, UserId = userId, StartTime = now.AddHours(-1), EndTime = now.AddHours(1) },
+			cancellationToken).ConfigureAwait(false);
+		Assert.NotNull(await overrides.GetAsync(id, cancellationToken).ConfigureAwait(false));
+		Assert.Single(await overrides.ListAsync(now, now.AddHours(1), groupId, cancellationToken: cancellationToken).ConfigureAwait(false));
+		Assert.Equal([userId], await overrides.GetOnCallAsync(groupId, now, cancellationToken).ConfigureAwait(false));
+		Assert.True(await overrides.MarkNotifiedAsync(id, cancellationToken).ConfigureAwait(false));
+		Assert.True(await overrides.CancelAsync(id, cancellationToken).ConfigureAwait(false));
+
+		IOpsRotaPlusCalendarFeedStore feeds = provider.GetRequiredService<IOpsRotaPlusCalendarFeedStore>();
+		byte[] hash = System.Security.Cryptography.SHA256.HashData(Guid.NewGuid().ToByteArray());
+		Guid feedId = await feeds.CreateAsync(new CalendarFeedCreateRequest { TokenHash = hash, SubjectKind = CalendarFeedSubjectKind.User, SubjectId = userId }, cancellationToken).ConfigureAwait(false);
+		Assert.NotNull(await feeds.FindByHashAsync(hash, cancellationToken).ConfigureAwait(false));
+		Assert.NotNull(await feeds.GetAsync(feedId, cancellationToken).ConfigureAwait(false));
+		Assert.Single(await feeds.ListAsync("grants", cancellationToken).ConfigureAwait(false), feed => feed.Id == feedId);
+		Assert.True(await feeds.RevokeAsync(feedId, cancellationToken).ConfigureAwait(false));
 	}
 
 	/// <summary>Creates a login of its own, applies the documented grants to it and connects as it.</summary>
