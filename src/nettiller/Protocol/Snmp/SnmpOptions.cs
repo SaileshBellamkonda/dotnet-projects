@@ -36,9 +36,9 @@ public sealed class SnmpOptions
 	/// <value>Five minutes by default.</value>
 	public TimeSpan MaxWalkDuration { get; set; } = TimeSpan.FromMinutes(5);
 
-	/// <summary>Gets or sets the version of a target that names none.</summary>
-	/// <value><see cref="SnmpVersion.V2c"/> by default.</value>
-	public SnmpVersion DefaultVersion { get; set; } = SnmpVersion.V2c;
+	/// <summary>Gets or sets the version of a device whose platform names none.</summary>
+	/// <value><see cref="SnmpVersion.V3"/> by default.</value>
+	public SnmpVersion DefaultVersion { get; set; } = SnmpVersion.V3;
 
 	/// <summary>Gets or sets a value indicating whether MD5 authentication may be used.</summary>
 	/// <value><see langword="false"/> by default.</value>

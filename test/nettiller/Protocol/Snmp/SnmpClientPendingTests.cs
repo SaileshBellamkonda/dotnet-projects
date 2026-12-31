@@ -20,15 +20,17 @@ public sealed class SnmpClientPendingTests
 
 	private static readonly SnmpOid _system = new("1.3.6.1.2.1.1");
 
-	private static SnmpTarget Target(LoopbackSnmpAgent agent, SnmpVersion version = SnmpVersion.V2c) =>
-		new("127.0.0.1", agent.EndPoint.Port, Version: version, Credentials: new DeviceCredentials(Password: "public"));
+	// The community credentials of these tests need version 1 or 2c, which is not the default.
+	private static SnmpClient Client(SnmpVersion version = SnmpVersion.V2c) => new() { Options = new() { DefaultVersion = version } };
+
+	private static DeviceTarget Target(LoopbackSnmpAgent agent) => new("127.0.0.1", agent.EndPoint.Port, Credentials: new DeviceCredentials(Password: "public"));
 
 	[Fact]
 	public async Task GetAsync_ReturnsTheVariableAskedFor()
 	{
 		await using LoopbackSnmpAgent agent = new();
 
-		IReadOnlyList<SnmpVarBind> result = await new SnmpClient().GetAsync(Target(agent), [_sysDescr], TestContext.Current.CancellationToken);
+		IReadOnlyList<SnmpVarBind> result = await Client().GetAsync(Target(agent), [_sysDescr], TestContext.Current.CancellationToken);
 
 		Assert.Equal(_sysDescr, Assert.Single(result).Oid);
 	}
@@ -38,7 +40,7 @@ public sealed class SnmpClientPendingTests
 	{
 		await using LoopbackSnmpAgent agent = new();
 
-		IReadOnlyList<SnmpVarBind> result = await new SnmpClient().GetNextAsync(Target(agent), [_sysDescr], TestContext.Current.CancellationToken);
+		IReadOnlyList<SnmpVarBind> result = await Client().GetNextAsync(Target(agent), [_sysDescr], TestContext.Current.CancellationToken);
 
 		Assert.Equal(_sysObjectId, Assert.Single(result).Oid);
 	}
@@ -48,7 +50,7 @@ public sealed class SnmpClientPendingTests
 	{
 		await using LoopbackSnmpAgent agent = new();
 
-		IReadOnlyList<SnmpVarBind> result = await new SnmpClient().GetBulkAsync(Target(agent, SnmpVersion.V1), [_sysDescr], maxRepetitions: 5, cancellationToken: TestContext.Current.CancellationToken);
+		IReadOnlyList<SnmpVarBind> result = await Client(SnmpVersion.V1).GetBulkAsync(Target(agent), [_sysDescr], maxRepetitions: 5, cancellationToken: TestContext.Current.CancellationToken);
 
 		// RFC 3584 section 4.2.1: one repetition only.
 		Assert.Equal(_sysObjectId, Assert.Single(result).Oid);
@@ -60,7 +62,7 @@ public sealed class SnmpClientPendingTests
 		await using LoopbackSnmpAgent agent = new();
 		SnmpVarBind contact = new(new SnmpOid("1.3.6.1.2.1.1.4.0"), new SnmpValue("operator"));
 
-		IReadOnlyList<SnmpVarBind> result = await new SnmpClient().SetAsync(Target(agent), [contact], TestContext.Current.CancellationToken);
+		IReadOnlyList<SnmpVarBind> result = await Client().SetAsync(Target(agent), [contact], TestContext.Current.CancellationToken);
 
 		Assert.Equal([contact], result);
 	}
@@ -71,7 +73,7 @@ public sealed class SnmpClientPendingTests
 		await using LoopbackSnmpAgent agent = new();
 		List<SnmpOid> seen = [];
 
-		await foreach (SnmpVarBind varBind in new SnmpClient().WalkAsync(Target(agent), _system, TestContext.Current.CancellationToken))
+		await foreach (SnmpVarBind varBind in Client().WalkAsync(Target(agent), _system, TestContext.Current.CancellationToken))
 		{
 			seen.Add(varBind.Oid);
 		}
@@ -84,7 +86,7 @@ public sealed class SnmpClientPendingTests
 	{
 		await using LoopbackSnmpAgent agent = new();
 
-		DeviceProbeResult result = await new SnmpClient().ProbeAsync(Target(agent), TestContext.Current.CancellationToken);
+		DeviceProbeResult result = await Client().ProbeAsync(Target(agent), TestContext.Current.CancellationToken);
 
 		Assert.False(result.Connected);
 	}
@@ -94,7 +96,7 @@ public sealed class SnmpClientPendingTests
 	{
 		await using LoopbackSnmpAgent agent = new();
 
-		_ = await new SnmpClient().DetectDeviceTypeAsync(Target(agent), TestContext.Current.CancellationToken);
+		_ = await Client().DetectDeviceTypeAsync(Target(agent), TestContext.Current.CancellationToken);
 
 		Assert.NotEqual(0, agent.RequestsSeen);
 	}
