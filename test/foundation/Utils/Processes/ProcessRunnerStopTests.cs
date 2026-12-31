@@ -287,6 +287,7 @@ public sealed class ProcessRunnerStopTests : IDisposable
 	// A timeout runs from the start of the program. A script that was not ready by then proves nothing, so it gets more time.
 	private static async Task<(ProcessRunResult Result, TimeSpan Timeout)> RunToTimeoutAsync(Func<TimeSpan, ProcessRunRequest> request, string processes)
 	{
+		string printed = string.Empty;
 		foreach (int seconds in (int[])[3, 10, 40])
 		{
 			TimeSpan timeout = TimeSpan.FromSeconds(seconds);
@@ -295,8 +296,10 @@ public sealed class ProcessRunnerStopTests : IDisposable
 			{
 				return (result, timeout);
 			}
+
+			printed = result.StandardOutput + result.StandardError;
 		}
 
-		throw new TimeoutException("The script was not ready before any of its timeouts.");
+		throw new TimeoutException($"The script was not ready before any of its timeouts. It printed: {printed}");
 	}
 }
