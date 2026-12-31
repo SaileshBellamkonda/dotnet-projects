@@ -1121,6 +1121,20 @@
         }
       }
     },
+    "GoldBull.NetTiller.Protocol.Gnmi": {
+      "root": "src/nettiller/Protocol/Gnmi",
+      "feeds": [
+        "nettiller-gnmi"
+      ],
+      "line": 90.0,
+      "branch": 90.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 90.0
+        }
+      }
+    },
     "GoldBull.NetTiller.Protocol.NetConf": {
       "root": "src/nettiller/Protocol/NetConf",
       "feeds": [
@@ -2549,6 +2563,7 @@
         "GoldBull.NetTiller.Management.Compliance.Workflow.Abstractions",
         "GoldBull.NetTiller.Management.Compliance.Workflow.Steps",
         "GoldBull.NetTiller.Profiles",
+        "GoldBull.NetTiller.Protocol.Gnmi",
         "GoldBull.NetTiller.Protocol.NetConf",
         "GoldBull.NetTiller.Protocol.NetConf.DTFx",
         "GoldBull.NetTiller.Protocol.NetConf.DTFx.Abstractions",

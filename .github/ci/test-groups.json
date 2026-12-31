@@ -1496,6 +1496,13 @@
           "coverage": true
         },
         {
+          "name": "nettiller-gnmi",
+          "title": "NetTiller.Protocol.Gnmi.Tests",
+          "project": "test/nettiller/Protocol/Gnmi/NetTiller.Protocol.Gnmi.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending",
+          "coverage": true
+        },
+        {
           "name": "nettiller-restconf-live",
           "title": "NetTiller.Protocol.RestConf.Live.Tests",
           "project": "test/nettiller/Protocol/RestConf/Live/NetTiller.Protocol.RestConf.Live.Tests.csproj",

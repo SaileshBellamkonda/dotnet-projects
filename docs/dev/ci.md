@@ -585,6 +585,7 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `nettiller-restconf` | `nettiller-protocols` | `NetTiller.Protocol.RestConf.Tests` | the whole project |
 | `nettiller-restconf-workflow-steps` | `nettiller-protocols` | `NetTiller.Protocol.RestConf.Workflow.Steps.Tests` | the whole project |
 | `nettiller-restconf-dtfx-activities` | `nettiller-protocols` | `NetTiller.Protocol.RestConf.DTFx.Activities.Tests` | the whole project |
+| `nettiller-gnmi` | `nettiller-protocols` | `NetTiller.Protocol.Gnmi.Tests` | `--filter-not-trait Category=Pending` |
 | `nettiller-resilience` | `nettiller-management` | `NetTiller.Resilience.Tests` | the whole project |
 | `nettiller-templates-textextract` | `nettiller-protocols` | `NetTiller.Templates.TextExtract.Tests` | the whole project |
 | `nettiller-testing` | `nettiller-protocols` | `NetTiller.Testing.Tests` | the whole project |
