@@ -144,7 +144,7 @@
 		<PackageVersion Include="net-questdb-client" Version="4.0.0" />
 		<PackageVersion Include="Npgsql" Version="10.0.4" />
 		<PackageVersion Include="Npgsql.DependencyInjection" Version="10.0.4" />
-		<PackageVersion Include="Npgsql.OpenTelemetry" Version="10.0.4" />
+		<PackageVersion Include="Npgsql.OpenTelemetry" Version="11.0.0" />
 		<PackageVersion Include="OllamaSharp" Version="5.4.26" />
 		<PackageVersion Include="OpenSearch.Client" Version="2.1.0" />
 		<PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="$(NuGet_OpenTelemetry_Version)" />
