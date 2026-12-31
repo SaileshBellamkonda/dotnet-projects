@@ -110,11 +110,12 @@ in which no test is left to run fails.
 |---|---|
 | `architecture` | `Architecture.Tests`: the rules of the repository itself. |
 | `foundation`, `foundation-containers` | `test/foundation` (`WinNative.Tests` excepted), the database deployment tool, the TextExtract converter app with the lint of the bundled templates, and the SSH command-line tool; `foundation-containers` holds the projects that wait for containers. |
-| `workflow`, `workflow-store`, `workflow-steps-infrastructure`, `workflow-api`, `workflow-store-http` | `test/workflow`, the Workflow Server app, the agent samples and the workflow demo: `workflow-store` holds the stores, FTP and mail, the last two one long suite each; `workflow-steps-infrastructure` holds the steps for hosts, clusters and directories, on Linux only. |
+| `workflow`, `workflow-store`, `workflow-steps-infrastructure`, `workflow-api`, `workflow-store-http` | `test/workflow` (the projects of the two groups below excepted), the Workflow Server app, the agent samples and the workflow demo: `workflow-store` holds the stores, FTP and mail, the last two one long suite each. `workflow-steps-infrastructure` holds the steps for hosts, clusters and directories, on Linux only. |
+| `workflow-brokers`, `workflow-cloud` | The step libraries whose containers would not fit in the time of `workflow`, Linux only: Kafka, RabbitMQ and Service Bus; SQS, S3 and Azure Blob. |
 | `dtfx-logmgmt-servicenow`, `opsrotaplus` | The tests of the products, their apps and samples; four small products share a job. |
 | `ssh`, `ssh-system`, `ssh-server`, `ssh-interop`, `ssh-root` | `test/ssh` without the `Category=Pending` cases: the tests that need SYSTEM on Windows run in `ssh-system`, `ssh-server` holds the server side, `ssh-interop` those against OpenSSH, `ssh-root` those that need root in a throwaway container. |
 | `nettiller`, `nettiller-protocols`, `nettiller-management`, `nettiller-drivers`, `nettiller-engines` | `test/nettiller` except its integration hosts: the core and SSH, the other protocols, management and governance, the drivers, and NetTiller on the two engines. |
-| `browser`, `browser-screens` and `Workflow.Steps.AzureBlob.Tests`, `browser-wasm`, `browser-wasm-screens`, `browser-wasm-accessibility` | The browser tests; a project that is too long for one job is divided by test class. |
+| `browser`, `browser-screens`, `browser-wasm`, `browser-wasm-screens`, `browser-wasm-accessibility` | The browser tests; a project that is too long for one job is divided by test class. |
 | `nettiller-standalone`, `nettiller-workflow`, `nettiller-workflow-docker`, `nettiller-dtfx`, `nettiller-dtfx-docker` | The integration hosts of NetTiller, without their ContainerLab tiers. |
 | `clab-<lab>`, `clab-dtfx-<lab>`, `live-<lab>` | The ContainerLab tiers, one lab family per group; the mixed family has a second group, `-linkfault`, for some of its link-fault tests. |
 | `berth-core`, `berth-data`, `berth-search`, `berth-cloud`, `berth-messaging` | `test/berth` on the Docker of Ubuntu, Linux only ([Berth tests](#berth-tests-and-expected-skips)). |
@@ -623,8 +624,8 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `ui-shell` | `foundation` | `Ui.Shell.Tests` | the whole project |
 | `ui-shell-server` | `foundation` | `Ui.Shell.Server.Tests` | the whole project |
 | `workflow` | `workflow` | `Workflow.Tests` | the whole project |
-| `workflow-steps-azureblob-hermetic` | `test-workflow-storage` | `Workflow.Steps.AzureBlob.Tests` | `--filter-not-trait Category=Docker` |
-| `workflow-steps-azureblob-docker` | `test-workflow-storage` | `Workflow.Steps.AzureBlob.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-azureblob-hermetic` | `workflow-cloud` | `Workflow.Steps.AzureBlob.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-azureblob-docker` | `workflow-cloud` | `Workflow.Steps.AzureBlob.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-azuredevops` | `workflow` | `Workflow.Steps.AzureDevOps.Tests` | the whole project |
 | `workflow-steps-connections` | `workflow` | `Workflow.Steps.Connections.Tests` | the whole project |
 | `workflow-steps-crypto` | `workflow` | `Workflow.Steps.Crypto.Tests` | the whole project |
@@ -637,22 +638,22 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-steps-gitlab` | `workflow` | `Workflow.Steps.GitLab.Tests` | the whole project |
 | `workflow-steps-http` | `workflow` | `Workflow.Steps.Http.Tests` | the whole project |
 | `workflow-steps-jira` | `workflow` | `Workflow.Steps.Jira.Tests` | the whole project |
-| `workflow-steps-kafka-hermetic` | `test-workflow-brokers` | `Workflow.Steps.Kafka.Tests` | `--filter-not-trait Category=Docker` |
-| `workflow-steps-kafka-docker` | `test-workflow-brokers` | `Workflow.Steps.Kafka.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-kafka-hermetic` | `workflow-brokers` | `Workflow.Steps.Kafka.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-kafka-docker` | `workflow-brokers` | `Workflow.Steps.Kafka.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-mail` | `workflow-store` | `Workflow.Steps.Mail.Tests` | the whole project |
 | `workflow-steps-mail-mailkit-hermetic` | `workflow-store` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-not-trait Category=Docker` |
 | `workflow-steps-mail-mailkit-docker` | `workflow-store` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-trait Category=Docker` |
-| `workflow-steps-rabbitmq-hermetic` | `test-workflow-brokers` | `Workflow.Steps.RabbitMq.Tests` | `--filter-not-trait Category=Docker` |
-| `workflow-steps-rabbitmq-docker` | `test-workflow-brokers` | `Workflow.Steps.RabbitMq.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-rabbitmq-hermetic` | `workflow-brokers` | `Workflow.Steps.RabbitMq.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-rabbitmq-docker` | `workflow-brokers` | `Workflow.Steps.RabbitMq.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-rest` | `workflow` | `Workflow.Steps.Rest.Tests` | the whole project |
 | `workflow-steps-s3-hermetic` | `workflow-cloud` | `Workflow.Steps.S3.Tests` | `--filter-not-trait Category=Docker` |
 | `workflow-steps-s3-docker` | `workflow-cloud` | `Workflow.Steps.S3.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-script` | `workflow` | `Workflow.Steps.Script.Tests` | the whole project |
-| `workflow-steps-servicebus-hermetic` | `test-workflow-brokers` | `Workflow.Steps.ServiceBus.Tests` | `--filter-not-trait Category=Docker` |
-| `workflow-steps-servicebus-docker` | `test-workflow-brokers` | `Workflow.Steps.ServiceBus.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-servicebus-hermetic` | `workflow-brokers` | `Workflow.Steps.ServiceBus.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-servicebus-docker` | `workflow-brokers` | `Workflow.Steps.ServiceBus.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-slack` | `workflow` | `Workflow.Steps.Slack.Tests` | the whole project |
-| `workflow-steps-sqs-hermetic` | `test-workflow-brokers` | `Workflow.Steps.Sqs.Tests` | `--filter-not-trait Category=Docker` |
-| `workflow-steps-sqs-docker` | `test-workflow-brokers` | `Workflow.Steps.Sqs.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-sqs-hermetic` | `workflow-cloud` | `Workflow.Steps.Sqs.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-sqs-docker` | `workflow-cloud` | `Workflow.Steps.Sqs.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-ssh-hermetic` | `workflow` | `Workflow.Steps.Ssh.Tests` | `--filter-not-trait Category=Docker` |
 | `workflow-steps-ssh-docker` | `workflow` | `Workflow.Steps.Ssh.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-teams` | `workflow` | `Workflow.Steps.Teams.Tests` | the whole project |
@@ -674,7 +675,7 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-ui-dashboards` | `workflow` | `Workflow.Ui.Dashboards.Tests` | the whole project |
 | `workflow-store-http` | `workflow-store-http` | `Workflow.Store.Http.Tests` | the whole project |
 | `workflow-store-inmemory` | `workflow-store` | `Workflow.Store.InMemory.Tests` | the whole project |
-| `workflow-triggers` | `test-workflow` | `Workflow.Triggers.Tests` | the whole project |
+| `workflow-triggers` | `workflow` | `Workflow.Triggers.Tests` | the whole project |
 | `workflow-api` | `workflow-api` | `Workflow.Api.Tests` | the whole project |
 | `workflow-analyzers` | `workflow` | `Workflow.Analyzers.Tests` | the whole project |
 | `dashboards-abstractions` | `dtfx-logmgmt-servicenow` | `Dashboards.Abstractions.Tests` | the whole project |

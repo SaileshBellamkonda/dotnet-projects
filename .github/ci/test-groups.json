@@ -21,6 +21,7 @@
       "test/opsrotaplus/Notifications/Testing/OpsRotaPlus.Notifications.Testing.csproj",
       "test/servicenow/Testing/ServiceNow.Testing.csproj",
       "test/ssh/TestKit/Ssh.TestKit.csproj",
+      "test/workflow/Steps/Emulators/Workflow.Steps.Emulators.csproj",
       "test/workflow/Steps/Mail/Testing/Workflow.Steps.Mail.Testing.csproj",
       "test/workflow/Steps/Testing/Workflow.Steps.Testing.csproj"
     ],
@@ -548,6 +549,12 @@
           "coverage": true
         },
         {
+          "name": "workflow-triggers",
+          "title": "Workflow.Triggers.Tests",
+          "project": "test/workflow/Triggers/Workflow.Triggers.Tests.csproj",
+          "coverage": true
+        },
+        {
           "name": "workflow-ui-approvals",
           "title": "Workflow.Ui.Approvals.Tests",
           "project": "test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj",
@@ -802,6 +809,123 @@
           "name": "workflow-store-http",
           "title": "Workflow.Store.Http.Tests",
           "project": "test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj",
+          "coverage": true
+        }
+      ]
+    },
+    {
+      "id": "workflow-brokers",
+      "archive": "workflow",
+      "os": [
+        "linux"
+      ],
+      "timeout": 16,
+      "docker": true,
+      "images": [
+        "Kafka",
+        "RabbitMq",
+        "ServiceBusEmulator",
+        "ServiceBusSql"
+      ],
+      "runs": [
+        {
+          "name": "workflow-steps-kafka-hermetic",
+          "title": "Workflow.Steps.Kafka.Tests (hermetic)",
+          "project": "test/workflow/Steps/Kafka/Workflow.Steps.Kafka.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-kafka-docker",
+          "title": "Workflow.Steps.Kafka.Tests (Docker)",
+          "project": "test/workflow/Steps/Kafka/Workflow.Steps.Kafka.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-rabbitmq-hermetic",
+          "title": "Workflow.Steps.RabbitMq.Tests (hermetic)",
+          "project": "test/workflow/Steps/RabbitMq/Workflow.Steps.RabbitMq.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-rabbitmq-docker",
+          "title": "Workflow.Steps.RabbitMq.Tests (Docker)",
+          "project": "test/workflow/Steps/RabbitMq/Workflow.Steps.RabbitMq.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-servicebus-hermetic",
+          "title": "Workflow.Steps.ServiceBus.Tests (hermetic)",
+          "project": "test/workflow/Steps/ServiceBus/Workflow.Steps.ServiceBus.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-servicebus-docker",
+          "title": "Workflow.Steps.ServiceBus.Tests (Docker)",
+          "project": "test/workflow/Steps/ServiceBus/Workflow.Steps.ServiceBus.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        }
+      ]
+    },
+    {
+      "id": "workflow-cloud",
+      "archive": "workflow",
+      "os": [
+        "linux"
+      ],
+      "timeout": 18,
+      "docker": true,
+      "images": [
+        "Azurite",
+        "ElasticMq",
+        "SeaweedFs"
+      ],
+      "runs": [
+        {
+          "name": "workflow-steps-azureblob-hermetic",
+          "title": "Workflow.Steps.AzureBlob.Tests (hermetic)",
+          "project": "test/workflow/Steps/AzureBlob/Workflow.Steps.AzureBlob.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-azureblob-docker",
+          "title": "Workflow.Steps.AzureBlob.Tests (Docker)",
+          "project": "test/workflow/Steps/AzureBlob/Workflow.Steps.AzureBlob.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-s3-hermetic",
+          "title": "Workflow.Steps.S3.Tests (hermetic)",
+          "project": "test/workflow/Steps/S3/Workflow.Steps.S3.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-s3-docker",
+          "title": "Workflow.Steps.S3.Tests (Docker)",
+          "project": "test/workflow/Steps/S3/Workflow.Steps.S3.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-sqs-hermetic",
+          "title": "Workflow.Steps.Sqs.Tests (hermetic)",
+          "project": "test/workflow/Steps/Sqs/Workflow.Steps.Sqs.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-sqs-docker",
+          "title": "Workflow.Steps.Sqs.Tests (Docker)",
+          "project": "test/workflow/Steps/Sqs/Workflow.Steps.Sqs.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
           "coverage": true
         }
       ]
