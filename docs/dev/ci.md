@@ -632,6 +632,7 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-steps-webhook` | `workflow` | `Workflow.Steps.Webhook.Tests` | the whole project |
 | `workflow-ui` | `workflow` | `Workflow.Ui.Tests` | the whole project |
 | `workflow-ui-approvals` | `workflow` | `Workflow.Ui.Approvals.Tests` | the whole project |
+| `workflow-ui-dashboards` | `workflow` | `Workflow.Ui.Dashboards.Tests` | the whole project |
 | `workflow-store-http` | `workflow-store-http` | `Workflow.Store.Http.Tests` | the whole project |
 | `workflow-store-inmemory` | `workflow-store` | `Workflow.Store.InMemory.Tests` | the whole project |
 | `workflow-api` | `workflow-api` | `Workflow.Api.Tests` | the whole project |

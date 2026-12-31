@@ -514,6 +514,11 @@
           "coverage": true
         },
         {
+          "name": "workflow-ui-dashboards",
+          "title": "Workflow.Ui.Dashboards.Tests",
+          "project": "test/workflow/Ui/Dashboards/Workflow.Ui.Dashboards.Tests.csproj"
+        },
+        {
           "name": "workflow-ui",
           "title": "Workflow.Ui.Tests",
           "project": "test/workflow/Ui/Workflow.Ui.Tests.csproj",
