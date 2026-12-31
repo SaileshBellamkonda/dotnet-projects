@@ -84,6 +84,7 @@ internal sealed class FakeKafka
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The consumer owns the subscription and disposes it.")]
 	public Task<IKafkaSubscription> SubscribeAsync(KafkaConnectionSettings settings, KafkaSource source, CancellationToken cancellationToken)
 	{
+		cancellationToken.ThrowIfCancellationRequested();
 		Connections.Add(settings);
 		Sources.Add(source);
 		return SubscribeFailure is null
@@ -91,12 +92,16 @@ internal sealed class FakeKafka
 			: Task.FromException<IKafkaSubscription>(SubscribeFailure);
 	}
 
+	/// <summary>Gets how many links were closed.</summary>
+	public int DisposedLinks { get; private set; }
+
 	/// <summary>Gets or sets whether the links opened so far can still be used.</summary>
 	public bool LinksOpen { get; set; } = true;
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The connector owns the link; it holds nothing.")]
 	public Task<IKafkaLink> ConnectAsync(KafkaConnectionSettings settings, CancellationToken cancellationToken)
 	{
+		cancellationToken.ThrowIfCancellationRequested();
 		Connections.Add(settings);
 		return ConnectFailure is null ? Task.FromResult<IKafkaLink>(new Link(this)) : Task.FromException<IKafkaLink>(ConnectFailure);
 	}
@@ -146,7 +151,7 @@ internal sealed class FakeKafka
 		public void SetPaused(bool all, IReadOnlySet<int> stopped)
 		{
 			kafka._paused = all;
-			kafka._stopped = new HashSet<int>(stopped);
+			kafka._stopped = [.. stopped];
 		}
 
 		public IReadOnlyCollection<int> TakeRevoked()
@@ -209,6 +214,10 @@ internal sealed class FakeKafka
 		public Task ProbeAsync(CancellationToken cancellationToken)
 			=> kafka.ProbeFailure is null ? Task.CompletedTask : Task.FromException(kafka.ProbeFailure);
 
-		public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+		public ValueTask DisposeAsync()
+		{
+			kafka.DisposedLinks++;
+			return ValueTask.CompletedTask;
+		}
 	}
 }

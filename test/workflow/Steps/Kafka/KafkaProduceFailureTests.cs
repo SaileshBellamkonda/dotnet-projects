@@ -26,7 +26,7 @@ public sealed class KafkaProduceFailureTests
 	public async Task ProduceV1Async_RefusedByTheClient_FailsSayingWhy(ErrorCode code, string expected)
 	{
 		FakeKafka kafka = new() { ProduceFailure = new KafkaException(new Error(code, "reason of the cluster")) };
-		using ServiceProvider provider = KafkaStepsHost.Services(kafka, static options => options.AllowedDestinations.Add("*"));
+		await using ServiceProvider provider = KafkaStepsHost.Services(kafka, static options => options.AllowedDestinations.Add("*"));
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.ProduceAsync(_request)).ConfigureAwait(true);
 
@@ -38,7 +38,7 @@ public sealed class KafkaProduceFailureTests
 	[Fact]
 	public async Task ProduceV1Async_ToAnUnreachableBroker_FailsNamingTheConnection()
 	{
-		using ServiceProvider provider = KafkaStepsHost.Services(
+		await using ServiceProvider provider = KafkaStepsHost.Services(
 			null,
 			static options =>
 			{
@@ -56,7 +56,7 @@ public sealed class KafkaProduceFailureTests
 	[Fact]
 	public async Task ProduceConnectionTester_ToAnUnreachableBroker_SaysUnreachable()
 	{
-		using ServiceProvider provider = KafkaStepsHost.Services(
+		await using ServiceProvider provider = KafkaStepsHost.Services(
 			null, static options => options.AllowPlaintext = true, KafkaStepsHost.Plaintext(ClosedAddress()));
 
 		ConnectionTestResult result = await TestAsync(provider).ConfigureAwait(true);
@@ -74,7 +74,7 @@ public sealed class KafkaProduceFailureTests
 	public async Task ProduceConnectionTester_SaysWhetherTheClusterAnswers(ErrorCode? code, ConnectionFailureReason expected)
 	{
 		FakeKafka kafka = new() { ProbeFailure = code is { } failed ? new KafkaException(new Error(failed)) : null };
-		using ServiceProvider provider = KafkaStepsHost.Services(kafka);
+		await using ServiceProvider provider = KafkaStepsHost.Services(kafka);
 
 		ConnectionTestResult result = await TestAsync(provider).ConfigureAwait(true);
 
@@ -89,7 +89,7 @@ public sealed class KafkaProduceFailureTests
 		Dictionary<string, string?> settings = KafkaStepsHost.Connection();
 		settings[$"Connections:{KafkaStepsHost.NAME}:AllowedSteps:0"] = "Http/";
 		FakeKafka kafka = new();
-		using ServiceProvider provider = KafkaStepsHost.Services(kafka, static options => options.AllowedDestinations.Add("*"), settings);
+		await using ServiceProvider provider = KafkaStepsHost.Services(kafka, static options => options.AllowedDestinations.Add("*"), settings);
 
 		_ = await Assert.ThrowsAsync<StepFailureException>(() => provider.ProduceAsync(_request)).ConfigureAwait(true);
 
@@ -100,7 +100,7 @@ public sealed class KafkaProduceFailureTests
 	public async Task ProduceV1Async_Twice_OpensTheLinkOnceUntilItIsLostOrTheSettingsChange()
 	{
 		FakeKafka kafka = new();
-		using ServiceProvider provider = KafkaStepsHost.Services(kafka, static options => options.AllowedDestinations.Add("*"));
+		await using ServiceProvider provider = KafkaStepsHost.Services(kafka, static options => options.AllowedDestinations.Add("*"));
 
 		_ = await provider.ProduceAsync(_request).ConfigureAwait(true);
 		_ = await provider.ProduceAsync(_request).ConfigureAwait(true);
@@ -115,6 +115,23 @@ public sealed class KafkaProduceFailureTests
 		_ = await provider.ProduceAsync(_request).ConfigureAwait(true);
 		Assert.Equal("rotated", kafka.Connections[^1].Password);
 		Assert.Equal(3, kafka.Connections.Count);
+	}
+
+	// Another send may still be on the replaced link, so it closes only with the connector.
+	[Fact]
+	public async Task ProduceV1Async_AfterTheSettingsChanged_ClosesTheOldLinkOnlyWithTheConnector()
+	{
+		FakeKafka kafka = new();
+		await using ServiceProvider provider = KafkaStepsHost.Services(kafka, static options => options.AllowedDestinations.Add("*"));
+		_ = await provider.ProduceAsync(_request).ConfigureAwait(true);
+
+		provider.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()[$"Connections:{KafkaStepsHost.NAME}:Password"] = "rotated";
+		_ = await provider.ProduceAsync(_request).ConfigureAwait(true);
+
+		Assert.Equal(2, kafka.Connections.Count);
+		Assert.Equal(0, kafka.DisposedLinks);
+		await provider.DisposeAsync().ConfigureAwait(true);
+		Assert.Equal(2, kafka.DisposedLinks);
 	}
 
 	private static async Task<ConnectionTestResult> TestAsync(ServiceProvider provider)

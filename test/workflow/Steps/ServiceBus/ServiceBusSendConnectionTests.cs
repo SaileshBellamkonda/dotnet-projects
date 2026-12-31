@@ -26,7 +26,7 @@ public sealed class ServiceBusSendConnectionTests
 		FakeServiceBus bus = new();
 		Dictionary<string, string?> settings = ServiceBusStepsHost.Connection("secret:config:Secrets:Bus");
 		settings["Secrets:Bus"] = ServiceBusStepsHost.CONNECTION_STRING;
-		using ServiceProvider provider = Services(bus, settings);
+		await using ServiceProvider provider = Services(bus, settings);
 
 		_ = await provider.SendAsync(_request).ConfigureAwait(true);
 
@@ -39,7 +39,7 @@ public sealed class ServiceBusSendConnectionTests
 	{
 		FakeServiceBus bus = new();
 		StubCredential credential = new();
-		using ServiceProvider provider = Services(
+		await using ServiceProvider provider = Services(
 			bus, Namespace("bus.example.test"), services => services.AddKeyedSingleton<TokenCredential>(ServiceBusStepsHost.NAME, credential));
 
 		_ = await provider.SendAsync(_request).ConfigureAwait(true);
@@ -56,7 +56,7 @@ public sealed class ServiceBusSendConnectionTests
 	public async Task SendV1Async_UnusableNamespace_FailsBeforeAnyConnection(string space, bool registered)
 	{
 		FakeServiceBus bus = new();
-		using ServiceProvider provider = Services(
+		await using ServiceProvider provider = Services(
 			bus, Namespace(space),
 			registered ? static services => services.AddKeyedSingleton<TokenCredential>(ServiceBusStepsHost.NAME, new StubCredential()) : null);
 
@@ -72,7 +72,7 @@ public sealed class ServiceBusSendConnectionTests
 	public async Task SendV1Async_PlaintextThatTheHostDoesNotAllow_FailsBeforeAnyConnection(string suffix)
 	{
 		FakeServiceBus bus = new();
-		using ServiceProvider provider = Services(bus, ServiceBusStepsHost.Connection(ServiceBusStepsHost.CONNECTION_STRING + suffix));
+		await using ServiceProvider provider = Services(bus, ServiceBusStepsHost.Connection(ServiceBusStepsHost.CONNECTION_STRING + suffix));
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.SendAsync(_request)).ConfigureAwait(true);
 
@@ -88,7 +88,7 @@ public sealed class ServiceBusSendConnectionTests
 	public async Task SendV1Async_ConnectionStringThatTheHostAllows_IsUsed(string suffix, bool allowPlaintext)
 	{
 		FakeServiceBus bus = new();
-		using ServiceProvider provider = ServiceBusStepsHost.Services(
+		await using ServiceProvider provider = ServiceBusStepsHost.Services(
 			bus,
 			options =>
 			{
@@ -108,7 +108,7 @@ public sealed class ServiceBusSendConnectionTests
 	public async Task SendConnectionTester_PlaintextConnection_FollowsTheHost(bool allowPlaintext, ConnectionFailureReason expected)
 	{
 		FakeServiceBus bus = new();
-		using ServiceProvider provider = ServiceBusStepsHost.Services(
+		await using ServiceProvider provider = ServiceBusStepsHost.Services(
 			bus, options => options.AllowPlaintext = allowPlaintext,
 			ServiceBusStepsHost.Connection(ServiceBusStepsHost.CONNECTION_STRING + ";UseDevelopmentEmulator=true"));
 		IConnectionTester tester = provider.GetServices<IConnectionTester>().Single(static candidate => candidate.Type == "servicebus");
@@ -133,7 +133,7 @@ public sealed class ServiceBusSendConnectionTests
 		FakeServiceBus bus = new();
 		Dictionary<string, string?> settings = ServiceBusStepsHost.Connection();
 		settings[$"Connections:{ServiceBusStepsHost.NAME}:{key}"] = value;
-		using ServiceProvider provider = Services(bus, settings);
+		await using ServiceProvider provider = Services(bus, settings);
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.SendAsync(_request)).ConfigureAwait(true);
 
@@ -157,7 +157,7 @@ public sealed class ServiceBusSendConnectionTests
 			settings[$"Connections:{ServiceBusStepsHost.NAME}:AllowedSteps:0"] = allowed;
 		}
 
-		using ServiceProvider provider = Services(bus, settings);
+		await using ServiceProvider provider = Services(bus, settings);
 
 		Exception? failure = await Record.ExceptionAsync(() => provider.GetRequiredService<IServiceBusSteps>().SendV1Async(
 			_request, new() { Instance = new WorkflowInstanceId { InstanceId = "test" }, StepName = stepName },
@@ -171,7 +171,7 @@ public sealed class ServiceBusSendConnectionTests
 	public async Task SendV1Async_TwiceOnOneConnection_OpensItOnce()
 	{
 		FakeServiceBus bus = new();
-		using ServiceProvider provider = Services(bus);
+		await using ServiceProvider provider = Services(bus);
 
 		_ = await provider.SendAsync(_request).ConfigureAwait(true);
 		_ = await provider.SendAsync(_request).ConfigureAwait(true);
@@ -184,7 +184,7 @@ public sealed class ServiceBusSendConnectionTests
 	public async Task SendV1Async_AfterTheLinkIsLost_OpensANewOne()
 	{
 		FakeServiceBus bus = new();
-		using ServiceProvider provider = Services(bus);
+		await using ServiceProvider provider = Services(bus);
 		_ = await provider.SendAsync(_request).ConfigureAwait(true);
 
 		bus.Closed = true;
@@ -194,29 +194,31 @@ public sealed class ServiceBusSendConnectionTests
 		Assert.Equal(1, bus.DisposedLinks);
 	}
 
-	// A rotated key or a moved namespace must not keep the old client alive.
+	// Another send may still be on the replaced link, so it closes only with the connector.
 	[Fact]
-	public async Task SendV1Async_AfterTheSettingsChanged_OpensANewLink()
+	public async Task SendV1Async_AfterTheSettingsChanged_OpensANewLinkAndClosesTheOldOneLater()
 	{
 		FakeServiceBus bus = new();
 		string rotated = ServiceBusStepsHost.CONNECTION_STRING.Replace("=send;", "=other;", StringComparison.Ordinal);
 		Dictionary<string, string?> settings = ServiceBusStepsHost.Connection("secret:config:Secrets:Bus");
 		settings["Secrets:Bus"] = ServiceBusStepsHost.CONNECTION_STRING;
-		using ServiceProvider provider = Services(bus, settings);
+		await using ServiceProvider provider = Services(bus, settings);
 		_ = await provider.SendAsync(_request).ConfigureAwait(true);
 
 		provider.GetRequiredService<IConfiguration>()["Secrets:Bus"] = rotated;
 		_ = await provider.SendAsync(_request).ConfigureAwait(true);
 
 		Assert.Equal([ServiceBusStepsHost.CONNECTION_STRING, rotated], bus.Connections.Select(static opened => opened.ConnectionString));
-		Assert.Equal(1, bus.DisposedLinks);
+		Assert.Equal(0, bus.DisposedLinks);
+		await provider.DisposeAsync().ConfigureAwait(true);
+		Assert.Equal(2, bus.DisposedLinks);
 	}
 
 	[Fact]
 	public async Task SendV1Async_AFailedConnection_IsTriedAgain()
 	{
 		FakeServiceBus bus = new() { ConnectFailure = new IOException("refused") };
-		using ServiceProvider provider = Services(bus);
+		await using ServiceProvider provider = Services(bus);
 		_ = await Assert.ThrowsAsync<StepFailureException>(() => provider.SendAsync(_request)).ConfigureAwait(true);
 
 		bus.ConnectFailure = null;
