@@ -8,6 +8,7 @@ using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Protocol.Connection;
 using GoldBull.Ssh.Server.Accounts;
+using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Hosting;
 using GoldBull.Ssh.Server.Separation.Remote;
 
@@ -200,12 +201,66 @@ internal sealed class SshAuthorizedRequestHandler(SshServerConnection server, IS
 			return false;
 		}
 
+		if (inner is ISshServerForwardingRequestHandler forwarding)
+		{
+			return await ForwardAsync(forwarding, channel, request, cancellationToken).ConfigureAwait(false);
+		}
+
 		if (inner is ISshChannelRequestReplyHandler)
 		{
 			_ = _given.AddOrUpdate((channel, request), 1, static (_, count) => count + 1);
 		}
 
 		return await inner.HandleAsync(channel, request, cancellationToken).ConfigureAwait(false);
+	}
+
+	// The forwarding of the handler is judged as the server's own: the forwarding policies, the approver and the trail.
+	// What cannot be recorded does not stay open.
+	private async ValueTask<bool> ForwardAsync(
+		ISshServerForwardingRequestHandler handler,
+		ISshChannel channel,
+		SshRequest request,
+		CancellationToken cancellationToken)
+	{
+		if (handler.DescribeForwarding(channel, request) is not { } context
+			|| !await SshAuthorityForwarding.AllowsAsync(server, context, cancellationToken).ConfigureAwait(false))
+		{
+			return false;
+		}
+
+		ISshServerPendingForwarding? opened = null;
+
+		try
+		{
+			opened = await handler.ForwardAsync(channel, request, cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			// Whether it returned nothing or threw.
+			if (opened is null && !cancellationToken.IsCancellationRequested)
+			{
+				_ = await SshAuthorityForwarding.RecordAsync(server, SshAuditOutcome.Failure, "listen", context.Endpoint, cancellationToken)
+					.ConfigureAwait(false);
+			}
+		}
+
+		if (opened is null)
+		{
+			return false;
+		}
+
+		await using (opened.ConfigureAwait(false))
+		{
+			if (!await SshAuthorityForwarding.RecordAsync(server, SshAuditOutcome.Success, "listen", opened.Binding, cancellationToken)
+				.ConfigureAwait(false))
+			{
+				return false;
+			}
+
+			opened.Start();
+
+			return true;
+		}
 	}
 
 	public void Replied(ISshChannel channel, SshRequest request, bool succeeded)

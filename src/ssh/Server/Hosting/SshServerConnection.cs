@@ -12,6 +12,7 @@ using GoldBull.Ssh.Protocol.Transport;
 using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Handlers;
+using GoldBull.Ssh.Server.Separation.Dispatch;
 using GoldBull.Ssh.Server.Separation.UserProcess;
 
 namespace GoldBull.Ssh.Server.Hosting;
@@ -52,6 +53,9 @@ internal sealed partial class SshServerConnection
 	private bool _overRate;
 	private SshTransport? _transport;
 	private SshConnection? _connection;
+
+	// Set while a network process serves the connection.
+	private volatile SshMonitorDispatcher? _monitor;
 	private readonly TaskCompletionSource<SshConnection> _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private IAsyncDisposable? _listeners;
 
@@ -74,6 +78,7 @@ internal sealed partial class SshServerConnection
 		Output = new SshServerOutput(settings.Logger);
 		Audit = new SshServerAudit(this, settings.Audit);
 		Approvals = settings.ApprovalsFor(Audit);
+		Approvals.Held = HoldIdle;
 	}
 
 	public string Id { get; init; } = Guid.NewGuid().ToString("N");
@@ -137,7 +142,7 @@ internal sealed partial class SshServerConnection
 
 	public SshServerSettings Settings => _settings;
 
-	/// <summary>Gets whether the server is draining, so that no new session is to start.</summary>
+	/// <summary>Gets whether the server is draining, so that no new session and no new listen request is to be taken.</summary>
 	public bool Draining => Volatile.Read(ref _draining);
 
 	/// <summary>Refuses new sessions from now on; a connection that has not authenticated ends at once.</summary>
@@ -460,7 +465,8 @@ internal sealed partial class SshServerConnection
 
 	// Sets the layers up and judges the client as soon as its address is known: after the last layer that replaces it,
 	// and before any that follows. The layers are part of the start of the connection, so one handshake timeout bounds
-	// them all; a layer can be stricter by itself. A refusal leaves the layers after it unmade.
+	// them all, without the time the judging takes, which has a limit of its own; a layer can be stricter by itself. A
+	// refusal leaves the layers after it unmade.
 	private async ValueTask<(ISshCarrier Carrier, SshDisconnectReason? Refusal, bool Complete)> SetUpAsync(
 		ISshCarrier carrier,
 		SshUnauthenticatedSlots.Slot slot)
@@ -472,7 +478,10 @@ internal sealed partial class SshServerConnection
 			return (carrier, await JudgeAsync(carrier.RemoteEndPoint, place: null).ConfigureAwait(false), true);
 		}
 
-		using CancellationTokenSource limit = new(_settings.Limits.HandshakeTimeout, _settings.TimeProvider);
+		TimeProvider time = _settings.TimeProvider;
+		TimeSpan left = _settings.Limits.HandshakeTimeout;
+		using CancellationTokenSource limit = new(left, time);
+		long armed = time.GetTimestamp();
 		using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(limit.Token, _abort.Token);
 
 		try
@@ -491,9 +500,22 @@ internal sealed partial class SshServerConnection
 					// Where no layer names the client, the place already counts against the peer that connected.
 					SshUnauthenticatedSlots.Slot? place = known && _settings.LayersNameTheClient ? slot : null;
 
+					// The clock of the layers stands while the client is judged.
+					if (left != Timeout.InfiniteTimeSpan)
+					{
+						left -= time.GetElapsedTime(armed);
+						limit.CancelAfter(Timeout.InfiniteTimeSpan);
+					}
+
 					if (await JudgeAsync(judged, place).ConfigureAwait(false) is SshDisconnectReason reason)
 					{
 						return (carrier, reason, up == layers.Count);
+					}
+
+					if (left != Timeout.InfiniteTimeSpan)
+					{
+						armed = time.GetTimestamp();
+						limit.CancelAfter(left > TimeSpan.Zero ? left : TimeSpan.Zero);
 					}
 				}
 
@@ -591,6 +613,21 @@ internal sealed partial class SshServerConnection
 				? new SshServerAccountForwarding(this, forwarding)
 				: null;
 
+	/// <summary>Keeps the connection from ending as idle until what is returned is disposed.</summary>
+	/// <returns>What ends the hold, or <see langword="null"/> before there is anything that could be idle.</returns>
+	public ISshIdleHold? HoldIdle()
+	{
+		SshConnection? connection;
+
+		lock (_gate)
+		{
+			connection = _connection;
+		}
+
+		// With a network process there is no connection here, and the monitor has idle limits of its own.
+		return connection?.HoldIdle(_settings.ApprovalTimeout) ?? _monitor?.HoldIdle(_settings.ApprovalTimeout);
+	}
+
 	private SshConnection Start(SshTransport transport, SshAuthenticatedUser user, ISshServerAuthority authority)
 	{
 		SshServerForwardingListeners listeners = new(this);
@@ -614,12 +651,13 @@ internal sealed partial class SshServerConnection
 		};
 		SshServerHookSessions hooks = _settings.Hooks.Attach(
 			authority.HostPublicKeys, authority, options, handler => new SshAuthorizedGlobalRequestHandler(this, handler), _settings.Logger);
-		SshConnection connection = SshConnection.Start(transport, options);
-
+		SshConnection connection;
 		(SshDisconnectReason Reason, string? Description)? asked;
 
+		// Started under the lock, so that a request that is held at once finds the connection to hold.
 		lock (_gate)
 		{
+			connection = SshConnection.Start(transport, options);
 			_connection = connection;
 			asked = _disconnect;
 		}

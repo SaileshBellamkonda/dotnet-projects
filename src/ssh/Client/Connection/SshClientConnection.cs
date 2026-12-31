@@ -93,8 +93,16 @@ internal sealed class SshClientConnection(
 		return await forwarding.ForwardAsync(inner, protocolName, binding, target, cancellationToken).ConfigureAwait(false);
 	}
 
-	public ValueTask<SshRequestReply> SendGlobalRequestAsync(SshRequest request, CancellationToken cancellationToken = default) =>
-		inner.SendGlobalRequestAsync(request, cancellationToken);
+	// A request that asks the server to listen is one forwarding more, whoever wrote its bytes.
+	public async ValueTask<SshRequestReply> SendGlobalRequestAsync(SshRequest request, CancellationToken cancellationToken = default)
+	{
+		if (forwarding.TryDescribeListen(request, out string? target))
+		{
+			await audit.DemandAsync(SshAuditEventTypes.FORWARDING, "listen", target, cancellationToken).ConfigureAwait(false);
+		}
+
+		return await inner.SendGlobalRequestAsync(request, cancellationToken).ConfigureAwait(false);
+	}
 
 	public ValueTask RequestKeyExchangeAsync(CancellationToken cancellationToken = default) => inner.RequestKeyExchangeAsync(cancellationToken);
 

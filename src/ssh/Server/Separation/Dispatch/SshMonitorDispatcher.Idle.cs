@@ -3,12 +3,17 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
+
+using GoldBull.Ssh.Protocol.Connection;
+
 namespace GoldBull.Ssh.Server.Separation.Dispatch;
 
 // The idle limits, which the network process applies to the client's channels and which the monitor applies again to what it
 // holds for them, since that process is not trusted. Activity is the opening of a stream, data either way and a request.
 // A stream with no program and no forwarded connection holds nothing, and is left to the network process. Once something
 // that runs only in that process was allowed, its traffic is not seen here, so the limit of the connection is left to it.
+// A connection with a decision pending does not end as idle.
 // Specification: none (GoldBull design).
 internal sealed partial class SshMonitorDispatcher
 {
@@ -19,9 +24,43 @@ internal sealed partial class SshMonitorDispatcher
 	private static readonly TimeSpan LongestTimer = TimeSpan.FromMilliseconds(uint.MaxValue - 1);
 
 	private long _lastActive;
+	private readonly Lock _holdGate = new();
+	private int _holding;
+	private long _lastAllowed;
+	private TimeSpan _longestHold;
 	private volatile bool _runsUnseen;
 
 	private static TimeSpan Earlier(TimeSpan first, TimeSpan second) => first < second ? first : second;
+
+	/// <summary>Keeps the connection from ending as idle until what is returned is disposed, as a connection does.</summary>
+	public ISshIdleHold HoldIdle(TimeSpan longest)
+	{
+		lock (_holdGate)
+		{
+			_holding++;
+			_longestHold = longest > _longestHold ? longest : _longestHold;
+		}
+
+		return new IdleHold(this);
+	}
+
+	// How long the connection still has, as in one process.
+	private TimeSpan IdleLeft(TimeSpan limit)
+	{
+		lock (_holdGate)
+		{
+			long lastActive = Interlocked.Read(ref _lastActive);
+			TimeSpan left = limit - _time.GetElapsedTime(Math.Max(lastActive, _lastAllowed));
+
+			if (left <= TimeSpan.Zero && _holding > 0)
+			{
+				// Looked at again shortly, since a hold that ends says nothing to the wait.
+				left = CloseTime;
+			}
+
+			return Earlier(left, limit + _longestHold - _time.GetElapsedTime(lastActive));
+		}
+	}
 
 	// The caller has a stream, or none for what is not of one.
 	private void Active(Held? held = null)
@@ -118,7 +157,7 @@ internal sealed partial class SshMonitorDispatcher
 
 			if (connection is TimeSpan ofConnection && !_runsUnseen)
 			{
-				TimeSpan left = ofConnection - _time.GetElapsedTime(Interlocked.Read(ref _lastActive));
+				TimeSpan left = IdleLeft(ofConnection);
 
 				// As in one process: a channel just closed is given a moment to go out before the connection ends.
 				if (left <= TimeSpan.Zero && idle.Count == 0)
@@ -133,6 +172,31 @@ internal sealed partial class SshMonitorDispatcher
 			else if (connection is TimeSpan unseen)
 			{
 				next = Earlier(next, Earlier(unseen, LongestTimer));
+			}
+		}
+	}
+
+	private sealed class IdleHold(SshMonitorDispatcher dispatcher) : ISshIdleHold
+	{
+		[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The dispatcher is its owner's to dispose; this only lets go of it.")]
+		private SshMonitorDispatcher? _dispatcher = dispatcher;
+		private volatile bool _allowed;
+
+		public void Allow() => _allowed = true;
+
+		public void Dispose()
+		{
+			if (Interlocked.Exchange(ref _dispatcher, null) is { } held)
+			{
+				lock (held._holdGate)
+				{
+					held._holding--;
+
+					if (_allowed)
+					{
+						held._lastAllowed = held._time.GetTimestamp();
+					}
+				}
 			}
 		}
 	}

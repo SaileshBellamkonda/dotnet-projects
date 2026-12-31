@@ -162,8 +162,17 @@ internal sealed partial class SshMonitorDispatcher
 		SshMonitorListen request,
 		CancellationToken cancellationToken)
 	{
+		SshForwardingEndpoint requested = new(request.Address, request.Port);
+
+		if (host.Draining)
+		{
+			await SshAuthorityForwarding.DeniedAsync(host, "listen", requested, cancellationToken).ConfigureAwait(false);
+
+			return (Refused(SshMonitorRefusal.Denied), null);
+		}
+
 		SshAuthorityListener? listener = await _authority
-			.ListenAsync(_connection, request.ProtocolName, new SshForwardingEndpoint(request.Address, request.Port), cancellationToken)
+			.ListenAsync(_connection, request.ProtocolName, requested, cancellationToken)
 			.ConfigureAwait(false);
 
 		if (listener is null)

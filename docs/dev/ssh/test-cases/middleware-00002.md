@@ -148,3 +148,31 @@
 - Preconditions: A client with keepalive and host key rotation on.
 - Input: Let both send, send `cancel-tcpip-forward` and a consumer global request by hand, and call `ForwardRemoteAsync` once.
 - Expected: The only `forwarding` event of the action `listen` is the one of `ForwardRemoteAsync`.
+
+## TC-MWFIX-022 A refused request is no activity
+
+- Clause: GoldBull design
+- Preconditions: A connection with an idle timeout and a forwarding policy that holds the listen; once an approver that declines, once no approver. Also with a network process.
+- Input: Wait part of the idle timeout, send `tcpip-forward`, then wait the rest of it.
+- Expected: The request fails and the connection ends as idle.
+
+## TC-MWFIX-023 Repeated refused requests end as idle
+
+- Clause: GoldBull design
+- Preconditions: A server with a network process, an idle timeout and a forwarding policy that denies the listen.
+- Input: `tcpip-forward` again and again, each sent within the idle timeout of the one before.
+- Expected: The connection ends as idle.
+
+## TC-MWFIX-024 Overlapping pending decisions end at a bound
+
+- Clause: GoldBull design
+- Preconditions: A connection with an idle timeout, an approval timeout and a forwarding policy that holds the listen; once in one process, once with a network process.
+- Input: `tcpip-forward` again and again, each sent while the one before is pending, with an approver that never answers.
+- Expected: The connection ends as idle no later than the idle timeout plus one approval timeout after its last activity.
+
+## TC-MWFIX-025 A file or service operation is held while the monitor decides
+
+- Clause: GoldBull design
+- Preconditions: A network process whose monitor has not answered.
+- Input: Ask for a file operation, and for a request of a service.
+- Expected: The idle limit is held from the question until the answer.

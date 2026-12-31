@@ -5,6 +5,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 
+using GoldBull.Ssh.Protocol.Connection;
 using GoldBull.Ssh.Server.Hosting;
 using GoldBull.Ssh.Server.Policy;
 
@@ -37,6 +38,9 @@ internal sealed class SshServerApprovals(
 	private const string TIMED_OUT = "timeout";
 	private const string CANCELLED = "cancelled";
 
+	/// <summary>Gets or sets what holds the idle limit of the connection while an approval is pending.</summary>
+	public Func<ISshIdleHold?>? Held { get; set; }
+
 	public ValueTask<SshApproval> ApproveAsync(SshApprovalRequest request, CancellationToken cancellationToken = default) =>
 		AskAsync(request, over: null, cancellationToken);
 
@@ -46,8 +50,16 @@ internal sealed class SshServerApprovals(
 	private async ValueTask<SshApproval> AskAsync(SshApprovalRequest request, Task? over, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(request);
+		// Held only where the approver is really asked.
+		bool asks = approver is not null && !cancellationToken.IsCancellationRequested && over is not { IsCompleted: true };
+		using ISshIdleHold? pending = asks ? Held?.Invoke() : null;
 		(string result, string? name) = await WaitAsync(request, over, cancellationToken).ConfigureAwait(false);
 		bool recorded = await RecordAsync(request, result, name, cancellationToken).ConfigureAwait(false);
+
+		if (result == APPROVED && recorded)
+		{
+			pending?.Allow();
+		}
 
 		return new SshApproval { Approved = result == APPROVED && recorded, Approver = name };
 	}

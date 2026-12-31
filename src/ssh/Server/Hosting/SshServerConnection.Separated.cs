@@ -237,6 +237,7 @@ internal sealed partial class SshServerConnection
 		{
 			Kill = process.Kill,
 		};
+		_monitor = dispatcher;
 		dispatcher.LoggedIn = user =>
 		{
 			slot.Dispose();
@@ -301,6 +302,7 @@ internal sealed partial class SshServerConnection
 			RunsCommands = _settings.RunsCommands,
 			RunsShell = _settings.RunsShell,
 			FrontEnd = frontEnd,
+			ApprovalTimeout = _settings.ApprovalTimeout,
 			Limits = _settings.Limits,
 		};
 	}

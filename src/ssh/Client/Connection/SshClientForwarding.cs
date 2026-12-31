@@ -4,6 +4,9 @@
 // ----------------------------------------------------------------------------------
 
 using System.Diagnostics.CodeAnalysis;
+using System.Text;
+
+using GoldBull.Ssh.Protocol.Packets;
 
 namespace GoldBull.Ssh.Client.Connection;
 
@@ -22,6 +25,9 @@ internal sealed class SshClientForwarding(
 	SshLimits limits,
 	TimeProvider time)
 {
+	// RFC 4254 section 7.1. A server listens for it whether or not this client has a protocol for it.
+	private const string TCP_LISTEN = "tcpip-forward";
+
 	// How long the server may stay silent after the target has sent all it has, as on a server.
 	private static readonly TimeSpan Linger = TimeSpan.FromSeconds(5);
 
@@ -91,6 +97,44 @@ internal sealed class SshClientForwarding(
 
 			throw;
 		}
+	}
+
+	/// <summary>Says whether a global request asks the server to listen, and where.</summary>
+	/// <param name="request">The request.</param>
+	/// <param name="target">
+	/// The place as an audit event names it; <see langword="null"/> where the request is no listen request, or its fields
+	/// cannot be read.
+	/// </param>
+	/// <returns>Whether it is a listen request: of a registered protocol, or one for TCP.</returns>
+	public bool TryDescribeListen(SshRequest request, out string? target)
+	{
+		target = null;
+		ISshForwardingProtocol? protocol = protocols.FirstOrDefault(item => item.ListenRequestName == request.Name);
+
+		if (protocol is null && request.Name != TCP_LISTEN)
+		{
+			return false;
+		}
+
+		try
+		{
+			SshForwardingEndpoint binding = protocol?.DecodeBinding(request.Data.Span) ?? TcpBinding(request.Data.Span);
+			target = $"{binding.Address}:{binding.Port}";
+		}
+		catch (SshException)
+		{
+			// What cannot be read is still asked of the server, so it is recorded without a place.
+		}
+
+		return true;
+	}
+
+	private static SshForwardingEndpoint TcpBinding(ReadOnlySpan<byte> data)
+	{
+		SshDataReader reader = new(data);
+		string address = Encoding.UTF8.GetString(reader.ReadString());
+
+		return new SshForwardingEndpoint(address, (int)reader.ReadUInt32());
 	}
 
 	private ISshForwardingConnector? ConnectorOf(string protocolName) => connectors.LastOrDefault(item => item.ProtocolName == protocolName);

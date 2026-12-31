@@ -241,6 +241,24 @@ internal sealed partial class SshRemoteAuthority : ISshServerAuthority
 	private Exception Lost(IOException exception) =>
 		_told is (SshDisconnectReason reason, var description) ? Failed(reason, description) : exception;
 
+	/// <summary>Gets or sets what holds the idle limit of the connection while the monitor decides.</summary>
+	public Func<ISshIdleHold?>? Held { get; set; }
+
+	// A request the monitor may hold for an approval before it answers.
+	private async ValueTask<SshMonitorMessage> AskDecisionAsync(SshMonitorMessage request, CancellationToken cancellationToken)
+	{
+		using ISshIdleHold? pending = Held?.Invoke();
+		SshMonitorMessage reply = await AskAsync(request, cancellationToken).ConfigureAwait(false);
+
+		// Whether an approver was asked is not said here; a hold that did not outlast the limit is no activity anyway.
+		if (reply is not SshMonitorRefused)
+		{
+			pending?.Allow();
+		}
+
+		return reply;
+	}
+
 	// A request that one reply answers.
 	private async ValueTask<SshMonitorMessage> AskAsync(SshMonitorMessage request, CancellationToken cancellationToken)
 	{

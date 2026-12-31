@@ -40,6 +40,9 @@ internal sealed class SshMonitorSettings : SshMonitorMessage
 	/// <summary>Gets or sets a value that indicates whether the client's socket is a front end's, which begins with a header.</summary>
 	public bool FrontEnd { get; set; }
 
+	/// <summary>Gets or sets the time an approval may take, which bounds how long one holds the idle limit.</summary>
+	public TimeSpan ApprovalTimeout { get; set; }
+
 	/// <summary>Gets or sets the limits of the server, each of which is carried.</summary>
 	public SshLimits Limits { get; set; } = new();
 
@@ -55,6 +58,7 @@ internal sealed class SshMonitorSettings : SshMonitorMessage
 		RunsCommands = wire.Boolean(RunsCommands);
 		RunsShell = wire.Boolean(RunsShell);
 		FrontEnd = wire.Boolean(FrontEnd);
+		ApprovalTimeout = new TimeSpan(wire.Int64(ApprovalTimeout.Ticks));
 		SshLimits limits = Limits;
 		limits.MaximumPacketLength = (int)wire.UInt32((uint)limits.MaximumPacketLength);
 		limits.MaximumIdentificationLines = (int)wire.UInt32((uint)limits.MaximumIdentificationLines);

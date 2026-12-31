@@ -44,8 +44,9 @@ public interface ISshServerControl
 	/// <param name="deadline">When it is cancelled, the connections that are left are disconnected.</param>
 	/// <returns>A <see cref="Task"/> that completes when no connection is left.</returns>
 	/// <remarks>
-	/// Connections that have not authenticated are disconnected at once, and new session channels are refused. A stop of
-	/// the server meanwhile waits for the same end, and its token can bring it about sooner.
+	/// Connections that have not authenticated are disconnected at once, and new session channels and new requests to
+	/// listen for TCP or Unix socket forwarding are refused; what is forwarded already, a cancel and new forwarding connects are as before. A
+	/// stop of the server meanwhile waits for the same end, and its token can bring it about sooner.
 	/// </remarks>
 	Task DrainAsync(CancellationToken deadline);
 }

@@ -19,9 +19,9 @@ namespace GoldBull.Ssh.Agent;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Nothing is made unless a forwarding policy allows listening for the protocol
-/// <see cref="SshAgentListenerFactory.PROTOCOL_NAME"/>. The server's own authorization policies and key restrictions are
-/// applied before the handler is asked.
+/// The server makes nothing unless a forwarding policy allows listening for the protocol
+/// <see cref="SshAgentListenerFactory.PROTOCOL_NAME"/>, with the approver where the policy holds it. Its own authorization
+/// policies and key restrictions are applied before.
 /// </para>
 /// <para>
 /// Specification: RFC 9987 sections 7.2 and 10.
@@ -32,95 +32,97 @@ internal sealed class SshAgentRequestHandler(
 	string channelType,
 	IServiceProvider provider,
 	string? builderName,
-	string optionsName) : ISshChannelRequestHandler, ISshUserScoped
+	string optionsName) : ISshServerForwardingRequestHandler, ISshUserScoped
 {
 	public string ChannelType => SshAgentForwardingNames.SESSION;
 
 	public string RequestName => requestName;
 
-	public async ValueTask<bool> HandleAsync(ISshChannel channel, SshRequest request, CancellationToken cancellationToken = default)
-	{
+	public SshForwardingContext? DescribeForwarding(ISshChannel channel, SshRequest request) =>
 		// Only a server makes an endpoint: a registration that serves both sides must not let a server make one here.
-		if (!channel.Connection.IsServer || SshAgentServerSession.Reserve(channel) is not { } session)
+		channel.Connection.IsServer && !SshAgentServerSession.IsReserved(channel) && Factory() is not null
+			? new SshForwardingContext
+			{
+				Connection = channel.Connection,
+				Operation = SshForwardingOperation.Listen,
+				ProtocolName = SshAgentListenerFactory.PROTOCOL_NAME,
+				Endpoint = new SshForwardingEndpoint(string.Empty, 0),
+			}
+			: null;
+
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The server disposes or starts what it is given.")]
+	public async ValueTask<ISshServerPendingForwarding?> ForwardAsync(
+		ISshChannel channel,
+		SshRequest request,
+		CancellationToken cancellationToken = default)
+	{
+		if (!channel.Connection.IsServer || Factory() is not { } factory || SshAgentServerSession.Reserve(channel) is not { } session)
 		{
-			return false;
+			return null;
 		}
 
 		ILogger logger = (ILogger?)provider.GetService<ILogger<SshAgentListenerFactory>>() ?? NullLogger.Instance;
-		bool started = false;
+		ISshForwardingListener? listener = null;
 
 		try
 		{
-			ISshForwardingListenerFactory? factory = provider
-				.GetSshHandlers<ISshForwardingListenerFactory>(builderName, SshBuilderRole.Server)
-				.LastOrDefault(static item => item.ProtocolName == SshAgentListenerFactory.PROTOCOL_NAME);
-
-			if (factory is null || !await AllowsAsync(channel.Connection, logger, cancellationToken).ConfigureAwait(false))
-			{
-				return false;
-			}
-
-			ISshForwardingListener listener = await factory
+			listener = await factory
 				.ListenAsync(new SshForwardingEndpoint(string.Empty, 0), cancellationToken)
 				.ConfigureAwait(false);
-			SshAgentForwardingOptions options = provider.GetRequiredService<IOptionsMonitor<SshAgentForwardingOptions>>().Get(optionsName);
-			session.Start(listener, channelType, options.MaximumChannels, provider.GetService<TimeProvider>() ?? TimeProvider.System, logger);
-			started = true;
-
-			return true;
 		}
 		catch (IOException exception)
 		{
 			string errorType = exception.GetType().Name;
 			SshAgentLog.EndpointFailed(logger, errorType);
-
-			return false;
 		}
 		finally
 		{
-			if (!started)
+			if (listener is null)
 			{
 				SshAgentServerSession.Release(channel);
 			}
 		}
+
+		return listener is null ? null : new Pending(this, channel, session, listener, logger);
 	}
 
-	// The rule of the server for its own forwardings: one refusal refuses, a restriction grants nothing, and a policy
-	// that fails refuses.
-	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A policy that fails refuses.")]
-	private async ValueTask<bool> AllowsAsync(ISshConnection connection, ILogger logger, CancellationToken cancellationToken)
+	private ISshForwardingListenerFactory? Factory() => provider
+		.GetSshHandlers<ISshForwardingListenerFactory>(builderName, SshBuilderRole.Server)
+		.LastOrDefault(static item => item.ProtocolName == SshAgentListenerFactory.PROTOCOL_NAME);
+
+	private sealed class Pending(
+		SshAgentRequestHandler owner,
+		ISshChannel channel,
+		SshAgentServerSession session,
+		ISshForwardingListener listener,
+		ILogger logger) : ISshServerPendingForwarding
 	{
-		SshForwardingContext context = new()
+		private int _done;
+
+		public SshForwardingEndpoint Binding => listener.Binding;
+
+		public void Start()
 		{
-			Connection = connection,
-			Operation = SshForwardingOperation.Listen,
-			ProtocolName = SshAgentListenerFactory.PROTOCOL_NAME,
-			Endpoint = new SshForwardingEndpoint(string.Empty, 0),
-		};
-		bool granted = false;
-
-		foreach (ISshForwardingPolicy policy in provider.GetSshHandlers<ISshForwardingPolicy>(builderName, SshBuilderRole.Server))
-		{
-			try
+			if (Interlocked.Exchange(ref _done, 1) == 0)
 			{
-				SshForwardingDecision decision = await policy.AuthorizeAsync(context, cancellationToken).ConfigureAwait(false);
-
-				if (decision is not (SshForwardingDecision.Abstain or SshForwardingDecision.Allow))
-				{
-					return false;
-				}
-
-				granted |= decision == SshForwardingDecision.Allow && policy is not ISshForwardingRestriction;
-			}
-			catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
-			{
-				string errorType = exception.GetType().Name;
-				SshAgentLog.EndpointFailed(logger, errorType);
-
-				return false;
+				SshAgentForwardingOptions options = owner.Options;
+				session.Start(listener, owner.ChannelName, options.MaximumChannels, owner.Time, logger);
 			}
 		}
 
-		return granted;
+		public async ValueTask DisposeAsync()
+		{
+			if (Interlocked.Exchange(ref _done, 1) == 0)
+			{
+				SshAgentServerSession.Release(channel);
+				await listener.DisposeAsync().ConfigureAwait(false);
+			}
+		}
 	}
+
+	private SshAgentForwardingOptions Options => provider.GetRequiredService<IOptionsMonitor<SshAgentForwardingOptions>>().Get(optionsName);
+
+	private string ChannelName => channelType;
+
+	private TimeProvider Time => provider.GetService<TimeProvider>() ?? TimeProvider.System;
 }

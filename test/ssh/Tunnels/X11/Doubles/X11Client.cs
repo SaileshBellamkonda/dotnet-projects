@@ -43,7 +43,7 @@ internal sealed class X11Client : IAsyncDisposable
 
 	public ISshSessionClient Sessions => _provider.GetRequiredService<ISshSessionClient>();
 
-	public async Task<ISshConnection> ConnectAsync(CancellationToken cancellationToken)
+	public async Task<ISshConnection> ConnectAsync(CancellationToken cancellationToken, ISshClientAuthenticationMethod? method = null)
 	{
 		ISshConnection connection = await _provider.GetRequiredService<ISshClient>().ConnectAsync(
 			new SshConnectionIdentity
@@ -51,7 +51,7 @@ internal sealed class X11Client : IAsyncDisposable
 				HostName = PeerSshServer.HOST,
 				UserName = PeerSshServer.USER,
 				HostTrust = new SshHostTrust { Verifier = new TrustingVerifier() },
-				Credentials = new SshCredentialSet { Methods = [new PasswordMethod()] },
+				Credentials = new SshCredentialSet { Methods = [method ?? new PasswordMethod()] },
 			},
 			cancellationToken);
 		_connections.Add(connection);

@@ -47,6 +47,8 @@ internal sealed class SshAgentServerSession
 
 	public static void Release(ISshChannel channel) => Sessions.Remove(channel.Closed);
 
+	public static bool IsReserved(ISshChannel channel) => Sessions.TryGetValue(channel.Closed, out _);
+
 	public static string? AddressOf(ISshChannel channel) =>
 		Sessions.TryGetValue(channel.Closed, out SshAgentServerSession? session) ? Volatile.Read(ref session._address) : null;
 

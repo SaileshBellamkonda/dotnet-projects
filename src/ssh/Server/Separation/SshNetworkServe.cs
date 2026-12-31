@@ -68,6 +68,7 @@ internal static class SshNetworkServe
 			};
 			authority.Disconnected = (reason, description) => _ = connection.DisconnectAsync(reason, description);
 			authority.Requested = connection.SendGlobalRequestAsync;
+			authority.Held = connection.HoldIdle;
 			Task link = authority.RunAsync(reading.Token);
 			// A monitor that is gone leaves nothing to serve the client with.
 			_ = link.ContinueWith(
@@ -120,6 +121,7 @@ internal static class SshNetworkServe
 		return own with
 		{
 			Limits = told.Limits,
+			ApprovalTimeout = told.ApprovalTimeout,
 			Authorities = new Held(authority),
 			Audit = null,
 			Recorder = null,
