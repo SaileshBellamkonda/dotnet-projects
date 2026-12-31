@@ -35,6 +35,7 @@ src/
 ├── sap/           # The SAP product: SAP GUI scripting and SAP .NET Connector helpers
 ├── ssh/           # The SSH product: SSH-2 client and server libraries written from specifications (under development)
 ├── berth/         # The Berth product: throwaway test containers driven through an engine's command line
+├── dashboards/    # The Dashboards product: definition contracts, engine, PostgreSQL store, UI module and its server half
 └── apps/          # Composition roots only — every project here is runnable (a hosted browser client counts)
 
 samples/           # Demo hosts (Web, Ui: an application on the UI shell), NetTiller and SSH samples (console programs and libraries of verbs)
@@ -44,8 +45,8 @@ benchmark/         # Mirrors test/: benchmarks of the libraries, run by hand
 ```
 
 `src/foundation/` holds every project with no product knowledge: `Cli`, `CodeTools`, `Compliance.Abstractions`,
-`Connections` (with `Connections.Abstractions` and `Connections.PostgreSQL`), `ContainerLab`, `ContainerRuntimes`, `Http`, `Json`, `Logging.Abstractions`, `Lode`, `Lode.Generators`, `Lode.Expressions`, `Lode.Schema`, `Lode.AspNetCore`, `Lode.Http`, `PostgreSQL`,
-`TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the nine
+`Connections` (with `Connections.Abstractions` and `Connections.PostgreSQL`), `ContainerLab`, `ContainerRuntimes`, `DataSources.Abstractions`, `Http`, `Json`, `Logging.Abstractions`, `Lode`, `Lode.Generators`, `Lode.Expressions`, `Lode.Schema`, `Lode.AspNetCore`, `Lode.Http`, `PostgreSQL`,
+`TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the ten
 product folders holds that product's own contracts, implementations, and (where applicable) presentation
 projects. For example, `src/workflow/` alone contains the engine (`Workflow`, `Workflow.Abstractions`), its REST
 API and client (`Workflow.Api`, `Workflow.Api.Client`), the step libraries
@@ -53,6 +54,9 @@ API and client (`Workflow.Api`, `Workflow.Api.Client`), the step libraries
 test-only `Workflow.Store.ConformanceKit`, a shared behavioural-contract suite run against each, not a provider
 itself), and two presentation projects (`Workflow.Ui`, the Blazor screens as a UI module for any shell, and
 `Workflow.Ui.Approvals`, the approval inbox that a host adds explicitly).
+
+`src/dashboards/` holds `Dashboards.Abstractions`, the engine `Dashboards`, the store `Dashboards.PostgreSQL`, the
+screens `Dashboards.Ui` and their server half `Dashboards.Ui.Server` ([Dashboards internals](dashboards.md)).
 
 `src/sap/` holds `Sap.GuiScripting`, which automates SAP GUI for Windows, and `Sap.NCo`, helpers over SAP's .NET Connector.
 
@@ -114,6 +118,7 @@ one only an `Apps.*` host consumes.
 | `logmgmt` | `LogMgmt.Abstractions`, `LogMgmt.Grpc`, `LogMgmt.PostgreSQL`, `LogMgmt.Serilog` |
 | `servicenow` | `ServiceNow.Api.Client`, `ServiceNow.Workflow`, `ServiceNow.Workflow.Abstractions`, `ServiceNow.DTFx`, `ServiceNow.DTFx.Abstractions` |
 | `nettiller` | `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Protocol.{NetConf,RestConf,Ssh,Telnet}`, `NetTiller.Templates.TextExtract`, `NetTiller.Drivers`, `NetTiller.Drivers.{Arista,Cisco,Fortinet,Frr,Huawei,Juniper,Linux,MikroTik,Nokia,PaloAlto,Vyos}`, `NetTiller.Health`, `NetTiller.Inventory`, `NetTiller.Inventory.Nautobot`, `NetTiller.Inventory.NetBox`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Management.Archive`, `NetTiller.Management.Archive.PostgreSQL`, `NetTiller.Management.Compliance`, `NetTiller.Management.Compliance.Baselines`, `NetTiller.Management.Compliance.Workflow`, `NetTiller.Management.Compliance.Workflow.{Abstractions,Steps}`, `NetTiller.Management.Compliance.DTFx`, `NetTiller.Management.Compliance.DTFx.{Abstractions,Activities}`, `NetTiller.Governance.{Approval,AuditChain,DenyLists,PolicyEngine}`, `NetTiller.Testing`, `NetTiller.ContainerLab`, `NetTiller.Workflow`, `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow.Steps`, `NetTiller.DTFx`, `NetTiller.DTFx.Abstractions`, `NetTiller.DTFx.Activities`, `NetTiller.Protocol.RestConf.Workflow.{Abstractions,Steps}`, `NetTiller.Protocol.RestConf.DTFx.{Abstractions,Activities}` |
+| `dashboards` | `Dashboards`, `Dashboards.Abstractions`, `Dashboards.PostgreSQL`, `Dashboards.Ui`, `Dashboards.Ui.Server` |
 | `berth` | `Berth`, `Berth.Modules.<Name>`, `Berth.Xunit`, `Berth.XunitV3` |
 | `ssh` | `Ssh.Abstractions`, `Ssh.Protocol`, `Ssh.Client`, `Ssh.Server`, `Ssh.Sftp.Client`, `Ssh.Tunnels.Tcp`, `Ssh.Carriers.Tls`, `Ssh.Server.Policy` ([all of them](ssh/README.md)) |
 | `apps` | `Apps.Cli.MemoryCleaner`, `Apps.Cli.TextExtract`, `Apps.OpsRotaPlus.Server`, `Apps.Workflow.Server`, `Apps.Workflow.Wasm` |

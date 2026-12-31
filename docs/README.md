@@ -63,6 +63,7 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | [UI shell](guide/ui/shell.md) | A Blazor application on `Ui.Shell`: sign-in, modules, components, theming |
 | [Design tokens](guide/ui/design-tokens.md) | Colour, typography and spacing tokens |
 | [Workflow screens](guide/ui/workflow-screens.md) | The workflow Blazor screens of the Server host |
+| [Dashboards](guide/dashboards/index.md) | Building and sharing dashboards, hosting them, writing a data source, limits |
 | [WebAssembly render mode](guide/ui/webassembly.md) | How the WebAssembly host differs from Server |
 
 ## Contributor documentation
@@ -165,6 +166,7 @@ The numbered cases the Lode tests are written from.
 | [UI shell](dev/ui/shell.md) | Samples and tests |
 | [Workflow screens](dev/ui/workflow-screens.md) | Project layout, the approvals demo, testing |
 | [WebAssembly render mode](dev/ui/webassembly.md) | Project layout, configuration, hosting, testing |
+| [Dashboards](dev/dashboards.md) | Projects, data sources and rights, the browser endpoints, tests |
 | [Logging](dev/logging.md) | The in-repository quick start and where log methods live |
 | [Compliance](dev/compliance.md) | Rules for contributors |
 | [ITSM ticket dedup](dev/itsm-ticket-dedup.md) | Adding another ITSM product, testing, the Durable Task projects |
