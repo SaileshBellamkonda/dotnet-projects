@@ -104,7 +104,7 @@ internal ref partial struct Lexer
 
 			if (bytes > _limits.MaxStringBytes)
 			{
-				return Fail(DiagnosticCodes.GBLD0013, quote, Text(_limits.MaxStringBytes));
+				return Fail(DiagnosticCodes.GBLD0013, quote, DiagnosticFactory.Text(_limits.MaxStringBytes));
 			}
 		}
 
@@ -255,7 +255,7 @@ internal ref partial struct Lexer
 
 			if (bytes > _limits.MaxStringBytes)
 			{
-				return Fail(DiagnosticCodes.GBLD0013, start, Text(_limits.MaxStringBytes));
+				return Fail(DiagnosticCodes.GBLD0013, start, DiagnosticFactory.Text(_limits.MaxStringBytes));
 			}
 		}
 
@@ -301,7 +301,7 @@ internal ref partial struct Lexer
 
 			if (bytes > _limits.MaxStringBytes)
 			{
-				return Fail(DiagnosticCodes.GBLD0013, opening, Text(_limits.MaxStringBytes));
+				return Fail(DiagnosticCodes.GBLD0013, opening, DiagnosticFactory.Text(_limits.MaxStringBytes));
 			}
 
 			if (_offset == _input.Length)

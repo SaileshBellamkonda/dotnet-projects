@@ -298,7 +298,7 @@ internal ref partial struct Lexer
 			{
 				if (++depth > _limits.MaxDepth)
 				{
-					return Fail(DiagnosticCodes.GBLD0011, Position, Text(_limits.MaxDepth));
+					return Fail(DiagnosticCodes.GBLD0011, Position, DiagnosticFactory.Text(_limits.MaxDepth));
 				}
 
 				Advance(2);
@@ -390,14 +390,14 @@ internal ref partial struct Lexer
 		return true;
 	}
 
-	private static bool IsNoncharacter(int value)
+	/// <summary>Says whether a code point is a noncharacter.</summary>
+	/// <param name="value">The code point.</param>
+	/// <returns><see langword="true"/> for a noncharacter.</returns>
+	internal static bool IsNoncharacter(int value)
 		=> (value & 0xFFFE) == 0xFFFE || value is >= 0xFDD0 and <= 0xFDEF;
 
 	private static string CodePoint(int value)
 		=> "U+" + value.ToString("X4", CultureInfo.InvariantCulture);
-
-	private static string Text(long value)
-		=> value.ToString(CultureInfo.InvariantCulture);
 
 	private bool Fail(string code, TextPosition at, string? argument = null)
 	{

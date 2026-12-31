@@ -16,8 +16,8 @@ namespace GoldBull.Lode.Conformance;
 /// <para>
 /// The vectors of level <c>core</c> and the data profile that need no program setup run. Those of the schema and
 /// expression levels, of the full profile, and with a registry, a request body or a conversion need parts of the library
-/// that do not exist yet. Without the canonical writer, the data of a successful vector is compared with what the reader
-/// makes of its expected file, so the text of the canonical form is not checked.
+/// that do not exist yet. The expected files hold the compact form, and there is only a pretty writer, so the data of a successful
+/// vector is compared with what the reader makes of its expected file, both as values and as pretty text.
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
@@ -28,6 +28,10 @@ public sealed class CorpusTests
 	/// <summary>Gets the names of the vectors that the reader can run.</summary>
 	/// <value>The names.</value>
 	public static TheoryData<string> Runnable => [.. CorpusVector.All().Where(v => v.SkipReason is null).Select(v => v.Name)];
+
+	/// <summary>Gets the names of the vectors that run and have data.</summary>
+	/// <value>The names.</value>
+	public static TheoryData<string> Successful => [.. CorpusVector.All().Where(v => v.SkipReason is null && File.Exists(v.ExpectedPath)).Select(v => v.Name)];
 
 	/// <summary>Gets the names of all vectors.</summary>
 	/// <value>The names.</value>
@@ -54,7 +58,39 @@ public sealed class CorpusTests
 		if (succeeds)
 		{
 			LodeNode data = LodeInput.Read(File.ReadAllBytes(vector.ExpectedPath)).AssertRead();
-			Assert.Equal(LodeNotation.Of(data), LodeNotation.Of(Assert.IsAssignableFrom<LodeNode>(outcome.Result.Document)));
+			LodeNode document = Assert.IsAssignableFrom<LodeNode>(outcome.Result.Document);
+			Assert.Equal(LodeNotation.Of(data), LodeNotation.Of(document));
+			Assert.Equal(LodeOutput.Write(data), LodeOutput.Write(document));
+			AssertScalarText(vector, document);
+		}
+	}
+
+	/// <summary>The pretty text of a vector reads back as the same data and is written the same again.</summary>
+	/// <param name="name">The name of the vector.</param>
+	[Theory]
+	[Trait("Case", "TC-CORPUS-001")]
+	[MemberData(nameof(Successful))]
+	public void TryWrite_ShouldGiveTextThatReadsBackAsTheDataOfAVector(string name)
+	{
+		// Arrange
+		CorpusVector vector = CorpusVector.Load(name);
+		LodeNode document = Assert.IsAssignableFrom<LodeNode>(LodeInput.Read(vector.Input, vector.Options).Result.Document);
+
+		// Act
+		string written = LodeOutput.Write(document);
+		LodeNode again = LodeInput.Read(written).AssertRead();
+
+		// Assert
+		Assert.Equal(LodeNotation.Of(document), LodeNotation.Of(again));
+		Assert.Equal(written, LodeOutput.Write(again));
+	}
+
+	// The compact and the pretty form of a value without entries or elements differ by the last line ending only.
+	private static void AssertScalarText(CorpusVector vector, LodeNode document)
+	{
+		if (document is not (LodeMap { Entries.Count: > 0 } or LodeList { Items.Count: > 0 } or LodeTagged { Payload: not null }))
+		{
+			Assert.Equal(File.ReadAllText(vector.ExpectedPath) + "\n", LodeOutput.Write(document));
 		}
 	}
 

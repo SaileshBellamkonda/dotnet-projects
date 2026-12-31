@@ -63,7 +63,7 @@ internal sealed class DiagnosticBag(int limit, string? source)
 		];
 		if (_dropped)
 		{
-			sorted.Add(DiagnosticFactory.Create(DiagnosticCodes.GBLD0024, 0, 0, -1, string.Empty, source, limit.ToString(CultureInfo.InvariantCulture)));
+			sorted.Add(DiagnosticFactory.Create(DiagnosticCodes.GBLD0024, 0, 0, -1, string.Empty, source, DiagnosticFactory.Text(limit)));
 		}
 
 		return sorted;

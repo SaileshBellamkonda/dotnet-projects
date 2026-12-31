@@ -59,7 +59,7 @@ public ref struct Utf8LodeReader
 		DiagnosticBag diagnostics = new(limits.MaxDiagnostics, _options.SourceName);
 		if (_utf8.Length > limits.MaxDocumentBytes)
 		{
-			string largest = limits.MaxDocumentBytes.ToString(CultureInfo.InvariantCulture);
+			string largest = DiagnosticFactory.Text(limits.MaxDocumentBytes);
 			diagnostics.Add(DiagnosticFactory.Create(DiagnosticCodes.GBLD0010, 0, 0, -1, string.Empty, _options.SourceName, largest));
 			return new LodeReadResult(null, diagnostics.ToList());
 		}

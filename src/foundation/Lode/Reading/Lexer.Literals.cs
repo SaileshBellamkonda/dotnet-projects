@@ -102,7 +102,7 @@ internal ref partial struct Lexer
 		{
 			if (length > _limits.MaxNumberChars)
 			{
-				return Fail(DiagnosticCodes.GBLD0015, Position, Text(_limits.MaxNumberChars));
+				return Fail(DiagnosticCodes.GBLD0015, Position, DiagnosticFactory.Text(_limits.MaxNumberChars));
 			}
 
 			byte next = Peek(length);
@@ -252,7 +252,7 @@ internal ref partial struct Lexer
 		{
 			if (_offset - content >= longest)
 			{
-				return Fail(DiagnosticCodes.GBLD0013, start, Text(_limits.MaxStringBytes));
+				return Fail(DiagnosticCodes.GBLD0013, start, DiagnosticFactory.Text(_limits.MaxStringBytes));
 			}
 
 			if (!ConsumeCharacter(out _, warn: true))
@@ -287,7 +287,7 @@ internal ref partial struct Lexer
 
 		if (value.Length > _limits.MaxStringBytes)
 		{
-			return Fail(DiagnosticCodes.GBLD0013, start, Text(_limits.MaxStringBytes));
+			return Fail(DiagnosticCodes.GBLD0013, start, DiagnosticFactory.Text(_limits.MaxStringBytes));
 		}
 
 		token = token with { Kind = TokenKind.Bytes, ByteLength = value.Length, Value = value };

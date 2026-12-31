@@ -216,7 +216,7 @@ internal ref partial struct Parser
 	{
 		if ((tag is "decimal" or "duration") && _token.ByteLength > _limits.MaxNumberChars)
 		{
-			Fail(DiagnosticCodes.GBLD0015, _token.Start, Text(_limits.MaxNumberChars));
+			Fail(DiagnosticCodes.GBLD0015, _token.Start, DiagnosticFactory.Text(_limits.MaxNumberChars));
 			return;
 		}
 

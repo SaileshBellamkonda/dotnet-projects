@@ -208,14 +208,11 @@ internal ref partial struct Parser
 	}
 
 	private bool CountNode(TextPosition at)
-		=> ++_nodes <= _limits.MaxNodes || Fail(DiagnosticCodes.GBLD0012, at, Text(_limits.MaxNodes));
+		=> ++_nodes <= _limits.MaxNodes || Fail(DiagnosticCodes.GBLD0012, at, DiagnosticFactory.Text(_limits.MaxNodes));
 
 	private bool CheckDepth(int depth, TextPosition at)
-		=> depth <= _limits.MaxDepth || Fail(DiagnosticCodes.GBLD0011, at, Text(_limits.MaxDepth));
+		=> depth <= _limits.MaxDepth || Fail(DiagnosticCodes.GBLD0011, at, DiagnosticFactory.Text(_limits.MaxDepth));
 
 	private bool CheckName(int length, TextPosition at)
-		=> length <= _limits.MaxKeyBytes || Fail(DiagnosticCodes.GBLD0014, at, Text(_limits.MaxKeyBytes));
-
-	private static string Text(long value)
-		=> value.ToString(CultureInfo.InvariantCulture);
+		=> length <= _limits.MaxKeyBytes || Fail(DiagnosticCodes.GBLD0014, at, DiagnosticFactory.Text(_limits.MaxKeyBytes));
 }

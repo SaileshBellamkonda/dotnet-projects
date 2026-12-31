@@ -76,7 +76,7 @@ internal ref partial struct Parser
 		ReadOnlySpan<byte> word = _lexer.ReadDirectiveWord(out TextPosition at);
 		if (word.Length > _limits.MaxNumberChars)
 		{
-			return Fail(DiagnosticCodes.GBLD0015, at, Text(_limits.MaxNumberChars));
+			return Fail(DiagnosticCodes.GBLD0015, at, DiagnosticFactory.Text(_limits.MaxNumberChars));
 		}
 
 		int dot = word.IndexOf((byte)'.');

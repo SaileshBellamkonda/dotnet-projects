@@ -58,6 +58,12 @@ internal static class DiagnosticFactory
 		return new string(cleaned);
 	}
 
+	/// <summary>Gets the text of a number for a message.</summary>
+	/// <param name="value">The number.</param>
+	/// <returns>The digits, independent of the culture.</returns>
+	internal static string Text(long value)
+		=> value.ToString(CultureInfo.InvariantCulture);
+
 	/// <summary>Says whether a character is a bidirectional control character.</summary>
 	/// <param name="value">The character.</param>
 	/// <returns><see langword="true"/> for such a character.</returns>
