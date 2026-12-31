@@ -40,7 +40,7 @@ internal sealed class RestStepsHost : IDisposable
 			values[key.StartsWith(':') ? key[1..] : "Connections:crm:" + key] = value;
 		}
 
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		services.AddConnections(new ConfigurationBuilder().AddInMemoryCollection(values).Build());
 		configure?.Invoke(services);
 		_services = services.BuildServiceProvider();

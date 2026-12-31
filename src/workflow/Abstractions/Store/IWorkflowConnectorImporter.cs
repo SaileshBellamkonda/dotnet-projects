@@ -14,5 +14,6 @@ public interface IWorkflowConnectorImporter
 	/// <param name="options">The name and version of the connector and the operations to take.</param>
 	/// <returns>The draft, or the errors that stopped the import.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when an argument is <see langword="null"/>.</exception>
+	/// <exception cref="IOException">Thrown when the document cannot be read from its stream.</exception>
 	WorkflowConnectorImport Import(Stream document, WorkflowConnectorImportOptions options);
 }

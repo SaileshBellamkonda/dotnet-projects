@@ -27,6 +27,7 @@ public static class OpenApiConnectorImporter
 	/// <returns>The definition, or the errors that stopped the import.</returns>
 	/// <remarks>The document is treated as hostile: its size, depth, number of values and YAML anchors are limited while it is read.</remarks>
 	/// <exception cref="ArgumentNullException">Thrown when an argument is <see langword="null"/>.</exception>
+	/// <exception cref="IOException">Thrown when the document cannot be read from its stream.</exception>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The reader of a hostile document can fail in any way, and the result says so.")]
 	public static OpenApiImportResult Import(Stream document, OpenApiImportOptions options)
 	{

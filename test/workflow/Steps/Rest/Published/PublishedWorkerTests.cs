@@ -127,7 +127,7 @@ public sealed class PublishedWorkerTests
 	[InlineData("""{"connector":"crm","version":1,"operation":"get/x","connection":"crm"}""")]
 	[InlineData("""{"connector":"crm","version":0,"operation":"get","connection":"crm"}""")]
 	[InlineData("""{"connector":"crm","version":1,"operation":"get"}""")]
-	[InlineData("""[1]""")]
+	[InlineData("[1]")]
 	public async Task TheTestWorkflow_RefusesAnInputThatNamesNoOperation(string input)
 	{
 		using PublishedHost host = new();
@@ -205,7 +205,7 @@ public sealed class PublishedWorkerTests
 	[InlineData("orders", "billing")]
 	public void AnOptInKeyThatIsNotTheWorkers_StopsTheStart(string? workerKey, string? optInKey)
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		InvalidOperationException refused = Assert.Throws<InvalidOperationException>(
 			() => services.AddWorkflowWorker(builder => builder.AddRestPublishedConnectors(optInKey), workerKey));

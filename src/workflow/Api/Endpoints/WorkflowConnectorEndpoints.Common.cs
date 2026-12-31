@@ -59,7 +59,8 @@ internal static partial class WorkflowConnectorEndpoints
 			return null;
 		}
 
-		using MemoryStream body = new();
+		MemoryStream body = new();
+		await using ConfiguredAsyncDisposable bodyRelease = body.ConfigureAwait(false);
 		byte[] buffer = new byte[16 * 1024];
 		int read;
 		while ((read = await context.Request.Body.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)

@@ -370,38 +370,6 @@ public static partial class WorkflowApiEndpointRouteBuilderExtensions
 		return app;
 	}
 
-	/// <summary>Maps the routes that list, view, validate, import, publish, retire, block and test connectors.</summary>
-	/// <param name="app">The host to map onto, after <see cref="MapWorkflowApi"/>.</param>
-	/// <returns><paramref name="app"/>.</returns>
-	/// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/> is <see langword="null"/>.</exception>
-	/// <remarks>
-	/// Call it only when <see cref="WorkflowApiOptions.EnableConnectors"/> is set. The routes that change anything answer only
-	/// while <see cref="WorkflowApiOptions.EnableConnectorPublishing"/> is set too. Validating and publishing need an
-	/// <see cref="IWorkflowConnectorValidator"/> and importing needs an <see cref="IWorkflowConnectorImporter"/>, which the host
-	/// registers. Discovery reports the <c>connectors</c> feature once this has run, for a hub whose store keeps connectors.
-	/// </remarks>
-	public static WebApplication MapWorkflowConnectorApi(this WebApplication app)
-	{
-		ArgumentNullException.ThrowIfNull(app);
-
-		WorkflowApiOptions apiOptions = app.Services.GetRequiredService<WorkflowApiOptions>();
-
-		RouteGroupBuilder connectors = app
-			.MapGroup($"{apiOptions.RoutePrefix.TrimEnd('/')}/{{taskHub}}")
-			.WithTags("WorkflowConnectors")
-			.WithMetadata(RawRouteValuesMarker.Instance)
-			.ProducesProblem(StatusCodes.Status401Unauthorized)
-			.ProducesProblem(StatusCodes.Status403Forbidden)
-			.WithNameGate();
-
-		connectors.AllowConfiguredOrigins(apiOptions);
-		connectors.AnswerDeletedHubAsNotFound();
-		connectors.MapWorkflowConnectorEndpoints();
-		app.Services.GetRequiredService<WorkflowApiPlanes>().ConnectorsMapped = true;
-
-		return app;
-	}
-
 	/// <summary>Answers <c>404</c> when a write of any route in the group finds its task hub deleted.</summary>
 	/// <param name="group">The group whose routes to cover.</param>
 	/// <remarks>

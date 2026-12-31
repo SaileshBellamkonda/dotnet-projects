@@ -169,18 +169,33 @@ else
 
 		try
 		{
-			if (!await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.CONNECTORS, _lifetimeToken).ConfigureAwait(true))
+			bool offered = await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.CONNECTORS, _lifetimeToken).ConfigureAwait(true);
+			bool canPublish = offered && await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.CONNECTORS_PUBLISH, _lifetimeToken).ConfigureAwait(true);
+			bool canTest = canPublish && await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.WORKFLOWS_CREATE, _lifetimeToken).ConfigureAwait(true);
+
+			// A later load of another version may have started meanwhile.
+			if (_disposed || read != _read)
+			{
+				return;
+			}
+
+			if (!offered)
 			{
 				_state = ViewStateKind.FeatureOff;
 				_stateMessage = ConnectorDocument.FEATURE_OFF;
 				return;
 			}
 
-			_canPublish = await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.CONNECTORS_PUBLISH, _lifetimeToken).ConfigureAwait(true);
-			_canTest = _canPublish && await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.WORKFLOWS_CREATE, _lifetimeToken).ConfigureAwait(true);
+			_canPublish = canPublish;
+			_canTest = canTest;
 		}
 		catch (Exception exception) when (WorkflowApiCall.IsTransportFailure(exception, _lifetimeToken))
 		{
+			if (_disposed || read != _read)
+			{
+				return;
+			}
+
 			_state = ViewStateKind.Error;
 			_stateMessage = WorkflowApiCall.DescribeError("check your permissions", exception);
 			return;

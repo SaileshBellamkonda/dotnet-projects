@@ -59,22 +59,22 @@ public sealed class ConnectorReservedNameTests
 	}
 
 	[Theory]
-	[InlineData("restart", """{"overrideInput":true,"input":{}}""")]
-	[InlineData("rewind", """{"reason":"r"}""")]
-	[InlineData("rerun", """{"expectedExecutionId":"e-1","sequenceNumber":2}""")]
-	public async Task RunningATestAgain_IsRefused(string action, string body)
+	[InlineData("restart", """{"overrideInput":true,"input":{}}""", "RestPublished/ConnectorTest")]
+	[InlineData("rewind", """{"reason":"r"}""", "RestPublished/ConnectorTest")]
+	[InlineData("rerun", """{"expectedExecutionId":"e-1","sequenceNumber":2}""", "RestPublished/ConnectorTest")]
+	[InlineData("restart", """{"overrideInput":true,"input":{}}""", "orders/RestPublished/ConnectorTest")]
+	[InlineData("rewind", """{"reason":"r"}""", "orders/RestPublished/ConnectorTest")]
+	[InlineData("rerun", """{"expectedExecutionId":"e-1","sequenceNumber":2}""", "orders/RestPublished/ConnectorTest")]
+	public async Task RunningATestAgain_IsRefused(string action, string body, string name)
 	{
-		foreach (string name in new[] { "RestPublished/ConnectorTest", "orders/RestPublished/ConnectorTest" })
-		{
-			FakeWorkflowClient client = new() { SupportsRerun = true, PlanHistory = RunFixtures.History(WorkflowStatus.Completed) };
-			using WorkflowNameTestHost host = new(Instance(name, WorkflowStatus.Failed), authorizer: null, client: client);
+		FakeWorkflowClient client = new() { SupportsRerun = true, PlanHistory = RunFixtures.History(WorkflowStatus.Completed) };
+		using WorkflowNameTestHost host = new(Instance(name, WorkflowStatus.Failed), authorizer: null, client: client);
 
-			using HttpResponseMessage response = await host.SendAsync(
-				HttpMethod.Post, $"{INSTANCE}/{action}", [WorkflowApiPolicies.WORKFLOWS_CREATE, WorkflowApiPolicies.WORKFLOWS_CONTROL], body: body);
+		using HttpResponseMessage response = await host.SendAsync(
+			HttpMethod.Post, $"{INSTANCE}/{action}", [WorkflowApiPolicies.WORKFLOWS_CREATE, WorkflowApiPolicies.WORKFLOWS_CONTROL], body: body);
 
-			Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-			Assert.Empty(client.Calls);
-		}
+		Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+		Assert.Empty(client.Calls);
 	}
 
 	[Theory]
@@ -148,7 +148,7 @@ public sealed class ConnectorReservedNameTests
 
 		using WorkflowApiFactory factory = new(settings);
 
-		InvalidOperationException refusal = Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
+		InvalidOperationException refusal = Assert.Throws<InvalidOperationException>(factory.CreateClient);
 		Assert.Contains("WorkflowName must not be a built-in engine workflow.", refusal.Message, StringComparison.Ordinal);
 	}
 }

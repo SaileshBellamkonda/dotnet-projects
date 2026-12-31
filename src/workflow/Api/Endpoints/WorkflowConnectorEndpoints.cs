@@ -23,6 +23,19 @@ internal static partial class WorkflowConnectorEndpoints
 	{
 		ArgumentNullException.ThrowIfNull(group);
 
+		// Handlers read the worker registry before their own try blocks.
+		group.AddEndpointFilter(static async (context, next) =>
+		{
+			try
+			{
+				return await next(context).ConfigureAwait(false);
+			}
+			catch (WorkflowStoreConfigurationException exception)
+			{
+				return Refuse(context.HttpContext, StatusCodes.Status501NotImplemented, exception.Message);
+			}
+		});
+
 		group.MapGet("/connectors", ListAsync)
 			.WithName("ListConnectors")
 			.WithSummary("Lists the connector versions of the hub with their status.")

@@ -13,7 +13,7 @@ namespace GoldBull.Json.Schema;
 public sealed class JsonSchemaTests
 {
 	[Theory]
-	[InlineData("""{}""", """{"a":[1,null]}""")]
+	[InlineData("{}", """{"a":[1,null]}""")]
 	[InlineData("""{"type":"object"}""", "{}")]
 	[InlineData("""{"type":"array"}""", "[]")]
 	[InlineData("""{"type":"string"}""", "\"x\"")]

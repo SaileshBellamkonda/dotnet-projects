@@ -8,7 +8,7 @@ using GoldBull.Workflow.Steps.Rest.Published;
 namespace GoldBull.Workflow.Steps.Rest;
 
 /// <summary>Lets a workflow worker run the connectors published to its task hub.</summary>
-public static class WorkflowStepsRestPublishedExtensions
+public static class WorkflowStepsRestPublishedWorkerBuilderExtensions
 {
 	/// <summary>Lets the worker run, list and test the connectors published to its task hub.</summary>
 	/// <param name="builder">The <see cref="IWorkflowWorkerBuilder"/> to add them to.</param>

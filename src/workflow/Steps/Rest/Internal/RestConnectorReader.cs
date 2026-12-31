@@ -11,12 +11,14 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Text.Unicode;
 
+using GoldBull.Workflow.Store;
+
 namespace GoldBull.Workflow.Steps.Rest.Internal;
 
 /// <summary>Turns a document into a checked definition and back.</summary>
 internal static partial class RestConnectorReader
 {
-	internal const int MAX_DOCUMENT_BYTES = 1024 * 1024;
+	internal const int MAX_DOCUMENT_BYTES = WorkflowConnectorLimits.MAX_DOCUMENT_BYTES;
 
 	private const string TOO_LARGE = "it is larger than 1 MiB.";
 	private const string NOT_JSON = "it is not a JSON document of the connector format.";

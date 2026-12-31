@@ -126,6 +126,7 @@ public sealed partial class JsonSchema
 				break;
 
 			case "required" when value.ValueKind == JsonValueKind.Array && value.EnumerateArray().All(item => item.ValueKind == JsonValueKind.String):
+				// Every item was checked to be a string.
 				node.Required = [.. value.EnumerateArray().Select(item => item.GetString()!)];
 				break;
 
@@ -133,6 +134,7 @@ public sealed partial class JsonSchema
 				node.Listed = [.. value.EnumerateArray().Select(item => item.Clone())];
 				if (node.Listed.All(item => item.ValueKind == JsonValueKind.String))
 				{
+					// Every item was checked to be a string.
 					node.ListedTexts = new HashSet<string>(node.Listed.Select(item => item.GetString()!), StringComparer.Ordinal);
 				}
 

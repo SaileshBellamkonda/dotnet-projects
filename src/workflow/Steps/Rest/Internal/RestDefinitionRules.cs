@@ -30,6 +30,7 @@ internal static partial class RestDefinitionRules
 		Require(definition.ConnectionType == "http", null, "connectionType", "only 'http' connections are supported.");
 		Require(definition.Operations is { Count: >= 1 and <= MAX_OPERATIONS }, null, "operations", "a connector has 1 to 1000 operations.");
 
+		// Require throws for what is null here and below.
 		foreach ((string name, RestOperationDefinition operation) in definition.Operations!)
 		{
 			Require(IsName(name, MAX_OPERATION_NAME), null, "operations", "the name of an operation is 1 to 128 letters, digits, '-' and '_'.");

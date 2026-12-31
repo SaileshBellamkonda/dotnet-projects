@@ -200,7 +200,8 @@ internal static partial class WorkflowConnectorEndpoints
 			return TooLarge(context, WorkflowConnectorLimits.MAX_IMPORT_BYTES);
 		}
 
-		using MemoryStream description = new(body, writable: false);
+		MemoryStream description = new(body, writable: false);
+		await using ConfiguredAsyncDisposable descriptionRelease = description.ConfigureAwait(false);
 		WorkflowConnectorImport imported = importer.Import(
 			description, new WorkflowConnectorImportOptions { Name = name, Version = version ?? 1, Operations = operations ?? [] });
 		return TypedResults.Ok(new ConnectorImportResponse

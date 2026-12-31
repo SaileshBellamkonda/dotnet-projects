@@ -57,6 +57,7 @@ public static class WorkflowStepsRestWorkerBuilderExtensions
 	{
 		RestConnectorDefinition definition = RestConnectorReader.Parse(document);
 		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		// The filter keeps only descriptors that hold a registration.
 		List<RestConnectorRegistration> registered = [.. builder.Services
 			.Where(service => !service.IsKeyedService && service.ImplementationInstance is RestConnectorRegistration other && ReferenceEquals(other.Builder, builder))
 			.Select(service => (RestConnectorRegistration)service.ImplementationInstance!)];

@@ -156,7 +156,8 @@ public sealed class ConnectorPublishTests
 	public async Task Publish_LeavesRoomForTheSchemaBytesOfTheOtherStepsOfALiveWorker()
 	{
 		using ConnectorTestHost host = new();
-		using ServiceProvider services = new ServiceCollection().AddRestConnectorPublishing().BuildServiceProvider();
+		ServiceProvider services = new ServiceCollection().AddRestConnectorPublishing().BuildServiceProvider();
+		await using ConfiguredAsyncDisposable servicesRelease = services.ConfigureAwait(true);
 		int bytes = services.GetRequiredService<IWorkflowConnectorValidator>().Validate(ConnectorTestHost.Document()).SchemaBytes;
 
 		// Room for one version of the connector and one byte short of two. A stale worker does not count.
@@ -168,7 +169,7 @@ public sealed class ConnectorPublishTests
 			Version = "V1",
 			InputSchema = SchemaOf((others / COUNT) + (index == 0 ? others % COUNT : 0)),
 		})];
-		await host.AddWorkerAsync(stale: true, steps: Steps(999));
+		await host.AddWorkerAsync(steps: Steps(999), stale: true);
 		await host.AddWorkerAsync(steps: steps);
 
 		Assert.Equal(HttpStatusCode.Created, (await PublishAsync(host)).Status);

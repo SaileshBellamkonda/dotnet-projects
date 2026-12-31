@@ -13,7 +13,8 @@ using Microsoft.OpenApi;
 namespace GoldBull.Workflow.Steps.Rest.OpenApi.Internal;
 
 /// <summary>The place of a schema: how many schemas and how many JSON values stand around it, itself counted.</summary>
-internal readonly record struct OpenApiDepth(int Schema, int Json)
+/// <remarks><c>Composition</c> counts the <c>allOf</c>, <c>anyOf</c> and <c>oneOf</c> followed at this place.</remarks>
+internal readonly record struct OpenApiDepth(int Schema, int Json, int Composition = 0)
 {
 	public OpenApiDepth Child(int levels) => new(Schema + 1, Json + levels);
 }
@@ -29,6 +30,9 @@ internal sealed class OpenApiSchemaMapper(OpenApiReport report)
 
 	// The JSON depth of a schema: a worker registers 48, and the step input puts two levels around the arguments.
 	private const int MAX_JSON_DEPTH = 44;
+
+	// Composition adds no depth to what is written, but each level is a level of the stack.
+	private const int MAX_COMPOSITION = 32;
 
 	private readonly HashSet<object> _inlining = new(ReferenceEqualityComparer.Instance);
 	private int _nodes;
@@ -89,6 +93,15 @@ internal sealed class OpenApiSchemaMapper(OpenApiReport report)
 			return Unchecked(schema, "not");
 		}
 
+		if (depth.Composition >= MAX_COMPOSITION && (Branches(schema) is not null || schema.AllOf is { Count: > 0 }))
+		{
+			report.Warn("a schema composed of too many nested 'allOf', 'anyOf' or 'oneOf' is not checked below that depth.");
+			JsonObject empty = [];
+			Describe(empty, schema);
+			return empty;
+		}
+
+		OpenApiDepth composed = depth with { Composition = depth.Composition + 1 };
 		if (Branches(schema) is { } branches)
 		{
 			// The usual way of 3.1 to say "or null".
@@ -98,13 +111,13 @@ internal sealed class OpenApiSchemaMapper(OpenApiReport report)
 				return Unchecked(schema, branches.Keyword);
 			}
 
-			JsonObject value = Map(values[0], depth, input);
+			JsonObject value = Map(values[0], composed, input);
 			AddNull(value);
 			Describe(value, schema);
 			return value;
 		}
 
-		return schema.AllOf is { Count: > 0 } members ? Merged(schema, members, depth, input) : Plain(schema, depth, input);
+		return schema.AllOf is { Count: > 0 } members ? Merged(schema, members, composed, input) : Plain(schema, depth, input);
 	}
 
 	private static (IList<IOpenApiSchema> List, string Keyword)? Branches(IOpenApiSchema schema)
@@ -152,6 +165,7 @@ internal sealed class OpenApiSchemaMapper(OpenApiReport report)
 				}
 			}
 
+			// The required names written here are never null.
 			required.UnionWith((part["required"] as JsonArray ?? []).Select(name => name!.GetValue<string>()));
 		}
 
@@ -278,6 +292,7 @@ internal sealed class OpenApiSchemaMapper(OpenApiReport report)
 		{
 			schema["type"] = new JsonArray((JsonNode)one.GetValue<string>(), (JsonNode)"null");
 		}
+		// The types written here are never null.
 		else if (schema["type"] is JsonArray several && !several.Any(type => type!.GetValue<string>() == "null"))
 		{
 			several.Add((JsonNode)"null");

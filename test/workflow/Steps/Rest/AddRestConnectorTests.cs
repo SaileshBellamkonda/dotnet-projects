@@ -29,7 +29,8 @@ public sealed class AddRestConnectorTests
 		Assert.Same(builder, builder.AddRestConnector(_assembly, RESOURCE));
 		await StartAsync(services);
 
-		using Stream resource = _assembly.GetManifestResourceStream(RESOURCE)!;
+		Stream resource = _assembly.GetManifestResourceStream(RESOURCE)!;
+		await using ConfiguredAsyncDisposable resourceRelease = resource.ConfigureAwait(true);
 		string hash = Convert.ToHexStringLower(await SHA256.HashDataAsync(resource, TestContext.Current.CancellationToken));
 		string line = Assert.Single(logger.Lines);
 		Assert.Contains("crm", line, StringComparison.Ordinal);
@@ -53,7 +54,7 @@ public sealed class AddRestConnectorTests
 	[Fact]
 	public void AddRestConnector_Object_IsCopied()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		Dictionary<string, RestOperationDefinition> operations = new() { ["get"] = new RestOperationDefinition { Method = "GET", Path = "v1" } };
 		RestConnectorDefinition definition = new() { Format = 1, Name = "a", Version = 1, ConnectionType = "http", Operations = operations };
 
@@ -76,7 +77,7 @@ public sealed class AddRestConnectorTests
 	[Fact]
 	public void AddWorkflowWorker_BrokenResource_Throws()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		RestConnectorDefinitionException refusal = Assert.Throws<RestConnectorDefinitionException>(
 			() => services.AddWorkflowWorker(worker => worker.AddRestConnector(_assembly, "GoldBull.Workflow.Steps.Rest.Definitions.broken.json")));
@@ -107,7 +108,7 @@ public sealed class AddRestConnectorTests
 	[Fact]
 	public void AddRestConnector_SameConnectorOnAnotherBuilder_IsAccepted()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		new WorkflowWorkerBuilder(services).AddRestConnector(_assembly, RESOURCE);
 		new WorkflowWorkerBuilder(services).AddRestConnector(_assembly, RESOURCE);
@@ -129,7 +130,7 @@ public sealed class AddRestConnectorTests
 	[Fact]
 	public async Task StartAsync_WithoutTheConnectionServices_Fails()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		new WorkflowWorkerBuilder(services).AddRestConnector(_assembly, RESOURCE);
 
 		InvalidOperationException failure = await Assert.ThrowsAsync<InvalidOperationException>(() => StartAsync(services)).ConfigureAwait(true);
@@ -140,7 +141,7 @@ public sealed class AddRestConnectorTests
 	[Fact]
 	public void AddRestConnector_UnderAnotherKey_IsAccepted()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		WorkflowWorkerBuilder builder = new(services);
 
 		builder.AddRestConnector(_assembly, RESOURCE).AddRestConnector(_assembly, RESOURCE, "orders").AddRestConnector(_assembly, RESOURCE, "billing");
@@ -177,7 +178,7 @@ public sealed class AddRestConnectorTests
 	[Fact]
 	public void AddRestConnector_MoreStepsThanOneWorkerPublishes_Throws()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		WorkflowWorkerBuilder builder = new(services);
 		builder.AddRestConnector(Connector("many", 1000, new RestOperationDefinition { Method = "GET", Path = "v1" }));
 
@@ -213,7 +214,7 @@ public sealed class AddRestConnectorTests
 
 	private static ServiceCollection Connected()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		services.AddConnections(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
 		return services;
 	}
@@ -223,7 +224,8 @@ public sealed class AddRestConnectorTests
 
 	private static async Task StartAsync(ServiceCollection services)
 	{
-		using ServiceProvider provider = services.BuildServiceProvider();
+		ServiceProvider provider = services.BuildServiceProvider();
+		await using ConfiguredAsyncDisposable providerRelease = provider.ConfigureAwait(true);
 		foreach (IHostedService service in provider.GetServices<IHostedService>())
 		{
 			await service.StartAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);

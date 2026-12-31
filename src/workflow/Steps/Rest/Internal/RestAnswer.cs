@@ -9,6 +9,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using GoldBull.Connections;
+using GoldBull.Json.JmesPath;
 
 namespace GoldBull.Workflow.Steps.Rest.Internal;
 
@@ -42,7 +43,7 @@ internal static class RestAnswer
 			}
 			catch (Exception exception) when (exception is JsonException or InvalidOperationException or ArgumentException)
 			{
-				// Not JSON after all, a string that is no text, or a repeated member: the body is kept as text.
+				// Not JSON after all, or a string that is no text: the body is kept as text.
 			}
 		}
 
@@ -65,6 +66,7 @@ internal static class RestAnswer
 			case JsonValueKind.Array:
 				return new JsonArray([.. element.EnumerateArray().Select(item => Redact(item, redaction))]);
 			case JsonValueKind.String:
+				// A JSON string always has a value.
 				return JsonValue.Create(redaction.Redact(element.GetString()!));
 			case JsonValueKind.Null:
 				return null;
@@ -100,7 +102,17 @@ internal static class RestAnswer
 			return null;
 		}
 
-		JsonNode? selected = RestExpressions.Engine.Parse(expression).Evaluate(body);
+		JsonNode? selected;
+		try
+		{
+			selected = RestExpressions.Engine.Parse(expression).Evaluate(body);
+		}
+		catch (JmesPathException)
+		{
+			// The status still decides whether the call is retried; only the text of the service is lost.
+			return null;
+		}
+
 		if (selected is null)
 		{
 			return null;

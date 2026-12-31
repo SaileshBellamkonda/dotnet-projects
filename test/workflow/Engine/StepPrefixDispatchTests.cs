@@ -130,7 +130,7 @@ public sealed class StepPrefixDispatchTests
 	{
 		public static async Task<RunningWorker> StartAsync(Action<IWorkflowWorkerBuilder> configure)
 		{
-			ServiceCollection services = new();
+			ServiceCollection services = [];
 			services.AddSingleton<IWorkflowStore>(new ScriptedWorkflowStore());
 			services.AddWorkflowWorker(configure);
 			ServiceProvider provider = services.BuildServiceProvider();

@@ -175,11 +175,18 @@ internal sealed class WorkerRegistryPublisher(
 
 	private async Task ReadAsync(Source source, CancellationToken cancellationToken)
 	{
+		// A source that ignores its token is still busy with the last read, and need not be safe to call twice at once.
+		if (source.Pending is { IsCompleted: false })
+		{
+			return;
+		}
+
 		using CancellationTokenSource givenUp = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 		try
 		{
 			// A source that hangs must not stop the heartbeats, and an interval leaves the worker well clear of being listed as stale.
-			IReadOnlyList<WorkflowStepDescriptor> steps = await source.Read(givenUp.Token)
+			source.Pending = source.Read(givenUp.Token);
+			IReadOnlyList<WorkflowStepDescriptor> steps = await source.Pending
 				.WaitAsync(registration.HeartbeatInterval, timeProvider, cancellationToken)
 				.ConfigureAwait(false);
 
@@ -212,5 +219,7 @@ internal sealed class WorkerRegistryPublisher(
 		public IReadOnlyList<WorkflowStepDescriptor> Steps { get; set; } = [];
 
 		public bool Failing { get; set; }
+
+		public Task<IReadOnlyList<WorkflowStepDescriptor>>? Pending { get; set; }
 	}
 }

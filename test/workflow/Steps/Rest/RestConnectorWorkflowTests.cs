@@ -85,7 +85,7 @@ public sealed class RestConnectorWorkflowTests
 	{
 		using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 		limit.CancelAfter(TimeSpan.FromSeconds(60));
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		services.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(new Lines(log)));
 		services.AddConnections(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
 		{

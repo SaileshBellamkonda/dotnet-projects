@@ -45,6 +45,7 @@ internal static class RestPublishedSteps
 		RestPublishedVersion found = await connectors.LoadAsync(store, name.Connector, name.Version, context.CancellationToken).ConfigureAwait(false);
 		if (found.Definition is not { } definition)
 		{
+			// A version without a definition always has a refusal.
 			RestPublishedLog.VersionRefused(logger, name.Connector, name.Version, found.Refusal!);
 			string message = string.Create(CultureInfo.InvariantCulture, $"The published connector '{name.Connector}' version {name.Version} cannot run: {found.Refusal}");
 			throw new RestOperationException(message, name.Connector, name.Operation, null);

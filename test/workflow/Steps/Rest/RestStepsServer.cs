@@ -89,7 +89,8 @@ internal sealed class RestStepsServer : IDisposable
 
 	private static async Task<ServedRequest> ReadAsync(NetworkStream stream, CancellationToken stop)
 	{
-		using MemoryStream received = new();
+		MemoryStream received = new();
+		await using ConfiguredAsyncDisposable receivedRelease = received.ConfigureAwait(true);
 		byte[] buffer = new byte[16 * 1024];
 		while (true)
 		{

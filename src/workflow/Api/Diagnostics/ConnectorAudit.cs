@@ -53,6 +53,7 @@ internal static partial class ConnectorAudit
 	/// <param name="context">A request to a route that carries <see cref="ConnectorAuditMetadata"/>.</param>
 	/// <returns>The entry.</returns>
 	public static ConnectorAuditEntry Of(HttpContext context)
+		// Only routes that carry the metadata ask for an entry, so neither it nor the endpoint is null.
 		=> context.Items.TryGetValue(ITEM, out object? known) && known is ConnectorAuditEntry entry
 			? entry
 			: Create(context, context.GetEndpoint()!.Metadata.GetMetadata<ConnectorAuditMetadata>()!.Action);

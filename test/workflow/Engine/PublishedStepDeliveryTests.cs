@@ -182,7 +182,7 @@ public sealed class PublishedStepDeliveryTests
 	{
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		string[] keys = ["orders", "billing"];
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		foreach (string key in keys)
 		{
 			services.AddKeyedSingleton<IWorkflowStore>(key, new HubStore(key + "-hub"));

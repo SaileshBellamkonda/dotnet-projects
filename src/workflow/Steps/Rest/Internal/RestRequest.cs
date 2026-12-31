@@ -125,6 +125,7 @@ internal sealed partial record RestRequest
 			return string.Empty;
 		}
 
+		// The filter drops the pairs without a value.
 		IEnumerable<string> pairs = query
 			.Select(pair => (pair.Key, Value: Resolve(pair.Value, arguments, used)))
 			.Where(pair => pair.Value is not null)

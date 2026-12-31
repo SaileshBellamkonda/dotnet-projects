@@ -117,7 +117,7 @@ internal sealed class PublishedHost : IDisposable
 
 	public async Task<ServiceProvider> StartAsync(Dictionary<string, string?> connections, Action<IServiceCollection> configure)
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		services.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(new Lines(Log)));
 		services.AddConnections(new ConfigurationBuilder().AddInMemoryCollection(connections).Build());
 		configure(services);

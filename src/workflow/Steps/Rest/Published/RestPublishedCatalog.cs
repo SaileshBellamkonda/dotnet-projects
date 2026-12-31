@@ -39,6 +39,7 @@ internal sealed class RestPublishedCatalog(RestPublishedConnectors connectors, s
 				RestPublishedVersion found = await connectors.LoadAsync(store, row.Name, row.Version, cancellationToken).ConfigureAwait(false);
 				if (found.Definition is null)
 				{
+					// A version without a definition always has a refusal.
 					RestPublishedLog.VersionNotListed(logger, row.Name, row.Version, found.Refusal!);
 
 					// Anything but a refused document may be different at the next heartbeat.

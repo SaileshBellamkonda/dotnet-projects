@@ -100,6 +100,7 @@ internal sealed class ConnectorTestHost : IDisposable
 	private readonly WorkflowApiFactory _factory;
 	private readonly WebApplicationFactory<Program> _host;
 	private readonly SecurityKey _signingKey = JwtTestTokenFactory.CreateSigningKey();
+	private readonly ServiceProvider? _storeServices;
 	private int _workers;
 
 	/// <summary>The scopes of a caller who may do everything with connectors.</summary>
@@ -118,11 +119,14 @@ internal sealed class ConnectorTestHost : IDisposable
 		bool registerServices = true,
 		Dictionary<string, string?>? extraSettings = null)
 	{
-		Store = store ?? new ServiceCollection()
-			.AddSingleton<TimeProvider>(Clock)
-			.AddInMemoryWorkflowStore(options => options.HubName = "default")
-			.BuildServiceProvider()
-			.GetRequiredService<IWorkflowStore>();
+		_storeServices = store is null
+			? new ServiceCollection()
+				.AddSingleton<TimeProvider>(Clock)
+				.AddInMemoryWorkflowStore(options => options.HubName = "default")
+				.BuildServiceProvider()
+			: null;
+		// The provider is built whenever no store is passed.
+		Store = store ?? _storeServices!.GetRequiredService<IWorkflowStore>();
 
 		Dictionary<string, string?> settings = WorkflowApiFactory.SecuredSettings();
 		settings["WorkflowApi:EnableConnectors"] = connectors ? "true" : "false";
@@ -295,6 +299,8 @@ internal sealed class ConnectorTestHost : IDisposable
 	{
 		_host.Dispose();
 		_factory.Dispose();
+		// The in-memory store can only be disposed asynchronously.
+		_storeServices?.DisposeAsync().AsTask().GetAwaiter().GetResult();
 	}
 
 	private static void AddKey(Dictionary<string, string?> settings, int index, string key, string scopes, string? hub)

@@ -10,7 +10,7 @@ namespace GoldBull.Workflow.Builder;
 /// by <see cref="Build"/>.
 /// </summary>
 /// <param name="services">The service collection this builder configures.</param>
-public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkflowWorkerBuilder
+public sealed partial class WorkflowWorkerBuilder(IServiceCollection services) : IWorkflowWorkerBuilder
 {
 	/// <summary>
 	/// Workflow registrations accumulated via <see cref="AddWorkflow"/>.
@@ -104,30 +104,6 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
 		ClaimStep(name, version, owner);
 		_steps.Add((name, version, factory));
-		return this;
-	}
-
-	/// <inheritdoc/>
-	public IWorkflowWorkerBuilder AddStepPrefix(string prefix, Func<IServiceProvider, string?, StepDefinition> factory)
-	{
-		ArgumentNullException.ThrowIfNull(factory);
-
-		// Refused here, at the registration, so the failure names the caller's own line.
-		WorkflowWorker.ThrowIfReservedStepPrefix(prefix, nameof(prefix));
-		if (_stepPrefixes.Exists(registered => string.Equals(registered.Prefix, prefix, StringComparison.Ordinal)))
-		{
-			throw new InvalidOperationException($"The step prefix '{prefix}' is already registered.");
-		}
-
-		_stepPrefixes.Add((prefix, factory));
-		return this;
-	}
-
-	/// <inheritdoc/>
-	public IWorkflowWorkerBuilder AddStepCatalogSource(Func<IServiceProvider, string?, IWorkflowStepCatalogSource> factory)
-	{
-		ArgumentNullException.ThrowIfNull(factory);
-		_stepCatalogSources.Add(factory);
 		return this;
 	}
 
@@ -382,18 +358,6 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 
 		return worker;
 	}
-
-	/// <summary>Turns a catalogue source registration into a read of the source, resolved in a scope of its own each time.</summary>
-	private static Func<CancellationToken, Task<IReadOnlyList<WorkflowStepDescriptor>>> ReadInOwnScope(
-		IServiceScopeFactory scopes, Func<IServiceProvider, string?, IWorkflowStepCatalogSource> factory, string? serviceKey)
-		=> async cancellationToken =>
-		{
-			AsyncServiceScope scope = scopes.CreateAsyncScope();
-			await using (scope.ConfigureAwait(false))
-			{
-				return await factory(scope.ServiceProvider, serviceKey).ListStepsAsync(cancellationToken).ConfigureAwait(false);
-			}
-		};
 
 	/// <summary>Works out what is published about each workflow and entity: what is described, and else what is derived.</summary>
 	/// <param name="serializer">The worker's payload serializer.</param>

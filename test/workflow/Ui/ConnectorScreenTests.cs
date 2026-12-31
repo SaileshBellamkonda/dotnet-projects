@@ -12,6 +12,7 @@ using Lumeo;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 
 namespace GoldBull.Workflow.Ui;
 
@@ -49,8 +50,9 @@ public sealed class ConnectorScreenTests : WorkflowUiTestContext
 	{
 		Offer(WorkflowApiPolicyNames.CONNECTORS_READ);
 
-		Render<ConnectorListPage>();
+		IRenderedComponent<ConnectorListPage> cut = Render<ConnectorListPage>();
 
+		cut.WaitForAssertion(() => Assert.Contains("You do not have permission to open this page.", cut.Markup, StringComparison.Ordinal));
 		Assert.Empty(ConnectorClient.Calls);
 	}
 
@@ -227,7 +229,9 @@ public sealed class ConnectorScreenTests : WorkflowUiTestContext
 		cut.Find("[data-testid=wf-connector-retire]").Click();
 		dialogs.WaitForElement("[data-testid=confirm-cancel]").Click();
 
-		Assert.DoesNotContain("retire:default:crm:1", ConnectorClient.Calls);
+		// The button comes back once the screen has taken the answer of the dialog.
+		cut.WaitForAssertion(() => Assert.False(cut.Find("[data-testid=wf-connector-retire]").HasAttribute("disabled")));
+		Assert.DoesNotContain(ConnectorClient.Calls, static call => call.StartsWith("retire:", StringComparison.Ordinal) || call.StartsWith("block:", StringComparison.Ordinal));
 	}
 
 	[Fact]
@@ -355,6 +359,47 @@ public sealed class ConnectorScreenTests : WorkflowUiTestContext
 	}
 
 	[Fact]
+	public async Task ARefusedUpload_KeepsTheTypedDocument()
+	{
+		Offer();
+		IRenderedComponent<ConnectorPublishPage> cut = Render<ConnectorPublishPage>();
+		await TypeJsonAsync(cut, DOCUMENT).ConfigureAwait(true);
+
+		cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText(new string(' ', (1024 * 1024) + 1), "big.json"));
+		cut.WaitForAssertion(() => Assert.Contains("at most 1 MiB", cut.Find("[data-testid=wf-alert]").TextContent, StringComparison.Ordinal));
+		await cut.Find("[data-testid=wf-connector-check]").ClickAsync().ConfigureAwait(true);
+
+		Assert.Equal(DOCUMENT, ConnectorClient.LastDocument);
+	}
+
+	[Fact]
+	public async Task AnUploadThatLosesTheCircuit_IsSaidToHaveFailed()
+	{
+		Offer();
+		IRenderedComponent<ConnectorPublishPage> cut = Render<ConnectorPublishPage>();
+
+		await cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([new DisconnectedFile()]))).ConfigureAwait(true);
+
+		Assert.Contains("could not be read", cut.Find("[data-testid=wf-alert]").TextContent, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task ARefusedPublication_TakesBackThatTheDocumentIsAccepted()
+	{
+		Offer();
+		ConnectorClient.ValidateResponse = FakeWorkflowApiClient.Ok(new WorkflowConnectorValidationResponse { Name = "crm", Version = 1 });
+		ConnectorClient.WriteResponse = await RefusedAsync(HttpStatusCode.Conflict, "The version exists.").ConfigureAwait(true);
+		IRenderedComponent<ConnectorPublishPage> cut = Render<ConnectorPublishPage>();
+		await TypeJsonAsync(cut, DOCUMENT).ConfigureAwait(true);
+		await cut.Find("[data-testid=wf-connector-check]").ClickAsync().ConfigureAwait(true);
+		Assert.Single(cut.FindAll("[data-testid=wf-connector-accepted]"));
+
+		await cut.Find("[data-testid=wf-connector-publish]").ClickAsync().ConfigureAwait(true);
+
+		Assert.Empty(cut.FindAll("[data-testid=wf-connector-accepted]"));
+	}
+
+	[Fact]
 	public void TheImport_SendsTheFileAndShowsWarningsAndHintsWithoutPublishing()
 	{
 		Offer();
@@ -429,7 +474,7 @@ public sealed class ConnectorScreenTests : WorkflowUiTestContext
 		Assert.Contains("RestPublished/crm/get-customer", form, StringComparison.Ordinal);
 		Assert.Contains("Limits:AllowedMethods", form, StringComparison.Ordinal);
 		Assert.Contains("Limits:AllowedPathPrefixes", form, StringComparison.Ordinal);
-		Assert.NotNull(cut.Find("[data-testid=schema-field-id]"));
+		Assert.Single(cut.FindAll("[data-testid=schema-field-id]"));
 	}
 
 	[Fact]
@@ -459,6 +504,7 @@ public sealed class ConnectorScreenTests : WorkflowUiTestContext
 		cut.Find("[data-testid=wf-connector-test-run]").Click();
 
 		Assert.DoesNotContain(ConnectorClient.Calls, static call => call.StartsWith("test:", StringComparison.Ordinal));
+		Assert.Contains("Name the connection", cut.Find("[data-testid=wf-alert]").TextContent, StringComparison.Ordinal);
 	}
 
 	private static ApiResponse<WorkflowConnectorDetailResponse> Detail(string status = "Active")
@@ -484,6 +530,20 @@ public sealed class ConnectorScreenTests : WorkflowUiTestContext
 		ApiException error = await ApiException.Create(request, HttpMethod.Post, response, settings).ConfigureAwait(true);
 
 		return new ApiResponse<WorkflowConnectorResponse>(response, default, settings, error);
+	}
+
+	private sealed class DisconnectedFile : IBrowserFile
+	{
+		public string Name => "crm.json";
+
+		public DateTimeOffset LastModified => DateTimeOffset.UnixEpoch;
+
+		public long Size => 1;
+
+		public string ContentType => "application/json";
+
+		public Stream OpenReadStream(long maxAllowedSize = 512000, CancellationToken cancellationToken = default)
+			=> throw new JSDisconnectedException("The circuit is gone.");
 	}
 
 	private IRenderedComponent<ConnectorVersionPage> RenderVersion()

@@ -153,8 +153,8 @@ public sealed class RestConnectorDefinitionRuleTests
 
 	// The value shapes a definition must not hold: an authorization scheme with its value, a JSON Web Token, a private key block and well known key prefixes.
 	// The samples are made up and built from parts, so that no scanner takes this file for a leak.
-	public static TheoryData<string> Secrets() => new()
-	{
+	public static TheoryData<string> Secrets() =>
+	[
 		"Bearer " + "abcdefgh12345678",
 		"basic " + "dXNlcjpwYXNzd29yZA==",
 		"Token " + "0123456789abcdef",
@@ -169,7 +169,7 @@ public sealed class RestConnectorDefinitionRuleTests
 		"xoxb-" + "1234567890-abcdef",
 		"AKIA" + "ABCDEFGHIJKLMNOP",
 		"AIza" + new string('a', 35),
-	};
+	];
 
 	[Theory]
 	[MemberData(nameof(Secrets))]

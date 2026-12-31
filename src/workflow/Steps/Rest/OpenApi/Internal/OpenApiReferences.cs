@@ -41,6 +41,7 @@ internal static class OpenApiReferences
 		}
 
 		// Judged against the document as it is, and changed only afterwards.
+		// The filter keeps only the entries with a problem.
 		List<(JsonObject Holder, string Problem)> refused = [.. references
 			.Select(holder => (Holder: holder, Problem: Problem(document, entries, holder)))
 			.Where(found => found.Problem is not null)

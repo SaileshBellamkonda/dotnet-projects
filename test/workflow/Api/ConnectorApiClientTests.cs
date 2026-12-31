@@ -55,8 +55,9 @@ public sealed class ConnectorApiClientTests
 		using ApiResponse<WorkflowConnectorResponse> blocked = await api.BlockConnectorAsync("default", "crm", 1, cancellationToken);
 		Assert.Equal("Blocked", blocked.Content!.Status);
 
-		using MemoryStream description = new(Encoding.UTF8.GetBytes(
+		MemoryStream description = new(Encoding.UTF8.GetBytes(
 			"""{"openapi":"3.0.3","info":{"title":"Invented","version":"1"},"paths":{"/a":{"get":{"operationId":"a","responses":{"200":{"description":"ok"}}}},"/b":{"get":{"operationId":"b","responses":{"200":{"description":"ok"}}}},"/c":{"get":{"operationId":"c","responses":{"200":{"description":"ok"}}}}}}"""));
+		await using ConfiguredAsyncDisposable descriptionRelease = description.ConfigureAwait(true);
 		using ApiResponse<WorkflowConnectorImportResponse> imported = await api.ImportConnectorAsync("default", "things", description, 2, ["a", "b"], cancellationToken);
 		Assert.Empty(imported.Content!.Errors);
 		Assert.Contains("\"b\":", imported.Content.Document, StringComparison.Ordinal);
@@ -66,7 +67,7 @@ public sealed class ConnectorApiClientTests
 	[Fact]
 	public void AddWorkflowConnectorApiClient_RegistersTheClient()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		services.AddWorkflowConnectorApiClient(new Uri("https://workflow.test"));
 		using ServiceProvider provider = services.BuildServiceProvider();
 

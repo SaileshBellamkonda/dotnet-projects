@@ -91,8 +91,10 @@ public sealed class WorkflowConnectorStoreEndpointTests
 	public async Task AHostWithoutTheStorePlane_HasNoConnectorRoute(string route)
 	{
 		FakeConnectorWorkflowStore store = new();
-		using WorkflowApiFactory factory = new(WorkflowApiFactory.UnsecuredSettings());
-		using WebApplicationFactory<Program> host = factory.WithStore(store);
+		WorkflowApiFactory factory = new(WorkflowApiFactory.UnsecuredSettings());
+		await using ConfiguredAsyncDisposable factoryRelease = factory.ConfigureAwait(true);
+		WebApplicationFactory<Program> host = factory.WithStore(store);
+		await using ConfiguredAsyncDisposable hostRelease = host.ConfigureAwait(true);
 		using HttpClient http = host.CreateClient();
 
 		using HttpResponseMessage response = await http.GetAsync(new Uri(route, UriKind.Relative), TestContext.Current.CancellationToken).ConfigureAwait(true);
@@ -118,9 +120,11 @@ public sealed class WorkflowConnectorStoreEndpointTests
 		settings["WorkflowApi:Authentication:ApiKeys:0:Scopes"] = scope;
 		settings["WorkflowApi:Authentication:ApiKeys:0:HubNames:0"] = "default";
 		settings["WorkflowApi:Authentication:ApiKeys:0:WorkflowNames:0"] = names;
-		using WorkflowApiFactory factory = new(settings);
+		WorkflowApiFactory factory = new(settings);
+		await using ConfiguredAsyncDisposable factoryRelease = factory.ConfigureAwait(true);
 		FakeConnectorWorkflowStore store = new();
-		using WebApplicationFactory<Program> host = factory.WithStore(store);
+		WebApplicationFactory<Program> host = factory.WithStore(store);
+		await using ConfiguredAsyncDisposable hostRelease = host.ConfigureAwait(true);
 		using HttpClient http = host.CreateClient();
 		http.DefaultRequestHeaders.Add("X-API-Key", "secret-key");
 
@@ -155,8 +159,10 @@ public sealed class WorkflowConnectorStoreEndpointTests
 
 	private static async Task<HttpResponseMessage> SendAsync(FakeWorkflowStore store, string route)
 	{
-		using WorkflowApiFactory factory = new(StoreEnabledSettings());
-		using WebApplicationFactory<Program> host = factory.WithStore(store);
+		WorkflowApiFactory factory = new(StoreEnabledSettings());
+		await using ConfiguredAsyncDisposable factoryRelease = factory.ConfigureAwait(true);
+		WebApplicationFactory<Program> host = factory.WithStore(store);
+		await using ConfiguredAsyncDisposable hostRelease = host.ConfigureAwait(true);
 		using HttpClient http = host.CreateClient();
 
 		return await http.GetAsync(new Uri(route, UriKind.Relative), TestContext.Current.CancellationToken).ConfigureAwait(false);

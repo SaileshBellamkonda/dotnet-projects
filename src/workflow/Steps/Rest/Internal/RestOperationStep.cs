@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using GoldBull.Connections;
+using GoldBull.Json.JmesPath;
 using GoldBull.Json.Schema;
 
 namespace GoldBull.Workflow.Steps.Rest.Internal;
@@ -58,6 +59,7 @@ internal sealed partial class RestOperationStep(
 			if (!string.IsNullOrWhiteSpace(input) && JsonNode.Parse(input) is JsonArray { Count: >= 1 and <= 3 } values)
 			{
 				string? connection = (string?)Read(context, values[0], typeof(string));
+				// The value is not null and JsonElement is a struct.
 				JsonElement arguments = values.Count > 1 && values[1] is not null ? (JsonElement)Read(context, values[1], typeof(JsonElement))! : JsonElement.Parse("{}");
 				string? key = values.Count > 2 ? (string?)Read(context, values[2], typeof(string)) : null;
 				if (connection is not null && arguments.ValueKind == JsonValueKind.Object)
@@ -112,6 +114,11 @@ internal sealed partial class RestOperationStep(
 		catch (ArgumentException exception)
 		{
 			throw call.Final(exception.Message);
+		}
+		catch (JmesPathException)
+		{
+			// The message of the engine can quote an argument.
+			throw call.Final("the body expression of the operation failed on the arguments.");
 		}
 	}
 
@@ -224,6 +231,7 @@ internal sealed partial class RestOperationStep(
 		try
 		{
 			client = await services.Clients.GetClientAsync(connection.Name, context.StepName, cancellationToken).ConfigureAwait(false);
+			// The connection provider always sets the base address.
 			address = ConnectionRequestUri.Create(connection.Name, client.BaseAddress!, request.PathAndQuery);
 		}
 		catch (ConnectionException exception)
@@ -245,10 +253,9 @@ internal sealed partial class RestOperationStep(
 			catch (ConnectionException refused) when (refused.Reason == ConnectionFailureReason.ResponseTooLarge && refused.StatusCode is int code && !IsSuccess(code))
 			{
 				// The body of a failure that is over the limit is not read; the status still says what it means.
-				int failed = refused.StatusCode!.Value;
-				status = failed;
-				RestErrorMapping? mapped = Mapping(operation, failed);
-				return mapped?.Outcome == RestErrorOutcome.Empty ? Finish(call, cap, failed, null, 1, truncated: false) : throw Failed(call, failed, mapped, message: null);
+				status = code;
+				RestErrorMapping? mapped = Mapping(operation, code);
+				return mapped?.Outcome == RestErrorOutcome.Empty ? Finish(call, cap, code, null, 1, truncated: false) : throw Failed(call, code, mapped, message: null);
 			}
 
 			using (response)
@@ -279,7 +286,13 @@ internal sealed partial class RestOperationStep(
 		}
 		catch (Exception exception) when (exception is not (OutOfMemoryException or StackOverflowException))
 		{
-			throw call.AfterSend(exception, status, repeatable, cancellationToken);
+			Exception failure = call.AfterSend(exception, status, repeatable, cancellationToken);
+			if (ReferenceEquals(failure, exception))
+			{
+				throw;
+			}
+
+			throw failure;
 		}
 	}
 }

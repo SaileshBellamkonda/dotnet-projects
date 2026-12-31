@@ -43,7 +43,8 @@ public sealed class HttpWorkflowStoreConnectorTests
 			ConnectorResponse = await RefusedAsync<WorkflowConnectorVersion>(statusCode, problemType).ConfigureAwait(true),
 			ConnectorListResponse = await RefusedAsync<IReadOnlyList<WorkflowConnectorVersion>>(statusCode, problemType).ConfigureAwait(true),
 		};
-		using HttpWorkflowStore store = Store(client);
+		HttpWorkflowStore store = Store(client);
+		await using ConfiguredAsyncDisposable storeRelease = store.ConfigureAwait(true);
 
 		WorkflowStoreException get = await Assert.ThrowsAnyAsync<WorkflowStoreException>(
 			() => store.GetConnectorAsync("crm", 1, cancellationToken: TestContext.Current.CancellationToken)).ConfigureAwait(true);
@@ -62,7 +63,8 @@ public sealed class HttpWorkflowStoreConnectorTests
 		{
 			ConnectorResponse = await RefusedAsync<WorkflowConnectorVersion>(HttpStatusCode.NotFound, CONNECTOR_NOT_FOUND).ConfigureAwait(true),
 		};
-		using HttpWorkflowStore store = Store(client);
+		HttpWorkflowStore store = Store(client);
+		await using ConfiguredAsyncDisposable storeRelease = store.ConfigureAwait(true);
 
 		Assert.Null(await store.GetConnectorAsync("crm", 1, cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(true));
 	}
@@ -77,7 +79,8 @@ public sealed class HttpWorkflowStoreConnectorTests
 		{
 			ConnectorFailure = timedOut ? new TaskCanceledException() : new HttpRequestException("no route"),
 		};
-		using HttpWorkflowStore store = Store(client);
+		HttpWorkflowStore store = Store(client);
+		await using ConfiguredAsyncDisposable storeRelease = store.ConfigureAwait(true);
 
 		await Assert.ThrowsAsync<TransientWorkflowStoreException>(
 			() => store.GetConnectorAsync("crm", 1, cancellationToken: TestContext.Current.CancellationToken)).ConfigureAwait(true);
@@ -94,7 +97,8 @@ public sealed class HttpWorkflowStoreConnectorTests
 	public async Task ANameNoConnectorCanHave_ReadsAsNull_WithoutARequest(string name)
 	{
 		FakeWorkflowStoreApiClient client = new() { ConnectorFailure = new InvalidOperationException("A request was sent.") };
-		using HttpWorkflowStore store = Store(client);
+		HttpWorkflowStore store = Store(client);
+		await using ConfiguredAsyncDisposable storeRelease = store.ConfigureAwait(true);
 
 		Assert.Null(await store.GetConnectorAsync(name, 1, cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(true));
 	}

@@ -101,7 +101,7 @@ public sealed class OpenApiSchemaMappingTests
 	{
 		string levels = string.Join(",", Enumerable.Range(0, 40).Select(level =>
 			"\"L" + level + "\":{\"type\":\"object\",\"properties\":{\"a\":{\"$ref\":\"#/components/schemas/L" + (level + 1) + "\"}}}"));
-		string first = "{\"$ref\":\"#/components/schemas/L0\"}";
+		const string first = "{\"$ref\":\"#/components/schemas/L0\"}";
 		string document = Document(
 			"\"/a\":{\"post\":{\"requestBody\":{\"content\":{\"application/json\":{\"schema\":" + first + "}}},"
 				+ "\"responses\":{\"200\":{\"description\":\"d\",\"content\":{\"application/json\":{\"schema\":" + first + "}}}}}}",
@@ -112,6 +112,22 @@ public sealed class OpenApiSchemaMappingTests
 		Assert.Empty(result.Errors);
 		Assert.Contains(result.Warnings, warning => warning.Contains("deep", StringComparison.Ordinal));
 		new WorkflowWorkerBuilder(new ServiceCollection()).AddRestConnector(result.Definition!);
+	}
+
+	// Composition adds no depth to what is written, so only its own limit keeps a long chain off the end of the stack.
+	[Fact]
+	public void Import_LongChainOfAllOf_IsCutAndReported()
+	{
+		string levels = string.Join(",", Enumerable.Range(0, 2000).Select(level =>
+			"\"C" + level + "\":{\"allOf\":[{\"$ref\":\"#/components/schemas/C" + (level + 1) + "\"}]}"));
+		string document = Document(
+			Response("""{"$ref":"#/components/schemas/C0"}"""),
+			"{\"schemas\":{" + levels + ",\"C2000\":{\"type\":\"object\"}}}");
+
+		OpenApiImportResult result = ImportText(document);
+
+		Assert.Empty(result.Errors);
+		Assert.Contains(result.Warnings, warning => warning.Contains("too many nested", StringComparison.Ordinal));
 	}
 
 	[Fact]

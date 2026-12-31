@@ -34,7 +34,8 @@ public sealed class WorkflowControlEndpointTests
 		FakeWorkflowClient client = new();
 		using WorkflowApiFactory factory = new(WorkflowApiFactory.UnsecuredSettings());
 		// A rewind reads the instance first, so the hub needs a store that answers.
-		using WebApplicationFactory<Program> host = factory.WithStoreAndClient(new FakeWorkflowStore(), client);
+		WebApplicationFactory<Program> host = factory.WithStoreAndClient(new FakeWorkflowStore(), client);
+		await using ConfiguredAsyncDisposable hostRelease = host.ConfigureAwait(true);
 		using HttpClient http = host.CreateClient();
 
 		using HttpResponseMessage response = await http.PostAsJsonAsync(

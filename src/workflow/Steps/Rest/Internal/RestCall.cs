@@ -45,6 +45,7 @@ internal sealed class RestCall(RestStepTarget target)
 
 		// The service may have acted, so no retry policy may send the call again.
 		string message = failure is OperationCanceledException ? Describe("the call was cancelled after it was sent.", status) : failure.Message;
+		// A named type has a full name.
 		return new StepFailureException(message, new FailureDetails(
 			typeof(RestOperationException).FullName!,
 			message,

@@ -24,15 +24,6 @@ internal static partial class WorkflowScheduleEndpoints
 				? TypedResults.Problem("The caller may not start workflows of this name.", statusCode: StatusCodes.Status403Forbidden)
 				: null;
 
-	/// <summary>Says whether the caller may act on the stored schedule of an id.</summary>
-	/// <returns>
-	/// A task completing with whether the route may go on, and for a restricted caller the revision whose name was checked.
-	/// A blank id is never acted on. An unrestricted caller's schedule is not read.
-	/// </returns>
-	/// <remarks>
-	/// The check and the act of a route are two steps. A route therefore acts at the checked revision only, so that a name
-	/// changed by another caller between them refuses the request. An unrestricted caller's route names no revision.
-	/// </remarks>
 	// The connector test workflow is started by the connector test route only.
 	private static ProblemHttpResult? RefuseConnectorTest(string? workflowName)
 		=> workflowName is not null && WorkflowEndpoints.IsConnectorTestName(workflowName)
@@ -47,6 +38,15 @@ internal static partial class WorkflowScheduleEndpoints
 				? Conflicting("The schedule names the connector test workflow, which only the connector test route starts.")
 				: null;
 
+	/// <summary>Says whether the caller may act on the stored schedule of an id.</summary>
+	/// <returns>
+	/// A task completing with whether the route may go on, and for a restricted caller the revision whose name was checked.
+	/// A blank id is never acted on. An unrestricted caller's schedule is not read.
+	/// </returns>
+	/// <remarks>
+	/// The check and the act of a route are two steps. A route therefore acts at the checked revision only, so that a name
+	/// changed by another caller between them refuses the request. An unrestricted caller's route names no revision.
+	/// </remarks>
 	private static async Task<(bool MayUse, long? CheckedRevision)> CheckScheduleAsync(
 		this HttpContext context, IWorkflowScheduleClient schedules, string taskHub, string scheduleId, CancellationToken cancellationToken)
 	{

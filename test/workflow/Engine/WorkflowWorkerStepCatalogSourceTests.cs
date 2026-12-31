@@ -112,6 +112,11 @@ public sealed class WorkflowWorkerStepCatalogSourceTests
 
 		Assert.Empty((await publishing.NextRegistrationAsync().ConfigureAwait(true)).Steps);
 		Assert.Equal(1, publishing.Logs.Count(SOURCE_FAILED_EVENT));
+
+		// The source ignored its token, so it is not asked again while that read runs.
+		await publishing.ElapseAsync().ConfigureAwait(true);
+		Assert.Equal("heartbeat", await publishing.NextCallAsync().ConfigureAwait(true));
+		Assert.Equal(1, source.Calls);
 	}
 
 	[Fact]
@@ -155,7 +160,13 @@ public sealed class WorkflowWorkerStepCatalogSourceTests
 	{
 		private readonly TaskCompletionSource<IReadOnlyList<WorkflowStepDescriptor>> _never = new();
 
-		public Task<IReadOnlyList<WorkflowStepDescriptor>> ListStepsAsync(CancellationToken cancellationToken = default) => _never.Task;
+		public int Calls { get; private set; }
+
+		public Task<IReadOnlyList<WorkflowStepDescriptor>> ListStepsAsync(CancellationToken cancellationToken = default)
+		{
+			Calls++;
+			return _never.Task;
+		}
 	}
 
 	/// <summary>Keeps the id of every entry logged through it.</summary>
@@ -192,7 +203,7 @@ public sealed class WorkflowWorkerStepCatalogSourceTests
 		{
 			RegistryStore store = new();
 			SteppingTimeProvider time = new(_interval);
-			ServiceCollection services = new();
+			ServiceCollection services = [];
 			services.AddSingleton<ILoggerFactory>(static _ => new RecordingLogs());
 			services.AddSingleton<IWorkflowStore>(store);
 			services.AddSingleton<TimeProvider>(time);

@@ -33,6 +33,6 @@ internal sealed partial class RestConnectorStartupLog(IEnumerable<RestConnectorR
 
 	public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-	[LoggerMessage(EventId = 2301, Level = LogLevel.Information, Message = "REST connector {Connector} version {Version}, SHA-256 {Sha256}.")]
+	[LoggerMessage(EventId = 2331, Level = LogLevel.Information, Message = "REST connector {Connector} version {Version}, SHA-256 {Sha256}.")]
 	private partial void LogConnector(string connector, int version, string sha256);
 }

@@ -23,7 +23,7 @@ internal sealed class ConnectorStepNames
 	/// <param name="store">The store that holds it.</param>
 	/// <param name="validator">The validator that reads documents.</param>
 	/// <param name="row">The version, with or without its document.</param>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while reading.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>The names, or <see langword="null"/> when the document is not the one the version names.</returns>
 	public async Task<IReadOnlyList<string>?> GetAsync(
 		IWorkflowConnectorStore store, IWorkflowConnectorValidator validator, WorkflowConnectorVersion row, CancellationToken cancellationToken)

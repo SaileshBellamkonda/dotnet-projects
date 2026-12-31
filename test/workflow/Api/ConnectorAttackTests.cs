@@ -167,6 +167,21 @@ public sealed class ConnectorAttackTests
 		Assert.Equal(HttpStatusCode.NotFound, (await host.SendAsync(HttpMethod.Get, "default/connectors/crm/versions/1")).Status);
 	}
 
+	[Theory]
+	[InlineData("GET", "default/connectors/crm/versions/1", false)]
+	[InlineData("POST", "default/connectors/validate", true)]
+	[InlineData("POST", "default/connectors/crm", true)]
+	public async Task AWorkerRegistryThatIsNotConfigured_AnswersNotImplemented(string method, string route, bool sendsDocument)
+	{
+		ConnectorRowStore store = new() { RegistryFailure = new WorkflowStoreConfigurationException("permission denied") };
+		using ConnectorTestHost host = new(store: store);
+
+		ConnectorAnswer answer = await host.SendAsync(new HttpMethod(method), route, body: sendsDocument ? ConnectorTestHost.Document() : null);
+
+		Assert.Equal(HttpStatusCode.NotImplemented, answer.Status);
+		Assert.Equal(0, store.Writes);
+	}
+
 	private sealed class FailingPublishStore : FakeWorkflowStore, IWorkflowConnectorPublishingStore, IWorkflowWorkerRegistry
 	{
 		public Task<WorkflowConnectorVersion?> GetConnectorAsync(string name, int version, string? knownSha256 = null, CancellationToken cancellationToken = default)

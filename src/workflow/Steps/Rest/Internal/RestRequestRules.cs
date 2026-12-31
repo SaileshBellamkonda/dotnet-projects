@@ -60,6 +60,7 @@ internal static class RestRequestRules
 
 		if (schema.TryGetProperty("required", out JsonElement names))
 		{
+			// The schema rules accept strings only as required names.
 			required.UnionWith(names.EnumerateArray().Select(item => item.GetString()!));
 			required.IntersectWith(arguments);
 		}
@@ -114,6 +115,7 @@ internal static class RestRequestRules
 			}
 
 			Require(value is not null, name, entry, "the value is a text.");
+			// Require above throws for a null value, here and below.
 			Require(headers is null || !value!.Any(character => char.IsControl(character) && character != '\t'), name, entry, "a header value holds no control character.");
 
 			Match placeholder = RestRequest.Placeholder().Match(value!);

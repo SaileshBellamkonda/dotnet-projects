@@ -9,6 +9,8 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Text.Unicode;
 
+using GoldBull.Workflow.Store;
+
 using YamlDotNet.Core;
 using YamlDotNet.Core.Events;
 
@@ -18,7 +20,7 @@ namespace GoldBull.Workflow.Steps.Rest.OpenApi.Internal;
 /// <remarks>Both forms are read one token at a time and stop there, so no tree of a refused document is built.</remarks>
 internal static partial class OpenApiDocumentReader
 {
-	private const int MAX_BYTES = 10 * 1024 * 1024;
+	private const int MAX_BYTES = WorkflowConnectorLimits.MAX_IMPORT_BYTES;
 	private const int MAX_DEPTH = 64;
 	private const int MAX_VALUES = 200_000;
 
@@ -104,6 +106,7 @@ internal static partial class OpenApiDocumentReader
 						_ = objects.Pop();
 						break;
 					case JsonTokenType.PropertyName:
+						// A property name token always has text.
 						if (!objects.Peek().Add(reader.GetString()!))
 						{
 							throw new OpenApiRefusedException(TWICE);
@@ -148,8 +151,9 @@ internal static partial class OpenApiDocumentReader
 			Parser parser = new(new StringReader(text));
 			while (parser.MoveNext())
 			{
+				// Current is set once MoveNext returns true.
 				ParsingEvent current = parser.Current!;
-				if (current is AnchorAlias || current is NodeEvent { Anchor.IsEmpty: false })
+				if (current is AnchorAlias or NodeEvent { Anchor.IsEmpty: false })
 				{
 					throw new OpenApiRefusedException(ANCHOR);
 				}

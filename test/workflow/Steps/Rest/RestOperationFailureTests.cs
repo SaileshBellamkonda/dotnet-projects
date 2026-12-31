@@ -77,6 +77,36 @@ public sealed class RestOperationFailureTests
 	}
 
 	[Fact]
+	public async Task Run_MessageExpressionThatFailsOnTheBody_LeavesTheOutcomeOfTheStatus()
+	{
+		using RestStepsHost host = new();
+		host.Server.Respond = static _ => Answer("""{"error":"text of the service"}""", "503 Service Unavailable");
+		RestOperationDefinition operation = new()
+		{
+			Method = "GET",
+			Path = "v1",
+			Errors = new Dictionary<string, RestErrorMapping> { ["503"] = new() { Outcome = RestErrorOutcome.Retry, Message = "abs(error)" } },
+		};
+
+		RestOperationTransientException failure = await Assert.ThrowsAsync<RestOperationTransientException>(() => host.RunAsync(operation)).ConfigureAwait(true);
+
+		Assert.Equal(503, failure.Status);
+	}
+
+	[Fact]
+	public async Task Run_BodyExpressionThatFailsOnTheArguments_IsFinalAndSendsNothing()
+	{
+		using RestStepsHost host = new();
+		RestOperationDefinition operation = new() { Method = "POST", Path = "v1", Body = "abs(name)" };
+
+		RestOperationException failure = await Assert.ThrowsAsync<RestOperationException>(() => host.RunAsync(operation, new { name = MARKER })).ConfigureAwait(true);
+
+		Assert.Contains("body expression", failure.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain(MARKER, failure.Message, StringComparison.Ordinal);
+		Assert.Empty(host.Server.Requests);
+	}
+
+	[Fact]
 	public async Task Run_KeylessWriteWhoseConnectionBreaks_IsNotRetriable()
 	{
 		using RestStepsHost host = new();

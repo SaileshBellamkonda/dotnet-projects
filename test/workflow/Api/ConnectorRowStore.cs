@@ -25,6 +25,9 @@ internal sealed class ConnectorRowStore : FakeWorkflowStore, IWorkflowConnectorP
 	/// <summary>Gets or sets the document a read of the version returns, under the hash of the one the row was made with.</summary>
 	public string Document { get; set; } = ConnectorTestHost.Document();
 
+	/// <summary>Gets what a read of the worker registry throws instead of answering.</summary>
+	public Exception? RegistryFailure { get; init; }
+
 	public Task<WorkflowConnectorVersion?> GetConnectorAsync(string name, int version, string? knownSha256 = null, CancellationToken cancellationToken = default)
 		=> Task.FromResult(name == _row.Name && version == _row.Version ? _row with { Document = Document } : null);
 
@@ -50,7 +53,7 @@ internal sealed class ConnectorRowStore : FakeWorkflowStore, IWorkflowConnectorP
 	public Task RemoveWorkerAsync(string workerId, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
 	public Task<IReadOnlyList<WorkflowWorkerInfo>?> ListWorkersAsync(CancellationToken cancellationToken = default)
-		=> Task.FromResult<IReadOnlyList<WorkflowWorkerInfo>?>(
+		=> RegistryFailure is not null ? Task.FromException<IReadOnlyList<WorkflowWorkerInfo>?>(RegistryFailure) : Task.FromResult<IReadOnlyList<WorkflowWorkerInfo>?>(
 		[
 			FakeWorkerRegistryWorkflowStore.Worker("w-1", definitions: [new WorkflowDefinitionDescriptor
 			{

@@ -36,6 +36,7 @@ internal sealed class RestPublishedTestWorkflow(string prefix) : WorkflowDefinit
 			if (connection is not null && RestPublishedName.IsValid(connector, operation, version))
 			{
 				JsonElement? arguments = root.TryGetProperty("arguments", out JsonElement value) ? value.Clone() : null;
+				// IsValid accepts no null name.
 				return (new RestPublishedName(connector!, operation!, version), connection, arguments);
 			}
 		}

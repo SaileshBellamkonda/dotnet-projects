@@ -77,6 +77,7 @@ internal static partial class RestOperationRules
 			ranges.Add((from, to));
 
 			Require(mapping is not null && Enum.IsDefined(mapping.Outcome), name, member, "it needs an outcome: fail, retry or empty.");
+			// Require above throws for a null entry.
 			Require(mapping!.Outcome != RestErrorOutcome.Retry || repeatable,
 				name, member, "retry needs 'idempotent' or 'idempotencyHeader' on a method that writes.");
 			CheckExpression(mapping.Message, name, $"{member}.message");

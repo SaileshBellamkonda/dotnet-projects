@@ -17,6 +17,7 @@ internal sealed partial class RestOperationStep
 	{
 		CancellationToken cancellationToken = context.CancellationToken;
 		int cap = ResponseBytes(connection);
+		// The load rules require both limits of a paging entry.
 		int maxPages = paging.MaxPages!.Value;
 		int maxItems = paging.MaxItems!.Value;
 		PagedRequest paged = new()
@@ -42,20 +43,19 @@ internal sealed partial class RestOperationStep
 			}
 			catch (ConnectionException refused) when (refused.StatusCode is int status && !IsSuccess(status))
 			{
-				int failed = refused.StatusCode!.Value;
-				RestErrorMapping? mapped = Mapping(operation, failed);
+				RestErrorMapping? mapped = Mapping(operation, status);
 				if (mapped?.Outcome == RestErrorOutcome.Empty)
 				{
 					if (refused.PagesRead == 0)
 					{
-						return Finish(call, cap, failed, null, 0, truncated: false);
+						return Finish(call, cap, status, null, 0, truncated: false);
 					}
 
 					// A null body would drop the items already read, so a later page fails as if the status had no entry.
 					mapped = null;
 				}
 
-				throw Failed(call, failed, mapped, message: null);
+				throw Failed(call, status, mapped, message: null);
 			}
 
 			// Below both limits, only the size can have cut the list.
@@ -70,7 +70,13 @@ internal sealed partial class RestOperationStep
 		}
 		catch (Exception exception) when (exception is not (OutOfMemoryException or StackOverflowException))
 		{
-			throw call.AfterSend(exception, status: null, repeatable: true, cancellationToken);
+			Exception failure = call.AfterSend(exception, status: null, repeatable: true, cancellationToken);
+			if (ReferenceEquals(failure, exception))
+			{
+				throw;
+			}
+
+			throw failure;
 		}
 	}
 

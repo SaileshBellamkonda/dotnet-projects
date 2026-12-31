@@ -36,13 +36,15 @@ internal static class ConnectorFile
 		try
 		{
 			// The stream stops at the limit too, as the browser states the size itself.
-			using Stream source = file.OpenReadStream(most, cancellationToken);
-			using MemoryStream content = new();
+			Stream source = file.OpenReadStream(most, cancellationToken);
+			await using ConfiguredAsyncDisposable sourceRelease = source.ConfigureAwait(false);
+			MemoryStream content = new();
+			await using ConfiguredAsyncDisposable contentRelease = content.ConfigureAwait(false);
 			await source.CopyToAsync(content, cancellationToken).ConfigureAwait(false);
 
 			return (content.ToArray(), null);
 		}
-		catch (Exception exception) when (exception is IOException or JSException)
+		catch (Exception exception) when (exception is IOException or JSException or JSDisconnectedException)
 		{
 			return (null, "The file could not be read.");
 		}
@@ -81,7 +83,8 @@ internal static class ConnectorFile
 		{
 			IJSObjectReference module = await runtime.InvokeAsync<IJSObjectReference>("import", cancellationToken, DOWNLOAD_SCRIPT_PATH).ConfigureAwait(false);
 			await using ConfiguredAsyncDisposable release = module.ConfigureAwait(false);
-			using MemoryStream content = new(Encoding.UTF8.GetBytes(document));
+			MemoryStream content = new(Encoding.UTF8.GetBytes(document));
+			await using ConfiguredAsyncDisposable contentRelease = content.ConfigureAwait(false);
 			using DotNetStreamReference reference = new(content);
 			await module.InvokeVoidAsync("download", cancellationToken, $"{name}.json", "application/json", reference).ConfigureAwait(false);
 

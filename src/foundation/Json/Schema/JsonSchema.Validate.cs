@@ -109,6 +109,7 @@ public sealed partial class JsonSchema
 		{
 			case JsonValueKind.String when node.MinLength is not null || node.MaxLength is not null:
 				long length = 0;
+				// A JSON string always has a value.
 				foreach (Rune _ in value.GetString()!.EnumerateRunes())
 				{
 					length++;
@@ -183,9 +184,11 @@ public sealed partial class JsonSchema
 	{
 		if (node.ListedTexts is { } texts)
 		{
+			// A JSON string always has a value.
 			return value.ValueKind == JsonValueKind.String && texts.Contains(value.GetString()!);
 		}
 
+		// A node without listed texts has listed values.
 		foreach (JsonElement listed in node.Listed!)
 		{
 			if (++walk.Comparisons > MAX_COMPARISONS)

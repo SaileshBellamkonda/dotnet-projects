@@ -71,8 +71,8 @@ else
 	}
 
 	<div class="wf-actions wf-section">
-		<Button Variant="Button.ButtonVariant.Outline" OnClick="CheckAsync" Disabled="@(_busy || string.IsNullOrWhiteSpace(_document))" data-testid="wf-connector-check">Check</Button>
-		<Button OnClick="PublishAsync" Disabled="@(_busy || string.IsNullOrWhiteSpace(_document))" data-testid="wf-connector-publish">Publish</Button>
+		<Button Variant="Button.ButtonVariant.Outline" OnClick="CheckAsync" Disabled="@(_busy || _uploads > 0 || string.IsNullOrWhiteSpace(_document))" data-testid="wf-connector-check">Check</Button>
+		<Button OnClick="PublishAsync" Disabled="@(_busy || _uploads > 0 || string.IsNullOrWhiteSpace(_document))" data-testid="wf-connector-publish">Publish</Button>
 	</div>
 }
 
@@ -90,6 +90,7 @@ else
 	private bool _ready;
 	private bool _busy;
 	private bool _disposed;
+	private int _uploads;
 
 	// Counts the changes of the document, so that an answer about an earlier one is dropped.
 	private int _change;
@@ -158,10 +159,13 @@ else
 
 	private async Task UploadAsync(InputFileChangeEventArgs change)
 	{
-		SetDocument(null);
+		// The document stays until the file has been read and decoded, so a refused upload loses nothing.
+		SetDocument(_document);
 		int version = _change;
 
+		_uploads++;
 		(byte[]? content, string? problem) = await ConnectorFile.ReadAsync(change.File, ConnectorDocument.MAX_DOCUMENT_BYTES, _lifetimeToken).ConfigureAwait(true);
+		_uploads--;
 
 		if (_disposed || version != _change)
 		{
@@ -184,6 +188,7 @@ else
 
 	private bool WithinLimit()
 	{
+		// Every caller has a document: the buttons are off without one.
 		if (System.Text.Encoding.UTF8.GetByteCount(_document!) <= ConnectorDocument.MAX_DOCUMENT_BYTES)
 		{
 			return true;
@@ -249,6 +254,7 @@ else
 
 		_error = null;
 		_problems = [];
+		_accepted = null;
 
 		if (!WithinLimit())
 		{
@@ -290,6 +296,7 @@ else
 
 	private async Task DownloadAsync()
 	{
+		// The button shows only for a document too large to edit, so there is one.
 		if (!await ConnectorFile.DownloadAsync(Runtime, ConnectorDocument.ReadName(_document) ?? "connector", _document!, _lifetimeToken).ConfigureAwait(true))
 		{
 			_error = "The browser could not take the file.";
