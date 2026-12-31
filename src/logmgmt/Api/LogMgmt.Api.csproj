@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- The log search REST API as a library: a host registers the stores and an authorizer and maps the routes. -->
+	<PropertyGroup>
+		<Description>The LogMgmt REST API packaged as a library: minimal-API endpoints that search and read log entries for the applications a caller may see, redacted and audited.</Description>
+		<!-- Minimal-API request binding and response writing use reflection, so this project makes no AOT claim. -->
+		<IsAotCompatible>false</IsAotCompatible>
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<!-- LocalizedLoggerMessage, for the failure of the query audit. -->
+		<UseLogging>true</UseLogging>
+	</PropertyGroup>
+
+	<!-- Client/ is a project of its own nested under this one. -->
+	<ItemGroup>
+		<Compile Remove="Client\**\*" />
+		<Content Remove="Client\**\*" />
+		<EmbeddedResource Remove="Client\**\*" />
+		<None Remove="Client\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<!-- Contracts only: the host chooses the store. -->
+	<ItemGroup>
+		<ProjectReference Include="..\Abstractions\LogMgmt.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)LogMgmt.Api.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.LogMgmt.Api.Contracts" />
+		<Using Include="GoldBull.LogMgmt.Api.Endpoints" />
+		<Using Include="GoldBull.LogMgmt.Api.Redaction" />
+		<Using Include="GoldBull.LogMgmt.Api.Security" />
+	</ItemGroup>
+</Project>

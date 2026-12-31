@@ -9,5 +9,6 @@
 	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
 		<Using Include="GoldBull.LogMgmt" />
 		<Using Include="GoldBull.LogMgmt.Query" />
+		<Using Include="GoldBull.LogMgmt.Security" />
 	</ItemGroup>
 </Project>
