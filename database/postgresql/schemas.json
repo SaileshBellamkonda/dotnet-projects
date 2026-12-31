@@ -1,6 +1,7 @@
 {
 	"core/00001": {},
 	"connections/00001": { "requires": ["core/00001"] },
+	"dashboards/00001": { "requires": ["core/00001"] },
 	"logging/00001": { "requires": ["core/00001"] },
 	"nettiller/00001": { "requires": ["core/00001"] },
 	"nettiller/00002": { "requires": ["core/00001"] },
