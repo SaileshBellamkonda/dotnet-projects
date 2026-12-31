@@ -243,6 +243,14 @@ The numbered cases the SSH tests are written from.
 | [Post-quantum](dev/ssh/test-cases/post-quantum-00001.md) | ML-DSA, composite, ML-KEM, KEM authentication |
 | [Testing kit](dev/ssh/test-cases/testing-kit-00001.md) | In-memory transport and fake peers |
 | [Command-line tools](dev/ssh/test-cases/cli-00001.md) | Key generation, SFTP, server host |
+| [Order of server checks](dev/ssh/test-cases/middleware-00001.md) | Refusal order and audit events with no middleware |
+| [Drain, idle time and records](dev/ssh/test-cases/middleware-00002.md) | Listens, agent and X11 decisions, idle and admission time |
+| [Middleware registration](dev/ssh/test-cases/middleware-00003.md) | Order, builder, start checks and the runner |
+| [Server request middleware](dev/ssh/test-cases/middleware-00004.md) | Logins, requests, forwarding, attach, reload |
+| [Server connection middleware](dev/ssh/test-cases/middleware-00005.md) | Admission, refusal and time limit |
+| [Client middleware](dev/ssh/test-cases/middleware-00006.md) | Connects, operations, pools, tunnels and the broker |
+| [SFTP middleware](dev/ssh/test-cases/middleware-00007.md) | File operations of server and client |
+| [Middleware in the test kit](dev/ssh/test-cases/middleware-00008.md) | The fake server with registrations |
 
 ## AI assistant instructions
 
