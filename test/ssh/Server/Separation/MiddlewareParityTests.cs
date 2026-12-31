@@ -60,6 +60,7 @@ public sealed class MiddlewareParityTests : IDisposable
 		Assert.Equal(one.events, two.events);
 		Assert.Equal(
 			[
+				"Connection ",
 				"Login ",
 				"Request session", "Command exec",
 				"Request session", "Request " + NOTE,
@@ -67,8 +68,10 @@ public sealed class MiddlewareParityTests : IDisposable
 				"Request session", "Subsystem subsystem",
 				"Forwarding direct-tcpip",
 				"Forwarding tcpip-forward",
+				"Connection ",
 				"Login ",
 				"Request session", "Command exec",
+				"Connection ",
 				"Login ",
 				"Resume session",
 			],

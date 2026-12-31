@@ -7,6 +7,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 
+using GoldBull.Ssh.Middleware;
 using GoldBull.Ssh.Protocol.Connection;
 using GoldBull.Ssh.Protocol.Transport;
 using GoldBull.Ssh.Server.Authority;
@@ -349,9 +350,20 @@ internal sealed partial class SshServerConnection
 
 			if (refusal is null)
 			{
-				recorded = await Audit.RecordAsync(SshAuditEventTypes.CONNECTION, SshAuditOutcome.Success, cancellationToken: _abort.Token)
-					.ConfigureAwait(false);
+				SshMiddlewareResult passed = await SshServerRequestPipeline.PassConnectionAsync(
+					this,
+					async token => recorded = await Audit.RecordAsync(SshAuditEventTypes.CONNECTION, SshAuditOutcome.Success, cancellationToken: token)
+						.ConfigureAwait(false),
+					_abort.Token).ConfigureAwait(false);
 				refusal = recorded ? null : SshDisconnectReason.ByApplication;
+
+				// A refusal of a middleware is no failed attempt of the client, which the guard is not told of.
+				if (passed.Outcome != SshMiddlewareOutcome.Allowed)
+				{
+					_ = await Audit.RecordAsync(
+						Refused(SshDisconnectReason.ByApplication) with { Properties = SshServerAudit.Named(passed.Middleware) },
+						_abort.Token).ConfigureAwait(false);
+				}
 			}
 			else if (_overRate)
 			{

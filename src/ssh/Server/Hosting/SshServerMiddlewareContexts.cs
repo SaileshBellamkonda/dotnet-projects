@@ -11,10 +11,18 @@ using GoldBull.Ssh.Server.Middleware;
 
 namespace GoldBull.Ssh.Server.Hosting;
 
-// What the middleware of a server are told of a connection's requests.
+// What the middleware of a server are told of a connection and its requests.
 // Specification: none (GoldBull design).
 internal static class SshServerMiddlewareContexts
 {
+	public static SshConnectionMiddlewareContext Connection(SshServerConnection server) => new()
+	{
+		ServerName = server.Settings.ServerName,
+		RemoteEndPoint = server.RemoteEndPoint,
+		LocalEndPoint = server.LocalEndPoint,
+		Items = server.Items,
+	};
+
 	public static SshRequestMiddlewareContext Request(SshServerConnection server, SshAuthorizationRequest asked) => new()
 	{
 		ServerName = server.Settings.ServerName,

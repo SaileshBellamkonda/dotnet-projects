@@ -207,6 +207,32 @@ internal static class SshServerRequestPipeline
 		return false;
 	}
 
+	/// <summary>The custom slot of a connection that passed admission, which a handshake timeout of its own bounds.</summary>
+	/// <param name="server">The connection, whose address is the one the carrier layers name.</param>
+	/// <param name="next">What records that the connection is accepted.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="ValueTask{TResult}"/> that returns how the middleware ended.</returns>
+	public static async ValueTask<SshMiddlewareResult> PassConnectionAsync(
+		SshServerConnection server,
+		Func<CancellationToken, ValueTask> next,
+		CancellationToken cancellationToken)
+	{
+		if (Slot<SshConnectionMiddlewareContext>(server) is not { } pipeline)
+		{
+			await next(cancellationToken).ConfigureAwait(false);
+
+			return new SshMiddlewareResult(SshMiddlewareOutcome.Allowed);
+		}
+
+		TimeSpan limit = server.Settings.Limits.HandshakeTimeout;
+
+		return await pipeline.RunAsync(
+			SshServerMiddlewareContexts.Connection(server),
+			(_, token) => next(token),
+			limit == Timeout.InfiniteTimeSpan ? null : limit,
+			cancellationToken).ConfigureAwait(false);
+	}
+
 	/// <summary>The custom slot of a login, which the time limit of the authentication bounds.</summary>
 	public static async ValueTask<SshMiddlewareResult> PassLoginAsync(
 		SshServerConnection server,
