@@ -82,7 +82,7 @@
 		-->
 		<PackageVersion Include="FluentFTP" Version="55.1.0" />
 		<PackageVersion Include="Google.Apis.Gmail.v1" Version="1.79.0.4352" />
-		<PackageVersion Include="Google.Protobuf" Version="3.37.0" />
+		<PackageVersion Include="Google.Protobuf" Version="3.37.1" />
 		<PackageVersion Include="Grpc.AspNetCore" Version="$(NuGet_Grpc_Version)" />
 		<PackageVersion Include="Grpc.Core.Api" Version="$(NuGet_Grpc_Version)" />
 		<PackageVersion Include="Grpc.Net.Client" Version="$(NuGet_Grpc_Version)" />
