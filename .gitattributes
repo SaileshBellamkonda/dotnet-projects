@@ -65,6 +65,12 @@ docs/dev/lode/corpus/** -text
 src/foundation/Ui/Shell/wwwroot/fonts/**/OFL.txt -text
 
 ###############################################################################
+# Vendored gNMI and gNOI protocol definitions, kept byte-identical to upstream:
+# a test compares their SHA-256.
+###############################################################################
+src/nettiller/Protocol/Gnmi/proto_root/**/*.proto -text
+
+###############################################################################
 # Third-party scripts served by the UI kit, written by
 # scripts/pwsh/Sync-UiVendorAssets.ps1: kept byte-identical to upstream, and to
 # the hashes in their VENDORED_VERSIONS file.

@@ -32,6 +32,17 @@
 		</PackageReference>
 	</ItemGroup>
 
+	<!-- The definitions are vendored unmodified (proto_root/README.md) and nothing generated from them is public. -->
+	<ItemGroup>
+		<Protobuf Include="proto_root/**/*.proto" ProtoRoot="proto_root" GrpcServices="None" Access="Internal" />
+		<!-- The services the package calls; the server bases are for the in-process device of the tests. -->
+		<Protobuf Update="proto_root/github.com/openconfig/gnmi/proto/gnmi/gnmi.proto" GrpcServices="Both" />
+		<Protobuf Update="proto_root/github.com/openconfig/gnoi/factory_reset/factory_reset.proto" GrpcServices="Both" />
+		<Protobuf Update="proto_root/github.com/openconfig/gnoi/file/file.proto" GrpcServices="Both" />
+		<Protobuf Update="proto_root/github.com/openconfig/gnoi/os/os.proto" GrpcServices="Both" />
+		<Protobuf Update="proto_root/github.com/openconfig/gnoi/system/system.proto" GrpcServices="Both" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Protocol.Gnmi.Tests$(AssemblyNameSuffix)" />
 	</ItemGroup>
