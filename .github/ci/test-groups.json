@@ -696,6 +696,11 @@
           "project": "test/dashboards/Dashboards/Dashboards.Tests.csproj"
         },
         {
+          "name": "dashboards-postgresql",
+          "title": "Dashboards.PostgreSQL.Tests",
+          "project": "test/dashboards/PostgreSQL/Dashboards.PostgreSQL.Tests.csproj"
+        },
+        {
           "name": "dtfx-core",
           "title": "DTFx.Core.Tests",
           "project": "test/dtfx/Core/DTFx.Core.Tests.csproj",
