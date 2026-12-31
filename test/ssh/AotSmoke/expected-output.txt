@@ -32,8 +32,9 @@ ok x509v3-ecdsa-sha2-nistp256
 ok zlib@openssh.com
 ok every ML-KEM key exchange this platform has
 == middleware
-ok the server asked about the paths of SFTP
-ok the client asked about the file operations of SFTP
+ok a command runs through the middleware
+ok the server middleware ran: connection, login, command copy, subsystem sftp, sftp Create, sftp Delete
+ok the client middleware ran: connect, ChannelOpen, Command, ChannelOpen, Subsystem, sftp CreateDirectory, sftp RemoveDirectory
 ok a derived context is allowed
 ok base, derived and unplaced middleware run in order
 == audit
