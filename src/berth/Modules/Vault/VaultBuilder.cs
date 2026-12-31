@@ -95,6 +95,7 @@ public sealed class VaultBuilder : ContainerBuilder<VaultBuilder, VaultContainer
 
 	/// <inheritdoc />
 	protected override VaultBuilder Init() => base.Init()
+			.WithLogMask(new Regex("""(?<=\s\w[\w.-]*=)(?:\\"[^"]*\\"|[^\s"\\]+)""", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)))
 			.WithPortBinding(VAULT_PORT, true)
 			.WithRootToken(DEFAULT_ROOT_TOKEN)
 			.WithEnvironment("VAULT_ADDR", "http://0.0.0.0:" + VAULT_PORT)

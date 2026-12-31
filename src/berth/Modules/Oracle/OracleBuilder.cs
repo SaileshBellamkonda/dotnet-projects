@@ -126,6 +126,7 @@ public sealed class OracleBuilder : ContainerBuilder<OracleBuilder, OracleContai
 
 	/// <inheritdoc />
 	protected override OracleBuilder Init() => base.Init()
+			.WithLogMask(new Regex("""(?<=-SILENT [^/\s"]+/).*(?=@localhost:)""", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)))
 			.WithPortBinding(ORACLE_PORT, true)
 			.WithUsername(DEFAULT_USERNAME)
 			.WithPassword(DEFAULT_PASSWORD)

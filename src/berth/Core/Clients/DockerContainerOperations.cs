@@ -138,8 +138,6 @@ internal sealed class DockerContainerOperations(IContainerRuntime runtime, ILogg
 
 	public async Task<ExecResult> ExecAsync(string id, IList<string> command, CancellationToken ct = default)
 	{
-		Logger.ExecuteCommandInDockerContainer(id, command);
-
 		return await Runtime.Containers.ExecAsync(id, [.. command], ct)
 			.ConfigureAwait(false);
 	}

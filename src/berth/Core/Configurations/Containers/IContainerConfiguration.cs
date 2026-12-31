@@ -124,6 +124,11 @@ public interface IContainerConfiguration : IResourceConfiguration<CreateContaine
 	IEnumerable<WaitStrategy> WaitStrategies { get; }
 
 	/// <summary>
+	/// Gets the patterns of the secrets that are hidden where a command that runs in the container is logged.
+	/// </summary>
+	IEnumerable<Regex> LogMasks { get; }
+
+	/// <summary>
 	/// Gets the startup callback.
 	/// </summary>
 	Func<IContainer, IContainerConfiguration, CancellationToken, Task> StartupCallback { get; }

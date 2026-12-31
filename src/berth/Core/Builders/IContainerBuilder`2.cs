@@ -692,6 +692,18 @@ public interface IContainerBuilder<out TBuilderEntity, out TContainerEntity, out
 	TBuilderEntity WithStartupCallback(Func<TContainerEntity, TConfigurationEntity, CancellationToken, Task> startupCallback);
 
 	/// <summary>
+	/// Hides what a pattern matches where a command that runs in the container is logged.
+	/// </summary>
+	/// <remarks>
+	/// Patterns add up. <see cref="LogMask" /> says what a pattern is matched against; <see cref="LogMask.ValueOf" />
+	/// creates one for the value of an option.
+	/// </remarks>
+	/// <param name="logMask">The pattern of a secret.</param>
+	/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
+	[PublicAPI]
+	TBuilderEntity WithLogMask(Regex logMask);
+
+	/// <summary>
 	/// Sets the connection string provider factory.
 	/// </summary>
 	/// <remarks>

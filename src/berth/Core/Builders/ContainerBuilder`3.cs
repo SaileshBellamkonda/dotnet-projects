@@ -345,6 +345,14 @@ public abstract class ContainerBuilder<TBuilderEntity, TContainerEntity, TConfig
 	public TBuilderEntity WithStartupCallback(Func<TContainerEntity, TConfigurationEntity, CancellationToken, Task> startupCallback) => Clone(new ContainerConfiguration(startupCallback: (container, configuration, ct) => startupCallback((TContainerEntity)container, (TConfigurationEntity)configuration, ct)));
 
 	/// <inheritdoc />
+	public TBuilderEntity WithLogMask(Regex logMask)
+	{
+		ArgumentNullException.ThrowIfNull(logMask);
+
+		return Clone(new ContainerConfiguration(logMasks: [logMask]));
+	}
+
+	/// <inheritdoc />
 	public TBuilderEntity WithConnectionStringProvider(IConnectionStringProviderFactory<TContainerEntity, TConfigurationEntity> connectionStringProviderFactory) => Clone(new ContainerConfiguration(connectionStringProviderFactory: connectionStringProviderFactory.Create));
 
 	/// <inheritdoc />
