@@ -4,7 +4,9 @@
 	Real-browser tests of the dashboards sample, in both render modes: each test hosts the sample on Kestrel over https in
 	the Development sign-in mode and drives a headless Chrome. Using a template, the layout at desktop and phone width,
 	editing with the keyboard alone, two tabs that save over each other, leaving with unsaved changes, the share dialog and
-	the accessibility scan. No Docker engine is needed.
+	the accessibility scan. The security journeys run a host of this project with the workflow screens against the sample
+	workflow API and worker, sign viewers in against the local identity provider and need a Docker engine for PostgreSQL;
+	they carry Category=Docker.
 -->
 <Project Sdk="Microsoft.NET.Sdk.Web">
 	<ItemGroup>
@@ -14,8 +16,20 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\..\samples\Ui\DashboardHost\Ui.DashboardHost.csproj" />
-		<!-- TestCertificate, for https. -->
+		<ProjectReference Include="..\..\..\..\samples\Web\WorkflowApi\Web.WorkflowApi.csproj" />
+		<ProjectReference Include="..\..\..\..\samples\Web\WorkflowWorker\Web.WorkflowWorker.csproj" />
+		<ProjectReference Include="..\..\..\..\src\dashboards\PostgreSQL\Dashboards.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\..\src\workflow\Ui\Dashboards\Workflow.Ui.Dashboards.csproj" />
+		<!-- PostgreSqlContainerFixture, reused rather than duplicated. -->
+		<ProjectReference Include="..\..\..\workflow\Store\PostgreSQL\Workflow.Store.PostgreSQL.Tests.csproj" />
+		<!-- DockerEngineProbe: the security journeys skip where no engine answers. -->
+		<ProjectReference Include="..\..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+		<!-- The identity provider and TestCertificate, for https. -->
 		<ProjectReference Include="..\..\..\foundation\Ui\TestIdentityProvider\Ui.TestIdentityProvider.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
 	</ItemGroup>
 
 	<ItemGroup Label="Package Usings">

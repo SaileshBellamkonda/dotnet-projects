@@ -1718,8 +1718,15 @@
         },
         {
           "name": "ui-dashboardhost-selenium",
-          "title": "Ui.DashboardHost.Selenium.Tests",
-          "project": "test/samples/Ui/DashboardHost/Ui.DashboardHost.Selenium.Tests.csproj"
+          "title": "Ui.DashboardHost.Selenium.Tests (hermetic)",
+          "project": "test/samples/Ui/DashboardHost/Ui.DashboardHost.Selenium.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker"
+        },
+        {
+          "name": "ui-dashboardhost-selenium-docker",
+          "title": "Ui.DashboardHost.Selenium.Tests (Docker)",
+          "project": "test/samples/Ui/DashboardHost/Ui.DashboardHost.Selenium.Tests.csproj",
+          "filter": "--filter-trait Category=Docker"
         },
         {
           "name": "ui-shellapp-selenium",

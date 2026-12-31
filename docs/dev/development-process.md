@@ -304,6 +304,7 @@ or build the image, and the variable that names another tag).
 | `Apps.Cli.Database.Tests` (`test/apps/Cli/Database`) | A PostgreSQL container for the classes that deploy the scripts (`DatabaseServerFixture`) |
 | `ContainerLab.Tests` (`test/foundation/ContainerLab`) | The privileged `clab` helper container and throwaway topologies |
 | `PostgreSQL.Tests` (`test/foundation/PostgreSQL`) | A PostgreSQL container without a schema script (`PostgreSqlContainerFixture`) |
+| `Ui.DashboardHost.Selenium.Tests` (`test/samples/Ui/DashboardHost`) | A PostgreSQL container for the security journeys (`DashboardSecurityTests`), which also need Chrome; the other classes need no container |
 | `Ui.ShellApp.Selenium.Tests` (`test/samples/Ui/ShellApp`) | A PostgreSQL container for the approval demo of the samples (`ShellApprovalTests`), which also needs Chrome; the other classes need no container |
 | `Workflow.Store.PostgreSQL.Tests` (`test/workflow/Store/PostgreSQL`) | One PostgreSQL container with the core and workflow schemas (`PostgreSqlContainerFixture`) |
 | `Workflow.Steps.Data.Tests` (`test/workflow/Steps/Data`) | A PostgreSQL container without a schema script (`PostgreSqlServerFixture`) for the transaction step |
