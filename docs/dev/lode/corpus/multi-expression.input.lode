@@ -1,3 +1,5 @@
+%profile full
+
 let env: "prod"
 let endpoints: ["orders"]
 retries: (

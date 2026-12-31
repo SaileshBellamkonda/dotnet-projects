@@ -228,7 +228,8 @@ place of the document, comments and strings included. Each occurrence is one dia
 - `ByteOffset` is the 0-based offset in the UTF-8 input.
 - A diagnostic without a position has `Line` 0, `Column` 0 and `ByteOffset` -1.
 - At the end of input the position is one column after the last character.
-- For `GBLD0001` the column counts the characters before the invalid byte on its line.
+- For `GBLD0001` the column counts the characters before the invalid byte on its line. An encoded surrogate, such as the
+  bytes `ED A0 80`, is invalid from its first byte, so `ByteOffset` is that of `ED`.
 - A diagnostic on an evaluated or validated value points at the text that produced it, in the document that holds it.
 
 In the following data-profile document the diagnostic is `GBLD0301` at line 2, column 10:

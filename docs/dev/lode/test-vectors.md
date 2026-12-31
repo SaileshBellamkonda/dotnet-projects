@@ -676,6 +676,97 @@ name: "api"
 
 Diagnostics: `GBLD0225` 1:7
 
+### guide-sample-data
+
+```lode
+%lode 1
+%schema "orders.schema.lode#Config"
+
+name: "orders-api"
+env: "prod"
+replicas: 3
+timeout: 30s
+started: 2026-12-12T09:00:00Z
+build-id: @uuid("3f2b8c1e-4d5a-4c7e-9a10-2b6f0d8e7a11")
+allowed-ips: [@ip("10.0.0.1"), @ip("10.0.0.2")]
+
+listen { host: "0.0.0.0"; port: 8080 }      // the same as listen: { … }
+
+routes: [
+  @Get({ path: "/orders"; handler: "List" })
+  @Post({ path: "/orders"; handler: "Create" })
+]
+```
+
+Result:
+
+```lode
+name:"orders-api";env:"prod";replicas:3;timeout:30s;started:2026-12-12T09:00:00Z;build-id:@uuid("3f2b8c1e-4d5a-4c7e-9a10-2b6f0d8e7a11");allowed-ips:[@ip("10.0.0.1"),@ip("10.0.0.2")];listen:{host:"0.0.0.0";port:8080};routes:[@Get({path:"/orders";handler:"List"}),@Post({path:"/orders";handler:"Create"})]
+```
+
+### guide-sample-schema
+
+Full profile.
+
+```lode
+%lode 1
+
+type Env: "dev" | "staging" | "prod"
+
+type Handler: {
+  path: string & =~"^/[a-z0-9/{}-]*$"
+  handler: string & len(1..64)
+}
+
+type Route: @Get(Handler) | @Post(Handler) | @Delete(Handler)
+
+type Config: {
+  name: string & len(1..64)
+  env: Env = "dev"
+  replicas: int & 1..50 = 1
+  timeout: duration & 1s..5min = 30s
+  started?: datetime
+  build-id: uuid
+  allowed-ips: list<ip> & len(1..32)
+  listen: { host: string = "127.0.0.1"; port: int & 1..65535 }
+  routes: list<Route> & len(>= 1)
+  url?: string
+}
+where (env != "prod" || replicas >= 2)
+where (timeout <= 1min || replicas >= 3)
+```
+
+Result:
+
+```lode
+{}
+```
+
+### guide-sample-full-result
+
+```lode
+%lode 1
+name: "orders-api"
+env: "prod"
+replicas: 3
+timeout: 1min
+build-id: @uuid("3f2b8c1e-4d5a-4c7e-9a10-2b6f0d8e7a11")
+allowed-ips: [@ip("10.0.0.1"), @ip("10.0.0.2")]
+listen { host: "0.0.0.0"; port: 8003 }
+routes: [
+  @Get({ path: "/orders"; handler: "List-orders" })
+  @Get({ path: "/customers"; handler: "List-customers" })
+  @Get({ path: "/invoices"; handler: "List-invoices" })
+]
+url: "http://0.0.0.0:8003/"
+```
+
+Result:
+
+```lode
+name:"orders-api";env:"prod";replicas:3;timeout:1min;build-id:@uuid("3f2b8c1e-4d5a-4c7e-9a10-2b6f0d8e7a11");allowed-ips:[@ip("10.0.0.1"),@ip("10.0.0.2")];listen:{host:"0.0.0.0";port:8003};routes:[@Get({path:"/orders";handler:"List-orders"}),@Get({path:"/customers";handler:"List-customers"}),@Get({path:"/invoices";handler:"List-invoices"})];url:"http://0.0.0.0:8003/"
+```
+
 ## 2. Lexical
 
 ### lex-crlf-line-endings
@@ -1243,9 +1334,9 @@ timeout:30s;service:{billing:{port:8080}}
 
 Full profile.
 
-The two `let` entries give the names that the expression uses.
-
 ```lode
+%profile full
+
 let env: "prod"
 let endpoints: ["orders"]
 retries: (
@@ -2474,6 +2565,93 @@ tags: ["eu"]
 ```
 
 Diagnostics: `GBLD0502` 2:11, `GBLD0502` 3:16
+
+### guide-schema-sample-violations
+
+Setup: validate the document against type `Config` of the schema.
+
+Schema:
+
+```lode
+%lode 1
+
+type Env: "dev" | "staging" | "prod"
+
+type Handler: {
+  path: string & =~"^/[a-z0-9/{}-]*$"
+  handler: string & len(1..64)
+}
+
+type Route: @Get(Handler) | @Post(Handler) | @Delete(Handler)
+
+type Config: {
+  name: string & len(1..64)
+  env: Env = "dev"
+  replicas: int & 1..50 = 1
+  timeout: duration & 1s..5min = 30s
+  started?: datetime
+  build-id: uuid
+  allowed-ips: list<ip> & len(1..32)
+  listen: { host: string = "127.0.0.1"; port: int & 1..65535 }
+  routes: list<Route> & len(>= 1)
+  url?: string
+}
+where (env != "prod" || replicas >= 2)
+where (timeout <= 1min || replicas >= 3)
+```
+
+```lode
+%lode 1
+name: "orders-api"
+env: "prod"
+replicas: 3
+build-id: @uuid("3f2b8c1e-4d5a-4c7e-9a10-2b6f0d8e7a11")
+allowed-ips: [@ip("10.0.0.1")]
+listen { host: "0.0.0.0"; port: 70000 }
+routes: [@Get({ path: "orders"; handler: "List" })]
+```
+
+Diagnostics: `GBLD0502` 7:33, `GBLD0503` 8:23
+
+### guide-sample-full
+
+Full profile.
+
+Setup: the program registers `host.env`, which returns `"prod"` for `DEPLOY_ENV` and the identifier of the data example for `BUILD_ID`.
+
+```lode
+%lode 1
+%profile full
+%schema "orders.schema.lode#Config"
+
+name: "orders-api"
+env: (host.env("DEPLOY_ENV") ?? "dev")
+replicas: (env == "prod" ? 3 : 1)
+timeout: (30s * (env == "prod" ? 2 : 1))
+build-id: @uuid(host.env("BUILD_ID"))
+allowed-ips: ([@ip("10.0.0.1")] + extra-ips)
+
+let extra-ips: [@ip("10.0.0.2")]
+
+listen {
+  host: "0.0.0.0"
+  port: (base-port + replicas)
+}
+let base-port: 8000
+
+let endpoints: ["orders", "customers", "invoices"]
+routes: ([for e in endpoints:
+  @Get({ path: t"/${e}"; handler: t"List-${e}" })
+])
+
+url: t"http://${listen.host}:${listen.port}/"
+```
+
+Result:
+
+```lode
+name:"orders-api";env:"prod";replicas:3;timeout:1min;build-id:@uuid("3f2b8c1e-4d5a-4c7e-9a10-2b6f0d8e7a11");allowed-ips:[@ip("10.0.0.1"),@ip("10.0.0.2")];listen:{host:"0.0.0.0";port:8003};routes:[@Get({path:"/orders";handler:"List-orders"}),@Get({path:"/customers";handler:"List-customers"}),@Get({path:"/invoices";handler:"List-invoices"})];url:"http://0.0.0.0:8003/"
+```
 
 ### gbld0016-steps
 

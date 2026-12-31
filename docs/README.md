@@ -38,6 +38,7 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | [NetTiller on Durable Task](guide/nettiller/durable-task/activities.md) | Activities, governance and telemetry, orchestrations |
 | [TextExtract](guide/textextract/index.md) | Declarative text-to-records engine: template language, diagnostics, public API |
 | [TextExtract converter](guide/textextract/cli.md) | The `textextract` tool and the converted ntc-templates |
+| [Lode](guide/lode/index.md) | Typed configuration and data language: syntax, profiles, schema, diagnostics, .NET binding |
 | [Berth](guide/berth/index.md) | Throwaway containers for tests: runtimes, limits across engines, compose, modules |
 | [ContainerLab](guide/containerlab/index.md) | Multi-node network test labs with containerlab |
 | [ITSM ticket dedup](guide/itsm-ticket-dedup/index.md) | Comparison rules, resolution, the ServiceNow adapter |

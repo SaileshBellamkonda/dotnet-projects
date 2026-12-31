@@ -31,7 +31,7 @@ and no program type.
   schemas        object for the schema resolver: each reference that it allows, with the file that it returns, or null
                  for a resolver that never answers; an empty object is an empty allow-list; no member, no resolver
   imports        the same for the import resolver
-  hostFunctions  object with one member for each registered function: {"returns": "<Lode value>"}, {"fails": true}
+  hostFunctions  object with one member for each registered function: {"returns": "<Lode value>"}, {"byArgument": {"<argument>": "<Lode value>"}}, {"fails": true}
                  or {"waits": true}, which does not return in time
   registry       the program type that the input is bound to: type, the name of the base type, and derived, which maps
                  each tag to the members of its record type and their value kinds

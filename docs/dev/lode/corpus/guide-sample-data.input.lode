@@ -1,0 +1,17 @@
+%lode 1
+%schema "orders.schema.lode#Config"
+
+name: "orders-api"
+env: "prod"
+replicas: 3
+timeout: 30s
+started: 2026-12-12T09:00:00Z
+build-id: @uuid("3f2b8c1e-4d5a-4c7e-9a10-2b6f0d8e7a11")
+allowed-ips: [@ip("10.0.0.1"), @ip("10.0.0.2")]
+
+listen { host: "0.0.0.0"; port: 8080 }      // the same as listen: { … }
+
+routes: [
+  @Get({ path: "/orders"; handler: "List" })
+  @Post({ path: "/orders"; handler: "Create" })
+]

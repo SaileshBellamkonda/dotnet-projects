@@ -1,0 +1,14 @@
+%lode 1
+name: "orders-api"
+env: "prod"
+replicas: 3
+timeout: 1min
+build-id: @uuid("3f2b8c1e-4d5a-4c7e-9a10-2b6f0d8e7a11")
+allowed-ips: [@ip("10.0.0.1"), @ip("10.0.0.2")]
+listen { host: "0.0.0.0"; port: 8003 }
+routes: [
+  @Get({ path: "/orders"; handler: "List-orders" })
+  @Get({ path: "/customers"; handler: "List-customers" })
+  @Get({ path: "/invoices"; handler: "List-invoices" })
+]
+url: "http://0.0.0.0:8003/"

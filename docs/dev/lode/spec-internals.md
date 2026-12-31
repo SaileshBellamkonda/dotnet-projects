@@ -250,7 +250,7 @@ vector without them runs with no host function, no resolver and no program type.
 | `validate` | `true` when the input is validated and the schema is the one that `%schema` names |
 | `schemas` | object for the schema resolver: each allowed reference with the file it returns, or `null` for a resolver that never answers; an empty object is an empty allow-list |
 | `imports` | the same for the import resolver |
-| `hostFunctions` | object of registered functions: `{"returns": "<Lode value>"}`, `{"fails": true}` or `{"waits": true}` |
+| `hostFunctions` | object of registered functions: `{"returns": "<Lode value>"}`, `{"byArgument": {"<argument>": "<Lode value>"}}` for a function of one string, `{"fails": true}` or `{"waits": true}` |
 | `registry` | the program type the input is bound to: `type`, the base type name, and `derived`, mapping each tag to the members of its record type and their value kinds |
 | `requestBody` | `true` when the input is an HTTP request body |
 | `convert` | `json` when the input is read and then converted to JSON |

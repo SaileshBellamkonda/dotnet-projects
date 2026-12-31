@@ -5,6 +5,8 @@ loss. The library has no package dependencies and is compatible with trimming an
 
 The package is in development. It does not read or write documents yet.
 
+The language is specified in the [Lode guide](https://saileshbellamkonda.github.io/dotnet-projects/lode/index.html).
+
 ## Install
 
 ```bash

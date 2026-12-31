@@ -10,7 +10,7 @@ with that version where it is defined.
 ## 1. Documents and directives
 
 A document holds optional directives and then either one value or a list of entries without braces. The entries form the
-root map. A document with neither is an empty map.
+root map. A document with neither is an empty map. A file that holds a document has the extension `.lode`.
 
 ```abnf
 ; ---- documents and directives ----

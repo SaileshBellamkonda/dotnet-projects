@@ -5,6 +5,8 @@ serializer metadata of your types at compile time, so that typed reading and wri
 
 The package is in development. The generator does not produce any code yet.
 
+The language is specified in the [Lode guide](https://saileshbellamkonda.github.io/dotnet-projects/lode/index.html).
+
 ## Install
 
 ```bash

@@ -66,7 +66,7 @@ included, is `GBLD0308`.
 
 A map bound to a record or class MUST match its members. A key that no member has is `GBLD0506`. A member that is not
 nullable, has no default value and has no key is `GBLD0505`. A missing nullable member without a default is null. A
-dictionary accepts any string as a key.
+dictionary accepts any string as a key. Binding reports every `GBLD0505` and `GBLD0506`, not only the first.
 
 ## 3. Polymorphism
 

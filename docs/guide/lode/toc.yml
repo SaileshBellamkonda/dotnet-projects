@@ -1,0 +1,30 @@
+- name: Overview
+  href: index.md
+- name: 1. Purpose and comparison
+  href: 01-purpose-and-comparison.md
+- name: 2. Lexical rules
+  href: 02-lexical-rules.md
+- name: 3. Grammar
+  href: 03-grammar.md
+- name: 4. Data model
+  href: 04-data-model.md
+- name: 5. Profiles and safety
+  href: 05-profiles-and-safety.md
+- name: 6. Expressions
+  href: 06-expressions.md
+- name: 7. Schema and constraints
+  href: 07-schema-and-constraints.md
+- name: 8. Diagnostics
+  href: 08-diagnostics.md
+- name: 9. Interoperability and canonical form
+  href: 09-interop-and-canonical-form.md
+- name: 10. HTTP and ASP.NET Core
+  href: 10-http-and-aspnetcore.md
+- name: 11. .NET binding and native AOT
+  href: 11-dotnet-binding-and-aot.md
+- name: 12. Tags and polymorphism
+  href: 12-tags-and-polymorphism.md
+- name: 13. Conformance levels and versions
+  href: 13-conformance-levels.md
+- name: Sample
+  href: sample.md
