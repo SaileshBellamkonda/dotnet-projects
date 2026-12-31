@@ -1,0 +1,46 @@
+@page "/opsrotaplus"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = OpsRotaPlusApiPolicyNames.READ)]
+@inherits OpsScreen
+
+<div class="ops-screen">
+	<PageHeader Title="On call" Description="Who is on call now, for each assignment group." />
+
+	@if (_failed)
+	{
+		<StateView Kind="ApiCall.StateOf(_status)" Message="@ApiCall.Describe(_status)" OnRetry="LoadAsync" />
+	}
+	else if (_groups is null)
+	{
+		<StateView Kind="ViewStateKind.Loading" />
+	}
+	else if (_groups.Count == 0)
+	{
+		<StateView Kind="ViewStateKind.Empty" Message="There is no active assignment group." />
+	}
+	else
+	{
+		<ul class="ops-cards">
+			@foreach (AssignmentGroupResponse group in _groups)
+			{
+				<li class="ops-card" data-testid="oncall-group" @key="group.Id">
+					<h2>@group.GroupName</h2>
+					@if (!_entries[group.Id].Any())
+					{
+						<p class="ui-text-muted" data-testid="oncall-nobody">Nobody is on call.</p>
+					}
+					@foreach (OnCallResponse entry in _entries[group.Id])
+					{
+						<div data-testid="oncall-entry">
+							<p data-testid="oncall-person"><strong>@NameOf(_users, entry.UserId)</strong></p>
+							<p>until <LocalTime Value="AlertContent.Instant(entry.EndTime)" Format="@TIME_FORMAT" /></p>
+							@if (entry.ReplacedUserId is { } replaced)
+							{
+								<p class="ui-text-muted" data-testid="oncall-override">In place of @NameOf(_users, replaced)</p>
+							}
+						</div>
+					}
+				</li>
+			}
+		</ul>
+	}
+</div>

@@ -655,6 +655,7 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `opsrotaplus-alerts` | `opsrotaplus` | `OpsRotaPlus.Alerts.Tests` | the whole project |
 | `opsrotaplus-api` | `opsrotaplus` | `OpsRotaPlus.Api.Tests` | the whole project |
 | `opsrotaplus-workflow` | `opsrotaplus` | `OpsRotaPlus.Workflow.Tests` | the whole project |
+| `opsrotaplus-ui` | `opsrotaplus` | `OpsRotaPlus.Ui.Tests` | the whole project |
 | `logmgmt-grpc` | `dtfx-logmgmt-servicenow` | `LogMgmt.Grpc.Tests` | the whole project |
 | `logmgmt-serilog` | `dtfx-logmgmt-servicenow` | `LogMgmt.Serilog.Tests` | the whole project |
 | `servicenow-api-client` | `dtfx-logmgmt-servicenow` | `ServiceNow.Api.Client.Tests` | the whole project |
@@ -844,6 +845,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg opsrotaplus-alerts test/opsrotaplus/Alerts/OpsRotaPlus.Alerts.Tests.csproj
   leg opsrotaplus-api test/opsrotaplus/Api/OpsRotaPlus.Api.Tests.csproj
   leg opsrotaplus-workflow test/opsrotaplus/Workflow/OpsRotaPlus.Workflow.Tests.csproj
+  leg opsrotaplus-ui test/opsrotaplus/Ui/OpsRotaPlus.Ui.Tests.csproj
   leg logmgmt-grpc test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj
   leg logmgmt-serilog test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj
   leg servicenow-api-client test/servicenow/Api/Client/ServiceNow.Api.Client.Tests.csproj

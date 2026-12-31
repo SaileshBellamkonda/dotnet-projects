@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	OpsRotaPlus.Ui
+	The screens of the OpsRotaPlus product as a UI module that any Blazor shell can host: who is on call and the alerts.
+	It reaches data only through the typed API client and knows no shell, store or engine.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+	<PropertyGroup>
+		<Description>OpsRotaPlus screens for Blazor as a UI module for any shell: who is on call and alerts, over the OpsRotaPlus REST API.</Description>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<None Include="README.md" Pack="true" PackagePath="\" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Lumeo" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.Authorization" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\foundation\Ui\Abstractions\Ui.Abstractions.csproj" />
+		<ProjectReference Include="..\..\foundation\Ui\Ui.csproj" />
+		<ProjectReference Include="..\Api\Client\OpsRotaPlus.Api.Client.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)OpsRotaPlus.Ui.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

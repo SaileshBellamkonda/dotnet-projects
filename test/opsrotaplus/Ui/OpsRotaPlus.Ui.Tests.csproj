@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	OpsRotaPlus.Ui.Tests
+	bUnit tests of the OpsRotaPlus screens and their module, against a fake of the typed API client.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- The responses the fake client hands out hold no resource, and they live as long as the test. -->
+	<PropertyGroup>
+		<NoWarn>$(NoWarn);CA2000</NoWarn>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="bunit" />
+		<PackageReference Include="Microsoft.Extensions.Configuration" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\opsrotaplus\Ui\OpsRotaPlus.Ui.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Bunit" />
+		<Using Include="Refit" />
+	</ItemGroup>
+</Project>

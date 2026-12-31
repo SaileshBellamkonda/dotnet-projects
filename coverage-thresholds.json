@@ -2446,6 +2446,32 @@
         }
       }
     },
+    "GoldBull.OpsRotaPlus.Ui": {
+      "root": "src/opsrotaplus/Ui",
+      "feeds": [
+        "opsrotaplus-ui"
+      ],
+      "line": 93.7,
+      "branch": 79.9,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 84.7
+        },
+        "Components": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Pages": {
+          "line": 94.1,
+          "branch": 81.0
+        },
+        "Services": {
+          "line": 88.8,
+          "branch": 74.0
+        }
+      }
+    },
     "GoldBull.Workflow.Ui": {
       "root": "src/workflow/Ui",
       "feeds": [

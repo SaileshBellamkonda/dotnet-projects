@@ -283,6 +283,9 @@
     <Project Path="src/opsrotaplus/Api/Client/OpsRotaPlus.Api.Client.csproj" />
     <Project Path="src/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.csproj" />
   </Folder>
+  <Folder Name="/src/opsrotaplus/Ui/">
+    <Project Path="src/opsrotaplus/Ui/OpsRotaPlus.Ui.csproj" />
+  </Folder>
   <Folder Name="/src/opsrotaplus/Workflow/">
     <Project Path="src/opsrotaplus/Workflow/OpsRotaPlus.Workflow.csproj" />
     <Project Path="src/opsrotaplus/Workflow/Abstractions/OpsRotaPlus.Workflow.Abstractions.csproj" />
@@ -688,6 +691,9 @@
     <Project Path="test/opsrotaplus/Notifications/Twilio/OpsRotaPlus.Notifications.Twilio.Tests.csproj" />
     <Project Path="test/opsrotaplus/Notifications/Vonage/OpsRotaPlus.Notifications.Vonage.Tests.csproj" />
     <Project Path="test/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/opsrotaplus/Ui/">
+    <Project Path="test/opsrotaplus/Ui/OpsRotaPlus.Ui.Tests.csproj" />
   </Folder>
   <Folder Name="/test/opsrotaplus/Workflow/">
     <Project Path="test/opsrotaplus/Workflow/OpsRotaPlus.Workflow.Tests.csproj" />

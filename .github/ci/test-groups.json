@@ -869,6 +869,12 @@
           "coverage": true
         },
         {
+          "name": "opsrotaplus-ui",
+          "title": "OpsRotaPlus.Ui.Tests",
+          "project": "test/opsrotaplus/Ui/OpsRotaPlus.Ui.Tests.csproj",
+          "coverage": true
+        },
+        {
           "name": "opsrotaplus-workflow-abstractions",
           "title": "OpsRotaPlus.Workflow.Abstractions.Tests",
           "project": "test/opsrotaplus/Workflow/Abstractions/OpsRotaPlus.Workflow.Abstractions.Tests.csproj"
