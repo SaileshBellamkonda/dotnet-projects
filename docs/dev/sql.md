@@ -111,6 +111,7 @@ These tables are never updated; they have no `updated_*` columns and no audit tr
 | `core.schema_versions` | One row for each script that ran; `applied_at` and `applied_by` stand in for `created_at` and `created_by` |
 | `logging.logs` | A trigger rejects `UPDATE` and `DELETE`, for the owner too; the application role needs `INSERT` and `SELECT` only. Retention removes whole partitions |
 | `logging.query_audit` | A trigger rejects `UPDATE` and `DELETE`, for the owner too |
+| `logging.checkpoints`, `logging.exports` | A trigger rejects `UPDATE`, `DELETE` and `TRUNCATE`; they have `created_at` and `created_by` |
 | `logging.partition_history` | A trigger rejects `UPDATE`, `DELETE` and `TRUNCATE`; it has `created_at` and `created_by` |
 | `workflow.log_entries` | Rows are removed with their `workflow.log_streams` row |
 | `workflow.history` | Also [hot-path](#hot-path-runtime-tables) |
@@ -264,6 +265,8 @@ The rules are the skill's partitioning reference. These tables are partitioned b
 - `logging` retention uses session advisory locks of key `1819240307`: `2` is held around the hold check, detach, drop
   and history of one month, and `fn_place_legal_hold` takes it for its transaction, so that no hold lands while a month
   is removed; `3` lets one retention run at a time. `sp_ensure_partitions` uses `1`.
+- Key `1819240307`, `4` lets one writer at a time extend the chain of `logging.checkpoints`. The signed form of a
+  checkpoint and of a row is versioned; a change of either needs a new format version.
 - A legal hold is released, never deleted: a trigger rejects every other change of `logging.legal_holds`.
 - A script asserts the PostgreSQL 16 minimum in its dependency block.
 

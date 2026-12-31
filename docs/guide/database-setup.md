@@ -103,6 +103,7 @@ logging/00001-baseline.pgsql
 logging/00002-search.pgsql
 logging/00003-query-audit-truncate.pgsql
 logging/00004-retention.pgsql
+logging/00005-checkpoints.pgsql
 nettiller/00001-baseline.pgsql
 nettiller/00002-config-archive.pgsql
 opsrotaplus/00001-baseline.pgsql
@@ -311,6 +312,7 @@ psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/0
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00002-search.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00003-query-audit-truncate.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00004-retention.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00005-checkpoints.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00002-config-archive.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotaplus/00001-baseline.pgsql
@@ -600,6 +602,21 @@ their functions, and reads and changes no log entry. It removes nothing: see
 [retention and legal holds](logmgmt/retention.md) for the service, its second login and the grants. The retention
 registrations require version 4.
 
+### Logging script 00005: checkpoints
+
+`logging/00005-checkpoints.pgsql` takes the logging schema to version 5. It adds `logging.checkpoints` and
+`logging.exports`, both append-only, and an index of `logging.logs` on arrival time. On a large table it leaves that
+index to `goldbull-db index-logs`, like the search indexes, and nothing is sealed until it is built. Only the checkpoint
+registration requires version 5. The login of the service needs:
+
+```sql
+GRANT USAGE ON SCHEMA logging TO app_checkpoints;
+GRANT SELECT ON logging.logs TO app_checkpoints;
+GRANT SELECT, INSERT ON logging.checkpoints TO app_checkpoints;
+```
+
+See [signed checkpoints](logmgmt/checkpoints.md) for the service, the verifier and what they prove.
+
 ## Startup check
 
 Each PostgreSQL store in this table checks the version of its schema when the host starts, before any hosted service
@@ -611,6 +628,7 @@ starts. The NetTiller lease store is not one of them: it [checks on first use](#
 | `AddLogManagementPostgreSqlInfrastructure` | `logging` |
 | `AddLogManagementPostgreSqlQuery` | `logging` |
 | `AddLogManagementPostgreSqlRetention`, `AddLogManagementPostgreSqlRetentionService` | `logging` |
+| `AddLogManagementPostgreSqlCheckpoints` | `logging` |
 | `AddOpsRotaPlusPostgreSQL` | `opsrotaplus` |
 | `AddPostgreSqlOAuth2TokenStore` | `connections` |
 

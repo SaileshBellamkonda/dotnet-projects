@@ -72,6 +72,7 @@ builder.Services.AddLogManagementPostgreSqlRetentionService("retention", options
 | `Interval` | 1 day | Time between runs, at most 31 days |
 | `LockTimeout` | 5 seconds | Longest wait for a lock before a month is left to the next run |
 | `Actor` | `retention` | The name in the history |
+| `RequireCheckpointBeforeDrop` | `false` | Keep a month until [checkpoints](checkpoints.md) cover every row of it |
 
 Both registrations make the host fail to start on a `logging` schema older than version 4. Several hosts can run the
 service; only one run works at a time.
