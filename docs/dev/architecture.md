@@ -369,11 +369,11 @@ Why, and what else is checked for this product: [the SSH libraries](ssh/README.m
 
 `src/foundation/Ui` holds the component kit (`Ui`), the contracts that UI modules and shells share
 (`Ui.Abstractions`), the default shell (`Ui.Shell`) and the server half of that shell (`Ui.Shell.Server`). These
-rules apply to them, to `Workflow.Ui`, `Workflow.Ui.Approvals` and `Workflow.Ui.Dashboards` (`UiLayeringRuleTests`); the
-workflow API projects are not judged. How to build on them is in [the UI shell guide](../guide/ui/shell.md).
+rules apply to them, to `Workflow.Ui`, `Workflow.Ui.Approvals`, `Workflow.Ui.Dashboards` and `Dashboards.Ui`
+(`UiLayeringRuleTests`); the workflow API projects are not judged. How to build on them is in [the UI shell guide](../guide/ui/shell.md).
 
-- `Ui`, `Ui.Abstractions`, `Workflow.Ui`, `Workflow.Ui.Approvals` and `Workflow.Ui.Dashboards` never reach `Ui.Shell` or
-  a project below it, so any shell can host a UI module.
+- `Ui`, `Ui.Abstractions`, `Workflow.Ui`, `Workflow.Ui.Approvals`, `Workflow.Ui.Dashboards` and `Dashboards.Ui` never
+  reach `Ui.Shell` or a project below it, so any shell can host a UI module.
 - `Ui.Shell.Server` references `Ui.Abstractions` and nothing else, so another shell can reuse it.
 - Of these projects only `Ui.Shell.Server` takes the ASP.NET Core shared framework, which a browser build cannot take:
   no other one gets it from a `FrameworkReference`, the web SDK, a package that brings it or a referenced project.
@@ -384,14 +384,16 @@ workflow API projects are not judged. How to build on them is in [the UI shell g
 - `Workflow.Ui.Dashboards`, the workflow data source of the dashboards, references no project besides those of
   `Workflow.Ui.Approvals` and `DataSources.Abstractions`, and nothing among `Ui`, `Ui.Abstractions` and `Workflow.Ui`
   reaches it.
+- `Dashboards.Ui` references no project besides `Dashboards`, `Dashboards.Abstractions`, `DataSources.Abstractions`, `Ui`
+  and `Ui.Abstractions`.
 - The server and browser halves of a host agree through `Ui.Abstractions` only (`UiHostEndpoints`,
   `UiRenderModeSetting`): the browser half lives in `Ui`, the server half in `Ui.Shell.Server`, and neither references
   the other. The browser never holds a token, and calls the APIs through the host's forwarder
   ([sign-in and API calls](../guide/ui/shell-sign-in-modules-and-theming.md#5-sign-in-and-api-calls)).
 - What the forwarder passes on, what several APIs behind one sign-in need and when a sign-in ends are behaviour of the
   shell, described in [sign-in and API calls](../guide/ui/shell-sign-in-modules-and-theming.md#5-sign-in-and-api-calls).
-- `Ui`, `Workflow.Ui`, `Workflow.Ui.Approvals` and `Workflow.Ui.Dashboards` name no colour or font and build no theme, so any shell can style
-  them; see the [theming contract](../guide/ui/design-tokens.md#6-theming-contract-of-the-component-kit) (`UiThemingRuleTests`).
+- `Ui`, `Workflow.Ui`, `Workflow.Ui.Approvals`, `Workflow.Ui.Dashboards` and `Dashboards.Ui` name no colour or font and
+  build no theme, so any shell can style them; see the [theming contract](../guide/ui/design-tokens.md#6-theming-contract-of-the-component-kit) (`UiThemingRuleTests`).
 
 A project folder nested in another project's folder (`Ui/Shell` inside `Ui`) is removed from every default item glob of
 the outer project, in `src/` and in `test/`.

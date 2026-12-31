@@ -51,6 +51,9 @@ internal static class UiLayeringRules
 	/// <summary>The workflow data source of the dashboards.</summary>
 	public const string DATA_SOURCE = "Workflow.Ui.Dashboards";
 
+	/// <summary>The name of the dashboard screens.</summary>
+	public const string DASHBOARDS_UI = "Dashboards.Ui";
+
 	/// <summary>
 	/// Whether <c>Workflow.Ui</c> must reference every one of the three projects that it may reference.
 	/// </summary>
@@ -62,13 +65,15 @@ internal static class UiLayeringRules
 
 	private const string WEB_SDK = "Microsoft.NET.Sdk.Web";
 
-	private static readonly ImmutableArray<string> _shellFreeProjects = [KIT, CONTRACTS, WORKFLOW_UI, APPROVALS_UI, DATA_SOURCE];
+	private static readonly ImmutableArray<string> _shellFreeProjects = [KIT, CONTRACTS, WORKFLOW_UI, APPROVALS_UI, DATA_SOURCE, DASHBOARDS_UI];
 
 	private static readonly ImmutableArray<string> _workflowUiReferences = [KIT, CONTRACTS, API_CLIENT];
 
 	private static readonly ImmutableArray<string> _approvalsUiReferences = [KIT, CONTRACTS, WORKFLOW_UI, API_CLIENT];
 
 	private static readonly ImmutableArray<string> _dataSourceReferences = [KIT, CONTRACTS, WORKFLOW_UI, API_CLIENT, "DataSources.Abstractions"];
+
+	private static readonly ImmutableArray<string> _dashboardsUiReferences = [KIT, CONTRACTS, "Dashboards", "Dashboards.Abstractions", "DataSources.Abstractions"];
 
 	private static readonly ImmutableArray<string> _inboxFreeProjects = [KIT, CONTRACTS, WORKFLOW_UI];
 
@@ -283,11 +288,26 @@ internal static class UiLayeringRules
 			: [];
 	}
 
+	/// <summary>
+	/// Finds the references of the dashboard screens to anything but the dashboard engine and its contracts, the data source
+	/// contract, the component kit and its contracts.
+	/// </summary>
+	/// <param name="graph">The project graph.</param>
+	/// <returns>One <c>"A -&gt; B"</c> line per foreign reference; empty when the rule holds.</returns>
+	public static List<string> FindDashboardsUiReferenceViolations(ProjectReferenceGraph graph)
+	{
+		ArgumentNullException.ThrowIfNull(graph);
+
+		return graph.Find(DASHBOARDS_UI) is { } dashboards
+			? [.. dashboards.References.Where(static edge => !_dashboardsUiReferences.Contains(edge.Name, StringComparer.Ordinal)).Select(static edge => $"{DASHBOARDS_UI} -> {edge.Name}")]
+			: [];
+	}
+
 	private static bool IsShell(string projectName) =>
 		projectName == SHELL || projectName.StartsWith(SHELL + ".", StringComparison.Ordinal);
 
 	private static bool IsJudged(ProjectNode project) =>
-		project.Name is WORKFLOW_UI or APPROVALS_UI or DATA_SOURCE || project.RelativePath.StartsWith(FOUNDATION_UI_FOLDER, StringComparison.Ordinal);
+		project.Name is WORKFLOW_UI or APPROVALS_UI or DATA_SOURCE or DASHBOARDS_UI || project.RelativePath.StartsWith(FOUNDATION_UI_FOLDER, StringComparison.Ordinal);
 
 	private static IEnumerable<string> Includes(XDocument projectFile, string item) =>
 		projectFile.Descendants(item).Select(static element => element.Attribute("Include")?.Value.Trim()).OfType<string>();

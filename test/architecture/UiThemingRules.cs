@@ -69,7 +69,7 @@ internal static partial class UiThemingRules
 	/// <summary>
 	/// Gets the project folders the rule judges, each without the folders of the projects nested in it.
 	/// </summary>
-	public static ImmutableArray<string> ScannedProjectFolders { get; } = ["src/foundation/Ui", "src/workflow/Ui", "src/workflow/Ui/Approvals", "src/workflow/Ui/Dashboards"];
+	public static ImmutableArray<string> ScannedProjectFolders { get; } = ["src/foundation/Ui", "src/workflow/Ui", "src/workflow/Ui/Approvals", "src/workflow/Ui/Dashboards", "src/dashboards/Ui"];
 
 	/// <summary>
 	/// Gets the files that are not judged because they hold a theme. There are none: themes belong to shells. A file
