@@ -454,6 +454,7 @@
   </Folder>
   <Folder Name="/test/apps/OpsRotaPlus/">
     <Project Path="test/apps/OpsRotaPlus/Server/Apps.OpsRotaPlus.Server.Tests.csproj" />
+    <Project Path="test/apps/OpsRotaPlus/Server/Selenium/Apps.OpsRotaPlus.Server.Selenium.Tests.csproj" />
   </Folder>
   <Folder Name="/test/apps/Workflow/">
     <Project Path="test/apps/Workflow/Server/Apps.Workflow.Server.Tests.csproj" />

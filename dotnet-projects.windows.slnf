@@ -271,6 +271,7 @@
       "test/apps/Cli/Ssh/Apps.Cli.Ssh.Tests.csproj",
       "test/apps/Cli/TextExtract/Apps.Cli.TextExtract.Tests.csproj",
       "test/apps/OpsRotaPlus/Server/Apps.OpsRotaPlus.Server.Tests.csproj",
+      "test/apps/OpsRotaPlus/Server/Selenium/Apps.OpsRotaPlus.Server.Selenium.Tests.csproj",
       "test/apps/Workflow/Server/Apps.Workflow.Server.Tests.csproj",
       "test/apps/Workflow/Server/Selenium/Apps.Workflow.Server.Selenium.Tests.csproj",
       "test/apps/Workflow/Wasm/Selenium/Apps.Workflow.Wasm.Selenium.Tests.csproj",

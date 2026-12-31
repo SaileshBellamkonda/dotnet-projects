@@ -45,8 +45,10 @@
       "samples/Ui/ShellApp.Client/Ui.ShellApp.Client.csproj",
       "samples/Web/WorkflowApi/Web.WorkflowApi.csproj",
       "samples/Web/WorkflowWorker/Web.WorkflowWorker.csproj",
+      "src/apps/OpsRotaPlus/Server/Apps.OpsRotaPlus.Server.csproj",
       "src/apps/Workflow/Server/Apps.Workflow.Server.csproj",
       "src/apps/Workflow/Wasm/Apps.Workflow.Wasm.csproj",
+      "test/apps/OpsRotaPlus/Server/Apps.OpsRotaPlus.Server.Tests.csproj",
       "test/apps/Workflow/Server/Apps.Workflow.Server.Tests.csproj"
     ]
   },
@@ -1684,6 +1686,11 @@
           "name": "ui-customhost-selenium",
           "title": "Ui.CustomHost.Selenium.Tests",
           "project": "test/samples/Ui/CustomHost/Ui.CustomHost.Selenium.Tests.csproj"
+        },
+        {
+          "name": "apps-opsrotaplus-server-selenium",
+          "title": "Apps.OpsRotaPlus.Server.Selenium.Tests",
+          "project": "test/apps/OpsRotaPlus/Server/Selenium/Apps.OpsRotaPlus.Server.Selenium.Tests.csproj"
         },
         {
           "name": "ui-shellapp-selenium",
