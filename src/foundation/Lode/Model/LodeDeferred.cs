@@ -24,8 +24,21 @@ internal abstract class LodeDeferred : LodeNode
 		: base((LodeKind)(-1), height)
 	{
 		At = at;
+		Begin = at;
 		Height = height;
 	}
+
+	/// <summary>Gets or sets where the part begins.</summary>
+	/// <value>The first character of what stands in the parentheses around it, otherwise <see cref="At"/>.</value>
+	public TextPosition Begin { get; set; }
+
+	/// <summary>Gets or sets where the expression starts that the part is the outermost part of.</summary>
+	/// <value><see langword="null"/> for a part inside an expression.</value>
+	public TextPosition? ExpressionStart { get; set; }
+
+	/// <summary>Gets or sets the parentheses around the part, each of which is a level of evaluation.</summary>
+	/// <value>0 without any.</value>
+	public int Groups { get; set; }
 
 	/// <summary>Gets where the diagnostics of the part point.</summary>
 	/// <value>The position of its operator, name or opening token.</value>

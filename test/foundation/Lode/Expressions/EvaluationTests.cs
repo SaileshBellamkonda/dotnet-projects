@@ -21,7 +21,6 @@ public class EvaluationTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EVAL-001")]
-	[Trait("Category", "Pending")]
 	[InlineData("%profile full\n\nlet base-port: 8000\nreplicas: 3\nlisten {\n  host: \"0.0.0.0\"\n  port: (base-port + replicas)\n}\nurl: t\"http://${listen.host}:${listen.port}/\"", "replicas: 3\nlisten: { host: \"0.0.0.0\"; port: 8003 }\nurl: \"http://0.0.0.0:8003/\"")]
 	public Task Evaluate_ShouldLeaveOnlyData(string document, string expected)
 		=> Evaluation.AssertDataAsync(document, expected);
@@ -32,7 +31,6 @@ public class EvaluationTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EVAL-002")]
-	[Trait("Category", "Pending")]
 	[InlineData("x: 1\na { x: 2; y: (x) }\nb { y: (x) }\nc { x: 3; y: ($.x) }", "x: 1\na { x: 2; y: 2 }\nb { y: 1 }\nc { x: 3; y: 1 }")]
 	public Task Evaluate_ShouldLookNamesUpFromTheInsideOut(string document, string expected)
 		=> Evaluation.AssertDataAsync(document, expected);
@@ -43,7 +41,6 @@ public class EvaluationTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EVAL-003")]
-	[Trait("Category", "Pending")]
 	[InlineData("listen { port: 80 }\nport: $.listen.port\np: listen[\"port\"]\nl: [1, 2]\ni: l[1]", "listen { port: 80 }\nport: 80\np: 80\nl: [1, 2]\ni: 2")]
 	public Task Evaluate_ShouldFollowReferencesWithoutParentheses(string document, string expected)
 		=> Evaluation.AssertDataAsync(document, expected);
@@ -54,7 +51,6 @@ public class EvaluationTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EVAL-004")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: (b + 1)\nb: 2", "a: 3\nb: 2")]
 	[InlineData("b: 2\na: (b + 1)", "b: 2\na: 3")]
 	public Task Evaluate_ShouldNotDependOnTheOrderOfEntries(string document, string expected)
@@ -67,7 +63,6 @@ public class EvaluationTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EVAL-005")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: (nosuch)", 1, 5)]
 	[InlineData("a: (false ? nosuch : 1)", 1, 13)]
 	public Task Evaluate_ShouldReportAnUnknownName(string document, int line, int column)
@@ -79,7 +74,6 @@ public class EvaluationTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EVAL-006")]
-	[Trait("Category", "Pending")]
 	[InlineData("m.x", 6)]
 	[InlineData("l[1]", 6)]
 	[InlineData("l[-1]", 6)]
@@ -95,7 +89,6 @@ public class EvaluationTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EVAL-007")]
-	[Trait("Category", "Pending")]
 	[InlineData("\"content type\": \"t\"\nv: ($[\"content type\"])", "\"content type\": \"t\"\nv: \"t\"")]
 	public Task Evaluate_ShouldReadAKeyThatIsNoIdentifier(string document, string expected)
 		=> Evaluation.AssertDataAsync(document, expected);
@@ -107,7 +100,6 @@ public class EvaluationTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EVAL-008")]
-	[Trait("Category", "Pending")]
 	[InlineData("let a: (b + 1)\nlet b: (a + 1)", 2, 9)]
 	[InlineData("port: (port + 1)", 1, 8)]
 	[InlineData("m { x: m }", 1, 8)]
@@ -120,7 +112,6 @@ public class EvaluationTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EVAL-009")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: (true ? 1 : a)", "a: 1")]
 	public Task Evaluate_ShouldNotFollowASkippedBranch(string document, string expected)
 		=> Evaluation.AssertDataAsync(document, expected);
@@ -131,7 +122,6 @@ public class EvaluationTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EVAL-010")]
-	[Trait("Category", "Pending")]
 	[InlineData("let n: 2\na { v: (n) }", "a { v: 2 }")]
 	public Task Evaluate_ShouldBindALetName(string document, string expected)
 		=> Evaluation.AssertDataAsync(document, expected);
@@ -143,7 +133,6 @@ public class EvaluationTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EVAL-010")]
-	[Trait("Category", "Pending")]
 	[InlineData("let n: 2\nv: ($.n)", 2, 6)]
 	public Task Evaluate_ShouldNotFindALetNameThroughAPath(string document, int line, int column)
 		=> Evaluation.AssertErrorAsync(document, "GBLD0408", line, column);
@@ -153,7 +142,6 @@ public class EvaluationTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EVAL-011")]
-	[Trait("Category", "Pending")]
 	[InlineData("let x: (1 / 0)\na: 1")]
 	public Task Evaluate_ShouldEvaluateAnUnusedLet(string document)
 		=> Evaluation.AssertCodeAsync(document, "GBLD0407");
@@ -165,7 +153,6 @@ public class EvaluationTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EVAL-012")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: (1 / 0)\nb: (1 + \"x\")", 1, 7)]
 	public Task Evaluate_ShouldStopAtTheFirstErrorInDocumentOrder(string document, int line, int column)
 		=> Evaluation.AssertErrorAsync(document, "GBLD0407", line, column);
@@ -192,7 +179,6 @@ public class EvaluationTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EVAL-014")]
-	[Trait("Category", "Pending")]
 	[InlineData("%profile full\n\nlet common: { retries: 3 }\nlet extra: [\"eu\"]\nservice { ...common; name: \"orders\" }\ntags: [\"prod\", ...extra]", "service { retries: 3; name: \"orders\" }\ntags: [\"prod\", \"eu\"]")]
 	public Task Evaluate_ShouldSpreadMapsAndLists(string document, string expected)
 		=> Evaluation.AssertDataAsync(document, expected);
@@ -215,7 +201,6 @@ public class EvaluationTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EVAL-016")]
-	[Trait("Category", "Pending")]
 	[InlineData("let c: {x: 1}\nm { ...c; x: 2 }")]
 	public Task Evaluate_ShouldReportAKeyThatASpreadGivesTwice(string document)
 		=> Evaluation.AssertCodeAsync(document, "GBLD0302");
@@ -225,7 +210,6 @@ public class EvaluationTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EVAL-017")]
-	[Trait("Category", "Pending")]
 	[InlineData("let c: {x: 1}\nm { ...c; y: (x) }")]
 	public Task Evaluate_ShouldNotFindASpreadKeyByName(string document)
 		=> Evaluation.AssertCodeAsync(document, "GBLD0401");
@@ -236,7 +220,6 @@ public class EvaluationTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EVAL-018")]
-	[Trait("Category", "Pending")]
 	[InlineData("type P: int\nwhere (value > 0)\nport: -1", "port: -1")]
 	public Task Evaluate_ShouldLeaveTypeDeclarationsOut(string document, string expected)
 		=> Evaluation.AssertDataAsync(document, expected);

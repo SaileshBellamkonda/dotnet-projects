@@ -17,6 +17,8 @@ namespace GoldBull.Lode.Expressions.Parsing;
 internal sealed class GroupFrame(DocumentParser document, OperatorCount operators) : SyntaxFrame
 {
 	private bool _read;
+	private TextPosition _open;
+	private TextPosition _content;
 
 	/// <inheritdoc/>
 	public override void Run(ref Parser parser)
@@ -26,12 +28,21 @@ internal sealed class GroupFrame(DocumentParser document, OperatorCount operator
 			if (parser.CheckDepth(Depth, parser.Token.Start))
 			{
 				_read = true;
+				_open = parser.Token.Start;
 				parser.Advance();
+				_content = parser.Token.Start;
 				parser.Push(new ExpressionParser(document, operators) { Depth = Depth + 1 });
 			}
 		}
 		else if (parser.Token.Kind == TokenKind.RightParenthesis)
 		{
+			if (parser.Value is LodeDeferred part)
+			{
+				part.Groups++;
+				part.Begin = _content;
+				part.ExpressionStart = _open;
+			}
+
 			parser.Advance();
 			parser.Return(parser.Value);
 		}

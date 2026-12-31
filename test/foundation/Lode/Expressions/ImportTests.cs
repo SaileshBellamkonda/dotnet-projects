@@ -20,7 +20,6 @@ public class ImportTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-IMPORT-001")]
-	[Trait("Category", "Pending")]
 	public Task Evaluate_ShouldCallAHostFunction()
 	{
 		LodeEvaluationOptions options = new()
@@ -37,7 +36,6 @@ public class ImportTests
 	/// <param name="name">The name.</param>
 	[Theory]
 	[Trait("Case", "TC-IMPORT-002")]
-	[Trait("Category", "Pending")]
 	[InlineData("env")]
 	[InlineData("host.")]
 	[InlineData("len")]
@@ -59,7 +57,6 @@ public class ImportTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-IMPORT-003")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: (host.env(\"X\"))", 5)]
 	[InlineData("a: (false ? host.env(\"X\") : 1)", 13)]
 	public Task Evaluate_ShouldRefuseAnUnregisteredFunction(string document, int column)
@@ -70,7 +67,6 @@ public class ImportTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-IMPORT-004")]
-	[Trait("Category", "Pending")]
 	[InlineData(true)]
 	[InlineData(false)]
 	public async Task Evaluate_ShouldHideTheFailureOfAFunction(bool throws)
@@ -93,7 +89,6 @@ public class ImportTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-IMPORT-005")]
-	[Trait("Category", "Pending")]
 	public Task Evaluate_ShouldBoundWhatAFunctionReturns()
 	{
 		LodeEvaluationOptions options = new()
@@ -108,7 +103,6 @@ public class ImportTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-IMPORT-006")]
-	[Trait("Category", "Pending")]
 	public async Task Evaluate_ShouldCancelASlowFunction()
 	{
 		// Arrange
@@ -143,7 +137,6 @@ public class ImportTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-IMPORT-007")]
-	[Trait("Category", "Pending")]
 	public Task Evaluate_ShouldBindTheEvaluatedImport()
 		=> Evaluation.AssertDataAsync(
 			"import \"./defaults.lode\" as d\nservice { ...d; name: \"o\" }",
@@ -155,7 +148,6 @@ public class ImportTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-IMPORT-008")]
-	[Trait("Category", "Pending")]
 	[InlineData(false)]
 	[InlineData(true)]
 	public Task Evaluate_ShouldReportAnImportThatCannotBeResolved(bool registered)
@@ -170,7 +162,6 @@ public class ImportTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-IMPORT-009")]
-	[Trait("Category", "Pending")]
 	public async Task Evaluate_ShouldBlockAReferenceOutsideTheAllowList()
 	{
 		// Arrange
@@ -187,7 +178,6 @@ public class ImportTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-IMPORT-010")]
-	[Trait("Category", "Pending")]
 	public async Task Evaluate_ShouldNotShowTheImporterToAnImport()
 	{
 		// Act
@@ -204,7 +194,6 @@ public class ImportTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-IMPORT-011")]
-	[Trait("Category", "Pending")]
 	public Task Evaluate_ShouldShowOnlyTheDataOfAnImport()
 		=> Evaluation.AssertCodeAsync(
 			"import \"b.lode\" as b\nv: (b.h)",
@@ -216,7 +205,6 @@ public class ImportTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-IMPORT-012")]
-	[Trait("Category", "Pending")]
 	[InlineData("import \"b.lode\" as b")]
 	[InlineData("import \"a.lode\" as a2")]
 	public Task Evaluate_ShouldRefuseAnImportCycle(string document)
@@ -233,7 +221,6 @@ public class ImportTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-IMPORT-013")]
-	[Trait("Category", "Pending")]
 	public async Task Evaluate_ShouldBoundTheNumberOfImports()
 	{
 		// Arrange
@@ -255,7 +242,6 @@ public class ImportTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-IMPORT-014")]
-	[Trait("Category", "Pending")]
 	public async Task Evaluate_ShouldBoundTheDepthOfImports()
 	{
 		// Arrange
@@ -273,7 +259,6 @@ public class ImportTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-IMPORT-015")]
-	[Trait("Category", "Pending")]
 	public async Task Evaluate_ShouldBoundTheBytesOfAllInputs()
 	{
 		// Arrange
@@ -294,7 +279,6 @@ public class ImportTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-IMPORT-016")]
-	[Trait("Category", "Pending")]
 	public async Task Evaluate_ShouldCancelASlowResolver()
 	{
 		// Arrange

@@ -19,7 +19,6 @@ public class ExpressionTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EXPR-001")]
-	[Trait("Category", "Pending")]
 	[InlineData("1 + 2 * 3", "7")]
 	[InlineData("(1 + 2) * 3", "9")]
 	[InlineData("10 - 4 - 3", "3")]
@@ -35,7 +34,6 @@ public class ExpressionTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EXPR-002")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: 5\nb: 2\na-b: 9\nx: (a - b)\ny: (a-b)\nz: (-1)\nw: (-a)", "a: 5\nb: 2\na-b: 9\nx: 3\ny: 9\nz: -1\nw: -5")]
 	public Task Evaluate_ShouldTellAMinusFromAName(string document, string expected)
 		=> Evaluation.AssertDataAsync(document, expected);
@@ -60,7 +58,6 @@ public class ExpressionTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EXPR-003")]
-	[Trait("Category", "Pending")]
 	[InlineData("true ? 10:00:00 : 12:00:00", "10:00:00")]
 	[InlineData("2026-12-12 == 2026-12-12", "true")]
 	public Task Evaluate_ShouldReadTheLongestToken(string expression, string expected)
@@ -96,7 +93,6 @@ public class ExpressionTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EXPR-004")]
-	[Trait("Category", "Pending")]
 	[InlineData("v: @C({r: (1 + 2)})", "v: @C({r: 3})")]
 	public Task Evaluate_ShouldReadAnExpressionInATagPayload(string document, string expected)
 		=> Evaluation.AssertDataAsync(document, expected);
@@ -107,7 +103,6 @@ public class ExpressionTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EXPR-005")]
-	[Trait("Category", "Pending")]
 	[InlineData("7 / 2", "3")]
 	[InlineData("-7 / 2", "-3")]
 	[InlineData("-7 % 2", "-1")]
@@ -126,7 +121,6 @@ public class ExpressionTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EXPR-006")]
-	[Trait("Category", "Pending")]
 	[InlineData("1.0 / 3", "0.3333333333333333333333333333333333")]
 	[InlineData("2.0 / 3", "0.6666666666666666666666666666666667")]
 	public Task Evaluate_ShouldRoundAnEndlessQuotient(string expression, string expected)
@@ -138,7 +132,6 @@ public class ExpressionTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EXPR-007")]
-	[Trait("Category", "Pending")]
 	[InlineData("\"a\" + \"b\"", "\"ab\"")]
 	[InlineData("[1] + [2]", "[1, 2]")]
 	public Task Evaluate_ShouldJoinStringsAndLists(string expression, string expected)
@@ -150,13 +143,12 @@ public class ExpressionTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EXPR-008")]
-	[Trait("Category", "Pending")]
 	[InlineData("1h + 30min", "1h30min")]
 	[InlineData("1h - 2h", "-1h")]
 	[InlineData("10s * 3", "30s")]
 	[InlineData("3 * 10s", "30s")]
 	[InlineData("1min / 2", "30s")]
-	[InlineData("1min / 30s", "2")]
+	[InlineData("1min / 30s", "@decimal(\"2\")")]
 	[InlineData("-(5s)", "-5s")]
 	[InlineData("2026-12-12T09:00:00+02:00 + 1h", "2026-12-12T10:00:00+02:00")]
 	[InlineData("2026-12-12T10:00:00Z - 2026-12-12T09:00:00Z", "1h")]
@@ -169,7 +161,6 @@ public class ExpressionTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EXPR-009")]
-	[Trait("Category", "Pending")]
 	[InlineData("1 / 0", 7)]
 	[InlineData("1 % 0", 7)]
 	[InlineData("1.0 / 0", 9)]
@@ -186,7 +177,6 @@ public class ExpressionTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EXPR-010")]
-	[Trait("Category", "Pending")]
 	[InlineData("1 + \"a\"", 7)]
 	[InlineData("@f64(\"inf\") + 1", 17)]
 	[InlineData("true + true", 10)]
@@ -206,7 +196,6 @@ public class ExpressionTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EXPR-011")]
-	[Trait("Category", "Pending")]
 	[InlineData("false && (1 / 0 == 1)", "false")]
 	[InlineData("true || (1 / 0 == 1)", "true")]
 	[InlineData("1 ?? (1 / 0)", "1")]
@@ -220,7 +209,6 @@ public class ExpressionTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EXPR-012")]
-	[Trait("Category", "Pending")]
 	[InlineData("1 == 1.0", "false")]
 	[InlineData("19.9 == 19.90", "false")]
 	[InlineData("1 != \"1\"", "true")]
@@ -238,7 +226,6 @@ public class ExpressionTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EXPR-013")]
-	[Trait("Category", "Pending")]
 	[InlineData("\"abc\" =~ \"b\"", "true")]
 	[InlineData("\"abc\" =~ \"^b\"", "false")]
 	public Task Evaluate_ShouldMatchAPatternAnywhere(string expression, string expected)
@@ -249,7 +236,6 @@ public class ExpressionTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EXPR-014")]
-	[Trait("Category", "Pending")]
 	[InlineData("\"a\" =~ \"(\"")]
 	[InlineData("\"a\" =~ r#\"(a)\\1\"#")]
 	[InlineData("\"a\" =~ \"(?=a)\"")]
@@ -262,7 +248,6 @@ public class ExpressionTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EXPR-015")]
-	[Trait("Category", "Pending")]
 	[InlineData("t\"${\"a\"}-${true}-${2}-${1.50}-${90min}-${2026-12-12}-\\$${1}$\"", "\"a-true-2-1.50-1h30min-2026-12-12-$1$\"")]
 	public Task Evaluate_ShouldInterpolateEveryKindWithText(string expression, string expected)
 		=> Evaluation.AssertValueAsync(expression, expected);
@@ -272,7 +257,6 @@ public class ExpressionTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EXPR-016")]
-	[Trait("Category", "Pending")]
 	[InlineData("t\"${null}\"")]
 	[InlineData("t\"${[1]}\"")]
 	[InlineData("t\"${b\"\"}\"")]
@@ -297,7 +281,6 @@ public class ExpressionTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EXPR-018")]
-	[Trait("Category", "Pending")]
 	[InlineData("[for p in [8000, 8001, 9000] if p < 9000: {port: p}]", "[{port: 8000}, {port: 8001}]")]
 	[InlineData("[for x in []: x]", "[]")]
 	public Task Evaluate_ShouldBuildAListFromAList(string expression, string expected)
@@ -308,7 +291,6 @@ public class ExpressionTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-EXPR-019")]
-	[Trait("Category", "Pending")]
 	[InlineData("[for x in {a: 1}: x]")]
 	[InlineData("[for x in [1] if x: x]")]
 	public Task Evaluate_ShouldRefuseAComprehensionOverAnotherKind(string expression)

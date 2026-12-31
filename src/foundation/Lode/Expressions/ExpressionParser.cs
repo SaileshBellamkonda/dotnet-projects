@@ -25,9 +25,10 @@ namespace GoldBull.Lode.Expressions;
 internal sealed class ExpressionParser(DocumentParser document, OperatorCount operators) : SyntaxFrame
 {
 	private const int UNARY = 8;
+	private const int MAX_FUNCTION_NAME = 1024;
 
 	private readonly Stack<LodeNode> _operands = new();
-	private readonly Stack<(string Symbol, int Binding, TextPosition At)> _waiting = new();
+	private readonly Stack<(string Symbol, int Binding, TextPosition At, TextPosition Right)> _waiting = new();
 	private List<LodeNode> _arguments = [];
 	private LodeNode _target = new LodeNull();
 	private LodeNode _whenTrue = new LodeNull();
@@ -148,7 +149,7 @@ internal sealed class ExpressionParser(DocumentParser document, OperatorCount op
 				return false;
 			}
 
-			_waiting.Push((parser.IsOperator("!"u8) ? "!" : "-", UNARY, token.Start));
+			_waiting.Push((parser.IsOperator("!"u8) ? "!" : "-", UNARY, token.Start, token.Start));
 			parser.Advance();
 			return true;
 		}
@@ -279,8 +280,8 @@ internal sealed class ExpressionParser(DocumentParser document, OperatorCount op
 			return false;
 		}
 
-		// A longer name than a key can have names no function.
-		_callee = callee?.Length <= parser.Limits.MaxKeyBytes ? callee : null;
+		// A longer name names no function, and the names of a long chain are not built up.
+		_callee = callee?.Length <= MAX_FUNCTION_NAME ? callee : null;
 		return true;
 	}
 
@@ -359,8 +360,9 @@ internal sealed class ExpressionParser(DocumentParser document, OperatorCount op
 			return false;
 		}
 
-		_waiting.Push((Encoding.ASCII.GetString(parser.Raw(token)), binding, token.Start));
+		string symbol = Encoding.ASCII.GetString(parser.Raw(token));
 		parser.Advance();
+		_waiting.Push((symbol, binding, token.Start, parser.Token.Start));
 		_state = State.Operand;
 		return true;
 	}
@@ -368,13 +370,13 @@ internal sealed class ExpressionParser(DocumentParser document, OperatorCount op
 	// Applies the waiting operators that bind at least as tight as the next one.
 	private bool Reduce(ref Parser parser, int binding)
 	{
-		while (_waiting.TryPeek(out (string Symbol, int Binding, TextPosition At) top) && top.Binding >= binding)
+		while (_waiting.TryPeek(out (string Symbol, int Binding, TextPosition At, TextPosition Right) top) && top.Binding >= binding)
 		{
 			_waiting.Pop();
 			LodeNode right = _operands.Pop();
 			LodeDeferred part = top.Binding == UNARY
 				? new UnaryNode(top.At, top.Symbol, right)
-				: new BinaryNode(top.At, top.Symbol, _operands.Pop(), right);
+				: new BinaryNode(top.At, top.Symbol, _operands.Pop(), right) { RightBegin = top.Right };
 			if (!document.Accept(ref parser, part))
 			{
 				return false;

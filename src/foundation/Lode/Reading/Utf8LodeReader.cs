@@ -51,6 +51,14 @@ public ref struct Utf8LodeReader
 	/// <value>Set by an evaluator; <see langword="null"/> reads those constructs as errors.</value>
 	internal FullProfileSyntax? Syntax { get; init; }
 
+	/// <summary>Gets the most values that the document may hold, when fewer than the limit of the options.</summary>
+	/// <value><see langword="null"/> for the limit alone.</value>
+	internal int? NodeBudget { get; init; }
+
+	/// <summary>Gets the number of values that the last read made.</summary>
+	/// <value>Set by <see cref="ReadDocument"/>.</value>
+	internal int Nodes { get; private set; }
+
 	/// <summary>Gets the language version of the document.</summary>
 	/// <value>The value of <c>%lode</c>, or 1.0 without one. Set by <see cref="ReadDocument"/>.</value>
 	public Version? Version { get; private set; }
@@ -80,8 +88,9 @@ public ref struct Utf8LodeReader
 			return new LodeReadResult(null, diagnostics.ToList());
 		}
 
-		Parser parser = new(_utf8, _options, limits, diagnostics, Syntax) { TagPositions = RecordTags ? TagPositions : null, Positions = Positions };
+		Parser parser = new(_utf8, _options, limits, diagnostics, Syntax) { TagPositions = RecordTags ? TagPositions : null, Positions = Positions, NodeBudget = NodeBudget };
 		LodeNode? document = parser.Parse();
+		Nodes = parser.Nodes;
 		Version = parser.Version;
 		Profile = parser.Profile;
 		SchemaReference = parser.SchemaReference;

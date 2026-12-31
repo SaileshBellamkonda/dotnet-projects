@@ -25,7 +25,6 @@ public class EvaluationLimitTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-ELIMIT-001")]
-	[Trait("Category", "Pending")]
 	public Task Evaluate_ShouldEvaluateAChainWithinTheDepth()
 		=> Evaluation.AssertDataAsync("v: (1 + 1 + 1)", "v: 3", Options(new LodeLimits { MaxEvaluationDepth = 8 }));
 
@@ -40,7 +39,6 @@ public class EvaluationLimitTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-ELIMIT-001")]
-	[Trait("Category", "Pending")]
 	public Task Evaluate_ShouldRefuseAChainOfReferencesBeyondTheDepth()
 		=> Evaluation.AssertCodeAsync(References(20, targetFirst: false), "GBLD0028", Options(new LodeLimits { MaxEvaluationDepth = 8 }));
 
@@ -49,7 +47,6 @@ public class EvaluationLimitTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-ELIMIT-002")]
-	[Trait("Category", "Pending")]
 	[InlineData(true)]
 	[InlineData(false)]
 	public Task Evaluate_ShouldCountDepthTheSameInEitherOrder(bool targetFirst)
@@ -75,7 +72,6 @@ public class EvaluationLimitTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-ELIMIT-004")]
-	[Trait("Category", "Pending")]
 	public Task Evaluate_ShouldAllowTheLargestNumberOfOperators()
 		=> Evaluation.AssertDataAsync("v: (1 + 1 + 1 + 1)", "v: 4", Options(new LodeLimits { MaxExpressionOperators = 3 }));
 
@@ -94,7 +90,6 @@ public class EvaluationLimitTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-ELIMIT-005")]
-	[Trait("Category", "Pending")]
 	public async Task Evaluate_ShouldBoundTheSteps()
 	{
 		// Act
@@ -111,7 +106,6 @@ public class EvaluationLimitTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-ELIMIT-006")]
-	[Trait("Category", "Pending")]
 	public async Task Evaluate_ShouldEndNestedComprehensions()
 	{
 		// Arrange
@@ -129,7 +123,6 @@ public class EvaluationLimitTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-ELIMIT-007")]
-	[Trait("Category", "Pending")]
 	public Task Evaluate_ShouldCountCopiesAsValues()
 		=> Evaluation.AssertCodeAsync(
 			"let a: [1,2,3,4,5,6,7,8,9,10]\nlet b: [a,a,a,a,a,a,a,a,a,a]\nlet c: [b,b,b,b,b,b,b,b,b,b]",
@@ -145,7 +138,6 @@ public class EvaluationLimitTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-ELIMIT-008")]
-	[Trait("Category", "Pending")]
 	[InlineData(0, 0, "GBLD0013", 14, 15)]
 	[InlineData(67108864, 1048576, "GBLD0021", 11, 14)]
 	public async Task Evaluate_ShouldStopDoublingBeforeAllocating(int maxString, long maxComputed, string code, int line, int column)
@@ -172,7 +164,6 @@ public class EvaluationLimitTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-ELIMIT-009")]
-	[Trait("Category", "Pending")]
 	[InlineData("1e999999999 + 1.5")]
 	[InlineData("1e999999999 * 1.5")]
 	public async Task Evaluate_ShouldRefuseAHugeResultBeforeWritingIt(string expression)
@@ -191,7 +182,6 @@ public class EvaluationLimitTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-ELIMIT-009")]
-	[Trait("Category", "Pending")]
 	public Task Evaluate_ShouldRefuseSquaringALargeInteger()
 		=> Evaluation.AssertCodeAsync("let a: " + new string('7', 1000) + "\nlet b: (a * a)\nlet c: (b * b)", "GBLD0015");
 
@@ -199,7 +189,6 @@ public class EvaluationLimitTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-ELIMIT-009")]
-	[Trait("Category", "Pending")]
 	public Task Evaluate_ShouldCompareAHugeNumber()
 		=> Evaluation.AssertValueAsync("1e999999999 > 1.0", "true");
 
@@ -207,7 +196,6 @@ public class EvaluationLimitTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-ELIMIT-010")]
-	[Trait("Category", "Pending")]
 	public async Task Evaluate_ShouldBoundTheLengthOfAPattern()
 	{
 		// Arrange
@@ -222,7 +210,6 @@ public class EvaluationLimitTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-ELIMIT-011")]
-	[Trait("Category", "Pending")]
 	public Task Evaluate_ShouldAllowTheLargestPattern()
 		=> Evaluation.AssertValueAsync("\"a\" =~ \"a{1000}\"", "false");
 
@@ -231,7 +218,6 @@ public class EvaluationLimitTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-ELIMIT-011")]
-	[Trait("Category", "Pending")]
 	[InlineData("a{1001}")]
 	[InlineData("(a{100}){100}")]
 	[InlineData("a{1000000000}")]
@@ -242,7 +228,6 @@ public class EvaluationLimitTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-ELIMIT-012")]
-	[Trait("Category", "Pending")]
 	public async Task Evaluate_ShouldBoundTheNumberOfPatterns()
 	{
 		// Arrange
@@ -257,7 +242,6 @@ public class EvaluationLimitTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-ELIMIT-013")]
-	[Trait("Category", "Pending")]
 	public async Task Evaluate_ShouldMatchInLinearTime()
 	{
 		// Arrange
@@ -274,7 +258,6 @@ public class EvaluationLimitTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-ELIMIT-014")]
-	[Trait("Category", "Pending")]
 	public async Task Evaluate_ShouldCheckTheDepthAndKeysOfComputedValues()
 	{
 		// Arrange
@@ -294,7 +277,6 @@ public class EvaluationLimitTests
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-ELIMIT-015")]
-	[Trait("Category", "Pending")]
 	public async Task Evaluate_ShouldEndOnGeneratedInput()
 	{
 		// Arrange

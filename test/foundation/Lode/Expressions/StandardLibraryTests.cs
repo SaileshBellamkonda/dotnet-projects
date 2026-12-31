@@ -21,7 +21,6 @@ public class StandardLibraryTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-STDLIB-001")]
-	[Trait("Category", "Pending")]
 	[InlineData("len(\"é😀\")", "2")]
 	[InlineData("len(b\"Cg==\")", "1")]
 	[InlineData("len([1, 2])", "2")]
@@ -35,7 +34,6 @@ public class StandardLibraryTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-STDLIB-002")]
-	[Trait("Category", "Pending")]
 	[InlineData("keys({b: 1; a: 2})", "[\"b\", \"a\"]")]
 	[InlineData("merge({a: 1; b: {x: 1}}, {c: 3; b: {y: 2}})", "{a: 1; b: {y: 2}; c: 3}")]
 	[InlineData("merge({a: 1})", "{a: 1}")]
@@ -48,7 +46,6 @@ public class StandardLibraryTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-STDLIB-003")]
-	[Trait("Category", "Pending")]
 	[InlineData("join([\"a\", \"b\"], \"-\")", "\"a-b\"")]
 	[InlineData("join([], \"-\")", "\"\"")]
 	[InlineData("split(\"a,,b\", \",\")", "[\"a\", \"\", \"b\"]")]
@@ -62,7 +59,6 @@ public class StandardLibraryTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-STDLIB-004")]
-	[Trait("Category", "Pending")]
 	[InlineData("upper(\"straße i\")", "\"STRAßE I\"")]
 	[InlineData("lower(\"ÀB\")", "\"àb\"")]
 	[InlineData("trim(\" \\t\\r\\n a b \\n\")", "\"a b\"")]
@@ -81,7 +77,6 @@ public class StandardLibraryTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-STDLIB-005")]
-	[Trait("Category", "Pending")]
 	[InlineData("string(90min)", "\"1h30min\"")]
 	[InlineData("string(true)", "\"true\"")]
 	[InlineData("string(@ip(\"2001:DB8::1\"))", "\"2001:db8::1\"")]
@@ -95,7 +90,6 @@ public class StandardLibraryTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-STDLIB-006")]
-	[Trait("Category", "Pending")]
 	[InlineData("a: (nosuch(1))", 1, 5)]
 	[InlineData("a: (false ? nosuch() : 1)", 1, 13)]
 	public Task Evaluate_ShouldReportAnUnknownFunction(string document, int line, int column)
@@ -106,7 +100,6 @@ public class StandardLibraryTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-STDLIB-007")]
-	[Trait("Category", "Pending")]
 	[InlineData("len(1)")]
 	[InlineData("len()")]
 	[InlineData("upper(\"a\", \"b\")")]
@@ -123,7 +116,6 @@ public class StandardLibraryTests
 	/// <returns>A task.</returns>
 	[Theory]
 	[Trait("Case", "TC-STDLIB-008")]
-	[Trait("Category", "Pending")]
 	[InlineData("len: 5\nv: (len(\"ab\"))", "len: 5\nv: 2")]
 	public Task Evaluate_ShouldNotHideAFunctionWithAKey(string document, string expected)
 		=> Evaluation.AssertDataAsync(document, expected);

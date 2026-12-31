@@ -44,6 +44,10 @@ internal sealed class MapBuilder
 		_positions.Add(at);
 	}
 
+	/// <summary>Gets where each key stands.</summary>
+	/// <value>In the order of the keys.</value>
+	public IReadOnlyList<TextPosition> Positions => _positions;
+
 	/// <summary>Completes a key that was added.</summary>
 	/// <param name="key">The key.</param>
 	/// <param name="value">Its value.</param>

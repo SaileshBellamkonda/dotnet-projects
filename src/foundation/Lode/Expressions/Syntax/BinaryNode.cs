@@ -17,6 +17,10 @@ namespace GoldBull.Lode.Expressions.Syntax;
 /// <param name="right">The right operand.</param>
 internal sealed class BinaryNode(TextPosition at, string symbol, LodeNode left, LodeNode right) : LodeDeferred(at, Heights.Above(left, right))
 {
+	/// <summary>Gets or sets where the right operand begins.</summary>
+	/// <value>Its first character.</value>
+	public TextPosition RightBegin { get; set; }
+
 	/// <summary>Gets the operator.</summary>
 	/// <value>As written.</value>
 	public string Symbol { get; } = symbol;

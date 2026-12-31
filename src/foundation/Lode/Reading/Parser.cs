@@ -34,6 +34,10 @@ internal ref partial struct Parser
 	private int _nodes;
 	private bool _dataDirective;
 
+	/// <summary>Gets the most values that the document may hold, when fewer than the limit.</summary>
+	/// <value><see langword="null"/> for the limit alone.</value>
+	public int? NodeBudget { get; init; }
+
 	/// <summary>Initializes a parser of a document.</summary>
 	/// <param name="utf8">The bytes of the document.</param>
 	/// <param name="options">The options.</param>
@@ -224,7 +228,7 @@ internal ref partial struct Parser
 		=> Fail(DiagnosticCodes.GBLD0301, at, construct);
 
 	public bool CountNode(TextPosition at)
-		=> ++_nodes <= _limits.MaxNodes || Fail(DiagnosticCodes.GBLD0012, at, DiagnosticFactory.Text(_limits.MaxNodes));
+		=> ++_nodes <= (NodeBudget ?? _limits.MaxNodes) || Fail(DiagnosticCodes.GBLD0012, at, DiagnosticFactory.Text(_limits.MaxNodes));
 
 	public bool CheckDepth(int depth, TextPosition at)
 		=> depth <= _limits.MaxDepth || Fail(DiagnosticCodes.GBLD0011, at, DiagnosticFactory.Text(_limits.MaxDepth));

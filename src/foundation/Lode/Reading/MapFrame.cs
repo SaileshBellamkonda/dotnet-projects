@@ -80,5 +80,5 @@ internal sealed class MapFrame : ContainerFrame
 
 	/// <inheritdoc/>
 	public override LodeNode Build(SourcePositions? positions = null)
-		=> Declarations is null ? Map.Build(positions) : new LodeScope(Map.Build(positions), Declarations);
+		=> Declarations is null ? Map.Build(positions) : new LodeScope(Map.Build(positions), Declarations, [.. Map.Positions]);
 }

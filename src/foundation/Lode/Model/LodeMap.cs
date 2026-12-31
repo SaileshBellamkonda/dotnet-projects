@@ -36,6 +36,13 @@ public sealed class LodeMap : LodeNode
 	/// <value>The entries in order.</value>
 	public IReadOnlyList<KeyValuePair<string, LodeNode>> Entries { get; }
 
+	/// <summary>Gets the value of a key.</summary>
+	/// <param name="key">The key.</param>
+	/// <param name="value">Its value.</param>
+	/// <returns><see langword="true"/> when the map has the key.</returns>
+	internal bool TryGetValue(string key, [NotNullWhen(true)] out LodeNode? value)
+		=> _byKey.TryGetValue(key, out value);
+
 	/// <inheritdoc/>
 	private protected override bool ContentEquals(LodeNode other, Stack<(LodeNode Left, LodeNode Right)> pending)
 		=> PushValues((LodeMap)other, pending);

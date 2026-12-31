@@ -14,6 +14,10 @@ internal ref partial struct Parser
 	/// <value>The token that is not yet taken.</value>
 	public readonly Token Token => _token;
 
+	/// <summary>Gets the number of values made so far.</summary>
+	/// <value>The count that <see cref="LodeLimits.MaxNodes"/> bounds.</value>
+	public readonly int Nodes => _nodes;
+
 	/// <summary>Gets the limits of the read.</summary>
 	/// <value>The limits.</value>
 	public readonly LodeLimits Limits => _limits;

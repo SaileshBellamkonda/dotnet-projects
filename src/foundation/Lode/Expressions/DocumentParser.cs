@@ -134,6 +134,11 @@ internal sealed class DocumentParser : FullProfileSyntax
 		}
 		else if (ReadReference(ref parser, depth, out LodeNode? reference))
 		{
+			if (reference is LodeDeferred part)
+			{
+				part.ExpressionStart = part.At;
+			}
+
 			parser.Give(reference);
 		}
 	}
