@@ -74,8 +74,31 @@ public sealed partial class WorkflowWorkerBuilder(IServiceCollection services) :
 	/// </summary>
 	private readonly List<Func<DispatchContext, Func<Task>, Task>> _entityMiddlewares = [];
 
+	/// <summary>
+	/// Limits and fairness declared via <see cref="AddWorkflowLimit"/> and <see cref="AddWorkflowFairness"/>.
+	/// </summary>
+	private readonly WorkflowLimitDeclarations _limitDeclarations = new();
+
 	/// <inheritdoc/>
 	public IServiceCollection Services { get; } = services;
+
+	/// <inheritdoc/>
+	/// <exception cref="ArgumentNullException"><paramref name="definition"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException"><see cref="WorkflowLimitDefinition.Validate"/> refuses the definition.</exception>
+	public IWorkflowWorkerBuilder AddWorkflowLimit(WorkflowLimitDefinition definition)
+	{
+		_limitDeclarations.Add(definition);
+		return this;
+	}
+
+	/// <inheritdoc/>
+	/// <exception cref="ArgumentNullException"><paramref name="settings"/>, <paramref name="keys"/> or one of the keys is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">The settings or a key are invalid.</exception>
+	public IWorkflowWorkerBuilder AddWorkflowFairness(WorkflowFairnessSettings settings, params IReadOnlyList<WorkflowFairnessKey> keys)
+	{
+		_limitDeclarations.Add(settings, keys);
+		return this;
+	}
 
 	/// <inheritdoc/>
 	public IWorkflowWorkerBuilder AddWorkflow(Func<IServiceProvider, WorkflowDefinition> factory, string name, string version)
@@ -323,6 +346,7 @@ public sealed partial class WorkflowWorkerBuilder(IServiceCollection services) :
 			CaptureLogs = options.CaptureLogs,
 			MaxLogEntryBytes = options.MaxLogEntryBytes,
 			MaxLogEntriesPerExecution = options.MaxLogEntriesPerExecution,
+			LimitDeclarations = _limitDeclarations,
 		};
 
 		foreach (Func<DispatchContext, Func<Task>, Task> middleware in _workflowMiddlewares)

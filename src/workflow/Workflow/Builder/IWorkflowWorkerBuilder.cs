@@ -108,6 +108,55 @@ public interface IWorkflowWorkerBuilder
 	}
 
 	/// <summary>
+	/// Declares a step limit, which the worker stores when it starts unless the task hub already has a limit of this name.
+	/// </summary>
+	/// <param name="definition">The limit; its name identifies it.</param>
+	/// <returns>This builder, for chaining.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="definition"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">Thrown when <see cref="WorkflowLimitDefinition.Validate"/> refuses the definition.</exception>
+	/// <exception cref="NotSupportedException">Thrown when the builder does not declare limits.</exception>
+	/// <remarks>
+	/// <para>
+	/// A stored limit is never replaced, so a value an operator changed stays. The last declaration of a name stands. The
+	/// worker fails to start when its store does not implement <see cref="IWorkflowLimitStore"/>.
+	/// </para>
+	/// <para>
+	/// The default implementation throws, so a builder that only records or forwards registrations keeps compiling.
+	/// </para>
+	/// </remarks>
+	IWorkflowWorkerBuilder AddWorkflowLimit(WorkflowLimitDefinition definition)
+	{
+		ArgumentNullException.ThrowIfNull(definition);
+		throw new NotSupportedException($"{GetType().Name} does not declare step limits.");
+	}
+
+	/// <summary>
+	/// Declares the fairness settings of the task hub and the configuration of single fairness keys, which the worker
+	/// stores when it starts where nothing is stored yet.
+	/// </summary>
+	/// <param name="settings">The settings of the hub.</param>
+	/// <param name="keys">The weight and cap of single keys.</param>
+	/// <returns>This builder, for chaining.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="settings"/>, <paramref name="keys"/> or one of the keys is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">Thrown when the settings or a key are invalid.</exception>
+	/// <exception cref="NotSupportedException">Thrown when the builder does not declare fairness.</exception>
+	/// <remarks>
+	/// <para>
+	/// Stored settings and configured keys are never replaced. The last declaration of the settings, and of each key,
+	/// stands. The worker fails to start when its store does not implement <see cref="IWorkflowLimitStore"/>.
+	/// </para>
+	/// <para>
+	/// The default implementation throws, so a builder that only records or forwards registrations keeps compiling.
+	/// </para>
+	/// </remarks>
+	IWorkflowWorkerBuilder AddWorkflowFairness(WorkflowFairnessSettings settings, params IReadOnlyList<WorkflowFairnessKey> keys)
+	{
+		ArgumentNullException.ThrowIfNull(settings);
+		ArgumentNullException.ThrowIfNull(keys);
+		throw new NotSupportedException($"{GetType().Name} does not declare fairness.");
+	}
+
+	/// <summary>
 	/// Registers a durable entity under the given name, resolved from a scoped <see cref="IServiceProvider"/> at
 	/// dispatch time.
 	/// </summary>
