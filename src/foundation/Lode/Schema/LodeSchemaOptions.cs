@@ -28,4 +28,11 @@ public sealed class LodeSchemaOptions
 	/// <summary>Gets what loads the documents that the schema imports.</summary>
 	/// <value>The default is <see langword="null"/>, which loads nothing.</value>
 	public ILodeImportResolver? ImportResolver { get; init; }
+
+	/// <summary>Gets what loads the schema that a document names.</summary>
+	/// <value>
+	/// Used by <see cref="LodeSchema.ValidateReferencedAsync"/> alone. The default is <see langword="null"/>, which loads
+	/// nothing.
+	/// </value>
+	public ILodeSchemaResolver? SchemaResolver { get; init; }
 }

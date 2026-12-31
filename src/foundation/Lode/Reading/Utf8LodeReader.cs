@@ -75,6 +75,10 @@ public ref struct Utf8LodeReader
 	/// <value>The 64 hexadecimal digits after <c>sha256:</c>, or <see langword="null"/>.</value>
 	public string? SchemaPin { get; private set; }
 
+	/// <summary>Gets where the reference of <c>%schema</c> stands.</summary>
+	/// <value>Its first character, when there is one.</value>
+	internal TextPosition SchemaReferenceAt { get; private set; }
+
 	/// <summary>Reads the whole document.</summary>
 	/// <returns>The data and the diagnostics.</returns>
 	public LodeReadResult ReadDocument()
@@ -95,6 +99,7 @@ public ref struct Utf8LodeReader
 		Profile = parser.Profile;
 		SchemaReference = parser.SchemaReference;
 		SchemaPin = parser.SchemaPin;
+		SchemaReferenceAt = parser.SchemaReferenceAt;
 		return new LodeReadResult(document, diagnostics.ToList());
 	}
 }

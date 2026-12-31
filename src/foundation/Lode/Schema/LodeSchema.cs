@@ -20,7 +20,7 @@ namespace GoldBull.Lode.Schema;
 /// A schema does not change once it is loaded, so one instance serves any number of validations at the same time.
 /// </para>
 /// </remarks>
-public sealed class LodeSchema
+public sealed partial class LodeSchema
 {
 	private readonly TypeModel _model;
 	private readonly SchemaScope _names;
@@ -44,10 +44,17 @@ public sealed class LodeSchema
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the schema or its diagnostics.</returns>
 	/// <exception cref="OperationCanceledException">Thrown when the operation is cancelled.</exception>
-	public static async ValueTask<LodeSchemaLoadResult> LoadAsync(
+	public static ValueTask<LodeSchemaLoadResult> LoadAsync(
 		ReadOnlyMemory<byte> utf8,
 		LodeSchemaOptions? options = null,
 		CancellationToken cancellationToken = default)
+		=> LoadAsync(utf8, options, default, cancellationToken);
+
+	private static async ValueTask<LodeSchemaLoadResult> LoadAsync(
+		ReadOnlyMemory<byte> utf8,
+		LodeSchemaOptions? options,
+		Spent spent,
+		CancellationToken cancellationToken)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 		LodeSchemaOptions settings = options ?? new LodeSchemaOptions();
@@ -69,7 +76,13 @@ public sealed class LodeSchema
 		}
 
 		EvaluationLimits budget = new(limits) { MaxImportBytes = limits.MaxSchemaBytes };
-		if (!budget.TryCountInputBytes(utf8.Length))
+		budget.ResolveTime -= spent.ResolveTime;
+		for (int import = 0; import < spent.Imports; import++)
+		{
+			budget.TryCountImport();
+		}
+
+		if (!budget.TryCountInputBytes(spent.Bytes + utf8.Length))
 		{
 			diagnostics.Add(document.Report(DiagnosticCodes.GBLD0019, new TextPosition(1, 1, 0), DiagnosticFactory.Text(limits.MaxTotalBytes)));
 			return new LodeSchemaLoadResult(null, diagnostics.ToList());

@@ -27,6 +27,7 @@ internal sealed partial class Validator
 			Enter(_input, depth);
 			Charge(_input, 1);
 			_value = current;
+			// The parser gives every list and map term its item type, which is what the ! below relies on.
 			switch (term.Kind)
 			{
 				case TermKind.Named when _model.Named.TryGetValue(term, out Declaration? named):
@@ -124,6 +125,7 @@ internal sealed partial class Validator
 		{
 			(string key, LodeNode value) = map.Entries[index];
 			Charge(_input, 1);
+			// A map term always has its value type.
 			yield return Fill(term.Item!, value, depth + 1);
 			if (!ReferenceEquals(_value, value))
 			{

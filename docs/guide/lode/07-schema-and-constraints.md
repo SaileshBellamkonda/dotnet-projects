@@ -199,11 +199,21 @@ nothing is loaded are these.
 | the content is larger than `MaxSchemaBytes` | `GBLD0514` |
 | resolving takes longer than `ResolveTimeout` | `GBLD0025` |
 
-A schema document MAY import others. As in any document, an `ILodeImportResolver` loads an import, not the
-`ILodeSchemaResolver`, which loads only the schema that `%schema` names. An imported schema follows the same rules, obeys
-`MaxSchemaBytes`, counts towards `MaxImports`,
-`MaxImportDepth` and `MaxTotalBytes`, and reports `GBLD0410`, `GBLD0413` or `GBLD0411`. A `%schema` directive in a
-schema document is ignored. A resolver MAY cache what it loads; the pin is checked on cached content too.
+Each entry of the `AllowedHosts` list of an address resolver is a host name or an IP address alone, without a port, a
+path or user information.
+
+A schema document that the program loads itself MAY import others. As in any document, an `ILodeImportResolver` loads an
+import, not the `ILodeSchemaResolver`, which loads only the schema that `%schema` names. An imported schema follows the
+same rules, obeys `MaxSchemaBytes`, counts towards `MaxImports`, `MaxImportDepth` and `MaxTotalBytes`, and reports
+`GBLD0410`, `GBLD0413` or `GBLD0411`.
+
+A schema fetched through `%schema` cannot import. An `import` in it is `GBLD0410`, or `GBLD0017` first when `MaxImports`
+is used up, so that a fetched schema cannot drive the program's import resolver. The diagnostics that come from a fetched
+schema keep their code and position, name the reference as their source, and carry no excerpt, path or text of that
+schema, because the sender of the document chose what was fetched.
+
+A `%schema` directive in a schema document is ignored. A resolver MAY cache what it loads; the pin is checked on cached
+content too.
 
 ## 9. Loading and validation
 

@@ -147,6 +147,7 @@ internal ref partial struct Parser
 		}
 
 		SchemaReference = _lexer.GetText(reference);
+		SchemaReferenceAt = at;
 		ReadOnlySpan<byte> pin = _lexer.ReadDirectiveWord(out TextPosition pinAt);
 		if (pin.IsEmpty)
 		{

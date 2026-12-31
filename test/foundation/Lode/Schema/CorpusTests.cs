@@ -19,7 +19,7 @@ namespace GoldBull.Lode.Schema;
 /// <remarks>
 /// <para>
 /// A vector with a <c>schema</c> member is validated; one without a setup member is a document of the full profile,
-/// such as a schema document, which is evaluated.
+/// such as a schema document, which is evaluated. One with <c>validate</c> loads the schema that it names.
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
@@ -34,19 +34,11 @@ public sealed class CorpusTests
 		.Order(StringComparer.Ordinal)
 		.Where(Runs)];
 
-	/// <summary>The vectors that are left out are exactly those that load the schema that a document names.</summary>
+	/// <summary>Every vector of the level of schemas runs.</summary>
 	[Fact]
 	[Trait("Case", "TC-CORPUS-002")]
-	public void Vectors_ShouldLeaveOutOnlyThoseThatNeedASchemaResolver()
-	{
-		string[] left = [.. Directory.GetFiles(_folder, "*.case.json")
-			.Select(path => Path.GetFileName(path)[..^".case.json".Length])
-			.Where(static name => IsOfSchemas(Describe(name)) && !Runs(name))
-			.Order(StringComparer.Ordinal)];
-
-		Assert.Equal(["gbld0511-no-resolver", "gbld0512-blocked", "gbld0513-pin", "gbld0514-schema-size"], left);
-		Assert.Equal(23, Vectors.Count);
-	}
+	public void Vectors_ShouldHoldEveryVectorOfSchemas()
+		=> Assert.Equal(27, Vectors.Count);
 
 	/// <summary>A vector gives its expected data byte for byte, or exactly its diagnostics.</summary>
 	/// <param name="name">The name of the vector.</param>
@@ -86,14 +78,16 @@ public sealed class CorpusTests
 	private static bool Runs(string name)
 	{
 		JsonElement description = Describe(name);
-		return IsOfSchemas(description) && !description.TryGetProperty("validate", out _);
+		return description.GetProperty("level").GetString() == "schema";
 	}
-
-	private static bool IsOfSchemas(JsonElement description)
-		=> description.GetProperty("level").GetString() == "schema";
 
 	private static async Task<LodeReadResult> RunAsync(JsonElement description, byte[] input)
 	{
+		if (description.TryGetProperty("validate", out _))
+		{
+			return await ValidateReferencedAsync(description, input).ConfigureAwait(true);
+		}
+
 		if (!description.TryGetProperty("schema", out JsonElement file))
 		{
 			return await LodeEvaluator.EvaluateAsync(input, cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(true);
@@ -110,5 +104,25 @@ public sealed class CorpusTests
 		return loaded.Schema is { } built
 			? await built.ValidateAsync(input, null, TestContext.Current.CancellationToken).ConfigureAwait(true)
 			: new LodeReadResult(null, loaded.Diagnostics);
+	}
+
+	// A vector with a schemas member has a resolver that holds those and blocks every other reference.
+	private static async Task<LodeReadResult> ValidateReferencedAsync(JsonElement description, byte[] input)
+	{
+		ILodeSchemaResolver? resolver = null;
+		if (description.TryGetProperty("schemas", out JsonElement schemas))
+		{
+			resolver = new SchemaDictionaryResolver([.. schemas.EnumerateObject()
+				.Select(entry => (entry.Name, File.ReadAllText(Path.Combine(_folder, entry.Value.GetString() ?? string.Empty))))]);
+		}
+
+		int largest = description.TryGetProperty("options", out JsonElement options)
+			? options.GetProperty("MaxSchemaBytes").GetInt32()
+			: new LodeLimits().MaxSchemaBytes;
+		return await LodeSchema.ValidateReferencedAsync(
+			input,
+			new LodeSchemaOptions { SchemaResolver = resolver, Limits = new LodeLimits { MaxSchemaBytes = largest } },
+			null,
+			TestContext.Current.CancellationToken).ConfigureAwait(true);
 	}
 }

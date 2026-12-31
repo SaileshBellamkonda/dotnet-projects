@@ -18,6 +18,7 @@ internal sealed partial class Validator
 	private void CheckConstraint(TypeTerm term, Item item)
 	{
 		LodeNode value = item.Value;
+		// The parser sets the values that the kind of a term calls for, which is what each ! in this file relies on.
 		switch (term.Kind)
 		{
 			case TermKind.Literal:

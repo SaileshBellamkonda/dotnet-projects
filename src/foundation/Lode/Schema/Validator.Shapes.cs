@@ -87,6 +87,7 @@ internal sealed partial class Validator
 		}
 		else if (term.Item is not null)
 		{
+			// Just checked: the value has a payload when the term has an item type.
 			LodeNode payload = tagged.Payload!;
 			yield return CheckType(term.Item, new Item(payload, PositionOf(payload, item.At), item.Path, item.Level + 1), depth + 1);
 			_value = ReferenceEquals(_value, payload) ? tagged : new LodeTagged(tagged.Name, _value);
@@ -105,6 +106,7 @@ internal sealed partial class Validator
 			LodeNode element = list.Items[index];
 			Item child = new(element, PositionOf(element, item.At), new ValuePath(item.Path, null, index), item.Level + 1);
 			Charge(child, 1);
+			// A list term always has its element type.
 			yield return CheckType(term.Item!, child, depth + 1);
 			if (!ReferenceEquals(_value, element))
 			{
@@ -130,6 +132,7 @@ internal sealed partial class Validator
 			ValuePath path = new(item.Path, key);
 			TextPosition at = keys is null ? item.At : keys[index];
 			Charge(item with { At = at }, 1);
+			// A map term always has its key and value type.
 			yield return CheckType(term.Key!, new Item(new LodeString(key), at, path, item.Level + 1), depth + 1);
 			yield return CheckType(term.Item!, new Item(value, PositionOf(value, at), path, item.Level + 1), depth + 1);
 			if (!ReferenceEquals(_value, value))
@@ -248,6 +251,7 @@ internal sealed partial class Validator
 			yield break;
 		}
 
+		// Only fields with a default are completed.
 		ValueTask<LodeNode> evaluation = _evaluator.EvaluateInAsync(field.Default!, declaration.Values, depth);
 		Task<LodeNode> task = evaluation.AsTask();
 		yield return task;

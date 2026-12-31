@@ -173,6 +173,7 @@ internal sealed class SchemaDocumentParser(
 
 	private void Check(Declaration declaration, TypeTerm term)
 	{
+		// The parser sets the values that the kind of a term calls for, which is what each ! here relies on.
 		switch (term.Kind)
 		{
 			case TermKind.Named when !BuiltInTypes.Contains(term.Text):
@@ -214,6 +215,7 @@ internal sealed class SchemaDocumentParser(
 
 	private void CheckRange(Declaration declaration, TypeTerm term)
 	{
+		// Only a range comes here, and a range has both bounds.
 		if (Evaluator.Compare(term.Low!, term.High!) is not { } order)
 		{
 			Report(declaration, DiagnosticCodes.GBLD0518, term.At, "the bounds cannot be ordered");

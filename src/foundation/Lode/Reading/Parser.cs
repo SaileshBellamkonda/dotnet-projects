@@ -88,6 +88,10 @@ internal ref partial struct Parser
 	/// <value>The hexadecimal digits, or <see langword="null"/>.</value>
 	public string? SchemaPin { get; private set; }
 
+	/// <summary>Gets where the reference of <c>%schema</c> stands.</summary>
+	/// <value>Its first character, when there is one.</value>
+	public TextPosition SchemaReferenceAt { get; private set; }
+
 	/// <summary>Reads the document.</summary>
 	/// <returns>The data, or <see langword="null"/> after an error.</returns>
 	public LodeNode? Parse()

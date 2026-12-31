@@ -27,6 +27,7 @@ internal static class MessageText
 	/// <param name="term">The term.</param>
 	/// <returns>The text.</returns>
 	public static string Range(TypeTerm term)
+		// A range, bound or literal term has the values that its kind names.
 		=> term.Kind switch
 		{
 			TermKind.Range => Of(term.Low!) + ".." + Of(term.High!),

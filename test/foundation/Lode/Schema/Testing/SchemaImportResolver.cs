@@ -15,9 +15,14 @@ namespace GoldBull.Lode.Schema.Testing;
 /// <param name="documents">Each reference with its document.</param>
 internal sealed class SchemaImportResolver(params (string Reference, string Document)[] documents) : ILodeImportResolver
 {
+	/// <summary>Gets the references that were asked for.</summary>
+	/// <value>In order.</value>
+	public List<string> Asked { get; } = [];
+
 	/// <inheritdoc/>
 	public ValueTask<LodeImportResult> ResolveAsync(string reference, string? importingSource, CancellationToken cancellationToken = default)
 	{
+		Asked.Add(reference);
 		foreach ((string name, string document) in documents)
 		{
 			if (string.Equals(name, reference, StringComparison.Ordinal))

@@ -45,6 +45,7 @@ internal sealed class TypeDeclarationFrame(DocumentParser document, string name,
 
 		if (_state == State.Clause)
 		{
+			// The state is set together with the group.
 			_clauses.Add((parser.Value, parser.Between(_open.Offset, _group!.End), _open));
 		}
 
@@ -59,6 +60,7 @@ internal sealed class TypeDeclarationFrame(DocumentParser document, string name,
 			return;
 		}
 
+		// The first run pushed the type frame.
 		TypeNode entry = new(at, name, _type!.Syntax, _clauses) { NameAt = nameAt };
 		if (document.Accept(ref parser, entry))
 		{

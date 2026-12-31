@@ -11,6 +11,7 @@ Code spans that a bullet lists side by side are separate documents, each read on
 - Clause: 07 §8; 05 §4; GBLD0511
 - Input: `%schema "a.lode#T"` with no resolver registered.
 - Expected: GBLD0511 at the argument.
+- Also: a document without `%schema` given to `LodeSchema.ValidateReferencedAsync` is GBLD0511.
 
 ## TC-RESOLVE-002 Type selection
 
@@ -36,6 +37,8 @@ Code spans that a bullet lists side by side are separate documents, each read on
 - Input: `../outside.lode`, an absolute path outside the root, `sub/../../outside.lode`, a sibling folder whose name
   starts with the root name; each once with the target present and once absent.
 - Expected: GBLD0512 each time, the same whether the file exists.
+- Also: on Windows a reference with a device name, a colon after the drive or a name ending in a dot or blank is
+  refused; on macOS paths are compared without case.
 
 ## TC-RESOLVE-006 Symbolic link out of the root
 
@@ -55,6 +58,7 @@ Code spans that a bullet lists side by side are separate documents, each read on
 - Preconditions: `MaxSchemaBytes` is 1024.
 - Input: A missing file under the root; a file of 100 MiB under the root.
 - Expected: GBLD0511; GBLD0514 with less than 1 MiB allocated.
+- Also: a file of length 0 is returned as empty without being opened, so a pipe or device is never opened.
 
 ## TC-RESOLVE-009 Allowed https fetch
 
@@ -75,6 +79,7 @@ Code spans that a bullet lists side by side are separate documents, each read on
 - Input: `http://schemas.example.com/o.lode`, `ftp://...`, `file:///etc/passwd` given to the address resolver,
   `https://other.example.com/o.lode`, `https://schemas.example.com@other.example.com/o.lode`.
 - Expected: GBLD0512 for each.
+- Also: an allow-list entry with a port, path, user, scheme or wildcard throws `ArgumentException`.
 
 ## TC-RESOLVE-012 Literal local addresses
 
@@ -82,6 +87,8 @@ Code spans that a bullet lists side by side are separate documents, each read on
 - Input: `https://` with `127.0.0.1`, `[::1]`, `10.0.0.1`, `172.16.0.1`, `192.168.0.1`, `169.254.169.254`,
   `[fe80::1]`, `[fd00::1]`, `[::ffff:127.0.0.1]`, `0.0.0.0`, `2130706433`.
 - Expected: GBLD0512 for each.
+- Also: unlisted addresses of the shared (100.64/10), documentation, benchmarking, multicast and reserved ranges, and
+  IPv6 addresses outside global unicast or of 6to4, Teredo, NAT64 or documentation, are GBLD0512.
 
 ## TC-RESOLVE-013 Name that resolves to a local address
 
@@ -90,6 +97,8 @@ Code spans that a bullet lists side by side are separate documents, each read on
 - Input: An allowed host that the lookup answers with `10.0.0.1`; one that answers a public address first and a loopback
   address at connect time.
 - Expected: GBLD0512, checked against the address that is connected.
+- Also: a name with one blocked address among several is blocked, and a listed host name does not allow its local
+  address unless the address is listed too.
 
 ## TC-RESOLVE-014 Loopback over http only when turned on
 
@@ -102,6 +111,8 @@ Code spans that a bullet lists side by side are separate documents, each read on
 - Clause: 05 §4; GBLD0512
 - Input: A 302 to another host; a 302 to `http` on the same host.
 - Expected: GBLD0512 both times, and the target is not requested.
+- Also: a redirect has to keep scheme, host and port, at most 4 are followed, and a response reached through a redirect
+  is not cached.
 
 ## TC-RESOLVE-016 Response size without a length
 
@@ -129,17 +140,21 @@ Code spans that a bullet lists side by side are separate documents, each read on
 - Clause: 07 §8; GoldBull design: ETag and Cache-Control revalidation
 - Input: Two loads with `max-age=60`; two with an `ETag` and `no-cache`; a cached load with a wrong pin.
 - Expected: One request; a conditional request answered 304; GBLD0513.
+- Also: the cache holds at most 64 entries and 16 MiB, and calls for one URL and size limit share one request.
 
-## TC-RESOLVE-020 Imports of a schema
+## TC-RESOLVE-020 Imports of a fetched schema
 
 - Clause: 07 §8; 05 §2; GBLD0410; GBLD0017
-- Preconditions: Only a schema resolver; then an import resolver too.
-- Input: A schema that imports another and has a `%schema` line that names a third.
-- Expected: GBLD0410 without an import resolver. With it, the loaded schema and its import are two against
-  `MaxImports` 1, so GBLD0017; with `MaxImports` 2 both load, and the directive inside the schema is ignored.
+- Preconditions: A schema resolver and an import resolver.
+- Input: A fetched schema that imports another and has a `%schema` line that names a third; once with `MaxImports` 2 and
+  once with `MaxImports` 1.
+- Expected: A fetched schema has no import resolver: GBLD0410 with `MaxImports` 2, and GBLD0017 first with 1, as the
+  schema itself uses it up. Neither the import nor the third schema is requested.
 
 ## TC-RESOLVE-021 Resolver details stay out of client errors
 
 - Clause: 10 §4
 - Input: A blocked reference with a path holding `secret-dir`.
 - Expected: The diagnostic names the reference as written only, not a resolved local path.
+- Also: every diagnostic of a fetched schema keeps its code and position, loses excerpt, path and text, and has the
+  reference as its source; limit codes keep their numbers, and a violation of the document still names the constraint.
