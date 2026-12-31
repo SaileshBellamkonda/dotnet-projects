@@ -57,6 +57,10 @@
 		<PackageVersion Include="AWSSDK.Core" Version="4.1.100.4" />
 		<PackageVersion Include="AWSSDK.CloudWatchLogs" Version="4.0.103.2" />
 		<PackageVersion Include="AWSSDK.DynamoDBv2" Version="4.0.103.3" />
+		<!--
+			The S3 client of the workflow S3 steps (Apache-2.0, as is AWSSDK.Core; licence expressions of the restored packages
+			2026-12-30). Any other AWSSDK package pinned here must resolve the same AWSSDK.Core.
+		-->
 		<PackageVersion Include="AWSSDK.S3" Version="4.1.100.3" />
 		<PackageVersion Include="AWSSDK.SimpleNotificationService" Version="4.0.100.9" />
 		<!--
@@ -71,6 +75,10 @@
 		<PackageVersion Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
 		<PackageVersion Include="Azure.Security.KeyVault.Certificates" Version="4.9.0" />
 		<PackageVersion Include="Azure.Security.KeyVault.Secrets" Version="4.11.0" />
+		<!--
+			The Blob client of the workflow Azure Blob steps (MIT). Since 12.30.0 it brings Apache.Arrow (Apache-2.0, LICENSE.txt
+			of the restored 22.1.0 package). Licences verified in the restored packages 2026-12-30.
+		-->
 		<PackageVersion Include="Azure.Storage.Blobs" Version="12.30.2" />
 		<PackageVersion Include="Azure.Storage.Queues" Version="12.27.1" />
 		<PackageVersion Include="Castle.Core" Version="5.2.1" />
@@ -288,7 +296,6 @@
 		<!-- The client of the Berth ActiveMq module tests; no package of this repository depends on it (Apache-2.0). -->
 		<PackageVersion Include="Apache.NMS.ActiveMQ" Version="2.2.0" />
 		<!-- The client of the Berth RabbitMq module tests; no package of this repository depends on it (Apache-2.0 or MPL-2.0). -->
-		<PackageVersion Include="RabbitMQ.Client" Version="7.2.2" />
 		<!-- Confluent.Kafka is the client of the workflow Kafka steps and of the Berth Kafka and Redpanda module tests; the schema registry packages serve those tests only (Apache-2.0). -->
 		<!-- Confluent.Kafka brings the native librdkafka.redist, whose licences are listed in THIRD-PARTY-NOTICES.md. -->
 		<PackageVersion Include="Confluent.Kafka" Version="2.15.0" />

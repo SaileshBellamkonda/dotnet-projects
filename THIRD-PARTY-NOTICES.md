@@ -1886,13 +1886,6 @@ System.ClientModel, System.Memory.Data, System.Security.Cryptography.ProtectedDa
 Microsoft.Extensions packages, all of Microsoft and under the MIT License. They are NuGet dependencies, and none of
 their files is copied into a package of this repository.
 
-## LDAP client library (repository only, not packaged)
-
-The package GoldBull.Workflow.Steps.Ldap uses the NuGet package System.DirectoryServices.Protocols
-(https://github.com/dotnet/dotnet), under the MIT License. It is a NuGet dependency, and none of its files is copied
-into a package of this repository. On Linux it loads the OpenLDAP client library of the system (libldap, under the
-OpenLDAP Public License), which this repository neither ships nor redistributes.
-
 The workflow Service Bus steps use the package Azure.Messaging.ServiceBus (https://github.com/Azure/azure-sdk-for-net),
 Copyright (c) Microsoft Corporation. It depends on Azure.Core, Azure.Core.Amqp and System.ClientModel from the same
 repository, on Microsoft.Azure.Amqp (https://github.com/Azure/azure-amqp), on the .NET libraries System.Memory.Data and
@@ -1901,6 +1894,13 @@ Microsoft.Identity.Client.Extensions.Msal and Microsoft.IdentityModel.Abstractio
 System.Security.Cryptography.ProtectedData, and on Microsoft.Extensions libraries. They are NuGet dependencies, and none
 of their files is copied into a package of this repository. All of them are licensed under the MIT License, which their
 NuGet packages declare or carry.
+
+## LDAP client library (repository only, not packaged)
+
+The package GoldBull.Workflow.Steps.Ldap uses the NuGet package System.DirectoryServices.Protocols
+(https://github.com/dotnet/dotnet), under the MIT License. It is a NuGet dependency, and none of its files is copied
+into a package of this repository. On Linux it loads the OpenLDAP client library of the system (libldap, under the
+OpenLDAP Public License), which this repository neither ships nor redistributes.
 
 ## Microsoft.Azure.Cosmos (repository only, not packaged)
 
@@ -1928,6 +1928,14 @@ GoldBull.Connections.Aws signs requests with AWSSDK.Core, which is a NuGet depen
 depends on AWSSDK.Extensions.Numerics, under the same license, and on System.IO.Hashing, under the MIT License. Apart
 from the workflow steps named below, the service packages are dependencies of test projects only, and none of the files
 of these packages is copied into a package of this repository.
+
+The workflow S3 steps use the package AWSSDK.S3 and the workflow SQS steps the package AWSSDK.SQS
+(https://github.com/aws/aws-sdk-net) by Amazon Web Services. They depend on AWSSDK.Core and, through it or directly, on
+AWSSDK.Extensions.Numerics from the same repository and on System.IO.Hashing (https://github.com/dotnet/dotnet),
+Copyright (c) Microsoft Corporation. They are NuGet dependencies, and none of their files is copied into a package of this
+repository. The AWS packages are licensed under the Apache License, Version 2.0, which their NuGet packages declare and
+the License.txt of their repository holds; the license text is the one given above under Scripts. System.IO.Hashing is
+licensed under the MIT License, which its NuGet package declares.
 
 ## Selenium.WebDriver (repository only, not packaged)
 
@@ -1974,6 +1982,13 @@ The tests of the Berth RabbitMq module use the NuGet package RabbitMQ.Client, wh
 is used here under the Apache License, Version 2.0; its dependency System.Threading.RateLimiting declares the MIT License.
 It is a dependency of a test project only: no package of this repository references or contains it. The license text is
 the one given above under Scripts.
+
+The workflow RabbitMQ steps use the library RabbitMQ.Client (https://github.com/rabbitmq/rabbitmq-dotnet-client),
+Copyright (c) 2007-2026 Broadcom. The term "Broadcom" refers to Broadcom Inc. and/or its subsidiaries. It depends on
+System.Threading.RateLimiting (https://github.com/dotnet/runtime), Copyright (c) Microsoft Corporation. Both are NuGet
+dependencies, and none of their files is copied into a package of this repository. The NuGet package of RabbitMQ.Client
+declares the licence expression Apache-2.0 OR MPL-2.0, so it can be used under either licence; the license texts are in
+the upstream repository. System.Threading.RateLimiting is licensed under the MIT License, which its NuGet package declares.
 
 ## Confluent.Kafka (repository only, not packaged)
 
@@ -2114,28 +2129,6 @@ YamlDotNet (https://github.com/aaubry/YamlDotNet), Copyright (c) Antoine Aubry a
 dependencies with no package dependencies of their own for .NET 10, and none of their files is copied into a package of
 this repository. They are licensed under the MIT License, which their NuGet packages declare; the license text is in the
 upstream repositories.
-
-## RabbitMQ client (repository only, not packaged)
-
-The workflow RabbitMQ steps use the library RabbitMQ.Client (https://github.com/rabbitmq/rabbitmq-dotnet-client),
-Copyright (c) 2007-2026 Broadcom. The term "Broadcom" refers to Broadcom Inc. and/or its subsidiaries. It depends on
-System.Threading.RateLimiting (https://github.com/dotnet/runtime), Copyright (c) Microsoft Corporation. Both are NuGet
-dependencies, and none of their files is copied into a package of this repository. The NuGet package of RabbitMQ.Client
-declares the licence expression Apache-2.0 OR MPL-2.0, so it can be used under either licence; the license texts are in
-the upstream repository. System.Threading.RateLimiting is licensed under the MIT License, which its NuGet package declares.
-
-The tests of those steps start a broker with the package Testcontainers.RabbitMq
-(https://github.com/testcontainers/testcontainers-dotnet), Copyright (c) 2019 - 2026 Andre Hofmeister and other authors,
-licensed under the MIT License, which its NuGet package declares. It is used only by the test projects.
-
-## AWS SDK for .NET (repository only, not packaged)
-
-The workflow S3 steps use the package AWSSDK.S3 (https://github.com/aws/aws-sdk-net) by Amazon Web Services. It depends
-on AWSSDK.Core and AWSSDK.Extensions.Numerics from the same repository, and on System.IO.Hashing
-(https://github.com/dotnet/dotnet), Copyright (c) Microsoft Corporation. They are NuGet dependencies, and none of their
-files is copied into a package of this repository. The AWS packages are licensed under the Apache License, Version 2.0,
-which their NuGet packages declare; the license text is the one given above under Scripts. System.IO.Hashing is licensed
-under the MIT License, which its NuGet package declares.
 
 ## Azure Blob Storage client (repository only, not packaged)
 
