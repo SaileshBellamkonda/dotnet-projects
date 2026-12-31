@@ -721,6 +721,18 @@
           "project": "test/samples/DTFx/Agents/Test/Agent.DTFx.Test.Tests.csproj"
         },
         {
+          "name": "logmgmt-api",
+          "title": "LogMgmt.Api.Tests",
+          "project": "test/logmgmt/Api/LogMgmt.Api.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "logmgmt-api-client",
+          "title": "LogMgmt.Api.Client.Tests",
+          "project": "test/logmgmt/Api/Client/LogMgmt.Api.Client.Tests.csproj",
+          "coverage": true
+        },
+        {
           "name": "logmgmt-grpc",
           "title": "LogMgmt.Grpc.Tests",
           "project": "test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj",
@@ -735,7 +747,8 @@
         {
           "name": "logmgmt-postgresql",
           "title": "LogMgmt.PostgreSQL.Tests",
-          "project": "test/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.Tests.csproj"
+          "project": "test/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.Tests.csproj",
+          "coverage": true
         },
         {
           "name": "servicenow-api-client",

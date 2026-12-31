@@ -476,14 +476,64 @@
     "GoldBull.LogMgmt.Abstractions": {
       "root": "src/logmgmt/Abstractions",
       "feeds": [
-        "logmgmt-grpc"
+        "logmgmt-grpc",
+        "logmgmt-api",
+        "logmgmt-postgresql"
       ],
       "line": 99.0,
-      "branch": null,
+      "branch": 95.3,
       "folders": {
         "(root)": {
           "line": 99.0,
           "branch": null
+        },
+        "Query": {
+          "line": 99.0,
+          "branch": 95.2
+        },
+        "Security": {
+          "line": 99.0,
+          "branch": 99.0
+        }
+      }
+    },
+    "GoldBull.LogMgmt.Api": {
+      "root": "src/logmgmt/Api",
+      "feeds": [
+        "logmgmt-api"
+      ],
+      "line": 99.0,
+      "branch": 96.4,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Endpoints": {
+          "line": 99.0,
+          "branch": 95.3
+        },
+        "Redaction": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Security": {
+          "line": 99.0,
+          "branch": 96.3
+        }
+      }
+    },
+    "GoldBull.LogMgmt.Api.Client": {
+      "root": "src/logmgmt/Api/Client",
+      "feeds": [
+        "logmgmt-api-client"
+      ],
+      "line": 99.0,
+      "branch": 49.0,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 49.0
         }
       }
     },
