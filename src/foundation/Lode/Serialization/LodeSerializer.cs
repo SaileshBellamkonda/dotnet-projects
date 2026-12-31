@@ -41,20 +41,36 @@ public static class LodeSerializer
 			return new LodeDeserializeResult<T>(false, default, read.Diagnostics);
 		}
 
-		LodeBinder binder = new(positions, limits, options.RegexMatchTimeout);
-		if (options.RejectUnknownTags)
+		(bool succeeded, object? value, IReadOnlyList<LodeDiagnostic> diagnostics) = Bind(info, read.Document, positions, utf8, context, limits, options.RejectUnknownTags, sourceName, read.Diagnostics);
+		return new LodeDeserializeResult<T>(succeeded, succeeded ? (T?)value : default, diagnostics);
+	}
+
+	// Binds a document that has been read; a document without recorded positions gives diagnostics without them.
+	internal static (bool Succeeded, object? Value, IReadOnlyList<LodeDiagnostic> Diagnostics) Bind(
+		LodeTypeInfo info,
+		LodeNode document,
+		SourcePositions positions,
+		ReadOnlySpan<byte> utf8,
+		LodeSerializerContext context,
+		LodeLimits limits,
+		bool rejectUnknownTags,
+		string? sourceName,
+		IReadOnlyList<LodeDiagnostic> warnings)
+	{
+		LodeBinder binder = new(positions, limits, context.Options.RegexMatchTimeout);
+		if (rejectUnknownTags)
 		{
-			RejectUnknownTags(read.Document, context, binder);
+			RejectUnknownTags(document, context, binder);
 		}
 
-		bool succeeded = binder.Bind(info, read.Document, false, out object? value);
+		bool succeeded = binder.Bind(info, document, false, out object? value);
 		if (succeeded && binder.Errors.Count == 0)
 		{
-			return new LodeDeserializeResult<T>(true, (T?)value, read.Diagnostics);
+			return (true, value, warnings);
 		}
 
 		DiagnosticBag diagnostics = new(limits.MaxDiagnostics, sourceName);
-		foreach (LodeDiagnostic warning in read.Diagnostics)
+		foreach (LodeDiagnostic warning in warnings)
 		{
 			diagnostics.Add(warning);
 		}
@@ -66,7 +82,7 @@ public static class LodeSerializer
 			diagnostics.Add(diagnostic with { Path = path.Length == 0 ? null : path });
 		}
 
-		return new LodeDeserializeResult<T>(false, default, diagnostics.ToList());
+		return (false, null, diagnostics.ToList());
 	}
 
 	/// <summary>Writes a value as Lode data.</summary>
@@ -82,7 +98,11 @@ public static class LodeSerializer
 	/// </exception>
 	public static LodeNode SerializeToNode<T>(T value, LodeSerializerContext context)
 	{
-		LodeTypeInfo<T> info = Require<T>(context);
+		return SerializeToNode(Require<T>(context), value, context);
+	}
+
+	internal static LodeNode SerializeToNode(LodeTypeInfo info, object? value, LodeSerializerContext context)
+	{
 		if (value is null && !info.AcceptsNull)
 		{
 			throw new InvalidOperationException("The value is null and its type is not nullable.");

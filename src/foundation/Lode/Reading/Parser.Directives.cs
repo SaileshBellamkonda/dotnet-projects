@@ -47,7 +47,7 @@ internal ref partial struct Parser
 			{
 				"%lode" => ReadVersion(),
 				"%profile" => ReadProfile(start),
-				_ => ReadSchema(),
+				_ => ReadSchema(start),
 			};
 			if (!read)
 			{
@@ -132,8 +132,13 @@ internal ref partial struct Parser
 		return ReadsFullSyntax(out _) || Fail(DiagnosticCodes.GBLD0301, start, "%profile full");
 	}
 
-	private bool ReadSchema()
+	private bool ReadSchema(TextPosition start)
 	{
+		if (_options.IgnoresSchema)
+		{
+			_diagnostics.Add(_lexer.Report(DiagnosticCodes.GBLD0515, start));
+		}
+
 		TextPosition at = _lexer.SkipBlanks();
 		Token reference = _lexer.Next();
 		if (reference.Kind != TokenKind.QuotedString || reference.LineBreakBefore)

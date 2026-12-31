@@ -30,7 +30,9 @@ A server reads a request body as input from an [untrusted sender](05-profiles-an
   set either option.
 
 The defaults for request bodies are `LodeLimits.Request`. They differ from the general defaults in two members, and the
-program MAY set any limit for the server or for one endpoint.
+program MAY set any limit for the server or for one endpoint. The two members of the table are not raised by accident: a
+server MUST lower them to the request defaults unless the program states that it takes larger requests
+(`AllowLargerRequests`).
 
 | Member | Request default |
 |---|---|
@@ -79,7 +81,7 @@ An error is reported as problem details (RFC 9457), with media type `application
 | `code` | `GBLDnnnn` |
 | `severity` | `Info`, `Warning` or `Error` |
 | `message` | the message of the diagnostic |
-| `line`, `column`, `byteOffset` | the [position](08-diagnostics.md#9-positions) |
+| `line`, `column`, `byteOffset` | the [position](08-diagnostics.md#9-positions); absent for a diagnostic without one, such as that of the size |
 | `path` | the data path, when known |
 
 | Status | Cause |
@@ -118,6 +120,27 @@ Minimal APIs are the integration that is meant for native AOT.
 | `LodeBody<T>` | a handler parameter that reads and binds the request body |
 | `LodeResult<T>` | an `IResult` that negotiates and writes a value; `LodeResults` creates it |
 | `AddLode` | registers the options, limits and serializer metadata |
+| `WithLodeOptions` | changes the options for the endpoints of a builder |
+| `LodeProblemDetails.FromDiagnostics` | makes the response of section 4 for diagnostics that the program has, such as those of its own validation |
+
+`LodeAspNetCoreOptions`, which `AddLode` and `WithLodeOptions` pass to the program, has these members.
+
+| Member | Default | Effect |
+|---|---|---|
+| `Profile` | `Data` | the profile under which bodies are read |
+| `Limits` | `LodeLimits.Request` | the limits of a body |
+| `AllowLargerRequests` | off | lets `MaxDocumentBytes` and `MaxNodes` exceed the request defaults |
+| `Lenient`, `RejectUnknownTags` | off | as in section 2 |
+| `IncludeDiagnosticExcerpts` | off | puts the excerpt into problem details |
+| `SerializerContexts` | the context of `AddLode` | the metadata of the bound and written types |
+| `MediaTypes` | none | the `+lode` types that `Accept` may name for a response |
+
+```csharp
+app.MapPost("/rules", (LodeBody<Rules> body) => LodeResults.Ok(body.Value))
+    .WithLodeOptions(o => o.Profile = LodeProfile.Full);
+```
+
+A diagnostic of a body that was read under the full profile and could not be bound has a `path` but no position.
 
 `LodeBody<T>` implements `IBindableFromHttpContext<LodeBody<T>>`, the
 [custom binding contract of Minimal APIs](https://learn.microsoft.com/aspnet/core/fundamentals/minimal-apis/parameter-binding).
@@ -134,7 +157,8 @@ The generator does not supply Lode metadata: that comes from
 
 `LodeInputFormatter` and `LodeOutputFormatter` are optional text formatters for MVC controllers. They follow sections 2
 to 4. MVC registration (`AddControllers`) is annotated as requiring unreferenced code, so a publish with trimming or
-native AOT warns about it, and the formatters carry no AOT claim.
+native AOT warns about it. The two formatter classes are marked as requiring unreferenced and dynamic code, so they carry
+no AOT claim; the rest of `GoldBull.Lode.AspNetCore` is compatible with native AOT.
 
 ## 6. HttpClient
 

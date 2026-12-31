@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	The native-AOT smoke host of GoldBull.Lode.AspNetCore. It is no test project: publishing it with PublishAot and running the native binary is the test.
+	It compares the lines it prints with expected-output.txt, which it embeds. It listens on a loopback port and calls its own endpoints.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<IsPackable>false</IsPackable>
+
+		<!-- Native AOT. A warning of the trimming or AOT analysis fails the publish (IlcTreatWarningsAsErrors), and every distinct warning is listed (TrimmerSingleWarn=false).
+			IsAotCompatible also switches on the trim and AOT analyzers for this project; the test projects' default (off) is overridden here. -->
+		<IsAotCompatible>true</IsAotCompatible>
+		<PublishAot>true</PublishAot>
+		<TrimmerSingleWarn>false</TrimmerSingleWarn>
+		<IlcTreatWarningsAsErrors>true</IlcTreatWarningsAsErrors>
+		<InvariantGlobalization>true</InvariantGlobalization>
+		<SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+		<!-- The endpoints are compiled by the Request Delegate Generator, as they are in a published application. -->
+		<EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Lode\AspNetCore\Lode.AspNetCore.csproj" />
+		<ProjectReference Include="..\..\..\src\foundation\Lode\Generators\Lode.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<EmbeddedResource Include="expected-output.txt" LogicalName="expected-output.txt" />
+	</ItemGroup>
+</Project>

@@ -35,4 +35,8 @@ public sealed class LodeEvaluationOptions
 	/// <summary>Gets what loads the documents that <c>import</c> entries name.</summary>
 	/// <value>The default is <see langword="null"/>: no import can be loaded.</value>
 	public ILodeImportResolver? ImportResolver { get; init; }
+
+	/// <summary>Gets a value indicating whether a <c>%schema</c> directive is reported as ignored, <c>GBLD0515</c>.</summary>
+	/// <value>The default is <see langword="false"/>.</value>
+	internal bool IgnoresSchema { get; init; }
 }

@@ -112,6 +112,7 @@
   </Folder>
   <Folder Name="/src/foundation/Lode/">
     <Project Path="src/foundation/Lode/Lode.csproj" />
+    <Project Path="src/foundation/Lode/AspNetCore/Lode.AspNetCore.csproj" />
     <Project Path="src/foundation/Lode/Generators/Lode.Generators.csproj" />
     <Project Path="src/foundation/Lode/Expressions/Lode.Expressions.csproj" />
   </Folder>
@@ -550,8 +551,10 @@
   </Folder>
   <Folder Name="/test/foundation/Lode/">
     <Project Path="test/foundation/Lode/Lode.Tests.csproj" />
+    <Project Path="test/foundation/Lode/AspNetCore/Lode.AspNetCore.Tests.csproj" />
     <Project Path="test/foundation/Lode/Generators/Lode.Generators.Tests.csproj" />
     <Project Path="test/foundation/Lode/Expressions/Lode.Expressions.Tests.csproj" />
+    <Project Path="test/foundation/LodeAspNetCoreAotSmoke/Lode.AspNetCore.AotSmoke.csproj" />
     <Project Path="test/foundation/LodeAotSmoke/Lode.AotSmoke.csproj" />
   </Folder>
   <Folder Name="/test/foundation/Ui/">

@@ -63,6 +63,8 @@ Code spans that a bullet lists side by side are separate documents, each read on
 - Clause: 10 §2
 - Input: `MaxDocumentBytes` 16 for one endpoint and a 32 byte body; another endpoint keeps the default.
 - Expected: 413 on the first only.
+- Also: an endpoint's `MaxDocumentBytes` and `MaxNodes` above those of `LodeLimits.Request` are lowered to them, so a
+  body of 1048577 bytes still gets 413; with `AllowLargerRequests` set, the larger limits apply.
 
 ## TC-ASPNET-010 Response form
 

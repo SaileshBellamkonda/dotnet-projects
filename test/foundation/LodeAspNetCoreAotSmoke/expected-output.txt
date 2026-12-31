@@ -1,0 +1,5 @@
+/notes 200 text:"a";count:1
+/full 200 text:"b";count:2
+/notes 400 {"type":"about:blank","title":"Bad Request","status":400,"diagnostics":[{"code":"GBLD0308","severity":"Error","message":"value does not fit Int32","line":1,"column":19,"byteOffset":18,"path":"count"}]}
+/notes 415 {"type":"about:blank","title":"Unsupported Media Type","status":415}
+/notes 406 {"type":"about:blank","title":"Not Acceptable","status":406}

@@ -60,10 +60,12 @@ public partial class BuildSystemInvariantTests
 		"test/sap/Testing/Sap.GuiScripting.Testing.Tests.csproj",
 		"test/foundation/WinNative/WinNative.Tests.csproj",
 		"test/foundation/JsonAotSmoke/Json.AotSmoke.csproj",
+		"test/foundation/LodeAspNetCoreAotSmoke/Lode.AspNetCore.AotSmoke.csproj",
 		"test/foundation/LodeAotSmoke/Lode.AotSmoke.csproj",
 		"test/nettiller/Integration/AotSmoke/NetTiller.Integration.AotSmoke.csproj",
 		"test/ssh/AotSmoke/Ssh.AotSmoke.csproj",
 		"test/foundation/Lode/Lode.Tests.csproj",
+		"test/foundation/Lode/AspNetCore/Lode.AspNetCore.Tests.csproj",
 		"test/foundation/Lode/Generators/Lode.Generators.Tests.csproj",
 		"test/foundation/Lode/Expressions/Lode.Expressions.Tests.csproj",
 	];
@@ -82,6 +84,7 @@ public partial class BuildSystemInvariantTests
 		"src/sap/NCo/Sap.NCo.csproj",
 		"test/sap/NCo/Sap.NCo.Tests.csproj",
 		"test/foundation/Lode/Lode.Tests.csproj",
+		"test/foundation/Lode/AspNetCore/Lode.AspNetCore.Tests.csproj",
 		"test/foundation/Lode/Generators/Lode.Generators.Tests.csproj",
 		"test/foundation/Lode/Expressions/Lode.Expressions.Tests.csproj",
 	];

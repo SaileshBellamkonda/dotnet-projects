@@ -110,6 +110,7 @@ public static class LodeEvaluator
 			RejectUnknownTags = options.RejectUnknownTags,
 			Limits = options.Limits,
 			SourceName = source,
+			IgnoresSchema = options.IgnoresSchema,
 		})
 		{
 			Syntax = syntax,

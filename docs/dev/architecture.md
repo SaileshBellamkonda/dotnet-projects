@@ -44,7 +44,7 @@ benchmark/         # Mirrors test/: benchmarks of the libraries, run by hand
 ```
 
 `src/foundation/` holds every project with no product knowledge: `Cli`, `CodeTools`, `Compliance.Abstractions`,
-`Connections` (with `Connections.Abstractions` and `Connections.PostgreSQL`), `ContainerLab`, `ContainerRuntimes`, `Http`, `Json`, `Logging.Abstractions`, `Lode`, `Lode.Generators`, `Lode.Expressions`, `PostgreSQL`,
+`Connections` (with `Connections.Abstractions` and `Connections.PostgreSQL`), `ContainerLab`, `ContainerRuntimes`, `Http`, `Json`, `Logging.Abstractions`, `Lode`, `Lode.Generators`, `Lode.Expressions`, `Lode.AspNetCore`, `PostgreSQL`,
 `TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the nine
 product folders holds that product's own contracts, implementations, and (where applicable) presentation
 projects. For example, `src/workflow/` alone contains the engine (`Workflow`, `Workflow.Abstractions`), its REST
@@ -151,6 +151,8 @@ satellite authoring guide is section 18 of [the NetTiller guide](../guide/nettil
   ([the native-AOT smoke host in CI](ci.md#native-aot-smoke-host)).
 - `Ssh.AotSmoke` (`test/ssh/AotSmoke`) is the same kind of program for the SSH libraries; CI publishes and runs it on
   Linux and Windows (the native-AOT jobs).
+- `Lode.AspNetCore.AotSmoke` (`test/foundation/LodeAspNetCoreAotSmoke`) does the same for `Lode.AspNetCore`: it listens
+  on a loopback port and calls its own endpoints.
 - `Lode.AotSmoke` (`test/foundation/LodeAotSmoke`) is the same kind of program for `Lode`. It is published and run by hand:
   CI has no job for it.
 

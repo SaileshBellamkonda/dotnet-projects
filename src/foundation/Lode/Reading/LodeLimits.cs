@@ -13,7 +13,7 @@ namespace GoldBull.Lode.Reading;
 /// A count equal to a limit is allowed. A program may set any positive value; it cannot switch a limit off.
 /// </para>
 /// </remarks>
-public sealed class LodeLimits
+public sealed record LodeLimits
 {
 	/// <summary>Gets the defaults for the request body of an HTTP server, which are smaller.</summary>
 	/// <value>New limits with <see cref="MaxDocumentBytes"/> 1048576 and <see cref="MaxNodes"/> 100000.</value>

@@ -31,4 +31,8 @@ public sealed class LodeReaderOptions
 	/// <summary>Gets the name of the document, which diagnostics carry.</summary>
 	/// <value>The default is <see langword="null"/>.</value>
 	public string? SourceName { get; init; }
+
+	/// <summary>Gets a value indicating whether a <c>%schema</c> directive is reported as ignored, <c>GBLD0515</c>.</summary>
+	/// <value>The default is <see langword="false"/>.</value>
+	internal bool IgnoresSchema { get; init; }
 }
