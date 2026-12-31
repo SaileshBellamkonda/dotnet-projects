@@ -42,10 +42,13 @@ internal sealed class LogApiHost : IAsyncDisposable
 
 	public FakeLogQueryAuditStore Audits { get; }
 
+	public FakeLogRetentionStore Retention => (FakeLogRetentionStore)_application.Services.GetRequiredService<ILogRetentionStore>();
+
 	public static async Task<LogApiHost> StartAsync(
 		Action<LogMgmtApiOptions>? configure = null,
 		bool registerAuthorizer = true,
-		string environment = "Production")
+		string environment = "Production",
+		bool registerRetention = true)
 	{
 		WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
 		builder.WebHost.UseTestServer();
@@ -54,6 +57,11 @@ internal sealed class LogApiHost : IAsyncDisposable
 		FakeLogQueryAuditStore audits = new();
 		builder.Services.AddSingleton<ILogQueryRepository>(repository);
 		builder.Services.AddSingleton<ILogQueryAuditStore>(audits);
+		if (registerRetention)
+		{
+			builder.Services.AddSingleton<ILogRetentionStore>(new FakeLogRetentionStore());
+		}
+
 		if (registerAuthorizer)
 		{
 			builder.Services.AddScoped<ILogQueryAuthorizer, HeaderAuthorizer>();

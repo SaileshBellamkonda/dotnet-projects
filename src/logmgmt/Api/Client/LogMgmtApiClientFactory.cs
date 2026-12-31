@@ -20,6 +20,17 @@ public static class LogMgmtApiClientFactory
 		return RestService.ForGenerated<ILogSearchApiClient>(httpClient, CreateSettings());
 	}
 
+	/// <summary>Builds a client of the hold and partition routes that serializes as the registered one does.</summary>
+	/// <param name="httpClient">The client that sends the requests. It needs a base address before the first call.</param>
+	/// <returns>The API client.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="httpClient"/> is <see langword="null"/>.</exception>
+	public static ILogHoldApiClient CreateHoldClient(HttpClient httpClient)
+	{
+		ArgumentNullException.ThrowIfNull(httpClient);
+
+		return RestService.ForGenerated<ILogHoldApiClient>(httpClient, CreateSettings());
+	}
+
 	/// <summary>Builds the settings of every client of the log API.</summary>
 	/// <returns>New settings.</returns>
 	internal static RefitSettings CreateSettings() => new()

@@ -84,6 +84,11 @@ public sealed class LogSearchApiClientTests
 	[InlineData(typeof(LogSearchRequest), typeof(Contracts.LogSearchRequest))]
 	[InlineData(typeof(LogEntryResponse), typeof(Contracts.LogEntryResponse))]
 	[InlineData(typeof(LogPageResponse), typeof(Contracts.LogPageResponse))]
+	[InlineData(typeof(LogHoldRequest), typeof(Contracts.LogHoldRequest))]
+	[InlineData(typeof(LogHoldReleaseRequest), typeof(Contracts.LogHoldReleaseRequest))]
+	[InlineData(typeof(LogHoldResponse), typeof(Contracts.LogHoldResponse))]
+	[InlineData(typeof(LogHoldPlacementResponse), typeof(Contracts.LogHoldPlacementResponse))]
+	[InlineData(typeof(LogPartitionResponse), typeof(Contracts.LogPartitionResponse))]
 	public void ContractTypes_Members_AreThoseOfTheServer(System.Type client, System.Type server)
 	{
 		ArgumentNullException.ThrowIfNull(client);
@@ -93,6 +98,40 @@ public sealed class LogSearchApiClientTests
 			=> [.. type.GetProperties().Select(static property => property.Name).Order(StringComparer.Ordinal)];
 
 		Assert.Equal(Names(server), Names(client));
+	}
+
+	[Fact]
+	public async Task HoldClient_Routes_AreThoseOfTheServerAsync()
+	{
+		using StubHandler stub = new("[]");
+		using HttpClient httpClient = new(stub, disposeHandler: false) { BaseAddress = new Uri("https://logs.example.com") };
+		ILogHoldApiClient client = LogMgmtApiClientFactory.CreateHoldClient(httpClient);
+		Guid id = Guid.Parse("11111111-2222-3333-4444-555555555555");
+
+		using ApiResponse<IReadOnlyList<LogHoldResponse>> holds = await client.ListHoldsAsync(true, Token).ConfigureAwait(true);
+		Assert.Equal((HttpMethod.Get, "/logmgmt/v1/holds?includeReleased=True"), (stub.Method, stub.Uri!.PathAndQuery));
+		using ApiResponse<IReadOnlyList<LogPartitionResponse>> partitions = await client.ListPartitionsAsync(Token).ConfigureAwait(true);
+		Assert.Equal((HttpMethod.Get, "/logmgmt/v1/partitions"), (stub.Method, stub.Uri!.AbsolutePath));
+		using IApiResponse released = await client.ReleaseHoldAsync(id, new LogHoldReleaseRequest { Reason = "closed" }, Token).ConfigureAwait(true);
+		Assert.Equal((HttpMethod.Post, $"/logmgmt/v1/holds/{id}/release"), (stub.Method, stub.Uri!.AbsolutePath));
+		Assert.Equal("""{"reason":"closed"}""", stub.Body);
+	}
+
+	[Fact]
+	public async Task HoldClient_Place_SendsTheRequestAndReadsTheMonthsAsync()
+	{
+		using StubHandler stub = new("""
+			{"hold":{"id":"11111111-2222-3333-4444-555555555555","from":"2026-01-01T00:00:00+00:00","to":"2026-02-01T00:00:00+00:00",
+			"reason":"case","placedAt":"2026-03-01T00:00:00+00:00","placedBy":"alice"},"droppedMonths":["2026-01-01"],"detachedMonths":[]}
+			""");
+		using HttpClient httpClient = new(stub, disposeHandler: false) { BaseAddress = new Uri("https://logs.example.com") };
+
+		using ApiResponse<LogHoldPlacementResponse> response = await LogMgmtApiClientFactory.CreateHoldClient(httpClient)
+			.PlaceHoldAsync(new LogHoldRequest { From = DateTimeOffset.UnixEpoch, To = DateTimeOffset.UnixEpoch.AddDays(1), Reason = "case" }, Token)
+			.ConfigureAwait(true);
+
+		Assert.Equal("""{"from":"1970-01-01T00:00:00+00:00","to":"1970-01-02T00:00:00+00:00","reason":"case"}""", stub.Body);
+		Assert.Equal([new DateOnly(2026, 1, 1)], response.Content!.DroppedMonths);
 	}
 
 	private static ServiceProvider Provider(StubHandler stub, string baseAddress)

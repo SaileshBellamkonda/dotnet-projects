@@ -1,6 +1,6 @@
 # GoldBull.LogMgmt.Api.Client
 
-A typed client of the LogMgmt search API: search and read stored log entries.
+A typed client of the LogMgmt API: search and read stored log entries, and manage legal holds.
 
 ## Install
 
@@ -16,6 +16,7 @@ builder.Services.AddLogMgmtApiClient(new Uri("https://logs.example.com"))
 ```
 
 Then resolve `ILogSearchApiClient`. The client attaches no credential of its own; add the handler that does.
+Legal holds and partitions have a client of their own, `ILogHoldApiClient`, added with `AddLogMgmtHoldApiClient`.
 
 ## Documentation
 

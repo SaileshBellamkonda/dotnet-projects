@@ -81,3 +81,64 @@ internal sealed class FakeLogQueryAuditStore : ILogQueryAuditStore
 		return Task.CompletedTask;
 	}
 }
+
+/// <summary>A retention store over lists.</summary>
+internal sealed class FakeLogRetentionStore : ILogRetentionStore
+{
+	public List<LogLegalHold> Holds { get; } = [];
+
+	public List<LogPartitionStatus> Partitions { get; } = [];
+
+	public bool Busy { get; set; }
+
+	public Task<LogHoldPlacement> PlaceHoldAsync(
+		Guid? applicationId,
+		DateTimeOffset heldFrom,
+		DateTimeOffset heldTo,
+		string reason,
+		string actor,
+		CancellationToken cancellationToken = default)
+	{
+		if (Busy)
+		{
+			throw new TimeoutException("Retention did not release its lock in time.");
+		}
+
+		LogLegalHold hold = new()
+		{
+			Id = Guid.NewGuid(),
+			ApplicationId = applicationId,
+			From = heldFrom,
+			To = heldTo,
+			Reason = reason,
+			PlacedBy = actor,
+			PlacedAt = DateTimeOffset.UnixEpoch,
+		};
+		Holds.Add(hold);
+
+		return Task.FromResult(new LogHoldPlacement { Hold = hold, DroppedMonths = [new DateOnly(2020, 1, 1)], DetachedMonths = [] });
+	}
+
+	public Task<bool> ReleaseHoldAsync(Guid id, string reason, string actor, CancellationToken cancellationToken = default)
+	{
+		int index = Holds.FindIndex(hold => hold.Id == id && hold.ReleasedAt is null);
+		if (index >= 0)
+		{
+			Holds[index] = Holds[index] with { ReleasedAt = DateTimeOffset.UnixEpoch, ReleasedBy = actor, ReleaseReason = reason };
+		}
+
+		return Task.FromResult(index >= 0);
+	}
+
+	public Task<LogLegalHold?> GetHoldAsync(Guid id, CancellationToken cancellationToken = default)
+		=> Task.FromResult(Holds.FirstOrDefault(hold => hold.Id == id));
+
+	public Task<IReadOnlyList<LogLegalHold>> ListHoldsAsync(bool includeReleased = false, CancellationToken cancellationToken = default)
+		=> Task.FromResult<IReadOnlyList<LogLegalHold>>([.. Holds.Where(hold => includeReleased || hold.ReleasedAt is null)]);
+
+	public Task<IReadOnlyList<LogPartitionStatus>> ListPartitionsAsync(CancellationToken cancellationToken = default)
+		=> Task.FromResult<IReadOnlyList<LogPartitionStatus>>(Partitions);
+
+	public Task<IReadOnlyList<LogPartitionHistoryEntry>> ListHistoryAsync(CancellationToken cancellationToken = default)
+		=> Task.FromResult<IReadOnlyList<LogPartitionHistoryEntry>>([]);
+}

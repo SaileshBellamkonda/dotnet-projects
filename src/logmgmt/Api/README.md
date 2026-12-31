@@ -1,6 +1,6 @@
 # GoldBull.LogMgmt.Api
 
-REST routes that search and read LogMgmt log entries, as a library for an ASP.NET Core host. Every request is restricted
+REST routes that search and read LogMgmt log entries and manage legal holds, as a library for an ASP.NET Core host. Every request is restricted
 to the applications the caller may read, redacted and recorded in a query audit before an entry is returned.
 
 ## Install

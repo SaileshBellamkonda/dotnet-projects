@@ -14,4 +14,7 @@ public static class LogMgmtApiPolicyNames
 
 	/// <summary>Sees and searches exception text, and filters on the property keys that are masked for others.</summary>
 	public const string READ_SENSITIVE = "logmgmt.read.sensitive";
+
+	/// <summary>Lists, places and releases legal holds and lists partitions, together with <see cref="READ"/>.</summary>
+	public const string HOLDS = "logmgmt.holds";
 }

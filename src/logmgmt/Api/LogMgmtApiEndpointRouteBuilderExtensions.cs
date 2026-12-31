@@ -13,7 +13,7 @@ namespace GoldBull.LogMgmt.Api;
 /// <summary>Maps the routes of the log API.</summary>
 public static class LogMgmtApiEndpointRouteBuilderExtensions
 {
-	/// <summary>Maps the routes under <c>/logmgmt/v1</c>.</summary>
+	/// <summary>Maps the routes under <c>/logmgmt/v1</c>. The hold and partition routes exist only with an <see cref="ILogRetentionStore"/>.</summary>
 	/// <param name="endpoints">The endpoints of the application.</param>
 	/// <returns>The group of the routes, for a host that adds rate limiting or CORS to them.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="endpoints"/> is <see langword="null"/>.</exception>
@@ -44,6 +44,11 @@ public static class LogMgmtApiEndpointRouteBuilderExtensions
 			return next(context);
 		});
 		LogSearchEndpoints.Map(group);
+		// Optional: a host without a retention store has no holds to offer.
+		if (registered.IsService(typeof(ILogRetentionStore)))
+		{
+			LogHoldEndpoints.Map(group);
+		}
 
 		return group;
 	}

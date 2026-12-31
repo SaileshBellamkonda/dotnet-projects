@@ -12,4 +12,9 @@ namespace GoldBull.LogMgmt.Api.Client;
 [JsonSerializable(typeof(LogSearchRequest))]
 [JsonSerializable(typeof(LogPageResponse))]
 [JsonSerializable(typeof(LogEntryResponse))]
+[JsonSerializable(typeof(LogHoldRequest))]
+[JsonSerializable(typeof(LogHoldReleaseRequest))]
+[JsonSerializable(typeof(LogHoldPlacementResponse))]
+[JsonSerializable(typeof(IReadOnlyList<LogHoldResponse>))]
+[JsonSerializable(typeof(IReadOnlyList<LogPartitionResponse>))]
 internal sealed partial class LogSearchApiJsonContext : JsonSerializerContext;

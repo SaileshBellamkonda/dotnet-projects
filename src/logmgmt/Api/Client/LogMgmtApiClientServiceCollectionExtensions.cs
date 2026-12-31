@@ -34,4 +34,28 @@ public static class LogMgmtApiClientServiceCollectionExtensions
 				configureClient?.Invoke(client);
 			});
 	}
+
+	/// <summary>Adds an <see cref="ILogHoldApiClient"/> bound to a base address.</summary>
+	/// <param name="services">The service collection to add to.</param>
+	/// <param name="baseAddress">The address of the API; a path on it is kept in front of every route.</param>
+	/// <param name="configureClient">An optional hook to configure the underlying <see cref="HttpClient"/>.</param>
+	/// <returns>The Refit builder, so a caller can add handlers, typically the one that attaches a credential.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="services"/> or <paramref name="baseAddress"/> is <see langword="null"/>.</exception>
+	/// <remarks>As <see cref="AddLogMgmtApiClient"/>: no authentication is attached and the default loggers are removed.</remarks>
+	public static IHttpClientBuilder AddLogMgmtHoldApiClient(
+		this IServiceCollection services,
+		Uri baseAddress,
+		Action<HttpClient>? configureClient = null)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+		ArgumentNullException.ThrowIfNull(baseAddress);
+
+		return services.AddRefitGeneratedClient<ILogHoldApiClient>(LogMgmtApiClientFactory.CreateSettings())
+			.RemoveAllLoggers()
+			.ConfigureHttpClient(client =>
+			{
+				client.BaseAddress = baseAddress;
+				configureClient?.Invoke(client);
+			});
+	}
 }
