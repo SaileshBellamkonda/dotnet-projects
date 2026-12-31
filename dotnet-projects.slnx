@@ -272,6 +272,8 @@
   </Folder>
   <Folder Name="/src/logmgmt/">
     <Project Path="src/logmgmt/Abstractions/LogMgmt.Abstractions.csproj" />
+    <Project Path="src/logmgmt/Api/Client/LogMgmt.Api.Client.csproj" />
+    <Project Path="src/logmgmt/Api/LogMgmt.Api.csproj" />
     <Project Path="src/logmgmt/Grpc/LogMgmt.Grpc.csproj" />
     <Project Path="src/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.csproj" />
     <Project Path="src/logmgmt/Serilog/LogMgmt.Serilog.csproj" />
@@ -580,6 +582,8 @@
     <Project Path="test/foundation/Ui/TestIdentityProvider/Ui.TestIdentityProvider.csproj" />
   </Folder>
   <Folder Name="/test/logmgmt/">
+    <Project Path="test/logmgmt/Api/Client/LogMgmt.Api.Client.Tests.csproj" />
+    <Project Path="test/logmgmt/Api/LogMgmt.Api.Tests.csproj" />
     <Project Path="test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj" />
     <Project Path="test/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.Tests.csproj" />
     <Project Path="test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj" />
