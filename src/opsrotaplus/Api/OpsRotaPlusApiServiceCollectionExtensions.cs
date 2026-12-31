@@ -22,7 +22,7 @@ public static class OpsRotaPlusApiServiceCollectionExtensions
 	/// <param name="options">The settings, or <see langword="null"/> for the defaults.</param>
 	/// <returns>The same <paramref name="services"/>.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> is <see langword="null"/>.</exception>
-	/// <exception cref="InvalidOperationException">Thrown when the claim type is blank or a rate limit is below 1.</exception>
+	/// <exception cref="InvalidOperationException">Thrown when the claim type is blank, a rate limit is below 1 or the public base address is not https.</exception>
 	/// <remarks>
 	/// The host registers authentication, the store of the product and the alert service. Each policy of
 	/// <c>OpsRotaPlusApiPolicyNames</c> requires an authenticated caller with the scope of its name. A host replaces one
@@ -43,8 +43,21 @@ public static class OpsRotaPlusApiServiceCollectionExtensions
 			throw new InvalidOperationException("The rate limits of the acknowledge link must be at least 1.");
 		}
 
+		if (options.CalendarRequestsPerAddressPerMinute < 1 || options.CalendarRequestsPerMinute < 1)
+		{
+			throw new InvalidOperationException("The rate limits of the calendar feeds must be at least 1.");
+		}
+
+		if (options.PublicBaseAddress is { } address && !(address.IsAbsoluteUri && address.Scheme == Uri.UriSchemeHttps))
+		{
+			throw new InvalidOperationException("The public base address must be an absolute https address.");
+		}
+
 		services.AddSingleton(options);
-		services.TryAddSingleton<AcknowledgeRateLimiter>();
+		services.TryAddKeyedSingleton(AnonymousRateLimiter.ACKNOWLEDGE,
+			(_, _) => new AnonymousRateLimiter(options.AcknowledgeRequestsPerAddressPerMinute, options.AcknowledgeRequestsPerMinute));
+		services.TryAddKeyedSingleton(AnonymousRateLimiter.CALENDAR,
+			(_, _) => new AnonymousRateLimiter(options.CalendarRequestsPerAddressPerMinute, options.CalendarRequestsPerMinute));
 		services.AddProblemDetails();
 
 		// A document of its own, so that it stands next to the documents of other APIs of the same host.

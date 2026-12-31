@@ -9,9 +9,14 @@ using System.Threading.RateLimiting;
 
 namespace GoldBull.OpsRotaPlus.Api.Internal;
 
-// Limits the anonymous link: first per address, so that one caller cannot use up the limit of everybody, then in total.
-internal sealed class AcknowledgeRateLimiter : IDisposable
+// Limits one anonymous route: first per address, so that one caller cannot use up the limit of everybody, then in total.
+// The acknowledge link and the calendar feeds each have an instance of their own, under their key.
+internal sealed class AnonymousRateLimiter : IDisposable
 {
+	public const string ACKNOWLEDGE = "OpsRotaPlus.Acknowledge";
+
+	public const string CALENDAR = "OpsRotaPlus.Calendar";
+
 	private const int IPV6_NETWORK_BYTES = 8;
 
 	private static readonly TimeSpan _window = TimeSpan.FromMinutes(1);
@@ -22,14 +27,14 @@ internal sealed class AcknowledgeRateLimiter : IDisposable
 
 	private readonly PartitionedRateLimiter<HttpContext> _both;
 
-	public AcknowledgeRateLimiter(OpsRotaPlusApiOptions options)
+	public AnonymousRateLimiter(int perAddressPerMinute, int perMinute)
 	{
 		_perAddress = PartitionedRateLimiter.Create<HttpContext, string>(context => RateLimitPartition.GetFixedWindowLimiter(
 			Caller(context.Connection.RemoteIpAddress),
-			_ => Limit(options.AcknowledgeRequestsPerAddressPerMinute)));
+			_ => Limit(perAddressPerMinute)));
 		_total = PartitionedRateLimiter.Create<HttpContext, string>(_ => RateLimitPartition.GetFixedWindowLimiter(
 			string.Empty,
-			_ => Limit(options.AcknowledgeRequestsPerMinute)));
+			_ => Limit(perMinute)));
 		_both = PartitionedRateLimiter.CreateChained(_perAddress, _total);
 	}
 

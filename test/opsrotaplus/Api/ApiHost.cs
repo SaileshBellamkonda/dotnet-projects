@@ -31,6 +31,10 @@ internal sealed class ApiHost : IDisposable
 		WebApplicationBuilder builder = WebApplication.CreateBuilder();
 		builder.WebHost.UseTestServer();
 		builder.Logging.ClearProviders();
+		// A store that knows no override; a test that registers its own wins, as the last registration does.
+		builder.Services.AddSingleton(Fake<IOpsRotaPlusOverrideStore>.New().Instance);
+		builder.Services.AddSingleton<IOpsRotaPlusHandOverNotifier>(new RecordingNotifier());
+		builder.Services.AddSingleton(Fake<IOpsRotaPlusCalendarFeedStore>.New().Instance);
 		configureBuilder?.Invoke(builder);
 		builder.Services
 			.AddAuthentication(TestAuthenticationHandler.SCHEME)

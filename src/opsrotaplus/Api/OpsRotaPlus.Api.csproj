@@ -51,6 +51,7 @@
 	</ItemGroup>
 
 	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.OpsRotaPlus.Api.Calendar" />
 		<Using Include="GoldBull.OpsRotaPlus.Api.Endpoints" />
 		<Using Include="GoldBull.OpsRotaPlus.Api.Internal" />
 		<Using Include="GoldBull.OpsRotaPlus.Api.Security" />

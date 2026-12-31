@@ -56,7 +56,10 @@ public sealed class ClientRoundTripTests
 	public async Task TheShiftWindowAndTheInstantOfOnCall_ArriveAsSent()
 	{
 		_data.Returns(nameof(IOpsRotaPlusDataOperations.GetActiveAssignmentGroupsAsync), new[] { Samples.AssignmentGroup() });
-		using ApiHost host = await StartAsync().ConfigureAwait(true);
+		Fake<IOpsRotaPlusOverrideStore> overrides = Fake<IOpsRotaPlusOverrideStore>.New();
+		using ApiHost host = await ApiHost.StartAsync(configureBuilder: builder => builder.Services
+			.AddSingleton(_data.Instance)
+			.AddSingleton(overrides.Instance)).ConfigureAwait(true);
 		using HttpClient http = host.Client("alice", ALL_SCOPES);
 		IOpsRotaPlusApiClient client = OpsRotaPlusApiClientFactory.Create(http);
 		DateTimeOffset from = new(2026, 3, 1, 10, 0, 0, TimeSpan.FromHours(2));
@@ -68,7 +71,7 @@ public sealed class ClientRoundTripTests
 
 		Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (shifts.StatusCode, onCall.StatusCode));
 		Assert.Equal(from.UtcDateTime, _data.Calls[0].Arguments[1]);
-		Assert.Equal(from.UtcDateTime, _data.Calls[^1].Arguments[1]);
+		Assert.Equal(from.UtcDateTime, Assert.Single(overrides.Calls).Arguments[1]);
 	}
 
 	[Fact]
