@@ -50,10 +50,11 @@
 
 	<ItemGroup Label="Runtime Dependencies">
 		<!--
-			The sign-in package Connections.Aws signs requests with it (Apache-2.0, no package dependencies on .NET 8 or later;
-			license verified in the restored package 2026-12-30). It is the version the AWS service packages below ask for.
+			The sign-in package Connections.Aws signs requests with it (Apache-2.0; on .NET 8 or later it depends on
+			AWSSDK.Extensions.Numerics, Apache-2.0, and System.IO.Hashing, MIT; license expressions of the restored packages
+			2026-12-31). It is the highest minimum the AWS service packages below ask for.
 		-->
-		<PackageVersion Include="AWSSDK.Core" Version="4.0.101.1" />
+		<PackageVersion Include="AWSSDK.Core" Version="4.1.100.4" />
 		<PackageVersion Include="AWSSDK.CloudWatchLogs" Version="4.0.103.2" />
 		<PackageVersion Include="AWSSDK.DynamoDBv2" Version="4.0.103.3" />
 		<PackageVersion Include="AWSSDK.S3" Version="4.1.100.3" />

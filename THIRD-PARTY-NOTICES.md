@@ -1924,9 +1924,10 @@ runs the tests accepts those terms.
 The tests of the Berth DynamoDb, Floci and RustFs modules use the NuGet packages AWSSDK.CloudWatchLogs, AWSSDK.DynamoDBv2,
 AWSSDK.S3, AWSSDK.SimpleNotificationService and AWSSDK.SQS with their dependency AWSSDK.Core, the AWS SDK for .NET of
 Amazon, which declare the Apache License, Version 2.0; the license text is the one given above under Scripts. The package
-GoldBull.Connections.Aws signs requests with AWSSDK.Core, which is a NuGet dependency of it and has no package dependencies
-of its own on .NET 8 or later. The service packages are dependencies of test projects only, and none of the files of
-these packages is copied into a package of this repository.
+GoldBull.Connections.Aws signs requests with AWSSDK.Core, which is a NuGet dependency of it and on .NET 8 or later
+depends on AWSSDK.Extensions.Numerics, under the same license, and on System.IO.Hashing, under the MIT License. Apart
+from the workflow steps named below, the service packages are dependencies of test projects only, and none of the files
+of these packages is copied into a package of this repository.
 
 ## Selenium.WebDriver (repository only, not packaged)
 
