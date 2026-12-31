@@ -68,13 +68,13 @@ public sealed class EvaluationBoundsTests
 
 		// Act
 		Task<Exception?> evaluation = Task.Run(
-			async () => await Record.ExceptionAsync(() => LodeEvaluator.EvaluateAsync("v: (host.block())"u8.ToArray(), options, cancellation.Token).AsTask()).ConfigureAwait(false),
+			() => Record.ExceptionAsync(() => LodeEvaluator.EvaluateAsync("v: (host.block())"u8.ToArray(), options, cancellation.Token).AsTask()).AsTask(),
 			TestContext.Current.CancellationToken);
 		Exception? exception = await evaluation.WaitAsync(_patience, TestContext.Current.CancellationToken).ConfigureAwait(true);
 		release.Set();
 
 		// Assert
-		Assert.IsAssignableFrom<OperationCanceledException>(exception);
+		Assert.IsType<OperationCanceledException>(exception, exactMatch: false);
 	}
 
 	/// <summary>A flag that a pattern sets at its end does not change how the rest of it is measured.</summary>
@@ -157,6 +157,7 @@ public sealed class EvaluationBoundsTests
 	private static LodeHostFunctions Blocking(ManualResetEventSlim release)
 		=> Evaluation.Functions("host.block", (_, _) =>
 		{
+			// The token is ignored: the function stands for one that does not observe cancellation.
 			release.Wait(TimeSpan.FromSeconds(30), CancellationToken.None);
 			return ValueTask.FromResult<LodeNode>(new LodeNull());
 		});

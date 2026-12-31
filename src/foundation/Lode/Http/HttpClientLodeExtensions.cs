@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Diagnostics.CodeAnalysis;
-
 namespace GoldBull.Lode.Http;
 
 /// <summary>
@@ -25,9 +23,9 @@ public static class HttpClientLodeExtensions
 	{
 		ArgumentNullException.ThrowIfNull(client);
 		ArgumentNullException.ThrowIfNull(context);
-		return GetAsync();
+		return GetAsync(client, requestUri, context, cancellationToken);
 
-		async Task<T> GetAsync()
+		static async Task<T> GetAsync(HttpClient client, string? requestUri, LodeSerializerContext context, CancellationToken cancellationToken)
 		{
 			// With ResponseHeadersRead the timeout of the client ends when the headers arrive, so the whole call is bounded here.
 			using CancellationTokenSource timed = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -55,9 +53,9 @@ public static class HttpClientLodeExtensions
 	{
 		ArgumentNullException.ThrowIfNull(client);
 		ArgumentNullException.ThrowIfNull(context);
-		return PostAsync();
+		return PostAsync(client, requestUri, value, context, cancellationToken);
 
-		async Task<HttpResponseMessage> PostAsync()
+		static async Task<HttpResponseMessage> PostAsync(HttpClient client, string? requestUri, T value, LodeSerializerContext context, CancellationToken cancellationToken)
 		{
 			using HttpRequestMessage request = Request(HttpMethod.Post, requestUri, new LodeContent<T>(value, context));
 			return await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
@@ -75,9 +73,9 @@ public static class HttpClientLodeExtensions
 	{
 		ArgumentNullException.ThrowIfNull(response);
 		ArgumentNullException.ThrowIfNull(context);
-		return ReadValueAsync();
+		return ReadValueAsync(response, context, cancellationToken);
 
-		async Task<T> ReadValueAsync()
+		static async Task<T> ReadValueAsync(HttpResponseMessage response, LodeSerializerContext context, CancellationToken cancellationToken)
 		{
 			LodeDeserializeResult<T> read = await response.ReadLodeResultAsync<T>(context, cancellationToken).ConfigureAwait(false);
 
@@ -97,9 +95,9 @@ public static class HttpClientLodeExtensions
 	{
 		ArgumentNullException.ThrowIfNull(response);
 		ArgumentNullException.ThrowIfNull(context);
-		return ReadAsync();
+		return ReadAsync(response, context, cancellationToken);
 
-		async Task<LodeDeserializeResult<T>> ReadAsync()
+		static async Task<LodeDeserializeResult<T>> ReadAsync(HttpResponseMessage response, LodeSerializerContext context, CancellationToken cancellationToken)
 			=> response.IsSuccessStatusCode
 				? await LodeResponseReader.ReadAsync<T>(response.Content, response.StatusCode, context, cancellationToken).ConfigureAwait(false)
 				: throw await LodeResponseReader.FailureAsync(response, context, cancellationToken).ConfigureAwait(false);

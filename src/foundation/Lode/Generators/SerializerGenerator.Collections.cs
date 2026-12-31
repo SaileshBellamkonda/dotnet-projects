@@ -80,10 +80,10 @@ internal sealed partial class SerializerGenerator
 	{
 		ITypeSymbol element = type.TypeArguments[0];
 		string e = Symbols.Qualified(element);
-		string generic = COLLECTIONS + "Generic.";
-		string immutable = COLLECTIONS + "Immutable.";
-		string model = COLLECTIONS + "ObjectModel.";
-		string reversed = "global::System.Linq.Enumerable.Reverse(items)";
+		const string generic = COLLECTIONS + "Generic.";
+		const string immutable = COLLECTIONS + "Immutable.";
+		const string model = COLLECTIONS + "ObjectModel.";
+		const string reversed = "global::System.Linq.Enumerable.Reverse(items)";
 		string comparer = Comparer(element);
 		string hash = HashComparer(element);
 		(string Method, string Create)? found = type.OriginalDefinition.ToDisplayString() switch
@@ -155,8 +155,8 @@ internal sealed partial class SerializerGenerator
 		ITypeSymbol key = type.TypeArguments[0];
 		ITypeSymbol value = type.TypeArguments[1];
 		string arguments = $"<{Symbols.Qualified(key)}, {Symbols.Qualified(value)}>";
-		string generic = COLLECTIONS + "Generic.";
-		string immutable = COLLECTIONS + "Immutable.";
+		const string generic = COLLECTIONS + "Generic.";
+		const string immutable = COLLECTIONS + "Immutable.";
 		string hash = HashComparer(key);
 		string? create = type.OriginalDefinition.ToDisplayString() switch
 		{

@@ -17,7 +17,7 @@ namespace GoldBull.Architecture;
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public partial class ReflectionScanTests
+public sealed partial class ReflectionScanTests
 {
 	/// <summary>
 	/// The path that the samples of the controls claim to have; it lies in a scanned folder.
@@ -43,7 +43,7 @@ public partial class ReflectionScanTests
 		];
 
 		// Assert
-		Assert.True(violations.Count == 0, ViolationMessage.Describe("Reflection in the AOT-first NetTiller sources", [.. violations.Select(static violation => violation.ToString())]));
+		ViolationMessage.AssertNone("Reflection in the AOT-first NetTiller sources", [.. violations.Select(static violation => violation.ToString())]);
 	}
 
 	/// <summary>
@@ -61,8 +61,8 @@ public partial class ReflectionScanTests
 		IReadOnlyList<SourceViolation> emptyRoots = ReflectionRules.FindEmptyRequiredRoots(sources.Keys);
 
 		// Assert
-		Assert.True(sources.Count > 100, $"The scan found only {sources.Count} source files.");
-		Assert.True(emptyRoots.Count == 0, ViolationMessage.Describe("Required reflection-scan roots without a scanned file", [.. emptyRoots.Select(static violation => violation.ToString())]));
+		Assert.InRange(sources.Count, 101, int.MaxValue);
+		ViolationMessage.AssertNone("Required reflection-scan roots without a scanned file", [.. emptyRoots.Select(static violation => violation.ToString())]);
 		Assert.Contains("src/nettiller/Core/NetTillerClient.cs", sources.Keys);
 		Assert.Contains("src/nettiller/Core/Drivers/DeviceDriver.cs", sources.Keys);
 		Assert.Contains("src/nettiller/Drivers/UmbrellaDriverExtensions.cs", sources.Keys);
@@ -105,7 +105,7 @@ public partial class ReflectionScanTests
 		IReadOnlyList<SourceViolation> violations = ReflectionRules.CheckAllowances(ReflectionRules.Allowances, sources);
 
 		// Assert
-		Assert.True(violations.Count == 0, ViolationMessage.Describe("Malformed reflection allow-list", [.. violations.Select(static violation => violation.ToString())]));
+		ViolationMessage.AssertNone("Malformed reflection allow-list", [.. violations.Select(static violation => violation.ToString())]);
 		Assert.Equal(["src/nettiller/Core/Parsing/EmbeddedTemplateSource.cs"], ReflectionRules.Allowances.Select(static allowance => allowance.Path));
 	}
 

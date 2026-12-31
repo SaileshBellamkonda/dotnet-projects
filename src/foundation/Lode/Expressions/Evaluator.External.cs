@@ -3,11 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using GoldBull.Lode.Diagnostics;
 using GoldBull.Lode.Expressions.Runtime;
 using GoldBull.Lode.Expressions.Syntax;
-using GoldBull.Lode.Model;
-using GoldBull.Lode.Reading;
 
 namespace GoldBull.Lode.Expressions;
 
@@ -48,6 +45,7 @@ internal sealed partial class Evaluator
 		Leave(call, 1);
 	}
 
+	[SuppressMessage("Usage", "RCS1227:Validate arguments correctly", Justification = "The checks are of the document, and report their diagnostics when the step runs.")]
 	private IEnumerable<object> CallHost(CallNode call, List<LodeNode> arguments, Scope scope, int level, long read)
 	{
 		if (_options.HostFunctions?.TryGet(call.Name, out LodeHostFunction? function) != true || function is null)
@@ -64,7 +62,7 @@ internal sealed partial class Evaluator
 		LodeNode? returned = null;
 		bool failed = false;
 		bool late = false;
-		yield return new Pending(async () => (returned, failed, late) = await InvokeAsync(function, arguments).ConfigureAwait(false));
+		yield return new Pending(async () => (returned, failed, late) = await InvokeAsync(function, arguments, _cancellationToken).ConfigureAwait(false));
 		if (late)
 		{
 			throw Error(scope, DiagnosticCodes.GBLD0029, call.At, Limits.HostTimeout.ToString());
@@ -83,10 +81,10 @@ internal sealed partial class Evaluator
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Any failure of a function of the program is GBLD0415.")]
-	private async Task<(LodeNode? Value, bool Failed, bool Late)> InvokeAsync(LodeHostFunction function, List<LodeNode> arguments)
+	private async Task<(LodeNode? Value, bool Failed, bool Late)> InvokeAsync(LodeHostFunction function, List<LodeNode> arguments, CancellationToken cancellationToken)
 	{
-		using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(_cancellationToken);
-		using CancellationTokenSource abandon = CancellationTokenSource.CreateLinkedTokenSource(_cancellationToken);
+		using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		using CancellationTokenSource abandon = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 		timeout.CancelAfter(_budget.HostTime);
 		abandon.CancelAfter(_budget.HostTime + _grace);
 		long started = Stopwatch.GetTimestamp();
@@ -98,7 +96,7 @@ internal sealed partial class Evaluator
 			LodeNode value = await call.WaitAsync(abandon.Token).ConfigureAwait(false);
 			return (value, false, timeout.IsCancellationRequested);
 		}
-		catch (Exception) when (!_cancellationToken.IsCancellationRequested)
+		catch (Exception) when (!cancellationToken.IsCancellationRequested)
 		{
 			return (null, true, timeout.IsCancellationRequested);
 		}
@@ -208,7 +206,7 @@ internal sealed partial class Evaluator
 
 		LodeImportResult? answer = null;
 		bool late = false;
-		yield return new Pending(async () => (answer, late) = await ResolveAsync(resolver, import.Reference, importer.Source).ConfigureAwait(false));
+		yield return new Pending(async () => (answer, late) = await ResolveAsync(resolver, import.Reference, importer.Source, _cancellationToken).ConfigureAwait(false));
 		if (late)
 		{
 			throw Error(scope, DiagnosticCodes.GBLD0025, import.ReferenceAt, Limits.ResolveTimeout.ToString());
@@ -228,10 +226,10 @@ internal sealed partial class Evaluator
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Any failure of a resolver is GBLD0410.")]
-	private async Task<(LodeImportResult? Answer, bool Late)> ResolveAsync(ILodeImportResolver resolver, string reference, string? source)
+	private async Task<(LodeImportResult? Answer, bool Late)> ResolveAsync(ILodeImportResolver resolver, string reference, string? source, CancellationToken cancellationToken)
 	{
-		using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(_cancellationToken);
-		using CancellationTokenSource abandon = CancellationTokenSource.CreateLinkedTokenSource(_cancellationToken);
+		using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		using CancellationTokenSource abandon = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 		timeout.CancelAfter(_budget.ResolveTime);
 		abandon.CancelAfter(_budget.ResolveTime + _grace);
 		int maxBytes = _budget.NextImportBytes;
@@ -243,7 +241,7 @@ internal sealed partial class Evaluator
 			LodeImportResult answer = await call.WaitAsync(abandon.Token).ConfigureAwait(false);
 			return (answer, timeout.IsCancellationRequested);
 		}
-		catch (Exception) when (!_cancellationToken.IsCancellationRequested)
+		catch (Exception) when (!cancellationToken.IsCancellationRequested)
 		{
 			return (null, timeout.IsCancellationRequested);
 		}

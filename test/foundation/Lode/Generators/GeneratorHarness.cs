@@ -16,6 +16,7 @@ namespace GoldBull.Lode.Generators;
 /// </summary>
 internal static class GeneratorHarness
 {
+	/// <summary>The directives that every probe source starts with.</summary>
 	public const string USINGS = """
 		#nullable enable
 		using System;
@@ -28,12 +29,16 @@ internal static class GeneratorHarness
 
 	private static readonly ImmutableArray<MetadataReference> _references =
 	[
+		// The host sets this value for every framework-dependent application.
 		.. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
 			.Where(path => Path.GetFileName(path).StartsWith("System", StringComparison.Ordinal) || Path.GetFileName(path) is "netstandard.dll" or "mscorlib.dll")
 			.Select(path => (MetadataReference)MetadataReference.CreateFromFile(path)),
 		MetadataReference.CreateFromFile(typeof(LodeSerializerContext).Assembly.Location),
 	];
 
+	/// <summary>Compiles the sources as a library that refers to the framework and Lode.</summary>
+	/// <param name="sources">The sources, without the common directives.</param>
+	/// <returns>The compilation, before any generator ran.</returns>
 	public static CSharpCompilation Compile(params string[] sources)
 		=> CSharpCompilation.Create(
 			"Probe" + Guid.NewGuid().ToString("N"),
@@ -41,6 +46,9 @@ internal static class GeneratorHarness
 			_references,
 			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
+	/// <summary>Runs the serializer generator over a source.</summary>
+	/// <param name="source">The source, without the common directives.</param>
+	/// <returns>The compilation with the generated code, and the result of the run.</returns>
 	public static (Compilation Output, GeneratorDriverRunResult Result) Run(string source)
 	{
 		GeneratorDriver driver = CSharpGeneratorDriver.Create(new LodeSerializerGenerator());
@@ -49,6 +57,8 @@ internal static class GeneratorHarness
 	}
 
 	/// <summary>Compiles without any warning and returns what <c>Probe.Run()</c> returns.</summary>
+	/// <param name="source">The source, without the common directives.</param>
+	/// <returns>The text that the probe returns.</returns>
 	public static string Execute(string source)
 	{
 		(Compilation output, GeneratorDriverRunResult result) = Run(source);
@@ -58,9 +68,13 @@ internal static class GeneratorHarness
 		Assert.True(output.Emit(image, cancellationToken: TestContext.Current.CancellationToken).Success);
 		image.Position = 0;
 		Assembly assembly = new AssemblyLoadContext("probe", isCollectible: true).LoadFromStream(image);
+		// The source declares the type and the method, and the method returns a string.
 		return (string)assembly.GetType("Probe")!.GetMethod("Run")!.Invoke(null, null)!;
 	}
 
+	/// <summary>Gets the registry listing that the generator emits for a source.</summary>
+	/// <param name="source">The source, without the common directives.</param>
+	/// <returns>The listing lines without their comment marker, each ended by a line feed.</returns>
 	public static string Listing(string source)
 	{
 		(_, GeneratorDriverRunResult result) = Run(source);

@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Text.RegularExpressions;
-
 using GoldBull.Lode.Diagnostics;
 using GoldBull.Lode.Model;
 using GoldBull.Lode.Reading;
@@ -107,17 +105,17 @@ internal sealed class RegexTypeInfo : LodeTypeInfo<Regex>
 		bool succeeded = true;
 		for (int index = 0; index < list.Items.Count && !binder.Full; index++)
 		{
-			(string Name, RegexOptions Value) found = list.Items[index] is LodeString name
+			(string? option, RegexOptions flag) = list.Items[index] is LodeString name
 				? _options.FirstOrDefault(o => string.Equals(o.Name, name.Value, StringComparison.Ordinal))
 				: default;
-			if (found.Name is null)
+			if (option is null)
 			{
 				binder.Push(index);
 				succeeded = binder.DoesNotFit(list.Items[index], typeof(RegexOptions));
 				binder.Pop();
 			}
 
-			options |= found.Value;
+			options |= flag;
 		}
 
 		return succeeded;

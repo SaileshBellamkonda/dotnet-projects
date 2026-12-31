@@ -56,12 +56,14 @@ internal sealed class ListTypeInfo<TCollection, TElement>(Func<LodeTypeInfo<TEle
 			binder.Push(index);
 			if (binder.Bind(info, list.Items[index], elementsNullable, out object? item))
 			{
-				if (seen is not null && !seen.Add((TElement)item!))
+				// Bind gives null only for a type that admits it.
+				TElement element = (TElement)item!;
+				if (seen?.Add(element) == false)
 				{
 					succeeded = binder.DoesNotFit(list.Items[index], Type);
 				}
 
-				items.Add((TElement)item!);
+				items.Add(element);
 			}
 			else
 			{

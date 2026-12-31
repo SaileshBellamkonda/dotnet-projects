@@ -43,7 +43,7 @@ internal static class Evaluation
 	{
 		LodeReadResult result = await RunAsync(text, options).ConfigureAwait(true);
 		Assert.Empty(result.Diagnostics);
-		LodeNode document = Assert.IsAssignableFrom<LodeNode>(result.Document);
+		LodeNode document = Assert.IsType<LodeNode>(result.Document, exactMatch: false);
 		Assert.Equal(LodeNotation.Of(Data(expected)), LodeNotation.Of(document));
 	}
 
@@ -104,6 +104,6 @@ internal static class Evaluation
 		Utf8LodeReader reader = new(Encoding.UTF8.GetBytes(text));
 		LodeReadResult result = reader.ReadDocument();
 		Assert.Empty(result.Diagnostics);
-		return Assert.IsAssignableFrom<LodeNode>(result.Document);
+		return Assert.IsType<LodeNode>(result.Document, exactMatch: false);
 	}
 }

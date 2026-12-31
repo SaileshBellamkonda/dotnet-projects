@@ -5,7 +5,7 @@
 
 namespace GoldBull.Architecture;
 
-public partial class ReflectionScanTests
+public sealed partial class ReflectionScanTests
 {
 	/// <summary>
 	/// Control: a scan that found no file below Core, below the approval, below the audit chain, below the deny lists, below the policy engine, below Health, below Inventory, below Leasing, below Management, below Profiles, below Protocol, below Resilience or below Testing is itself a finding, so the rule cannot pass on an
@@ -142,7 +142,7 @@ public partial class ReflectionScanTests
 
 		// Assert
 		Assert.Equal(11, vendors.Count);
-		Assert.True(unscanned.Count == 0, ViolationMessage.Describe("Vendor driver projects without a scanned source", unscanned));
+		ViolationMessage.AssertNone("Vendor driver projects without a scanned source", unscanned);
 	}
 
 	/// <summary>

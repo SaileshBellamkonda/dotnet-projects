@@ -15,7 +15,7 @@ namespace GoldBull.Architecture;
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public class LodeTestCaseRuleTests
+public sealed class LodeTestCaseRuleTests
 {
 	private const string DOCUMENT_PATH = LodeTestCaseRules.CASE_FOLDER + "/lexical-00001.md";
 
@@ -34,7 +34,7 @@ public class LodeTestCaseRuleTests
 		// Assert
 		Assert.NotEmpty(documents);
 		Assert.NotEmpty(tests);
-		Assert.True(violations.Count == 0, ViolationMessage.Describe("Faults of the Lode test cases and tests", violations));
+		ViolationMessage.AssertNone("Faults of the Lode test cases and tests", violations);
 	}
 
 	/// <summary>Verifies that no Lode test folder is exempt and that there is no scaffold file.</summary>

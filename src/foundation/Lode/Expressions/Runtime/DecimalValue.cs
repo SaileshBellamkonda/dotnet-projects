@@ -5,8 +5,6 @@
 
 using System.Numerics;
 
-using GoldBull.Lode.Model;
-
 namespace GoldBull.Lode.Expressions.Runtime;
 
 /// <summary>
@@ -170,7 +168,7 @@ internal readonly record struct DecimalValue(BigInteger Coefficient, BigInteger 
 
 		int fraction = (int)-Exponent;
 		string padded = magnitude.PadLeft(fraction + 1, '0');
-		return string.Concat(sign, padded.AsSpan(0, padded.Length - fraction), ".", padded.AsSpan(padded.Length - fraction));
+		return $"{sign}{padded.AsSpan(0, padded.Length - fraction)}.{padded.AsSpan(padded.Length - fraction)}";
 	}
 
 	// Gives both coefficients the lower exponent.

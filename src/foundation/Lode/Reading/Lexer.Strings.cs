@@ -21,10 +21,10 @@ internal ref partial struct Lexer
 	{
 		if (token.Value is not TextRange range)
 		{
-			return Encoding.ASCII.GetString(_input.Slice(token.End - token.ByteLength, token.ByteLength));
+			return Encoding.ASCII.GetString(Input.Slice(token.End - token.ByteLength, token.ByteLength));
 		}
 
-		ReadOnlySpan<byte> content = _input[range.Start..range.End];
+		ReadOnlySpan<byte> content = Input[range.Start..range.End];
 		byte[] text = new byte[token.ByteLength];
 		int written = 0;
 		bool escapes = token.Kind != TokenKind.RawString;
@@ -82,7 +82,7 @@ internal ref partial struct Lexer
 		text = string.Empty;
 		interpolation = false;
 		ArrayBufferWriter<byte> part = new();
-		while (!_failed && _offset < _input.Length)
+		while (!_failed && _offset < Input.Length)
 		{
 			byte next = Peek(0);
 			if (next == '"' || (next == '$' && Peek(1) == '{'))
@@ -118,7 +118,7 @@ internal ref partial struct Lexer
 					return false;
 				}
 
-				_ = TryReadEscape(_input[from.._offset], out int value, out _);
+				_ = TryReadEscape(Input[from.._offset], out int value, out _);
 				part.Advance(new Rune(value).EncodeToUtf8(part.GetSpan(4)));
 			}
 			else
@@ -128,7 +128,7 @@ internal ref partial struct Lexer
 					return false;
 				}
 
-				part.Write(_input.Slice(from, bytes - length));
+				part.Write(Input.Slice(from, bytes - length));
 			}
 
 			if (bytes > _limits.MaxStringBytes)
@@ -146,7 +146,7 @@ internal ref partial struct Lexer
 		Advance(1);
 		int content = _offset;
 		int bytes = 0;
-		while (_offset < _input.Length)
+		while (_offset < Input.Length)
 		{
 			byte next = Peek(0);
 			if (next == '"')
@@ -193,7 +193,7 @@ internal ref partial struct Lexer
 
 	private bool ConsumeEscape(ref int bytes)
 	{
-		OperationStatus status = TryReadEscape(_input[_offset..], out int value, out int length);
+		OperationStatus status = TryReadEscape(Input[_offset..], out int value, out int length);
 		if (status == OperationStatus.InvalidData)
 		{
 			// The excerpt shows what follows; the message names the backslash and the character after it.
@@ -289,7 +289,7 @@ internal ref partial struct Lexer
 		Advance(2 + hashes);
 		int content = _offset;
 		int bytes = 0;
-		while (_offset < _input.Length)
+		while (_offset < Input.Length)
 		{
 			byte next = Peek(0);
 			if (next == '"')
@@ -335,7 +335,7 @@ internal ref partial struct Lexer
 	{
 		TextPosition opening = Position;
 		Advance(3);
-		if (_offset == _input.Length)
+		if (_offset == Input.Length)
 		{
 			return Fail(DiagnosticCodes.GBLD0110, opening);
 		}
@@ -352,7 +352,7 @@ internal ref partial struct Lexer
 
 		// The margin is that of the closing line, so it is looked for before the content is checked in order.
 		int content = _offset;
-		int margin = FindClosingLine(_input[content..], out int closingLine);
+		int margin = FindClosingLine(Input[content..], out int closingLine);
 		int end = content;
 		int bytes = 0;
 		int lines = 0;
@@ -373,7 +373,7 @@ internal ref partial struct Lexer
 				return Fail(DiagnosticCodes.GBLD0013, opening, DiagnosticFactory.Text(_limits.MaxStringBytes));
 			}
 
-			if (_offset == _input.Length)
+			if (_offset == Input.Length)
 			{
 				return Fail(DiagnosticCodes.GBLD0110, opening);
 			}
@@ -399,10 +399,10 @@ internal ref partial struct Lexer
 			blank++;
 		}
 
-		bool onlyWhitespace = _offset + blank == _input.Length || Peek(blank) is (byte)'\n' or (byte)'\r';
+		bool onlyWhitespace = _offset + blank == Input.Length || Peek(blank) is (byte)'\n' or (byte)'\r';
 		if (margin >= 0)
 		{
-			int dropped = MarginLength(_input[_offset..], margin);
+			int dropped = MarginLength(Input[_offset..], margin);
 			if (dropped < margin && !onlyWhitespace)
 			{
 				return Fail(DiagnosticCodes.GBLD0109, Position);
@@ -412,7 +412,7 @@ internal ref partial struct Lexer
 		}
 
 		int quotes = 0;
-		while (_offset < _input.Length && Peek(0) is not ((byte)'\n' or (byte)'\r'))
+		while (_offset < Input.Length && Peek(0) is not ((byte)'\n' or (byte)'\r'))
 		{
 			quotes = Peek(0) == '"' ? quotes + 1 : 0;
 			if (quotes == 3)

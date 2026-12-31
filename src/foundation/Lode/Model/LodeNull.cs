@@ -6,7 +6,7 @@
 namespace GoldBull.Lode.Model;
 
 /// <summary>
-/// The value <c>null</c>.
+/// The value <see langword="null"/>.
 /// </summary>
 public sealed class LodeNull : LodeNode
 {

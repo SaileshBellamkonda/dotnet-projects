@@ -64,6 +64,7 @@ internal sealed class DictionaryTypeInfo<TDictionary, TKey, TValue>(LodeKeyInfo<
 			}
 			else if (binder.Bind(info, child, valuesNullable, out object? item))
 			{
+				// Bind gives null only for a type that admits it.
 				items.Add(key, (TValue)item!);
 			}
 			else

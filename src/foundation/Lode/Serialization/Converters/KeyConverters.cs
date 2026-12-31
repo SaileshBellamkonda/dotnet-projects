@@ -69,7 +69,7 @@ public static class KeyConverters
 	/// <summary>Gets the key form of <see cref="char"/>.</summary>
 	/// <value>One UTF-16 code unit.</value>
 	public static LodeKeyInfo<char> Char { get; } = new(
-		(string text, out char key) =>
+		(text, out key) =>
 		{
 			key = text.Length == 1 ? text[0] : default;
 			return text.Length == 1;
@@ -79,13 +79,13 @@ public static class KeyConverters
 	/// <summary>Gets the key form of <see cref="System.Guid"/>.</summary>
 	/// <value>Lower case with hyphens.</value>
 	public static LodeKeyInfo<Guid> Guid { get; } = new(
-		(string text, out Guid key) => System.Guid.TryParseExact(text, "D", out key) && string.Equals(key.ToString("D"), text, StringComparison.Ordinal),
+		(text, out key) => System.Guid.TryParseExact(text, "D", out key) && string.Equals(key.ToString("D"), text, StringComparison.Ordinal),
 		key => key.ToString("D"));
 
 	private static LodeKeyInfo<T> Integer<T>()
 		where T : IBinaryInteger<T>
 		=> new(
-			(string text, [MaybeNullWhen(false)] out T key) =>
+			(text, [MaybeNullWhen(false)] out key) =>
 				T.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out key)
 				&& string.Equals(key.ToString(null, CultureInfo.InvariantCulture), text, StringComparison.Ordinal),
 			key => key.ToString(null, CultureInfo.InvariantCulture));

@@ -20,5 +20,5 @@ internal static class LodeMediaType
 		=> type?.MediaType is { } name
 			&& (name.Equals(NAME, StringComparison.OrdinalIgnoreCase)
 				|| (name.StartsWith("application/", StringComparison.OrdinalIgnoreCase) && name.EndsWith("+lode", StringComparison.OrdinalIgnoreCase)))
-			&& (type.CharSet is null || type.CharSet.Trim('"').Equals("utf-8", StringComparison.OrdinalIgnoreCase));
+			&& (type.CharSet?.Trim('"').Equals("utf-8", StringComparison.OrdinalIgnoreCase) != false);
 }

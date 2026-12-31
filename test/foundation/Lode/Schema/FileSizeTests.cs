@@ -22,7 +22,7 @@ public sealed class FileSizeTests
 	{
 		using TempFolder folder = new();
 		string path = folder.Write("large.lode", string.Empty);
-		using (FileStream file = File.OpenWrite(path))
+		await using (FileStream file = File.OpenWrite(path))
 		{
 			file.SetLength(100L * 1024 * 1024);
 		}

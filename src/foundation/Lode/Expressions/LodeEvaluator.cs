@@ -3,10 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using GoldBull.Lode.Diagnostics;
 using GoldBull.Lode.Expressions.Runtime;
-using GoldBull.Lode.Model;
-using GoldBull.Lode.Reading;
 
 namespace GoldBull.Lode.Expressions;
 
@@ -40,7 +37,7 @@ public static class LodeEvaluator
 		}
 
 		EvaluationLimits budget = new(settings.Limits ?? new LodeLimits());
-		Evaluator evaluator = new(settings, budget, cancellationToken);
+		Evaluator evaluator = new(settings, budget);
 		SourceDocument document = new(utf8, settings.SourceName, null);
 		DiagnosticBag diagnostics = new(budget.Limits.MaxDiagnostics, settings.SourceName);
 		try
@@ -58,7 +55,7 @@ public static class LodeEvaluator
 				throw new EvaluationException(document.Report(DiagnosticCodes.GBLD0012, new TextPosition(1, 1, 0), most));
 			}
 
-			LodeNode data = await evaluator.RunAsync(read.Document, document).ConfigureAwait(false);
+			LodeNode data = await evaluator.RunAsync(read.Document, document, cancellationToken).ConfigureAwait(false);
 			Collect(diagnostics, read.Diagnostics.Concat(evaluator.Warnings));
 			return new LodeReadResult(data, diagnostics.ToList());
 		}

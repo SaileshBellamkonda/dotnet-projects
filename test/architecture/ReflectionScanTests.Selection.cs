@@ -5,7 +5,7 @@
 
 namespace GoldBull.Architecture;
 
-public partial class ReflectionScanTests
+public sealed partial class ReflectionScanTests
 {
 	/// <summary>
 	/// Control: the files below a folder that holds the project of an engine layer (a project with a <c>Workflow</c> or <c>DTFx</c> name segment), at any depth below a scanned root, are outside the scope (the engine-facing layers of a pack

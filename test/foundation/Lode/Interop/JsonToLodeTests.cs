@@ -162,15 +162,7 @@ public sealed class JsonToLodeTests
 	public void Read_ShouldApplyTheLimits(string shape, string code, int line, int column)
 	{
 		// Arrange
-		byte[] utf8 = Encoding.UTF8.GetBytes(shape switch
-		{
-			"deep" => new string('[', 1_000_000),
-			"large" => new string(' ', 17 * 1024 * 1024) + "1",
-			"many" => "[1,2,3]",
-			"string" => "\"abcde\"",
-			"name" => "{\"abcde\":1}",
-			_ => "12345",
-		});
+		byte[] utf8 = Encoding.UTF8.GetBytes(Oversized(shape));
 		LodeLimits? limits = shape is "deep" or "large" ? null : new LodeLimits { MaxNodes = 3, MaxStringBytes = 4, MaxKeyBytes = 4, MaxNumberChars = 4 };
 
 		// Act
@@ -200,4 +192,15 @@ public sealed class JsonToLodeTests
 		Assert.True(JsonInput.SameValue(json, written), written);
 		Assert.Equal(LodeNotation.Of(data), LodeNotation.Of(again));
 	}
+
+	// The JSON text that goes past the limit that the shape names.
+	private static string Oversized(string shape) => shape switch
+	{
+		"deep" => new string('[', 1_000_000),
+		"large" => new string(' ', 17 * 1024 * 1024) + "1",
+		"many" => "[1,2,3]",
+		"string" => "\"abcde\"",
+		"name" => "{\"abcde\":1}",
+		_ => "12345",
+	};
 }

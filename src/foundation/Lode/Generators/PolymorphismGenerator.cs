@@ -99,7 +99,7 @@ internal static class PolymorphismGenerator
 	/// <summary>Writes the creation of the metadata of a polymorphic base type.</summary>
 	public static void Emit(StringBuilder code, int index, string baseType, RegistryModel registry, IReadOnlyList<int> entryInfos)
 	{
-		string metadata = "global::GoldBull.Lode.Serialization.LodeMetadata";
+		const string metadata = "global::GoldBull.Lode.Serialization.LodeMetadata";
 		int chosen = -1;
 		code.Append($"\tprivate global::GoldBull.Lode.Serialization.LodeTypeInfo<{baseType}> Create{index}()\n\t\t=> {metadata}.CreatePolymorphic<{baseType}>(\n");
 		code.Append("\t\t\tnew global::GoldBull.Lode.Serialization.LodeRegistryEntry[]\n\t\t\t{\n");

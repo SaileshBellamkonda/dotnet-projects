@@ -4,14 +4,9 @@
 // ----------------------------------------------------------------------------------
 
 using System.Numerics;
-using System.Text.RegularExpressions;
 
-using GoldBull.Lode.Diagnostics;
 using GoldBull.Lode.Expressions.Runtime;
 using GoldBull.Lode.Expressions.Syntax;
-using GoldBull.Lode.Model;
-using GoldBull.Lode.Reading;
-using GoldBull.Lode.Serialization.Converters;
 
 namespace GoldBull.Lode.Expressions;
 
@@ -214,6 +209,7 @@ internal sealed partial class Evaluator
 	private LodeNumber Number(Scope scope, DecimalValue value, TextPosition at)
 		=> value.Format(Limits.MaxNumberChars) is { } text ? new LodeNumber(text) : throw TooLong(scope, at);
 
+	[SuppressMessage("Style", "IDE0078:Use pattern matching", Justification = "A pattern needs constants, and no BigInteger is one (CS9135).")]
 	private static LodeDuration Duration(Scope scope, BigInteger ticks, TextPosition at)
 		=> ticks >= long.MinValue && ticks <= long.MaxValue
 			? new LodeDuration(TimeSpan.FromTicks((long)ticks))

@@ -51,7 +51,7 @@ public sealed class RegistryFileCheckTests : IDisposable
 
 		(int exit, string log) = await BuildAsync();
 
-		Assert.True(exit == 0, log);
+		AssertSucceeded(exit, log);
 		Assert.Equal(committed, await File.ReadAllTextAsync(RegistryFile, TestContext.Current.CancellationToken));
 	}
 
@@ -89,7 +89,7 @@ public sealed class RegistryFileCheckTests : IDisposable
 		Assert.NotEqual(0, extra);
 		Assert.Contains("GBLD0703", log, StringComparison.Ordinal);
 		Assert.Contains("LodeRegistry.lode", log, StringComparison.Ordinal);
-		Assert.True(without == 0, withoutLog);
+		AssertSucceeded(without, withoutLog);
 		Assert.False(File.Exists(RegistryFile));
 	}
 
@@ -103,9 +103,9 @@ public sealed class RegistryFileCheckTests : IDisposable
 		(int update, string log) = await BuildAsync("-p:LodeUpdateRegistry=true");
 		(int after, string afterLog) = await BuildAsync();
 
-		Assert.True(update == 0, log);
+		AssertSucceeded(update, log);
 		Assert.Equal(REGISTRY, await File.ReadAllTextAsync(RegistryFile, TestContext.Current.CancellationToken));
-		Assert.True(after == 0, afterLog);
+		AssertSucceeded(after, afterLog);
 	}
 
 	/// <summary>The check works when the build is started from another folder.</summary>
@@ -119,7 +119,7 @@ public sealed class RegistryFileCheckTests : IDisposable
 
 		(int exit, string log) = await BuildAsync(Path.Combine(_folder, "Probe.csproj"));
 
-		Assert.True(exit == 0, log);
+		AssertSucceeded(exit, log);
 	}
 
 	private static string RepositoryRoot()
@@ -168,10 +168,20 @@ public sealed class RegistryFileCheckTests : IDisposable
 			start.Environment.Remove(name);
 		}
 
+		// Null only when an existing process is reused, which a new start without the shell never does.
 		using Process process = Process.Start(start)!;
 		Task<string> errors = process.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
 		string output = await process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
 		await process.WaitForExitAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
 		return (process.ExitCode, output + await errors.ConfigureAwait(false));
+	}
+
+	// Fails with the log of a build that did not succeed.
+	private static void AssertSucceeded(int exitCode, string log)
+	{
+		if (exitCode != 0)
+		{
+			Assert.Fail(log);
+		}
 	}
 }

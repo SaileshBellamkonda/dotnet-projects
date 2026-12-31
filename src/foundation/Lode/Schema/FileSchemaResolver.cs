@@ -43,7 +43,6 @@ public sealed class FileSchemaResolver : ILodeSchemaResolver
 	}
 
 	/// <inheritdoc/>
-	/// <exception cref="ArgumentNullException">Thrown when <paramref name="reference"/> is <see langword="null"/>.</exception>
 	public ValueTask<LodeSchemaResolveResult> ResolveAsync(string reference, string? documentSource, int maxBytes, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(reference);

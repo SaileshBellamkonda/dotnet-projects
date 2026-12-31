@@ -3,11 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using GoldBull.Lode.Diagnostics;
 using GoldBull.Lode.Expressions.Runtime;
 using GoldBull.Lode.Expressions.Syntax;
-using GoldBull.Lode.Model;
-using GoldBull.Lode.Reading;
 
 namespace GoldBull.Lode.Schema;
 
@@ -15,7 +12,7 @@ namespace GoldBull.Lode.Schema;
 internal sealed partial class Validator
 {
 	// A clause sees the fields of a map by name, any other value as value, and the validated document as $.
-	private async ValueTask RunRulesAsync(Declaration declaration, Item item, int depth)
+	private async ValueTask RunRulesAsync(Declaration declaration, Item item, int depth, CancellationToken cancellationToken)
 	{
 		Scope outer = new(null, declaration.Document);
 		outer.Root = new Cell(_root, outer);
@@ -27,7 +24,7 @@ internal sealed partial class Validator
 			LodeNode result;
 			try
 			{
-				result = await _evaluator.EvaluateInAsync(rule, scope, depth).ConfigureAwait(false);
+				result = await _evaluator.EvaluateInAsync(rule, scope, depth, cancellationToken).ConfigureAwait(false);
 			}
 			catch (EvaluationException fault) when (!EndsValidation(fault.Diagnostic.Code))
 			{

@@ -20,7 +20,7 @@ namespace GoldBull.Lode.Serialization;
 public static class LodeMetadata
 {
 	private static readonly LodeKeyInfo<string> _stringKeys = new(
-		(string text, [MaybeNullWhen(false)] out string key) =>
+		(text, [MaybeNullWhen(false)] out key) =>
 		{
 			key = text;
 			return true;
@@ -61,7 +61,7 @@ public static class LodeMetadata
 		}
 
 		return new ScalarTypeInfo<T>(
-			(LodeNode node, [MaybeNullWhen(false)] out T value) =>
+			(node, [MaybeNullWhen(false)] out value) =>
 			{
 				value = default;
 				return node is LodeString text && values.TryGetValue(text.Value, out value);
@@ -168,7 +168,7 @@ public static class LodeMetadata
 		}
 
 		return new LodeKeyInfo<T>(
-			(string text, out T key) => values.TryGetValue(text, out key),
+			values.TryGetValue,
 			key => names.TryGetValue(key, out string? name) ? name : throw new InvalidOperationException("The enum value has no declared name."));
 	}
 

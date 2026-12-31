@@ -26,17 +26,11 @@ public sealed class TerminationTests
 	{
 		// Arrange
 		const int LENGTH = 50000;
-		StringBuilder document = new();
-		for (int index = 0; index < LENGTH; index++)
-		{
-			document.Append(CultureInfo.InvariantCulture, $"e{index}: (e{index + 1})\n");
-		}
-
-		document.Append(CultureInfo.InvariantCulture, $"e{LENGTH}: 1");
+		string document = Chain(LENGTH);
 		LodeEvaluationOptions options = new() { Limits = new LodeLimits { MaxEvaluationDepth = LENGTH * 4 } };
 
 		// Act
-		LodeReadResult result = await Task.Run(() => Evaluation.RunAsync(document.ToString(), options), TestContext.Current.CancellationToken)
+		LodeReadResult result = await Task.Run(() => Evaluation.RunAsync(document, options), TestContext.Current.CancellationToken)
 			.WaitAsync(_patience, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
@@ -109,5 +103,18 @@ public sealed class TerminationTests
 
 		// Act and assert
 		await Evaluation.AssertErrorAsync("v: (host.wait())", "GBLD0029", 1, 5, options).WaitAsync(_patience, TestContext.Current.CancellationToken).ConfigureAwait(true);
+	}
+
+	// Entries that each refer to the next, with a number at the end.
+	private static string Chain(int length)
+	{
+		StringBuilder document = new();
+		for (int index = 0; index < length; index++)
+		{
+			document.Append(CultureInfo.InvariantCulture, $"e{index}: (e{index + 1})\n");
+		}
+
+		document.Append(CultureInfo.InvariantCulture, $"e{length}: 1");
+		return document.ToString();
 	}
 }

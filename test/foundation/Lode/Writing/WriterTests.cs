@@ -354,12 +354,7 @@ public sealed class WriterTests
 	public void TryWrite_ShouldStopAtTheDocumentLimitWithoutMakingTheText(string shape)
 	{
 		// Arrange
-		LodeNode document = LodeInput.Attempt<LodeNode>(() => shape switch
-		{
-			"string" => new LodeString(new string('\u0001', 1 << 20)),
-			"key" => new LodeMap([new(new string('\u0001', 1 << 20), new LodeNull())]),
-			_ => new LodeBytes(new byte[1 << 20]),
-		});
+		LodeNode document = LodeInput.Attempt(() => Large(shape));
 		LodeLimits limits = new() { MaxDocumentBytes = 1000, MaxKeyBytes = 1 << 20 };
 		ArrayBufferWriter<byte> output = new();
 		LodeDiagnostic? diagnostic = null;
@@ -377,7 +372,7 @@ public sealed class WriterTests
 		// Assert
 		Assert.False(written);
 		Assert.Equal("GBLD0010", diagnostic?.Code);
-		Assert.True(allocated < 64 * 1024, "allocated " + allocated.ToString(CultureInfo.InvariantCulture));
+		Assert.InRange(allocated, 0, (64 * 1024) - 1);
 	}
 
 	/// <summary>A program may raise a limit; no depth of the model then overflows the stack.</summary>
@@ -454,4 +449,12 @@ public sealed class WriterTests
 		};
 		return new LodeMap([valid, invalid]);
 	}
+
+	// A value of one MiB that is written longer than it is.
+	private static LodeNode Large(string shape) => shape switch
+	{
+		"string" => new LodeString(new string('\u0001', 1 << 20)),
+		"key" => new LodeMap([new(new string('\u0001', 1 << 20), new LodeNull())]),
+		_ => new LodeBytes(new byte[1 << 20]),
+	};
 }

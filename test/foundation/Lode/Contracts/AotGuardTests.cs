@@ -168,7 +168,7 @@ public sealed class AotGuardTests
 
 		// Assert
 		Assert.NotEmpty(references);
-		Assert.True(outside.Length == 0, "The assembly references assemblies outside the base class library: " + string.Join("; ", outside));
+		AssertNone("The assembly references assemblies outside the base class library: ", outside);
 	}
 
 	/// <summary>
@@ -184,8 +184,8 @@ public sealed class AotGuardTests
 		string[] types = [.. TypeReferences().Where(static reference => reference.Scope.Length > 0 && !reference.Scope.StartsWith("System", StringComparison.Ordinal) && reference.Scope is not ("netstandard" or "mscorlib")).Select(static reference => reference.Namespace + "." + reference.Name)];
 
 		// Assert
-		Assert.True(members.Length == 0, "Members used from outside the base class library: " + string.Join(", ", members));
-		Assert.True(types.Length == 0, "Types used from outside the base class library: " + string.Join(", ", types));
+		AssertNone("Members used from outside the base class library: ", members);
+		AssertNone("Types used from outside the base class library: ", types);
 	}
 
 	/// <summary>Each referenced assembly is one of the shared framework: it is found in the directory of the runtime, not next to the application.</summary>
@@ -206,7 +206,7 @@ public sealed class AotGuardTests
 		];
 
 		// Assert
-		Assert.True(outside.Length == 0, "References outside the shared framework: " + string.Join("; ", outside));
+		AssertNone("References outside the shared framework: ", outside);
 	}
 
 	/// <summary>The assembly refers to no other product of the repository.</summary>
@@ -218,7 +218,7 @@ public sealed class AotGuardTests
 		string[] products = [.. _assembly.GetReferencedAssemblies().Select(static name => name.Name ?? string.Empty).Where(static name => name.StartsWith("GoldBull.", StringComparison.Ordinal))];
 
 		// Assert
-		Assert.True(products.Length == 0, "References to other projects: " + string.Join(", ", products));
+		AssertNone("References to other projects: ", products);
 	}
 
 	/// <summary>The project file declares no package reference and no project reference (a foundation project without dependencies).</summary>
@@ -240,7 +240,7 @@ public sealed class AotGuardTests
 		];
 
 		// Assert
-		Assert.True(references.Length == 0, "The project declares references: " + string.Join("; ", references));
+		AssertNone("The project declares references: ", references);
 	}
 
 	/// <summary>
@@ -259,7 +259,7 @@ public sealed class AotGuardTests
 		List<string> dependencies = DeclaredDependencies(document.RootElement);
 
 		// Assert
-		Assert.True(dependencies.Count == 0, "The library declares dependencies: " + string.Join(", ", dependencies));
+		AssertNone("The library declares dependencies: ", dependencies);
 	}
 
 	/// <summary>The assembly uses no reflection emission, expression trees, serializers or loaders: no type of those namespaces is referenced.</summary>
@@ -276,7 +276,7 @@ public sealed class AotGuardTests
 		];
 
 		// Assert
-		Assert.True(used.Length == 0, "Forbidden types are used: " + string.Join(", ", used));
+		AssertNone("Forbidden types are used: ", used);
 	}
 
 	/// <summary>The assembly uses no type of <c>System.Reflection</c> but the attributes the compiler writes for the assembly itself.</summary>
@@ -294,7 +294,7 @@ public sealed class AotGuardTests
 		];
 
 		// Assert
-		Assert.True(used.Length == 0, "Reflection types are used: " + string.Join(", ", used));
+		AssertNone("Reflection types are used: ", used);
 	}
 
 	/// <summary>The assembly does not create objects by name or type: no <c>Activator</c>, no <c>Type.GetType</c>, no <c>Assembly.Load</c>.</summary>
@@ -313,7 +313,7 @@ public sealed class AotGuardTests
 		];
 
 		// Assert
-		Assert.True(calls.Length == 0, "Calls that need reflection: " + string.Join(", ", calls));
+		AssertNone("Calls that need reflection: ", calls);
 	}
 
 	/// <summary>The assembly is marked trimmable and AOT-compatible.</summary>
@@ -342,7 +342,7 @@ public sealed class AotGuardTests
 		string[] demanding = [.. _assembly.GetTypes().SelectMany(DemandingMembers)];
 
 		// Assert
-		Assert.True(demanding.Length == 0, "Members that require unreferenced or dynamic code: " + string.Join(", ", demanding));
+		AssertNone("Members that require unreferenced or dynamic code: ", demanding);
 	}
 
 	/// <summary>The assembly keeps no static mutable state: every static field is a constant or read-only, and none holds a cache or a random source.</summary>
@@ -354,7 +354,7 @@ public sealed class AotGuardTests
 		string[] offenders = [.. _assembly.GetTypes().Where(IsLibraryType).SelectMany(MutableStaticFields)];
 
 		// Assert
-		Assert.True(offenders.Length == 0, "Static mutable state: " + string.Join(", ", offenders));
+		AssertNone("Static mutable state: ", offenders);
 	}
 
 	private static bool HasDemand(MemberInfo member)
@@ -362,4 +362,13 @@ public sealed class AotGuardTests
 			attribute.AttributeType.FullName is "System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute"
 				or "System.Diagnostics.CodeAnalysis.RequiresDynamicCodeAttribute"
 				or "System.Diagnostics.CodeAnalysis.RequiresAssemblyFilesAttribute");
+
+	// Fails with the items that should not be there.
+	private static void AssertNone(string headline, IReadOnlyCollection<string> items)
+	{
+		if (items.Count > 0)
+		{
+			Assert.Fail(headline + string.Join("; ", items));
+		}
+	}
 }

@@ -31,9 +31,7 @@ internal sealed partial class SerializerGenerator
 			SpecialType.System_DateTime => "DateTime",
 			_ => null,
 		};
-		if (name is null)
-		{
-			name = type is IArrayTypeSymbol { Rank: 1, ElementType.SpecialType: SpecialType.System_Byte }
+		name ??= type is IArrayTypeSymbol { Rank: 1, ElementType.SpecialType: SpecialType.System_Byte }
 				? "Bytes"
 				: Symbols.Bare(type) switch
 				{
@@ -57,7 +55,6 @@ internal sealed partial class SerializerGenerator
 					"global::GoldBull.Lode.Model.LodeNode" => "Node",
 					_ => null,
 				};
-		}
 
 		return name is null ? null : CONVERTERS + name;
 	}

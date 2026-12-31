@@ -14,7 +14,7 @@ internal ref partial struct Lexer
 	/// <param name="token">The token.</param>
 	/// <returns>The bytes from its start to its end.</returns>
 	public readonly ReadOnlySpan<byte> Raw(Token token)
-		=> _input[token.Start.Offset..token.End];
+		=> Input[token.Start.Offset..token.End];
 
 	/// <summary>Gets the position after a token that stands on one line.</summary>
 	/// <param name="token">The token.</param>
@@ -36,7 +36,7 @@ internal ref partial struct Lexer
 		}
 
 		StringBuilder documentation = new();
-		ReadOnlySpan<byte> block = _input.Slice(token.DocumentationStart, token.DocumentationLength);
+		ReadOnlySpan<byte> block = Input.Slice(token.DocumentationStart, token.DocumentationLength);
 		foreach (Range range in block.Split((byte)'\n'))
 		{
 			ReadOnlySpan<byte> line = block[range].TrimStart(" \t"u8).TrimEnd((byte)'\r');
@@ -69,7 +69,7 @@ internal ref partial struct Lexer
 			Advance(1);
 		}
 
-		return _input[start.._offset];
+		return Input[start.._offset];
 	}
 
 	/// <summary>Skips spaces and tabs.</summary>
@@ -90,5 +90,5 @@ internal ref partial struct Lexer
 	/// <param name="values">The values of the placeholders of the message.</param>
 	/// <returns>The diagnostic with its excerpt.</returns>
 	public readonly LodeDiagnostic Report(string code, TextPosition at, params ReadOnlySpan<string> values)
-		=> DiagnosticFactory.Create(code, at.Line, at.Column, at.Offset, Excerpt(_input, at.Offset), _diagnostics.Source, values);
+		=> DiagnosticFactory.Create(code, at.Line, at.Column, at.Offset, Excerpt(Input, at.Offset), _diagnostics.Source, values);
 }

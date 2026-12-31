@@ -4,7 +4,6 @@
 // ----------------------------------------------------------------------------------
 
 using GoldBull.Lode.Expressions.Syntax;
-using GoldBull.Lode.Model;
 
 namespace GoldBull.Lode.Schema;
 
@@ -34,6 +33,7 @@ internal sealed partial class Validator
 					yield return Fill(named.Node.Type, current, depth + 2);
 					break;
 				case TermKind.List when current is LodeList list:
+					// A list term always has its item type.
 					yield return FillList(term.Item!, list, depth);
 					break;
 				case TermKind.Map when current is LodeMap map:

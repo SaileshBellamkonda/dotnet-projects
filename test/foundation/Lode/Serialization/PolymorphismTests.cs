@@ -25,17 +25,13 @@ public sealed class PolymorphismTests
 	[Fact]
 	[Trait("Case", "TC-POLY-002")]
 	public void UntaggedValue_ShouldTakeTheDefault()
-	{
-		Assert.Equal(new Pair(new Circle(2.5), new Circle(2.5)), SerializationAssert.Value<Pair>("first: @Circle({r: 2.5}); second: {r: 2.5}"));
-	}
+		=> Assert.Equal(new Pair(new Circle(2.5), new Circle(2.5)), SerializationAssert.Value<Pair>("first: @Circle({r: 2.5}); second: {r: 2.5}"));
 
 	/// <summary>An untagged value without a default is GBLD0307.</summary>
 	[Fact]
 	[Trait("Case", "TC-POLY-003")]
 	public void UntaggedValueWithoutADefault_ShouldBeRejected()
-	{
-		Assert.Equal([("GBLD0307", 1, 1)], SerializationAssert.Errors<NoDefault>("{x: 1}"));
-	}
+		=> Assert.Equal([("GBLD0307", 1, 1)], SerializationAssert.Errors<NoDefault>("{x: 1}"));
 
 	/// <summary>An unregistered tag is GBLD0306, or GBLD0305 for unknown tags when they are rejected.</summary>
 	[Fact]
@@ -81,9 +77,7 @@ public sealed class PolymorphismTests
 	[Fact]
 	[Trait("Case", "TC-POLY-008")]
 	public void Members_ShouldNeverSelectTheType()
-	{
-		Assert.Equal([("GBLD0505", 1, 1), ("GBLD0506", 1, 2), ("GBLD0506", 1, 10)], SerializationAssert.Errors<Shape>("{w: 1.5; h: 2.5}"));
-	}
+		=> Assert.Equal([("GBLD0505", 1, 1), ("GBLD0506", 1, 2), ("GBLD0506", 1, 10)], SerializationAssert.Errors<Shape>("{w: 1.5; h: 2.5}"));
 
 	/// <summary>Read aliases bind and write the emitted tag; dotted tags are ordinary tags.</summary>
 	[Fact]
@@ -111,9 +105,7 @@ public sealed class PolymorphismTests
 	[Fact]
 	[Trait("Case", "TC-POLY-011")]
 	public void StableMode_ShouldWriteTheTags()
-	{
-		Assert.Equal("first:@Circle({r:2.5});second:@Rect({w:1.5;h:2.5})", SerializationAssert.Compact(new Pair(new Circle(2.5), new Rect(1.5, 2.5))));
-	}
+		=> Assert.Equal("first:@Circle({r:2.5});second:@Rect({w:1.5;h:2.5})", SerializationAssert.Compact(new Pair(new Circle(2.5), new Rect(1.5, 2.5))));
 
 	/// <summary>The minimal mode leaves out the tag of the default type.</summary>
 	[Fact]

@@ -36,6 +36,7 @@ public sealed class LodeMemberValues
 	/// <param name="index">The index of the member.</param>
 	/// <returns>The value; <see langword="default"/> without one.</returns>
 	public TValue Get<TValue>(int index)
+		// Without a value the generated code gets the default of the member type, null included.
 		=> _values[index] is TValue value ? value : default!;
 
 	internal void Set(int index, object? value)

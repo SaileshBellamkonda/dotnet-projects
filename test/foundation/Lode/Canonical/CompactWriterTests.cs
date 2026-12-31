@@ -172,16 +172,7 @@ public sealed class CompactWriterTests
 	public void TryWrite_ShouldRefuseAModelBeyondTheLimits(string shape, string code)
 	{
 		// Arrange
-		LodeNode document = LodeInput.Attempt<LodeNode>(() =>
-		{
-			LodeNode node = new LodeList([]);
-			for (int level = 0; level < 100; level++)
-			{
-				node = new LodeList(shape == "deep lists" ? [node] : [node, node]);
-			}
-
-			return shape == "deep lists" ? node : new LodeList([.. Enumerable.Repeat(new LodeList([.. Enumerable.Repeat(new LodeList([]), 2000)]), 1000)]);
-		});
+		LodeNode document = LodeInput.Attempt(() => ModelBeyondTheLimits(shape));
 		ArrayBufferWriter<byte> output = new();
 		LodeDiagnostic? diagnostic = null;
 
@@ -192,5 +183,22 @@ public sealed class CompactWriterTests
 		Assert.False(written);
 		Assert.Equal(0, output.WrittenCount);
 		Assert.Equal(code, diagnostic?.Code);
+	}
+
+	// A hundred nested lists, or a thousand references to one list of two thousand.
+	private static LodeNode ModelBeyondTheLimits(string shape)
+	{
+		if (shape != "deep lists")
+		{
+			return new LodeList([.. Enumerable.Repeat(new LodeList([.. Enumerable.Repeat(new LodeList([]), 2000)]), 1000)]);
+		}
+
+		LodeNode node = new LodeList([]);
+		for (int level = 0; level < 100; level++)
+		{
+			node = new LodeList([node]);
+		}
+
+		return node;
 	}
 }

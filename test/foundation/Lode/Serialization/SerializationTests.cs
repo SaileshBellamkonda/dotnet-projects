@@ -101,9 +101,7 @@ public sealed class SerializationTests
 	[Fact]
 	[Trait("Case", "TC-SER-007")]
 	public void AbsentMembers_ShouldTakeTheirDefaults()
-	{
-		Assert.Equal(new Settings("a", null, 3), SerializationAssert.Value<Settings>("name: \"a\""));
-	}
+		=> Assert.Equal(new Settings("a", null, 3), SerializationAssert.Value<Settings>("name: \"a\""));
 
 	/// <summary>Lists and dictionaries bind and write the same data.</summary>
 	[Fact]
@@ -159,11 +157,7 @@ public sealed class SerializationTests
 		HandContext context = new(new LodeSerializerOptions { Limits = new LodeLimits { MaxDepth = 4 } });
 		Wrap cycle = new();
 		cycle.Inner = cycle;
-		Wrap chain = new();
-		for (int index = 0; index < 10; index++)
-		{
-			chain = new Wrap { Inner = chain };
-		}
+		Wrap chain = Nested(10);
 
 		Assert.IsType<InvalidOperationException>(Record.Exception(() => LodeSerializer.Serialize(cycle, context)));
 		Assert.IsType<InvalidOperationException>(Record.Exception(() => LodeSerializer.Serialize(chain, context)));
@@ -177,6 +171,7 @@ public sealed class SerializationTests
 		HandContext context = new(new LodeSerializerOptions { Limits = new LodeLimits { MaxDepth = 1 } });
 
 		Assert.IsType<InvalidOperationException>(Record.Exception(() => LodeSerializer.Serialize(new Collections([], [], []), context)));
+		// A null where the type forbids it is what this test writes.
 		Assert.IsType<InvalidOperationException>(Record.Exception(() => LodeSerializer.Serialize(new Route(null!), new HandContext())));
 	}
 
@@ -408,5 +403,16 @@ public sealed class SerializationTests
 				"PrimitiveConverters",
 			],
 			hidden);
+	}
+
+	private static Wrap Nested(int depth)
+	{
+		Wrap chain = new();
+		for (int index = 0; index < depth; index++)
+		{
+			chain = new Wrap { Inner = chain };
+		}
+
+		return chain;
 	}
 }

@@ -3,14 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Collections.Frozen;
-
-using GoldBull.Lode.Diagnostics;
 using GoldBull.Lode.Expressions.Runtime;
 using GoldBull.Lode.Expressions.Syntax;
-using GoldBull.Lode.Model;
-using GoldBull.Lode.Reading;
-using GoldBull.Lode.Writing;
 
 namespace GoldBull.Lode.Expressions;
 

@@ -32,6 +32,7 @@ app.MapGet("/note", () => LodeResults.Ok(new Note("e", 5)));
 await app.StartAsync().ConfigureAwait(false);
 
 // Kestrel has the feature once it listens.
+// A started Kestrel server always has this feature.
 string address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
 using HttpClient client = new() { BaseAddress = new Uri(address) };
 

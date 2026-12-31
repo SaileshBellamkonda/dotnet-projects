@@ -11,7 +11,7 @@ namespace GoldBull.Lode.Expressions;
 /// The syntax and operators of expressions.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public class ExpressionTests
+public sealed class ExpressionTests
 {
 	/// <summary>Operators bind and group as the chapter says.</summary>
 	/// <param name="expression">The expression.</param>

@@ -14,7 +14,7 @@ namespace GoldBull.Lode.Expressions;
 /// Which documents of the full profile the grammar admits.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public class FullGrammarTests
+public sealed class FullGrammarTests
 {
 	/// <summary>The words of an import are set apart, and a comment between them ends no line.</summary>
 	/// <param name="document">The document.</param>

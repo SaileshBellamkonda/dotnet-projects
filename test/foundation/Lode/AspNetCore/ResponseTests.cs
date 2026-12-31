@@ -133,15 +133,21 @@ public sealed class ResponseTests
 		app.MapControllers();
 		await app.StartAsync(TestContext.Current.CancellationToken);
 		using HttpClient client = app.GetTestClient();
-		using HttpRequestMessage request = new(HttpMethod.Post, "/shapes") { Content = TestApp.Content(Encoding.UTF8.GetBytes(body), contentType) };
+		using HttpRequestMessage request = ShapeRequest(body, contentType, accept);
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+		Assert.Equal(status, response.StatusCode);
+		Assert.Contains(contains, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+	}
+
+	private static HttpRequestMessage ShapeRequest(string body, string contentType, string? accept)
+	{
+		HttpRequestMessage request = new(HttpMethod.Post, "/shapes") { Content = TestApp.Content(Encoding.UTF8.GetBytes(body), contentType) };
 		if (accept is not null)
 		{
 			request.Headers.TryAddWithoutValidation("Accept", accept);
 		}
 
-		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
-
-		Assert.Equal(status, response.StatusCode);
-		Assert.Contains(contains, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+		return request;
 	}
 }

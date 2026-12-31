@@ -11,7 +11,7 @@ namespace GoldBull.Lode.Reading;
 /// Tests of the limits of reading.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public sealed class LimitTests
+public sealed partial class LimitTests
 {
 	/// <summary>Every limit has its default.</summary>
 	[Fact]
@@ -47,12 +47,14 @@ public sealed class LimitTests
 
 	/// <summary>A limit of zero or less is refused.</summary>
 	/// <param name="member">The name of the limit.</param>
-	/// <param name="create">Creates limits that set it.</param>
 	[Theory]
 	[Trait("Case", "TC-LIMIT-002")]
 	[MemberData(nameof(Setters))]
-	public void LodeLimits_ShouldRefuseALimitThatIsNotPositive(string member, Func<int, LodeLimits> create)
+	public void LodeLimits_ShouldRefuseALimitThatIsNotPositive(string member)
 	{
+		// Arrange
+		Func<int, LodeLimits> create = _setters[member];
+
 		// Act and assert
 		Assert.Equal(member, Assert.Throws<ArgumentOutOfRangeException>(() => create(0)).ParamName);
 		Assert.Equal(member, Assert.Throws<ArgumentOutOfRangeException>(() => create(-1)).ParamName);
@@ -135,7 +137,7 @@ public sealed class LimitTests
 
 		// Assert
 		outcome.AssertError("GBLD0010", 0, 0);
-		Assert.True(allocated < 1024 * 1024, "allocated " + allocated.ToString(CultureInfo.InvariantCulture));
+		Assert.InRange(allocated, 0, (1024 * 1024) - 1);
 	}
 
 	/// <summary>A depth equal to the limit is allowed.</summary>
@@ -190,7 +192,7 @@ public sealed class LimitTests
 
 		// Assert
 		outcome.AssertError("GBLD0011", 1, column);
-		Assert.True(allocated < 1024 * 1024, "allocated " + allocated.ToString(CultureInfo.InvariantCulture));
+		Assert.InRange(allocated, 0, (1024 * 1024) - 1);
 	}
 
 	/// <summary>A count equal to the limit is allowed.</summary>
@@ -254,7 +256,7 @@ public sealed class LimitTests
 
 		// Assert
 		outcome.AssertError("GBLD0012", 1, 2);
-		Assert.True(allocated < 1024 * 1024, "allocated " + allocated.ToString(CultureInfo.InvariantCulture));
+		Assert.InRange(allocated, 0, (1024 * 1024) - 1);
 	}
 
 	/// <summary>The millionth element is one value too many, as the list counts.</summary>
@@ -270,155 +272,7 @@ public sealed class LimitTests
 
 		// Assert
 		outcome.AssertError("GBLD0012", 1, 2 * 1_000_000);
-		Assert.True(allocated < 256L * 1024 * 1024, "allocated " + allocated.ToString(CultureInfo.InvariantCulture));
-	}
-
-	/// <summary>A length equal to the limit is allowed.</summary>
-	/// <param name="text">The document.</param>
-	/// <param name="expected">The notation of the data, or the expected text.</param>
-	[Theory]
-	[Trait("Case", "TC-LIMIT-009")]
-	[InlineData("a: \"abcd\"", "{a: \"abcd\"}")]
-	public void Read_ShouldReadAStringOfTheLargestLength(string text, string expected)
-	{
-		// Act
-		LodeReadOutcome outcome = LodeInput.Read(text, () => new LodeReaderOptions { Limits = new LodeLimits { MaxStringBytes = 4 } });
-
-		// Assert
-		outcome.AssertData(expected);
-	}
-
-	/// <summary>The length is in UTF-8 bytes of the value.</summary>
-	/// <param name="text">The document.</param>
-	/// <param name="line">The expected line.</param>
-	/// <param name="column">The expected column.</param>
-	[Theory]
-	[Trait("Case", "TC-LIMIT-009")]
-	[InlineData("a: \"abcde\"", 1, 4)]
-	[InlineData("a: \"\u00e9\u00e9\u00e9\"", 1, 4)]
-	[InlineData("a: x\"0102030405\"", 1, 4)]
-	[InlineData("a: r#\"abcde\"#", 1, 4)]
-	[InlineData("a: \"\\u{1F600}x\"", 1, 4)]
-	[InlineData("a: @uri(\"abcde\")", 1, 9)]
-	public void Read_ShouldRefuseAStringOrBytesValueThatIsTooLong(string text, int line, int column)
-	{
-		// Act
-		LodeReadOutcome outcome = LodeInput.Read(text, () => new LodeReaderOptions { Limits = new LodeLimits { MaxStringBytes = 4 } });
-
-		// Assert
-		outcome.AssertError("GBLD0013", line, column);
-	}
-
-	/// <summary>The length is checked before the string is allocated.</summary>
-	[Fact]
-	[Trait("Case", "TC-LIMIT-010")]
-	public void Read_ShouldRefuseAHugeStringBeforeBuildingIt()
-	{
-		// Arrange
-		byte[] utf8 = new byte[5 + (5 * 1024 * 1024)];
-		utf8.AsSpan().Fill((byte)'x');
-		"a: \""u8.CopyTo(utf8);
-		utf8[^1] = (byte)'"';
-
-		// Act
-		(LodeReadOutcome outcome, long allocated) = LodeInput.ReadMeasured(utf8);
-
-		// Assert
-		outcome.AssertError("GBLD0013", 1, 4);
-		Assert.True(allocated < 1024 * 1024, "allocated " + allocated.ToString(CultureInfo.InvariantCulture));
-	}
-
-	/// <summary>A length equal to the limit is allowed.</summary>
-	/// <param name="text">The document.</param>
-	/// <param name="expected">The notation of the data, or the expected text.</param>
-	[Theory]
-	[Trait("Case", "TC-LIMIT-011")]
-	[InlineData("abc: 1", "{abc: 1}")]
-	public void Read_ShouldReadAKeyOfTheLargestLength(string text, string expected)
-	{
-		// Act
-		LodeReadOutcome outcome = LodeInput.Read(text, () => new LodeReaderOptions { Limits = new LodeLimits { MaxKeyBytes = 3 } });
-
-		// Assert
-		outcome.AssertData(expected);
-	}
-
-	/// <summary>Keys, labels, key segments and tag names are bounded.</summary>
-	/// <param name="text">The document.</param>
-	/// <param name="line">The expected line.</param>
-	/// <param name="column">The expected column.</param>
-	[Theory]
-	[Trait("Case", "TC-LIMIT-011")]
-	[InlineData("abcd: 1", 1, 1)]
-	[InlineData("\"\u00e9\u00e9\": 1", 1, 1)]
-	[InlineData("a \"abcd\" { }", 1, 3)]
-	[InlineData("a.abcd: 1", 1, 3)]
-	[InlineData("a: @abcd", 1, 4)]
-	public void Read_ShouldRefuseAKeyLabelOrTagNameThatIsTooLong(string text, int line, int column)
-	{
-		// Act
-		LodeReadOutcome outcome = LodeInput.Read(text, () => new LodeReaderOptions { Limits = new LodeLimits { MaxKeyBytes = 3 } });
-
-		// Assert
-		outcome.AssertError("GBLD0014", line, column);
-	}
-
-	/// <summary>A length equal to the limit is allowed.</summary>
-	/// <param name="text">The document.</param>
-	/// <param name="expected">The notation of the data, or the expected text.</param>
-	[Theory]
-	[Trait("Case", "TC-LIMIT-012")]
-	[InlineData("a: 1234", "{a: 1234}")]
-	public void Read_ShouldReadANumberOfTheLargestLength(string text, string expected)
-	{
-		// Act
-		LodeReadOutcome outcome = LodeInput.Read(text, () => new LodeReaderOptions { Limits = new LodeLimits { MaxNumberChars = 4 } });
-
-		// Assert
-		outcome.AssertData(expected);
-	}
-
-	/// <summary>Signs, separators and units all count.</summary>
-	/// <param name="text">The document.</param>
-	/// <param name="line">The expected line.</param>
-	/// <param name="column">The expected column.</param>
-	[Theory]
-	[Trait("Case", "TC-LIMIT-012")]
-	[InlineData("a: 12345", 1, 4)]
-	[InlineData("a: -1234", 1, 4)]
-	[InlineData("a: 1_000", 1, 4)]
-	[InlineData("a: 1.234", 1, 4)]
-	[InlineData("a: 1h30min", 1, 4)]
-	[InlineData("a: @decimal(\"12345\")", 1, 13)]
-	[InlineData("a: @duration(\"1000s\")", 1, 14)]
-	public void Read_ShouldRefuseANumberOrDurationThatIsTooLong(string text, int line, int column)
-	{
-		// Act
-		LodeReadOutcome outcome = LodeInput.Read(text, () => new LodeReaderOptions { Limits = new LodeLimits { MaxNumberChars = 4 } });
-
-		// Assert
-		outcome.AssertError("GBLD0015", line, column);
-	}
-
-	/// <summary>The length is checked before the number is built.</summary>
-	/// <param name="prefix">The text before the digits.</param>
-	/// <param name="suffix">The text after the digits.</param>
-	/// <param name="column">The expected column.</param>
-	[Theory]
-	[Trait("Case", "TC-LIMIT-013")]
-	[InlineData("a: ", "", 4)]
-	[InlineData("a: @decimal(\"", "\")", 13)]
-	public void Read_ShouldRefuseAHugeNumberBeforeParsingIt(string prefix, string suffix, int column)
-	{
-		// Arrange
-		byte[] utf8 = Encoding.UTF8.GetBytes(prefix + new string('9', 1_000_000) + suffix);
-
-		// Act
-		(LodeReadOutcome outcome, long allocated) = LodeInput.ReadMeasured(utf8);
-
-		// Assert
-		outcome.AssertError("GBLD0015", 1, column);
-		Assert.True(allocated < 1024 * 1024, "allocated " + allocated.ToString(CultureInfo.InvariantCulture));
+		Assert.InRange(allocated, 0, (256L * 1024 * 1024) - 1);
 	}
 
 	/// <summary>Nothing after a breach is read.</summary>
@@ -496,9 +350,8 @@ public sealed class LimitTests
 		Assert.Equal("GBLD0012", Assert.Single(outcome.Diagnostics).Code);
 	}
 
-	/// <summary>Gets, for each member, a way to create limits that set it.</summary>
-	/// <value>The name of each member and the way to set it.</value>
-	public static TheoryData<string, Func<int, LodeLimits>> Setters => new()
+	// The way to set each member; the theory data holds the names, which a test runner can list.
+	private static readonly Dictionary<string, Func<int, LodeLimits>> _setters = new(StringComparer.Ordinal)
 	{
 		{ "MaxDocumentBytes", value => new LodeLimits { MaxDocumentBytes = value } },
 		{ "MaxTotalBytes", value => new LodeLimits { MaxTotalBytes = value } },
@@ -522,4 +375,8 @@ public sealed class LimitTests
 		{ "HostTimeout", value => new LodeLimits { HostTimeout = TimeSpan.FromSeconds(value) } },
 		{ "MaxDiagnostics", value => new LodeLimits { MaxDiagnostics = value } },
 	};
+
+	/// <summary>Gets the names of the members with a limit.</summary>
+	/// <value>One name for each member.</value>
+	public static TheoryData<string> Setters => [.. _setters.Keys];
 }

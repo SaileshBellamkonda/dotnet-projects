@@ -13,7 +13,7 @@ namespace GoldBull.Lode.Expressions;
 /// Names, references, let, spread and order.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public class EvaluationTests
+public sealed class EvaluationTests
 {
 	/// <summary>The result holds no let entry and reads as data.</summary>
 	/// <param name="document">The document.</param>

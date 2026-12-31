@@ -3,12 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using GoldBull.Lode.Diagnostics;
-using GoldBull.Lode.Expressions;
 using GoldBull.Lode.Expressions.Runtime;
 using GoldBull.Lode.Expressions.Syntax;
-using GoldBull.Lode.Model;
-using GoldBull.Lode.Reading;
 
 namespace GoldBull.Lode.Schema;
 
@@ -21,18 +17,33 @@ namespace GoldBull.Lode.Schema;
 /// can exhaust the stack. While an alternative of a union is tried, nothing is reported or kept.
 /// </para>
 /// </remarks>
-internal sealed partial class Validator
+/// <param name="model">The types.</param>
+/// <param name="budget">What the operation may spend.</param>
+/// <param name="evaluator">What runs the rules and the defaults, with the same budget.</param>
+/// <param name="diagnostics">Receives the violations.</param>
+/// <param name="document">The document that the diagnostics point into.</param>
+/// <param name="positions">Where its values stand, or <see langword="null"/>.</param>
+/// <param name="loading">Whether defaults are still to be completed.</param>
+internal sealed partial class Validator(
+	TypeModel model,
+	EvaluationLimits budget,
+	Evaluator evaluator,
+	DiagnosticBag diagnostics,
+	SourceDocument document,
+	SourcePositions? positions,
+	bool loading)
 {
-	private readonly TypeModel _model;
-	private readonly EvaluationLimits _budget;
-	private readonly Evaluator _evaluator;
-	private readonly DiagnosticBag _diagnostics;
+	private readonly TypeModel _model = model;
+	private readonly EvaluationLimits _budget = budget;
+	private readonly Evaluator _evaluator = evaluator;
+	private readonly DiagnosticBag _diagnostics = diagnostics;
 	private readonly Measures _measures = new();
-	private readonly SourcePositions? _positions;
-	private readonly bool _loading;
-	private readonly CancellationToken _cancellationToken;
+	private readonly SourcePositions? _positions = positions;
+	private readonly bool _loading = loading;
+	// The token of the run that is in progress, for the steps, which are iterators.
+	private CancellationToken _cancellationToken;
 	private readonly List<(Declaration Declaration, Item Item, SourceDocument Document, int Depth)> _rules = [];
-	private SourceDocument _document;
+	private SourceDocument _document = document;
 	private LodeNode _value = new LodeNull();
 	private LodeNode _root = new LodeNull();
 	private TypeSyntax? _declared;
@@ -41,78 +52,52 @@ internal sealed partial class Validator
 	private long _failures;
 	private int _probing;
 
-	/// <summary>Initializes a validator of one operation.</summary>
-	/// <param name="model">The types.</param>
-	/// <param name="budget">What the operation may spend.</param>
-	/// <param name="evaluator">What runs the rules and the defaults, with the same budget.</param>
-	/// <param name="diagnostics">Receives the violations.</param>
-	/// <param name="document">The document that the diagnostics point into.</param>
-	/// <param name="positions">Where its values stand, or <see langword="null"/>.</param>
-	/// <param name="loading">Whether defaults are still to be completed.</param>
-	/// <param name="cancellationToken">The token of the operation.</param>
-	public Validator(
-		TypeModel model,
-		EvaluationLimits budget,
-		Evaluator evaluator,
-		DiagnosticBag diagnostics,
-		SourceDocument document,
-		SourcePositions? positions,
-		bool loading,
-		CancellationToken cancellationToken)
-	{
-		_model = model;
-		_budget = budget;
-		_evaluator = evaluator;
-		_diagnostics = diagnostics;
-		_document = document;
-		_positions = positions;
-		_loading = loading;
-		_cancellationToken = cancellationToken;
-	}
-
 	private LodeLimits Limits => _budget.Limits;
 
 	/// <summary>Validates a value against a declared type and then runs the rules.</summary>
 	/// <param name="declaration">The type.</param>
 	/// <param name="item">The value.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the value with its defaults.</returns>
 	/// <exception cref="EvaluationException">Thrown when a limit ends the validation.</exception>
-	public async ValueTask<LodeNode> RunAsync(Declaration declaration, Item item)
+	public async ValueTask<LodeNode> RunAsync(Declaration declaration, Item item, CancellationToken cancellationToken = default)
 	{
 		_root = item.Value;
 		_declared = declaration.Node.Type;
 		_input = item;
-		await DriveAsync(CheckDeclaration(declaration, item, 1)).ConfigureAwait(false);
+		await DriveAsync(CheckDeclaration(declaration, item, 1), cancellationToken).ConfigureAwait(false);
 		LodeNode result = _value;
 		_root = result;
-		await RunQueuedAsync().ConfigureAwait(false);
+		await RunQueuedAsync(cancellationToken).ConfigureAwait(false);
 		return result;
 	}
 
 	/// <summary>Completes the default of a field, unless that is done.</summary>
 	/// <param name="field">The field.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask"/> that completes with the default in the model.</returns>
 	/// <exception cref="EvaluationException">Thrown when the default cannot be evaluated or a limit ends the work.</exception>
-	public async ValueTask CompleteAsync(FieldSyntax field)
+	public async ValueTask CompleteAsync(FieldSyntax field, CancellationToken cancellationToken = default)
 	{
-		await DriveAsync(Complete(field, 1)).ConfigureAwait(false);
+		await DriveAsync(Complete(field, 1), cancellationToken).ConfigureAwait(false);
 		_root = _value;
-		await RunQueuedAsync().ConfigureAwait(false);
+		await RunQueuedAsync(cancellationToken).ConfigureAwait(false);
 	}
 
-	private async ValueTask RunQueuedAsync()
+	private async ValueTask RunQueuedAsync(CancellationToken cancellationToken)
 	{
 		foreach ((Declaration declaration, Item item, SourceDocument document, int depth) in _rules)
 		{
 			_document = document;
-			await RunRulesAsync(declaration, item, depth).ConfigureAwait(false);
+			await RunRulesAsync(declaration, item, depth, cancellationToken).ConfigureAwait(false);
 		}
 
 		_rules.Clear();
 	}
 
-	private static async ValueTask DriveAsync(IEnumerable<object> first)
+	private async ValueTask DriveAsync(IEnumerable<object> first, CancellationToken cancellationToken)
 	{
+		_cancellationToken = cancellationToken;
 		Stack<IEnumerator<object>> steps = new();
 		steps.Push(first.GetEnumerator());
 		try
@@ -228,7 +213,7 @@ internal sealed partial class Validator
 
 			LodeNode around = _root;
 			_root = item.Path is null ? value : around;
-			yield return RunRulesAsync(declaration, item with { Value = value }, depth).AsTask();
+			yield return RunRulesAsync(declaration, item with { Value = value }, depth, _cancellationToken).AsTask();
 			_root = around;
 			_value = value;
 		}

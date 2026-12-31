@@ -19,7 +19,7 @@ namespace GoldBull.Lode.Expressions;
 /// </summary>
 [SuppressMessage("Security", "CA5394:Do not use insecure randomness", Justification = "A seeded generator makes the same documents each run.")]
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public class EvaluationLimitTests
+public sealed class EvaluationLimitTests
 {
 	/// <summary>A chain within the evaluation depth evaluates.</summary>
 	/// <returns>A task.</returns>
@@ -144,16 +144,11 @@ public class EvaluationLimitTests
 	{
 		// Arrange
 		LodeLimits limits = maxString == 0 ? new LodeLimits() : new LodeLimits { MaxStringBytes = maxString, MaxComputedBytes = maxComputed };
-		StringBuilder document = new("let s0: \"" + new string('x', 1024) + "\"");
-		for (int index = 1; index <= 30; index++)
-		{
-			document.Append(CultureInfo.InvariantCulture, $"\nlet s{index}: (s{index - 1} + s{index - 1})");
-		}
-
+		string document = Doubling(30);
 		long before = GC.GetAllocatedBytesForCurrentThread();
 
 		// Act
-		await Evaluation.AssertErrorAsync(document.ToString(), code, line, column, Options(limits));
+		await Evaluation.AssertErrorAsync(document, code, line, column, Options(limits));
 
 		// Assert
 		Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 64 * 1024 * 1024);
@@ -343,5 +338,17 @@ public class EvaluationLimitTests
 			.Select(index => $"e{index}: (e{index + 1})")
 			.Append($"e{count}: 1");
 		return string.Join('\n', targetFirst ? entries.Reverse() : entries);
+	}
+
+	// A string of 1024 characters and declarations that each double the one before.
+	private static string Doubling(int times)
+	{
+		StringBuilder document = new("let s0: \"" + new string('x', 1024) + "\"");
+		for (int index = 1; index <= times; index++)
+		{
+			document.Append(CultureInfo.InvariantCulture, $"\nlet s{index}: (s{index - 1} + s{index - 1})");
+		}
+
+		return document.ToString();
 	}
 }

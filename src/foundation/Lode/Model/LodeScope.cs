@@ -14,7 +14,7 @@ namespace GoldBull.Lode.Model;
 /// <param name="declarations">The entries without keys, each after the number of keys that precede it.</param>
 /// <param name="keyPositions">Where each key stands, in the order of the keys.</param>
 internal sealed class LodeScope(LodeMap map, IReadOnlyList<(int Keys, LodeDeferred Entry)> declarations, IReadOnlyList<TextPosition> keyPositions)
-	: LodeDeferred(default(TextPosition), 1)
+	: LodeDeferred(default, 1)
 {
 	/// <summary>Gets where each key stands.</summary>
 	/// <value>In the order of the keys.</value>

@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Diagnostics.CodeAnalysis;
-
 using Microsoft.AspNetCore.Mvc.Formatters;
 
 namespace GoldBull.Lode.AspNetCore.Mvc;
@@ -40,6 +38,6 @@ public sealed class LodeOutputFormatter : TextOutputFormatter
 		// CanWriteResult accepted the response only with a type.
 		Type type = context.ObjectType!;
 		ReadOnlyMemory<byte> body = LodeResponse.Text(context.Object, type, LodeAspNetCoreOptions.For(context.HttpContext).ContextOf(type));
-		return LodeResponse.WriteAsync(context.HttpContext, body);
+		return LodeResponse.WriteAsync(context.HttpContext, body, context.HttpContext.RequestAborted);
 	}
 }

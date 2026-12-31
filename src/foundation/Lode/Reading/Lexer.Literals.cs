@@ -66,7 +66,7 @@ internal ref partial struct Lexer
 		if (length <= TEMPORAL_LIMIT)
 		{
 			Span<char> text = stackalloc char[TEMPORAL_LIMIT];
-			text = text[..Encoding.ASCII.GetChars(_input.Slice(_offset, length), text)];
+			text = text[..Encoding.ASCII.GetChars(Input.Slice(_offset, length), text)];
 			if (timestamp)
 			{
 				status = StandardTags.ParseTimestamp(text, out DateTimeOffset value);
@@ -114,7 +114,7 @@ internal ref partial struct Lexer
 			}
 		}
 
-		ReadOnlySpan<byte> bytes = _input.Slice(_offset, length);
+		ReadOnlySpan<byte> bytes = Input.Slice(_offset, length);
 		char[] text = new char[length];
 		Encoding.ASCII.GetChars(bytes, text);
 		bool read = bytes[digits..] is [(byte)'0', (byte)'x' or (byte)'b', ..]
@@ -248,7 +248,7 @@ internal ref partial struct Lexer
 
 		// The longest text of a value of the largest size; a longer one is refused without reading on.
 		long longest = hexadecimal ? 2L * _limits.MaxStringBytes : (_limits.MaxStringBytes + 2L) / 3 * 4;
-		while (_offset < _input.Length && Peek(0) != '"' && Peek(0) is not ((byte)'\n' or (byte)'\r'))
+		while (_offset < Input.Length && Peek(0) != '"' && Peek(0) is not ((byte)'\n' or (byte)'\r'))
 		{
 			if (_offset - content >= longest)
 			{
@@ -266,7 +266,7 @@ internal ref partial struct Lexer
 			return Peek(0) == '\r' && Peek(1) != '\n' ? ConsumeLineEnding() : Fail(DiagnosticCodes.GBLD0102, quote);
 		}
 
-		ReadOnlySpan<byte> bytes = _input[content.._offset];
+		ReadOnlySpan<byte> bytes = Input[content.._offset];
 		Advance(1);
 		string text = Encoding.UTF8.GetString(bytes);
 		byte[]? value;

@@ -139,7 +139,7 @@ public sealed class DiagnosticTests
 		// Assert
 		outcome.AssertDiagnostics(("GBLD0601", 1, 4), ("GBLD0601", 2, 5));
 		Assert.All(outcome.Diagnostics, d => Assert.Equal(LodeDiagnosticSeverity.Warning, d.Severity));
-		Assert.Equal("{a: \"\u2066y\"}", LodeNotation.Of(Assert.IsAssignableFrom<LodeNode>(outcome.Result.Document)));
+		Assert.Equal("{a: \"\u2066y\"}", LodeNotation.Of(Assert.IsType<LodeNode>(outcome.Result.Document, exactMatch: false)));
 	}
 
 	/// <summary>Warnings found before the error are returned, in order.</summary>

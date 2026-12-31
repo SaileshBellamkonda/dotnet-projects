@@ -13,7 +13,7 @@ namespace GoldBull.Lode.Expressions;
 /// The standard functions.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public class StandardLibraryTests
+public sealed class StandardLibraryTests
 {
 	/// <summary>len counts scalar values, octets, elements and entries.</summary>
 	/// <param name="expression">The expression.</param>

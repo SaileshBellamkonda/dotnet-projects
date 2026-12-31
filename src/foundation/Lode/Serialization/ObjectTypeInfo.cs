@@ -102,6 +102,7 @@ internal sealed class ObjectTypeInfo<T> : LodeTypeInfo<T>
 		CheckRuntimeType(value);
 		if (!IsUnit)
 		{
+			// Only a unit type has no payload.
 			return WritePayload(writer, value, depth)!;
 		}
 

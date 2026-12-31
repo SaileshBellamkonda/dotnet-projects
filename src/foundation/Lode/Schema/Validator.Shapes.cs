@@ -3,11 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using GoldBull.Lode.Diagnostics;
 using GoldBull.Lode.Expressions.Runtime;
 using GoldBull.Lode.Expressions.Syntax;
-using GoldBull.Lode.Model;
-using GoldBull.Lode.Reading;
 
 namespace GoldBull.Lode.Schema;
 
@@ -252,10 +249,8 @@ internal sealed partial class Validator
 		}
 
 		// Only fields with a default are completed.
-		ValueTask<LodeNode> evaluation = _evaluator.EvaluateInAsync(field.Default!, declaration.Values, depth);
-		Task<LodeNode> task = evaluation.AsTask();
-		yield return task;
-		LodeNode written = task.GetAwaiter().GetResult();
+		yield return EvaluateDefaultAsync(field.Default!, declaration.Values, depth, _cancellationToken);
+		LodeNode written = _value;
 		long before = _failures;
 		yield return CheckType(field.Type, new Item(written, field.DefaultAt, null, 1), depth);
 		if (_failures == before)
@@ -272,4 +267,8 @@ internal sealed partial class Validator
 		_probing = probing;
 		_failures = failures;
 	}
+
+	// Leaves the value where a check leaves its own, so that the iterator takes it after the driver has awaited the task.
+	private async Task EvaluateDefaultAsync(LodeNode written, Scope scope, int depth, CancellationToken cancellationToken)
+		=> _value = await _evaluator.EvaluateInAsync(written, scope, depth, cancellationToken).ConfigureAwait(false);
 }

@@ -97,9 +97,7 @@ public static class LodeSerializer
 	/// flags value has a bit that no member covers, or an address has a zone identifier.
 	/// </exception>
 	public static LodeNode SerializeToNode<T>(T value, LodeSerializerContext context)
-	{
-		return SerializeToNode(Require<T>(context), value, context);
-	}
+		=> SerializeToNode(Require<T>(context), value, context);
 
 	internal static LodeNode SerializeToNode(LodeTypeInfo info, object? value, LodeSerializerContext context)
 	{

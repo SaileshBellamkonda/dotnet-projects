@@ -5,6 +5,8 @@
 
 using System.Buffers;
 
+using GoldBull.Lode.AotSmoke;
+
 // The smoke host of the Lode library. Exit code 0: it printed the lines of expected-output.txt. 1: it printed others.
 // 3: "expect-native" was given and the program is not running as native code.
 // The lines on standard output are the same in every build mode.

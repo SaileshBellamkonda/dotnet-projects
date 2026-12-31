@@ -5,6 +5,7 @@
 
 using System.Net;
 using System.Net.Http.Headers;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 using GoldBull.Lode.Reading;
@@ -238,7 +239,8 @@ public sealed class HttpSchemaResolverTests
 	[InlineData(5000)]
 	public async Task ResolveAsync_ShouldStopAtTheSizeLimit(int statedLength)
 	{
-		using EndlessContentStream body = new();
+		EndlessContentStream body = new();
+		await using ConfiguredAsyncDisposable disposal = body.ConfigureAwait(true);
 		using FakeHandler handler = new(_ =>
 		{
 			StreamContent content = new(body);
@@ -253,13 +255,14 @@ public sealed class HttpSchemaResolverTests
 		Assert.InRange(body.BytesRead, 0, 1025);
 	}
 
-	/// <summary>A response that never ends ends at the time limit.</summary>
+	/// <summary>A response that never ends is stopped at the time limit.</summary>
 	/// <returns>A task.</returns>
 	[Fact]
 	[Trait("Case", "TC-RESOLVE-017")]
 	public async Task ValidateReferencedAsync_ShouldEndAResponseThatStalls()
 	{
-		using EndlessContentStream body = new(stalls: true);
+		EndlessContentStream body = new(stalls: true);
+		await using ConfiguredAsyncDisposable disposal = body.ConfigureAwait(true);
 		using FakeHandler handler = new(_ => FakeHandler.Response(new StreamContent(body)));
 		using HttpSchemaResolver resolver = Web.Resolver(handler);
 		LodeSchemaOptions options = new() { SchemaResolver = resolver, Limits = new LodeLimits { ResolveTimeout = TimeSpan.FromMilliseconds(100) } };
@@ -284,18 +287,7 @@ public sealed class HttpSchemaResolverTests
 	[InlineData("no-store, max-age=60", 3, "")]
 	public async Task ResolveAsync_ShouldCacheAsTheResponseSays(string cacheControl, int requests, string condition)
 	{
-		using FakeHandler handler = new(request =>
-		{
-			if (request.Headers.IfNoneMatch.Count > 0)
-			{
-				return new HttpResponseMessage(HttpStatusCode.NotModified);
-			}
-
-			HttpResponseMessage response = FakeHandler.Ok("type T: int");
-			response.Headers.CacheControl = CacheControlHeaderValue.Parse(cacheControl);
-			response.Headers.ETag = new EntityTagHeaderValue("\"v1\"");
-			return response;
-		});
+		using FakeHandler handler = new(request => Cacheable(request, cacheControl));
 		using HttpSchemaResolver resolver = Web.Resolver(handler);
 
 		LodeSchemaResolveResult first = await Web.AskAsync(resolver, ADDRESS).ConfigureAwait(true);
@@ -412,13 +404,32 @@ public sealed class HttpSchemaResolverTests
 		});
 		using HttpSchemaResolver resolver = Web.Resolver(handler);
 
-		for (int index = 0; index < 5; index++)
-		{
-			await Web.AskAsync(resolver, FormattableString.Invariant($"{ADDRESS}?{index}"), maxBytes: body.Length).ConfigureAwait(true);
-		}
-
+		await AskForAsync(resolver, addresses: 5, body.Length).ConfigureAwait(true);
 		await Web.AskAsync(resolver, ADDRESS + "?0", maxBytes: body.Length).ConfigureAwait(true);
 
 		Assert.Equal(6, handler.Asked.Count);
+	}
+
+	// Answers a conditional request with "not modified", and any other with a tagged schema.
+	private static HttpResponseMessage Cacheable(HttpRequestMessage request, string cacheControl)
+	{
+		if (request.Headers.IfNoneMatch.Count > 0)
+		{
+			return new HttpResponseMessage(HttpStatusCode.NotModified);
+		}
+
+		HttpResponseMessage response = FakeHandler.Ok("type T: int");
+		response.Headers.CacheControl = CacheControlHeaderValue.Parse(cacheControl);
+		response.Headers.ETag = new EntityTagHeaderValue("\"v1\"");
+		return response;
+	}
+
+	// Asks once for each of a number of addresses that differ in their query.
+	private static async Task AskForAsync(HttpSchemaResolver resolver, int addresses, int maxBytes)
+	{
+		for (int index = 0; index < addresses; index++)
+		{
+			await Web.AskAsync(resolver, FormattableString.Invariant($"{ADDRESS}?{index}"), maxBytes: maxBytes).ConfigureAwait(true);
+		}
 	}
 }

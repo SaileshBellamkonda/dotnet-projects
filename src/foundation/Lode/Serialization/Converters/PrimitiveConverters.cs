@@ -4,7 +4,6 @@
 // ----------------------------------------------------------------------------------
 
 using System.Collections.Immutable;
-using System.Net;
 using System.Numerics;
 
 using GoldBull.Lode.Model;
@@ -93,7 +92,7 @@ public static class PrimitiveConverters
 	/// <summary>Gets the metadata of <see cref="char"/>.</summary>
 	/// <value>Reads a String of one UTF-16 code unit.</value>
 	public static LodeTypeInfo<char> Char { get; } = new ScalarTypeInfo<char>(
-		(LodeNode node, out char value) =>
+		(node, out value) =>
 		{
 			bool fits = node is LodeString { Value.Length: 1 };
 			value = fits ? ((LodeString)node).Value[0] : default;
@@ -172,7 +171,7 @@ public static class PrimitiveConverters
 	private static ScalarTypeInfo<T> Scalar<T, TNode>(Func<TNode, T> read, Func<T, LodeNode> write)
 		where TNode : LodeNode
 		=> new(
-			(LodeNode node, [MaybeNullWhen(false)] out T value) =>
+			(node, [MaybeNullWhen(false)] out value) =>
 			{
 				bool matches = node is TNode;
 				value = matches ? read((TNode)node) : default;
@@ -182,7 +181,7 @@ public static class PrimitiveConverters
 
 	private static ScalarTypeInfo<T> Text<T>(ScalarReader<string, T> read, Func<T, string> write)
 		=> new(
-			(LodeNode node, [MaybeNullWhen(false)] out T value) =>
+			(node, [MaybeNullWhen(false)] out value) =>
 			{
 				value = default;
 				return node is LodeString text && read(text.Value, out value);
@@ -197,7 +196,7 @@ public static class PrimitiveConverters
 	private static ScalarTypeInfo<T> Integer<T>()
 		where T : IBinaryInteger<T>, IMinMaxValue<T>
 		=> new(
-			(LodeNode node, [MaybeNullWhen(false)] out T value) =>
+			(node, [MaybeNullWhen(false)] out value) =>
 			{
 				bool fits = node is LodeInteger integer
 					&& integer.Value >= System.Numerics.BigInteger.CreateChecked(T.MinValue)

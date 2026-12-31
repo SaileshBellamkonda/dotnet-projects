@@ -3,7 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
 
@@ -108,7 +107,7 @@ public sealed partial class HttpSchemaResolver : ILodeSchemaResolver, IDisposabl
 				Flight started = new();
 				flight = started;
 				_flights.Add((key, maxBytes), started);
-				started.Answer = Task.Run(() => RequestAsync(started, address, key, maxBytes), CancellationToken.None);
+				started.Answer = Task.Run(() => RequestAsync(started, address, key, maxBytes, started.Token), CancellationToken.None);
 			}
 
 			flight.Waiting++;
@@ -142,9 +141,8 @@ public sealed partial class HttpSchemaResolver : ILodeSchemaResolver, IDisposabl
 		}
 	}
 
-	private async Task<LodeSchemaResolveResult> RequestAsync(Flight flight, Uri address, string key, int maxBytes)
+	private async Task<LodeSchemaResolveResult> RequestAsync(Flight flight, Uri address, string key, int maxBytes, CancellationToken cancellationToken)
 	{
-		CancellationToken cancellationToken = flight.Token;
 		try
 		{
 			if (LiteralOf(address) is null)
@@ -334,6 +332,7 @@ public sealed partial class HttpSchemaResolver : ILodeSchemaResolver, IDisposabl
 			&& (mediaType.Equals(MEDIA_TYPE, StringComparison.OrdinalIgnoreCase) || mediaType.EndsWith("+lode", StringComparison.OrdinalIgnoreCase));
 
 	// Null above the limit; no more than one byte above it is read.
+	[SuppressMessage("Usage", "RCS1261:Resource can be disposed asynchronously", Justification = "The stream is in memory, so disposing it has nothing to wait for.")]
 	private static async ValueTask<byte[]?> ReadAsync(HttpContent body, int maxBytes, CancellationToken cancellationToken)
 	{
 		if (body.Headers.ContentLength > maxBytes)

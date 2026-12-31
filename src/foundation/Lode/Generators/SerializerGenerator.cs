@@ -283,17 +283,13 @@ internal sealed partial class SerializerGenerator
 	{
 		object? value = parameter.ExplicitDefaultValue;
 		string type = Symbols.Qualified(parameter.Type);
-		switch (value)
+		return value switch
 		{
-			case null:
-				return "default!";
-			case double number when double.IsNaN(number) || double.IsInfinity(number):
-				return $"(double.{Special(number)})";
-			case float number when float.IsNaN(number) || float.IsInfinity(number):
-				return $"(float.{Special(number)})";
-			default:
-				return $"({type})({SymbolDisplay.FormatPrimitive(value, quoteStrings: true, useHexadecimalNumbers: false)})";
-		}
+			null => "default!",
+			double number when double.IsNaN(number) || double.IsInfinity(number) => $"(double.{Special(number)})",
+			float number when float.IsNaN(number) || float.IsInfinity(number) => $"(float.{Special(number)})",
+			_ => $"({type})({SymbolDisplay.FormatPrimitive(value, quoteStrings: true, useHexadecimalNumbers: false)})",
+		};
 	}
 
 	private static string Special(double number)
@@ -366,7 +362,7 @@ internal sealed partial class SerializerGenerator
 			}
 
 			body.Append(_factories).Append(_accessors);
-			body.Append($"\tpublic override global::GoldBull.Lode.Serialization.LodeTypeInfo? GetTypeInfo(global::System.Type type)\n\t{{\n");
+			body.Append("\tpublic override global::GoldBull.Lode.Serialization.LodeTypeInfo? GetTypeInfo(global::System.Type type)\n\t{\n");
 
 			// The listed types come first, so that they win over a reached type that differs only in reference nullability.
 			IEnumerable<(string Type, int Index)> reached = _indexes

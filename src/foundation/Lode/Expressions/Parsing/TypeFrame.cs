@@ -3,10 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using GoldBull.Lode.Diagnostics;
 using GoldBull.Lode.Expressions.Syntax;
-using GoldBull.Lode.Model;
-using GoldBull.Lode.Reading;
 
 namespace GoldBull.Lode.Expressions.Parsing;
 
@@ -264,8 +261,7 @@ internal sealed class TypeFrame(DocumentParser document, OperatorCount operators
 	private bool ReadLength(ref Parser parser)
 	{
 		parser.Advance();
-		TypeTerm size;
-		if (!(IsBound(ref parser) ? Bound(ref parser, out size) : Literal(ref parser, out size)))
+		if (!(IsBound(ref parser) ? Bound(ref parser, out TypeTerm size) : Literal(ref parser, out size)))
 		{
 			return false;
 		}

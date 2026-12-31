@@ -3,15 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Text.RegularExpressions;
-
-using GoldBull.Lode.Diagnostics;
-using GoldBull.Lode.Expressions;
 using GoldBull.Lode.Expressions.Runtime;
 using GoldBull.Lode.Expressions.Syntax;
-using GoldBull.Lode.Model;
-using GoldBull.Lode.Reading;
-using GoldBull.Lode.Serialization.Converters;
 
 namespace GoldBull.Lode.Schema;
 
@@ -190,6 +183,7 @@ internal sealed class SchemaDocumentParser(
 			case TermKind.Range:
 				CheckRange(declaration, term);
 				break;
+			// A bound term always has its value, and a length term its size.
 			case TermKind.Bound when term.Text != "!=" && !IsOrdered(term.Low!):
 				Report(declaration, DiagnosticCodes.GBLD0518, term.At, "the bound has no order");
 				break;

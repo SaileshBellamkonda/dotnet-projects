@@ -17,6 +17,7 @@ namespace GoldBull.Lode.Reading;
 /// breaches them is made, and nothing is read after the first error.
 /// </para>
 /// </remarks>
+[SuppressMessage("Style", "IDE0032:Use auto property", Justification = "Auto properties would declare instance fields of this partial struct in a second file (CS0282).")]
 internal ref partial struct Parser
 {
 	private readonly LodeReaderOptions _options;
@@ -227,7 +228,7 @@ internal ref partial struct Parser
 	}
 
 	// The constructs of the full profile are read for a full document by a reader that was given their syntax.
-	private bool ReadsFullSyntax([NotNullWhen(true)] out FullProfileSyntax? syntax)
+	private readonly bool ReadsFullSyntax([NotNullWhen(true)] out FullProfileSyntax? syntax)
 	{
 		syntax = _options.Profile == LodeProfile.Full && !_dataDirective ? _syntax : null;
 		return syntax is not null;

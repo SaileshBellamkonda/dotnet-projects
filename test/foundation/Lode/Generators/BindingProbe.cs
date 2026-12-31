@@ -212,6 +212,7 @@ internal static class BindingProbe
 		using MemoryStream image = new();
 		Assert.True(output.Emit(image).Success);
 		image.Position = 0;
+		// The source declares the type and its methods, and each returns a string.
 		Type probe = new AssemblyLoadContext("binding", isCollectible: true).LoadFromStream(image).GetType("Probe")!;
 		return (method, arguments) => (string)probe.GetMethod(method)!.Invoke(null, arguments)!;
 	}

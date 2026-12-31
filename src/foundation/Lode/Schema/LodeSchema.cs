@@ -3,12 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using GoldBull.Lode.Diagnostics;
-using GoldBull.Lode.Expressions;
 using GoldBull.Lode.Expressions.Runtime;
 using GoldBull.Lode.Expressions.Syntax;
-using GoldBull.Lode.Model;
-using GoldBull.Lode.Reading;
 
 namespace GoldBull.Lode.Schema;
 
@@ -95,12 +91,12 @@ public sealed partial class LodeSchema
 			return new LodeSchemaLoadResult(null, diagnostics.ToList());
 		}
 
-		Evaluator evaluator = new(evaluation, budget, cancellationToken);
+		Evaluator evaluator = new(evaluation, budget);
 		try
 		{
 			if (syntax.HasDeferred)
 			{
-				await evaluator.RunAsync(root, document).ConfigureAwait(false);
+				await evaluator.RunAsync(root, document, cancellationToken).ConfigureAwait(false);
 			}
 
 			SchemaDocumentParser parser = new(limits, evaluator.Imported, diagnostics);
@@ -175,10 +171,10 @@ public sealed partial class LodeSchema
 		CancellationToken cancellationToken)
 	{
 		EvaluationLimits budget = new(limits, limits.MaxValidationSteps, DiagnosticCodes.GBLD0023);
-		Validator validator = new(parser.Model, budget, evaluator, diagnostics, document, null, true, cancellationToken);
+		Validator validator = new(parser.Model, budget, evaluator, diagnostics, document, null, true);
 		foreach (FieldSyntax field in parser.Defaulted)
 		{
-			await validator.CompleteAsync(field).ConfigureAwait(false);
+			await validator.CompleteAsync(field, cancellationToken).ConfigureAwait(false);
 		}
 	}
 
@@ -205,8 +201,8 @@ public sealed partial class LodeSchema
 		}
 
 		EvaluationLimits budget = new(limits, limits.MaxValidationSteps, DiagnosticCodes.GBLD0023);
-		Evaluator evaluator = new(new LodeEvaluationOptions { Limits = limits }, budget, cancellationToken);
-		Validator validator = new(_model, budget, evaluator, diagnostics, document, positions, false, cancellationToken);
+		Evaluator evaluator = new(new LodeEvaluationOptions { Limits = limits }, budget);
+		Validator validator = new(_model, budget, evaluator, diagnostics, document, positions, false);
 		try
 		{
 			if (!budget.TryCountNodes(nodes))
@@ -214,7 +210,7 @@ public sealed partial class LodeSchema
 				throw new EvaluationException(document.Report(DiagnosticCodes.GBLD0012, at, DiagnosticFactory.Text(limits.MaxNodes)));
 			}
 
-			LodeNode result = await validator.RunAsync(declaration, new Item(value, at, null, 1)).ConfigureAwait(false);
+			LodeNode result = await validator.RunAsync(declaration, new Item(value, at, null, 1), cancellationToken).ConfigureAwait(false);
 			return new LodeReadResult(diagnostics.HasErrors ? null : result, diagnostics.ToList());
 		}
 		catch (EvaluationException failed)

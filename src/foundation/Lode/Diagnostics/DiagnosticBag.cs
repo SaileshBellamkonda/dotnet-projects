@@ -31,7 +31,7 @@ internal sealed class DiagnosticBag(int limit, string? source)
 	public void Drop()
 		=> _dropped = true;
 
-	/// <summary>Adds a diagnostic. An error takes the place of a kept warning when the list is full.</summary>
+	/// <summary>Adds a diagnostic, where an error takes the place of a kept warning when the list is full.</summary>
 	/// <param name="diagnostic">The diagnostic.</param>
 	public void Add(LodeDiagnostic diagnostic)
 	{

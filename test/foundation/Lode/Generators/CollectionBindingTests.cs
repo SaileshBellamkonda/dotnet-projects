@@ -358,18 +358,15 @@ public sealed class CollectionBindingTests
 	/// <summary>A member on the sign bit is a single bit like any other.</summary>
 	[Theory]
 	[Trait("Case", "TC-SER-026")]
-	[InlineData("Signed", "A", -2147483647)]
-	[InlineData("Tiny", "Low", -127)]
-	[InlineData("Wide", "Low", 0)]
-	public void FlagsOnTheSignBit_ShouldRoundTrip(string type, string low, int value)
+	[InlineData("Signed", "A", -2147483647L)]
+	[InlineData("Tiny", "Low", -127L)]
+	[InlineData("Wide", "Low", -9223372036854775807L)]
+	public void FlagsOnTheSignBit_ShouldRoundTrip(string type, string low, long value)
 	{
 		string read = BindingProbe.Read(type, $"v: [\"High\", \"{low}\"]");
 
 		Assert.StartsWith($"ok v:[\"{low}\",\"High\"]", read, StringComparison.Ordinal);
-		if (value != 0)
-		{
-			Assert.EndsWith(" " + value.ToString(CultureInfo.InvariantCulture), read, StringComparison.Ordinal);
-		}
+		Assert.EndsWith(" " + value.ToString(CultureInfo.InvariantCulture), read, StringComparison.Ordinal);
 	}
 
 	/// <summary>A zone identifier has no written form that reads back.</summary>
@@ -487,7 +484,7 @@ public sealed class CollectionBindingTests
 	{
 		string read = BindingProbe.Read(type, "v: {b: 2; a: 1}");
 
-		Assert.True(read is "ok v:{a:1;b:2}" or "ok v:{b:2;a:1}", read);
+		Assert.Contains(read, (string[])["ok v:{a:1;b:2}", "ok v:{b:2;a:1}"]);
 		if (type.StartsWith("Sorted", StringComparison.Ordinal) || type.StartsWith("ImmutableSorted", StringComparison.Ordinal))
 		{
 			Assert.Equal("ok v:{a:1;b:2}", read);

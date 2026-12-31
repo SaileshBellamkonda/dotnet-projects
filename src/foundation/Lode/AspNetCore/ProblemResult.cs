@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Text.Json;
-
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 
@@ -21,6 +19,7 @@ namespace GoldBull.Lode.AspNetCore;
 internal sealed partial class ProblemResult(int status, IReadOnlyList<LodeDiagnostic> diagnostics) : IResult
 {
 	/// <inheritdoc/>
+	[SuppressMessage("Usage", "RCS1261:Resource can be disposed asynchronously", Justification = "The writer is over a buffer in memory, so disposing it has nothing to wait for.")]
 	public async Task ExecuteAsync(HttpContext httpContext)
 	{
 		ArgumentNullException.ThrowIfNull(httpContext);

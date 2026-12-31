@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Diagnostics.CodeAnalysis;
-
 using Microsoft.AspNetCore.Mvc.Formatters;
 
 namespace GoldBull.Lode.AspNetCore.Mvc;
@@ -28,7 +26,7 @@ public sealed class LodeInputFormatter : TextInputFormatter
 	public override async Task<InputFormatterResult> ReadRequestBodyAsync(InputFormatterContext context, Encoding encoding)
 	{
 		ArgumentNullException.ThrowIfNull(context);
-		LodeRequest read = await LodeRequest.ReadAsync(context.HttpContext, context.ModelType).ConfigureAwait(false);
+		LodeRequest read = await LodeRequest.ReadAsync(context.HttpContext, context.ModelType, context.HttpContext.RequestAborted).ConfigureAwait(false);
 		if (read.Succeeded)
 		{
 			return await InputFormatterResult.SuccessAsync(read.Value).ConfigureAwait(false);

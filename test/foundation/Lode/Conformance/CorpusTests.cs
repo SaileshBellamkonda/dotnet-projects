@@ -53,6 +53,11 @@ public sealed class CorpusTests
 
 		// Assert
 		Assert.Equal(expected, [.. diagnostics.Select(d => (d.Code, d.Line, d.Column, d.Source))]);
+		AssertOutput(vector, output);
+	}
+
+	private static void AssertOutput(CorpusVector vector, string? output)
+	{
 		if (File.Exists(vector.ExpectedJsonPath))
 		{
 			Assert.True(output is not null && JsonInput.SameValue(File.ReadAllText(vector.ExpectedJsonPath), output), output);
@@ -72,7 +77,7 @@ public sealed class CorpusTests
 	{
 		// Arrange
 		CorpusVector vector = CorpusVector.Load(name);
-		LodeNode document = Assert.IsAssignableFrom<LodeNode>(ReadData(vector).Document);
+		LodeNode document = Assert.IsType<LodeNode>(ReadData(vector).Document, exactMatch: false);
 
 		// Act
 		string written = LodeOutput.Write(document);

@@ -24,44 +24,27 @@ internal sealed class SeededComparer<T> : IEqualityComparer<T>
 
 	/// <inheritdoc/>
 	public int GetHashCode([DisallowNull] T obj)
-	{
 		// HashCode is seeded for each process; every bit of the value goes into it.
-		switch ((object)obj)
+		=> (object)obj switch
 		{
-			case Enum value:
-				return Hash(value.GetTypeCode() == TypeCode.UInt64
-					? Convert.ToUInt64(value, CultureInfo.InvariantCulture)
-					: unchecked((ulong)Convert.ToInt64(value, CultureInfo.InvariantCulture)));
-			case char value:
-				return Hash(value);
-			case sbyte value:
-				return Hash(unchecked((ulong)value));
-			case byte value:
-				return Hash(value);
-			case short value:
-				return Hash(unchecked((ulong)value));
-			case ushort value:
-				return Hash(value);
-			case int value:
-				return Hash(unchecked((ulong)value));
-			case uint value:
-				return Hash(value);
-			case long value:
-				return Hash(unchecked((ulong)value));
-			case ulong value:
-				return Hash(value);
-			case Int128 value:
-				return HashCode.Combine(Hash(unchecked((ulong)value)), Hash(unchecked((ulong)(value >> 64))));
-			case UInt128 value:
-				return HashCode.Combine(Hash(unchecked((ulong)value)), Hash(unchecked((ulong)(value >> 64))));
-			case BigInteger value:
-				return Hash(value.ToByteArray());
-			case Guid value:
-				return Hash(value.ToByteArray());
-			default:
-				return EqualityComparer<T>.Default.GetHashCode(obj);
-		}
-	}
+			Enum value => Hash(value.GetTypeCode() == TypeCode.UInt64
+				? Convert.ToUInt64(value, CultureInfo.InvariantCulture)
+				: unchecked((ulong)Convert.ToInt64(value, CultureInfo.InvariantCulture))),
+			char value => Hash(value),
+			sbyte value => Hash(unchecked((ulong)value)),
+			byte value => Hash(value),
+			short value => Hash(unchecked((ulong)value)),
+			ushort value => Hash(value),
+			int value => Hash(unchecked((ulong)value)),
+			uint value => Hash(value),
+			long value => Hash(unchecked((ulong)value)),
+			ulong value => Hash(value),
+			Int128 value => HashCode.Combine(Hash(unchecked((ulong)value)), Hash(unchecked((ulong)(value >> 64)))),
+			UInt128 value => HashCode.Combine(Hash(unchecked((ulong)value)), Hash(unchecked((ulong)(value >> 64)))),
+			BigInteger value => Hash(value.ToByteArray()),
+			Guid value => Hash(value.ToByteArray()),
+			_ => EqualityComparer<T>.Default.GetHashCode(obj),
+		};
 
 	private static int Hash(ulong value)
 		=> HashCode.Combine(unchecked((uint)value), (uint)(value >> 32));

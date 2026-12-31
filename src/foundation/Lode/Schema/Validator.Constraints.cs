@@ -3,12 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Text.RegularExpressions;
-
-using GoldBull.Lode.Diagnostics;
-using GoldBull.Lode.Expressions;
 using GoldBull.Lode.Expressions.Syntax;
-using GoldBull.Lode.Model;
 
 namespace GoldBull.Lode.Schema;
 
@@ -29,6 +24,7 @@ internal sealed partial class Validator
 				}
 
 				break;
+			// A bound or range term has the values that its kind names, and a length term its size.
 			case TermKind.Bound when term.Text == "!=":
 				Charge(item, _measures.Of(value).Units / 64);
 				if (value.Equals(term.Low))
@@ -61,6 +57,7 @@ internal sealed partial class Validator
 	// Null for a value that has no order with the bounds.
 	private static bool? Holds(TypeTerm term, LodeNode value)
 	{
+		// A bound has its value, and a range both of its ends.
 		if (Evaluator.Compare(value, term.Low!) is not { } low)
 		{
 			return null;

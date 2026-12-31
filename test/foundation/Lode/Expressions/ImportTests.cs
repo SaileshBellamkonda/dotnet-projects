@@ -14,7 +14,7 @@ namespace GoldBull.Lode.Expressions;
 /// Host functions and imports.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public class ImportTests
+public sealed class ImportTests
 {
 	/// <summary>A registered function is called.</summary>
 	/// <returns>A task.</returns>
@@ -48,7 +48,7 @@ public class ImportTests
 		Exception? exception = Record.Exception(() => functions.Register(name, static (_, _) => ValueTask.FromResult<LodeNode>(new LodeNull())));
 
 		// Assert
-		Assert.IsAssignableFrom<ArgumentException>(exception);
+		Assert.IsType<ArgumentException>(exception, exactMatch: false);
 	}
 
 	/// <summary>A function that is not registered is refused, also in a skipped branch.</summary>
@@ -110,20 +110,7 @@ public class ImportTests
 		LodeEvaluationOptions options = new()
 		{
 			Limits = new LodeLimits { HostTimeout = TimeSpan.FromMilliseconds(100) },
-			HostFunctions = Evaluation.Functions("host.slow", async (_, token) =>
-			{
-				try
-				{
-					await Task.Delay(Timeout.InfiniteTimeSpan, token).ConfigureAwait(true);
-				}
-				catch (OperationCanceledException)
-				{
-					cancelled = true;
-					throw;
-				}
-
-				return new LodeNull();
-			}),
+			HostFunctions = Evaluation.Functions("host.slow", (_, token) => WaitForCancellationAsync(() => cancelled = true, token)),
 		};
 
 		// Act
@@ -354,4 +341,20 @@ public class ImportTests
 
 	private static LodeEvaluationOptions Imports(ILodeImportResolver? resolver)
 		=> new() { ImportResolver = resolver };
+
+	// Waits until the evaluation gives up, and reports that it did.
+	private static async ValueTask<LodeNode> WaitForCancellationAsync(Action onCancelled, CancellationToken cancellationToken)
+	{
+		try
+		{
+			await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(true);
+		}
+		catch (OperationCanceledException)
+		{
+			onCancelled();
+			throw;
+		}
+
+		return new LodeNull();
+	}
 }

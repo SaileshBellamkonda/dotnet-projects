@@ -23,8 +23,6 @@ internal ref partial struct Lexer
 {
 	/// <summary>The bytes from which an excerpt is made; more than 80 code units can take.</summary>
 	private const int EXCERPT_BYTES = 400;
-
-	private readonly ReadOnlySpan<byte> _input;
 	private readonly LodeLimits _limits;
 	private readonly DiagnosticBag _diagnostics;
 	private int _offset;
@@ -40,7 +38,7 @@ internal ref partial struct Lexer
 	/// <param name="diagnostics">Receives errors and warnings.</param>
 	public Lexer(ReadOnlySpan<byte> utf8, LodeLimits limits, DiagnosticBag diagnostics)
 	{
-		_input = utf8;
+		Input = utf8;
 		_limits = limits;
 		_diagnostics = diagnostics;
 		_line = 1;
@@ -49,7 +47,7 @@ internal ref partial struct Lexer
 
 	/// <summary>Gets the bytes of the document.</summary>
 	/// <value>All of them.</value>
-	public readonly ReadOnlySpan<byte> Input => _input;
+	public readonly ReadOnlySpan<byte> Input { get; }
 
 	/// <summary>Gets a value indicating whether a <c>t"</c> is a token of its own.</summary>
 	/// <value>Set for a reader of the full profile, which then reads the parts with <see cref="ReadTemplatePart"/>.</value>
@@ -81,7 +79,7 @@ internal ref partial struct Lexer
 			return ErrorToken();
 		}
 
-		if (_offset == 0 && _input.StartsWith("\uFEFF"u8))
+		if (_offset == 0 && Input.StartsWith("\uFEFF"u8))
 		{
 			Fail(DiagnosticCodes.GBLD0002, Position);
 			return ErrorToken();
@@ -98,7 +96,7 @@ internal ref partial struct Lexer
 			token = token with { DocumentationStart = _documentationStart, DocumentationLength = _documentationEnd - _documentationStart };
 		}
 
-		if (_offset == _input.Length)
+		if (_offset == Input.Length)
 		{
 			return token;
 		}
@@ -111,7 +109,7 @@ internal ref partial struct Lexer
 		=> new(TokenKind.Error, Position, _offset, false, false);
 
 	private readonly byte Peek(int ahead)
-		=> _offset + ahead < _input.Length ? _input[_offset + ahead] : (byte)0;
+		=> _offset + ahead < Input.Length ? Input[_offset + ahead] : (byte)0;
 
 	private void Advance(int count)
 	{
@@ -259,7 +257,7 @@ internal ref partial struct Lexer
 
 	private bool SkipTrivia(ref bool lineBreak)
 	{
-		while (_offset < _input.Length)
+		while (_offset < Input.Length)
 		{
 			byte next = Peek(0);
 			if (next is (byte)' ' or (byte)'\t')
@@ -283,7 +281,7 @@ internal ref partial struct Lexer
 					_documentationStart = _offset;
 				}
 
-				while (_offset < _input.Length && Peek(0) is not ((byte)'\n' or (byte)'\r'))
+				while (_offset < Input.Length && Peek(0) is not ((byte)'\n' or (byte)'\r'))
 				{
 					if (!ConsumeCharacter(out _, warn: true))
 					{
@@ -316,7 +314,7 @@ internal ref partial struct Lexer
 	{
 		TextPosition opening = Position;
 		int depth = 0;
-		while (_offset < _input.Length)
+		while (_offset < Input.Length)
 		{
 			byte next = Peek(0);
 			if (next == '/' && Peek(1) == '*')
@@ -384,7 +382,7 @@ internal ref partial struct Lexer
 			return true;
 		}
 
-		if (Rune.DecodeFromUtf8(_input[_offset..], out character, out int length) != OperationStatus.Done)
+		if (Rune.DecodeFromUtf8(Input[_offset..], out character, out int length) != OperationStatus.Done)
 		{
 			return Fail(DiagnosticCodes.GBLD0001, Position);
 		}
@@ -445,7 +443,7 @@ internal ref partial struct Lexer
 
 	private readonly LodeDiagnostic Diagnostic(string code, TextPosition at, string? argument)
 	{
-		string excerpt = code == DiagnosticCodes.GBLD0001 ? string.Empty : Excerpt(_input, at.Offset);
+		string excerpt = code == DiagnosticCodes.GBLD0001 ? string.Empty : Excerpt(Input, at.Offset);
 		ReadOnlySpan<string> values = argument is null ? [] : new[] { argument };
 		return DiagnosticFactory.Create(code, at.Line, at.Column, at.Offset, excerpt, _diagnostics.Source, values);
 	}

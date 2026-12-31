@@ -33,6 +33,7 @@ internal enum Color
 }
 
 [SuppressMessage("Design", "CA1069:Enums values should not be duplicated", Justification = "The alias is what the test is about.")]
+[SuppressMessage("Roslynator", "RCS1234:Duplicate enum value", Justification = "The alias is what the test is about.")]
 internal enum Mode
 {
 	Off = 0,
@@ -82,13 +83,20 @@ internal sealed record UnitSlots(Command Slot, Off Own);
 
 internal sealed class Wrap
 {
+	/// <summary>Gets or sets the wrapped value.</summary>
+	/// <value>The next level, or null at the innermost one.</value>
 	public Wrap? Inner { get; set; }
 }
 
 internal sealed record Guarded
 {
+	/// <summary>Creates the value, refusing a number that is not positive.</summary>
+	/// <param name="v">The number.</param>
+	/// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="v"/> is not positive.</exception>
 	public Guarded(int v)
 		=> V = v > 0 ? v : throw new ArgumentOutOfRangeException(nameof(v));
 
+	/// <summary>Gets the number.</summary>
+	/// <value>A positive number.</value>
 	public int V { get; }
 }

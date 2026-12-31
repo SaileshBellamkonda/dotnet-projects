@@ -5,8 +5,6 @@
 
 using System.Numerics;
 
-using GoldBull.Lode.Model;
-
 namespace GoldBull.Lode.Expressions.Runtime;
 
 /// <summary>

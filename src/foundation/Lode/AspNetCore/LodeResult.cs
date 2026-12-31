@@ -45,6 +45,6 @@ public sealed class LodeResult<T> : IResult, IStatusCodeHttpResult, IContentType
 
 		ReadOnlyMemory<byte> body = LodeResponse.Text(Value, typeof(T), options.ContextOf(typeof(T)));
 		httpContext.Response.StatusCode = StatusCode ?? StatusCodes.Status200OK;
-		return LodeResponse.WriteAsync(httpContext, body);
+		return LodeResponse.WriteAsync(httpContext, body, httpContext.RequestAborted);
 	}
 }

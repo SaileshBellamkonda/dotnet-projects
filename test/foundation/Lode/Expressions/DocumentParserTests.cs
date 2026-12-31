@@ -16,7 +16,7 @@ namespace GoldBull.Lode.Expressions;
 /// The tree that the parser builds for the full profile.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public class DocumentParserTests
+public sealed class DocumentParserTests
 {
 	/// <summary>Operators group by how tightly they bind.</summary>
 	/// <param name="document">The document.</param>
@@ -321,6 +321,6 @@ public class DocumentParserTests
 	{
 		LodeReadResult result = Read(text, out _);
 		Assert.Empty(result.Diagnostics);
-		return TreeNotation.Of(Assert.IsAssignableFrom<LodeNode>(result.Document));
+		return TreeNotation.Of(Assert.IsType<LodeNode>(result.Document, exactMatch: false));
 	}
 }

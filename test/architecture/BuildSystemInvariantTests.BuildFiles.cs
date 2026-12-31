@@ -199,7 +199,7 @@ public partial class BuildSystemInvariantTests
 		List<string> symbolPackageSettings =
 		[
 			.. Directory.EnumerateFiles(repositoryRoot, "Directory.Build.*", SearchOption.TopDirectoryOnly)
-				.Concat(sharedAndSourceFolders.SelectMany(folder => MSBuildFilePatterns
+				.Concat(sharedAndSourceFolders.SelectMany(folder => _msBuildFilePatterns
 					.SelectMany(pattern => Directory.EnumerateFiles(Path.Combine(repositoryRoot, folder), pattern, SearchOption.AllDirectories))))
 				.Where(file => !ProjectReferenceGraph.IsInExcludedDirectory(repositoryRoot, file))
 				.Where(static file => XDocument.Load(file).Descendants().Any(static element => element.Name.LocalName is "IncludeSymbols" or "SymbolPackageFormat"))

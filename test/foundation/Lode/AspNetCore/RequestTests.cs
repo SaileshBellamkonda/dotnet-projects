@@ -151,12 +151,12 @@ public sealed class RequestTests
 		services.AddLogging();
 		services.AddLode(new SampleContext());
 		await using ServiceProvider provider = services.BuildServiceProvider();
-		using EndlessStream stream = new();
+		await using EndlessStream stream = new();
 		DefaultHttpContext context = new() { RequestServices = provider };
 		context.Request.ContentType = TestApp.LODE;
 		context.Request.Body = stream;
 
-		// The binding does not use the parameter.
+		// The framework passes the parameter, which the binder does not read.
 		LodeBody<Drawing>? body = await LodeBody<Drawing>.BindAsync(context, null!);
 
 		Assert.NotNull(body);

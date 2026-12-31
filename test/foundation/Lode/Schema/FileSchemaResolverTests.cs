@@ -95,10 +95,7 @@ public sealed class FileSchemaResolverTests
 		using TempFolder folder = new();
 		folder.Write("../outside/s.lode", "type T: int");
 		File.CreateSymbolicLink(Path.Combine(folder.Root, "hop"), "../outside/s.lode");
-		if (!string.Equals(link, "hop", StringComparison.Ordinal))
-		{
-			File.CreateSymbolicLink(Path.Combine(folder.Root, link), target);
-		}
+		File.CreateSymbolicLink(Path.Combine(folder.Root, link), target);
 
 		LodeSchemaResolveResult result = await ResolveAsync(folder.Root, reference, folder.Document).ConfigureAwait(true);
 

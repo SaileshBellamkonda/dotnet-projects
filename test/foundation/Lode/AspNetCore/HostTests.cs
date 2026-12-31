@@ -63,6 +63,7 @@ public sealed class HostTests
 		app.MapPost("/", (LodeBody<Number> body) => $"handled {body.Value.A}");
 		await app.StartAsync(cancellationToken);
 		// Kestrel always has the feature once it listens.
+		// A started Kestrel server always has this feature.
 		int port = new Uri(app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First()).Port;
 
 		using TcpClient client = new();

@@ -23,6 +23,8 @@ internal sealed class HandContext : LodeSerializerContext
 	private readonly LodeTypeInfo<Command> _command;
 	private readonly LodeTypeInfo<Dual> _dual;
 
+	/// <summary>Registers the metadata of the test models.</summary>
+	/// <param name="options">The options of the context, or null for the defaults.</param>
 	public HandContext(LodeSerializerOptions? options = null)
 		: base(options)
 	{
@@ -149,6 +151,7 @@ internal sealed class HandContext : LodeSerializerContext
 			],
 			v => new Sets(v.Get<HashSet<int>>(0), v.Get<ISet<string>>(1), v.Get<IReadOnlySet<int>>(2))));
 		LodeTypeInfo<Wrap>? wrap = null;
+		// The member is read only after the assignment completes.
 		wrap = LodeMetadata.CreateObject<Wrap>([new("inner", () => wrap!, x => x.Inner, isNullable: true)], v => new Wrap { Inner = v.Get<Wrap?>(0) }, isNewtype: true, new LodeTag("Wrap"));
 		Add(wrap);
 		Add(LodeMetadata.CreateObject<Guarded>([new("v", () => PrimitiveConverters.Int32, x => x.V)], v => new Guarded(v.Get<int>(0))));
@@ -171,9 +174,11 @@ internal sealed class HandContext : LodeSerializerContext
 			v => new UnitSlots(v.Get<Command>(0), v.Get<Off>(1))));
 	}
 
+	/// <inheritdoc/>
 	public override LodeTypeInfo? GetTypeInfo(Type type)
 		=> _roots.GetValueOrDefault(type);
 
+	/// <inheritdoc/>
 	protected internal override bool IsRegisteredTag(string tag)
 		=> tag is "Circle" or "Disc" or "Rect" or "Wrap" or "OrderId" or "Off" or "Empty" or "Only" or "Left" or "Right" or "acme.shapes.Circle";
 

@@ -31,7 +31,7 @@ internal static class JsonInput
 	public static LodeNode AssertData(LodeReadResult result)
 	{
 		Assert.Empty(result.Diagnostics);
-		return Assert.IsAssignableFrom<LodeNode>(result.Document);
+		return Assert.IsType<LodeNode>(result.Document, exactMatch: false);
 	}
 
 	/// <summary>Asserts a failed conversion with exactly one diagnostic.</summary>

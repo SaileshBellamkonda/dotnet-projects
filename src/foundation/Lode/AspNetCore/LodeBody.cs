@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Reflection;
-
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http.Metadata;
 
@@ -18,13 +16,12 @@ namespace GoldBull.Lode.AspNetCore;
 /// </remarks>
 /// <typeparam name="T">The type of the body.</typeparam>
 [SuppressMessage("Design", "CA1000:Do not declare static members on generic types", Justification = "Minimal APIs look for these members on the parameter type.")]
+[SuppressMessage("Design", "RCS1158:Static member in generic type should use a type parameter", Justification = "Minimal APIs look for these members on the parameter type.")]
 public sealed class LodeBody<T> : IBindableFromHttpContext<LodeBody<T>>, IEndpointParameterMetadataProvider, ILodeBody
 {
-	private readonly T? _value;
-
 	private LodeBody(T? value, IReadOnlyList<LodeDiagnostic> diagnostics, IResult? failure)
 	{
-		_value = value;
+		Value = value;
 		Diagnostics = diagnostics;
 		Failure = failure;
 	}
@@ -32,8 +29,10 @@ public sealed class LodeBody<T> : IBindableFromHttpContext<LodeBody<T>>, IEndpoi
 	/// <summary>Gets the bound value.</summary>
 	/// <value>The value.</value>
 	/// <exception cref="InvalidOperationException">Thrown when the body was not bound.</exception>
-	// Without a failure the value was bound.
-	public T Value => Failure is null ? _value! : throw new InvalidOperationException("The request body was not bound.");
+	[AllowNull]
+	public T Value
+		// Without a failure the value was bound.
+		=> Failure is null ? field! : throw new InvalidOperationException("The request body was not bound.");
 
 	/// <summary>Gets the warnings of the read, such as <c>GBLD0515</c>.</summary>
 	/// <value>The diagnostics.</value>
@@ -51,12 +50,12 @@ public sealed class LodeBody<T> : IBindableFromHttpContext<LodeBody<T>>, IEndpoi
 	public static ValueTask<LodeBody<T>?> BindAsync(HttpContext context, ParameterInfo parameter)
 	{
 		ArgumentNullException.ThrowIfNull(context);
-		return ReadAsync(context);
+		return ReadAsync(context, context.RequestAborted);
 	}
 
-	private static async ValueTask<LodeBody<T>?> ReadAsync(HttpContext context)
+	private static async ValueTask<LodeBody<T>?> ReadAsync(HttpContext context, CancellationToken cancellationToken)
 	{
-		LodeRequest read = await LodeRequest.ReadAsync(context, typeof(T)).ConfigureAwait(false);
+		LodeRequest read = await LodeRequest.ReadAsync(context, typeof(T), cancellationToken).ConfigureAwait(false);
 		return new LodeBody<T>(read.Succeeded ? (T?)read.Value : default, read.Diagnostics, read.Failure);
 	}
 

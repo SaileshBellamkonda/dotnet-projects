@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using GoldBull.Lode.Canonical;
-
 namespace GoldBull.Lode.AspNetCore;
 
 /// <summary>
@@ -31,11 +29,12 @@ internal static class LodeResponse
 	/// <summary>Sends the text with the media type of Lode.</summary>
 	/// <param name="context">The request.</param>
 	/// <param name="body">The text.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task"/> that completes when the response is written.</returns>
-	public static async Task WriteAsync(HttpContext context, ReadOnlyMemory<byte> body)
+	public static async Task WriteAsync(HttpContext context, ReadOnlyMemory<byte> body, CancellationToken cancellationToken = default)
 	{
 		context.Response.ContentType = Negotiation.MEDIA_TYPE;
 		context.Response.ContentLength = body.Length;
-		await context.Response.Body.WriteAsync(body, context.RequestAborted).ConfigureAwait(false);
+		await context.Response.Body.WriteAsync(body, cancellationToken).ConfigureAwait(false);
 	}
 }

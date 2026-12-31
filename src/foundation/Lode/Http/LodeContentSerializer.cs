@@ -22,9 +22,9 @@ public sealed class LodeContentSerializer(LodeSerializerContext context) : IHttp
 	public Task<T?> FromHttpContentAsync<T>(HttpContent content, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(content);
-		return ReadAsync();
+		return ReadAsync(content, context, cancellationToken);
 
-		async Task<T?> ReadAsync()
+		static async Task<T?> ReadAsync(HttpContent content, LodeSerializerContext context, CancellationToken cancellationToken)
 			=> (await LodeResponseReader.ReadAsync<T>(content, null, context, cancellationToken).ConfigureAwait(false)).Value;
 	}
 }

@@ -71,7 +71,7 @@ public sealed class DirectiveTests
 		// Assert
 		outcome.AssertDiagnostics(("GBLD0602", 1, 7));
 		Assert.Equal(LodeDiagnosticSeverity.Warning, outcome.Diagnostics[0].Severity);
-		Assert.Equal("{a: 1}", LodeNotation.Of(Assert.IsAssignableFrom<LodeNode>(outcome.Result.Document)));
+		Assert.Equal("{a: 1}", LodeNotation.Of(Assert.IsType<LodeNode>(outcome.Result.Document, exactMatch: false)));
 	}
 
 	/// <summary>Lenient reading does not accept unknown directives.</summary>

@@ -6,7 +6,7 @@
 namespace GoldBull.Lode.Model;
 
 /// <summary>
-/// The value <c>true</c> or <c>false</c>.
+/// The value <see langword="true"/> or <see langword="false"/>.
 /// </summary>
 /// <param name="value">The truth value.</param>
 public sealed class LodeBoolean(bool value) : LodeNode(LodeKind.Boolean, value.GetHashCode())

@@ -126,7 +126,7 @@ public sealed class LexerBoundTests
 
 		// Assert
 		Assert.Equal(TokenKind.Error, token.Kind);
-		Assert.True(allocated < 1024 * 1024, "allocated " + allocated.ToString(CultureInfo.InvariantCulture));
+		Assert.InRange(allocated, 0, (1024 * 1024) - 1);
 	}
 
 	/// <summary>A character outside the basic plane counts twice and a tab once.</summary>
@@ -155,9 +155,7 @@ public sealed class LexerBoundTests
 		Lexer lexer = new(Encoding.UTF8.GetBytes("a: 1\r\n  ^ x\r\nb"), new LodeLimits(), diagnostics);
 
 		// Act
-		while (lexer.Next().Kind is not (TokenKind.EndOfInput or TokenKind.Error))
-		{
-		}
+		ReadToEnd(ref lexer);
 
 		IReadOnlyList<LodeDiagnostic> found = diagnostics.ToList();
 
@@ -177,9 +175,7 @@ public sealed class LexerBoundTests
 		Lexer lexer = new(Encoding.UTF8.GetBytes("a: ^" + new string('x', 78) + "\U0001f600y"), new LodeLimits(), diagnostics);
 
 		// Act
-		while (lexer.Next().Kind is not (TokenKind.EndOfInput or TokenKind.Error))
-		{
-		}
+		ReadToEnd(ref lexer);
 
 		IReadOnlyList<LodeDiagnostic> found = diagnostics.ToList();
 
@@ -197,9 +193,7 @@ public sealed class LexerBoundTests
 		Lexer lexer = new(Encoding.UTF8.GetBytes("a: ^\t\u202e\u2028"), new LodeLimits(), diagnostics);
 
 		// Act
-		while (lexer.Next().Kind is not (TokenKind.EndOfInput or TokenKind.Error))
-		{
-		}
+		ReadToEnd(ref lexer);
 
 		IReadOnlyList<LodeDiagnostic> found = diagnostics.ToList();
 
@@ -217,13 +211,18 @@ public sealed class LexerBoundTests
 		Lexer lexer = new(Encoding.UTF8.GetBytes("// \u202ex\na: \"\u2066y\""), new LodeLimits(), diagnostics);
 
 		// Act
-		while (lexer.Next().Kind is not (TokenKind.EndOfInput or TokenKind.Error))
-		{
-		}
+		ReadToEnd(ref lexer);
 
 		IReadOnlyList<LodeDiagnostic> found = diagnostics.ToList();
 
 		// Assert
 		Assert.Equal([("GBLD0601", 1, 4), ("GBLD0601", 2, 5)], [.. found.Select(d => (d.Code, d.Line, d.Column))]);
+	}
+
+	private static void ReadToEnd(ref Lexer lexer)
+	{
+		while (lexer.Next().Kind is not (TokenKind.EndOfInput or TokenKind.Error))
+		{
+		}
 	}
 }

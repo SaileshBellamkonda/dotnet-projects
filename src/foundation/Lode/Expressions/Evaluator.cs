@@ -3,11 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using GoldBull.Lode.Diagnostics;
 using GoldBull.Lode.Expressions.Runtime;
 using GoldBull.Lode.Expressions.Syntax;
-using GoldBull.Lode.Model;
-using GoldBull.Lode.Reading;
 
 namespace GoldBull.Lode.Expressions;
 
@@ -20,30 +17,22 @@ namespace GoldBull.Lode.Expressions;
 /// so the nesting of a document cannot exhaust the stack.
 /// </para>
 /// </remarks>
-internal sealed partial class Evaluator
+/// <param name="options">The options.</param>
+/// <param name="budget">What the operation may spend.</param>
+internal sealed partial class Evaluator(LodeEvaluationOptions options, EvaluationLimits budget)
 {
-	private readonly LodeEvaluationOptions _options;
-	private readonly EvaluationLimits _budget;
+	private readonly LodeEvaluationOptions _options = options;
+	private readonly EvaluationLimits _budget = budget;
 	private readonly List<string> _followed = [];
 	private readonly Measures _measures = new();
-	private readonly CancellationToken _cancellationToken;
+	// The token of the run that is in progress, for the steps, which are iterators.
+	private CancellationToken _cancellationToken;
 	private LodeNode _result = new LodeNull();
 	private Cell? _place;
 	private TextPosition _expression;
 	private int _depth;
 	private int _peak;
 	private long _work;
-
-	/// <summary>Initializes an evaluator of one operation.</summary>
-	/// <param name="options">The options.</param>
-	/// <param name="budget">What the operation may spend.</param>
-	/// <param name="cancellationToken">The token of the operation.</param>
-	public Evaluator(LodeEvaluationOptions options, EvaluationLimits budget, CancellationToken cancellationToken)
-	{
-		_options = options;
-		_budget = budget;
-		_cancellationToken = cancellationToken;
-	}
 
 	/// <summary>Gets the warnings of the imported documents.</summary>
 	/// <value>In the order in which they are read.</value>
@@ -54,33 +43,36 @@ internal sealed partial class Evaluator
 	/// <summary>Evaluates a document, after checking its names.</summary>
 	/// <param name="root">The tree of the document.</param>
 	/// <param name="document">The document.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the data.</returns>
 	/// <exception cref="EvaluationException">Thrown at the first error.</exception>
 	/// <exception cref="OperationCanceledException">Thrown when the operation is cancelled.</exception>
-	public ValueTask<LodeNode> RunAsync(LodeNode root, SourceDocument document)
-		=> DriveAsync(EvaluateDocument(root, document));
+	public ValueTask<LodeNode> RunAsync(LodeNode root, SourceDocument document, CancellationToken cancellationToken = default)
+		=> DriveAsync(EvaluateDocument(root, document), cancellationToken);
 
 	/// <summary>Evaluates one part of a document that was checked, with the names of a scope.</summary>
 	/// <param name="node">The part.</param>
 	/// <param name="scope">The names it sees.</param>
 	/// <param name="depth">The levels of evaluation that are in progress around it.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the value.</returns>
 	/// <exception cref="EvaluationException">Thrown at the first error.</exception>
 	/// <exception cref="OperationCanceledException">Thrown when the operation is cancelled.</exception>
-	public ValueTask<LodeNode> EvaluateInAsync(LodeNode node, Scope scope, int depth)
+	public ValueTask<LodeNode> EvaluateInAsync(LodeNode node, Scope scope, int depth, CancellationToken cancellationToken = default)
 	{
 		_depth = depth;
 		_peak = depth;
 		_followed.Clear();
-		return DriveAsync(Demand(new Cell(node, scope, 1, "rule"), default));
+		return DriveAsync(Demand(new Cell(node, scope, 1, "rule"), default), cancellationToken);
 	}
 
 	/// <summary>Gets the imported documents that were read.</summary>
 	/// <value>By their <c>import</c> entry.</value>
 	internal Dictionary<ImportNode, (LodeNode Root, SourceDocument Document)> Imported { get; } = new(ReferenceEqualityComparer.Instance);
 
-	private async ValueTask<LodeNode> DriveAsync(IEnumerable<object> first)
+	private async ValueTask<LodeNode> DriveAsync(IEnumerable<object> first, CancellationToken cancellationToken)
 	{
+		_cancellationToken = cancellationToken;
 		Stack<IEnumerator<object>> steps = new();
 		steps.Push(first.GetEnumerator());
 		try
@@ -374,6 +366,7 @@ internal sealed partial class Evaluator
 
 		// Following the reference is a level of evaluation of its own, so a chain of references is bounded.
 		Enter(scope, part, 1);
+		// Locate leaves the cell that it found in _place.
 		yield return Demand(_place!, part.At, scope);
 		Leave(part, 1);
 		Measure measure = _measures.Of(_result);
@@ -388,18 +381,21 @@ internal sealed partial class Evaluator
 		{
 			case ReferenceNode reference:
 				Enter(scope, reference, 1);
+				// A document that is evaluated has a root cell.
 				_place = reference.Name == "$" ? scope.Root! : scope.Find(reference.Name) ?? throw Error(scope, DiagnosticCodes.GBLD0401, reference.At, reference.Name);
 				Leave(reference, 1);
 				break;
 			case MemberNode member:
 				Enter(scope, member, 1);
 				yield return Locate(member.Target, scope);
+				// Locate leaves the cell of the target in _place.
 				yield return Step(_place!, new LodeString(member.Name), scope, member.At);
 				Leave(member, 1);
 				break;
 			case IndexNode index:
 				Enter(scope, index, 1);
 				yield return Locate(index.Target, scope);
+				// Locate leaves the cell of the target in _place.
 				Cell target = _place!;
 				yield return Evaluate(index.Index, scope, 1);
 				yield return Step(target, _result, scope, index.At);

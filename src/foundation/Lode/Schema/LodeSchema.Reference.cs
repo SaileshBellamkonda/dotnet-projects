@@ -4,12 +4,8 @@
 // ----------------------------------------------------------------------------------
 
 using System.Security.Cryptography;
-using System.Text.RegularExpressions;
 
-using GoldBull.Lode.Diagnostics;
 using GoldBull.Lode.Expressions.Runtime;
-using GoldBull.Lode.Model;
-using GoldBull.Lode.Reading;
 
 namespace GoldBull.Lode.Schema;
 
@@ -63,9 +59,13 @@ public sealed partial class LodeSchema
 		string? written = reader.SchemaReference;
 		TextPosition at = written is null ? new TextPosition(1, 1, 0) : reader.SchemaReferenceAt;
 		int hash = written?.LastIndexOf('#') ?? -1;
-		// A '#' was found only in a reference that is there.
-		string reference = hash < 0 ? written ?? string.Empty : written![..hash];
-		string? typeName = hash < 0 ? options.TypeName : written![(hash + 1)..];
+		string reference = written ?? string.Empty;
+		string? typeName = options.TypeName;
+		if (hash >= 0)
+		{
+			typeName = reference[(hash + 1)..];
+			reference = reference[..hash];
+		}
 		string shown = DiagnosticFactory.Clean(reference, 80);
 		List<LodeDiagnostic> warnings = [.. read.Diagnostics];
 

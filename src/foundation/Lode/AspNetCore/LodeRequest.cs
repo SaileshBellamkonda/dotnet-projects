@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using GoldBull.Lode.Expressions;
-
 namespace GoldBull.Lode.AspNetCore;
 
 /// <summary>
@@ -19,8 +17,9 @@ internal sealed record LodeRequest(bool Succeeded, object? Value, IReadOnlyList<
 	/// <summary>Reads and binds the body of a request as input from an untrusted sender.</summary>
 	/// <param name="context">The request.</param>
 	/// <param name="type">The type to bind.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns what was read.</returns>
-	public static async ValueTask<LodeRequest> ReadAsync(HttpContext context, Type type)
+	public static async ValueTask<LodeRequest> ReadAsync(HttpContext context, Type type, CancellationToken cancellationToken = default)
 	{
 		LodeAspNetCoreOptions options = LodeAspNetCoreOptions.For(context);
 		LodeSerializerContext serializer = options.ContextOf(type);
@@ -34,7 +33,7 @@ internal sealed record LodeRequest(bool Succeeded, object? Value, IReadOnlyList<
 		int most = options.Limits.MaxDocumentBytes;
 		ArrayBufferWriter<byte>? body = context.Request.ContentLength > most
 			? null
-			: await ReadBodyAsync(context.Request.Body, most, context.RequestAborted).ConfigureAwait(false);
+			: await ReadBodyAsync(context.Request.Body, most, cancellationToken).ConfigureAwait(false);
 		if (body is null)
 		{
 			string largest = DiagnosticFactory.Text(most);
@@ -43,7 +42,7 @@ internal sealed record LodeRequest(bool Succeeded, object? Value, IReadOnlyList<
 
 		SourcePositions positions = new();
 		LodeReadResult read = options.Profile == LodeProfile.Full
-			? await LodeEvaluator.EvaluateAsync(body.WrittenMemory, SchemaDirectivePolicy.Full(options), context.RequestAborted).ConfigureAwait(false)
+			? await LodeEvaluator.EvaluateAsync(body.WrittenMemory, SchemaDirectivePolicy.Full(options), cancellationToken).ConfigureAwait(false)
 			: ReadData(body.WrittenSpan, options, positions);
 		if (read.Document is null)
 		{

@@ -65,9 +65,9 @@ public sealed class ClientTests
 	[Trait("Case", "TC-HTTP-003")]
 	public async Task ProblemDetails_ShouldGiveDiagnostics()
 	{
-		string problem = "{\"status\":400,\"diagnostics\":[{\"code\":\"GBLD0302\",\"severity\":\"Error\",\"message\":\"duplicate key name\",\"line\":2,\"column\":1,\"byteOffset\":9,\"path\":\"a\"},7,{\"code\":5}]}";
+		const string PROBLEM = "{\"status\":400,\"diagnostics\":[{\"code\":\"GBLD0302\",\"severity\":\"Error\",\"message\":\"duplicate key name\",\"line\":2,\"column\":1,\"byteOffset\":9,\"path\":\"a\"},7,{\"code\":5}]}";
 
-		LodeHttpException exception = await FailsAsync(() => FakeHandler.Answer(problem, "application/problem+json", HttpStatusCode.BadRequest));
+		LodeHttpException exception = await FailsAsync(() => FakeHandler.Answer(PROBLEM, "application/problem+json", HttpStatusCode.BadRequest));
 
 		Assert.Equal(HttpStatusCode.BadRequest, exception.StatusCode);
 		LodeDiagnostic diagnostic = Assert.Single(exception.Diagnostics);
@@ -94,7 +94,7 @@ public sealed class ClientTests
 	[Trait("Case", "TC-HTTP-004")]
 	public async Task LargeProblemBody_ShouldStopAtTheLimit()
 	{
-		using EndlessStream stream = new();
+		await using EndlessStream stream = new();
 
 		LodeHttpException exception = await FailsAsync(() => FakeHandler.Answer(new StreamContent(stream), "application/problem+json", HttpStatusCode.InternalServerError));
 
@@ -146,7 +146,7 @@ public sealed class ClientTests
 	[Trait("Case", "TC-HTTP-007")]
 	public async Task EndlessBody_ShouldStopAtTheLimit()
 	{
-		using EndlessStream stream = new();
+		await using EndlessStream stream = new();
 		SampleContext context = new(new LodeSerializerOptions { Limits = new LodeLimits { MaxDocumentBytes = 100 } });
 		using FakeHandler handler = new(() =>
 		{
@@ -182,7 +182,7 @@ public sealed class ClientTests
 	public async Task Cancellation_ShouldStopTheRead()
 	{
 		using CancellationTokenSource source = new();
-		using EndlessStream stream = new(source.Cancel);
+		await using EndlessStream stream = new(source.Cancel);
 		using FakeHandler handler = new(() => FakeHandler.Answer(new StreamContent(stream)));
 		using HttpClient client = handler.Client();
 
@@ -194,7 +194,7 @@ public sealed class ClientTests
 	[Trait("Case", "TC-HTTP-009")]
 	public async Task ClientTimeout_ShouldCoverTheBody()
 	{
-		using EndlessStream stream = new(() => Thread.Sleep(20));
+		await using EndlessStream stream = new(() => Thread.Sleep(20));
 		using FakeHandler handler = new(() => FakeHandler.Answer(new StreamContent(stream)));
 		using HttpClient client = handler.Client();
 		client.Timeout = TimeSpan.FromMilliseconds(200);

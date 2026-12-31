@@ -12,11 +12,13 @@ namespace GoldBull.Lode.Generators;
 /// </summary>
 internal sealed record DiagnosticModel(string Id, string Argument, string Path, TextSpan Span, LinePositionSpan Lines)
 {
+#pragma warning disable IDE0090 // The release tracking analyzer (RS2002) finds a descriptor only by its type name.
 	private static readonly DiagnosticDescriptor _unsupported = new DiagnosticDescriptor(
 		"GBLD0701", "Type is not supported", "type {0} is not supported", "GoldBull.Lode", DiagnosticSeverity.Error, isEnabledByDefault: true);
 
 	private static readonly DiagnosticDescriptor _registry = new DiagnosticDescriptor(
 		"GBLD0702", "Invalid registry", "invalid registry: {0}", "GoldBull.Lode", DiagnosticSeverity.Error, isEnabledByDefault: true);
+#pragma warning restore IDE0090
 
 	public static DiagnosticModel Create(string id, string argument, Location? location)
 		=> new(id, argument, location?.SourceTree?.FilePath ?? string.Empty, location?.SourceSpan ?? default, location?.GetLineSpan().Span ?? default);

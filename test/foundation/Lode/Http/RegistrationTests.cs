@@ -50,7 +50,7 @@ public sealed class RegistrationTests
 			response.Headers.TryAddWithoutValidation("Set-Cookie", "secret-set-cookie");
 			return response;
 		});
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		services.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(new ListLoggerProvider(log)));
 		services.AddHttpClient("shapes", client => client.BaseAddress = new Uri("https://api.example/"))
 			.AddLode(new SampleContext())
@@ -75,7 +75,7 @@ public sealed class RegistrationTests
 	[Trait("Case", "TC-HTTP-007")]
 	public async Task RegisteredClient_ShouldBufferNoMoreThanTheContextAllows()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		services.AddHttpClient("shapes").AddLode(new SampleContext(new LodeSerializerOptions { Limits = new LodeLimits { MaxDocumentBytes = 100 } }));
 		await using ServiceProvider provider = services.BuildServiceProvider();
 
@@ -90,7 +90,7 @@ public sealed class RegistrationTests
 	public async Task RegisteredClient_ShouldAskForLodeOnce()
 	{
 		using FakeHandler handler = new(() => FakeHandler.Answer(ClientTests.TEXT));
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		SampleContext context = new();
 		services.AddHttpClient("shapes", client => client.BaseAddress = new Uri("https://api.example/")).AddLode(context);
 		services.AddHttpClient("shapes").AddLode(context).ConfigurePrimaryHttpMessageHandler(() => handler);
@@ -105,13 +105,16 @@ public sealed class RegistrationTests
 
 	private sealed class ListLoggerProvider(List<string> log) : ILoggerProvider, ILogger
 	{
+		/// <inheritdoc/>
 		public ILogger CreateLogger(string categoryName)
 			=> this;
 
+		/// <inheritdoc/>
 		public void Dispose()
 		{
 		}
 
+		/// <inheritdoc/>
 		public IDisposable? BeginScope<TState>(TState state)
 			where TState : notnull
 		{
@@ -123,9 +126,11 @@ public sealed class RegistrationTests
 			return null;
 		}
 
+		/// <inheritdoc/>
 		public bool IsEnabled(LogLevel logLevel)
 			=> true;
 
+		/// <inheritdoc/>
 		public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
 		{
 			lock (log)

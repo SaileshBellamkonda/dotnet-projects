@@ -24,7 +24,7 @@ internal sealed record LodeReadOutcome(LodeReadResult Result, Version? Version, 
 	public LodeNode AssertRead()
 	{
 		Assert.Empty(Result.Diagnostics);
-		return Assert.IsAssignableFrom<LodeNode>(Result.Document);
+		return Assert.IsType<LodeNode>(Result.Document, exactMatch: false);
 	}
 
 	/// <summary>Asserts a read without diagnostics whose data has the notation of <see cref="LodeNotation"/>.</summary>
