@@ -33,6 +33,8 @@ internal static class SshFeatureRoles
 			or SshFeatureSeams.FORWARDING_POLICY
 			or SshFeatureSeams.EXTENSION
 			or SshFeatureSeams.PEER_TEXT_FILTER
+			or SshFeatureSeams.SERVER_MIDDLEWARE
+			or SshFeatureSeams.CLIENT_MIDDLEWARE
 			? builder.Role
 			: SshBuilderRole.Shared;
 

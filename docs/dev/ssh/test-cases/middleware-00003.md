@@ -197,3 +197,24 @@
 - Preconditions: A class for the command and shell contexts, placed in both blocks.
 - Input: Start the host and run both pipelines.
 - Expected: The start succeeds and it runs once in each.
+
+## TC-MWREG-029 A middleware cancels the token it passes on
+
+- Clause: GoldBull design
+- Preconditions: Middleware `a` that passes a token of its own to `next`, then `b`.
+- Input: Run the pipeline; `a` cancels its token while `b` waits, and `b` then calls `next`.
+- Expected: `b` sees its token cancelled, the terminal step does not run and the outcome is refused.
+
+## TC-MWREG-030 A middleware no pipeline can run stops the start
+
+- Clause: GoldBull design
+- Preconditions: A registration that implements the interface over no context type the host knows, on a server and then on a client.
+- Input: Start the host.
+- Expected: The start fails and names the registration.
+
+## TC-MWREG-031 A context type added to a host
+
+- Clause: GoldBull design
+- Preconditions: A context type of another assembly added to the host, and middleware over it.
+- Input: Start the host with that middleware alone; then with one class for that context and its base.
+- Expected: The first start succeeds. The second fails and names the class.

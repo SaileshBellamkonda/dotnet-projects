@@ -47,6 +47,8 @@ internal static class SealedClassRules
 		new("SapGuiMockElement", "Base of the sealed controls of the SAP GUI mock; its constructor is internal, so only its own assembly derives from it."),
 		new("ServiceNowParms", "Base of ServiceNowParmsExtended."),
 		new("ServiceNowResult", "Generic base of the two sealed result types."),
+		new("SshOperationMiddlewareContext", "Used as is for a custom channel open, and the base of the context of each kind of client operation."),
+		new("SshRequestMiddlewareContext", "Used as is for a custom channel open or request, and the base of the context of each kind of server request."),
 		new("VolumeBuilder", "Base of the builder for an existing volume."),
 		new("WaitStrategy", "Base of the wait strategy for mapped port bindings."),
 	];

@@ -10,7 +10,10 @@ namespace GoldBull.Ssh.Middleware;
 /// </summary>
 /// <typeparam name="TContext">What is known of the request.</typeparam>
 /// <param name="context">The context the middleware was given; another one is refused.</param>
-/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+/// <param name="cancellationToken">
+/// A <see cref="CancellationToken"/> to observe while waiting for the task to complete. Later middleware see it cancelled,
+/// and cancelling it before what follows the pipeline has started refuses the request.
+/// </param>
 /// <returns>A <see cref="ValueTask"/> that completes when the request is answered, not when a program ends.</returns>
 /// <exception cref="InvalidOperationException">
 /// Thrown when it was called before, or when the request is refused or has timed out.

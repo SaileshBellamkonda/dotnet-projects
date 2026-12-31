@@ -35,7 +35,8 @@ internal sealed class SshFeatureCatalog(SshFeatureLog log) : ISshFeatureCatalog
 		return seam switch
 		{
 			SshFeatureSeams.KEY_EXCHANGE or SshFeatureSeams.PUBLIC_KEY_ALGORITHM or SshFeatureSeams.CIPHER or SshFeatureSeams.MAC
-				or SshFeatureSeams.COMPRESSION or SshFeatureSeams.CARRIER_LAYER => SshSeamKind.Ordered,
+				or SshFeatureSeams.COMPRESSION or SshFeatureSeams.CARRIER_LAYER or SshFeatureSeams.SERVER_MIDDLEWARE
+				or SshFeatureSeams.CLIENT_MIDDLEWARE => SshSeamKind.Ordered,
 			SshFeatureSeams.LIMITS or SshFeatureSeams.CARRIER_CONNECTOR or SshFeatureSeams.HOST_KEY_VERIFIER or SshFeatureSeams.SIGNER
 				or SshFeatureSeams.KNOWN_HOST_STORE or SshFeatureSeams.AUTHORIZED_KEY_STORE or SshFeatureSeams.SECRET_PROVIDER
 				or SshFeatureSeams.SESSION_RECORDER or SshFeatureSeams.FORWARDING_NAME_RESOLVER => SshSeamKind.Exclusive,
