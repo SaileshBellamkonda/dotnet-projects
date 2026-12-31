@@ -28,7 +28,7 @@ public sealed class AzureBlobPutGetConnectionTests : IDisposable
 	[InlineData("ConnectionString", "AccountName=devaccount;AccountKey=enE5;BlobEndpoint=https://localhost:1/devaccount;")]
 	public async Task PutV1Async_ConnectionThatCannotBeUsed_MakesNoCall(string setting, string? value)
 	{
-		using ServiceProvider provider = Services(null, (setting, value));
+		await using ServiceProvider provider = Services(null, (setting, value));
 
 		_ = await Assert.ThrowsAsync<StepFailureException>(() => provider.PutAsync(Request)).ConfigureAwait(true);
 
@@ -45,7 +45,7 @@ public sealed class AzureBlobPutGetConnectionTests : IDisposable
 	public async Task PutV1Async_AddressWithAPathThatMovesTheBlob_MakesNoCall(string address)
 	{
 		string endpoint = string.Format(CultureInfo.InvariantCulture, address, new Uri(_account.Url).Port);
-		using ServiceProvider provider = Services(
+		await using ServiceProvider provider = Services(
 			null, ("ConnectionString", $"AccountName=devaccount;AccountKey=enE5;BlobEndpoint={endpoint};"));
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.PutAsync(Request)).ConfigureAwait(true);
@@ -62,7 +62,7 @@ public sealed class AzureBlobPutGetConnectionTests : IDisposable
 	public async Task PutV1Async_AccountUrlThatCannotBeUsed_NeverAsksForAToken(string address, bool registered)
 	{
 		RecordingCredential credential = new();
-		using ServiceProvider provider = Services(registered ? credential : null, ("ConnectionString", null), ("AccountUrl", address));
+		await using ServiceProvider provider = Services(registered ? credential : null, ("ConnectionString", null), ("AccountUrl", address));
 
 		_ = await Assert.ThrowsAsync<StepFailureException>(() => provider.PutAsync(Request)).ConfigureAwait(true);
 
@@ -75,7 +75,7 @@ public sealed class AzureBlobPutGetConnectionTests : IDisposable
 		RecordingCredential credential = new();
 		// The fake account speaks no TLS, so the call fails once the token is asked for.
 		string address = $"https://127.0.0.1:{new Uri(_account.Url).Port}/devaccount";
-		using ServiceProvider provider = Services(credential, ("ConnectionString", null), ("AccountUrl", address));
+		await using ServiceProvider provider = Services(credential, ("ConnectionString", null), ("AccountUrl", address));
 
 		_ = await Assert.ThrowsAsync<StepFailureException>(
 			() => provider.GetAsync(new AzureBlobGetRequestV1(AzureBlobStepsHost.NAME, "data", "a.txt"))).ConfigureAwait(true);
@@ -87,7 +87,7 @@ public sealed class AzureBlobPutGetConnectionTests : IDisposable
 	public async Task PutV1Async_AllowedStepsThatNameTheStep_CallsTheAccount()
 	{
 		_account.Answer = static _ => (HttpStatusCode.Created, string.Empty);
-		using ServiceProvider provider = Services(null, ("AllowedSteps:0", "AzureBlob/Put"));
+		await using ServiceProvider provider = Services(null, ("AllowedSteps:0", "AzureBlob/Put"));
 
 		AzureBlobPutResultV1 result = await provider.PutAsync(Request).ConfigureAwait(true);
 
@@ -99,7 +99,7 @@ public sealed class AzureBlobPutGetConnectionTests : IDisposable
 	public async Task GetV1Async_BlobOverTheInlineLimit_Fails()
 	{
 		_account.Answer = static _ => (HttpStatusCode.OK, "123456789");
-		using ServiceProvider provider = AzureBlobStepsHost.Services(AzureBlobStepsHost.Connection(_account.Url), static options =>
+		await using ServiceProvider provider = AzureBlobStepsHost.Services(AzureBlobStepsHost.Connection(_account.Url), static options =>
 		{
 			options.AllowedDestinations.Add("*");
 			options.MaxInlineBytes = 8;

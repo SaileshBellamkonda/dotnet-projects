@@ -9,12 +9,6 @@ using Azure.Storage.Blobs;
 
 namespace GoldBull.Workflow.Steps.AzureBlob.Internal;
 
-/// <summary>The client of an account and what signs its links.</summary>
-/// <param name="Client">The client.</param>
-/// <param name="Key">The account key of the connection string, or <see langword="null"/> when the connection names none.</param>
-/// <param name="UsesCredential">Whether the client signs in with the credential the host registered.</param>
-internal sealed record AzureBlobAccount(BlobServiceClient Client, StorageSharedKeyCredential? Key, bool UsesCredential);
-
 /// <summary>Binds a connection of type <c>azure-storage</c> and makes the client of its account.</summary>
 /// <param name="secrets">Reads the settings.</param>
 /// <param name="credentials">Gets the credential that the host registered under the name of a connection, or <see langword="null"/>.</param>

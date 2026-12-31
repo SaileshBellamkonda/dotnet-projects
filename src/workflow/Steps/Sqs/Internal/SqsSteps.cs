@@ -7,7 +7,7 @@ using System.Diagnostics.Metrics;
 
 namespace GoldBull.Workflow.Steps.Sqs.Internal;
 
-/// <summary>The implementation of <see cref="ISqsSteps"/> over a connection of type <c>kafka</c>.</summary>
+/// <summary>The implementation of <see cref="ISqsSteps"/> over a connection of type <c>sqs</c>.</summary>
 /// <param name="connections">Looks up the connection of a request.</param>
 /// <param name="redactor">Takes the secrets of a connection out of what the service says.</param>
 /// <param name="connector">Makes the client of a connection.</param>
@@ -41,12 +41,12 @@ internal sealed class SqsSteps(
 			SqsSendResultV1 sent = await link.SendAsync(request, cancellationToken).ConfigureAwait(false);
 
 			// The ids are text of the service, which can repeat what it was sent
-			Task<string> Redacted(string text) => SqsFailure.RedactAsync(text, redactor, connection, secretForms);
+			Task<string> RedactedAsync(string text) => SqsFailure.RedactAsync(text, redactor, connection, secretForms);
 
 			return sent with
 			{
-				ServiceMessageId = await Redacted(sent.ServiceMessageId).ConfigureAwait(false),
-				SequenceNumber = sent.SequenceNumber is null ? null : await Redacted(sent.SequenceNumber).ConfigureAwait(false),
+				ServiceMessageId = await RedactedAsync(sent.ServiceMessageId).ConfigureAwait(false),
+				SequenceNumber = sent.SequenceNumber is null ? null : await RedactedAsync(sent.SequenceNumber).ConfigureAwait(false),
 			};
 		}
 		// A cancellation reaches the dispatcher as one, whatever the library made of it

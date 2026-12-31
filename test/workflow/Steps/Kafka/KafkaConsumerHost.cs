@@ -42,7 +42,7 @@ internal sealed class KafkaConsumerHost : IAsyncDisposable
 	{
 		RecordingLoggerFactory log = new();
 		IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(settings ?? KafkaStepsHost.Connection()).Build();
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = services.AddSingleton<IConfiguration>(configuration);
 		_ = services.AddSingleton<ILoggerFactory>(log).AddSingleton(typeof(ILogger<>), typeof(Logger<>));
 		_ = services.AddConnections(configuration);

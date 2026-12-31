@@ -13,7 +13,7 @@ namespace GoldBull.Workflow.Steps.RabbitMq;
 /// <param name="MessageId">The id of the message, sent as <c>message_id</c>. A workflow passes <c>context.NewGuid()</c>, so a retry sends the same id.</param>
 /// <param name="ContentType">The content type, or <see langword="null"/> to send none.</param>
 /// <param name="Headers">The headers, or <see langword="null"/> to send none.</param>
-public record RabbitMqPublishRequestV1(
+public sealed record RabbitMqPublishRequestV1(
 	[ConnectionName("rabbitmq")] string Connection,
 	string Exchange,
 	string RoutingKey,

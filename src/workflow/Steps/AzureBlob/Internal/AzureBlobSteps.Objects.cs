@@ -10,7 +10,6 @@ using Azure.Storage.Sas;
 
 namespace GoldBull.Workflow.Steps.AzureBlob.Internal;
 
-/// <summary>List, Delete and SignedLink.</summary>
 internal sealed partial class AzureBlobSteps
 {
 	private const char WILDCARD = '*';

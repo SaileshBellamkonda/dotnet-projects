@@ -15,7 +15,7 @@ public sealed class RabbitMqPublishUnreachableTests
 	[Fact]
 	public async Task PublishV1Async_ToAnUnreachableBroker_FailsNamingTheConnection()
 	{
-		using ServiceProvider provider = RabbitMqStepsHost.Services(
+		await using ServiceProvider provider = RabbitMqStepsHost.Services(
 			broker: null,
 			static options =>
 			{

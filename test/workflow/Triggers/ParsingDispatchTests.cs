@@ -39,7 +39,7 @@ public sealed class ParsingDispatchTests
 	/// <summary>Verifies that a configured key expression decides alone: the message id does not stand in for it.</summary>
 	/// <param name="body">A body for which the expression gives no key.</param>
 	[Theory]
-	[InlineData("""{}""")]
+	[InlineData("{}")]
 	[InlineData("""{"orderId":null}""")]
 	[InlineData("""{"orderId":"  "}""")]
 	[InlineData("""{"orderId":{"id":1}}""")]

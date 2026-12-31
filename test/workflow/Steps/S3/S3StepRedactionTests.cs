@@ -32,7 +32,7 @@ public sealed class S3StepRedactionTests
 		string secret = fromReference ? REFERENCED : S3StepsHost.SECRET_KEY;
 		using FakeS3Server store = Repeating(secret, unreadableAnswer);
 		using RecordingLoggerFactory log = new();
-		using ServiceProvider provider = S3StepsHost.Services(
+		await using ServiceProvider provider = S3StepsHost.Services(
 			Settings(store.Url, fromReference), static options => options.AllowedDestinations.Add("*"), log);
 
 		StepFailureException thrown = await Assert.ThrowsAsync<StepFailureException>(() => RunAsync(provider, step)).ConfigureAwait(true);
@@ -51,7 +51,7 @@ public sealed class S3StepRedactionTests
 	{
 		using FakeS3Server store = Repeating(REFERENCED, unreadableAnswer: false);
 		using RecordingLoggerFactory log = new();
-		using ServiceProvider provider = S3StepsHost.Services(Settings(store.Url, fromReference: true), log: log);
+		await using ServiceProvider provider = S3StepsHost.Services(Settings(store.Url, fromReference: true), log: log);
 		IConnectionTester tester = provider.GetServices<IConnectionTester>().Single(static candidate => candidate.Type == "s3");
 		ConnectionDefinition connection = await provider.GetRequiredService<IConnectionSource>().GetAsync(S3StepsHost.NAME, Token).ConfigureAwait(true)
 			?? throw new InvalidOperationException("The host configures the connection.");

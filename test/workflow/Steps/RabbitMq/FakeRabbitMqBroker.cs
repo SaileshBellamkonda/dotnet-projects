@@ -80,6 +80,7 @@ internal sealed class FakeRabbitMqBroker
 
 	public Task<IRabbitMqLink> ConnectAsync(RabbitMqConnectionSettings settings, CancellationToken cancellationToken)
 	{
+		cancellationToken.ThrowIfCancellationRequested();
 		Connections.Add(settings);
 		Closed = false;
 		if (ConnectFailures > 0)
@@ -91,7 +92,7 @@ internal sealed class FakeRabbitMqBroker
 		return ConnectFailure is null ? Task.FromResult<IRabbitMqLink>(Open()) : Task.FromException<IRabbitMqLink>(ConnectFailure);
 	}
 
-	private Link Open() => new Link(this);
+	private Link Open() => new(this);
 
 	private Task PublishAsync(RabbitMqPublishRequestV1 request)
 	{

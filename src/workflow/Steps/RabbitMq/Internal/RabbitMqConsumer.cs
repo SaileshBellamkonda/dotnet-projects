@@ -204,6 +204,7 @@ internal sealed class RabbitMqConsumer(
 		}
 	}
 
+	// No cancellation token: a failure is logged also when the host stops.
 	private async Task LogAsync(Exception exception, ConnectionDefinition? connection, List<string> secretForms)
 	{
 		StepFailureException failure = await RabbitMqFailure.CreateAsync(

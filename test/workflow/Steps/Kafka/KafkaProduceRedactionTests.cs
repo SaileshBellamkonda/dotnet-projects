@@ -24,7 +24,7 @@ public sealed class KafkaProduceRedactionTests
 		InvalidOperationException failure = new($"Authentication failed for '{KafkaStepsHost.PASSWORD}'");
 		FakeKafka kafka = atConnect ? new() { ConnectFailure = failure } : new() { ProduceFailure = failure };
 		using RecordingLoggerFactory log = new();
-		using ServiceProvider provider = KafkaStepsHost.Services(
+		await using ServiceProvider provider = KafkaStepsHost.Services(
 			kafka, static options => options.AllowedDestinations.Add("*"), Settings(fromReference), log);
 
 		StepFailureException thrown = await Assert.ThrowsAsync<StepFailureException>(() => provider.ProduceAsync(new KafkaProduceRequestV1(KafkaStepsHost.NAME, "orders", "{}", "id-1"))).ConfigureAwait(true);
@@ -42,7 +42,7 @@ public sealed class KafkaProduceRedactionTests
 	{
 		FakeKafka kafka = new() { ConnectFailure = new InvalidOperationException($"Authentication failed for '{KafkaStepsHost.PASSWORD}'") };
 		using RecordingLoggerFactory log = new();
-		using ServiceProvider provider = KafkaStepsHost.Services(kafka, settings: Settings(fromReference), log: log);
+		await using ServiceProvider provider = KafkaStepsHost.Services(kafka, settings: Settings(fromReference), log: log);
 		IConnectionTester tester = provider.GetServices<IConnectionTester>().Single(static candidate => candidate.Type == "kafka");
 		ConnectionDefinition connection = await provider.GetRequiredService<IConnectionSource>()
 			.GetAsync(KafkaStepsHost.NAME, Token).ConfigureAwait(true)

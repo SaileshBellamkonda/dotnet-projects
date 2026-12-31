@@ -27,6 +27,7 @@ internal static class RabbitMqFailure
 	/// <param name="prefix">What failed, which starts the message.</param>
 	/// <param name="secretForms">The secrets the broker was sent.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the failure.</returns>
+	// No cancellation token: what was thrown is redacted also when the step or the host was cancelled.
 	public static async Task<StepFailureException> CreateAsync(
 		Exception exception, IConnectionRedactor redactor, ConnectionDefinition? connection, string prefix, IReadOnlyList<string> secretForms)
 	{
@@ -40,17 +41,17 @@ internal static class RabbitMqFailure
 			return Failure(refused.Message);
 		}
 
-		Task<string> Redacted(string text) => RedactAsync(text, redactor, connection, secretForms);
+		Task<string> RedactedAsync(string text) => RedactAsync(text, redactor, connection, secretForms);
 
 		return exception switch
 		{
 			PublishReturnException returned => Failure(
-				$"{prefix}: the broker could not route the message. {returned.ReplyCode} {await Redacted(returned.ReplyText).ConfigureAwait(false)}"),
+				$"{prefix}: the broker could not route the message. {returned.ReplyCode} {await RedactedAsync(returned.ReplyText).ConfigureAwait(false)}"),
 			PublishException => Failure($"{prefix}: the broker did not accept the message."),
-			BrokerUnreachableException unreachable => Failure($"{prefix}: {await UnreachableAsync(unreachable, Redacted).ConfigureAwait(false)}"),
+			BrokerUnreachableException unreachable => Failure($"{prefix}: {await UnreachableAsync(unreachable, RedactedAsync).ConfigureAwait(false)}"),
 			OperationCanceledException or TimeoutException => Failure($"{prefix}: the broker did not answer in time."),
 			RabbitMQClientException or IOException or InvalidOperationException or NotSupportedException or ArgumentException =>
-				Failure($"{prefix}: {await Redacted(exception.Message).ConfigureAwait(false)}"),
+				Failure($"{prefix}: {await RedactedAsync(exception.Message).ConfigureAwait(false)}"),
 			// Anything else comes from parsing what the broker sent, and its message can quote that
 			_ => Failure($"{prefix} with {exception.GetType().Name}."),
 		};
@@ -63,6 +64,7 @@ internal static class RabbitMqFailure
 		=> Causes(exception).Any(static cause => cause is AuthenticationFailureException or PossibleAuthenticationFailureException);
 
 	// The client names every endpoint it tried, so only the kind of the cause and what the broker replied go on
+	// No cancellation token: what was thrown is redacted also when the step or the host was cancelled.
 	private static async Task<string> UnreachableAsync(Exception exception, Func<string, Task<string>> redact)
 	{
 		if (IsSignInRefusal(exception))
@@ -108,6 +110,7 @@ internal static class RabbitMqFailure
 		return new StepFailureException(line.Length <= MAX_LENGTH ? line : line[..MAX_LENGTH], failureDetails: null);
 	}
 
+	// No cancellation token: what was thrown is redacted also when the step or the host was cancelled.
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Without the redaction the text of the broker is not used.")]
 	private static async Task<string> RedactAsync(
 		string text, IConnectionRedactor redactor, ConnectionDefinition? connection, IReadOnlyList<string> secretForms)

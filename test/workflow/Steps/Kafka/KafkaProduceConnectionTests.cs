@@ -19,7 +19,7 @@ public sealed class KafkaProduceConnectionTests
 	public async Task ProduceV1Async_SaslConnection_GivesItsSettingsToTheClient()
 	{
 		FakeKafka kafka = new();
-		using ServiceProvider provider = KafkaStepsHost.Services(kafka, static options => options.AllowedDestinations.Add("*"));
+		await using ServiceProvider provider = KafkaStepsHost.Services(kafka, static options => options.AllowedDestinations.Add("*"));
 
 		_ = await provider.ProduceAsync(_request).ConfigureAwait(true);
 
@@ -46,7 +46,7 @@ public sealed class KafkaProduceConnectionTests
 		Dictionary<string, string?> settings = KafkaStepsHost.Connection();
 		settings[$"Connections:{KafkaStepsHost.NAME}:SecurityProtocol"] = protocol;
 		FakeKafka kafka = new();
-		using ServiceProvider provider = KafkaStepsHost.Services(kafka, static options => options.AllowedDestinations.Add("*"), settings);
+		await using ServiceProvider provider = KafkaStepsHost.Services(kafka, static options => options.AllowedDestinations.Add("*"), settings);
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.ProduceAsync(_request)).ConfigureAwait(true);
 
@@ -66,7 +66,7 @@ public sealed class KafkaProduceConnectionTests
 		Dictionary<string, string?> settings = KafkaStepsHost.Connection();
 		settings[$"Connections:{KafkaStepsHost.NAME}:{setting}"] = value;
 		FakeKafka kafka = new();
-		using ServiceProvider provider = KafkaStepsHost.Services(kafka, static options => options.AllowedDestinations.Add("*"), settings);
+		await using ServiceProvider provider = KafkaStepsHost.Services(kafka, static options => options.AllowedDestinations.Add("*"), settings);
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.ProduceAsync(_request)).ConfigureAwait(true);
 

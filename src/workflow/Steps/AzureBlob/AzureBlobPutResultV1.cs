@@ -10,7 +10,7 @@ namespace GoldBull.Workflow.Steps.AzureBlob;
 /// <param name="Key">The key of the blob.</param>
 /// <param name="Size">The size in bytes.</param>
 /// <param name="Sha256">The SHA-256 digest of the content in lower case hex.</param>
-public record AzureBlobPutResultV1(
+public sealed record AzureBlobPutResultV1(
 	string Container,
 	string Key,
 	long Size,

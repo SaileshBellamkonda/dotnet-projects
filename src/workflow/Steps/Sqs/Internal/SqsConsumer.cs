@@ -264,6 +264,7 @@ internal sealed partial class SqsConsumer(
 		}
 	}
 
+	// No cancellation token: a failure is logged also when the host stops.
 	private async Task LogAsync(Exception exception, ConnectionDefinition? connection, List<string> secretForms)
 	{
 		StepFailureException failure = await SqsFailure.CreateAsync(

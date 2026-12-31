@@ -133,7 +133,7 @@ public sealed class ValidationOptionsTests
 	/// <summary>Validates one subscription the way the host does when it starts.</summary>
 	private static IReadOnlyList<string> Failures(Action<WorkflowTriggerOptions> configure, string name = "orders")
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		services.AddWorkflowTrigger(name, options =>
 		{
 			options.WorkflowName = "Orders";

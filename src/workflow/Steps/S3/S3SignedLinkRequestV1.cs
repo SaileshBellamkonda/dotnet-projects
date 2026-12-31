@@ -11,7 +11,7 @@ namespace GoldBull.Workflow.Steps.S3;
 /// <param name="Key">The key of the object. It does not start with <c>/</c> and has no <c>..</c> segment.</param>
 /// <param name="Write">Whether the link writes the object instead of reading it, which <see cref="S3StepOptions.AllowWriteLinks"/> has to allow.</param>
 /// <param name="LifetimeSeconds">How long the link works, at most <see cref="S3StepOptions.MaxLinkLifetime"/>, or <see langword="null"/> for <see cref="S3StepOptions.DefaultLinkLifetime"/>.</param>
-public record S3SignedLinkRequestV1(
+public sealed record S3SignedLinkRequestV1(
 	[ConnectionName("s3")] string Connection,
 	string Bucket,
 	string Key,

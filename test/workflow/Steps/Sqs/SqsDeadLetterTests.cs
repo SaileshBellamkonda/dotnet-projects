@@ -51,7 +51,7 @@ public sealed class SqsDeadLetterTests
 	public async Task DeadLetterAsync_TenAttributes_SendsTheMessageAsItIs()
 	{
 		Dictionary<string, MessageAttributeValue> attributes = Enumerable.Range(0, 10)
-			.ToDictionary(static index => $"a{index}", static index => new MessageAttributeValue { DataType = "String", StringValue = "x" });
+			.ToDictionary(static index => $"a{index}", static _ => new MessageAttributeValue { DataType = "String", StringValue = "x" });
 
 		JsonNode sent = await SendAsync("orders-dead", attributes).ConfigureAwait(true);
 

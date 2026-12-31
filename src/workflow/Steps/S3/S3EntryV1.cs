@@ -9,7 +9,7 @@ namespace GoldBull.Workflow.Steps.S3;
 /// <param name="Key">The key of the object.</param>
 /// <param name="Size">The size in bytes.</param>
 /// <param name="ModifiedAt">When the object was last written.</param>
-public record S3EntryV1(
+public sealed record S3EntryV1(
 	string Key,
 	long Size,
 	DateTimeOffset ModifiedAt);

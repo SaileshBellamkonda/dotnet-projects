@@ -11,7 +11,7 @@ namespace GoldBull.Workflow.Steps.AzureBlob;
 /// <param name="Prefix">What the keys start with; <c>{Container}/{Prefix}</c> has to be an allowed destination.</param>
 /// <param name="MaxEntries">The most entries to return, at most <see cref="AzureBlobStepOptions.MaxListEntries"/>.</param>
 /// <param name="ContinuationToken">The token of the result before, or <see langword="null"/> to start at the first key.</param>
-public record AzureBlobListRequestV1(
+public sealed record AzureBlobListRequestV1(
 	[ConnectionName("azure-storage")] string Connection,
 	string Container,
 	string Prefix = "",

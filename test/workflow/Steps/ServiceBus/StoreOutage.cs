@@ -38,14 +38,14 @@ internal sealed class StoreOutage
 
 		protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
 		{
-			ArgumentNullException.ThrowIfNull(targetMethod);
+			MethodInfo method = targetMethod ?? throw new ArgumentNullException(nameof(targetMethod));
 			if (Outage!.Active)
 			{
 				_ = Interlocked.Increment(ref Outage._calls);
 				throw new IOException("The store is away.");
 			}
 
-			return targetMethod.Invoke(Inner, BindingFlags.DoNotWrapExceptions, binder: null, args, culture: null);
+			return method.Invoke(Inner, BindingFlags.DoNotWrapExceptions, binder: null, args, culture: null);
 		}
 	}
 }

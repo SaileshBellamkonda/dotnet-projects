@@ -52,7 +52,7 @@ internal static class S3StepsHost
 		Dictionary<string, string?> settings, Action<S3StepOptions>? options = null, ILoggerFactory? log = null)
 	{
 		IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = services.AddSingleton<IConfiguration>(configuration);
 		_ = services.AddConnections(configuration);
 		_ = services.AddWorkflowWorker(static builder => builder.AddS3Steps());

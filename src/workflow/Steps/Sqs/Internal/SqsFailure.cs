@@ -43,6 +43,7 @@ internal static class SqsFailure
 	/// <param name="prefix">What failed, which starts the message.</param>
 	/// <param name="secretForms">The secrets the service was sent.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the failure.</returns>
+	// No cancellation token: what was thrown is redacted also when the step or the host was cancelled.
 	public static async Task<StepFailureException> CreateAsync(
 		Exception exception, IConnectionRedactor redactor, ConnectionDefinition? connection, string prefix, IReadOnlyList<string> secretForms)
 	{
@@ -56,21 +57,21 @@ internal static class SqsFailure
 			return Failure(refused.Message);
 		}
 
-		Task<string> Redacted(string text) => RedactAsync(text, redactor, connection, secretForms);
+		Task<string> RedactedAsync(string text) => RedactAsync(text, redactor, connection, secretForms);
 
 		return KindOf(exception) switch
 		{
 			ConnectionFailureReason.Timeout => Failure($"{prefix}: the service did not answer in time."),
 			ConnectionFailureReason.Unreachable =>
-				Failure($"{prefix}: the service could not be reached. {await Redacted(exception.Message).ConfigureAwait(false)}"),
+				Failure($"{prefix}: the service could not be reached. {await RedactedAsync(exception.Message).ConfigureAwait(false)}"),
 			ConnectionFailureReason.Unauthorized =>
-				Failure($"{prefix}: the service refused the access. {await Redacted(exception.Message).ConfigureAwait(false)}"),
+				Failure($"{prefix}: the service refused the access. {await RedactedAsync(exception.Message).ConfigureAwait(false)}"),
 			_ => exception switch
 			{
 				AmazonServiceException service =>
-					Failure($"{prefix}: {await Redacted($"{service.ErrorCode}. {service.Message}").ConfigureAwait(false)}"),
+					Failure($"{prefix}: {await RedactedAsync($"{service.ErrorCode}. {service.Message}").ConfigureAwait(false)}"),
 				AmazonClientException or InvalidOperationException or ArgumentException =>
-					Failure($"{prefix}: {await Redacted(exception.Message).ConfigureAwait(false)}"),
+					Failure($"{prefix}: {await RedactedAsync(exception.Message).ConfigureAwait(false)}"),
 				// The message of anything else can quote what was sent
 				_ => Failure($"{prefix} with {exception.GetType().Name}."),
 			},
@@ -96,6 +97,7 @@ internal static class SqsFailure
 	/// <param name="connection">The connection, or <see langword="null"/> when none was found.</param>
 	/// <param name="secretForms">The secrets the service was sent.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the text without the secrets.</returns>
+	// No cancellation token: what was thrown is redacted also when the step or the host was cancelled.
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Without the redaction the text of the service is not used.")]
 	public static async Task<string> RedactAsync(
 		string text, IConnectionRedactor redactor, ConnectionDefinition? connection, IReadOnlyList<string> secretForms)

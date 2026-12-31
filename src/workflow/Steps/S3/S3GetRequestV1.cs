@@ -12,7 +12,7 @@ namespace GoldBull.Workflow.Steps.S3;
 /// <param name="DestinationPath">A file of the worker to write, below one of <see cref="S3StepOptions.AllowedRoots"/>, or <see langword="null"/> to return the content in the result.</param>
 /// <param name="AsBase64">Whether content in the result is Base64. Otherwise the object has to hold UTF-8 text.</param>
 /// <param name="Overwrite">Whether an existing file may be replaced.</param>
-public record S3GetRequestV1(
+public sealed record S3GetRequestV1(
 	[ConnectionName("s3")] string Connection,
 	string Bucket,
 	string Key,

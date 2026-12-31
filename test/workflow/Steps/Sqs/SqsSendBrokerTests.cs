@@ -20,7 +20,7 @@ public sealed class SqsSendBrokerTests(ElasticMqFixture server) : IClassFixture<
 	{
 		string queue = $"orders-{Guid.NewGuid():N}";
 		string url = await server.CreateQueueAsync(queue, Token).ConfigureAwait(true);
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 
 		SqsSendResultV1 result = await provider.SendAsync(new SqsSendRequestV1(
 			SqsStepsHost.NAME, queue, "{\"id\":1}", "id-1", Attributes: new Dictionary<string, string> { ["tenant"] = "a" })).ConfigureAwait(true);
@@ -38,7 +38,7 @@ public sealed class SqsSendBrokerTests(ElasticMqFixture server) : IClassFixture<
 	{
 		string queue = $"orders-{Guid.NewGuid():N}.fifo";
 		string url = await server.CreateQueueAsync(queue, Token).ConfigureAwait(true);
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 		SqsSendRequestV1 request = new(SqsStepsHost.NAME, queue, "{}", "id-1", "group-1");
 
 		SqsSendResultV1 first = await provider.SendAsync(request).ConfigureAwait(true);
@@ -53,7 +53,7 @@ public sealed class SqsSendBrokerTests(ElasticMqFixture server) : IClassFixture<
 	[Fact]
 	public async Task SendV1Async_QueueThatDoesNotExist_Fails()
 	{
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
 			() => provider.SendAsync(new SqsSendRequestV1(SqsStepsHost.NAME, "orders-missing", "{}", "id-1"))).ConfigureAwait(true);
@@ -65,7 +65,7 @@ public sealed class SqsSendBrokerTests(ElasticMqFixture server) : IClassFixture<
 	[Fact]
 	public async Task SendV1Async_ServiceThatCannotBeReached_Fails()
 	{
-		using ServiceProvider provider = SqsStepsHost.Services(null, Allow, SqsStepsHost.At("http://127.0.0.1:1"));
+		await using ServiceProvider provider = SqsStepsHost.Services(null, Allow, SqsStepsHost.At("http://127.0.0.1:1"));
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
 			() => provider.SendAsync(new SqsSendRequestV1(SqsStepsHost.NAME, "orders-1", "{}", "id-1"))).ConfigureAwait(true);

@@ -10,7 +10,7 @@ namespace GoldBull.Workflow.Steps.S3;
 /// <param name="Key">The key of the object.</param>
 /// <param name="Size">The size in bytes.</param>
 /// <param name="Sha256">The SHA-256 digest of the content in lower case hex.</param>
-public record S3PutResultV1(
+public sealed record S3PutResultV1(
 	string Bucket,
 	string Key,
 	long Size,

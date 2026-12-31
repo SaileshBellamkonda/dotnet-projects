@@ -9,7 +9,7 @@ namespace GoldBull.Workflow.Steps.RabbitMq;
 /// <param name="Exchange">The exchange; empty for the default exchange.</param>
 /// <param name="RoutingKey">The routing key.</param>
 /// <param name="MessageId">The id the message was sent with.</param>
-public record RabbitMqPublishResultV1(
+public sealed record RabbitMqPublishResultV1(
 	string Exchange,
 	string RoutingKey,
 	string MessageId) : BaseResult;

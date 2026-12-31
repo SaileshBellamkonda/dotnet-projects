@@ -8,6 +8,6 @@ namespace GoldBull.Workflow.Steps.S3;
 /// <summary>A signed link. Whoever holds it can use it until it expires, and the workflow history keeps it as it is.</summary>
 /// <param name="Url">The link.</param>
 /// <param name="ExpiresAt">When the link stops working.</param>
-public record S3SignedLinkResultV1(
+public sealed record S3SignedLinkResultV1(
 	[SecretValue] Uri Url,
 	DateTimeOffset ExpiresAt) : BaseResult;

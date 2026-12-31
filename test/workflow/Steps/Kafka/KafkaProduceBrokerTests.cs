@@ -24,7 +24,7 @@ public sealed class KafkaProduceBrokerTests(KafkaBrokerFixture broker) : IClassF
 	{
 		string servers = broker.RequireBootstrapServers();
 		string topic = $"orders-{Guid.NewGuid():N}";
-		using ServiceProvider provider = KafkaStepsHost.Services(
+		await using ServiceProvider provider = KafkaStepsHost.Services(
 			null,
 			static options =>
 			{
@@ -52,7 +52,7 @@ public sealed class KafkaProduceBrokerTests(KafkaBrokerFixture broker) : IClassF
 	[Fact]
 	public async Task ProduceV1Async_TopicThatTheBrokerRefuses_Fails()
 	{
-		using ServiceProvider provider = Services(broker.RequireBootstrapServers());
+		await using ServiceProvider provider = Services(broker.RequireBootstrapServers());
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.ProduceAsync(
 			new KafkaProduceRequestV1(KafkaStepsHost.NAME, "orders-not allowed!", "{}", "id-1"))).ConfigureAwait(true);
@@ -77,7 +77,7 @@ public sealed class KafkaProduceBrokerTests(KafkaBrokerFixture broker) : IClassF
 			}]).ConfigureAwait(true);
 		}
 
-		using ServiceProvider provider = Services(servers);
+		await using ServiceProvider provider = Services(servers);
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
 			() => provider.ProduceAsync(new KafkaProduceRequestV1(KafkaStepsHost.NAME, topic, new string('x', 2_000), "id-1"))).ConfigureAwait(true);
@@ -88,7 +88,7 @@ public sealed class KafkaProduceBrokerTests(KafkaBrokerFixture broker) : IClassF
 	[Fact]
 	public async Task ProduceConnectionTester_AgainstTheBroker_Succeeds()
 	{
-		using ServiceProvider provider = Services(broker.RequireBootstrapServers());
+		await using ServiceProvider provider = Services(broker.RequireBootstrapServers());
 		IConnectionTester tester = provider.GetServices<IConnectionTester>().Single(static candidate => candidate.Type == "kafka");
 		ConnectionDefinition connection = await provider.GetRequiredService<IConnectionSource>()
 			.GetAsync(KafkaStepsHost.NAME, Token).ConfigureAwait(true)

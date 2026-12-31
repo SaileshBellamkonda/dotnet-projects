@@ -8,6 +8,6 @@ namespace GoldBull.Workflow.Steps.S3;
 /// <summary>An object that is gone, whether or not it was there before.</summary>
 /// <param name="Bucket">The bucket.</param>
 /// <param name="Key">The key of the object.</param>
-public record S3DeleteResultV1(
+public sealed record S3DeleteResultV1(
 	string Bucket,
 	string Key) : BaseResult;

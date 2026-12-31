@@ -53,7 +53,7 @@ internal static class RabbitMqStepsHost
 		ILoggerFactory? log = null)
 	{
 		IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(settings ?? Connection()).Build();
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = services.AddSingleton<IConfiguration>(configuration);
 		_ = services.AddConnections(configuration);
 		_ = services.AddWorkflowWorker(static builder => builder.AddRabbitMqSteps());

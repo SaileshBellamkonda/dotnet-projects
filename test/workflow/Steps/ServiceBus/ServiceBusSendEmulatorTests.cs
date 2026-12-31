@@ -27,7 +27,7 @@ public sealed class ServiceBusSendEmulatorTests(ServiceBusEmulatorFixture emulat
 	public async Task SendV1Async_AcceptedMessage_Arrives(int delaySeconds)
 	{
 		string connectionString = emulator.RequireConnectionString();
-		using ServiceProvider provider = ServiceBusStepsHost.Services(
+		await using ServiceProvider provider = ServiceBusStepsHost.Services(
 			null, static options => Allow(options, "queue.1"), ServiceBusStepsHost.Connection(connectionString));
 		DateTimeOffset? scheduled = delaySeconds == 0 ? null : DateTimeOffset.UtcNow.AddSeconds(delaySeconds);
 		string messageId = Guid.NewGuid().ToString("N");
@@ -51,7 +51,7 @@ public sealed class ServiceBusSendEmulatorTests(ServiceBusEmulatorFixture emulat
 	public async Task SendV1Async_ToAQueueThatDoesNotExist_Fails()
 	{
 		string connectionString = emulator.RequireConnectionString();
-		using ServiceProvider provider = ServiceBusStepsHost.Services(
+		await using ServiceProvider provider = ServiceBusStepsHost.Services(
 			null, static options => Allow(options, "*"), ServiceBusStepsHost.Connection(connectionString));
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.SendAsync(new ServiceBusSendRequestV1(ServiceBusStepsHost.NAME, "no-such-queue", "{}", "id-1"))).ConfigureAwait(true);
@@ -63,7 +63,7 @@ public sealed class ServiceBusSendEmulatorTests(ServiceBusEmulatorFixture emulat
 	[Fact]
 	public async Task SendConnectionTester_AgainstTheEmulator_Succeeds()
 	{
-		using ServiceProvider provider = ServiceBusStepsHost.Services(
+		await using ServiceProvider provider = ServiceBusStepsHost.Services(
 			null, static options => Allow(options, "*"), ServiceBusStepsHost.Connection(emulator.RequireConnectionString()));
 		IConnectionTester tester = provider.GetServices<IConnectionTester>().Single(static candidate => candidate.Type == "servicebus");
 		ConnectionDefinition connection = await provider.GetRequiredService<IConnectionSource>()

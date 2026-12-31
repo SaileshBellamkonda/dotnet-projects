@@ -238,8 +238,8 @@ public sealed class ServiceBusConsumerTests
 	{
 		ServiceBusReceivedMessage received = ServiceBusModelFactory.ServiceBusReceivedMessage(
 			body: new BinaryData("{}"), messageId: "id-1", subject: "created", contentType: "application/json",
-			enqueuedTime: DateTimeOffset.FromUnixTimeSeconds(1_700_000_000),
-			properties: new Dictionary<string, object> { ["x-tenant"] = "a", ["x-attempt"] = 2, ["x-express"] = true });
+			properties: new Dictionary<string, object> { ["x-tenant"] = "a", ["x-attempt"] = 2, ["x-express"] = true },
+			enqueuedTime: DateTimeOffset.FromUnixTimeSeconds(1_700_000_000));
 
 		WorkflowTriggerMessage message = ServiceBusDelivery.Read(received);
 

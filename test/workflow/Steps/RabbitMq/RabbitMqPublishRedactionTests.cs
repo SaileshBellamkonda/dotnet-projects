@@ -27,7 +27,7 @@ public sealed class RabbitMqPublishRedactionTests
 		InvalidOperationException failure = new($"ACCESS_REFUSED for password '{secret}'");
 		FakeRabbitMqBroker broker = atConnect ? new() { ConnectFailure = failure } : new() { PublishFailure = failure };
 		using RecordingLoggerFactory log = new();
-		using ServiceProvider provider = RabbitMqStepsHost.Services(
+		await using ServiceProvider provider = RabbitMqStepsHost.Services(
 			broker, static options => options.AllowedDestinations.Add("*"), Settings(fromReference), log);
 
 		StepFailureException thrown = await Assert.ThrowsAsync<StepFailureException>(() => provider.PublishAsync(new RabbitMqPublishRequestV1(RabbitMqStepsHost.NAME, "", "orders", "{}", "id-1"))).ConfigureAwait(true);
@@ -43,7 +43,7 @@ public sealed class RabbitMqPublishRedactionTests
 	{
 		FakeRabbitMqBroker broker = new() { ConnectFailure = new InvalidOperationException($"ACCESS_REFUSED for password '{REFERENCED}'") };
 		using RecordingLoggerFactory log = new();
-		using ServiceProvider provider = RabbitMqStepsHost.Services(broker, settings: Settings(fromReference: true), log: log);
+		await using ServiceProvider provider = RabbitMqStepsHost.Services(broker, settings: Settings(fromReference: true), log: log);
 		IConnectionTester tester = provider.GetServices<IConnectionTester>().Single(static candidate => candidate.Type == "rabbitmq");
 		ConnectionDefinition connection = await provider.GetRequiredService<IConnectionSource>()
 			.GetAsync(RabbitMqStepsHost.NAME, Token).ConfigureAwait(true)

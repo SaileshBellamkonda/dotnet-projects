@@ -56,7 +56,7 @@ internal static class AzureBlobStepsHost
 		TokenCredential? credential = null)
 	{
 		IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = services.AddSingleton<IConfiguration>(configuration);
 		_ = services.AddConnections(configuration);
 		if (credential is not null)

@@ -33,7 +33,7 @@ public sealed class ServiceBusStepsRegistrationTests
 	[Fact]
 	public void AddServiceBusSteps_RegistersNoHostedServiceAndOneTester()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		_ = new RecordingStepWorkerBuilder(services).AddServiceBusSteps().AddServiceBusSteps(SERVICE_KEY);
 
@@ -48,7 +48,7 @@ public sealed class ServiceBusStepsRegistrationTests
 	[Fact]
 	public void AddServiceBusSteps_WithoutTheConnectionServices_FailsAtStart()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = new RecordingStepWorkerBuilder(services).AddServiceBusSteps();
 		using ServiceProvider provider = services.BuildServiceProvider();
 
@@ -72,7 +72,7 @@ public sealed class ServiceBusStepsRegistrationTests
 	[InlineData(SERVICE_KEY, "tenant-a/ServiceBus/")]
 	public void AddServiceBusSteps_GuardsTheConnectionTypeWithItsStepPrefix(string? serviceKey, string prefix)
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		_ = new RecordingStepWorkerBuilder(services).AddServiceBusSteps(serviceKey);
 
@@ -82,7 +82,7 @@ public sealed class ServiceBusStepsRegistrationTests
 	[Fact]
 	public void AddServiceBusWorkflowConsumer_GuardsTheConnectionType()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		_ = services.AddServiceBusWorkflowConsumer(SUBSCRIPTION, static options => options.Queue = "orders.in");
 
@@ -94,7 +94,7 @@ public sealed class ServiceBusStepsRegistrationTests
 	[InlineData("", "events", "orders")]
 	public void AddServiceBusWorkflowConsumer_RegistersOneHostedServiceAndItsTriggerOptions(string queue, string topic, string subscription)
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		_ = services.AddServiceBusWorkflowConsumer(SUBSCRIPTION, options =>
 		{
@@ -123,7 +123,7 @@ public sealed class ServiceBusStepsRegistrationTests
 	[InlineData("bus", "orders.in", "", "", 0)]
 	public void AddServiceBusWorkflowConsumer_UnusableOptions_FailsAtStart(string connection, string queue, string topic, string subscription, int renewalSeconds)
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = services.AddServiceBusWorkflowConsumer(SUBSCRIPTION, options =>
 		{
 			options.Connection = connection;

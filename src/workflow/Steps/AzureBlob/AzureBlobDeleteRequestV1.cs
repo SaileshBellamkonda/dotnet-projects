@@ -9,7 +9,7 @@ namespace GoldBull.Workflow.Steps.AzureBlob;
 /// <param name="Connection">The name of a connection of type <c>azure-storage</c>.</param>
 /// <param name="Container">The container.</param>
 /// <param name="Key">The key of the blob. It does not start with <c>/</c> and has no <c>..</c> segment.</param>
-public record AzureBlobDeleteRequestV1(
+public sealed record AzureBlobDeleteRequestV1(
 	[ConnectionName("azure-storage")] string Connection,
 	string Container,
 	string Key) : BaseInput;

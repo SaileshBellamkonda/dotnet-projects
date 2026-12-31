@@ -101,7 +101,7 @@ public sealed class StartDispatchTests
 	/// <summary>Verifies that a value which gives no id is refused: the hash does not stand in for it.</summary>
 	/// <param name="body">A body for which the expression gives no id.</param>
 	[Theory]
-	[InlineData("""{}""")]
+	[InlineData("{}")]
 	[InlineData("""{"orderId":""}""")]
 	[InlineData("""{"orderId":"  "}""")]
 	[InlineData("""{"orderId":["a"]}""")]
@@ -201,7 +201,7 @@ public sealed class StartDispatchTests
 	[Fact]
 	public async Task Dispatch_ClientServiceKey_UsesThatClient()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		services.AddInMemoryWorkflowStore(static store => store.HubName = "default", "bus");
 		services.AddWorkflowClient("bus");
 		services.AddWorkflowTrigger(TriggerTestHost.SUBSCRIPTION, static options =>

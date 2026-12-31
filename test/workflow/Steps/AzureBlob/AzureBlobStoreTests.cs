@@ -15,7 +15,7 @@ public sealed class AzureBlobStoreTests(AzureBlobStoreFixture store) : IClassFix
 	[Fact]
 	public async Task PutV1Async_ThenGetV1Async_ReturnsTheContent()
 	{
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 
 		AzureBlobPutResultV1 put = await provider.PutAsync(new AzureBlobPutRequestV1(AzureBlobStepsHost.NAME, "data", "round/a.txt", Text: "hello")).ConfigureAwait(true);
 		AzureBlobGetResultV1 got = await provider.GetAsync(new AzureBlobGetRequestV1(AzureBlobStepsHost.NAME, "data", "round/a.txt")).ConfigureAwait(true);
@@ -29,7 +29,7 @@ public sealed class AzureBlobStoreTests(AzureBlobStoreFixture store) : IClassFix
 	[Fact]
 	public async Task PutV1Async_ExistingBlobWithoutOverwrite_KeepsTheFirstContent()
 	{
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 		AzureBlobPutRequestV1 first = new(AzureBlobStepsHost.NAME, "data", "once/a.txt", Text: "one");
 		_ = await provider.PutAsync(first).ConfigureAwait(true);
 
@@ -51,7 +51,7 @@ public sealed class AzureBlobStoreTests(AzureBlobStoreFixture store) : IClassFix
 			byte[] content = new byte[200_000];
 			System.Security.Cryptography.RandomNumberGenerator.Fill(content);
 			await File.WriteAllBytesAsync(source, content, TestContext.Current.CancellationToken).ConfigureAwait(true);
-			using ServiceProvider provider = AzureBlobStepsHost.Services(store.RequireConnection(), options =>
+			await using ServiceProvider provider = AzureBlobStepsHost.Services(store.RequireConnection(), options =>
 			{
 				options.AllowedDestinations.Add("data/*");
 				options.AllowedRoots.Add(folder.FullName);
@@ -74,7 +74,7 @@ public sealed class AzureBlobStoreTests(AzureBlobStoreFixture store) : IClassFix
 	[Fact]
 	public async Task GetV1Async_BytesThatAreNoText_NeedAsBase64()
 	{
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 		_ = await provider.PutAsync(new AzureBlobPutRequestV1(AzureBlobStepsHost.NAME, "data", "bytes/a.bin", ContentBase64: "//4=", Overwrite: true)).ConfigureAwait(true);
 
 		_ = await Assert.ThrowsAsync<StepFailureException>(
@@ -87,7 +87,7 @@ public sealed class AzureBlobStoreTests(AzureBlobStoreFixture store) : IClassFix
 	[Fact]
 	public async Task PutV1Async_EmptyContent_IsReadBack()
 	{
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 
 		_ = await provider.PutAsync(new AzureBlobPutRequestV1(AzureBlobStepsHost.NAME, "data", "empty/a", Text: string.Empty, Overwrite: true)).ConfigureAwait(true);
 		AzureBlobGetResultV1 got = await provider.GetAsync(new AzureBlobGetRequestV1(AzureBlobStepsHost.NAME, "data", "empty/a")).ConfigureAwait(true);
@@ -98,7 +98,7 @@ public sealed class AzureBlobStoreTests(AzureBlobStoreFixture store) : IClassFix
 	[Fact]
 	public async Task ListV1Async_MoreBlobsThanAsked_GoesOnWithTheToken()
 	{
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 		foreach (string name in (string[])["a", "b", "c"])
 		{
 			_ = await provider.PutAsync(new AzureBlobPutRequestV1(AzureBlobStepsHost.NAME, "data", $"list/{name}", Text: name, Overwrite: true)).ConfigureAwait(true);
@@ -118,7 +118,7 @@ public sealed class AzureBlobStoreTests(AzureBlobStoreFixture store) : IClassFix
 	[Fact]
 	public async Task DeleteV1Async_Repeated_Succeeds()
 	{
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 		_ = await provider.PutAsync(new AzureBlobPutRequestV1(AzureBlobStepsHost.NAME, "data", "gone/a", Text: "x", Overwrite: true)).ConfigureAwait(true);
 		AzureBlobDeleteRequestV1 request = new(AzureBlobStepsHost.NAME, "data", "gone/a");
 
@@ -133,7 +133,7 @@ public sealed class AzureBlobStoreTests(AzureBlobStoreFixture store) : IClassFix
 	[Fact]
 	public async Task SignedLinkV1Async_ReadAndWriteLinks_WorkAndAChangedSignatureDoesNot()
 	{
-		using ServiceProvider provider = AzureBlobStepsHost.Services(store.RequireConnection(), static options =>
+		await using ServiceProvider provider = AzureBlobStepsHost.Services(store.RequireConnection(), static options =>
 		{
 			options.AllowedDestinations.Add("data/*");
 			options.AllowWriteLinks = true;

@@ -26,7 +26,7 @@ public sealed class SqsSendRedactionTests
 		InvalidOperationException failure = new(REPEATED);
 		FakeSqs sqs = atConnect ? new() { ConnectFailure = failure } : new() { SendFailure = failure };
 		using RecordingLoggerFactory log = new();
-		using ServiceProvider provider = SqsStepsHost.Services(
+		await using ServiceProvider provider = SqsStepsHost.Services(
 			sqs, static options => options.AllowedDestinations.Add("*"), Settings(fromReference), log);
 
 		StepFailureException thrown = await Assert.ThrowsAsync<StepFailureException>(() => provider.SendAsync(new SqsSendRequestV1(SqsStepsHost.NAME, "orders", "{}", "id-1"))).ConfigureAwait(true);
@@ -44,7 +44,7 @@ public sealed class SqsSendRedactionTests
 	{
 		FakeSqs sqs = new() { ConnectFailure = new InvalidOperationException(REPEATED) };
 		using RecordingLoggerFactory log = new();
-		using ServiceProvider provider = SqsStepsHost.Services(sqs, settings: Settings(fromReference), log: log);
+		await using ServiceProvider provider = SqsStepsHost.Services(sqs, settings: Settings(fromReference), log: log);
 		IConnectionTester tester = provider.GetServices<IConnectionTester>().Single(static candidate => candidate.Type == "sqs");
 		ConnectionDefinition connection = await provider.GetRequiredService<IConnectionSource>()
 			.GetAsync(SqsStepsHost.NAME, Token).ConfigureAwait(true)
@@ -63,7 +63,7 @@ public sealed class SqsSendRedactionTests
 	public async Task SendV1Async_SecretRepeatedInTheAnswer_IsNotInTheResult()
 	{
 		FakeSqs sqs = new() { ServiceMessageId = REPEATED };
-		using ServiceProvider provider = SqsStepsHost.Services(sqs, static options => options.AllowedDestinations.Add("*"));
+		await using ServiceProvider provider = SqsStepsHost.Services(sqs, static options => options.AllowedDestinations.Add("*"));
 
 		SqsSendResultV1 result = await provider.SendAsync(new SqsSendRequestV1(SqsStepsHost.NAME, "orders", "{}", "id-1")).ConfigureAwait(true);
 

@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Runtime.CompilerServices;
+
 namespace GoldBull.Workflow.Steps.Sqs;
 
 /// <summary>What a send refuses before it opens a connection.</summary>
@@ -59,11 +61,12 @@ public sealed class SqsSendValidationTests
 	private static async Task AssertRefusedAsync(SqsSendRequestV1 request, string named, string? allowed = null)
 	{
 		FakeSqs sqs = new();
-		using ServiceProvider provider = SqsStepsHost.Services(sqs, options =>
+		ServiceProvider provider = SqsStepsHost.Services(sqs, options =>
 		{
 			options.AllowedDestinations.Add(allowed ?? "orders");
 			options.AllowedDestinations.Add("orders.fifo");
 		});
+		await using ConfiguredAsyncDisposable lifetime = provider.ConfigureAwait(true);
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.SendAsync(request)).ConfigureAwait(true);
 

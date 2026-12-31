@@ -10,7 +10,7 @@ namespace GoldBull.Workflow.Steps.Kafka;
 /// <param name="Partition">The partition the record was written to.</param>
 /// <param name="Offset">The offset of the record in its partition.</param>
 /// <param name="MessageId">The id the record was sent with.</param>
-public record KafkaProduceResultV1(
+public sealed record KafkaProduceResultV1(
 	string Topic,
 	int Partition,
 	long Offset,

@@ -9,7 +9,7 @@ namespace GoldBull.Workflow.Steps.S3;
 /// <param name="Connection">The name of a connection of type <c>s3</c>.</param>
 /// <param name="Bucket">The bucket.</param>
 /// <param name="Key">The key of the object. It does not start with <c>/</c> and has no <c>..</c> segment.</param>
-public record S3DeleteRequestV1(
+public sealed record S3DeleteRequestV1(
 	[ConnectionName("s3")] string Connection,
 	string Bucket,
 	string Key) : BaseInput;

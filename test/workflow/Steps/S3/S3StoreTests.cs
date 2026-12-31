@@ -15,7 +15,7 @@ public sealed class S3StoreTests(S3StoreFixture store) : IClassFixture<S3StoreFi
 	[Fact]
 	public async Task PutV1Async_ThenGetV1Async_ReturnsTheContent()
 	{
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 
 		S3PutResultV1 put = await provider.PutAsync(new S3PutRequestV1(S3StepsHost.NAME, "data", "round/a.txt", Text: "hello")).ConfigureAwait(true);
 		S3GetResultV1 got = await provider.GetAsync(new S3GetRequestV1(S3StepsHost.NAME, "data", "round/a.txt")).ConfigureAwait(true);
@@ -29,7 +29,7 @@ public sealed class S3StoreTests(S3StoreFixture store) : IClassFixture<S3StoreFi
 	[Fact]
 	public async Task PutV1Async_ExistingObjectWithoutOverwrite_KeepsTheFirstContent()
 	{
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 		S3PutRequestV1 first = new(S3StepsHost.NAME, "data", "once/a.txt", Text: "one");
 		_ = await provider.PutAsync(first).ConfigureAwait(true);
 
@@ -51,7 +51,7 @@ public sealed class S3StoreTests(S3StoreFixture store) : IClassFixture<S3StoreFi
 			byte[] content = new byte[200_000];
 			System.Security.Cryptography.RandomNumberGenerator.Fill(content);
 			await File.WriteAllBytesAsync(source, content, TestContext.Current.CancellationToken).ConfigureAwait(true);
-			using ServiceProvider provider = S3StepsHost.Services(store.RequireConnection(), options =>
+			await using ServiceProvider provider = S3StepsHost.Services(store.RequireConnection(), options =>
 			{
 				options.AllowedDestinations.Add("data/*");
 				options.AllowedRoots.Add(folder.FullName);
@@ -74,7 +74,7 @@ public sealed class S3StoreTests(S3StoreFixture store) : IClassFixture<S3StoreFi
 	[Fact]
 	public async Task GetV1Async_BytesThatAreNoText_NeedAsBase64()
 	{
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 		_ = await provider.PutAsync(new S3PutRequestV1(S3StepsHost.NAME, "data", "bytes/a.bin", ContentBase64: "//4=", Overwrite: true)).ConfigureAwait(true);
 
 		_ = await Assert.ThrowsAsync<StepFailureException>(
@@ -87,7 +87,7 @@ public sealed class S3StoreTests(S3StoreFixture store) : IClassFixture<S3StoreFi
 	[Fact]
 	public async Task ListV1Async_MoreObjectsThanAsked_GoesOnWithTheToken()
 	{
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 		foreach (string name in (string[])["a", "b", "c"])
 		{
 			_ = await provider.PutAsync(new S3PutRequestV1(S3StepsHost.NAME, "data", $"list/{name}", Text: name, Overwrite: true)).ConfigureAwait(true);
@@ -107,7 +107,7 @@ public sealed class S3StoreTests(S3StoreFixture store) : IClassFixture<S3StoreFi
 	[Fact]
 	public async Task DeleteV1Async_Repeated_Succeeds()
 	{
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 		_ = await provider.PutAsync(new S3PutRequestV1(S3StepsHost.NAME, "data", "gone/a", Text: "x", Overwrite: true)).ConfigureAwait(true);
 		S3DeleteRequestV1 request = new(S3StepsHost.NAME, "data", "gone/a");
 
@@ -122,7 +122,7 @@ public sealed class S3StoreTests(S3StoreFixture store) : IClassFixture<S3StoreFi
 	[Fact]
 	public async Task SignedLinkV1Async_ReadAndWriteLinks_WorkAndAChangedSignatureDoesNot()
 	{
-		using ServiceProvider provider = S3StepsHost.Services(store.RequireConnection(), static options =>
+		await using ServiceProvider provider = S3StepsHost.Services(store.RequireConnection(), static options =>
 		{
 			options.AllowedDestinations.Add("data/*");
 			options.AllowWriteLinks = true;

@@ -18,7 +18,7 @@ namespace GoldBull.Workflow.Steps.Sqs;
 /// <param name="Delay">
 /// How long the message stays invisible, at most 15 minutes and not for a FIFO queue, or <see langword="null"/> for the delay of the queue.
 /// </param>
-public record SqsSendRequestV1(
+public sealed record SqsSendRequestV1(
 	[ConnectionName("sqs")] string Connection,
 	string Queue,
 	string Body,
