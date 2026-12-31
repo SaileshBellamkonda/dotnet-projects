@@ -8,18 +8,21 @@ namespace GoldBull.Lode.Model;
 /// <summary>
 /// A URI reference, kept as its text.
 /// </summary>
-public sealed class LodeUri : LodeNode
+/// <param name="text">The text.</param>
+/// <exception cref="ArgumentException">Thrown when <paramref name="text"/> is no URI reference.</exception>
+public sealed class LodeUri(string text) : LodeNode(LodeKind.Uri, Hash(text))
 {
-	/// <summary>Initializes the value.</summary>
-	/// <param name="text">The text.</param>
-	/// <exception cref="ArgumentException">Thrown when <paramref name="text"/> is no URI reference.</exception>
-	public LodeUri(string text)
-		: base(LodeKind.Uri)
-	{
-		throw new NotImplementedException();
-	}
-
 	/// <summary>Gets the content.</summary>
 	/// <value>The text.</value>
-	public string Text { get; }
+	public string Text { get; } = StandardTags.IsUriReference(text) ? text : throw new ArgumentException("The text is no URI reference.", nameof(text));
+
+	/// <inheritdoc/>
+	private protected override bool ContentEquals(LodeNode other, Stack<(LodeNode Left, LodeNode Right)> pending)
+		=> string.Equals(((LodeUri)other).Text, Text, StringComparison.Ordinal);
+
+	private static int Hash(string text)
+	{
+		ArgumentNullException.ThrowIfNull(text);
+		return string.GetHashCode(text, StringComparison.Ordinal);
+	}
 }

@@ -8,17 +8,20 @@ namespace GoldBull.Lode.Model;
 /// <summary>
 /// A string.
 /// </summary>
-public sealed class LodeString : LodeNode
+/// <param name="value">The text.</param>
+public sealed class LodeString(string value) : LodeNode(LodeKind.String, Hash(value))
 {
-	/// <summary>Initializes the value.</summary>
-	/// <param name="value">The text.</param>
-	public LodeString(string value)
-		: base(LodeKind.String)
-	{
-		throw new NotImplementedException();
-	}
-
 	/// <summary>Gets the content.</summary>
 	/// <value>The text.</value>
-	public string Value { get; }
+	public string Value { get; } = value;
+
+	/// <inheritdoc/>
+	private protected override bool ContentEquals(LodeNode other, Stack<(LodeNode Left, LodeNode Right)> pending)
+		=> string.Equals(((LodeString)other).Value, Value, StringComparison.Ordinal);
+
+	private static int Hash(string value)
+	{
+		ArgumentNullException.ThrowIfNull(value);
+		return string.GetHashCode(value, StringComparison.Ordinal);
+	}
 }

@@ -8,17 +8,14 @@ namespace GoldBull.Lode.Model;
 /// <summary>
 /// A signed length of time in ticks of 100 nanoseconds.
 /// </summary>
-public sealed class LodeDuration : LodeNode
+/// <param name="value">The length.</param>
+public sealed class LodeDuration(TimeSpan value) : LodeNode(LodeKind.Duration, value.GetHashCode())
 {
-	/// <summary>Initializes the value.</summary>
-	/// <param name="value">The length.</param>
-	public LodeDuration(TimeSpan value)
-		: base(LodeKind.Duration)
-	{
-		throw new NotImplementedException();
-	}
-
 	/// <summary>Gets the content.</summary>
 	/// <value>The length.</value>
-	public TimeSpan Value { get; }
+	public TimeSpan Value { get; } = value;
+
+	/// <inheritdoc/>
+	private protected override bool ContentEquals(LodeNode other, Stack<(LodeNode Left, LodeNode Right)> pending)
+		=> ((LodeDuration)other).Value == Value;
 }

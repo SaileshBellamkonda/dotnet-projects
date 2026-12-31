@@ -12,8 +12,11 @@ public sealed class LodeNull : LodeNode
 {
 	/// <summary>Initializes the value.</summary>
 	public LodeNull()
-		: base(LodeKind.Null)
+		: base(LodeKind.Null, 0)
 	{
-		throw new NotImplementedException();
 	}
+
+	/// <inheritdoc/>
+	private protected override bool ContentEquals(LodeNode other, Stack<(LodeNode Left, LodeNode Right)> pending)
+		=> other is LodeNull;
 }

@@ -8,17 +8,14 @@ namespace GoldBull.Lode.Model;
 /// <summary>
 /// The value <c>true</c> or <c>false</c>.
 /// </summary>
-public sealed class LodeBoolean : LodeNode
+/// <param name="value">The truth value.</param>
+public sealed class LodeBoolean(bool value) : LodeNode(LodeKind.Boolean, value.GetHashCode())
 {
-	/// <summary>Initializes the value.</summary>
-	/// <param name="value">The truth value.</param>
-	public LodeBoolean(bool value)
-		: base(LodeKind.Boolean)
-	{
-		throw new NotImplementedException();
-	}
-
 	/// <summary>Gets the content.</summary>
 	/// <value>The truth value.</value>
-	public bool Value { get; }
+	public bool Value { get; } = value;
+
+	/// <inheritdoc/>
+	private protected override bool ContentEquals(LodeNode other, Stack<(LodeNode Left, LodeNode Right)> pending)
+		=> ((LodeBoolean)other).Value == Value;
 }

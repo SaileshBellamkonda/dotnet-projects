@@ -8,17 +8,14 @@ namespace GoldBull.Lode.Model;
 /// <summary>
 /// A calendar date.
 /// </summary>
-public sealed class LodeDate : LodeNode
+/// <param name="value">The date.</param>
+public sealed class LodeDate(DateOnly value) : LodeNode(LodeKind.Date, value.GetHashCode())
 {
-	/// <summary>Initializes the value.</summary>
-	/// <param name="value">The date.</param>
-	public LodeDate(DateOnly value)
-		: base(LodeKind.Date)
-	{
-		throw new NotImplementedException();
-	}
-
 	/// <summary>Gets the content.</summary>
 	/// <value>The date.</value>
-	public DateOnly Value { get; }
+	public DateOnly Value { get; } = value;
+
+	/// <inheritdoc/>
+	private protected override bool ContentEquals(LodeNode other, Stack<(LodeNode Left, LodeNode Right)> pending)
+		=> ((LodeDate)other).Value == Value;
 }

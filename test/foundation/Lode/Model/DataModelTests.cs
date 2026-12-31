@@ -28,21 +28,32 @@ public sealed class DataModelTests
 
 		// Assert
 		LodeList list = Assert.IsType<LodeList>(outcome.AssertRead());
-		Assert.Equal(Enum.GetValues<LodeKind>(), [.. list.Items.Select(i => i.Kind)]);
+		LodeKind[] kinds = [.. list.Items.Select(i => i.Kind)];
+		Assert.Equal(Enum.GetValues<LodeKind>(), kinds);
 	}
 
 	/// <summary>An Integer, a Number, a String and a tagged decimal are four different values.</summary>
-	[Fact]
+	/// <param name="first">The index of one value.</param>
+	/// <param name="second">The index of another.</param>
+	[Theory]
 	[Trait("Case", "TC-MODEL-002")]
 	[Trait("Category", "Pending")]
-	public void Equals_ShouldNotMatchValuesOfDifferentKindsOrForms()
+	[InlineData(0, 1)]
+	[InlineData(0, 2)]
+	[InlineData(0, 3)]
+	[InlineData(1, 2)]
+	[InlineData(1, 3)]
+	[InlineData(2, 3)]
+	public void Equals_ShouldNotMatchValuesOfDifferentKindsOrForms(int first, int second)
 	{
 		// Act
 		IReadOnlyList<LodeNode> values = Values("[1, 1.0, \"1\", @decimal(\"1\")]");
 
+		LodeKind[] kinds = [.. values.Select(v => v.Kind)];
+
 		// Assert
-		Assert.Equal([LodeKind.Integer, LodeKind.Number, LodeKind.String, LodeKind.Number], [.. values.Select(v => v.Kind)]);
-		Assert.All(Pairs(values), pair => Assert.False(pair.First.Equals(pair.Second)));
+		Assert.Equal([LodeKind.Integer, LodeKind.Number, LodeKind.String, LodeKind.Number], kinds);
+		Assert.False(values[first].Equals(values[second]));
 	}
 
 	/// <summary>A trailing zero changes a Number.</summary>
@@ -312,7 +323,6 @@ public sealed class DataModelTests
 	/// <summary>A program cannot build a map with a key twice.</summary>
 	[Fact]
 	[Trait("Case", "TC-MODEL-013")]
-	[Trait("Category", "Pending")]
 	public void LodeMap_ShouldRefuseADuplicateKey()
 	{
 		// Arrange
@@ -328,7 +338,6 @@ public sealed class DataModelTests
 	/// <summary>A program cannot build a tagged value named like a standard tag.</summary>
 	[Fact]
 	[Trait("Case", "TC-MODEL-013")]
-	[Trait("Category", "Pending")]
 	public void LodeTagged_ShouldRefuseTheNameOfAStandardTag()
 	{
 		// Act
@@ -337,9 +346,6 @@ public sealed class DataModelTests
 		// Assert
 		Assert.IsType<ArgumentException>(exception);
 	}
-
-	private static IEnumerable<(LodeNode First, LodeNode Second)> Pairs(IReadOnlyList<LodeNode> values)
-		=> values.SelectMany((first, index) => values.Skip(index + 1).Select(second => (first, second)));
 
 	private static IReadOnlyList<LodeNode> Values(string text)
 		=> Assert.IsType<LodeList>(LodeInput.Read(text).AssertRead()).Items;

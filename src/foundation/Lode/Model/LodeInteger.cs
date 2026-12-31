@@ -10,17 +10,14 @@ namespace GoldBull.Lode.Model;
 /// <summary>
 /// A whole number of any size.
 /// </summary>
-public sealed class LodeInteger : LodeNode
+/// <param name="value">The number.</param>
+public sealed class LodeInteger(BigInteger value) : LodeNode(LodeKind.Integer, value.GetHashCode())
 {
-	/// <summary>Initializes the value.</summary>
-	/// <param name="value">The number.</param>
-	public LodeInteger(BigInteger value)
-		: base(LodeKind.Integer)
-	{
-		throw new NotImplementedException();
-	}
-
 	/// <summary>Gets the content.</summary>
 	/// <value>The number.</value>
-	public BigInteger Value { get; }
+	public BigInteger Value { get; } = value;
+
+	/// <inheritdoc/>
+	private protected override bool ContentEquals(LodeNode other, Stack<(LodeNode Left, LodeNode Right)> pending)
+		=> ((LodeInteger)other).Value == Value;
 }

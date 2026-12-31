@@ -8,17 +8,14 @@ namespace GoldBull.Lode.Model;
 /// <summary>
 /// A 128-bit identifier.
 /// </summary>
-public sealed class LodeUuid : LodeNode
+/// <param name="value">The identifier.</param>
+public sealed class LodeUuid(Guid value) : LodeNode(LodeKind.Uuid, value.GetHashCode())
 {
-	/// <summary>Initializes the value.</summary>
-	/// <param name="value">The identifier.</param>
-	public LodeUuid(Guid value)
-		: base(LodeKind.Uuid)
-	{
-		throw new NotImplementedException();
-	}
-
 	/// <summary>Gets the content.</summary>
 	/// <value>The identifier.</value>
-	public Guid Value { get; }
+	public Guid Value { get; } = value;
+
+	/// <inheritdoc/>
+	private protected override bool ContentEquals(LodeNode other, Stack<(LodeNode Left, LodeNode Right)> pending)
+		=> ((LodeUuid)other).Value == Value;
 }

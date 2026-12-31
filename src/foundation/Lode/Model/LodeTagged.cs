@@ -13,23 +13,43 @@ namespace GoldBull.Lode.Model;
 /// A standard tag never is one.
 /// </para>
 /// </remarks>
-public sealed class LodeTagged : LodeNode
+/// <param name="name">The tag name, without <c>@</c>.</param>
+/// <param name="payload">The payload, or <see langword="null"/> for none, which differs from a <see cref="LodeNull"/> payload.</param>
+/// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is no tag name or is the name of a standard tag.</exception>
+public sealed class LodeTagged(string name, LodeNode? payload) : LodeNode(LodeKind.Tagged, HashCode.Combine(Hash(name), payload))
 {
-	/// <summary>Initializes a tagged value.</summary>
-	/// <param name="name">The tag name, without <c>@</c>.</param>
-	/// <param name="payload">The payload, or <see langword="null"/> for none, which differs from a <see cref="LodeNull"/> payload.</param>
-	/// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is no tag name or is the name of a standard tag.</exception>
-	public LodeTagged(string name, LodeNode? payload)
-		: base(LodeKind.Tagged)
-	{
-		throw new NotImplementedException();
-	}
-
 	/// <summary>Gets the tag name.</summary>
 	/// <value>The name, without <c>@</c>.</value>
-	public string Name { get; }
+	public string Name { get; } = name;
 
 	/// <summary>Gets the payload.</summary>
 	/// <value>The payload, or <see langword="null"/>.</value>
-	public LodeNode? Payload { get; }
+	public LodeNode? Payload { get; } = payload;
+
+	/// <inheritdoc/>
+	private protected override bool ContentEquals(LodeNode other, Stack<(LodeNode Left, LodeNode Right)> pending)
+		=> PushPayload((LodeTagged)other, pending);
+
+	private static int Hash(string name)
+	{
+		ArgumentNullException.ThrowIfNull(name);
+		return StandardTags.IsUserTagName(name)
+			? string.GetHashCode(name, StringComparison.Ordinal)
+			: throw new ArgumentException("The name is no tag name, or that of a standard tag.", nameof(name));
+	}
+
+	private bool PushPayload(LodeTagged other, Stack<(LodeNode Left, LodeNode Right)> pending)
+	{
+		if (!string.Equals(other.Name, Name, StringComparison.Ordinal) || (other.Payload is null) != (Payload is null))
+		{
+			return false;
+		}
+
+		if (Payload is not null && other.Payload is not null)
+		{
+			pending.Push((Payload, other.Payload));
+		}
+
+		return true;
+	}
 }
