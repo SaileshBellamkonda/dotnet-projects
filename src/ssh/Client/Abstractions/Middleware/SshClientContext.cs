@@ -32,7 +32,7 @@ public abstract class SshClientContext
 	public required string? ClientName { get; init; }
 
 	/// <summary>Gets the server and the user.</summary>
-	/// <value><see langword="null"/> when the server is not known, as it can be on call home.</value>
+	/// <value><see langword="null"/> when the server is not known; the client libraries always set it, on call home too.</value>
 	public SshClientIdentity? Identity { get; init; }
 
 	/// <summary>Gets what the middleware of this connection carry from stage to stage.</summary>
