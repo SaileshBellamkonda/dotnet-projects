@@ -20,7 +20,7 @@ public class UiLayeringRuleTests
 	{
 		// Arrange
 		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
-		string[] named = [UiLayeringRules.KIT, UiLayeringRules.CONTRACTS, UiLayeringRules.SHELL, UiLayeringRules.SERVER, UiLayeringRules.WORKFLOW_UI, UiLayeringRules.API_CLIENT, UiLayeringRules.APPROVALS_UI];
+		string[] named = [UiLayeringRules.KIT, UiLayeringRules.CONTRACTS, UiLayeringRules.SHELL, UiLayeringRules.SERVER, UiLayeringRules.WORKFLOW_UI, UiLayeringRules.API_CLIENT, UiLayeringRules.APPROVALS_UI, UiLayeringRules.OPSROTAPLUS_UI, UiLayeringRules.OPSROTAPLUS_API_CLIENT];
 
 		// Act
 		List<string> missing = [.. named.Where(name => graph.Find(name) is null)];
@@ -353,6 +353,45 @@ public class UiLayeringRuleTests
 
 	private static XDocument Load(ProjectReferenceGraph graph, ProjectNode project) =>
 		XDocument.Load(Path.Combine(graph.RepositoryRoot, project.RelativePath));
+
+	/// <summary>Verifies the project references of <c>OpsRotaPlus.Ui</c>.</summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void OpsRotaPlusUi_ShouldReferenceExactlyTheKitTheContractsAndItsApiClient()
+	{
+		// Act
+		List<string> violations = UiLayeringRules.FindOpsRotaPlusUiReferenceViolations(ProjectReferenceGraph.Instance);
+
+		// Assert
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("Project references of OpsRotaPlus.Ui", violations));
+	}
+
+	/// <summary>Control: the rules of the OpsRotaPlus screens report a foreign reference, a shell and the server framework.</summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void OpsRotaPlusUiRules_ShouldReportAViolatingProject()
+	{
+		// Arrange
+		XDocument plain = XDocument.Parse("<Project Sdk=\"Microsoft.NET.Sdk.Razor\" />");
+		XDocument framework = XDocument.Parse("<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><FrameworkReference Include=\"Microsoft.AspNetCore.App\" /></ItemGroup></Project>");
+		ProjectReferenceGraph dirty = Graph(
+			Node("OpsRotaPlus.Ui", "opsrotaplus/Ui", "Ui", "Ui.Shell", "OpsRotaPlus.Api"),
+			Node("Ui", "foundation/Ui"),
+			Node("Ui.Shell", "foundation/Ui/Shell"),
+			Node("OpsRotaPlus.Api", "opsrotaplus/Api"));
+
+		// Act
+		List<string> references = UiLayeringRules.FindOpsRotaPlusUiReferenceViolations(dirty);
+		List<string> reaches = UiLayeringRules.FindShellReaches(dirty);
+		List<string> frameworks = UiLayeringRules.FindFrameworkViolations(dirty, project => project.Name == "OpsRotaPlus.Api" ? framework : plain);
+
+		// Assert
+		Assert.Equal(
+			["OpsRotaPlus.Ui -> Ui.Shell", "OpsRotaPlus.Ui -> OpsRotaPlus.Api", "OpsRotaPlus.Ui lacks Ui.Abstractions", "OpsRotaPlus.Ui lacks OpsRotaPlus.Api.Client"],
+			references);
+		Assert.Contains("OpsRotaPlus.Ui reaches Ui.Shell", reaches);
+		Assert.Contains("OpsRotaPlus.Ui takes Microsoft.AspNetCore.App through OpsRotaPlus.Api: FrameworkReference Microsoft.AspNetCore.App", frameworks);
+	}
 
 	private static ProjectNode Node(string name, string folder, params IReadOnlyList<string> references) =>
 		new(
