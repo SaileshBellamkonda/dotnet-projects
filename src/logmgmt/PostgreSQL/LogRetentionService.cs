@@ -26,6 +26,9 @@ internal sealed record LogRetentionRunResult(
 /// Every month is checked again under the retention lock, which a new hold waits for, before anything is done with it. A
 /// table that was detached by someone else is never dropped.
 /// </para>
+/// <para>
+/// With checkpoints registered, what they cover of a month is recorded in their chain before it is dropped.
+/// </para>
 /// </remarks>
 [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities",
 	Justification = "The only text put into a statement is a table name of the form logs_yyyy_mm and the dates it stands for.")]
@@ -33,7 +36,8 @@ internal sealed partial class LogRetentionService(
 	NpgsqlDataSource dataSource,
 	LogRetentionOptions options,
 	TimeProvider timeProvider,
-	ILogger<LogRetentionService> logger) : BackgroundService
+	ILogger<LogRetentionService> logger,
+	LogRetirementRecorder? recorder = null) : BackgroundService
 {
 	// The first key is that of the partition routine; 2 is shared with the hold routine, 3 lets one run at a time.
 	private const string LOCK_HOLDS = "SELECT pg_catalog.pg_advisory_lock(1819240307, 2)";
@@ -172,7 +176,14 @@ internal sealed partial class LogRetentionService(
 				if (!options.DryRun)
 				{
 					await FinalizeAsync(connection, partition, cancellationToken).ConfigureAwait(false);
-					await DropAsync(connection, name, cancellationToken).ConfigureAwait(false);
+					LogMonthCoverage? coverage = recorder is null
+						? null
+						: await LogRetirementRecorder.CheckAsync(connection, name, cancellationToken).ConfigureAwait(false);
+					if (!await RetireAsync(connection, name, coverage, cancellationToken).ConfigureAwait(false))
+					{
+						reattached.Add(name);
+						return;
+					}
 				}
 
 				dropped.Add(name);
@@ -200,14 +211,50 @@ internal sealed partial class LogRetentionService(
 			{
 				if (!options.DryRun)
 				{
+					LogMonthCoverage? coverage = recorder is null
+						? null
+						: await LogRetirementRecorder.CheckAsync(connection, name, cancellationToken).ConfigureAwait(false);
+					if (coverage is { IsFull: false } && options.RequireCheckpointBeforeDrop)
+					{
+						LogNotCovered(logger, name, coverage.Rows - coverage.CoveredRows, coverage.DifferingWindows.Count);
+						held.Add(name);
+						return;
+					}
+
 					await DetachAsync(connection, name, cancellationToken).ConfigureAwait(false);
-					await DropAsync(connection, name, cancellationToken).ConfigureAwait(false);
+					if (!await RetireAsync(connection, name, coverage, cancellationToken).ConfigureAwait(false))
+					{
+						reattached.Add(name);
+						return;
+					}
 				}
 
 				dropped.Add(name);
 				LogDropped(logger, name, options.DryRun);
 			}
 		}
+	}
+
+	// Drops a detached month and records its coverage; false when it was attached again instead, because it must be covered.
+	private async Task<bool> RetireAsync(NpgsqlConnection connection, string name, LogMonthCoverage? coverage, CancellationToken cancellationToken)
+	{
+		if (recorder is not null && coverage is not null)
+		{
+			// Rows that arrived since the month was compared are not covered.
+			long rows = await LogRetirementRecorder.CountAsync(connection, name, cancellationToken).ConfigureAwait(false);
+			coverage = coverage with { Rows = rows };
+			if (!coverage.IsFull && options.RequireCheckpointBeforeDrop)
+			{
+				LogNotCovered(logger, name, coverage.Rows - coverage.CoveredRows, coverage.DifferingWindows.Count);
+				await AttachAsync(connection, name, cancellationToken).ConfigureAwait(false);
+				return false;
+			}
+
+			await recorder.RecordAsync(connection, coverage, cancellationToken).ConfigureAwait(false);
+		}
+
+		await DropAsync(connection, name, cancellationToken).ConfigureAwait(false);
+		return true;
 	}
 
 	private async Task DetachAsync(NpgsqlConnection connection, string name, CancellationToken cancellationToken)
@@ -382,6 +429,9 @@ internal sealed partial class LogRetentionService(
 
 	[LocalizedLoggerMessage(LogLevel.Warning, "{Partition} is detached, but not by retention, so it is left as it is.")]
 	private static partial void LogDetachedElsewhere(ILogger logger, string partition);
+
+	[LocalizedLoggerMessage(LogLevel.Warning, "{Partition} is kept: {Rows} of its rows are not covered by checkpoints and {Windows} windows differ.")]
+	private static partial void LogNotCovered(ILogger logger, string partition, long rows, int windows);
 
 	[LocalizedLoggerMessage(LogLevel.Error, "Retention could not handle {Partition}.")]
 	private static partial void LogPartitionFailed(ILogger logger, string partition, Exception exception);

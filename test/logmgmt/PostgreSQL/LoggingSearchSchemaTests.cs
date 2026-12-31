@@ -62,7 +62,7 @@ public sealed class LoggingSearchSchemaTests(LogMgmtPostgreSqlContainerFixture f
 
 		Assert.Equal(2L, await ScalarAsync(database, VALID_PARENTS));
 		Assert.Equal(await ScalarAsync(database, LEAF_PARTITIONS), await ScalarAsync(database, INDEXED_PARTITIONS));
-		Assert.Equal(4, await ScalarAsync(database, "SELECT logging.get_version()"));
+		Assert.Equal(5, await ScalarAsync(database, "SELECT logging.get_version()"));
 	}
 
 	[Fact]

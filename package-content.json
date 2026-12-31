@@ -29,7 +29,8 @@
 				"database/postgresql/logging/00001-baseline.pgsql",
 				"database/postgresql/logging/00002-search.pgsql",
 				"database/postgresql/logging/00003-query-audit-truncate.pgsql",
-				"database/postgresql/logging/00004-retention.pgsql"
+				"database/postgresql/logging/00004-retention.pgsql",
+				"database/postgresql/logging/00005-checkpoints.pgsql"
 			]
 		},
 		"GoldBull.LogMgmt.Ui": {

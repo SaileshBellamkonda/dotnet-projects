@@ -28,7 +28,7 @@ public sealed class LoggingRetentionSchemaTests(LogMgmtPostgreSqlContainerFixtur
 	public async ValueTask InitializeAsync()
 	{
 		_database = await ScratchDatabase.CreateAsync(fixture.ConnectionString, Token).ConfigureAwait(true);
-		await SchemaScripts.InstallLoggingAsync(_database.DataSource, cancellationToken: Token).ConfigureAwait(true);
+		await SchemaScripts.InstallLoggingAsync(_database.DataSource, 4, Token).ConfigureAwait(true);
 		await RunAsync(CREATE_MONTHS).ConfigureAwait(true);
 	}
 
@@ -36,7 +36,7 @@ public sealed class LoggingRetentionSchemaTests(LogMgmtPostgreSqlContainerFixtur
 	public async ValueTask DisposeAsync() => await _database.DisposeAsync().ConfigureAwait(true);
 
 	[Fact]
-	public async Task Script_AppliedTwice_IsVersion4Async()
+	public async Task Script_AppliedTwice_KeepsTheVersionAsync()
 	{
 		(int _, string path) = SchemaScripts.List("logging").Single(static script => script.Number == 4);
 

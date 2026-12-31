@@ -255,13 +255,74 @@ public static class LogMgmtPostgreSQLServiceCollectionExtensions
 		ArgumentException.ThrowIfNullOrWhiteSpace(options.Actor, nameof(configure));
 		ArgumentOutOfRangeException.ThrowIfGreaterThan(options.Actor.Length, 255, nameof(configure));
 
-		services.AddSingleton<IHostedService>(sp => new LogRetentionService(
-			sp.GetRequiredKeyedService<NpgsqlDataSource>(npgsqlDataSourceServiceKey),
-			options,
-			sp.GetService<TimeProvider>() ?? TimeProvider.System,
-			sp.GetRequiredService<ILogger<LogRetentionService>>()));
+		services.AddSingleton<IHostedService>(sp =>
+		{
+			LogRetirementRecorder? recorder = sp.GetService<LogRetirementRecorder>();
+			return options.RequireCheckpointBeforeDrop && recorder is null
+				? throw new InvalidOperationException(
+					$"{nameof(LogRetentionOptions.RequireCheckpointBeforeDrop)} needs AddLogManagementPostgreSqlCheckpoints in this host.")
+				: new LogRetentionService(
+					sp.GetRequiredKeyedService<NpgsqlDataSource>(npgsqlDataSourceServiceKey),
+					options,
+					sp.GetService<TimeProvider>() ?? TimeProvider.System,
+					sp.GetRequiredService<ILogger<LogRetentionService>>(),
+					recorder);
+		});
 
 		SchemaVersionCheck.Register(services, npgsqlDataSourceServiceKey, SchemaVersionCheck.RETENTION_VERSION, "log retention service");
+
+		return services;
+	}
+
+	/// <summary>
+	/// Registers the service that seals the entries into signed checkpoints, and lets the retention service record what
+	/// was covered of a month before it drops it.
+	/// </summary>
+	/// <param name="services">The <see cref="IServiceCollection"/> to add services to.</param>
+	/// <param name="npgsqlDataSourceServiceKey">The service key of the <see cref="NpgsqlDataSource"/>, or <see langword="null"/> or white space for the default one.</param>
+	/// <param name="configure">Sets the options, or <see langword="null"/> for the defaults.</param>
+	/// <returns>The <see cref="IServiceCollection"/> for method chaining.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentOutOfRangeException">Thrown when an option is outside its range.</exception>
+	/// <remarks>
+	/// <para>
+	/// The host registers an <see cref="ILogCheckpointSigner"/> and, to keep copies outside the database, an
+	/// <see cref="ILogCheckpointPublisher"/>. The host fails to start against a <c>logging</c> schema older than version 5.
+	/// </para>
+	/// <para>
+	/// The login needs <c>SELECT</c> on <c>logging.logs</c> and <c>SELECT, INSERT</c> on <c>logging.checkpoints</c>.
+	/// </para>
+	/// </remarks>
+	public static IServiceCollection AddLogManagementPostgreSqlCheckpoints(
+		this IServiceCollection services,
+		string? npgsqlDataSourceServiceKey = null,
+		Action<LogCheckpointOptions>? configure = null)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+
+		LogCheckpointOptions options = new();
+		configure?.Invoke(options);
+		ArgumentOutOfRangeException.ThrowIfLessThan(options.WindowLength, TimeSpan.FromMinutes(1), nameof(configure));
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(options.WindowLength, TimeSpan.FromDays(1), nameof(configure));
+		ArgumentOutOfRangeException.ThrowIfLessThan(options.GracePeriod, TimeSpan.Zero, nameof(configure));
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(options.GracePeriod, TimeSpan.FromDays(1), nameof(configure));
+		ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(options.Interval, TimeSpan.Zero, nameof(configure));
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(options.Interval, TimeSpan.FromDays(1), nameof(configure));
+
+		string? dataSourceKey = string.IsNullOrWhiteSpace(npgsqlDataSourceServiceKey) ? null : npgsqlDataSourceServiceKey;
+
+		services.TryAddSingleton(sp => new LogRetirementRecorder(
+			sp.GetRequiredService<ILogCheckpointSigner>(),
+			sp.GetService<TimeProvider>() ?? TimeProvider.System));
+		services.AddSingleton<IHostedService>(sp => new LogCheckpointService(
+			sp.GetRequiredKeyedService<NpgsqlDataSource>(dataSourceKey),
+			sp.GetRequiredService<ILogCheckpointSigner>(),
+			sp.GetService<ILogCheckpointPublisher>(),
+			options,
+			sp.GetService<TimeProvider>() ?? TimeProvider.System,
+			sp.GetRequiredService<ILogger<LogCheckpointService>>()));
+
+		SchemaVersionCheck.Register(services, dataSourceKey, SchemaVersionCheck.CHECKPOINT_VERSION, "log checkpoint service");
 
 		return services;
 	}

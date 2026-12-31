@@ -21,6 +21,13 @@ public sealed class LogRetentionOptions
 	/// <value><see langword="false"/> by default.</value>
 	public bool DryRun { get; set; }
 
+	/// <summary>Gets or sets whether a month is kept until checkpoints cover every row of it.</summary>
+	/// <value>
+	/// <see langword="false"/> by default. It needs the checkpoint registration; a checkpoint service that stands still
+	/// then keeps the months it has not sealed.
+	/// </value>
+	public bool RequireCheckpointBeforeDrop { get; set; }
+
 	/// <summary>Gets or sets the time between two runs; the first one is at start.</summary>
 	/// <value>More than zero and at most 31 days; one day by default.</value>
 	public TimeSpan Interval { get; set; } = TimeSpan.FromDays(1);

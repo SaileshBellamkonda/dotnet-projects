@@ -117,6 +117,23 @@ public sealed class LogIndexCommandTests(DatabaseServerFixture server) : IClassF
 		Assert.Equal((0, "No indexes to build.\n", string.Empty), (again.ExitCode, again.Output, again.Error));
 	}
 
+	// The index on arrival time, left unbuilt on a large table, is completed like the search indexes.
+	[Fact]
+	public async Task IndexLogs_ArrivalTimeIndexLeftToBuild_IsBuiltAsync()
+	{
+		string database = await CreateAsync();
+		await Sql.RunAsync(
+			database,
+			"DROP INDEX logging.idx_logging_logs_created_at; CREATE INDEX idx_logging_logs_created_at ON ONLY logging.logs (created_at, id)",
+			Token).ConfigureAwait(true);
+
+		ToolRun run = await RunAsync(database, Token).ConfigureAwait(true);
+
+		Assert.Equal((0, string.Empty), (run.ExitCode, run.Error));
+		Assert.Contains("_created_at", run.Output, StringComparison.Ordinal);
+		Assert.Equal(0L, await Sql.RunAsync(database, INVALID_INDEXES, Token).ConfigureAwait(true));
+	}
+
 	// Attaching needs the index of the table to itself, which a transaction that has read the table holds for itself.
 	[Fact]
 	public async Task IndexLogs_AttachBlockedByAReader_IsRetriedAsync()

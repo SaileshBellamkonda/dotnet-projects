@@ -47,6 +47,7 @@ psql -X -v ON_ERROR_STOP=1 -f database/postgresql/logging/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00002-search.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00003-query-audit-truncate.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00004-retention.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00005-checkpoints.pgsql
 ```
 
 The scripts create the `uuid-ossp` and `hstore` extensions. The application's role needs its own grants on the `logging`
