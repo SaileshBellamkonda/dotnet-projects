@@ -125,6 +125,9 @@ start. Built-ins and first-party packages use only the public contracts, registr
 plugin type, manifest or assembly scanning, so trimming and native AOT keep working. The contracts carry bytes, so an
 implementation needs no .NET key type.
 
+What runs around a connection or a request is [middleware](middleware.md): both sides have a pipeline with fixed built-in
+checks and a place for those of a package or an application.
+
 A client and a server of one name share that registry, except for what serves or takes part in a connection as one side
 of it: handlers, subsystems, forwarding items and protocol extensions belong to the side they were added on. A package
 that adds a name again changes nothing when the item is equal to the first, and stops the host when it differs. Two

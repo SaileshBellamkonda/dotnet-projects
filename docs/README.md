@@ -142,6 +142,7 @@ address, and [call home](dev/ssh/call-home.md) how a server opens the connection
 [The network process of the server](dev/ssh/separation.md) is how a server with operating system accounts is split, and
 [the Windows domain checklist](dev/ssh/windows-domain-checklist.md) is the test of those accounts run by hand.
 [Session recording](dev/ssh/recording-format.md) says what a server records and how the files are laid out.
+[SSH middleware](dev/ssh/middleware.md) has the pipelines of the client and the server, their rules and their limits.
 
 ### SSH specification digest
 

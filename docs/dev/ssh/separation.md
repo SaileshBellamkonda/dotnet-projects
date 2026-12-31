@@ -195,6 +195,8 @@ The cases are in [the front end cases](test-cases/front-ends-00001.md).
 - A session channel handler of a consumer that hosts its sessions itself is not kept for resume: the server's process
   keeps only the sessions of the resume package.
 - Agent and X11 forwarding are made for operating system accounts only.
+- [Middleware](middleware.md#network-process) run in the server's process, never in the network process. Without operating
+  system accounts, the SFTP and session forwarding ones are therefore not run.
 - With operating system accounts, the process of the account connects and listens for TCP, agent and X11 forwarding. The
   server's process judges each target and endpoint with its policies and tells the process that and nothing else; the
   network process only carries the bytes to the client's channels.
