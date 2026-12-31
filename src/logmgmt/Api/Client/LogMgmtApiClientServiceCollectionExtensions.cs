@@ -26,13 +26,7 @@ public static class LogMgmtApiClientServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 		ArgumentNullException.ThrowIfNull(baseAddress);
 
-		RefitSettings settings = new()
-		{
-			ContentSerializer = new SystemTextJsonContentSerializer(new JsonSerializerOptions(LogSearchApiJsonContext.Default.Options)),
-			UrlResolution = UrlResolutionMode.RefitLegacy,
-		};
-
-		return services.AddRefitGeneratedClient<ILogSearchApiClient>(settings)
+		return services.AddRefitGeneratedClient<ILogSearchApiClient>(LogMgmtApiClientFactory.CreateSettings())
 			.RemoveAllLoggers()
 			.ConfigureHttpClient(client =>
 			{

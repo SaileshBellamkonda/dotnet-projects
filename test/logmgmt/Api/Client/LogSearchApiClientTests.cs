@@ -47,6 +47,21 @@ public sealed class LogSearchApiClientTests
 		Assert.Equal(("Error", "disk full", "web-1", null), (entry.Level, entry.Message, entry.Properties["Host"], entry.Exception));
 	}
 
+	[Fact]
+	public async Task Create_OverAClientOfTheCaller_SerializesAsTheRegisteredOneDoesAsync()
+	{
+		using StubHandler stub = new("""{"entries":[]}""");
+		using HttpClient httpClient = new(stub, disposeHandler: false) { BaseAddress = new Uri("https://logs.example.com") };
+
+		using ApiResponse<LogPageResponse> response = await LogMgmtApiClientFactory.Create(httpClient)
+			.SearchAsync(new LogSearchRequest { From = DateTimeOffset.UnixEpoch, To = DateTimeOffset.UnixEpoch.AddDays(1) }, Token)
+			.ConfigureAwait(true);
+
+		Assert.Equal("/logmgmt/v1/logs/search", stub.Uri!.AbsolutePath);
+		Assert.Equal("""{"from":"1970-01-01T00:00:00+00:00","to":"1970-01-02T00:00:00+00:00"}""", stub.Body);
+		Assert.Empty(response.Content!.Entries);
+	}
+
 	// The offset of the timestamp must arrive as written: an unescaped plus sign would read as a space.
 	[Fact]
 	public async Task GetAsync_Entry_IsAskedForByIdAndExactTimestampAsync()
