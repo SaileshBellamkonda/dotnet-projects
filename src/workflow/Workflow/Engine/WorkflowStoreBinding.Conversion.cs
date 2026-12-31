@@ -133,7 +133,9 @@ public sealed partial class WorkflowStoreBinding
 		RevivesTerminalInstance = RevivesTerminalInstance(message.Event),
 		RevivesForRerun = RevivesForRerun(message.Event),
 
-		// The store reads the key from the message itself, not from the payload.
+		// The store reads these from the message itself, not from the payload.
+		Limit = (message.Event as StepScheduledRecord)?.Limit,
+		Priority = (message.Event as StepScheduledRecord)?.Priority ?? WorkflowStepPriority.Normal,
 		FairnessKey = (message.Event as StepScheduledRecord)?.FairnessKey,
 	};
 

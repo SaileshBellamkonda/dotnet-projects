@@ -130,8 +130,11 @@ internal class StepClientProxy : DispatchProxy, IStepDeadlineTarget
 
 		TimeSpan? attemptTimeout = _callOptions?.AttemptTimeout;
 		CancellationToken? deadlineAbandonToken = DeadlineAbandonToken;
-		StepScheduleOptions? scheduleOptions = attemptTimeout is not null || deadlineAbandonToken is not null
-			? new StepScheduleOptions { AttemptTimeout = attemptTimeout, AbandonToken = deadlineAbandonToken }
+		WorkflowStepLimit? limit = _callOptions?.Limit;
+		WorkflowStepPriority priority = _callOptions?.Priority ?? WorkflowStepPriority.Normal;
+		string? fairnessKey = _callOptions?.FairnessKey;
+		StepScheduleOptions? scheduleOptions = attemptTimeout is not null || deadlineAbandonToken is not null || limit is not null || priority != WorkflowStepPriority.Normal || fairnessKey is not null
+			? new StepScheduleOptions { AttemptTimeout = attemptTimeout, AbandonToken = deadlineAbandonToken, Limit = limit, Priority = priority, FairnessKey = fairnessKey }
 			: null;
 
 		if (returnType == typeof(Task))

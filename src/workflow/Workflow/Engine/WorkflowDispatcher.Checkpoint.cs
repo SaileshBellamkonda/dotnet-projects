@@ -262,7 +262,7 @@ public sealed partial class WorkflowDispatcher
 		// Stamped on BOTH copies below. The step dispatcher reads the message copy and replay reads the history
 		// copy, so setting only one would silently desynchronize what a step parents off from what a later replay
 		// records: the same duplication trap Tags already sits in.
-		state.AddEvent(new StepScheduledRecord { EventId = action.Id, Name = action.Name, Version = action.Version, Input = action.Input, Tags = action.Tags, AttemptTimeout = action.AttemptTimeout, Attempt = action.Attempt, TraceParent = traceParent, TraceState = traceState, FairnessKey = fairnessKey });
+		state.AddEvent(new StepScheduledRecord { EventId = action.Id, Name = action.Name, Version = action.Version, Input = action.Input, Tags = action.Tags, AttemptTimeout = action.AttemptTimeout, Attempt = action.Attempt, TraceParent = traceParent, TraceState = traceState, Limit = action.Limit, Priority = action.Priority, FairnessKey = fairnessKey });
 
 		// The message carries the SAME event id as the history record, and that is the whole correlation
 		// mechanism: the step dispatcher echoes this id back as the completion's TaskScheduledId, and replay
@@ -271,7 +271,7 @@ public sealed partial class WorkflowDispatcher
 		// unmatchable, so the workflow waits on a task nothing will ever complete and stays Running forever.
 		stepMessages.Add(new WorkflowMessage
 		{
-			Event = new StepScheduledRecord { EventId = action.Id, Name = action.Name, Version = action.Version, Input = action.Input, Tags = action.Tags, AttemptTimeout = action.AttemptTimeout, Attempt = action.Attempt, TraceParent = traceParent, TraceState = traceState, FairnessKey = fairnessKey },
+			Event = new StepScheduledRecord { EventId = action.Id, Name = action.Name, Version = action.Version, Input = action.Input, Tags = action.Tags, AttemptTimeout = action.AttemptTimeout, Attempt = action.Attempt, TraceParent = traceParent, TraceState = traceState, Limit = action.Limit, Priority = action.Priority, FairnessKey = fairnessKey },
 			Instance = instance,
 		});
 	}

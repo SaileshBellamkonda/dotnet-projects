@@ -60,7 +60,8 @@ public abstract class WorkflowRunContext
 	/// <param name="parameters">The step's call parameters.</param>
 	/// <returns>A task that completes with the step's result.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="options"/> is <see langword="null"/>.</exception>
-	/// <exception cref="ArgumentException"><see cref="StepScheduleOptions.FairnessKey"/> is over 200 characters.</exception>
+	/// <exception cref="ArgumentException"><see cref="StepScheduleOptions.FairnessKey"/> is over 200 characters, or <see cref="StepScheduleOptions.Limit"/> has a blank or over-long name or key.</exception>
+	/// <exception cref="ArgumentOutOfRangeException"><see cref="StepScheduleOptions.Priority"/> is not one of the levels.</exception>
 	/// <exception cref="Exceptions.StepFailedException">The step failed, including timing out under <see cref="StepScheduleOptions.AttemptTimeout"/>.</exception>
 	/// <remarks>A separate overload rather than optional parameters on <see cref="ScheduleStep{TResult}(string, string?, object?[])"/>, so an existing call with no options keeps resolving to the simpler overload unambiguously.</remarks>
 	public abstract Task<TResult> ScheduleStep<TResult>(string name, string? version, StepScheduleOptions options, params object?[] parameters);

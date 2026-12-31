@@ -27,7 +27,16 @@ public sealed class StepScheduleOptions
 	/// </remarks>
 	public CancellationToken? AbandonToken { get; init; }
 
-	/// <summary>Gets the fairness key of this step, or <see langword="null"/> to use the key of the instance.</summary>
+	/// <summary>Gets the named limit this step runs under, or <see langword="null"/> for none.</summary>
+	/// <value>The limit, and the key it is counted by. A step names one limit at most.</value>
+	/// <remarks>The limit key is stored and shown in clear text, so put no personal data in it.</remarks>
+	public WorkflowStepLimit? Limit { get; init; }
+
+	/// <summary>Gets the level this step waits in.</summary>
+	/// <value>Defaults to <see cref="WorkflowStepPriority.Normal"/>.</value>
+	public WorkflowStepPriority Priority { get; init; } = WorkflowStepPriority.Normal;
+
+	/// <summary>Gets the fairness key of this step, or<see langword="null"/> to use the key of the instance.</summary>
 	/// <value>The key that this step is shared out under.</value>
 	/// <remarks>The key is stored and shown in clear text, so use a neutral tenant id and no personal data.</remarks>
 	public string? FairnessKey { get; init; }
