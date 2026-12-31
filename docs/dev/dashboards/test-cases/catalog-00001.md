@@ -134,3 +134,10 @@ Each case is a rule of our own, so the clause names the rule. The behaviour case
 - Preconditions: An authorizer that allows everything.
 - Input: A stranger reads and updates a dashboard.
 - Expected: Not found.
+
+## TC-CATALOG-020 Catalog reads in a save
+
+- Clause: GoldBull design: a save asks a data source once
+- Preconditions: Widgets that share a source and scope, and one with another scope.
+- Input: Save the dashboard.
+- Expected: One catalog read for each source and scope.

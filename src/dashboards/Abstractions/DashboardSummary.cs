@@ -15,5 +15,5 @@ namespace GoldBull.Dashboards;
 /// <param name="IsFavorite">Whether the user marked it a favourite.</param>
 /// <param name="IsDefault">Whether it is the default of the user.</param>
 /// <param name="UpdatedAt">When it was last saved.</param>
-/// <param name="UpdatedBy">Who last saved it.</param>
+/// <param name="UpdatedBy">Who last saved it; empty for a user who cannot edit the dashboard.</param>
 public sealed record DashboardSummary(Guid Id, string Name, string Description, long Version, bool IsOwner, DashboardPermission Permission, bool IsFavorite, bool IsDefault, DateTimeOffset UpdatedAt, string UpdatedBy);

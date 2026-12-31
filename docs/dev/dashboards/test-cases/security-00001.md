@@ -64,3 +64,10 @@ Each case is a rule of our own, so the clause names the rule. Endpoint cases run
 - Preconditions: A definition with unknown datasets, huge lists, deep JSON and markup.
 - Input: Load it.
 - Expected: Rejected or shown as text; no query beyond the limits.
+
+## TC-SECURITY-010 Editor identity
+
+- Clause: GoldBull design: who saved a dashboard is shown to those who can edit it
+- Preconditions: A dashboard shared to a role and to everyone for viewing.
+- Input: List it, open it and ask for its history as a viewer, then as the owner and an editor.
+- Expected: The viewer gets no editor name and no history; the owner and the editor get the name.

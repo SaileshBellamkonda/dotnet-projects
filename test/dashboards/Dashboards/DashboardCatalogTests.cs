@@ -14,6 +14,7 @@ public sealed class DashboardCatalogTests
 	private readonly InMemoryDashboardStore _store = new();
 	private readonly SignedIn _signedIn = new();
 	private readonly CapturingLogger _logger = new();
+	private readonly FakeSource _source = new();
 	private readonly DashboardPrincipal _ann = new("idp", "ann");
 	private readonly DashboardPrincipal _bob = new("idp", "bob", ["ops"]);
 
@@ -29,7 +30,7 @@ public sealed class DashboardCatalogTests
 			_signedIn,
 			new DefinitionValidator(),
 			new DefinitionUpgrader(),
-			[new FakeSource()],
+			[_source],
 			_logger);
 	}
 
@@ -354,6 +355,51 @@ public sealed class DashboardCatalogTests
 		});
 	}
 
+	/// <summary>A viewer is not told who saved the dashboard, an editor is.</summary>
+	[Theory]
+	[Trait("Case", "TC-SECURITY-010")]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task EditorIdentity_IsOnlyForThoseWhoCanEdit(bool everyone)
+	{
+		Guid id = await CreateAsync();
+		DashboardPrincipal pat = new("idp", "pat", ["ops"]);
+		DashboardShare[] shares = everyone ? [Everyone()] : [Role("ops", DashboardPermission.View)];
+		await _store.SetSharesAsync(_ann, id, shares, Token);
+
+		DashboardSummary listed = Assert.Single((await As(_bob).ListAsync(Token)).Value!);
+		DashboardSummary opened = (await As(_bob).GetAsync(id, Token)).Value!.Summary;
+
+		Assert.Equal(string.Empty, listed.UpdatedBy);
+		Assert.Equal(string.Empty, opened.UpdatedBy);
+		Assert.Equal(DashboardStatus.NotFound, (await As(_bob).ListRevisionsAsync(id, Token)).Status);
+		Assert.Equal(DashboardStatus.NotFound, (await As(_bob).GetRevisionAsync(id, 1, Token)).Status);
+		Assert.Equal("ann", Assert.Single((await As(_ann).ListAsync(Token)).Value!).UpdatedBy);
+		Assert.Equal("ann", (await As(_ann).GetAsync(id, Token)).Value!.Summary.UpdatedBy);
+
+		await _store.SetSharesAsync(_ann, id, [Role("ops", DashboardPermission.Edit)], Token);
+
+		Assert.Equal("ann", Assert.Single((await As(pat).ListAsync(Token)).Value!).UpdatedBy);
+		Assert.Equal("ann", (await As(_bob).GetAsync(id, Token)).Value!.Summary.UpdatedBy);
+	}
+
+	/// <summary>Widgets of one source and scope cost a save one catalog read.</summary>
+	[Fact]
+	[Trait("Case", "TC-CATALOG-020")]
+	public async Task Save_ReadsEachCatalogOnce()
+	{
+		DashboardWidget other = Fixtures.Widget("w3");
+		DashboardDefinition definition = Fixtures.Definition(
+			Fixtures.Widget(),
+			Fixtures.Widget("w2"),
+			other with { Data = other.Data! with { Scope = "hub" } });
+
+		DashboardResult<Dashboard> created = await As(_ann).CreateAsync(definition, Token);
+
+		Assert.Equal(DashboardStatus.Ok, created.Status);
+		Assert.Equal([null, "hub"], _source.Scopes);
+	}
+
 	private sealed class SignedIn : IDashboardPrincipalProvider
 	{
 		public DashboardPrincipal? User { get; set; }
@@ -394,7 +440,14 @@ public sealed class DashboardCatalogTests
 
 		public ValueTask<IReadOnlyList<DataScope>> ListScopesAsync(CancellationToken cancellationToken = default) => ValueTask.FromResult<IReadOnlyList<DataScope>>([]);
 
-		public ValueTask<DataCatalog> GetCatalogAsync(string? scope, CancellationToken cancellationToken = default) => ValueTask.FromResult(Fixtures.Catalog);
+		public List<string?> Scopes { get; } = [];
+
+		public ValueTask<DataCatalog> GetCatalogAsync(string? scope, CancellationToken cancellationToken = default)
+		{
+			Scopes.Add(scope);
+
+			return ValueTask.FromResult(Fixtures.Catalog);
+		}
 
 		public ValueTask<DataResult> QueryAsync(DataQuery query, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 	}

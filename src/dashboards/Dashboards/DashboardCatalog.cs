@@ -68,7 +68,7 @@ public sealed partial class DashboardCatalog : IDashboardCatalog
 		{
 			if (await MayAsync(user, DashboardAction.View, AccessOf(summary), cancellationToken).ConfigureAwait(false))
 			{
-				visible.Add(summary);
+				visible.Add(await MayAsync(user, DashboardAction.Edit, AccessOf(summary), cancellationToken).ConfigureAwait(false) ? summary : WithoutEditor(summary));
 			}
 		}
 
@@ -304,6 +304,9 @@ public sealed partial class DashboardCatalog : IDashboardCatalog
 			: DashboardResult<DashboardDefinition>.Ok(_upgrader.Upgrade(definition).Definition);
 	}
 
+	// Who saved it can be a mail address, so viewers are not told.
+	private static DashboardSummary WithoutEditor(DashboardSummary summary) => summary with { UpdatedBy = string.Empty };
+
 	private static DashboardAccess AccessOf(DashboardSummary summary) => new(summary.IsOwner, summary.IsOwner ? null : summary.Permission);
 
 	private static DashboardContent ContentOf(DashboardDefinition definition)
@@ -392,10 +395,11 @@ public sealed partial class DashboardCatalog : IDashboardCatalog
 
 		DefinitionUpgrade upgrade = _upgrader.Upgrade(definition);
 		DashboardAccess access = AccessOf(stored.Summary);
-		bool readOnly = upgrade.IsReadOnly || !await MayAsync(user, DashboardAction.Edit, access, cancellationToken).ConfigureAwait(false);
+		bool canEdit = await MayAsync(user, DashboardAction.Edit, access, cancellationToken).ConfigureAwait(false);
+		DashboardSummary summary = canEdit ? stored.Summary : WithoutEditor(stored.Summary);
 		bool everyone = await MayAsync(user, DashboardAction.ShareWithEveryone, access, cancellationToken).ConfigureAwait(false);
 
-		return DashboardResult<Dashboard>.Ok(new Dashboard(stored.Summary, upgrade.Definition, readOnly, everyone));
+		return DashboardResult<Dashboard>.Ok(new Dashboard(summary, upgrade.Definition, upgrade.IsReadOnly || !canEdit, everyone));
 	}
 
 	private async Task<DashboardResult<Dashboard>> InsertAsync(DashboardPrincipal user, DashboardDefinition definition, CancellationToken cancellationToken)
@@ -423,12 +427,17 @@ public sealed partial class DashboardCatalog : IDashboardCatalog
 		}
 
 		List<string> found = [];
+		Dictionary<(string Source, string? Scope), DataCatalog> catalogs = [];
 
 		foreach (DashboardWidget widget in definition.Widgets)
 		{
 			if (widget.Data is { } data && _dataSources.FirstOrDefault(source => string.Equals(source.Id, data.Source, StringComparison.Ordinal)) is { } dataSource)
 			{
-				DataCatalog catalog = await dataSource.GetCatalogAsync(data.Scope, cancellationToken).ConfigureAwait(false);
+				if (!catalogs.TryGetValue((data.Source, data.Scope), out DataCatalog? catalog))
+				{
+					catalog = await dataSource.GetCatalogAsync(data.Scope, cancellationToken).ConfigureAwait(false);
+					catalogs.Add((data.Source, data.Scope), catalog);
+				}
 
 				if (catalog.Status == DataStatus.Ok)
 				{
