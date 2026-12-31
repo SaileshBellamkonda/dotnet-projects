@@ -140,7 +140,7 @@ public sealed class SshPipelineTests
 	public async Task RunAsync_WhenTheTimeLimitPasses_ShouldRefuseAMiddlewareThatIgnoresItsToken()
 	{
 		// Arrange
-		SshMiddlewarePipeline<Request> pipeline = Compose(Step("a", static (_, _, _) => Never()));
+		SshMiddlewarePipeline<Request> pipeline = Compose(Step("a", static (_, _, _) => Never(CancellationToken.None)));
 		Task<SshMiddlewareResult> run = pipeline.RunAsync(_request, Terminal, _limit, Token).AsTask();
 
 		// Act
@@ -255,12 +255,12 @@ public sealed class SshPipelineTests
 		SshMiddlewarePipeline<Request> pipeline = Compose(Step("a", static async (context, next, token) =>
 		{
 			await next(context, token);
-			await Never();
+			await Never(CancellationToken.None);
 		}));
 		Task<SshMiddlewareResult> run = pipeline.RunAsync(_request, Terminal, _limit, Token).AsTask();
 
 		// Act
-		await Waiting(() => _time.UntilNextTimer is not null && _ran.Count == 1);
+		await Waiting(() => _time.UntilNextTimer is not null && _ran.Count == 1, Token);
 		_time.Advance(_limit);
 		SshMiddlewareResult result = await run;
 
@@ -279,7 +279,7 @@ public sealed class SshPipelineTests
 		{
 			kept = next;
 
-			return Never();
+			return Never(CancellationToken.None);
 		}));
 		Task<SshMiddlewareResult> run = pipeline.RunAsync(_request, Terminal, _limit, Token).AsTask();
 		_time.Advance(_limit);
@@ -288,10 +288,10 @@ public sealed class SshPipelineTests
 		SshMiddlewareNext<Request> next = Assert.IsType<SshMiddlewareNext<Request>>(kept);
 
 		// Act
-		Task Call() => next(_request, Token).AsTask();
+		Task Call(CancellationToken cancellationToken = default) => next(_request, cancellationToken).AsTask();
 
 		// Assert
-		await Assert.ThrowsAsync<InvalidOperationException>(Call);
+		await Assert.ThrowsAsync<InvalidOperationException>(() => Call(Token));
 		Assert.Empty(_ran);
 	}
 
@@ -358,7 +358,7 @@ public sealed class SshPipelineTests
 	{
 		// Arrange
 		using CancellationTokenSource caller = new();
-		SshMiddlewarePipeline<Request> pipeline = Compose(Step("a", static (_, _, _) => Never()));
+		SshMiddlewarePipeline<Request> pipeline = Compose(Step("a", static (_, _, _) => Never(CancellationToken.None)));
 		Task<SshMiddlewareResult> run = pipeline.RunAsync(_request, Terminal, cancellationToken: caller.Token).AsTask();
 
 		// Act
@@ -396,13 +396,13 @@ public sealed class SshPipelineTests
 		Assert.False(other.Items.TryGetValue(0, out _));
 	}
 
-	private static ValueTask Never() => new(new TaskCompletionSource().Task);
+	private static ValueTask Never(CancellationToken cancellationToken = default) => new(new TaskCompletionSource().Task.WaitAsync(cancellationToken));
 
-	private static async Task Waiting(Func<bool> condition)
+	private static async Task Waiting(Func<bool> condition, CancellationToken cancellationToken = default)
 	{
 		while (!condition())
 		{
-			await Task.Delay(1, Token);
+			await Task.Delay(1, cancellationToken);
 		}
 	}
 

@@ -20,9 +20,9 @@ internal sealed class SshAnsweredRun
 
 	/// <summary>Starts the handler and returns once it has answered or ended.</summary>
 	/// <returns><see langword="true"/>; a handler that fails before it answers throws.</returns>
-	public async ValueTask<bool> StartAsync(Func<ValueTask> handler)
+	public async ValueTask<bool> StartAsync(Func<CancellationToken, ValueTask> handler, CancellationToken cancellationToken = default)
 	{
-		Running = handler().AsTask();
+		Running = handler(cancellationToken).AsTask();
 
 		if (await Task.WhenAny(Running, _answered.Task).ConfigureAwait(false) == Running)
 		{

@@ -69,7 +69,7 @@ internal sealed class MiddlewareHost : IAsyncDisposable
 	public static async Task<MiddlewareHost> StartAsync(
 		Action<ISshClientBuilder> configure,
 		Action<SshSftpClientOptions>? options,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		MiddlewareHost host = new();
 		host.StartServer();

@@ -38,7 +38,7 @@ public sealed class RefusedRetryTests : IDisposable
 		TaskCompletionSource everyoneWaits = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		_probe.Behaviour = async (_, _, _) => await everyoneWaits.Task;
 
-		Task<ISshConnectionLease>[] rents = [.. Enumerable.Range(0, 3).Select(_ => RentAsync(client))];
+		Task<ISshConnectionLease>[] rents = [.. Enumerable.Range(0, 3).Select(_ => RentAsync(client, Token))];
 		everyoneWaits.SetResult();
 
 		foreach (Task<ISshConnectionLease> rent in rents)
@@ -57,7 +57,7 @@ public sealed class RefusedRetryTests : IDisposable
 	{
 		await using ServingServer server = new();
 		await using TestClient client = Client(server);
-		await using ISshConnectionLease lease = await RentAsync(client);
+		await using ISshConnectionLease lease = await RentAsync(client, Token);
 		_probe.Refuse();
 
 		await server.DropAsync();
@@ -67,7 +67,7 @@ public sealed class RefusedRetryTests : IDisposable
 			_time.Advance(TimeSpan.FromSeconds(1));
 
 			return _probe.Calls.Count == 2;
-		});
+		}, Token);
 
 		for (int round = 0; round < 20; round++)
 		{
@@ -86,9 +86,9 @@ public sealed class RefusedRetryTests : IDisposable
 		await using ServingServer server = new();
 		await using TestClient client = Client(server);
 
-		ISshConnectionLease first = await RentAsync(client);
+		ISshConnectionLease first = await RentAsync(client, Token);
 		await first.DisposeAsync();
-		ISshConnectionLease second = await RentAsync(client);
+		ISshConnectionLease second = await RentAsync(client, Token);
 		Assert.Single(_probe.Calls);
 
 		Task closed = second.Connection.Closed;
@@ -100,8 +100,8 @@ public sealed class RefusedRetryTests : IDisposable
 			_time.Advance(TimeSpan.FromSeconds(1));
 
 			return _probe.Calls.Count == 2;
-		});
-		await using ISshConnectionLease third = await RentAsync(client);
+		}, Token);
+		await using ISshConnectionLease third = await RentAsync(client, Token);
 
 		Assert.Equal(2, _probe.Calls.Count);
 	}
@@ -117,14 +117,14 @@ public sealed class RefusedRetryTests : IDisposable
 		},
 		services => services.AddSingleton<TimeProvider>(_time));
 
-	private async Task<ISshConnectionLease> RentAsync(TestClient client) =>
-		await client.Pool.RentAsync(_identity, Token);
+	private async Task<ISshConnectionLease> RentAsync(TestClient client, CancellationToken cancellationToken = default) =>
+		await client.Pool.RentAsync(_identity, cancellationToken);
 
-	private async Task UntilAsync(Func<bool> done)
+	private static async Task UntilAsync(Func<bool> done, CancellationToken cancellationToken = default)
 	{
 		while (!done())
 		{
-			await Task.Delay(5, Token);
+			await Task.Delay(5, cancellationToken);
 		}
 	}
 }

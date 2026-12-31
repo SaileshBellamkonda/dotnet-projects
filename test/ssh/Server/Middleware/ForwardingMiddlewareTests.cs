@@ -52,22 +52,22 @@ public sealed class ForwardingMiddlewareTests : IDisposable
 		Assert.SkipWhen(SeparatedTestServers.Asked && streamLocal, NO_PROTOCOL);
 		_probe.Refuses = _ => refuse;
 		StreamLocal protocol = new();
-		await using PinnedServer server = await StartAsync(builder => AddStreamLocal(builder, protocol));
+		await using PinnedServer server = await StartAsync(builder => AddStreamLocal(builder, protocol), cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		string channelType = streamLocal ? STREAM : "direct-tcpip";
 
-		Task<ISshChannel> Open() => streamLocal
-			? client.Connection.OpenChannelAsync(STREAM, new SshChannelOptions { Data = new PeerDataWriter().WriteString("/run/db.sock").ToArray() }, Token).AsTask()
-			: Forward.ConnectAsync(client.Connection, Token);
+		Task<ISshChannel> Open(CancellationToken cancellationToken = default) => streamLocal
+			? client.Connection.OpenChannelAsync(STREAM, new SshChannelOptions { Data = new PeerDataWriter().WriteString("/run/db.sock").ToArray() }, cancellationToken).AsTask()
+			: Forward.ConnectAsync(client.Connection, cancellationToken: cancellationToken);
 
 		if (refuse)
 		{
-			SshChannelOpenException refused = await Assert.ThrowsAsync<SshChannelOpenException>(Open);
+			SshChannelOpenException refused = await Assert.ThrowsAsync<SshChannelOpenException>(() => Open(Token));
 			Assert.Equal(SshChannelOpenFailureReason.AdministrativelyProhibited, refused.FailureReason);
 		}
 		else
 		{
-			await using ISshChannel channel = await Open();
+			await using ISshChannel channel = await Open(Token);
 		}
 
 		SshForwardingMiddlewareContext asked = Assert.Single(_probe.Seen);
@@ -92,13 +92,13 @@ public sealed class ForwardingMiddlewareTests : IDisposable
 		Assert.SkipWhen(SeparatedTestServers.Asked && streamLocal, NO_PROTOCOL);
 		_probe.Refuses = _ => refuse;
 		StreamLocal protocol = new();
-		await using PinnedServer server = await StartAsync(builder => AddStreamLocal(builder, protocol));
+		await using PinnedServer server = await StartAsync(builder => AddStreamLocal(builder, protocol), cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 
 		bool listening = streamLocal
 			? (await client.Connection.SendGlobalRequestAsync(
 				new SshRequest(STREAM_LISTEN, new PeerDataWriter().WriteString("/run/db.sock").ToArray(), WantReply: true), Token)).Succeeded
-			: await Forward.ListenAsync(client.Connection, Token);
+			: await Forward.ListenAsync(client.Connection, cancellationToken: Token);
 
 		Assert.Equal(!refuse, listening);
 		SshForwardingMiddlewareContext asked = Assert.Single(_probe.Seen);
@@ -121,11 +121,11 @@ public sealed class ForwardingMiddlewareTests : IDisposable
 		// Applications cannot select that mode: separated servers serve these with accounts, which TC-MWREQ-026 drives.
 		Assert.SkipWhen(SeparatedTestServers.Asked, "A network process without accounts serves agent and X11 forwarding itself.");
 		Probe<SshRequestMiddlewareContext> requests = new() { Refuses = context => refuse && context.Name == request };
-		await using PinnedServer server = await PinnedServer.StartAsync(Token, builder =>
+		await using PinnedServer server = await PinnedServer.StartAsync(builder =>
 		{
 			builder.AddProbe(requests);
 			_ = builder.Services.AddSingleton<ISshChannelRequestHandler>(new Endpoint(request, _made));
-		});
+		}, cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		await using ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
 		requests.Seen.Clear();
@@ -149,9 +149,9 @@ public sealed class ForwardingMiddlewareTests : IDisposable
 	[Trait("Case", "TC-MWREQ-027")]
 	public async Task ABuiltInRefusal_DoesNotRunTheForwardingMiddleware(string check)
 	{
-		await using PinnedServer server = await StartAsync();
+		await using PinnedServer server = await StartAsync(cancellationToken: Token);
 		ClientPeer client = check == "key"
-			? await server.LoginWithKeyAsync(Token, (SshAuthorizedKeyOption.PERMIT_OPEN, "db.example:5432"))
+			? await server.LoginWithKeyAsync([(SshAuthorizedKeyOption.PERMIT_OPEN, "db.example:5432")], Token)
 			: await server.LoginAsync(Token);
 		server.Trail.Forwards = _ => check switch
 		{
@@ -164,23 +164,23 @@ public sealed class ForwardingMiddlewareTests : IDisposable
 		if (check == "drain")
 		{
 			await server.DrainAsync(Token);
-			Assert.False(await Forward.ListenAsync(client.Connection, Token));
+			Assert.False(await Forward.ListenAsync(client.Connection, cancellationToken: Token));
 		}
 		else
 		{
-			_ = await Assert.ThrowsAsync<SshChannelOpenException>(() => Forward.ConnectAsync(client.Connection, Token));
+			_ = await Assert.ThrowsAsync<SshChannelOpenException>(() => Forward.ConnectAsync(client.Connection, cancellationToken: Token));
 		}
 
 		Assert.Empty(_probe.Seen);
 	}
 
-	private Task<PinnedServer> StartAsync(Action<ISshServerBuilder>? configure = null) => PinnedServer.StartAsync(
-		Token,
+	private Task<PinnedServer> StartAsync(Action<ISshServerBuilder>? configure = null, CancellationToken cancellationToken = default) => PinnedServer.StartAsync(
 		builder =>
 		{
 			builder.AddProbe(_probe);
 			configure?.Invoke(builder);
-		});
+		},
+		cancellationToken: cancellationToken);
 
 	private static void AddStreamLocal(ISshServerBuilder builder, StreamLocal protocol) => _ = builder.ConfigureForwarding(forwarding => forwarding
 		.AddForwardingProtocol(ServerHost.OWNER, protocol)

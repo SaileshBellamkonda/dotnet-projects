@@ -18,7 +18,7 @@ internal sealed partial class SshAuthoritySession
 		ISshChannel channel,
 		string? command,
 		Func<ISshServerSession, CancellationToken, ValueTask<ISshSessionProgram>> start,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		SshTerminalRequest? terminal;
 		Dictionary<string, string> variables;
@@ -85,7 +85,7 @@ internal sealed partial class SshAuthoritySession
 		ISshChannel channel,
 		string? command,
 		SshTerminalRequest? terminal,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		if (_host.Settings.Recorder is not { } recorder)
 		{
@@ -121,7 +121,7 @@ internal sealed partial class SshAuthoritySession
 		ServerSession session,
 		Func<ISshServerSession, CancellationToken, ValueTask<ISshSessionProgram>> start,
 		SshServerRecording? recording,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		// What the server itself sets wins over what the client asked for.
 		foreach (ISshSessionEnvironmentSource source in _host.Settings.EnvironmentSources)

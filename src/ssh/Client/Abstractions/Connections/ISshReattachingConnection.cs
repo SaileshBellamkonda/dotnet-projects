@@ -32,9 +32,9 @@ public interface ISshReattachingConnection : ISshConnection
 	/// </param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the channel.</returns>
-	/// <exception cref="ArgumentException">
-	/// Thrown, before anything is recorded or sent, when the type and the options are not those of an attach.
-	/// </exception>
-	/// <exception cref="SshChannelOpenException">Thrown when the server refuses the channel.</exception>
+	/// <remarks>
+	/// A type and options that are not those of an attach fail with an <see cref="ArgumentException"/> before anything is
+	/// recorded or sent; a channel the server refuses fails with an <see cref="SshChannelOpenException"/>.
+	/// </remarks>
 	ValueTask<ISshChannel> ReattachSessionAsync(string channelType, SshChannelOptions options, CancellationToken cancellationToken = default);
 }

@@ -750,10 +750,15 @@ internal sealed class SshBrokerSessionChannel : IAsyncDisposable
 		catch (SshChannelOpenException refused) when (refused.InnerException is SshClientMiddlewareRefusedException && !stop.IsCancellationRequested)
 		{
 			// The event that allowed it came before the middleware of the broker's client was asked.
-			if (audited is not null)
+			if (audited is { } allowed)
 			{
-				(string type, string? action, string? asked) = audited.Value;
-				_ = await _session.Services.Audit.DeniedAsync(Shared.Target, _session.Process, type, action, asked).ConfigureAwait(false);
+				_ = await _session.Services.Audit.DeniedAsync(
+					Shared.Target,
+					_session.Process,
+					allowed.Type,
+					allowed.Action,
+					allowed.Asked,
+					CancellationToken.None).ConfigureAwait(false);
 			}
 
 			return false;

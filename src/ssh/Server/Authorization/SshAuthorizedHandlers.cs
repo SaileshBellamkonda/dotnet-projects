@@ -57,15 +57,16 @@ internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, IS
 		{
 			SshAnsweredRun run = new();
 			ISshChannelOpenRequest listed = new Listed(server, request, opening, session ? SshChannelTypes.SESSION : request.ChannelType, run.Answer);
-			ValueTask<bool> RunInnerAsync() =>
-				run.StartAsync(() => inner.HandleAsync(session ? new SshServerSessionOpen(server, listed) : listed, cancellationToken));
+			ValueTask<bool> RunInnerAsync(CancellationToken cancellationToken = default) => run.StartAsync(
+				token => inner.HandleAsync(session ? new SshServerSessionOpen(server, listed) : listed, token),
+				cancellationToken);
 
 			// A forwarding target is for the forwarding policies, which the forwarding of the server asks itself.
 			if (session || inner is SshServerForwardingChannel)
 			{
-				_ = await RunInnerAsync().ConfigureAwait(false);
+				_ = await RunInnerAsync(cancellationToken).ConfigureAwait(false);
 			}
-			else if (!await server.AllowsAsync(asked, channel: null, _ => RunInnerAsync(), cancellationToken).ConfigureAwait(false))
+			else if (!await server.AllowsAsync(asked, channel: null, _ => RunInnerAsync(cancellationToken), cancellationToken).ConfigureAwait(false))
 			{
 				throw Refused();
 			}
@@ -213,7 +214,7 @@ internal sealed class SshAuthorizedRequestHandler(SshServerConnection server, IS
 	}
 
 	// A handler of a consumer that runs a command or a shell starts it itself.
-	private async ValueTask<bool> StartsAsync(SshAuthorizationRequest asked, ISshChannel channel, CancellationToken cancellationToken) =>
+	private async ValueTask<bool> StartsAsync(SshAuthorizationRequest asked, ISshChannel channel, CancellationToken cancellationToken = default) =>
 		channel.ChannelType != SshChannelTypes.SESSION || asked.RequestName is not (SshSessionRequestNames.EXEC or SshSessionRequestNames.SHELL)
 		|| await server.Audit.RecordAsync(
 			SshAuditEventTypes.COMMAND,
@@ -222,7 +223,7 @@ internal sealed class SshAuthorizedRequestHandler(SshServerConnection server, IS
 			server.Settings.Redaction.Target(asked),
 			cancellationToken).ConfigureAwait(false);
 
-	private async ValueTask<bool> GiveAsync(ISshChannel channel, SshRequest request, CancellationToken cancellationToken)
+	private async ValueTask<bool> GiveAsync(ISshChannel channel, SshRequest request, CancellationToken cancellationToken = default)
 	{
 		if (inner is ISshChannelRequestReplyHandler)
 		{
@@ -239,7 +240,7 @@ internal sealed class SshAuthorizedRequestHandler(SshServerConnection server, IS
 		SshAuthorizationRequest asked,
 		ISshChannel channel,
 		SshRequest request,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		// Where middleware may refuse the forwarding, the allowance of its request waits for them.
 		SshPendingAllowance allowance = new(token => SshServerRequestPipeline.RecordAllowedAsync(server, asked, token));
@@ -284,7 +285,7 @@ internal sealed class SshAuthorizedRequestHandler(SshServerConnection server, IS
 		SshForwardingContext context,
 		ISshChannel channel,
 		SshRequest request,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		ISshServerPendingForwarding? opened = null;
 
@@ -409,7 +410,7 @@ internal sealed class SshAuthorizedSubsystem(SshServerConnection server, ISshSub
 
 		SshAnsweredRun run = new();
 
-		async ValueTask ServeAsync()
+		async ValueTask ServeAsync(CancellationToken cancellationToken = default)
 		{
 			try
 			{
@@ -429,7 +430,7 @@ internal sealed class SshAuthorizedSubsystem(SshServerConnection server, ISshSub
 			channel: null,
 			async token => await server.Audit.RecordAsync(SshAuditEventTypes.SUBSYSTEM, SshAuditOutcome.Success, target: inner.Name, cancellationToken: token)
 					.ConfigureAwait(false)
-				&& await run.StartAsync(ServeAsync).ConfigureAwait(false),
+				&& await run.StartAsync(ServeAsync, cancellationToken).ConfigureAwait(false),
 			cancellationToken).ConfigureAwait(false);
 		await run.Running.ConfigureAwait(false);
 	}

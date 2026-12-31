@@ -39,7 +39,7 @@ public sealed class AttachMiddlewareTests : ResumeTestBase
 		using SshEcdsaPrivateKey key = new(ECDsa.Create(ECCurve.NamedCurves.nistP256));
 		server.KeyOptions = [new SshAuthorizedKeyOption("command-override", "report", IsCritical: true)];
 		SshConnectionIdentity identity = Identity(new SshPublicKeyAuthenticationMethod(key));
-		byte[] secret = await HoldAsync(server, await ConnectRawAsync(identity));
+		byte[] secret = await HoldAsync(server, await ConnectRawAsync(identity), Token);
 		requests.Seen.Clear();
 		resumes.Seen.Clear();
 
@@ -59,7 +59,7 @@ public sealed class AttachMiddlewareTests : ResumeTestBase
 	{
 		Guard<SshResumeMiddlewareContext> resumes = new();
 		ResumeServer server = await StartServerAsync(new ServerSettings { Server = builder => builder.AddMiddleware(ResumeServer.OWNER, NAME, resumes) });
-		byte[] secret = await HoldAsync(server, await ConnectRawAsync());
+		byte[] secret = await HoldAsync(server, await ConnectRawAsync(), Token);
 		TaskCompletionSource hanging = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		Func<CancellationToken, ValueTask>[] failures =
 		[
@@ -96,11 +96,11 @@ public sealed class AttachMiddlewareTests : ResumeTestBase
 		Assert.Equal(3, server.Events.Count(static written => written.Type == "session-attach-refused"));
 	}
 
-	private async Task<byte[]> HoldAsync(ResumeServer server, ISshConnection connection)
+	private async Task<byte[]> HoldAsync(ResumeServer server, ISshConnection connection, CancellationToken cancellationToken = default)
 	{
 		(ISshChannel _, byte[] secret) = await StartRawAsync(connection);
 		Network.CutLast();
-		await server.UntilHeldAsync(1, Token);
+		await server.UntilHeldAsync(1, cancellationToken);
 
 		return secret;
 	}

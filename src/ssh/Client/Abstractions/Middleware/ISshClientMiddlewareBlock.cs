@@ -28,6 +28,5 @@ public interface ISshClientMiddlewareBlock<TContext>
 	/// <summary>Places a registered middleware next in the block.</summary>
 	/// <param name="name">Its owner and name, as <c>owner/name</c>.</param>
 	/// <returns>This block.</returns>
-	/// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is <see langword="null"/> or blank.</exception>
 	ISshClientMiddlewareBlock<TContext> Use(string name);
 }

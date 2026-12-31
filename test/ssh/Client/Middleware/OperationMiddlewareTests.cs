@@ -64,14 +64,14 @@ public sealed class OperationMiddlewareTests : IDisposable
 			await next(context, cancellationToken);
 			recorded.Add((before, Allowed()));
 		};
-		await using ISshConnection connection = await ConnectAsync(client);
+		await using ISshConnection connection = await ConnectAsync(client, Token);
 
 		await using ISshChannel session = await connection.OpenChannelAsync(SshChannelTypes.SESSION, cancellationToken: Token);
 		await using ISshChannel custom = await connection.OpenChannelAsync(CUSTOM, cancellationToken: Token);
 		await session.SendRequestAsync(SshSessionRequests.Command("uptime"), Token);
 		await session.SendRequestAsync(SshSessionRequests.Shell(), Token);
 		await session.SendRequestAsync(SshSessionRequests.Subsystem("echo"), Token);
-		await using ISshRemoteForwarding forwarding = await ForwardAsync(connection);
+		await using ISshRemoteForwarding forwarding = await ForwardAsync(connection, Token);
 
 		Assert.Equal(
 			[
@@ -95,13 +95,13 @@ public sealed class OperationMiddlewareTests : IDisposable
 		await using ServingServer server = new(_served.Configure);
 		await using TestClient client = Client(server, Operations);
 		_probe.Refuse();
-		await using ISshConnection connection = await ConnectAsync(client);
+		await using ISshConnection connection = await ConnectAsync(client, Token);
 
 		SshChannelOpenException refused = await Assert.ThrowsAsync<SshChannelOpenException>(
 			async () => await connection.OpenChannelAsync(channelType, cancellationToken: Token));
 
 		Assert.Equal(SshChannelOpenFailureReason.AdministrativelyProhibited, refused.FailureReason);
-		await FlushAsync(connection);
+		await FlushAsync(connection, Token);
 		Assert.Empty(_served.Channels);
 		SshAuditEvent denied = Assert.Single(_audit.Of(SshAuditEventTypes.CHANNEL));
 		Assert.Equal((SshAuditOutcome.Denied, channelType), (denied.Outcome, denied.Target));
@@ -117,7 +117,7 @@ public sealed class OperationMiddlewareTests : IDisposable
 		await using TestClient client = Client(server, Operations);
 		_probe.Behaviour = static (context, next, cancellationToken) =>
 			context.Kind == SshClientOperationKind.ChannelOpen ? next(context, cancellationToken) : ValueTask.CompletedTask;
-		await using ISshConnection connection = await ConnectAsync(client);
+		await using ISshConnection connection = await ConnectAsync(client, Token);
 		await using ISshChannel session = await connection.OpenChannelAsync(SshChannelTypes.SESSION, cancellationToken: Token);
 
 		foreach (SshRequest start in new[] { SshSessionRequests.Command("uptime"), SshSessionRequests.Shell(), SshSessionRequests.Subsystem("echo") })
@@ -161,7 +161,7 @@ public sealed class OperationMiddlewareTests : IDisposable
 			builder.AddMiddleware(TestClient.OWNER, "subsystems", subsystems);
 			builder.AddMiddleware(TestClient.OWNER, "forwardings", forwardings);
 		});
-		await using ISshConnection connection = await ConnectAsync(client);
+		await using ISshConnection connection = await ConnectAsync(client, Token);
 		await using ISshChannel session = await connection.OpenChannelAsync(SshChannelTypes.SESSION, cancellationToken: Token);
 
 		await session.SendRequestAsync(
@@ -170,7 +170,7 @@ public sealed class OperationMiddlewareTests : IDisposable
 		await session.SendRequestAsync(SshSessionRequests.Command("uptime"), Token);
 		await session.SendRequestAsync(SshSessionRequests.Shell(), Token);
 		await session.SendRequestAsync(SshSessionRequests.Subsystem("echo"), Token);
-		await using ISshRemoteForwarding forwarding = await ForwardAsync(connection);
+		await using ISshRemoteForwarding forwarding = await ForwardAsync(connection, Token);
 
 		Assert.Equal("uptime", Assert.Single(commands.Calls).Command);
 		Assert.Equal("vt100", Assert.Single(shells.Calls).Terminal?.Type);
@@ -189,7 +189,7 @@ public sealed class OperationMiddlewareTests : IDisposable
 		Probe<SshClientContext> all = new();
 		await using ServingServer server = new(_served.Configure);
 		await using TestClient client = Client(server, builder => builder.AddMiddleware(TestClient.OWNER, "all", all));
-		await using ISshConnection connection = await ConnectAsync(client);
+		await using ISshConnection connection = await ConnectAsync(client, Token);
 		await using ISshChannel session = await connection.OpenChannelAsync(SshChannelTypes.SESSION, cancellationToken: Token);
 
 		await session.SendRequestAsync(SshSessionRequests.Command("uptime"), Token);
@@ -212,19 +212,19 @@ public sealed class OperationMiddlewareTests : IDisposable
 			AddTcp(builder);
 			builder.AddMiddleware(TestClient.OWNER, "forwardings", forwardings);
 		});
-		await using ISshConnection connection = await ConnectAsync(client);
+		await using ISshConnection connection = await ConnectAsync(client, Token);
 		ArrayBufferWriter<byte> binding = new();
 		SshDataWriter writer = new(binding);
 		writer.WriteString(Encoding.UTF8.GetBytes(ADDRESS));
 		writer.WriteUInt32(PORT);
 
-		SshChannelOpenException forwarded = await Assert.ThrowsAsync<SshChannelOpenException>(async () => await ForwardAsync(connection));
+		SshChannelOpenException forwarded = await Assert.ThrowsAsync<SshChannelOpenException>(async () => await ForwardAsync(connection, Token));
 		SshChannelOpenException sent = await Assert.ThrowsAsync<SshChannelOpenException>(
 			async () => await connection.SendGlobalRequestAsync(new SshRequest("tcpip-forward", binding.WrittenMemory, WantReply: true), Token));
 
 		Assert.Equal(SshChannelOpenFailureReason.AdministrativelyProhibited, forwarded.FailureReason);
 		Assert.Equal(SshChannelOpenFailureReason.AdministrativelyProhibited, sent.FailureReason);
-		await FlushAsync(connection);
+		await FlushAsync(connection, Token);
 		Assert.Equal([CUSTOM], _served.Requests);
 		Assert.Equal(
 			[(SshAuditOutcome.Denied, ADDRESS + ":" + PORT), (SshAuditOutcome.Denied, ADDRESS + ":" + PORT)],
@@ -245,13 +245,13 @@ public sealed class OperationMiddlewareTests : IDisposable
 	{
 		await using ServingServer server = new(_served.Configure);
 		await using TestClient client = Client(server, Operations);
-		await using ISshConnection connection = await ConnectAsync(client);
+		await using ISshConnection connection = await ConnectAsync(client, Token);
 		SshChannelOptions options = new() { Data = OpenData(data), IsSession = session };
 
 		await Assert.ThrowsAsync<ArgumentException>(
 			async () => await ((ISshReattachingConnection)connection).ReattachSessionAsync(channelType, options, Token));
 
-		await FlushAsync(connection);
+		await FlushAsync(connection, Token);
 		Assert.Empty(_served.Channels);
 		Assert.Empty(_audit.Of(SshAuditEventTypes.CHANNEL));
 	}
@@ -305,7 +305,7 @@ public sealed class OperationMiddlewareTests : IDisposable
 			builder.AddMiddleware(TestClient.OWNER, "subsystems", subsystems);
 			builder.ConfigureChannels(channels => channels.AddSftpClient(TestClient.OWNER, static options => options.Enabled = true));
 		});
-		await using ISshConnection connection = await ConnectAsync(client);
+		await using ISshConnection connection = await ConnectAsync(client, Token);
 
 		await Assert.ThrowsAsync<SshChannelOpenException>(
 			async () => await client.Resolve<ISshSftpClientFactory>().OpenAsync(connection, Token));
@@ -331,7 +331,7 @@ public sealed class OperationMiddlewareTests : IDisposable
 			builder.UpdateKeepaliveOptions(TestClient.OWNER, static options => options.Interval = TimeSpan.FromMilliseconds(20));
 			builder.Services.AddSingleton<ISshClientConnectionHook>(new Hook());
 		});
-		await using ISshConnection connection = await ConnectAsync(client);
+		await using ISshConnection connection = await ConnectAsync(client, Token);
 		SshConnection served = await server.ConnectionAsync(0, Token);
 		ArrayBufferWriter<byte> keys = new();
 		SshDataWriter writer = new(keys);
@@ -360,7 +360,7 @@ public sealed class OperationMiddlewareTests : IDisposable
 			AddTcp(builder);
 			builder.AddMiddleware(TestClient.OWNER, "forwardings", forwardings);
 		});
-		await using ISshConnection connection = await ConnectAsync(client);
+		await using ISshConnection connection = await ConnectAsync(client, Token);
 		await using SshTcpForwarding forwarding =
 			await connection.ForwardLocalTcpAsync(new SshForwardingEndpoint(ADDRESS, PORT), cancellationToken: Token);
 
@@ -370,8 +370,8 @@ public sealed class OperationMiddlewareTests : IDisposable
 		using TcpClient second = new();
 		await second.ConnectAsync(IPAddress.Loopback, forwarding.Binding.Port, Token);
 
-		Assert.Equal(0, await ReadToCloseAsync(second));
-		await FlushAsync(connection);
+		Assert.Equal(0, await ReadToCloseAsync(second, Token));
+		await FlushAsync(connection, Token);
 		Assert.Equal(["direct-tcpip"], _served.Channels);
 		Assert.All(forwardings.Calls, static context => Assert.Equal(SshForwardingOperation.Connect, context.Direction));
 		Assert.Equal(2, forwardings.Calls.Count);
@@ -396,28 +396,28 @@ public sealed class OperationMiddlewareTests : IDisposable
 			configure(builder);
 		});
 
-	private async Task<ISshConnection> ConnectAsync(TestClient client) => await client.ConnectAsync(TestClient.Identity(), Token);
+	private static async Task<ISshConnection> ConnectAsync(TestClient client, CancellationToken cancellationToken = default) => await client.ConnectAsync(TestClient.Identity(), cancellationToken);
 
-	private async Task<ISshRemoteForwarding> ForwardAsync(ISshConnection connection) =>
+	private static async Task<ISshRemoteForwarding> ForwardAsync(ISshConnection connection, CancellationToken cancellationToken = default) =>
 		await ((ISshRemoteForwardingConnection)connection).ForwardRemoteAsync(
 			"tcpip",
 			new SshForwardingEndpoint(ADDRESS, PORT),
 			new SshForwardingEndpoint("127.0.0.1", 80),
-			Token);
+			cancellationToken);
 
 	// What the server has taken by the time it answers this has arrived before.
-	private async Task FlushAsync(ISshConnection connection) =>
-		_ = await connection.SendGlobalRequestAsync(new SshRequest(CUSTOM, default, WantReply: true), Token);
+	private static async Task FlushAsync(ISshConnection connection, CancellationToken cancellationToken = default) =>
+		_ = await connection.SendGlobalRequestAsync(new SshRequest(CUSTOM, default, WantReply: true), cancellationToken);
 
 	private int Allowed() => _audit.Events.Count(static item =>
 		item.Outcome == SshAuditOutcome.Success
 		&& item.Type is SshAuditEventTypes.CHANNEL or SshAuditEventTypes.COMMAND or SshAuditEventTypes.SUBSYSTEM or SshAuditEventTypes.FORWARDING);
 
-	private async Task<int> ReadToCloseAsync(TcpClient client)
+	private static async Task<int> ReadToCloseAsync(TcpClient client, CancellationToken cancellationToken = default)
 	{
 		try
 		{
-			return await client.GetStream().ReadAsync(new byte[1], Token);
+			return await client.GetStream().ReadAsync(new byte[1], cancellationToken);
 		}
 		catch (IOException)
 		{
@@ -454,7 +454,7 @@ public sealed class OperationMiddlewareTests : IDisposable
 				[.. new[] { "tcpip-forward", "cancel-tcpip-forward", CUSTOM, KEEPALIVE, PROOF, HOOKED }.Select(name => new RequestTaker(this, name))];
 		}
 
-		public async Task WaitForAsync(string request, CancellationToken cancellationToken)
+		public async Task WaitForAsync(string request, CancellationToken cancellationToken = default)
 		{
 			while (!_requests.Contains(request))
 			{
@@ -462,7 +462,7 @@ public sealed class OperationMiddlewareTests : IDisposable
 			}
 		}
 
-		public async Task WaitForChannelsAsync(int count, CancellationToken cancellationToken)
+		public async Task WaitForChannelsAsync(int count, CancellationToken cancellationToken = default)
 		{
 			while (_channels.Count < count)
 			{

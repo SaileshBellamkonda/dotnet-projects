@@ -63,7 +63,7 @@ public sealed class BrokerMiddlewareTests : IAsyncLifetime
 	[Trait("Case", "TC-MWCLI-025")]
 	public async Task BrokeredConnection_IsJudgedByTheMiddlewareOfTheBroker()
 	{
-		(BrokerServer server, ISshConnection connection) = await ConnectThroughBrokerAsync();
+		(BrokerServer server, ISshConnection connection) = await ConnectThroughBrokerAsync(Token);
 		await using ISshChannel session = await connection.OpenChannelAsync(SshChannelTypes.SESSION, cancellationToken: Token);
 
 		Assert.True(await session.SendRequestAsync(SshSessionRequests.Command("echo one"), Token));
@@ -81,7 +81,7 @@ public sealed class BrokerMiddlewareTests : IAsyncLifetime
 	{
 		_connects.Refuses = static _ => true;
 
-		SshBrokerException refused = await Assert.ThrowsAsync<SshBrokerException>(ConnectThroughBrokerAsync);
+		SshBrokerException refused = await Assert.ThrowsAsync<SshBrokerException>(() => ConnectThroughBrokerAsync(Token));
 
 		Assert.Equal("The broker refused the target.", refused.Message);
 		SshAuditEvent denied = Assert.Single(
@@ -94,7 +94,7 @@ public sealed class BrokerMiddlewareTests : IAsyncLifetime
 	public async Task RefusedCommand_IsARefusalToThePeerAndAudited()
 	{
 		_operations.Refuses = static context => context.Kind == SshClientOperationKind.Command;
-		(BrokerServer server, ISshConnection connection) = await ConnectThroughBrokerAsync();
+		(BrokerServer server, ISshConnection connection) = await ConnectThroughBrokerAsync(Token);
 		await using ISshChannel session = await connection.OpenChannelAsync(SshChannelTypes.SESSION, cancellationToken: Token);
 
 		Assert.False(await session.SendRequestAsync(SshSessionRequests.Command("echo one"), Token));
@@ -110,7 +110,7 @@ public sealed class BrokerMiddlewareTests : IAsyncLifetime
 	public async Task RefusedChannel_IsARefusalToThePeerAndAudited()
 	{
 		_operations.Refuses = static context => context.Kind == SshClientOperationKind.ChannelOpen;
-		(_, ISshConnection connection) = await ConnectThroughBrokerAsync();
+		(_, ISshConnection connection) = await ConnectThroughBrokerAsync(Token);
 
 		SshChannelOpenException refused = await Assert.ThrowsAsync<SshChannelOpenException>(
 			async () => await connection.OpenChannelAsync(SshChannelTypes.SESSION, cancellationToken: Token));
@@ -182,9 +182,9 @@ public sealed class BrokerMiddlewareTests : IAsyncLifetime
 			: Directory.CreateDirectory(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 	}
 
-	private async Task<(BrokerServer Server, ISshConnection Connection)> ConnectThroughBrokerAsync()
+	private async Task<(BrokerServer Server, ISshConnection Connection)> ConnectThroughBrokerAsync(CancellationToken cancellationToken = default)
 	{
-		BrokerServer server = await BrokerServer.StartAsync(Token);
+		BrokerServer server = await BrokerServer.StartAsync(cancellationToken);
 		_owned.Add(server);
 		Resolver resolver = new(server);
 		ServiceCollection services = new();
@@ -201,9 +201,9 @@ public sealed class BrokerMiddlewareTests : IAsyncLifetime
 		broker.AddMiddleware(OWNER, "operations", _operations);
 		ServiceProvider provider = services.BuildServiceProvider();
 		_owned.Add(provider);
-		await provider.GetRequiredService<SshBroker>().StartAsync(Token);
+		await provider.GetRequiredService<SshBroker>().StartAsync(cancellationToken);
 		SshBrokerClient peer = new(Sharing, server.Client, resolver);
-		ISshConnection connection = await peer.ConnectAsync(new SshBrokerTarget { HostName = "server.example", UserName = "alice" }, Token);
+		ISshConnection connection = await peer.ConnectAsync(new SshBrokerTarget { HostName = "server.example", UserName = "alice" }, cancellationToken);
 		_owned.Add(connection);
 
 		return (server, connection);

@@ -44,8 +44,14 @@ internal sealed class SshBrokerAudit(ISshAuditSink? sink, TimeProvider clock, IS
 		TakeAsync(type, SshAuditOutcome.Success, processId, target, action, asked, cancellationToken);
 
 	/// <summary>Records something a client asked for that was refused after its allowing event.</summary>
-	public ValueTask<bool> DeniedAsync(SshBrokerTarget target, int? processId, string type, string? action, string? asked) =>
-		TakeAsync(type, SshAuditOutcome.Denied, processId, target, action, asked, default);
+	public ValueTask<bool> DeniedAsync(
+		SshBrokerTarget target,
+		int? processId,
+		string type,
+		string? action,
+		string? asked,
+		CancellationToken cancellationToken = default) =>
+		TakeAsync(type, SshAuditOutcome.Denied, processId, target, action, asked, cancellationToken);
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever the sink fails with, the event was not taken.")]
 	private async ValueTask<bool> TakeAsync(

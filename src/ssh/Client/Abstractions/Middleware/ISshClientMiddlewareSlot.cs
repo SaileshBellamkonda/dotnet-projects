@@ -46,7 +46,7 @@ public interface ISshClientMiddlewareSlot
 	/// <param name="refusal">Makes what is thrown for a refusal, of the name of the middleware when there is one.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns what the operation answered.</returns>
-	/// <exception cref="SshException">Thrown, as <paramref name="refusal"/> makes it, when a middleware refused.</exception>
+	/// <remarks>When a middleware refuses, the <see cref="SshException"/> that <paramref name="refusal"/> makes is thrown.</remarks>
 	ValueTask<TResult> PassAsync<TContext, TResult>(
 		Func<TContext> context,
 		Func<CancellationToken, ValueTask<TResult>> operation,

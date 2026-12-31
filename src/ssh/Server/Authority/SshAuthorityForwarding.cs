@@ -121,7 +121,7 @@ internal static class SshAuthorityForwarding
 		ISshForwardingConnector connector,
 		SshForwardingEndpoint target,
 		IPAddress? address,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		SshForwardingEndpoint judged = address is null ? target : new SshForwardingEndpoint(address.ToString(), target.Port);
 		ISshForwardedConnection connected;
@@ -199,7 +199,7 @@ internal static class SshAuthorityForwarding
 		SshServerConnection server,
 		SshForwardingContext context,
 		SshForwardingAsk asked,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		if (await DecideAsync(server, context, cancellationToken).ConfigureAwait(false))
 		{
@@ -224,7 +224,7 @@ internal static class SshAuthorityForwarding
 		SshForwardingContext context,
 		SshForwardingAsk asked,
 		Func<CancellationToken, ValueTask<bool>> next,
-		CancellationToken cancellationToken) =>
+		CancellationToken cancellationToken = default) =>
 		SshServerRequestPipeline.PassAsync(
 			server,
 			() => SshServerMiddlewareContexts.Forwarding(server, context, asked, KindOf(server, context.ProtocolName)),

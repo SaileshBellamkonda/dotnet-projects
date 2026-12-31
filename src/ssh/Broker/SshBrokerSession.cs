@@ -640,7 +640,8 @@ internal sealed class SshBrokerSession : IAsyncDisposable
 					_process,
 					destination is null ? SshAuditEventTypes.CHANNEL : SshAuditEventTypes.FORWARDING,
 					destination is null ? null : type,
-					destination ?? type).ConfigureAwait(false);
+					destination ?? type,
+					CancellationToken.None).ConfigureAwait(false);
 			}
 		}
 		catch (Exception)

@@ -45,10 +45,10 @@ public sealed partial class RequestMiddlewareTests : IDisposable
 	[Trait("Case", "TC-MWREQ-001")]
 	public async Task EachRequest_RunsTheMiddlewareOnce_WithTheUserKindAndName()
 	{
-		await using PinnedServer server = await StartAsync();
-		ClientPeer client = await LoginAsync(server);
+		await using PinnedServer server = await StartAsync(cancellationToken: Token);
+		ClientPeer client = await LoginAsync(server, Token);
 
-		await SendEachAsync(server, client, expected: true);
+		await SendEachAsync(server, client, expected: true, cancellationToken: Token);
 
 		string[] expected =
 			[
@@ -81,11 +81,11 @@ public sealed partial class RequestMiddlewareTests : IDisposable
 	public async Task EachKind_CanBeRefused(string refused)
 	{
 		Assert.SkipWhen(SeparatedTestServers.Asked && refused == PING, NO_CUSTOM_CHANNEL);
-		await using PinnedServer server = await StartAsync();
-		ClientPeer client = await LoginAsync(server);
+		await using PinnedServer server = await StartAsync(cancellationToken: Token);
+		ClientPeer client = await LoginAsync(server, Token);
 		_probe.Refuses = context => context.Name == refused;
 
-		await SendEachAsync(server, client, expected: false, refused);
+		await SendEachAsync(server, client, expected: false, refused, cancellationToken: Token);
 
 		Assert.NotEmpty(server.Trail.Refusals());
 		Assert.DoesNotContain(server.Trail.Events, text => text.EndsWith("policy-decision/" + refused, StringComparison.Ordinal) && !text.EndsWith("Denied", StringComparison.Ordinal));
@@ -114,7 +114,7 @@ public sealed partial class RequestMiddlewareTests : IDisposable
 	[Trait("Case", "TC-MWREQ-002")]
 	public async Task RefusedEnvironmentVariable_IsNotSet()
 	{
-		await using PinnedServer server = await StartAsync();
+		await using PinnedServer server = await StartAsync(cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		_probe.Refuses = static context => context.Name == "env";
 		Probe<SshShellMiddlewareContext> shell = new();
@@ -130,7 +130,7 @@ public sealed partial class RequestMiddlewareTests : IDisposable
 	[Trait("Case", "TC-MWREQ-003")]
 	public async Task Refusal_ProhibitsAnOpen_AndFailsARequestWhileTheConnectionStays()
 	{
-		await using PinnedServer server = await StartAsync();
+		await using PinnedServer server = await StartAsync(cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		await using ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
 		_probe.Refuses = static _ => true;
@@ -167,7 +167,7 @@ public sealed partial class RequestMiddlewareTests : IDisposable
 				await next(context, token).ConfigureAwait(false);
 			},
 		};
-		await using PinnedServer server = await StartAsync(builder => builder.AddProbe(later, "later"));
+		await using PinnedServer server = await StartAsync(builder => builder.AddProbe(later, "later"), cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		await using ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
 		_probe.Behaves = (context, next, token) =>
@@ -199,7 +199,7 @@ public sealed partial class RequestMiddlewareTests : IDisposable
 	[Trait("Case", "TC-MWREQ-005")]
 	public async Task ARefusalThatCannotBeRecorded_StillRefuses()
 	{
-		await using PinnedServer server = await StartAsync();
+		await using PinnedServer server = await StartAsync(cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		await using ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
 		_probe.Refuses = static context => context.Name == "exec";
@@ -218,9 +218,9 @@ public sealed partial class RequestMiddlewareTests : IDisposable
 	[Trait("Case", "TC-MWREQ-006")]
 	public async Task ABuiltInRefusal_DoesNotRunTheMiddleware(string check)
 	{
-		await using PinnedServer server = await StartAsync();
+		await using PinnedServer server = await StartAsync(cancellationToken: Token);
 		ClientPeer client = check == "key"
-			? await server.LoginWithKeyAsync(Token, ("exec", ""))
+			? await server.LoginWithKeyAsync([("exec", "")], Token)
 			: await server.LoginAsync(Token);
 		await using ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
 		server.Trail.Decides = _ => check switch
@@ -251,8 +251,8 @@ public sealed partial class RequestMiddlewareTests : IDisposable
 	public async Task AKeyThatLimitsSessions_RefusesASessionUnderANameOfItsOwn_WithoutTheMiddleware()
 	{
 		await using PinnedServer server = await StartAsync(
-			builder => builder.Services.AddSingleton<ISshChannelHandler>(new OwnSession(OWN)));
-		ClientPeer client = await server.LoginWithKeyAsync(Token, ("exec", ""));
+			builder => builder.Services.AddSingleton<ISshChannelHandler>(new OwnSession(OWN)), cancellationToken: Token);
+		ClientPeer client = await server.LoginWithKeyAsync([("exec", "")], Token);
 		_probe.Seen.Clear();
 
 		_ = await Assert.ThrowsAsync<SshChannelOpenException>(
@@ -267,7 +267,7 @@ public sealed partial class RequestMiddlewareTests : IDisposable
 	public async Task ARefusalComesAfterTheApproval_AndBeforeTheAllowRecords()
 	{
 		NotedRecorder recorder = new();
-		await using PinnedServer server = await StartAsync(builder => builder.Services.AddSingleton<ISshSessionRecorder>(recorder));
+		await using PinnedServer server = await StartAsync(builder => builder.Services.AddSingleton<ISshSessionRecorder>(recorder), cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		await using ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
 		server.Trail.Decides = static request => request.RequestName == "exec"
@@ -292,11 +292,11 @@ public sealed partial class RequestMiddlewareTests : IDisposable
 		Probe<SshRequestMiddlewareContext> first = Noting("first", () => trail!);
 		Probe<SshRequestMiddlewareContext> second = Noting("second", () => trail!);
 		await using PinnedServer server = await PinnedServer.StartAsync(
-			Token,
 			builder => builder
 				.AddProbe(first, "first")
 				.AddProbe(second, "second")
-				.UseMiddleware(pipeline => pipeline.For<SshRequestMiddlewareContext>(block => block.Use(Probes.Named("second")).Use(Probes.Named("first")))));
+				.UseMiddleware(pipeline => pipeline.For<SshRequestMiddlewareContext>(block => block.Use(Probes.Named("second")).Use(Probes.Named("first")))),
+			cancellationToken: Token);
 		trail = server.Trail;
 		ClientPeer client = await server.LoginAsync(Token);
 		await using ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
@@ -312,7 +312,7 @@ public sealed partial class RequestMiddlewareTests : IDisposable
 	public async Task NextReturns_WhenTheRequestIsAnswered()
 	{
 		TaskCompletionSource returned = new(TaskCreationOptions.RunContinuationsAsynchronously);
-		await using PinnedServer server = await StartAsync();
+		await using PinnedServer server = await StartAsync(cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		await using ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
 		_probe.Behaves = async (context, next, token) =>
@@ -338,7 +338,7 @@ public sealed partial class RequestMiddlewareTests : IDisposable
 	public async Task NextReturns_WhileAHandlerThatGoesOnStillRuns(string name)
 	{
 		TaskCompletionSource returned = new(TaskCreationOptions.RunContinuationsAsynchronously);
-		await using PinnedServer server = await StartAsync();
+		await using PinnedServer server = await StartAsync(cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		_probe.Behaves = async (context, next, token) =>
 		{
@@ -370,8 +370,8 @@ public sealed partial class RequestMiddlewareTests : IDisposable
 		RecordingLoggerFactory loggers = new();
 		Probe<SshCommandMiddlewareContext> commands = new() { Refuses = static _ => true };
 		await using PinnedServer server = await PinnedServer.StartAsync(
-			Token,
-			builder => builder.AddProbe(commands).UseCommandRedactor(ServerHost.OWNER, new SecretRedactor()).Services.AddSingleton<ILoggerFactory>(loggers));
+			builder => builder.AddProbe(commands).UseCommandRedactor(ServerHost.OWNER, new SecretRedactor()).Services.AddSingleton<ILoggerFactory>(loggers),
+			cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		await using ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
 
@@ -397,25 +397,25 @@ public sealed partial class RequestMiddlewareTests : IDisposable
 	};
 
 	// The login is a request of its own, which these tests leave aside.
-	private async Task<ClientPeer> LoginAsync(PinnedServer server)
+	private async Task<ClientPeer> LoginAsync(PinnedServer server, CancellationToken cancellationToken = default)
 	{
-		ClientPeer client = await server.LoginAsync(Token).ConfigureAwait(false);
+		ClientPeer client = await server.LoginAsync(cancellationToken).ConfigureAwait(false);
 		_probe.Seen.Clear();
 
 		return client;
 	}
 
-	private Task<PinnedServer> StartAsync(Action<ISshServerBuilder>? configure = null) => PinnedServer.StartAsync(
-		Token,
+	private Task<PinnedServer> StartAsync(Action<ISshServerBuilder>? configure = null, CancellationToken cancellationToken = default) => PinnedServer.StartAsync(
 		builder =>
 		{
 			builder.AddProbe(_probe);
 			_consumers.Add(builder.Services);
 			configure?.Invoke(builder);
-		});
+		},
+		cancellationToken: cancellationToken);
 
 	// One of each kind; where one is to be refused, what depends on it is left out.
-	private async Task SendEachAsync(PinnedServer server, ClientPeer client, bool expected, string? refused = null)
+	private async Task SendEachAsync(PinnedServer server, ClientPeer client, bool expected, string? refused = null, CancellationToken cancellationToken = default)
 	{
 		SshTerminalRequest terminal = new() { Type = "xterm", Size = new SshTerminalSize(80, 24, 0, 0), Modes = [] };
 		bool Expected(string name) => expected || name != refused;
@@ -423,51 +423,51 @@ public sealed partial class RequestMiddlewareTests : IDisposable
 		if (refused == "session")
 		{
 			_ = await Assert.ThrowsAsync<SshChannelOpenException>(
-				async () => await client.Connection.OpenChannelAsync("session", cancellationToken: Token));
+				async () => await client.Connection.OpenChannelAsync("session", cancellationToken: cancellationToken));
 			Assert.DoesNotContain("channel session", server.Trail.Events);
 			_probe.Refuses = static _ => false;
 		}
 
-		await using (ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token))
+		await using (ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: cancellationToken))
 		{
-			Assert.Equal(Expected("env"), await session.SendRequestAsync(SshSessionRequests.EnvironmentVariable("LANG", "C"), Token));
-			Assert.Equal(Expected("pty-req"), await session.SendRequestAsync(SshSessionRequests.PseudoTerminal(terminal), Token));
-			Assert.Equal(Expected("shell"), await session.SendRequestAsync(SshSessionRequests.Shell(), Token));
-			await session.SendRequestAsync(SshSessionRequests.WindowChange(new SshTerminalSize(100, 30, 0, 0)), Token);
-			await session.SendRequestAsync(SshSessionRequests.Signal("INT"), Token);
+			Assert.Equal(Expected("env"), await session.SendRequestAsync(SshSessionRequests.EnvironmentVariable("LANG", "C"), cancellationToken));
+			Assert.Equal(Expected("pty-req"), await session.SendRequestAsync(SshSessionRequests.PseudoTerminal(terminal), cancellationToken));
+			Assert.Equal(Expected("shell"), await session.SendRequestAsync(SshSessionRequests.Shell(), cancellationToken));
+			await session.SendRequestAsync(SshSessionRequests.WindowChange(new SshTerminalSize(100, 30, 0, 0)), cancellationToken);
+			await session.SendRequestAsync(SshSessionRequests.Signal("INT"), cancellationToken);
 
 			// It has a reply, so what had none has been judged once it is answered.
-			Assert.Equal(Expected("break") && Expected("shell"), await session.SendRequestAsync(SshSessionRequests.Break(TimeSpan.FromSeconds(1)), Token));
+			Assert.Equal(Expected("break") && Expected("shell"), await session.SendRequestAsync(SshSessionRequests.Break(TimeSpan.FromSeconds(1)), cancellationToken));
 		}
 
-		await using (ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token))
+		await using (ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: cancellationToken))
 		{
-			Assert.Equal(Expected("exec"), await session.SendRequestAsync(SshSessionRequests.Command("date"), Token));
+			Assert.Equal(Expected("exec"), await session.SendRequestAsync(SshSessionRequests.Command("date"), cancellationToken));
 		}
 
 		if (Expected(CUSTOM))
 		{
-			await using ISshChannel custom = await client.Connection.OpenChannelAsync(CUSTOM, cancellationToken: Token);
+			await using ISshChannel custom = await client.Connection.OpenChannelAsync(CUSTOM, cancellationToken: cancellationToken);
 
 			// The stand-in of a network process closes the channel at once.
 			if (!SeparatedTestServers.Asked)
 			{
-				Assert.Equal(Expected(PING), await custom.SendRequestAsync(new SshRequest(PING, default, WantReply: true), Token));
+				Assert.Equal(Expected(PING), await custom.SendRequestAsync(new SshRequest(PING, default, WantReply: true), cancellationToken));
 			}
 		}
 		else
 		{
 			_ = await Assert.ThrowsAsync<SshChannelOpenException>(
-				async () => await client.Connection.OpenChannelAsync(CUSTOM, cancellationToken: Token));
+				async () => await client.Connection.OpenChannelAsync(CUSTOM, cancellationToken: cancellationToken));
 		}
 
 		Assert.Equal(
 			Expected(GLOBAL),
-			(await client.Connection.SendGlobalRequestAsync(new SshRequest(GLOBAL, default, WantReply: true), Token)).Succeeded);
+			(await client.Connection.SendGlobalRequestAsync(new SshRequest(GLOBAL, default, WantReply: true), cancellationToken)).Succeeded);
 
-		await using (ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token))
+		await using (ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: cancellationToken))
 		{
-			Assert.Equal(Expected("subsystem"), await session.SendRequestAsync(SshSessionRequests.Subsystem(SUBSYSTEM), Token));
+			Assert.Equal(Expected("subsystem"), await session.SendRequestAsync(SshSessionRequests.Subsystem(SUBSYSTEM), cancellationToken));
 		}
 	}
 }

@@ -47,7 +47,7 @@ public sealed class GlobalForwardAuditTests : IDisposable
 		Received received = new("tcpip-forward", STREAMLOCAL);
 		await using ServingServer server = new(received.Configure);
 		await using TestClient client = Client(server, sink, registered ? static builder => AddProtocols(builder) : null);
-		await using ISshConnection connection = await ConnectAsync(client);
+		await using ISshConnection connection = await ConnectAsync(client, Token);
 
 		Assert.True((await connection.SendGlobalRequestAsync(Request(name), Token)).Succeeded);
 
@@ -64,9 +64,9 @@ public sealed class GlobalForwardAuditTests : IDisposable
 		Received received = new("tcpip-forward");
 		await using ServingServer server = new(received.Configure);
 		await using TestClient client = Client(server, sink, static builder => AddTcp(builder));
-		await using ISshConnection connection = await ConnectAsync(client);
+		await using ISshConnection connection = await ConnectAsync(client, Token);
 
-		await using ISshRemoteForwarding forwarding = await ForwardAsync(connection);
+		await using ISshRemoteForwarding forwarding = await ForwardAsync(connection, Token);
 		Assert.True((await connection.SendGlobalRequestAsync(Request("tcpip-forward"), Token)).Succeeded);
 
 		Assert.Collection(
@@ -85,7 +85,7 @@ public sealed class GlobalForwardAuditTests : IDisposable
 		Received received = new("tcpip-forward", CUSTOM);
 		await using ServingServer server = new(received.Configure);
 		await using TestClient client = Client(server, sink, registered ? static builder => AddTcp(builder) : null);
-		await using ISshConnection connection = await ConnectAsync(client);
+		await using ISshConnection connection = await ConnectAsync(client, Token);
 
 		await Assert.ThrowsAsync<SshException>(async () => await connection.SendGlobalRequestAsync(Request("tcpip-forward"), Token));
 
@@ -107,7 +107,7 @@ public sealed class GlobalForwardAuditTests : IDisposable
 			builder.AddHostKeyRotation(TestClient.OWNER);
 			builder.UpdateKeepaliveOptions(TestClient.OWNER, static options => options.Interval = TimeSpan.FromMilliseconds(20));
 		});
-		await using ISshConnection connection = await ConnectAsync(client);
+		await using ISshConnection connection = await ConnectAsync(client, Token);
 		SshConnection served = await server.ConnectionAsync(0, Token);
 
 		// A key the client does not know yet makes it ask for a proof.
@@ -120,7 +120,7 @@ public sealed class GlobalForwardAuditTests : IDisposable
 		_ = await connection.SendGlobalRequestAsync(new SshRequest(CUSTOM, default, WantReply: true), Token);
 		Assert.Empty(sink.Listens);
 
-		await using ISshRemoteForwarding forwarding = await ForwardAsync(connection);
+		await using ISshRemoteForwarding forwarding = await ForwardAsync(connection, Token);
 
 		Assert.Single(sink.Listens);
 	}
@@ -145,15 +145,15 @@ public sealed class GlobalForwardAuditTests : IDisposable
 			configure?.Invoke(builder);
 		});
 
-	private async Task<ISshConnection> ConnectAsync(TestClient client) =>
-		await client.ConnectAsync(TestClient.Identity(), Token);
+	private static async Task<ISshConnection> ConnectAsync(TestClient client, CancellationToken cancellationToken = default) =>
+		await client.ConnectAsync(TestClient.Identity(), cancellationToken);
 
-	private async Task<ISshRemoteForwarding> ForwardAsync(ISshConnection connection) =>
+	private static async Task<ISshRemoteForwarding> ForwardAsync(ISshConnection connection, CancellationToken cancellationToken = default) =>
 		await ((ISshRemoteForwardingConnection)connection).ForwardRemoteAsync(
 			"tcpip",
 			new SshForwardingEndpoint(ADDRESS, PORT),
 			new SshForwardingEndpoint("127.0.0.1", 80),
-			Token);
+			cancellationToken);
 
 	private static SshRequest Request(string name) => new(
 		name,
@@ -246,7 +246,7 @@ public sealed class GlobalForwardAuditTests : IDisposable
 		public void Configure(SshConnectionOptions options) =>
 			options.GlobalRequestHandlers = [.. names.Select(name => new Handler(name, _names))];
 
-		public async Task WaitForAsync(string name, CancellationToken cancellationToken)
+		public async Task WaitForAsync(string name, CancellationToken cancellationToken = default)
 		{
 			while (!_names.Contains(name))
 			{

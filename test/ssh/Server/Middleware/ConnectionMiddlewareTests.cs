@@ -38,7 +38,7 @@ public sealed class ConnectionMiddlewareTests : IDisposable
 	[Trait("Case", "TC-MWCON-001")]
 	public async Task RunsOnce_BeforeTheConnectionIsRecorded()
 	{
-		await using PinnedServer server = await StartAsync(_probe);
+		await using PinnedServer server = await StartAsync(_probe, cancellationToken: Token);
 		IReadOnlyList<string>? before = null;
 		IReadOnlyList<string>? after = null;
 		_probe.Behaves = async (context, next, cancellationToken) =>
@@ -85,7 +85,7 @@ public sealed class ConnectionMiddlewareTests : IDisposable
 					builder.UseAttemptGuard(ServerHost.OWNER, new NotingGuard { Allows = false });
 					break;
 			}
-		});
+		}, cancellationToken: Token);
 
 		// The one place is taken by a client that has not authenticated, which the middleware is asked about.
 		ClientPeer? holder = refusedBy == "slots"
@@ -95,7 +95,7 @@ public sealed class ConnectionMiddlewareTests : IDisposable
 		int asked = _probe.Seen.Count;
 
 		await using InMemoryCarrier refused = server.Host.Listener.Connect(PinnedServer.Source);
-		await ReadToEndAsync(refused);
+		await ReadToEndAsync(refused, Token);
 
 		Assert.Equal(refusedBy == "slots" ? 1 : 0, asked);
 		Assert.Equal(asked, _probe.Seen.Count);
@@ -107,7 +107,7 @@ public sealed class ConnectionMiddlewareTests : IDisposable
 	[Trait("Case", "TC-MWCON-003")]
 	public async Task ARefusedConnection_IsRecordedOnce_AndClosed(bool throws)
 	{
-		await using PinnedServer server = await StartAsync(_probe);
+		await using PinnedServer server = await StartAsync(_probe, cancellationToken: Token);
 
 		if (throws)
 		{
@@ -120,7 +120,7 @@ public sealed class ConnectionMiddlewareTests : IDisposable
 
 		await Assert.ThrowsAnyAsync<SshException>(
 			async () => await ClientPeer.LoginAsync(server.Host.Listener.Connect(PinnedServer.Source), Token));
-		await GoneAsync(server);
+		await GoneAsync(server, Token);
 
 		Assert.Equal([CONNECTION_DENIED], server.Trail.Events);
 		Assert.Equal(Probes.Named(), Assert.Single(server.Trail.Written).Properties["middleware"]);
@@ -131,16 +131,16 @@ public sealed class ConnectionMiddlewareTests : IDisposable
 	public async Task ARefusal_DoesNotCountAgainstTheClient()
 	{
 		NotingGuard guard = new() { Allows = true };
-		await using PinnedServer server = await StartAsync(_probe, builder => builder.UseAttemptGuard(ServerHost.OWNER, guard));
+		await using PinnedServer server = await StartAsync(_probe, builder => builder.UseAttemptGuard(ServerHost.OWNER, guard), cancellationToken: Token);
 		_probe.Refuses = static _ => true;
 
 		for (int attempt = 0; attempt < 5; attempt++)
 		{
 			await using InMemoryCarrier carrier = server.Host.Listener.Connect(PinnedServer.Source);
-			await ReadToEndAsync(carrier);
+			await ReadToEndAsync(carrier, Token);
 		}
 
-		await GoneAsync(server);
+		await GoneAsync(server, Token);
 
 		Assert.Equal(5, _probe.Seen.Count);
 		Assert.Empty(guard.Recorded);
@@ -154,7 +154,7 @@ public sealed class ConnectionMiddlewareTests : IDisposable
 		TaskCompletionSource never = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		await using PinnedServer server = await StartAsync(
 			_probe,
-			builder => builder.Services.Configure<SshServerDefenceOptions>(static defence => defence.MaximumUnauthenticatedConnections = 1));
+			builder => builder.Services.Configure<SshServerDefenceOptions>(static defence => defence.MaximumUnauthenticatedConnections = 1), cancellationToken: Token);
 		_probe.Behaves = async (_, _, _) =>
 		{
 			entered.SetResult();
@@ -163,7 +163,7 @@ public sealed class ConnectionMiddlewareTests : IDisposable
 
 		await using (InMemoryCarrier hung = server.Host.Listener.Connect(PinnedServer.Source))
 		{
-			Task refused = ReadToEndAsync(hung);
+			Task refused = ReadToEndAsync(hung, Token);
 			await entered.Task.WaitAsync(Token);
 			server.Time.Advance(HandshakeTimeout - TimeSpan.FromTicks(1));
 			Assert.Empty(server.Trail.Events);
@@ -175,7 +175,7 @@ public sealed class ConnectionMiddlewareTests : IDisposable
 			Assert.Equal(Probes.Named(), Assert.Single(server.Trail.Written).Properties["middleware"]);
 		}
 
-		await GoneAsync(server);
+		await GoneAsync(server, Token);
 		_probe.Behaves = null;
 
 		await using ClientPeer client = await ClientPeer.LoginAsync(server.Host.Listener.Connect(PinnedServer.Source), Token);
@@ -191,7 +191,7 @@ public sealed class ConnectionMiddlewareTests : IDisposable
 		TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		await using PinnedServer server = await StartAsync(
 			_probe,
-			builder => builder.ConfigureTransport(transport => transport.AddCarrierLayer(ServerHost.OWNER, "held", layer)));
+			builder => builder.ConfigureTransport(transport => transport.AddCarrierLayer(ServerHost.OWNER, "held", layer)), cancellationToken: Token);
 		_probe.Behaves = async (context, next, cancellationToken) =>
 		{
 			entered.SetResult();
@@ -223,7 +223,7 @@ public sealed class ConnectionMiddlewareTests : IDisposable
 		await using PinnedServer server = await StartAsync(
 			_probe,
 			builder => builder.ConfigureTransport(transport =>
-				transport.AddCarrierLayer(ServerHost.OWNER, SshProxyProtocolCarrierLayer.LAYER_NAME, new SshProxyProtocolCarrierLayer(options))));
+				transport.AddCarrierLayer(ServerHost.OWNER, SshProxyProtocolCarrierLayer.LAYER_NAME, new SshProxyProtocolCarrierLayer(options))), cancellationToken: Token);
 
 		InMemoryCarrier carrier = server.Host.Listener.Connect(PinnedServer.Source);
 		await carrier.Stream.WriteAsync("PROXY TCP4 203.0.113.9 10.0.0.9 51000 22\r\n"u8.ToArray(), Token);
@@ -238,7 +238,7 @@ public sealed class ConnectionMiddlewareTests : IDisposable
 	{
 		TaskCompletionSource entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		TaskCompletionSource cancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
-		await using PinnedServer server = await StartAsync(_probe);
+		await using PinnedServer server = await StartAsync(_probe, cancellationToken: Token);
 		_probe.Behaves = async (context, next, cancellationToken) =>
 		{
 			await using CancellationTokenRegistration registration = cancellationToken.Register(() => cancelled.TrySetResult());
@@ -248,13 +248,13 @@ public sealed class ConnectionMiddlewareTests : IDisposable
 		};
 
 		await using InMemoryCarrier carrier = server.Host.Listener.Connect(PinnedServer.Source);
-		Task closed = ReadToEndAsync(carrier);
+		Task closed = ReadToEndAsync(carrier, Token);
 		await entered.Task.WaitAsync(Token);
 		await server.DrainAsync(Token);
 
 		await cancelled.Task.WaitAsync(Token);
 		await closed;
-		await GoneAsync(server);
+		await GoneAsync(server, Token);
 		Assert.Empty(server.Trail.Events);
 	}
 
@@ -265,8 +265,8 @@ public sealed class ConnectionMiddlewareTests : IDisposable
 		Probe<SshServerContext> any = new();
 		Probe<SshRequestMiddlewareContext> requests = new();
 		await using PinnedServer server = await PinnedServer.StartAsync(
-			Token,
-			builder => builder.AddProbe(any, "any").AddProbe(requests, "requests"));
+			builder => builder.AddProbe(any, "any").AddProbe(requests, "requests"),
+			cancellationToken: Token);
 
 		await using ClientPeer client = await ClientPeer.HandshakeAsync(server.Host.Listener.Connect(PinnedServer.Source), Token);
 
@@ -293,7 +293,7 @@ public sealed class ConnectionMiddlewareTests : IDisposable
 				await next(context, cancellationToken);
 			},
 		};
-		await using PinnedServer server = await StartAsync(_probe, builder => builder.AddProbe(commands, "commands"));
+		await using PinnedServer server = await StartAsync(_probe, builder => builder.AddProbe(commands, "commands"), cancellationToken: Token);
 		_probe.Behaves = (context, next, cancellationToken) =>
 		{
 			context.Items.Set(key, context.RemoteEndPoint);
@@ -324,7 +324,6 @@ public sealed class ConnectionMiddlewareTests : IDisposable
 		_probe.Refuses = _ => refuse;
 		// The network process of the tests registers a middleware that fails the connection when it is made there.
 		await using PinnedServer server = await PinnedServer.StartAsync(
-			Token,
 			builder =>
 			{
 				SeparatedTestServers.Separate(builder.Services);
@@ -334,13 +333,14 @@ public sealed class ConnectionMiddlewareTests : IDisposable
 
 					return _probe;
 				});
-			});
+			},
+			cancellationToken: Token);
 
 		if (refuse)
 		{
 			await Assert.ThrowsAnyAsync<SshException>(
 				async () => await ClientPeer.LoginAsync(server.Host.Listener.Connect(PinnedServer.Source), Token));
-			await GoneAsync(server);
+			await GoneAsync(server, Token);
 
 			Assert.Equal([CONNECTION_DENIED], server.Trail.Events);
 		}
@@ -357,26 +357,26 @@ public sealed class ConnectionMiddlewareTests : IDisposable
 
 	private static TimeSpan HandshakeTimeout => new SshLimits().HandshakeTimeout;
 
-	private Task<PinnedServer> StartAsync(ISshServerMiddleware probe, Action<ISshServerBuilder>? configure = null) =>
+	private static Task<PinnedServer> StartAsync(ISshServerMiddleware probe, Action<ISshServerBuilder>? configure = null, CancellationToken cancellationToken = default) =>
 		PinnedServer.StartAsync(
-			Token,
 			builder =>
 			{
 				builder.AddProbe(probe);
 				configure?.Invoke(builder);
-			});
+			},
+			cancellationToken: cancellationToken);
 
-	private async Task ReadToEndAsync(InMemoryCarrier carrier)
+	private static async Task ReadToEndAsync(InMemoryCarrier carrier, CancellationToken cancellationToken = default)
 	{
 		byte[] buffer = new byte[256];
 
-		while (await carrier.Stream.ReadAsync(buffer, Token) > 0)
+		while (await carrier.Stream.ReadAsync(buffer, cancellationToken) > 0)
 		{
 		}
 	}
 
 	// A connection leaves the list once everything of it is over, its place among the unauthenticated included.
-	private Task GoneAsync(PinnedServer server) => Waiting.UntilAsync(() => server.Host.Connections.List().Count == 0, Token);
+	private static Task GoneAsync(PinnedServer server, CancellationToken cancellationToken = default) => Waiting.UntilAsync(() => server.Host.Connections.List().Count == 0, cancellationToken);
 
 	private sealed class DenyingPolicy : ISshAddressPolicy
 	{

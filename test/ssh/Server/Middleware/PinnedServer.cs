@@ -243,13 +243,13 @@ internal sealed class PinnedServer : IAsyncDisposable
 	public static IPEndPoint Source { get; } = new(IPAddress.Parse("192.0.2.1"), 50000);
 
 	/// <summary>Makes and starts a server.</summary>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the start.</param>
 	/// <param name="configure">Further set-up.</param>
 	/// <param name="programs">Whether the server has a shell and command handler.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the start.</param>
 	public static async Task<PinnedServer> StartAsync(
-		CancellationToken cancellationToken,
 		Action<ISshServerBuilder>? configure = null,
-		bool programs = true)
+		bool programs = true,
+		CancellationToken cancellationToken = default)
 	{
 		PinnedServer server = new();
 		server.Host = new ServerHost(
@@ -293,7 +293,7 @@ internal sealed class PinnedServer : IAsyncDisposable
 	}
 
 	/// <summary>Logs in with a password and forgets what the login left in the trail.</summary>
-	public async Task<ClientPeer> LoginAsync(CancellationToken cancellationToken)
+	public async Task<ClientPeer> LoginAsync(CancellationToken cancellationToken = default)
 	{
 		ClientPeer client = await ClientPeer.LoginAsync(Host.Listener.Connect(Source), cancellationToken);
 		_owned.Add(client);
@@ -303,7 +303,7 @@ internal sealed class PinnedServer : IAsyncDisposable
 	}
 
 	/// <summary>Logs in with a key that has these attributes and forgets what the login left in the trail.</summary>
-	public async Task<ClientPeer> LoginWithKeyAsync(CancellationToken cancellationToken, params (string Name, string Value)[] attributes)
+	public async Task<ClientPeer> LoginWithKeyAsync((string Name, string Value)[] attributes, CancellationToken cancellationToken = default)
 	{
 		KeyAttributes = Options(attributes);
 		ClientPeer client = await ClientPeer.HandshakeAsync(Host.Listener.Connect(Source), cancellationToken);
@@ -321,8 +321,8 @@ internal sealed class PinnedServer : IAsyncDisposable
 	/// </summary>
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The server disposes what it is given.")]
 	public async Task<(ISshConnection Connection, InMemoryCarrier Carrier)> ResumingAsync(
-		CancellationToken cancellationToken,
-		params (string Name, string Value)[] attributes)
+		(string Name, string Value)[]? attributes = null,
+		CancellationToken cancellationToken = default)
 	{
 		Connector connector = new(Host.Listener);
 		ServiceCollection services = new();
@@ -337,7 +337,7 @@ internal sealed class PinnedServer : IAsyncDisposable
 		_clients = provider;
 		ISshClientAuthenticationMethod method = new SshPasswordAuthenticationMethod(new OnePassword());
 
-		if (attributes.Length > 0)
+		if (attributes is { Length: > 0 })
 		{
 			KeyAttributes = Options(attributes);
 			method = new SshPublicKeyAuthenticationMethod(_userKey);
@@ -359,7 +359,7 @@ internal sealed class PinnedServer : IAsyncDisposable
 	}
 
 	/// <summary>Starts a drain, which lasts as long as a connection is open, and waits until it refuses.</summary>
-	public async Task DrainAsync(CancellationToken cancellationToken)
+	public async Task DrainAsync(CancellationToken cancellationToken = default)
 	{
 		_draining = _services!.GetRequiredService<ISshServerControl>().DrainAsync(_drain.Token);
 		await Host.Listener.Disposed.WaitAsync(cancellationToken);
@@ -449,14 +449,18 @@ internal sealed class PinnedServer : IAsyncDisposable
 internal static class Forward
 {
 	/// <summary>Opens a direct-tcpip channel to a host and a port.</summary>
-	public static async Task<ISshChannel> ConnectAsync(ISshConnection connection, CancellationToken cancellationToken, string host = "192.0.2.80", uint port = 8080) =>
+	public static async Task<ISshChannel> ConnectAsync(
+		ISshConnection connection,
+		string host = "192.0.2.80",
+		uint port = 8080,
+		CancellationToken cancellationToken = default) =>
 		await connection.OpenChannelAsync(
 			"direct-tcpip",
 			new SshChannelOptions { Data = new PeerDataWriter().WriteString(host).WriteUInt32(port).WriteString("127.0.0.1").WriteUInt32(50000).ToArray() },
 			cancellationToken);
 
 	/// <summary>Asks the server to listen on a port of an address.</summary>
-	public static async Task<bool> ListenAsync(ISshConnection connection, CancellationToken cancellationToken, uint port = 8022) =>
+	public static async Task<bool> ListenAsync(ISshConnection connection, uint port = 8022, CancellationToken cancellationToken = default) =>
 		(await connection.SendGlobalRequestAsync(
 			new SshRequest("tcpip-forward", new PeerDataWriter().WriteString("192.0.2.80").WriteUInt32(port).ToArray(), WantReply: true),
 			cancellationToken)).Succeeded;

@@ -25,9 +25,11 @@ internal sealed class SshSftpClientFile(
 	SshSftpClient client,
 	string path) : ISshSftpFile
 {
+	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The client that opened the file owns the session.")]
 	private readonly SshSftpSession _session = session;
 	private readonly ReadOnlyMemory<byte> _handle = handle;
 	private readonly SshSftpServerFeatures _features = features;
+	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The client that opened the file is owned by whoever made it, not by the file.")]
 	private readonly SshSftpClient _client = client;
 	private readonly string _path = path;
 	private readonly int _requestLength = settings.RequestLength;
@@ -279,7 +281,7 @@ internal sealed class SshSftpClientFile(
 		SshSftpClientOperation operation,
 		SshSftpIdentifiedMessage request,
 		Func<SshSftpPendingRequest, ValueTask<T>> answer,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		ThrowIfClosed();
 		TaskCompletionSource turn = new(TaskCreationOptions.RunContinuationsAsynchronously);

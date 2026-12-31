@@ -43,11 +43,11 @@ public sealed class AgentForwardingDecisionTests : IDisposable
 	{
 		_judge.Decides = static _ => SshForwardingDecision.RequireApproval;
 
-		Assert.True(await RequestAsync());
+		Assert.True(await RequestAsync(cancellationToken: Token));
 
 		Assert.Equal(1, _judge.Asked);
 		Assert.Equal([APPROVED, LISTENING], _judge.Events);
-		Assert.Equal(1, _factory.Opened);
+		Assert.Equal(1, _factory.Opened());
 	}
 
 	[Fact]
@@ -57,10 +57,10 @@ public sealed class AgentForwardingDecisionTests : IDisposable
 		_judge.Decides = static _ => SshForwardingDecision.RequireApproval;
 		_judge.Approves = false;
 
-		Assert.False(await RequestAsync());
+		Assert.False(await RequestAsync(cancellationToken: Token));
 
 		Assert.Equal([DECLINED, DENIED], _judge.Events);
-		Assert.Equal(0, _factory.Opened);
+		Assert.Equal(0, _factory.Opened());
 	}
 
 	[Theory]
@@ -71,21 +71,21 @@ public sealed class AgentForwardingDecisionTests : IDisposable
 	{
 		_judge.Decides = _ => throws ? throw new InvalidOperationException("The policy fails.") : SshForwardingDecision.Deny;
 
-		Assert.False(await RequestAsync());
+		Assert.False(await RequestAsync(cancellationToken: Token));
 
 		Assert.Equal([DENIED], _judge.Events);
-		Assert.Equal(0, _factory.Opened);
+		Assert.Equal(0, _factory.Opened());
 	}
 
 	[Fact]
 	[Trait("Case", "TC-MWFIX-007")]
 	public async Task AllowedForwarding_IsRecordedOnce()
 	{
-		Assert.True(await RequestAsync());
+		Assert.True(await RequestAsync(cancellationToken: Token));
 
 		Assert.Equal(0, _judge.Asked);
 		Assert.Equal([LISTENING], _judge.Events);
-		Assert.Equal(1, _factory.Opened);
+		Assert.Equal(1, _factory.Opened());
 	}
 
 	[Fact]
@@ -94,7 +94,7 @@ public sealed class AgentForwardingDecisionTests : IDisposable
 	{
 		_factory.Fails = true;
 
-		Assert.False(await RequestAsync());
+		Assert.False(await RequestAsync(cancellationToken: Token));
 
 		Assert.Equal([NOT_LISTENING], _judge.Events);
 	}
@@ -105,9 +105,9 @@ public sealed class AgentForwardingDecisionTests : IDisposable
 	{
 		_judge.RejectsForwarding = true;
 
-		Assert.False(await RequestAsync());
+		Assert.False(await RequestAsync(cancellationToken: Token));
 
-		Assert.Equal((1, 1), (_factory.Opened, _factory.Closed));
+		Assert.Equal((1, 1), (_factory.Opened(), _factory.Closed()));
 	}
 
 	[Fact]
@@ -116,11 +116,11 @@ public sealed class AgentForwardingDecisionTests : IDisposable
 	{
 		_judge.Decides = static _ => SshForwardingDecision.RequireApproval;
 
-		Assert.False(await RequestAsync(restricted: true));
+		Assert.False(await RequestAsync(restricted: true, cancellationToken: Token));
 
 		Assert.Equal((0, 0), (_judge.Judged, _judge.Asked));
 		Assert.Equal(["policy-decision/auth-agent-req@openssh.com Denied"], _judge.Events);
-		Assert.Equal(0, _factory.Opened);
+		Assert.Equal(0, _factory.Opened());
 	}
 
 	private void Configure(ISshServerBuilder builder)
@@ -135,15 +135,15 @@ public sealed class AgentForwardingDecisionTests : IDisposable
 		});
 	}
 
-	private async Task<bool> RequestAsync(bool restricted = false)
+	private async Task<bool> RequestAsync(bool restricted = false, CancellationToken cancellationToken = default)
 	{
-		await using AgentServerHost host = await AgentServerHost.StartAsync(Token, after: services => Configure(services.AddSshServer()));
+		await using AgentServerHost host = await AgentServerHost.StartAsync(cancellationToken, after: services => Configure(services.AddSshServer()));
 		await using AgentSshClient client = new(host.Connector, forwarding: false);
 		using SshEcdsaPrivateKey key = new(ECDsa.Create(ECCurve.NamedCurves.nistP256));
-		ISshConnection connection = await client.ConnectAsync(Token, restricted ? new SshPublicKeyAuthenticationMethod(key) : null);
-		await using ISshChannel session = await connection.OpenChannelAsync("session", cancellationToken: Token);
+		ISshConnection connection = await client.ConnectAsync(cancellationToken, restricted ? new SshPublicKeyAuthenticationMethod(key) : null);
+		await using ISshChannel session = await connection.OpenChannelAsync("session", cancellationToken: cancellationToken);
 
-		return await session.SendRequestAsync(new SshRequest(AgentPeerHost.VENDOR_REQUEST, default, WantReply: true), Token);
+		return await session.SendRequestAsync(new SshRequest(AgentPeerHost.VENDOR_REQUEST, default, WantReply: true), cancellationToken);
 	}
 
 	// Records the forwarding events and what was decided about them; the rest of a connection's trail is left out.
@@ -208,9 +208,9 @@ public sealed class AgentForwardingDecisionTests : IDisposable
 
 		public bool Fails { get; set; }
 
-		public int Opened => Volatile.Read(ref _opened);
+		public int Opened() => Volatile.Read(ref _opened);
 
-		public int Closed => Volatile.Read(ref _closed);
+		public int Closed() => Volatile.Read(ref _closed);
 
 		public ValueTask<ISshForwardingListener> ListenAsync(SshForwardingEndpoint binding, CancellationToken cancellationToken = default)
 		{

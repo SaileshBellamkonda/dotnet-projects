@@ -14,14 +14,14 @@ public sealed partial class SshMiddlewarePipeline<TContext>
 	private sealed class Run(
 		SshMiddlewarePipeline<TContext> pipeline,
 		TContext context,
-		SshMiddlewareNext<TContext> terminal,
-		CancellationToken caller)
+		SshMiddlewareNext<TContext> terminal)
 	{
 		private readonly Lock _gate = new();
 
 		// Completes when the caller gives up or the time limit passes.
 		private readonly TaskCompletionSource _stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+		private CancellationToken _caller;
 		private CancellationTokenSource? _abandon;
 		private ITimer? _timer;
 		private TimeSpan _remaining;
@@ -35,12 +35,13 @@ public sealed partial class SshMiddlewarePipeline<TContext>
 		private bool _paused;
 		private bool _over;
 
-		public async ValueTask<SshMiddlewareResult> ExecuteAsync(TimeSpan? timeLimit)
+		public async ValueTask<SshMiddlewareResult> ExecuteAsync(TimeSpan? timeLimit, CancellationToken cancellationToken = default)
 		{
-			caller.ThrowIfCancellationRequested();
-			using CancellationTokenSource abandon = CancellationTokenSource.CreateLinkedTokenSource(caller);
+			_caller = cancellationToken;
+			_caller.ThrowIfCancellationRequested();
+			using CancellationTokenSource abandon = CancellationTokenSource.CreateLinkedTokenSource(_caller);
 			_abandon = abandon;
-			await using ConfiguredAsyncDisposable given = caller.UnsafeRegister(static state => ((Run)state!)._stopped.TrySetResult(), this)
+			await using ConfiguredAsyncDisposable given = _caller.UnsafeRegister(static state => ((Run)state!)._stopped.TrySetResult(), this)
 				.ConfigureAwait(false);
 
 			if (timeLimit is TimeSpan limit)
@@ -66,7 +67,7 @@ public sealed partial class SshMiddlewarePipeline<TContext>
 				if (running is null)
 				{
 					Forget(chain);
-					caller.ThrowIfCancellationRequested();
+					_caller.ThrowIfCancellationRequested();
 
 					return Refusal();
 				}
@@ -159,7 +160,7 @@ public sealed partial class SshMiddlewarePipeline<TContext>
 		}
 
 		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Any failure of a middleware refuses the request.")]
-		private async Task InvokeAsync(int index, CancellationToken cancellationToken)
+		private async Task InvokeAsync(int index, CancellationToken cancellationToken = default)
 		{
 			if (index == pipeline._steps.Length)
 			{
@@ -189,14 +190,14 @@ public sealed partial class SshMiddlewarePipeline<TContext>
 		}
 
 		// A middleware passed a token of its own on: later ones see it cancelled too, and it refuses once cancelled.
-		private async Task InvokeLinkedAsync(int from, CancellationToken inherited, CancellationToken passed)
+		private async Task InvokeLinkedAsync(int from, CancellationToken inherited, CancellationToken cancellationToken = default)
 		{
-			using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(inherited, passed);
+			using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(inherited, cancellationToken);
 			await InvokeAsync(from + 1, linked.Token).ConfigureAwait(false);
 
 			lock (_gate)
 			{
-				if (_terminal is null && passed.IsCancellationRequested)
+				if (_terminal is null && cancellationToken.IsCancellationRequested)
 				{
 					_refusedBy ??= pipeline._steps[from].Name;
 					_dead = true;
@@ -219,7 +220,7 @@ public sealed partial class SshMiddlewarePipeline<TContext>
 				}
 			}
 
-			if (failure is null || ReferenceEquals(failure, _terminalFailure) || (failure is OperationCanceledException && (_expired || caller.IsCancellationRequested)))
+			if (failure is null || ReferenceEquals(failure, _terminalFailure) || (failure is OperationCanceledException && (_expired || _caller.IsCancellationRequested)))
 			{
 				return;
 			}
@@ -234,14 +235,14 @@ public sealed partial class SshMiddlewarePipeline<TContext>
 			}
 		}
 
-		private async Task TerminalAsync(CancellationToken chain)
+		private async Task TerminalAsync(CancellationToken cancellationToken = default)
 		{
 			TaskCompletionSource done = new(TaskCreationOptions.RunContinuationsAsynchronously);
 			bool late = false;
 
 			lock (_gate)
 			{
-				if (_dead || chain.IsCancellationRequested)
+				if (_dead || cancellationToken.IsCancellationRequested)
 				{
 					_dead = true;
 
@@ -277,7 +278,7 @@ public sealed partial class SshMiddlewarePipeline<TContext>
 
 			try
 			{
-				await terminal(context, caller).ConfigureAwait(false);
+				await terminal(context, _caller).ConfigureAwait(false);
 				done.SetResult();
 			}
 			catch (Exception exception)

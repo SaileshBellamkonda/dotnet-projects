@@ -39,7 +39,7 @@ public sealed class MiddlewareTimeLimitTests : IDisposable
 	[Trait("Case", "TC-MWREQ-030")]
 	public async Task ByDefault_ARequestIsRefusedAfterThirtySeconds()
 	{
-		await using PinnedServer server = await StartAsync();
+		await using PinnedServer server = await StartAsync(cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		await using ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
 		Hang(static context => context.Name == "exec");
@@ -64,7 +64,7 @@ public sealed class MiddlewareTimeLimitTests : IDisposable
 		{
 			_ = builder.Services.Configure<SshServerOptions>(static options => options.MiddlewareTimeLimit = TimeSpan.FromSeconds(5));
 			_ = builder.ConfigureTransport(static transport => transport.UpdateLimits(ServerHost.OWNER, static limits => limits.MaximumChannels = 1));
-		});
+		}, cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		Hang(static _ => true);
 
@@ -83,7 +83,7 @@ public sealed class MiddlewareTimeLimitTests : IDisposable
 	public async Task AHeldGlobalRequest_IsAnsweredBeforeTheKeepaliveBehindIt()
 	{
 		await using PinnedServer server = await StartAsync(
-			builder => builder.Services.AddSingleton<ISshGlobalRequestHandler>(new Granting()));
+			builder => builder.Services.AddSingleton<ISshGlobalRequestHandler>(new Granting()), cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		Hang(static context => context.Name == HELD);
 
@@ -108,7 +108,7 @@ public sealed class MiddlewareTimeLimitTests : IDisposable
 		{
 			_ = builder.Services.Configure<SshServerOptions>(static options => options.MiddlewareTimeLimit = TimeSpan.FromMinutes(4));
 			_ = builder.ConfigureTransport(static transport => transport.UpdateLimits(ServerHost.OWNER, static limits => limits.ConnectionIdleTimeout = TimeSpan.FromMinutes(1)));
-		});
+		}, cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		_probe.Behaves = async (context, next, token) =>
 		{
@@ -140,13 +140,13 @@ public sealed class MiddlewareTimeLimitTests : IDisposable
 		await _cancelled.Task.ConfigureAwait(false);
 	};
 
-	private Task<PinnedServer> StartAsync(Action<ISshServerBuilder>? configure = null) => PinnedServer.StartAsync(
-		Token,
+	private Task<PinnedServer> StartAsync(Action<ISshServerBuilder>? configure = null, CancellationToken cancellationToken = default) => PinnedServer.StartAsync(
 		builder =>
 		{
 			builder.AddProbe(_probe);
 			configure?.Invoke(builder);
-		});
+		},
+		cancellationToken: cancellationToken);
 
 	private sealed class Granting : ISshGlobalRequestHandler
 	{

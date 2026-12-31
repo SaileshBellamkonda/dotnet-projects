@@ -32,7 +32,7 @@ public sealed class FakeServerMiddlewareTests : IDisposable
 	public async Task CommandMiddleware_RunsOnce_AndTheCommandIsAnswered()
 	{
 		ConcurrentQueue<string> ran = new();
-		await using SshFakeServer server = await StartAsync(builder => builder.AddMiddleware(KitClient.OWNER, "command", new Command(ran)));
+		await using SshFakeServer server = await StartAsync(builder => builder.AddMiddleware(KitClient.OWNER, "command", new Command(ran)), Token);
 		await using KitClient client = new(server.Connector);
 		await using ISshConnection connection = await client.ConnectAsync(server.HostKey, Token);
 
@@ -47,7 +47,7 @@ public sealed class FakeServerMiddlewareTests : IDisposable
 	[Trait("Case", "TC-MWKIT-002")]
 	public async Task RefusingMiddleware_FailsTheRequest_AndNoCommandIsListed()
 	{
-		await using SshFakeServer server = await StartAsync(Refuse);
+		await using SshFakeServer server = await StartAsync(Refuse, Token);
 		await using KitClient client = new(server.Connector);
 		await using ISshConnection connection = await client.ConnectAsync(server.HostKey, Token);
 
@@ -61,7 +61,7 @@ public sealed class FakeServerMiddlewareTests : IDisposable
 	[Trait("Case", "TC-MWKIT-003")]
 	public async Task NoCallback_LogsInAndRunsTheCommand()
 	{
-		await using SshFakeServer server = await StartAsync(configure: null);
+		await using SshFakeServer server = await StartAsync(configure: null, Token);
 		await using KitClient client = new(server.Connector);
 		await using ISshConnection connection = await client.ConnectAsync(server.HostKey, Token);
 
@@ -75,8 +75,8 @@ public sealed class FakeServerMiddlewareTests : IDisposable
 	[Trait("Case", "TC-MWKIT-004")]
 	public async Task TwoServers_OnlyTheOneWithTheMiddlewareRefuses()
 	{
-		await using SshFakeServer refusing = await StartAsync(Refuse);
-		await using SshFakeServer plain = await StartAsync(configure: null);
+		await using SshFakeServer refusing = await StartAsync(Refuse, Token);
+		await using SshFakeServer plain = await StartAsync(configure: null, Token);
 		await using KitClient first = new(refusing.Connector);
 		await using KitClient second = new(plain.Connector);
 		await using ISshConnection toRefusing = await first.ConnectAsync(refusing.HostKey, Token);
@@ -102,7 +102,7 @@ public sealed class FakeServerMiddlewareTests : IDisposable
 				.For<SshCommandMiddlewareContext>(static commands => commands.Use<Command>())
 				.For<SshLoginMiddlewareContext>(static logins => logins.Use<Login>())
 				.For<SshConnectionMiddlewareContext>(static connections => connections.Use<Connection>()));
-		});
+		}, Token);
 		await using KitClient client = new(server.Connector, builder =>
 		{
 			builder.Services.AddSingleton(ran);
@@ -123,9 +123,9 @@ public sealed class FakeServerMiddlewareTests : IDisposable
 
 	private static void Refuse(ISshServerBuilder builder) => builder.AddMiddleware(KitClient.OWNER, "refuse", new Refusal());
 
-	private async Task<SshFakeServer> StartAsync(Action<ISshServerBuilder>? configure)
+	private static async Task<SshFakeServer> StartAsync(Action<ISshServerBuilder>? configure, CancellationToken cancellationToken = default)
 	{
-		SshFakeServer server = await SshFakeServer.StartAsync(configure: configure, cancellationToken: Token);
+		SshFakeServer server = await SshFakeServer.StartAsync(configure: configure, cancellationToken: cancellationToken);
 
 		return server.AcceptPassword(KitClient.USER, KitClient.PASSWORD).AnswerCommand(COMMAND, ANSWER);
 	}

@@ -43,7 +43,7 @@ public sealed class RefusalAnswerTests : IDisposable
 		server.ChannelHandlers.Add(channels);
 		InMemoryCarrierConnector network = new();
 		await using ServiceProvider provider = Client(network, new Refusing());
-		await using ISshConnection connection = await ConnectAsync(server, provider, network);
+		await using ISshConnection connection = await ConnectAsync(server, provider, network, Token);
 		await using SshSocks5Forwarding forwarding = await connection.ForwardDynamicSocks5Async(cancellationToken: Token);
 		System.Net.Sockets.TcpClient local = new();
 		await local.ConnectAsync(System.Net.IPAddress.Loopback, forwarding.Binding.Port, Token);
@@ -57,9 +57,9 @@ public sealed class RefusalAnswerTests : IDisposable
 	}
 
 	// A connection of the client, whose middleware is what a front of the tunnel meets.
-	private async Task<ISshConnection> ConnectAsync(PeerSshServer server, ServiceProvider provider, InMemoryCarrierConnector network)
+	private static async Task<ISshConnection> ConnectAsync(PeerSshServer server, ServiceProvider provider, InMemoryCarrierConnector network, CancellationToken cancellationToken = default)
 	{
-		Task<SshConnection> serving = Task.Run(async () => await server.AcceptAsync(await network.AcceptAsync(Token), Token), Token);
+		Task<SshConnection> serving = Task.Run(async () => await server.AcceptAsync(await network.AcceptAsync(cancellationToken), cancellationToken), cancellationToken);
 		ISshConnection connection = await provider.GetRequiredService<ISshClient>().ConnectAsync(
 			new SshConnectionIdentity
 			{
@@ -68,7 +68,7 @@ public sealed class RefusalAnswerTests : IDisposable
 				HostTrust = new SshHostTrust { Verifier = new Trusting() },
 				Credentials = new SshCredentialSet { Methods = [new SshPasswordAuthenticationMethod(new FixedPassword())] },
 			},
-			Token);
+			cancellationToken);
 		await serving;
 
 		return connection;

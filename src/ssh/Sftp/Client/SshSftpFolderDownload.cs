@@ -245,7 +245,7 @@ internal sealed class SshSftpFolderDownload
 			},
 			cancellationToken).ConfigureAwait(false);
 
-	private async Task CopyContentAsync(string source, string target, CancellationToken cancellationToken)
+	private async Task CopyContentAsync(string source, string target, CancellationToken cancellationToken = default)
 	{
 		string partial = Path.Combine(Path.GetDirectoryName(target)!, SshSftpLocalPaths.PartialName(Path.GetFileName(target)));
 		SshSftpLocalPaths.RefuseLink(target, source);

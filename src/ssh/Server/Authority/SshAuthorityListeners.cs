@@ -152,7 +152,7 @@ internal sealed partial class SshAuthorityListeners(SshServerConnection server, 
 		string protocolName,
 		SshForwardingEndpoint requested,
 		IPAddress address,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		if (!await SshAuthorityForwarding.RecordAsync(server, SshAuditOutcome.Success, "listen", requested, cancellationToken)
 			.ConfigureAwait(false))

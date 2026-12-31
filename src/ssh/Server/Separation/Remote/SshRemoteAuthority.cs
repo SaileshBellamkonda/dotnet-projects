@@ -245,7 +245,7 @@ internal sealed partial class SshRemoteAuthority : ISshServerAuthority
 	public Func<ISshIdleHold?>? Held { get; set; }
 
 	// A request the monitor may hold for an approval before it answers.
-	private async ValueTask<SshMonitorMessage> AskDecisionAsync(SshMonitorMessage request, CancellationToken cancellationToken)
+	private async ValueTask<SshMonitorMessage> AskDecisionAsync(SshMonitorMessage request, CancellationToken cancellationToken = default)
 	{
 		using ISshIdleHold? pending = Held?.Invoke();
 		SshMonitorMessage reply = await AskAsync(request, cancellationToken).ConfigureAwait(false);

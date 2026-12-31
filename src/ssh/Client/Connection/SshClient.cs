@@ -129,7 +129,7 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 		ISshCarrierConnector connector,
 		SshClientSession session,
 		SshClientAudit audit,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		SshLimits limits = settings.Limits;
 		TimeProvider clock = Clock;

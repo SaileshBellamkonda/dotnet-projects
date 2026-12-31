@@ -41,7 +41,7 @@ public sealed class CallHomeMiddlewareTests : IDisposable
 	{
 		await using PeerSshServer known = new();
 		await using PeerSshServer stranger = new();
-		await using CallHomeHost host = await HostAsync(Registration.Of(known, "device-1"));
+		await using CallHomeHost host = await HostAsync(Registration.Of(known, "device-1"), Token);
 		int credentials = -1;
 		_gate.Asked = () => credentials = known.Passwords.Count;
 		Task<SshConnection> serving = known.AcceptAsync(host.Source.Dial(_home), Token);
@@ -65,7 +65,7 @@ public sealed class CallHomeMiddlewareTests : IDisposable
 	public async Task RefusedCaller_GetsNoCredentialAndIsClosed()
 	{
 		await using PeerSshServer server = new();
-		await using CallHomeHost host = await HostAsync(Registration.Of(server, "device-1"));
+		await using CallHomeHost host = await HostAsync(Registration.Of(server, "device-1"), Token);
 		_gate.Refuse = true;
 		Task<SshConnection> serving = server.AcceptAsync(host.Source.Dial(_home), Token);
 
@@ -80,7 +80,7 @@ public sealed class CallHomeMiddlewareTests : IDisposable
 		Assert.EndsWith("gate", denied.Properties["middleware"], StringComparison.Ordinal);
 	}
 
-	private async Task<CallHomeHost> HostAsync(SshConnectionIdentity server)
+	private async Task<CallHomeHost> HostAsync(SshConnectionIdentity server, CancellationToken cancellationToken = default)
 	{
 		SshCallHomeListenerOptions options = new();
 		options.Servers.Add(server);
@@ -90,7 +90,7 @@ public sealed class CallHomeMiddlewareTests : IDisposable
 			builder.ConfigureGovernance(governance => governance.AddAuditSink(OWNER, "test", _events));
 			builder.AddMiddleware(OWNER, "gate", _gate);
 		});
-		await host.Listener.StartAsync(Token);
+		await host.Listener.StartAsync(cancellationToken);
 
 		return host;
 	}

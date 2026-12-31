@@ -41,16 +41,16 @@ public sealed class DrainListenTests : IDisposable
 		Assert.SkipWhen(SeparatedTestServers.Asked, "The network process has no protocol of this test's; the separated case has its own test.");
 
 		UnixSocket socket = new();
-		await using PinnedServer server = await PinnedServer.StartAsync(Token, builder => builder.ConfigureForwarding(forwarding =>
+		await using PinnedServer server = await PinnedServer.StartAsync(builder => builder.ConfigureForwarding(forwarding =>
 		{
 			_ = forwarding.AddForwardingProtocol(ServerHost.OWNER, socket);
 			_ = forwarding.AddForwardingListenerFactory(ServerHost.OWNER, socket);
-		}));
+		}), cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		server.Trail.Forwards = static _ => SshForwardingDecision.RequireApproval;
 		await server.DrainAsync(Token);
 
-		Assert.False(await Forward.ListenAsync(client.Connection, Token));
+		Assert.False(await Forward.ListenAsync(client.Connection, cancellationToken: Token));
 		SshRequestReply reply = await client.Connection.SendGlobalRequestAsync(
 			new SshRequest(socket.ListenRequestName, new PeerDataWriter().WriteString(SOCKET).ToArray(), WantReply: true),
 			Token);
@@ -64,11 +64,11 @@ public sealed class DrainListenTests : IDisposable
 	[Trait("Case", "TC-MWFIX-002")]
 	public async Task NoListenWhileDraining_SeparatedMode()
 	{
-		await using PinnedServer server = await PinnedServer.StartAsync(Token, static builder => SeparatedTestServers.Separate(builder.Services));
+		await using PinnedServer server = await PinnedServer.StartAsync(static builder => SeparatedTestServers.Separate(builder.Services), cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		await server.DrainAsync(Token);
 
-		Assert.False(await Forward.ListenAsync(client.Connection, Token));
+		Assert.False(await Forward.ListenAsync(client.Connection, cancellationToken: Token));
 
 		Assert.Equal([DENIED_TCP], server.Trail.All);
 	}
@@ -80,7 +80,7 @@ public sealed class DrainListenTests : IDisposable
 	public async Task ListenersSurviveADrain(bool separated)
 	{
 		QueuedListeners listeners = new();
-		await using PinnedServer server = await PinnedServer.StartAsync(Token, builder =>
+		await using PinnedServer server = await PinnedServer.StartAsync(builder =>
 		{
 			builder.ConfigureForwarding(forwarding => forwarding
 				.RemoveForwardingListenerFactory(ServerHost.OWNER, "tcpip")
@@ -90,7 +90,7 @@ public sealed class DrainListenTests : IDisposable
 			{
 				SeparatedTestServers.Separate(builder.Services);
 			}
-		});
+		}, cancellationToken: Token);
 		ServiceCollection services = new();
 		ISshClientBuilder clients = services.AddSshClient();
 		QueueConnector connector = new(server.Host.Listener);
@@ -195,7 +195,7 @@ public sealed class DrainListenTests : IDisposable
 
 		public string ProtocolName => "tcpip";
 
-		public Task<SshForwardingEndpoint> ConnectedAsync(CancellationToken cancellationToken) => _connected.Task.WaitAsync(cancellationToken);
+		public Task<SshForwardingEndpoint> ConnectedAsync(CancellationToken cancellationToken = default) => _connected.Task.WaitAsync(cancellationToken);
 
 		[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The client disposes what it is given.")]
 		public ValueTask<ISshForwardedConnection> ConnectAsync(SshForwardingEndpoint target, CancellationToken cancellationToken = default)

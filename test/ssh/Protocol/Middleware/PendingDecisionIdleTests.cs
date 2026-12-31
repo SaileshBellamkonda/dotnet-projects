@@ -23,7 +23,7 @@ public sealed class PendingDecisionIdleTests
 	public async Task HeldConnection_IsNotEndedAsIdle()
 	{
 		ManualTimeProvider time = new();
-		await using ConnectionPeer peer = await StartAsync(time);
+		await using ConnectionPeer peer = await StartAsync(time, TestContext.Current.CancellationToken);
 		using ISshIdleHold pending = peer.Connection.HoldIdle(_longest);
 
 		time.Advance(_idle * 3);
@@ -36,7 +36,7 @@ public sealed class PendingDecisionIdleTests
 	public async Task IdleTime_CountsFromAnAllowedDecisionThatOutlastedTheLimit()
 	{
 		ManualTimeProvider time = new();
-		await using ConnectionPeer peer = await StartAsync(time);
+		await using ConnectionPeer peer = await StartAsync(time, TestContext.Current.CancellationToken);
 		ISshIdleHold first = peer.Connection.HoldIdle(_longest);
 		ISshIdleHold second = peer.Connection.HoldIdle(_longest);
 		time.Advance(_idle * 2);
@@ -62,7 +62,7 @@ public sealed class PendingDecisionIdleTests
 	public async Task HoldThatEndsWithoutAllowing_IsNoActivity(bool outlasts)
 	{
 		ManualTimeProvider time = new();
-		await using ConnectionPeer peer = await StartAsync(time);
+		await using ConnectionPeer peer = await StartAsync(time, TestContext.Current.CancellationToken);
 		time.Advance(_idle / 2);
 		ISshIdleHold refused = peer.Connection.HoldIdle(_longest);
 
@@ -84,7 +84,7 @@ public sealed class PendingDecisionIdleTests
 	public async Task HoldsThatFollowOneAnother_EndAtTheBound(bool allowed)
 	{
 		ManualTimeProvider time = new();
-		await using ConnectionPeer peer = await StartAsync(time);
+		await using ConnectionPeer peer = await StartAsync(time, TestContext.Current.CancellationToken);
 		ISshIdleHold pending = peer.Connection.HoldIdle(_longest);
 		TimeSpan passed = TimeSpan.Zero;
 
@@ -116,7 +116,7 @@ public sealed class PendingDecisionIdleTests
 	public async Task RunningChannel_WithNothingPending_StillEndsAsIdle()
 	{
 		ManualTimeProvider time = new();
-		await using ConnectionPeer peer = await StartAsync(time);
+		await using ConnectionPeer peer = await StartAsync(time, TestContext.Current.CancellationToken);
 		(ISshChannel channel, _) = await peer.OpenFromSutAsync(peerChannel: 1);
 
 		time.Advance(_idle);
@@ -125,9 +125,14 @@ public sealed class PendingDecisionIdleTests
 		await channel.Closed.WaitAsync(peer.Token);
 	}
 
-	private static Task<ConnectionPeer> StartAsync(ManualTimeProvider time) => ConnectionPeer.StartAsync(options: new SshConnectionOptions
+	private static Task<ConnectionPeer> StartAsync(ManualTimeProvider time, CancellationToken cancellationToken = default)
 	{
-		TimeProvider = time,
-		Limits = new() { ConnectionIdleTimeout = _idle },
-	});
+		cancellationToken.ThrowIfCancellationRequested();
+
+		return ConnectionPeer.StartAsync(options: new SshConnectionOptions
+		{
+			TimeProvider = time,
+			Limits = new() { ConnectionIdleTimeout = _idle },
+		});
+	}
 }

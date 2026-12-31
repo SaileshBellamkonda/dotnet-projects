@@ -128,11 +128,12 @@ internal sealed class SshSftpServerAccess(
 	}
 
 	// What follows the grant: the middleware, then the record of the decision.
-	private async ValueTask AllowAsync(string path, SshPathOperation operation, CancellationToken cancellationToken)
+	private async ValueTask AllowAsync(string path, SshPathOperation operation, CancellationToken cancellationToken = default)
 	{
 		bool refusedByMiddleware = false;
 
-		ValueTask<bool> RecordAllowedAsync(CancellationToken token) => DecidedAsync(path, operation, SshAuditOutcome.Success, cancellationToken: token);
+		ValueTask<bool> RecordAllowedAsync(CancellationToken cancellationToken = default) =>
+			DecidedAsync(path, operation, SshAuditOutcome.Success, cancellationToken: cancellationToken);
 
 		bool allowed = Middleware is { } middleware
 			? await middleware.PassAsync(

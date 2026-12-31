@@ -47,7 +47,7 @@ public sealed class FeatureMiddlewareTests : IDisposable
 	[Trait("Case", "TC-MWREQ-010")]
 	public async Task ALogin_IsAskedOnce_AfterEveryMethod_WithTheUserAndTheMethods()
 	{
-		await using PinnedServer server = await StartAsync(builder => builder.Requiring(Requirements.Sequence("publickey", "password")));
+		await using PinnedServer server = await StartAsync(builder => builder.Requiring(Requirements.Sequence("publickey", "password")), cancellationToken: Token);
 		using TestKey key = TestKey.Ecdsa();
 		await using ClientPeer client = await ClientPeer.HandshakeAsync(server.Host.Listener.Connect(PinnedServer.Source), Token);
 
@@ -70,7 +70,7 @@ public sealed class FeatureMiddlewareTests : IDisposable
 	{
 		await using PinnedServer server = await StartAsync(attempt == "partial"
 			? builder => builder.Requiring(Requirements.Sequence("publickey", "password"))
-			: null);
+			: null, cancellationToken: Token);
 		server.Trail.Decides = static request => request.Kind == SshAuthorizationKind.Login && request.User.UserName == "denied"
 			? SshAuthorizationDecision.Deny
 			: SshAuthorizationDecision.Allow;
@@ -170,7 +170,7 @@ public sealed class FeatureMiddlewareTests : IDisposable
 			await cancelled.Task.ConfigureAwait(false);
 		};
 		await using PinnedServer server = await StartAsync(builder => builder.ConfigureTransport(static transport =>
-			transport.UpdateLimits(ServerHost.OWNER, static limits => limits.AuthenticationTimeout = TimeSpan.FromSeconds(10))));
+			transport.UpdateLimits(ServerHost.OWNER, static limits => limits.AuthenticationTimeout = TimeSpan.FromSeconds(10))), cancellationToken: Token);
 		await using ClientPeer client = await ClientPeer.HandshakeAsync(server.Host.Listener.Connect(PinnedServer.Source), Token);
 		Task<bool> login = client.TryPasswordAsync(ClientPeer.USER, ServerHost.PASSWORD, Token);
 		await asked.Task.WaitAsync(Token);
@@ -186,7 +186,7 @@ public sealed class FeatureMiddlewareTests : IDisposable
 	[Trait("Case", "TC-MWREQ-014")]
 	public async Task ACommand_IsSeenWithItsTerminal()
 	{
-		await using PinnedServer server = await StartAsync();
+		await using PinnedServer server = await StartAsync(cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		await using ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
 
@@ -207,8 +207,8 @@ public sealed class FeatureMiddlewareTests : IDisposable
 	public async Task AForcedCommand_IsWhatIsSeen(bool refuse)
 	{
 		_commands.Refuses = _ => refuse;
-		await using PinnedServer server = await StartAsync();
-		ClientPeer client = await server.LoginWithKeyAsync(Token, ("command-override", "backup"));
+		await using PinnedServer server = await StartAsync(cancellationToken: Token);
+		ClientPeer client = await server.LoginWithKeyAsync([("command-override", "backup")], Token);
 		await using ISshChannel exec = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
 		await using ISshChannel shell = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
 
@@ -225,7 +225,7 @@ public sealed class FeatureMiddlewareTests : IDisposable
 	[Trait("Case", "TC-MWREQ-016")]
 	public async Task AShell_IsSeenWithItsTerminalAndEnvironment()
 	{
-		await using PinnedServer server = await StartAsync();
+		await using PinnedServer server = await StartAsync(cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		await using ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
 
@@ -249,7 +249,7 @@ public sealed class FeatureMiddlewareTests : IDisposable
 		_subsystems.Refuses = _ => refuse;
 		await using PinnedServer server = await StartAsync(builder => _ = builder.Services
 			.AddSingleton<ISshSubsystem>(new Tool(SUBSYSTEM, ran))
-			.AddSingleton<ISshSubsystem>(new Tool("sftp", ran)));
+			.AddSingleton<ISshSubsystem>(new Tool("sftp", ran)), cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 
 		foreach (string name in new[] { SUBSYSTEM, "sftp" })
@@ -277,14 +277,14 @@ public sealed class FeatureMiddlewareTests : IDisposable
 		Probe<SshForwardingMiddlewareContext> forwardings = new() { Behaves = Noting<SshForwardingMiddlewareContext>("forwarding", order) };
 		Probe<SshResumeMiddlewareContext> resumes = new() { Behaves = Noting<SshResumeMiddlewareContext>("resume", order) };
 		await using PinnedServer server = await PinnedServer.StartAsync(
-			Token,
 			builder =>
 			{
 				builder.AddProbe(requests, "request");
 				AddFeatures(builder);
 				builder.AddProbe(forwardings, "forwarding").AddProbe(resumes, "resume");
 				_ = builder.Services.AddSingleton<ISshSubsystem>(new Tool(SUBSYSTEM, new ConcurrentQueue<string>()));
-			});
+			},
+			cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		await using ISshChannel exec = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
 		await using ISshChannel shell = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
@@ -294,7 +294,7 @@ public sealed class FeatureMiddlewareTests : IDisposable
 		Assert.True(await exec.SendRequestAsync(SshSessionRequests.Command("date"), Token));
 		Assert.True(await shell.SendRequestAsync(SshSessionRequests.Shell(), Token));
 		Assert.True(await subsystem.SendRequestAsync(SshSessionRequests.Subsystem(SUBSYSTEM), Token));
-		await using ISshChannel forwarded = await Forward.ConnectAsync(client.Connection, Token);
+		await using ISshChannel forwarded = await Forward.ConnectAsync(client.Connection, cancellationToken: Token);
 
 		Assert.Equal(
 			["request", "command", "request", "shell", "request", "subsystem", "request", "forwarding"],
@@ -326,7 +326,7 @@ public sealed class FeatureMiddlewareTests : IDisposable
 
 			return next(context, token);
 		};
-		await using PinnedServer server = await StartAsync();
+		await using PinnedServer server = await StartAsync(cancellationToken: Token);
 
 		foreach (ClientPeer client in new[] { await server.LoginAsync(Token), await server.LoginAsync(Token) })
 		{
@@ -348,7 +348,7 @@ public sealed class FeatureMiddlewareTests : IDisposable
 
 			return next(context, token);
 		};
-		await using PinnedServer server = await StartAsync();
+		await using PinnedServer server = await StartAsync(cancellationToken: Token);
 		server.Trail.Decides = static request => request.Target == "reboot" ? SshAuthorizationDecision.Deny : SshAuthorizationDecision.Allow;
 		ClientPeer client = await server.LoginAsync(Token);
 		await using ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
@@ -366,13 +366,13 @@ public sealed class FeatureMiddlewareTests : IDisposable
 		int handled = 0;
 		_commands.Refuses = _ => refuse;
 		await using PinnedServer server = await PinnedServer.StartAsync(
-			Token,
 			builder =>
 			{
 				AddFeatures(builder);
 				_ = builder.Services.AddSingleton<ISshChannelRequestHandler>(new NotedRequest("session", "exec", () => handled++));
 			},
-			programs: false);
+			programs: false,
+			cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		await using ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
 
@@ -398,13 +398,13 @@ public sealed class FeatureMiddlewareTests : IDisposable
 		.AddProbe(_shells, "shell")
 		.AddProbe(_subsystems, "subsystem");
 
-	private Task<PinnedServer> StartAsync(Action<ISshServerBuilder>? configure = null) => PinnedServer.StartAsync(
-		Token,
+	private Task<PinnedServer> StartAsync(Action<ISshServerBuilder>? configure = null, CancellationToken cancellationToken = default) => PinnedServer.StartAsync(
 		builder =>
 		{
 			AddFeatures(builder);
 			configure?.Invoke(builder);
-		});
+		},
+		cancellationToken: cancellationToken);
 
 	private sealed class Kept : IAsyncDisposable
 	{

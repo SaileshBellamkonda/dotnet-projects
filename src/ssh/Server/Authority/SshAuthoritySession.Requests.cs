@@ -51,7 +51,7 @@ internal sealed partial class SshAuthoritySession
 		return done;
 	}
 
-	private async ValueTask<bool> StartsAsync(ISshChannel channel, SshRequest request, SshAuthorizationRequest asked, CancellationToken cancellationToken)
+	private async ValueTask<bool> StartsAsync(ISshChannel channel, SshRequest request, SshAuthorizationRequest asked, CancellationToken cancellationToken = default)
 	{
 		if (!await SshServerRequestPipeline.JudgesAsync(_host, asked, _host.Approvals.While(channel.Closed), cancellationToken).ConfigureAwait(false))
 		{
@@ -180,7 +180,7 @@ internal sealed partial class SshAuthoritySession
 		bool forced,
 		SshPendingAllowance allowance,
 		Func<CancellationToken, ValueTask<bool>> next,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		SshAuthorizationRequest asked = SshAuthorizationTarget.Request(_host.User, channel, request);
 		// What is refused is named by what would run.
@@ -202,7 +202,7 @@ internal sealed partial class SshAuthoritySession
 			cancellationToken);
 	}
 
-	private ValueTask RefusedAsync(SshAuthorizationRequest asked, SshPendingAllowance allowance, string? middleware, CancellationToken cancellationToken)
+	private ValueTask RefusedAsync(SshAuthorizationRequest asked, SshPendingAllowance allowance, string? middleware, CancellationToken cancellationToken = default)
 	{
 		allowance.Withhold();
 

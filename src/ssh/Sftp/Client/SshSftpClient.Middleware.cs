@@ -85,7 +85,7 @@ internal sealed partial class SshSftpClient
 		SshSftpClientOperation operation,
 		string path,
 		Func<CancellationToken, ValueTask<T>> move,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		try
 		{
@@ -104,20 +104,20 @@ internal sealed partial class SshSftpClient
 	/// The caller asked about the rename already. The removal is asked about before anything is sent, since once the old
 	/// file is gone the rename has to follow: both are sent whether or not the caller still waits.
 	/// </remarks>
-	internal async Task ReplaceByRemovingAsync(string partial, string target, CancellationToken cancellationToken) =>
+	internal async Task ReplaceByRemovingAsync(string partial, string target, CancellationToken cancellationToken = default) =>
 		await TellAsync(
 			SshSftpClientOperation.Remove,
 			target,
 			async token =>
 			{
 				token.ThrowIfCancellationRequested();
-				await RemoveAndRenameAsync(partial, target).WaitAsync(token).ConfigureAwait(false);
+				await RemoveAndRenameAsync(partial, target, CancellationToken.None).WaitAsync(token).ConfigureAwait(false);
 			},
 			cancellationToken: cancellationToken).ConfigureAwait(false);
 
-	private async Task RemoveAndRenameAsync(string partial, string target)
+	private async Task RemoveAndRenameAsync(string partial, string target, CancellationToken cancellationToken = default)
 	{
-		await ConfirmedAsync(PathRequest(SshSftpPacketTypes.REMOVE, target), CancellationToken.None).ConfigureAwait(false);
-		await ConfirmedAsync(new SshSftpRenameMessage(0, partial, target, SshSftpRenameOptions.None), CancellationToken.None).ConfigureAwait(false);
+		await ConfirmedAsync(PathRequest(SshSftpPacketTypes.REMOVE, target), cancellationToken).ConfigureAwait(false);
+		await ConfirmedAsync(new SshSftpRenameMessage(0, partial, target, SshSftpRenameOptions.None), cancellationToken).ConfigureAwait(false);
 	}
 }

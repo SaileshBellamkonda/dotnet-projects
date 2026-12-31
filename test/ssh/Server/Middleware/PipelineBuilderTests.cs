@@ -32,7 +32,7 @@ public sealed class PipelineBuilderTests
 			.For<SshCommandMiddlewareContext>(static commands => commands.Use("contoso/b").Use("contoso/a")));
 
 		// Act
-		IReadOnlyList<string> ran = await servers.RunAsync(Contexts.Command());
+		IReadOnlyList<string> ran = await servers.RunAsync(Contexts.Command(), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Equal(["c", "b", "a", "/a", "/b", "/c"], ran);
@@ -47,7 +47,7 @@ public sealed class PipelineBuilderTests
 		_ = Named(servers, "a", "b", "c").UseMiddleware(static pipeline => pipeline.ForAll(static all => all.Use("contoso/c")));
 
 		// Act
-		IReadOnlyList<string> ran = await servers.RunAsync(Contexts.Command());
+		IReadOnlyList<string> ran = await servers.RunAsync(Contexts.Command(), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Equal(["c", "a", "b", "/b", "/a", "/c"], ran);
@@ -64,7 +64,7 @@ public sealed class PipelineBuilderTests
 			.UseMiddleware(static pipeline => pipeline.ForAll(static all => all.Use("contoso/a")));
 
 		// Act
-		IReadOnlyList<string> ran = await servers.RunAsync(Contexts.Command());
+		IReadOnlyList<string> ran = await servers.RunAsync(Contexts.Command(), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Equal(["b", "a", "/a", "/b"], ran);
@@ -80,8 +80,8 @@ public sealed class PipelineBuilderTests
 			.For<SshCommandMiddlewareContext>(static commands => commands.Use<GuardOfClass>()));
 
 		// Act
-		IReadOnlyList<string> shell = await servers.RunAsync(Contexts.Shell());
-		IReadOnlyList<string> command = await servers.RunAsync(Contexts.Command());
+		IReadOnlyList<string> shell = await servers.RunAsync(Contexts.Shell(), cancellationToken: TestContext.Current.CancellationToken);
+		IReadOnlyList<string> command = await servers.RunAsync(Contexts.Command(), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Empty(shell);
@@ -187,8 +187,8 @@ public sealed class PipelineBuilderTests
 		_ = servers.Add().UseMiddleware(Both);
 
 		// Act
-		IReadOnlyList<string> command = await servers.RunAsync(Contexts.Command());
-		IReadOnlyList<string> shell = await servers.RunAsync(Contexts.Shell());
+		IReadOnlyList<string> command = await servers.RunAsync(Contexts.Command(), cancellationToken: TestContext.Current.CancellationToken);
+		IReadOnlyList<string> shell = await servers.RunAsync(Contexts.Shell(), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Equal(["both"], command);

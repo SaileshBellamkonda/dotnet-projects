@@ -31,7 +31,7 @@ public sealed class ClientPipelineBuilderTests
 			.For<SshClientCommandMiddlewareContext>(static commands => commands.Use("contoso/b").Use("contoso/a")));
 
 		// Act
-		IReadOnlyList<string> ran = await ClientRun.RunAsync(services, journal);
+		IReadOnlyList<string> ran = await ClientRun.RunAsync(services, journal, TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Equal(["c", "b", "a"], ran);
@@ -48,7 +48,7 @@ public sealed class ClientPipelineBuilderTests
 			.For<SshOperationMiddlewareContext>(static operations => operations.Use("contoso/c")));
 
 		// Act
-		IReadOnlyList<string> ran = await ClientRun.RunAsync(services, journal);
+		IReadOnlyList<string> ran = await ClientRun.RunAsync(services, journal, TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Equal(["c", "a", "b"], ran);
@@ -66,7 +66,7 @@ public sealed class ClientPipelineBuilderTests
 			.For<SshClientCommandMiddlewareContext>(static commands => commands.Use<GuardOfClass>()));
 
 		// Act
-		IReadOnlyList<string> ran = await ClientRun.RunAsync(services, journal);
+		IReadOnlyList<string> ran = await ClientRun.RunAsync(services, journal, TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Equal(["class"], ran);
@@ -116,7 +116,7 @@ public sealed class ClientPipelineBuilderTests
 			.AddMiddleware(OWNER, "own", new Recording<OwnContext>("own", journal));
 
 		// Act
-		IReadOnlyList<string> ran = await ClientRun.RunAsync(services, journal);
+		IReadOnlyList<string> ran = await ClientRun.RunAsync(services, journal, TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Empty(ran);

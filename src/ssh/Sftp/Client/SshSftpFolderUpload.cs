@@ -192,7 +192,7 @@ internal sealed class SshSftpFolderUpload
 			},
 			cancellationToken).ConfigureAwait(false);
 
-	private async Task CopyContentAsync(string file, string partial, string target, CancellationToken cancellationToken)
+	private async Task CopyContentAsync(string file, string partial, string target, CancellationToken cancellationToken = default)
 	{
 		// Another program can have put a link where the file was since it was listed. Looked at again once it is open.
 		SshSftpLocalPaths.RefuseLink(file, target);

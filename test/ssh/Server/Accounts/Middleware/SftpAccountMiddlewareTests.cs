@@ -41,7 +41,7 @@ public sealed class SftpAccountMiddlewareTests
 		string folder = $"{HOME}/middleware-{Guid.NewGuid():N}";
 		Directory.CreateDirectory(folder);
 		await File.WriteAllTextAsync($"{folder}/file", "kept", token);
-		await OwnAsync(folder);
+		await OwnAsync(folder, TestContext.Current.CancellationToken);
 		Recorder policy = new();
 		Probe probe = new();
 		await using LoginServer server = await SftpSessions.StartAsync(policy, builder => builder.AddMiddleware("test", "sftp", probe));
@@ -70,10 +70,10 @@ public sealed class SftpAccountMiddlewareTests
 		Assert.DoesNotContain(server.Trail(), static one => one.Type == SshAuditEventTypes.FILE_OPERATION && one.Target!.EndsWith("/again", StringComparison.Ordinal));
 	}
 
-	private static async Task OwnAsync(string path)
+	private static async Task OwnAsync(string path, CancellationToken cancellationToken = default)
 	{
 		using System.Diagnostics.Process process = System.Diagnostics.Process.Start("/bin/chown", ["-R", "-h", $"{PamSessions.USER}:", path]);
-		await process.WaitForExitAsync(TestContext.Current.CancellationToken);
+		await process.WaitForExitAsync(cancellationToken);
 		Assert.Equal(0, process.ExitCode);
 	}
 

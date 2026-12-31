@@ -43,7 +43,7 @@ public sealed class RefusalOrderTests : IDisposable
 	[Trait("Case", "TC-MWPIN-001")]
 	public async Task Draining_RefusesANewSession_BeforeThePolicyAndTheApprover()
 	{
-		await using PinnedServer server = await PinnedServer.StartAsync(Token);
+		await using PinnedServer server = await PinnedServer.StartAsync(cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		server.Trail.Decides = static _ => SshAuthorizationDecision.RequireApproval;
 		await server.DrainAsync(Token);
@@ -76,14 +76,14 @@ public sealed class RefusalOrderTests : IDisposable
 		settings.Registry.KeyExchanges.Add(new DispatcherTests.PlainExchange(settings.Registry.KeyExchanges[0].Hash));
 		SshServerDetachedSessions detached = new(static () => true);
 
-		(SshServerConnection _, ResumeMonitor.Link first) = await ConnectMonitorAsync(settings, detached, key);
+		(SshServerConnection _, ResumeMonitor.Link first) = await ConnectMonitorAsync(settings, detached, key, Token);
 		await using ResumeMonitor.Link firstLink = first;
 		(uint _, byte[] secret) = await first.StartAsync();
 		await first.SendAsync(new SshMonitorTransportLost());
 		_ = Assert.IsType<SshMonitorDone>(await first.ReadAsync());
 		await first.StopAsync();
 		await Waiting.UntilAsync(() => detached.Held().Count == 1, Token);
-		(SshServerConnection attaching, ResumeMonitor.Link second) = await ConnectMonitorAsync(settings, detached, key);
+		(SshServerConnection attaching, ResumeMonitor.Link second) = await ConnectMonitorAsync(settings, detached, key, Token);
 		await using ResumeMonitor.Link secondLink = second;
 		attaching.Drain();
 		trail.Clear();
@@ -100,14 +100,14 @@ public sealed class RefusalOrderTests : IDisposable
 	[Trait("Case", "TC-MWPIN-003")]
 	public async Task Draining_LeavesAnOpenSessionAndNewForwardingConnectsAlone()
 	{
-		await using PinnedServer server = await PinnedServer.StartAsync(Token);
+		await using PinnedServer server = await PinnedServer.StartAsync(cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		await using ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
-		await using ISshChannel before = await Forward.ConnectAsync(client.Connection, Token);
+		await using ISshChannel before = await Forward.ConnectAsync(client.Connection, cancellationToken: Token);
 		await server.DrainAsync(Token);
 
 		Assert.True(await session.SendRequestAsync(SshSessionRequests.Command("date"), Token));
-		await using ISshChannel after = await Forward.ConnectAsync(client.Connection, Token);
+		await using ISshChannel after = await Forward.ConnectAsync(client.Connection, cancellationToken: Token);
 
 		Assert.Equal("date", Assert.Single(server.Handlers.Started).Command);
 		Assert.Equal(2, server.Network.Dialled.Count);
@@ -117,8 +117,8 @@ public sealed class RefusalOrderTests : IDisposable
 	[Trait("Case", "TC-MWPIN-004")]
 	public async Task KeyRestriction_RefusesACommand_BeforeThePolicyAndTheApprover()
 	{
-		await using PinnedServer server = await PinnedServer.StartAsync(Token);
-		ClientPeer client = await server.LoginWithKeyAsync(Token, ("exec", ""));
+		await using PinnedServer server = await PinnedServer.StartAsync(cancellationToken: Token);
+		ClientPeer client = await server.LoginWithKeyAsync([("exec", "")], Token);
 		server.Trail.Decides = static request => request.RequestName == "exec"
 			? SshAuthorizationDecision.RequireApproval
 			: SshAuthorizationDecision.Allow;
@@ -136,9 +136,9 @@ public sealed class RefusalOrderTests : IDisposable
 	{
 		Trail? trail = null;
 		NotedChannels handler = new("session", () => trail!.Note("handled"));
-		await using PinnedServer server = await PinnedServer.StartAsync(Token, builder => builder.Services.AddSingleton<ISshChannelHandler>(handler));
+		await using PinnedServer server = await PinnedServer.StartAsync(builder => builder.Services.AddSingleton<ISshChannelHandler>(handler), cancellationToken: Token);
 		trail = server.Trail;
-		ClientPeer client = await server.LoginWithKeyAsync(Token, ("exec", ""));
+		ClientPeer client = await server.LoginWithKeyAsync([("exec", "")], Token);
 
 		_ = await Assert.ThrowsAsync<SshChannelOpenException>(
 			async () => await client.Connection.OpenChannelAsync("session", cancellationToken: Token));
@@ -153,11 +153,11 @@ public sealed class RefusalOrderTests : IDisposable
 		Trail? trail = null;
 		NotedRequest handler = new("session", "exec", () => trail!.Note("handled"));
 		await using PinnedServer server = await PinnedServer.StartAsync(
-			Token,
 			builder => builder.Services.AddSingleton<ISshChannelRequestHandler>(handler),
-			programs: false);
+			programs: false,
+			cancellationToken: Token);
 		trail = server.Trail;
-		ClientPeer client = await server.LoginWithKeyAsync(Token, ("command-override", "backup"));
+		ClientPeer client = await server.LoginWithKeyAsync([("command-override", "backup")], Token);
 		await using ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
 		server.Trail.Clear();
 
@@ -170,7 +170,7 @@ public sealed class RefusalOrderTests : IDisposable
 	[Trait("Case", "TC-MWPIN-007")]
 	public async Task UnknownRequests_AreNeitherJudgedNorRecorded()
 	{
-		await using PinnedServer server = await PinnedServer.StartAsync(Token);
+		await using PinnedServer server = await PinnedServer.StartAsync(cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		await using ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
 		server.Trail.Clear();
@@ -188,10 +188,10 @@ public sealed class RefusalOrderTests : IDisposable
 		Trail? trail = null;
 		SelectivePolicy denying = new(static _ => true);
 		await using PinnedServer server = await PinnedServer.StartAsync(
-			Token,
 			builder => builder.AddAuthorizationPolicy(ServerHost.OWNER, "second", new Noted(
 				() => trail!.Note("second policy"),
-				static request => request.RequestName == "exec" ? SshAuthorizationDecision.Deny : SshAuthorizationDecision.Abstain)));
+				static request => request.RequestName == "exec" ? SshAuthorizationDecision.Deny : SshAuthorizationDecision.Abstain)),
+			cancellationToken: Token);
 		trail = server.Trail;
 		ClientPeer client = await server.LoginAsync(Token);
 		server.Trail.Decides = static request => request.RequestName == "exec"
@@ -211,7 +211,7 @@ public sealed class RefusalOrderTests : IDisposable
 	[Trait("Case", "TC-MWPIN-010")]
 	public async Task PolicyThatFailsOrAnswersNonsense_Denies(bool throws)
 	{
-		await using PinnedServer server = await PinnedServer.StartAsync(Token);
+		await using PinnedServer server = await PinnedServer.StartAsync(cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		await using ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
 		server.Trail.Clear();
@@ -270,11 +270,11 @@ public sealed class RefusalOrderTests : IDisposable
 	public async Task AddressList_RefusesBeforeTheAddressPolicy()
 	{
 		Trail? trail = null;
-		await using PinnedServer server = await PinnedServer.StartAsync(Token, builder =>
+		await using PinnedServer server = await PinnedServer.StartAsync(builder =>
 		{
 			builder.UpdateDefenceOptions(ServerHost.OWNER, static options => options.DeniedNetworks.Add("192.0.2.1/32"));
 			builder.AddAddressPolicy(ServerHost.OWNER, "noted", new NotedAddresses(() => trail!.Note("asked address")));
-		});
+		}, cancellationToken: Token);
 		trail = server.Trail;
 
 		await using InMemoryCarrier carrier = server.Host.Listener.Connect(PinnedServer.Source);
@@ -289,11 +289,11 @@ public sealed class RefusalOrderTests : IDisposable
 	[Trait("Case", "TC-MWPIN-026")]
 	public async Task ForwardingTargetTheKeyDoesNotAllow_IsNeitherResolvedNorAskedAbout()
 	{
-		await using PinnedServer server = await PinnedServer.StartAsync(Token);
-		ClientPeer client = await server.LoginWithKeyAsync(Token, (SshAuthorizedKeyOption.PERMIT_OPEN, "db.example:5432"));
+		await using PinnedServer server = await PinnedServer.StartAsync(cancellationToken: Token);
+		ClientPeer client = await server.LoginWithKeyAsync([(SshAuthorizedKeyOption.PERMIT_OPEN, "db.example:5432")], Token);
 
 		_ = await Assert.ThrowsAsync<SshChannelOpenException>(
-			async () => await Forward.ConnectAsync(client.Connection, Token, "other.example", 5432));
+			async () => await Forward.ConnectAsync(client.Connection, "other.example", 5432, cancellationToken: Token));
 
 		Assert.Equal(["policy-decision/forward-connect other.example:5432 Denied"], server.Trail.All);
 	}
@@ -302,12 +302,12 @@ public sealed class RefusalOrderTests : IDisposable
 	[Trait("Case", "TC-MWPIN-028")]
 	public async Task DeniedForwarding_DialsAndListensOnNothing_AndAsksNoAuthorizationPolicy()
 	{
-		await using PinnedServer server = await PinnedServer.StartAsync(Token);
+		await using PinnedServer server = await PinnedServer.StartAsync(cancellationToken: Token);
 		ClientPeer client = await server.LoginAsync(Token);
 		server.Trail.Forwards = static _ => SshForwardingDecision.Deny;
 
-		_ = await Assert.ThrowsAsync<SshChannelOpenException>(async () => await Forward.ConnectAsync(client.Connection, Token));
-		Assert.False(await Forward.ListenAsync(client.Connection, Token));
+		_ = await Assert.ThrowsAsync<SshChannelOpenException>(async () => await Forward.ConnectAsync(client.Connection, cancellationToken: Token));
+		Assert.False(await Forward.ListenAsync(client.Connection, cancellationToken: Token));
 
 		Assert.Equal(
 			[
@@ -319,18 +319,18 @@ public sealed class RefusalOrderTests : IDisposable
 			server.Trail.All);
 	}
 
-	private async Task<(SshServerConnection Connection, ResumeMonitor.Link Link)> ConnectMonitorAsync(
+	private static async Task<(SshServerConnection Connection, ResumeMonitor.Link Link)> ConnectMonitorAsync(
 		SshServerSettings settings,
 		SshServerDetachedSessions detached,
-		TestKey key)
+		TestKey key, CancellationToken cancellationToken = default)
 	{
 		SshServerConnection connection = new(settings, remoteEndPoint: null, new SshRefusalRecords(settings.Audit, settings.TimeProvider, settings.Logger))
 		{
 			Detached = detached,
 			Retain = static () => new Kept(),
 		};
-		ISshServerAuthority authority = await new SshInProcessAuthorityFactory().CreateAsync(connection, null, static () => ValueTask.CompletedTask, Token);
-		ResumeMonitor.Link link = new(connection, authority, settings, Token);
+		ISshServerAuthority authority = await new SshInProcessAuthorityFactory().CreateAsync(connection, null, static () => ValueTask.CompletedTask, cancellationToken);
+		ResumeMonitor.Link link = new(connection, authority, settings, cancellationToken);
 		await link.LoginAsync(key, ClientPeer.USER, withKey: false);
 
 		return (connection, link);

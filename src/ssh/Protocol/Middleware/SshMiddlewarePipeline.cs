@@ -84,10 +84,10 @@ public sealed partial class SshMiddlewarePipeline<TContext>
 
 		return _steps.Length == 0
 			? PassAsync(context, terminal, cancellationToken)
-			: new Run(this, context, terminal, cancellationToken).ExecuteAsync(timeLimit);
+			: new Run(this, context, terminal).ExecuteAsync(timeLimit, cancellationToken);
 	}
 
-	private static async ValueTask<SshMiddlewareResult> PassAsync(TContext context, SshMiddlewareNext<TContext> terminal, CancellationToken cancellationToken)
+	private static async ValueTask<SshMiddlewareResult> PassAsync(TContext context, SshMiddlewareNext<TContext> terminal, CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 		await terminal(context, cancellationToken).ConfigureAwait(false);

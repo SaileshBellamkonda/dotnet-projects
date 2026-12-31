@@ -120,8 +120,6 @@ internal sealed class SshClientConnection(
 	// A request that asks the server to listen is one forwarding more, whoever wrote its bytes.
 	public async ValueTask<SshRequestReply> SendGlobalRequestAsync(SshRequest request, CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(request);
-
 		if (!forwarding.TryDescribeListen(request, out SshForwardingKind kind, out SshForwardingEndpoint? binding))
 		{
 			return await inner.SendGlobalRequestAsync(request, cancellationToken).ConfigureAwait(false);
@@ -156,7 +154,7 @@ internal sealed class SshClientConnection(
 		string channelType,
 		SshChannelOptions? options,
 		bool judged,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		using Activity? span = SshClientTelemetry.StartChannel(channelType);
 		ISshChannel channel;
@@ -180,7 +178,7 @@ internal sealed class SshClientConnection(
 		return new SshClientChannel(this, channel, exits.Of(channel), audit, gate);
 	}
 
-	private ValueTask<ISshChannel> JudgedOpenAsync(string channelType, SshChannelOptions? options, CancellationToken cancellationToken)
+	private ValueTask<ISshChannel> JudgedOpenAsync(string channelType, SshChannelOptions? options, CancellationToken cancellationToken = default)
 	{
 		if (forwarding.TryDescribeConnect(channelType, options?.Data ?? default, out SshForwardingKind kind, out SshForwardingEndpoint? target))
 		{
@@ -199,7 +197,7 @@ internal sealed class SshClientConnection(
 			cancellationToken);
 	}
 
-	private async ValueTask<ISshChannel> RecordedOpenAsync(string channelType, SshChannelOptions? options, CancellationToken cancellationToken)
+	private async ValueTask<ISshChannel> RecordedOpenAsync(string channelType, SshChannelOptions? options, CancellationToken cancellationToken = default)
 	{
 		await audit.DemandAsync(SshAuditEventTypes.CHANNEL, action: null, channelType, cancellationToken).ConfigureAwait(false);
 

@@ -55,7 +55,7 @@ public sealed class ClientMiddlewareRegistrationTests
 			.RemoveMiddleware(OWNER, "b");
 
 		// Act
-		IReadOnlyList<string> ran = await ClientRun.RunAsync(services, journal);
+		IReadOnlyList<string> ran = await ClientRun.RunAsync(services, journal, TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Equal(["a"], ran);
@@ -73,7 +73,7 @@ public sealed class ClientMiddlewareRegistrationTests
 			.AddMiddleware(OWNER, "factory", _ => new Recording<SshClientCommandMiddlewareContext>("factory", journal));
 
 		// Act
-		IReadOnlyList<string> ran = await ClientRun.RunAsync(services, journal);
+		IReadOnlyList<string> ran = await ClientRun.RunAsync(services, journal, TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Equal(["instance", "factory"], ran);
@@ -126,14 +126,14 @@ internal static class ClientRun
 	public static SshClientCommandMiddlewareContext Command() =>
 		new() { ClientName = null, Items = new SshMiddlewareItems(), Kind = SshClientOperationKind.Command, Command = "ls" };
 
-	public static async Task<IReadOnlyList<string>> RunAsync(IServiceCollection services, Journal journal)
+	public static async Task<IReadOnlyList<string>> RunAsync(IServiceCollection services, Journal journal, CancellationToken cancellationToken = default)
 	{
 		await using ServiceProvider provider = services.BuildServiceProvider();
 		provider.GetRequiredService<IStartupValidator>().Validate();
 		journal.Ran.Clear();
 		_ = await provider.GetRequiredService<SshClientMiddlewarePipelines>()
 			.For<SshClientCommandMiddlewareContext>()
-			.RunAsync(Command(), static (_, _) => ValueTask.CompletedTask, cancellationToken: TestContext.Current.CancellationToken)
+			.RunAsync(Command(), static (_, _) => ValueTask.CompletedTask, cancellationToken: cancellationToken)
 			.ConfigureAwait(false);
 
 		return [.. journal.Ran];

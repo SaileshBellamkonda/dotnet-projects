@@ -40,7 +40,7 @@ public sealed class ConnectMiddlewareTests : IDisposable
 			return next(context, cancellationToken);
 		};
 
-		await using ISshConnection connection = await ConnectAsync(client);
+		await using ISshConnection connection = await ConnectAsync(client, Token);
 		await using ISshChannel first = await connection.OpenChannelAsync(SshChannelTypes.SESSION, cancellationToken: Token);
 		await using ISshChannel second = await connection.OpenChannelAsync(SshChannelTypes.SESSION, cancellationToken: Token);
 
@@ -68,7 +68,7 @@ public sealed class ConnectMiddlewareTests : IDisposable
 		}
 
 		SshClientMiddlewareRefusedException refused =
-			await Assert.ThrowsAsync<SshClientMiddlewareRefusedException>(() => ConnectAsync(client));
+			await Assert.ThrowsAsync<SshClientMiddlewareRefusedException>(() => ConnectAsync(client, Token));
 
 		Assert.EndsWith("gate", refused.Middleware, StringComparison.Ordinal);
 		Assert.Equal(0, server.Connector.Attempts);
@@ -87,7 +87,7 @@ public sealed class ConnectMiddlewareTests : IDisposable
 			builder => builder.AddMiddleware(TestClient.OWNER, "gate", _probe),
 			services => services.AddSingleton<ISshChannelHandler>(static _ => throw new InvalidOperationException("Not registered.")));
 
-		InvalidOperationException failure = await Assert.ThrowsAsync<InvalidOperationException>(() => ConnectAsync(client));
+		InvalidOperationException failure = await Assert.ThrowsAsync<InvalidOperationException>(() => ConnectAsync(client, Token));
 
 		Assert.Equal("Not registered.", failure.Message);
 		Assert.Empty(_probe.Calls);
@@ -111,7 +111,7 @@ public sealed class ConnectMiddlewareTests : IDisposable
 			return next(context, cancellationToken);
 		};
 
-		await using ISshConnection connection = await ConnectAsync(client);
+		await using ISshConnection connection = await ConnectAsync(client, Token);
 
 		Assert.False(connection.Closed.IsCompleted);
 	}
@@ -150,5 +150,5 @@ public sealed class ConnectMiddlewareTests : IDisposable
 
 	private TestClient Client(ServingServer server) => new(server.Connector, Configure(server));
 
-	private async Task<ISshConnection> ConnectAsync(TestClient client) => await client.ConnectAsync(TestClient.Identity(), Token);
+	private static async Task<ISshConnection> ConnectAsync(TestClient client, CancellationToken cancellationToken = default) => await client.ConnectAsync(TestClient.Identity(), cancellationToken);
 }

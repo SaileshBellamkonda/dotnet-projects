@@ -427,7 +427,7 @@ internal static class MiddlewareSteps
 			.For<SshOperationMiddlewareContext>(static operations => operations.Use<SmokeOperationMiddleware>()));
 	}
 
-	public static async Task RunAsync(SmokeServer server, CancellationToken cancellationToken)
+	public static async Task RunAsync(SmokeServer server, CancellationToken cancellationToken = default)
 	{
 		SmokeOutput.Section("middleware");
 		await SessionAsync(server, cancellationToken);
@@ -457,7 +457,7 @@ internal static class MiddlewareSteps
 	}
 
 	// One connection that runs a command and makes and removes a folder. The lines name what ran, so the comparison of the output sees a change.
-	private static async Task SessionAsync(SmokeServer server, CancellationToken cancellationToken)
+	private static async Task SessionAsync(SmokeServer server, CancellationToken cancellationToken = default)
 	{
 		await using SmokeClient client = new(server);
 

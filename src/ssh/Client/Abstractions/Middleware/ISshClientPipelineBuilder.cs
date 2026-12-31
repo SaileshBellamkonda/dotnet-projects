@@ -28,14 +28,12 @@ public interface ISshClientPipelineBuilder
 	/// <summary>Declares a block for every request.</summary>
 	/// <param name="configure">Places the middleware of the block.</param>
 	/// <returns>This builder.</returns>
-	/// <exception cref="ArgumentNullException">Thrown when <paramref name="configure"/> is <see langword="null"/>.</exception>
 	ISshClientPipelineBuilder ForAll(Action<ISshClientMiddlewareBlock<SshClientContext>> configure);
 
 	/// <summary>Declares a block for one context type and those that derive from it.</summary>
 	/// <typeparam name="TContext">The context type.</typeparam>
 	/// <param name="configure">Places the middleware of the block.</param>
 	/// <returns>This builder.</returns>
-	/// <exception cref="ArgumentNullException">Thrown when <paramref name="configure"/> is <see langword="null"/>.</exception>
 	[SuppressMessage("Naming", "CA1716:Identifiers should not match keywords", Justification = "For reads as the block of one context type.")]
 	ISshClientPipelineBuilder For<TContext>(Action<ISshClientMiddlewareBlock<TContext>> configure)
 		where TContext : SshClientContext;

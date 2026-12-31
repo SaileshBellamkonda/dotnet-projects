@@ -27,7 +27,7 @@ internal sealed class SshClientGate(SshClientMiddlewarePipelines pipelines, stri
 		int hop,
 		bool callHome,
 		Func<CancellationToken, ValueTask<TResult>> connect,
-		CancellationToken cancellationToken) =>
+		CancellationToken cancellationToken = default) =>
 		RunAsync(
 			new SshConnectMiddlewareContext { ClientName = clientName, Identity = identity, Items = Items, Hop = hop, CallHome = callHome },
 			connect,
@@ -44,7 +44,7 @@ internal sealed class SshClientGate(SshClientMiddlewarePipelines pipelines, stri
 		string channelType,
 		string wireType,
 		Func<CancellationToken, ValueTask<TResult>> open,
-		CancellationToken cancellationToken) =>
+		CancellationToken cancellationToken = default) =>
 		RunAsync(
 			new SshOperationMiddlewareContext
 			{
@@ -70,7 +70,7 @@ internal sealed class SshClientGate(SshClientMiddlewarePipelines pipelines, stri
 		string? channelType,
 		Func<SshAuditEvent> denied,
 		Func<CancellationToken, ValueTask<TResult>> forward,
-		CancellationToken cancellationToken) =>
+		CancellationToken cancellationToken = default) =>
 		RunAsync(
 			new SshClientForwardingMiddlewareContext
 			{
@@ -97,7 +97,7 @@ internal sealed class SshClientGate(SshClientMiddlewarePipelines pipelines, stri
 		SshRequest request,
 		SshTerminalRequest? terminal,
 		Func<CancellationToken, ValueTask<bool>> send,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		switch (request.Name)
 		{
@@ -179,7 +179,7 @@ internal sealed class SshClientGate(SshClientMiddlewarePipelines pipelines, stri
 		Func<CancellationToken, ValueTask<TResult>> operation,
 		Func<SshAuditEvent> denied,
 		Func<string?, SshException> refusal,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 		where TContext : SshClientContext =>
 		pipelines.For<TContext>(clientName).IsEmpty
 			? operation(cancellationToken)
@@ -190,7 +190,7 @@ internal sealed class SshClientGate(SshClientMiddlewarePipelines pipelines, stri
 		Func<CancellationToken, ValueTask<TResult>> operation,
 		Func<SshAuditEvent> denied,
 		Func<string?, SshException> refusal,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 		where TContext : SshClientContext
 	{
 		SshMiddlewarePipeline<TContext> pipeline = pipelines.For<TContext>(clientName);

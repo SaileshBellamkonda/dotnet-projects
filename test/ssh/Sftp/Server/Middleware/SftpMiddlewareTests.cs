@@ -31,7 +31,7 @@ public sealed class SftpMiddlewareTests : IDisposable
 	{
 		RecordingPathPolicy policy = new();
 		SftpProbe probe = new();
-		await using SftpHost host = await StartAsync(probe, policy);
+		await using SftpHost host = await StartAsync(probe, policy, cancellationToken: Token);
 		await File.WriteAllTextAsync(host.Local("file"), "content", Token);
 		SftpClient client = await host.OpenAsync(Token, version: 6);
 
@@ -60,7 +60,7 @@ public sealed class SftpMiddlewareTests : IDisposable
 		// An approval is recorded as a decision of its own action, which comes before.
 		probe.Sees = _ => at.Add((_trail.Approvals, _trail.Events.Count(static item =>
 			item.Action != "approval" && item.Type is SshAuditEventTypes.POLICY_DECISION or SshAuditEventTypes.FILE_OPERATION)));
-		await using SftpHost host = await StartAsync(probe, policy);
+		await using SftpHost host = await StartAsync(probe, policy, cancellationToken: Token);
 		SftpClient client = await host.OpenAsync(Token);
 
 		_trail.Clear();
@@ -69,7 +69,7 @@ public sealed class SftpMiddlewareTests : IDisposable
 
 		Assert.NotEmpty(at);
 		Assert.Equal((1, 0), at[0]);
-		await UntilAsync(() => _trail.Events.Any(static item => item.Type == SshAuditEventTypes.FILE_OPERATION));
+		await UntilAsync(() => _trail.Events.Any(static item => item.Type == SshAuditEventTypes.FILE_OPERATION), TestContext.Current.CancellationToken);
 		Assert.Contains(_trail.Events, static item => item.Type == SshAuditEventTypes.POLICY_DECISION && item.Action != "approval");
 	}
 
@@ -86,7 +86,7 @@ public sealed class SftpMiddlewareTests : IDisposable
 	public async Task ARefusedOperation_ChangesNothing_AndIsRecordedAsDenied(bool throws, byte request)
 	{
 		SftpProbe probe = new() { Refuses = true, Throws = throws };
-		await using SftpHost host = await StartAsync(probe);
+		await using SftpHost host = await StartAsync(probe, cancellationToken: Token);
 		await File.WriteAllTextAsync(host.Local("file"), "content", Token);
 		SftpClient client = await host.OpenAsync(Token);
 
@@ -101,7 +101,7 @@ public sealed class SftpMiddlewareTests : IDisposable
 		Assert.Equal(PERMISSION_DENIED, status);
 		Assert.Equal("content", await File.ReadAllTextAsync(host.Local("file"), Token));
 		Assert.Single(Directory.GetFileSystemEntries(host.Root));
-		await UntilAsync(() => _trail.Events.Any(static item => item.Outcome == SshAuditOutcome.Denied));
+		await UntilAsync(() => _trail.Events.Any(static item => item.Outcome == SshAuditOutcome.Denied), TestContext.Current.CancellationToken);
 		SshAuditEvent denied = Assert.Single(_trail.Events, static item => item.Outcome == SshAuditOutcome.Denied);
 		SshSftpMiddlewareContext asked = Assert.Single(probe.Seen);
 		Assert.Equal(SshAuditEventTypes.POLICY_DECISION, denied.Type);
@@ -123,7 +123,7 @@ public sealed class SftpMiddlewareTests : IDisposable
 			: new() { Denies = static _ => true };
 		_trail.Approves = false;
 		SftpProbe probe = new();
-		await using SftpHost host = await StartAsync(probe, policy);
+		await using SftpHost host = await StartAsync(probe, policy, cancellationToken: Token);
 		await File.WriteAllTextAsync(host.Local("file"), "content", Token);
 		SftpClient client = await host.OpenAsync(Token);
 
@@ -138,7 +138,7 @@ public sealed class SftpMiddlewareTests : IDisposable
 	public async Task ReadsAndWritesOnAnOpenFile_CallNothing()
 	{
 		SftpProbe probe = new();
-		await using SftpHost host = await StartAsync(probe);
+		await using SftpHost host = await StartAsync(probe, cancellationToken: Token);
 		SftpClient client = await host.OpenAsync(Token);
 		byte[] handle = (await client.OpenFileAsync("file", FXF_READ | FXF_WRITE | FXF_CREAT, Token)).Handle;
 		int before = probe.Seen.Count;
@@ -159,7 +159,7 @@ public sealed class SftpMiddlewareTests : IDisposable
 	{
 		ManualTimeProvider time = new();
 		SftpProbe probe = new() { Hangs = true };
-		await using SftpHost host = await StartAsync(probe, time: time);
+		await using SftpHost host = await StartAsync(probe, time: time, cancellationToken: Token);
 		await File.WriteAllTextAsync(host.Local("file"), "content", Token);
 		SftpClient client = await host.OpenAsync(Token);
 
@@ -169,7 +169,7 @@ public sealed class SftpMiddlewareTests : IDisposable
 
 		Assert.Equal(PERMISSION_DENIED, (await removed).Status);
 		Assert.True(File.Exists(host.Local("file")));
-		await UntilAsync(() => _trail.Events.Any(static item => item.Outcome == SshAuditOutcome.Denied));
+		await UntilAsync(() => _trail.Events.Any(static item => item.Outcome == SshAuditOutcome.Denied), TestContext.Current.CancellationToken);
 		Assert.Equal("tests/sftp", Assert.Single(_trail.Events, static item => item.Outcome == SshAuditOutcome.Denied).Properties!["middleware"]);
 	}
 
@@ -216,16 +216,16 @@ public sealed class SftpMiddlewareTests : IDisposable
 		Assert.Equal(SftpHost.USER, mark);
 	}
 
-	private static async Task UntilAsync(Func<bool> holds)
+	private static async Task UntilAsync(Func<bool> holds, CancellationToken cancellationToken = default)
 	{
 		while (!holds())
 		{
-			await Task.Delay(TimeSpan.FromMilliseconds(10), TestContext.Current.CancellationToken);
+			await Task.Delay(TimeSpan.FromMilliseconds(10), cancellationToken);
 		}
 	}
 
-	private Task<SftpHost> StartAsync(SftpProbe probe, ISshPathPolicy? policy = null, TimeProvider? time = null) =>
-		SftpHost.StartAsync(Token, new SftpHostSettings
+	private Task<SftpHost> StartAsync(SftpProbe probe, ISshPathPolicy? policy = null, TimeProvider? time = null, CancellationToken cancellationToken = default) =>
+		SftpHost.StartAsync(cancellationToken, new SftpHostSettings
 		{
 			Policy = policy,
 			TimeProvider = time,

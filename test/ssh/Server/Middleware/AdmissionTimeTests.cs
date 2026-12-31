@@ -41,10 +41,10 @@ public sealed class AdmissionTimeTests : IDisposable
 		HeldLayer first = new(namesTheClient: true);
 		HeldLayer second = new(namesTheClient: false);
 		HeldPolicy policy = new();
-		await using ServerHost host = await StartAsync(first, policy, second);
+		await using ServerHost host = await StartAsync(first, policy, second, Token);
 
 		Task<ClientPeer> login = ClientPeer.LoginAsync(host.Listener.Connect(), Token);
-		await HoldAsync(first, policy);
+		await HoldAsync(first, policy, Token);
 		await second.Entered.WaitAsync(Token);
 		second.Release();
 
@@ -60,11 +60,11 @@ public sealed class AdmissionTimeTests : IDisposable
 		HeldLayer first = new(namesTheClient: true);
 		HeldLayer second = new(namesTheClient: false);
 		HeldPolicy policy = new();
-		await using ServerHost host = await StartAsync(first, policy, second);
+		await using ServerHost host = await StartAsync(first, policy, second, Token);
 
 		await using InMemoryCarrier carrier = host.Listener.Connect();
 		Task<int> closed = carrier.Stream.ReadAsync(new byte[1], Token).AsTask();
-		await HoldAsync(first, policy);
+		await HoldAsync(first, policy, Token);
 		await second.Entered.WaitAsync(Token);
 		_time.Advance(_layerTimeLeft - TimeSpan.FromTicks(1));
 		Assert.False(second.Cancelled.IsCompleted);
@@ -75,18 +75,18 @@ public sealed class AdmissionTimeTests : IDisposable
 	}
 
 	// The first layer takes its time, then the policy answers after the time of the layers would have been up.
-	private async Task HoldAsync(HeldLayer first, HeldPolicy policy)
+	private async Task HoldAsync(HeldLayer first, HeldPolicy policy, CancellationToken cancellationToken = default)
 	{
-		await first.Entered.WaitAsync(Token);
+		await first.Entered.WaitAsync(cancellationToken);
 		_time.Advance(_firstLayer);
 		first.Release();
-		await policy.Entered.WaitAsync(Token);
+		await policy.Entered.WaitAsync(cancellationToken);
 		_time.Advance(_policy);
 		policy.Release();
 	}
 
-	private Task<ServerHost> StartAsync(HeldLayer first, HeldPolicy policy, HeldLayer second) => ServerHost.StartAsync(
-		Token,
+	private Task<ServerHost> StartAsync(HeldLayer first, HeldPolicy policy, HeldLayer second, CancellationToken cancellationToken = default) => ServerHost.StartAsync(
+		cancellationToken,
 		builder =>
 		{
 			builder.ConfigureTransport(transport =>

@@ -42,7 +42,7 @@ internal static class SshServerRequestPipeline
 		SshAuthorizationRequest request,
 		ISshApprover approver,
 		Func<CancellationToken, ValueTask<bool>> next,
-		CancellationToken cancellationToken) =>
+		CancellationToken cancellationToken = default) =>
 		await JudgesAsync(server, request, approver, cancellationToken).ConfigureAwait(false)
 		&& await PassAsync(
 			server,
@@ -55,7 +55,7 @@ internal static class SshServerRequestPipeline
 		SshServerConnection server,
 		SshAuthorizationRequest request,
 		ISshApprover approver,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		bool allowed = await server.Settings.Authorization.AllowsAsync(request, approver, cancellationToken).ConfigureAwait(false);
 
@@ -72,7 +72,7 @@ internal static class SshServerRequestPipeline
 		SshServerConnection server,
 		SshAuthorizationRequest runs,
 		ISshApprover approver,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		bool allowed = await server.Settings.Authorization.AllowsForcedCommandAsync(runs, approver, cancellationToken).ConfigureAwait(false);
 
@@ -91,7 +91,7 @@ internal static class SshServerRequestPipeline
 		ISshConnection connection,
 		SshAuthorizationRequest asked,
 		bool forced,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		SshSessionAttachDecision decision = await attaching.Settings.Authorization
 			.JudgeAsync(asked, attaching.Approvals.While(connection.Closed), forced, cancellationToken)
@@ -110,7 +110,7 @@ internal static class SshServerRequestPipeline
 	public static ValueTask<bool> RecordAllowedAsync(
 		SshServerConnection server,
 		SshAuthorizationRequest request,
-		CancellationToken cancellationToken) =>
+		CancellationToken cancellationToken = default) =>
 		HasEventOfItsOwn(request) ? ValueTask.FromResult(true) : server.Audit.AllowedAsync(request, cancellationToken);
 
 	/// <summary>Gets whether any middleware runs for a context type.</summary>
@@ -123,9 +123,10 @@ internal static class SshServerRequestPipeline
 		SshServerConnection server,
 		SshAuthorizationRequest request,
 		Func<CancellationToken, ValueTask<bool>> next,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
-		ValueTask RecordRefusalAsync(string? middleware, CancellationToken token) => RefusedAsync(server, request, middleware, token);
+		ValueTask RecordRefusalAsync(string? middleware, CancellationToken cancellationToken = default) =>
+			RefusedAsync(server, request, middleware, cancellationToken);
 
 		if (request.Kind == SshAuthorizationKind.ChannelRequest && request.ChannelType == SshChannelTypes.SESSION)
 		{
@@ -166,7 +167,7 @@ internal static class SshServerRequestPipeline
 		Func<TContext> context,
 		Func<CancellationToken, ValueTask<bool>> next,
 		Func<string?, CancellationToken, ValueTask> refused,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 		where TContext : SshServerContext
 	{
 		if (Slot<TContext>(server) is not { } pipeline)
@@ -215,7 +216,7 @@ internal static class SshServerRequestPipeline
 	public static async ValueTask<SshMiddlewareResult> PassConnectionAsync(
 		SshServerConnection server,
 		Func<CancellationToken, ValueTask> next,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		if (Slot<SshConnectionMiddlewareContext>(server) is not { } pipeline)
 		{
@@ -237,7 +238,7 @@ internal static class SshServerRequestPipeline
 	public static async ValueTask<SshMiddlewareResult> PassLoginAsync(
 		SshServerConnection server,
 		SshAuthenticatedUser user,
-		CancellationToken cancellationToken) =>
+		CancellationToken cancellationToken = default) =>
 		Slot<SshLoginMiddlewareContext>(server) is { } pipeline
 			? await pipeline.RunAsync(SshServerMiddlewareContexts.Login(server, user), static (_, _) => ValueTask.CompletedTask, cancellationToken: cancellationToken)
 				.ConfigureAwait(false)
@@ -248,7 +249,7 @@ internal static class SshServerRequestPipeline
 		SshServerConnection server,
 		SshAuthorizationRequest request,
 		string? middleware,
-		CancellationToken cancellationToken) =>
+		CancellationToken cancellationToken = default) =>
 		_ = await server.Audit.DeniedAsync(request, middleware, cancellationToken).ConfigureAwait(false);
 
 	/// <summary>Gets the composed middleware of a context type, or <see langword="null"/> when there is none.</summary>

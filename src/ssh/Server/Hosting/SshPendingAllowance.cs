@@ -17,7 +17,7 @@ internal sealed class SshPendingAllowance(Func<CancellationToken, ValueTask<bool
 
 	/// <summary>Records the allowance, unless it was recorded or withheld.</summary>
 	/// <returns><see langword="false"/> when it cannot be recorded, and so is not allowed.</returns>
-	public async ValueTask<bool> RecordAsync(CancellationToken cancellationToken)
+	public async ValueTask<bool> RecordAsync(CancellationToken cancellationToken = default)
 	{
 		if (_settled)
 		{

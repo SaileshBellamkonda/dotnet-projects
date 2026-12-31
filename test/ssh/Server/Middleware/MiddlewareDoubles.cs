@@ -138,14 +138,14 @@ internal sealed class Servers : IAsyncDisposable
 	public Recording<TContext> Middleware<TContext>(string name)
 		where TContext : SshServerContext => new(name, Journal);
 
-	public async Task<IReadOnlyList<string>> RunAsync<TContext>(TContext context, string? server = null)
+	public async Task<IReadOnlyList<string>> RunAsync<TContext>(TContext context, string? server = null, CancellationToken cancellationToken = default)
 		where TContext : SshServerContext
 	{
 		_provider ??= _services.BuildServiceProvider();
 		Journal.Ran.Clear();
 		_ = await _provider.GetRequiredService<SshServerMiddlewarePipelines>()
 			.For<TContext>(server)
-			.RunAsync(context, static (_, _) => ValueTask.CompletedTask, cancellationToken: TestContext.Current.CancellationToken)
+			.RunAsync(context, static (_, _) => ValueTask.CompletedTask, cancellationToken: cancellationToken)
 			.ConfigureAwait(false);
 
 		return [.. Journal.Ran];

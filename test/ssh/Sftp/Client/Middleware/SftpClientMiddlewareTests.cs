@@ -32,7 +32,7 @@ public sealed class SftpClientMiddlewareTests : IDisposable
 	[Trait("Case", "TC-MWSFTP-010")]
 	public async Task EachSingleOperation_AsksOnce_BeforeItsFirstPacket()
 	{
-		await using MiddlewareHost host = await StartAsync();
+		await using MiddlewareHost host = await StartAsync(Token);
 		const string file = "/file";
 		const string folder = "/folder";
 		await File.WriteAllTextAsync(host.Remote("file"), "content", Token);
@@ -40,12 +40,12 @@ public sealed class SftpClientMiddlewareTests : IDisposable
 		_gate.Sees = _ => heard.Add(host.Asked.Count);
 		List<(int Calls, int Heard)> before = [];
 
-		async Task OnceAsync(SshSftpClientOperation operation, string? path, string? target, Func<Task> run)
+		async Task OnceAsync(SshSftpClientOperation operation, string? path, string? target, Func<CancellationToken, Task> run, CancellationToken cancellationToken = default)
 		{
 			_gate.Clear();
 			heard.Clear();
 			int asked = host.Asked.Count;
-			await run();
+			await run(cancellationToken);
 			SshSftpClientMiddlewareContext context = Assert.Single(_gate.Calls);
 			Assert.Equal(operation, context.Operation);
 			Assert.Equal(path, context.Path);
@@ -53,39 +53,39 @@ public sealed class SftpClientMiddlewareTests : IDisposable
 			Assert.Equal(asked, Assert.Single(heard));
 		}
 
-		await OnceAsync(SshSftpClientOperation.ResolvePath, file, null, async () => _ = await host.Sftp.GetRealPathAsync(file, Token));
-		await OnceAsync(SshSftpClientOperation.ReadAttributes, file, null, async () => _ = await host.Sftp.GetAttributesAsync(file, followFinalLink: true, Token));
-		await OnceAsync(SshSftpClientOperation.SetAttributes, file, null, async () => await host.Sftp.SetAttributesAsync(file, new SshSftpAttributes { Permissions = 0x1A4 }, Token));
-		await OnceAsync(SshSftpClientOperation.OpenForReading, file, null, async () => await (await host.Sftp.OpenFileAsync(file, Reading(), Token)).DisposeAsync());
-		await OnceAsync(SshSftpClientOperation.OpenForWriting, file, null, async () => await (await host.Sftp.OpenFileAsync(file, Writing(), Token)).DisposeAsync());
-		await OnceAsync(SshSftpClientOperation.CreateDirectory, folder, null, async () => await host.Sftp.CreateDirectoryAsync(folder, new SshSftpAttributes(), Token));
-		await OnceAsync(SshSftpClientOperation.ReadDirectory, folder, null, async () =>
+		await OnceAsync(SshSftpClientOperation.ResolvePath, file, null, async token => _ = await host.Sftp.GetRealPathAsync(file, token), Token);
+		await OnceAsync(SshSftpClientOperation.ReadAttributes, file, null, async token => _ = await host.Sftp.GetAttributesAsync(file, followFinalLink: true, token), Token);
+		await OnceAsync(SshSftpClientOperation.SetAttributes, file, null, async token => await host.Sftp.SetAttributesAsync(file, new SshSftpAttributes { Permissions = 0x1A4 }, token), Token);
+		await OnceAsync(SshSftpClientOperation.OpenForReading, file, null, async token => await (await host.Sftp.OpenFileAsync(file, Reading(), token)).DisposeAsync(), Token);
+		await OnceAsync(SshSftpClientOperation.OpenForWriting, file, null, async token => await (await host.Sftp.OpenFileAsync(file, Writing(), token)).DisposeAsync(), Token);
+		await OnceAsync(SshSftpClientOperation.CreateDirectory, folder, null, async token => await host.Sftp.CreateDirectoryAsync(folder, new SshSftpAttributes(), token), Token);
+		await OnceAsync(SshSftpClientOperation.ReadDirectory, folder, null, async token =>
 		{
-			await foreach (SshSftpEntry _ in host.Sftp.ReadDirectoryAsync(folder, Token))
+			await foreach (SshSftpEntry _ in host.Sftp.ReadDirectoryAsync(folder, token))
 			{
 			}
-		});
-		await OnceAsync(SshSftpClientOperation.RemoveDirectory, folder, null, async () => await host.Sftp.RemoveDirectoryAsync(folder, Token));
-		await OnceAsync(SshSftpClientOperation.CreateSymbolicLink, "/link", file, async () => await host.Sftp.CreateSymbolicLinkAsync("/link", file, Token));
-		await OnceAsync(SshSftpClientOperation.ReadLink, "/link", null, async () => _ = await host.Sftp.ReadLinkAsync("/link", Token));
-		await OnceAsync(SshSftpClientOperation.CreateHardLink, "/hard", file, async () => await host.Sftp.CreateHardLinkAsync("/hard", file, Token));
-		await OnceAsync(SshSftpClientOperation.Rename, file, "/moved", async () => await host.Sftp.RenameAsync(file, "/moved", cancellationToken: Token));
-		await OnceAsync(SshSftpClientOperation.Remove, "/moved", null, async () => await host.Sftp.RemoveFileAsync("/moved", Token));
+		}, Token);
+		await OnceAsync(SshSftpClientOperation.RemoveDirectory, folder, null, async token => await host.Sftp.RemoveDirectoryAsync(folder, token), Token);
+		await OnceAsync(SshSftpClientOperation.CreateSymbolicLink, "/link", file, async token => await host.Sftp.CreateSymbolicLinkAsync("/link", file, token), Token);
+		await OnceAsync(SshSftpClientOperation.ReadLink, "/link", null, async token => _ = await host.Sftp.ReadLinkAsync("/link", token), Token);
+		await OnceAsync(SshSftpClientOperation.CreateHardLink, "/hard", file, async token => await host.Sftp.CreateHardLinkAsync("/hard", file, token), Token);
+		await OnceAsync(SshSftpClientOperation.Rename, file, "/moved", async token => await host.Sftp.RenameAsync(file, "/moved", cancellationToken: token), Token);
+		await OnceAsync(SshSftpClientOperation.Remove, "/moved", null, async token => await host.Sftp.RemoveFileAsync("/moved", token), Token);
 	}
 
 	[Fact]
 	[Trait("Case", "TC-MWSFTP-010")]
 	public async Task EachExtensionOperation_AsksOnce()
 	{
-		await using MiddlewareHost host = await StartAsync();
+		await using MiddlewareHost host = await StartAsync(Token);
 		_gate.Refuses = static _ => true;
 		const string file = "/file";
 
-		await RefusedAsync(async () => _ = await host.Sftp.GetHomeDirectoryAsync("tester", Token));
-		await RefusedAsync(async () => _ = await host.Sftp.CreateTemporaryDirectoryAsync(Token));
-		await RefusedAsync(async () => _ = await host.Sftp.GetSpaceAsync(file, Token));
-		await RefusedAsync(async () => await host.Sftp.CopyFileAsync(file, "/copy", cancellationToken: Token));
-		await RefusedAsync(async () => _ = await host.Sftp.SendExtensionRequestAsync("own@tests.invalid", ReadOnlyMemory<byte>.Empty, Token));
+		await RefusedAsync(async token => _ = await host.Sftp.GetHomeDirectoryAsync("tester", token), Token);
+		await RefusedAsync(async token => _ = await host.Sftp.CreateTemporaryDirectoryAsync(token), Token);
+		await RefusedAsync(async token => _ = await host.Sftp.GetSpaceAsync(file, token), Token);
+		await RefusedAsync(async token => await host.Sftp.CopyFileAsync(file, "/copy", cancellationToken: token), Token);
+		await RefusedAsync(async token => _ = await host.Sftp.SendExtensionRequestAsync("own@tests.invalid", ReadOnlyMemory<byte>.Empty, token), Token);
 
 		Assert.Equal(
 			[
@@ -104,14 +104,14 @@ public sealed class SftpClientMiddlewareTests : IDisposable
 	[Trait("Case", "TC-MWSFTP-011")]
 	public async Task ARefusedOperation_SendsNothing_AndIsRecorded()
 	{
-		await using MiddlewareHost host = await StartAsync();
+		await using MiddlewareHost host = await StartAsync(Token);
 		const string file = "/file";
 		await File.WriteAllTextAsync(host.Remote("file"), "content", Token);
 		_gate.Refuses = static _ => true;
 
-		await RefusedAsync(async () => await host.Sftp.RemoveFileAsync(file, Token));
-		await RefusedAsync(async () => await host.Sftp.RenameAsync(file, "/moved", cancellationToken: Token));
-		await RefusedAsync(async () => _ = await host.Sftp.OpenFileAsync(file, Writing(), Token));
+		await RefusedAsync(async token => await host.Sftp.RemoveFileAsync(file, token), Token);
+		await RefusedAsync(async token => await host.Sftp.RenameAsync(file, "/moved", cancellationToken: token), Token);
+		await RefusedAsync(async token => _ = await host.Sftp.OpenFileAsync(file, Writing(), token), Token);
 
 		Assert.Empty(host.Asked);
 		Assert.Equal("content", await File.ReadAllTextAsync(host.Remote("file"), Token));
@@ -130,7 +130,7 @@ public sealed class SftpClientMiddlewareTests : IDisposable
 	[Trait("Case", "TC-MWSFTP-012")]
 	public async Task ArgumentChecks_ComeBeforeTheMiddleware()
 	{
-		await using MiddlewareHost host = await StartAsync();
+		await using MiddlewareHost host = await StartAsync(Token);
 
 		await Assert.ThrowsAsync<ArgumentNullException>(async () => await host.Sftp.RemoveFileAsync(null!, Token));
 		await Assert.ThrowsAsync<ArgumentNullException>(async () => await host.Sftp.RenameAsync("a", null!, cancellationToken: Token));
@@ -148,7 +148,7 @@ public sealed class SftpClientMiddlewareTests : IDisposable
 	[Trait("Case", "TC-MWSFTP-015")]
 	public async Task ReadsAndWritesOfAnOpenFile_AskForTheOpenOnly(bool text)
 	{
-		await using MiddlewareHost host = await StartAsync();
+		await using MiddlewareHost host = await StartAsync(Token);
 		SshSftpOpenRequest request = new()
 		{
 			Access = SshSftpAccessModes.Read | SshSftpAccessModes.Write,
@@ -180,7 +180,7 @@ public sealed class SftpClientMiddlewareTests : IDisposable
 	[Trait("Case", "TC-MWSFTP-017")]
 	public async Task OtherRequestsOfAnOpenFile_AreAsked_WithItsPath(bool text)
 	{
-		await using MiddlewareHost host = await StartAsync();
+		await using MiddlewareHost host = await StartAsync(Token);
 		await File.WriteAllTextAsync(host.Remote("file"), "content", Token);
 		DateTime written = File.GetLastWriteTimeUtc(host.Remote("file"));
 		SshSftpOpenRequest request = Reading() with { Options = text ? SshSftpOpenOptions.Text : SshSftpOpenOptions.None };
@@ -188,10 +188,10 @@ public sealed class SftpClientMiddlewareTests : IDisposable
 		_gate.Clear();
 		_gate.Refuses = static _ => true;
 
-		await RefusedAsync(async () => _ = await file.GetAttributesAsync(Token));
-		await RefusedAsync(async () => await file.SetAttributesAsync(new SshSftpAttributes { Size = 0 }, Token));
-		await RefusedAsync(async () => await file.LockAsync(0, 4, SshSftpLockModes.Write | SshSftpLockModes.Advisory, Token));
-		await RefusedAsync(async () => await file.UnlockAsync(0, 4, Token));
+		await RefusedAsync(async token => _ = await file.GetAttributesAsync(token), Token);
+		await RefusedAsync(async token => await file.SetAttributesAsync(new SshSftpAttributes { Size = 0 }, token), Token);
+		await RefusedAsync(async token => await file.LockAsync(0, 4, SshSftpLockModes.Write | SshSftpLockModes.Advisory, token), Token);
+		await RefusedAsync(async token => await file.UnlockAsync(0, 4, token), Token);
 
 		Assert.Equal(["ReadAttributes", "SetAttributes", "Lock", "Unlock"], _gate.Calls.Select(static call => call.Operation.ToString()));
 		Assert.All(_gate.Calls, static call => Assert.Equal("/file", call.Path));
@@ -224,14 +224,14 @@ public sealed class SftpClientMiddlewareTests : IDisposable
 
 	private static SshSftpOpenRequest Writing() => new() { Access = SshSftpAccessModes.Write, Disposition = SshSftpOpenDisposition.OpenExisting };
 
-	private static async Task RefusedAsync(Func<Task> operation)
+	private static async Task RefusedAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken = default)
 	{
-		SshSftpException refused = await Assert.ThrowsAsync<SshSftpException>(operation);
+		SshSftpException refused = await Assert.ThrowsAsync<SshSftpException>(() => operation(cancellationToken));
 		Assert.Equal(SshSftpStatusCode.PermissionDenied, refused.Status);
 		Assert.Equal("tests/sftp", Assert.IsType<SshClientMiddlewareRefusedException>(refused.InnerException).Middleware);
 	}
 
-	private Task<MiddlewareHost> StartAsync() => MiddlewareHost.StartAsync(builder => builder.AddMiddleware(OWNER, "sftp", _gate), options: null, Token);
+	private Task<MiddlewareHost> StartAsync(CancellationToken cancellationToken = default) => MiddlewareHost.StartAsync(builder => builder.AddMiddleware(OWNER, "sftp", _gate), options: null, cancellationToken);
 
 	private sealed class Base(List<SshClientContext> seen) : ISshClientMiddleware<SshClientContext>
 	{

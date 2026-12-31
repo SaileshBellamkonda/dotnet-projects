@@ -75,7 +75,7 @@ internal sealed partial class SshAuthorityListeners
 		SshUserPrograms programs,
 		string protocolName,
 		SshAccountForwardingRequest asked,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		Entry? entry = null;
 		string? authorityPath = null;

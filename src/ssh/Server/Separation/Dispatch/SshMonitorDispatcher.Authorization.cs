@@ -81,7 +81,7 @@ internal sealed partial class SshMonitorDispatcher
 		SshMonitorChannel session,
 		ISshAccountForwarding forwarding,
 		SshMonitorAuthorize request,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken = default)
 	{
 		if (!host.Settings.ChannelRequestHandlers.Any(
 			handler => handler.ChannelType == request.ChannelType && handler.RequestName == request.RequestName))

@@ -38,7 +38,7 @@ public sealed class MiddlewareRegistrationTests
 		}
 
 		// Act
-		IReadOnlyList<string> ran = await servers.RunAsync(Contexts.Request());
+		IReadOnlyList<string> ran = await servers.RunAsync(Contexts.Request(), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Equal(["a", "b", "c", "/c", "/b", "/a"], ran);
@@ -53,7 +53,7 @@ public sealed class MiddlewareRegistrationTests
 		_ = servers.Add().AddMiddleware(OWNER, "a", servers.Middleware<SshCommandMiddlewareContext>("a"));
 
 		// Act
-		IReadOnlyList<string> ran = await servers.RunAsync(Contexts.Shell());
+		IReadOnlyList<string> ran = await servers.RunAsync(Contexts.Shell(), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Empty(ran);
@@ -68,9 +68,9 @@ public sealed class MiddlewareRegistrationTests
 		_ = servers.Add().AddMiddleware(OWNER, "both", new CommandAndForwarding(servers.Journal));
 
 		// Act
-		IReadOnlyList<string> command = await servers.RunAsync(Contexts.Command());
-		IReadOnlyList<string> forwarding = await servers.RunAsync(Contexts.Forwarding());
-		IReadOnlyList<string> shell = await servers.RunAsync(Contexts.Shell());
+		IReadOnlyList<string> command = await servers.RunAsync(Contexts.Command(), cancellationToken: TestContext.Current.CancellationToken);
+		IReadOnlyList<string> forwarding = await servers.RunAsync(Contexts.Forwarding(), cancellationToken: TestContext.Current.CancellationToken);
+		IReadOnlyList<string> shell = await servers.RunAsync(Contexts.Shell(), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Equal(["command"], command);
@@ -89,9 +89,9 @@ public sealed class MiddlewareRegistrationTests
 			.AddMiddleware(OWNER, "request", servers.Middleware<SshRequestMiddlewareContext>("request"));
 
 		// Act
-		IReadOnlyList<string> connection = await servers.RunAsync(Contexts.Connection());
-		IReadOnlyList<string> command = await servers.RunAsync(Contexts.Command());
-		IReadOnlyList<string> custom = await servers.RunAsync(Contexts.Request());
+		IReadOnlyList<string> connection = await servers.RunAsync(Contexts.Connection(), cancellationToken: TestContext.Current.CancellationToken);
+		IReadOnlyList<string> command = await servers.RunAsync(Contexts.Command(), cancellationToken: TestContext.Current.CancellationToken);
+		IReadOnlyList<string> custom = await servers.RunAsync(Contexts.Request(), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Equal(["server", "/server"], connection);
@@ -110,7 +110,7 @@ public sealed class MiddlewareRegistrationTests
 			.AddMiddleware(OWNER, "server", servers.Middleware<SshServerContext>("server"));
 
 		// Act
-		IReadOnlyList<string> ran = await servers.RunAsync(Contexts.Custom());
+		IReadOnlyList<string> ran = await servers.RunAsync(Contexts.Custom(), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Equal(["custom", "server", "/server", "/custom"], ran);
@@ -127,8 +127,8 @@ public sealed class MiddlewareRegistrationTests
 		_ = servers.Services.AddSshClient("first").AddMiddleware(OWNER, "three", new ClientRecording("three", servers.Journal));
 
 		// Act
-		IReadOnlyList<string> first = await servers.RunAsync(Contexts.Connection(), "first");
-		IReadOnlyList<string> second = await servers.RunAsync(Contexts.Connection(), "second");
+		IReadOnlyList<string> first = await servers.RunAsync(Contexts.Connection(), "first", TestContext.Current.CancellationToken);
+		IReadOnlyList<string> second = await servers.RunAsync(Contexts.Connection(), "second", TestContext.Current.CancellationToken);
 		await using ServiceProvider provider = servers.Services.BuildServiceProvider();
 		SshMiddlewarePipeline<SshClientContext> client = provider.GetRequiredService<SshClientMiddlewarePipelines>().For<SshClientContext>("first");
 
@@ -152,7 +152,7 @@ public sealed class MiddlewareRegistrationTests
 			.RemoveMiddleware(OWNER, "b");
 
 		// Act
-		IReadOnlyList<string> ran = await servers.RunAsync(Contexts.Connection());
+		IReadOnlyList<string> ran = await servers.RunAsync(Contexts.Connection(), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Equal(["a", "/a"], ran);
@@ -173,7 +173,7 @@ public sealed class MiddlewareRegistrationTests
 			.AddMiddleware(OWNER, "factory", _ => servers.Middleware<SshServerContext>("factory"));
 
 		// Act
-		IReadOnlyList<string> ran = await servers.RunAsync(Contexts.Connection());
+		IReadOnlyList<string> ran = await servers.RunAsync(Contexts.Connection(), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Equal(["instance", "factory", "/factory", "/instance"], ran);
