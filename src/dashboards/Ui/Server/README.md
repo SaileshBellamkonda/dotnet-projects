@@ -13,6 +13,18 @@ app.MapDashboardsEndpoints();   // only where the screens run in WebAssembly
 
 In the browser project, call `AddDashboardsUi` and `AddDashboardsBrowserCatalog`.
 
+## Rate limiting
+
+The dashboards limit no request rate; that is left to the host. To limit the browser endpoints, map them in a group that
+carries the policy, with `AddRateLimiter` and `UseRateLimiter` set up as usual:
+
+```csharp
+app.MapGroup(string.Empty).RequireRateLimiting("dashboards").MapDashboardsEndpoints();
+```
+
+Screens that render on the server query their data sources inside the circuit, not through these endpoints. Limit those
+reads where they arrive, such as at the workflow API.
+
 ## Install
 
 ```bash
