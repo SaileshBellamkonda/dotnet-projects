@@ -43,7 +43,8 @@
 .dash-w-11 { grid-column: span 11; }
 .dash-w-12 { grid-column: span 12; }
 
-@container (max-width: 64rem) {
+/* Below a desktop with the navigation open, which leaves a little under 64rem. */
+@container (max-width: 56rem) {
 	.dash-w-1, .dash-w-2, .dash-w-3 { grid-column: span 4; }
 	.dash-w-4, .dash-w-5, .dash-w-6 { grid-column: span 6; }
 	.dash-w-7, .dash-w-8, .dash-w-9 { grid-column: span 12; }
