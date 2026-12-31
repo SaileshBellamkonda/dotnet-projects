@@ -25,6 +25,7 @@ goldbull-db plan     # scripts that apply would run; changes nothing
 goldbull-db apply    # run the pending scripts and stop at the first failure
 goldbull-db apply --replay   # also for a schema that a later change broke before it was installed
 goldbull-db index-logs       # build the log search indexes that a script left to build
+goldbull-db verify-logs --public-key checkpoints.pem --published checkpoints.jsonl   # check the log entries
 ```
 
 For a server on another machine, add `SSL Mode=VerifyFull` to the connection string, because the Npgsql default can fall
@@ -41,3 +42,6 @@ that owns the table. See
 
 The role that runs the tool needs the same privileges as a role that runs the scripts by hand, and the tool grants nothing
 to your application. See [Database setup](https://saileshbellamkonda.github.io/dotnet-projects/database-setup.html).
+
+`verify-logs` compares the log entries with their signed checkpoints and changes nothing. It ends with 3 when something
+was altered, removed or added, and with 4 when nothing was but not all of it can be proven.

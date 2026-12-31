@@ -11,7 +11,7 @@ using Npgsql;
 namespace GoldBull.Apps.Cli.Database;
 
 /// <summary>
-/// The tool: runs the <c>status</c>, <c>plan</c>, <c>apply</c> and <c>index-logs</c> commands.
+/// The tool: runs the <c>status</c>, <c>plan</c>, <c>apply</c>, <c>index-logs</c> and <c>verify-logs</c> commands.
 /// </summary>
 /// <remarks>
 /// No output repeats a connection string. A message is printed only for the exceptions whose message cannot hold one: the
@@ -44,6 +44,8 @@ internal static partial class DatabaseApplication
 		+ "  index-logs\n"
 		+ "           Build the indexes of logging.logs that a script left to build, one partition at a\n"
 		+ "           time, while entries are written. It can be stopped and run again.\n"
+		+ "  verify-logs\n"
+		+ "           Compare the log entries with their signed checkpoints. Changes nothing.\n"
 		+ "\n"
 		+ "Options:\n"
 		+ "  --schema <name>        Work on this schema and the schemas it depends on. Repeat for more. Default: all.\n"
@@ -53,13 +55,17 @@ internal static partial class DatabaseApplication
 		+ "  --replay               plan and apply only. For a schema that the database is past a break of, and\n"
 		+ "                         that no full-install script covers: run its old scripts and their repairs in\n"
 		+ "                         one transaction. A function body can still fail when it is called.\n"
+		+ "  --public-key <file>    verify-logs only. A trusted public key in PEM form. Repeat after a key change.\n"
+		+ "  --published <file>     verify-logs only. The published checkpoints. Without it, the removal of the\n"
+		+ "                         newest checkpoints cannot be seen.\n"
 		+ "  -h, --help             Print this help.\n"
 		+ "\n"
 		+ "Connection:\n"
 		+ $"  Set {CONNECTION_VARIABLE} to keep the password off the process list, which shows the arguments\n"
 		+ "  of every program to other users of the machine.\n"
 		+ "\n"
-		+ "Exit codes: 0 done, 1 a script or the database failed or an index is left invalid, 2 usage error, 130 cancelled.\n";
+		+ "Exit codes: 0 done, 1 a script or the database failed or an index is left invalid, 2 usage error, 130 cancelled.\n"
+		+ "verify-logs also: 3 altered, removed or added, 4 nothing altered but not all of it can be proven.\n";
 
 	/// <summary>
 	/// Runs one command.
@@ -144,6 +150,11 @@ internal static partial class DatabaseApplication
 			return await IndexLogsAsync(connectionString, arguments, standardOutput, standardError, cancellationToken).ConfigureAwait(false);
 		}
 
+		if (arguments.Command == DeployCommand.VerifyLogs)
+		{
+			return await VerifyLogsAsync(connectionString, arguments, standardOutput, standardError, cancellationToken).ConfigureAwait(false);
+		}
+
 		IScriptSource source = arguments.ScriptFolder is null ? new EmbeddedScriptSource() : new DirectoryScriptSource(arguments.ScriptFolder);
 		ScriptCatalog catalog;
 		try
@@ -200,6 +211,27 @@ internal static partial class DatabaseApplication
 				.ConfigureAwait(false);
 
 			return failure is null ? ExitCodes.SUCCESS : Fail(standardError, ExitCodes.DEPLOYMENT_ERROR, failure);
+		}
+		catch (ArgumentException)
+		{
+			return Fail(standardError, ExitCodes.USAGE_ERROR, UNUSABLE_CONNECTION);
+		}
+	}
+
+	private static async Task<int> VerifyLogsAsync(
+		string connectionString,
+		DeployArguments arguments,
+		Stream standardOutput,
+		Stream standardError,
+		CancellationToken cancellationToken)
+	{
+		try
+		{
+			(int exitCode, string? error) = await LogVerification
+				.RunAsync(connectionString, arguments, line => Write(standardOutput, OneLine(line) + "\n"), cancellationToken)
+				.ConfigureAwait(false);
+
+			return error is null ? exitCode : Fail(standardError, exitCode, error);
 		}
 		catch (ArgumentException)
 		{

@@ -26,7 +26,7 @@ public sealed class CommandLineTests
 
 		Assert.Equal(0, run.ExitCode);
 		Assert.Empty(run.Error);
-		foreach (string expected in new[] { "status", "plan", "apply", "--schema", "--path", "--connection", "--replay", "(replay)", "index-logs", "--dry-run", ToolProcess.CONNECTION_VARIABLE, "process list" })
+		foreach (string expected in new[] { "status", "plan", "apply", "--schema", "--path", "--connection", "--replay", "(replay)", "index-logs", "--dry-run", "verify-logs", "--public-key", "--published", ToolProcess.CONNECTION_VARIABLE, "process list" })
 		{
 			Assert.Contains(expected, run.Output, StringComparison.Ordinal);
 		}

@@ -43,6 +43,16 @@ internal sealed record DeployArguments
 	/// <value><see langword="true"/> when <c>index-logs</c> only lists its work.</value>
 	internal bool DryRun { get; init; }
 
+	/// <summary>
+	/// Gets the files of the <c>--public-key</c> options of <c>verify-logs</c>.
+	/// </summary>
+	internal IReadOnlyList<string> PublicKeys { get; init; } = [];
+
+	/// <summary>
+	/// Gets the file of the <c>--published</c> option, or <see langword="null"/> without it.
+	/// </summary>
+	internal string? Published { get; init; }
+
 	// The record would print the connection string.
 	/// <inheritdoc />
 	public override string ToString() => Command.ToString();
