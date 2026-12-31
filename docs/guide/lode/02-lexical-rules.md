@@ -39,6 +39,9 @@ slashes is an ordinary comment. A block comment that spans lines counts as a lin
 `/-` stands where an entry can start. The entry after it MUST be syntactically valid; it is read and then dropped,
 together with its separator.
 
+The characters `/-` are always the removal marker, also inside an expression, where no entry can start and they are
+therefore an error. A division by a negative number is written with a space: `10 / -2`, not `10/-2`.
+
 ```lode
 /// Where the service listens.
 listen {

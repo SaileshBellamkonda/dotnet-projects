@@ -222,6 +222,9 @@ them and their neighbour.
 A `-` that touches a digit is the sign of a number or duration literal. It is the unary minus only before anything else,
 so `(-1)` holds the integer `-1`.
 
+`/-` is always [the removal marker](02-lexical-rules.md#3-comments), never `/` followed by `-`, although the ABNF of
+`multiplicative` admits that. So `(10 / -2)` divides and `(10/-2)` is an error.
+
 A `.` that follows a tag name and precedes a name belongs to the tag name: `@a.b` is one tag. Access on a tag value
 needs the parentheses, as in `@a().b`.
 

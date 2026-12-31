@@ -1034,6 +1034,30 @@ Result:
 b:{x:{}};t:{a:{}};r:{a:{}};c:b"Cg=="
 ```
 
+### lex-divide-by-negative
+
+Full profile.
+
+```lode
+a: (10 / -2)
+```
+
+Result:
+
+```lode
+a:-5
+```
+
+### lex-slashdash-in-expression
+
+Full profile.
+
+```lode
+a: (10/-2)
+```
+
+Diagnostics: `GBLD0201` 1:7
+
 ## 3. Grammar
 
 ### gram-root-scalar

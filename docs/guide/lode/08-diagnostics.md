@@ -97,7 +97,8 @@ gets that code:
 `GBLD0104` includes a `\u{…}` escape above U+10FFFF. `GBLD0112` includes a number that is followed directly by an identifier
 character, such as `1abc`, and a leading zero. `GBLD0115` includes more than 7 fraction digits and an offset outside
 `-14:00` to `+14:00`, a narrower range than that of RFC 3339. `GBLD0116` includes a second of 60.
-`GBLD0113` includes a duration outside the range of 100 nanosecond ticks in 64 bits.
+`GBLD0113` includes a duration outside the range of 100 nanosecond ticks in 64 bits and a leading zero in a duration
+component, as in `01s`.
 
 ## 4. Syntax and directives
 
