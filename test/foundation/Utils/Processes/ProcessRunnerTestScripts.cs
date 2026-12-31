@@ -139,6 +139,10 @@ internal sealed class ProcessRunnerTestScripts : IDisposable
 			variables[name] = System.Environment.GetEnvironmentVariable(name) ?? string.Empty;
 		}
 
+		// The scripts use built-in cmdlets alone. Searching the other module folders of a hosted runner for them can take more
+		// than a minute the first time.
+		variables["PSModulePath"] = Path.Combine(System.Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "Modules");
+
 		return variables;
 	}
 
