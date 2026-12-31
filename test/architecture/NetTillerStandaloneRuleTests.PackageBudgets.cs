@@ -566,6 +566,63 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
+	/// Verifies that the SNMP package references only <c>NetTiller.Core</c>, declares no <c>PackageReference</c>, so its codec and its cryptography sit on the framework and the core alone, and does not withdraw the AOT claim that the
+	/// root build file gives every project.
+	/// </summary>
+	[Fact]
+	public void SnmpProtocolPackage_ShouldReferenceOnlyCoreNetTillerDeclareNoPackageAndKeepTheAotClaim()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode? snmp = graph.Find(SNMP_PROTOCOL_NAME);
+		Assert.True(snmp is not null, $"{SNMP_PROTOCOL_NAME} does not exist under src/");
+
+		// Act
+		List<string> violations =
+		[
+			.. NetTillerStandaloneRules.FindUnexpectedReferences(snmp, AllowedProtocolReferences),
+			.. NetTillerStandaloneRules.FindDeclaredPackageReferences([snmp], NetTillerStandaloneRules.LoadManifests(graph)),
+			.. FindWithdrawnAotClaim(snmp.Name, XDocument.Load(Path.Combine(graph.RepositoryRoot, snmp.RelativePath))),
+		];
+
+		// Assert
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The SNMP package references or declares more than the weight budget allows", violations));
+	}
+
+	/// <summary>
+	/// Positive and negative control for the SNMP budget: a second project, a missing core, a package and a project file that withdraws the AOT claim are each flagged, and the exact set with no package that keeps the claim is not.
+	/// </summary>
+	[Fact]
+	public void SnmpBudgetRule_ShouldFlagAnExtraAMissingReferenceAnyPackageAndAWithdrawnAotClaim()
+	{
+		// Arrange
+		ProjectNode extra = Node(SNMP_PROTOCOL_NAME, "NetTiller.Core", SSH_PROTOCOL_NAME);
+		ProjectNode missing = Node(SNMP_PROTOCOL_NAME);
+		ProjectNode exact = Node(SNMP_PROTOCOL_NAME, "NetTiller.Core");
+		Dictionary<string, ProjectManifest> withPackage = new() { [SNMP_PROTOCOL_NAME] = Packages("GoldBull.Cryptography") };
+		XDocument withdrawn = XDocument.Parse("<Project><PropertyGroup><IsAotCompatible>false</IsAotCompatible></PropertyGroup></Project>");
+		XDocument stated = XDocument.Parse("<Project><PropertyGroup><IsAotCompatible>true</IsAotCompatible></PropertyGroup></Project>");
+		XDocument silent = XDocument.Parse("<Project />");
+
+		// Act
+		List<string> forExtra = NetTillerStandaloneRules.FindUnexpectedReferences(extra, AllowedProtocolReferences);
+		List<string> forMissing = NetTillerStandaloneRules.FindUnexpectedReferences(missing, AllowedProtocolReferences);
+		List<string> forExact = NetTillerStandaloneRules.FindUnexpectedReferences(exact, AllowedProtocolReferences);
+		List<string> forPackage = NetTillerStandaloneRules.FindDeclaredPackageReferences([exact], withPackage);
+		List<string> forNoPackage = NetTillerStandaloneRules.FindDeclaredPackageReferences([exact], new Dictionary<string, ProjectManifest>());
+
+		// Assert
+		Assert.Equal([$"{SNMP_PROTOCOL_NAME} references {SSH_PROTOCOL_NAME}"], forExtra);
+		Assert.Equal([$"{SNMP_PROTOCOL_NAME} does not reference NetTiller.Core"], forMissing);
+		Assert.Empty(forExact);
+		Assert.Equal([$"{SNMP_PROTOCOL_NAME} declares package GoldBull.Cryptography"], forPackage);
+		Assert.Empty(forNoPackage);
+		Assert.Equal([$"{SNMP_PROTOCOL_NAME} sets IsAotCompatible to 'false'"], FindWithdrawnAotClaim(SNMP_PROTOCOL_NAME, withdrawn));
+		Assert.Empty(FindWithdrawnAotClaim(SNMP_PROTOCOL_NAME, stated));
+		Assert.Empty(FindWithdrawnAotClaim(SNMP_PROTOCOL_NAME, silent));
+	}
+
+	/// <summary>
 	/// Verifies that every governance package references only <c>NetTiller.Core</c>, so none reaches another governance package, and declares no <c>PackageReference</c>, so it adds nothing to the weight of a consumer that the core does not
 	/// already carry. The packages are found by name and must be exactly the ones written out, so a package that is added or renamed without this rule being told is a finding, and each must reference the core, or the rule would pass on a
 	/// package that lost its only dependency.

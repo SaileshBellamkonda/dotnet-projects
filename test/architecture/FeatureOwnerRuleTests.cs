@@ -396,5 +396,47 @@ public class FeatureOwnerRuleTests
 		Assert.Equal("GoldBull.NetTiller.Protocol.Gnmi", FeatureOwnerRules.ExpectedOwner("NetTiller.Protocol.Gnmi.DTFx.Activities"));
 	}
 
+	/// <summary>
+	/// Verifies the owner that the SNMP package and the layers of its pack must record: the assembly name of the package passes, the name of another protocol package is reported, and the step and activity layers take the owner of
+	/// the package.
+	/// </summary>
+	[Fact]
+	public void Check_OnTheOwnerOfTheSnmpPackage_AcceptsItsAssemblyNameOnly()
+	{
+		// Arrange
+		CSharpSourceFile own = Source("src/nettiller/Protocol/Snmp/First.cs", "namespace Probe; internal static class V { internal const string OWNER = \"GoldBull.NetTiller.Protocol.Snmp\"; }");
+		CSharpSourceFile other = Source("src/nettiller/Protocol/Snmp/First.cs", "namespace Probe; internal static class V { internal const string OWNER = \"GoldBull.NetTiller.Protocol.NetConf\"; }");
+
+		// Act
+		IReadOnlyList<SourceViolation> accepted = FeatureOwnerRules.Check("NetTiller.Protocol.Snmp", [own]);
+		IReadOnlyList<SourceViolation> reported = FeatureOwnerRules.Check("NetTiller.Protocol.Snmp", [other]);
+
+		// Assert
+		Assert.Empty(accepted);
+		Assert.Single(reported);
+		Assert.Equal("GoldBull.NetTiller.Protocol.Snmp", FeatureOwnerRules.ExpectedOwner("NetTiller.Protocol.Snmp.Workflow.Steps"));
+		Assert.Equal("GoldBull.NetTiller.Protocol.Snmp", FeatureOwnerRules.ExpectedOwner("NetTiller.Protocol.Snmp.DTFx.Activities"));
+	}
+
+	/// <summary>
+	/// Verifies, on the tree, that the SNMP package records its features under its own assembly name, through the owner constant of its verbs. The sources are read from disk, so the package is judged before its first commit.
+	/// </summary>
+	[Fact]
+	public void OwnerConstants_OfTheSnmpPackageOnTheTree_ShouldHoldItsAssemblyName()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode? package = graph.Find("NetTiller.Protocol.Snmp");
+		Assert.True(package is not null, "NetTiller.Protocol.Snmp does not exist under src/");
+
+		// Act
+		IReadOnlyList<CSharpSourceFile> files = EndpointRegistrationRuleTests.ReadSources(graph.RepositoryRoot, package.RelativePath);
+		IReadOnlyList<OwnerConstant> constants = FeatureOwnerRules.ReadOwnerConstants(files);
+
+		// Assert
+		Assert.Contains(constants, static constant => constant is { Type: "SnmpBuilderExtensions", Name: "OWNER", Value: "GoldBull.NetTiller.Protocol.Snmp" });
+		Assert.Empty(FeatureOwnerRules.Check(package.Name, files));
+	}
+
 	private static CSharpSourceFile Source(string path, string text) => CSharpSourceFile.Parse(path, text);
 }

@@ -35,6 +35,12 @@ public class CiJobTests
 		"test/nettiller/Protocol/Gnmi/NetTiller.Protocol.Gnmi.Tests.csproj",
 	];
 
+	private static readonly string[] _snmp =
+	[
+		"src/nettiller/Protocol/Snmp/NetTiller.Protocol.Snmp.csproj",
+		"test/nettiller/Protocol/Snmp/NetTiller.Protocol.Snmp.Tests.csproj",
+	];
+
 	private static readonly string[] _awaitedByPublish = ["test-linux", "test-windows", "test-windows-native", "test-linux-runtimes", "test-windows-runtimes", "aot"];
 
 	// Three workflows of the shape the gate rule expects: the publishing one, the one of the branches and the called one.
@@ -193,6 +199,27 @@ public class CiJobTests
 
 		// Assert
 		Assert.True(violations.Count == 0, ViolationMessage.Describe("gNMI projects that a solution file or the CI config leaves out", violations));
+	}
+
+	/// <summary>Verifies that every solution file lists the SNMP projects and that the group of the protocol packages runs their tests.</summary>
+	/// <param name="os">The system the tests run on.</param>
+	[Theory]
+	[InlineData("linux")]
+	[InlineData("windows")]
+	public void Solutions_ListTheSnmpProjectsAndTheirTestsRun(string os)
+	{
+		// Arrange
+		string root = ProjectReferenceGraph.Instance.RepositoryRoot;
+		Dictionary<string, string> solutions = _solutionFiles.ToDictionary(
+			static path => path,
+			path => (RepositoryFiles.ReadText(root, path) ?? string.Empty).Replace("\\\\", "/", StringComparison.Ordinal).Replace('\\', '/'),
+			StringComparer.Ordinal);
+
+		// Act
+		List<string> violations = FindUnlistedOrUnrunProtocolProjects(solutions, CiConfig.Read(), _snmp, os);
+
+		// Assert
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("SNMP projects that a solution file or the CI config leaves out", violations));
 	}
 
 	/// <summary>Verifies that a solution file without a project, a run in another group and a run on another system are each reported.</summary>

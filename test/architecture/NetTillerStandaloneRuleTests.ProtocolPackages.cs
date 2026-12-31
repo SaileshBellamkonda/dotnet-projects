@@ -19,6 +19,10 @@ public partial class NetTillerStandaloneRuleTests
 
 	private const string GNMI_PROTOCOL_TESTS_PATH = "test/nettiller/Protocol/Gnmi/NetTiller.Protocol.Gnmi.Tests.csproj";
 
+	private const string SNMP_PROTOCOL_NAME = "NetTiller.Protocol.Snmp";
+
+	private const string SNMP_PROTOCOL_TESTS_PATH = "test/nettiller/Protocol/Snmp/NetTiller.Protocol.Snmp.Tests.csproj";
+
 	/// <summary>
 	/// Verifies that every wire-protocol plugin package references only <c>NetTiller.Core</c>: the plugin implements the transport contracts of the core and nothing else, so it
 	/// cannot grow a dependency on another plugin, the template packages, Durable Task, the domain or the infrastructure. The SSH package may also reference <c>Ssh.Client</c>
@@ -37,7 +41,7 @@ public partial class NetTillerStandaloneRuleTests
 		];
 
 		// Assert
-		Assert.Equal([GNMI_PROTOCOL_NAME, NETCONF_PROTOCOL_NAME, RESTCONF_PROTOCOL_NAME, SSH_PROTOCOL_NAME, TELNET_PROTOCOL_NAME], ProtocolPackages(graph).Select(static project => project.Name).Order(StringComparer.Ordinal));
+		Assert.Equal([GNMI_PROTOCOL_NAME, NETCONF_PROTOCOL_NAME, RESTCONF_PROTOCOL_NAME, SNMP_PROTOCOL_NAME, SSH_PROTOCOL_NAME, TELNET_PROTOCOL_NAME], ProtocolPackages(graph).Select(static project => project.Name).Order(StringComparer.Ordinal));
 		Assert.True(violations.Count == 0, ViolationMessage.Describe("Protocol packages referencing more or less than NetTiller.Core", violations));
 	}
 
@@ -276,6 +280,7 @@ public partial class NetTillerStandaloneRuleTests
 	[InlineData(RESTCONF_PROTOCOL_TESTS_PATH, RESTCONF_PROTOCOL_NAME)]
 	[InlineData(NETCONF_PROTOCOL_TESTS_PATH, NETCONF_PROTOCOL_NAME)]
 	[InlineData(GNMI_PROTOCOL_TESTS_PATH, GNMI_PROTOCOL_NAME)]
+	[InlineData(SNMP_PROTOCOL_TESTS_PATH, SNMP_PROTOCOL_NAME)]
 	public void ProtocolTestProjects_ShouldReachTheirPluginAndNotDurableTaskDomainOrInfrastructure(string projectPath, string pluginName)
 	{
 		// Arrange
@@ -394,7 +399,85 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
-	/// Verifies that the Telnet package does not reach the SSH package or its library:a Telnet-only deployment carries no SSH code. The test project is not the subject of this rule,
+	/// Verifies that the test project of the SNMP package references the package and the shared test library, and nothing else besides the test-support package of the core, so its tests prove that the package stands on the
+	/// core alone.
+	/// </summary>
+	[Fact]
+	public void SnmpProtocolTestProject_ShouldReferenceOnlyItsPluginAndTheTestLibraries()
+	{
+		// Arrange
+		string repositoryRoot = ProjectReferenceGraph.Instance.RepositoryRoot;
+		Assert.True(File.Exists(Path.Combine(repositoryRoot, SNMP_PROTOCOL_TESTS_PATH)), $"{SNMP_PROTOCOL_TESTS_PATH} does not exist");
+		ProjectNode project = NetTillerStandaloneRules.LoadProjectNode(repositoryRoot, SNMP_PROTOCOL_TESTS_PATH);
+
+		// Act
+		string[] references = [.. project.References.Select(static edge => edge.Name)];
+
+		// Assert
+		Assert.Contains(SNMP_PROTOCOL_NAME, references);
+		Assert.Contains(TEST_KIT_PROJECT_NAME, references);
+		Assert.Empty(references.Except([SNMP_PROTOCOL_NAME, TEST_KIT_PROJECT_NAME, TESTING_PROJECT_NAME], StringComparer.Ordinal));
+	}
+
+	/// <summary>
+	/// Positive and negative control for the SNMP pack under the protocol rules, with the names of its projects: the package is a protocol package and its twins are not; the step and activity layers may reference it and no other
+	/// protocol package; the contracts are bodies, which may reference neither the package nor the core; and the package may not reach another protocol package, nor be reached by one.
+	/// </summary>
+	[Fact]
+	public void SnmpPack_ShouldBeJudgedLikeAnyProtocolPack()
+	{
+		// Arrange
+		string[] contracts = [$"{SNMP_PROTOCOL_NAME}.Workflow.Abstractions", $"{SNMP_PROTOCOL_NAME}.DTFx.Abstractions"];
+		string[] layers = [$"{SNMP_PROTOCOL_NAME}.Workflow.Steps", $"{SNMP_PROTOCOL_NAME}.DTFx.Activities"];
+		ProjectReferenceGraph dirty = GraphOf(
+			Node(layers[0], SNMP_PROTOCOL_NAME, SSH_PROTOCOL_NAME),
+			Node(layers[1], NETCONF_PROTOCOL_NAME),
+			Node(contracts[0], SNMP_PROTOCOL_NAME),
+			Node(contracts[1], "NetTiller.Core"),
+			Node(SNMP_PROTOCOL_NAME, "NetTiller.Core", SSH_PROTOCOL_NAME),
+			Node(NETCONF_PROTOCOL_NAME, "NetTiller.Core", SNMP_PROTOCOL_NAME),
+			Node(SSH_PROTOCOL_NAME, "NetTiller.Core"),
+			Node("NetTiller.Core"));
+		ProjectReferenceGraph clean = GraphOf(
+			Node(layers[0], SNMP_PROTOCOL_NAME, contracts[0], "NetTiller.Workflow.Steps", "NetTiller.Core"),
+			Node(layers[1], SNMP_PROTOCOL_NAME, contracts[1], "NetTiller.DTFx.Activities", "NetTiller.Core"),
+			Node(contracts[0], "NetTiller.Workflow.Abstractions"),
+			Node(contracts[1], "DTFx.Core"),
+			Node(SNMP_PROTOCOL_NAME, "NetTiller.Core"),
+			Node("NetTiller.Workflow.Abstractions"),
+			Node("NetTiller.Workflow.Steps", "NetTiller.Core"),
+			Node("NetTiller.DTFx.Activities", "NetTiller.Core"),
+			Node("DTFx.Core"),
+			Node("NetTiller.Core"));
+
+		// Act
+		List<string> referrers = NetTillerStandaloneRules.FindUnexpectedProtocolReferrers(dirty);
+		List<string> reaches = NetTillerStandaloneRules.FindProtocolPackageReaches(dirty, ProtocolPackages(dirty), CentralReferences.None);
+		List<string> bodies = NetTillerStandaloneRules.FindBodyReaches(dirty, CentralReferences.None);
+		List<string> acceptedReferrers = NetTillerStandaloneRules.FindUnexpectedProtocolReferrers(clean);
+		List<string> acceptedReaches = NetTillerStandaloneRules.FindProtocolPackageReaches(clean, ProtocolPackages(clean), CentralReferences.None);
+		List<string> acceptedBodies = NetTillerStandaloneRules.FindBodyReaches(clean, CentralReferences.None);
+
+		// Assert
+		Assert.True(NetTillerStandaloneRules.IsProtocolProject(SNMP_PROTOCOL_NAME));
+		Assert.All(contracts.Concat(layers), static twin => Assert.False(NetTillerStandaloneRules.IsProtocolProject(twin)));
+		Assert.All(layers, static layer => Assert.True(NetTillerStandaloneRules.IsProtocolPackSatellite(layer)));
+		Assert.All(contracts, static body => Assert.True(NetTillerStandaloneRules.IsBodyProject(body)));
+		Assert.Contains($"{layers[0]} references {SSH_PROTOCOL_NAME}", referrers);
+		Assert.Contains($"{layers[1]} references {NETCONF_PROTOCOL_NAME}", referrers);
+		Assert.Contains($"{contracts[0]} references {SNMP_PROTOCOL_NAME}", referrers);
+		Assert.DoesNotContain($"{layers[0]} references {SNMP_PROTOCOL_NAME}", referrers);
+		Assert.Contains($"{SNMP_PROTOCOL_NAME} reaches {SSH_PROTOCOL_NAME}", reaches);
+		Assert.Contains($"{NETCONF_PROTOCOL_NAME} reaches {SNMP_PROTOCOL_NAME}", reaches);
+		Assert.Contains($"{contracts[0]} reaches {SNMP_PROTOCOL_NAME}", bodies);
+		Assert.Contains($"{contracts[1]} reaches NetTiller.Core", bodies);
+		Assert.Empty(acceptedReferrers);
+		Assert.Empty(acceptedReaches);
+		Assert.Empty(acceptedBodies);
+	}
+
+	/// <summary>
+	/// Verifies that the Telnet package does not reach the SSH package or its library: a Telnet-only deployment carries no SSH code. The test project is not the subject of this rule,
 	/// because it reaches the shared test library, which hosts the live tier of the SSH package.
 	/// </summary>
 	[Fact]

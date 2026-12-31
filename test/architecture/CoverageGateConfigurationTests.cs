@@ -46,6 +46,14 @@ public partial class CoverageGateConfigurationTests
 
 	private const string GNMI_COVERAGE_LEG = "nettiller-gnmi";
 
+	private const string SNMP_COVERAGE_PACKAGE = "GoldBull.NetTiller.Protocol.Snmp";
+
+	private const string SNMP_COVERAGE_ROOT = "src/nettiller/Protocol/Snmp";
+
+	private const string SNMP_COVERAGE_LEG = "nettiller-snmp";
+
+	private const string CI_DOCUMENT_PATH = "docs/dev/ci.md";
+
 	private const string SELF_TEST_COMMAND = "Test-CoverageGate.ps1 -SelfTest";
 
 	private const string GATE_COMMAND = "Test-CoverageGate.ps1 @arguments";
@@ -315,7 +323,51 @@ public partial class CoverageGateConfigurationTests
 	}
 
 	/// <summary>
-	/// Verifies that the thresholds file is in the working tree and visible to git,and that no ignore rule matches it, whether it is tracked or not: a file that git ignores is never
+	/// Verifies that somebody decided about the coverage of the SNMP package: it is gated, or it is ignored until it can be measured, with the reason in the table of the packages that are not gated.
+	/// </summary>
+	[Fact]
+	public void Thresholds_ShouldGateOrIgnoreWithAReasonTheSnmpPackage()
+	{
+		// Arrange
+		string root = ProjectReferenceGraph.Instance.RepositoryRoot;
+		JsonObject thresholds = ReadThresholds(root);
+		string document = RepositoryFiles.ReadText(root, CI_DOCUMENT_PATH) ?? string.Empty;
+
+		// Act
+		List<string> violations = FindPackageDecisionViolations(thresholds, document, SNMP_COVERAGE_PACKAGE, SNMP_COVERAGE_ROOT, SNMP_COVERAGE_LEG);
+
+		// Assert
+		Assert.True(violations.Count == 0, ViolationMessage.Describe($"{THRESHOLDS_PATH} does not decide about the SNMP package", violations));
+	}
+
+	/// <summary>
+	/// Control (positive and negative) for the rule above: a gated entry and an ignored package with its reason are accepted; a package that nobody decided about, an ignored one without a row or with an empty reason, and a wrong
+	/// entry are each reported.
+	/// </summary>
+	/// <param name="json">The thresholds of the sample.</param>
+	/// <param name="document">The table of the sample.</param>
+	/// <param name="expected">The number of findings.</param>
+	[Theory]
+	[InlineData("""{"ignoredPackages":[],"packages":{"GoldBull.NetTiller.Protocol.Snmp":{"root":"src/nettiller/Protocol/Snmp","feeds":["nettiller-snmp"],"line":90,"branch":90}}}""", "", 0)]
+	[InlineData("""{"ignoredPackages":["GoldBull.NetTiller.Protocol.Snmp"],"packages":{}}""", "| `NetTiller.Protocol.Snmp` | not measured yet |", 0)]
+	[InlineData("""{"ignoredPackages":[],"packages":{}}""", "| `NetTiller.Protocol.Snmp` | not measured yet |", 1)]
+	[InlineData("""{"ignoredPackages":["GoldBull.NetTiller.Protocol.Snmp"],"packages":{}}""", "`NetTiller.Protocol.Snmp` is a package", 1)]
+	[InlineData("""{"ignoredPackages":["GoldBull.NetTiller.Protocol.Snmp"],"packages":{}}""", "| `NetTiller.Protocol.Snmp` | |", 1)]
+	[InlineData("""{"ignoredPackages":[],"packages":{"GoldBull.NetTiller.Protocol.Snmp":{"root":"src/nettiller/Protocol/Snmp","feeds":["nettiller-telnet"],"line":90,"branch":90}}}""", "", 1)]
+	public void PackageDecisionRule_ReportsAPackageNobodyDecidedAbout(string json, string document, int expected)
+	{
+		// Arrange
+		JsonObject thresholds = JsonNode.Parse(json)!.AsObject();
+
+		// Act
+		List<string> violations = FindPackageDecisionViolations(thresholds, document, SNMP_COVERAGE_PACKAGE, SNMP_COVERAGE_ROOT, SNMP_COVERAGE_LEG);
+
+		// Assert
+		Assert.Equal(expected, violations.Count);
+	}
+
+	/// <summary>
+	/// Verifies that the thresholds file is in the working tree and visible to git, and that no ignore rule matches it, whether it is tracked or not: a file that git ignores is never
 	/// committed, and the gate then fails on every clean checkout.
 	/// </summary>
 	[Fact]
@@ -338,6 +390,32 @@ public partial class CoverageGateConfigurationTests
 	/// <returns>The parsed file.</returns>
 	private static JsonObject ReadThresholds(string repositoryRoot) =>
 		JsonNode.Parse(RepositoryFiles.ReadText(repositoryRoot, THRESHOLDS_PATH) ?? throw new InvalidOperationException($"{THRESHOLDS_PATH} is missing."))!.AsObject();
+
+	/// <summary>
+	/// Lists what is missing for a package that may still be ignored: an ignored package needs a row with a reason in the document, and any other package needs a complete entry.
+	/// </summary>
+	/// <param name="thresholds">The parsed thresholds file.</param>
+	/// <param name="document">The text of the document that lists the packages that are not gated.</param>
+	/// <param name="package">The package name.</param>
+	/// <param name="root">The source folder the entry must name.</param>
+	/// <param name="leg">The leg that must feed the entry.</param>
+	/// <returns>One message per violation.</returns>
+	private static List<string> FindPackageDecisionViolations(JsonObject thresholds, string document, string package, string root, string leg)
+	{
+		ArgumentNullException.ThrowIfNull(document);
+
+		if (!thresholds["ignoredPackages"]!.AsArray().Any(name => name!.GetValue<string>() == package))
+		{
+			return FindPackageGateViolations(thresholds, package, root, leg);
+		}
+
+		// The document names the packages without the prefix of the repository.
+		string start = $"| `{package["GoldBull.".Length..]}` |";
+		bool hasReason = document.Split('\n')
+			.Any(line => line.StartsWith(start, StringComparison.Ordinal) && line[start.Length..].Trim().TrimEnd('|').Trim().Length > 0);
+
+		return hasReason ? [] : [$"'{package}' is ignored and {CI_DOCUMENT_PATH} has no row that gives the reason"];
+	}
 
 	/// <summary>
 	/// Lists what keeps one package from being gated: no entry, another root, a feed that is not its leg, or a minimum that is missing.

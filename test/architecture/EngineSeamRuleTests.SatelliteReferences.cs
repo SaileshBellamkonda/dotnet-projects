@@ -255,7 +255,35 @@ public partial class EngineSeamRuleTests
 	}
 
 	/// <summary>
-	/// Verifies that no layer of a pack under <c>src/nettiller</c> references more than its template allows,and that the façade projects that the rule leaves to the other rules exist and are not taken for satellites,
+	/// Positive and negative control for the layers of the SNMP pack: they may reference the SNMP package, which is the core of the pack, and an activity or a step layer that reaches the SSH protocol package is still flagged.
+	/// </summary>
+	[Fact]
+	public void SatelliteRule_ShouldAllowTheSnmpLayersTheirOwnProtocolPackageOnly()
+	{
+		// Arrange
+		ProjectReferenceGraph dirty = GraphOf(
+			Layer("NetTiller.Protocol.Snmp.DTFx.Activities", "NetTiller.Protocol.Snmp", "NetTiller.Protocol.Ssh"),
+			Layer("NetTiller.Protocol.Snmp.Workflow.Steps", "NetTiller.Protocol.Snmp", "NetTiller.Protocol.Ssh"));
+		ProjectReferenceGraph clean = GraphOf(
+			Layer("NetTiller.Protocol.Snmp.DTFx.Activities", "NetTiller.Protocol.Snmp", "NetTiller.Protocol.Snmp.DTFx.Abstractions", "NetTiller.DTFx.Activities", "DTFx.Core"),
+			Layer("NetTiller.Protocol.Snmp.Workflow.Steps", "NetTiller.Protocol.Snmp", "NetTiller.Protocol.Snmp.Workflow.Abstractions", "NetTiller.Workflow.Steps", "Workflow"));
+
+		// Act
+		List<string> violations = EngineSeamRules.FindSatelliteReferenceViolations(dirty);
+		List<string> accepted = EngineSeamRules.FindSatelliteReferenceViolations(clean);
+
+		// Assert
+		Assert.Equal(
+			[
+				"NetTiller.Protocol.Snmp.DTFx.Activities references NetTiller.Protocol.Ssh",
+				"NetTiller.Protocol.Snmp.Workflow.Steps references NetTiller.Protocol.Ssh",
+			],
+			violations);
+		Assert.Empty(accepted);
+	}
+
+	/// <summary>
+	/// Verifies that no layer of a pack under <c>src/nettiller</c> references more than its template allows, and that the façade projects that the rule leaves to the other rules exist and are not taken for satellites,
 	/// so that the rule does not pass because it recognizes nothing.
 	/// </summary>
 	[Fact]

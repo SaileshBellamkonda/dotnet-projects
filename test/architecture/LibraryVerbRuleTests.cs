@@ -337,6 +337,50 @@ public class LibraryVerbRuleTests
 		Assert.Single(reported);
 	}
 
+	/// <summary>
+	/// Verifies that <c>UseSnmpProtocol</c> counts as the builder verb of the SNMP package, and that the package is reported without it.
+	/// </summary>
+	[Fact]
+	public void Check_OnTheSnmpLibrary_TakesUseSnmpProtocolAsItsVerb()
+	{
+		// Arrange
+		CSharpSourceFile builders = Source("src/nettiller/Probe/Builders.cs", BUILDERS);
+		CSharpSourceFile verb = Source("src/nettiller/Protocol/Snmp/SnmpBuilderExtensions.cs", "namespace Probe; public static class SnmpBuilderExtensions { public static INetTillerBuilder UseSnmpProtocol(this INetTillerBuilder b) => b; }");
+		LibraryProject[] libraries = [new("NetTiller.Protocol.Snmp", "src/nettiller/Protocol/Snmp")];
+
+		// Act
+		IReadOnlyList<SourceViolation> accepted = Run(libraries, [builders, verb]);
+		IReadOnlyList<SourceViolation> reported = Run(libraries, [builders]);
+
+		// Assert
+		Assert.Empty(accepted);
+		Assert.Single(reported);
+	}
+
+	/// <summary>
+	/// Verifies, on the tree, that the SNMP package exists and that a host adds it with <c>UseSnmpProtocol</c>. The sources are read from disk, so the package is judged before its first commit.
+	/// </summary>
+	[Fact]
+	public void SnmpLibrary_OnTheTree_ShouldExposeUseSnmpProtocol()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode? package = graph.Find("NetTiller.Protocol.Snmp");
+		Assert.True(package is not null, "NetTiller.Protocol.Snmp does not exist under src/");
+		ProjectNode core = graph.Find("NetTiller.Core")!;
+
+		// Act
+		CSharpSourceFile[] files =
+		[
+			.. EndpointRegistrationRuleTests.ReadSources(graph.RepositoryRoot, core.RelativePath),
+			.. EndpointRegistrationRuleTests.ReadSources(graph.RepositoryRoot, package.RelativePath),
+		];
+		IReadOnlyList<FeatureVerb> verbs = FeatureVerbRules.CollectVerbs(files, FeatureVerbRules.FindBuilderInterfaces(files), static path => path[..path.LastIndexOf('/')]);
+
+		// Assert
+		Assert.Contains(verbs, static found => found.Name == "UseSnmpProtocol" && found.Project == "src/nettiller/Protocol/Snmp");
+	}
+
 	private static CSharpSourceFile Source(string path, string text) => CSharpSourceFile.Parse(path, text);
 
 	private static IReadOnlyList<SourceViolation> Run(IReadOnlyList<LibraryProject> libraries, IReadOnlyList<CSharpSourceFile> sources, IReadOnlyCollection<string>? projectFolders = null)
