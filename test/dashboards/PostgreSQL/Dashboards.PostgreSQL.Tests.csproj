@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Dashboards.PostgreSQL.Tests
+	The PostgreSQL dashboard store: its scripts, routines and privileges against a database in a Docker container.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+		<ProjectReference Include="..\..\..\src\berth\Modules\PostgreSql\Berth.Modules.PostgreSql.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\dashboards\PostgreSQL\Dashboards.PostgreSQL.csproj" />
+		<!-- DockerEngineProbe: the container tests skip where no engine answers. -->
+		<ProjectReference Include="..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Npgsql" />
+		<Using Include="GoldBull.Berth.Modules.PostgreSql" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
+	</ItemGroup>
+
+	<ItemGroup Label="Framework Usings">
+		<Using Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+</Project>

@@ -88,6 +88,7 @@ On an empty database `status` prints:
 schema       installed  available
 core                 0          1
 connections          0          1
+dashboards           0          1
 logging              0          1
 nettiller            0          2
 opsrotaplus          0          3
@@ -99,6 +100,7 @@ and `plan` prints:
 ```text
 core/00001-baseline.pgsql
 connections/00001-baseline.pgsql
+dashboards/00001-baseline.pgsql
 logging/00001-baseline.pgsql
 nettiller/00001-baseline.pgsql
 nettiller/00002-config-archive.pgsql
@@ -263,10 +265,11 @@ folders need only `core/`, so they can run in any order. This is the order that 
 ```
 1. core/        → No dependencies (extensions, audit function, USERS, GROUPS, APPLICATIONS)
 2. connections/ → Requires: core/
-3. logging/     → Requires: core/
-4. nettiller/   → Requires: core/
-5. opsrotaplus/ → Requires: core/
-6. workflow/    → Requires: core/
+3. dashboards/  → Requires: core/
+4. logging/     → Requires: core/
+5. nettiller/   → Requires: core/
+6. opsrotaplus/ → Requires: core/
+7. workflow/    → Requires: core/
 ```
 
 A script is named `nnnnn-<slug>.pgsql`: `00001-baseline.pgsql` creates the schema, and a later change is the next number.
@@ -304,6 +307,7 @@ A schema that you add [after a break](#adding-a-schema-after-a-break) goes the s
 ```bash
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/core/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/connections/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/dashboards/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00002-config-archive.pgsql
@@ -336,6 +340,7 @@ Each schema has a function that returns the highest script number recorded for i
 ```sql
 SELECT core.get_version();
 SELECT connections.get_version();
+SELECT dashboards.get_version();
 SELECT logging.get_version();
 SELECT opsrotaplus.get_version();
 SELECT workflow.get_version();
@@ -513,6 +518,7 @@ starts. The NetTiller lease store is not one of them: it [checks on first use](#
 | `AddLogManagementPostgreSqlInfrastructure` | `logging` |
 | `AddOpsRotaPlusPostgreSQL` | `opsrotaplus` |
 | `AddPostgreSqlOAuth2TokenStore` | `connections` |
+| `AddPostgreSqlDashboardStore` | `dashboards` |
 
 The check reads `<schema>.get_version()` through the data source of the registration. The start fails when the schema or
 that function does not exist, which counts as version 0, or when the version is older than the store needs:
@@ -601,6 +607,7 @@ When the database cannot be asked, the result has no `version`.
 |---|---|
 | `GoldBull.Workflow.Store.PostgreSQL` | `core/`, `workflow/` |
 | `GoldBull.Connections.PostgreSQL` | `core/`, `connections/` |
+| `GoldBull.Dashboards.PostgreSQL` | `core/`, `dashboards/` |
 | `GoldBull.LogMgmt.PostgreSQL` | `core/`, `logging/` |
 | `GoldBull.OpsRotaPlus.PostgreSQL` | `core/`, `opsrotaplus/` |
 | `GoldBull.NetTiller.Leasing.PostgreSQL` | `core/`, `nettiller/` |
@@ -634,7 +641,7 @@ automation rules return at most 100,000 rows, and throw `InvalidOperationExcepti
 
 PostgreSQL makes a routine executable by every role (`PUBLIC`) when it is created, and a `SECURITY DEFINER` routine runs
 with the rights of its owner. The scripts therefore revoke `EXECUTE` from `PUBLIC` on every `SECURITY DEFINER` routine
-of their schema, the `get_version()` functions included, and grant it to no one. The objects of all six schemas belong to
+of their schema, the `get_version()` functions included, and grant it to no one. The objects of all seven schemas belong to
 `goldbull_owner`, and so do the monthly partitions the `workflow` and `logging` routines create. Any other role, the
 application's own role included, needs an explicit grant:
 
@@ -698,6 +705,18 @@ A role that uses the OAuth2 token store needs these grants and no right on its t
 GRANT USAGE ON SCHEMA connections TO app_role;
 GRANT EXECUTE ON ALL ROUTINES IN SCHEMA connections TO app_role;
 ```
+
+### Dashboard store role
+
+A role that uses the dashboard store needs these grants and no right on the tables. The routines check which user may
+do what from the values the application passes, so this role is as trusted as the application:
+
+```sql
+GRANT USAGE ON SCHEMA dashboards TO app_role;
+GRANT EXECUTE ON ALL ROUTINES IN SCHEMA dashboards TO app_role;
+```
+
+### Other store roles
 
 A role that uses the NetTiller lease store needs `USAGE` on the `nettiller` schema and `EXECUTE` on the four routines the
 store calls. It needs no right on the table, and none on `core`:
