@@ -1,0 +1,108 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Net;
+using System.Text.Json;
+
+namespace GoldBull.LogMgmt.Api.Client;
+
+/// <summary>The requests the client sends, the responses it reads, and that its contract types match the server's.</summary>
+[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+public sealed class LogSearchApiClientTests
+{
+	private const string ENTRY = """
+		{"id":"11111111-2222-3333-4444-555555555555","applicationId":"22222222-2222-3333-4444-555555555555",
+		"timestamp":"2026-03-01T00:00:01.123456+00:00","level":"Error","message":"disk full","properties":{"Host":"web-1"}}
+		""";
+
+	private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+	[Theory]
+	[InlineData("https://logs.example.com", "/logmgmt/v1/logs/search")]
+	[InlineData("https://ops.example.com/_api/logs/", "/_api/logs/logmgmt/v1/logs/search")]
+	public async Task SearchAsync_Request_IsPostedBelowTheBaseAddressAndTheResponseReadAsync(string baseAddress, string path)
+	{
+		using StubHandler stub = new($$"""{"entries":[{{ENTRY}}],"nextCursor":"next"}""");
+		using ServiceProvider provider = Provider(stub, baseAddress);
+		ILogSearchApiClient client = provider.GetRequiredService<ILogSearchApiClient>();
+		LogSearchRequest request = new()
+		{
+			From = new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero),
+			To = new DateTimeOffset(2026, 3, 2, 0, 0, 0, TimeSpan.Zero),
+			Text = "disk",
+			Properties = new Dictionary<string, string> { ["Host"] = "web-1" },
+		};
+
+		using ApiResponse<LogPageResponse> response = await client.SearchAsync(request, Token).ConfigureAwait(true);
+
+		Assert.Equal((HttpMethod.Post, path), (stub.Method, stub.Uri!.AbsolutePath));
+		Assert.Equal(
+			"""{"from":"2026-03-01T00:00:00+00:00","to":"2026-03-02T00:00:00+00:00","text":"disk","properties":{"Host":"web-1"}}""",
+			stub.Body);
+		Assert.Equal("next", response.Content!.NextCursor);
+		LogEntryResponse entry = Assert.Single(response.Content.Entries);
+		Assert.Equal(("Error", "disk full", "web-1", null), (entry.Level, entry.Message, entry.Properties["Host"], entry.Exception));
+	}
+
+	// The offset of the timestamp must arrive as written: an unescaped plus sign would read as a space.
+	[Fact]
+	public async Task GetAsync_Entry_IsAskedForByIdAndExactTimestampAsync()
+	{
+		using StubHandler stub = new(ENTRY);
+		using ServiceProvider provider = Provider(stub, "https://logs.example.com");
+		DateTimeOffset timestamp = new(2026, 3, 1, 2, 0, 1, TimeSpan.FromHours(2));
+		timestamp = timestamp.AddTicks(1234560);
+
+		using ApiResponse<LogEntryResponse> response = await provider.GetRequiredService<ILogSearchApiClient>()
+			.GetAsync(Guid.Parse("11111111-2222-3333-4444-555555555555"), timestamp, Token).ConfigureAwait(true);
+
+		Assert.Equal(HttpMethod.Get, stub.Method);
+		Assert.Equal("/logmgmt/v1/logs/11111111-2222-3333-4444-555555555555", stub.Uri!.AbsolutePath);
+		Assert.Equal("?timestamp=2026-03-01T02%3A00%3A01.1234560%2B02%3A00", stub.Uri.Query);
+		Assert.Equal("disk full", response.Content!.Message);
+	}
+
+	[Theory]
+	[InlineData(typeof(LogSearchRequest), typeof(Contracts.LogSearchRequest))]
+	[InlineData(typeof(LogEntryResponse), typeof(Contracts.LogEntryResponse))]
+	[InlineData(typeof(LogPageResponse), typeof(Contracts.LogPageResponse))]
+	public void ContractTypes_Members_AreThoseOfTheServer(System.Type client, System.Type server)
+	{
+		ArgumentNullException.ThrowIfNull(client);
+		ArgumentNullException.ThrowIfNull(server);
+
+		static string[] Names(System.Type type)
+			=> [.. type.GetProperties().Select(static property => property.Name).Order(StringComparer.Ordinal)];
+
+		Assert.Equal(Names(server), Names(client));
+	}
+
+	private static ServiceProvider Provider(StubHandler stub, string baseAddress)
+	{
+		ServiceCollection services = new();
+		services.AddLogMgmtApiClient(new Uri(baseAddress)).ConfigurePrimaryHttpMessageHandler(() => stub);
+
+		return services.BuildServiceProvider();
+	}
+
+	private sealed class StubHandler(string response) : HttpMessageHandler
+	{
+		public HttpMethod? Method { get; private set; }
+
+		public Uri? Uri { get; private set; }
+
+		public string? Body { get; private set; }
+
+		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+		{
+			Method = request.Method;
+			Uri = request.RequestUri;
+			Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+
+			return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(response, Encoding.UTF8, "application/json") };
+		}
+	}
+}
