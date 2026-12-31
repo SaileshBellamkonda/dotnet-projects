@@ -82,7 +82,7 @@
 		-->
 		<PackageVersion Include="FluentFTP" Version="55.1.0" />
 		<PackageVersion Include="Google.Apis.Gmail.v1" Version="1.79.0.4352" />
-		<PackageVersion Include="Google.Protobuf" Version="3.37.0" />
+		<PackageVersion Include="Google.Protobuf" Version="3.37.1" />
 		<PackageVersion Include="Grpc.AspNetCore" Version="$(NuGet_Grpc_Version)" />
 		<PackageVersion Include="Grpc.Core.Api" Version="$(NuGet_Grpc_Version)" />
 		<PackageVersion Include="Grpc.Net.Client" Version="$(NuGet_Grpc_Version)" />
@@ -276,7 +276,7 @@
 		<!-- The client of the Berth Nats module tests; no package of this repository depends on it (Apache-2.0). -->
 		<PackageVersion Include="NATS.Net" Version="3.4.1" />
 		<!-- The client of the Berth Pulsar module tests; no package of this repository depends on it (Apache-2.0). -->
-		<PackageVersion Include="DotPulsar" Version="5.3.2" />
+		<PackageVersion Include="DotPulsar" Version="6.0.1" />
 		<!-- The client of the Berth Redis module tests; no package of this repository depends on it (MIT). -->
 		<PackageVersion Include="StackExchange.Redis" Version="3.1.13" />
 		<!-- The client of the Berth MongoDb module tests; no package of this repository depends on it (Apache-2.0). -->
