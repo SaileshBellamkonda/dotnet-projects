@@ -86,7 +86,6 @@ lines from a minimum length, eight characters unless you say otherwise. An encod
 
 ```csharp
 string clean = new SecretScrubber([apiToken]).Apply(output);
-```
 
 ## Destination allow lists
 

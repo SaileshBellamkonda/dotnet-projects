@@ -126,7 +126,7 @@ What a user sees is in [REST connectors defined as data](../../guide/workflow/re
   it by its camel case name without further change, so add its required members to `RestOperationRules.CheckPaging`, and
   check `RestOperationStep.CheckApiKeyNames` when the style sets a query parameter.
 
-## 11. Message consumers and the trigger core
+## 12. Message consumers and the trigger core
 
 A broker library has steps that send and a consumer that starts a workflow, or raises an event, for each message.
 What the consumers share is in `GoldBull.Workflow.Triggers` (`src/workflow/Triggers/`): message keys, instance ids,

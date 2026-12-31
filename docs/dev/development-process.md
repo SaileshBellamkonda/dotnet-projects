@@ -379,6 +379,11 @@ tests **skip** with the reason, and with an engine that cannot start the contain
 (`NetTiller.Integration.Workflow.Tests` starts its own PostgreSQL container in `NetTillerPostgreSqlFixture`, which
 follows the same rule.) See [CI pipeline](#ci-pipeline) for how CI runs them.
 
+The Service Bus emulator is licensed for development and test use only
+([licence](https://github.com/Azure/azure-service-bus-emulator-installer/blob/main/EMULATOR_EULA.txt)). Its fixture
+accepts that licence, and Berth accepts the SQL Server licence for the database container beside it, so running these
+tests accepts both.
+
 Berth runs no Ryuk container: [a watchdog process](../guide/berth/runtimes.md#cleanup) removes what a test run leaves,
 and `GB_BERTH_CLEANUP_DISABLED` turns that off. `ContainerLab` has no automatic cleanup after a killed process
 ([crash-safe cleanup](../guide/containerlab/crash-safe-cleanup-bridge-and-integration-tier.md#8-crash-safe-cleanup)).

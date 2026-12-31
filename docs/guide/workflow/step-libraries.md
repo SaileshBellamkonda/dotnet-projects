@@ -19,8 +19,8 @@
 > [Jira steps](collaboration-jira.md),
 > [REST connectors defined as data](rest-connectors.md),
 > [Kubernetes steps](kubernetes.md),
-> [Ansible steps](ansible.md) and
-> [Messaging with RabbitMQ, Azure Service Bus, Kafka and Amazon SQS](messaging.md)d
+> [Ansible steps](ansible.md),
+> [Messaging with RabbitMQ, Azure Service Bus, Kafka and Amazon SQS](messaging.md) and
 > [Object storage with S3 and Azure Blob](object-storage.md).
 
 ## Table of Contents
