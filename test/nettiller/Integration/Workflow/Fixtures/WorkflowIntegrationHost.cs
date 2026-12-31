@@ -412,8 +412,8 @@ internal sealed class WorkflowIntegrationHost : IAsyncDisposable
 		options.Username = domain.User;
 		options.Password = domain.Password;
 		options.PrivilegedModeSecret = domain.Secret;
-		// A loaded Windows runner can need more than 10 seconds to accept a loopback connection or to answer on it.
-		options.ConnectionTimeout = TimeSpan.FromSeconds(OperatingSystem.IsWindows() ? 30 : 10);
+		// A loaded runner can need more than 10 seconds to accept a loopback connection, a Windows one to answer on it too.
+		options.ConnectionTimeout = TimeSpan.FromSeconds(30);
 		options.ReadTimeout = TimeSpan.FromSeconds(OperatingSystem.IsWindows() ? 30 : 10);
 		options.SessionAcquireTimeout = TimeSpan.FromSeconds(10);
 		options.SessionCloseTimeout = TimeSpan.FromSeconds(3);
