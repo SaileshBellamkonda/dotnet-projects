@@ -124,6 +124,43 @@ public sealed class WorkflowLimitEndpointTests
 		Assert.DoesNotContain(member, store.Calls);
 	}
 
+	// Each record states its own bounds; a body that breaks one, or names another limit or key than the route, is refused.
+	[Theory]
+	[InlineData("limits/mail", """{"name":"other","maxConcurrent":3}""")]
+	[InlineData("limits/mail", """{"name":"mail","maxConcurrent":-1}""")]
+	[InlineData("limits/mail", """{"name":"mail","ratePermits":1}""")]
+	[InlineData("limits/mail", "{}")]
+	[InlineData("fairness", """{"defaultWeight":0}""")]
+	[InlineData("fairness/keys/tenant-a", """{"key":"tenant-b","weight":3}""")]
+	[InlineData("fairness/keys/tenant-a", """{"key":"tenant-a","weight":1001}""")]
+	public async Task Put_ABodyTheRecordRefuses_Is400_AndChangesNothing(string route, string body)
+	{
+		FakeLimitWorkflowStore store = FakeLimitWorkflowStore.Seeded();
+		using WorkflowApiFactory factory = new(LimitSettings());
+		using WebApplicationFactory<Program> host = factory.WithStore(store);
+		using HttpClient http = host.CreateClient();
+
+		using HttpResponseMessage response = await SendAsync(http, "PUT", $"default/{route}", body).ConfigureAwait(true);
+
+		Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+		Assert.Empty(store.Calls);
+	}
+
+	[Theory]
+	[InlineData("GET", "limits/none")]
+	[InlineData("DELETE", "limits/none")]
+	[InlineData("DELETE", "fairness/keys/none")]
+	public async Task AnUnknownLimitOrKey_Is404(string method, string route)
+	{
+		using WorkflowApiFactory factory = new(LimitSettings());
+		using WebApplicationFactory<Program> host = factory.WithStore(FakeLimitWorkflowStore.Seeded());
+		using HttpClient http = host.CreateClient();
+
+		using HttpResponseMessage response = await SendAsync(http, method, $"default/{route}").ConfigureAwait(true);
+
+		Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+	}
+
 	[Theory]
 	[InlineData(true, true, true)]
 	[InlineData(true, false, false)]

@@ -71,12 +71,13 @@ public sealed partial class WorkflowStoreEndpointTests
 	[InlineData("send-messages/rerun", "a/b")]
 	[InlineData("send-messages/rerun", "a b")]
 	[InlineData("send-messages/rerun", "@a@")]
+	[InlineData("send-messages/limits", "a/b")]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task SendMessages_ABatchWithATargetOutsideTheRule_Is400NamingTheField_AndEnqueuesNothing(string route, string badTarget)
 	{
 		ArgumentNullException.ThrowIfNull(route);
 
-		FakeWorkflowStore store = new() { CanReviveForRerun = true };
+		FakeWorkflowStore store = new() { CanReviveForRerun = true, SupportsStepLimits = true };
 		using WorkflowApiFactory factory = new(StoreEnabledSettings());
 		using WebApplicationFactory<Program> host = factory.WithStore(store);
 		using HttpClient http = host.CreateClient();
@@ -102,12 +103,13 @@ public sealed partial class WorkflowStoreEndpointTests
 	[Theory]
 	[InlineData("send-messages")]
 	[InlineData("send-messages/rerun")]
+	[InlineData("send-messages/limits")]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task SendMessages_ATargetOf256Characters_Is400_AndEnqueuesNothing(string route)
 	{
 		ArgumentNullException.ThrowIfNull(route);
 
-		FakeWorkflowStore store = new() { CanReviveForRerun = true };
+		FakeWorkflowStore store = new() { CanReviveForRerun = true, SupportsStepLimits = true };
 		using WorkflowApiFactory factory = new(StoreEnabledSettings());
 		using WebApplicationFactory<Program> host = factory.WithStore(store);
 		using HttpClient http = host.CreateClient();
@@ -127,12 +129,13 @@ public sealed partial class WorkflowStoreEndpointTests
 	[InlineData("send-messages", "order:2026_07-1@x")]
 	[InlineData("send-messages/rerun", "@counter@k")]
 	[InlineData("send-messages/rerun", "Заказ")]
+	[InlineData("send-messages/limits", "@counter@k")]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task SendMessages_ATargetInsideTheRule_ReachesTheStore(string route, string target)
 	{
 		ArgumentNullException.ThrowIfNull(route);
 
-		FakeWorkflowStore store = new() { CanReviveForRerun = true };
+		FakeWorkflowStore store = new() { CanReviveForRerun = true, SupportsStepLimits = true };
 		using WorkflowApiFactory factory = new(StoreEnabledSettings());
 		using WebApplicationFactory<Program> host = factory.WithStore(store);
 		using HttpClient http = host.CreateClient();

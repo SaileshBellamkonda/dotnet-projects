@@ -402,6 +402,7 @@ public static partial class WorkflowApiEndpointRouteBuilderExtensions
 
 		limits.AllowConfiguredOrigins(apiOptions);
 		limits.AnswerDeletedHubAsNotFound();
+		limits.MapWorkflowLimitEndpoints();
 		app.Services.GetRequiredService<WorkflowApiPlanes>().LimitsMapped = true;
 
 		return app;

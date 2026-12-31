@@ -180,7 +180,7 @@ public sealed class ClientContractParityTests
 	/// <see cref="IWorkflowScheduleApiClient"/> covers, or the webhook route, which no client calls.
 	/// </summary>
 	private static bool IsControlPlaneRoute(string route)
-		=> !route.Contains("/store/", StringComparison.Ordinal) && !IsAdminPlaneRoute(route) && !IsApprovalRoute(route) && !IsScheduleRoute(route) && !IsConnectorRoute(route) && !IsWebhookRoute(route);
+		=> !route.Contains("/store/", StringComparison.Ordinal) && !IsAdminPlaneRoute(route) && !IsApprovalRoute(route) && !IsScheduleRoute(route) && !IsLimitRoute(route) && !IsConnectorRoute(route) && !IsWebhookRoute(route);
 
 	/// <summary>Whether a published route receives webhooks or chat callbacks, which outside senders call and no client of this API does.</summary>
 	private static bool IsWebhookRoute(string route)
@@ -197,6 +197,10 @@ public sealed class ClientContractParityTests
 	/// <summary>Whether a published route is one of the opt-in schedule routes.</summary>
 	private static bool IsScheduleRoute(string route)
 		=> route.Contains("/{taskHub}/schedules", StringComparison.Ordinal);
+
+	/// <summary>Whether a published route is one of the opt-in limit and fairness routes, for which there is no client method yet.</summary>
+	private static bool IsLimitRoute(string route)
+		=> route.Contains("/{taskHub}/limits", StringComparison.Ordinal) || route.Contains("/{taskHub}/fairness", StringComparison.Ordinal);
 
 	/// <summary>Whether a published route is one of the opt-in connector routes. The store plane's are under <c>/store/</c>.</summary>
 	private static bool IsConnectorRoute(string route)

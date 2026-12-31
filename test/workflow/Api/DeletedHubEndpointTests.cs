@@ -29,6 +29,7 @@ public sealed class DeletedHubEndpointTests
 		"store/create-workflow",
 		"store/send-messages",
 		"store/send-messages/rerun",
+		"store/send-messages/limits",
 		"store/logs",
 		"store/workers/register",
 		"admin/keys",
@@ -54,6 +55,7 @@ public sealed class DeletedHubEndpointTests
 	[InlineData("store/create-workflow")]
 	[InlineData("store/send-messages")]
 	[InlineData("store/send-messages/rerun")]
+	[InlineData("store/send-messages/limits")]
 	[InlineData("store/logs")]
 	[InlineData("store/workers/register")]
 	public async Task AStoreRouteThatFindsTheHubDeleted_NamesTheProblemType(string route)
@@ -79,6 +81,7 @@ public sealed class DeletedHubEndpointTests
 			_ => factory.WithStore(new FakeWorkflowStore
 			{
 				CanReviveForRerun = true,
+				SupportsStepLimits = true,
 				CreateWorkflowException = new HubNotFoundException(MESSAGE),
 				SendMessagesException = new HubNotFoundException(MESSAGE),
 			}),

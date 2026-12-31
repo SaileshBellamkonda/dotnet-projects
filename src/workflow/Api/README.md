@@ -53,7 +53,8 @@ app.Run();
 ```
 
 Routes start at `/v1/api/{taskHub}`. A hub is created in the store when a worker starts against it. Also available:
-`MapWorkflowStoreApi`, `MapWorkflowAdminApi` and `MapWorkflowApprovalApi`, each opt-in.
+`MapWorkflowStoreApi`, `MapWorkflowAdminApi`, `MapWorkflowApprovalApi` and `MapWorkflowLimitApi` (step limits and
+fairness), each opt-in.
 
 `MapWorkflowWebhookApi` receives webhooks: a verified delivery to a hook of `WorkflowApi:Webhooks` starts a workflow or
 raises an event, once. A host with hooks also registers the connection services, which read the secrets.
