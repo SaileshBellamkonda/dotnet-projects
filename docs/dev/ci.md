@@ -91,7 +91,6 @@ output.
 | `docker`, `images` | The group needs a Docker engine; the images to pull first ([Container images](#container-images)). |
 | `checkImages`, `freeDisk`, `ntcTemplates`, `publishedHosts` | Lab image checks, disk clean-up, the ntc-templates fixtures, the published Workflow hosts. |
 | `windowsRuntime` | The Berth runtime on which the Windows job runs the Linux containers of the group ([Windows runs](#windows-runs)). |
-| `windowsRequire` | Further requirements of that runtime, as `Initialize-BerthRuntime.ps1` takes them. |
 | `watchdogCheck` | After the runs, fail on anything a Berth test session left on the engine. |
 | `runtimes` | The Berth runtimes of the group, one job each ([Berth tests](#berth-tests-and-expected-skips)). |
 | `runs` | The steps of the group. |
@@ -126,9 +125,9 @@ limited to `linux` by its `os`. A group with `runtimes` selects its tests itself
 A group with `windowsRuntime` runs its `Category=Docker` tests on Windows too: Berth starts their containers in WSL
 (`GB_BERTH_RUNTIME`), and each run is a process of its own with a deadline, as in the runtime groups. `ContainerLab` uses
 the same WSL engine, so its tests and the kernel-backed `Port/Down` lab run there. The ContainerLab tiers (`clab-*`,
-`live-*`) stay on Linux, because their tests manage images with `Docker.DotNet` from the host. `ssh-interop` sets
-`windowsRequire` to `wsl-mirrored`: with the default (NAT) networking of a hosted runner, several large transfers at once
-over a published port stall, with or without SSH (`PublishedPortTransferTests`).
+`live-*`) stay on Linux, because their tests manage images with `Docker.DotNet` from the host. On a hosted runner, large
+transfers over a published port can stall, with or without SSH (`PublishedPortTransferTests`); mirrored networking of
+WSL leaves such a runner without any network.
 
 The Windows jobs run the assemblies of the **Linux** build. A group takes the Windows build (`windowsBuild`) only when it
 needs files of that build: a `net10.0-windows` project (`winnative`), a test that starts a sibling program by its

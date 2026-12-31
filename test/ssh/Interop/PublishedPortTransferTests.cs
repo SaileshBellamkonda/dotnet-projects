@@ -25,10 +25,13 @@ public sealed class PublishedPortTransferTests
 	private const int LENGTH = 4 * 1024 * 1024;
 
 	[Theory]
-	[InlineData(1)]
-	[InlineData(8)]
-	public async Task PublishedPort_EchoesWhatIsSent(int connections)
+	[InlineData(1, false)]
+	[InlineData(8, false)]
+	[InlineData(1, true)]
+	[InlineData(8, true)]
+	public async Task PublishedPort_EchoesWhatIsSent(int connections, bool atTheAddressOfWsl)
 	{
+		Assert.SkipUnless(!atTheAddressOfWsl || OperatingSystem.IsWindows(), "Only Windows reaches a published port through WSL.");
 		DockerEngineStatus engine = await DockerEngineProbe.CheckAsync(TestContext.Current.CancellationToken);
 		Assert.SkipUnless(engine.IsAvailable, engine.Reason ?? "No Docker engine is reachable.");
 		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
@@ -41,13 +44,39 @@ public sealed class PublishedPortTransferTests
 		// The server listens a moment after its container starts.
 		await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
 
-		string[] results = await Task.WhenAll(Enumerable.Range(0, connections).Select(_ => EchoAsync(container, cancellationToken)));
+		// The name of the host goes through the relay of WSL to the loopback of Windows; the address of its machine does not.
+		string host = atTheAddressOfWsl ? await AddressOfWslAsync(cancellationToken) : container.Hostname;
+		int port = container.GetMappedPublicPort(ECHO_PORT);
+
+		string[] results = await Task.WhenAll(Enumerable.Range(0, connections).Select(_ => EchoAsync(host, port, cancellationToken)));
 
 		Assert.All(results, static result => Assert.Equal("all", result));
 	}
 
+	// The IPv4 address of the machine of WSL, which every distribution of it shares.
+	private static async Task<string> AddressOfWslAsync(CancellationToken cancellationToken)
+	{
+		string[] distributions = (await WslAsync(cancellationToken, "--list", "--quiet")).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		string distribution = distributions.First(static name => name.StartsWith("berth-", StringComparison.Ordinal));
+		string output = await WslAsync(cancellationToken, "--distribution", distribution, "--exec", "ip", "-4", "-o", "addr", "show", "eth0");
+
+		// 2: eth0    inet 172.20.1.2/20 brd ...
+		return output.Split(' ', StringSplitOptions.RemoveEmptyEntries).SkipWhile(static word => word != "inet").ElementAt(1).Split('/')[0];
+	}
+
+	private static async Task<string> WslAsync(CancellationToken cancellationToken, params string[] arguments)
+	{
+		ProcessStartInfo start = new("wsl.exe", arguments) { RedirectStandardOutput = true };
+		start.Environment["WSL_UTF8"] = "1";
+		using Process process = Process.Start(start)!;
+		string output = await process.StandardOutput.ReadToEndAsync(cancellationToken);
+		await process.WaitForExitAsync(cancellationToken);
+
+		return output;
+	}
+
 	// Sends and receives at once, as an SSH channel does, and says how far it came when it does not finish.
-	private static async Task<string> EchoAsync(IContainer container, CancellationToken cancellationToken)
+	private static async Task<string> EchoAsync(string host, int port, CancellationToken cancellationToken)
 	{
 		using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 		deadline.CancelAfter(TimeSpan.FromSeconds(60));
@@ -59,7 +88,7 @@ public sealed class PublishedPortTransferTests
 		try
 		{
 			using TcpClient client = new();
-			await client.ConnectAsync(container.Hostname, container.GetMappedPublicPort(ECHO_PORT), deadline.Token);
+			await client.ConnectAsync(host, port, deadline.Token);
 			NetworkStream stream = client.GetStream();
 
 			async Task SendAsync()

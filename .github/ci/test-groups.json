@@ -1056,7 +1056,6 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "windowsRequire": "wsl-mirrored",
       "windowsBuild": true,
       "timeout": 12,
       "windowsJobTimeout": 30,

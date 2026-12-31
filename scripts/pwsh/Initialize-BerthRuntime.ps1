@@ -15,7 +15,7 @@
 
 .PARAMETER Require
 	What the group needs, separated by spaces: nerdctl (installed here), wslc, wsl (the library makes its distribution on
-	first use), wsl-mirrored (before the first use of WSL), windows-engine (the Docker service of the runner), windows-containers, firewall-log.
+	first use), windows-engine (the Docker service of the runner), windows-containers, firewall-log.
 
 .EXAMPLE
 	./scripts/pwsh/Initialize-BerthRuntime.ps1 -Require 'wslc wsl'
@@ -101,11 +101,6 @@ foreach ($need in ($Require -split ' ' | Where-Object { $_ })) {
 			wslc run --rm alpine:3.20.0 sh -c 'nproc; head -n 1 /proc/meminfo'
 		}
 		'wsl' { wsl --version }
-		'wsl-mirrored' {
-			# With the default network of a hosted runner, several transfers at once over a published port stall.
-			Set-Content -LiteralPath (Join-Path $env:USERPROFILE '.wslconfig') -Value '[wsl2]', 'networkingMode=mirrored'
-			wsl --shutdown
-		}
 		'windows-engine' { Start-WindowsEngine }
 		'windows-containers' {
 			docker images
