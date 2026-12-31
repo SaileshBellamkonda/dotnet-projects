@@ -27,6 +27,19 @@ public static class SchemaScripts
 		return scripts.Length > 0 ? scripts : throw new InvalidOperationException($"No schema script in '{folder}'.");
 	}
 
+	/// <summary>Runs the <c>core</c> scripts and the <c>logging</c> scripts up to a version.</summary>
+	/// <param name="dataSource">An empty database.</param>
+	/// <param name="loggingVersion">The number of the last <c>logging</c> script to run.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A task that completes when the scripts have run.</returns>
+	public static async Task InstallLoggingAsync(NpgsqlDataSource dataSource, int loggingVersion = int.MaxValue, CancellationToken cancellationToken = default)
+	{
+		foreach ((int number, string path) in List("core").Concat(List("logging").Where(script => script.Number <= loggingVersion)))
+		{
+			await RunAsync(dataSource, await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+		}
+	}
+
 	/// <summary>Reads the throwaway script template, the shape a script after the baseline follows.</summary>
 	/// <returns>The template text, tokens unreplaced.</returns>
 	public static string ReadNextScriptTemplate()
