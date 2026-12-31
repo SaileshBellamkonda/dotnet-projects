@@ -29,7 +29,7 @@ public sealed class PendingDecisionTests : IDisposable
 {
 	private const string SUBSYSTEM = "quiet@tests.invalid";
 	private const string PING = "made-up@tests.invalid";
-	private static readonly TimeSpan Idle = TimeSpan.FromMinutes(1);
+	private static readonly TimeSpan _idle = TimeSpan.FromMinutes(1);
 
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 	private readonly HeldApprover _approver = new();
@@ -132,7 +132,7 @@ public sealed class PendingDecisionTests : IDisposable
 		await PassTheLimitAsync(server, client);
 		_approver.Answer(approved: false);
 		await Assert.ThrowsAsync<SshChannelOpenException>(() => open);
-		server.Time.Advance(Idle);
+		server.Time.Advance(_idle);
 
 		await client.Connection.Closed.WaitAsync(Token);
 	}
@@ -143,7 +143,7 @@ public sealed class PendingDecisionTests : IDisposable
 	{
 		Assert.SkipWhen(SeparatedTestServers.Asked, "The limit of what runs in the network process is that process's, which keeps its own clock.");
 
-		await using PinnedServer server = await StartAsync(Idle, static builder => builder.Services.AddSingleton<ISshSubsystem>(new Quiet()));
+		await using PinnedServer server = await StartAsync(_idle, static builder => builder.Services.AddSingleton<ISshSubsystem>(new Quiet()));
 		ClientPeer client = await server.LoginAsync(Token);
 		server.Trail.Decides = static request => request.RequestName == "subsystem"
 			? SshAuthorizationDecision.RequireApproval
@@ -154,7 +154,7 @@ public sealed class PendingDecisionTests : IDisposable
 		_approver.Answer(approved: true);
 		Assert.True(await reply);
 
-		server.Time.Advance(Idle);
+		server.Time.Advance(_idle);
 
 		await client.Connection.Closed.WaitAsync(Token);
 	}
@@ -165,7 +165,7 @@ public sealed class PendingDecisionTests : IDisposable
 	[InlineData(true)]
 	public async Task RefusedRequest_IsNoActivity(bool separated)
 	{
-		await using PinnedServer server = await StartAsync(Idle, builder =>
+		await using PinnedServer server = await StartAsync(_idle, builder =>
 		{
 			if (separated)
 			{
@@ -176,13 +176,13 @@ public sealed class PendingDecisionTests : IDisposable
 		server.Trail.Forwards = static _ => SshForwardingDecision.RequireApproval;
 		// The login ends before the server's connection is there, and an answer shows that it is.
 		await RoundTripAsync(client);
-		server.Time.Advance(Idle * 0.6);
+		server.Time.Advance(_idle * 0.6);
 
 		Task<bool> reply = Forward.ListenAsync(client.Connection, Token);
 		await _approver.Asked.WaitAsync(Token);
 		_approver.Answer(approved: false);
 		Assert.False(await reply);
-		server.Time.Advance(Idle * 0.6);
+		server.Time.Advance(_idle * 0.6);
 
 		await client.Connection.Closed.WaitAsync(Token);
 	}
@@ -201,15 +201,15 @@ public sealed class PendingDecisionTests : IDisposable
 					_ = forwarding.AddTcpForwarding(ServerHost.OWNER);
 					_ = forwarding.AddForwardingPolicy(ServerHost.OWNER, "holding", new Holding());
 				});
-				builder.ConfigureTransport(static transport => transport.UpdateLimits(ServerHost.OWNER, static limits => limits.ConnectionIdleTimeout = Idle));
+				builder.ConfigureTransport(static transport => transport.UpdateLimits(ServerHost.OWNER, static limits => limits.ConnectionIdleTimeout = _idle));
 			},
 			time);
 		await using ClientPeer client = await ClientPeer.LoginAsync(host.Listener.Connect(), Token);
 		await RoundTripAsync(client);
-		time.Advance(Idle * 0.6);
+		time.Advance(_idle * 0.6);
 
 		Assert.False(await Forward.ListenAsync(client.Connection, Token));
-		time.Advance(Idle * 0.6);
+		time.Advance(_idle * 0.6);
 
 		await client.Connection.Closed.WaitAsync(Token);
 	}
@@ -249,9 +249,9 @@ public sealed class PendingDecisionTests : IDisposable
 	public async Task OverlappingHeldRequests_EndAtTheBound(bool separated)
 	{
 		SilentApprover silent = new();
-		await using PinnedServer server = await StartAsync(Idle, builder =>
+		await using PinnedServer server = await StartAsync(_idle, builder =>
 		{
-			Silence(builder, silent, Idle);
+			Silence(builder, silent, _idle);
 
 			if (separated)
 			{
@@ -268,7 +268,7 @@ public sealed class PendingDecisionTests : IDisposable
 		{
 			sent.Add(Forward.ListenAsync(client.Connection, Token, (uint)(8022 + number)));
 			await Task.WhenAny(silent.Asked(Token), client.Connection.Closed);
-			server.Time.Advance(Idle * 0.5);
+			server.Time.Advance(_idle * 0.5);
 			// What the timer does, and the monitor's wait on the clock, happen off this thread.
 			_ = await Task.WhenAny(client.Connection.Closed, Task.Delay(TimeSpan.FromMilliseconds(200), Token));
 		}
@@ -355,7 +355,7 @@ public sealed class PendingDecisionTests : IDisposable
 		builder.UpdateServerOptions(ServerHost.OWNER, options => options.ApprovalTimeout = approvalTimeout);
 	}
 
-	private Task<PinnedServer> StartAsync() => StartAsync(Idle, configure: null);
+	private Task<PinnedServer> StartAsync() => StartAsync(_idle, configure: null);
 
 	private Task<PinnedServer> StartAsync(TimeSpan idle, Action<ISshServerBuilder>? configure) => PinnedServer.StartAsync(Token, builder =>
 	{
@@ -369,7 +369,7 @@ public sealed class PendingDecisionTests : IDisposable
 	private async Task PassTheLimitAsync(PinnedServer server, ClientPeer client)
 	{
 		await _approver.Asked.WaitAsync(Token);
-		server.Time.Advance(Idle * 2);
+		server.Time.Advance(_idle * 2);
 		// A disconnect for silence is sent off the timer, so it is given a moment.
 		await Task.Delay(TimeSpan.FromMilliseconds(200), Token);
 		Assert.False(client.Connection.Closed.IsCompleted);

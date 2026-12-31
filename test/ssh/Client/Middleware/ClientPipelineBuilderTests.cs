@@ -19,8 +19,6 @@ public sealed class ClientPipelineBuilderTests
 {
 	private const string OWNER = "contoso";
 
-	private static CancellationToken Token => TestContext.Current.CancellationToken;
-
 	/// <summary>Verifies that blocks and their entries run in the order declared.</summary>
 	[Fact, Trait("Case", "TC-MWREG-020")]
 	public async Task UseMiddleware_WithBlocks_ShouldRunThemInTheOrderDeclared()

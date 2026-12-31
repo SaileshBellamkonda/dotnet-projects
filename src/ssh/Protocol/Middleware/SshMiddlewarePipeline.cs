@@ -61,11 +61,13 @@ public sealed partial class SshMiddlewarePipeline<TContext>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns how the run ended.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="context"/> or <paramref name="terminal"/> is <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="timeLimit"/> is not positive.</exception>
-	/// <exception cref="OperationCanceledException">
-	/// Thrown when <paramref name="cancellationToken"/> is cancelled before what follows the pipeline has started, whether
-	/// a middleware observes it or not.
-	/// </exception>
-	/// <remarks>What <paramref name="terminal"/> throws reaches the caller, whether a middleware catches it or not.</remarks>
+	/// <remarks>
+	/// <para>What <paramref name="terminal"/> throws reaches the caller, whether a middleware catches it or not.</para>
+	/// <para>
+	/// A <paramref name="cancellationToken"/> cancelled before what follows the pipeline has started throws
+	/// <see cref="OperationCanceledException"/>, whether a middleware observes it or not.
+	/// </para>
+	/// </remarks>
 	public ValueTask<SshMiddlewareResult> RunAsync(
 		TContext context,
 		SshMiddlewareNext<TContext> terminal,

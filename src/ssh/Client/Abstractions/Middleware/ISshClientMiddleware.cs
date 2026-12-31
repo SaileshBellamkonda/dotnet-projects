@@ -50,7 +50,7 @@ public interface ISshClientMiddleware<TContext> : ISshClientMiddleware
 	/// <param name="context">What is known of the request.</param>
 	/// <param name="next">Passes the request on; it takes <paramref name="context"/>.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A <see cref="ValueTask"/> that completes when the middleware is done with the request.</returns>
+	/// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
 	[SuppressMessage("Naming", "CA1716:Identifiers should not match keywords", Justification = "next is the name every middleware pipeline of .NET uses.")]
 	ValueTask InvokeAsync(TContext context, SshMiddlewareNext<TContext> next, CancellationToken cancellationToken = default);
 }

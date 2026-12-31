@@ -61,7 +61,7 @@ internal static class SshClientMiddlewareByClass
 		string key)
 		where TMiddleware : class, ISshClientMiddleware
 	{
-		Func<IServiceProvider, ISshClientMiddleware> factory = static provider =>
+		static ISshClientMiddleware Factory(IServiceProvider provider) =>
 			provider.GetService<TMiddleware>() ?? ActivatorUtilities.CreateInstance<TMiddleware>(provider);
 
 		if (SshFeatureOperations.Add(builder, owner, SshFeatureSeams.CLIENT_MIDDLEWARE, key, SshFeatureScope.Builder))
@@ -70,7 +70,7 @@ internal static class SshClientMiddlewareByClass
 			SshClientSetup.For(builder.Services).AddMiddleware(
 				builder.Services,
 				service,
-				ServiceDescriptor.KeyedSingleton<ISshClientMiddleware>(service, (provider, _) => factory(provider)),
+				ServiceDescriptor.KeyedSingleton<ISshClientMiddleware>(service, (provider, _) => Factory(provider)),
 				byClass: true);
 		}
 	}

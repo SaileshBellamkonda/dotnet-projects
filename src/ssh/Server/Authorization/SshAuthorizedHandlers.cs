@@ -57,15 +57,15 @@ internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, IS
 		{
 			SshAnsweredRun run = new();
 			ISshChannelOpenRequest listed = new Listed(server, request, opening, session ? SshChannelTypes.SESSION : request.ChannelType, run.Answer);
-			ValueTask<bool> Handle() =>
+			ValueTask<bool> RunInnerAsync() =>
 				run.StartAsync(() => inner.HandleAsync(session ? new SshServerSessionOpen(server, listed) : listed, cancellationToken));
 
 			// A forwarding target is for the forwarding policies, which the forwarding of the server asks itself.
 			if (session || inner is SshServerForwardingChannel)
 			{
-				_ = await Handle().ConfigureAwait(false);
+				_ = await RunInnerAsync().ConfigureAwait(false);
 			}
-			else if (!await server.AllowsAsync(asked, channel: null, _ => Handle(), cancellationToken).ConfigureAwait(false))
+			else if (!await server.AllowsAsync(asked, channel: null, _ => RunInnerAsync(), cancellationToken).ConfigureAwait(false))
 			{
 				throw Refused();
 			}

@@ -7,10 +7,9 @@
 
 using GoldBull.Ssh.Client.Features;
 using GoldBull.Ssh.Client.Middleware;
-using GoldBull.Ssh.Sftp.Client.Middleware;
 using GoldBull.Ssh.Sftp.Models;
 
-namespace GoldBull.Ssh.Sftp.Client.Tests.Middleware;
+namespace GoldBull.Ssh.Sftp.Client.Middleware;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class SftpTransferMiddlewareTests : IDisposable
@@ -18,7 +17,7 @@ public sealed class SftpTransferMiddlewareTests : IDisposable
 	// Longer than one request, so that a file takes several packets.
 	private const int LENGTH = 100_000;
 
-	private static readonly string[] Names = ["first", "refused", "third"];
+	private static readonly string[] _names = ["first", "refused", "third"];
 
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 	private readonly SftpGate _gate = new();
@@ -39,8 +38,8 @@ public sealed class SftpTransferMiddlewareTests : IDisposable
 		await File.WriteAllBytesAsync(host.Remote("there"), new byte[LENGTH], Token);
 		_gate.Refuses = static _ => true;
 		SshSftpTransferOptions options = new() { Resume = resume };
-		using MemoryStream source = new(new byte[LENGTH]);
-		using MemoryStream destination = new();
+		await using MemoryStream source = new(new byte[LENGTH]);
+		await using MemoryStream destination = new();
 
 		await RefusedAsync(async () => _ = await host.Sftp.UploadAsync(source, "/new", options, cancellationToken: Token));
 		await RefusedAsync(async () => _ = await host.Sftp.DownloadAsync("/there", destination, options, cancellationToken: Token));
@@ -67,7 +66,7 @@ public sealed class SftpTransferMiddlewareTests : IDisposable
 		await host.Sftp.UploadDirectoryAsync(local, "/all", options, cancellationToken: Token);
 		await host.Sftp.UploadDirectoryAsync(local, "/all", options, cancellationToken: Token);
 
-		Assert.All(Names, name => Assert.Equal(2, Calls(SshSftpClientOperation.OpenForWriting, "/all/" + name)));
+		Assert.All(_names, name => Assert.Equal(2, Calls(SshSftpClientOperation.OpenForWriting, "/all/" + name)));
 		_gate.Clear();
 		_gate.Refuses = static call => call.Operation == SshSftpClientOperation.OpenForWriting && call.Path!.EndsWith("/refused", StringComparison.Ordinal);
 
@@ -93,7 +92,7 @@ public sealed class SftpTransferMiddlewareTests : IDisposable
 		await host.Sftp.DownloadDirectoryAsync("/files", all, options, cancellationToken: Token);
 		await host.Sftp.DownloadDirectoryAsync("/files", all, options, cancellationToken: Token);
 
-		Assert.All(Names, name => Assert.Equal(2, Calls(SshSftpClientOperation.OpenForReading, "/files/" + name)));
+		Assert.All(_names, name => Assert.Equal(2, Calls(SshSftpClientOperation.OpenForReading, "/files/" + name)));
 		_gate.Clear();
 		_gate.Refuses = static call => call.Operation == SshSftpClientOperation.OpenForReading && call.Path!.EndsWith("/refused", StringComparison.Ordinal);
 		string some = Path.Combine(host.Local, "some");
@@ -149,7 +148,7 @@ public sealed class SftpTransferMiddlewareTests : IDisposable
 		string folder = Path.Combine(root, "files");
 		_ = Directory.CreateDirectory(folder);
 
-		foreach (string name in Names)
+		foreach (string name in _names)
 		{
 			File.WriteAllBytes(Path.Combine(folder, name), new byte[LENGTH]);
 		}

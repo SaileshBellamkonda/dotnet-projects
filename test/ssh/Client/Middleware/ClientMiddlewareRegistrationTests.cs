@@ -19,8 +19,6 @@ public sealed class ClientMiddlewareRegistrationTests
 {
 	private const string OWNER = "contoso";
 
-	private static CancellationToken Token => TestContext.Current.CancellationToken;
-
 	/// <summary>Verifies that each client gets its own middleware.</summary>
 	[Fact, Trait("Case", "TC-MWREG-016")]
 	public async Task RunAsync_WithNamedClients_ShouldRunOnlyTheirOwn()

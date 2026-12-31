@@ -61,13 +61,13 @@ internal static class SshServerMiddlewareByClass
 		string key)
 		where TMiddleware : class, ISshServerMiddleware
 	{
-		Func<IServiceProvider, ISshServerMiddleware> factory = static provider =>
+		static ISshServerMiddleware Create(IServiceProvider provider) =>
 			provider.GetService<TMiddleware>() ?? ActivatorUtilities.CreateInstance<TMiddleware>(provider);
 
 		if (SshFeatureOperations.Add(builder, owner, SshFeatureSeams.SERVER_MIDDLEWARE, key, SshFeatureScope.Builder))
 		{
 			SshServerSetup setup = SshServerSetup.ForWriting(builder.Services);
-			setup.Register(builder.Services, builder.Name, SshFeatureSeams.SERVER_MIDDLEWARE, key, factory);
+			setup.Register<ISshServerMiddleware>(builder.Services, builder.Name, SshFeatureSeams.SERVER_MIDDLEWARE, key, Create);
 			setup.NoteByClass(builder.Name, key);
 		}
 	}

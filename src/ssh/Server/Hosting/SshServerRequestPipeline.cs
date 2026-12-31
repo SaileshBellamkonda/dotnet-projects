@@ -125,7 +125,7 @@ internal static class SshServerRequestPipeline
 		Func<CancellationToken, ValueTask<bool>> next,
 		CancellationToken cancellationToken)
 	{
-		ValueTask Refused(string? middleware, CancellationToken token) => RefusedAsync(server, request, middleware, token);
+		ValueTask RecordRefusalAsync(string? middleware, CancellationToken token) => RefusedAsync(server, request, middleware, token);
 
 		if (request.Kind == SshAuthorizationKind.ChannelRequest && request.ChannelType == SshChannelTypes.SESSION)
 		{
@@ -136,18 +136,18 @@ internal static class SshServerRequestPipeline
 						server,
 						() => SshServerMiddlewareContexts.Command(server, request, request.Target ?? string.Empty, forced: false, terminal: null),
 						next,
-						Refused,
+						RecordRefusalAsync,
 						cancellationToken);
 				case SshSessionRequestNames.SHELL:
-					return PassAsync(server, () => SshServerMiddlewareContexts.Shell(server, request, terminal: null, environment: null), next, Refused, cancellationToken);
+					return PassAsync(server, () => SshServerMiddlewareContexts.Shell(server, request, terminal: null, environment: null), next, RecordRefusalAsync, cancellationToken);
 				case SshSessionRequestNames.SUBSYSTEM:
-					return PassAsync(server, () => SshServerMiddlewareContexts.Subsystem(server, request, request.Target ?? string.Empty), next, Refused, cancellationToken);
+					return PassAsync(server, () => SshServerMiddlewareContexts.Subsystem(server, request, request.Target ?? string.Empty), next, RecordRefusalAsync, cancellationToken);
 				default:
 					break;
 			}
 		}
 
-		return PassAsync(server, () => SshServerMiddlewareContexts.Request(server, request), next, Refused, cancellationToken);
+		return PassAsync(server, () => SshServerMiddlewareContexts.Request(server, request), next, RecordRefusalAsync, cancellationToken);
 	}
 
 	/// <summary>

@@ -34,6 +34,9 @@ public sealed partial class SshConnection
 	/// Keeps the connection from ending as idle until what is returned is disposed, as while a decision about a channel or
 	/// a request is pending.
 	/// </summary>
+	/// <param name="longest">How long beyond the idle limit holds may keep the connection, not negative.</param>
+	/// <returns>The hold, which starts no idle limit again unless it is told that what was pending is allowed.</returns>
+	/// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="longest"/> is negative.</exception>
 	/// <remarks>
 	/// <para>
 	/// However holds are taken and allowed, a connection without activity ends no later than
@@ -44,9 +47,6 @@ public sealed partial class SshConnection
 	/// Specification: none (GoldBull design).
 	/// </para>
 	/// </remarks>
-	/// <param name="longest">How long beyond the idle limit holds may keep the connection, not negative.</param>
-	/// <returns>The hold, which starts no idle limit again unless it is told that what was pending is allowed.</returns>
-	/// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="longest"/> is negative.</exception>
 	public ISshIdleHold HoldIdle(TimeSpan longest)
 	{
 		ArgumentOutOfRangeException.ThrowIfLessThan(longest, TimeSpan.Zero);

@@ -29,7 +29,7 @@ namespace GoldBull.Ssh.Server.Middleware;
 public sealed class FeatureMiddlewareTests : IDisposable
 {
 	private const string SUBSYSTEM = "tool@tests.invalid";
-	private static readonly SshTerminalRequest Terminal = new() { Type = "xterm", Size = new SshTerminalSize(80, 24, 0, 0), Modes = [] };
+	private static readonly SshTerminalRequest _terminal = new() { Type = "xterm", Size = new SshTerminalSize(80, 24, 0, 0), Modes = [] };
 
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 	private readonly Probe<SshLoginMiddlewareContext> _logins = new();
@@ -163,7 +163,7 @@ public sealed class FeatureMiddlewareTests : IDisposable
 	{
 		TaskCompletionSource asked = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		TaskCompletionSource cancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
-		_logins.Behaves = async (context, next, token) =>
+		_logins.Behaves = async (_, _, token) =>
 		{
 			await using CancellationTokenRegistration registration = token.Register(cancelled.SetResult);
 			asked.SetResult();
@@ -190,7 +190,7 @@ public sealed class FeatureMiddlewareTests : IDisposable
 		ClientPeer client = await server.LoginAsync(Token);
 		await using ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
 
-		Assert.True(await session.SendRequestAsync(SshSessionRequests.PseudoTerminal(Terminal), Token));
+		Assert.True(await session.SendRequestAsync(SshSessionRequests.PseudoTerminal(_terminal), Token));
 		Assert.True(await session.SendRequestAsync(SshSessionRequests.Command("date"), Token));
 
 		SshCommandMiddlewareContext command = Assert.Single(_commands.Seen);
@@ -230,7 +230,7 @@ public sealed class FeatureMiddlewareTests : IDisposable
 		await using ISshChannel session = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
 
 		Assert.True(await session.SendRequestAsync(SshSessionRequests.EnvironmentVariable("LANG", "C"), Token));
-		Assert.True(await session.SendRequestAsync(SshSessionRequests.PseudoTerminal(Terminal), Token));
+		Assert.True(await session.SendRequestAsync(SshSessionRequests.PseudoTerminal(_terminal), Token));
 		Assert.True(await session.SendRequestAsync(SshSessionRequests.Shell(), Token));
 
 		SshShellMiddlewareContext shell = Assert.Single(_shells.Seen);

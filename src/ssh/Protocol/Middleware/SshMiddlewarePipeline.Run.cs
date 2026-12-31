@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Runtime.CompilerServices;
+
 namespace GoldBull.Ssh.Protocol.Middleware;
 
 // The state of one run. The request is dead once it is refused; what follows the pipeline then never starts.
@@ -38,7 +40,8 @@ public sealed partial class SshMiddlewarePipeline<TContext>
 			caller.ThrowIfCancellationRequested();
 			using CancellationTokenSource abandon = CancellationTokenSource.CreateLinkedTokenSource(caller);
 			_abandon = abandon;
-			using CancellationTokenRegistration given = caller.UnsafeRegister(static state => ((Run)state!)._stopped.TrySetResult(), this);
+			await using ConfiguredAsyncDisposable given = caller.UnsafeRegister(static state => ((Run)state!)._stopped.TrySetResult(), this)
+				.ConfigureAwait(false);
 
 			if (timeLimit is TimeSpan limit)
 			{

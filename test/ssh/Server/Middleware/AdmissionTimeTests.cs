@@ -16,9 +16,9 @@ namespace GoldBull.Ssh.Server.Middleware;
 public sealed class AdmissionTimeTests : IDisposable
 {
 	// The default handshake timeout is 30 seconds, which the policies have for themselves as well.
-	private static readonly TimeSpan FirstLayer = TimeSpan.FromSeconds(20);
-	private static readonly TimeSpan Policy = TimeSpan.FromSeconds(20);
-	private static readonly TimeSpan LayerTimeLeft = TimeSpan.FromSeconds(10);
+	private static readonly TimeSpan _firstLayer = TimeSpan.FromSeconds(20);
+	private static readonly TimeSpan _policy = TimeSpan.FromSeconds(20);
+	private static readonly TimeSpan _layerTimeLeft = TimeSpan.FromSeconds(10);
 
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 	private readonly ManualTimeProvider _time = new();
@@ -66,7 +66,7 @@ public sealed class AdmissionTimeTests : IDisposable
 		Task<int> closed = carrier.Stream.ReadAsync(new byte[1], Token).AsTask();
 		await HoldAsync(first, policy);
 		await second.Entered.WaitAsync(Token);
-		_time.Advance(LayerTimeLeft - TimeSpan.FromTicks(1));
+		_time.Advance(_layerTimeLeft - TimeSpan.FromTicks(1));
 		Assert.False(second.Cancelled.IsCompleted);
 		_time.Advance(TimeSpan.FromTicks(1));
 
@@ -78,10 +78,10 @@ public sealed class AdmissionTimeTests : IDisposable
 	private async Task HoldAsync(HeldLayer first, HeldPolicy policy)
 	{
 		await first.Entered.WaitAsync(Token);
-		_time.Advance(FirstLayer);
+		_time.Advance(_firstLayer);
 		first.Release();
 		await policy.Entered.WaitAsync(Token);
-		_time.Advance(Policy);
+		_time.Advance(_policy);
 		policy.Release();
 	}
 

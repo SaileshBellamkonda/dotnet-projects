@@ -37,7 +37,7 @@ public sealed class MiddlewareParityTests : IDisposable
 	private const string SUBSYSTEM = "echo@tests.invalid";
 	private const int REPLAY = 1024 * 1024;
 
-	private static readonly string[] s_compared = ["asked ", "policy-decision", "channel", "command", "subsystem", "forwarding/", "session-"];
+	private static readonly string[] _compared = ["asked ", "policy-decision", "channel", "command", "subsystem", "forwarding/", "session-"];
 
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
@@ -53,11 +53,11 @@ public sealed class MiddlewareParityTests : IDisposable
 	{
 		Assert.SkipWhen(SeparatedTestServers.Asked, "The test runs both modes itself.");
 
-		(IReadOnlyList<string> asked, IReadOnlyList<string> events) one = await RunAsync(separated: false, refused: null);
-		(IReadOnlyList<string> asked, IReadOnlyList<string> events) two = await RunAsync(separated: true, refused: null);
+		(IReadOnlyList<string> oneAsked, IReadOnlyList<string> oneEvents) = await RunAsync(separated: false, refused: null);
+		(IReadOnlyList<string> twoAsked, IReadOnlyList<string> twoEvents) = await RunAsync(separated: true, refused: null);
 
-		Assert.Equal(one.asked, two.asked);
-		Assert.Equal(one.events, two.events);
+		Assert.Equal(oneAsked, twoAsked);
+		Assert.Equal(oneEvents, twoEvents);
 		Assert.Equal(
 			[
 				"Connection ",
@@ -75,7 +75,7 @@ public sealed class MiddlewareParityTests : IDisposable
 				"Login ",
 				"Resume session",
 			],
-			one.asked);
+			oneAsked);
 	}
 
 	[Theory]
@@ -286,7 +286,7 @@ public sealed class MiddlewareParityTests : IDisposable
 
 		return (
 			[.. probe.Seen.Select(static context => Described(context))],
-			[.. server.Trail.All.Where(static text => s_compared.Any(prefix => text.StartsWith(prefix, StringComparison.Ordinal)))]);
+			[.. server.Trail.All.Where(static text => _compared.Any(prefix => text.StartsWith(prefix, StringComparison.Ordinal)))]);
 	}
 
 	private static string Described(SshServerContext context) =>

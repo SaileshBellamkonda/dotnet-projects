@@ -11,11 +11,10 @@ using GoldBull.Ssh.Audit;
 using GoldBull.Ssh.Client.Features;
 using GoldBull.Ssh.Client.Middleware;
 using GoldBull.Ssh.Middleware;
-using GoldBull.Ssh.Sftp.Client.Middleware;
 using GoldBull.Ssh.Sftp.FileSystem;
 using GoldBull.Ssh.Sftp.Models;
 
-namespace GoldBull.Ssh.Sftp.Client.Tests.Middleware;
+namespace GoldBull.Ssh.Sftp.Client.Middleware;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class SftpClientMiddlewareTests : IDisposable
@@ -206,7 +205,7 @@ public sealed class SftpClientMiddlewareTests : IDisposable
 	{
 		List<SshClientContext> seen = [];
 		await using MiddlewareHost host = await MiddlewareHost.StartAsync(
-			builder => builder.AddMiddleware(MiddlewareOwner, "base", new Base(seen)),
+			builder => builder.AddMiddleware(OWNER, "base", new Base(seen)),
 			options: null,
 			Token);
 		await File.WriteAllTextAsync(host.Remote("file"), "content", Token);
@@ -219,7 +218,7 @@ public sealed class SftpClientMiddlewareTests : IDisposable
 		Assert.Equal("tester", context.Identity!.UserName);
 	}
 
-	private const string MiddlewareOwner = "tests";
+	private const string OWNER = "tests";
 
 	private static SshSftpOpenRequest Reading() => new() { Access = SshSftpAccessModes.Read, Disposition = SshSftpOpenDisposition.OpenExisting };
 
@@ -232,7 +231,7 @@ public sealed class SftpClientMiddlewareTests : IDisposable
 		Assert.Equal("tests/sftp", Assert.IsType<SshClientMiddlewareRefusedException>(refused.InnerException).Middleware);
 	}
 
-	private Task<MiddlewareHost> StartAsync() => MiddlewareHost.StartAsync(builder => builder.AddMiddleware(MiddlewareOwner, "sftp", _gate), options: null, Token);
+	private Task<MiddlewareHost> StartAsync() => MiddlewareHost.StartAsync(builder => builder.AddMiddleware(OWNER, "sftp", _gate), options: null, Token);
 
 	private sealed class Base(List<SshClientContext> seen) : ISshClientMiddleware<SshClientContext>
 	{

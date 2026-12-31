@@ -20,7 +20,7 @@ internal sealed partial class SshSftpClient
 
 		SshSftpExtendedMessage request = Extended(HOME_DIRECTORY, Fields(userName));
 
-		return AskAsync(SshSftpClientOperation.ReadHomeDirectory, path: null, token => NameAsync(request, token), cancellationToken);
+		return AskAsync(SshSftpClientOperation.ReadHomeDirectory, path: null, token => NameAsync(request, token), cancellationToken: cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -28,7 +28,7 @@ internal sealed partial class SshSftpClient
 	{
 		SshSftpExtendedMessage request = Extended(MAKE_TEMPORARY_FOLDER, ReadOnlyMemory<byte>.Empty);
 
-		return AskAsync(SshSftpClientOperation.CreateTemporaryDirectory, path: null, token => NameAsync(request, token), cancellationToken);
+		return AskAsync(SshSftpClientOperation.CreateTemporaryDirectory, path: null, token => NameAsync(request, token), cancellationToken: cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -47,7 +47,7 @@ internal sealed partial class SshSftpClient
 
 				return ReadSpace(reply.Data, Version);
 			},
-			cancellationToken).ConfigureAwait(false);
+			cancellationToken: cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>
@@ -58,7 +58,7 @@ internal sealed partial class SshSftpClient
 
 		SshSftpExtendedMessage request = Extended(COPY_FILE, CopyFields(sourcePath, targetPath, overwrite));
 
-		return TellAsync(SshSftpClientOperation.CopyFile, sourcePath, token => ConfirmedAsync(request, token), cancellationToken, targetPath);
+		return TellAsync(SshSftpClientOperation.CopyFile, sourcePath, token => ConfirmedAsync(request, token), targetPath, cancellationToken: cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -94,8 +94,8 @@ internal sealed partial class SshSftpClient
 					Data = pending.ReplyPacket[(sizeof(byte) + sizeof(uint))..],
 				};
 			},
-			cancellationToken,
-			extension: name).ConfigureAwait(false);
+			extension: name,
+			cancellationToken: cancellationToken).ConfigureAwait(false);
 	}
 
 	private SshSftpExtendedMessage Extended(string name, ReadOnlyMemory<byte> data)

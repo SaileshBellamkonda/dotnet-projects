@@ -17,39 +17,27 @@ namespace GoldBull.Ssh.Sftp.Client;
 /// Specification: draft-ietf-secsh-filexfer-02 sections 6.3 and 6.4; draft-ietf-secsh-filexfer-13 section 8.8.
 /// </para>
 /// </remarks>
-internal sealed class SshSftpClientFile : ISshSftpFile
+internal sealed class SshSftpClientFile(
+	SshSftpSession session,
+	ReadOnlyMemory<byte> handle,
+	SshSftpClientOptions settings,
+	SshSftpServerFeatures features,
+	SshSftpClient client,
+	string path) : ISshSftpFile
 {
-	private readonly SshSftpSession _session;
-	private readonly ReadOnlyMemory<byte> _handle;
-	private readonly SshSftpServerFeatures _features;
-	private readonly SshSftpClient _client;
-	private readonly string _path;
-	private readonly int _requestLength;
-	private readonly int _window;
-	private readonly int _emptyReplyLimit;
+	private readonly SshSftpSession _session = session;
+	private readonly ReadOnlyMemory<byte> _handle = handle;
+	private readonly SshSftpServerFeatures _features = features;
+	private readonly SshSftpClient _client = client;
+	private readonly string _path = path;
+	private readonly int _requestLength = settings.RequestLength;
+	private readonly int _window = settings.MaximumOutstandingRequests;
+	private readonly int _emptyReplyLimit = settings.EmptyReplyLimit;
 	private readonly Lock _gate = new();
 	private Task _turn = Task.CompletedTask;
 	private volatile bool _closed;
 	private volatile bool _written;
 	private int _disposed;
-
-	public SshSftpClientFile(
-		SshSftpSession session,
-		ReadOnlyMemory<byte> handle,
-		SshSftpClientOptions settings,
-		SshSftpServerFeatures features,
-		SshSftpClient client,
-		string path)
-	{
-		_client = client;
-		_path = path;
-		_session = session;
-		_handle = handle;
-		_features = features;
-		_requestLength = settings.RequestLength;
-		_window = settings.MaximumOutstandingRequests;
-		_emptyReplyLimit = settings.EmptyReplyLimit;
-	}
 
 	/// <inheritdoc/>
 	public async ValueTask<int> ReadAsync(long offset, Memory<byte> buffer, CancellationToken cancellationToken = default)
@@ -321,7 +309,7 @@ internal sealed class SshSftpClientFile : ISshSftpFile
 
 					return await answer(pending).ConfigureAwait(false);
 				},
-				cancellationToken).ConfigureAwait(false);
+				cancellationToken: cancellationToken).ConfigureAwait(false);
 		}
 		finally
 		{

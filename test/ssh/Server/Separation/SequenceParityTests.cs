@@ -31,7 +31,7 @@ public sealed class SequenceParityTests : IDisposable
 	private const string SUBSYSTEM = "echo@tests.invalid";
 	private const int REPLAY = 1024 * 1024;
 
-	private static readonly string[] s_compared = ["asked ", "policy-decision", "channel", "command", "subsystem", "forwarding/", "session-"];
+	private static readonly string[] _compared = ["asked ", "policy-decision", "channel", "command", "subsystem", "forwarding/", "session-"];
 
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
@@ -83,7 +83,7 @@ public sealed class SequenceParityTests : IDisposable
 	// The questions to the policies and the events of the requests, without what a connection itself leaves.
 	private static List<string> Compared(Trail trail) =>
 	[
-		.. trail.All.Where(static text => s_compared
+		.. trail.All.Where(static text => _compared
 			.Any(prefix => text.StartsWith(prefix, StringComparison.Ordinal))),
 	];
 

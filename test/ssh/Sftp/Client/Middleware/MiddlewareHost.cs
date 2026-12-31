@@ -19,7 +19,6 @@ using GoldBull.Ssh.Server.Authentication;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Policy;
-using GoldBull.Ssh.Sftp.Client.Middleware;
 using GoldBull.Ssh.Sftp.Extensions;
 using GoldBull.Ssh.Sftp.Models;
 using GoldBull.Ssh.Sftp.Server;
@@ -28,7 +27,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
-namespace GoldBull.Ssh.Sftp.Client.Tests.Middleware;
+namespace GoldBull.Ssh.Sftp.Client.Middleware;
 
 // A client of the library against a server of the library, whose path policy notes everything a packet asked it.
 internal sealed class MiddlewareHost : IAsyncDisposable

@@ -328,9 +328,9 @@ public sealed class ConnectionMiddlewareTests : IDisposable
 			builder =>
 			{
 				SeparatedTestServers.Separate(builder.Services);
-				builder.AddMiddleware(ServerHost.OWNER, Probes.NAME, services =>
+				builder.AddMiddleware(ServerHost.OWNER, Probes.NAME, _ =>
 				{
-					_ = Interlocked.Increment(ref made);
+					Interlocked.Increment(ref made);
 
 					return _probe;
 				});

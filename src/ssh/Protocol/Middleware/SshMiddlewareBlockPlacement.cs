@@ -9,6 +9,7 @@ namespace GoldBull.Ssh.Protocol.Middleware;
 /// One block of a pipeline builder: a context type and the names of the middleware placed in it.
 /// </summary>
 /// <param name="context">The context type of the block.</param>
+/// <exception cref="ArgumentNullException">Thrown when <paramref name="context"/> is <see langword="null"/>.</exception>
 /// <remarks>
 /// <para>
 /// Specification: none (GoldBull design).

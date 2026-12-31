@@ -132,7 +132,7 @@ internal sealed class SshSftpServerAccess(
 	{
 		bool refusedByMiddleware = false;
 
-		ValueTask<bool> Allowed(CancellationToken token) => DecidedAsync(path, operation, SshAuditOutcome.Success, token);
+		ValueTask<bool> RecordAllowedAsync(CancellationToken token) => DecidedAsync(path, operation, SshAuditOutcome.Success, cancellationToken: token);
 
 		bool allowed = Middleware is { } middleware
 			? await middleware.PassAsync(
@@ -146,14 +146,14 @@ internal sealed class SshSftpServerAccess(
 					Operation = operation,
 					Path = path,
 				},
-				Allowed,
+				RecordAllowedAsync,
 				async (name, token) =>
 				{
 					refusedByMiddleware = true;
-					_ = await DecidedAsync(path, operation, SshAuditOutcome.Denied, token, name ?? string.Empty).ConfigureAwait(false);
+					_ = await DecidedAsync(path, operation, SshAuditOutcome.Denied, name ?? string.Empty, token).ConfigureAwait(false);
 				},
 				cancellationToken).ConfigureAwait(false)
-			: await Allowed(cancellationToken).ConfigureAwait(false);
+			: await RecordAllowedAsync(cancellationToken).ConfigureAwait(false);
 
 		if (!allowed)
 		{
@@ -197,7 +197,7 @@ internal sealed class SshSftpServerAccess(
 
 	private async ValueTask<SshSftpException> RefusedAsync(string path, SshPathOperation operation, CancellationToken cancellationToken)
 	{
-		_ = await DecidedAsync(path, operation, SshAuditOutcome.Denied, cancellationToken).ConfigureAwait(false);
+		_ = await DecidedAsync(path, operation, SshAuditOutcome.Denied, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 		return Denied();
 	}
@@ -206,8 +206,8 @@ internal sealed class SshSftpServerAccess(
 		string path,
 		SshPathOperation operation,
 		SshAuditOutcome outcome,
-		CancellationToken cancellationToken,
-		string? middleware = null)
+		string? middleware = null,
+		CancellationToken cancellationToken = default)
 	{
 		SshAuditEvent decided = new()
 		{

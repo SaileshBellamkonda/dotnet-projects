@@ -120,6 +120,8 @@ internal sealed class SshClientConnection(
 	// A request that asks the server to listen is one forwarding more, whoever wrote its bytes.
 	public async ValueTask<SshRequestReply> SendGlobalRequestAsync(SshRequest request, CancellationToken cancellationToken = default)
 	{
+		ArgumentNullException.ThrowIfNull(request);
+
 		if (!forwarding.TryDescribeListen(request, out SshForwardingKind kind, out SshForwardingEndpoint? binding))
 		{
 			return await inner.SendGlobalRequestAsync(request, cancellationToken).ConfigureAwait(false);

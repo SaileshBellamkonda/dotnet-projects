@@ -17,13 +17,11 @@ internal sealed class SshClientGate(SshClientMiddlewarePipelines pipelines, stri
 	/// <summary>The property of a denial that names the middleware.</summary>
 	public const string MIDDLEWARE_PROPERTY = "middleware";
 
-	private readonly SshMiddlewareItems _items = new();
-
 	public string? ClientName => clientName;
 
 	public SshClientIdentity Identity => identity;
 
-	public SshMiddlewareItems Items => _items;
+	public SshMiddlewareItems Items { get; } = new();
 
 	public ValueTask<TResult> ConnectAsync<TResult>(
 		int hop,
@@ -31,7 +29,7 @@ internal sealed class SshClientGate(SshClientMiddlewarePipelines pipelines, stri
 		Func<CancellationToken, ValueTask<TResult>> connect,
 		CancellationToken cancellationToken) =>
 		RunAsync(
-			new SshConnectMiddlewareContext { ClientName = clientName, Identity = identity, Items = _items, Hop = hop, CallHome = callHome },
+			new SshConnectMiddlewareContext { ClientName = clientName, Identity = identity, Items = Items, Hop = hop, CallHome = callHome },
 			connect,
 			static () => Denied(SshAuditEventTypes.CONNECTION, action: null, target: null),
 			static middleware => new SshClientMiddlewareRefusedException { Middleware = middleware },
@@ -52,7 +50,7 @@ internal sealed class SshClientGate(SshClientMiddlewarePipelines pipelines, stri
 			{
 				ClientName = clientName,
 				Identity = identity,
-				Items = _items,
+				Items = Items,
 				Kind = SshClientOperationKind.ChannelOpen,
 				ChannelType = channelType,
 			},
@@ -78,7 +76,7 @@ internal sealed class SshClientGate(SshClientMiddlewarePipelines pipelines, stri
 			{
 				ClientName = clientName,
 				Identity = identity,
-				Items = _items,
+				Items = Items,
 				Kind = SshClientOperationKind.Forwarding,
 				ChannelType = channelType,
 				ForwardingKind = description.Kind,
@@ -111,7 +109,7 @@ internal sealed class SshClientGate(SshClientMiddlewarePipelines pipelines, stri
 					{
 						ClientName = clientName,
 						Identity = identity,
-						Items = _items,
+						Items = Items,
 						Kind = SshClientOperationKind.Command,
 						ChannelType = SshChannelTypes.SESSION,
 						Command = command,
@@ -127,7 +125,7 @@ internal sealed class SshClientGate(SshClientMiddlewarePipelines pipelines, stri
 					{
 						ClientName = clientName,
 						Identity = identity,
-						Items = _items,
+						Items = Items,
 						Kind = SshClientOperationKind.Shell,
 						ChannelType = SshChannelTypes.SESSION,
 						Terminal = terminal,
@@ -144,7 +142,7 @@ internal sealed class SshClientGate(SshClientMiddlewarePipelines pipelines, stri
 					{
 						ClientName = clientName,
 						Identity = identity,
-						Items = _items,
+						Items = Items,
 						Kind = SshClientOperationKind.Subsystem,
 						ChannelType = SshChannelTypes.SESSION,
 						SubsystemName = subsystem,

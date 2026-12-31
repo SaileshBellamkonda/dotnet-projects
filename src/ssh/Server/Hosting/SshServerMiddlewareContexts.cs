@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.ObjectModel;
+
 using GoldBull.Ssh.Forwarding;
 using GoldBull.Ssh.Middleware;
 using GoldBull.Ssh.Server.Authority;
@@ -57,9 +59,7 @@ internal static class SshServerMiddlewareContexts
 		SshServerConnection server,
 		SshAuthorizationRequest asked,
 		SshTerminalRequest? terminal,
-		IReadOnlyDictionary<string, string>? environment)
-	{
-		SshShellMiddlewareContext context = new()
+		IReadOnlyDictionary<string, string>? environment) => new()
 		{
 			ServerName = server.Settings.ServerName,
 			RemoteEndPoint = server.RemoteEndPoint,
@@ -69,23 +69,8 @@ internal static class SshServerMiddlewareContexts
 			User = asked.User,
 			Name = asked.RequestName,
 			Terminal = terminal,
+			Environment = environment ?? ReadOnlyDictionary<string, string>.Empty,
 		};
-
-		return environment is null
-			? context
-			: new SshShellMiddlewareContext
-			{
-				ServerName = context.ServerName,
-				RemoteEndPoint = context.RemoteEndPoint,
-				LocalEndPoint = context.LocalEndPoint,
-				Items = context.Items,
-				Kind = context.Kind,
-				User = context.User,
-				Name = context.Name,
-				Terminal = terminal,
-				Environment = environment,
-			};
-	}
 
 	public static SshSubsystemMiddlewareContext Subsystem(SshServerConnection server, SshAuthorizationRequest asked, string subsystem) => new()
 	{

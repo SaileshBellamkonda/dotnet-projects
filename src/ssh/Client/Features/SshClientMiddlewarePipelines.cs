@@ -91,16 +91,14 @@ public sealed class SshClientMiddlewarePipelines
 	}
 
 	private static SshMiddlewareStep<TContext>? Step<TContext>(SshMiddlewareRegistration registration)
-		where TContext : SshClientContext
-	{
-		return registration.Middleware is ISshClientMiddleware<TContext> exact
+		where TContext : SshClientContext =>
+		registration.Middleware is ISshClientMiddleware<TContext> exact
 			? new SshMiddlewareStep<TContext>(registration.Name, exact.InvokeAsync)
 			: registration.Middleware is ISshClientMiddleware<SshOperationMiddlewareContext> common && typeof(SshOperationMiddlewareContext).IsAssignableFrom(typeof(TContext))
 				? Over<TContext, SshOperationMiddlewareContext>(registration.Name, common)
 				: registration.Middleware is ISshClientMiddleware<SshClientContext> any
 					? Over<TContext, SshClientContext>(registration.Name, any)
-			: null;
-	}
+					: null;
 
 	// The interface is invariant, so a middleware over a base context is wrapped: its next takes the base type.
 	private static SshMiddlewareStep<TContext> Over<TContext, TBase>(string name, ISshClientMiddleware<TBase> middleware)

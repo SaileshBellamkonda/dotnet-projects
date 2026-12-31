@@ -288,10 +288,10 @@ public sealed class SshPipelineTests
 		SshMiddlewareNext<Request> next = Assert.IsType<SshMiddlewareNext<Request>>(kept);
 
 		// Act
-		Func<Task> call = () => next(_request, Token).AsTask();
+		Task Call() => next(_request, Token).AsTask();
 
 		// Assert
-		await Assert.ThrowsAsync<InvalidOperationException>(call);
+		await Assert.ThrowsAsync<InvalidOperationException>(Call);
 		Assert.Empty(_ran);
 	}
 

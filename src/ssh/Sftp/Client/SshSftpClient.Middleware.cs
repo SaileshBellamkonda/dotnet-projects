@@ -18,16 +18,16 @@ internal sealed partial class SshSftpClient
 	/// <param name="operation">What is done.</param>
 	/// <param name="path">The path it is done to, or <see langword="null"/>.</param>
 	/// <param name="send">Carries it out.</param>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <param name="target">The second path, or <see langword="null"/>.</param>
 	/// <param name="extension">The extension of the application, or <see langword="null"/>.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	internal ValueTask<T> AskAsync<T>(
 		SshSftpClientOperation operation,
 		string? path,
 		Func<CancellationToken, ValueTask<T>> send,
-		CancellationToken cancellationToken,
 		string? target = null,
-		string? extension = null)
+		string? extension = null,
+		CancellationToken cancellationToken = default)
 	{
 		if (_middleware is not { } middleware)
 		{
@@ -65,8 +65,8 @@ internal sealed partial class SshSftpClient
 		SshSftpClientOperation operation,
 		string? path,
 		Func<CancellationToken, ValueTask> send,
-		CancellationToken cancellationToken,
-		string? target = null) =>
+		string? target = null,
+		CancellationToken cancellationToken = default) =>
 		_ = await AskAsync(
 			operation,
 			path,
@@ -76,8 +76,8 @@ internal sealed partial class SshSftpClient
 
 				return true;
 			},
-			cancellationToken,
-			target).ConfigureAwait(false);
+			target,
+			cancellationToken: cancellationToken).ConfigureAwait(false);
 
 	/// <summary>Moves a file behind the middleware, which are asked once for the whole of it.</summary>
 	/// <remarks>A refusal fails as every other failure of a transfer does.</remarks>
@@ -89,7 +89,7 @@ internal sealed partial class SshSftpClient
 	{
 		try
 		{
-			return await AskAsync(operation, path, move, cancellationToken).ConfigureAwait(false);
+			return await AskAsync(operation, path, move, cancellationToken: cancellationToken).ConfigureAwait(false);
 		}
 		catch (SshSftpException refused) when (refused.InnerException is SshClientMiddlewareRefusedException)
 		{
@@ -113,7 +113,7 @@ internal sealed partial class SshSftpClient
 				token.ThrowIfCancellationRequested();
 				await RemoveAndRenameAsync(partial, target).WaitAsync(token).ConfigureAwait(false);
 			},
-			cancellationToken).ConfigureAwait(false);
+			cancellationToken: cancellationToken).ConfigureAwait(false);
 
 	private async Task RemoveAndRenameAsync(string partial, string target)
 	{

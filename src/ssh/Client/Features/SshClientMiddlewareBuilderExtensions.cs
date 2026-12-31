@@ -24,7 +24,7 @@ namespace GoldBull.Ssh.Client.Features;
 /// Specification: none (GoldBull design).
 /// </para>
 /// </remarks>
-public static class SshClientMiddlewareBuilderExtensions
+public static partial class SshClientMiddlewareBuilderExtensions
 {
 	/// <summary>Adds a middleware.</summary>
 	/// <param name="builder">The builder.</param>

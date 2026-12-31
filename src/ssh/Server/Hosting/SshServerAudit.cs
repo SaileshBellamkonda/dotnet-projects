@@ -4,7 +4,6 @@
 // ----------------------------------------------------------------------------------
 
 using System.Collections.ObjectModel;
-
 using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Server.Authorization;

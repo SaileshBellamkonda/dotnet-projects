@@ -7,12 +7,11 @@
 
 using GoldBull.Ssh.Middleware;
 using GoldBull.Ssh.Server.Middleware;
-using GoldBull.Ssh.Sftp.Server.Middleware;
 using GoldBull.Ssh.Sftp.Server.Tests.Doubles;
 
 using static GoldBull.Ssh.Sftp.Server.Tests.Doubles.Sftp;
 
-namespace GoldBull.Ssh.Sftp.Server.Tests.Middleware;
+namespace GoldBull.Ssh.Sftp.Server.Middleware;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class SftpMiddlewareTests : IDisposable

@@ -15,8 +15,8 @@ namespace GoldBull.Ssh.Protocol.Middleware;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class PendingDecisionIdleTests
 {
-	private static readonly TimeSpan Idle = TimeSpan.FromMinutes(1);
-	private static readonly TimeSpan Longest = TimeSpan.FromMinutes(10);
+	private static readonly TimeSpan _idle = TimeSpan.FromMinutes(1);
+	private static readonly TimeSpan _longest = TimeSpan.FromMinutes(10);
 
 	[Fact]
 	[Trait("Case", "TC-MWFIX-013")]
@@ -24,9 +24,9 @@ public sealed class PendingDecisionIdleTests
 	{
 		ManualTimeProvider time = new();
 		await using ConnectionPeer peer = await StartAsync(time);
-		using ISshIdleHold pending = peer.Connection.HoldIdle(Longest);
+		using ISshIdleHold pending = peer.Connection.HoldIdle(_longest);
 
-		time.Advance(Idle * 3);
+		time.Advance(_idle * 3);
 
 		await peer.ExpectSilenceAsync();
 	}
@@ -37,18 +37,18 @@ public sealed class PendingDecisionIdleTests
 	{
 		ManualTimeProvider time = new();
 		await using ConnectionPeer peer = await StartAsync(time);
-		ISshIdleHold first = peer.Connection.HoldIdle(Longest);
-		ISshIdleHold second = peer.Connection.HoldIdle(Longest);
-		time.Advance(Idle * 2);
+		ISshIdleHold first = peer.Connection.HoldIdle(_longest);
+		ISshIdleHold second = peer.Connection.HoldIdle(_longest);
+		time.Advance(_idle * 2);
 		first.Dispose();
 		// One that is disposed twice takes back nothing of another.
 		first.Dispose();
-		time.Advance(Idle * 2);
+		time.Advance(_idle * 2);
 		await peer.ExpectSilenceAsync();
 
 		second.Allow();
 		second.Dispose();
-		time.Advance(Idle - TimeSpan.FromTicks(1));
+		time.Advance(_idle - TimeSpan.FromTicks(1));
 		await peer.ExpectSilenceAsync();
 		time.Advance(TimeSpan.FromTicks(1));
 
@@ -63,16 +63,16 @@ public sealed class PendingDecisionIdleTests
 	{
 		ManualTimeProvider time = new();
 		await using ConnectionPeer peer = await StartAsync(time);
-		time.Advance(Idle / 2);
-		ISshIdleHold refused = peer.Connection.HoldIdle(Longest);
+		time.Advance(_idle / 2);
+		ISshIdleHold refused = peer.Connection.HoldIdle(_longest);
 
 		if (outlasts)
 		{
-			time.Advance(Idle);
+			time.Advance(_idle);
 		}
 
 		refused.Dispose();
-		time.Advance(Idle / 2);
+		time.Advance(_idle / 2);
 
 		_ = await peer.ExpectDisconnectAsync(SshDisconnectReason.ByApplication);
 	}
@@ -85,15 +85,15 @@ public sealed class PendingDecisionIdleTests
 	{
 		ManualTimeProvider time = new();
 		await using ConnectionPeer peer = await StartAsync(time);
-		ISshIdleHold pending = peer.Connection.HoldIdle(Longest);
+		ISshIdleHold pending = peer.Connection.HoldIdle(_longest);
 		TimeSpan passed = TimeSpan.Zero;
 
 		// Each is taken before the one before it ends.
-		while (passed + Idle < Idle + Longest)
+		while (passed + _idle < _idle + _longest)
 		{
-			time.Advance(Idle);
-			passed += Idle;
-			ISshIdleHold next = peer.Connection.HoldIdle(Longest);
+			time.Advance(_idle);
+			passed += _idle;
+			ISshIdleHold next = peer.Connection.HoldIdle(_longest);
 
 			if (allowed)
 			{
@@ -105,7 +105,7 @@ public sealed class PendingDecisionIdleTests
 			await peer.ExpectSilenceAsync();
 		}
 
-		time.Advance(Idle);
+		time.Advance(_idle);
 
 		_ = await peer.ExpectDisconnectAsync(SshDisconnectReason.ByApplication);
 		pending.Dispose();
@@ -119,7 +119,7 @@ public sealed class PendingDecisionIdleTests
 		await using ConnectionPeer peer = await StartAsync(time);
 		(ISshChannel channel, _) = await peer.OpenFromSutAsync(peerChannel: 1);
 
-		time.Advance(Idle);
+		time.Advance(_idle);
 
 		_ = await peer.ExpectDisconnectAsync(SshDisconnectReason.ByApplication);
 		await channel.Closed.WaitAsync(peer.Token);
@@ -128,6 +128,6 @@ public sealed class PendingDecisionIdleTests
 	private static Task<ConnectionPeer> StartAsync(ManualTimeProvider time) => ConnectionPeer.StartAsync(options: new SshConnectionOptions
 	{
 		TimeProvider = time,
-		Limits = new() { ConnectionIdleTimeout = Idle },
+		Limits = new() { ConnectionIdleTimeout = _idle },
 	});
 }

@@ -739,9 +739,8 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		{
 			ObjectDisposedException.ThrowIf(Interlocked.Exchange(ref _taken, 1) != 0, this);
 			IReadOnlyList<string> before = run.Current.Settings.MiddlewareNames;
-			bool used = run.TryReplace(configuration);
 
-			if (!used)
+			if (!run.TryReplace(configuration))
 			{
 				_ = CloseConfigurationAsync(configuration.Owned!).AsTask();
 
@@ -755,7 +754,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 				SshServerLog.MiddlewareDropped(configuration.Settings.Logger, string.Join(", ", dropped));
 			}
 
-			return used;
+			return true;
 		}
 
 		public ValueTask DisposeAsync() =>
