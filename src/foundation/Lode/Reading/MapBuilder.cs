@@ -19,6 +19,7 @@ namespace GoldBull.Lode.Reading;
 internal sealed class MapBuilder
 {
 	private readonly List<string> _keys = [];
+	private readonly List<TextPosition> _positions = [];
 	private readonly Dictionary<string, object?> _values = new(StringComparer.Ordinal);
 
 	/// <summary>Looks a key up.</summary>
@@ -31,10 +32,12 @@ internal sealed class MapBuilder
 	/// <summary>Adds a key that is not in the map yet.</summary>
 	/// <param name="key">The key.</param>
 	/// <param name="value">What it holds so far.</param>
-	public void Add(string key, object? value)
+	/// <param name="at">Where the key stands.</param>
+	public void Add(string key, object? value, TextPosition at = default)
 	{
 		_values.Add(key, value);
 		_keys.Add(key);
+		_positions.Add(at);
 	}
 
 	/// <summary>Completes a key that was added.</summary>
@@ -44,8 +47,9 @@ internal sealed class MapBuilder
 		=> _values[key] = value;
 
 	/// <summary>Makes the map and the implied maps in it, with no recursion.</summary>
+	/// <param name="positions">Receives the positions of the keys, and of the implied maps; or <see langword="null"/>.</param>
 	/// <returns>The map. Every key must be complete.</returns>
-	public LodeMap Build()
+	public LodeMap Build(SourcePositions? positions = null)
 	{
 		// A builder comes after the one that holds it, so the reverse order builds the inner maps first.
 		List<MapBuilder> builders = [this];
@@ -77,7 +81,17 @@ internal sealed class MapBuilder
 				entries[entry] = new(builder._keys[entry], node);
 			}
 
-			built.Add(builder, new LodeMap(entries));
+			LodeMap map = new(entries);
+			built.Add(builder, map);
+			if (positions is not null)
+			{
+				positions.Keys.Add(map, [.. builder._positions]);
+				// An implied map stands where its first key stands; the outer one is placed by its frame.
+				if (index > 0 && builder._positions.Count > 0)
+				{
+					positions.Values.Add(map, builder._positions[0]);
+				}
+			}
 		}
 
 		return built[this];

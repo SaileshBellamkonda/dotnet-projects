@@ -20,11 +20,16 @@ internal abstract class ContainerFrame : Frame
 	/// <value>A semicolon for a map and a comma for a list.</value>
 	public abstract TokenKind Separator { get; }
 
+	/// <summary>Gets or sets where the container starts.</summary>
+	/// <value>The position of its opening token, or of the first entry of the root.</value>
+	public TextPosition Start { get; set; }
+
 	/// <summary>Takes a value that was read.</summary>
 	/// <param name="value">The value.</param>
 	public abstract void Add(LodeNode value);
 
 	/// <summary>Makes the value of the container.</summary>
+	/// <param name="positions">Receives the positions of keys, or <see langword="null"/>.</param>
 	/// <returns>The value.</returns>
-	public abstract LodeNode Build();
+	public abstract LodeNode Build(SourcePositions? positions = null);
 }

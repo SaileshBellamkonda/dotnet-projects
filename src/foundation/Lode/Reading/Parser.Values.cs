@@ -113,6 +113,7 @@ internal ref partial struct Parser
 		if (CountNode(_token.Start))
 		{
 			_value = value;
+			Positions?.Values.Add(value, _token.Start);
 			Advance();
 			_step = Step.Completed;
 		}
@@ -154,6 +155,7 @@ internal ref partial struct Parser
 			{
 				_value = new LodeTagged(name, null);
 				TagPositions?.Add(_value, start);
+				Positions?.Values.Add(_value, start);
 				if (payload)
 				{
 					Advance();
@@ -236,6 +238,7 @@ internal ref partial struct Parser
 		if (ExpectEndOfPayload())
 		{
 			_value = value;
+			Positions?.Values.Add(value, start);
 			Advance();
 			_step = Step.Completed;
 		}
@@ -267,6 +270,7 @@ internal ref partial struct Parser
 
 		_value = new LodeTagged(frame.Name, _value);
 		TagPositions?.Add(_value, frame.Start);
+		Positions?.Values.Add(_value, frame.Start);
 		Advance();
 		_step = Step.Completed;
 	}

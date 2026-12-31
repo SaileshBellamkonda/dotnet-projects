@@ -22,6 +22,6 @@ internal sealed class ListFrame : ContainerFrame
 		=> _items.Add(value);
 
 	/// <inheritdoc/>
-	public override LodeNode Build()
+	public override LodeNode Build(SourcePositions? positions = null)
 		=> new LodeList(_items);
 }

@@ -36,6 +36,6 @@ internal sealed class MapFrame : ContainerFrame
 		=> Target.Set(Key, value);
 
 	/// <inheritdoc/>
-	public override LodeNode Build()
-		=> Map.Build();
+	public override LodeNode Build(SourcePositions? positions = null)
+		=> Map.Build(positions);
 }

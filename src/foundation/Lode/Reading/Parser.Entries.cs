@@ -149,7 +149,7 @@ internal ref partial struct Parser
 				}
 
 				existing = new MapBuilder();
-				map.Add(name, existing);
+				map.Add(name, existing, at);
 			}
 
 			if (existing is not MapBuilder child)
@@ -166,7 +166,7 @@ internal ref partial struct Parser
 			return Fail(DiagnosticCodes.GBLD0302, start, key);
 		}
 
-		map.Add(key, null);
+		map.Add(key, null, path[^1].At);
 		frame.Target = map;
 		frame.Key = key;
 		return true;
@@ -192,6 +192,7 @@ internal ref partial struct Parser
 	{
 		if (CountNode(_token.Start))
 		{
+			frame.Start = _token.Start;
 			Advance();
 			_frames.Add(frame);
 			StartContent(frame);
@@ -230,7 +231,8 @@ internal ref partial struct Parser
 
 	private void Close(ContainerFrame frame)
 	{
-		_value = frame.Build();
+		_value = frame.Build(Positions);
+		Positions?.Values.Add(_value, frame.Start);
 		_frames.RemoveAt(_frames.Count - 1);
 		// The entries of the root end with the input; any other container ends with a token.
 		if (frame.Closer == TokenKind.EndOfInput)
