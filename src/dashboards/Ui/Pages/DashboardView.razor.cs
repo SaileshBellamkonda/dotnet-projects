@@ -36,6 +36,7 @@ public sealed partial class DashboardView : IAsyncDisposable
 	private DateTimeOffset? _lastUpdated;
 	private Dictionary<string, DataResult> _results = new(StringComparer.Ordinal);
 	private Dictionary<string, string> _problems = new(StringComparer.Ordinal);
+	private AuthenticationStateProvider? _authentication;
 	private RefreshScheduler? _scheduler;
 	private CancellationTokenSource? _loop;
 	private DotNetObjectReference<DashboardView>? _self;
@@ -105,9 +106,10 @@ public sealed partial class DashboardView : IAsyncDisposable
 
 		_disposed = true;
 
-		if (Services.GetService<AuthenticationStateProvider>() is { } authentication)
+		// Kept from the first interactive render: after prerendering the scope is closed before the page is disposed.
+		if (_authentication is not null)
 		{
-			authentication.AuthenticationStateChanged -= OnAuthenticationChanged;
+			_authentication.AuthenticationStateChanged -= OnAuthenticationChanged;
 		}
 
 		StopRefreshing();
@@ -145,9 +147,10 @@ public sealed partial class DashboardView : IAsyncDisposable
 
 		_interactive = true;
 
-		if (Services.GetService<AuthenticationStateProvider>() is { } authentication)
+		_authentication = Services.GetService<AuthenticationStateProvider>();
+		if (_authentication is not null)
 		{
-			authentication.AuthenticationStateChanged += OnAuthenticationChanged;
+			_authentication.AuthenticationStateChanged += OnAuthenticationChanged;
 		}
 
 		await WatchVisibilityAsync().ConfigureAwait(true);

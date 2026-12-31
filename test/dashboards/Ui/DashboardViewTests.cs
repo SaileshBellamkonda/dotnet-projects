@@ -5,6 +5,12 @@
 
 using GoldBull.Dashboards.Ui.Pages;
 
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.JSInterop;
+
 namespace GoldBull.Dashboards.Ui.Tests;
 
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
@@ -36,6 +42,29 @@ public sealed class DashboardViewTests : DashboardsUiTestContext
 		Assert.Equal("Dashboard", cut.Find("h1").TextContent.Trim());
 		Catalog.Gate.SetResult();
 		cut.WaitForAssertion(() => Assert.Equal(Catalog.Definition.Title, cut.Find("h1").TextContent.Trim()));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-VIEW-021")]
+	[System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The renderer is disposed by the statement under test.")]
+	public async Task View_ShouldDisposeAfterItsScopeHasClosed()
+	{
+		// What the end of a prerendering request does: the scope closes before the renderer lets go of the page.
+		ServiceCollection services = new();
+		services.AddSingleton<IDashboardCatalog>(Catalog);
+		services.AddSingleton<TimeProvider>(Clock);
+		services.AddSingleton<IJSRuntime>(JSInterop.JSRuntime);
+		services.AddDashboardsUi();
+		using ServiceProvider provider = services.BuildServiceProvider();
+		AsyncServiceScope scope = provider.CreateAsyncScope();
+		HtmlRenderer renderer = new(scope.ServiceProvider, NullLoggerFactory.Instance);
+		await renderer.Dispatcher.InvokeAsync(() => renderer.RenderComponentAsync<DashboardView>(
+			ParameterView.FromDictionary(new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(DashboardView.Id)] = FakeDashboardCatalog.Id }))).ConfigureAwait(true);
+		await scope.DisposeAsync().ConfigureAwait(true);
+
+		Exception? failure = await Record.ExceptionAsync(async () => await renderer.DisposeAsync().ConfigureAwait(true)).ConfigureAwait(true);
+
+		Assert.Null(failure);
 	}
 
 	[Theory]
