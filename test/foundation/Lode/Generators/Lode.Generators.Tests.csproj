@@ -11,6 +11,8 @@
 	<ItemGroup>
 		<!-- The system under test. -->
 		<ProjectReference Include="..\..\..\..\src\foundation\Lode\Generators\Lode.Generators.csproj" />
+		<!-- What the generated code compiles against. -->
+		<ProjectReference Include="..\..\..\..\src\foundation\Lode\Lode.csproj" />
 	</ItemGroup>
 
 	<ItemGroup Label="Package Usings">
