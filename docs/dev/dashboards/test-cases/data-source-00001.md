@@ -64,3 +64,24 @@ Each case is a rule of our own, so the clause names the rule. Tests use a fake w
 - Preconditions: The offered templates.
 - Input: Validate each against the catalog.
 - Expected: All pass.
+
+## TC-SOURCE-010 Open instances
+
+- Clause: GoldBull design: what is still open is counted whenever it started
+- Preconditions: A count filtered by statuses.
+- Input: Count pending, running and suspended only; count a finished status.
+- Expected: Only the first is not limited to the time range.
+
+## TC-SOURCE-011 Undeclared queries
+
+- Clause: GoldBull design: the source runs only what it declares
+- Preconditions: An unknown dataset, filter field, operator or value, a second name filter, a hub name that is a path.
+- Input: Run each.
+- Expected: A failed or not found result and no request.
+
+## TC-SOURCE-012 Trend buckets
+
+- Clause: GoldBull design: the API gives at most 500 intervals
+- Preconditions: A long range and a short or no bucket.
+- Input: Run the trend.
+- Expected: A bucket wide enough for the range.
