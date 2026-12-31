@@ -58,6 +58,16 @@ the copies and checksums the server makes (`copy-file`, `copy-data`, `check-file
 reads, a copy the bytes it reads and the bytes it writes. Such a request is answered only when all of it is through, so
 on a large file a low limit makes it slow, and the session answers nothing sent after it until then.
 
+## Middleware
+
+[Middleware](extensibility.md#middleware) over `SshSftpMiddlewareContext` (server) or `SshSftpClientMiddlewareContext`
+(client) can refuse file operations. Both are experimental, and need the SFTP server or client to be added.
+
+- A server asks them about each use of a path that the path rules allow, so one request can ask more than once.
+- A client asks them once for each operation, and once for a whole file transfer, before anything is sent.
+- Reads, writes and close on an open file are not asked.
+- ⚠️ In a folder upload, a refused final rename leaves the `.partial` file on the server.
+
 ## Experimental status
 
 SFTP is specified by Internet-Drafts only, so every `Ssh.Sftp` assembly is marked experimental as a whole, with the

@@ -59,6 +59,11 @@ has run on Windows in CI only; [operating system accounts](accounts.md#windows) 
 SFTP is added with [its own verbs](sftp.md), and forwarding with [the forwarding verbs](tunnels.md). Policies,
 brute-force protection, administration and recording are in [SSH operations](operations.md).
 
+## Middleware
+
+[Middleware](extensibility.md#middleware) of your own run after the built-in checks of a connection, a login, a request or
+a forwarding, and can refuse it or observe it.
+
 ## Users as operating system accounts
 
 On Linux and Windows, `Ssh.Server.Accounts` makes the users of the server the accounts of the system: the system checks

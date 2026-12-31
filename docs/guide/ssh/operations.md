@@ -37,6 +37,18 @@ drain and reload. A reload cannot turn [operating system accounts](accounts.md) 
 `UseAdministrationAuthorizer` says who may do what, and `AddAdministrationTransport` makes it reachable
 from outside the process. A watched user can be told with a notice.
 
+A server that drains refuses new sessions and requests to listen on a TCP address or a Unix socket. It does not refuse
+agent or X11 forwarding of a session that is open.
+
+A reload that drops a [middleware](extensibility.md#middleware) is applied and logs warning 18229 with its name.
+
+## Approval and time limits
+
+A held request waits for the approver up to `SshServerOptions.ApprovalTimeout`, 5 minutes by default. A held login also
+stays within the time limit of authentication. While a decision about a channel or request is pending, the connection
+is not ended as idle, so an idle connection can last its idle timeout plus one approval timeout; two approvals on one
+request can take longer. Replies to global requests keep their order, so a client's keepalive waits behind a pending one.
+
 ## Automation
 
 `SshAutomation` (`Ssh.Automation`) waits for prompts on a channel and answers them. It works on the output text with

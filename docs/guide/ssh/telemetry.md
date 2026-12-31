@@ -202,8 +202,8 @@ The carrier packages and the audit trail write log records but have no spans or 
 | 17800-17899 | `Ssh.Carriers.CallHome` | the logger the caller sets |
 | 17900-17999 | `Ssh.Carriers.WebSocket` | the logger the caller sets |
 | 18000-18099 | `Ssh.Protocol`, transport | that of the client or server that uses it |
-| 18100-18199 | `Ssh.Protocol`, connection and audit sinks | that of the client or server that uses it; 18150: `GoldBull.Ssh.Protocol` |
-| 18200-18299 | `Ssh.Server`; `Ssh.Server.Terminal`: 18250 a program could not be started | `GoldBull.Ssh.Server`; 18250: `GoldBull.Ssh.Server.Terminal` |
+| 18100-18199 | `Ssh.Protocol`, connection, middleware and audit sinks: 18160 a middleware failed before `next`, 18161 one failed after it, 18162 one took too long | that of the client or server that uses it; 18150: `GoldBull.Ssh.Protocol`; 18160-18162: `GoldBull.Ssh.Server.Features.SshServerMiddlewarePipelines` or `GoldBull.Ssh.Client.Features.SshClientMiddlewarePipelines` |
+| 18200-18299 | `Ssh.Server`: 18229 a reload dropped middleware; `Ssh.Server.Terminal`: 18250 a program could not be started | `GoldBull.Ssh.Server`; 18250: `GoldBull.Ssh.Server.Terminal` |
 | 18300-18399 | `Ssh.Client`; `Ssh.Automation`: 18390 a step sends its answer, 18391 a step failed | `GoldBull.Ssh.Client`; 18390 and 18391: the logger the caller sets |
 | 18400-18499 | `Ssh.Tunnels.Tcp` | the logger the caller sets |
 | 18500-18599 | `Ssh.Tunnels.Socks5` | the logger the caller sets |

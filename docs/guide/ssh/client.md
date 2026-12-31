@@ -46,6 +46,18 @@ string? banner = (connection as ISshServerIdentificationSource)?.ServerIdentific
 
 The server chooses that line, so it proves nothing about the server.
 
+## Middleware
+
+[Middleware](extensibility.md#middleware) of your own run before a connect and before a command, shell, subsystem, channel
+or forwarding is sent, and can refuse it. A few points differ by how the connection is made:
+
+- With [jump hosts](tunnels.md#jump-hosts), each hop is a connect of its own, and the channel to the next hop is a
+  forwarding of the connection that carries it.
+- On call home, connect middleware run after the server proved its key and before any credential is sent.
+- The pool and a resumable session do not retry a connect that a middleware refused.
+- A [broker](operations.md#our-own-designs) makes its connections itself, so a client name that is brokered and has
+  middleware stops the host at start. Register them on the broker's own client.
+
 ## Revoked host keys
 
 A pooled connection was verified when it was made. Before it is used again, the pool asks the host key verifier of its
