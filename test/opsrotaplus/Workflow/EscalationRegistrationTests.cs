@@ -130,7 +130,7 @@ public sealed class EscalationRegistrationTests
 			}
 
 			await worker.StopAsync(forced: true, deadline.Token);
-			Assert.Equal(13, workers[0].Steps.Count);
+			Assert.Equal(14, workers[0].Steps.Count);
 		}
 	}
 
