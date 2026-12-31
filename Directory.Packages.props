@@ -28,7 +28,7 @@
 			The library is young and releases often, so a move is checked against a trimmed WebAssembly publish before it is
 			taken. Verified on nuget.org 2026-12-16.
 		-->
-		<NuGet_Lumeo_Version>5.19.0</NuGet_Lumeo_Version>
+		<NuGet_Lumeo_Version>6.0.1</NuGet_Lumeo_Version>
 		<!--
 			Microsoft.Extensions.Http.Resilience ships from dotnet/extensions on its own minor train (10.N.0), not the
 			servicing band of NuGet_Microsoft_Extensions_Version above, so it gets its own property. Latest stable verified
