@@ -142,3 +142,89 @@ internal sealed class FakeLogRetentionStore : ILogRetentionStore
 	public Task<IReadOnlyList<LogPartitionHistoryEntry>> ListHistoryAsync(CancellationToken cancellationToken = default)
 		=> Task.FromResult<IReadOnlyList<LogPartitionHistoryEntry>>([]);
 }
+
+/// <summary>An export store over a list in arrival order.</summary>
+internal sealed class FakeLogExportStore : ILogExportStore
+{
+	public List<LogExportEntry> Entries { get; } = [];
+
+	public List<LogExportRecord> Records { get; } = [];
+
+	public List<LogExportQuery> Queries { get; } = [];
+
+	public bool RecordFails { get; set; }
+
+	public Task<LogExportPage> ReadAsync(LogExportQuery query, CancellationToken cancellationToken = default)
+	{
+		Queries.Add(query);
+
+		LogExportEntry[] entries =
+		[
+			.. Entries
+				.Where(entry => entry.ReceivedAt >= query.ReceivedFrom && entry.ReceivedAt < query.ReceivedTo)
+				.Where(entry => query.ApplicationIds is null || query.ApplicationIds.Contains(entry.Record.ApplicationId))
+				.Where(entry => query.AfterReceivedAt is null || entry.ReceivedAt > query.AfterReceivedAt)
+				.Take(query.Limit),
+		];
+
+		return Task.FromResult(new LogExportPage { Entries = entries, HasMore = entries.Length == query.Limit });
+	}
+
+	public Task RecordAsync(LogExportRecord record, CancellationToken cancellationToken = default)
+	{
+		if (RecordFails)
+		{
+			throw new InvalidOperationException("The export cannot be recorded.");
+		}
+
+		Records.Add(record);
+
+		return Task.CompletedTask;
+	}
+}
+
+/// <summary>An exporter that takes batches of a given size, or fails.</summary>
+internal sealed class FakeLogExporter : ILogExporter
+{
+	public List<IReadOnlyList<LogExportEntry>> Batches { get; } = [];
+
+	public int BatchSize { get; set; } = 500;
+
+	public int FailingBatch { get; set; } = -1;
+
+	public long Rejected { get; set; }
+
+	/// <summary>Entries that are left out as too large.</summary>
+	public HashSet<Guid> TooLarge { get; } = [];
+
+	public TaskCompletionSource? Blocked { get; set; }
+
+	public bool HasDestination(string destination) => destination == "siem";
+
+	public async Task<LogExportSendResult> SendAsync(string destination, IReadOnlyList<LogExportEntry> entries, CancellationToken cancellationToken = default)
+	{
+		if (Blocked is not null)
+		{
+			await Blocked.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+		}
+
+		if (Batches.Count == FailingBatch)
+		{
+			throw new LogExportException("The receiver answered 400.");
+		}
+
+		LogExportEntry[] batch = [.. entries.Take(BatchSize)];
+		Batches.Add(batch);
+
+		Guid[] left = [.. batch.Select(static entry => entry.Record.Id).Where(TooLarge.Contains)];
+		return new LogExportSendResult
+		{
+			Consumed = batch.Length,
+			Sent = batch.Length - left.Length,
+			FirstSent = Array.FindIndex(batch, entry => !TooLarge.Contains(entry.Record.Id)) is var first && first < 0 ? 0 : first,
+			Rejected = Rejected,
+			TooLarge = left,
+		};
+	}
+}
+

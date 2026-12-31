@@ -89,6 +89,9 @@ public sealed class LogSearchApiClientTests
 	[InlineData(typeof(LogHoldResponse), typeof(Contracts.LogHoldResponse))]
 	[InlineData(typeof(LogHoldPlacementResponse), typeof(Contracts.LogHoldPlacementResponse))]
 	[InlineData(typeof(LogPartitionResponse), typeof(Contracts.LogPartitionResponse))]
+	[InlineData(typeof(LogExportRequest), typeof(Contracts.LogExportRequest))]
+	[InlineData(typeof(LogExportResponse), typeof(Contracts.LogExportResponse))]
+	[InlineData(typeof(LogExportRejection), typeof(Contracts.LogExportRejection))]
 	public void ContractTypes_Members_AreThoseOfTheServer(System.Type client, System.Type server)
 	{
 		ArgumentNullException.ThrowIfNull(client);

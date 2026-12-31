@@ -17,4 +17,7 @@ public static class LogMgmtApiPolicyNames
 
 	/// <summary>Lists, places and releases legal holds and lists partitions, together with <see cref="READ"/>.</summary>
 	public const string HOLDS = "logmgmt.holds";
+
+	/// <summary>Sends entries to a configured destination. It is needed besides <see cref="READ"/>.</summary>
+	public const string EXPORT = "logmgmt.export";
 }

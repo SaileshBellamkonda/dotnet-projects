@@ -7,6 +7,8 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 
+using GoldBull.LogMgmt.Api.Export;
+
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -48,7 +50,8 @@ internal sealed class LogApiHost : IAsyncDisposable
 		Action<LogMgmtApiOptions>? configure = null,
 		bool registerAuthorizer = true,
 		string environment = "Production",
-		bool registerRetention = true)
+		bool registerRetention = true,
+		bool registerExport = false)
 	{
 		WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
 		builder.WebHost.UseTestServer();
@@ -62,6 +65,12 @@ internal sealed class LogApiHost : IAsyncDisposable
 			builder.Services.AddSingleton<ILogRetentionStore>(new FakeLogRetentionStore());
 		}
 
+		if (registerExport)
+		{
+			builder.Services.AddSingleton<ILogExportStore>(new FakeLogExportStore());
+			builder.Services.AddSingleton<ILogExporter>(new FakeLogExporter());
+		}
+
 		if (registerAuthorizer)
 		{
 			builder.Services.AddScoped<ILogQueryAuthorizer, HeaderAuthorizer>();
@@ -70,6 +79,11 @@ internal sealed class LogApiHost : IAsyncDisposable
 		builder.Services.AddAuthentication("Test").AddScheme<AuthenticationSchemeOptions, HeaderAuthentication>("Test", _ => { });
 		LogMgmtApiOptions options = new();
 		configure?.Invoke(options);
+		if (registerExport && options.Exports.Destinations.Count == 0)
+		{
+			options.Exports.Destinations["siem"] = new LogExportDestination { Url = new Uri("https://collector.example/v1/logs") };
+		}
+
 		builder.Services.AddLogMgmtApi(options, builder.Environment);
 		WebApplication application = builder.Build();
 		try
@@ -85,6 +99,10 @@ internal sealed class LogApiHost : IAsyncDisposable
 
 		return new LogApiHost(application, repository, audits);
 	}
+
+	public FakeLogExportStore Exports => (FakeLogExportStore)_application.Services.GetRequiredService<ILogExportStore>();
+
+	public FakeLogExporter Exporter => (FakeLogExporter)_application.Services.GetRequiredService<ILogExporter>();
 
 	/// <summary>A client of a caller; without a subject the caller is anonymous.</summary>
 	public HttpClient Client(string? subject = "alice", string scopes = LogMgmtApiPolicyNames.READ, params Guid[] applications)

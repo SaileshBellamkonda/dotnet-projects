@@ -22,4 +22,8 @@ public sealed class LogMgmtApiOptions
 
 	/// <summary>Gets the settings of the default redactor, which a host replaces by registering an <see cref="ILogRedactor"/>.</summary>
 	public LogRedactionOptions Redaction { get; } = new();
+
+	/// <summary>Gets the settings of export.</summary>
+	/// <value>Without a destination, there is no export.</value>
+	public LogExportOptions Exports { get; } = new();
 }

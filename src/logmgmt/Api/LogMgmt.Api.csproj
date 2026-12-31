@@ -34,6 +34,7 @@
 	<ItemGroup Label="Project Usings">
 		<Using Include="GoldBull.LogMgmt.Api.Contracts" />
 		<Using Include="GoldBull.LogMgmt.Api.Endpoints" />
+		<Using Include="GoldBull.LogMgmt.Api.Export" />
 		<Using Include="GoldBull.LogMgmt.Api.Redaction" />
 		<Using Include="GoldBull.LogMgmt.Api.Security" />
 	</ItemGroup>

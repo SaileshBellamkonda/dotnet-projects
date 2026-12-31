@@ -12,7 +12,7 @@ namespace GoldBull.LogMgmt.Api.Security;
 /// <summary>Registers the policies of the log API: each needs a scope, held in a <c>scope</c> or <c>scp</c> claim.</summary>
 internal static class LogApiPolicies
 {
-	private static readonly string[] s_policies = [LogMgmtApiPolicyNames.READ, LogMgmtApiPolicyNames.READ_SENSITIVE, LogMgmtApiPolicyNames.HOLDS];
+	private static readonly string[] s_policies = [LogMgmtApiPolicyNames.READ, LogMgmtApiPolicyNames.READ_SENSITIVE, LogMgmtApiPolicyNames.HOLDS, LogMgmtApiPolicyNames.EXPORT];
 
 	private static readonly string[] s_scopeClaimTypes = ["scope", "scp"];
 

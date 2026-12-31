@@ -10,6 +10,8 @@ namespace GoldBull.LogMgmt.Api.Client;
 /// <summary>The JSON of the log API: web names, and members without a value left out.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(LogSearchRequest))]
+[JsonSerializable(typeof(LogExportRequest))]
+[JsonSerializable(typeof(LogExportResponse))]
 [JsonSerializable(typeof(LogPageResponse))]
 [JsonSerializable(typeof(LogEntryResponse))]
 [JsonSerializable(typeof(LogHoldRequest))]

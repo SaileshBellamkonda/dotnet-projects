@@ -31,6 +31,17 @@ public static class LogMgmtApiClientFactory
 		return RestService.ForGenerated<ILogHoldApiClient>(httpClient, CreateSettings());
 	}
 
+	/// <summary>Creates a client of the export route over an <see cref="HttpClient"/>.</summary>
+	/// <param name="httpClient">The client, with the base address of the API.</param>
+	/// <returns>The client.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="httpClient"/> is <see langword="null"/>.</exception>
+	public static ILogExportApiClient CreateExportClient(HttpClient httpClient)
+	{
+		ArgumentNullException.ThrowIfNull(httpClient);
+
+		return RestService.ForGenerated<ILogExportApiClient>(httpClient, CreateSettings());
+	}
+
 	/// <summary>Builds the settings of every client of the log API.</summary>
 	/// <returns>New settings.</returns>
 	internal static RefitSettings CreateSettings() => new()

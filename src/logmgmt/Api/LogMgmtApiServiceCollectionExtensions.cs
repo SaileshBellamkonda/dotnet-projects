@@ -50,6 +50,42 @@ public static class LogMgmtApiServiceCollectionExtensions
 		services.TryAddSingleton<ILogRedactor>(redactor);
 		_ = services.AddSingleton(options);
 
+		if (options.Exports.Destinations.Count > 0)
+		{
+			AddExport(services, options.Exports);
+		}
+
 		return services;
+	}
+
+	private static void AddExport(IServiceCollection services, LogExportOptions options)
+	{
+		foreach ((string name, LogExportDestination destination) in options.Destinations)
+		{
+			if (string.IsNullOrWhiteSpace(name) || name.Length > 255)
+			{
+				throw new InvalidOperationException("The name of an export destination must have 1 to 255 characters.");
+			}
+
+			Uri? url = destination.Url;
+			if (url is not { IsAbsoluteUri: true } || (url.Scheme != Uri.UriSchemeHttps && !(destination.AllowInsecureHttp && url.Scheme == Uri.UriSchemeHttp)))
+			{
+				throw new InvalidOperationException(
+					$"The export destination '{name}' needs an absolute https address, or {nameof(LogExportDestination.AllowInsecureHttp)} for http.");
+			}
+		}
+
+		if (options.GracePeriod < TimeSpan.Zero || options.MaximumBatches < 1 || options.TimeLimit <= TimeSpan.Zero || options.RequestTimeout <= TimeSpan.Zero)
+		{
+			throw new InvalidOperationException($"A bound of {nameof(LogMgmtApiOptions.Exports)} is outside its range.");
+		}
+
+		// A redirect would send entries and headers to an address that the host did not configure.
+		_ = services.AddHttpClient(OtlpLogExporter.HTTP_CLIENT)
+			.ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })
+			.RemoveAllLoggers();
+		services.TryAddSingleton<ILogExporter>(sp => new OtlpLogExporter(
+			sp.GetRequiredService<IHttpClientFactory>(), options, sp.GetService<TimeProvider>() ?? TimeProvider.System));
+		services.TryAddSingleton<LogExportGate>();
 	}
 }
