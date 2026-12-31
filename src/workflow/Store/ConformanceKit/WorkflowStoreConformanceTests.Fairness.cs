@@ -1,0 +1,265 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.Workflow.Limits;
+
+namespace GoldBull.Workflow.Store.Conformance;
+
+/// <summary>
+/// The cases of weighted order between fairness keys. One claimer takes and completes one step at a time, so the order
+/// of the claims is the order of the store.
+/// </summary>
+/// <remarks>
+/// The expectations are what <see cref="IWorkflowLimitStore"/> and the fairness records state: keys with a backlog get
+/// step starts in proportion to their weights, a key that had no backlog starts level with the others, priority comes
+/// before weighted order, and without weighted order steps start in arrival order. A share is allowed to be one step off,
+/// because keys may stand level and a store may break that tie either way. The first letter of a step name is its key.
+/// </remarks>
+public abstract partial class WorkflowStoreConformanceTests
+{
+	/// <summary>Gets a value indicating whether the store takes queued steps in weighted order between fairness keys.</summary>
+	/// <value>
+	/// Defaults to <see langword="true"/>. A store that only admits under limits and caps returns <see langword="false"/>,
+	/// which skips the cases that switch weighted order on.
+	/// </value>
+	protected virtual bool SupportsWeightedFairness => true;
+
+	/// <summary>Keys of equal weight with a backlog take turns, although one of them queued all of its steps first.</summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Fairness_EqualWeights_ShareTheStartsEvenly()
+	{
+		IWorkflowLimitStore limits = RequireWeightedStore();
+		await SwitchFairnessAsync(limits, enabled: true).ConfigureAwait(false);
+		await ScheduleBacklogAsync("a", 24).ConfigureAwait(false);
+		await ScheduleBacklogAsync("b", 24).ConfigureAwait(false);
+
+		string served = await ServeAsync(24).ConfigureAwait(false);
+
+		AssertShare(served, window: 8, key: 'a', expected: 4);
+	}
+
+	/// <summary>A key of weight three starts three steps for each step of a key of weight one.</summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Fairness_AWeightOfThree_TakesThreeStartsOfFour()
+	{
+		IWorkflowLimitStore limits = RequireWeightedStore();
+		await SwitchFairnessAsync(limits, enabled: true).ConfigureAwait(false);
+		await SetWeightAsync(limits, "a", 3).ConfigureAwait(false);
+		await ScheduleBacklogAsync("a", 24).ConfigureAwait(false);
+		await ScheduleBacklogAsync("b", 12).ConfigureAwait(false);
+
+		string served = await ServeAsync(24).ConfigureAwait(false);
+
+		AssertShare(served, window: 8, key: 'a', expected: 6);
+	}
+
+	/// <summary>A key that queues for the first time is served within one round, and gets its share and no more.</summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Fairness_ANewKey_StartsLevelWithTheBacklog()
+	{
+		IWorkflowLimitStore limits = RequireWeightedStore();
+		await SwitchFairnessAsync(limits, enabled: true).ConfigureAwait(false);
+		await ScheduleBacklogAsync("a", 24).ConfigureAwait(false);
+		Assert.Equal(new string('a', 10), await ServeAsync(10).ConfigureAwait(false));
+
+		await ScheduleBacklogAsync("b", 10).ConfigureAwait(false);
+		string served = await ServeAsync(10).ConfigureAwait(false);
+
+		// The new key may stand one step behind the oldest waiting one, so it comes third at the latest.
+		Assert.Contains('b', served[..3]);
+		AssertShare(served, window: 10, key: 'a', expected: 5);
+	}
+
+	/// <summary>A key that was idle saved no credit, and the key that ran alone meanwhile owes nothing.</summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Fairness_AReturningKey_SavedNoCredit()
+	{
+		IWorkflowLimitStore limits = RequireWeightedStore();
+		await SwitchFairnessAsync(limits, enabled: true).ConfigureAwait(false);
+		await ScheduleBacklogAsync("a", 30).ConfigureAwait(false);
+		await ScheduleBacklogAsync("b", 2).ConfigureAwait(false);
+		string alone = await ServeAsync(16).ConfigureAwait(false);
+		Assert.Equal(2, alone.Count(key => key == 'b'));
+
+		await ScheduleBacklogAsync("b", 10).ConfigureAwait(false);
+		string served = await ServeAsync(10).ConfigureAwait(false);
+
+		AssertShare(served, window: 10, key: 'a', expected: 5);
+	}
+
+	/// <summary>A freed place goes to the higher level, although weighted order alone would give it to another key.</summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Fairness_Priority_ComesBeforeWeightedOrder()
+	{
+		IWorkflowLimitStore limits = RequireWeightedStore();
+		await SetConcurrencyAsync(limits, "api", 1).ConfigureAwait(false);
+		await SwitchFairnessAsync(limits, enabled: true).ConfigureAwait(false);
+		await SetWeightAsync(limits, "a", 10).ConfigureAwait(false);
+		WorkflowStepLimit limit = new("api");
+		await ScheduleBacklogAsync("a", 4, limit).ConfigureAwait(false);
+		await ScheduleBacklogAsync("b", 2, limit, WorkflowStepPriority.High).ConfigureAwait(false);
+
+		Assert.Equal("abbaaa", await ServeAsync(6).ConfigureAwait(false));
+	}
+
+	/// <summary>A limit that several keys wait for admits their steps in weighted order.</summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Fairness_ASharedLimit_AdmitsInWeightedOrder()
+	{
+		IWorkflowLimitStore limits = RequireWeightedStore();
+		await SetConcurrencyAsync(limits, "api", 1).ConfigureAwait(false);
+		await SwitchFairnessAsync(limits, enabled: true).ConfigureAwait(false);
+		await SetWeightAsync(limits, "a", 2).ConfigureAwait(false);
+		WorkflowStepLimit limit = new("api");
+		await ScheduleBacklogAsync("a", 16, limit).ConfigureAwait(false);
+		await ScheduleBacklogAsync("b", 8, limit).ConfigureAwait(false);
+
+		string served = await ServeAsync(15).ConfigureAwait(false);
+
+		AssertShare(served, window: 9, key: 'a', expected: 6);
+	}
+
+	/// <summary>A changed weight applies to the steps that are already queued.</summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Fairness_AChangedWeight_AppliesToTheQueuedSteps()
+	{
+		IWorkflowLimitStore limits = RequireWeightedStore();
+		await SwitchFairnessAsync(limits, enabled: true).ConfigureAwait(false);
+		await ScheduleBacklogAsync("a", 24).ConfigureAwait(false);
+		await ScheduleBacklogAsync("b", 24).ConfigureAwait(false);
+		_ = await ServeAsync(6).ConfigureAwait(false);
+
+		await SetWeightAsync(limits, "b", 3).ConfigureAwait(false);
+		string served = await ServeAsync(16).ConfigureAwait(false);
+
+		AssertShare(served, window: 16, key: 'b', expected: 12);
+	}
+
+	/// <summary>
+	/// Switching weighted order on covers the steps already queued, and switching it off returns what is left to arrival
+	/// order.
+	/// </summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Fairness_SwitchedOnAndOff_AppliesToTheQueuedSteps()
+	{
+		IWorkflowLimitStore limits = RequireWeightedStore();
+		await ScheduleBacklogAsync("a", 12).ConfigureAwait(false);
+		await ScheduleBacklogAsync("b", 12).ConfigureAwait(false);
+
+		await SwitchFairnessAsync(limits, enabled: true).ConfigureAwait(false);
+		_ = await limits.AdmitWaitingStepsAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
+		string weighted = await ServeAsync(12).ConfigureAwait(false);
+		AssertShare(weighted, window: 8, key: 'a', expected: 4);
+
+		await SwitchFairnessAsync(limits, enabled: false).ConfigureAwait(false);
+		string rest = await ServeAsync(12).ConfigureAwait(false);
+
+		// Every step of a was queued before any step of b.
+		Assert.Equal(string.Concat(rest.Order()), rest);
+		Assert.Empty(await ClaimAllStepsAsync().ConfigureAwait(false));
+	}
+
+	/// <summary>A purged backlog leaves its key neither a debt nor a credit.</summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Fairness_PurgingABacklog_LeavesNoDebt()
+	{
+		IWorkflowLimitStore limits = RequireWeightedStore();
+		await SwitchFairnessAsync(limits, enabled: true).ConfigureAwait(false);
+		Writer purged = await ScheduleBacklogAsync("a", 30).ConfigureAwait(false);
+		await ScheduleBacklogAsync("b", 10).ConfigureAwait(false);
+
+		await TerminateAsync(purged).ConfigureAwait(false);
+		WorkflowPurgeResult result = await Store.PurgeInstancesAsync(
+			new WorkflowPurgeFilter { CreatedTimeFrom = DateTime.UnixEpoch, RuntimeStatus = [WorkflowStatus.Terminated], InstanceIds = [purged.InstanceId] },
+			TestContext.Current.CancellationToken).ConfigureAwait(false);
+		Assert.Equal(1, result.DeletedInstanceCount);
+		await ScheduleBacklogAsync("a", 10).ConfigureAwait(false);
+
+		string served = await ServeAsync(20).ConfigureAwait(false);
+
+		AssertShare(served[..10], window: 10, key: 'a', expected: 5);
+		Assert.Empty(await ClaimAllStepsAsync().ConfigureAwait(false));
+	}
+
+	/// <summary>While weighted order is off, weights change nothing and steps start in the order they arrived.</summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Fairness_SwitchedOff_KeepsArrivalOrder()
+	{
+		IWorkflowLimitStore limits = RequireLimitStore();
+		await SetWeightAsync(limits, "b", 10).ConfigureAwait(false);
+		const string ARRIVALS = "aaabababbb";
+		foreach (char key in ARRIVALS)
+		{
+			await ScheduleBacklogAsync($"{key}", 1).ConfigureAwait(false);
+		}
+
+		Assert.Equal(ARRIVALS, await ServeAsync(ARRIVALS.Length).ConfigureAwait(false));
+	}
+
+	private IWorkflowLimitStore RequireWeightedStore()
+	{
+		Assert.SkipUnless(SupportsWeightedFairness, "The store does not take steps in weighted order.");
+		return RequireLimitStore();
+	}
+
+	private static async Task SwitchFairnessAsync(IWorkflowLimitStore limits, bool enabled)
+		=> Assert.True(await limits.SetFairnessSettingsAsync(
+			new WorkflowFairnessSettings { Enabled = enabled },
+			cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(false));
+
+	private static async Task SetWeightAsync(IWorkflowLimitStore limits, string key, int weight)
+		=> Assert.True(await limits.SetFairnessKeyAsync(
+			new WorkflowFairnessKey { Key = key, Weight = weight },
+			cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(false));
+
+	// One checkpoint of a new instance, so the steps of a backlog arrive together.
+	private async Task<Writer> ScheduleBacklogAsync(
+		string key,
+		int count,
+		WorkflowStepLimit? limit = null,
+		WorkflowStepPriority priority = WorkflowStepPriority.Normal)
+	{
+		Writer writer = (await OpenWritersAsync(1).ConfigureAwait(false))[0];
+		await ScheduleAsync(writer, [.. Enumerable.Range(1, count).Select(index => LimitStep($"{key}-{index}", limit, priority, key))]).ConfigureAwait(false);
+		return writer;
+	}
+
+	/// <summary>Claims and completes steps one at a time, and returns the key of each in the order they started.</summary>
+	private async Task<string> ServeAsync(int count)
+	{
+		char[] served = new char[count];
+		for (int index = 0; index < count; index++)
+		{
+			StepClaim? claim = await TryClaimAsync().ConfigureAwait(false);
+			Assert.NotNull(claim);
+			served[index] = claim.Payload.Contains("\"a-", StringComparison.Ordinal) ? 'a' : 'b';
+			await CompleteAsync(claim).ConfigureAwait(false);
+		}
+
+		return new string(served);
+	}
+
+	// Every run of consecutive claims of the window's length, so a key cannot be served in bursts that even out later.
+	private static void AssertShare(string served, int window, char key, int expected)
+	{
+		for (int start = 0; start + window <= served.Length; start++)
+		{
+			int actual = served.Substring(start, window).Count(entry => entry == key);
+			Assert.True(
+				Math.Abs(actual - expected) <= 1,
+				$"Key {key} had {actual} of the {window} claims from claim {start + 1} on, where {expected} are due: {served}");
+		}
+	}
+}
