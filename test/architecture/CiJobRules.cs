@@ -60,8 +60,7 @@ internal static class CiJobRules
 
 	private static readonly string[] _berthLegs =
 	[
-		"core", "databases", "relational", "oracle", "analytics", "search", "search-2", "ai", "cloud", "document", "sidecar",
-		"tooling", "messaging", "messaging-2", "privileged", "google",
+		"core", "data", "search", "cloud", "messaging",
 	];
 
 	// The groups with runtimes; the legs of the modules differ from those of the Linux groups.
@@ -69,8 +68,8 @@ internal static class CiJobRules
 	[
 		"berth-nerdctl-core", "berth-nerdctl-modules", "berth-core-wslc", "berth-core-wsl", "berth-modules-databases",
 		"berth-modules-relational", "berth-modules-document", "berth-modules-search", "berth-modules-analytics",
-		"berth-modules-messaging", "berth-modules-cloud", "berth-modules-google", "berth-modules-tooling",
-		"berth-modules-sidecar", "berth-modules-privileged", "berth-selection", "berth-network-wslc", "berth-network-wsl",
+		"berth-modules-messaging", "berth-modules-cloud", "berth-modules-tooling",
+		"berth-modules-sidecar", "berth-selection", "berth-network-wslc", "berth-network-wsl",
 		"berth-windows-engine",
 	];
 
@@ -121,6 +120,9 @@ internal static class CiJobRules
 
 	private static readonly string[] _netTillerGroups = ["nettiller", "nettiller-protocols", "nettiller-management"];
 
+	// Three products whose tests are too short for a job each.
+	private static readonly string[] _smallProductGroups = ["dtfx-logmgmt-servicenow"];
+
 	// Longest prefix first where one is below another.
 	private static readonly (string Prefix, string[] Groups)[] _folders =
 	[
@@ -135,11 +137,11 @@ internal static class CiJobRules
 		("test/workflow/", _workflowGroups),
 		("test/samples/Agents/", _workflowGroups),
 		("test/samples/Web/", _workflowGroups),
-		("test/samples/DTFx/", ["dtfx"]),
-		("test/dtfx/", ["dtfx"]),
+		("test/samples/DTFx/", _smallProductGroups),
+		("test/dtfx/", _smallProductGroups),
 		("test/opsrotaplus/", ["opsrotaplus"]),
-		("test/logmgmt/", ["logmgmt"]),
-		("test/servicenow/", ["servicenow"]),
+		("test/logmgmt/", _smallProductGroups),
+		("test/servicenow/", _smallProductGroups),
 		(CiTestSelectionRules.SSH_TEST_FOLDER, _sshGroups),
 		("test/nettiller/Drivers/", ["nettiller-drivers"]),
 		("test/nettiller/Workflow/", ["nettiller-engines"]),

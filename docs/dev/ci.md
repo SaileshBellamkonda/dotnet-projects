@@ -107,13 +107,13 @@ in which no test is left to run fails.
 | `architecture` | `Architecture.Tests`: the rules of the repository itself. |
 | `foundation`, `foundation-containers` | `test/foundation` (`WinNative.Tests` excepted), the database deployment tool, the TextExtract converter app with the lint of the bundled templates, and the SSH command-line tool; `foundation-containers` holds the projects that wait for containers. |
 | `workflow`, `workflow-store`, `workflow-api`, `workflow-store-http` | `test/workflow`, the Workflow Server app, the agent samples and the workflow demo: `workflow-store` holds the stores, FTP and mail, the last two one long suite each. |
-| `dtfx`, `opsrotaplus`, `logmgmt`, `servicenow` | The tests of the product, its apps and samples. |
+| `dtfx-logmgmt-servicenow`, `opsrotaplus` | The tests of the products, their apps and samples; three small products share a job. |
 | `ssh`, `ssh-server`, `ssh-interop`, `ssh-root` | `test/ssh` without the `Category=Pending` cases: the tests that need SYSTEM on Windows run in `ssh`, `ssh-server` holds the server side, `ssh-interop` those against OpenSSH, `ssh-root` those that need root in a throwaway container. |
 | `nettiller`, `nettiller-protocols`, `nettiller-management`, `nettiller-drivers`, `nettiller-engines` | `test/nettiller` except its integration hosts: the core and SSH, the other protocols, management and governance, the drivers, and NetTiller on the two engines. |
 | `browser`, `browser-screens`, `browser-wasm`, `browser-wasm-screens`, `browser-wasm-accessibility` | The browser tests; a project that is too long for one job is divided by test class. |
 | `nettiller-standalone`, `nettiller-workflow`, `nettiller-workflow-docker`, `nettiller-dtfx`, `nettiller-dtfx-docker` | The integration hosts of NetTiller, without their ContainerLab tiers. |
 | `clab-<lab>`, `clab-dtfx-<lab>`, `live-<lab>` | The ContainerLab tiers, one lab family per group; the mixed family has a second group, `-linkfault`, for some of its link-fault tests. |
-| `berth-<leg>` | `test/berth` on the Docker of Ubuntu, Linux only ([Berth tests](#berth-tests-and-expected-skips)). |
+| `berth-core`, `berth-data`, `berth-search`, `berth-cloud`, `berth-messaging` | `test/berth` on the Docker of Ubuntu, Linux only ([Berth tests](#berth-tests-and-expected-skips)). |
 | `berth-nerdctl-*`, `berth-core-*`, `berth-modules-<leg>`, `berth-selection`, `berth-network-*`, `berth-windows-engine` | `test/berth` on the other runtimes. |
 | `winnative` | `WinNative.Tests`, on Windows from the Windows build. |
 
@@ -203,10 +203,9 @@ normally takes: its latest measured run, rounded up to a whole minute, plus five
 The Berth tests start containers, and they run on every runtime of the library. On `main`, a release branch, a pull
 request and a release, all of these jobs gate the packages:
 
-- The `berth-<leg>` [test groups](#test-groups) run them on the Docker of Ubuntu, one per batch of modules
-  (`core`, `databases`, `relational`, `oracle`, `analytics`, `search`, `search-2`, `ai`, `cloud`, `document`,
-  `sidecar`, `tooling`, `messaging`, `messaging-2`, `privileged` and `google`), each with its own build archive, and
-  prune the images of one project before the next where the disk needs it. A test project that CI may not run is
+- The Linux [test groups](#test-groups) `berth-core`, `berth-data`, `berth-search`, `berth-cloud` and `berth-messaging`
+  run them on the Docker of Ubuntu: `berth-core` the library, each other one several modules, whose images are removed
+  after each project. A test project that CI may not run is
   built, and `notRunOnCi` of the config names it.
   `test/berth/Modules/MongoDbAtlasLocal` is built and never run: the search process of its image
   is licensed only to holders of a bought MongoDB Atlas subscription. Its tests that start the image are explicit, so a
@@ -224,7 +223,7 @@ request and a release, all of these jobs gate the packages:
   `test-windows-runtimes`, and `.github/workflows/berth.yml` does so on a push to a `feature/**` or `track/worktree/**`
   branch that touches Berth, and by hand.
 
-`berth.yml` builds `dotnet-projects.berth.slnf` only. Its `docker` job stands in for the `berth-<leg>` groups on those
+`berth.yml` builds `dotnet-projects.berth.slnf` only. Its `docker` job stands in for the Linux `berth-*` groups on those
 branches: it runs the `berth-core` group, without the module tests. It also takes the lines of tests that are always
 skipped on that runner out of a copy of the list of expected skips and expects the check to fail. A project added to
 `src/berth` or `test/berth` belongs in that filter too.
@@ -268,7 +267,7 @@ No job of `ci-test.yml` has an `if:` or continues on error, because a skipped jo
 call, and `publish` needs the calls (`CiJobRules`). A failed job leaves `publish` skipped, which GitHub counts as passed
 for a required check, so a branch rule has to require the test checks and not `Publish packages` alone.
 
-A new module test project gets a run in a `berth-<leg>` group and one in a `berth-modules-<leg>` group, which covers
+A new module test project gets a run in a Linux `berth-*` group and one in a `berth-modules-<leg>` group, which covers
 `wslc` and `wsl`; `CiJobTests` fails otherwise.
 
 Every Berth job runs `scripts/pwsh/Test-ExpectedSkips.ps1` after the tests. It fails on a skipped test that
@@ -607,11 +606,11 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-store-inmemory` | `workflow-store` | `Workflow.Store.InMemory.Tests` | the whole project |
 | `workflow-api` | `workflow-api` | `Workflow.Api.Tests` | the whole project |
 | `workflow-analyzers` | `workflow` | `Workflow.Analyzers.Tests` | the whole project |
-| `dtfx-core` | `dtfx` | `DTFx.Core.Tests` | the whole project |
-| `dtfx-activities-data` | `dtfx` | `DTFx.Activities.Data.Tests` | the whole project |
-| `dtfx-activities-http` | `dtfx` | `DTFx.Activities.Http.Tests` | the whole project |
-| `dtfx-activities-mail` | `dtfx` | `DTFx.Activities.Mail.Tests` | the whole project |
-| `dtfx-activities-ssh` | `dtfx` | `DTFx.Activities.Ssh.Tests` | the whole project |
+| `dtfx-core` | `dtfx-logmgmt-servicenow` | `DTFx.Core.Tests` | the whole project |
+| `dtfx-activities-data` | `dtfx-logmgmt-servicenow` | `DTFx.Activities.Data.Tests` | the whole project |
+| `dtfx-activities-http` | `dtfx-logmgmt-servicenow` | `DTFx.Activities.Http.Tests` | the whole project |
+| `dtfx-activities-mail` | `dtfx-logmgmt-servicenow` | `DTFx.Activities.Mail.Tests` | the whole project |
+| `dtfx-activities-ssh` | `dtfx-logmgmt-servicenow` | `DTFx.Activities.Ssh.Tests` | the whole project |
 | `opsrotaplus-notifications-azurenotificationhubs` | `opsrotaplus` | `OpsRotaPlus.Notifications.AzureNotificationHubs.Tests` | the whole project |
 | `opsrotaplus-notifications-gmail` | `opsrotaplus` | `OpsRotaPlus.Notifications.Gmail.Tests` | the whole project |
 | `opsrotaplus-notifications-outlook` | `opsrotaplus` | `OpsRotaPlus.Notifications.Outlook.Tests` | the whole project |
@@ -627,11 +626,11 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `opsrotaplus-alerts` | `opsrotaplus` | `OpsRotaPlus.Alerts.Tests` | the whole project |
 | `opsrotaplus-api` | `opsrotaplus` | `OpsRotaPlus.Api.Tests` | the whole project |
 | `opsrotaplus-workflow` | `opsrotaplus` | `OpsRotaPlus.Workflow.Tests` | the whole project |
-| `logmgmt-grpc` | `logmgmt` | `LogMgmt.Grpc.Tests` | the whole project |
-| `logmgmt-serilog` | `logmgmt` | `LogMgmt.Serilog.Tests` | the whole project |
-| `servicenow-api-client` | `servicenow` | `ServiceNow.Api.Client.Tests` | the whole project |
-| `servicenow-dtfx` | `servicenow` | `ServiceNow.DTFx.Tests` | the whole project |
-| `servicenow-workflow` | `servicenow` | `ServiceNow.Workflow.Tests` | the whole project |
+| `logmgmt-grpc` | `dtfx-logmgmt-servicenow` | `LogMgmt.Grpc.Tests` | the whole project |
+| `logmgmt-serilog` | `dtfx-logmgmt-servicenow` | `LogMgmt.Serilog.Tests` | the whole project |
+| `servicenow-api-client` | `dtfx-logmgmt-servicenow` | `ServiceNow.Api.Client.Tests` | the whole project |
+| `servicenow-dtfx` | `dtfx-logmgmt-servicenow` | `ServiceNow.DTFx.Tests` | the whole project |
+| `servicenow-workflow` | `dtfx-logmgmt-servicenow` | `ServiceNow.Workflow.Tests` | the whole project |
 
 The `feeds` of each package in the thresholds file say which legs count for it, and several packages have more than one:
 `GoldBull.NetTiller.Core` is fed by its hermetic leg, `nettiller-acme` and the leg of every vendor driver package; a vendor

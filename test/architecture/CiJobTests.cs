@@ -135,9 +135,9 @@ public class CiJobTests
 		const string missing = "test/servicenow/DTFx/ServiceNow.DTFx.Tests.csproj";
 		const string run = "test/samples/DTFx/Agents/Test/Agent.DTFx.Test.Tests.csproj";
 
-		List<string> violations = CiJobRules.FindViolations(Config("dtfx", run, "linux"), [run, missing]);
+		List<string> violations = CiJobRules.FindViolations(Config("dtfx-logmgmt-servicenow", run, "linux"), [run, missing]);
 
-		Assert.Equal($"{missing}: no run on Linux runs it; it belongs to servicenow.", Assert.Single(violations));
+		Assert.Equal($"{missing}: no run on Linux runs it; it belongs to dtfx-logmgmt-servicenow.", Assert.Single(violations));
 	}
 
 	[Theory]
@@ -247,7 +247,7 @@ public class CiJobTests
 
 		// Act
 		List<string> without = CiJobRules.FindViolations(Config("berth-core", run, "linux"), [run, neverRun]);
-		List<string> withRun = CiJobRules.FindViolations(Config("berth-document", neverRun, "linux"), [neverRun]);
+		List<string> withRun = CiJobRules.FindViolations(Config("berth-data", neverRun, "linux"), [neverRun]);
 
 		// Assert
 		Assert.Empty(without);

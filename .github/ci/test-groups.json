@@ -63,16 +63,7 @@
       "workflowHosts",
       "assetHosts"
     ],
-    "dtfx": [
-      "testLibraries"
-    ],
     "opsrotaplus": [
-      "testLibraries"
-    ],
-    "logmgmt": [
-      "testLibraries"
-    ],
-    "servicenow": [
       "testLibraries"
     ],
     "ssh": [
@@ -103,46 +94,19 @@
     "berth-databases": [
       "testLibraries"
     ],
-    "berth-relational": [
-      "testLibraries"
-    ],
-    "berth-oracle": [
-      "testLibraries"
-    ],
-    "berth-analytics": [
-      "testLibraries"
-    ],
     "berth-search": [
-      "testLibraries"
-    ],
-    "berth-search-2": [
-      "testLibraries"
-    ],
-    "berth-ai": [
       "testLibraries"
     ],
     "berth-cloud": [
       "testLibraries"
     ],
-    "berth-document": [
-      "testLibraries"
-    ],
-    "berth-sidecar": [
-      "testLibraries"
-    ],
-    "berth-tooling": [
-      "testLibraries"
-    ],
     "berth-messaging": [
       "testLibraries"
     ],
-    "berth-messaging-2": [
+    "berth-data": [
       "testLibraries"
     ],
-    "berth-privileged": [
-      "testLibraries"
-    ],
-    "berth-google": [
+    "dtfx-logmgmt-servicenow": [
       "testLibraries"
     ]
   },
@@ -666,15 +630,15 @@
       ]
     },
     {
-      "id": "dtfx",
-      "archive": "dtfx",
+      "id": "dtfx-logmgmt-servicenow",
+      "archive": "dtfx-logmgmt-servicenow",
       "os": [
         "linux",
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 7,
-      "windowsJobTimeout": 9,
+      "timeout": 9,
+      "windowsJobTimeout": 11,
       "docker": true,
       "images": [
         "Postgres"
@@ -719,6 +683,41 @@
           "name": "agent-dtfx-test",
           "title": "Agent.DTFx.Test.Tests",
           "project": "test/samples/DTFx/Agents/Test/Agent.DTFx.Test.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-grpc",
+          "title": "LogMgmt.Grpc.Tests",
+          "project": "test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "logmgmt-serilog",
+          "title": "LogMgmt.Serilog.Tests",
+          "project": "test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "logmgmt-postgresql",
+          "title": "LogMgmt.PostgreSQL.Tests",
+          "project": "test/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.Tests.csproj"
+        },
+        {
+          "name": "servicenow-api-client",
+          "title": "ServiceNow.Api.Client.Tests",
+          "project": "test/servicenow/Api/Client/ServiceNow.Api.Client.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "servicenow-dtfx",
+          "title": "ServiceNow.DTFx.Tests",
+          "project": "test/servicenow/DTFx/ServiceNow.DTFx.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "servicenow-workflow",
+          "title": "ServiceNow.Workflow.Tests",
+          "project": "test/servicenow/Workflow/ServiceNow.Workflow.Tests.csproj",
+          "coverage": true
         }
       ]
     },
@@ -842,70 +841,6 @@
           "name": "opsrotaplus-postgresql",
           "title": "OpsRotaPlus.PostgreSQL.Tests",
           "project": "test/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.Tests.csproj"
-        }
-      ]
-    },
-    {
-      "id": "logmgmt",
-      "archive": "logmgmt",
-      "os": [
-        "linux",
-        "windows"
-      ],
-      "windowsRuntime": "wsl",
-      "timeout": 7,
-      "windowsJobTimeout": 8,
-      "docker": true,
-      "images": [
-        "Postgres"
-      ],
-      "runs": [
-        {
-          "name": "logmgmt-grpc",
-          "title": "LogMgmt.Grpc.Tests",
-          "project": "test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj",
-          "coverage": true
-        },
-        {
-          "name": "logmgmt-serilog",
-          "title": "LogMgmt.Serilog.Tests",
-          "project": "test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj",
-          "coverage": true
-        },
-        {
-          "name": "logmgmt-postgresql",
-          "title": "LogMgmt.PostgreSQL.Tests",
-          "project": "test/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.Tests.csproj"
-        }
-      ]
-    },
-    {
-      "id": "servicenow",
-      "archive": "servicenow",
-      "os": [
-        "linux",
-        "windows"
-      ],
-      "timeout": 7,
-      "windowsJobTimeout": 7,
-      "runs": [
-        {
-          "name": "servicenow-api-client",
-          "title": "ServiceNow.Api.Client.Tests",
-          "project": "test/servicenow/Api/Client/ServiceNow.Api.Client.Tests.csproj",
-          "coverage": true
-        },
-        {
-          "name": "servicenow-dtfx",
-          "title": "ServiceNow.DTFx.Tests",
-          "project": "test/servicenow/DTFx/ServiceNow.DTFx.Tests.csproj",
-          "coverage": true
-        },
-        {
-          "name": "servicenow-workflow",
-          "title": "ServiceNow.Workflow.Tests",
-          "project": "test/servicenow/Workflow/ServiceNow.Workflow.Tests.csproj",
-          "coverage": true
         }
       ]
     },
@@ -2342,12 +2277,12 @@
       ]
     },
     {
-      "id": "berth-databases",
-      "archive": "berth-databases",
+      "id": "berth-data",
+      "archive": "berth-data",
       "os": [
         "linux"
       ],
-      "timeout": 8,
+      "timeout": 14,
       "docker": true,
       "runs": [
         {
@@ -2377,7 +2312,8 @@
         {
           "name": "berth-cockroachdb",
           "title": "Berth.Modules.CockroachDb.Tests",
-          "project": "test/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.Tests.csproj"
+          "project": "test/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.Tests.csproj",
+          "pruneImages": true
         },
         {
           "name": "berth-databases-skips",
@@ -2386,19 +2322,9 @@
           "arguments": [
             "-Runtime",
             "docker"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "berth-relational",
-      "archive": "berth-relational",
-      "os": [
-        "linux"
-      ],
-      "timeout": 8,
-      "docker": true,
-      "runs": [
+          ],
+          "pruneImages": true
+        },
         {
           "name": "berth-mysql",
           "title": "Berth.Modules.MySql.Tests",
@@ -2414,7 +2340,8 @@
         {
           "name": "berth-mssql",
           "title": "Berth.Modules.MsSql.Tests",
-          "project": "test/berth/Modules/MsSql/Berth.Modules.MsSql.Tests.csproj"
+          "project": "test/berth/Modules/MsSql/Berth.Modules.MsSql.Tests.csproj",
+          "pruneImages": true
         },
         {
           "name": "berth-relational-skips",
@@ -2423,23 +2350,14 @@
           "arguments": [
             "-Runtime",
             "docker"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "berth-oracle",
-      "archive": "berth-oracle",
-      "os": [
-        "linux"
-      ],
-      "timeout": 7,
-      "docker": true,
-      "runs": [
+          ],
+          "pruneImages": true
+        },
         {
           "name": "berth-oracle",
           "title": "Berth.Modules.Oracle.Tests",
-          "project": "test/berth/Modules/Oracle/Berth.Modules.Oracle.Tests.csproj"
+          "project": "test/berth/Modules/Oracle/Berth.Modules.Oracle.Tests.csproj",
+          "pruneImages": true
         },
         {
           "name": "berth-oracle-skips",
@@ -2448,210 +2366,9 @@
           "arguments": [
             "-Runtime",
             "docker"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "berth-analytics",
-      "archive": "berth-analytics",
-      "os": [
-        "linux"
-      ],
-      "timeout": 7,
-      "docker": true,
-      "runs": [
-        {
-          "name": "berth-clickhouse",
-          "title": "Berth.Modules.ClickHouse.Tests",
-          "project": "test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj",
+          ],
           "pruneImages": true
         },
-        {
-          "name": "berth-questdb",
-          "title": "Berth.Modules.QuestDb.Tests",
-          "project": "test/berth/Modules/QuestDb/Berth.Modules.QuestDb.Tests.csproj",
-          "pruneImages": true
-        },
-        {
-          "name": "berth-influxdb",
-          "title": "Berth.Modules.InfluxDb.Tests",
-          "project": "test/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.Tests.csproj"
-        },
-        {
-          "name": "berth-analytics-skips",
-          "title": "Check the skipped tests",
-          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
-          "arguments": [
-            "-Runtime",
-            "docker"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "berth-search",
-      "archive": "berth-search",
-      "os": [
-        "linux"
-      ],
-      "timeout": 12,
-      "docker": true,
-      "runs": [
-        {
-          "name": "berth-elasticsearch",
-          "title": "Berth.Modules.Elasticsearch.Tests",
-          "project": "test/berth/Modules/Elasticsearch/Berth.Modules.Elasticsearch.Tests.csproj",
-          "pruneImages": true
-        },
-        {
-          "name": "berth-opensearch",
-          "title": "Berth.Modules.OpenSearch.Tests",
-          "project": "test/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.Tests.csproj",
-          "pruneImages": true
-        },
-        {
-          "name": "berth-typesense",
-          "title": "Berth.Modules.Typesense.Tests",
-          "project": "test/berth/Modules/Typesense/Berth.Modules.Typesense.Tests.csproj",
-          "pruneImages": true
-        },
-        {
-          "name": "berth-qdrant",
-          "title": "Berth.Modules.Qdrant.Tests",
-          "project": "test/berth/Modules/Qdrant/Berth.Modules.Qdrant.Tests.csproj"
-        },
-        {
-          "name": "berth-search-skips",
-          "title": "Check the skipped tests",
-          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
-          "arguments": [
-            "-Runtime",
-            "docker"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "berth-search-2",
-      "archive": "berth-search-2",
-      "os": [
-        "linux"
-      ],
-      "timeout": 8,
-      "docker": true,
-      "runs": [
-        {
-          "name": "berth-chroma",
-          "title": "Berth.Modules.Chroma.Tests",
-          "project": "test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj",
-          "pruneImages": true
-        },
-        {
-          "name": "berth-milvus",
-          "title": "Berth.Modules.Milvus.Tests",
-          "project": "test/berth/Modules/Milvus/Berth.Modules.Milvus.Tests.csproj",
-          "pruneImages": true
-        },
-        {
-          "name": "berth-weaviate",
-          "title": "Berth.Modules.Weaviate.Tests",
-          "project": "test/berth/Modules/Weaviate/Berth.Modules.Weaviate.Tests.csproj"
-        },
-        {
-          "name": "berth-search-2-skips",
-          "title": "Check the skipped tests",
-          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
-          "arguments": [
-            "-Runtime",
-            "docker"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "berth-ai",
-      "archive": "berth-ai",
-      "os": [
-        "linux"
-      ],
-      "timeout": 7,
-      "docker": true,
-      "runs": [
-        {
-          "name": "berth-ollama",
-          "title": "Berth.Modules.Ollama.Tests",
-          "project": "test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj"
-        },
-        {
-          "name": "berth-ai-skips",
-          "title": "Check the skipped tests",
-          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
-          "arguments": [
-            "-Runtime",
-            "docker"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "berth-cloud",
-      "archive": "berth-cloud",
-      "os": [
-        "linux"
-      ],
-      "timeout": 8,
-      "docker": true,
-      "runs": [
-        {
-          "name": "berth-azurite",
-          "title": "Berth.Modules.Azurite.Tests",
-          "project": "test/berth/Modules/Azurite/Berth.Modules.Azurite.Tests.csproj",
-          "pruneImages": true
-        },
-        {
-          "name": "berth-cosmosdb",
-          "title": "Berth.Modules.CosmosDb.Tests",
-          "project": "test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj",
-          "pruneImages": true
-        },
-        {
-          "name": "berth-lowkeyvault",
-          "title": "Berth.Modules.LowkeyVault.Tests",
-          "project": "test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj",
-          "pruneImages": true
-        },
-        {
-          "name": "berth-floci",
-          "title": "Berth.Modules.Floci.Tests",
-          "project": "test/berth/Modules/Floci/Berth.Modules.Floci.Tests.csproj",
-          "pruneImages": true
-        },
-        {
-          "name": "berth-rustfs",
-          "title": "Berth.Modules.RustFs.Tests",
-          "project": "test/berth/Modules/RustFs/Berth.Modules.RustFs.Tests.csproj"
-        },
-        {
-          "name": "berth-cloud-skips",
-          "title": "Check the skipped tests",
-          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
-          "arguments": [
-            "-Runtime",
-            "docker"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "berth-document",
-      "archive": "berth-document",
-      "os": [
-        "linux"
-      ],
-      "timeout": 9,
-      "docker": true,
-      "runs": [
         {
           "name": "berth-mongodb",
           "title": "Berth.Modules.MongoDb.Tests",
@@ -2685,7 +2402,8 @@
         {
           "name": "berth-janusgraph",
           "title": "Berth.Modules.JanusGraph.Tests",
-          "project": "test/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.Tests.csproj"
+          "project": "test/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.Tests.csproj",
+          "pruneImages": true
         },
         {
           "name": "berth-document-skips",
@@ -2694,19 +2412,217 @@
           "arguments": [
             "-Runtime",
             "docker"
-          ]
+          ],
+          "pruneImages": true
         }
       ]
     },
     {
-      "id": "berth-sidecar",
-      "archive": "berth-sidecar",
+      "id": "berth-search",
+      "archive": "berth-search",
       "os": [
         "linux"
       ],
-      "timeout": 9,
+      "timeout": 15,
       "docker": true,
       "runs": [
+        {
+          "name": "berth-elasticsearch",
+          "title": "Berth.Modules.Elasticsearch.Tests",
+          "project": "test/berth/Modules/Elasticsearch/Berth.Modules.Elasticsearch.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-opensearch",
+          "title": "Berth.Modules.OpenSearch.Tests",
+          "project": "test/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-typesense",
+          "title": "Berth.Modules.Typesense.Tests",
+          "project": "test/berth/Modules/Typesense/Berth.Modules.Typesense.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-qdrant",
+          "title": "Berth.Modules.Qdrant.Tests",
+          "project": "test/berth/Modules/Qdrant/Berth.Modules.Qdrant.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-search-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        },
+        {
+          "name": "berth-chroma",
+          "title": "Berth.Modules.Chroma.Tests",
+          "project": "test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-milvus",
+          "title": "Berth.Modules.Milvus.Tests",
+          "project": "test/berth/Modules/Milvus/Berth.Modules.Milvus.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-weaviate",
+          "title": "Berth.Modules.Weaviate.Tests",
+          "project": "test/berth/Modules/Weaviate/Berth.Modules.Weaviate.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-search-2-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        },
+        {
+          "name": "berth-ollama",
+          "title": "Berth.Modules.Ollama.Tests",
+          "project": "test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-ai-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        }
+      ]
+    },
+    {
+      "id": "berth-cloud",
+      "archive": "berth-cloud",
+      "os": [
+        "linux"
+      ],
+      "timeout": 15,
+      "docker": true,
+      "runs": [
+        {
+          "name": "berth-azurite",
+          "title": "Berth.Modules.Azurite.Tests",
+          "project": "test/berth/Modules/Azurite/Berth.Modules.Azurite.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-cosmosdb",
+          "title": "Berth.Modules.CosmosDb.Tests",
+          "project": "test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-lowkeyvault",
+          "title": "Berth.Modules.LowkeyVault.Tests",
+          "project": "test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-floci",
+          "title": "Berth.Modules.Floci.Tests",
+          "project": "test/berth/Modules/Floci/Berth.Modules.Floci.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-rustfs",
+          "title": "Berth.Modules.RustFs.Tests",
+          "project": "test/berth/Modules/RustFs/Berth.Modules.RustFs.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-cloud-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        },
+        {
+          "name": "berth-bigquery",
+          "title": "Berth.Modules.BigQuery.Tests",
+          "project": "test/berth/Modules/BigQuery/Berth.Modules.BigQuery.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-bigtable",
+          "title": "Berth.Modules.Bigtable.Tests",
+          "project": "test/berth/Modules/Bigtable/Berth.Modules.Bigtable.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-firestore",
+          "title": "Berth.Modules.Firestore.Tests",
+          "project": "test/berth/Modules/Firestore/Berth.Modules.Firestore.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-pubsub",
+          "title": "Berth.Modules.PubSub.Tests",
+          "project": "test/berth/Modules/PubSub/Berth.Modules.PubSub.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-fakegcsserver",
+          "title": "Berth.Modules.FakeGcsServer.Tests",
+          "project": "test/berth/Modules/FakeGcsServer/Berth.Modules.FakeGcsServer.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-google-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        },
+        {
+          "name": "berth-clickhouse",
+          "title": "Berth.Modules.ClickHouse.Tests",
+          "project": "test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-questdb",
+          "title": "Berth.Modules.QuestDb.Tests",
+          "project": "test/berth/Modules/QuestDb/Berth.Modules.QuestDb.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-influxdb",
+          "title": "Berth.Modules.InfluxDb.Tests",
+          "project": "test/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-analytics-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        },
         {
           "name": "berth-eventhubs",
           "title": "Berth.Modules.EventHubs.Tests",
@@ -2728,7 +2644,8 @@
         {
           "name": "berth-webdriver",
           "title": "Berth.Modules.WebDriver.Tests",
-          "project": "test/berth/Modules/WebDriver/Berth.Modules.WebDriver.Tests.csproj"
+          "project": "test/berth/Modules/WebDriver/Berth.Modules.WebDriver.Tests.csproj",
+          "pruneImages": true
         },
         {
           "name": "berth-sidecar-skips",
@@ -2737,19 +2654,122 @@
           "arguments": [
             "-Runtime",
             "docker"
-          ]
+          ],
+          "pruneImages": true
+        },
+        {
+          "name": "berth-k3s",
+          "title": "Berth.Modules.K3s.Tests",
+          "project": "test/berth/Modules/K3s/Berth.Modules.K3s.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-consul",
+          "title": "Berth.Modules.Consul.Tests",
+          "project": "test/berth/Modules/Consul/Berth.Modules.Consul.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-vault",
+          "title": "Berth.Modules.Vault.Tests",
+          "project": "test/berth/Modules/Vault/Berth.Modules.Vault.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-privileged-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
         }
       ]
     },
     {
-      "id": "berth-tooling",
-      "archive": "berth-tooling",
+      "id": "berth-messaging",
+      "archive": "berth-messaging",
       "os": [
         "linux"
       ],
-      "timeout": 10,
+      "timeout": 15,
       "docker": true,
       "runs": [
+        {
+          "name": "berth-activemq",
+          "title": "Berth.Modules.ActiveMq.Tests",
+          "project": "test/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-rabbitmq",
+          "title": "Berth.Modules.RabbitMq.Tests",
+          "project": "test/berth/Modules/RabbitMq/Berth.Modules.RabbitMq.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-kafka",
+          "title": "Berth.Modules.Kafka.Tests",
+          "project": "test/berth/Modules/Kafka/Berth.Modules.Kafka.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-redpanda",
+          "title": "Berth.Modules.Redpanda.Tests",
+          "project": "test/berth/Modules/Redpanda/Berth.Modules.Redpanda.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-pulsar",
+          "title": "Berth.Modules.Pulsar.Tests",
+          "project": "test/berth/Modules/Pulsar/Berth.Modules.Pulsar.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-messaging-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        },
+        {
+          "name": "berth-nats",
+          "title": "Berth.Modules.Nats.Tests",
+          "project": "test/berth/Modules/Nats/Berth.Modules.Nats.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-mosquitto",
+          "title": "Berth.Modules.Mosquitto.Tests",
+          "project": "test/berth/Modules/Mosquitto/Berth.Modules.Mosquitto.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-kurrentdb",
+          "title": "Berth.Modules.KurrentDb.Tests",
+          "project": "test/berth/Modules/KurrentDb/Berth.Modules.KurrentDb.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-temporal",
+          "title": "Berth.Modules.Temporal.Tests",
+          "project": "test/berth/Modules/Temporal/Berth.Modules.Temporal.Tests.csproj",
+          "pruneImages": true
+        },
+        {
+          "name": "berth-messaging-2-skips",
+          "title": "Check the skipped tests",
+          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
+          "arguments": [
+            "-Runtime",
+            "docker"
+          ],
+          "pruneImages": true
+        },
         {
           "name": "berth-grafana",
           "title": "Berth.Modules.Grafana.Tests",
@@ -2789,7 +2809,8 @@
         {
           "name": "berth-papercut",
           "title": "Berth.Modules.Papercut.Tests",
-          "project": "test/berth/Modules/Papercut/Berth.Modules.Papercut.Tests.csproj"
+          "project": "test/berth/Modules/Papercut/Berth.Modules.Papercut.Tests.csproj",
+          "pruneImages": true
         },
         {
           "name": "berth-tooling-skips",
@@ -2798,182 +2819,8 @@
           "arguments": [
             "-Runtime",
             "docker"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "berth-messaging",
-      "archive": "berth-messaging",
-      "os": [
-        "linux"
-      ],
-      "timeout": 10,
-      "docker": true,
-      "runs": [
-        {
-          "name": "berth-activemq",
-          "title": "Berth.Modules.ActiveMq.Tests",
-          "project": "test/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.Tests.csproj",
+          ],
           "pruneImages": true
-        },
-        {
-          "name": "berth-rabbitmq",
-          "title": "Berth.Modules.RabbitMq.Tests",
-          "project": "test/berth/Modules/RabbitMq/Berth.Modules.RabbitMq.Tests.csproj",
-          "pruneImages": true
-        },
-        {
-          "name": "berth-kafka",
-          "title": "Berth.Modules.Kafka.Tests",
-          "project": "test/berth/Modules/Kafka/Berth.Modules.Kafka.Tests.csproj",
-          "pruneImages": true
-        },
-        {
-          "name": "berth-redpanda",
-          "title": "Berth.Modules.Redpanda.Tests",
-          "project": "test/berth/Modules/Redpanda/Berth.Modules.Redpanda.Tests.csproj",
-          "pruneImages": true
-        },
-        {
-          "name": "berth-pulsar",
-          "title": "Berth.Modules.Pulsar.Tests",
-          "project": "test/berth/Modules/Pulsar/Berth.Modules.Pulsar.Tests.csproj"
-        },
-        {
-          "name": "berth-messaging-skips",
-          "title": "Check the skipped tests",
-          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
-          "arguments": [
-            "-Runtime",
-            "docker"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "berth-messaging-2",
-      "archive": "berth-messaging-2",
-      "os": [
-        "linux"
-      ],
-      "timeout": 7,
-      "docker": true,
-      "runs": [
-        {
-          "name": "berth-nats",
-          "title": "Berth.Modules.Nats.Tests",
-          "project": "test/berth/Modules/Nats/Berth.Modules.Nats.Tests.csproj",
-          "pruneImages": true
-        },
-        {
-          "name": "berth-mosquitto",
-          "title": "Berth.Modules.Mosquitto.Tests",
-          "project": "test/berth/Modules/Mosquitto/Berth.Modules.Mosquitto.Tests.csproj",
-          "pruneImages": true
-        },
-        {
-          "name": "berth-kurrentdb",
-          "title": "Berth.Modules.KurrentDb.Tests",
-          "project": "test/berth/Modules/KurrentDb/Berth.Modules.KurrentDb.Tests.csproj",
-          "pruneImages": true
-        },
-        {
-          "name": "berth-temporal",
-          "title": "Berth.Modules.Temporal.Tests",
-          "project": "test/berth/Modules/Temporal/Berth.Modules.Temporal.Tests.csproj"
-        },
-        {
-          "name": "berth-messaging-2-skips",
-          "title": "Check the skipped tests",
-          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
-          "arguments": [
-            "-Runtime",
-            "docker"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "berth-privileged",
-      "archive": "berth-privileged",
-      "os": [
-        "linux"
-      ],
-      "timeout": 7,
-      "docker": true,
-      "runs": [
-        {
-          "name": "berth-k3s",
-          "title": "Berth.Modules.K3s.Tests",
-          "project": "test/berth/Modules/K3s/Berth.Modules.K3s.Tests.csproj",
-          "pruneImages": true
-        },
-        {
-          "name": "berth-consul",
-          "title": "Berth.Modules.Consul.Tests",
-          "project": "test/berth/Modules/Consul/Berth.Modules.Consul.Tests.csproj",
-          "pruneImages": true
-        },
-        {
-          "name": "berth-vault",
-          "title": "Berth.Modules.Vault.Tests",
-          "project": "test/berth/Modules/Vault/Berth.Modules.Vault.Tests.csproj"
-        },
-        {
-          "name": "berth-privileged-skips",
-          "title": "Check the skipped tests",
-          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
-          "arguments": [
-            "-Runtime",
-            "docker"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "berth-google",
-      "archive": "berth-google",
-      "os": [
-        "linux"
-      ],
-      "timeout": 7,
-      "docker": true,
-      "runs": [
-        {
-          "name": "berth-bigquery",
-          "title": "Berth.Modules.BigQuery.Tests",
-          "project": "test/berth/Modules/BigQuery/Berth.Modules.BigQuery.Tests.csproj",
-          "pruneImages": true
-        },
-        {
-          "name": "berth-bigtable",
-          "title": "Berth.Modules.Bigtable.Tests",
-          "project": "test/berth/Modules/Bigtable/Berth.Modules.Bigtable.Tests.csproj"
-        },
-        {
-          "name": "berth-firestore",
-          "title": "Berth.Modules.Firestore.Tests",
-          "project": "test/berth/Modules/Firestore/Berth.Modules.Firestore.Tests.csproj"
-        },
-        {
-          "name": "berth-pubsub",
-          "title": "Berth.Modules.PubSub.Tests",
-          "project": "test/berth/Modules/PubSub/Berth.Modules.PubSub.Tests.csproj"
-        },
-        {
-          "name": "berth-fakegcsserver",
-          "title": "Berth.Modules.FakeGcsServer.Tests",
-          "project": "test/berth/Modules/FakeGcsServer/Berth.Modules.FakeGcsServer.Tests.csproj"
-        },
-        {
-          "name": "berth-google-skips",
-          "title": "Check the skipped tests",
-          "script": "scripts/pwsh/Test-ExpectedSkips.ps1",
-          "arguments": [
-            "-Runtime",
-            "docker"
-          ]
         }
       ]
     },
@@ -3100,7 +2947,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 12,
+      "timeout": 15,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3109,7 +2956,7 @@
           "deadline": 10,
           "total": 20,
           "prune": true,
-          "timeout": 10
+          "timeout": 12
         },
         "wsl": {
           "require": [
@@ -3119,7 +2966,7 @@
           "total": 21,
           "prune": true,
           "checkCleanup": true,
-          "timeout": 12
+          "timeout": 15
         }
       },
       "runs": [
@@ -3151,6 +2998,24 @@
           "name": "berth-cockroachdb",
           "title": "Test CockroachDb",
           "project": "test/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-k3s",
+          "title": "Test K3s",
+          "project": "test/berth/Modules/K3s/Berth.Modules.K3s.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-consul",
+          "title": "Test Consul",
+          "project": "test/berth/Modules/Consul/Berth.Modules.Consul.Tests.csproj",
+          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
+        },
+        {
+          "name": "berth-vault",
+          "title": "Test Vault",
+          "project": "test/berth/Modules/Vault/Berth.Modules.Vault.Tests.csproj",
           "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
         }
       ]
@@ -3502,7 +3367,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 12,
+      "timeout": 18,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3511,7 +3376,7 @@
           "deadline": 10,
           "total": 20,
           "prune": true,
-          "timeout": 12
+          "timeout": 15
         },
         "wsl": {
           "require": [
@@ -3521,7 +3386,7 @@
           "total": 21,
           "prune": true,
           "checkCleanup": true,
-          "timeout": 12
+          "timeout": 18
         }
       },
       "runs": [
@@ -3554,39 +3419,7 @@
           "title": "Test RustFs",
           "project": "test/berth/Modules/RustFs/Berth.Modules.RustFs.Tests.csproj",
           "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
-        }
-      ]
-    },
-    {
-      "id": "berth-modules-google",
-      "archive": "runtime-google",
-      "os": [
-        "windows"
-      ],
-      "windowsBuild": true,
-      "timeout": 12,
-      "runtimes": {
-        "wslc": {
-          "require": [
-            "wslc"
-          ],
-          "deadline": 10,
-          "total": 20,
-          "prune": true,
-          "timeout": 10
         },
-        "wsl": {
-          "require": [
-            "wsl"
-          ],
-          "deadline": 15,
-          "total": 21,
-          "prune": true,
-          "checkCleanup": true,
-          "timeout": 12
-        }
-      },
-      "runs": [
         {
           "name": "berth-bigquery",
           "title": "Test BigQuery",
@@ -3745,56 +3578,6 @@
           "name": "berth-webdriver",
           "title": "Test WebDriver",
           "project": "test/berth/Modules/WebDriver/Berth.Modules.WebDriver.Tests.csproj",
-          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
-        }
-      ]
-    },
-    {
-      "id": "berth-modules-privileged",
-      "archive": "runtime-privileged",
-      "os": [
-        "windows"
-      ],
-      "windowsBuild": true,
-      "timeout": 9,
-      "runtimes": {
-        "wslc": {
-          "require": [
-            "wslc"
-          ],
-          "deadline": 10,
-          "total": 20,
-          "prune": true,
-          "timeout": 8
-        },
-        "wsl": {
-          "require": [
-            "wsl"
-          ],
-          "deadline": 15,
-          "total": 21,
-          "prune": true,
-          "checkCleanup": true,
-          "timeout": 9
-        }
-      },
-      "runs": [
-        {
-          "name": "berth-k3s",
-          "title": "Test K3s",
-          "project": "test/berth/Modules/K3s/Berth.Modules.K3s.Tests.csproj",
-          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
-        },
-        {
-          "name": "berth-consul",
-          "title": "Test Consul",
-          "project": "test/berth/Modules/Consul/Berth.Modules.Consul.Tests.csproj",
-          "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
-        },
-        {
-          "name": "berth-vault",
-          "title": "Test Vault",
-          "project": "test/berth/Modules/Vault/Berth.Modules.Vault.Tests.csproj",
           "filter": "--long-running 120 --xunit-diagnostics on --output Detailed"
         }
       ]
