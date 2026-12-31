@@ -114,7 +114,7 @@ internal static class CiJobRules
 
 	private static readonly string[] _foundationGroups = ["foundation", "foundation-containers"];
 
-	private static readonly string[] _workflowGroups = ["workflow", "workflow-store"];
+	private static readonly string[] _workflowGroups = ["workflow", "workflow-store", "workflow-steps-infrastructure"];
 
 	private static readonly string[] _sshGroups = ["ssh", "ssh-system", "ssh-server", "ssh-interop"];
 

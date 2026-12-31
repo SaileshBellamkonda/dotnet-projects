@@ -240,6 +240,18 @@
           "coverage": true
         },
         {
+          "name": "connections-aws",
+          "title": "Connections.Aws.Tests",
+          "project": "test/foundation/Connections/Aws/Connections.Aws.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "connections-azure",
+          "title": "Connections.Azure.Tests",
+          "project": "test/foundation/Connections/Azure/Connections.Azure.Tests.csproj",
+          "coverage": true
+        },
+        {
           "name": "http",
           "title": "Http.Tests",
           "project": "test/foundation/Http/Http.Tests.csproj",
@@ -652,6 +664,96 @@
           "name": "workflow-store-inmemory",
           "title": "Workflow.Store.InMemory.Tests",
           "project": "test/workflow/Store/InMemory/Workflow.Store.InMemory.Tests.csproj",
+          "coverage": true
+        }
+      ]
+    },
+    {
+      "id": "workflow-steps-infrastructure",
+      "archive": "workflow",
+      "os": [
+        "linux"
+      ],
+      "timeout": 14,
+      "docker": true,
+      "images": [
+        "PowerShellSsh",
+        "LdapServer",
+        "AlpineContainerStep"
+      ],
+      "runs": [
+        {
+          "name": "workflow-steps-ansible",
+          "title": "Workflow.Steps.Ansible.Tests",
+          "project": "test/workflow/Steps/Ansible/Workflow.Steps.Ansible.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-container-hermetic",
+          "title": "Workflow.Steps.Container.Tests (hermetic)",
+          "project": "test/workflow/Steps/Container/Workflow.Steps.Container.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-container-docker",
+          "title": "Workflow.Steps.Container.Tests (Docker)",
+          "project": "test/workflow/Steps/Container/Workflow.Steps.Container.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-entra",
+          "title": "Workflow.Steps.Entra.Tests",
+          "project": "test/workflow/Steps/Entra/Workflow.Steps.Entra.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-kubernetes-hermetic",
+          "title": "Workflow.Steps.Kubernetes.Tests (hermetic)",
+          "project": "test/workflow/Steps/Kubernetes/Workflow.Steps.Kubernetes.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-kubernetes-docker",
+          "title": "Workflow.Steps.Kubernetes.Tests (Docker)",
+          "project": "test/workflow/Steps/Kubernetes/Workflow.Steps.Kubernetes.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-ldap-hermetic",
+          "title": "Workflow.Steps.Ldap.Tests (hermetic)",
+          "project": "test/workflow/Steps/Ldap/Workflow.Steps.Ldap.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-ldap-docker",
+          "title": "Workflow.Steps.Ldap.Tests (Docker)",
+          "project": "test/workflow/Steps/Ldap/Workflow.Steps.Ldap.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-powershell-hermetic",
+          "title": "Workflow.Steps.PowerShell.Tests (hermetic)",
+          "project": "test/workflow/Steps/PowerShell/Workflow.Steps.PowerShell.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-powershell-docker",
+          "title": "Workflow.Steps.PowerShell.Tests (Docker)",
+          "project": "test/workflow/Steps/PowerShell/Workflow.Steps.PowerShell.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-terraform",
+          "title": "Workflow.Steps.Terraform.Tests",
+          "project": "test/workflow/Steps/Terraform/Workflow.Steps.Terraform.Tests.csproj",
           "coverage": true
         }
       ]

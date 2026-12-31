@@ -110,7 +110,7 @@ in which no test is left to run fails.
 |---|---|
 | `architecture` | `Architecture.Tests`: the rules of the repository itself. |
 | `foundation`, `foundation-containers` | `test/foundation` (`WinNative.Tests` excepted), the database deployment tool, the TextExtract converter app with the lint of the bundled templates, and the SSH command-line tool; `foundation-containers` holds the projects that wait for containers. |
-| `workflow`, `workflow-store`, `workflow-api`, `workflow-store-http` | `test/workflow`, the Workflow Server app, the agent samples and the workflow demo: `workflow-store` holds the stores, FTP and mail, the last two one long suite each. |
+| `workflow`, `workflow-store`, `workflow-steps-infrastructure`, `workflow-api`, `workflow-store-http` | `test/workflow`, the Workflow Server app, the agent samples and the workflow demo: `workflow-store` holds the stores, FTP and mail, the last two one long suite each; `workflow-steps-infrastructure` holds the steps for hosts, clusters and directories, on Linux only. |
 | `dtfx-logmgmt-servicenow`, `opsrotaplus` | The tests of the products, their apps and samples; four small products share a job. |
 | `ssh`, `ssh-system`, `ssh-server`, `ssh-interop`, `ssh-root` | `test/ssh` without the `Category=Pending` cases: the tests that need SYSTEM on Windows run in `ssh-system`, `ssh-server` holds the server side, `ssh-interop` those against OpenSSH, `ssh-root` those that need root in a throwaway container. |
 | `nettiller`, `nettiller-protocols`, `nettiller-management`, `nettiller-drivers`, `nettiller-engines` | `test/nettiller` except its integration hosts: the core and SSH, the other protocols, management and governance, the drivers, and NetTiller on the two engines. |
@@ -513,7 +513,8 @@ The gate measures line and branch coverage of the packages that `coverage-thresh
 - the Lode packages `GoldBull.Lode`, `GoldBull.Lode.AspNetCore`, `GoldBull.Lode.Expressions`, `GoldBull.Lode.Generators`,
   `GoldBull.Lode.Http` and `GoldBull.Lode.Schema`;
 - the connection libraries `GoldBull.Connections`, `GoldBull.Connections.Abstractions` and
-  `GoldBull.Connections.PostgreSQL`, the last fed by its hermetic and its Docker leg;
+  `GoldBull.Connections.PostgreSQL`, the last fed by its hermetic and its Docker leg, and the sign-in libraries
+  `GoldBull.Connections.Aws` and `GoldBull.Connections.Azure`;
 - the dashboard packages `GoldBull.Dashboards`, `GoldBull.Dashboards.Abstractions`, `GoldBull.Dashboards.Ui`,
   `GoldBull.Dashboards.Ui.Server` and `GoldBull.Workflow.Ui.Dashboards`, and `GoldBull.DataSources.Abstractions`;
 - the database deployment tool `GoldBull.Apps.Cli.Database` and the converter app `GoldBull.Apps.Cli.TextExtract`.
@@ -538,7 +539,8 @@ missed. The minimums outside NetTiller were first measured without the Docker ti
 is mostly tested in its Docker tier and is fed by both of its legs. `GoldBull.Workflow.Steps.Data` is fed by both of its
 legs too, since its transaction step is tested against PostgreSQL, and so is `GoldBull.Workflow.Steps.Mail.MailKit`,
 whose mailbox steps are tested against an IMAP server, `GoldBull.Workflow.Steps.Ssh`, whose SFTP file steps are tested
-against an OpenSSH server, and `GoldBull.Workflow.Steps.Ftp`, whose steps are tested against two FTP servers. The
+against an OpenSSH server, and `GoldBull.Workflow.Steps.Ftp`, whose steps are tested against two FTP servers.
+`GoldBull.Workflow.Steps.Container`, `.Kubernetes`, `.Ldap` and `.PowerShell` are fed by both of their legs as well. The
 `workflow-api` and `workflow-store-http` legs run their whole project in CI, `Docker` classes included, and so does
 `apps-cli-database`, whose minimums were measured with them and leave a few points of room. The other legs, the
 integration projects and the ContainerLab tiers do not add a Docker-backed figure to the gate.
@@ -551,6 +553,8 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `compliance-abstractions` | `foundation` | `Compliance.Abstractions.Tests` | the whole project |
 | `logging-abstractions` | `foundation` | `Logging.Abstractions.Tests` | the whole project |
 | `connections` | `foundation` | `Connections.Tests` | the whole project |
+| `connections-aws` | `foundation` | `Connections.Aws.Tests` | the whole project |
+| `connections-azure` | `foundation` | `Connections.Azure.Tests` | the whole project |
 | `connections-postgresql-hermetic` | `foundation-containers` | `Connections.PostgreSQL.Tests` | `--filter-not-trait Category=Docker` |
 | `connections-postgresql-docker` | `foundation-containers` | `Connections.PostgreSQL.Tests` | `--filter-trait Category=Docker` |
 | `textextract-engine` | `foundation` | `TextExtract.Tests` | the whole project |
@@ -636,6 +640,17 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-steps-teams` | `workflow` | `Workflow.Steps.Teams.Tests` | the whole project |
 | `workflow-steps-transform` | `workflow` | `Workflow.Steps.Transform.Tests` | the whole project |
 | `workflow-steps-webhook` | `workflow` | `Workflow.Steps.Webhook.Tests` | the whole project |
+| `workflow-steps-ansible` | `workflow-steps-infrastructure` | `Workflow.Steps.Ansible.Tests` | the whole project |
+| `workflow-steps-container-hermetic` | `workflow-steps-infrastructure` | `Workflow.Steps.Container.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-container-docker` | `workflow-steps-infrastructure` | `Workflow.Steps.Container.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-entra` | `workflow-steps-infrastructure` | `Workflow.Steps.Entra.Tests` | the whole project |
+| `workflow-steps-kubernetes-hermetic` | `workflow-steps-infrastructure` | `Workflow.Steps.Kubernetes.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-kubernetes-docker` | `workflow-steps-infrastructure` | `Workflow.Steps.Kubernetes.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-ldap-hermetic` | `workflow-steps-infrastructure` | `Workflow.Steps.Ldap.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-ldap-docker` | `workflow-steps-infrastructure` | `Workflow.Steps.Ldap.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-powershell-hermetic` | `workflow-steps-infrastructure` | `Workflow.Steps.PowerShell.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-powershell-docker` | `workflow-steps-infrastructure` | `Workflow.Steps.PowerShell.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-terraform` | `workflow-steps-infrastructure` | `Workflow.Steps.Terraform.Tests` | the whole project |
 | `workflow-ui` | `workflow` | `Workflow.Ui.Tests` | the whole project |
 | `workflow-ui-approvals` | `workflow` | `Workflow.Ui.Approvals.Tests` | the whole project |
 | `workflow-ui-dashboards` | `workflow` | `Workflow.Ui.Dashboards.Tests` | the whole project |
