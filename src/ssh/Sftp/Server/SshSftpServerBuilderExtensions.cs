@@ -6,6 +6,8 @@
 using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Server.Accounts;
+using GoldBull.Ssh.Server.Features;
+using GoldBull.Ssh.Sftp.Server.Middleware;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -88,6 +90,11 @@ public static class SshSftpServerBuilderExtensions
 					catalog.Add(name, extension);
 				}
 			}
+		}
+
+		if (scope.Role == SshBuilderRole.Server)
+		{
+			_ = new ServerBuilder(scope.Services, name).AddMiddlewareContext<SshSftpMiddlewareContext>();
 		}
 
 		return scope.AddSubsystem(owner, SshSftpSubsystem.NAME, provider => new SshSftpSubsystem(provider, name));
@@ -335,4 +342,7 @@ public static class SshSftpServerBuilderExtensions
 
 		return scope;
 	}
+
+	// The server of the scope, for the verbs that take a server.
+	private sealed record ServerBuilder(IServiceCollection Services, string? Name) : ISshServerBuilder;
 }

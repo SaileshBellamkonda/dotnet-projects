@@ -5,6 +5,9 @@
 
 using System.Runtime.CompilerServices;
 
+using GoldBull.Ssh.Client.Middleware;
+using GoldBull.Ssh.Sftp.Client.Middleware;
+
 namespace GoldBull.Ssh.Sftp.Client;
 
 /// <summary>The client of one channel.</summary>
@@ -24,13 +27,16 @@ internal sealed partial class SshSftpClient : ISshSftpClient
 	private readonly SshSftpSession _session;
 	private readonly SshSftpClientOptions _settings;
 	private readonly SshSftpServerFeatures _features;
+	private readonly ISshClientMiddlewareSlot? _middleware;
 
 	public SshSftpClient(
 		SshSftpSession session,
 		SshSftpClientOptions settings,
 		SshSftpServerFeatures features,
-		IReadOnlyList<SshSftpExtension> serverExtensions)
+		IReadOnlyList<SshSftpExtension> serverExtensions,
+		ISshClientMiddlewareSlot? middleware = null)
 	{
+		_middleware = middleware;
 		_session = session;
 		_settings = settings;
 		_features = features;
@@ -58,7 +64,7 @@ internal sealed partial class SshSftpClient : ISshSftpClient
 			RealPathControl = _session.Version >= 6 ? STAT_IF : (byte)0,
 		};
 
-		return NameAsync(request, cancellationToken);
+		return AskAsync(SshSftpClientOperation.ResolvePath, path, token => NameAsync(request, token), cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -66,9 +72,17 @@ internal sealed partial class SshSftpClient : ISshSftpClient
 	{
 		ArgumentException.ThrowIfNullOrEmpty(path);
 		SshSftpPathMessage request = new(0, followFinalLink ? SshSftpPacketTypes.STAT : SshSftpPacketTypes.LSTAT, path);
-		SshSftpPendingRequest pending = await PostAsync(request, cancellationToken).ConfigureAwait(false);
 
-		return (await SshSftpReplies.ValueAsync<SshSftpAttributesMessage>(pending).ConfigureAwait(false)).Attributes;
+		return await AskAsync(
+			SshSftpClientOperation.ReadAttributes,
+			path,
+			async token =>
+			{
+				SshSftpPendingRequest pending = await PostAsync(request, token).ConfigureAwait(false);
+
+				return (await SshSftpReplies.ValueAsync<SshSftpAttributesMessage>(pending).ConfigureAwait(false)).Attributes;
+			},
+			cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>
@@ -77,7 +91,9 @@ internal sealed partial class SshSftpClient : ISshSftpClient
 		ArgumentException.ThrowIfNullOrEmpty(path);
 		ArgumentNullException.ThrowIfNull(attributes);
 
-		return ConfirmedAsync(new SshSftpPathAttributesMessage(0, SshSftpPacketTypes.SETSTAT, path, attributes), cancellationToken);
+		SshSftpPathAttributesMessage request = new(0, SshSftpPacketTypes.SETSTAT, path, attributes);
+
+		return TellAsync(SshSftpClientOperation.SetAttributes, path, token => ConfirmedAsync(request, token), cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -86,8 +102,13 @@ internal sealed partial class SshSftpClient : ISshSftpClient
 		ArgumentException.ThrowIfNullOrEmpty(path);
 		ArgumentNullException.ThrowIfNull(request);
 		_features.CheckOpen(request);
-		ReadOnlyMemory<byte> handle = await OpenHandleAsync(new SshSftpOpenMessage(0, path, request), cancellationToken).ConfigureAwait(false);
-		SshSftpClientFile file = new(_session, handle, _settings, _features);
+		SshSftpOpenMessage open = new(0, path, request);
+		ReadOnlyMemory<byte> handle = await AskAsync(
+			Changes(request) ? SshSftpClientOperation.OpenForWriting : SshSftpClientOperation.OpenForReading,
+			path,
+			token => OpenHandleAsync(open, token),
+			cancellationToken).ConfigureAwait(false);
+		SshSftpClientFile file = new(_session, handle, _settings, _features, this, path);
 
 		return (request.Options & SshSftpOpenOptions.Text) != 0
 			? new SshSftpTextFile(file, _session, _features.Newline, _settings.EmptyReplyLimit)
@@ -103,8 +124,12 @@ internal sealed partial class SshSftpClient : ISshSftpClient
 	}
 
 	/// <inheritdoc/>
-	public ValueTask RemoveFileAsync(string path, CancellationToken cancellationToken = default) =>
-		ConfirmedAsync(PathRequest(SshSftpPacketTypes.REMOVE, path), cancellationToken);
+	public ValueTask RemoveFileAsync(string path, CancellationToken cancellationToken = default)
+	{
+		SshSftpPathMessage request = PathRequest(SshSftpPacketTypes.REMOVE, path);
+
+		return TellAsync(SshSftpClientOperation.Remove, path, token => ConfirmedAsync(request, token), cancellationToken);
+	}
 
 	/// <inheritdoc/>
 	public ValueTask CreateDirectoryAsync(string path, SshSftpAttributes attributes, CancellationToken cancellationToken = default)
@@ -112,12 +137,18 @@ internal sealed partial class SshSftpClient : ISshSftpClient
 		ArgumentException.ThrowIfNullOrEmpty(path);
 		ArgumentNullException.ThrowIfNull(attributes);
 
-		return ConfirmedAsync(new SshSftpPathAttributesMessage(0, SshSftpPacketTypes.MKDIR, path, attributes), cancellationToken);
+		SshSftpPathAttributesMessage request = new(0, SshSftpPacketTypes.MKDIR, path, attributes);
+
+		return TellAsync(SshSftpClientOperation.CreateDirectory, path, token => ConfirmedAsync(request, token), cancellationToken);
 	}
 
 	/// <inheritdoc/>
-	public ValueTask RemoveDirectoryAsync(string path, CancellationToken cancellationToken = default) =>
-		ConfirmedAsync(PathRequest(SshSftpPacketTypes.RMDIR, path), cancellationToken);
+	public ValueTask RemoveDirectoryAsync(string path, CancellationToken cancellationToken = default)
+	{
+		SshSftpPathMessage request = PathRequest(SshSftpPacketTypes.RMDIR, path);
+
+		return TellAsync(SshSftpClientOperation.RemoveDirectory, path, token => ConfirmedAsync(request, token), cancellationToken);
+	}
 
 	/// <inheritdoc/>
 	public ValueTask RenameAsync(string oldPath, string newPath, SshSftpRenameOptions options = SshSftpRenameOptions.None, CancellationToken cancellationToken = default)
@@ -125,7 +156,9 @@ internal sealed partial class SshSftpClient : ISshSftpClient
 		ArgumentException.ThrowIfNullOrEmpty(oldPath);
 		ArgumentException.ThrowIfNullOrEmpty(newPath);
 
-		return ConfirmedAsync(new SshSftpRenameMessage(0, oldPath, newPath, options), cancellationToken);
+		SshSftpRenameMessage request = new(0, oldPath, newPath, options);
+
+		return TellAsync(SshSftpClientOperation.Rename, oldPath, token => ConfirmedAsync(request, token), cancellationToken, newPath);
 	}
 
 	/// <inheritdoc/>
@@ -133,7 +166,9 @@ internal sealed partial class SshSftpClient : ISshSftpClient
 	{
 		ArgumentException.ThrowIfNullOrEmpty(path);
 
-		return NameAsync(new SshSftpPathMessage(0, SshSftpPacketTypes.READLINK, path), cancellationToken);
+		SshSftpPathMessage request = new(0, SshSftpPacketTypes.READLINK, path);
+
+		return AskAsync(SshSftpClientOperation.ReadLink, path, token => NameAsync(request, token), cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -147,7 +182,9 @@ internal sealed partial class SshSftpClient : ISshSftpClient
 			? (targetPath, linkPath)
 			: (linkPath, targetPath);
 
-		return ConfirmedAsync(new SshSftpLinkMessage(0, first, second, Symbolic: true), cancellationToken);
+		SshSftpLinkMessage request = new(0, first, second, Symbolic: true);
+
+		return TellAsync(SshSftpClientOperation.CreateSymbolicLink, linkPath, token => ConfirmedAsync(request, token), cancellationToken, targetPath);
 	}
 
 	/// <inheritdoc/>
@@ -157,11 +194,19 @@ internal sealed partial class SshSftpClient : ISshSftpClient
 		ArgumentException.ThrowIfNullOrEmpty(existingPath);
 
 		// Version 6 has it; an earlier version fails it before anything is sent.
-		return ConfirmedAsync(new SshSftpLinkMessage(0, newPath, existingPath, Symbolic: false), cancellationToken);
+		SshSftpLinkMessage request = new(0, newPath, existingPath, Symbolic: false);
+
+		return TellAsync(SshSftpClientOperation.CreateHardLink, newPath, token => ConfirmedAsync(request, token), cancellationToken, existingPath);
 	}
 
 	/// <inheritdoc/>
 	public ValueTask DisposeAsync() => _session.DisposeAsync();
+
+	// Whether an open can change the file or what is at its path.
+	private static bool Changes(SshSftpOpenRequest request) =>
+		(request.Access & SshSftpAccessModes.Write) != 0
+		|| request.Disposition != SshSftpOpenDisposition.OpenExisting
+		|| (request.Options & (SshSftpOpenOptions.Append | SshSftpOpenOptions.AtomicAppend | SshSftpOpenOptions.DeleteOnClose)) != 0;
 
 	private static SshSftpPathMessage PathRequest(byte type, string path)
 	{
@@ -213,7 +258,12 @@ internal sealed partial class SshSftpClient : ISshSftpClient
 
 	private async IAsyncEnumerable<SshSftpEntry> ListAsync(string path, [EnumeratorCancellation] CancellationToken cancellationToken)
 	{
-		ReadOnlyMemory<byte> handle = await OpenHandleAsync(new SshSftpPathMessage(0, SshSftpPacketTypes.OPENDIR, path), cancellationToken).ConfigureAwait(false);
+		SshSftpPathMessage open = new(0, SshSftpPacketTypes.OPENDIR, path);
+		ReadOnlyMemory<byte> handle = await AskAsync(
+			SshSftpClientOperation.ReadDirectory,
+			path,
+			token => OpenHandleAsync(open, token),
+			cancellationToken).ConfigureAwait(false);
 
 		try
 		{

@@ -149,6 +149,26 @@ public sealed class BrokerMiddlewareTests : IAsyncLifetime
 		Assert.Contains(name is null ? "unnamed client" : "'files'", failure.Message, StringComparison.Ordinal);
 	}
 
+	// A context of another library, which the broker cannot name, is skipped by brokering too.
+	[Fact]
+	[Trait("Case", "TC-MWCLI-027")]
+	public async Task MiddlewareOfAnotherContextOnTheBrokeredName_StopsTheStart()
+	{
+		ServiceCollection services = new();
+		ISshClientBuilder client = services.AddSshClient();
+		client.AddMiddlewareContext<OtherContext>();
+		client.AddMiddleware(OWNER, "gate", new Probe<OtherContext>());
+		services.AddSshBroker();
+		await using ServiceProvider provider = services.BuildServiceProvider();
+
+		OptionsValidationException failure = Assert.Throws<OptionsValidationException>(
+			() => provider.GetRequiredService<IStartupValidator>().Validate());
+
+		Assert.Contains("unnamed client", failure.Message, StringComparison.Ordinal);
+	}
+
+	private abstract class OtherContext : SshClientContext;
+
 	// Not under the temporary directory: the broker refuses a socket below a directory that others can write to.
 	private static DirectoryInfo OwnFolder()
 	{

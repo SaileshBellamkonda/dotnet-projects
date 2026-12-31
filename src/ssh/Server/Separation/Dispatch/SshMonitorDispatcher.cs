@@ -106,7 +106,8 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 			SendGlobalRequestAsync,
 			_closed.Task,
 			() => _networkGone,
-			DropAsync);
+			DropAsync,
+			_host);
 	}
 
 	/// <summary>Gets what stands for the connection in the server's process.</summary>

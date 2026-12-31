@@ -10,6 +10,8 @@ using System.Security.Cryptography;
 using System.Text;
 
 using GoldBull.Ssh.Protocol.Middleware;
+using GoldBull.Ssh.Sftp.Client.Middleware;
+using GoldBull.Ssh.Sftp.Server.Middleware;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -263,7 +265,42 @@ internal static class AlgorithmSteps
 /// <summary>What the middleware of the smoke server ran, in order.</summary>
 internal sealed class MiddlewareTrace
 {
+	private int _serverFiles;
+	private int _clientFiles;
+
 	public List<string> Ran { get; } = [];
+
+	/// <summary>Gets how often the server asked about a path of SFTP.</summary>
+	public int ServerFiles => Volatile.Read(ref _serverFiles);
+
+	/// <summary>Gets how often a client asked about a file operation of SFTP.</summary>
+	public int ClientFiles => Volatile.Read(ref _clientFiles);
+
+	public void CountServerFile() => Interlocked.Increment(ref _serverFiles);
+
+	public void CountClientFile() => Interlocked.Increment(ref _clientFiles);
+}
+
+/// <summary>Middleware over the SFTP context of the server, which the SFTP assembly declares.</summary>
+internal sealed class SmokeSftpMiddleware(MiddlewareTrace trace) : ISshServerMiddleware<SshSftpMiddlewareContext>
+{
+	public ValueTask InvokeAsync(SshSftpMiddlewareContext context, SshMiddlewareNext<SshSftpMiddlewareContext> next, CancellationToken cancellationToken = default)
+	{
+		trace.CountServerFile();
+
+		return next(context, cancellationToken);
+	}
+}
+
+/// <summary>Middleware over the SFTP context of the client.</summary>
+internal sealed class SmokeSftpClientMiddleware(MiddlewareTrace trace) : ISshClientMiddleware<SshSftpClientMiddlewareContext>
+{
+	public ValueTask InvokeAsync(SshSftpClientMiddlewareContext context, SshMiddlewareNext<SshSftpClientMiddlewareContext> next, CancellationToken cancellationToken = default)
+	{
+		trace.CountClientFile();
+
+		return next(context, cancellationToken);
+	}
 }
 
 /// <summary>A context that no library declares, derived from a stable one.</summary>
@@ -313,6 +350,10 @@ internal static class MiddlewareSteps
 			SmokeServer.OWNER,
 			"request",
 			static provider => new SmokeRequestMiddleware(provider.GetRequiredService<MiddlewareTrace>()));
+		builder.AddMiddleware(
+			SmokeServer.OWNER,
+			"sftp",
+			static provider => new SmokeSftpMiddleware(provider.GetRequiredService<MiddlewareTrace>()));
 		builder.UseMiddleware(static pipeline => pipeline
 			.ForAll(static all => all.Use<SmokeAnyMiddleware>())
 			.For<SmokeContext>(static own => own.Use<SmokeDerivedMiddleware>()));
@@ -321,6 +362,9 @@ internal static class MiddlewareSteps
 	public static async Task RunAsync(SmokeServer server, CancellationToken cancellationToken)
 	{
 		SmokeOutput.Section("middleware");
+
+		SmokeOutput.Check("the server asked about the paths of SFTP", server.Trace.ServerFiles > 0);
+		SmokeOutput.Check("the client asked about the file operations of SFTP", server.Trace.ClientFiles > 0);
 
 		// The sessions of the earlier steps passed the same middleware.
 		server.Trace.Ran.Clear();

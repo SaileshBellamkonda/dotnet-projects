@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using GoldBull.Ssh.Server.Accounts;
+using GoldBull.Ssh.Server.Middleware;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -176,7 +177,10 @@ internal sealed class SshSftpAccountFileService(IServiceProvider services, strin
 				_bandwidth = service.Of<ISshSftpBandwidthLimiter>().Open(
 					user,
 					new SshSftpBandwidth(options.MaximumBytesPerSecondPerSession, options.MaximumBytesPerSecondPerUser, options.BandwidthBurstBytes));
-				SshSftpServerAccess access = new(counted, context.PathPolicies, context.User, context.Connection, context.Approver, context.Audit, logger);
+				SshSftpServerAccess access = new(counted, context.PathPolicies, context.User, context.Connection, context.Approver, context.Audit, logger)
+				{
+					Middleware = context.Connection as ISshServerMiddlewareSlot,
+				};
 				SshSftpServerExtensions extensions = service.Services.GetRequiredService<SshSftpExtensionCatalog>()
 					.Resolve(service.Services, service.Name, limits.DisabledExtensions);
 				SshSftpServerSession enforcing = new(counted, access, extensions, limits, _bandwidth, logger);

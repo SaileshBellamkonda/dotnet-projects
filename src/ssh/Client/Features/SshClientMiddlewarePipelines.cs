@@ -59,6 +59,11 @@ public sealed class SshClientMiddlewarePipelines
 			static (key, pipelines) => pipelines.Compose<TContext>(key.Name),
 			this);
 
+	/// <summary>Gets whether a client has any middleware, of whatever context.</summary>
+	/// <param name="clientName">The name of the client; <see langword="null"/> for the unnamed one.</param>
+	/// <returns><see langword="true"/> when at least one middleware is registered.</returns>
+	public bool HasMiddleware(string? clientName = null) => Items(clientName).Count > 0;
+
 	/// <summary>Makes every middleware of one client and says what stops it from starting.</summary>
 	internal void Check(string? name, List<string> failures)
 	{

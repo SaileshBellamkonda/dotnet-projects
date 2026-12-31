@@ -8,5 +8,6 @@
 
 	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
 		<Using Include="GoldBull.Ssh.Sftp.Client" />
+		<Using Include="GoldBull.Ssh.Sftp.Client.Middleware" />
 	</ItemGroup>
 </Project>

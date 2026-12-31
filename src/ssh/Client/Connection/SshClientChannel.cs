@@ -10,7 +10,7 @@ namespace GoldBull.Ssh.Client.Connection;
 /// <summary>A channel a client opened, with where the end of its program is kept.</summary>
 /// <remarks>Specification: RFC 4254 sections 5 and 6.10.</remarks>
 internal sealed class SshClientChannel(ISshConnection connection, ISshChannel inner, SshExitReport report, SshClientAudit audit, SshClientGate gate)
-	: ISshChannel, ISshSessionExitSource
+	: ISshChannel, ISshSessionExitSource, ISshClientMiddlewareSlot
 {
 	private Action? _disposed;
 
@@ -18,6 +18,21 @@ internal sealed class SshClientChannel(ISshConnection connection, ISshChannel in
 	private SshTerminalRequest? _terminal;
 
 	public SshSessionExit? ProgramExit => report.Exit;
+
+	public string? ClientName => gate.ClientName;
+
+	public SshClientIdentity Identity => gate.Identity;
+
+	public SshMiddlewareItems Items => gate.Items;
+
+	public ValueTask<TResult> PassAsync<TContext, TResult>(
+		Func<TContext> context,
+		Func<CancellationToken, ValueTask<TResult>> operation,
+		Func<SshAuditEvent> denied,
+		Func<string?, SshException> refusal,
+		CancellationToken cancellationToken = default)
+		where TContext : SshClientContext =>
+		gate.PassAsync(context, operation, denied, refusal, cancellationToken);
 
 	public ISshConnection Connection => connection;
 

@@ -3,6 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Client.Features;
+using GoldBull.Ssh.Sftp.Client.Middleware;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -51,6 +54,11 @@ public static class SshSftpClientBuilderExtensions
 			}
 		}
 
+		if (scope.Role == SshBuilderRole.Client)
+		{
+			_ = new ClientBuilder(scope.Services, scope.Name).AddMiddlewareContext<SshSftpClientMiddlewareContext>();
+		}
+
 		if (configure is not null)
 		{
 			options.Configure(configure);
@@ -58,4 +66,7 @@ public static class SshSftpClientBuilderExtensions
 
 		return scope;
 	}
+
+	// The client of the scope, for the verbs that take a client.
+	private sealed record ClientBuilder(IServiceCollection Services, string? Name) : ISshClientBuilder;
 }

@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using GoldBull.Ssh.Server.Accounts;
+using GoldBull.Ssh.Server.Middleware;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -75,6 +76,7 @@ internal sealed class SshSftpSubsystem(IServiceProvider services, string? name) 
 			SshSftpServerAccess access = new(counted, server.PathPolicies, server.User, request.Connection, server.Approver, server.Audit, logger)
 			{
 				JudgedElsewhere = account,
+				Middleware = request as ISshServerMiddlewareSlot,
 			};
 			ISshChannel channel = await request.AcceptAsync(cancellationToken).ConfigureAwait(false);
 			SshSftpServerExtensions extensions = services.GetRequiredService<SshSftpExtensionCatalog>()

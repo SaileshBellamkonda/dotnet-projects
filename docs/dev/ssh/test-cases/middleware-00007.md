@@ -7,7 +7,7 @@
 - Clause: GoldBull design
 - Preconditions: An SFTP server and a recording path policy.
 - Input: Open, list, stat, rename, remove, create a folder and use an extension that works on paths.
-- Expected: The middleware is called once for each judgement the path policy gets, with the same operation and path.
+- Expected: The middleware is called once for each judgement the path policy gets, with the same user, operation and path.
 
 ## TC-MWSFTP-002 After the grant, before the records
 
@@ -63,7 +63,7 @@
 - Clause: GoldBull design
 - Preconditions: A server with operating system accounts.
 - Input: List and rename, passing and then refusing.
-- Expected: The middleware runs in the server process, not in the network or account process, once per judgement, and a refusal matches that of one process.
+- Expected: The middleware runs in the server process, not in the network or account process, once per judgement, is told the authenticated user, and a refusal matches that of one process.
 
 ## TC-MWSFTP-010 Once for each client operation
 
@@ -113,3 +113,10 @@
 - Preconditions: A middleware over the base client context.
 - Input: Remove a file.
 - Expected: It is called for the file operation.
+
+## TC-MWSFTP-017 Other requests on an open handle on the client
+
+- Clause: GoldBull design
+- Preconditions: A file open for reading, plainly or as text, and a middleware that refuses everything but opens.
+- Input: Get and set attributes, lock and unlock through the handle.
+- Expected: Each is asked once with its operation and the path the file was opened by, fails as refused, and changes nothing.

@@ -5,6 +5,8 @@
 
 using System.Diagnostics.CodeAnalysis;
 
+using GoldBull.Ssh.Client.Middleware;
+
 namespace GoldBull.Ssh.Sftp.Client;
 
 /// <summary>
@@ -72,7 +74,7 @@ public sealed class SshSftpClientFactory : ISshSftpClientFactory
 			SshSftpSession session = new(channel, transport, answer.Version, settings.MaximumOutstandingRequests, _timeProvider);
 			session.Start();
 
-			return new SshSftpClient(session, settings, features, [.. answer.Extensions]);
+			return new SshSftpClient(session, settings, features, [.. answer.Extensions], channel as ISshClientMiddlewareSlot);
 		}
 		catch
 		{

@@ -19,6 +19,12 @@ internal sealed class SshClientGate(SshClientMiddlewarePipelines pipelines, stri
 
 	private readonly SshMiddlewareItems _items = new();
 
+	public string? ClientName => clientName;
+
+	public SshClientIdentity Identity => identity;
+
+	public SshMiddlewareItems Items => _items;
+
 	public ValueTask<TResult> ConnectAsync<TResult>(
 		int hop,
 		bool callHome,
@@ -168,6 +174,18 @@ internal sealed class SshClientGate(SshClientMiddlewarePipelines pipelines, stri
 	{
 		FailureReason = SshChannelOpenFailureReason.AdministrativelyProhibited,
 	};
+
+	/// <summary>Asks about an operation another library carries out on a channel of this connection.</summary>
+	public ValueTask<TResult> PassAsync<TContext, TResult>(
+		Func<TContext> context,
+		Func<CancellationToken, ValueTask<TResult>> operation,
+		Func<SshAuditEvent> denied,
+		Func<string?, SshException> refusal,
+		CancellationToken cancellationToken)
+		where TContext : SshClientContext =>
+		pipelines.For<TContext>(clientName).IsEmpty
+			? operation(cancellationToken)
+			: RunAsync(context(), operation, denied, refusal, cancellationToken);
 
 	private async ValueTask<TResult> RunAsync<TContext, TResult>(
 		TContext context,

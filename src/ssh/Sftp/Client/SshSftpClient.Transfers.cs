@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Sftp.Client.Middleware;
+
 namespace GoldBull.Ssh.Sftp.Client;
 
 // Specification: draft-ietf-secsh-filexfer-02 section 6. The whole files and folders.
@@ -22,7 +24,11 @@ internal sealed partial class SshSftpClient
 			throw new ArgumentException("The destination is written, and to resume it is also read and sought.", nameof(destination));
 		}
 
-		return await Files().DownloadAsync(remotePath, destination, resume, limit, progress, cancellationToken).ConfigureAwait(false);
+		return await TransferAsync(
+			SshSftpClientOperation.OpenForReading,
+			remotePath,
+			async token => await Files().DownloadAsync(remotePath, destination, resume, limit, progress, token).ConfigureAwait(false),
+			cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>
@@ -37,7 +43,11 @@ internal sealed partial class SshSftpClient
 			throw new ArgumentException("The source is read, and to resume it is also sought.", nameof(source));
 		}
 
-		return await Files().UploadAsync(source, remotePath, remotePath, resume, progress, cancellationToken).ConfigureAwait(false);
+		return await TransferAsync(
+			SshSftpClientOperation.OpenForWriting,
+			remotePath,
+			async token => await Files().UploadAsync(source, remotePath, remotePath, resume, progress, token).ConfigureAwait(false),
+			cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>

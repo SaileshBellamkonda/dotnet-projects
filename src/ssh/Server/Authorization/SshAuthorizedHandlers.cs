@@ -440,8 +440,24 @@ internal sealed class SshAuthorizedSubsystem(SshServerConnection server, ISshSub
 		SshServerConnection server,
 		SshServerOperation starting,
 		string subsystem,
-		Action answered) : ISshServerSubsystemRequest, ISshAccountServiceRequest
+		Action answered) : ISshServerSubsystemRequest, ISshAccountServiceRequest, ISshServerMiddlewareSlot
 	{
+		public string? ServerName => server.Settings.ServerName;
+
+		public EndPoint? RemoteEndPoint => server.RemoteEndPoint;
+
+		public EndPoint? LocalEndPoint => server.LocalEndPoint;
+
+		public SshMiddlewareItems Items => server.Items;
+
+		public ValueTask<bool> PassAsync<TContext>(
+			Func<TContext> context,
+			Func<CancellationToken, ValueTask<bool>> next,
+			Func<string?, CancellationToken, ValueTask> refused,
+			CancellationToken cancellationToken = default)
+			where TContext : SshServerContext =>
+			SshServerRequestPipeline.PassAsync(server, context, next, refused, cancellationToken);
+
 		public bool ServesAccount => server.RunsAsAccount;
 
 		public ValueTask<ReadOnlyMemory<byte>?> AskAsync(ReadOnlyMemory<byte> operation, CancellationToken cancellationToken = default) =>
