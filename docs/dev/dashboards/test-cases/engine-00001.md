@@ -127,3 +127,38 @@ Each case is a rule of our own, so the clause names the rule. Tests use a fake d
 - Preconditions: A relative range and a 60 second interval.
 - Input: Plan twice within one interval.
 - Expected: The same cache key.
+
+## TC-ENGINE-019 Hostile sizes and text
+
+- Clause: GoldBull design: a stored definition is untrusted input
+- Preconditions: None.
+- Input: Over-long titles, ids and values; too many filters or values; a bad duration; deeply nested and broken JSON.
+- Expected: Each is rejected with a reason that does not repeat the input.
+
+## TC-ENGINE-020 A widget the viewer cannot run
+
+- Clause: GoldBull design: one widget does not reject a shared dashboard on load
+- Preconditions: A viewer whose catalog lacks a dataset of one widget.
+- Input: Plan the dashboard.
+- Expected: That widget is rejected with a reason and not queried; the others are.
+
+## TC-ENGINE-021 Hidden tab
+
+- Clause: GoldBull design: a hidden page asks for nothing
+- Preconditions: A running refresh.
+- Input: Hide the page, advance the clock, show it.
+- Expected: No refresh while hidden; one when shown again after the interval.
+
+## TC-ENGINE-022 Jitter and refresh now
+
+- Clause: GoldBull design: refreshes spread out and can be asked for
+- Preconditions: A running refresh.
+- Input: Advance the clock; ask for a refresh.
+- Expected: The wait is lengthened by at most a tenth; the asked refresh starts without waiting.
+
+## TC-ENGINE-023 Only successful results are cached
+
+- Clause: GoldBull design: a failure is read again
+- Preconditions: A cache.
+- Input: Store each status; wait past the lifetime; store more entries than the cache holds.
+- Expected: Only Ok results are returned, until they expire; the cache stays bounded.

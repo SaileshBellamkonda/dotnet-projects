@@ -85,3 +85,52 @@ Each case is a rule of our own, so the clause names the rule. The behaviour case
 - Preconditions: A dashboard saved more often than the limit.
 - Input: List the revisions and read one.
 - Expected: The newest ones up to the limit, each with its author.
+
+## TC-CATALOG-013 No sign-in
+
+- Clause: GoldBull design: nothing is done for nobody
+- Preconditions: No principal.
+- Input: Call every operation.
+- Expected: Sign-in required; the store is not called.
+
+## TC-CATALOG-014 Sharing with everyone
+
+- Clause: GoldBull design: only the configured role shares with everyone
+- Preconditions: An owner with and without the role.
+- Input: Set a share with everyone.
+- Expected: Refused without the role; a share that already exists can be kept.
+
+## TC-CATALOG-015 Stored definition is checked on load
+
+- Clause: GoldBull design: what was stored is untrusted
+- Preconditions: A stored definition over a limit, and a broken one.
+- Input: Read it.
+- Expected: Invalid with reasons.
+
+## TC-CATALOG-016 Save is checked
+
+- Clause: GoldBull design: an invalid definition is never stored
+- Preconditions: A definition over a limit, without a title, or asking for what the source does not declare.
+- Input: Create and update.
+- Expected: Invalid; nothing written.
+
+## TC-CATALOG-017 Audit events
+
+- Clause: GoldBull design: changes of who sees what are logged
+- Preconditions: A logger.
+- Input: Create, share and delete.
+- Expected: One event each with the dashboard and the user, without titles or content.
+
+## TC-CATALOG-018 History is for editors
+
+- Clause: GoldBull design: earlier states may hold what was removed before sharing
+- Preconditions: A viewer and an editor.
+- Input: List and read revisions.
+- Expected: The viewer is told not found.
+
+## TC-CATALOG-019 Authorizer only narrows
+
+- Clause: GoldBull design: the store has the last word
+- Preconditions: An authorizer that allows everything.
+- Input: A stranger reads and updates a dashboard.
+- Expected: Not found.

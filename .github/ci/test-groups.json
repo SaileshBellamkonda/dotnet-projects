@@ -691,6 +691,11 @@
           "project": "test/dashboards/Abstractions/Dashboards.Abstractions.Tests.csproj"
         },
         {
+          "name": "dashboards",
+          "title": "Dashboards.Tests",
+          "project": "test/dashboards/Dashboards/Dashboards.Tests.csproj"
+        },
+        {
           "name": "dtfx-core",
           "title": "DTFx.Core.Tests",
           "project": "test/dtfx/Core/DTFx.Core.Tests.csproj",

@@ -6,8 +6,8 @@
 namespace GoldBull.Dashboards;
 
 /// <summary>
-/// Decides what a user may do. An implementation replaces the default rules; an exception counts as a refusal. A store
-/// applies its own owner and share checks as well.
+/// Decides what a user may do. An implementation takes the place of the default rules, but it can only narrow what the
+/// owner and share checks of the store allow, never grant more. An exception counts as a refusal.
 /// </summary>
 public interface IDashboardAuthorizer
 {
