@@ -24,6 +24,7 @@ goldbull-db status   # installed and available version of each schema
 goldbull-db plan     # scripts that apply would run; changes nothing
 goldbull-db apply    # run the pending scripts and stop at the first failure
 goldbull-db apply --replay   # also for a schema that a later change broke before it was installed
+goldbull-db index-logs       # build the log search indexes that a script left to build
 ```
 
 For a server on another machine, add `SSL Mode=VerifyFull` to the connection string, because the Npgsql default can fall
@@ -32,6 +33,11 @@ back to plain text and does not check the server certificate.
 `--schema <name>` limits a command to that schema and the schemas it depends on; repeat it for more than one.
 `goldbull-db --help` lists the options and the exit codes. `--replay` works with `plan` and `apply`, and an accepted
 replay can still leave a function that fails when it is called.
+
+`index-logs` builds, one partition at a time and while entries are written, the indexes of `logging.logs` that a script
+could not build on a large table. It can be stopped and run again, `--dry-run` only lists its work, and it needs a login
+that owns the table. See
+[the search upgrade](https://saileshbellamkonda.github.io/dotnet-projects/database-setup.html#logging-script-00002-search).
 
 The role that runs the tool needs the same privileges as a role that runs the scripts by hand, and the tool grants nothing
 to your application. See [Database setup](https://saileshbellamkonda.github.io/dotnet-projects/database-setup.html).

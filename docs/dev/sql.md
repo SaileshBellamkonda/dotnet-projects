@@ -110,6 +110,7 @@ These tables are never updated; they have no `updated_*` columns and no audit tr
 |-------|-------|
 | `core.schema_versions` | One row for each script that ran; `applied_at` and `applied_by` stand in for `created_at` and `created_by` |
 | `logging.logs` | A trigger rejects `UPDATE` and `DELETE`, for the owner too; the application role needs `INSERT` and `SELECT` only. Retention removes whole partitions |
+| `logging.query_audit` | A trigger rejects `UPDATE` and `DELETE`, for the owner too |
 | `workflow.log_entries` | Rows are removed with their `workflow.log_streams` row |
 | `workflow.history` | Also [hot-path](#hot-path-runtime-tables) |
 | `core.group_members` | Rows are inserted and deleted, never updated; it has `created_at` and `created_by` |

@@ -24,6 +24,10 @@ builder.Services.AddLogManagementPostgreSqlInfrastructure();
 When the data source is registered with a service key, pass it as `npgsqlDataSourceServiceKey`. The store is resolved
 as `ILogRepository`.
 
+To read entries, also register `builder.Services.AddLogManagementPostgreSqlQuery();`, which gives an
+`ILogQueryRepository` and an `ILogQueryAuditStore`. It needs the `logging` schema at version 2. The stores do no
+authorization or redaction; that is the caller's work.
+
 ## Database
 
 PostgreSQL 16 or later. The package contains the schema scripts in its `database/postgresql/` folder. They are not
@@ -40,6 +44,7 @@ GoldBull store in a database, run the core scripts only once.
 ```bash
 psql -X -v ON_ERROR_STOP=1 -f database/postgresql/core/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 -f database/postgresql/logging/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00002-search.pgsql
 ```
 
 The scripts create the `uuid-ossp` and `hstore` extensions. The application's role needs its own grants on the `logging`
