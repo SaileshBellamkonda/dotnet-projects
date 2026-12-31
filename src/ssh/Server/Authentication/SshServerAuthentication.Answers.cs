@@ -134,6 +134,20 @@ internal sealed partial class SshServerAuthentication
 			}
 		}
 
+		// The custom slot: what the built-in checks allowed can still be refused, and then as they refuse.
+		if (authorized && settings.PassLogin is { } pass)
+		{
+			try
+			{
+				authorized = await BoundedAsync(run, token => pass(user, token), cancellationToken).ConfigureAwait(false);
+			}
+			catch (Exception exception) when (!IsFatal(exception, cancellationToken))
+			{
+				Failed("login middleware", exception);
+				authorized = false;
+			}
+		}
+
 		// Last, since it opens the session of the account.
 		if (authorized && settings.Accounts is not null)
 		{

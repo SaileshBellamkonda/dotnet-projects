@@ -259,6 +259,7 @@ internal sealed record SshServerSettings
 					user,
 					new SshServerApprovals(approver, options.ApprovalTimeout, time, audit, redaction, logger),
 					cancellationToken),
+				PassLogin = static (_, cancellationToken) => SshServerRequestPipeline.PassAsync(cancellationToken),
 				IsAdministrator = userName => SshAdministratorAccounts.IsAdministrator(userName, logger),
 				Limits = limits,
 				Options = options,
