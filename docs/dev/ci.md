@@ -25,6 +25,10 @@ What is left out, from which filter (in brackets), and why:
 - `NetTiller.Integration.AotSmoke` (`test/nettiller/Integration/AotSmoke`), `Json.AotSmoke` (`test/foundation/JsonAotSmoke`)
   and `Ssh.AotSmoke` (`test/ssh/AotSmoke`) (Linux filter) are executables, not test projects, and are not packable. The
   native-AOT jobs publish each native for Linux and Windows and run it.
+- `Lode.AotSmoke` (`test/foundation/LodeAotSmoke`) is an executable of the same kind, but no CI job publishes or runs it
+  yet. Run it by hand: `dotnet publish test/foundation/LodeAotSmoke -c Release -f net10.0 -r linux-x64`, start the binary
+  with `expect-native` and compare its output with `expected-output.txt`; `dotnet run` on the same project gives the
+  managed output.
 
 The benchmark projects under `benchmark/` are in all three filters: every build compiles them, and no job runs, tests or
 packs one, nor carries its output to another job.

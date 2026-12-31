@@ -16,7 +16,7 @@ internal sealed record CorpusVector(string Name, JsonElement Description)
 {
 	// Members of a description that need a part of the library that the reader alone does not have.
 	private static readonly string[] _setup =
-		["schema", "type", "validate", "schemas", "imports", "hostFunctions", "registry", "requestBody"];
+		["schema", "type", "validate", "schemas", "imports", "hostFunctions"];
 
 	/// <summary>Gets the folder of the corpus.</summary>
 	/// <value>The copy beside the test assembly.</value>
@@ -43,6 +43,10 @@ internal sealed record CorpusVector(string Name, JsonElement Description)
 			return member is null ? null : "needs " + member;
 		}
 	}
+
+	/// <summary>Gets a value indicating whether the input is bound to a program type with registered tags.</summary>
+	/// <value><see langword="true"/> for a description with a <c>registry</c>.</value>
+	public bool Binds => Description.TryGetProperty("registry", out _);
 
 	/// <summary>Gets a value indicating whether the input is JSON that is converted to Lode.</summary>
 	/// <value><see langword="true"/> for an input file of JSON.</value>
@@ -144,6 +148,13 @@ internal sealed record CorpusVector(string Name, JsonElement Description)
 			MaxDiagnostics = values["MaxDiagnostics"],
 		};
 
-		return new LodeReaderOptions { Lenient = lenient, RejectUnknownTags = rejectUnknownTags, Limits = limits };
+		// A request body names no schema of its own.
+		return new LodeReaderOptions
+		{
+			Lenient = lenient,
+			RejectUnknownTags = rejectUnknownTags,
+			Limits = limits,
+			IgnoresSchema = Description.TryGetProperty("requestBody", out JsonElement body) && body.GetBoolean(),
+		};
 	}
 }

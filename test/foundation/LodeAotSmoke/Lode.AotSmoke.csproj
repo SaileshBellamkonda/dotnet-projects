@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 	The native-AOT smoke host of GoldBull.Lode. It is no test project: publishing it with PublishAot and running the native binary is the test.
-	The lines it prints are compared with expected-output.txt. It references GoldBull.Lode and, as an analyzer, the source generator.
+	It compares the lines it prints with expected-output.txt, which it embeds. It references GoldBull.Lode and, as an analyzer, the source generator.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
@@ -24,6 +24,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<None Include="expected-output.txt" />
+		<EmbeddedResource Include="expected-output.txt" LogicalName="expected-output.txt" />
 	</ItemGroup>
 </Project>

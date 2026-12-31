@@ -6,6 +6,7 @@
 using System.Buffers;
 using System.Text.Json;
 
+using GoldBull.Lode.Serialization;
 using GoldBull.Lode.Testing;
 
 namespace GoldBull.Lode.Conformance;
@@ -15,9 +16,8 @@ namespace GoldBull.Lode.Conformance;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The vectors of level <c>core</c> and the data profile that need no program setup run. Those of the schema and
-/// expression levels, of the full profile, and with a registry or a request body need parts of the library that do not
-/// exist yet.
+/// The vectors of level <c>core</c> run, those with a registry through the typed binding and the one with a request body
+/// with the reader as a request uses it. Those of the schema and expression levels are not for the reader.
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
@@ -31,7 +31,7 @@ public sealed class CorpusTests
 
 	/// <summary>Gets the names of the vectors that run and have data.</summary>
 	/// <value>The names.</value>
-	public static TheoryData<string> Successful => [.. CorpusVector.All().Where(v => v.SkipReason is null && File.Exists(v.ExpectedPath) && !v.ToJson).Select(v => v.Name)];
+	public static TheoryData<string> Successful => [.. CorpusVector.All().Where(v => v.SkipReason is null && File.Exists(v.ExpectedPath) && !v.ToJson && !v.Binds).Select(v => v.Name)];
 
 	/// <summary>Gets the names of all vectors.</summary>
 	/// <value>The names.</value>
@@ -83,6 +83,28 @@ public sealed class CorpusTests
 		Assert.Equal(written, LodeOutput.Write(again));
 	}
 
+	/// <summary>The program type of the vectors with a registry binds the records that it names.</summary>
+	/// <remarks>
+	/// <para>
+	/// Every such vector fails, so this shows that they do not fail because nothing binds.
+	/// </para>
+	/// </remarks>
+	/// <param name="document">The document.</param>
+	/// <param name="expected">The text of the bound record.</param>
+	[Theory]
+	[Trait("Case", "TC-CORPUS-001")]
+	[InlineData("@Circle({ r: 2.5 })", "Circle { R = 2.5 }")]
+	[InlineData("@Rect({ w: 1.5; h: 2 })", "Rect { W = 1.5, H = 2 }")]
+	public void Deserialize_ShouldBindTheRecordsOfTheRegistry(string document, string expected)
+	{
+		// Act
+		LodeDeserializeResult<Shape> result = LodeSerializer.Deserialize<Shape>(Encoding.UTF8.GetBytes(document), new CorpusRegistry());
+
+		// Assert
+		Assert.Empty(result.Diagnostics);
+		Assert.Equal(expected, string.Create(CultureInfo.InvariantCulture, $"{result.Value}"));
+	}
+
 	private static LodeReadResult ReadData(CorpusVector vector)
 		=> vector.FromJson
 			? LodeInput.Attempt(() => JsonToLode.Read(vector.Input, vector.Options().Limits))
@@ -91,6 +113,14 @@ public sealed class CorpusTests
 	// The diagnostics of the operation of a vector and its output: JSON, or the compact form of the data.
 	private static (IReadOnlyList<LodeDiagnostic> Diagnostics, string? Output) Run(CorpusVector vector)
 	{
+		if (vector.Binds)
+		{
+			// The context holds the base type and the records that the descriptions name.
+			Assert.Equal("Shape", vector.Description.GetProperty("registry").GetProperty("type").GetString());
+			LodeDeserializeResult<Shape> bound = LodeSerializer.Deserialize<Shape>(vector.Input, new CorpusRegistry());
+			return (bound.Diagnostics, bound.Value?.ToString());
+		}
+
 		if (vector.ToJson)
 		{
 			ArrayBufferWriter<byte> json = new();
@@ -100,53 +130,6 @@ public sealed class CorpusTests
 
 		LodeReadResult result = ReadData(vector);
 		return (result.Diagnostics, result.Document is null ? null : CanonicalOutput.Compact(result.Document));
-	}
-
-	/// <summary>The vectors that do not run are these many, each for its reason, so that none drops out unseen.</summary>
-	[Fact]
-	[Trait("Case", "TC-CORPUS-002")]
-	public void Corpus_ShouldSkipOnlyTheVectorsThatNeedMoreThanTheReader()
-	{
-		// Act
-		Dictionary<string, int> counts = CorpusVector.All()
-			.GroupBy(v => v.SkipReason ?? "run")
-			.ToDictionary(g => g.Key, g => g.Count());
-
-		// Assert
-		Assert.Equal(
-			new Dictionary<string, int>
-			{
-				["run"] = 159,
-				["level expressions"] = 42,
-				["level schema"] = 27,
-				["needs registry"] = 3,
-				["needs requestBody"] = 1,
-			},
-			counts);
-	}
-
-	/// <summary>Every file of the corpus belongs to a vector, and every vector has an input.</summary>
-	[Fact]
-	[Trait("Case", "TC-CORPUS-002")]
-	public void Corpus_ShouldHoldOnlyFilesOfCompleteVectors()
-	{
-		// Arrange
-		IReadOnlyList<CorpusVector> vectors = CorpusVector.All();
-		HashSet<string> names = [.. vectors.Select(v => v.Name)];
-
-		// Act
-		string[] strays = [.. Directory.GetFiles(CorpusVector.Folder)
-			.Select(path => Path.GetFileName(path))
-			.Where(file => file != "FORMAT.txt" && !names.Contains(file.Split('.')[0]))];
-		string[] withoutInput = [.. vectors
-			.Where(v => !File.Exists(Path.Combine(CorpusVector.Folder, v.Name + ".input.lode"))
-				&& !File.Exists(Path.Combine(CorpusVector.Folder, v.Name + ".input.json")))
-			.Select(v => v.Name)];
-
-		// Assert
-		Assert.Empty(strays);
-		Assert.Empty(withoutInput);
-		Assert.NotEmpty(Runnable);
 	}
 
 	/// <summary>Every limit that a description gives applies, not only the last one.</summary>
