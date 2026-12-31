@@ -40,8 +40,8 @@ if (current.IsSuccessStatusCode)
 - No authentication is added for you.
 - Methods return `ApiResponse<T>`: check the status code. A server that lacks a capability answers `501`.
 - A call times out after 30 seconds by default (`WorkflowApiClientOptions.RequestTimeout`).
-- `AddWorkflowAdminApiClient`, `AddWorkflowApprovalApiClient` and `AddWorkflowScheduleApiClient` register the clients for
-  the admin, approval and schedule routes (`IWorkflowScheduleApiClient`).
+- `AddWorkflowAdminApiClient`, `AddWorkflowApprovalApiClient`, `AddWorkflowScheduleApiClient` and
+  `AddWorkflowLimitApiClient` register the clients for the admin, approval, schedule and limit routes.
 - The routes are fixed at `/v1/api/...`, so the server must keep the default route prefix.
 
 ## Works with

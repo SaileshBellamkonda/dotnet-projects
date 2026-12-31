@@ -76,6 +76,17 @@ public static class WorkflowApiClientFactory
 		return RestService.ForGenerated<IWorkflowScheduleApiClient>(httpClient, CreateSettings());
 	}
 
+	/// <summary>Builds a client of the limit and fairness routes.</summary>
+	/// <param name="httpClient">The client that sends the requests. It needs a base address before the first call.</param>
+	/// <returns>The limit API client.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="httpClient"/> is <see langword="null"/>.</exception>
+	public static IWorkflowLimitApiClient CreateLimits(HttpClient httpClient)
+	{
+		ArgumentNullException.ThrowIfNull(httpClient);
+
+		return RestService.ForGenerated<IWorkflowLimitApiClient>(httpClient, CreateSettings());
+	}
+
 	/// <summary>Creates a client of the connector routes over an <see cref="HttpClient"/> the caller configured.</summary>
 	/// <param name="httpClient">The client to send with, with its base address and credentials set.</param>
 	/// <returns>The API client.</returns>

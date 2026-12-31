@@ -25,6 +25,12 @@ internal sealed class FakeLimitWorkflowStore : FakeWorkflowStore, IWorkflowLimit
 	/// <summary>Gets the fairness settings as they are stored now.</summary>
 	public WorkflowFairnessSettings Settings { get; private set; } = new();
 
+	/// <summary>Gets the usage every limit read answers with, instead of one idle entry for each limit.</summary>
+	public IReadOnlyList<WorkflowLimitUsage>? LimitUsage { get; init; }
+
+	/// <summary>Gets the usage the fairness read answers with, instead of one idle entry for each key.</summary>
+	public IReadOnlyList<WorkflowFairnessUsage>? FairnessUsage { get; init; }
+
 	/// <summary>Gets the names of the members that were called, in order.</summary>
 	public List<string> Calls { get; } = [];
 
@@ -70,7 +76,7 @@ internal sealed class FakeLimitWorkflowStore : FakeWorkflowStore, IWorkflowLimit
 	public Task<IReadOnlyList<WorkflowLimitUsage>> GetLimitUsageAsync(string? name = null, CancellationToken cancellationToken = default)
 	{
 		Calls.Add(nameof(GetLimitUsageAsync));
-		return Task.FromResult<IReadOnlyList<WorkflowLimitUsage>>(
+		return Task.FromResult<IReadOnlyList<WorkflowLimitUsage>>(LimitUsage ??
 		[
 			.. _limits.Keys
 				.Where(limit => name is null || string.Equals(limit, name, StringComparison.Ordinal))
@@ -125,7 +131,7 @@ internal sealed class FakeLimitWorkflowStore : FakeWorkflowStore, IWorkflowLimit
 	public Task<IReadOnlyList<WorkflowFairnessUsage>> GetFairnessUsageAsync(CancellationToken cancellationToken = default)
 	{
 		Calls.Add(nameof(GetFairnessUsageAsync));
-		return Task.FromResult<IReadOnlyList<WorkflowFairnessUsage>>([.. _keys.Values.Select(static key => new WorkflowFairnessUsage { Key = key.Key, Weight = key.Weight ?? 1 })]);
+		return Task.FromResult<IReadOnlyList<WorkflowFairnessUsage>>(FairnessUsage ?? [.. _keys.Values.Select(static key => new WorkflowFairnessUsage { Key = key.Key, Weight = key.Weight ?? 1 })]);
 	}
 
 	/// <inheritdoc/>

@@ -30,6 +30,7 @@ public sealed class ClientContractParityTests
 	[InlineData(typeof(IWorkflowAdminApiClient))]
 	[InlineData(typeof(IWorkflowApprovalApiClient))]
 	[InlineData(typeof(IWorkflowScheduleApiClient))]
+	[InlineData(typeof(IWorkflowLimitApiClient))]
 	[InlineData(typeof(IWorkflowConnectorApiClient))]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task EveryClientOperation_ExistsInThePublishedContract(Type client)
@@ -114,6 +115,22 @@ public sealed class ClientContractParityTests
 
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task EveryPublishedLimitOperation_HasALimitClientMethod()
+	{
+		HashSet<string> clientRoutes = new(ClientOperations(typeof(IWorkflowLimitApiClient)).Select(operation => operation.Route), StringComparer.Ordinal);
+
+		List<string> published = [.. (await PublishedOperationsAsync().ConfigureAwait(true)).Where(IsLimitRoute).Order(StringComparer.Ordinal)];
+		List<string> missing = [.. published.Where(route => !clientRoutes.Contains(route))];
+
+		// The routes are opt-in, so the golden has to name them at all, or the check below would pass on nothing.
+		Assert.Equal(9, published.Count);
+		Assert.True(
+			missing.Count == 0,
+			$"IWorkflowLimitApiClient is missing a method for a published route:{Environment.NewLine}  {string.Join($"{Environment.NewLine}  ", missing)}");
+	}
+
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task EveryPublishedConnectorOperation_HasAConnectorClientMethod()
 	{
 		HashSet<string> clientRoutes = new(ClientOperations(typeof(IWorkflowConnectorApiClient)).Select(operation => operation.Route), StringComparer.Ordinal);
@@ -177,7 +194,8 @@ public sealed class ClientContractParityTests
 	/// plane — rather than the store plane's internal <c>IWorkflowStoreApiClient</c>, the admin plane, which
 	/// <see cref="IWorkflowAdminApiClient"/> covers, the approval routes, which
 	/// <see cref="IWorkflowApprovalApiClient"/> covers, the schedule routes, which
-	/// <see cref="IWorkflowScheduleApiClient"/> covers, or the webhook route, which no client calls.
+	/// <see cref="IWorkflowScheduleApiClient"/> covers, the limit and fairness routes, which
+	/// <see cref="IWorkflowLimitApiClient"/> covers, or the webhook route, which no client calls.
 	/// </summary>
 	private static bool IsControlPlaneRoute(string route)
 		=> !route.Contains("/store/", StringComparison.Ordinal) && !IsAdminPlaneRoute(route) && !IsApprovalRoute(route) && !IsScheduleRoute(route) && !IsLimitRoute(route) && !IsConnectorRoute(route) && !IsWebhookRoute(route);
@@ -198,7 +216,7 @@ public sealed class ClientContractParityTests
 	private static bool IsScheduleRoute(string route)
 		=> route.Contains("/{taskHub}/schedules", StringComparison.Ordinal);
 
-	/// <summary>Whether a published route is one of the opt-in limit and fairness routes, for which there is no client method yet.</summary>
+	/// <summary>Whether a published route is one of the opt-in limit and fairness routes.</summary>
 	private static bool IsLimitRoute(string route)
 		=> route.Contains("/{taskHub}/limits", StringComparison.Ordinal) || route.Contains("/{taskHub}/fairness", StringComparison.Ordinal);
 
