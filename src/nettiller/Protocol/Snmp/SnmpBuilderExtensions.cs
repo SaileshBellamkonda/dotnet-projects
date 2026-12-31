@@ -46,15 +46,44 @@ public static class SnmpBuilderExtensions
 		GuardEveryOperation = true,
 	};
 
-	/// <summary>Adds SNMP to the credential domain.</summary>
+	/// <summary>Adds SNMP to the credential domain, with programmatic options.</summary>
 	/// <param name="builder">The NetTiller builder returned by <c>AddNetTiller</c>.</param>
+	/// <param name="configure">An optional callback that configures <see cref="SnmpOptions"/>.</param>
 	/// <returns>The same <paramref name="builder"/>, for chaining.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="builder"/> is <see langword="null"/>.</exception>
 	/// <remarks>Calling the method again for the same domain adds nothing further.</remarks>
-	public static INetTillerBuilder UseSnmpProtocol(this INetTillerBuilder builder)
+	public static INetTillerBuilder UseSnmpProtocol(this INetTillerBuilder builder, Action<SnmpOptions>? configure = null)
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 
-		return builder.AddEndpointProtocol(OWNER, _descriptor);
+		return configure is null ? builder.AddEndpointProtocol(OWNER, _descriptor) : throw new NotImplementedException();
+	}
+
+	/// <summary>Adds SNMP to the credential domain, binding its options from a configuration section.</summary>
+	/// <param name="builder">The NetTiller builder returned by <c>AddNetTiller</c>.</param>
+	/// <param name="configurationSectionName">The configuration section name, for example <c>NetTiller:Snmp</c>.</param>
+	/// <param name="validateOptionsOnStart">When <see langword="true"/>, invalid options fail application start instead of the first use of the credential domain.</param>
+	/// <returns>The same <paramref name="builder"/>, for chaining.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="builder"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException"><paramref name="configurationSectionName"/> is <see langword="null"/> or blank.</exception>
+	public static INetTillerBuilder UseSnmpProtocol(this INetTillerBuilder builder, string configurationSectionName, bool validateOptionsOnStart = false)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentException.ThrowIfNullOrWhiteSpace(configurationSectionName);
+
+		throw new NotImplementedException();
+	}
+
+	/// <summary>Changes the options of SNMP in a credential domain that already has it.</summary>
+	/// <param name="builder">The NetTiller builder returned by <c>AddNetTiller</c>.</param>
+	/// <param name="configure">A callback that configures <see cref="SnmpOptions"/>.</param>
+	/// <returns>The same <paramref name="builder"/>, for chaining.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="builder"/> or <paramref name="configure"/> is <see langword="null"/>.</exception>
+	public static INetTillerBuilder UpdateSnmpProtocol(this INetTillerBuilder builder, Action<SnmpOptions> configure)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentNullException.ThrowIfNull(configure);
+
+		throw new NotImplementedException();
 	}
 }

@@ -3,6 +3,8 @@
 	<PropertyGroup>
 		<Description>SNMP protocol package for NetTiller: registers SNMP as an endpoint protocol of a network device.</Description>
 		<IsAotCompatible>true</IsAotCompatible>
+		<!-- Not packable while public members throw NotImplementedException. -->
+		<IsPackable>false</IsPackable>
 	</PropertyGroup>
 
 	<!-- Workflow\ and DTFx\ hold projects of their own, so no default item glob may pick up their files. -->
