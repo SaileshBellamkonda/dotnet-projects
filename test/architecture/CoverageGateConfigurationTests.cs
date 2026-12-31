@@ -40,6 +40,12 @@ public partial class CoverageGateConfigurationTests
 
 	private const string NETCONF_COVERAGE_LEG = "nettiller-netconf";
 
+	private const string GNMI_COVERAGE_PACKAGE = "GoldBull.NetTiller.Protocol.Gnmi";
+
+	private const string GNMI_COVERAGE_ROOT = "src/nettiller/Protocol/Gnmi";
+
+	private const string GNMI_COVERAGE_LEG = "nettiller-gnmi";
+
 	private const string SELF_TEST_COMMAND = "Test-CoverageGate.ps1 -SelfTest";
 
 	private const string GATE_COMMAND = "Test-CoverageGate.ps1 @arguments";
@@ -271,7 +277,45 @@ public partial class CoverageGateConfigurationTests
 	}
 
 	/// <summary>
-	/// Verifies that the thresholds file is in the working tree and visible to git, and that no ignore rule matches it, whether it is tracked or not: a file that git ignores is never
+	/// Verifies that the gNMI package is gated: the gate only judges the packages that the thresholds file lists, so a package without an entry is measured by nobody.
+	/// </summary>
+	[Fact]
+	public void Thresholds_ShouldGateTheGnmiPackage()
+	{
+		// Arrange
+		JsonObject thresholds = ReadThresholds(ProjectReferenceGraph.Instance.RepositoryRoot);
+
+		// Act
+		List<string> violations = FindPackageGateViolations(thresholds, GNMI_COVERAGE_PACKAGE, GNMI_COVERAGE_ROOT, GNMI_COVERAGE_LEG);
+
+		// Assert
+		Assert.True(violations.Count == 0, ViolationMessage.Describe($"{THRESHOLDS_PATH} does not gate the gNMI package", violations));
+	}
+
+	/// <summary>
+	/// Control (positive and negative) for the entry of the gNMI package: an entry with the root and the feed of the package is accepted, and a missing entry, another root and another feed are each reported.
+	/// </summary>
+	/// <param name="json">The thresholds of the sample.</param>
+	/// <param name="expected">The number of findings.</param>
+	[Theory]
+	[InlineData("""{"packages":{"GoldBull.NetTiller.Protocol.Gnmi":{"root":"src/nettiller/Protocol/Gnmi","feeds":["nettiller-gnmi"],"line":90,"branch":90}}}""", 0)]
+	[InlineData("""{"packages":{}}""", 1)]
+	[InlineData("""{"packages":{"GoldBull.NetTiller.Protocol.Gnmi":{"root":"src/nettiller/Protocol/NetConf","feeds":["nettiller-gnmi"],"line":90,"branch":90}}}""", 1)]
+	[InlineData("""{"packages":{"GoldBull.NetTiller.Protocol.Gnmi":{"root":"src/nettiller/Protocol/Gnmi","feeds":["nettiller-netconf"],"line":90,"branch":90}}}""", 1)]
+	public void PackageGateRule_ReportsAMissingOrWrongGnmiEntry(string json, int expected)
+	{
+		// Arrange
+		JsonObject thresholds = JsonNode.Parse(json)!.AsObject();
+
+		// Act
+		List<string> violations = FindPackageGateViolations(thresholds, GNMI_COVERAGE_PACKAGE, GNMI_COVERAGE_ROOT, GNMI_COVERAGE_LEG);
+
+		// Assert
+		Assert.Equal(expected, violations.Count);
+	}
+
+	/// <summary>
+	/// Verifies that the thresholds file is in the working tree and visible to git,and that no ignore rule matches it, whether it is tracked or not: a file that git ignores is never
 	/// committed, and the gate then fails on every clean checkout.
 	/// </summary>
 	[Fact]

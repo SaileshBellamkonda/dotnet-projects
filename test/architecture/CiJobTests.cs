@@ -29,6 +29,12 @@ public class CiJobTests
 		"test/nettiller/Protocol/NetConf/NetTiller.Protocol.NetConf.Tests.csproj",
 	];
 
+	private static readonly string[] _gnmi =
+	[
+		"src/nettiller/Protocol/Gnmi/NetTiller.Protocol.Gnmi.csproj",
+		"test/nettiller/Protocol/Gnmi/NetTiller.Protocol.Gnmi.Tests.csproj",
+	];
+
 	private static readonly string[] _awaitedByPublish = ["test-linux", "test-windows", "test-windows-native", "test-linux-runtimes", "test-windows-runtimes", "aot"];
 
 	// Three workflows of the shape the gate rule expects: the publishing one, the one of the branches and the called one.
@@ -166,6 +172,49 @@ public class CiJobTests
 		Assert.All(
 			_restConfAndNetConf.Where(static project => project.StartsWith("test/", StringComparison.Ordinal)),
 			project => Assert.Contains(config.Runs, pair => pair.Run.Project == project && pair.Group.Id == "nettiller-protocols" && pair.Group.OsOf(pair.Run).Contains(os)));
+	}
+
+	/// <summary>Verifies that every solution file lists the gNMI projects and that the group of the protocol packages runs their tests.</summary>
+	/// <param name="os">The system the tests run on.</param>
+	[Theory]
+	[InlineData("linux")]
+	[InlineData("windows")]
+	public void Solutions_ListTheGnmiProjectsAndTheirTestsRun(string os)
+	{
+		// Arrange
+		string root = ProjectReferenceGraph.Instance.RepositoryRoot;
+		Dictionary<string, string> solutions = _solutionFiles.ToDictionary(
+			static path => path,
+			path => (RepositoryFiles.ReadText(root, path) ?? string.Empty).Replace("\\\\", "/", StringComparison.Ordinal).Replace('\\', '/'),
+			StringComparer.Ordinal);
+
+		// Act
+		List<string> violations = FindUnlistedOrUnrunProtocolProjects(solutions, CiConfig.Read(), _gnmi, os);
+
+		// Assert
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("gNMI projects that a solution file or the CI config leaves out", violations));
+	}
+
+	/// <summary>Verifies that a solution file without a project, a run in another group and a run on another system are each reported.</summary>
+	[Fact]
+	public void Rules_ReportAProtocolProjectThatIsNotListedOrNotRun()
+	{
+		// Arrange
+		string tests = _gnmi[1];
+		Dictionary<string, string> listed = new(StringComparer.Ordinal) { ["all.slnx"] = string.Concat(_gnmi.Select(static project => $"\"{project}\"")) };
+		Dictionary<string, string> unlisted = new(StringComparer.Ordinal) { ["short.slnx"] = $"\"{_gnmi[0]}\"" };
+
+		// Act
+		List<string> accepted = FindUnlistedOrUnrunProtocolProjects(listed, Config("nettiller-protocols", tests, "linux"), _gnmi, "linux");
+		List<string> missing = FindUnlistedOrUnrunProtocolProjects(unlisted, Config("nettiller-protocols", tests, "linux"), _gnmi, "linux");
+		List<string> otherGroup = FindUnlistedOrUnrunProtocolProjects(listed, Config("nettiller", tests, "linux"), _gnmi, "linux");
+		List<string> otherSystem = FindUnlistedOrUnrunProtocolProjects(listed, Config("nettiller-protocols", tests, "linux"), _gnmi, "windows");
+
+		// Assert
+		Assert.Empty(accepted);
+		Assert.Equal([$"short.slnx: does not list {tests}"], missing);
+		Assert.Equal([$"{tests}: no run of nettiller-protocols runs it on linux"], otherGroup);
+		Assert.Equal([$"{tests}: no run of nettiller-protocols runs it on windows"], otherSystem);
 	}
 
 	[Fact]
@@ -369,6 +418,17 @@ public class CiJobTests
 		Assert.NotEqual(_publishSample + _branchSample + _testSample, publish + branch + test);
 		Assert.StartsWith(expected, Assert.Single(violations), StringComparison.Ordinal);
 	}
+
+	private static List<string> FindUnlistedOrUnrunProtocolProjects(IReadOnlyDictionary<string, string> solutions, CiConfig config, IReadOnlyList<string> projects, string os) =>
+	[
+		.. solutions.SelectMany(solution => projects
+			.Where(project => !solution.Value.Contains($"\"{project}\"", StringComparison.Ordinal))
+			.Select(project => $"{solution.Key}: does not list {project}")),
+		.. projects
+			.Where(static project => project.StartsWith("test/", StringComparison.Ordinal))
+			.Where(project => !config.Runs.Any(pair => pair.Run.Project == project && pair.Group.Id == "nettiller-protocols" && pair.Group.OsOf(pair.Run).Contains(os)))
+			.Select(project => $"{project}: no run of nettiller-protocols runs it on {os}"),
+	];
 
 	private static List<string> ReadTestProjects(string filterPath)
 	{

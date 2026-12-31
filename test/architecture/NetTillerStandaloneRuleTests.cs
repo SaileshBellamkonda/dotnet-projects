@@ -32,6 +32,8 @@ namespace GoldBull.Architecture;
 /// tests (so the core and the plugins depend on one another in one direction only), and the SSH library is declared by the SSH package alone; the Telnet package declares no package;</item>
 /// <item>the test project of a plugin references only that plugin and the shared test library and passes the forbidden-project and forbidden-package rules over its
 /// whole closure;</item>
+/// <item>the gNMI package (<c>NetTiller.Protocol.Gnmi</c>) references only <c>NetTiller.Core</c> and declares exactly three packages, those of gRPC and protobuf, and keeps the code generator private; its test project may also
+/// reference the deny lists (<c>NetTiller.Governance.DenyLists</c>), to prove that installed deny lists refuse a device operation;</item>
 /// <item>the use-case profiles package (<c>NetTiller.Profiles</c>) is a standalone project like the others, references only <c>NetTiller.Core</c> and declares no package, so what it adds to
 /// the weight of a consumer is itself (rule (h));</item>
 /// <item>the inventory package (<c>NetTiller.Inventory</c>) is a standalone project too, references only <c>NetTiller.Core</c> and declares no package, so it adds nothing to the weight of a consumer that the core does not already carry;</item>
@@ -200,9 +202,14 @@ public partial class NetTillerStandaloneRuleTests
 
 	private static readonly ImmutableArray<string> AllowedProtocolReferences = ["NetTiller.Core"];
 
+	private static readonly ImmutableArray<string> AllowedGnmiPackages = ["Google.Protobuf", "Grpc.Net.Client", "Grpc.Tools"];
+
 	private static readonly ImmutableArray<string> AllowedSshProtocolTestsReferences = ["Berth", SSH_PROTOCOL_NAME, TEST_KIT_PROJECT_NAME];
 
 	private static readonly ImmutableArray<string> AllowedTelnetProtocolTestsReferences = [TELNET_PROTOCOL_NAME, TEST_KIT_PROJECT_NAME];
+
+	// One project more than the other protocol test projects: the deny lists are a governance package on the core alone, and the gNMI tests use them to prove that a reboot is refused when they are installed.
+	private static readonly ImmutableArray<string> AllowedGnmiProtocolTestsReferences = [GNMI_PROTOCOL_NAME, TEST_KIT_PROJECT_NAME, DENY_LISTS_PROJECT_NAME];
 
 	private static readonly ImmutableArray<string> AllowedIntegrationReferences = ["Berth", "ContainerLab", "NetTiller.Core", "NetTiller.Governance.Approval", "NetTiller.Governance.AuditChain", "NetTiller.Governance.DenyLists", "NetTiller.Governance.PolicyEngine", "NetTiller.Resilience", "NetTiller.Templates.TextExtract", TEST_KIT_PROJECT_NAME];
 

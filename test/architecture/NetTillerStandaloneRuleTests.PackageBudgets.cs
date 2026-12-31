@@ -479,6 +479,93 @@ public partial class NetTillerStandaloneRuleTests
 			.Select(element => $"{projectName} sets IsAotCompatible to '{element.Value.Trim()}'");
 
 	/// <summary>
+	/// Verifies that the gNMI package references only <c>NetTiller.Core</c>, declares exactly the gRPC channel, the protobuf runtime and the protobuf compiler, keeps the compiler private, declares no framework reference and sets
+	/// <c>IsAotCompatible</c> to <c>false</c> in its project file, so it claims no AOT compatibility although the root build file gives every project the claim.
+	/// </summary>
+	[Fact]
+	public void GnmiProtocolPackage_ShouldReferenceOnlyCoreNetTillerAndDeclareExactlyTheGrpcAndProtobufPackages()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode? gnmi = graph.Find(GNMI_PROTOCOL_NAME);
+		Assert.True(gnmi is not null, $"{GNMI_PROTOCOL_NAME} does not exist under src/");
+		string projectFile = Path.Combine(graph.RepositoryRoot, gnmi.RelativePath);
+
+		// Act
+		List<string> violations = FindGnmiBudgetViolations(gnmi, NetTillerStandaloneRules.LoadManifest(projectFile), XDocument.Load(projectFile));
+
+		// Assert
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The gNMI package references or declares other than the weight budget says", violations));
+	}
+
+	/// <summary>
+	/// Positive and negative control for the gNMI budget: the exact set passes with <c>PrivateAssets</c> as an element or as an attribute, and another project, a missing core, a fourth package, a missing package, a public
+	/// compiler, a framework reference and a project file that leaves <c>IsAotCompatible</c> unset or sets it to <c>true</c> are each flagged.
+	/// </summary>
+	[Fact]
+	public void GnmiBudgetRule_ShouldFlagEveryDepartureFromTheBudget()
+	{
+		// Arrange
+		const string RUNTIME = """<PackageReference Include="Google.Protobuf" /><PackageReference Include="Grpc.Net.Client" />""";
+		const string TOOLS = """<PackageReference Include="Grpc.Tools"><PrivateAssets>all</PrivateAssets></PackageReference>""";
+		ProjectNode exact = Node(GNMI_PROTOCOL_NAME, "NetTiller.Core");
+		ProjectNode extra = Node(GNMI_PROTOCOL_NAME, "NetTiller.Core", SSH_PROTOCOL_NAME);
+		ProjectNode missing = Node(GNMI_PROTOCOL_NAME);
+		List<string> Judge(ProjectNode project, string items, string properties = "<IsAotCompatible>false</IsAotCompatible>")
+		{
+			XDocument document = XDocument.Parse($"<Project><PropertyGroup>{properties}</PropertyGroup><ItemGroup>{items}</ItemGroup></Project>");
+			return FindGnmiBudgetViolations(project, NetTillerStandaloneRules.ParseManifest(document), document);
+		}
+
+		// Act
+		List<string> forElement = Judge(exact, RUNTIME + TOOLS);
+		List<string> forAttribute = Judge(exact, RUNTIME + """<PackageReference Include="Grpc.Tools" PrivateAssets="all" />""");
+		List<string> forExtra = Judge(extra, RUNTIME + TOOLS);
+		List<string> forMissing = Judge(missing, RUNTIME + TOOLS);
+		List<string> forFourth = Judge(exact, RUNTIME + TOOLS + """<PackageReference Include="Grpc.Core.Api" />""");
+		List<string> forFewer = Judge(exact, TOOLS);
+		List<string> forPublicTools = Judge(exact, RUNTIME + """<PackageReference Include="Grpc.Tools" />""");
+		List<string> forFramework = Judge(exact, RUNTIME + TOOLS + """<FrameworkReference Include="Microsoft.AspNetCore.App" />""");
+		List<string> forClaim = Judge(exact, RUNTIME + TOOLS, "<IsAotCompatible>true</IsAotCompatible>");
+		List<string> forSilent = Judge(exact, RUNTIME + TOOLS, string.Empty);
+
+		// Assert
+		Assert.Empty(forElement);
+		Assert.Empty(forAttribute);
+		Assert.Equal([$"{GNMI_PROTOCOL_NAME} references {SSH_PROTOCOL_NAME}"], forExtra);
+		Assert.Equal([$"{GNMI_PROTOCOL_NAME} does not reference NetTiller.Core"], forMissing);
+		Assert.Equal([$"{GNMI_PROTOCOL_NAME} declares package Grpc.Core.Api"], forFourth);
+		Assert.Equal([$"{GNMI_PROTOCOL_NAME} does not declare package Google.Protobuf", $"{GNMI_PROTOCOL_NAME} does not declare package Grpc.Net.Client"], forFewer);
+		Assert.Equal([$"{GNMI_PROTOCOL_NAME} does not keep Grpc.Tools private with PrivateAssets=all"], forPublicTools);
+		Assert.Equal([$"{GNMI_PROTOCOL_NAME} declares FrameworkReference Microsoft.AspNetCore.App"], forFramework);
+		Assert.Equal([$"{GNMI_PROTOCOL_NAME} sets IsAotCompatible to 'true'"], forClaim);
+		Assert.Equal([$"{GNMI_PROTOCOL_NAME} does not set IsAotCompatible to false"], forSilent);
+	}
+
+	private static List<string> FindGnmiBudgetViolations(ProjectNode project, ProjectManifest manifest, XDocument document)
+	{
+		bool toolsArePublic = manifest.PackageReferences.Contains("Grpc.Tools", StringComparer.Ordinal)
+			&& !document.Descendants("PackageReference")
+				.Where(static element => element.Attribute("Include")?.Value == "Grpc.Tools")
+				.Any(static element => (element.Attribute("PrivateAssets")?.Value ?? element.Element("PrivateAssets")?.Value) == "all");
+
+		XElement[] claims = [.. document.Descendants("IsAotCompatible")];
+
+		return
+		[
+			.. NetTillerStandaloneRules.FindUnexpectedReferences(project, AllowedProtocolReferences),
+			.. AllowedGnmiPackages.Except(manifest.PackageReferences, StringComparer.Ordinal).Select(package => $"{project.Name} does not declare package {package}"),
+			.. manifest.PackageReferences.Except(AllowedGnmiPackages, StringComparer.Ordinal).Select(package => $"{project.Name} declares package {package}"),
+			.. toolsArePublic ? [$"{project.Name} does not keep Grpc.Tools private with PrivateAssets=all"] : Array.Empty<string>(),
+			.. manifest.FrameworkReferences.Select(framework => $"{project.Name} declares FrameworkReference {framework}"),
+			.. claims.Length == 0 ? [$"{project.Name} does not set IsAotCompatible to false"] : Array.Empty<string>(),
+			.. claims
+				.Where(static element => !string.Equals(element.Value.Trim(), "false", StringComparison.OrdinalIgnoreCase))
+				.Select(element => $"{project.Name} sets IsAotCompatible to '{element.Value.Trim()}'"),
+		];
+	}
+
+	/// <summary>
 	/// Verifies that every governance package references only <c>NetTiller.Core</c>, so none reaches another governance package, and declares no <c>PackageReference</c>, so it adds nothing to the weight of a consumer that the core does not
 	/// already carry. The packages are found by name and must be exactly the ones written out, so a package that is added or renamed without this rule being told is a finding, and each must reference the core, or the rule would pass on a
 	/// package that lost its only dependency.

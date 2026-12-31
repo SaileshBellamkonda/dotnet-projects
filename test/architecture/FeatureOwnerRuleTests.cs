@@ -374,5 +374,27 @@ public class FeatureOwnerRuleTests
 		Assert.Empty(FeatureOwnerRules.Check(package.Name, files));
 	}
 
+	/// <summary>
+	/// Verifies the owner that the gNMI package and the layers of its pack must record: the assembly name of the package passes, the name of another protocol package is reported, and the step and activity layers take the owner of
+	/// the package.
+	/// </summary>
+	[Fact]
+	public void Check_OnTheOwnerOfTheGnmiPackage_AcceptsItsAssemblyNameOnly()
+	{
+		// Arrange
+		CSharpSourceFile own = Source("src/nettiller/Protocol/Gnmi/First.cs", "namespace Probe; internal static class V { internal const string OWNER = \"GoldBull.NetTiller.Protocol.Gnmi\"; }");
+		CSharpSourceFile other = Source("src/nettiller/Protocol/Gnmi/First.cs", "namespace Probe; internal static class V { internal const string OWNER = \"GoldBull.NetTiller.Protocol.NetConf\"; }");
+
+		// Act
+		IReadOnlyList<SourceViolation> accepted = FeatureOwnerRules.Check("NetTiller.Protocol.Gnmi", [own]);
+		IReadOnlyList<SourceViolation> reported = FeatureOwnerRules.Check("NetTiller.Protocol.Gnmi", [other]);
+
+		// Assert
+		Assert.Empty(accepted);
+		Assert.Single(reported);
+		Assert.Equal("GoldBull.NetTiller.Protocol.Gnmi", FeatureOwnerRules.ExpectedOwner("NetTiller.Protocol.Gnmi.Workflow.Steps"));
+		Assert.Equal("GoldBull.NetTiller.Protocol.Gnmi", FeatureOwnerRules.ExpectedOwner("NetTiller.Protocol.Gnmi.DTFx.Activities"));
+	}
+
 	private static CSharpSourceFile Source(string path, string text) => CSharpSourceFile.Parse(path, text);
 }

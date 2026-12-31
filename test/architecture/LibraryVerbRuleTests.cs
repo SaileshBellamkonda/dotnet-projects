@@ -317,6 +317,26 @@ public class LibraryVerbRuleTests
 		Assert.Contains(verbs, static found => found.Name == "UseNetConfProtocol" && found.Project == "src/nettiller/Protocol/NetConf");
 	}
 
+	/// <summary>
+	/// Verifies that <c>UseGnmiProtocol</c> counts as the builder verb of the gNMI package, and that the package is reported without it.
+	/// </summary>
+	[Fact]
+	public void Check_OnTheGnmiLibrary_TakesUseGnmiProtocolAsItsVerb()
+	{
+		// Arrange
+		CSharpSourceFile builders = Source("src/nettiller/Probe/Builders.cs", BUILDERS);
+		CSharpSourceFile verb = Source("src/nettiller/Protocol/Gnmi/GnmiBuilderExtensions.cs", "namespace Probe; public static class GnmiBuilderExtensions { public static INetTillerBuilder UseGnmiProtocol(this INetTillerBuilder b) => b; }");
+		LibraryProject[] libraries = [new("NetTiller.Protocol.Gnmi", "src/nettiller/Protocol/Gnmi")];
+
+		// Act
+		IReadOnlyList<SourceViolation> accepted = Run(libraries, [builders, verb]);
+		IReadOnlyList<SourceViolation> reported = Run(libraries, [builders]);
+
+		// Assert
+		Assert.Empty(accepted);
+		Assert.Single(reported);
+	}
+
 	private static CSharpSourceFile Source(string path, string text) => CSharpSourceFile.Parse(path, text);
 
 	private static IReadOnlyList<SourceViolation> Run(IReadOnlyList<LibraryProject> libraries, IReadOnlyList<CSharpSourceFile> sources, IReadOnlyCollection<string>? projectFolders = null)
