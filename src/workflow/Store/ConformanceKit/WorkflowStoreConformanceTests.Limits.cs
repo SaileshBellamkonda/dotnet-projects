@@ -154,8 +154,10 @@ public abstract partial class WorkflowStoreConformanceTests
 		Writer replaced = await ScheduleStepAsync(LimitStep("replaced", new WorkflowStepLimit("api"))).ConfigureAwait(false);
 		await ScheduleStepAsync(LimitStep("waiting", new WorkflowStepLimit("api"))).ConfigureAwait(false);
 
+		// Only a finished instance can be replaced, and a terminated one keeps its queued steps.
+		await TerminateAsync(replaced).ConfigureAwait(false);
 		await Store.CreateWorkflowAsync(
-			BuildCreateRequest(replaced.InstanceId) with { DedupeStatuses = [WorkflowStatus.Running] },
+			BuildCreateRequest(replaced.InstanceId) with { DedupeStatuses = [WorkflowStatus.Terminated] },
 			TestContext.Current.CancellationToken).ConfigureAwait(false);
 
 		AssertSteps(await ClaimAllStepsAsync().ConfigureAwait(false), "waiting");
@@ -495,12 +497,14 @@ public abstract partial class WorkflowStoreConformanceTests
 		Assert.Equal("tenant-a", await ReadFairnessKeyAsync(instanceId).ConfigureAwait(false));
 
 		WorkflowClaim claim = (await Store.TryClaimWorkflowAsync(WorkflowWorkItemKind.Workflow, TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken).ConfigureAwait(false))!;
-		await ScheduleAsync(new Writer(instanceId, request.ExecutionId, request.ExecutionCreatedAt, claim)).ConfigureAwait(false);
+		Writer writer = new(instanceId, request.ExecutionId, request.ExecutionCreatedAt, claim);
+		await ScheduleAsync(writer).ConfigureAwait(false);
 		Assert.Equal("tenant-a", await ReadFairnessKeyAsync(instanceId).ConfigureAwait(false));
 
-		// A replacement takes the key of its own request.
+		// A replacement takes the key of its own request. Only a finished instance can be replaced.
+		await TerminateAsync(writer).ConfigureAwait(false);
 		await Store.CreateWorkflowAsync(
-			BuildCreateRequest(instanceId) with { DedupeStatuses = [WorkflowStatus.Running] },
+			BuildCreateRequest(instanceId) with { DedupeStatuses = [WorkflowStatus.Terminated] },
 			TestContext.Current.CancellationToken).ConfigureAwait(false);
 		Assert.Null(await ReadFairnessKeyAsync(instanceId).ConfigureAwait(false));
 	}
