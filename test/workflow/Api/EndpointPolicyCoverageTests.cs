@@ -148,7 +148,7 @@ public sealed partial class EndpointPolicyCoverageTests
 
 	private static string Describe(RouteEndpoint endpoint) => $"{endpoint.DisplayName} [{endpoint.RoutePattern.RawText}]";
 
-	/// <summary>Unsecured settings with the store, admin, approval, schedule and webhook routes also mapped, so both gates above sweep them too.</summary>
+	/// <summary>Unsecured settings with the store, admin, approval, schedule, limit and webhook routes also mapped, so both gates above sweep them too.</summary>
 	private static Dictionary<string, string?> UnsecuredSettingsWithEveryPlane()
 	{
 		Dictionary<string, string?> settings = WorkflowApiFactory.UnsecuredSettings();
@@ -156,6 +156,7 @@ public sealed partial class EndpointPolicyCoverageTests
 		settings["WorkflowApi:EnableAdmin"] = "true";
 		settings["WorkflowApi:EnableApprovals"] = "true";
 		settings["WorkflowApi:EnableSchedules"] = "true";
+		settings["WorkflowApi:EnableLimits"] = "true";
 		settings["WorkflowApi:EnableConnectors"] = "true";
 		settings["WorkflowApi:EnableConnectorPublishing"] = "true";
 		settings["WorkflowApi:Webhooks:ci:TaskHub"] = "default";

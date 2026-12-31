@@ -68,6 +68,12 @@ public static class WorkflowApiPolicyNames
 	/// <summary>Creates, changes, deletes, pauses, resumes and runs schedules.</summary>
 	public const string SCHEDULES_MANAGE = "workflow.schedules.manage";
 
+	/// <summary>Reads the limits, the fairness settings and their usage.</summary>
+	public const string LIMITS_READ = "workflow.limits.read";
+
+	/// <summary>Sets and deletes limits, fairness settings and fairness keys.</summary>
+	public const string LIMITS_MANAGE = "workflow.limits.manage";
+
 	/// <summary>List and view the connectors published to the hub.</summary>
 	public const string CONNECTORS_READ = "workflow.connectors.read";
 
@@ -106,6 +112,8 @@ public static class WorkflowApiPolicyNames
 		APPROVALS_DECIDE,
 		SCHEDULES_READ,
 		SCHEDULES_MANAGE,
+		LIMITS_READ,
+		LIMITS_MANAGE,
 		CONNECTORS_READ,
 		CONNECTORS_PUBLISH,
 		STORE,

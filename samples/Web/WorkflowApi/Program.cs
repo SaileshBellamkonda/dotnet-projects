@@ -159,6 +159,12 @@ public sealed class Program
 			app.MapWorkflowScheduleApi();
 		}
 
+		// Opt-in too: without this the API serves nothing about limits. See WorkflowApiOptions.EnableLimits.
+		if (apiOptions.EnableLimits)
+		{
+			app.MapWorkflowLimitApi();
+		}
+
 		// Opt-in too: without this the API serves nothing about connectors. See WorkflowApiOptions.EnableConnectors.
 		if (apiOptions.EnableConnectors)
 		{

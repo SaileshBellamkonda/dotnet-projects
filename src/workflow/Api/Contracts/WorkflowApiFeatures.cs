@@ -104,6 +104,9 @@ internal static class WorkflowApiFeatures
 	/// <summary>The schedule routes are mapped and the hub's store keeps schedules.</summary>
 	public const string SCHEDULES = "workflow.schedules";
 
+	/// <summary>The limit routes are mapped and the hub's store enforces step limits.</summary>
+	public const string LIMITS = "workflow.limits";
+
 	/// <summary>The connector routes are mapped and the hub's store keeps connectors.</summary>
 	public const string CONNECTORS = "connectors";
 }

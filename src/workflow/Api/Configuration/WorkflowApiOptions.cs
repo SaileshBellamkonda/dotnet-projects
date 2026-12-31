@@ -91,6 +91,13 @@ public sealed class WorkflowApiOptions
 	/// </remarks>
 	public bool EnableSchedules { get; set; }
 
+	/// <summary>Gets or sets a value indicating whether the host serves the limit and fairness routes. Off by default.</summary>
+	/// <remarks>
+	/// The host reads this to decide whether to call <c>MapWorkflowLimitApi</c>. The routes cover a whole hub and name
+	/// tenants, so a caller restricted to some workflow names is refused them.
+	/// </remarks>
+	public bool EnableLimits { get; set; }
+
 	/// <summary>Gets or sets whether the API serves the connectors published to a task hub. Off by default.</summary>
 	/// <value>
 	/// See <c>MapWorkflowConnectorApi</c>. The host reads this to decide whether to call it, and a route answers only while it is set.
