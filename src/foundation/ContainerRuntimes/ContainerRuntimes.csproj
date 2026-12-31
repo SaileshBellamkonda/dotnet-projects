@@ -18,6 +18,8 @@
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Berth$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Berth.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)ContainerRuntimes.Tests$(AssemblyNameSuffix)" />
+		<!-- The tests of the container step read the commands it runs. -->
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Container.Tests$(AssemblyNameSuffix)" />
 	</ItemGroup>
 
 	<ItemGroup Label="Usings">

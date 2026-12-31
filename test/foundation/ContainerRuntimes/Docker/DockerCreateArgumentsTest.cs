@@ -190,12 +190,13 @@ public sealed class DockerCreateArgumentsTest
 	/// <param name="properties">The properties the arguments are built from.</param>
 	[Theory]
 	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.CreateContainerParameters), "Cmd Entrypoint Env ExposedPorts Healthcheck HostConfig Hostname Image Labels Name NetworkingConfig Platform User WorkingDir")]
-	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.HostConfig), "AutoRemove Binds CapAdd CgroupnsMode ExtraHosts Mounts PidMode PortBindings Privileged")]
+	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.HostConfig), "AutoRemove Binds CapAdd CapDrop CgroupnsMode ExtraHosts LogConfig Memory MemorySwap Mounts NanoCPUs PidMode PidsLimit PortBindings Privileged SecurityOpt")]
 	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.NetworkingConfig), "EndpointsConfig")]
 	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.EndpointSettings), "Aliases Gateway IPAddress MacAddress")]
 	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.PortBinding), "HostIP HostPort")]
 	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.Mount), "ReadOnly Source Target Type")]
 	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.HealthcheckConfig), "Interval Retries StartPeriod Test Timeout")]
+	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.LogConfig), "Config Type")]
 	public void EveryModelPropertyIsKnown(Type model, string properties)
 	{
 		ArgumentNullException.ThrowIfNull(model);
@@ -203,6 +204,76 @@ public sealed class DockerCreateArgumentsTest
 
 		Assert.Equal(properties.Split(' '), model.GetProperties().Select(property => property.Name).Order(StringComparer.Ordinal));
 	}
+
+	/// <summary>
+	/// The settings that restrict a container have their options, after the engine was asked for its system.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task RestrictionsAreApplied()
+	{
+		FakeCliRunner runner = new(Engine("linux"), FakeCliRunner.Success("id\n"));
+
+		_ = await new DockerRuntime(runner).Containers.CreateAsync(Restricted(), TestContext.Current.CancellationToken);
+
+		Assert.Equal(
+			[
+				"create", "--pull", "never", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--memory", "1024", "--memory-swap", "2048",
+				"--cpus", "1.5", "--pids-limit", "7", "--log-driver", "json-file", "--log-opt", "max-file=2", "--log-opt", "max-size=10", "alpine",
+			],
+			runner.Commands[^1].Arguments);
+	}
+
+	/// <summary>
+	/// A Windows engine gets no container that it cannot restrict.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task WindowsEngineRefusesRestrictions()
+	{
+		FakeCliRunner runner = new(Engine("windows"));
+
+		RuntimeSettingNotSupportedException failure = await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(
+			() => new DockerRuntime(runner).Containers.CreateAsync(Restricted(), TestContext.Current.CancellationToken));
+
+		Assert.Equal("HostConfig.CapDrop", failure.Setting.Name);
+		Assert.Single(runner.Commands);
+	}
+
+	/// <summary>
+	/// A container that the engine created without one of its limits is removed, and the creation fails.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task DiscardedLimitFailsTheCreation()
+	{
+		CliResult created = new(0, Encoding.UTF8.GetBytes("id\n"), Encoding.UTF8.GetBytes("WARNING: PIDs limit discarded.\n"));
+		FakeCliRunner runner = new(Engine("linux"), created, FakeCliRunner.Success(string.Empty));
+
+		RuntimeSettingNotSupportedException failure = await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(
+			() => new DockerRuntime(runner).Containers.CreateAsync(Restricted(), TestContext.Current.CancellationToken));
+
+		Assert.Equal("HostConfig.PidsLimit", failure.Setting.Name);
+		Assert.Equal(["rm", "--force", "--volumes", "id"], runner.Commands[^1].Arguments);
+	}
+
+	private static CliResult Engine(string os) => FakeCliRunner.Success($"{{\"Server\":{{\"Os\":\"{os}\"}}}}\n");
+
+	private static GoldBull.ContainerRuntimes.Models.CreateContainerParameters Restricted()
+		=> new()
+		{
+			Image = "alpine",
+			HostConfig = new()
+			{
+				CapDrop = ["ALL"],
+				SecurityOpt = ["no-new-privileges"],
+				Memory = 1024,
+				MemorySwap = 2048,
+				NanoCPUs = 1_500_000_000,
+				PidsLimit = 7,
+				LogConfig = new() { Type = "json-file", Config = new Dictionary<string, string> { ["max-size"] = "10", ["max-file"] = "2" } },
+			},
+		};
 
 	private static async Task<IReadOnlyList<string>> CreateAsync(GoldBull.ContainerRuntimes.Models.CreateContainerParameters parameters)
 	{

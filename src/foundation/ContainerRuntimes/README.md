@@ -29,7 +29,9 @@ required capability are skipped, and the first whose engine answers is returned.
 ## Use it
 
 `IContainerRuntime` has the operations every runtime offers: `Containers`, `Images`, `Networks`, `Volumes` and `System`.
-Ask `GetRejectedSettings` before creating a container to learn what the runtime cannot apply.
+Ask `GetRejectedSettings` before creating a container to learn what the runtime cannot apply. When a `HostConfig` asks to
+restrict a container, such as with `CapDrop` or `Memory`, and the engine cannot do it, `CreateAsync` throws
+`RuntimeSettingNotSupportedException` and leaves no container.
 
 ```csharp
 string id = await runtime.Containers.CreateAsync(new CreateContainerParameters { Image = "alpine:3.22" }, cancellationToken);
