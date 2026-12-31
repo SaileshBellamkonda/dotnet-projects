@@ -518,7 +518,8 @@
         {
           "name": "workflow-ui-dashboards",
           "title": "Workflow.Ui.Dashboards.Tests",
-          "project": "test/workflow/Ui/Dashboards/Workflow.Ui.Dashboards.Tests.csproj"
+          "project": "test/workflow/Ui/Dashboards/Workflow.Ui.Dashboards.Tests.csproj",
+          "coverage": true
         },
         {
           "name": "workflow-ui",
@@ -695,22 +696,26 @@
         {
           "name": "dashboards-abstractions",
           "title": "Dashboards.Abstractions.Tests",
-          "project": "test/dashboards/Abstractions/Dashboards.Abstractions.Tests.csproj"
+          "project": "test/dashboards/Abstractions/Dashboards.Abstractions.Tests.csproj",
+          "coverage": true
         },
         {
-          "name": "dashboards",
+          "name": "dashboards-engine",
           "title": "Dashboards.Tests",
-          "project": "test/dashboards/Dashboards/Dashboards.Tests.csproj"
+          "project": "test/dashboards/Dashboards/Dashboards.Tests.csproj",
+          "coverage": true
         },
         {
-          "name": "dashboards",
+          "name": "dashboards-ui",
           "title": "Dashboards.Ui.Tests",
-          "project": "test/dashboards/Ui/Dashboards.Ui.Tests.csproj"
+          "project": "test/dashboards/Ui/Dashboards.Ui.Tests.csproj",
+          "coverage": true
         },
         {
-          "name": "dashboards",
+          "name": "dashboards-ui-server",
           "title": "Dashboards.Ui.Server.Tests",
-          "project": "test/dashboards/Ui/Server/Dashboards.Ui.Server.Tests.csproj"
+          "project": "test/dashboards/Ui/Server/Dashboards.Ui.Server.Tests.csproj",
+          "coverage": true
         },
         {
           "name": "dashboards-postgresql",

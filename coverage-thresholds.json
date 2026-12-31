@@ -12,6 +12,7 @@
     "GoldBull.Apps.Workflow.Server",
     "GoldBull.Apps.Workflow.Wasm",
     "GoldBull.ContainerLab.Testing",
+    "GoldBull.Dashboards.PostgreSQL",
     "GoldBull.DTFx.Testing",
     "GoldBull.Logging.Testing",
     "GoldBull.LogMgmt.PostgreSQL",
@@ -47,6 +48,106 @@
     "GoldBull.Ssh.Tunnels.Tcp"
   ],
   "packages": {
+    "GoldBull.Dashboards": {
+      "root": "src/dashboards/Dashboards",
+      "feeds": [
+        "dashboards-engine",
+        "dashboards-ui",
+        "dashboards-ui-server"
+      ],
+      "line": 96.1,
+      "branch": 91.0,
+      "folders": {
+        "(root)": {
+          "line": 96.1,
+          "branch": 91.0
+        }
+      }
+    },
+    "GoldBull.Dashboards.Abstractions": {
+      "root": "src/dashboards/Abstractions",
+      "feeds": [
+        "dashboards-abstractions",
+        "dashboards-engine",
+        "dashboards-ui",
+        "dashboards-ui-server"
+      ],
+      "line": 99.0,
+      "branch": 83.6,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 83.6
+        }
+      }
+    },
+    "GoldBull.Dashboards.Ui": {
+      "root": "src/dashboards/Ui",
+      "feeds": [
+        "dashboards-ui",
+        "dashboards-ui-server"
+      ],
+      "line": 82.9,
+      "branch": 72.1,
+      "folders": {
+        "(root)": {
+          "line": 85.2,
+          "branch": 67.1
+        },
+        "Components": {
+          "line": 82.8,
+          "branch": 72.7
+        },
+        "Pages": {
+          "line": 81.8,
+          "branch": 73.7
+        }
+      }
+    },
+    "GoldBull.Dashboards.Ui.Server": {
+      "root": "src/dashboards/Ui/Server",
+      "feeds": [
+        "dashboards-ui-server"
+      ],
+      "line": 96.5,
+      "branch": 91.9,
+      "folders": {
+        "(root)": {
+          "line": 96.5,
+          "branch": 91.9
+        }
+      }
+    },
+    "GoldBull.DataSources.Abstractions": {
+      "root": "src/foundation/DataSources/Abstractions",
+      "feeds": [
+        "dashboards-engine",
+        "dashboards-ui",
+        "workflow-ui-dashboards"
+      ],
+      "line": 81.5,
+      "branch": 52.3,
+      "folders": {
+        "(root)": {
+          "line": 81.5,
+          "branch": 52.3
+        }
+      }
+    },
+    "GoldBull.Workflow.Ui.Dashboards": {
+      "root": "src/workflow/Ui/Dashboards",
+      "feeds": [
+        "workflow-ui-dashboards"
+      ],
+      "line": 91.5,
+      "branch": 79.8,
+      "folders": {
+        "(root)": {
+          "line": 91.5,
+          "branch": 79.8
+        }
+      }
+    },
     "GoldBull.Apps.Cli.Database": {
       "root": "src/apps/Cli/Database",
       "feeds": [
