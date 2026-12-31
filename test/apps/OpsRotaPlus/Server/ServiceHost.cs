@@ -44,7 +44,8 @@ internal sealed class ServiceHost : IAsyncDisposable
 		DatabaseFixture database,
 		Action<Dictionary<string, string?>>? configure = null,
 		Action<IServiceCollection>? services = null,
-		string environment = "Production")
+		string environment = "Production",
+		Action<ServerFactory>? listen = null)
 	{
 		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 		string connectionString = await database.CreateDatabaseAsync().ConfigureAwait(false);
@@ -52,7 +53,16 @@ internal sealed class ServiceHost : IAsyncDisposable
 		configure?.Invoke(settings);
 
 		ServerFactory factory = new(settings, environment, services);
-		HttpClient client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+		// A browser needs a host that listens on a real port, and is told to before anything starts the host.
+		if (listen is not null)
+		{
+			listen(factory);
+			factory.StartServer();
+		}
+
+		HttpClient client = listen is null
+			? factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") })
+			: factory.CreateClient();
 
 		IOpsRotaPlusDataOperations data = factory.Services.GetRequiredService<IOpsRotaPlusDataOperations>();
 		Guid userId = await data.CreateUserAsync(new UserCreateRequest { UserId = "ada", Email = "ada@example.test" }, cancellationToken).ConfigureAwait(false);

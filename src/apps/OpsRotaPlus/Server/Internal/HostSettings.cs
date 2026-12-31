@@ -21,6 +21,19 @@ internal static class HostSettings
 
 	/// <summary>Reads the identity provider of the API. There is no setting that turns authentication off.</summary>
 	/// <returns>The authority and the audience of the tokens the API accepts.</returns>
+	// On unless a host that serves only the API says otherwise.
+	public static bool ReadScreens(IConfiguration configuration)
+	{
+		const string PATH = $"{SECTION}:Screens:Enabled";
+		string? value = configuration[PATH];
+		if (string.IsNullOrWhiteSpace(value))
+		{
+			return true;
+		}
+
+		return bool.TryParse(value, out bool enabled) ? enabled : throw new InvalidOperationException($"{PATH} must be true or false.");
+	}
+
 	public static (string Authority, string Audience) ReadAuthentication(IConfiguration configuration)
 	{
 		string? authority = configuration["Authentication:Authority"];
