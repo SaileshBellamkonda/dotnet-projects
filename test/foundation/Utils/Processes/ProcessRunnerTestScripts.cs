@@ -121,10 +121,10 @@ internal sealed class ProcessRunnerTestScripts : IDisposable
 	/// <inheritdoc/>
 	public void Dispose() => System.IO.Directory.Delete(Directory, recursive: true);
 
-	private static string PowerShell
+	internal static string PowerShell
 		=> Path.Combine(System.Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
 
-	private static Dictionary<string, string> Environment()
+	internal static Dictionary<string, string> Environment()
 	{
 		if (!OperatingSystem.IsWindows())
 		{
@@ -138,10 +138,6 @@ internal sealed class ProcessRunnerTestScripts : IDisposable
 		{
 			variables[name] = System.Environment.GetEnvironmentVariable(name) ?? string.Empty;
 		}
-
-		// The scripts use built-in cmdlets alone. Searching the other module folders of a hosted runner for them can take more
-		// than a minute the first time.
-		variables["PSModulePath"] = Path.Combine(System.Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "Modules");
 
 		return variables;
 	}
