@@ -31,6 +31,9 @@ ok ecdsa-sha2-nistp256-cert
 ok x509v3-ecdsa-sha2-nistp256
 ok zlib@openssh.com
 ok every ML-KEM key exchange this platform has
+== middleware
+ok a derived context is allowed
+ok base, derived and unplaced middleware run in order
 == audit
 ok the server recorded events
 ok each follows the one before in the chain

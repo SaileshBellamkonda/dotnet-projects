@@ -9,6 +9,10 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 
+using GoldBull.Ssh.Protocol.Middleware;
+
+using Microsoft.Extensions.DependencyInjection;
+
 namespace GoldBull.Ssh.AotSmoke;
 
 /// <summary>Logging in, running a command and exchanging keys again.</summary>
@@ -253,5 +257,90 @@ internal static class AlgorithmSteps
 		};
 
 		return used == name && await SmokeClient.EchoesAsync(connection, 40_000, cancellationToken);
+	}
+}
+
+/// <summary>What the middleware of the smoke server ran, in order.</summary>
+internal sealed class MiddlewareTrace
+{
+	public List<string> Ran { get; } = [];
+}
+
+/// <summary>A context that no library declares, derived from a stable one.</summary>
+internal sealed class SmokeContext : SshRequestMiddlewareContext;
+
+/// <summary>Middleware over the base server context, placed by its class.</summary>
+[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The container makes it.")]
+internal sealed class SmokeAnyMiddleware(MiddlewareTrace trace) : ISshServerMiddleware<SshServerContext>
+{
+	public ValueTask InvokeAsync(SshServerContext context, SshMiddlewareNext<SshServerContext> next, CancellationToken cancellationToken = default)
+	{
+		trace.Ran.Add("any");
+
+		return next(context, cancellationToken);
+	}
+}
+
+/// <summary>Middleware over the derived context, placed by its class.</summary>
+[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The container makes it.")]
+internal sealed class SmokeDerivedMiddleware(MiddlewareTrace trace) : ISshServerMiddleware<SmokeContext>
+{
+	public ValueTask InvokeAsync(SmokeContext context, SshMiddlewareNext<SmokeContext> next, CancellationToken cancellationToken = default)
+	{
+		trace.Ran.Add("derived");
+
+		return next(context, cancellationToken);
+	}
+}
+
+/// <summary>Middleware over a base of the derived context, which no block places.</summary>
+internal sealed class SmokeRequestMiddleware(MiddlewareTrace trace) : ISshServerMiddleware<SshRequestMiddlewareContext>
+{
+	public ValueTask InvokeAsync(SshRequestMiddlewareContext context, SshMiddlewareNext<SshRequestMiddlewareContext> next, CancellationToken cancellationToken = default)
+	{
+		trace.Ran.Add("request");
+
+		return next(context, cancellationToken);
+	}
+}
+
+/// <summary>A pipeline of a context of the program's own, composed by the builder.</summary>
+internal static class MiddlewareSteps
+{
+	public static void Register(ISshServerBuilder builder)
+	{
+		builder.AddMiddleware(
+			SmokeServer.OWNER,
+			"request",
+			static provider => new SmokeRequestMiddleware(provider.GetRequiredService<MiddlewareTrace>()));
+		builder.UseMiddleware(static pipeline => pipeline
+			.ForAll(static all => all.Use<SmokeAnyMiddleware>())
+			.For<SmokeContext>(static own => own.Use<SmokeDerivedMiddleware>()));
+	}
+
+	public static async Task RunAsync(SmokeServer server, CancellationToken cancellationToken)
+	{
+		SmokeOutput.Section("middleware");
+		SmokeContext context = new()
+		{
+			ServerName = null,
+			Items = new SshMiddlewareItems(),
+			Kind = SshAuthorizationKind.GlobalRequest,
+			User = new SshAuthenticatedUser { UserName = SmokeServer.USER },
+		};
+		SshMiddlewareResult result = await server.Middleware.For<SmokeContext>().RunAsync(
+			context,
+			(_, _) =>
+			{
+				server.Trace.Ran.Add("end");
+
+				return ValueTask.CompletedTask;
+			},
+			cancellationToken: cancellationToken);
+
+		SmokeOutput.Check("a derived context is allowed", result.Outcome == SshMiddlewareOutcome.Allowed);
+		SmokeOutput.Check(
+			"base, derived and unplaced middleware run in order",
+			server.Trace.Ran.SequenceEqual(["any", "derived", "request", "end"]));
 	}
 }

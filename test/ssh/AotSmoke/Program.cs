@@ -44,6 +44,7 @@ try
 	await SftpSteps.RunAsync(client, limit.Token);
 	await TunnelSteps.RunAsync(client, limit.Token);
 	await AlgorithmSteps.RunAsync(server, limit.Token);
+	await MiddlewareSteps.RunAsync(server, limit.Token);
 	await server.StopAsync();
 	server.Audit.Report();
 	telemetry.Report();
