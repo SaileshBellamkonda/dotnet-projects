@@ -242,6 +242,9 @@
     <Project Path="src/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.csproj" />
     <Project Path="src/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.csproj" />
   </Folder>
+  <Folder Name="/src/nettiller/Protocol/Gnmi/">
+    <Project Path="src/nettiller/Protocol/Gnmi/NetTiller.Protocol.Gnmi.csproj" />
+  </Folder>
   <Folder Name="/src/nettiller/Protocol/NetConf/">
     <Project Path="src/nettiller/Protocol/NetConf/DTFx/Abstractions/NetTiller.Protocol.NetConf.DTFx.Abstractions.csproj" />
     <Project Path="src/nettiller/Protocol/NetConf/DTFx/Activities/NetTiller.Protocol.NetConf.DTFx.Activities.csproj" />
@@ -634,6 +637,9 @@
   <Folder Name="/test/nettiller/Protocol/">
     <Project Path="test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj" />
     <Project Path="test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Protocol/Gnmi/">
+    <Project Path="test/nettiller/Protocol/Gnmi/NetTiller.Protocol.Gnmi.Tests.csproj" />
   </Folder>
   <Folder Name="/test/nettiller/Protocol/NetConf/">
     <Project Path="test/nettiller/Protocol/NetConf/DTFx/Activities/NetTiller.Protocol.NetConf.DTFx.Activities.Tests.csproj" />

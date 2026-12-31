@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>gNMI protocol package for NetTiller: registers gNMI as an endpoint protocol of a network device.</Description>
+		<!-- No AOT claim until the gRPC client and the generated protobuf code are measured; the analyzers report from the first line. -->
+		<IsAotCompatible>false</IsAotCompatible>
+		<EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+		<EnableAotAnalyzer>true</EnableAotAnalyzer>
+		<!-- GBNP0003, GBNP0004, GBNP0005: the package consumes the experimental endpoint, runner, stream and channel contracts. -->
+		<NoWarn>$(NoWarn);GBNP0003;GBNP0004;GBNP0005</NoWarn>
+	</PropertyGroup>
+
+	<!-- Workflow\ and DTFx\ hold projects of their own, so no default item glob may pick up their files. -->
+	<ItemGroup>
+		<Compile Remove="Workflow\**\*;DTFx\**\*" />
+		<Content Remove="Workflow\**\*;DTFx\**\*" />
+		<EmbeddedResource Remove="Workflow\**\*;DTFx\**\*" />
+		<None Remove="Workflow\**\*;DTFx\**\*" />
+		<Resource Remove="Workflow\**\*;DTFx\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Core\NetTiller.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Google.Protobuf" />
+		<PackageReference Include="Grpc.Net.Client" />
+		<PackageReference Include="Grpc.Tools">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+		</PackageReference>
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Protocol.Gnmi.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.NetTiller.Protocol.Gnmi" />
+	</ItemGroup>
+</Project>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Protocol.Gnmi.Tests
+	Tests of the gNMI protocol package. No container and no external server: everything runs in process.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- Workflow\ and DTFx\ hold projects of their own, so no default item glob may pick up their files. -->
+	<ItemGroup>
+		<Compile Remove="Workflow\**\*;DTFx\**\*" />
+		<Content Remove="Workflow\**\*;DTFx\**\*" />
+		<EmbeddedResource Remove="Workflow\**\*;DTFx\**\*" />
+		<None Remove="Workflow\**\*;DTFx\**\*" />
+		<Resource Remove="Workflow\**\*;DTFx\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Protocol\Gnmi\NetTiller.Protocol.Gnmi.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Governance\DenyLists\NetTiller.Governance.DenyLists.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the in-process loopback server that plays the device is hosted by ASP.NET Core. -->
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+		<!-- Test-only: the gRPC server of that loopback device. -->
+		<PackageReference Include="Grpc.AspNetCore" />
+	</ItemGroup>
+</Project>
