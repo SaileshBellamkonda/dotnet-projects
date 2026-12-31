@@ -39,6 +39,7 @@
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Protocol.RestConf.Live.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Protocol.Ssh.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.TestKit$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)OpsRotaPlus.Api.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)OpsRotaPlus.PostgreSQL.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)PostgreSQL.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ssh.Interop.Tests$(AssemblyNameSuffix)" />
