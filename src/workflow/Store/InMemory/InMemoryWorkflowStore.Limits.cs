@@ -4,56 +4,247 @@
 // ----------------------------------------------------------------------------------
 
 using GoldBull.Workflow.Limits;
+using GoldBull.Workflow.Store.Internal;
 
 namespace GoldBull.Workflow.Store;
 
-/// <content>Step limits and fairness.</content>
+/// <content>Step limits, fairness and the admission of waiting steps.</content>
 internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 {
 	/// <inheritdoc />
 	public bool SupportsStepLimits => true;
 
 	/// <inheritdoc />
-	public Task<bool> SetLimitAsync(WorkflowLimitDefinition definition, bool onlyIfAbsent = false, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
+	public async Task<bool> SetLimitAsync(WorkflowLimitDefinition definition, bool onlyIfAbsent = false, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(definition);
+		definition.Validate();
+
+		return await ExecuteAsync((hub, _) =>
+		{
+			if (onlyIfAbsent && hub.Limits.ContainsKey(definition.Name))
+			{
+				return false;
+			}
+
+			hub.Limits[definition.Name] = definition;
+			JudgeAgain(hub);
+			return true;
+		}, cancellationToken).ConfigureAwait(false);
+	}
 
 	/// <inheritdoc />
-	public Task<bool> DeleteLimitAsync(string name, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
+	public async Task<bool> DeleteLimitAsync(string name, CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+		return await ExecuteAsync((hub, _) =>
+		{
+			if (!hub.Limits.Remove(name))
+			{
+				return false;
+			}
+
+			JudgeAgain(hub);
+			return true;
+		}, cancellationToken).ConfigureAwait(false);
+	}
 
 	/// <inheritdoc />
 	public Task<IReadOnlyList<WorkflowLimitDefinition>> ListLimitsAsync(CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
+		=> ExecuteAsync<IReadOnlyList<WorkflowLimitDefinition>>(
+			static (hub, _) => [.. hub.Limits.Values.OrderBy(definition => definition.Name, StringComparer.Ordinal)],
+			cancellationToken);
 
 	/// <inheritdoc />
 	public Task<IReadOnlyList<WorkflowLimitUsage>> GetLimitUsageAsync(string? name = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
+		=> ExecuteAsync<IReadOnlyList<WorkflowLimitUsage>>((hub, _) =>
+			[.. hub.StepMessages.Values
+				.Where(step => step.LimitName is not null && (name is null || step.LimitName == name))
+				.GroupBy(step => (Name: step.LimitName!, Key: step.LimitKey))
+				.OrderBy(group => group.Key.Name, StringComparer.Ordinal)
+				.ThenBy(group => group.Key.Key, StringComparer.Ordinal)
+				.Select(group => new WorkflowLimitUsage
+				{
+					Name = group.Key.Name,
+					Key = group.Key.Key,
+					IsDefined = hub.Limits.ContainsKey(group.Key.Name),
+					Running = group.Count(step => !step.IsWaiting),
+					Waiting = group.Count(step => step.IsWaiting),
+					OldestWaitingAt = OldestWaitingAt(group),
+				})], cancellationToken);
 
 	/// <inheritdoc />
 	public Task<WorkflowFairnessSettings> GetFairnessSettingsAsync(CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
+		=> ExecuteAsync(static (hub, _) => hub.FairnessSettings ?? new WorkflowFairnessSettings(), cancellationToken);
 
 	/// <inheritdoc />
-	public Task<bool> SetFairnessSettingsAsync(WorkflowFairnessSettings settings, bool onlyIfAbsent = false, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
+	public async Task<bool> SetFairnessSettingsAsync(WorkflowFairnessSettings settings, bool onlyIfAbsent = false, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(settings);
+		settings.Validate();
+
+		return await ExecuteAsync((hub, _) =>
+		{
+			if (onlyIfAbsent && hub.FairnessSettings is not null)
+			{
+				return false;
+			}
+
+			hub.FairnessSettings = settings;
+			JudgeAgain(hub);
+			return true;
+		}, cancellationToken).ConfigureAwait(false);
+	}
 
 	/// <inheritdoc />
-	public Task<WorkflowFairnessKey?> GetFairnessKeyAsync(string key, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
+	public async Task<WorkflowFairnessKey?> GetFairnessKeyAsync(string key, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(key);
+
+		return await ExecuteAsync((hub, _) => hub.FairnessKeys.GetValueOrDefault(key), cancellationToken).ConfigureAwait(false);
+	}
 
 	/// <inheritdoc />
-	public Task<bool> SetFairnessKeyAsync(WorkflowFairnessKey configuration, bool onlyIfAbsent = false, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
+	public async Task<bool> SetFairnessKeyAsync(WorkflowFairnessKey configuration, bool onlyIfAbsent = false, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(configuration);
+		configuration.Validate();
+
+		return await ExecuteAsync((hub, _) =>
+		{
+			if (onlyIfAbsent && hub.FairnessKeys.ContainsKey(configuration.Key))
+			{
+				return false;
+			}
+
+			hub.FairnessKeys[configuration.Key] = configuration;
+			JudgeAgain(hub);
+			return true;
+		}, cancellationToken).ConfigureAwait(false);
+	}
 
 	/// <inheritdoc />
-	public Task<bool> DeleteFairnessKeyAsync(string key, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
+	public async Task<bool> DeleteFairnessKeyAsync(string key, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(key);
+
+		return await ExecuteAsync((hub, _) =>
+		{
+			if (!hub.FairnessKeys.Remove(key))
+			{
+				return false;
+			}
+
+			JudgeAgain(hub);
+			return true;
+		}, cancellationToken).ConfigureAwait(false);
+	}
 
 	/// <inheritdoc />
 	public Task<IReadOnlyList<WorkflowFairnessUsage>> GetFairnessUsageAsync(CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
+		=> ExecuteAsync<IReadOnlyList<WorkflowFairnessUsage>>(static (hub, _) =>
+			[.. hub.StepMessages.Values
+				.GroupBy(step => step.FairnessKey, StringComparer.Ordinal)
+				.Select(group => new WorkflowFairnessUsage
+				{
+					Key = group.Key,
+					Weight = hub.FairnessKeys.GetValueOrDefault(group.Key)?.Weight
+						?? hub.FairnessSettings?.DefaultWeight
+						?? WorkflowLimitConstants.MIN_WEIGHT,
+					MaxRunning = RunningCapOf(hub, group.Key),
+					Running = group.Count(step => !step.IsWaiting),
+					Waiting = group.Count(step => step.IsWaiting),
+					OldestWaitingAt = OldestWaitingAt(group),
+				})
+				.OrderByDescending(usage => usage.Waiting)
+				.ThenBy(usage => usage.Key, StringComparer.Ordinal)
+				.Take(WorkflowLimitConstants.MAX_FAIRNESS_USAGE_KEYS)], cancellationToken);
 
 	/// <inheritdoc />
 	public Task<int> AdmitWaitingStepsAsync(CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
+		=> ExecuteAsync((hub, _) => AdmitWaiting(hub), cancellationToken);
+
+	private static DateTime? OldestWaitingAt(IEnumerable<InMemoryStepMessage> steps)
+		=> steps.Where(step => step.IsWaiting).Min(step => (DateTime?)step.QueuedAt);
+
+	/// <summary>Gets the most steps of a fairness key that may be admitted at once, or <see langword="null"/>.</summary>
+	/// <remarks>The default of the hub leaves the work without a key alone.</remarks>
+	private static int? RunningCapOf(InMemoryHub hub, string fairnessKey)
+		=> hub.FairnessKeys.GetValueOrDefault(fairnessKey)?.MaxRunning
+			?? (fairnessKey.Length == 0 ? null : hub.FairnessSettings?.DefaultMaxRunning);
+
+	/// <summary>
+	/// Applies changed limits, caps or weights: every admitted step that no lease is on waits again and is judged with
+	/// the rest. A leased step keeps its place, also when its lease expired or it was given up for later.
+	/// </summary>
+	private void JudgeAgain(InMemoryHub hub)
+	{
+		foreach (InMemoryStepMessage step in hub.StepMessages.Values.Where(step => step.LockToken is null))
+		{
+			step.VisibleAt = InMemoryStepMessage.WAITING;
+		}
+
+		AdmitWaiting(hub);
+	}
+
+	/// <summary>
+	/// Admits every waiting step that has room in its limit and under the cap of its key, the higher level first and the
+	/// older step first within a level. Every operation that queues, removes or releases a step ends here, so no step
+	/// that could run is left waiting and a newer one never passes it. The caller holds the lock of the database.
+	/// </summary>
+	/// <returns>The number of steps admitted.</returns>
+	private int AdmitWaiting(InMemoryHub hub)
+	{
+		InMemoryStepMessage[] waiting = [.. hub.StepMessages.Values
+			.Where(step => step.IsWaiting)
+			.OrderBy(step => step.Priority)
+			.ThenBy(step => step.Sequence)];
+		if (waiting.Length == 0)
+		{
+			return 0;
+		}
+
+		Dictionary<(string? Name, string? Key), int> underLimit = [];
+		Dictionary<string, int> underKey = new(StringComparer.Ordinal);
+		foreach (InMemoryStepMessage step in hub.StepMessages.Values.Where(step => !step.IsWaiting))
+		{
+			Count(step);
+		}
+
+		int admitted = 0;
+		foreach (InMemoryStepMessage step in waiting)
+		{
+			// A name the hub does not define keeps its steps waiting.
+			if (step.LimitName is not null
+				&& (!hub.Limits.TryGetValue(step.LimitName, out WorkflowLimitDefinition? definition)
+					|| underLimit.GetValueOrDefault((step.LimitName, step.LimitKey)) >= definition.MaxConcurrent))
+			{
+				continue;
+			}
+
+			if (underKey.GetValueOrDefault(step.FairnessKey) >= RunningCapOf(hub, step.FairnessKey))
+			{
+				continue;
+			}
+
+			// The time it was first due, so that admitted steps are claimed in the order they arrived in.
+			step.VisibleAt = step.AvailableAt;
+			Count(step);
+			admitted++;
+		}
+
+		if (admitted > 0)
+		{
+			_database.GetWorkSignal(HubName).Raise(WorkflowWorkItemKind.Workflow);
+		}
+
+		return admitted;
+
+		void Count(InMemoryStepMessage step)
+		{
+			underLimit[(step.LimitName, step.LimitKey)] = underLimit.GetValueOrDefault((step.LimitName, step.LimitKey)) + 1;
+			underKey[step.FairnessKey] = underKey.GetValueOrDefault(step.FairnessKey) + 1;
+		}
+	}
 }

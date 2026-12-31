@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Limits;
 using GoldBull.Workflow.Store.Internal;
 
 namespace GoldBull.Workflow.Store;
@@ -15,6 +16,9 @@ internal sealed partial class InMemoryWorkflowStore
 	/// expired lease has come due, so this is also how late such work is found.
 	/// </summary>
 	private static readonly TimeSpan _pollInterval = TimeSpan.FromMilliseconds(50);
+
+	/// <summary>The number of steps this store claimed, which picks the level the next claim looks at first.</summary>
+	private uint _stepClaimTurn;
 
 	/// <inheritdoc />
 	public Task<WorkflowClaim?> TryClaimWorkflowAsync(WorkflowWorkItemKind kind, TimeSpan receiveTimeout, CancellationToken cancellationToken = default)
@@ -191,17 +195,24 @@ internal sealed partial class InMemoryWorkflowStore
 		};
 	}
 
-	/// <summary>Claims the step that has been claimable longest.</summary>
+	/// <summary>
+	/// Claims the step of the level whose turn it is that has been claimable longest, or else of the highest level that
+	/// has one. Of ten turns eight start at High, one at Normal and one at Low.
+	/// </summary>
 	private StepClaim? TryClaimStep(InMemoryHub hub, DateTime now)
 	{
-		InMemoryStepMessage? next = null;
-		foreach (InMemoryStepMessage step in hub.StepMessages.Values)
+		WorkflowStepPriority first = (_stepClaimTurn % 10) switch
 		{
-			if (IsClaimable(step, now) && (next is null || step.VisibleAt < next.VisibleAt))
-			{
-				next = step;
-			}
-		}
+			8 => WorkflowStepPriority.Normal,
+			9 => WorkflowStepPriority.Low,
+			_ => WorkflowStepPriority.High,
+		};
+		InMemoryStepMessage? next = hub.StepMessages.Values
+			.Where(step => IsClaimable(step, now))
+			.OrderBy(step => step.Priority == first ? 0 : (int)step.Priority)
+			.ThenBy(step => step.VisibleAt)
+			.ThenBy(step => step.Sequence)
+			.FirstOrDefault();
 
 		if (next is null)
 		{
@@ -215,6 +226,7 @@ internal sealed partial class InMemoryWorkflowStore
 		next.VisibleAt = lockedUntil;
 		next.IsClaimed = true;
 		next.DequeueCount++;
+		_stepClaimTurn++;
 		Publish(WorkflowChangeKind.StepClaimed, next.InstanceId, next.ExecutionId);
 
 		return new StepClaim

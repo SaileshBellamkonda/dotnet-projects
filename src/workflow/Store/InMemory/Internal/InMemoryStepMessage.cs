@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Limits;
+
 namespace GoldBull.Workflow.Store.Internal;
 
 /// <summary>
@@ -10,6 +12,9 @@ namespace GoldBull.Workflow.Store.Internal;
 /// </summary>
 internal sealed class InMemoryStepMessage
 {
+	/// <summary>The <see cref="VisibleAt"/> of a step that is not admitted, which no claim reaches.</summary>
+	internal static readonly DateTime WAITING = DateTime.MaxValue;
+
 	/// <summary>Gets the id of the message.</summary>
 	internal required Guid Id { get; init; }
 
@@ -25,10 +30,28 @@ internal sealed class InMemoryStepMessage
 	/// <summary>Gets the serialized step.</summary>
 	internal required string Payload { get; init; }
 
+	/// <summary>Gets the named limit of the step, or <see langword="null"/>.</summary>
+	internal string? LimitName { get; init; }
+
+	/// <summary>Gets the key the limit counts the step by, or <see langword="null"/>.</summary>
+	internal string? LimitKey { get; init; }
+
+	/// <summary>Gets the level the step is claimed and admitted at.</summary>
+	internal required WorkflowStepPriority Priority { get; init; }
+
+	/// <summary>Gets the fairness key of the step; the empty string when it has none.</summary>
+	internal required string FairnessKey { get; init; }
+
+	/// <summary>Gets when the step was scheduled.</summary>
+	internal required DateTime QueuedAt { get; init; }
+
+	/// <summary>Gets a value indicating whether the step waits to be admitted.</summary>
+	internal bool IsWaiting => VisibleAt == WAITING;
+
 	/// <summary>Gets when the step was first due.</summary>
 	internal required DateTime AvailableAt { get; init; }
 
-	/// <summary>Gets or sets when the step can be claimed.</summary>
+	/// <summary>Gets or sets when the step can be claimed, or <see cref="WAITING"/>.</summary>
 	internal required DateTime VisibleAt { get; set; }
 
 	/// <summary>Gets or sets the token of the lease, or <see langword="null"/> when nobody holds the step.</summary>

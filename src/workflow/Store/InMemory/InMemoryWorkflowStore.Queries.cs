@@ -46,7 +46,12 @@ internal sealed partial class InMemoryWorkflowStore
 	{
 		ArgumentNullException.ThrowIfNull(filter);
 
-		return await ExecuteAsync((hub, _) => Purge(hub, filter), cancellationToken).ConfigureAwait(false);
+		return await ExecuteAsync((hub, _) =>
+		{
+			WorkflowPurgeResult result = Purge(hub, filter);
+			AdmitWaiting(hub);
+			return result;
+		}, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>Reads one page, ordered by creation time, instance id and execution id.</summary>

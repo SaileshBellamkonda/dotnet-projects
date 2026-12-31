@@ -52,7 +52,7 @@ internal sealed partial class InMemoryWorkflowStore
 			DateTime? nextDueAt = instances
 				.Where(instance => !(instance.LockedUntil > now))
 				.Select(instance => instance.VisibleAt)
-				.Concat(hub.StepMessages.Values.Where(step => !(step.LockedUntil > now)).Select(step => (DateTime?)step.VisibleAt))
+				.Concat(hub.StepMessages.Values.Where(step => !step.IsWaiting && !(step.LockedUntil > now)).Select(step => (DateTime?)step.VisibleAt))
 				.Where(dueAt => dueAt > now)
 				.Min();
 

@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Limits;
+
 namespace GoldBull.Workflow.Store.Internal;
 
 /// <summary>
@@ -26,6 +28,15 @@ internal sealed class InMemoryHub
 
 	/// <summary>Gets the scheduled steps, by message id.</summary>
 	internal Dictionary<Guid, InMemoryStepMessage> StepMessages { get; } = [];
+
+	/// <summary>Gets the step limits, by name.</summary>
+	internal Dictionary<string, WorkflowLimitDefinition> Limits { get; } = new(StringComparer.Ordinal);
+
+	/// <summary>Gets or sets the fairness settings, or <see langword="null"/> when none were stored.</summary>
+	internal WorkflowFairnessSettings? FairnessSettings { get; set; }
+
+	/// <summary>Gets the configured fairness keys, by key.</summary>
+	internal Dictionary<string, WorkflowFairnessKey> FairnessKeys { get; } = new(StringComparer.Ordinal);
 
 	/// <summary>Gets the run logs, by instance id and execution id.</summary>
 	internal Dictionary<(string InstanceId, string ExecutionId), InMemoryLogStream> Logs { get; } = [];

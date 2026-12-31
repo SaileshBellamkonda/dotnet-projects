@@ -29,6 +29,9 @@ internal sealed class InMemoryInstance(string instanceId)
 	/// <summary>Gets or sets a value indicating whether listings leave the instance out.</summary>
 	internal bool IsHidden { get; set; }
 
+	/// <summary>Gets or sets the fairness key the instance was created with, or <see langword="null"/>.</summary>
+	internal string? FairnessKey { get; set; }
+
 	/// <summary>Gets or sets when the oldest queued message of the instance can be delivered.</summary>
 	internal DateTime? PendingAt { get; set; }
 

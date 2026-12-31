@@ -23,6 +23,9 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowStepQueueStore
 					ExecutionId = step.ExecutionId,
 					IsRunning = step.IsClaimed && step.LockedUntil > now,
 					Payload = step.Payload,
+					IsWaiting = step.IsWaiting,
+					LimitName = step.LimitName,
+					FairnessKey = step.FairnessKey,
 				})], cancellationToken).ConfigureAwait(false);
 	}
 }

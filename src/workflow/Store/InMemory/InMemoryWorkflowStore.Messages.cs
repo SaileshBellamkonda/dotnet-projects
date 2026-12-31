@@ -21,6 +21,8 @@ internal sealed partial class InMemoryWorkflowStore
 		await ExecuteAsync((hub, now) =>
 		{
 			CreateWorkflow(hub, request, now);
+			// A replacement removed the steps of the instance.
+			AdmitWaiting(hub);
 			SignalWork([request.InstanceId]);
 			Publish(WorkflowChangeKind.Created, request.InstanceId, request.ExecutionId);
 			return true;
@@ -114,6 +116,7 @@ internal sealed partial class InMemoryWorkflowStore
 		}
 
 		instance.IsHidden = request.IsHidden;
+		instance.FairnessKey = request.FairnessKey;
 		instance.PendingAt = startAt;
 		instance.VisibleAt = startAt;
 
@@ -181,6 +184,7 @@ internal sealed partial class InMemoryWorkflowStore
 				CurrentExecutionId = bootstrap.ExecutionId,
 				CurrentExecutionCreatedAt = executionCreatedAt,
 				IsHidden = bootstrap.IsHidden,
+				FairnessKey = bootstrap.FairnessKey,
 			});
 			hub.TryAddExecution(new InMemoryExecution
 			{
