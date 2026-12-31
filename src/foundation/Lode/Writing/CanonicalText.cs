@@ -5,6 +5,7 @@
 
 using System.Buffers;
 
+using GoldBull.Lode.Canonical;
 using GoldBull.Lode.Diagnostics;
 using GoldBull.Lode.Model;
 using GoldBull.Lode.Reading;
@@ -12,16 +13,18 @@ using GoldBull.Lode.Reading;
 namespace GoldBull.Lode.Writing;
 
 /// <summary>
-/// Makes the pretty text of one value in a buffer, within the limits.
+/// Makes the text of one value in a buffer, within the limits.
 /// </summary>
 /// <param name="limits">The limits of the text.</param>
+/// <param name="format">The text to make.</param>
+/// <param name="sorted">Whether the entries of every map are written in the order of the code points of their keys.</param>
 /// <remarks>
 /// <para>
 /// The open maps and lists are in a list, not on the call stack, so a value is checked as it is written and the work is
 /// bounded by the limits whatever the shape of the model.
 /// </para>
 /// </remarks>
-internal sealed partial class PrettyText(LodeLimits limits)
+internal sealed partial class CanonicalText(LodeLimits limits, CanonicalFormat format, bool sorted)
 {
 	private readonly ArrayBufferWriter<byte> _buffer = new();
 	private readonly Stack<Level> _open = new();
@@ -32,17 +35,21 @@ internal sealed partial class PrettyText(LodeLimits limits)
 	/// <value>The UTF-8 bytes; complete only when <see cref="Render"/> returned <see langword="null"/>.</value>
 	public ReadOnlySpan<byte> Written => _buffer.WrittenSpan;
 
+	/// <summary>Gets the tagged value that JSON has no form for.</summary>
+	/// <value>The value after <see cref="Render"/> failed with <see cref="DiagnosticCodes.GBLD0308"/>, else <see langword="null"/>.</value>
+	public LodeTagged? Refused { get; private set; }
+
 	/// <summary>Writes a document.</summary>
 	/// <param name="document">The root value.</param>
 	/// <returns>The reason why it has no text, or <see langword="null"/>.</returns>
 	public LodeDiagnostic? Render(LodeNode document)
 	{
-		if (document is LodeMap { Entries.Count: > 0 } map)
+		if (document is LodeMap { Entries.Count: > 0 } map && format != CanonicalFormat.Json)
 		{
-			// The entries of the root stand without braces.
+			// The entries of a Lode root stand without braces.
 			if (CountNode())
 			{
-				_open.Push(new Level(map, 1, -1, 0));
+				Open(map, 1, -1, 0);
 			}
 		}
 		else
@@ -66,39 +73,51 @@ internal sealed partial class PrettyText(LodeLimits limits)
 		if (level.Next == level.Count)
 		{
 			_open.Pop();
-			if (level.Indent >= 0 && Indent(level.Indent))
+			if (level.Indent >= 0 && NewLine(level.Indent))
 			{
-				Append(level.Container is LodeMap ? "}" : "]");
-				EndLine(level.Parentheses);
+				Append(level.Entries is null ? "]" : "}");
+				End(level.Parentheses);
 			}
 
 			return;
 		}
 
 		int index = level.Next++;
-		if (!Indent(level.Indent + 1))
+		if (!NewLine(level.Indent + 1))
 		{
 			return;
 		}
 
-		if (level.Container is LodeMap map)
+		if (index > 0 && format != CanonicalFormat.Pretty)
 		{
-			(string key, LodeNode value) = map.Entries[index];
+			Append(level.Entries is not null && format == CanonicalFormat.Compact ? ";" : ",");
+		}
+
+		if (level.Entries is not null)
+		{
+			(string key, LodeNode value) = level.Entries[index];
 			if (Key(key))
 			{
-				Append(": ");
+				Append(format == CanonicalFormat.Pretty ? ": " : ":");
 				Value(value, level.Depth + 1, level.Indent + 1);
 			}
 		}
-		else
+		else if (level.Items is not null)
 		{
-			Value(((LodeList)level.Container).Items[index], level.Depth + 1, level.Indent + 1);
+			Value(level.Items[index], level.Depth + 1, level.Indent + 1);
 		}
 	}
 
-	// Writes a value from the current place of a line; a map or list with content is opened for Step.
+	// Writes a value from the current place; a map or list with content is opened for Step.
 	private void Value(LodeNode node, int depth, int indent)
 	{
+		if (node is LodeTagged refused && format == CanonicalFormat.Json)
+		{
+			Refused = refused;
+			Fail(DiagnosticCodes.GBLD0308, "JSON");
+			return;
+		}
+
 		int parentheses = 0;
 		while (node is LodeTagged { Payload: not null } tagged)
 		{
@@ -122,35 +141,55 @@ internal sealed partial class PrettyText(LodeLimits limits)
 		{
 			case LodeMap or LodeList when !CheckDepth(depth):
 				return;
-			case LodeMap { Entries.Count: > 0 }:
-				Append("{\n");
-				_open.Push(new Level(node, depth, indent, parentheses));
+			case LodeMap { Entries.Count: > 0 } map:
+				Append(format == CanonicalFormat.Pretty ? "{\n" : "{");
+				Open(map, depth, indent, parentheses);
 				return;
-			case LodeList { Items.Count: > 0 }:
-				Append("[\n");
-				_open.Push(new Level(node, depth, indent, parentheses));
+			case LodeList { Items.Count: > 0 } list:
+				Append(format == CanonicalFormat.Pretty ? "[\n" : "[");
+				_open.Push(new Level(null, list.Items, depth, indent, parentheses));
 				return;
 			default:
 				if (Scalar(node, depth))
 				{
-					EndLine(parentheses);
+					End(parentheses);
 				}
 
 				return;
 		}
 	}
 
-	private void EndLine(int parentheses)
+	// The size is checked before the entries are copied to be sorted.
+	private void Open(LodeMap map, int depth, int indent, int parentheses)
 	{
-		_buffer.GetSpan(parentheses)[..parentheses].Fill((byte)')');
-		_buffer.Advance(parentheses);
-		Append("\n");
+		if (map.Entries.Count > limits.MaxNodes - _nodes)
+		{
+			Fail(DiagnosticCodes.GBLD0012, DiagnosticFactory.Text(limits.MaxNodes));
+			return;
+		}
+
+		_open.Push(new Level(sorted ? SortedForm.Order(map) : map.Entries, null, depth, indent, parentheses));
 	}
 
-	// Checked before the buffer grows, as a deep model asks for long indents.
-	private bool Indent(int levels)
+	// Closes the parentheses of the tags around a value and, in the pretty form, its line.
+	private void End(int parentheses)
 	{
-		long spaces = 2L * levels;
+		if (parentheses > 0)
+		{
+			_buffer.GetSpan(parentheses)[..parentheses].Fill((byte)')');
+			_buffer.Advance(parentheses);
+		}
+
+		if (format == CanonicalFormat.Pretty)
+		{
+			Append("\n");
+		}
+	}
+
+	// Indents a line of the pretty form; checked before the buffer grows, as a deep model asks for long indents.
+	private bool NewLine(int levels)
+	{
+		long spaces = format == CanonicalFormat.Pretty ? 2L * levels : 0;
 		if (!Fits(spaces))
 		{
 			return false;
@@ -186,10 +225,17 @@ internal sealed partial class PrettyText(LodeLimits limits)
 		return false;
 	}
 
-	// A map or list whose entries or elements are being written; an indent below zero marks the root map.
-	private sealed class Level(LodeNode container, int depth, int indent, int parentheses)
+	// A map or list being written, with its entries or its items; an indent below zero marks the root map of Lode text.
+	private sealed class Level(
+		IReadOnlyList<KeyValuePair<string, LodeNode>>? entries,
+		IReadOnlyList<LodeNode>? items,
+		int depth,
+		int indent,
+		int parentheses)
 	{
-		public LodeNode Container { get; } = container;
+		public IReadOnlyList<KeyValuePair<string, LodeNode>>? Entries { get; } = entries;
+
+		public IReadOnlyList<LodeNode>? Items { get; } = items;
 
 		public int Depth { get; } = depth;
 
@@ -197,7 +243,7 @@ internal sealed partial class PrettyText(LodeLimits limits)
 
 		public int Parentheses { get; } = parentheses;
 
-		public int Count { get; } = container is LodeMap map ? map.Entries.Count : ((LodeList)container).Items.Count;
+		public int Count { get; } = entries?.Count ?? items?.Count ?? 0;
 
 		public int Next { get; set; }
 	}

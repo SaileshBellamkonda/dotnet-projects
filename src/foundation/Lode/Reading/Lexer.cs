@@ -420,15 +420,18 @@ internal ref partial struct Lexer
 
 	private readonly LodeDiagnostic Diagnostic(string code, TextPosition at, string? argument)
 	{
-		string excerpt = code == DiagnosticCodes.GBLD0001 ? string.Empty : Excerpt(at.Offset);
+		string excerpt = code == DiagnosticCodes.GBLD0001 ? string.Empty : Excerpt(_input, at.Offset);
 		ReadOnlySpan<string> values = argument is null ? [] : new[] { argument };
 		return DiagnosticFactory.Create(code, at.Line, at.Column, at.Offset, excerpt, _diagnostics.Source, values);
 	}
 
-	// From the offset to the end of its line, decoded from a bounded piece of the input.
-	private readonly string Excerpt(int offset)
+	/// <summary>Gets the excerpt of a diagnostic: from the offset to the end of its line, cut and cleaned.</summary>
+	/// <param name="input">The bytes of the input.</param>
+	/// <param name="offset">Where the excerpt starts.</param>
+	/// <returns>At most 80 code units, decoded from a bounded piece of the input.</returns>
+	internal static string Excerpt(ReadOnlySpan<byte> input, int offset)
 	{
-		ReadOnlySpan<byte> rest = _input[offset..];
+		ReadOnlySpan<byte> rest = input[offset..];
 		rest = rest[..Math.Min(rest.Length, EXCERPT_BYTES)];
 		int end = rest.IndexOf((byte)'\n');
 		if (end >= 0)

@@ -90,5 +90,5 @@ internal ref partial struct Lexer
 	/// <param name="values">The values of the placeholders of the message.</param>
 	/// <returns>The diagnostic with its excerpt.</returns>
 	public readonly LodeDiagnostic Report(string code, TextPosition at, params ReadOnlySpan<string> values)
-		=> DiagnosticFactory.Create(code, at.Line, at.Column, at.Offset, Excerpt(at.Offset), _diagnostics.Source, values);
+		=> DiagnosticFactory.Create(code, at.Line, at.Column, at.Offset, Excerpt(_input, at.Offset), _diagnostics.Source, values);
 }

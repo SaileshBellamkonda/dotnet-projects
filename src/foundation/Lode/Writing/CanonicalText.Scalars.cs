@@ -15,10 +15,42 @@ using GoldBull.Lode.Reading;
 namespace GoldBull.Lode.Writing;
 
 /// <content>The canonical text of scalars, keys and tag names.</content>
-internal sealed partial class PrettyText
+internal sealed partial class CanonicalText
 {
 	// Writes a value without a map, list or payload to open; false when it has no text.
 	private bool Scalar(LodeNode node, int depth)
+		=> format == CanonicalFormat.Json ? JsonScalar(node) : LodeScalar(node, depth);
+
+	// JSON has numbers, strings and no tags; the other kinds are strings.
+	private bool JsonScalar(LodeNode node)
+		=> node switch
+		{
+			LodeNull => Literal("null"),
+			LodeBoolean boolean => Literal(boolean.Value ? "true" : "false"),
+			LodeInteger integer => Integer(integer.Value),
+			LodeNumber number => Bounded(number.Text),
+			LodeFloat real => Quoted(double.IsNaN(real.Value) ? "NaN" : JsonInfinity(real.Value)),
+			LodeString text => Quoted(text.Value),
+			LodeBytes bytes => Bytes(bytes.Value.Span, "\"", "\""),
+			LodeTimestamp timestamp => Quoted(timestamp.Value.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz", CultureInfo.InvariantCulture)),
+			LodeDate date => Quoted(date.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+			LodeTime time => Quoted(time.Value.ToString("HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture)),
+			LodeDuration duration => Quoted(duration.Value.ToString("c", CultureInfo.InvariantCulture)),
+			LodeUuid uuid => Quoted(uuid.Value.ToString("D")),
+			LodeIpAddress address => Quoted(Address(address.Value)),
+			LodeUri uri => Quoted(uri.Text),
+			LodeMap => Literal("{}"),
+			LodeList => Literal("[]"),
+			_ => throw new InvalidOperationException("The kind of the value has no JSON form."),
+		};
+
+	private static string JsonInfinity(double value)
+		=> value > 0 ? "Infinity" : "-Infinity";
+
+	private bool Quoted(string value)
+		=> Quoted(value, limits.MaxStringBytes, DiagnosticCodes.GBLD0013);
+
+	private bool LodeScalar(LodeNode node, int depth)
 		=> node switch
 		{
 			LodeNull => Literal("null"),
@@ -26,8 +58,8 @@ internal sealed partial class PrettyText
 			LodeInteger integer => Integer(integer.Value),
 			LodeNumber number => Number(number.Text, depth),
 			LodeFloat real => Tag("f64", NonFinite(real.Value), depth),
-			LodeString text => Quoted(text.Value, limits.MaxStringBytes, DiagnosticCodes.GBLD0013),
-			LodeBytes bytes => Bytes(bytes.Value.Span),
+			LodeString text => Quoted(text.Value),
+			LodeBytes bytes => Bytes(bytes.Value.Span, "b\"", "\""),
 			LodeTimestamp timestamp => Literal(Timestamp(timestamp.Value)),
 			LodeDate date => Literal(date.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
 			LodeTime time => Literal(time.Value.ToString("HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture)),
@@ -171,7 +203,7 @@ internal sealed partial class PrettyText
 
 	private bool Key(string key)
 	{
-		bool bare = key.Length > 0 && (char.IsAsciiLetter(key[0]) || key[0] == '_');
+		bool bare = format != CanonicalFormat.Json && key.Length > 0 && (char.IsAsciiLetter(key[0]) || key[0] == '_');
 		for (int index = 1; bare && index < key.Length; index++)
 		{
 			bare = char.IsAsciiLetterOrDigit(key[index]) || key[index] is '_' or '-';
@@ -185,24 +217,23 @@ internal sealed partial class PrettyText
 		return key.Length <= limits.MaxKeyBytes ? Literal(key) : Fail(DiagnosticCodes.GBLD0014, DiagnosticFactory.Text(limits.MaxKeyBytes));
 	}
 
-	private bool Bytes(ReadOnlySpan<byte> value)
+	private bool Bytes(ReadOnlySpan<byte> value, string before, string after)
 	{
 		if (value.Length > limits.MaxStringBytes)
 		{
 			return Fail(DiagnosticCodes.GBLD0013, DiagnosticFactory.Text(limits.MaxStringBytes));
 		}
 
-		// The prefix and the two quotes are three bytes.
 		int encoded = Base64.GetMaxEncodedToUtf8Length(value.Length);
-		if (!Fits(encoded + 3L))
+		if (!Fits((long)encoded + before.Length + after.Length))
 		{
 			return false;
 		}
 
-		Append("b\"");
+		Append(before);
 		Base64.EncodeToUtf8(value, _buffer.GetSpan(encoded), out _, out int written);
 		_buffer.Advance(written);
-		Append("\"");
+		Append(after);
 		return true;
 	}
 
@@ -218,10 +249,10 @@ internal sealed partial class PrettyText
 		int bytes = 0;
 		for (int index = 0; index < value.Length;)
 		{
-			bool paired = Rune.TryGetRuneAt(value, index, out Rune rune);
-			if (!paired || Lexer.IsNoncharacter(rune.Value))
+			bool decoded = Rune.TryGetRuneAt(value, index, out Rune rune);
+			if (!decoded || Lexer.IsNoncharacter(rune.Value))
 			{
-				int unwritable = paired ? rune.Value : value[index];
+				int unwritable = decoded ? rune.Value : value[index];
 				return Fail(DiagnosticCodes.GBLD0310, "U+" + unwritable.ToString("X4", CultureInfo.InvariantCulture));
 			}
 
@@ -261,7 +292,7 @@ internal sealed partial class PrettyText
 	}
 
 	// Writes one character as it stands in a quoted string and returns how many characters that took.
-	private static int Escape(Rune rune, Span<char> to)
+	private int Escape(Rune rune, Span<char> to)
 	{
 		char named = rune.Value switch
 		{
@@ -281,7 +312,11 @@ internal sealed partial class PrettyText
 			return 2;
 		}
 
-		if (Rune.IsControl(rune) || (rune.IsBmp && DiagnosticFactory.IsBidiControl((char)rune.Value)))
+		// JSON asks for the controls below U+0020 only; Lode escapes every control and the bidirectional ones.
+		bool hidden = format == CanonicalFormat.Json
+			? rune.Value < 0x20
+			: Rune.IsControl(rune) || (rune.IsBmp && DiagnosticFactory.IsBidiControl((char)rune.Value));
+		if (hidden)
 		{
 			to[0] = '\\';
 			to[1] = 'u';

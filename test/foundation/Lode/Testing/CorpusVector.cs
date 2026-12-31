@@ -16,7 +16,7 @@ internal sealed record CorpusVector(string Name, JsonElement Description)
 {
 	// Members of a description that need a part of the library that the reader alone does not have.
 	private static readonly string[] _setup =
-		["schema", "type", "validate", "schemas", "imports", "hostFunctions", "registry", "requestBody", "convert"];
+		["schema", "type", "validate", "schemas", "imports", "hostFunctions", "registry", "requestBody"];
 
 	/// <summary>Gets the folder of the corpus.</summary>
 	/// <value>The copy beside the test assembly.</value>
@@ -39,19 +39,26 @@ internal sealed record CorpusVector(string Name, JsonElement Description)
 				return "full profile";
 			}
 
-			if (File.Exists(Path.Combine(Folder, Name + ".input.json")) || File.Exists(Path.Combine(Folder, Name + ".expected.json")))
-			{
-				return "needs JSON conversion";
-			}
-
 			string? member = _setup.FirstOrDefault(name => Description.TryGetProperty(name, out _));
 			return member is null ? null : "needs " + member;
 		}
 	}
 
+	/// <summary>Gets a value indicating whether the input is JSON that is converted to Lode.</summary>
+	/// <value><see langword="true"/> for an input file of JSON.</value>
+	public bool FromJson => File.Exists(Path.Combine(Folder, Name + ".input.json"));
+
+	/// <summary>Gets a value indicating whether the Lode input is converted to JSON.</summary>
+	/// <value><see langword="true"/> for an expected file of JSON or a description that says so.</value>
+	public bool ToJson => File.Exists(ExpectedJsonPath) || Description.TryGetProperty("convert", out _);
+
+	/// <summary>Gets the file of the expected JSON.</summary>
+	/// <value>The path, which need not exist.</value>
+	public string ExpectedJsonPath => Path.Combine(Folder, Name + ".expected.json");
+
 	/// <summary>Gets the input.</summary>
 	/// <value>The exact bytes of the input file.</value>
-	public byte[] Input => File.ReadAllBytes(Path.Combine(Folder, Name + ".input.lode"));
+	public byte[] Input => File.ReadAllBytes(Path.Combine(Folder, Name + (FromJson ? ".input.json" : ".input.lode")));
 
 	/// <summary>Gets the file of the expected data.</summary>
 	/// <value>The path, which need not exist.</value>

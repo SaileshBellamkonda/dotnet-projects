@@ -31,6 +31,14 @@ public ref struct Utf8LodeReader
 		_options = options ?? new LodeReaderOptions();
 	}
 
+	/// <summary>Gets a value indicating whether <see cref="TagPositions"/> is filled.</summary>
+	/// <value>Set for a conversion that reports a tag where it stands.</value>
+	internal bool RecordTags { get; init; }
+
+	/// <summary>Gets where each tagged value of the last read stands.</summary>
+	/// <value>By reference; empty unless <see cref="RecordTags"/> is set.</value>
+	internal Dictionary<LodeNode, TextPosition> TagPositions { get; } = new(ReferenceEqualityComparer.Instance);
+
 	/// <summary>Gets the language version of the document.</summary>
 	/// <value>The value of <c>%lode</c>, or 1.0 without one. Set by <see cref="ReadDocument"/>.</value>
 	public Version? Version { get; private set; }
@@ -64,7 +72,7 @@ public ref struct Utf8LodeReader
 			return new LodeReadResult(null, diagnostics.ToList());
 		}
 
-		Parser parser = new(_utf8, _options, limits, diagnostics);
+		Parser parser = new(_utf8, _options, limits, diagnostics) { TagPositions = RecordTags ? TagPositions : null };
 		LodeNode? document = parser.Parse();
 		Version = parser.Version;
 		Profile = parser.Profile;

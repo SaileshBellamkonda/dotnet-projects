@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Buffers;
 using System.Text.Json;
 
 using GoldBull.Lode.Testing;
@@ -10,14 +11,13 @@ using GoldBull.Lode.Testing;
 namespace GoldBull.Lode.Conformance;
 
 /// <summary>
-/// Runs the conformance corpus through the reader.
+/// Runs the conformance corpus through the reader, the compact writer and the JSON converters.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The vectors of level <c>core</c> and the data profile that need no program setup run. Those of the schema and
-/// expression levels, of the full profile, and with a registry, a request body or a conversion need parts of the library
-/// that do not exist yet. The expected files hold the compact form, and there is only a pretty writer, so the data of a successful
-/// vector is compared with what the reader makes of its expected file, both as values and as pretty text.
+/// expression levels, of the full profile, and with a registry or a request body need parts of the library that do not
+/// exist yet.
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
@@ -31,37 +31,35 @@ public sealed class CorpusTests
 
 	/// <summary>Gets the names of the vectors that run and have data.</summary>
 	/// <value>The names.</value>
-	public static TheoryData<string> Successful => [.. CorpusVector.All().Where(v => v.SkipReason is null && File.Exists(v.ExpectedPath)).Select(v => v.Name)];
+	public static TheoryData<string> Successful => [.. CorpusVector.All().Where(v => v.SkipReason is null && File.Exists(v.ExpectedPath) && !v.ToJson).Select(v => v.Name)];
 
 	/// <summary>Gets the names of all vectors.</summary>
 	/// <value>The names.</value>
 	public static TheoryData<string> Vectors => [.. CorpusVector.All().Select(v => v.Name)];
 
-	/// <summary>Reading a vector gives its data, or exactly its diagnostics.</summary>
+	/// <summary>A vector gives its expected output byte for byte, or exactly its diagnostics.</summary>
 	/// <param name="name">The name of the vector.</param>
 	[Theory]
 	[Trait("Case", "TC-CORPUS-001")]
 	[MemberData(nameof(Runnable))]
-	public void Read_ShouldGiveTheDataOrTheDiagnosticsOfAVector(string name)
+	public void Run_ShouldGiveTheOutputOrTheDiagnosticsOfAVector(string name)
 	{
 		// Arrange
 		CorpusVector vector = CorpusVector.Load(name);
 		IReadOnlyList<(string Code, int Line, int Column, string? Source)> expected = vector.Diagnostics();
-		bool succeeds = File.Exists(vector.ExpectedPath);
 
 		// Act
-		LodeReadOutcome outcome = LodeInput.Read(vector.Input, vector.Options);
+		(IReadOnlyList<LodeDiagnostic> diagnostics, string? output) = Run(vector);
 
 		// Assert
-		Assert.Equal(expected, [.. outcome.Diagnostics.Select(d => (d.Code, d.Line, d.Column, d.Source))]);
-		Assert.Equal(succeeds, outcome.Result.Document is not null);
-		if (succeeds)
+		Assert.Equal(expected, [.. diagnostics.Select(d => (d.Code, d.Line, d.Column, d.Source))]);
+		if (File.Exists(vector.ExpectedJsonPath))
 		{
-			LodeNode data = LodeInput.Read(File.ReadAllBytes(vector.ExpectedPath)).AssertRead();
-			LodeNode document = Assert.IsAssignableFrom<LodeNode>(outcome.Result.Document);
-			Assert.Equal(LodeNotation.Of(data), LodeNotation.Of(document));
-			Assert.Equal(LodeOutput.Write(data), LodeOutput.Write(document));
-			AssertScalarText(vector, document);
+			Assert.True(output is not null && JsonInput.SameValue(File.ReadAllText(vector.ExpectedJsonPath), output), output);
+		}
+		else
+		{
+			Assert.Equal(File.Exists(vector.ExpectedPath) ? File.ReadAllText(vector.ExpectedPath) : null, output);
 		}
 	}
 
@@ -74,7 +72,7 @@ public sealed class CorpusTests
 	{
 		// Arrange
 		CorpusVector vector = CorpusVector.Load(name);
-		LodeNode document = Assert.IsAssignableFrom<LodeNode>(LodeInput.Read(vector.Input, vector.Options).Result.Document);
+		LodeNode document = Assert.IsAssignableFrom<LodeNode>(ReadData(vector).Document);
 
 		// Act
 		string written = LodeOutput.Write(document);
@@ -85,13 +83,23 @@ public sealed class CorpusTests
 		Assert.Equal(written, LodeOutput.Write(again));
 	}
 
-	// The compact and the pretty form of a value without entries or elements differ by the last line ending only.
-	private static void AssertScalarText(CorpusVector vector, LodeNode document)
+	private static LodeReadResult ReadData(CorpusVector vector)
+		=> vector.FromJson
+			? LodeInput.Attempt(() => JsonToLode.Read(vector.Input, vector.Options().Limits))
+			: LodeInput.Read(vector.Input, vector.Options).Result;
+
+	// The diagnostics of the operation of a vector and its output: JSON, or the compact form of the data.
+	private static (IReadOnlyList<LodeDiagnostic> Diagnostics, string? Output) Run(CorpusVector vector)
 	{
-		if (document is not (LodeMap { Entries.Count: > 0 } or LodeList { Items.Count: > 0 } or LodeTagged { Payload: not null }))
+		if (vector.ToJson)
 		{
-			Assert.Equal(File.ReadAllText(vector.ExpectedPath) + "\n", LodeOutput.Write(document));
+			ArrayBufferWriter<byte> json = new();
+			IReadOnlyList<LodeDiagnostic> converted = LodeInput.Attempt(() => LodeToJson.Convert(vector.Input, json, vector.Options()));
+			return (converted, json.WrittenCount == 0 ? null : Encoding.UTF8.GetString(json.WrittenSpan));
 		}
+
+		LodeReadResult result = ReadData(vector);
+		return (result.Diagnostics, result.Document is null ? null : CanonicalOutput.Compact(result.Document));
 	}
 
 	/// <summary>The vectors that do not run are these many, each for its reason, so that none drops out unseen.</summary>
@@ -108,12 +116,10 @@ public sealed class CorpusTests
 		Assert.Equal(
 			new Dictionary<string, int>
 			{
-				["run"] = 141,
+				["run"] = 159,
 				["level expressions"] = 42,
 				["level schema"] = 27,
-				["needs JSON conversion"] = 17,
 				["needs registry"] = 3,
-				["needs convert"] = 1,
 				["needs requestBody"] = 1,
 			},
 			counts);

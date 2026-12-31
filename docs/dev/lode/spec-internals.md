@@ -122,12 +122,17 @@ remainder below one millisecond stays on the `ms` component as a fraction. Zero 
 
 These public names are fixed before the code is written. A namespace is the root namespace of the package plus one segment
 for each folder. In `GoldBull.Lode` the folders are `Diagnostics` (diagnostics and their codes), `Reading` (the reader, its
-options and result, the limits), `Model` (the values) and `Writing` (the writer).
+options and result, the limits), `Model` (the values), `Writing` (the writer), `Canonical` (the compact writer) and
+`Interop` (conversion from and to JSON).
 
 | Name | Package | Role |
 |---|---|---|
 | `Utf8LodeReader` | `GoldBull.Lode` | `ref struct` reader over UTF-8 bytes |
-| `LodeWriter` | `GoldBull.Lode` | writer over `IBufferWriter<byte>` |
+| `LodeWriter` | `GoldBull.Lode` | writer of the pretty form over `IBufferWriter<byte>` |
+| `CompactWriter` | `GoldBull.Lode` | writer of the compact form over `IBufferWriter<byte>` |
+| `sorted` | `GoldBull.Lode` | constructor argument of both writers, `false` by default; writes map keys in code point order |
+| `JsonToLode` | `GoldBull.Lode` | converts I-JSON to Lode data |
+| `LodeToJson` | `GoldBull.Lode` | converts Lode data to UTF-8 JSON |
 | `LodeNode` | `GoldBull.Lode` | document model, including tagged values |
 | `LodeLimits` | `GoldBull.Lode` | host-tunable limits of reading, evaluation, validation and resolution |
 | `ILodeImportResolver` | `GoldBull.Lode.Expressions` | loads a document named by `import` |

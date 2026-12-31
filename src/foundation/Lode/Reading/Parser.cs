@@ -55,6 +55,10 @@ internal ref partial struct Parser
 		Stopped,
 	}
 
+	/// <summary>Gets where each tagged value stands, by reference.</summary>
+	/// <value><see langword="null"/> when the positions are not wanted.</value>
+	public Dictionary<LodeNode, TextPosition>? TagPositions { get; init; }
+
 	/// <summary>Gets the version of the document.</summary>
 	/// <value>1.0 without a version directive.</value>
 	public Version Version { get; private set; } = new(1, 0);

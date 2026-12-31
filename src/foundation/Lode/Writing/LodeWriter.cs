@@ -25,16 +25,19 @@ public sealed class LodeWriter
 {
 	private readonly IBufferWriter<byte> _output;
 	private readonly LodeLimits _limits;
+	private readonly bool _sorted;
 
 	/// <summary>Initializes a writer.</summary>
 	/// <param name="output">The buffer that receives the bytes.</param>
 	/// <param name="limits">The limits of the text, or <see langword="null"/> for the defaults.</param>
+	/// <param name="sorted">Whether the entries of every map are written in the order of the code points of their keys.</param>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="output"/> is <see langword="null"/>.</exception>
-	public LodeWriter(IBufferWriter<byte> output, LodeLimits? limits = null)
+	public LodeWriter(IBufferWriter<byte> output, LodeLimits? limits = null, bool sorted = false)
 	{
 		ArgumentNullException.ThrowIfNull(output);
 		_output = output;
 		_limits = limits ?? new LodeLimits();
+		_sorted = sorted;
 	}
 
 	/// <summary>Writes one document, without a byte order mark.</summary>
@@ -48,7 +51,7 @@ public sealed class LodeWriter
 	public bool TryWrite(LodeNode document, out LodeDiagnostic? diagnostic)
 	{
 		ArgumentNullException.ThrowIfNull(document);
-		PrettyText text = new(_limits);
+		CanonicalText text = new(_limits, CanonicalFormat.Pretty, _sorted);
 		diagnostic = text.Render(document);
 		if (diagnostic is null)
 		{
