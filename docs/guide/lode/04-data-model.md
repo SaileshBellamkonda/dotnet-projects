@@ -13,17 +13,17 @@ Every value has exactly one kind.
 | Null | no content | `null` |
 | Boolean | true or false | `true`, `false` |
 | Integer | whole number of any size | `42`, `0xFF` |
-| Number | decimal number with its digits kept | `19.90`, `1e3`, `@decimal` |
-| Float | a non-finite binary64 value | `@f64` |
+| Number | decimal number with its digits kept | `19.90`, `1e3`, `@decimal("…")` |
+| Float | a non-finite binary64 value | `@f64("…")` |
 | String | sequence of Unicode scalar values | the string forms |
-| Bytes | sequence of octets | `b"…"`, `x"…"`, `@b64`, `@hex` |
-| Timestamp | date, time of day and UTC offset | literal, `@datetime` |
-| Date | calendar date | literal, `@date` |
-| Time | time of day without offset | literal, `@time` |
-| Duration | signed length of time | literal, `@duration` |
-| Uuid | 128-bit identifier | `@uuid` |
-| IpAddress | IPv4 or IPv6 address | `@ip` |
-| Uri | URI reference | `@uri` |
+| Bytes | sequence of octets | `b"…"`, `x"…"`, `@b64("…")`, `@hex("…")` |
+| Timestamp | date, time of day and UTC offset | literal, `@datetime("…")` |
+| Date | calendar date | literal, `@date("…")` |
+| Time | time of day without offset | literal, `@time("…")` |
+| Duration | signed length of time | literal, `@duration("…")` |
+| Uuid | 128-bit identifier | `@uuid("…")` |
+| IpAddress | IPv4 or IPv6 address | `@ip("…")` |
+| Uri | URI reference | `@uri("…")` |
 | List | ordered values | `[…]` |
 | Map | ordered entries with unique string keys | `{…}`, blocks, the root |
 | Tagged | tag name and at most one payload value | `@name`, `@name(payload)` |
@@ -49,13 +49,13 @@ A literal and a standard tag produce the same kinds. After reading, nothing reco
 | `datetime` | Timestamp | literal |
 | `date` | Date | literal |
 | `time` | Time | literal |
-| `decimal` | Number | number literal |
-| `uuid` | Uuid | `@uuid`, lower case |
-| `ip` | IpAddress | `@ip`, IPv6 as in RFC 5952 |
-| `uri` | Uri | `@uri`, text unchanged |
+| `decimal` | Number | number literal, or `@decimal("…")` without a fraction or exponent |
+| `uuid` | Uuid | `@uuid("…")`, lower case |
+| `ip` | IpAddress | `@ip("…")`, IPv6 as in RFC 5952 |
+| `uri` | Uri | `@uri("…")`, text unchanged |
 | `hex` | Bytes | `b"…"` |
 | `b64` | Bytes | `b"…"` |
-| `f64` | Float | `@f64` |
+| `f64` | Float | `@f64("…")` |
 
 A standard tag name is reserved and never produces a Tagged value. Tag names are case-sensitive and reserved names are
 matched exactly, so `@DateTime` is not the standard tag `@datetime`. A standard tag takes exactly one string argument. A
@@ -82,6 +82,8 @@ Canonical spellings:
 - A duration is written with the largest units first and without zero parts, so `90min` is `1h30min`. A remainder below a
   millisecond is a fraction of the `ms` part. Zero is `0s`.
 - Bytes are written as `b"…"`.
+- A Number with neither a fraction nor an exponent is written as `@decimal("…")`, because the bare digits would read back
+  as an Integer.
 
 ## 4. Numbers
 
@@ -91,6 +93,9 @@ An integer literal has any size. It normalizes to base 10 without separators or 
 A literal with a fraction or an exponent is a Number, and it keeps its digits, including trailing zeros. Only separators,
 a leading plus sign, the case of the exponent marker and a plus sign in the exponent are normalized, so `1E+3` is `1e3`.
 The type that the value is bound to decides whether it becomes a `double` or a `decimal`; the document does not.
+
+A Duration is a count of 100 nanosecond ticks in a signed 64-bit integer; a literal outside that range is `GBLD0113`, and a
+`@duration` argument outside it is `GBLD0304`. Order operators of the full profile compare numbers by value, while equality here does not.
 
 Infinity and not-a-number are Float values, written `@f64("inf")`, `@f64("-inf")` and `@f64("nan")`.
 

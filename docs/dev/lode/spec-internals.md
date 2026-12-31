@@ -15,17 +15,17 @@ A document is read into a tree of values. Every value has exactly one kind.
 | Null | no content | `null` |
 | Boolean | true or false | `true`, `false` |
 | Integer | whole number of any size | `42`, `1_000`, `0xFF`, `0b1010` |
-| Number | decimal number with its digits kept | `19.90`, `1e3`, `@decimal` |
-| Float | a non-finite binary64 value | `@f64` |
+| Number | decimal number with its digits kept | `19.90`, `1e3`, `@decimal("...")` |
+| Float | a non-finite binary64 value | `@f64("...")` |
 | String | sequence of Unicode scalar values | a string literal |
-| Bytes | sequence of octets | `b"..."`, `x"..."`, `@b64`, `@hex` |
-| Timestamp | date, time of day and UTC offset | literal, `@datetime` |
-| Date | calendar date | literal, `@date` |
-| Time | time of day without offset | literal, `@time` |
-| Duration | signed length of time | literal, `@duration` |
-| Uuid | 128-bit identifier | `@uuid` |
-| IpAddress | IPv4 or IPv6 address | `@ip` |
-| Uri | URI reference | `@uri` |
+| Bytes | sequence of octets | `b"..."`, `x"..."`, `@b64("...")`, `@hex("...")` |
+| Timestamp | date, time of day and UTC offset | literal, `@datetime("...")` |
+| Date | calendar date | literal, `@date("...")` |
+| Time | time of day without offset | literal, `@time("...")` |
+| Duration | signed length of time | literal, `@duration("...")` |
+| Uuid | 128-bit identifier | `@uuid("...")` |
+| IpAddress | IPv4 or IPv6 address | `@ip("...")` |
+| Uri | URI reference | `@uri("...")` |
 | List | ordered values | `[...]` |
 | Map | ordered entries with unique string keys | `{...}`, blocks, the root |
 | Tagged | tag name and at most one payload value | `@name`, `@name(payload)` |
@@ -83,13 +83,13 @@ emits for the value.
 | `datetime` | Timestamp | RFC 3339 `date-time`, `T` required, narrower offsets | literal, `2026-12-12T09:30:00Z` |
 | `date` | Date | `yyyy-MM-dd`, years 0001 to 9999 | literal, `2026-12-12` |
 | `time` | Time | `HH:mm:ss` with an optional fraction | literal, `09:30:00` |
-| `decimal` | Number | a decimal integer, fraction or exponent form | number literal |
-| `uuid` | Uuid | 8-4-4-4-12 hexadecimal digits, either case | `@uuid`, lower case |
-| `ip` | IpAddress | dotted IPv4 or RFC 4291 IPv6 text | `@ip`, RFC 5952 for IPv6 |
-| `uri` | Uri | RFC 3986 URI reference | `@uri`, text unchanged |
+| `decimal` | Number | a decimal integer, fraction or exponent form | number literal, or `@decimal("...")` without a fraction or exponent |
+| `uuid` | Uuid | 8-4-4-4-12 hexadecimal digits, either case | `@uuid("...")`, lower case |
+| `ip` | IpAddress | dotted IPv4 or RFC 4291 IPv6 text | `@ip("...")`, RFC 5952 for IPv6 |
+| `uri` | Uri | RFC 3986 URI reference | `@uri("...")`, text unchanged |
 | `hex` | Bytes | an even number of hexadecimal digits, either case | `b"..."` |
 | `b64` | Bytes | RFC 4648 section 4 base64 with padding | `b"..."` |
-| `f64` | Float | `nan`, `inf` or `-inf` | `@f64` |
+| `f64` | Float | `nan`, `inf` or `-inf` | `@f64("...")` |
 
 Additional rules for the formats:
 
@@ -111,7 +111,7 @@ A duration is an optional `-` followed by one or more components, each a number 
 may have a fraction, and the total has to be a whole number of 100 nanosecond ticks. `m` alone is not a unit. The same
 syntax is used for the literal and for the `@duration` argument.
 
-The canonical form uses the largest units first and leaves out zero components, so `90min` is written `1h30min`. A
+A duration is a count of 100 nanosecond ticks in a signed 64-bit integer. The canonical form uses the largest units first and leaves out zero components, so `90min` is written `1h30min`. A
 remainder below one millisecond stays on the `ms` component as a fraction. Zero is `0s`.
 
 ## API names
@@ -124,6 +124,8 @@ These public names are fixed before the code is written. Namespaces follow the p
 | `LodeWriter` | `GoldBull.Lode` | writer over `IBufferWriter<byte>` |
 | `LodeNode` | `GoldBull.Lode` | document model, including tagged values |
 | `LodeLimits` | `GoldBull.Lode` | host-tunable limits of reading, evaluation, validation and resolution |
+| `ILodeImportResolver` | `GoldBull.Lode.Expressions` | loads a document named by `import` |
+| `LodeHostFunctions` | `GoldBull.Lode.Expressions` | registry of `host.` functions |
 | `LodeDiagnostic` | `GoldBull.Lode` | one diagnostic |
 | `LodeSerializerContext` | `GoldBull.Lode` | base class of generated serializer metadata |
 | `LodeTypeInfo<T>` | `GoldBull.Lode` | serializer metadata of one type |

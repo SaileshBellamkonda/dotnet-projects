@@ -44,7 +44,7 @@ Each code has one severity.
 | `GBLD0012` | Error | more than `<limit>` values | the first value over the limit |
 | `GBLD0013` | Error | string or bytes value is longer than `<limit>` bytes | the literal or the operator that creates it |
 | `GBLD0014` | Error | key, label or tag name is longer than `<limit>` bytes | the start of the key |
-| `GBLD0015` | Error | number or duration is longer than `<limit>` characters | the literal or the operator that creates it |
+| `GBLD0015` | Error | number or duration is longer than `<limit>` characters | the literal, the tag argument or the operator that creates it |
 | `GBLD0016` | Error | evaluation took more than `<limit>` steps | the expression being evaluated |
 | `GBLD0017` | Error | more than `<limit>` imports | the `import` entry or `%schema` |
 | `GBLD0018` | Error | imports are nested deeper than `<limit>` | the `import` entry |
@@ -57,6 +57,8 @@ Each code has one severity.
 | `GBLD0025` | Error | resolving took longer than `<limit>` | the reference |
 | `GBLD0026` | Error | pattern size is larger than `<limit>` | the pattern |
 | `GBLD0027` | Error | more than `<limit>` patterns | the pattern over the limit |
+| `GBLD0028` | Error | evaluation is nested deeper than `<limit>` | the expression or type that exceeds it |
+| `GBLD0029` | Error | host functions took longer than `<limit>` | the function name |
 
 The limits are defined in [profiles and safety](05-profiles-and-safety.md#2-limits).
 
@@ -86,6 +88,7 @@ The limits are defined in [profiles and safety](05-profiles-and-safety.md#2-limi
 `GBLD0104` includes a `\u{…}` escape above U+10FFFF. `GBLD0112` includes a number that is followed directly by an identifier
 character, such as `1abc`, and a leading zero. `GBLD0115` includes more than 7 fraction digits and an offset outside
 `-14:00` to `+14:00`, a narrower range than that of RFC 3339. `GBLD0116` includes a second of 60.
+`GBLD0113` includes a duration outside the range of 100 nanosecond ticks in 64 bits.
 
 ## 4. Syntax and directives
 
@@ -98,7 +101,7 @@ character, such as `1abc`, and a leading zero. `GBLD0115` includes more than 7 f
 | `GBLD0205` | Error | whitespace is not allowed around `.` in a key | the whitespace |
 | `GBLD0206` | Error | raw and multi-line strings cannot be keys or labels | the string |
 | `GBLD0207` | Error | a tag takes at most one payload | the `,` |
-| `GBLD0208` | Error | binary `-` needs whitespace on both sides | the `-` |
+| `GBLD0208` | Error | binary `-` needs whitespace, a line ending or a comment on each side | the `-` |
 | `GBLD0220` | Error | unknown directive `<name>` | the `%` |
 | `GBLD0221` | Error | directive `<name>` appears twice | the second `%` |
 | `GBLD0222` | Error | directive after the first entry | the `%` |
@@ -125,8 +128,8 @@ character, such as `1abc`, and a leading zero. `GBLD0115` includes more than 7 f
 `GBLD0302` covers every conflict of [desugaring](03-grammar.md#75-desugaring): the same full path written twice, adding to
 a complete key and giving a value to a map that labels or dotted keys imply.
 
-`GBLD0305` is reported only when the program rejects unknown tags. `GBLD0306` to `GBLD0308` come from binding a document
-to a program type.
+`GBLD0305` is reported only when the program rejects unknown tags, and then also in place of `GBLD0306` for an unknown tag when a document
+is bound to a program type. `GBLD0306` to `GBLD0308` come from binding a document to a program type.
 
 ## 6. Expressions
 
@@ -146,6 +149,7 @@ to a program type.
 | `GBLD0412` | Error | invalid pattern `<pattern>` | the pattern |
 | `GBLD0413` | Error | import `<reference>` is blocked by policy | the reference |
 | `GBLD0414` | Error | name `<name>` is declared twice | the second name |
+| `GBLD0415` | Error | function `<name>` failed or returned an invalid value | the function name |
 
 `GBLD0412` covers patterns in expressions and in types. `GBLD0414` covers the
 [scope rule](03-grammar.md#8-the-full-profile): a `let` name, `import` alias or `type` name declared twice in one map, a

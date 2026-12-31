@@ -61,10 +61,11 @@ stops the operation. The one exception is `MaxDiagnostics`, which only shortens 
 | `MaxTotalBytes` | 67108864 | bytes of all inputs of an operation | `GBLD0019` |
 | `MaxSchemaBytes` | 1048576 | bytes of one loaded schema | `GBLD0514` |
 | `MaxDepth` | 64 | nesting levels | `GBLD0011` |
+| `MaxEvaluationDepth` | 512 | nested evaluations in progress | `GBLD0028` |
 | `MaxNodes` | 1000000 | values | `GBLD0012` |
 | `MaxStringBytes` | 4194304 | UTF-8 bytes of one string or bytes value | `GBLD0013` |
 | `MaxKeyBytes` | 1024 | UTF-8 bytes of one key, label or tag name | `GBLD0014` |
-| `MaxNumberChars` | 1024 | characters of one number or duration | `GBLD0015` |
+| `MaxNumberChars` | 1024 | characters of one number, duration or `@decimal` or `@duration` argument | `GBLD0015` |
 | `MaxExpressionOperators` | 1000 | operators of one expression or type | `GBLD0020` |
 | `MaxExpressionSteps` | 1000000 | evaluation work | `GBLD0016` |
 | `MaxComputedBytes` | 67108864 | bytes of the strings that evaluation creates | `GBLD0021` |
@@ -75,11 +76,12 @@ stops the operation. The one exception is `MaxDiagnostics`, which only shortens 
 | `MaxImports` | 16 | imported documents and loaded schemas | `GBLD0017` |
 | `MaxImportDepth` | 8 | imports inside imports | `GBLD0018` |
 | `ResolveTimeout` | 10 seconds | time spent in resolvers | `GBLD0025` |
+| `HostTimeout` | 10 seconds | time spent in host functions | `GBLD0029` |
 | `MaxDiagnostics` | 100 | diagnostics returned | `GBLD0024` |
 
 A limit is breached when the count exceeds it; a count equal to the limit is allowed. `MaxImports`, `MaxTotalBytes`,
-`MaxNodes`, the step and byte budgets and `ResolveTimeout` count once for the whole operation, not per document. A
-document imported twice counts twice.
+`MaxNodes`, the step and byte budgets, `ResolveTimeout` and `HostTimeout` count once for the whole operation, not per
+document. A document imported twice counts twice.
 
 ### 2.1 Depth
 
@@ -87,14 +89,18 @@ The root is depth 1. Each of the following adds a level: a map, a list, a tag pa
 implies, a parenthesized expression, the arguments of a call, an index step, an interpolation, a comprehension, a
 record, list, map or tag type, a `len(…)` term, and a nested block comment.
 
-Following a reference into another expression adds a level, so a chain of references is bounded. Following a type name
-without moving to a smaller part of the data adds one too. The depth of a computed value is checked like that of a
-written one.
+The depth of a computed value is checked like that of a written one.
 
 `MaxExpressionOperators` counts the unary, binary and conditional operators, member steps and index steps of one
 outermost expression, including those nested in it, and the steps of a reference used as a value. In a type it counts the
-`|` and `&` operators of one outermost type. It bounds the depth of a long chain such as `1 + 1 + 1` or
-`int | int | int`, which `MaxDepth` does not count.
+`|` and `&` operators of one outermost type. It bounds the size of one expression, not the depth of evaluation.
+
+`MaxEvaluationDepth` bounds recursion in an evaluator and a validator. It counts every evaluation that is in progress
+inside another: each operator of a chain such as `1 + 1 + 1` (so with the defaults a left-deep chain reaches this limit before
+`MaxExpressionOperators`), each access, call, comprehension and bracket, each
+reference followed, each type term and each type name followed. The count carries on through references and imports and
+never starts again. A value that was computed earlier counts with the depth it had, so the order of the entries does not
+change whether the limit is breached.
 
 ### 2.2 Values, bytes and numbers
 
@@ -103,6 +109,8 @@ outermost expression, including those nested in it, and the steps of a reference
 - Entries removed with `/-` count like other entries.
 - `MaxStringBytes`, `MaxKeyBytes` and `MaxNumberChars` apply to computed values as to written ones. An evaluator works
   out the size of a string or a product before it allocates it.
+- `MaxNumberChars` also applies to the string argument of `@decimal` and `@duration`, and a reader checks it before it
+  parses the argument.
 - `MaxComputedBytes` counts the bytes of every string and bytes value that evaluation creates, whether or not it reaches
   the result.
 
@@ -110,8 +118,10 @@ outermost expression, including those nested in it, and the steps of a reference
 
 An evaluation step is one operation, plus one for every 64 bytes, list elements, map entries or digits that the operation
 reads or produces. Compiling a pattern costs one step for each unit of its
-size. Matching costs one step, plus one for every
-64 bytes of input multiplied by one for every 64 bytes of pattern, rounded up.
+size. Matching costs one step, plus the number of
+64-byte blocks of input multiplied by the size of the pattern divided by 64, both rounded up.
+
+A call of a host function costs 100 steps, plus the cost of its arguments and its result.
 
 A validation step is one value checked against one type term. The `where` clauses of a type and pattern matching are
 charged to the validation budget at the same rates.
@@ -136,7 +146,7 @@ names that reaches none of these is an error.
 | Option | Default | Effect |
 |---|---|---|
 | `Lenient` | off | accepts a newer minor version, see [codes](08-diagnostics.md#4-syntax-and-directives) |
-| `RejectUnknownTags` | off | reports an unknown tag as `GBLD0305` |
+| `RejectUnknownTags` | off | reports an [unknown tag](12-tags-and-polymorphism.md#4-resolution-order) as `GBLD0305` |
 
 ## 3. Untrusted input
 
@@ -144,7 +154,7 @@ A reader of input from an untrusted sender MUST:
 
 - read it under the data profile;
 - enforce the limits while it reads, before it allocates memory for the value that breaches them;
-- bound its recursion by `MaxDepth`, so that nesting cannot exhaust the stack;
+- bound its recursion by `MaxDepth` and `MaxEvaluationDepth`, so that nesting cannot exhaust the stack;
 - find a repeated key in time that grows linearly with the number of keys, and reject it;
 - return no data when it reports an error;
 - resolve no `%schema` reference that the input names, and no import.
@@ -163,8 +173,11 @@ request body never selects its schema.
 A resolver MUST hold an allow-list, and an empty list allows nothing. A reference outside it is reported as `GBLD0512`
 for a schema and `GBLD0413` for an import.
 
-- A file resolver reaches only files under the allowed root folders. It resolves `..` and symbolic links first and then
-  checks the result.
+- A file resolver reaches only files under the allowed root folders. It first checks the path as written, with `..`
+  removed, and refuses one outside the roots without looking at the file system, so that the answer does not reveal
+  whether a file exists. It then resolves symbolic links and checks the result again.
+- A relative reference is read against the folder or address of the document that holds it. A document without a location
+  has no base, and its relative references cannot be resolved.
 - An address resolver accepts `https` only, to allowed hosts. It refuses loopback, private and link-local addresses
   unless the list names them, checking the address it connects to. It follows no redirect to another host. Plain `http`
   is possible only to a loopback address and only when the program turns it on.
@@ -174,10 +187,11 @@ for a schema and `GBLD0413` for an import.
 
 ## 5. Full-profile documents
 
-Evaluation always ends, because the language has no user functions and no recursion, and the limits bound its time and
-memory. It can still use them in full, so a program SHOULD use the full profile only for documents whose author it
+Evaluation ends whenever every host function returns, because the language has no user functions and no recursion, and
+the limits bound what the language itself costs. A document can still use them in full, so a program SHOULD use the full profile only for documents whose author it
 trusts.
 
 No host function and no import is available unless the program provides it. A program that allows a function such as
 reading an environment variable gives every document it evaluates that access. What a host function returns counts
-towards the limits.
+towards the limits. An evaluator passes each host function a cancellation token that is cancelled when `HostTimeout` is
+spent, and cannot stop a function that ignores it.

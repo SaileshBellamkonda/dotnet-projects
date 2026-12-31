@@ -60,7 +60,8 @@ A tag name is one identifier or several joined by `.`, such as `@acme.shapes.Cir
 `-` is an identifier character, so `build-id` and `a-b` are single names. Configuration keys and HTTP-style names use
 the hyphen often, and they need no quotes.
 
-The consequence applies to expressions of the full profile: the binary minus MUST have whitespace on both sides.
+The consequence applies to expressions of the full profile: the binary minus MUST have whitespace, a line ending or a
+comment on each side.
 `(a - b)` subtracts, `(a-b)` reads the name `a-b`, and `(a -b)` is an error. A `-` directly before an operand, where an
 operator cannot stand, is the sign of a literal when it touches a digit and the unary minus otherwise.
 
