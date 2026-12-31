@@ -28,8 +28,8 @@ internal static class Queries
 
 	public const string Instance = """
 		{"instanceId":"o-1","executionId":"e-1","name":"Order","version":"2","status":"Completed","customStatus":"SECRET",
-		 "input":"SECRET","output":"SECRET","failureDetails":{"errorType":"SECRET","errorMessage":"SECRET","isNonRetriable":false,"category":"SECRET"},"tags":{"team":"SECRET"},
-		 "createdTime":"2026-03-10T10:00:00+00:00","lastUpdatedTime":"2026-03-10T10:05:00+00:00","completedTime":"2026-03-10T10:05:00+00:00"}
+		"input":"SECRET","output":"SECRET","failureDetails":{"errorType":"SECRET","errorMessage":"SECRET","isNonRetriable":false,"category":"SECRET"},"tags":{"team":"SECRET"},
+		"createdTime":"2026-03-10T10:00:00+00:00","lastUpdatedTime":"2026-03-10T10:05:00+00:00","completedTime":"2026-03-10T10:05:00+00:00"}
 		""";
 
 	public static string Page(string instances, string? token = null)
