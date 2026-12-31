@@ -70,7 +70,7 @@ models, and `ContainerRuntime`, which chooses a runtime by name or required capa
 need on top: builders, wait strategies, cleanup, compose, port forwarding, its settings and the move from `wslc` to
 `wsl` (`Runtimes/Selection` in the core). The library grants Berth access to its internals. `ContainerLab` drives its helper container through it too.
 
-`src/nettiller/` holds a core and the packages around it: `Core` (the engine), `Profiles`, `Protocol/{Gnmi,NetConf,RestConf,Ssh,Telnet}`,
+`src/nettiller/` holds a core and the packages around it: `Core` (the engine), `Profiles`, `Protocol/{Gnmi,NetConf,RestConf,Snmp,Ssh,Telnet}`,
 `Templates/TextExtract`, `Drivers` (the umbrella `NetTiller.Drivers`, with one `Drivers/<Vendor>` project for each of the
 eleven vendors), `Inventory` (with `Inventory/{NetBox,Nautobot}`), `Management/{Archive,Compliance}`, `Health`, `Resilience`, `Leasing/{InMemory,PostgreSQL}`, `Governance/{Approval,AuditChain,DenyLists,PolicyEngine}`,
 `Testing`, `ContainerLab`, and the engine-facing layers under `Workflow/` and `DTFx/`. The RESTCONF package also keeps its
@@ -113,7 +113,7 @@ one only an `Apps.*` host consumes.
 | `opsrotaplus` | `OpsRotaPlus.Abstractions`, `OpsRotaPlus.PostgreSQL`, `OpsRotaPlus.Notifications.Twilio` |
 | `logmgmt` | `LogMgmt.Abstractions`, `LogMgmt.Grpc`, `LogMgmt.PostgreSQL`, `LogMgmt.Serilog` |
 | `servicenow` | `ServiceNow.Api.Client`, `ServiceNow.Workflow`, `ServiceNow.Workflow.Abstractions`, `ServiceNow.DTFx`, `ServiceNow.DTFx.Abstractions` |
-| `nettiller` | `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Protocol.{Gnmi,NetConf,RestConf,Ssh,Telnet}`, `NetTiller.Templates.TextExtract`, `NetTiller.Drivers`, `NetTiller.Drivers.{Arista,Cisco,Fortinet,Frr,Huawei,Juniper,Linux,MikroTik,Nokia,PaloAlto,Vyos}`, `NetTiller.Health`, `NetTiller.Inventory`, `NetTiller.Inventory.Nautobot`, `NetTiller.Inventory.NetBox`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Management.Archive`, `NetTiller.Management.Archive.PostgreSQL`, `NetTiller.Management.Compliance`, `NetTiller.Management.Compliance.Baselines`, `NetTiller.Management.Compliance.Workflow`, `NetTiller.Management.Compliance.Workflow.{Abstractions,Steps}`, `NetTiller.Management.Compliance.DTFx`, `NetTiller.Management.Compliance.DTFx.{Abstractions,Activities}`, `NetTiller.Governance.{Approval,AuditChain,DenyLists,PolicyEngine}`, `NetTiller.Testing`, `NetTiller.ContainerLab`, `NetTiller.Workflow`, `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow.Steps`, `NetTiller.DTFx`, `NetTiller.DTFx.Abstractions`, `NetTiller.DTFx.Activities`, `NetTiller.Protocol.RestConf.Workflow.{Abstractions,Steps}`, `NetTiller.Protocol.RestConf.DTFx.{Abstractions,Activities}` |
+| `nettiller` | `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Protocol.{Gnmi,NetConf,RestConf,Snmp,Ssh,Telnet}`, `NetTiller.Templates.TextExtract`, `NetTiller.Drivers`, `NetTiller.Drivers.{Arista,Cisco,Fortinet,Frr,Huawei,Juniper,Linux,MikroTik,Nokia,PaloAlto,Vyos}`, `NetTiller.Health`, `NetTiller.Inventory`, `NetTiller.Inventory.Nautobot`, `NetTiller.Inventory.NetBox`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Management.Archive`, `NetTiller.Management.Archive.PostgreSQL`, `NetTiller.Management.Compliance`, `NetTiller.Management.Compliance.Baselines`, `NetTiller.Management.Compliance.Workflow`, `NetTiller.Management.Compliance.Workflow.{Abstractions,Steps}`, `NetTiller.Management.Compliance.DTFx`, `NetTiller.Management.Compliance.DTFx.{Abstractions,Activities}`, `NetTiller.Governance.{Approval,AuditChain,DenyLists,PolicyEngine}`, `NetTiller.Testing`, `NetTiller.ContainerLab`, `NetTiller.Workflow`, `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow.Steps`, `NetTiller.DTFx`, `NetTiller.DTFx.Abstractions`, `NetTiller.DTFx.Activities`, `NetTiller.Protocol.RestConf.Workflow.{Abstractions,Steps}`, `NetTiller.Protocol.RestConf.DTFx.{Abstractions,Activities}` |
 | `berth` | `Berth`, `Berth.Modules.<Name>`, `Berth.Xunit`, `Berth.XunitV3` |
 | `ssh` | `Ssh.Abstractions`, `Ssh.Protocol`, `Ssh.Client`, `Ssh.Server`, `Ssh.Sftp.Client`, `Ssh.Tunnels.Tcp`, `Ssh.Carriers.Tls`, `Ssh.Server.Policy` ([all of them](ssh/README.md)) |
 | `apps` | `Apps.Cli.MemoryCleaner`, `Apps.Cli.TextExtract`, `Apps.OpsRotaPlus.Server`, `Apps.Workflow.Server`, `Apps.Workflow.Wasm` |
@@ -181,7 +181,7 @@ layout. How to run them: [the benchmarks section](development-process.md#benchma
 - `GoldBull.NetTiller.Core`: the NetTiller engine; its sub-namespaces follow its top-level folders
   (`GoldBull.NetTiller.Core.Sessions`, `GoldBull.NetTiller.Core.Transport`, ...)
 - `GoldBull.NetTiller.Protocol.Ssh`, `GoldBull.NetTiller.Protocol.Telnet`, `GoldBull.NetTiller.Protocol.RestConf`,
-  `GoldBull.NetTiller.Protocol.NetConf`, `GoldBull.NetTiller.Protocol.Gnmi`: each
+  `GoldBull.NetTiller.Protocol.NetConf`, `GoldBull.NetTiller.Protocol.Gnmi`, `GoldBull.NetTiller.Protocol.Snmp`: each
   protocol package has a namespace of its own, equal to its project name (no override)
 - `GoldBull.NetTiller.Protocol.RestConf.Workflow` (shared by `...Workflow.Abstractions` through Rule 1),
   `GoldBull.NetTiller.Protocol.RestConf.Workflow.Steps`, `GoldBull.NetTiller.Protocol.RestConf.DTFx` (shared by
@@ -396,7 +396,7 @@ the outer project, in `src/` and in `test/`.
 ### Package-Weight Budget
 
 - `Workflow.Abstractions`, `TextExtract`, `Lode`, `Lode.Expressions`, `Lode.Schema`, `NetTiller.Protocol.Telnet`,
-  `NetTiller.Protocol.RestConf` and `NetTiller.Protocol.NetConf` declare **zero** `PackageReference`: all seven must stay trivially embeddable regardless of a consumer's own package graph.
+  `NetTiller.Protocol.RestConf`, `NetTiller.Protocol.NetConf` and `NetTiller.Protocol.Snmp` declare **zero** `PackageReference`: all nine must stay trivially embeddable regardless of a consumer's own package graph.
 - `Connections.Abstractions` declares **no** `PackageReference` and no `ProjectReference`, so that a step library takes
   the contracts alone (no test checks this).
 - `Ui.Abstractions` declares **no** `PackageReference`, `ProjectReference` or `FrameworkReference` of its own: UI modules
@@ -427,6 +427,7 @@ the outer project, in `src/` and in `test/`.
 | `NetTiller.Protocol.Telnet` | `NetTiller.Core` | none |
 | `NetTiller.Protocol.RestConf` | `NetTiller.Core` only, so no other protocol package | none; the project file never sets `IsAotCompatible` to anything but `true`, so the trim and AOT analyzers run over it |
 | `NetTiller.Protocol.NetConf` | `NetTiller.Core` only, so no other protocol package | none; the project file never sets `IsAotCompatible` to anything but `true` |
+| `NetTiller.Protocol.Snmp` | `NetTiller.Core` only, so no other protocol package | none; the project file never sets `IsAotCompatible` to anything but `true` |
 | `NetTiller.Protocol.Gnmi` | `NetTiller.Core` only, so no other protocol package | exactly three: `Grpc.Net.Client`, `Google.Protobuf`, `Grpc.Tools` (`PrivateAssets=all`); no framework reference; `IsAotCompatible` set to `false` |
 | `NetTiller.Profiles`, `NetTiller.Resilience`, `NetTiller.Inventory`, `NetTiller.Leasing.InMemory`, `NetTiller.Management.Archive` | `NetTiller.Core` only | none |
 | `NetTiller.Inventory.Nautobot`, `NetTiller.Inventory.NetBox` | `NetTiller.Core` and `NetTiller.Inventory` only | none |

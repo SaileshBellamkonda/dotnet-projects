@@ -1503,6 +1503,12 @@
           "coverage": true
         },
         {
+          "name": "nettiller-snmp",
+          "title": "NetTiller.Protocol.Snmp.Tests",
+          "project": "test/nettiller/Protocol/Snmp/NetTiller.Protocol.Snmp.Tests.csproj",
+          "filter": "--filter-not-trait Category=Pending"
+        },
+        {
           "name": "nettiller-restconf-live",
           "title": "NetTiller.Protocol.RestConf.Live.Tests",
           "project": "test/nettiller/Protocol/RestConf/Live/NetTiller.Protocol.RestConf.Live.Tests.csproj",

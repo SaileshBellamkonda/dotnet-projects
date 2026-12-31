@@ -164,6 +164,7 @@ Apps.*           → anything                    ✅  composition roots wire DI 
   - `NetTiller.Protocol.NetConf`: only `NetTiller.Core`, no packages, and `IsAotCompatible` never anything but `true`.
   - `NetTiller.Protocol.Gnmi`: only `NetTiller.Core` and exactly three packages (`Grpc.Net.Client`, `Google.Protobuf`,
     `Grpc.Tools` with `PrivateAssets=all`); `IsAotCompatible` stays `false` until the claim is made.
+  - `NetTiller.Protocol.Snmp`: only `NetTiller.Core`, no packages, and `IsAotCompatible` never anything but `true`.
   - `NetTiller.Health`, `NetTiller.Testing`: only `NetTiller.Core`, exactly one package.
   - `NetTiller.Drivers.<Vendor>`: only `NetTiller.Core` and `NetTiller.Profiles`; umbrella `NetTiller.Drivers`: only
     `NetTiller.Core` and vendors, referenced under `src/` by `Apps.*` only; both no packages.

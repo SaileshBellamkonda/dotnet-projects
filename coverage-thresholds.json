@@ -17,6 +17,7 @@
     "GoldBull.LogMgmt.PostgreSQL",
     "GoldBull.NetTiller.Leasing.PostgreSQL",
     "GoldBull.NetTiller.Management.Archive.PostgreSQL",
+    "GoldBull.NetTiller.Protocol.Snmp",
     "GoldBull.NetTiller.TestKit",
     "GoldBull.OpsRotaPlus.Abstractions",
     "GoldBull.OpsRotaPlus.Notifications.Testing",

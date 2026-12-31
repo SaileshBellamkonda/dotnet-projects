@@ -24,7 +24,8 @@ folder, `Workflow/Abstractions`, `Workflow/Steps`, `DTFx/Abstractions` and `DTFx
 references. The NETCONF package `NetTiller.Protocol.NetConf` is laid out the same way and has a fifth project, the
 orchestrations in `DTFx`. The gNMI package `NetTiller.Protocol.Gnmi` is a standalone project with no layers of its own.
 It registers gNMI as an endpoint protocol and generates internal code from vendored definitions
-([its dependencies](gnmi-dependencies.md)); a client is planned.
+([its dependencies](gnmi-dependencies.md)); a client is planned. The SNMP package `NetTiller.Protocol.Snmp` is a
+standalone project too: it registers SNMP as an endpoint protocol, declares no package, and a client is planned.
 
 Namespaces follow the project names (`GoldBull.NetTiller.Core`, `GoldBull.NetTiller.Protocol.Ssh`, ...). The
 sub-namespaces of `NetTiller.Core` come from its top-level folders; the folders that hold only internal types (`Engine`,
@@ -40,7 +41,7 @@ Guarantee: no standalone NetTiller project references the workflow engine (`Work
 Durable Task project (`DTFx`, `DTFx.*` or any project with a `.DTFx` segment), a package of the workflow engine or the
 Durable Task stack (`GoldBull.Workflow*`, `GoldBull.DTFx*`, `DurableTask`, `LLL.`), ASP.NET Core, or the concrete
 `Microsoft.Extensions.Hosting` packages, directly or transitively. The standalone projects are all projects under
-`src/nettiller` outside the `Workflow` and `DTFx` layers (37 today: the core, profiles, the five protocol packages, the
+`src/nettiller` outside the `Workflow` and `DTFx` layers (38 today: the core, profiles, the six protocol packages, the
 template engine, the 11 vendor packages and the umbrella, health, inventory and its Nautobot and NetBox sources, resilience,
 both lease stores, the configuration archive, its PostgreSQL store, compliance and its baseline rules, the four
 governance packages, testing and ContainerLab). The `Workflow` and `DTFx` projects of the RESTCONF and NETCONF packs are not among them. The list is derived from the project files, so a new package is held to the rules without
@@ -71,8 +72,8 @@ and it covers ASP.NET Core and the concrete host. It is enforced by `test/archit
   [section 18](../../guide/nettiller/18-satellite-authoring.md#18-satellite-authoring-guide)); `NetTiller.Workflow.Steps` and `NetTiller.DTFx.Activities` reference no
   protocol package;
 - a standalone project, or a project it reaches, declares `SSH.NET`, or
-  `NetTiller.Protocol.Telnet` declares a package, or `NetTiller.Protocol.RestConf` or `NetTiller.Protocol.NetConf`
-  declares a package or sets `IsAotCompatible` to anything but `true` (each keeps the claim that the root build file gives every project, so the trim
+  `NetTiller.Protocol.Telnet` declares a package, or `NetTiller.Protocol.RestConf`, `NetTiller.Protocol.NetConf` or
+  `NetTiller.Protocol.Snmp` declares a package or sets `IsAotCompatible` to anything but `true` (each keeps the claim that the root build file gives every project, so the trim
   and native-AOT analyzers run over it);
 - `NetTiller.Protocol.Gnmi` declares other than `Grpc.Net.Client`, `Google.Protobuf` and `Grpc.Tools`, leaves
   `Grpc.Tools` public, declares a framework reference, or does not set `IsAotCompatible` to `false`;
