@@ -169,6 +169,23 @@ The numbered cases the Lode tests are written from.
 | [Compliance](dev/compliance.md) | Rules for contributors |
 | [ITSM ticket dedup](dev/itsm-ticket-dedup.md) | Adding another ITSM product, testing, the Durable Task projects |
 
+### Dashboards test cases
+
+The numbered cases the dashboards tests are written from.
+
+| Page | What it covers |
+|---|---|
+| [Data source contract](dev/dashboards/test-cases/data-contract-00001.md) | Values, queries, results and row links |
+| [Definition format](dev/dashboards/test-cases/format-00001.md) | The JSON form and what it preserves |
+| [Catalog and store contracts](dev/dashboards/test-cases/catalog-00001.md) | What the screens call and what a store implements |
+| [Engine library](dev/dashboards/test-cases/engine-00001.md) | Validation, upgrades, sharing rules, planning, scheduling and cache |
+| [Storage](dev/dashboards/test-cases/store-00001.md) | The schema, its routines and the PostgreSQL store |
+| [Workflow data source](dev/dashboards/test-cases/data-source-00001.md) | Datasets, permissions and API mapping |
+| [View mode](dev/dashboards/test-cases/view-00001.md) | The list and view screens, widget states and refresh |
+| [Edit mode](dev/dashboards/test-cases/edit-00001.md) | The builder, saving, conflicts and sharing |
+| [Hosting](dev/dashboards/test-cases/hosting-00001.md) | Registration, render modes and product boundaries |
+| [Security](dev/dashboards/test-cases/security-00001.md) | The browser endpoints, identity and hostile input |
+
 ### SSH libraries
 
 [SSH libraries](dev/ssh/README.md) covers the scope, the algorithms, the specification-only rule and the architecture
