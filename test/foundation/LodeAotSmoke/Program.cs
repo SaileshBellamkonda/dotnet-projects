@@ -17,4 +17,10 @@ foreach (LodeDiagnosticSeverity severity in Enum.GetValues<LodeDiagnosticSeverit
 	Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"severity {(int)severity}: {severity}"));
 }
 
+// Generated serializer metadata: binding, a polymorphic slot, and writing, all without reflection.
+DrawingContext context = new();
+LodeDeserializeResult<Drawing> read = LodeSerializer.Deserialize<Drawing>("name: \"wheel\"; shape: @Disc({ r: 2.5 })"u8, context);
+Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"read: {read.Value}"));
+Console.Write(Encoding.UTF8.GetString(LodeSerializer.Serialize(read.Value!, context)).ReplaceLineEndings("\n"));
+
 return 0;

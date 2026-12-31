@@ -1,3 +1,8 @@
 severity 0: Info
 severity 1: Warning
 severity 2: Error
+read: Drawing { Name = wheel, Shape = Circle { R = 2.5 } }
+name: "wheel"
+shape: @Circle({
+  r: 2.5
+})
