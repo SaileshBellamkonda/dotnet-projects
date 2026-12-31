@@ -5,6 +5,9 @@
 
 <PageTitle>@(IsNew ? "New dashboard" : "Edit dashboard")</PageTitle>
 
+@* Outside the condition: the shell moves focus to this heading after a navigation, before the dashboard has arrived. *@
+<PageHeader Title="@(IsNew ? "New dashboard" : "Edit dashboard")" />
+
 @if (_draft is null)
 {
 	<StateView Kind="@Kind" OnRetry="@(Kind == ViewStateKind.Error ? EventCallback.Factory.Create(this, LoadAsync) : default)" />
@@ -12,7 +15,6 @@
 else
 {
 	<NavigationLock OnBeforeInternalNavigation="ConfirmLeaveAsync" ConfirmExternalNavigation="@(!_leaving && _draft.IsDirty)" />
-	<PageHeader Title="@(IsNew ? "New dashboard" : "Edit dashboard")" />
 
 	<SaveBar Dirty="@(IsNew || _draft.IsDirty)" Busy="_saving" Conflict="_conflict" Problems="_problems"
 		OnSave="SaveAsync" OnDiscard="DiscardAsync" OnReload="LoadAsync" OnSaveCopy="SaveCopyAsync" />

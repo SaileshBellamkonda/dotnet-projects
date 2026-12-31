@@ -3,18 +3,22 @@
 
 <PageTitle>@(_dashboard?.Definition.Title ?? "Dashboard")</PageTitle>
 
+@* Outside the condition: the shell moves focus to this heading after a navigation, before the dashboard has arrived. *@
+<PageHeader Title="@(_dashboard?.Definition.Title ?? "Dashboard")" Description="@_dashboard?.Definition.Description" BackHref="dashboards" BackText="Dashboards">
+	<Actions>
+		@if (_dashboard is not null)
+		{
+			<DashboardCommands @key="_dashboard.Summary.Id" Summary="_dashboard.Summary" Dashboard="_dashboard" IsReadOnly="_dashboard.IsReadOnly" />
+		}
+	</Actions>
+</PageHeader>
+
 @if (_dashboard is null)
 {
 	<StateView Kind="@Kind" OnRetry="@(Kind == ViewStateKind.Error ? EventCallback.Factory.Create(this, LoadAsync) : default)" />
 }
 else
 {
-	<PageHeader Title="@_dashboard.Definition.Title" Description="@_dashboard.Definition.Description" BackHref="dashboards" BackText="Dashboards">
-		<Actions>
-			<DashboardCommands @key="_dashboard.Summary.Id" Summary="_dashboard.Summary" Dashboard="_dashboard" IsReadOnly="_dashboard.IsReadOnly" />
-		</Actions>
-	</PageHeader>
-
 	@if (_dashboard.IsReadOnly)
 	{
 		<p class="dash-notice" role="status">This dashboard was saved by a newer version. It is shown read-only.</p>

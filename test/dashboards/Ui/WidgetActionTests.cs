@@ -11,6 +11,22 @@ namespace GoldBull.Dashboards.Ui.Tests;
 public sealed class WidgetActionTests : EditTestContext
 {
 	[Fact]
+	[Trait("Case", "TC-VIEW-018")]
+	public void Edit_ShouldHaveItsHeadingBeforeTheDashboardArrives()
+	{
+		Catalog.Gate = new TaskCompletionSource();
+
+		_ = Overlays;
+		Catalog.Definition = Fixtures.Definition(Fixtures.Widget("a", DashboardWidgetKinds.Stat));
+		IRenderedComponent<DashboardEdit> cut = Render<DashboardEdit>(parameters => parameters.Add(page => page.Id, FakeDashboardCatalog.Id));
+
+		Assert.Equal("Edit dashboard", cut.Find("h1").TextContent.Trim());
+		Catalog.Gate.SetResult();
+		cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=dash-add-widget]")));
+		Assert.Equal("Edit dashboard", cut.Find("h1").TextContent.Trim());
+	}
+
+	[Fact]
 	[Trait("Case", "TC-EDIT-006")]
 	public async Task Buttons_ShouldMoveResizeAndDuplicate()
 	{

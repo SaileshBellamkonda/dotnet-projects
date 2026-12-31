@@ -17,6 +17,9 @@ internal sealed class FakeDashboardCatalog : IDashboardCatalog
 
 	public bool IsReadOnly { get; set; }
 
+	// Holds back the answer of GetAsync until it is completed.
+	public TaskCompletionSource? Gate { get; set; }
+
 	public List<DashboardDefinition> Created { get; } = [];
 
 	public int Reads { get; private set; }
@@ -50,11 +53,16 @@ internal sealed class FakeDashboardCatalog : IDashboardCatalog
 			: DashboardResult<IReadOnlyList<DashboardSummary>>.Failure(Status));
 	}
 
-	public Task<DashboardResult<Dashboard>> GetAsync(Guid id, CancellationToken cancellationToken = default)
+	public async Task<DashboardResult<Dashboard>> GetAsync(Guid id, CancellationToken cancellationToken = default)
 	{
 		Reads++;
 
-		return Task.FromResult(Status == DashboardStatus.Ok
+		if (Gate is { } gate)
+		{
+			await gate.Task.ConfigureAwait(false);
+		}
+
+		return (Status == DashboardStatus.Ok
 			? DashboardResult<Dashboard>.Ok(new Dashboard(Fixtures.Summary(id, Definition.Title, Permission == DashboardPermission.Edit), Definition, IsReadOnly, CanShareWithEveryone))
 			: DashboardResult<Dashboard>.Failure(Status));
 	}

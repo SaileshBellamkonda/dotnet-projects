@@ -1,3 +1,4 @@
+@using System.Xml
 @* What the viewer picks for every widget at once. A refresh interval below what the datasets allow is not offered. *@
 
 <div class="dash-toolbar" role="group" aria-label="What the dashboard shows">
@@ -109,8 +110,34 @@
 		"P7D" => "Last 7 days",
 		"P30D" => "Last 30 days",
 		"P90D" => "Last 90 days",
-		_ => range,
+		_ => DefinitionRangeName(range),
 	};
+
+	// A definition may hold any duration; one that does not come out even keeps its own text.
+	private static string DefinitionRangeName(string range)
+	{
+		TimeSpan span;
+
+		try
+		{
+			span = XmlConvert.ToTimeSpan(range);
+		}
+		catch (FormatException)
+		{
+			return range;
+		}
+
+		(double count, string unit) = span.Ticks % TimeSpan.TicksPerDay == 0 ? (span.TotalDays, "day")
+			: span.Ticks % TimeSpan.TicksPerHour == 0 ? (span.TotalHours, "hour")
+			: (span.TotalMinutes, "minute");
+
+		return count switch
+		{
+			1 => $"Last {unit}",
+			> 1 when double.IsInteger(count) => $"Last {count.ToString(CultureInfo.InvariantCulture)} {unit}s",
+			_ => range,
+		};
+	}
 
 	internal static string IntervalName(int seconds) => seconds switch
 	{

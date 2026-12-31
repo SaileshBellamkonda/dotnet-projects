@@ -26,6 +26,34 @@ public sealed class DashboardViewTests : DashboardsUiTestContext
 	}
 
 	[Fact]
+	[Trait("Case", "TC-VIEW-018")]
+	public void View_ShouldHaveItsHeadingBeforeTheDashboardArrives()
+	{
+		Catalog.Gate = new TaskCompletionSource();
+
+		IRenderedComponent<DashboardView> cut = Open();
+
+		Assert.Equal("Dashboard", cut.Find("h1").TextContent.Trim());
+		Catalog.Gate.SetResult();
+		cut.WaitForAssertion(() => Assert.Equal(Catalog.Definition.Title, cut.Find("h1").TextContent.Trim()));
+	}
+
+	[Theory]
+	[Trait("Case", "TC-VIEW-017")]
+	[InlineData("P3D", "Last 3 days")]
+	[InlineData("P1D", "Last day")]
+	[InlineData("PT6H", "Last 6 hours")]
+	[InlineData("PT90M", "Last 90 minutes")]
+	public void View_ShouldNameAnyTimeRangeInWords(string range, string name)
+	{
+		Catalog.Definition = Fixtures.Definition() with { TimeRange = new() { Last = range } };
+
+		IRenderedComponent<DashboardView> cut = Open();
+
+		cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("option"), option => option.GetAttribute("value") == range && option.TextContent == name));
+	}
+
+	[Fact]
 	[Trait("Case", "TC-VIEW-014")]
 	public void View_ShouldKeepAnUnknownKindAsAPlaceholder()
 	{
