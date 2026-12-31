@@ -30,6 +30,14 @@ public sealed class LogIndexCommandTests(DatabaseServerFixture server) : IClassF
 		"SELECT count(*) FROM pg_catalog.pg_stat_activity WHERE datname = current_database() "
 		+ "AND query LIKE 'CREATE INDEX CONCURRENTLY%' AND wait_event_type = 'Lock'";
 
+	private const string FIRST_PARTITION =
+		"SELECT relid::regclass::text FROM pg_partition_tree('logging.logs') WHERE isleaf ORDER BY 1 LIMIT 1";
+
+	private const string UNATTACHED_INDEXES =
+		"SELECT count(*) FROM pg_catalog.pg_index AS i JOIN pg_catalog.pg_class AS c ON c.oid = i.indexrelid "
+		+ "WHERE c.relname LIKE '%_search' AND i.indrelid IN (SELECT relid FROM pg_partition_tree('logging.logs') WHERE isleaf) "
+		+ "AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_inherits AS h WHERE h.inhrelid = c.oid)";
+
 	private static CancellationToken Token => TestContext.Current.CancellationToken;
 
 	[Fact]
@@ -130,6 +138,44 @@ public sealed class LogIndexCommandTests(DatabaseServerFixture server) : IClassF
 		}
 
 		Assert.Equal(0L, await Sql.RunAsync(database, INVALID_INDEXES, Token).ConfigureAwait(true));
+	}
+
+	// Someone else can index a partition between the moment the run lists its work and the moment it attaches.
+	[Fact]
+	public async Task IndexLogs_PartitionIndexAttachedByAnotherMeanwhile_IsDoneAsync()
+	{
+		string database = await CreateAsync();
+		string partition = (string)(await Sql.RunAsync(database, FIRST_PARTITION, Token).ConfigureAwait(true))!;
+		bool attached = false;
+		LogIndexRunner runner = new(database);
+
+		string? failure = await runner.RunAsync(
+			dryRun: false,
+			line =>
+			{
+				if (!attached && line.StartsWith("building ", StringComparison.Ordinal) && line.Contains(partition, StringComparison.Ordinal))
+				{
+					attached = true;
+					string method = line.Contains("exception", StringComparison.Ordinal)
+						? "(to_tsvector('simple', left(exception, 100000))) WHERE exception IS NOT NULL"
+						: "(to_tsvector('simple', left(message, 100000)))";
+					string parent = line.Contains("exception", StringComparison.Ordinal)
+						? "idx_logging_logs_exception_search"
+						: "idx_logging_logs_message_search";
+					Sql.RunAsync(
+						database,
+						$"CREATE INDEX other_index ON {partition} USING gin {method}; ALTER INDEX logging.{parent} ATTACH PARTITION logging.other_index",
+						Token).GetAwaiter().GetResult();
+				}
+			},
+			Token).ConfigureAwait(true);
+
+		Assert.True(attached);
+		Assert.Null(failure);
+		Assert.Equal(0L, await Sql.RunAsync(database, INVALID_INDEXES, Token).ConfigureAwait(true));
+
+		// The copy the run built itself is not left behind.
+		Assert.Equal(0L, await Sql.RunAsync(database, UNATTACHED_INDEXES, Token).ConfigureAwait(true));
 	}
 
 	private static async Task<NpgsqlConnection> HoldAsync(string database, string sql)

@@ -57,6 +57,11 @@ internal sealed class LogIndexRunner(string connectionString)
 		+ "LEFT JOIN pg_catalog.pg_index AS i ON i.indexrelid = c.oid "
 		+ "WHERE c.oid = pg_catalog.to_regclass($2)::pg_catalog.oid";
 
+	// Whether an index of the partition is attached to the index of the table.
+	private const string PARTITION_HAS_INDEX =
+		"SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_inherits AS h JOIN pg_catalog.pg_index AS i ON i.indexrelid = h.inhrelid "
+		+ "WHERE h.inhparent = $1 AND i.indrelid = $2)";
+
 	/// <summary>
 	/// Builds and attaches the missing indexes, one index and one partition at a time.
 	/// </summary>
@@ -126,6 +131,13 @@ internal sealed class LogIndexRunner(string connectionString)
 		Action<string> progress,
 		CancellationToken cancellationToken)
 	{
+		// The list of work is older than this step: the partition can have got its index from elsewhere since.
+		if (await HasIndexAsync(connection, index, cancellationToken).ConfigureAwait(false))
+		{
+			progress($"{index.Table} already has an index of {index.Parent}");
+			return null;
+		}
+
 		bool exists = false;
 		bool valid = false;
 		NpgsqlCommand lookup = new(EXISTING_INDEX, connection)
@@ -172,30 +184,61 @@ internal sealed class LogIndexRunner(string connectionString)
 		CancellationToken cancellationToken)
 	{
 		await ExecuteAsync(connection, $"SET lock_timeout = '{ATTACH_LOCK_TIMEOUT}'", cancellationToken).ConfigureAwait(false);
-		for (int attempt = 1; ; attempt++)
+		bool done = false;
+		for (int attempt = 1; !done && attempt <= ATTACH_ATTEMPTS; attempt++)
 		{
 			try
 			{
 				await ExecuteAsync(connection, $"ALTER INDEX logging.{index.Parent} ATTACH PARTITION {index.QualifiedName}", cancellationToken).ConfigureAwait(false);
-				break;
+				done = true;
+			}
+
+			// Another index of the partition was attached while this one was built, so the work is done and the copy goes.
+			catch (PostgresException exception) when (exception.SqlState == "55000")
+			{
+				if (!await HasIndexAsync(connection, index, cancellationToken).ConfigureAwait(false))
+				{
+					throw;
+				}
+
+				progress($"{index.Table} already has an index of {index.Parent}; dropping {index.QualifiedName}");
+				await ExecuteAsync(connection, "SET lock_timeout = 0", cancellationToken).ConfigureAwait(false);
+				await ExecuteAsync(connection, $"DROP INDEX CONCURRENTLY {index.QualifiedName}", cancellationToken).ConfigureAwait(false);
+				done = true;
 			}
 
 			// lock_not_available and deadlock_detected.
 			catch (PostgresException exception) when (exception.SqlState is "55P03" or "40P01")
 			{
-				if (attempt == ATTACH_ATTEMPTS)
-				{
-					return $"{index.QualifiedName} is built but could not be attached; run index-logs again";
-				}
-
 				progress($"waiting to attach {index.QualifiedName}");
 				await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken).ConfigureAwait(false);
 			}
 		}
 
+		if (!done)
+		{
+			return $"{index.QualifiedName} is built but could not be attached; run index-logs again";
+		}
+
 		await ExecuteAsync(connection, "SET lock_timeout = 0", cancellationToken).ConfigureAwait(false);
 
 		return null;
+	}
+
+	private static async Task<bool> HasIndexAsync(NpgsqlConnection connection, PartitionIndex index, CancellationToken cancellationToken)
+	{
+		NpgsqlCommand command = new(PARTITION_HAS_INDEX, connection)
+		{
+			Parameters =
+			{
+				new NpgsqlParameter<uint> { TypedValue = index.ParentId, NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Oid },
+				new NpgsqlParameter<uint> { TypedValue = index.TableId, NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Oid },
+			},
+		};
+		await using (command.ConfigureAwait(false))
+		{
+			return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is true;
+		}
 	}
 
 	private static async Task<List<PartitionIndex>> ReadWorkAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
@@ -242,6 +285,7 @@ internal sealed class LogIndexRunner(string connectionString)
 						string table = $"{schema}.{reader.GetString(3)}";
 						string create = $"CREATE {(unique ? "UNIQUE " : string.Empty)}INDEX CONCURRENTLY \"{child.Replace("\"", "\"\"", StringComparison.Ordinal)}\" ON {table}{method}";
 						work.Add(new PartitionIndex(
+							id,
 							quoted,
 							child,
 							$"{schema}.\"{child.Replace("\"", "\"\"", StringComparison.Ordinal)}\"",
@@ -333,5 +377,5 @@ internal sealed class LogIndexRunner(string connectionString)
 		return connection;
 	}
 
-	private sealed record PartitionIndex(string Parent, string Name, string QualifiedName, string Table, uint TableId, string CreateStatement);
+	private sealed record PartitionIndex(uint ParentId, string Parent, string Name, string QualifiedName, string Table, uint TableId, string CreateStatement);
 }
