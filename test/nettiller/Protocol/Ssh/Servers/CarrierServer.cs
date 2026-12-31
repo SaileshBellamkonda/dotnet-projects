@@ -88,7 +88,7 @@ internal sealed partial class CarrierServer : IAsyncDisposable
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The host owns the key and disposes it; the caller owns the server.")]
 	internal static async Task<CarrierServer> StartAsync(CarrierServerOptions? options = null, CancellationToken cancellationToken = default)
 	{
-		CarrierServer server = await CarrierServer.StartAsync(options, cancellationToken: cancellationToken);
+		CarrierServer server = new(options);
 		server._server = await InProcessSshHost.StartAsync(0, server._options.HostKey.CreatePrivateKey(), server.Configure, server.OnConnectionAccepted, server._errors.Enqueue, cancellationToken).ConfigureAwait(false);
 		server.Port = server._server.Port;
 		return server;

@@ -212,6 +212,7 @@ public sealed class ScpStartBoundTests
 
 		internal ScpFileTransferProvider Provider { get; }
 
+		[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The rig owns the server and disposes it; a failed connect disposes it here.")]
 		internal static async Task<Rig> StartAsync(ScpFault fault = ScpFault.None, bool refuseExec = false)
 		{
 			ScpScript script = new() { Fault = fault };
