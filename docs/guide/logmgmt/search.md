@@ -65,6 +65,7 @@ request names, less those the caller may not read; an entry of another applicati
 |---|---|
 | `logmgmt.read` | Searching and reading entries |
 | `logmgmt.read.sensitive` | Seeing and searching exception text, and filtering on masked property keys |
+| `logmgmt.holds` | [Legal holds and the partition list](retention.md#4-legal-holds), together with `logmgmt.read` |
 
 `PolicyScopes` changes the scope of a policy, for example `options.PolicyScopes["logmgmt.read"] = "logs"`. A name that is
 no policy, or a value that is not one scope, stops the start. `DisableAuthorization` lets every caller pass both

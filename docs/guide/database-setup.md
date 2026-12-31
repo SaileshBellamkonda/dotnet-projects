@@ -102,6 +102,7 @@ connections/00001-baseline.pgsql
 logging/00001-baseline.pgsql
 logging/00002-search.pgsql
 logging/00003-query-audit-truncate.pgsql
+logging/00004-retention.pgsql
 nettiller/00001-baseline.pgsql
 nettiller/00002-config-archive.pgsql
 opsrotaplus/00001-baseline.pgsql
@@ -309,6 +310,7 @@ psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/connectio
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00002-search.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00003-query-audit-truncate.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00004-retention.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00002-config-archive.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotaplus/00001-baseline.pgsql
@@ -591,6 +593,13 @@ redaction itself.
 `TRUNCATE` of `logging.query_audit`; the triggers of script 00002 already reject `UPDATE` and `DELETE`. The owner of the
 table and a superuser can still disable or drop them. No store requires version 3.
 
+### Logging script 00004: retention
+
+`logging/00004-retention.pgsql` takes the logging schema to version 4. It adds the legal holds, the partition history and
+their functions, and reads and changes no log entry. It removes nothing: see
+[retention and legal holds](logmgmt/retention.md) for the service, its second login and the grants. The retention
+registrations require version 4.
+
 ## Startup check
 
 Each PostgreSQL store in this table checks the version of its schema when the host starts, before any hosted service
@@ -601,6 +610,7 @@ starts. The NetTiller lease store is not one of them: it [checks on first use](#
 | `AddPostgreSqlWorkflowStore`, `AddPostgreSqlApiKeyStore` | `workflow` |
 | `AddLogManagementPostgreSqlInfrastructure` | `logging` |
 | `AddLogManagementPostgreSqlQuery` | `logging` |
+| `AddLogManagementPostgreSqlRetention`, `AddLogManagementPostgreSqlRetentionService` | `logging` |
 | `AddOpsRotaPlusPostgreSQL` | `opsrotaplus` |
 | `AddPostgreSqlOAuth2TokenStore` | `connections` |
 
@@ -915,8 +925,10 @@ exist (the LogMgmt PostgreSQL writer also calls it once after a write finds no p
 CALL logging.sp_ensure_partitions(1, 3);
 ```
 
-An entry of a month without a partition is rejected. A stored entry cannot be updated or deleted. To remove old entries,
-run these two statements for each month, outside a transaction block, as a role that owns the table:
+An entry of a month without a partition is rejected. A stored entry cannot be updated or deleted, so old entries are
+removed a month at a time. The [retention service](logmgmt/retention.md) does that on a schedule and respects legal
+holds. By hand, which ignores holds, run these two statements for each month, outside a transaction block, as a role that
+owns the table:
 
 ```sql
 ALTER TABLE logging.logs DETACH PARTITION logging.logs_yyyy_mm CONCURRENTLY;

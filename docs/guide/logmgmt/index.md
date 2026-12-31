@@ -196,6 +196,7 @@ program that hosts the service, sends its own audit entries to it and serves the
 
 ## 6. Limits
 
+- **Old entries** are removed a month at a time, see [retention and legal holds](retention.md).
 - 🔒 **Authorization is the host's duty.** Without an authorizer ([section 3](#3-hosting-the-log-service)) `GrpcLogApi`
   accepts every caller and trusts the application id it sends. The seam gives you the check per call and the application id of
   the caller; transport security (TLS) and the authorizer itself, including where its keys live, stay yours. Do not expose

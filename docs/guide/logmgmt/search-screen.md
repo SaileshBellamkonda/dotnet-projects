@@ -31,9 +31,10 @@ does not start: set `LogMgmtApi:Scopes` or `LogMgmtApi:Resource`, and the same f
 
 ## 2. Permissions
 
-The module has the id `logmgmt` and one permission, `ui.search`, which its navigation entry needs. Every signed-in user
-holds it, because the API has no route that says what a user may do. The API protects the entries: a user without the
-`logmgmt.read` policy sees "Access denied", and only the applications the user may read are searched.
+The module has the id `logmgmt` and two permissions, `ui.search` and `ui.retention`, which its navigation entries need.
+Every signed-in user holds them, because the API has no route that says what a user may do. The API protects the data: a
+user without the `logmgmt.read` policy (and, for holds, `logmgmt.holds`) sees "Access denied", and only the applications
+the user may read are searched.
 
 ## 3. The screen
 
@@ -49,6 +50,10 @@ with few entries can say that the range is not searched to its end: see
 
 Choosing an entry shows all its fields and, for an entry with a trace id, the entries of that trace within the searched
 range. Log text is always shown as text, never as markup.
+
+The page at `logs/retention` lists the legal holds and the monthly partitions, and places and releases holds, asking for a
+reason before a release. It marks months without a search index and shows the command that builds it. It needs an API
+with [retention](retention.md); without one it says so.
 
 ## 4. Sample
 
