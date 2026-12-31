@@ -3,9 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using Docker.DotNet;
-using Docker.DotNet.Models;
-
 namespace GoldBull.Workflow.Steps.Container;
 
 /// <summary>The step on a real engine. Every case removes its container.</summary>
@@ -17,11 +14,22 @@ public sealed class ContainerDockerTests
 
 	private static CancellationToken Token => TestContext.Current.CancellationToken;
 
+	private static async Task<bool> HasEngineAsync()
+	{
+		try
+		{
+			return !await new DockerRuntime().System.IsWindowsEngineAsync(Token).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (exception is DockerApiException or System.ComponentModel.Win32Exception)
+		{
+			return false;
+		}
+	}
+
 	// The step does not pull: Berth brings the image to the engine with a container of its own, which is removed at once
 	private static async Task<ContainerStepsHost> HostAsync()
 	{
-		DockerEngineStatus engine = await DockerEngineProbe.CheckAsync(Token).ConfigureAwait(false);
-		Assert.SkipWhen(!engine.IsAvailable, engine.Reason ?? string.Empty);
+		Assert.SkipWhen(!await HasEngineAsync().ConfigureAwait(false), "No Docker engine answers the docker command.");
 
 		GoldBull.Berth.Containers.IContainer pulled = new GoldBull.Berth.Builders.ContainerBuilder(IMAGE).WithEntrypoint("true").Build();
 		await using (pulled.ConfigureAwait(false))
@@ -40,19 +48,7 @@ public sealed class ContainerDockerTests
 	};
 
 	private static async Task<int> LeftAsync()
-	{
-		using DockerClient client = new DockerClientBuilder().Build();
-		IList<ContainerListResponse> left = await client.Containers
-			.ListContainersAsync(
-				new ContainersListParameters
-				{
-					All = true,
-					Filters = new Dictionary<string, IDictionary<string, bool>> { ["label"] = new Dictionary<string, bool> { [ContainerSteps.RUN_LABEL] = true } },
-				},
-				Token)
-			.ConfigureAwait(false);
-		return left.Count;
-	}
+		=> (await new DockerRuntime().Containers.ListAsync(new FilterByProperty().Add("label", ContainerSteps.RUN_LABEL), Token).ConfigureAwait(false)).Count;
 
 	[Fact]
 	public async Task ARun_ReturnsItsExitCodeAndBothStreams_AndIsIsolated()

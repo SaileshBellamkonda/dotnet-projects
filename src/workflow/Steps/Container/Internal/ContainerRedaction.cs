@@ -57,6 +57,16 @@ internal sealed class ContainerRedaction
 		return text;
 	}
 
+	/// <summary>Redacts both streams and joins them, the standard output first, cut to a length from the start.</summary>
+	/// <remarks>Each stream is redacted by itself: a chunk of one must never split a secret of the other.</remarks>
+	public (string Text, bool Cut) ApplyAndCut(ContainerLogs logs, int maxLength)
+	{
+		(string output, bool outputCut) = ApplyAndCut(Encoding.UTF8.GetString(logs.Output.Tail), logs.Output.Cut, maxLength);
+		(string error, bool errorCut) = ApplyAndCut(Encoding.UTF8.GetString(logs.Error.Tail), logs.Error.Cut, maxLength);
+		(string text, bool cut) = Keep(output + error, maxLength);
+		return (text, cut || outputCut || errorCut);
+	}
+
 	/// <summary>Redacts the end of a text and cuts it to a length.</summary>
 	/// <param name="text">The text.</param>
 	/// <param name="headMissing">Whether the start is missing, so that the text can begin with the rest of a secret.</param>
@@ -72,9 +82,15 @@ internal sealed class ContainerRedaction
 			text = text[Math.Min(longest, text.Length)..];
 		}
 
+		(string kept, bool cut) = Keep(text, maxLength);
+		return (kept, cut || headMissing);
+	}
+
+	private static (string Text, bool Cut) Keep(string text, int maxLength)
+	{
 		if (text.Length <= maxLength)
 		{
-			return (text, headMissing);
+			return (text, false);
 		}
 
 		int start = text.Length - maxLength;

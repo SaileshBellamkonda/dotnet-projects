@@ -187,12 +187,6 @@
 		<PackageVersion Include="Telnyx.net" Version="3.1.0" />
 		<PackageVersion Include="System.Configuration.ConfigurationManager" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="System.DirectoryServices.Protocols" Version="$(NuGet_Microsoft_Extensions_Version)" />
-		<!--
-			The Docker Engine API client of the container step (Workflow.Steps.Container, MIT), also referenced by
-			ContainerLab.Testing. Move it by hand, and build and test ContainerLab and the container step after each move
-			(Dependabot ignores it).
-		-->
-		<PackageVersion Include="Docker.DotNet.Enhanced" Version="4.6.0" />
 		<PackageVersion Include="System.Runtime.Caching" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Twilio" Version="8.3.0" />
 		<PackageVersion Include="Vonage" Version="8.36.0" />
@@ -250,6 +244,11 @@
 	<ItemGroup Label="Test Dependencies">
 		<PackageVersion Include="bunit" Version="2.15.2" />
 		<PackageVersion Include="Deque.AxeCore.Selenium" Version="4.14.0" />
+		<!--
+			The Docker Engine API client of the NetTiller tests that manage images and containers themselves, brought by
+			ContainerLab.Testing (MIT). Move it by hand, and build those tests after each move (Dependabot ignores it).
+		-->
+		<PackageVersion Include="Docker.DotNet.Enhanced" Version="4.6.0" />
 		<!--
 			The durable EF Core provider of the LLL stack, used only by the Postgres tier of the DTFx integration tests.
 			Its nuspec carries no licence element; its repository (lucaslorentz/durabletask-extensions) is MIT, like the

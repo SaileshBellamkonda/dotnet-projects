@@ -20,7 +20,8 @@ builder.Services.AddWorkflowWorker(worker => worker.AddContainerSteps());
 
 ## Before you use it
 
-Access to the socket of a container engine is root access to its host. Run the step on a dedicated worker.
+Access to the socket of a container engine is root access to its host. Run the step on a dedicated worker, which needs
+the `docker` command line.
 
 ## Guide
 

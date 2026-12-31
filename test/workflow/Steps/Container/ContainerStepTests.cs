@@ -5,9 +5,6 @@
 
 using System.Net;
 
-using Docker.DotNet;
-using Docker.DotNet.Models;
-
 namespace GoldBull.Workflow.Steps.Container;
 
 /// <summary>The step against an engine in memory.</summary>
@@ -38,12 +35,12 @@ public sealed class ContainerStepTests
 		Assert.Equal(["ALL"], config.CapDrop);
 		Assert.Null(config.CapAdd);
 		Assert.Equal(["no-new-privileges"], config.SecurityOpt);
-		Assert.Equal("none", config.NetworkMode);
+		Assert.Equal("none", Assert.Single(sent.NetworkingConfig.EndpointsConfig!).Key);
 		Assert.Null(config.Binds);
 		Assert.Null(config.Mounts);
-		Assert.Null(config.Devices);
 		Assert.True(string.IsNullOrEmpty(config.PidMode));
-		Assert.False(config.PublishAllPorts);
+		Assert.Null(config.PortBindings);
+		Assert.Null(sent.ExposedPorts);
 		Assert.Equal((512L * 1024 * 1024, 512L * 1024 * 1024, 1_000_000_000L, 256L), (config.Memory, config.MemorySwap, config.NanoCPUs, config.PidsLimit!.Value));
 		Assert.Equal("remove", host.Engine.Calls[^1]);
 		Assert.Empty(host.Engine.Containers);
@@ -56,7 +53,7 @@ public sealed class ContainerStepTests
 
 		_ = await host.RunAsync();
 
-		Assert.Equal("bridge", Assert.Single(host.Engine.Created).HostConfig!.NetworkMode);
+		Assert.Equal("bridge", Assert.Single(Assert.Single(host.Engine.Created).NetworkingConfig.EndpointsConfig!).Key);
 	}
 
 	[Theory]

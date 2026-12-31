@@ -20,7 +20,7 @@ internal sealed class ContainerStepsHost : IDisposable
 	private readonly ServiceProvider _provider;
 	private readonly string? _serviceKey;
 
-	public ContainerStepsHost(Action<ContainerStepOptions>? configure = null, string? serviceKey = null, bool engine = false, FakeEngine? shared = null, string secret = SECRET)
+	public ContainerStepsHost(Action<ContainerStepOptions>? configure = null, string? serviceKey = null, bool engine = false, FakeEngine? shared = null, string secret = SECRET, ContainerEngines? engines = null)
 	{
 		_serviceKey = serviceKey;
 		Engine = shared ?? new FakeEngine();
@@ -32,7 +32,11 @@ internal sealed class ContainerStepsHost : IDisposable
 		_ = services.AddSingleton(configuration);
 		_ = services.AddConnections(configuration);
 		_ = services.AddSingleton<ILogger<ContainerSteps>>(Log);
-		if (!engine)
+		if (engines is not null)
+		{
+			_ = services.AddSingleton(engines);
+		}
+		else if (!engine)
 		{
 			_ = services.AddSingleton(new ContainerEngines { Open = _ => Engine });
 		}

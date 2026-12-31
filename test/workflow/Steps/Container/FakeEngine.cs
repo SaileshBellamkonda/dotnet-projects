@@ -5,9 +5,6 @@
 
 using System.Text;
 
-using Docker.DotNet;
-using Docker.DotNet.Models;
-
 namespace GoldBull.Workflow.Steps.Container;
 
 /// <summary>A container engine in memory.</summary>
@@ -89,9 +86,10 @@ internal sealed class FakeEngine : IContainerEngine
 	{
 		Calls.Add("logs");
 		Require(id);
-		using LogTail tail = new(maxBytes);
-		tail.Add(Encoding.UTF8.GetBytes(Logs));
-		return Task.FromResult(tail.ToLogs());
+		using LogTail output = new(maxBytes);
+		using LogTail error = new(maxBytes);
+		output.Write(Encoding.UTF8.GetBytes(Logs));
+		return Task.FromResult(LogTail.ToLogs(output, error));
 	}
 
 	public Task RemoveAsync(string id, CancellationToken cancellationToken)

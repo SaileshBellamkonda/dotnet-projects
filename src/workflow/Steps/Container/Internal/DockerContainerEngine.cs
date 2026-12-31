@@ -5,18 +5,21 @@
 
 using System.Net;
 
-using Docker.DotNet;
-using Docker.DotNet.Models;
-
 namespace GoldBull.Workflow.Steps.Container.Internal;
 
-/// <summary>Opens the engine of an address, and judges the address the client would take.</summary>
+/// <summary>Opens the engine of an address, and judges the address the command would take.</summary>
 internal sealed class ContainerEngines
 {
+	// A folder that does not exist, as the configuration of the commands: that of the user can add its proxies to a container
+	private static readonly string _noConfiguration = Path.Combine(AppContext.BaseDirectory, "gb-no-docker-config");
+
 	public ContainerEngines() => Open = OpenDocker;
 
-	/// <summary>Gets what finds the address when the options name none: the environment and the Docker configuration.</summary>
-	public Func<Uri> Discover { get; init; } = static () => DockerConfig.Instance.GetEndpoint();
+	/// <summary>Gets what finds the address when the options name none: the environment and the Docker context.</summary>
+	public Func<Uri?> Discover { get; init; } = static () => new DockerRuntime().EngineEndpoint;
+
+	/// <summary>Gets what makes the runtime whose commands get the variables; the tests give one that only records.</summary>
+	public Func<IReadOnlyDictionary<string, string>, IContainerRuntime> Runtime { get; init; } = static variables => new DockerRuntime(variables);
 
 	/// <summary>Gets what opens an engine; the tests give one in memory.</summary>
 	public Func<Uri?, IContainerEngine> Open { get; init; }
@@ -27,33 +30,44 @@ internal sealed class ContainerEngines
 		=> endpoint.IsAbsoluteUri
 			&& (endpoint.Scheme is "unix" or "npipe" || (endpoint.Scheme is "tcp" or "http" && endpoint.IsLoopback));
 
-	// The client gets the address that was judged, so that it cannot take another one
+	// Rebuilt from the parts that were judged; the command knows no http scheme
+	private static string Address(Uri endpoint)
+		=> endpoint.Scheme is "unix" or "npipe" ? endpoint.OriginalString
+			: endpoint.Port < 0 ? $"tcp://{endpoint.Host}"
+			: string.Create(CultureInfo.InvariantCulture, $"tcp://{endpoint.Host}:{endpoint.Port}");
+
+	// The command gets the address that was judged, so that it cannot take another one
 	private DockerContainerEngine OpenDocker(Uri? endpoint)
 	{
-		Uri effective = endpoint ?? Discover();
+		Uri effective = endpoint ?? Discover()
+			?? throw Refuse("The address of the container engine could not be found; the worker needs the docker command line, or ContainerStepOptions.Endpoint.");
 		return IsUsable(effective)
-			? new DockerContainerEngine(effective)
-			: throw new StepFailureException(
-				"The address of the container engine, from the options, DOCKER_HOST or the Docker context, is not a unix or npipe address or on this machine.",
-				(FailureDetails?)null);
+			? new DockerContainerEngine(Runtime(new Dictionary<string, string>
+			{
+				["DOCKER_HOST"] = Address(effective),
+				["DOCKER_CONFIG"] = _noConfiguration,
+				// Empty is unset: the step sends no certificate
+				["DOCKER_CONTEXT"] = string.Empty,
+				["DOCKER_TLS"] = string.Empty,
+				["DOCKER_TLS_VERIFY"] = string.Empty,
+				["DOCKER_CERT_PATH"] = string.Empty,
+			}).Containers)
+			: throw Refuse("The address of the container engine, from the options, DOCKER_HOST or the Docker context, is not a unix or npipe address or on this machine.");
+
+		static StepFailureException Refuse(string message) => new(message, (FailureDetails?)null);
 	}
 }
 
-/// <summary>A container engine that speaks the Docker Engine API.</summary>
-internal sealed class DockerContainerEngine : IContainerEngine
+/// <summary>A container engine driven through the <c>docker</c> command.</summary>
+internal sealed class DockerContainerEngine(IRuntimeContainerOperations containers) : IContainerEngine
 {
-	private const int BUFFER = 16 * 1024;
-
-	private readonly DockerClient _client;
-
-	public DockerContainerEngine(Uri endpoint) => _client = new DockerClientBuilder().WithEndpoint(endpoint).Build();
-
 	public async Task<ContainerState?> InspectAsync(string name, CancellationToken cancellationToken)
 	{
 		try
 		{
-			ContainerInspectResponse found = await _client.Containers.InspectContainerAsync(name, cancellationToken).ConfigureAwait(false);
-			return new ContainerState(found.ID, found.State?.Status ?? string.Empty, found.Config?.Labels ?? new Dictionary<string, string>(), found.Config?.Env ?? []);
+			ContainerInspectResponse found = await containers.InspectAsync(name, cancellationToken).ConfigureAwait(false);
+			return new ContainerState(
+				found.ID ?? name, found.State?.Status ?? string.Empty, found.Config?.Labels ?? new Dictionary<string, string>(), found.Config?.Env ?? []);
 		}
 		catch (DockerContainerNotFoundException)
 		{
@@ -65,7 +79,7 @@ internal sealed class DockerContainerEngine : IContainerEngine
 	{
 		try
 		{
-			return (await _client.Containers.CreateContainerAsync(parameters, cancellationToken).ConfigureAwait(false)).ID;
+			return await containers.CreateAsync(parameters, cancellationToken).ConfigureAwait(false);
 		}
 		catch (DockerApiException exception) when (exception.StatusCode == HttpStatusCode.Conflict)
 		{
@@ -73,39 +87,32 @@ internal sealed class DockerContainerEngine : IContainerEngine
 		}
 	}
 
-	public async Task StartAsync(string id, CancellationToken cancellationToken)
-		=> _ = await _client.Containers.StartContainerAsync(id, new ContainerStartParameters(), cancellationToken).ConfigureAwait(false);
+	public Task StartAsync(string id, CancellationToken cancellationToken) => containers.StartAsync(id, cancellationToken);
 
-	public async Task<long> WaitAsync(string id, CancellationToken cancellationToken)
-	{
-		ContainerWaitResponse ended = await _client.Containers.WaitContainerAsync(id, cancellationToken).ConfigureAwait(false);
-		return ended.Error?.Message is { Length: > 0 } message
-			? throw new DockerApiException(HttpStatusCode.InternalServerError, message)
-			: ended.StatusCode;
-	}
+	public Task<long> WaitAsync(string id, CancellationToken cancellationToken) => containers.WaitAsync(id, cancellationToken);
 
 	public async Task<ContainerLogs> ReadLogsAsync(string id, int maxBytes, CancellationToken cancellationToken)
 	{
-		ContainerLogsParameters parameters = new() { ShowStdout = true, ShowStderr = true };
-		using MultiplexedStream stream = await _client.Containers.GetContainerLogsAsync(id, parameters, cancellationToken).ConfigureAwait(false);
-
-		byte[] buffer = new byte[BUFFER];
-		using LogTail tail = new(maxBytes);
-		while (await stream.ReadOutputAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false) is { EOF: false } read)
+		using LogTail output = new(maxBytes);
+		using LogTail error = new(maxBytes);
+		try
 		{
-			tail.Add(buffer.AsSpan(0, read.Count));
+			await containers.ReadLogsAsync(id, new ContainerLogsRequest(), output, error, cancellationToken).ConfigureAwait(false);
+		}
+		catch (DockerApiException exception) when (exception is not DockerContainerNotFoundException)
+		{
+			// Its message is the end of the standard error, where a secret can start in the middle and escape the redaction
+			throw new DockerApiException(exception.StatusCode, "the logs could not be read.");
 		}
 
-		return tail.ToLogs();
+		return LogTail.ToLogs(output, error);
 	}
 
 	public async Task RemoveAsync(string id, CancellationToken cancellationToken)
 	{
 		try
 		{
-			await _client.Containers
-				.RemoveContainerAsync(id, new ContainerRemoveParameters { Force = true, RemoveVolumes = true }, cancellationToken)
-				.ConfigureAwait(false);
+			await containers.RemoveAsync(id, cancellationToken).ConfigureAwait(false);
 		}
 		catch (DockerContainerNotFoundException)
 		{
@@ -113,5 +120,8 @@ internal sealed class DockerContainerEngine : IContainerEngine
 		}
 	}
 
-	public void Dispose() => _client.Dispose();
+	public void Dispose()
+	{
+		// Every call is a process of its own
+	}
 }

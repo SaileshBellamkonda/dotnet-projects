@@ -3,15 +3,16 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using Docker.DotNet.Models;
-
 namespace GoldBull.Workflow.Steps.Container.Internal;
 
 /// <summary>A container that is there.</summary>
 internal sealed record ContainerState(string Id, string Status, IDictionary<string, string> Labels, IList<string> Environment);
 
-/// <summary>The last bytes of the logs, and whether earlier ones were dropped.</summary>
-internal sealed record ContainerLogs(byte[] Tail, bool Cut);
+/// <summary>The last bytes of one stream of the logs, and whether earlier ones were dropped.</summary>
+internal sealed record LogPart(byte[] Tail, bool Cut);
+
+/// <summary>The end of the standard output and of the standard error.</summary>
+internal sealed record ContainerLogs(LogPart Output, LogPart Error);
 
 /// <summary>The calls of the step to a container engine.</summary>
 internal interface IContainerEngine : IDisposable

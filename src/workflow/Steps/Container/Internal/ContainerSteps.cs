@@ -5,12 +5,8 @@
 
 using System.Buffers;
 using System.Diagnostics.Metrics;
-using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-
-using Docker.DotNet;
-using Docker.DotNet.Models;
 
 namespace GoldBull.Workflow.Steps.Container.Internal;
 
@@ -70,6 +66,7 @@ internal sealed partial class ContainerSteps(
 			StepFailureException failure = exception switch
 			{
 				StepFailureException refused => refused,
+				RuntimeSettingNotSupportedException unsupported => Refuse($"The container engine cannot keep the container within the limits of the step: {unsupported.Setting.Name}."),
 				DockerImageNotFoundException => Refuse("The image is not on the engine; the step does not pull images."),
 				// The message of the engine can repeat what was sent to it
 				DockerApiException api => Refuse($"The container engine refused the call: {Shorten(new ContainerRedaction(known).Apply(api.Message))}"),
@@ -212,7 +209,7 @@ internal sealed partial class ContainerSteps(
 				ContainerLogs logs = await engine
 					.ReadLogsAsync(id, (options.MaxLogLength * 4) + (redaction.LongestBytes * 2), cancellationToken)
 					.ConfigureAwait(false);
-				(text, cut) = redaction.ApplyAndCut(Encoding.UTF8.GetString(logs.Tail), logs.Cut, options.MaxLogLength);
+				(text, cut) = redaction.ApplyAndCut(logs, options.MaxLogLength);
 			}
 
 			succeeded = true;
@@ -329,7 +326,6 @@ internal sealed partial class ContainerSteps(
 			Privileged = false,
 			CapDrop = ["ALL"],
 			SecurityOpt = ["no-new-privileges"],
-			NetworkMode = options.AllowNetwork ? "bridge" : "none",
 			Memory = options.MemoryLimitBytes,
 			MemorySwap = options.MemoryLimitBytes,
 			NanoCPUs = options.NanoCpus,
@@ -344,6 +340,10 @@ internal sealed partial class ContainerSteps(
 					["max-file"] = "2",
 				},
 			},
+		},
+		NetworkingConfig = new NetworkingConfig
+		{
+			EndpointsConfig = new Dictionary<string, EndpointSettings> { [options.AllowNetwork ? "bridge" : "none"] = new() },
 		},
 	};
 

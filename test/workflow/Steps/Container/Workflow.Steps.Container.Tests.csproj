@@ -9,13 +9,14 @@
 		<ProjectReference Include="..\..\..\..\src\foundation\Connections\Connections.csproj" />
 		<ProjectReference Include="..\Testing\Workflow.Steps.Testing.csproj" />
 		<ProjectReference Include="..\..\..\..\src\berth\Core\Berth.csproj" />
-		<ProjectReference Include="..\..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+		<ProjectReference Include="..\..\..\..\src\foundation\ContainerRuntimes\ContainerRuntimes.csproj" />
 	</ItemGroup>
 
 	<ItemGroup Label="Project Usings">
-		<!-- The models of Berth have the names of those of the Docker client, which these tests use. -->
-		<Using Remove="GoldBull.Berth.Models" />
-		<Using Include="GoldBull.ContainerLab.Testing" />
+		<Using Include="GoldBull.ContainerRuntimes" />
+		<Using Include="GoldBull.ContainerRuntimes.Cli" />
+		<Using Include="GoldBull.ContainerRuntimes.Docker" />
+		<Using Include="GoldBull.ContainerRuntimes.Models" />
 		<Using Include="GoldBull.Workflow.Steps.Container.Internal" />
 	</ItemGroup>
 </Project>

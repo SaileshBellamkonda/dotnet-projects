@@ -10,8 +10,8 @@ public sealed class ContainerStepOptions
 {
 	/// <summary>Gets or sets the address of the container engine.</summary>
 	/// <value>
-	/// <see langword="null"/>, the default, takes what the Docker client finds. A <c>unix</c> or <c>npipe</c> address, a loopback
-	/// address or an <c>https</c> address; plain <c>tcp</c> to another host is refused.
+	/// <see langword="null"/>, the default, takes what the <c>docker</c> command finds. A <c>unix</c> or <c>npipe</c> address or a loopback
+	/// <c>tcp</c> or <c>http</c> address; every other one is refused.
 	/// </value>
 	public Uri? Endpoint { get; set; }
 

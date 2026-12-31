@@ -13,8 +13,14 @@
   mounts nothing from the host and never uses the host network.
 - The image, command and plain environment values are kept in the workflow history. Put no secret in them.
 - The disk that a container writes to is not limited.
+- The engine runs Linux containers and applies every limit. A run fails on a Windows engine, and on an engine that says it
+  drops a limit, such as one whose kernel has no swap or process limits.
 
 ## 2. Set it up
+
+The step runs the `docker` command, so the worker needs the Docker command line on its `PATH`; the daemon can run
+elsewhere on the same machine. The commands do not read the worker's Docker configuration, so its proxy settings are not
+added to containers.
 
 ```bash
 dotnet add package GoldBull.Workflow.Steps.Container
@@ -34,7 +40,7 @@ builder.Services.AddWorkflowWorker(worker => worker.AddContainerSteps());
 | `ContainerStepOptions` | Default | Meaning |
 |---|---|---|
 | `AllowedImages` | empty | The images that may run, each with the secrets it gets |
-| `Endpoint` | found by the client | `unix`, `npipe` or a loopback address |
+| `Endpoint` | found by `docker` | `unix`, `npipe` or a loopback address |
 | `MemoryLimitBytes` | 512 MiB | Memory of one container, swap included |
 | `NanoCpus` | 1,000,000,000 | One processor |
 | `PidsLimit` | 256 | Processes of one container |
@@ -42,7 +48,7 @@ builder.Services.AddWorkflowWorker(worker => worker.AddContainerSteps());
 | `DefaultTimeout`, `MaxTimeout` | 10 minutes, 1 hour | The time of a run, and the most a request may ask for |
 | `MaxLogLength` | 65,536 | The characters of the logs that are returned, from their end |
 
-Without `Endpoint` the client takes `DOCKER_HOST` or the Docker context, and the step judges that address in the same way.
+Without `Endpoint` the step takes `DOCKER_HOST` or the Docker context, and the step judges that address in the same way.
 An engine on another machine, `https` included, is refused: the step sends no certificate, so such an engine would have to
 take anyone's calls.
 
@@ -67,6 +73,10 @@ The step does not pull. Pull the allowed images on the engine yourself, with the
 values are replaced with `[redacted]` in the logs and in errors. A value that the program changes, for example by encoding
 it, is not found. Whoever can reach the engine can read the variables of a running container.
 
+No secret is on a command line. While a container is created, its variables are in a temporary file that only the worker's
+account can read, and those with several lines are in the environment of the `docker` process. A worker that is killed in
+that moment leaves the file behind, as `berth-*.env` in its temporary folder.
+
 An image with secrets takes no `Command` and no `Environment` from a request. `AllowRequestInput` on the entry allows both.
 
 > [!WARNING]
@@ -87,7 +97,8 @@ ContainerRunResultV1 result = await containers.RunV1Async(new ContainerRunReques
 ```
 
 `Command` replaces the command of the image; its entry point stays. A command that ends with another exit code than zero
-is a result, not a failure: check `ExitCode`. `OmitOutput` leaves the logs out.
+is a result, not a failure: check `ExitCode`. `OmitOutput` leaves the logs out. The command and the plain environment
+names are arguments of the `docker` process, which other accounts of the worker machine can list.
 
 ### 3.1 The key
 
@@ -108,7 +119,8 @@ A container whose worker stops for good, and that nothing repeats, stays on the 
 ### 3.2 Logs
 
 The engine keeps the logs in two files of 10 MiB. When a container wrote so much that the older one can be gone, or more
-than `MaxLogLength`, `Truncated` is `true` and the logs hold the end.
+than `MaxLogLength`, `Truncated` is `true` and the logs hold the end. The logs are the standard output, followed by the
+standard error; the order between the two is not kept.
 
 A registration with a key, such as `AddContainerSteps("tools")`, has its own options, and its step is
 `tools/Container/Run`.

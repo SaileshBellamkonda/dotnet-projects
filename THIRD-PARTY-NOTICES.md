@@ -1893,13 +1893,6 @@ The package GoldBull.Workflow.Steps.Ldap uses the NuGet package System.Directory
 into a package of this repository. On Linux it loads the OpenLDAP client library of the system (libldap, under the
 OpenLDAP Public License), which this repository neither ships nor redistributes.
 
-## Docker.DotNet.Enhanced (repository only, not packaged)
-
-The package GoldBull.Workflow.Steps.Container talks to a container engine with the NuGet package Docker.DotNet.Enhanced
-(https://github.com/testcontainers/Docker.DotNet), Copyright (c) .NET Foundation and Contributors and Andre Hofmeister,
-under the MIT License, with its transport packages under the same license. They are NuGet dependencies, and none of their
-files is copied into a package of this repository. The test support of ContainerLab uses it too.
-
 ## Microsoft.Azure.Cosmos (repository only, not packaged)
 
 The tests of the Berth Cosmos DB module use the NuGet package Microsoft.Azure.Cosmos, under the MIT License, with its
