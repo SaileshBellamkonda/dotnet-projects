@@ -13,7 +13,7 @@ namespace GoldBull.Workflow.Steps.S3;
 /// <param name="ContentType">The content type the store reports.</param>
 /// <param name="Content">The text or the Base64 of the object, or <see langword="null"/> when a file was written.</param>
 /// <param name="DestinationPath">The file that was written, or <see langword="null"/>.</param>
-public record S3GetResultV1(
+public sealed record S3GetResultV1(
 	string Bucket,
 	string Key,
 	long Size,

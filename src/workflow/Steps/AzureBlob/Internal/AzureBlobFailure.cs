@@ -25,6 +25,7 @@ internal static class AzureBlobFailure
 	/// <param name="prefix">What failed, which starts the message.</param>
 	/// <param name="secretForms">The connection string and the keys in it.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the failure.</returns>
+	// No cancellation token: what was thrown is redacted also when the step or the host was cancelled.
 	public static async Task<StepFailureException> CreateAsync(
 		Exception exception, IConnectionRedactor redactor, ConnectionDefinition? connection, string prefix, IReadOnlyList<string> secretForms)
 	{
@@ -38,17 +39,17 @@ internal static class AzureBlobFailure
 			return Failure(refused.Message);
 		}
 
-		Task<string> Redacted(string text) => RedactAsync(text, redactor, connection, secretForms);
+		Task<string> RedactedAsync(string text) => RedactAsync(text, redactor, connection, secretForms);
 
 		return exception switch
 		{
 			RequestFailedException { Status: > 0 } answer => Failure(
-				$"{prefix}: the account answered {answer.Status}. {await Redacted($"{answer.ErrorCode} {answer.Message}").ConfigureAwait(false)}"),
+				$"{prefix}: the account answered {answer.Status}. {await RedactedAsync($"{answer.ErrorCode} {answer.Message}").ConfigureAwait(false)}"),
 			OperationCanceledException or TimeoutException => Failure($"{prefix}: the account did not answer in time."),
 			// The client gathers the failures of its attempts when the account cannot be reached
 			RequestFailedException or AggregateException or HttpRequestException or IOException or UnauthorizedAccessException
 				or InvalidOperationException or NotSupportedException or ArgumentException =>
-				Failure($"{prefix}: {await Redacted(exception.Message).ConfigureAwait(false)}"),
+				Failure($"{prefix}: {await RedactedAsync(exception.Message).ConfigureAwait(false)}"),
 			// Anything else comes from parsing what the account sent, and its message can quote that
 			_ => Failure($"{prefix} with {exception.GetType().Name}."),
 		};
@@ -67,6 +68,7 @@ internal static class AzureBlobFailure
 		return new StepFailureException(line.Length <= MAX_LENGTH ? line : line[..MAX_LENGTH], failureDetails: null);
 	}
 
+	// No cancellation token: what was thrown is redacted also when the step or the host was cancelled.
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Without the redaction the text of the account is not used.")]
 	private static async Task<string> RedactAsync(
 		string text, IConnectionRedactor redactor, ConnectionDefinition? connection, IReadOnlyList<string> secretForms)

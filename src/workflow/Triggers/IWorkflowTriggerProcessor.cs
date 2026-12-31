@@ -21,6 +21,6 @@ public interface IWorkflowTriggerProcessor
 	/// <summary>Waits while a message of the subscription is held, so that a receive loop takes no new ones.</summary>
 	/// <param name="subscription">The name the subscription was registered under.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A <see cref="Task"/> that completes when no message of the subscription is held.</returns>
+	/// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
 	Task WaitWhileHoldingAsync(string subscription, CancellationToken cancellationToken = default);
 }

@@ -33,7 +33,7 @@ public sealed class S3StepsRegistrationTests
 	[Fact]
 	public void AddS3Steps_RegistersNoHostedServiceAndOneTester()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		_ = new RecordingStepWorkerBuilder(services).AddS3Steps().AddS3Steps(SERVICE_KEY);
 
@@ -51,7 +51,7 @@ public sealed class S3StepsRegistrationTests
 	[InlineData(SERVICE_KEY, "tenant-a/S3/")]
 	public void AddS3Steps_GuardsTheConnectionTypeWithItsStepPrefix(string? serviceKey, string prefix)
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		_ = new RecordingStepWorkerBuilder(services).AddS3Steps(serviceKey);
 
@@ -63,7 +63,7 @@ public sealed class S3StepsRegistrationTests
 	[Fact]
 	public void AddS3Steps_WithoutTheConnectionServices_FailsAtStart()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = new RecordingStepWorkerBuilder(services).AddS3Steps();
 		using ServiceProvider provider = services.BuildServiceProvider();
 
@@ -94,7 +94,7 @@ public sealed class S3StepsRegistrationTests
 	[InlineData("AllowedRoots")]
 	public void AddS3Steps_UnusableOptions_FailsAtStart(string option)
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = new RecordingStepWorkerBuilder(services).AddS3Steps();
 		_ = services.Configure<S3StepOptions>(options => Break(options, option));
 		using ServiceProvider provider = Build(services);

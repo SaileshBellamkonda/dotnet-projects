@@ -235,8 +235,7 @@ public sealed class RabbitMqConsumerTests
 	public async Task Consumer_WhileTheProcessorHolds_DoesNotDispatchFurtherDeliveries()
 	{
 		FakeRabbitMqBroker broker = new();
-		GatedProcessor processor = new();
-		processor.Release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		GatedProcessor processor = new() { Release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously) };
 		processor.Settle.SetResult(new WorkflowTriggerResult(WorkflowTriggerOutcome.Accepted));
 		await using RabbitMqConsumerHost host = await RabbitMqConsumerHost.StartAsync(Dead, broker: broker, processor: processor).ConfigureAwait(true);
 		await RabbitMqConsumerHost.UntilAsync(() => broker.IsSubscribed).ConfigureAwait(true);

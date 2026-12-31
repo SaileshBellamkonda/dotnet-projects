@@ -11,7 +11,7 @@ namespace GoldBull.Workflow.Steps.AzureBlob;
 /// <param name="Key">The key of the blob. It does not start with <c>/</c> and has no <c>..</c> segment.</param>
 /// <param name="Write">Whether the link writes the blob instead of reading it, which <see cref="AzureBlobStepOptions.AllowWriteLinks"/> has to allow.</param>
 /// <param name="LifetimeSeconds">How long the link works, at most <see cref="AzureBlobStepOptions.MaxLinkLifetime"/>, or <see langword="null"/> for <see cref="AzureBlobStepOptions.DefaultLinkLifetime"/>.</param>
-public record AzureBlobSignedLinkRequestV1(
+public sealed record AzureBlobSignedLinkRequestV1(
 	[ConnectionName("azure-storage")] string Connection,
 	string Container,
 	string Key,

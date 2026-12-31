@@ -31,6 +31,7 @@ internal sealed class ServiceBusClientLink(ServiceBusClient client, string? enti
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The link owns the client and disposes it.")]
 	public static Task<IServiceBusLink> OpenAsync(ServiceBusConnectionSettings settings, CancellationToken cancellationToken)
 	{
+		cancellationToken.ThrowIfCancellationRequested();
 		ServiceBusClientOptions options = new() { RetryOptions = new ServiceBusRetryOptions { TryTimeout = TimeSpan.FromSeconds(10) } };
 		string? entity = settings.ConnectionString is null ? null : ServiceBusConnectionStringProperties.Parse(settings.ConnectionString).EntityPath;
 		ServiceBusClient client = settings.ConnectionString is { } connectionString

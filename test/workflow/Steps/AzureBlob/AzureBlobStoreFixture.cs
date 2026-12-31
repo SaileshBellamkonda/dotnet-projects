@@ -19,10 +19,10 @@ public sealed class AzureBlobStoreFixture : IAsyncLifetime
 	/// <inheritdoc/>
 	public async ValueTask InitializeAsync()
 	{
-		_emulator = await AzuriteEmulator.StartAsync().ConfigureAwait(false);
+		_emulator = await AzuriteEmulator.StartAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
 		if (_emulator.SkipReason is null)
 		{
-			_ = await new BlobServiceClient(_emulator.ConnectionString).CreateBlobContainerAsync("data").ConfigureAwait(false);
+			_ = await new BlobServiceClient(_emulator.ConnectionString).CreateBlobContainerAsync("data", cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(false);
 		}
 	}
 

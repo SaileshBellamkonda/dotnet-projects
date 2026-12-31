@@ -33,7 +33,7 @@ public sealed class KafkaStepsRegistrationTests
 	[Fact]
 	public void AddKafkaSteps_RegistersNoHostedServiceAndOneTester()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		_ = new RecordingStepWorkerBuilder(services).AddKafkaSteps().AddKafkaSteps(SERVICE_KEY);
 
@@ -48,7 +48,7 @@ public sealed class KafkaStepsRegistrationTests
 	[Fact]
 	public void AddKafkaSteps_WithoutTheConnectionServices_FailsAtStart()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = new RecordingStepWorkerBuilder(services).AddKafkaSteps();
 		using ServiceProvider provider = services.BuildServiceProvider();
 
@@ -72,7 +72,7 @@ public sealed class KafkaStepsRegistrationTests
 	[InlineData(SERVICE_KEY, "tenant-a/Kafka/")]
 	public void AddKafkaSteps_GuardsTheConnectionTypeWithItsStepPrefix(string? serviceKey, string prefix)
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		_ = new RecordingStepWorkerBuilder(services).AddKafkaSteps(serviceKey);
 
@@ -82,7 +82,7 @@ public sealed class KafkaStepsRegistrationTests
 	[Fact]
 	public void AddKafkaWorkflowConsumer_GuardsTheConnectionType()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		_ = services.AddKafkaWorkflowConsumer(SUBSCRIPTION, static options => options.Topic = "orders.in");
 
@@ -93,7 +93,7 @@ public sealed class KafkaStepsRegistrationTests
 	[Fact]
 	public void AddKafkaWorkflowConsumer_RegistersOneHostedServiceAndItsOptions()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		_ = services.AddKafkaWorkflowConsumer(SUBSCRIPTION, static options =>
 		{
@@ -119,7 +119,7 @@ public sealed class KafkaStepsRegistrationTests
 	[InlineData("events", "orders.in", "workflow", "orders.in")]
 	public void AddKafkaWorkflowConsumer_UnusableOptions_FailsAtStart(string connection, string topic, string group, string deadLetterTopic)
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = services.AddKafkaWorkflowConsumer(SUBSCRIPTION, options =>
 		{
 			options.Connection = connection;

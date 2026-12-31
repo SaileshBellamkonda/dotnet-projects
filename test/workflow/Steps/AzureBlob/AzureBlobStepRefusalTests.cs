@@ -27,7 +27,7 @@ public sealed class AzureBlobStepRefusalTests : IDisposable
 	[InlineData("other/*", "data", "in/a.txt")]
 	public async Task PutV1Async_DestinationNotAllowed_MakesNoCall(string? allowed, string container, string key)
 	{
-		using ServiceProvider provider = Services(options =>
+		await using ServiceProvider provider = Services(options =>
 		{
 			options.AllowedDestinations.Clear();
 			if (allowed is not null)
@@ -49,7 +49,7 @@ public sealed class AzureBlobStepRefusalTests : IDisposable
 	[InlineData("", "a.txt")]
 	public async Task GetV1Async_KeyOrContainerThatCannotBeUsed_MakesNoCall(string container, string key)
 	{
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 
 		await RefusedAsync(() => provider.GetAsync(new AzureBlobGetRequestV1(NAME, container, key))).ConfigureAwait(true);
 	}
@@ -63,7 +63,7 @@ public sealed class AzureBlobStepRefusalTests : IDisposable
 	[InlineData("data", "in/.")]
 	public async Task PutV1Async_NameThatTheAddressWouldDrop_MakesNoCall(string container, string key)
 	{
-		using ServiceProvider provider = Services(static options => options.AllowedDestinations.Add("*"));
+		await using ServiceProvider provider = Services(static options => options.AllowedDestinations.Add("*"));
 
 		await RefusedAsync(() => provider.PutAsync(new AzureBlobPutRequestV1(NAME, container, key, Text: "x"))).ConfigureAwait(true);
 	}
@@ -71,7 +71,7 @@ public sealed class AzureBlobStepRefusalTests : IDisposable
 	[Fact]
 	public async Task DeleteV1Async_KeyWithParentSegment_MakesNoCall()
 	{
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 
 		await RefusedAsync(() => provider.DeleteAsync(new AzureBlobDeleteRequestV1(NAME, "data", "in/../a.txt"))).ConfigureAwait(true);
 	}
@@ -82,7 +82,7 @@ public sealed class AzureBlobStepRefusalTests : IDisposable
 	[InlineData("in/", -1)]
 	public async Task ListV1Async_PrefixOrCountThatCannotBeUsed_MakesNoCall(string prefix, int? maxEntries)
 	{
-		using ServiceProvider provider = Services(static options =>
+		await using ServiceProvider provider = Services(static options =>
 		{
 			options.AllowedDestinations.Clear();
 			options.AllowedDestinations.Add("data/in/*");
@@ -95,7 +95,7 @@ public sealed class AzureBlobStepRefusalTests : IDisposable
 	[Fact]
 	public async Task ListV1Async_PrefixAllowedByAnExactEntryOnly_MakesNoCall()
 	{
-		using ServiceProvider provider = Services(static options =>
+		await using ServiceProvider provider = Services(static options =>
 		{
 			options.AllowedDestinations.Clear();
 			options.AllowedDestinations.Add("data/in/a.txt");
@@ -112,7 +112,7 @@ public sealed class AzureBlobStepRefusalTests : IDisposable
 	[InlineData(true, 60)]
 	public async Task SignedLinkV1Async_LifetimeOrWriteNotAllowed_Fails(bool write, int lifetimeSeconds)
 	{
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 
 		await RefusedAsync(() => provider.SignedLinkAsync(new AzureBlobSignedLinkRequestV1(NAME, "data", "a.txt", write, lifetimeSeconds))).ConfigureAwait(true);
 	}
@@ -126,7 +126,7 @@ public sealed class AzureBlobStepRefusalTests : IDisposable
 	[InlineData(null, "not base64")]
 	public async Task PutV1Async_ContentThatCannotBeUsed_MakesNoCall(string? text, string? base64)
 	{
-		using ServiceProvider provider = Services(static options => options.MaxInlineBytes = 8);
+		await using ServiceProvider provider = Services(static options => options.MaxInlineBytes = 8);
 
 		await RefusedAsync(() => provider.PutAsync(new AzureBlobPutRequestV1(NAME, "data", "a.txt", text, base64))).ConfigureAwait(true);
 	}
@@ -141,7 +141,7 @@ public sealed class AzureBlobStepRefusalTests : IDisposable
 		{
 			string file = Path.Combine(folder.FullName, "a.bin");
 			await File.WriteAllBytesAsync(file, new byte[9], TestContext.Current.CancellationToken).ConfigureAwait(true);
-			using ServiceProvider provider = Services(options =>
+			await using ServiceProvider provider = Services(options =>
 			{
 				options.MaxFileBytes = insideARoot ? 8 : 64;
 				options.AllowedRoots.Add(insideARoot ? folder.FullName : Path.Combine(folder.FullName, "other"));
@@ -158,7 +158,7 @@ public sealed class AzureBlobStepRefusalTests : IDisposable
 	[Fact]
 	public async Task GetV1Async_DestinationOutsideTheRoots_MakesNoCall()
 	{
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 
 		await RefusedAsync(() => provider.GetAsync(new AzureBlobGetRequestV1(NAME, "data", "a.txt", Path.Combine(Path.GetTempPath(), "a.txt")))).ConfigureAwait(true);
 	}
@@ -166,7 +166,7 @@ public sealed class AzureBlobStepRefusalTests : IDisposable
 	[Fact]
 	public async Task PutV1Async_AccountWithoutTlsWhileNotAllowed_MakesNoCall()
 	{
-		using ServiceProvider provider = Services(static options => options.AllowPlaintext = false);
+		await using ServiceProvider provider = Services(static options => options.AllowPlaintext = false);
 
 		await RefusedAsync(() => provider.PutAsync(new AzureBlobPutRequestV1(NAME, "data", "a.txt", Text: "x"))).ConfigureAwait(true);
 	}

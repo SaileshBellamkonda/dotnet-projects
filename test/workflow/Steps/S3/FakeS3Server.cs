@@ -57,7 +57,7 @@ internal sealed class FakeS3Server : IDisposable
 			}
 
 			_ = Interlocked.Increment(ref _requests);
-			LastHeaders = context.Request.Headers.AllKeys.OfType<string>().ToArray();
+			LastHeaders = [.. context.Request.Headers.AllKeys.OfType<string>()];
 			(HttpStatusCode status, string body) = Answer(context.Request.Headers["Authorization"] ?? string.Empty);
 			byte[] bytes = Encoding.UTF8.GetBytes(body);
 			context.Response.StatusCode = (int)status;

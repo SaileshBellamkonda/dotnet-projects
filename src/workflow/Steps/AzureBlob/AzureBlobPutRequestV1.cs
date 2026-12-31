@@ -14,7 +14,7 @@ namespace GoldBull.Workflow.Steps.AzureBlob;
 /// <param name="LocalPath">A file of the worker to store, below one of <see cref="AzureBlobStepOptions.AllowedRoots"/>.</param>
 /// <param name="ContentType">The content type of the blob, or <see langword="null"/> for that of the store.</param>
 /// <param name="Overwrite">Whether an existing blob may be replaced.</param>
-public record AzureBlobPutRequestV1(
+public sealed record AzureBlobPutRequestV1(
 	[ConnectionName("azure-storage")] string Connection,
 	string Container,
 	string Key,

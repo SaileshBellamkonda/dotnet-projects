@@ -20,7 +20,7 @@ public sealed class ServiceBusSendValidationTests
 	public async Task SendV1Async_IncompleteRequest_FailsBeforeAnyConnection(string connection, string destination, string messageId)
 	{
 		FakeServiceBus bus = new();
-		using ServiceProvider provider = ServiceBusStepsHost.Services(bus, static options => options.AllowedDestinations.Add("*"));
+		await using ServiceProvider provider = ServiceBusStepsHost.Services(bus, static options => options.AllowedDestinations.Add("*"));
 
 		_ = await Assert.ThrowsAsync<StepFailureException>(() => provider.SendAsync(new ServiceBusSendRequestV1(connection, destination, "{}", messageId))).ConfigureAwait(true);
 
@@ -35,7 +35,7 @@ public sealed class ServiceBusSendValidationTests
 	public async Task SendV1Async_DestinationNotAllowed_FailsBeforeAnyConnection(string? allowed, string destination)
 	{
 		FakeServiceBus bus = new();
-		using ServiceProvider provider = ServiceBusStepsHost.Services(bus, options =>
+		await using ServiceProvider provider = ServiceBusStepsHost.Services(bus, options =>
 		{
 			if (allowed is not null)
 			{
@@ -55,7 +55,7 @@ public sealed class ServiceBusSendValidationTests
 	public async Task SendV1Async_AllowedDestination_SendsTheRequest(string allowed)
 	{
 		FakeServiceBus bus = new();
-		using ServiceProvider provider = ServiceBusStepsHost.Services(bus, options => options.AllowedDestinations.Add(allowed));
+		await using ServiceProvider provider = ServiceBusStepsHost.Services(bus, options => options.AllowedDestinations.Add(allowed));
 		ServiceBusSendRequestV1 request = new(ServiceBusStepsHost.NAME, "orders", "{}", "id-1");
 
 		ServiceBusSendResultV1 result = await provider.SendAsync(request).ConfigureAwait(true);

@@ -26,6 +26,7 @@ internal static class S3Failure
 	/// <param name="prefix">What failed, which starts the message.</param>
 	/// <param name="secretForms">The keys the client signs with.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the failure.</returns>
+	// No cancellation token: what was thrown is redacted also when the step or the host was cancelled.
 	public static async Task<StepFailureException> CreateAsync(
 		Exception exception, IConnectionRedactor redactor, ConnectionDefinition? connection, string prefix, IReadOnlyList<string> secretForms)
 	{
@@ -39,16 +40,16 @@ internal static class S3Failure
 			return Failure(refused.Message);
 		}
 
-		Task<string> Redacted(string text) => RedactAsync(text, redactor, connection, secretForms);
+		Task<string> RedactedAsync(string text) => RedactAsync(text, redactor, connection, secretForms);
 
 		return exception switch
 		{
 			AmazonS3Exception answer => Failure(
-				$"{prefix}: the store answered {(int)answer.StatusCode}. {await Redacted($"{answer.ErrorCode} {answer.Message}").ConfigureAwait(false)}"),
+				$"{prefix}: the store answered {(int)answer.StatusCode}. {await RedactedAsync($"{answer.ErrorCode} {answer.Message}").ConfigureAwait(false)}"),
 			OperationCanceledException or TimeoutException => Failure($"{prefix}: the store did not answer in time."),
 			AmazonServiceException or AmazonClientException or HttpRequestException or IOException or UnauthorizedAccessException
 				or InvalidOperationException or NotSupportedException or ArgumentException =>
-				Failure($"{prefix}: {await Redacted(exception.Message).ConfigureAwait(false)}"),
+				Failure($"{prefix}: {await RedactedAsync(exception.Message).ConfigureAwait(false)}"),
 			// Anything else comes from parsing what the store sent, and its message can quote that
 			_ => Failure($"{prefix} with {exception.GetType().Name}."),
 		};
@@ -67,6 +68,7 @@ internal static class S3Failure
 		return new StepFailureException(line.Length <= MAX_LENGTH ? line : line[..MAX_LENGTH], failureDetails: null);
 	}
 
+	// No cancellation token: what was thrown is redacted also when the step or the host was cancelled.
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Without the redaction the text of the store is not used.")]
 	private static async Task<string> RedactAsync(
 		string text, IConnectionRedactor redactor, ConnectionDefinition? connection, IReadOnlyList<string> secretForms)

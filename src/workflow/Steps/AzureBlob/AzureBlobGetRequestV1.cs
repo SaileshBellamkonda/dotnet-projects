@@ -12,7 +12,7 @@ namespace GoldBull.Workflow.Steps.AzureBlob;
 /// <param name="DestinationPath">A file of the worker to write, below one of <see cref="AzureBlobStepOptions.AllowedRoots"/>, or <see langword="null"/> to return the content in the result.</param>
 /// <param name="AsBase64">Whether content in the result is Base64. Otherwise the blob has to hold UTF-8 text.</param>
 /// <param name="Overwrite">Whether an existing file may be replaced.</param>
-public record AzureBlobGetRequestV1(
+public sealed record AzureBlobGetRequestV1(
 	[ConnectionName("azure-storage")] string Connection,
 	string Container,
 	string Key,

@@ -73,6 +73,7 @@ internal sealed class FakeServiceBus
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The connector owns the link; it holds nothing.")]
 	public Task<IServiceBusLink> ConnectAsync(ServiceBusConnectionSettings settings, CancellationToken cancellationToken)
 	{
+		cancellationToken.ThrowIfCancellationRequested();
 		Connections.Add(settings);
 		Closed = false;
 		if (ConnectFailures > 0)

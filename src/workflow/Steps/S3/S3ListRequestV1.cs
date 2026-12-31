@@ -11,7 +11,7 @@ namespace GoldBull.Workflow.Steps.S3;
 /// <param name="Prefix">What the keys start with; <c>{Bucket}/{Prefix}</c> has to be an allowed destination.</param>
 /// <param name="MaxEntries">The most entries to return, at most <see cref="S3StepOptions.MaxListEntries"/>.</param>
 /// <param name="ContinuationToken">The token of the result before, or <see langword="null"/> to start at the first key.</param>
-public record S3ListRequestV1(
+public sealed record S3ListRequestV1(
 	[ConnectionName("s3")] string Connection,
 	string Bucket,
 	string Prefix = "",

@@ -40,6 +40,7 @@ internal static class KafkaFailure
 	/// <param name="prefix">What failed, which starts the message.</param>
 	/// <param name="secretForms">The secrets the cluster was sent.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the failure.</returns>
+	// No cancellation token: what was thrown is redacted also when the step or the host was cancelled.
 	public static async Task<StepFailureException> CreateAsync(
 		Exception exception, IConnectionRedactor redactor, ConnectionDefinition? connection, string prefix, IReadOnlyList<string> secretForms)
 	{
@@ -53,7 +54,7 @@ internal static class KafkaFailure
 			return Failure(refused.Message);
 		}
 
-		Task<string> Redacted(string text) => RedactAsync(text, redactor, connection, secretForms);
+		Task<string> RedactedAsync(string text) => RedactAsync(text, redactor, connection, secretForms);
 
 		return exception switch
 		{
@@ -61,14 +62,14 @@ internal static class KafkaFailure
 			{
 				ConnectionFailureReason.Timeout => Failure($"{prefix}: the cluster did not answer in time."),
 				ConnectionFailureReason.Unreachable =>
-					Failure($"{prefix}: the cluster could not be reached. {await Redacted(kafka.Error.Reason).ConfigureAwait(false)}"),
+					Failure($"{prefix}: the cluster could not be reached. {await RedactedAsync(kafka.Error.Reason).ConfigureAwait(false)}"),
 				ConnectionFailureReason.Unauthorized =>
-					Failure($"{prefix}: the cluster refused the access. {await Redacted(kafka.Error.Reason).ConfigureAwait(false)}"),
-				_ => Failure($"{prefix}: {kafka.Error.Code}. {await Redacted(kafka.Error.Reason).ConfigureAwait(false)}"),
+					Failure($"{prefix}: the cluster refused the access. {await RedactedAsync(kafka.Error.Reason).ConfigureAwait(false)}"),
+				_ => Failure($"{prefix}: {kafka.Error.Code}. {await RedactedAsync(kafka.Error.Reason).ConfigureAwait(false)}"),
 			},
 			OperationCanceledException or TimeoutException => Failure($"{prefix}: the cluster did not answer in time."),
 			SocketException or IOException or InvalidOperationException or NotSupportedException or ArgumentException =>
-				Failure($"{prefix}: {await Redacted(exception.Message).ConfigureAwait(false)}"),
+				Failure($"{prefix}: {await RedactedAsync(exception.Message).ConfigureAwait(false)}"),
 			// The message of anything else can quote what was sent
 			_ => Failure($"{prefix} with {exception.GetType().Name}."),
 		};
@@ -87,6 +88,7 @@ internal static class KafkaFailure
 		return new StepFailureException(line.Length <= MAX_LENGTH ? line : line[..MAX_LENGTH], failureDetails: null);
 	}
 
+	// No cancellation token: what was thrown is redacted also when the step or the host was cancelled.
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Without the redaction the text of the service is not used.")]
 	private static async Task<string> RedactAsync(
 		string text, IConnectionRedactor redactor, ConnectionDefinition? connection, IReadOnlyList<string> secretForms)

@@ -67,6 +67,7 @@ internal sealed class KafkaClientSubscription : IKafkaSubscription
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The caller owns the subscription and disposes it.")]
 	public static Task<IKafkaSubscription> OpenAsync(KafkaConnectionSettings settings, KafkaSource source, CancellationToken cancellationToken)
 	{
+		cancellationToken.ThrowIfCancellationRequested();
 		KafkaClientSubscription subscription = new(settings, source);
 		subscription._consumer.Subscribe(source.Topic);
 		return Task.FromResult<IKafkaSubscription>(subscription);
@@ -144,6 +145,7 @@ internal sealed class KafkaClientSubscription : IKafkaSubscription
 		_consumer.Dispose();
 	}
 
+	// No cancellation token: the admin client takes none, and each request has its own time limit.
 	private async Task<string> ReadIdScopeAsync()
 	{
 		using IAdminClient admin = new DependentAdminClientBuilder(_consumer.Handle).Build();

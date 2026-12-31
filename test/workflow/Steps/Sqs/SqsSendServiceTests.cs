@@ -22,7 +22,7 @@ public sealed class SqsSendServiceTests
 		using FakeSqsServer service = new();
 		using FakeSqsServer other = new();
 		service.QueueUrl = $"{other.Url}/000000000000/orders";
-		using ServiceProvider provider = Services(service);
+		await using ServiceProvider provider = Services(service);
 
 		_ = await provider.SendAsync(Request()).ConfigureAwait(true);
 
@@ -45,7 +45,7 @@ public sealed class SqsSendServiceTests
 	{
 		using FakeSqsServer service = new();
 		service.QueueUrl = service.Url + path;
-		using ServiceProvider provider = Services(service);
+		await using ServiceProvider provider = Services(service);
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.SendAsync(Request())).ConfigureAwait(true);
 
@@ -60,7 +60,7 @@ public sealed class SqsSendServiceTests
 		using FakeSqsServer service = new();
 		using FakeSqsServer other = new();
 		service.Answer = operation => operation == "SendMessage" ? (307, "{}", other.Url + "/") : null;
-		using ServiceProvider provider = Services(service);
+		await using ServiceProvider provider = Services(service);
 
 		_ = await Assert.ThrowsAsync<StepFailureException>(() => provider.SendAsync(Request())).ConfigureAwait(true);
 
@@ -71,7 +71,7 @@ public sealed class SqsSendServiceTests
 	public async Task SendV1Async_StandardQueue_SendsTheIdTheAttributesAndTheDelay()
 	{
 		using FakeSqsServer service = new();
-		using ServiceProvider provider = Services(service);
+		await using ServiceProvider provider = Services(service);
 
 		SqsSendResultV1 result = await provider.SendAsync(Request() with
 		{
@@ -91,7 +91,7 @@ public sealed class SqsSendServiceTests
 	public async Task SendV1Async_FifoQueue_SendsTheGroupAndTheIdForDeduplication()
 	{
 		using FakeSqsServer service = new();
-		using ServiceProvider provider = Services(service);
+		await using ServiceProvider provider = Services(service);
 
 		_ = await provider.SendAsync(new SqsSendRequestV1(SqsStepsHost.NAME, "orders.fifo", "{}", "id-1", "group-1")).ConfigureAwait(true);
 
@@ -103,7 +103,7 @@ public sealed class SqsSendServiceTests
 	public async Task SendV1Async_AnswerWithoutAMessageId_Fails()
 	{
 		using FakeSqsServer service = new() { Answer = static operation => operation == "SendMessage" ? (200, "{}", null) : null };
-		using ServiceProvider provider = Services(service);
+		await using ServiceProvider provider = Services(service);
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.SendAsync(Request())).ConfigureAwait(true);
 
@@ -120,7 +120,7 @@ public sealed class SqsSendServiceTests
 		string error = $$"""{"__type":"{{type}}","message":"Refused for {{SqsStepsHost.SECRET_KEY}}"}""";
 		using FakeSqsServer service = new() { Answer = _ => (status, error, null) };
 		using RecordingLoggerFactory log = new();
-		using ServiceProvider provider = Services(service, log);
+		await using ServiceProvider provider = Services(service, log);
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.SendAsync(Request())).ConfigureAwait(true);
 
@@ -133,7 +133,7 @@ public sealed class SqsSendServiceTests
 	public async Task TestAsync_ServiceAnswersAndThenRefuses_ReportsBoth()
 	{
 		using FakeSqsServer service = new();
-		using ServiceProvider provider = Services(service);
+		await using ServiceProvider provider = Services(service);
 		IConnectionTester tester = provider.GetServices<IConnectionTester>().Single(static candidate => candidate.Type == "sqs");
 		ConnectionDefinition connection = await provider.GetRequiredService<IConnectionSource>()
 			.GetAsync(SqsStepsHost.NAME, Token).ConfigureAwait(true)

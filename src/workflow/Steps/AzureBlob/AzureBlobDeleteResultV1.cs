@@ -8,6 +8,6 @@ namespace GoldBull.Workflow.Steps.AzureBlob;
 /// <summary>A blob that is gone, whether or not it was there before.</summary>
 /// <param name="Container">The container.</param>
 /// <param name="Key">The key of the blob.</param>
-public record AzureBlobDeleteResultV1(
+public sealed record AzureBlobDeleteResultV1(
 	string Container,
 	string Key) : BaseResult;

@@ -38,7 +38,7 @@ internal static class ServiceBusStepsHost
 		Action<IServiceCollection>? register = null)
 	{
 		IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(settings ?? Connection()).Build();
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = services.AddSingleton<IConfiguration>(configuration);
 		_ = services.AddConnections(configuration);
 		_ = services.AddWorkflowWorker(static builder => builder.AddServiceBusSteps());

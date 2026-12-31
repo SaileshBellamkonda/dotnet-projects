@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 using RabbitMQ.Client;
@@ -23,11 +24,13 @@ public sealed class RabbitMqPublishBrokerTests(RabbitMqBrokerFixture server) : I
 	{
 		Uri address = server.RequireAddress();
 		ConnectionFactory factory = new() { Uri = address };
-		using IConnection connection = await factory.CreateConnectionAsync(Token).ConfigureAwait(true);
-		using IChannel channel = await connection.CreateChannelAsync(cancellationToken: Token).ConfigureAwait(true);
+		IConnection connection = await factory.CreateConnectionAsync(Token).ConfigureAwait(true);
+		await using ConfiguredAsyncDisposable connectionLifetime = connection.ConfigureAwait(true);
+		IChannel channel = await connection.CreateChannelAsync(cancellationToken: Token).ConfigureAwait(true);
+		await using ConfiguredAsyncDisposable channelLifetime = channel.ConfigureAwait(true);
 		string queue = Guid.NewGuid().ToString("N");
 		_ = await channel.QueueDeclareAsync(queue, durable: true, exclusive: false, autoDelete: false, cancellationToken: Token).ConfigureAwait(true);
-		using ServiceProvider provider = Services(address, server.Password);
+		await using ServiceProvider provider = Services(address, server.Password);
 
 		_ = await provider.PublishAsync(
 			new RabbitMqPublishRequestV1(RabbitMqStepsHost.NAME, "", queue, "{\"order\":1}", "id-1", "application/json")).ConfigureAwait(true);
@@ -43,7 +46,7 @@ public sealed class RabbitMqPublishBrokerTests(RabbitMqBrokerFixture server) : I
 	public async Task PublishV1Async_ThatNoQueueTakes_FailsNamingTheConnection()
 	{
 		Uri address = server.RequireAddress();
-		using ServiceProvider provider = Services(address, server.Password);
+		await using ServiceProvider provider = Services(address, server.Password);
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
 			() => provider.PublishAsync(Message(exchange: "", "no-such-queue"))).ConfigureAwait(true);
@@ -58,12 +61,14 @@ public sealed class RabbitMqPublishBrokerTests(RabbitMqBrokerFixture server) : I
 	{
 		Uri address = server.RequireAddress();
 		ConnectionFactory factory = new() { Uri = address };
-		using IConnection connection = await factory.CreateConnectionAsync(Token).ConfigureAwait(true);
-		using IChannel channel = await connection.CreateChannelAsync(cancellationToken: Token).ConfigureAwait(true);
+		IConnection connection = await factory.CreateConnectionAsync(Token).ConfigureAwait(true);
+		await using ConfiguredAsyncDisposable connectionLifetime = connection.ConfigureAwait(true);
+		IChannel channel = await connection.CreateChannelAsync(cancellationToken: Token).ConfigureAwait(true);
+		await using ConfiguredAsyncDisposable channelLifetime = channel.ConfigureAwait(true);
 		string queue = Guid.NewGuid().ToString("N");
 		Dictionary<string, object?> full = new() { ["x-max-length"] = 1, ["x-overflow"] = "reject-publish" };
 		_ = await channel.QueueDeclareAsync(queue, durable: true, exclusive: false, autoDelete: false, full, cancellationToken: Token).ConfigureAwait(true);
-		using ServiceProvider provider = Services(address, server.Password);
+		await using ServiceProvider provider = Services(address, server.Password);
 		_ = await provider.PublishAsync(Message(exchange: "", queue)).ConfigureAwait(true);
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
@@ -79,11 +84,13 @@ public sealed class RabbitMqPublishBrokerTests(RabbitMqBrokerFixture server) : I
 	{
 		Uri address = server.RequireAddress();
 		ConnectionFactory factory = new() { Uri = address };
-		using IConnection connection = await factory.CreateConnectionAsync(Token).ConfigureAwait(true);
-		using IChannel channel = await connection.CreateChannelAsync(cancellationToken: Token).ConfigureAwait(true);
+		IConnection connection = await factory.CreateConnectionAsync(Token).ConfigureAwait(true);
+		await using ConfiguredAsyncDisposable connectionLifetime = connection.ConfigureAwait(true);
+		IChannel channel = await connection.CreateChannelAsync(cancellationToken: Token).ConfigureAwait(true);
+		await using ConfiguredAsyncDisposable channelLifetime = channel.ConfigureAwait(true);
 		string queue = Guid.NewGuid().ToString("N");
 		_ = await channel.QueueDeclareAsync(queue, durable: true, exclusive: false, autoDelete: false, cancellationToken: Token).ConfigureAwait(true);
-		using ServiceProvider provider = Services(address, server.Password);
+		await using ServiceProvider provider = Services(address, server.Password);
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
 			() => provider.PublishAsync(Message("no-such-exchange", "key"))).ConfigureAwait(true);
@@ -97,7 +104,7 @@ public sealed class RabbitMqPublishBrokerTests(RabbitMqBrokerFixture server) : I
 	public async Task PublishV1Async_WithAWrongPassword_SaysThatTheSignInWasRefused()
 	{
 		const string WRONG = "zq9-wrong-password";
-		using ServiceProvider provider = Services(server.RequireAddress(), WRONG);
+		await using ServiceProvider provider = Services(server.RequireAddress(), WRONG);
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
 			() => provider.PublishAsync(Message(exchange: "", "orders"))).ConfigureAwait(true);
@@ -111,7 +118,7 @@ public sealed class RabbitMqPublishBrokerTests(RabbitMqBrokerFixture server) : I
 	[InlineData(false, ConnectionFailureReason.Unauthorized)]
 	public async Task TestAsync_AgainstTheBroker_SaysWhetherTheConnectionSignsIn(bool rightPassword, ConnectionFailureReason reason)
 	{
-		using ServiceProvider provider = Services(server.RequireAddress(), rightPassword ? server.Password : "zq9-wrong-password");
+		await using ServiceProvider provider = Services(server.RequireAddress(), rightPassword ? server.Password : "zq9-wrong-password");
 		IConnectionTester tester = provider.GetServices<IConnectionTester>().Single(static candidate => candidate.Type == "rabbitmq");
 		ConnectionDefinition connection = await provider.GetRequiredService<IConnectionSource>().GetAsync(RabbitMqStepsHost.NAME, Token).ConfigureAwait(true)
 			?? throw new InvalidOperationException("The host configures the connection.");

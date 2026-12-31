@@ -35,7 +35,7 @@ public sealed class AzureBlobStepRedactionTests
 		using FakeBlobServer account = Repeating(key, () => connectionString, unreadableAnswer);
 		connectionString = AzureBlobStepsHost.ConnectionString(account.Url, key);
 		using RecordingLoggerFactory log = new();
-		using ServiceProvider provider = AzureBlobStepsHost.Services(
+		await using ServiceProvider provider = AzureBlobStepsHost.Services(
 			Settings(account.Url, connectionString, fromReference), static options => options.AllowedDestinations.Add("*"), log);
 
 		StepFailureException thrown = await Assert.ThrowsAsync<StepFailureException>(() => RunAsync(provider, step)).ConfigureAwait(true);
@@ -56,7 +56,7 @@ public sealed class AzureBlobStepRedactionTests
 		using FakeBlobServer account = Repeating(_referencedKey, () => connectionString, unreadableAnswer: false);
 		connectionString = AzureBlobStepsHost.ConnectionString(account.Url, _referencedKey);
 		using RecordingLoggerFactory log = new();
-		using ServiceProvider provider = AzureBlobStepsHost.Services(Settings(account.Url, connectionString, fromReference: true), log: log);
+		await using ServiceProvider provider = AzureBlobStepsHost.Services(Settings(account.Url, connectionString, fromReference: true), log: log);
 		IConnectionTester tester = provider.GetServices<IConnectionTester>().Single(static candidate => candidate.Type == "azure-storage");
 		ConnectionDefinition connection = await provider.GetRequiredService<IConnectionSource>().GetAsync(AzureBlobStepsHost.NAME, Token).ConfigureAwait(true)
 			?? throw new InvalidOperationException("The host configures the connection.");

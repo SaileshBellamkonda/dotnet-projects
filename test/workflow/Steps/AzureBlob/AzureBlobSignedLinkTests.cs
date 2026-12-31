@@ -29,7 +29,7 @@ public sealed class AzureBlobSignedLinkTests
 	public async Task SignedLinkV1Async_AccountKey_SignsAReadLinkThatIsNotLogged(string endpoint, int? requested, int expected, string protocols, string path)
 	{
 		using RecordingLoggerFactory log = new();
-		using ServiceProvider provider = AzureBlobStepsHost.Services(
+		await using ServiceProvider provider = AzureBlobStepsHost.Services(
 			Endpoint(endpoint), static options => options.AllowedDestinations.Add("data/*"), log);
 		DateTimeOffset before = DateTimeOffset.UtcNow;
 
@@ -48,7 +48,7 @@ public sealed class AzureBlobSignedLinkTests
 	[Fact]
 	public async Task SignedLinkV1Async_ConnectionStringWithoutAKey_Fails()
 	{
-		using ServiceProvider provider = AzureBlobStepsHost.Services(
+		await using ServiceProvider provider = AzureBlobStepsHost.Services(
 			AzureBlobStepsHost.Connection(
 				"https://devaccount.example.test",
 				("ConnectionString", "BlobEndpoint=https://devaccount.example.test;SharedAccessSignature=sv=2024-01-01&sig=zq9sig")),
@@ -90,7 +90,7 @@ public sealed class AzureBlobSignedLinkTests
 		{
 			Answer = static _ => (HttpStatusCode.OK, "<EnumerationResults><Blobs /><NextMarker /></EnumerationResults>"),
 		};
-		using ServiceProvider provider = AzureBlobStepsHost.Services(
+		await using ServiceProvider provider = AzureBlobStepsHost.Services(
 			AzureBlobStepsHost.Connection(account.Url), static options => options.AllowedDestinations.Add("*"));
 
 		AzureBlobListResultV1 result = await provider.ListAsync(new AzureBlobListRequestV1(NAME, "data")).ConfigureAwait(true);

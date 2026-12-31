@@ -29,7 +29,7 @@ public sealed class ServiceBusSendRedactionTests
 		InvalidOperationException failure = new($"Unauthorized access with '{repeated}'");
 		FakeServiceBus bus = atConnect ? new() { ConnectFailure = failure } : new() { SendFailure = failure };
 		using RecordingLoggerFactory log = new();
-		using ServiceProvider provider = ServiceBusStepsHost.Services(
+		await using ServiceProvider provider = ServiceBusStepsHost.Services(
 			bus, static options => options.AllowedDestinations.Add("*"), Settings(fromReference), log);
 
 		StepFailureException thrown = await Assert.ThrowsAsync<StepFailureException>(() => provider.SendAsync(new ServiceBusSendRequestV1(ServiceBusStepsHost.NAME, "orders", "{}", "id-1"))).ConfigureAwait(true);
@@ -47,7 +47,7 @@ public sealed class ServiceBusSendRedactionTests
 	{
 		FakeServiceBus bus = new() { ConnectFailure = new InvalidOperationException($"Unauthorized access with '{ServiceBusStepsHost.CONNECTION_STRING}'") };
 		using RecordingLoggerFactory log = new();
-		using ServiceProvider provider = ServiceBusStepsHost.Services(bus, settings: Settings(fromReference), log: log);
+		await using ServiceProvider provider = ServiceBusStepsHost.Services(bus, settings: Settings(fromReference), log: log);
 		IConnectionTester tester = provider.GetServices<IConnectionTester>().Single(static candidate => candidate.Type == "servicebus");
 		ConnectionDefinition connection = await provider.GetRequiredService<IConnectionSource>()
 			.GetAsync(ServiceBusStepsHost.NAME, Token).ConfigureAwait(true)

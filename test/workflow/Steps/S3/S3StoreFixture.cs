@@ -20,7 +20,7 @@ public sealed class S3StoreFixture : IAsyncLifetime
 	/// <inheritdoc/>
 	public async ValueTask InitializeAsync()
 	{
-		_emulator = await SeaweedFsEmulator.StartAsync().ConfigureAwait(false);
+		_emulator = await SeaweedFsEmulator.StartAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
 		if (_emulator.SkipReason is not null)
 		{
 			return;
@@ -28,7 +28,7 @@ public sealed class S3StoreFixture : IAsyncLifetime
 
 		AmazonS3Config config = new() { ServiceURL = _emulator.ServiceUrl.ToString(), ForcePathStyle = true };
 		using AmazonS3Client client = new(new BasicAWSCredentials(SeaweedFsEmulator.AccessKey, SeaweedFsEmulator.SecretKey), config);
-		_ = await client.PutBucketAsync("data").ConfigureAwait(false);
+		_ = await client.PutBucketAsync("data", TestContext.Current.CancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>

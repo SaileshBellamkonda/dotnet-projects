@@ -8,7 +8,6 @@ using Amazon.S3.Model;
 
 namespace GoldBull.Workflow.Steps.S3.Internal;
 
-/// <summary>List, Delete and SignedLink.</summary>
 internal sealed partial class S3Steps
 {
 	private const char WILDCARD = '*';

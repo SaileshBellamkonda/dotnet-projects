@@ -58,10 +58,10 @@ internal class FaultProxy : DispatchProxy
 	/// <inheritdoc/>
 	protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
 	{
-		ArgumentNullException.ThrowIfNull(targetMethod);
+		MethodInfo method = targetMethod ?? throw new ArgumentNullException(nameof(targetMethod));
 
-		return _fault!(targetMethod, args) is { } fault
+		return _fault!(method, args) is { } fault
 			? throw fault
-			: targetMethod.Invoke(_inner, BindingFlags.DoNotWrapExceptions, binder: null, args, culture: null);
+			: method.Invoke(_inner, BindingFlags.DoNotWrapExceptions, binder: null, args, culture: null);
 	}
 }

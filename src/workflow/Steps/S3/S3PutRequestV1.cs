@@ -14,7 +14,7 @@ namespace GoldBull.Workflow.Steps.S3;
 /// <param name="LocalPath">A file of the worker to store, below one of <see cref="S3StepOptions.AllowedRoots"/>.</param>
 /// <param name="ContentType">The content type of the object, or <see langword="null"/> for that of the store.</param>
 /// <param name="Overwrite">Whether an existing object may be replaced.</param>
-public record S3PutRequestV1(
+public sealed record S3PutRequestV1(
 	[ConnectionName("s3")] string Connection,
 	string Bucket,
 	string Key,

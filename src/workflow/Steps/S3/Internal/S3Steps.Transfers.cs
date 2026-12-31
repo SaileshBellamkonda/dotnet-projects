@@ -12,7 +12,6 @@ using Amazon.S3.Model;
 
 namespace GoldBull.Workflow.Steps.S3.Internal;
 
-/// <summary>Put and Get.</summary>
 internal sealed partial class S3Steps
 {
 	// The user metadata that keeps the digest of the content, by which a repeated put knows its own object
@@ -20,7 +19,9 @@ internal sealed partial class S3Steps
 
 	private const int BUFFER_BYTES = 81_920;
 
-	private const UnixFileMode PERMISSION_BITS = (UnixFileMode)0x1FF;
+	private const UnixFileMode PERMISSION_BITS = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+		| UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
+		| UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute;
 
 	private static readonly UTF8Encoding _strictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
@@ -173,7 +174,7 @@ internal sealed partial class S3Steps
 		string base64 = request.ContentBase64!;
 
 		// Refused by its length before it is decoded
-		if ((((long)base64.Length / 4) * 3) - 2 > limit)
+		if (((long)base64.Length / 4 * 3) - 2 > limit)
 		{
 			throw tooLarge;
 		}

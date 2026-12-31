@@ -28,7 +28,7 @@ public sealed class S3PutGetConnectionTests : IDisposable
 	[InlineData("ServiceUrl", "https://user@store.example.test")]
 	public async Task PutV1Async_ConnectionThatCannotBeUsed_MakesNoCall(string setting, string? value)
 	{
-		using ServiceProvider provider = Services((setting, value));
+		await using ServiceProvider provider = Services((setting, value));
 
 		_ = await Assert.ThrowsAsync<StepFailureException>(() => provider.PutAsync(Request)).ConfigureAwait(true);
 
@@ -45,7 +45,7 @@ public sealed class S3PutGetConnectionTests : IDisposable
 	public async Task PutV1Async_ServiceUrlWithAPath_MakesNoCall(string address, string forcePathStyle)
 	{
 		string serviceUrl = string.Format(CultureInfo.InvariantCulture, address, new Uri(_store.Url).Port);
-		using ServiceProvider provider = S3StepsHost.Services(
+		await using ServiceProvider provider = S3StepsHost.Services(
 			S3StepsHost.Connection(_store.Url, ("ServiceUrl", serviceUrl), ("ForcePathStyle", forcePathStyle)),
 			static options => options.AllowedDestinations.Add("*"));
 
@@ -59,7 +59,7 @@ public sealed class S3PutGetConnectionTests : IDisposable
 	public async Task PutV1Async_AllowedStepsThatNameTheStep_CallsTheStore()
 	{
 		_store.Answer = static _ => (HttpStatusCode.OK, string.Empty);
-		using ServiceProvider provider = Services(("AllowedSteps:0", "S3/Put"));
+		await using ServiceProvider provider = Services(("AllowedSteps:0", "S3/Put"));
 
 		S3PutResultV1 result = await provider.PutAsync(Request).ConfigureAwait(true);
 
@@ -74,7 +74,7 @@ public sealed class S3PutGetConnectionTests : IDisposable
 	public async Task PutV1Async_ChecksumSwitch_DecidesWhetherAChecksumIsSent(string whenRequired, bool sent)
 	{
 		_store.Answer = static _ => (HttpStatusCode.OK, string.Empty);
-		using ServiceProvider provider = Services(("ChecksumWhenRequired", whenRequired));
+		await using ServiceProvider provider = Services(("ChecksumWhenRequired", whenRequired));
 
 		_ = await provider.PutAsync(Request).ConfigureAwait(true);
 
@@ -86,7 +86,7 @@ public sealed class S3PutGetConnectionTests : IDisposable
 	{
 		// The limit holds whatever length the store states.
 		_store.Answer = static _ => (HttpStatusCode.OK, "123456789");
-		using ServiceProvider provider = S3StepsHost.Services(S3StepsHost.Connection(_store.Url), static options =>
+		await using ServiceProvider provider = S3StepsHost.Services(S3StepsHost.Connection(_store.Url), static options =>
 		{
 			options.AllowedDestinations.Add("*");
 			options.MaxInlineBytes = 8;

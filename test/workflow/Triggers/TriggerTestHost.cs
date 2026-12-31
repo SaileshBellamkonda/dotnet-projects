@@ -61,7 +61,7 @@ internal sealed class TriggerTestHost : IAsyncDisposable
 		ILoggerProvider? logs = null)
 	{
 		StoreFaults faults = new();
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		services.AddLogging(builder =>
 		{
 			if (logs is not null)

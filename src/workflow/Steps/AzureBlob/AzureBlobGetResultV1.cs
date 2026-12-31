@@ -13,7 +13,7 @@ namespace GoldBull.Workflow.Steps.AzureBlob;
 /// <param name="ContentType">The content type the store reports.</param>
 /// <param name="Content">The text or the Base64 of the blob, or <see langword="null"/> when a file was written.</param>
 /// <param name="DestinationPath">The file that was written, or <see langword="null"/>.</param>
-public record AzureBlobGetResultV1(
+public sealed record AzureBlobGetResultV1(
 	string Container,
 	string Key,
 	long Size,

@@ -73,11 +73,13 @@ internal static class CiJobRules
 		"berth-windows-engine",
 	];
 
-	// Test projects that CI builds and that no run may run. mongot in the image of the Atlas
-	// Local module is licensed to holders of a bought MongoDB Atlas subscription only. Running the Couchbase Server, Db2
-	// or Seq image accepts its agreement, as does using the RavenDB image, and the free Seq tier may not be used on behalf
-	// of another person. DynamoDB Local is licensed to holders of an AWS account only, and the terms of the Kusto emulator
-	// forbid use for commercial, non-profit or revenue-generating activities.
+	/// <summary>Test projects that CI builds and that no run may run.</summary>
+	/// <remarks>
+	/// mongot in the image of the Atlas Local module is licensed to holders of a bought MongoDB Atlas subscription only. Running the
+	/// Couchbase Server, Db2 or Seq image accepts its agreement, as does using the RavenDB image, and the free Seq tier may not be used
+	/// on behalf of another person. DynamoDB Local is licensed to holders of an AWS account only, and the terms of the Kusto emulator
+	/// forbid use for commercial, non-profit or revenue-generating activities.
+	/// </remarks>
 	public static readonly ImmutableArray<string> ProjectsNeverRun =
 	[
 		"test/berth/Modules/Couchbase/Berth.Modules.Couchbase.Tests.csproj",

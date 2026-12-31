@@ -14,11 +14,11 @@ namespace GoldBull.Workflow.Triggers;
 public sealed class WorkflowTriggerOptions
 {
 	/// <summary>Gets or sets what a message does. Defaults to <see cref="WorkflowTriggerAction.Start"/>.</summary>
-	/// <value>The action of the subscription.</value>
+	/// <value>Whether a message starts a workflow or raises an event; <see cref="WorkflowTriggerAction.Start"/> by default.</value>
 	public WorkflowTriggerAction Action { get; set; }
 
 	/// <summary>Gets or sets the name of the workflow that is started, or that receives the event.</summary>
-	/// <value>The workflow name.</value>
+	/// <value>The name, which is required and is not one of a built-in engine workflow; empty by default.</value>
 	public string WorkflowName { get; set; } = "";
 
 	/// <summary>Gets or sets the version of the workflow to start.</summary>
@@ -60,23 +60,23 @@ public sealed class WorkflowTriggerOptions
 	public IList<string> HeaderAllowList { get; } = [];
 
 	/// <summary>Gets or sets the largest body that is parsed, in bytes. Defaults to 262,144.</summary>
-	/// <value>The limit in bytes.</value>
+	/// <value>The size in bytes of the largest body that is parsed. Above zero; 262,144 by default.</value>
 	public int MaxBodyBytes { get; set; } = 262_144;
 
 	/// <summary>Gets or sets how many messages a consumer holds unacknowledged at once. Defaults to eight.</summary>
-	/// <value>The number of messages.</value>
+	/// <value>The number of messages in work at once on one consumer. Above zero; 8 by default.</value>
 	public int MaxConcurrency { get; set; } = 8;
 
 	/// <summary>Gets or sets how often a message that keeps failing is tried before it is rejected. Defaults to ten.</summary>
-	/// <value>The number of tries. A try that found the store unavailable does not count.</value>
+	/// <value>The number of tries before the message is rejected; one that found the store unavailable does not count. Above zero; 10 by default.</value>
 	public int MaxDispatchAttempts { get; set; } = 10;
 
 	/// <summary>Gets or sets how long a missing target instance is looked for again. Defaults to five minutes.</summary>
-	/// <value>The time span.</value>
+	/// <value>How long the target of an event is looked for before the message is rejected. Zero or more; five minutes by default.</value>
 	public TimeSpan MissingTargetRetry { get; set; } = TimeSpan.FromMinutes(5);
 
 	/// <summary>Gets the delays between repeated attempts.</summary>
-	/// <value>The delays.</value>
+	/// <value>The first and the longest wait between attempts; one second and one minute by default.</value>
 	public WorkflowTriggerBackoff Backoff { get; } = new();
 
 	/// <summary>Gets or sets the service key of the workflow client and store to use.</summary>

@@ -14,7 +14,7 @@ namespace GoldBull.Workflow.Triggers.Internal;
 internal static class WorkflowTriggerInstanceIds
 {
 	// Throws on half a surrogate pair instead of writing U+FFFD, which would give different keys one instance.
-	private static readonly UTF8Encoding s_utf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+	private static readonly UTF8Encoding _utf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
 	/// <summary>Gets what every id of a subscription starts with.</summary>
 	/// <param name="subscription">The name of the subscription.</param>
@@ -29,7 +29,7 @@ internal static class WorkflowTriggerInstanceIds
 	{
 		try
 		{
-			hash = Convert.ToHexStringLower(SHA256.HashData(s_utf8.GetBytes(key)));
+			hash = Convert.ToHexStringLower(SHA256.HashData(_utf8.GetBytes(key)));
 			return true;
 		}
 		catch (EncoderFallbackException)

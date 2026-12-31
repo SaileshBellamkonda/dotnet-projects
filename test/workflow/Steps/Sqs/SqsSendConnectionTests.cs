@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Runtime.CompilerServices;
+
 using GoldBull.Workflow.Steps.Sqs.Internal;
 
 namespace GoldBull.Workflow.Steps.Sqs;
@@ -17,7 +19,7 @@ public sealed class SqsSendConnectionTests
 	public async Task SendV1Async_ConnectionWithKeys_OpensWithThemAndReturnsTheServiceId()
 	{
 		FakeSqs sqs = new() { ServiceMessageId = "service-7" };
-		using ServiceProvider provider = Services(sqs, SqsStepsHost.Connection());
+		await using ServiceProvider provider = Services(sqs, SqsStepsHost.Connection());
 
 		SqsSendResultV1 result = await provider.SendAsync(Request()).ConfigureAwait(true);
 
@@ -31,7 +33,7 @@ public sealed class SqsSendConnectionTests
 	public async Task SendV1Async_ConnectionWithoutKeys_LeavesTheCredentialsToTheSdk()
 	{
 		FakeSqs sqs = new();
-		using ServiceProvider provider = Services(sqs, Without("Auth:AccessKeyId", "Auth:SecretAccessKey"));
+		await using ServiceProvider provider = Services(sqs, Without("Auth:AccessKeyId", "Auth:SecretAccessKey"));
 
 		_ = await provider.SendAsync(Request()).ConfigureAwait(true);
 
@@ -81,7 +83,7 @@ public sealed class SqsSendConnectionTests
 	public async Task TestAsync_ServiceAnswers_SucceedsWithoutSending()
 	{
 		FakeSqs sqs = new();
-		using ServiceProvider provider = Services(sqs, SqsStepsHost.Connection());
+		await using ServiceProvider provider = Services(sqs, SqsStepsHost.Connection());
 
 		ConnectionTestResult result = await TestAsync(provider).ConfigureAwait(true);
 
@@ -94,7 +96,7 @@ public sealed class SqsSendConnectionTests
 	public async Task TestAsync_ServiceDoesNotAnswer_ReportsAReason()
 	{
 		FakeSqs sqs = new() { ProbeFailure = new HttpRequestException(HttpRequestError.ConnectionError) };
-		using ServiceProvider provider = Services(sqs, SqsStepsHost.Connection());
+		await using ServiceProvider provider = Services(sqs, SqsStepsHost.Connection());
 
 		ConnectionTestResult result = await TestAsync(provider).ConfigureAwait(true);
 
@@ -121,7 +123,8 @@ public sealed class SqsSendConnectionTests
 	private static async Task AssertRefusedAsync(Dictionary<string, string?> settings, string named)
 	{
 		FakeSqs sqs = new();
-		using ServiceProvider provider = Services(sqs, settings);
+		ServiceProvider provider = Services(sqs, settings);
+		await using ConfiguredAsyncDisposable lifetime = provider.ConfigureAwait(true);
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.SendAsync(Request())).ConfigureAwait(true);
 

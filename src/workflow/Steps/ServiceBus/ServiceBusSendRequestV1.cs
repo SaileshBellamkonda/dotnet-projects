@@ -15,7 +15,7 @@ namespace GoldBull.Workflow.Steps.ServiceBus;
 /// <param name="SessionId">The session, which a queue or topic with sessions needs, or <see langword="null"/>.</param>
 /// <param name="Properties">The application properties, or <see langword="null"/> to send none.</param>
 /// <param name="ScheduledTime">When the message becomes visible to receivers, or <see langword="null"/> for at once.</param>
-public record ServiceBusSendRequestV1(
+public sealed record ServiceBusSendRequestV1(
 	[ConnectionName("servicebus")] string Connection,
 	string Destination,
 	string Body,

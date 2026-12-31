@@ -33,7 +33,7 @@ public sealed class SqsStepsRegistrationTests
 	[Fact]
 	public void AddSqsSteps_RegistersNoHostedServiceAndOneTester()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		_ = new RecordingStepWorkerBuilder(services).AddSqsSteps().AddSqsSteps(SERVICE_KEY);
 
@@ -48,7 +48,7 @@ public sealed class SqsStepsRegistrationTests
 	[Fact]
 	public void AddSqsSteps_WithoutTheConnectionServices_FailsAtStart()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = new RecordingStepWorkerBuilder(services).AddSqsSteps();
 		using ServiceProvider provider = services.BuildServiceProvider();
 
@@ -72,7 +72,7 @@ public sealed class SqsStepsRegistrationTests
 	[InlineData(SERVICE_KEY, "tenant-a/Sqs/")]
 	public void AddSqsSteps_GuardsTheConnectionTypeWithItsStepPrefix(string? serviceKey, string prefix)
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		_ = new RecordingStepWorkerBuilder(services).AddSqsSteps(serviceKey);
 
@@ -82,7 +82,7 @@ public sealed class SqsStepsRegistrationTests
 	[Fact]
 	public void AddSqsWorkflowConsumer_GuardsTheConnectionType()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		_ = services.AddSqsWorkflowConsumer(SUBSCRIPTION, static options => options.Queue = "orders-in");
 
@@ -92,7 +92,7 @@ public sealed class SqsStepsRegistrationTests
 	[Fact]
 	public void AddSqsWorkflowConsumer_RegistersOneHostedServiceAndItsOptions()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		_ = services.AddSqsWorkflowConsumer(SUBSCRIPTION, static options =>
 		{
@@ -118,7 +118,7 @@ public sealed class SqsStepsRegistrationTests
 	[InlineData("events", "orders-in", "orders-in")]
 	public void AddSqsWorkflowConsumer_UnusableOptions_FailsAtStart(string connection, string queue, string deadLetterQueue)
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = services.AddSqsWorkflowConsumer(SUBSCRIPTION, options =>
 		{
 			options.Connection = connection;
@@ -142,7 +142,7 @@ public sealed class SqsStepsRegistrationTests
 	[InlineData("orders-in", "orders-dead", 43201)]
 	public void AddSqsWorkflowConsumer_AddressOrUnusableVisibility_FailsAtStart(string queue, string deadLetterQueue, int visibilitySeconds)
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = services.AddSqsWorkflowConsumer(SUBSCRIPTION, options =>
 		{
 			options.Connection = SqsStepsHost.NAME;

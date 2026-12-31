@@ -68,7 +68,10 @@ internal sealed class KafkaClientLink : IKafkaLink
 	/// <returns>A <see cref="Task{TResult}"/> that returns the link.</returns>
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The caller owns the link and disposes it.")]
 	public static Task<IKafkaLink> OpenAsync(KafkaConnectionSettings settings, CancellationToken cancellationToken)
-		=> Task.FromResult<IKafkaLink>(new KafkaClientLink(settings));
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		return Task.FromResult<IKafkaLink>(new KafkaClientLink(settings));
+	}
 
 	/// <inheritdoc/>
 	public async Task<KafkaProduceResultV1> ProduceAsync(KafkaProduceRequestV1 request, CancellationToken cancellationToken)

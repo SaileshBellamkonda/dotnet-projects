@@ -18,7 +18,7 @@ namespace GoldBull.Web.WorkflowDemo;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class DemoRabbitMqTests
 {
-	private static readonly string[] s_connection =
+	private static readonly string[] _connection =
 	[
 		"--Connections:rabbitmq:Type=rabbitmq",
 		"--Connections:rabbitmq:Host=127.0.0.1",
@@ -43,7 +43,7 @@ public sealed class DemoRabbitMqTests
 	[Fact]
 	public async Task WithAConnection_AMessageOnboardsACustomerWhoIsThenAnnounced()
 	{
-		RunningDemo demo = await StartAsync(s_connection);
+		RunningDemo demo = await StartAsync(_connection);
 		await using (demo.ConfigureAwait(true))
 		{
 			Assert.Single(demo.Api.Services.GetServices<IHostedService>(), IsRabbitMq);
@@ -71,7 +71,7 @@ public sealed class DemoRabbitMqTests
 	[Fact]
 	public async Task WithAConnection_AnOnboardingStartedByHandPublishesNothing()
 	{
-		RunningDemo demo = await StartAsync(s_connection);
+		RunningDemo demo = await StartAsync(_connection);
 		await using (demo.ConfigureAwait(true))
 		{
 			using DemoHubDriver support = new(demo, DemoHubs.SUPPORT);

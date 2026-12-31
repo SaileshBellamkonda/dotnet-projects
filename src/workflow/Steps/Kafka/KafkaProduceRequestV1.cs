@@ -14,7 +14,7 @@ namespace GoldBull.Workflow.Steps.Kafka;
 /// </param>
 /// <param name="Key">The key, which chooses the partition, sent as UTF-8 text, or <see langword="null"/> for none.</param>
 /// <param name="Headers">Further headers, sent as UTF-8 text, or <see langword="null"/> for none.</param>
-public record KafkaProduceRequestV1(
+public sealed record KafkaProduceRequestV1(
 	[ConnectionName("kafka")] string Connection,
 	string Topic,
 	string Value,

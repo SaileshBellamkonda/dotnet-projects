@@ -44,10 +44,7 @@ public sealed class RabbitMqConsumerBrokerTests(RabbitMqBrokerFixture server) : 
 	public async Task Consumer_DuplicateAndFilteredMessages_LeaveTheQueueAndAreNotDeadLettered()
 	{
 		await using Broker broker = await Broker.OpenAsync(server).ConfigureAwait(true);
-		await using RabbitMqConsumerHost host = await broker.ConsumeAsync(static options =>
-		{
-			options.Trigger.Filter = "body.order != `0`";
-		}).ConfigureAwait(true);
+		await using RabbitMqConsumerHost host = await broker.ConsumeAsync(static options => options.Trigger.Filter = "body.order != `0`").ConfigureAwait(true);
 
 		await broker.SendAsync("{\"order\":1}", "id-1").ConfigureAwait(true);
 		await broker.SendAsync("{\"order\":1}", "id-1").ConfigureAwait(true);

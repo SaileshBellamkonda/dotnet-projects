@@ -24,7 +24,7 @@ public sealed class ServiceBusSendFailureTests
 	public async Task SendV1Async_RefusedByTheService_FailsSayingWhy(ServiceBusFailureReason reason, string expected)
 	{
 		FakeServiceBus bus = new() { SendFailure = new ServiceBusException("first line\nsecond line", reason) };
-		using ServiceProvider provider = ServiceBusStepsHost.Services(bus, static options => options.AllowedDestinations.Add("*"));
+		await using ServiceProvider provider = ServiceBusStepsHost.Services(bus, static options => options.AllowedDestinations.Add("*"));
 
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.SendAsync(new ServiceBusSendRequestV1(ServiceBusStepsHost.NAME, "orders", "{}", "id-1"))).ConfigureAwait(true);
 
@@ -38,7 +38,7 @@ public sealed class ServiceBusSendFailureTests
 	[Fact]
 	public async Task SendV1Async_ToAnUnreachableService_FailsNamingTheConnection()
 	{
-		using ServiceProvider provider = ServiceBusStepsHost.Services(
+		await using ServiceProvider provider = ServiceBusStepsHost.Services(
 			bus: null,
 			static options =>
 			{
@@ -64,7 +64,7 @@ public sealed class ServiceBusSendFailureTests
 	public async Task SendConnectionTester_SaysWhetherTheServiceAnswers(string? failure, ConnectionFailureReason expected)
 	{
 		FakeServiceBus bus = new() { ProbeFailure = Failure(failure) };
-		using ServiceProvider provider = ServiceBusStepsHost.Services(bus);
+		await using ServiceProvider provider = ServiceBusStepsHost.Services(bus);
 		IConnectionTester tester = provider.GetServices<IConnectionTester>().Single(static candidate => candidate.Type == "servicebus");
 		ConnectionDefinition connection = await provider.GetRequiredService<IConnectionSource>()
 			.GetAsync(ServiceBusStepsHost.NAME, Token).ConfigureAwait(true)

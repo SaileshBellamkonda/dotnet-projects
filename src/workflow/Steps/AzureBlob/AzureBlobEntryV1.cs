@@ -9,7 +9,7 @@ namespace GoldBull.Workflow.Steps.AzureBlob;
 /// <param name="Key">The key of the blob.</param>
 /// <param name="Size">The size in bytes.</param>
 /// <param name="ModifiedAt">When the blob was last written.</param>
-public record AzureBlobEntryV1(
+public sealed record AzureBlobEntryV1(
 	string Key,
 	long Size,
 	DateTimeOffset ModifiedAt);

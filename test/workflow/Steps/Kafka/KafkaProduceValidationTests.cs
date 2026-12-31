@@ -20,7 +20,7 @@ public sealed class KafkaProduceValidationTests
 	public async Task ProduceV1Async_IncompleteRequest_FailsBeforeAnyConnection(string connection, string topic, string messageId)
 	{
 		FakeKafka kafka = new();
-		using ServiceProvider provider = KafkaStepsHost.Services(kafka, static options => options.AllowedDestinations.Add("*"));
+		await using ServiceProvider provider = KafkaStepsHost.Services(kafka, static options => options.AllowedDestinations.Add("*"));
 
 		_ = await Assert.ThrowsAsync<StepFailureException>(() => provider.ProduceAsync(new KafkaProduceRequestV1(connection, topic, "{}", messageId))).ConfigureAwait(true);
 
@@ -35,7 +35,7 @@ public sealed class KafkaProduceValidationTests
 	public async Task ProduceV1Async_TopicNotAllowed_FailsBeforeAnyConnection(string? allowed, string topic)
 	{
 		FakeKafka kafka = new();
-		using ServiceProvider provider = KafkaStepsHost.Services(kafka, options =>
+		await using ServiceProvider provider = KafkaStepsHost.Services(kafka, options =>
 		{
 			if (allowed is not null)
 			{
@@ -55,7 +55,7 @@ public sealed class KafkaProduceValidationTests
 	public async Task ProduceV1Async_AllowedTopic_ProducesTheRequest(string allowed)
 	{
 		FakeKafka kafka = new();
-		using ServiceProvider provider = KafkaStepsHost.Services(kafka, options => options.AllowedDestinations.Add(allowed));
+		await using ServiceProvider provider = KafkaStepsHost.Services(kafka, options => options.AllowedDestinations.Add(allowed));
 		KafkaProduceRequestV1 request = new(KafkaStepsHost.NAME, "orders", "{}", "id-1");
 
 		KafkaProduceResultV1 result = await provider.ProduceAsync(request).ConfigureAwait(true);

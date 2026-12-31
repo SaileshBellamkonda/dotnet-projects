@@ -21,7 +21,7 @@ public sealed class RabbitMqPublishValidationTests
 	{
 		// An empty routing key on the default exchange names no queue.
 		FakeRabbitMqBroker broker = new();
-		using ServiceProvider provider = RabbitMqStepsHost.Services(broker, static options => options.AllowedDestinations.Add("*"));
+		await using ServiceProvider provider = RabbitMqStepsHost.Services(broker, static options => options.AllowedDestinations.Add("*"));
 
 		_ = await Assert.ThrowsAsync<StepFailureException>(() => provider.PublishAsync(new RabbitMqPublishRequestV1(connection, "", routingKey, "{}", messageId))).ConfigureAwait(true);
 
@@ -39,7 +39,7 @@ public sealed class RabbitMqPublishValidationTests
 	public async Task PublishV1Async_DestinationNotAllowed_FailsBeforeAnyConnection(string? allowed, string exchange, string routingKey)
 	{
 		FakeRabbitMqBroker broker = new();
-		using ServiceProvider provider = RabbitMqStepsHost.Services(broker, options =>
+		await using ServiceProvider provider = RabbitMqStepsHost.Services(broker, options =>
 		{
 			if (allowed is not null)
 			{
@@ -59,7 +59,7 @@ public sealed class RabbitMqPublishValidationTests
 	public async Task PublishV1Async_AllowedDestination_PublishesTheRequest(string allowed, string exchange, string routingKey)
 	{
 		FakeRabbitMqBroker broker = new();
-		using ServiceProvider provider = RabbitMqStepsHost.Services(broker, options => options.AllowedDestinations.Add(allowed));
+		await using ServiceProvider provider = RabbitMqStepsHost.Services(broker, options => options.AllowedDestinations.Add(allowed));
 		RabbitMqPublishRequestV1 request = new(RabbitMqStepsHost.NAME, exchange, routingKey, "{}", "id-1");
 
 		RabbitMqPublishResultV1 result = await provider.PublishAsync(request).ConfigureAwait(true);

@@ -27,7 +27,7 @@ public sealed class S3StepRefusalTests : IDisposable
 	[InlineData("other/*", "data", "in/a.txt")]
 	public async Task PutV1Async_DestinationNotAllowed_MakesNoCall(string? allowed, string bucket, string key)
 	{
-		using ServiceProvider provider = Services(options =>
+		await using ServiceProvider provider = Services(options =>
 		{
 			options.AllowedDestinations.Clear();
 			if (allowed is not null)
@@ -52,7 +52,7 @@ public sealed class S3StepRefusalTests : IDisposable
 	[InlineData("", "a.txt")]
 	public async Task GetV1Async_KeyOrBucketThatCannotBeUsed_MakesNoCall(string bucket, string key)
 	{
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 
 		await RefusedAsync(() => provider.GetAsync(new S3GetRequestV1(NAME, bucket, key))).ConfigureAwait(true);
 	}
@@ -63,7 +63,7 @@ public sealed class S3StepRefusalTests : IDisposable
 	[InlineData("..", "a.txt")]
 	public async Task PutV1Async_NameThatTheAddressWouldDrop_MakesNoCall(string bucket, string key)
 	{
-		using ServiceProvider provider = Services(static options => options.AllowedDestinations.Add("*"));
+		await using ServiceProvider provider = Services(static options => options.AllowedDestinations.Add("*"));
 
 		await RefusedAsync(() => provider.PutAsync(new S3PutRequestV1(NAME, bucket, key, Text: "x"))).ConfigureAwait(true);
 	}
@@ -71,7 +71,7 @@ public sealed class S3StepRefusalTests : IDisposable
 	[Fact]
 	public async Task DeleteV1Async_KeyWithParentSegment_MakesNoCall()
 	{
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 
 		await RefusedAsync(() => provider.DeleteAsync(new S3DeleteRequestV1(NAME, "data", "in/../a.txt"))).ConfigureAwait(true);
 	}
@@ -82,7 +82,7 @@ public sealed class S3StepRefusalTests : IDisposable
 	[InlineData("in/", -1)]
 	public async Task ListV1Async_PrefixOrCountThatCannotBeUsed_MakesNoCall(string prefix, int? maxEntries)
 	{
-		using ServiceProvider provider = Services(static options =>
+		await using ServiceProvider provider = Services(static options =>
 		{
 			options.AllowedDestinations.Clear();
 			options.AllowedDestinations.Add("data/in/*");
@@ -99,7 +99,7 @@ public sealed class S3StepRefusalTests : IDisposable
 	[InlineData(true, 60)]
 	public async Task SignedLinkV1Async_LifetimeOrWriteNotAllowed_Fails(bool write, int lifetimeSeconds)
 	{
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 
 		await RefusedAsync(() => provider.SignedLinkAsync(new S3SignedLinkRequestV1(NAME, "data", "a.txt", write, lifetimeSeconds))).ConfigureAwait(true);
 	}
@@ -113,7 +113,7 @@ public sealed class S3StepRefusalTests : IDisposable
 	[InlineData(null, "not base64")]
 	public async Task PutV1Async_ContentThatCannotBeUsed_MakesNoCall(string? text, string? base64)
 	{
-		using ServiceProvider provider = Services(static options => options.MaxInlineBytes = 8);
+		await using ServiceProvider provider = Services(static options => options.MaxInlineBytes = 8);
 
 		await RefusedAsync(() => provider.PutAsync(new S3PutRequestV1(NAME, "data", "a.txt", text, base64))).ConfigureAwait(true);
 	}
@@ -128,7 +128,7 @@ public sealed class S3StepRefusalTests : IDisposable
 		{
 			string file = Path.Combine(folder.FullName, "a.bin");
 			await File.WriteAllBytesAsync(file, new byte[9], TestContext.Current.CancellationToken).ConfigureAwait(true);
-			using ServiceProvider provider = Services(options =>
+			await using ServiceProvider provider = Services(options =>
 			{
 				options.MaxFileBytes = insideARoot ? 8 : 64;
 				options.AllowedRoots.Add(insideARoot ? folder.FullName : Path.Combine(folder.FullName, "other"));
@@ -145,7 +145,7 @@ public sealed class S3StepRefusalTests : IDisposable
 	[Fact]
 	public async Task GetV1Async_DestinationOutsideTheRoots_MakesNoCall()
 	{
-		using ServiceProvider provider = Services();
+		await using ServiceProvider provider = Services();
 
 		await RefusedAsync(() => provider.GetAsync(new S3GetRequestV1(NAME, "data", "a.txt", Path.Combine(Path.GetTempPath(), "a.txt")))).ConfigureAwait(true);
 	}
@@ -153,7 +153,7 @@ public sealed class S3StepRefusalTests : IDisposable
 	[Fact]
 	public async Task PutV1Async_StoreWithoutTlsWhileNotAllowed_MakesNoCall()
 	{
-		using ServiceProvider provider = Services(static options => options.AllowPlaintext = false);
+		await using ServiceProvider provider = Services(static options => options.AllowPlaintext = false);
 
 		await RefusedAsync(() => provider.PutAsync(new S3PutRequestV1(NAME, "data", "a.txt", Text: "x"))).ConfigureAwait(true);
 	}

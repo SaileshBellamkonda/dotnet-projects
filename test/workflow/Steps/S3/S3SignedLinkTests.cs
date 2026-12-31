@@ -23,7 +23,7 @@ public sealed class S3SignedLinkTests
 	public async Task SignedLinkV1Async_Link_HasTheSchemeAndTheLifetimeAndIsNotLogged(string address, int? requested, int expected)
 	{
 		using RecordingLoggerFactory log = new();
-		using ServiceProvider provider = S3StepsHost.Services(
+		await using ServiceProvider provider = S3StepsHost.Services(
 			S3StepsHost.Connection(address), static options => options.AllowedDestinations.Add("data/*"), log);
 		DateTimeOffset before = DateTimeOffset.UtcNow;
 
@@ -42,7 +42,7 @@ public sealed class S3SignedLinkTests
 	public async Task ListV1Async_PrefixAllowedByAnExactEntryOnly_MakesNoCall()
 	{
 		using FakeS3Server store = new();
-		using ServiceProvider provider = S3StepsHost.Services(
+		await using ServiceProvider provider = S3StepsHost.Services(
 			S3StepsHost.Connection(store.Url), static options => options.AllowedDestinations.Add("data/in/a.txt"));
 
 		_ = await Assert.ThrowsAsync<StepFailureException>(
@@ -58,7 +58,7 @@ public sealed class S3SignedLinkTests
 		{
 			Answer = static _ => (HttpStatusCode.OK, "<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>"),
 		};
-		using ServiceProvider provider = S3StepsHost.Services(
+		await using ServiceProvider provider = S3StepsHost.Services(
 			S3StepsHost.Connection(store.Url), static options => options.AllowedDestinations.Add("*"));
 
 		S3ListResultV1 result = await provider.ListAsync(new S3ListRequestV1(NAME, "data")).ConfigureAwait(true);

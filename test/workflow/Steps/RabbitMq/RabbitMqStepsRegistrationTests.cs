@@ -33,7 +33,7 @@ public sealed class RabbitMqStepsRegistrationTests
 	[Fact]
 	public void AddRabbitMqSteps_RegistersNoHostedServiceAndOneTester()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		_ = new RecordingStepWorkerBuilder(services).AddRabbitMqSteps().AddRabbitMqSteps(SERVICE_KEY);
 
@@ -48,7 +48,7 @@ public sealed class RabbitMqStepsRegistrationTests
 	[Fact]
 	public void AddRabbitMqSteps_WithoutTheConnectionServices_FailsAtStart()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = new RecordingStepWorkerBuilder(services).AddRabbitMqSteps();
 		using ServiceProvider provider = services.BuildServiceProvider();
 
@@ -72,7 +72,7 @@ public sealed class RabbitMqStepsRegistrationTests
 	[InlineData(SERVICE_KEY, "tenant-a/RabbitMq/")]
 	public void AddRabbitMqSteps_GuardsTheConnectionTypeWithItsStepPrefix(string? serviceKey, string prefix)
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		_ = new RecordingStepWorkerBuilder(services).AddRabbitMqSteps(serviceKey);
 
@@ -82,7 +82,7 @@ public sealed class RabbitMqStepsRegistrationTests
 	[Fact]
 	public void AddRabbitMqWorkflowConsumer_GuardsTheConnectionType()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		_ = services.AddRabbitMqWorkflowConsumer(SUBSCRIPTION, static options => options.Queue = "orders.in");
 
@@ -101,7 +101,7 @@ public sealed class RabbitMqStepsRegistrationTests
 	[Fact]
 	public void AddRabbitMqWorkflowConsumer_RegistersOneHostedServiceAndItsTriggerOptions()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		_ = services.AddRabbitMqWorkflowConsumer(SUBSCRIPTION, static options =>
 		{
@@ -129,7 +129,7 @@ public sealed class RabbitMqStepsRegistrationTests
 	[InlineData("broker", "orders.in", "orders.in", false)]
 	public void AddRabbitMqWorkflowConsumer_UnusableOptions_FailsAtStart(string connection, string queue, string? deadLetterQueue, bool brokerDeadLettering)
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = services.AddRabbitMqWorkflowConsumer(SUBSCRIPTION, options =>
 		{
 			options.Connection = connection;

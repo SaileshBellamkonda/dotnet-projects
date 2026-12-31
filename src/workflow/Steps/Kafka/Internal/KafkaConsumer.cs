@@ -384,6 +384,7 @@ internal sealed class KafkaConsumer(
 	private void Log(Exception exception, ConnectionDefinition connection, List<string> secretForms)
 		=> LogAsync(exception, connection, secretForms).GetAwaiter().GetResult();
 
+	// No cancellation token: a failure is logged also when the host stops.
 	private async Task LogAsync(Exception exception, ConnectionDefinition? connection, List<string> secretForms)
 	{
 		StepFailureException failure = await KafkaFailure.CreateAsync(

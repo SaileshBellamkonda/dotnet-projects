@@ -33,7 +33,7 @@ public sealed class AzureBlobStepsRegistrationTests
 	[Fact]
 	public void AddAzureBlobSteps_RegistersNoHostedServiceAndOneTester()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		_ = new RecordingStepWorkerBuilder(services).AddAzureBlobSteps().AddAzureBlobSteps(SERVICE_KEY);
 
@@ -51,7 +51,7 @@ public sealed class AzureBlobStepsRegistrationTests
 	[InlineData(SERVICE_KEY, "tenant-a/AzureBlob/")]
 	public void AddAzureBlobSteps_GuardsTheConnectionTypeWithItsStepPrefix(string? serviceKey, string prefix)
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		_ = new RecordingStepWorkerBuilder(services).AddAzureBlobSteps(serviceKey);
 
@@ -63,7 +63,7 @@ public sealed class AzureBlobStepsRegistrationTests
 	[Fact]
 	public void AddAzureBlobSteps_WithoutTheConnectionServices_FailsAtStart()
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = new RecordingStepWorkerBuilder(services).AddAzureBlobSteps();
 		using ServiceProvider provider = services.BuildServiceProvider();
 
@@ -94,7 +94,7 @@ public sealed class AzureBlobStepsRegistrationTests
 	[InlineData("AllowedRoots")]
 	public void AddAzureBlobSteps_UnusableOptions_FailsAtStart(string option)
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = new RecordingStepWorkerBuilder(services).AddAzureBlobSteps();
 		_ = services.Configure<AzureBlobStepOptions>(options => Break(options, option));
 		using ServiceProvider provider = Build(services);
