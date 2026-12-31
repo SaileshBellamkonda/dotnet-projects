@@ -43,3 +43,10 @@ Each case is a rule of our own, so the clause names the rule. Host tests run the
 - Preconditions: The architecture rules.
 - Input: Run them.
 - Expected: No reference between the two products.
+
+## TC-HOST-007 Same catalog behaviour
+
+- Clause: GoldBull design: both render modes see one behaviour
+- Preconditions: The in-process catalog and the browser catalog over the endpoints.
+- Input: Run the same operations on each.
+- Expected: The same values and statuses.
