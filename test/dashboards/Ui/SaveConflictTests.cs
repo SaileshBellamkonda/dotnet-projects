@@ -62,10 +62,18 @@ public sealed class SaveConflictTests : EditTestContext
 	{
 		IRenderedComponent<DashboardEdit> cut = await ChangedAsync();
 
+		TaskCompletionSource moved = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		await cut.InvokeAsync(() => Navigation.NavigateTo("dashboards"));
+		Navigation.LocationChanged += (_, _) => moved.TrySetResult();
 		Answer(answer);
 
-		cut.WaitForAssertion(() => Assert.EndsWith(ending, Navigation.Uri, StringComparison.Ordinal));
+		// The address changes after the dialog closes and nothing renders then, so a render wait can miss it.
+		if (answer == "confirm-ok")
+		{
+			await moved.Task.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true);
+		}
+
+		Assert.EndsWith(ending, Navigation.Uri, StringComparison.Ordinal);
 		Assert.Empty(Catalog.Updated);
 	}
 
