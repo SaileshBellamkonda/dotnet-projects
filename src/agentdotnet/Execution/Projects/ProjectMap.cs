@@ -41,6 +41,7 @@ public sealed class ProjectMap
 	private readonly HashSet<string> _alwaysRun = new(PathResolver.Comparer);
 	private readonly Dictionary<string, HashSet<string>> _inputs = new(PathResolver.Comparer);
 	private readonly List<(string Project, IMSBuildGlob Glob)> _inputGlobs = [];
+	private readonly List<(string Project, bool Compiled, IMSBuildGlob Glob)> _itemGlobs = [];
 
 	// Owned file to owning projects, project folder to its projects, and project to the projects that reference it.
 	private readonly Dictionary<string, HashSet<string>> _owners = new(PathResolver.Comparer);
@@ -77,6 +78,10 @@ public sealed class ProjectMap
 	/// <returns>The map; what could not be evaluated is in <see cref="Failures"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when <paramref name="path"/> or <paramref name="workspaceRoot"/> is blank.</exception>
 	public static ProjectMap Load(string path, string workspaceRoot, CancellationToken cancellationToken = default)
+		=> Load(path, workspaceRoot, true, cancellationToken);
+
+	// The item globs need a second evaluation of every project, and only a file that is gone is matched against them.
+	internal static ProjectMap Load(string path, string workspaceRoot, bool matchItemGlobs, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(path);
 		ArgumentException.ThrowIfNullOrWhiteSpace(workspaceRoot);
@@ -86,7 +91,7 @@ public sealed class ProjectMap
 		string fullPath = Path.GetFullPath(path);
 		try
 		{
-			map.Evaluate(fullPath, cancellationToken);
+			map.Evaluate(fullPath, matchItemGlobs, cancellationToken);
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
@@ -100,8 +105,15 @@ public sealed class ProjectMap
 	/// Finds the projects that a change reaches.
 	/// </summary>
 	/// <remarks>
-	/// A file that no project names, and that is gone or lies in the folder of a project that could not be evaluated,
-	/// belongs to the projects of the nearest project folder above it.
+	/// <para>
+	/// A file that a project declares as its input belongs to that project. A file that no project names, and that is gone
+	/// or lies in the folder of a project that could not be evaluated, belongs to the projects of the nearest project folder
+	/// above it. A file that is gone belongs to every project whose item glob matches it as well.
+	/// </para>
+	/// <para>
+	/// A folder, as git lists a submodule or a nested repository, belongs to the projects that own, declare or have their
+	/// project file below it.
+	/// </para>
 	/// </remarks>
 	/// <param name="changes">The changed files, with full paths; a rename counts under both of its paths.</param>
 	/// <returns>The owners, their dependants and the files without an owner.</returns>
@@ -115,8 +127,8 @@ public sealed class ProjectMap
 		SortedSet<string> unowned = new(StringComparer.Ordinal);
 		foreach (string file in changes.SelectMany(static change => new[] { change.Path, change.PreviousPath }).OfType<string>().Distinct(PathResolver.Comparer))
 		{
-			HashSet<string> fileOwners = OwnersOf(file);
-			if (fileOwners.Count == 0)
+			string[] fileOwners = [.. OwnersOf(file).Union(FindDeclaring(file), PathResolver.Comparer)];
+			if (fileOwners.Length == 0)
 			{
 				unowned.Add(file);
 			}
@@ -137,8 +149,24 @@ public sealed class ProjectMap
 		return new AffectedProjects(projects, [.. unowned], Failures);
 	}
 
+	/// <summary>Gets the existing project files among some files that the solution does not hold, so that nothing builds them.</summary>
+	internal string[] FindOutsideSolution(IEnumerable<string> files)
+	{
+		PathResolver resolver = new();
+		return
+		[
+			.. files.Where(file => Path.GetExtension(file).ToUpperInvariant() is ".CSPROJ" or ".FSPROJ" or ".VBPROJ"
+				&& File.Exists(file)
+				&& !_projects.Contains(resolver.Resolve(file), PathResolver.Comparer)),
+		];
+	}
+
+	/// <summary>Determines whether a changed path is neither a file nor a folder any more.</summary>
+	internal static bool IsGone(string path) => !File.Exists(path) && !Directory.Exists(path);
+
 	/// <summary>Determines whether a project compiles, embeds or copies a file to its output.</summary>
-	internal bool IsBuiltFrom(string file) => _built.Contains(file);
+	internal bool IsBuiltFrom(string file)
+		=> _built.Contains(file) || (IsGone(file) && _itemGlobs.Any(item => item.Compiled && item.Glob.IsMatch(file)));
 
 	/// <summary>Determines whether a project declares that it runs for every change.</summary>
 	internal bool AlwaysRuns(string project) => _alwaysRun.Contains(project);
@@ -146,12 +174,11 @@ public sealed class ProjectMap
 	/// <summary>Gets the projects that declare a file as their input, in ordinal order.</summary>
 	/// <remarks>A glob is matched as well as the evaluated items, so that a file that is gone still counts.</remarks>
 	internal IReadOnlyList<string> FindDeclaring(string file)
-		=>
-		[
-			.. _inputs.GetValueOrDefault(file, [])
-				.Union(_inputGlobs.Where(input => input.Glob.IsMatch(file)).Select(static input => input.Project), PathResolver.Comparer)
-				.Order(StringComparer.Ordinal),
-		];
+	{
+		HashSet<string> declaring = Directory.Exists(file) ? Below(_inputs, file) : new(_inputs.GetValueOrDefault(file, []), PathResolver.Comparer);
+		declaring.UnionWith(_inputGlobs.Where(input => input.Glob.IsMatch(file)).Select(static input => input.Project));
+		return [.. declaring.Order(StringComparer.Ordinal)];
+	}
 
 	/// <summary>Gets the projects of the nearest project folder above a file, in ordinal order.</summary>
 	internal IReadOnlyList<string> FindFolderProjects(string file)
@@ -247,27 +274,57 @@ public sealed class ProjectMap
 		}
 	}
 
-	// A file that is gone has left the items that a wildcard gave it, so its folder speaks for it too.
+	// A file that is gone has left the items that a wildcard gave it, so its folder and the item globs speak for it too.
 	private HashSet<string> OwnersOf(string file)
 	{
+		if (Directory.Exists(file))
+		{
+			return Below(_owners, file);
+		}
+
 		bool gone = !File.Exists(file);
-		HashSet<string> named = _owners.GetValueOrDefault(file, []);
+		HashSet<string> named = new(_owners.GetValueOrDefault(file, []), PathResolver.Comparer);
 		if (named.Count > 0 && !gone)
 		{
 			return named;
+		}
+
+		if (gone)
+		{
+			// A folder that is gone, as a removed submodule, can still be named by items that no wildcard gave.
+			named.UnionWith(Below(_owners, file));
+			named.UnionWith(_itemGlobs.Where(item => item.Glob.IsMatch(file)).Select(static item => item.Project));
 		}
 
 		for (string? folder = Path.GetDirectoryName(file); folder is not null && IsInside(folder); folder = Path.GetDirectoryName(folder))
 		{
 			if (_folders.TryGetValue(folder, out HashSet<string>? projects))
 			{
-				return gone || projects.Any(project => _failures.Any(failure => PathResolver.Comparer.Equals(failure.ProjectPath, project)))
-					? [.. named, .. projects]
-					: named;
+				if (gone || projects.Any(project => _failures.Any(failure => PathResolver.Comparer.Equals(failure.ProjectPath, project))))
+				{
+					named.UnionWith(projects);
+				}
+
+				break;
 			}
 		}
 
 		return named;
+	}
+
+	private static HashSet<string> Below(Dictionary<string, HashSet<string>> map, string folder)
+	{
+		string prefix = Path.TrimEndingDirectorySeparator(folder) + Path.DirectorySeparatorChar;
+		HashSet<string> found = new(PathResolver.Comparer);
+		foreach ((string file, HashSet<string> projects) in map)
+		{
+			if (file.Length > prefix.Length && PathResolver.Comparer.Equals(file[..prefix.Length], prefix))
+			{
+				found.UnionWith(projects);
+			}
+		}
+
+		return found;
 	}
 
 	private void Spread(string owner, string file, Dictionary<string, SortedSet<string>> affected)
@@ -295,7 +352,7 @@ public sealed class ProjectMap
 				&& PathResolver.Comparer.Equals(path[.._root.Length], _root)
 				&& (Path.EndsInDirectorySeparator(_root) || path[_root.Length] == Path.DirectorySeparatorChar));
 
-	private void Evaluate(string path, CancellationToken cancellationToken)
+	private void Evaluate(string path, bool matchItemGlobs, CancellationToken cancellationToken)
 	{
 		ProjectGraphEntryPoint[] entryPoints = [.. SolutionProjectReader.Read(path).Select(static project => new ProjectGraphEntryPoint(project))];
 		if (entryPoints.Length == 0)
@@ -329,16 +386,16 @@ public sealed class ProjectMap
 			cancellationToken);
 
 		Add(graph);
-		AddInputGlobs(graph, collection, failed);
+		AddGlobs(graph, collection, failed, matchItemGlobs);
 		PathResolver resolver = new();
 		_failures.AddRange(failed
 			.Select(pair => new ProjectLoadFailure(resolver.Resolve(pair.Key), SecretRedactor.Redact(pair.Value)))
 			.OrderBy(static failure => failure.ProjectPath, StringComparer.Ordinal));
 	}
 
-	// The evaluated items hold only the files that exist, so the globs themselves are read too. Only a project whose files
-	// mention the item is evaluated a second time, which is what the globs need.
-	private void AddInputGlobs(ProjectGraph graph, ProjectCollection collection, ConcurrentDictionary<string, string> failed)
+	// The evaluated items hold only the files that exist, so the globs themselves are read too, which needs a second
+	// evaluation. The input globs are wanted only from a project whose files mention the item.
+	private void AddGlobs(ProjectGraph graph, ProjectCollection collection, ConcurrentDictionary<string, string> failed, bool matchItemGlobs)
 	{
 		PathResolver resolver = new();
 		Dictionary<string, bool> mentions = new(PathResolver.Comparer);
@@ -346,7 +403,13 @@ public sealed class ProjectMap
 		{
 			ProjectInstance instance = node.ProjectInstance;
 			string project = resolver.Resolve(instance.FullPath);
-			if (failed.ContainsKey(instance.FullPath) || !instance.ImportPaths.Where(IsInside).Prepend(instance.FullPath).Any(Mentions))
+			if (failed.ContainsKey(instance.FullPath))
+			{
+				continue;
+			}
+
+			bool declares = instance.ImportPaths.Where(IsInside).Prepend(instance.FullPath).Any(Mentions);
+			if (!declares && !matchItemGlobs)
 			{
 				continue;
 			}
@@ -354,7 +417,15 @@ public sealed class ProjectMap
 			try
 			{
 				Project evaluated = new(instance.FullPath, instance.GlobalProperties, null, collection);
-				_inputGlobs.AddRange(evaluated.GetAllGlobs(INPUT_ITEM).Select(glob => (project, glob.MsBuildGlob)));
+				if (declares)
+				{
+					_inputGlobs.AddRange(evaluated.GetAllGlobs(INPUT_ITEM).Select(glob => (project, glob.MsBuildGlob)));
+				}
+
+				foreach (string type in matchItemGlobs ? _itemTypes : [])
+				{
+					_itemGlobs.AddRange(evaluated.GetAllGlobs(type).Select(glob => (project, IsCompiled(type), glob.MsBuildGlob)));
+				}
 			}
 			catch (Exception exception) when (exception is not OperationCanceledException)
 			{
@@ -387,12 +458,14 @@ public sealed class ProjectMap
 
 		foreach (string type in _itemTypes)
 		{
-			bool compiled = type is "Compile" or "EmbeddedResource" or "AdditionalFiles";
+			bool compiled = IsCompiled(type);
 			_built.UnionWith(instance.GetItems(type)
 				.Where(item => compiled || (item.GetMetadataValue("CopyToOutputDirectory") is { Length: > 0 } copy && !copy.Equals("Never", StringComparison.OrdinalIgnoreCase)))
 				.Select(item => resolver.Resolve(item.GetMetadataValue("FullPath"))));
 		}
 	}
+
+	private static bool IsCompiled(string type) => type is "Compile" or "EmbeddedResource" or "AdditionalFiles";
 
 	private static ProjectRootElement CreateEmpty(string path, ProjectCollection collection)
 	{

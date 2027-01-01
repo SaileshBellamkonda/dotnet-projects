@@ -154,7 +154,7 @@ public sealed class SarifCollector
 	}
 
 	// MSBuild splits a property argument at ';' and ',' and reads '%' as the start of an escape.
-	private static string Escape(string value) =>
+	internal static string Escape(string value) =>
 		value.Replace("%", "%25", StringComparison.Ordinal)
 			.Replace(";", "%3B", StringComparison.Ordinal)
 			.Replace(",", "%2C", StringComparison.Ordinal);

@@ -38,7 +38,11 @@ public sealed class AffectedTestSelector(string solutionPath, ExecutionSettings?
 
 	/// <inheritdoc/>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="changes"/> is <see langword="null"/>.</exception>
-	public Task<SelectionResult> SelectAsync(ChangeSet changes, CancellationToken cancellationToken = default)
+	public async Task<SelectionResult> SelectAsync(ChangeSet changes, CancellationToken cancellationToken = default)
+		=> (await SelectWithOutsideAsync(changes, cancellationToken).ConfigureAwait(false)).Selection;
+
+	// The changed project files that the solution does not hold come with the selection, so the map is loaded once.
+	internal Task<(SelectionResult Selection, string[] OutsideSolution)> SelectWithOutsideAsync(ChangeSet changes, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(changes);
 
@@ -46,17 +50,21 @@ public sealed class AffectedTestSelector(string solutionPath, ExecutionSettings?
 		return Task.Run(() => Select(changes, cancellationToken), cancellationToken);
 	}
 
-	private SelectionResult Select(ChangeSet changes, CancellationToken cancellationToken)
+	private (SelectionResult Selection, string[] OutsideSolution) Select(ChangeSet changes, CancellationToken cancellationToken)
 	{
 		string root = WorkspacePath.Resolve(Path.GetFullPath(changes.WorkspaceRoot), Path.GetFullPath(changes.WorkspaceRoot));
-		ProjectMap map = ProjectMap.Load(Path.GetFullPath(solutionPath, root), root, cancellationToken);
 		string[] files =
 		[
 			.. changes.ChangedPaths
 				.Select(path => Resolve(Path.GetFullPath(path, root)))
 				.Order(StringComparer.Ordinal),
 		];
+		ProjectMap map = ProjectMap.Load(Path.GetFullPath(solutionPath, root), root, files.Any(ProjectMap.IsGone), cancellationToken);
+		return (Select(map, root, files), map.FindOutsideSolution(files));
+	}
 
+	private SelectionResult Select(ProjectMap map, string root, string[] files)
+	{
 		string[] unrestored = [.. map.Projects.Where(map.NeedsRestore)];
 		if (!map.IsComplete || unrestored.Length > 0)
 		{
@@ -187,7 +195,9 @@ public sealed class AffectedTestSelector(string solutionPath, ExecutionSettings?
 			: named;
 	}
 
-	private static string Name(string root, string path) => SecretRedactor.Redact(Path.GetRelativePath(root, path).Replace('\\', '/'));
+	// A line break in a file name would forge lines of the output.
+	private static string Name(string root, string path)
+		=> SecretRedactor.Redact(Path.GetRelativePath(root, path).Replace('\\', '/').ReplaceLineEndings(" "));
 
 	// The links of the folders are followed, as in the paths of the project map.
 	private static string Resolve(string path)

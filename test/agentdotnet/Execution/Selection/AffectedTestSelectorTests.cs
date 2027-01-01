@@ -70,6 +70,36 @@ public sealed class AffectedTestSelectorTests : IDisposable
 	}
 
 	[Fact]
+	public async Task SelectAsync_DeletedFileThatAGlobLinked_SelectsOnlyTheLinkingTests()
+	{
+		_sample.WriteProject("Other", """<ItemGroup><Compile Include="../Shared/*.cs" /></ItemGroup>""");
+
+		SelectionResult result = await SelectAsync(_sample.File("Shared", "Gone.cs"));
+
+		Assert.False(result.SelectedAll);
+		Assert.Equal(_sample.Project("OtherTests"), Assert.Single(result.Projects).ProjectPath);
+	}
+
+	[Fact]
+	public async Task SelectAsync_DeletedIrrelevantFileThatAGlobEmbedded_SelectsTheTestsOfTheEmbeddingProject()
+	{
+		_sample.WriteProject("Other", """<ItemGroup><EmbeddedResource Include="../Shared/*.md" /></ItemGroup>""");
+
+		SelectionResult result = await SelectAsync(_sample.File("Shared", "gone.md"));
+
+		Assert.Equal(_sample.Project("OtherTests"), Assert.Single(result.Projects).ProjectPath);
+	}
+
+	[Fact]
+	public async Task SelectAsync_FileNameWithALineBreak_StaysOnOneLine()
+	{
+		SelectionResult result = await SelectAsync(_sample.File("a\nclean.txt"));
+
+		Assert.True(result.SelectedAll);
+		Assert.DoesNotContain('\n', result.SelectedAllReason!);
+	}
+
+	[Fact]
 	public async Task SelectAsync_NothingChanged_SelectsNothing()
 	{
 		SelectionResult result = await SelectAsync();

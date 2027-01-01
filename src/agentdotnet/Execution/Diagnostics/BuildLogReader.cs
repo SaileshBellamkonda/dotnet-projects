@@ -52,7 +52,7 @@ public static partial class BuildLogReader
 				tail.Dequeue();
 			}
 
-			tail.Enqueue(line.Length > DETAIL_LINE_LENGTH ? line[..DETAIL_LINE_LENGTH] : line);
+			tail.Enqueue(line);
 
 			try
 			{
@@ -79,9 +79,15 @@ public static partial class BuildLogReader
 		{
 			Status = reason is null ? CheckOutcome.Clean : CheckOutcome.Unknown,
 			Diagnostics = diagnostics,
-			Detail = reason is null ? null : string.Join('\n', [reason, .. tail]),
+			Detail = reason is null ? null : string.Join('\n', [reason, .. CutRedacted(tail)]),
 		};
 	}
+
+	// Redacted before it is cut, so that a cut cannot split a secret from what marks it; all lines at once, for a key block.
+	private static IEnumerable<string> CutRedacted(IEnumerable<string> lines)
+		=> SecretRedactor.Redact(string.Join('\n', lines))
+			.Split('\n')
+			.Select(static line => line.Length > DETAIL_LINE_LENGTH ? line[..DETAIL_LINE_LENGTH] : line);
 
 	private static BuildDiagnostic? Parse(string line)
 	{

@@ -166,6 +166,18 @@ public sealed class BuildLogReaderTests
 	}
 
 	[Fact]
+	public void Read_SecretThatTheCutWouldSplit_IsRedactedInTheDetail()
+	{
+		// The cut falls between the password and the '@' that marks it.
+		string line = new string('a', 470) + " https://user:Zx9-invented" + new string('q', 40) + "@feed.example";
+
+		CheckResult result = BuildLogReader.Read([line], 1);
+
+		Assert.DoesNotContain("Zx9-invented", result.Detail, StringComparison.Ordinal);
+		Assert.Contains(SecretRedactor.MARK, result.Detail, StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void Read_LongLines_AreCutInTheDetail()
 	{
 		CheckResult result = BuildLogReader.Read([new string('x', 5000)], 1);

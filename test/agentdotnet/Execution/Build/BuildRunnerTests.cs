@@ -65,6 +65,26 @@ public sealed class BuildRunnerTests : IDisposable
 		Assert.Contains("../Two.csproj", solution, StringComparison.Ordinal);
 	}
 
+	[Fact]
+	public async Task BuildAsync_SolutionFolderWithASeparator_IsEscaped()
+	{
+		string folder = _fake.File("x;RunAnalyzers=false");
+		Directory.CreateDirectory(folder);
+		BuildRequest request = new()
+		{
+			Projects = [new ProjectInputs { Project = _fake.File("One.csproj") }],
+			Collector = new SarifCollector(_fake.File("records"), "Debug"),
+			OutputFolder = _fake.File("out"),
+			SolutionDirectory = folder,
+		};
+
+		BuildRunResult result = await Runner(0).BuildAsync(request, TestContext.Current.CancellationToken);
+
+		string line = Assert.Single(await File.ReadAllLinesAsync(result.LogPath, TestContext.Current.CancellationToken));
+		Assert.Contains("x%3BRunAnalyzers=false", line, StringComparison.Ordinal);
+		Assert.DoesNotContain("x;RunAnalyzers", line, StringComparison.Ordinal);
+	}
+
 	private BuildRunner Runner(int exitCode, IReadOnlyCollection<int>? couldNotRunExitCodes = null)
 	{
 		ExecutionSettings settings = new()

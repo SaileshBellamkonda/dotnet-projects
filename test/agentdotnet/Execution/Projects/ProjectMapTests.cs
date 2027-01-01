@@ -68,6 +68,58 @@ public sealed class ProjectMapTests : IDisposable
 	}
 
 	[Fact]
+	public void Analyze_DeletedFileThatAGlobLinked_HasTheLinkingProjects()
+	{
+		_sample.WriteProject("Other", """<ItemGroup><Compile Include="../Shared/*.cs" /></ItemGroup>""");
+		string gone = _sample.File("Shared", "Gone.cs");
+
+		AffectedProjects result = Analyze(new ChangedFile(gone, ChangeKind.Deleted));
+
+		Assert.Equal(Projects("Other"), Owners(result));
+		Assert.Empty(result.UnownedFiles);
+	}
+
+	[Fact]
+	public void Analyze_DeletedFileInAProjectFolderThatAGlobLinked_HasBoth()
+	{
+		_sample.WriteProject("Other", """<ItemGroup><Compile Include="../Lib/*.cs" /></ItemGroup>""");
+
+		AffectedProjects result = Analyze(new ChangedFile(_sample.File("Lib", "Gone.cs"), ChangeKind.Deleted));
+
+		Assert.Equal(Projects("Lib", "Other"), Owners(result));
+	}
+
+	[Fact]
+	public void Analyze_DeclaredInput_BelongsToTheDeclaringProject()
+	{
+		_sample.WriteProject("Other", """<ItemGroup><AgentDotNetInput Include="../database/**/*" /></ItemGroup>""");
+		_sample.Write("select 1;", "database", "query.sql");
+
+		AffectedProjects result = Analyze(new ChangedFile(_sample.File("database", "query.sql"), ChangeKind.Modified));
+
+		Assert.Equal(Projects("Other"), Owners(result));
+		Assert.Empty(result.UnownedFiles);
+	}
+
+	[Fact]
+	public void Analyze_ChangedFolder_HasTheProjectsThatOwnOrLiveBelowIt()
+	{
+		_sample.WriteProject("App", """<ItemGroup><Compile Include="../external/Linked.cs" /></ItemGroup>""");
+		_sample.Write("class Linked { }", "external", "Linked.cs");
+		string empty = _sample.File("Lib", "vendor");
+		Directory.CreateDirectory(empty);
+
+		AffectedProjects linked = Analyze(new ChangedFile(_sample.File("external"), ChangeKind.Untracked));
+		AffectedProjects living = Analyze(new ChangedFile(_sample.File("Other"), ChangeKind.Untracked));
+		AffectedProjects unused = Analyze(new ChangedFile(empty, ChangeKind.Untracked));
+
+		Assert.Equal(Projects("App"), Owners(linked));
+		Assert.Equal(Projects("Other"), Owners(living));
+		Assert.Empty(unused.Projects);
+		Assert.Equal([empty], unused.UnownedFiles);
+	}
+
+	[Fact]
 	public void Analyze_Rename_CountsBothPaths()
 	{
 		AffectedProjects result = Analyze(new ChangedFile(_sample.File("Other", "Code.cs"), ChangeKind.Renamed, _sample.File("Tests", "Before.cs")));

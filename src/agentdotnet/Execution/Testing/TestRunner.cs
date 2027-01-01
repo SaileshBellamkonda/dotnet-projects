@@ -21,8 +21,8 @@ namespace GoldBull.AgentDotNet.Execution.Testing;
 /// Every run writes into a new folder, so that no earlier report is read.
 /// </para>
 /// <para>
-/// A run is clean only when it ended with the exit code 0 and, where a report was asked for, the report shows at least
-/// one passed test and no failed one. The application must have registered an MSBuild with <c>MSBuildLocator</c>.
+/// A run is clean only when it ended with the exit code 0 and its report shows at least one passed test and no failed
+/// one; without a report it is unknown. The application must have registered an MSBuild with <c>MSBuildLocator</c>.
 /// </para>
 /// <para>
 /// With <see cref="ExecutionSettings.ExcludedTraits"/> the traits are passed as <c>--filter-not-trait</c>, and no run is
@@ -200,6 +200,11 @@ public sealed class TestRunner(ExecutionSettings settings)
 		return new TrxSummary(passed, failures.Count, skipped, failures);
 	}
 
+	private static string NoReport(TestProjectFacts facts)
+		=> facts.Error is null
+			? "The run wrote no test report, so no test is known to have passed; reference Microsoft.Testing.Extensions.TrxReport."
+			: "The project could not be evaluated, so no test report was asked for and no test is known to have passed: " + facts.Error;
+
 	// A failure in a report counts whatever the exit code says; a pass needs the exit code and a full set of reports.
 	private static TestProjectResult Judge(string project, int exitCode, TestProjectFacts facts, TrxSummary summary, int reports, bool unreadable)
 	{
@@ -209,7 +214,7 @@ public sealed class TestRunner(ExecutionSettings settings)
 			(_, > 0) or (FAILED_TESTS, _) => (CheckOutcome.Findings, null),
 			(ZERO_TESTS, _) => (CheckOutcome.NotRun, "The run executed no test."),
 			(not 0, _) => (CheckOutcome.NotRun, $"The test command ended with exit code {exitCode.ToString(CultureInfo.InvariantCulture)}; see the log."),
-			_ when facts.ReportOption is null => (CheckOutcome.Clean, "The project writes no test report, so the counts are unknown."),
+			_ when facts.ReportOption is null => (CheckOutcome.Unknown, NoReport(facts)),
 			_ when !complete => (CheckOutcome.Unknown, "A test report is missing or cannot be read."),
 			_ when summary.Passed == 0 => (CheckOutcome.NotRun, "Every test was skipped."),
 			_ => (CheckOutcome.Clean, (string?)null),

@@ -47,7 +47,9 @@ scenario with a command that replays it. It takes the options of `check` and the
 An incomplete exploration is unknown and a run without a test is not run. It writes concurrency reports and traces below
 `.agentdotnet/` in the workspace.
 
-A check is clean only when every affected project was loaded and built and left a current log without a finding. It
+A check is clean only when every affected project was loaded and built and left a current log without a finding. A
+changed file that belongs to no project is listed but not checked, and a changed project file outside the solution makes
+`check` and `test` unknown. A test run that writes no report is unknown; reference `Microsoft.Testing.Extensions.TrxReport`. A check
 builds repository code, so run it only on a repository you trust.
 
 ## Output

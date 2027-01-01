@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.AgentDotNet.Execution.Diagnostics;
+
 using Microsoft.Build.Evaluation;
 using Microsoft.Build.Execution;
 
@@ -13,7 +15,8 @@ namespace GoldBull.AgentDotNet.Execution.Testing;
 /// </summary>
 /// <param name="ReportOption">The option that makes the run write a TRX report, or <see langword="null"/> when there is none.</param>
 /// <param name="Frameworks">The number of target frameworks.</param>
-internal sealed record TestProjectFacts(string? ReportOption, int Frameworks)
+/// <param name="Error">Why the project could not be evaluated, redacted, or <see langword="null"/> when it was.</param>
+internal sealed record TestProjectFacts(string? ReportOption, int Frameworks, string? Error = null)
 {
 	public static TestProjectFacts Read(string project)
 	{
@@ -24,7 +27,7 @@ internal sealed record TestProjectFacts(string? ReportOption, int Frameworks)
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
 			// The run itself says what is wrong with the project; without its packages no report is asked for.
-			return new TestProjectFacts(null, 1);
+			return new TestProjectFacts(null, 1, SecretRedactor.Redact(exception.Message));
 		}
 	}
 

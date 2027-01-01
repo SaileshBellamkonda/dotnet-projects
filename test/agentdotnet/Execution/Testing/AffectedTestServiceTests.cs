@@ -53,6 +53,18 @@ public sealed class AffectedTestServiceTests : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task RunAsync_NewProjectOutsideTheSolution_IsUnknownAndNamesIt()
+	{
+		_repository.WriteFile("""<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>""", "New", "New.csproj");
+
+		AffectedTestReport report = await RunAsync(_fake.Write("exit 0", "exit /b 0"), listOnly: true);
+
+		Assert.Equal(CheckOutcome.Unknown, report.Outcome);
+		Assert.Contains("New/New.csproj", report.Detail, StringComparison.Ordinal);
+		Assert.True(report.SelectedAllReason is not null);
+	}
+
+	[Fact]
 	public async Task RunAsync_BuildThatFails_ReportsItsErrorsAndRunsNoTest()
 	{
 		IReadOnlyList<string> prefix = _fake.Write(

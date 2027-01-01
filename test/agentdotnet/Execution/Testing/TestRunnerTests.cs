@@ -19,7 +19,7 @@ public sealed class TestRunnerTests : IDisposable
 	public void Dispose() => _fake.Dispose();
 
 	[Theory]
-	[InlineData(0, CheckOutcome.Clean)]
+	[InlineData(0, CheckOutcome.Unknown)]
 	[InlineData(2, CheckOutcome.Findings)]
 	[InlineData(8, CheckOutcome.NotRun)]
 	[InlineData(1, CheckOutcome.NotRun)]
@@ -33,6 +33,31 @@ public sealed class TestRunnerTests : IDisposable
 		Assert.Equal(expected, result.Outcome);
 		Assert.Null(project.Passed);
 		Assert.DoesNotContain("--report", await File.ReadAllTextAsync(project.LogPath!, TestContext.Current.CancellationToken), StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task RunAsync_ExitCodeZeroWithoutAReport_SaysWhichPackageWritesOne()
+	{
+		TestRunResult result = await RunAsync(0, report: null, package: null);
+
+		Assert.Contains("Microsoft.Testing.Extensions.TrxReport", Assert.Single(result.Projects).Detail, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task RunAsync_ProjectThatDoesNotEvaluate_IsUnknownAndSaysWhy()
+	{
+		string path = _fake.File("Broken.Tests.csproj");
+		await File.WriteAllTextAsync(path, "<Project", TestContext.Current.CancellationToken);
+		SelectionResult selection = new()
+		{
+			Projects = [new SelectedProject { ProjectPath = path, Reason = SelectionReason.ProjectChanged, Detail = "changed" }],
+		};
+
+		TestRunResult result = await Runner(0, null).RunAsync(selection, _fake.File("results"), cancellationToken: TestContext.Current.CancellationToken);
+
+		Assert.Equal(CheckOutcome.Unknown, result.Outcome);
+		Assert.Contains("could not be evaluated", Assert.Single(result.Projects).Detail, StringComparison.Ordinal);
+		Assert.Contains("Broken.Tests.csproj", Assert.Single(result.Projects).Detail, StringComparison.Ordinal);
 	}
 
 	[Theory]

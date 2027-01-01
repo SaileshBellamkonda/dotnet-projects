@@ -24,12 +24,16 @@ namespace GoldBull.AgentDotNet.Execution.Testing;
 /// are built first, so that a build that fails is reported with its errors and not as tests that did not run.
 /// </para>
 /// <para>
+/// A changed project file that the solution does not hold is never clean: the outcome is at best unknown.
+/// </para>
+/// <para>
 /// The application must have registered an MSBuild with <c>MSBuildLocator</c> before the first use.
 /// </para>
 /// </remarks>
 public sealed class AffectedTestService
 {
 	private const int GATE_EXIT_CODE = 75;
+	private const int MAX_NAMED = 3;
 
 	private readonly GitChangeSource _changes = new();
 
@@ -67,7 +71,9 @@ public sealed class AffectedTestService
 			root,
 			changes.Files.Select(static file => file.Path),
 			changes.Files.Where(static file => file.PreviousPath is not null).Select(static file => new FileRename(file.PreviousPath!, file.Path)));
-		SelectionResult selection = await new AffectedTestSelector(solution, request.Settings).SelectAsync(changeSet, cancellationToken).ConfigureAwait(false);
+		(SelectionResult selection, string[] outside) = await new AffectedTestSelector(solution, request.Settings)
+			.SelectWithOutsideAsync(changeSet, cancellationToken)
+			.ConfigureAwait(false);
 		AffectedTestReport report = new()
 		{
 			Outcome = CheckOutcome.Clean,
@@ -76,7 +82,18 @@ public sealed class AffectedTestService
 			SelectedAllReason = selection.SelectedAllReason,
 			Selected = selection.Projects,
 		};
+		report = await RunSelectionAsync(request, solution, state, selection, report, cancellationToken).ConfigureAwait(false);
+		return NoteOutside(report, root, outside);
+	}
 
+	private static async Task<AffectedTestReport> RunSelectionAsync(
+		AffectedTestRequest request,
+		string solution,
+		string state,
+		SelectionResult selection,
+		AffectedTestReport report,
+		CancellationToken cancellationToken)
+	{
 		if (selection.Projects.Count == 0)
 		{
 			return selection.SelectedAll
@@ -89,7 +106,7 @@ public sealed class AffectedTestService
 			return report;
 		}
 
-		if (await BuildAsync(request, solution, root, state, selection, cancellationToken).ConfigureAwait(false) is CheckReport build)
+		if (await BuildAsync(request, solution, report.WorkspaceRoot!, state, selection, cancellationToken).ConfigureAwait(false) is CheckReport build)
 		{
 			return report with { Outcome = build.Diagnostics.Outcome, Detail = "The build failed or did not run, so no test was run.", Build = build };
 		}
@@ -98,6 +115,28 @@ public sealed class AffectedTestService
 			.RunAsync(selection, Path.Join(state, "results"), cancellationToken: cancellationToken)
 			.ConfigureAwait(false);
 		return report with { Outcome = run.Outcome, Detail = run.Detail, Results = run.Projects };
+	}
+
+	private static AffectedTestReport NoteOutside(AffectedTestReport report, string root, string[] outside)
+	{
+		if (outside.Length == 0)
+		{
+			return report;
+		}
+
+		// A line break in a file name would forge lines of the output.
+		string names = string.Join(", ", outside.Take(MAX_NAMED).Select(file => SecretRedactor.Redact(Path.GetRelativePath(root, file).Replace('\\', '/').ReplaceLineEndings(" "))));
+		if (outside.Length > MAX_NAMED)
+		{
+			names += string.Create(CultureInfo.InvariantCulture, $" and {outside.Length - MAX_NAMED} more");
+		}
+
+		string note = $"Not in the solution, so not checked: {names}.";
+		return report with
+		{
+			Outcome = CheckOutcomeRules.Combine(report.Outcome, CheckOutcome.Unknown),
+			Detail = report.Detail is null ? note : report.Detail + "\n" + note,
+		};
 	}
 
 	// A restore that fails is left to the build, which reports its errors; only one that did not run ends here.

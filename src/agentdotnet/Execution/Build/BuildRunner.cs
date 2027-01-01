@@ -65,7 +65,10 @@ public sealed class BuildRunner(ExecutionSettings settings, IReadOnlyCollection<
 
 			if (request.SolutionDirectory is not null)
 			{
-				arguments.Add("-p:SolutionDir=" + Path.TrimEndingDirectorySeparator(Path.GetFullPath(request.SolutionDirectory)) + Path.DirectorySeparatorChar);
+				string solutionDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(request.SolutionDirectory)) + Path.DirectorySeparatorChar;
+
+				// The folder name comes from the repository, so it must not add properties of its own.
+				arguments.Add("-p:SolutionDir=" + SarifCollector.Escape(solutionDirectory));
 			}
 
 			// No build node may outlive the build and keep its output open.

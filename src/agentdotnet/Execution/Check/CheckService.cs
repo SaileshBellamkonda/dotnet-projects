@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -20,6 +21,10 @@ namespace GoldBull.AgentDotNet.Execution.Check;
 /// <para>
 /// The check is clean only when git listed the changes, every project was loaded and every checked project left a
 /// current SARIF log without a finding.
+/// </para>
+/// <para>
+/// A changed file that belongs to no project is listed and counted in the detail, but not checked. A changed project file
+/// that the solution does not hold makes the check unknown.
 /// </para>
 /// <para>
 /// The application must have registered an MSBuild with <c>MSBuildLocator</c> before the first check.
@@ -55,7 +60,11 @@ public sealed class CheckService
 			return NotRun(request, problem!, root);
 		}
 
-		ProjectMap map = ProjectMap.Load(solution, root, cancellationToken);
+		bool gone = changes.Files
+			.SelectMany(static change => new[] { change.Path, change.PreviousPath })
+			.OfType<string>()
+			.Any(ProjectMap.IsGone);
+		ProjectMap map = ProjectMap.Load(solution, root, gone, cancellationToken);
 		ProjectDiagnostics[] unloaded =
 		[
 			.. map.Failures.Select(static failure => new ProjectDiagnostics
@@ -71,6 +80,18 @@ public sealed class CheckService
 		}
 
 		List<ProjectInputs> inputs = Select(map, changes.Files, out string[] unowned);
+		string[] outside = map.FindOutsideSolution(changes.Files.Select(static change => change.Path));
+		unowned = [.. unowned.Except(outside)];
+		unloaded =
+		[
+			.. unloaded,
+			.. outside.Select(static project => new ProjectDiagnostics
+			{
+				Project = project,
+				Status = CheckOutcome.Unknown,
+				Detail = "The project is not in the solution, so not checked.",
+			}),
+		];
 		CheckReport report;
 		if (inputs.Count == 0)
 		{
@@ -90,7 +111,8 @@ public sealed class CheckService
 
 		return report with
 		{
-			UnownedFiles = [.. unowned.Take(MAX_UNOWNED).Select(SecretRedactor.Redact)],
+			Diagnostics = NoteUnowned(report.Diagnostics, unowned.Length),
+			UnownedFiles = [.. unowned.Take(MAX_UNOWNED).Select(static file => SecretRedactor.Redact(file.ReplaceLineEndings(" ")))],
 			OmittedUnownedFiles = Math.Max(0, unowned.Length - MAX_UNOWNED),
 		};
 	}
@@ -154,6 +176,19 @@ public sealed class CheckService
 				ChangedFiles = [.. changed.GetValueOrDefault(project, []).Union(buildWide)],
 			}),
 		];
+	}
+
+	private static DiagnosticReport NoteUnowned(DiagnosticReport report, int unowned)
+	{
+		if (unowned == 0 || report.Outcome == CheckOutcome.NotRun)
+		{
+			return report;
+		}
+
+		string note = unowned == 1
+			? "1 changed file belongs to no project and was not checked."
+			: string.Create(CultureInfo.InvariantCulture, $"{unowned} changed files belong to no project and were not checked.");
+		return report with { Detail = report.Detail is null ? note : report.Detail + "\n" + note };
 	}
 
 	// The given solution, or the only one of the folder or of a folder above it inside the workspace.

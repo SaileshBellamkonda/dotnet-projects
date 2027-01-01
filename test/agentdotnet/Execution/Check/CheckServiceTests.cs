@@ -92,6 +92,40 @@ public sealed class CheckServiceTests : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task CheckAsync_FileInNoProject_IsCleanAndSaysThatItWasNotChecked()
+	{
+		_repository.WriteFile("notes\n", "notes.txt");
+
+		CheckReport report = await CheckAsync(_fake.Write("exit 1", "exit /b 1"));
+
+		Assert.Equal(CheckOutcome.Clean, report.Diagnostics.Outcome);
+		Assert.Contains("1 changed file belongs to no project and was not checked.", report.Diagnostics.Detail, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task CheckAsync_NewProjectOutsideTheSolution_IsUnknown()
+	{
+		_repository.WriteFile(PROJECT, "New", "New.csproj");
+
+		CheckReport report = await CheckAsync(_fake.Write("exit 1", "exit /b 1"));
+
+		Assert.Equal(CheckOutcome.Unknown, report.Diagnostics.Outcome);
+		Assert.Contains("not in the solution", Assert.Single(report.Diagnostics.Problems).Detail, StringComparison.Ordinal);
+		Assert.Empty(report.UnownedFiles);
+	}
+
+	[Fact]
+	public async Task CheckAsync_FileNameWithALineBreak_IsListedOnOneLine()
+	{
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows allows no line break in a file name.");
+		_repository.WriteFile("notes\n", "a\nclean.txt");
+
+		CheckReport report = await CheckAsync(_fake.Write("exit 1", "exit /b 1"));
+
+		Assert.DoesNotContain('\n', Assert.Single(report.UnownedFiles));
+	}
+
+	[Fact]
 	public async Task CheckAsync_BuildWideFile_ChecksEveryProject()
 	{
 		_repository.WriteFile("root = true\n", ".editorconfig");
