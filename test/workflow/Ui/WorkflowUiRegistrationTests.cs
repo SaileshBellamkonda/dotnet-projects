@@ -164,8 +164,9 @@ public sealed partial class WorkflowUiRegistrationTests
 
 		Assert.Contains("/hubs", templates);
 		Assert.Contains("/hubs/{Hub}", templates);
+		Assert.Contains("/hubs/{Hub}/limits", templates);
 		Assert.DoesNotContain("/", templates);
-		Assert.Equal(19, templates.Length);
+		Assert.Equal(20, templates.Length);
 	}
 
 	[Fact]

@@ -108,6 +108,7 @@ public sealed class WorkflowHubSwitcherTests : WorkflowUiTestContext
 	[InlineData("workflow/hubs/default", "workflow/hubs/other")]
 	[InlineData("workflow/hubs/default/runs", "workflow/hubs/other/runs")]
 	[InlineData("workflow/hubs/default/workers", "workflow/hubs/other/workers")]
+	[InlineData("workflow/hubs/default/limits", "workflow/hubs/other/limits")]
 	[InlineData("workflow/hubs/default/entities/counter/a", "workflow/hubs/other/entities")]
 	[InlineData("workflow/hubs/default/entities/cleanup", "workflow/hubs/other/entities/cleanup")]
 	[InlineData("workflow/hubs/default/approvals/a-1", "workflow/hubs/other/approvals")]
