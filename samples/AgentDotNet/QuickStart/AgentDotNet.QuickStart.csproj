@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	AgentDotNet.QuickStart
+	A small booking program with declared effects, a task scope and two rules worth testing. ../Faults.props switches in one
+	fault at a time.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<Import Project="..\Faults.props" />
+
+	<PropertyGroup>
+		<Description>Sample: code with declared effects and a task scope, checked by the AgentDotNet analyzers and tests.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\agentdotnet\Annotations\AgentDotNet.Annotations.csproj" />
+		<ProjectReference Include="..\..\..\src\agentdotnet\Concurrency\AgentDotNet.Concurrency.csproj" />
+		<!-- Checks this sample at build time. An application references the GoldBull.AgentDotNet.Analyzers package with PrivateAssets="all". -->
+		<ProjectReference Include="..\..\..\src\agentdotnet\Analyzers\AgentDotNet.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)AgentDotNet.QuickStart.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

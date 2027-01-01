@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	AgentDotNet.QuickStart.Tests
+	Shows the two kinds of test that the verify command reads: a CsCheck property and a Coyote concurrency test.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- Coyote resolves every reference of a rewritten assembly from the output folder. -->
+	<PropertyGroup>
+		<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="CsCheck" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\samples\AgentDotNet\QuickStart\AgentDotNet.QuickStart.csproj" />
+		<ProjectReference Include="..\..\..\..\src\agentdotnet\Verification\AgentDotNet.Verification.csproj" />
+	</ItemGroup>
+
+	<!-- Coyote controls rewritten code only: the sample under test and the scenarios here. The restore covers a fresh checkout. -->
+	<Target Name="RewriteForCoyote" AfterTargets="Build" Condition=" '$(DesignTimeBuild)' != 'true' and '$(TargetFramework)' != '' ">
+		<Exec Command="dotnet tool restore" WorkingDirectory="$(MSBuildThisFileDirectory)" />
+		<Exec Command="dotnet coyote rewrite &quot;$(TargetDir)$(AssemblyNamePrefix)AgentDotNet.QuickStart$(AssemblyNameSuffix).dll&quot;" WorkingDirectory="$(MSBuildThisFileDirectory)" EnvironmentVariables="COYOTE_CLI_TELEMETRY_OPTOUT=1" />
+		<Exec Command="dotnet coyote rewrite &quot;$(TargetPath)&quot;" WorkingDirectory="$(MSBuildThisFileDirectory)" EnvironmentVariables="COYOTE_CLI_TELEMETRY_OPTOUT=1" />
+	</Target>
+</Project>

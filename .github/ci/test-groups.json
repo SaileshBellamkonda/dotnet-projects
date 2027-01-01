@@ -727,6 +727,11 @@
           "name": "agentdotnet-workspace",
           "title": "AgentDotNet.Workspace.Tests",
           "project": "test/agentdotnet/Workspace/AgentDotNet.Workspace.Tests.csproj"
+        },
+        {
+          "name": "agentdotnet-sample-quickstart",
+          "title": "AgentDotNet.QuickStart.Tests",
+          "project": "test/samples/AgentDotNet/QuickStart/AgentDotNet.QuickStart.Tests.csproj"
         }
       ]
     },

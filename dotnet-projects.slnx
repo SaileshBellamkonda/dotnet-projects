@@ -402,6 +402,9 @@
     <Project Path="benchmark/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Benchmarks.csproj" />
   </Folder>
   <Folder Name="/samples/" />
+  <Folder Name="/samples/AgentDotNet/">
+    <Project Path="samples/AgentDotNet/QuickStart/AgentDotNet.QuickStart.csproj" />
+  </Folder>
   <Folder Name="/samples/Lode/">
     <Project Path="samples/Lode/AppConfig/Lode.Sample.AppConfig.csproj" />
     <Project Path="samples/Lode/Expressions/Lode.Sample.Expressions.csproj" />
@@ -720,6 +723,9 @@
     <Project Path="test/opsrotaplus/Workflow/Abstractions/OpsRotaPlus.Workflow.Abstractions.Tests.csproj" />
   </Folder>
   <Folder Name="/test/samples/" />
+  <Folder Name="/test/samples/AgentDotNet/">
+    <Project Path="test/samples/AgentDotNet/QuickStart/AgentDotNet.QuickStart.Tests.csproj" />
+  </Folder>
   <Folder Name="/test/samples/Agents/">
     <Project Path="test/samples/Agents/General/Agent.General.Tests.csproj" />
     <Project Path="test/samples/Agents/Test/Agent.Test.Tests.csproj" />

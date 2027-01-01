@@ -138,6 +138,7 @@ internal static class CiJobRules
 		("test/workflow/Api/", ["workflow-api"]),
 		("test/workflow/Store/Http/", ["workflow-store-http"]),
 		("test/workflow/", _workflowGroups),
+		("test/samples/AgentDotNet/", _agentDotNetGroups),
 		("test/samples/Agents/", _workflowGroups),
 		("test/samples/Web/", _workflowGroups),
 		("test/samples/DTFx/", _smallProductGroups),

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	samples/AgentDotNet/Faults.props
+	Purpose: Switches one deliberate fault into the samples, to show what each check reports.
+	Import Logic: Imported by the sample project; the property can also come from the command line or the environment.
+-->
+<Project>
+	<!-- Empty, CompileError, Effect, Race or Property. The default stays empty, because CI builds the samples. -->
+	<PropertyGroup>
+		<AgentDotNetFault Condition=" '$(AgentDotNetFault)' == '' "></AgentDotNetFault>
+	</PropertyGroup>
+
+	<PropertyGroup Condition=" '$(AgentDotNetFault)' != '' ">
+		<DefineConstants>$(DefineConstants);FAULT_$(AgentDotNetFault.ToUpperInvariant())</DefineConstants>
+	</PropertyGroup>
+</Project>
