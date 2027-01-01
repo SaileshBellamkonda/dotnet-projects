@@ -274,10 +274,10 @@ public static partial class EndpointContractScenarios
 	{
 		List<string> read = [];
 		// The wait takes no token: the read has to observe it itself, and a wait that observed it too would hide a stream that does not.
-		await ContractCheck.CompletesWithinAsync(ReadAsync(), _bound, "The read of the events", CancellationToken.None).ConfigureAwait(false);
+		await ContractCheck.CompletesWithinAsync(ReadAsync(cancellationToken), _bound, "The read of the events", CancellationToken.None).ConfigureAwait(false);
 		return string.Join('|', read);
 
-		async Task ReadAsync()
+		async Task ReadAsync(CancellationToken cancellationToken)
 		{
 			await foreach (string item in stream.ReadAllAsync(cancellationToken).ConfigureAwait(false))
 			{

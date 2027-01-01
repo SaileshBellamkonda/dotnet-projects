@@ -9,11 +9,12 @@ using System.Threading.Channels;
 namespace GoldBull.NetTiller.Testing;
 
 /// <summary>
-/// The events of a device that a test scripts, for an operation that streams and needs no protocol. A test emits events when it likes, and ends the source, fails it or leaves it running.
+/// The events of a device that a test scripts, for an operation that streams and needs no protocol.
 /// </summary>
 /// <typeparam name="TEvent">The type of an event.</typeparam>
 /// <remarks>
-/// The source holds every event that was not read, without a bound: a burst reaches the reader as fast as the reader takes it, so a bound of the code under test is the one that shows. It is safe to use from several threads.
+/// <para>A test emits events when it likes, and ends the source, fails it or leaves it running.</para>
+/// <para>The source holds every event that was not read, without a bound: a burst reaches the reader as fast as the reader takes it, so a bound of the code under test is the one that shows. It is safe to use from several threads.</para>
 /// </remarks>
 [Experimental("GBNP0004", Message = "Operation streams are experimental and may change in a minor release.")]
 public sealed class ScriptedEventSource<TEvent>

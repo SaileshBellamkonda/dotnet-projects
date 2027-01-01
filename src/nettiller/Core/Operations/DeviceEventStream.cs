@@ -89,9 +89,10 @@ public sealed class DeviceEventStream<TEvent> : IAsyncDisposable
 	public long DroppedCount => Interlocked.Read(ref _droppedCount);
 
 	/// <summary>Reads the events in the order they arrived, until the stream ends.</summary>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for an event. Canceling it ends the read and leaves the stream open.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>The events. A stream that failed throws its failure after the events that arrived before it.</returns>
 	/// <exception cref="InvalidOperationException">Thrown by the enumeration when the events of the stream were already read: a stream has one consumer.</exception>
+	/// <remarks>Canceling the token ends the read and leaves the stream open.</remarks>
 	public async IAsyncEnumerable<TEvent> ReadAllAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
 	{
 		if (Interlocked.Exchange(ref _read, 1) != 0)
@@ -145,7 +146,7 @@ public sealed class DeviceEventStream<TEvent> : IAsyncDisposable
 		Exception? failure = null;
 		try
 		{
-			await ReadSourceAsync(events, idleTimeout, timeProvider).ConfigureAwait(false);
+			await ReadSourceAsync(events, idleTimeout, timeProvider, _cancellation.Token).ConfigureAwait(false);
 		}
 		catch (Exception exception)
 		{
@@ -191,13 +192,13 @@ public sealed class DeviceEventStream<TEvent> : IAsyncDisposable
 		}
 	}
 
-	private async Task ReadSourceAsync(IAsyncEnumerable<TEvent> events, TimeSpan? idleTimeout, TimeProvider timeProvider)
+	private async Task ReadSourceAsync(IAsyncEnumerable<TEvent> events, TimeSpan? idleTimeout, TimeProvider timeProvider, CancellationToken cancellationToken)
 	{
 		using CancellationTokenSource? idle = idleTimeout is null ? null : new CancellationTokenSource(Timeout.InfiniteTimeSpan, timeProvider);
 		using CancellationTokenRegistration onIdle = idle?.Token.Register(OnIdle) ?? default;
 		idle?.CancelAfter(idleTimeout.GetValueOrDefault());
 
-		await foreach (TEvent item in events.WithCancellation(_cancellation.Token).ConfigureAwait(false))
+		await foreach (TEvent item in events.WithCancellation(cancellationToken).ConfigureAwait(false))
 		{
 			idle?.CancelAfter(idleTimeout.GetValueOrDefault());
 			if (Volatile.Read(ref _end) != (int)StreamEnd.Open)

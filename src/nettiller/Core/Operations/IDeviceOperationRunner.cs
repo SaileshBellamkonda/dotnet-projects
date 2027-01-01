@@ -69,18 +69,21 @@ public interface IDeviceOperationRunner
 	ValueTask<DeviceProbeResult> ProbeAsync(DeviceEndpointRequest request, CancellationToken cancellationToken = default);
 
 	/// <summary>Opens a long-lived operation on an open lease and returns the stream of its events.</summary>
-	/// <remarks>The operation is judged, approved and passed through the operation filters once, and is one operation of the audit, the telemetry and the health counts, from the open to the end of the stream. The events are not judged or recorded one by one.</remarks>
 	/// <typeparam name="TEvent">The type of an event.</typeparam>
 	/// <param name="lease">The lease, whose pool group the caller chose with <see cref="DeviceEndpointRequest.PoolGroup"/>. Disposing it ends the stream.</param>
 	/// <param name="spec">What the operation is: its access is <see cref="DeviceOperationAccess.Subscribe"/>, it states no write and it is no dry run.</param>
 	/// <param name="open">Starts the operation and returns its events, run only after every check passed. Its token is canceled when the stream ends for any reason.</param>
 	/// <param name="options">The buffer and the idle limit of the stream, or <see langword="null"/> for the defaults.</param>
-	/// <param name="cancellationToken">A token to cancel the open and the stream.</param>
-	/// <returns>The stream, which the caller disposes.</returns>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the stream, which the caller disposes.</returns>
 	/// <exception cref="ArgumentException">The spec breaks a rule, is no subscription or is a dry run.</exception>
 	/// <exception cref="DeviceUnsupportedException">A policy or an approval refused the operation; <paramref name="open"/> was not run.</exception>
 	/// <exception cref="ObjectDisposedException">The lease is disposed.</exception>
 	/// <exception cref="DeviceConnectionException">The lease was lost.</exception>
+	/// <remarks>
+	/// <para>The operation is judged, approved and passed through the operation filters once, and is one operation of the audit, the telemetry and the health counts, from the open to the end of the stream. The events are not judged or recorded one by one.</para>
+	/// <para>The token stays with the stream: canceling it after the open ends the stream.</para>
+	/// </remarks>
 	[Experimental("GBNP0004", Message = "Operation streams are experimental and may change in a minor release.")]
 	ValueTask<DeviceEventStream<TEvent>> OpenStreamAsync<TEvent>(
 		DeviceEndpointLease lease,

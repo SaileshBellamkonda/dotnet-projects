@@ -33,7 +33,7 @@ internal sealed partial class DeviceOperationRunner
 		StreamRun<TEvent> run = new(open, options ?? new DeviceStreamOptions(), _timeProvider, _telemetry);
 
 		// The pass lasts as long as the stream, so it is not awaited here: it tells the run how it ended.
-		_ = run.PassAsync(() => RunPipelineAsync<bool>(context, spec, token => GuardedWorkAsync(context, lease, run.WorkAsync, token), cancellationToken).AsTask());
+		_ = run.PassAsync(caller => RunPipelineAsync<bool>(context, spec, token => GuardedWorkAsync(context, lease, run.WorkAsync, token), caller).AsTask(), cancellationToken);
 		DeviceEventStream<TEvent> stream = await run.Opened.ConfigureAwait(false);
 		if (!lease.TryAttach(stream, stream.Completion))
 		{
@@ -114,6 +114,7 @@ internal sealed partial class DeviceOperationRunner
 			// The source has stopped, so the count is final.
 			if (stream.DroppedCount is > 0 and long dropped)
 			{
+				// A typed operation takes its name from the spec, which Validate requires.
 				TelemetryLog.StreamEventsDropped(scope.Logger, scope.Context.OperationName!, deviceType, dropped);
 			}
 
@@ -126,12 +127,12 @@ internal sealed partial class DeviceOperationRunner
 		}
 
 		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever the pass throws is handed to the caller of the open, or to the stream.")]
-		internal async Task PassAsync(Func<Task> pass)
+		internal async Task PassAsync(Func<CancellationToken, Task> pass, CancellationToken cancellationToken)
 		{
 			Exception? failure = null;
 			try
 			{
-				await pass().ConfigureAwait(false);
+				await pass(cancellationToken).ConfigureAwait(false);
 			}
 			catch (Exception exception)
 			{

@@ -28,7 +28,6 @@ public sealed class ExperimentalSurfaceTests
 		"NetTillerTelemetryNames.NETWORK_TRANSPORT_UDP",
 	];
 
-	// The surface of the operation streams.
 	private static readonly string[] _experimentalStreams =
 	[
 		"DeviceEventStream`1",

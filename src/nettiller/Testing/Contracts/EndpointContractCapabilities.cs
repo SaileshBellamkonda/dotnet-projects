@@ -26,5 +26,6 @@ public sealed class EndpointContractCapabilities
 	public bool RecordsTranscripts { get; init; } = true;
 
 	/// <summary>Gets a value indicating whether the protocol has long-lived operations that stream events. The default is <see langword="false"/>.</summary>
+	/// <value><see langword="true"/> runs the stream scenarios; <see langword="false"/> reports them as not applicable.</value>
 	public bool SupportsStreams { get; init; }
 }

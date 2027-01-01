@@ -197,11 +197,11 @@ public sealed class DeviceEndpointLease : IDeviceLeaseHandle
 
 		// A stream that has ended is forgotten, so that a lease which opens many does not keep them all.
 		_ = completion.ContinueWith(
-			ended =>
+			_ =>
 			{
 				lock (_streamGate)
 				{
-					_ = _streams?.Remove(stream);
+					_streams?.Remove(stream);
 				}
 			},
 			CancellationToken.None,
