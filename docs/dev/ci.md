@@ -75,6 +75,10 @@ prepare ─┬─► build-linux   (build, packages, archives, SBOM) ─┬─�
 | `coverage-gate` | caller | Gates the Cobertura files of the Linux test jobs ([Coverage gate](#coverage-gate)). |
 | `publish` | caller | For a release only, after every other job: pushes the packages ([Releases and publishing](#releases-and-publishing)). It stays in `build-and-publish.yml`, which the trusted publishing policy of nuget.org names. |
 
+`.github/workflows/tests-on-demand.yml` stands apart from this pipeline: it starts by hand only (`workflow_dispatch`),
+takes test project files and operating systems (`linux`, the default, `windows`, `macos`), each list separated by
+semicolons, and runs `dotnet test` in one parallel job per pair. It uploads no artifact and gates nothing.
+
 #### Test groups
 
 `.github/ci/test-groups.json` is the one list of what CI tests. `scripts/pwsh/Get-CiMatrix.ps1` turns its groups into the
