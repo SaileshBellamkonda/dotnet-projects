@@ -10,6 +10,13 @@
 		<EmbeddedResource Include="Diagnostics\AgentDotNet.Diagnostics.targets" LogicalName="AgentDotNet.Diagnostics.targets" />
 	</ItemGroup>
 
+	<!-- The MSBuild assemblies come from the installed SDK, which the application registers with MSBuildLocator (MSBL001). -->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Build" ExcludeAssets="runtime" />
+		<PackageReference Include="Microsoft.Build.Framework" ExcludeAssets="runtime" />
+		<PackageReference Include="Microsoft.NET.StringTools" ExcludeAssets="runtime" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<ProjectReference Include="..\Abstractions\AgentDotNet.Abstractions.csproj" />
 	</ItemGroup>
