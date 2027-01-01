@@ -287,7 +287,7 @@ public sealed record WorkflowPendingStepResponse
 	/// <summary>Gets the step's registered name.</summary>
 	public required string Name { get; init; }
 
-	/// <summary>Gets <c>Queued</c> while the step waits for a worker, or <c>Running</c> while a worker holds it.</summary>
+	/// <summary>Gets <c>Queued</c> while the step waits for a worker, <c>Waiting</c> while a limit, running cap or rate holds it back, or <c>Running</c> while a worker holds it.</summary>
 	/// <remarks>
 	/// A step whose worker stopped reads <c>Running</c> until its lease expires. One held back before it is tried again
 	/// reads <c>Queued</c>.

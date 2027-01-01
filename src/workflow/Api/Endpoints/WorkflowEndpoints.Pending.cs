@@ -159,7 +159,7 @@ internal static partial class WorkflowEndpoints
 		try
 		{
 			return JsonPayloadSerializer.Default.Deserialize(entry.Payload, typeof(WorkflowMessage)) is WorkflowMessage { Event: StepScheduledRecord step }
-				? new WorkflowPendingStepResponse { TaskId = step.EventId, Name = step.Name, State = entry.IsRunning ? "Running" : "Queued" }
+				? new WorkflowPendingStepResponse { TaskId = step.EventId, Name = step.Name, State = entry.IsRunning ? "Running" : entry.IsWaiting ? "Waiting" : "Queued" }
 				: null;
 		}
 		catch (Exception exception) when (exception is JsonException or NotSupportedException or InvalidOperationException or ArgumentException or FormatException)
