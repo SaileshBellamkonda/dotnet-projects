@@ -427,6 +427,7 @@
     <Project Path="samples/OpsRotaPlus/CustomNotifier/OpsRotaPlus.CustomNotifier.csproj" />
   </Folder>
   <Folder Name="/samples/OpsRotaPlus/Workflow/">
+    <Project Path="samples/OpsRotaPlus/Workflow/AlertSources/OpsRotaPlus.Workflow.AlertSources.csproj" />
     <Project Path="samples/OpsRotaPlus/Workflow/EscalationHost/OpsRotaPlus.Workflow.EscalationHost.csproj" />
   </Folder>
   <Folder Name="/samples/Ssh/">
@@ -727,6 +728,7 @@
     <Project Path="test/samples/OpsRotaPlus/CustomNotifier/OpsRotaPlus.CustomNotifier.Tests.csproj" />
   </Folder>
   <Folder Name="/test/samples/OpsRotaPlus/Workflow/">
+    <Project Path="test/samples/OpsRotaPlus/Workflow/AlertSources/OpsRotaPlus.Workflow.AlertSources.Tests.csproj" />
     <Project Path="test/samples/OpsRotaPlus/Workflow/EscalationHost/OpsRotaPlus.Workflow.EscalationHost.Tests.csproj" />
   </Folder>
   <Folder Name="/test/samples/Ui/">
