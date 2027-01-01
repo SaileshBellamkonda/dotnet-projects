@@ -93,33 +93,36 @@ internal static class MiniBer
 		int position = 0;
 		while (position < data.Length)
 		{
-			byte tag = data[position++];
-			int length = Next(data, ref position);
-			if (length >= 0x80)
-			{
-				int count = length & 0x7F;
-				if (count is 0 or > 4)
-				{
-					throw new FormatException("The length is not one the test double reads.");
-				}
-
-				length = 0;
-				for (int i = 0; i < count; i++)
-				{
-					length = checked((length << 8) | Next(data, ref position));
-				}
-			}
-
-			if (length > data.Length - position)
-			{
-				throw new FormatException("The element ends after the data.");
-			}
-
+			(byte tag, int length) = Header(data, ref position);
 			elements.Add(new Element(tag, data.Slice(position, length).ToArray()));
 			position += length;
 		}
 
 		return elements;
+	}
+
+	/// <summary>Reads the identifier and length octets at a position and leaves the position at the contents.</summary>
+	/// <exception cref="FormatException">The data ends inside the element, or its length is indefinite.</exception>
+	public static (byte Tag, int Length) Header(ReadOnlySpan<byte> data, ref int position)
+	{
+		byte tag = (byte)Next(data, ref position);
+		int length = Next(data, ref position);
+		if (length >= 0x80)
+		{
+			int count = length & 0x7F;
+			if (count is 0 or > 4)
+			{
+				throw new FormatException("The length is not one the test double reads.");
+			}
+
+			length = 0;
+			for (int i = 0; i < count; i++)
+			{
+				length = checked((length << 8) | Next(data, ref position));
+			}
+		}
+
+		return length >= 0 && length <= data.Length - position ? (tag, length) : throw new FormatException("The element ends after the data.");
 	}
 
 	public static long ToInteger(ReadOnlySpan<byte> content)

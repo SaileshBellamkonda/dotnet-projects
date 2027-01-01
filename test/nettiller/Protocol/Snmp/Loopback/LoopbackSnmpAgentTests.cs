@@ -9,12 +9,12 @@ using System.Net.Sockets;
 namespace GoldBull.NetTiller.Protocol.Snmp.Loopback;
 
 /// <summary>
-/// Tests of the loopback agent double. The agent knows nothing of SNMP, so the datagrams here are arbitrary bytes.
+/// Tests of the loopback agent double. The socket agent knows nothing of SNMP, so the datagrams in this part are arbitrary bytes; the version 3 engine is tested in its own part.
 /// </summary>
 /// <remarks>
 /// "Nothing else arrived" is never proved by waiting: the tests send a later reply and check that it is the next one the client reads, or check the client's buffer while the manual clock stands still.
 /// </remarks>
-public sealed class LoopbackSnmpAgentTests
+public sealed partial class LoopbackSnmpAgentTests
 {
 	private static readonly TimeSpan _limit = TimeSpan.FromSeconds(10);
 

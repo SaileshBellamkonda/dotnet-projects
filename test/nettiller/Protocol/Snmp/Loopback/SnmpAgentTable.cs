@@ -100,6 +100,21 @@ internal sealed class SnmpAgentTable(string community = "public")
 		}
 	}
 
+	/// <summary>Answers the PDU of a version 3 request, whose security the caller has already checked, as a version 2c request is answered.</summary>
+	/// <param name="pdu">The encoded request PDU.</param>
+	/// <returns>The encoded response PDU, or <see langword="null"/> for no answer.</returns>
+	public byte[]? AnswerPdu(byte[] pdu)
+	{
+		byte[]? response = Answer(MiniBer.Sequence(MiniBer.Integer(1), MiniBer.OctetString(_community), pdu));
+		if (response is null)
+		{
+			return null;
+		}
+
+		MiniBer.Element answer = MiniBer.Read(MiniBer.Read(response)[0].Content)[2];
+		return MiniBer.Tlv(answer.Tag, answer.Content);
+	}
+
 	private static uint[] Arcs(string oid) => [.. oid.Split('.').Select(static arc => uint.Parse(arc, CultureInfo.InvariantCulture))];
 
 	private static byte[] Binding(string oid, byte[] value) => MiniBer.Sequence(MiniBer.Oid(oid), value);
