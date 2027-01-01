@@ -1,0 +1,104 @@
+name: Tests on demand
+
+# Runs the chosen test projects on the chosen operating systems, one parallel job per pair, each building from source.
+# Manual only: it gates nothing and uploads no artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      projects:
+        description: Test project files, separated by semicolons (paths from the repository root).
+        type: string
+        required: true
+      os:
+        description: 'Operating systems, separated by semicolons: linux, windows, macos.'
+        type: string
+        default: linux
+
+run-name: 'Tests on demand (${{ inputs.os }}): ${{ inputs.projects }}'
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The inputs reach the script through the environment only, so that their text is never run as shell code.
+      - name: Compute the job matrix
+        id: matrix
+        shell: bash
+        env:
+          PROJECTS: ${{ inputs.projects }}
+          SYSTEMS: ${{ inputs.os }}
+        run: |
+          set -euo pipefail
+
+          # One entry per line: trimmed, with forward slashes, without empty entries and repeats.
+          split() {
+            tr ';\\' '\n/' <<< "$1" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's#^\./##' | awk 'NF && !seen[$0]++'
+          }
+
+          mapfile -t projects < <(split "$PROJECTS")
+          mapfile -t systems < <(split "${SYSTEMS,,}")
+          if (( ${#systems[@]} == 0 )); then systems=(linux); fi
+
+          if (( ${#projects[@]} == 0 )); then
+            echo "::error::No test project was given."
+            exit 1
+          fi
+
+          for project in "${projects[@]}"; do
+            if [[ "$project" != *.csproj ]] || ! git --literal-pathspecs ls-files --error-unmatch -- "$project" > /dev/null 2>&1; then
+              echo "::error::Not a project file of this repository: $project"
+              exit 1
+            fi
+          done
+
+          include='[]'
+          for system in "${systems[@]}"; do
+            case "$system" in
+              linux) runner=ubuntu-24.04 ;;
+              windows) runner=windows-2025 ;;
+              macos) runner=macos-15 ;;
+              *)
+                echo "::error::Unknown operating system: $system (use linux, windows or macos)."
+                exit 1
+                ;;
+            esac
+            for project in "${projects[@]}"; do
+              include="$(jq -c --arg project "$project" --arg os "$system" --arg runner "$runner" \
+                '. + [{project: $project, os: $os, runner: $runner}]' <<< "$include")"
+            done
+          done
+
+          echo "matrix=$(jq -c '{include: .}' <<< "$include")" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: ${{ matrix.project }} (${{ matrix.os }})
+    needs: prepare
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Run tests
+        shell: bash
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: dotnet test --project "$PROJECT"
