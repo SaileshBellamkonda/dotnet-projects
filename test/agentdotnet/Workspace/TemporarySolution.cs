@@ -31,13 +31,14 @@ internal sealed class TemporarySolution : IDisposable
 		return path;
 	}
 
-	public string AddProject(string name, string items = "")
+	public string AddProject(string name, string items = "", string frameworks = "net10.0")
 	{
-		Write($"{name}/{name}Type.cs", $"namespace {name};\n\npublic sealed class {name}Type;\n");
+		Write($"{name}/{name}Type.cs", $"namespace {name} {{ public sealed class {name}Type {{ }} }}\n");
+		string element = frameworks.Contains(';', StringComparison.Ordinal) ? "TargetFrameworks" : "TargetFramework";
 		return Write($"{name}/{name}.csproj", $"""
 			<Project Sdk="Microsoft.NET.Sdk">
 				<PropertyGroup>
-					<TargetFramework>net10.0</TargetFramework>
+					<{element}>{frameworks}</{element}>
 				</PropertyGroup>
 				<ItemGroup>
 					{items}
