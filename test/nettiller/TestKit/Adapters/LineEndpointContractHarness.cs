@@ -68,7 +68,7 @@ internal abstract class LineEndpointContractHarness : IEndpointContractHarness
 		RunnerWithRedactedOutput = Build(static options => options.RedactCommandOutput = true).GetRequiredService<IDeviceOperationRunner>();
 	}
 
-	public EndpointContractCapabilities Capabilities { get; } = new();
+	public EndpointContractCapabilities Capabilities { get; protected init; } = new();
 
 	public IDeviceOperationRunner Runner { get; }
 

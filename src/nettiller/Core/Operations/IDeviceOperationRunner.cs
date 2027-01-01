@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0004 // the member for streams names the experimental stream types
+
 namespace GoldBull.NetTiller.Core.Operations;
 
 /// <summary>
@@ -65,4 +67,21 @@ public interface IDeviceOperationRunner
 	/// <returns>The result.</returns>
 	/// <exception cref="DeviceUnsupportedException">The output of the container is redacted and the protocol does not redact typed payloads; nothing was claimed or connected.</exception>
 	ValueTask<DeviceProbeResult> ProbeAsync(DeviceEndpointRequest request, CancellationToken cancellationToken = default);
+
+	/// <summary>Opens a long-lived operation on an open lease and returns the stream of its events.</summary>
+	/// <typeparam name="TEvent">The type of an event.</typeparam>
+	/// <param name="lease">The lease, whose pool group the caller chose with <see cref="DeviceEndpointRequest.PoolGroup"/>. Disposing it ends the stream.</param>
+	/// <param name="spec">What the operation is: its access is <see cref="DeviceOperationAccess.Subscribe"/>, it states no write and it is no dry run.</param>
+	/// <param name="open">Starts the operation and returns its events, run only after every check passed. Its token is canceled when the stream ends for any reason.</param>
+	/// <param name="options">The buffer and the idle limit of the stream, or <see langword="null"/> for the defaults.</param>
+	/// <param name="cancellationToken">A token to cancel the open and the stream.</param>
+	/// <returns>The stream, which the caller disposes.</returns>
+	/// <exception cref="NotSupportedException">This version declares the member and does not implement it.</exception>
+	[Experimental("GBNP0004", Message = "Operation streams are experimental and may change in a minor release.")]
+	ValueTask<DeviceEventStream<TEvent>> OpenStreamAsync<TEvent>(
+		DeviceEndpointLease lease,
+		DeviceOperationSpec spec,
+		Func<DeviceOperationScope, CancellationToken, ValueTask<IAsyncEnumerable<TEvent>>> open,
+		DeviceStreamOptions? options = null,
+		CancellationToken cancellationToken = default);
 }

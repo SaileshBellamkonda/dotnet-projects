@@ -20,6 +20,13 @@ public sealed class RestConfHarnessCapabilityTests
 		"Lockout_IsSharedAcrossProtocolsForTheSameCredential: The harness builds no runner with the lockout guard.",
 		"UnknownAccess_IsTreatedAsAWrite_ByTheShippedPolicyEngine: The harness builds no policy engine.",
 		"DangerousOperation_IsDeniedWhenDenyListsAreInstalled: The harness builds no runner with the deny lists.",
+		"Stream_IsRefusedAtOpen_ByPolicy: The harness declares no streams.",
+		"Stream_OverflowFails_ByDefault: The harness declares no streams.",
+		"Stream_DisposeEndsAudit: The harness declares no streams.",
+		"LostLease_CancelsInFlightOperationsAndStreams: The harness declares no streams.",
+		"Stream_UsesItsOwnPoolGroup: The harness declares no streams.",
+		"Stream_FeedsMetrics: The harness declares no streams.",
+		"Stream_Cancellation_ReturnsWithinTheBound: The harness declares no streams.",
 	];
 
 	private static readonly string[] _throughTheClient =

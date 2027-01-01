@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0004 // the runner forwards the experimental member for streams
+
 namespace GoldBull.NetTiller.Protocol.RestConf;
 
 /// <summary>
@@ -31,6 +33,15 @@ internal sealed class RestConfContractRunner(IDeviceOperationRunner runner, IRes
 
 	public ValueTask<DeviceProbeResult> ProbeAsync(DeviceEndpointRequest request, CancellationToken cancellationToken = default) =>
 		harness.IsClientRequest(request) ? new(client.ProbeAsync(request.Target, cancellationToken)) : runner.ProbeAsync(request, cancellationToken);
+
+	// RESTCONF has no streams, so no scenario calls this.
+	public ValueTask<DeviceEventStream<TEvent>> OpenStreamAsync<TEvent>(
+		DeviceEndpointLease lease,
+		DeviceOperationSpec spec,
+		Func<DeviceOperationScope, CancellationToken, ValueTask<IAsyncEnumerable<TEvent>>> open,
+		DeviceStreamOptions? options = null,
+		CancellationToken cancellationToken = default) =>
+		runner.OpenStreamAsync(lease, spec, open, options, cancellationToken);
 
 	// The response of the client as the outcome of the work. A response with a plan is a dry run; its planned text is replaced by that of the spec, which is what the scenario compares. The plan of the client is covered by the tests
 	// of the client and of the operation specs. The status is written so that no host name can hold it by chance, because a scenario looks for the value in the audit events.

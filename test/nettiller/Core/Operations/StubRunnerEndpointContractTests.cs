@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 #pragma warning disable GBNP0003 // the tests run the experimental endpoint contract
+#pragma warning disable GBNP0004 // the stub implements the experimental member for streams
 
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -71,6 +72,15 @@ public sealed class StubRunnerEndpointContractTests
 			await using DeviceEndpointLease lease = await OpenEndpointAsync(request, cancellationToken);
 			return new DeviceProbeResult { Connected = true, Host = lease.Endpoint.Host };
 		}
+
+		// A runner without streams: every scenario that opens one must notice.
+		public ValueTask<DeviceEventStream<TEvent>> OpenStreamAsync<TEvent>(
+			DeviceEndpointLease lease,
+			DeviceOperationSpec spec,
+			Func<DeviceOperationScope, CancellationToken, ValueTask<IAsyncEnumerable<TEvent>>> open,
+			DeviceStreamOptions? options = null,
+			CancellationToken cancellationToken = default) =>
+			throw new NotSupportedException("The stub runner opens no stream.");
 	}
 
 	private sealed class AllowingPolicy : ICommandPolicy
@@ -88,7 +98,7 @@ public sealed class StubRunnerEndpointContractTests
 
 		private readonly StubRunner _runner = new();
 
-		public EndpointContractCapabilities Capabilities { get; } = new();
+		public EndpointContractCapabilities Capabilities { get; } = new() { SupportsStreams = true };
 
 		public IDeviceOperationRunner Runner => _runner;
 

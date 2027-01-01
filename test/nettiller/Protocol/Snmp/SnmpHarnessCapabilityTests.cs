@@ -14,6 +14,8 @@ public sealed class SnmpHarnessCapabilityTests
 {
 	private const string NO_CONNECTION = "The protocol keeps no connection.";
 
+	private const string NO_STREAMS = "The harness declares no streams.";
+
 	[Fact]
 	public async Task Scenarios_ThatDoNotApply_AreTheListedOnes_EachWithItsReason()
 	{
@@ -26,6 +28,13 @@ public sealed class SnmpHarnessCapabilityTests
 			["Lockout_IsSharedAcrossProtocolsForTheSameCredential"] = "The harness builds no runner with the lockout guard.",
 			["UnknownAccess_IsTreatedAsAWrite_ByTheShippedPolicyEngine"] = "The harness builds no policy engine.",
 			["DangerousOperation_IsDeniedWhenDenyListsAreInstalled"] = "The harness builds no runner with the deny lists.",
+			["Stream_IsRefusedAtOpen_ByPolicy"] = NO_STREAMS,
+			["Stream_OverflowFails_ByDefault"] = NO_STREAMS,
+			["Stream_DisposeEndsAudit"] = NO_STREAMS,
+			["LostLease_CancelsInFlightOperationsAndStreams"] = NO_STREAMS,
+			["Stream_UsesItsOwnPoolGroup"] = NO_STREAMS,
+			["Stream_FeedsMetrics"] = NO_STREAMS,
+			["Stream_Cancellation_ReturnsWithinTheBound"] = NO_STREAMS,
 		};
 		Dictionary<string, string> skipped = new(StringComparer.Ordinal);
 

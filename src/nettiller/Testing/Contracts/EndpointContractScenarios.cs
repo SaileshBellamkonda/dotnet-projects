@@ -6,7 +6,7 @@
 namespace GoldBull.NetTiller.Testing.Contracts;
 
 /// <summary>
-/// The contract of the operation runner over an endpoint protocol: leases, pools, guards, governance, audit, telemetry, failures, probes and cancellation. A test project runs the scenarios against the real runner with the client of
+/// The contract of the operation runner over an endpoint protocol: leases, pools, guards, governance, audit, telemetry, failures, probes, cancellation and streams. A test project runs the scenarios against the real runner with the client of
 /// one protocol.
 /// </summary>
 [Experimental("GBNP0003", Message = "The endpoint test kit is experimental and may change in a minor release.")]
@@ -55,6 +55,13 @@ public static partial class EndpointContractScenarios
 		new("StatelessProtocol_GuardsEveryOperation", "A protocol that guards every operation asks the guards before each of them, with its purpose and protocol, and a refusal stops the operation before anything is sent.", GuardsEveryOperationAsync),
 		new("UnknownAccess_IsTreatedAsAWrite_ByTheShippedPolicyEngine", "A call that does not say what access it needs is judged as a write by the shipped policy engine.", UnknownAccessAsync),
 		new("DangerousOperation_IsDeniedWhenDenyListsAreInstalled", "An operation that the protocol declares as dangerous is refused before anything is sent when the deny lists are installed.", DangerousOperationAsync),
+		new("Stream_IsRefusedAtOpen_ByPolicy", "A stream is judged by the command policy and the approval path when it is opened, and not by the write gate; a refused one reaches the device not at all.", StreamPolicyAsync),
+		new("Stream_OverflowFails_ByDefault", "A stream whose consumer does not read fills its buffer and fails with the output limit, and the read of the device stops.", StreamOverflowAsync),
+		new("Stream_DisposeEndsAudit", "A stream is audited when it starts and once when it ends, however it ends.", StreamAuditAsync),
+		new("LostLease_CancelsInFlightOperationsAndStreams", "An operation and a stream on a lease that is lost both end with a connection error.", StreamLostLeaseAsync),
+		new("Stream_UsesItsOwnPoolGroup", "A stream on a lease of its own pool group leaves the pool of the protocol free and holds the slot of its group.", StreamPoolGroupAsync),
+		new("Stream_FeedsMetrics", "An open stream is counted once while it is open, and each event it delivers is counted.", StreamMetricsAsync),
+		new("Stream_Cancellation_ReturnsWithinTheBound", "A canceled stream ends at once, stops the read of the device and is audited.", StreamCancelAsync),
 	];
 
 	/// <summary>Finds a scenario by its name.</summary>
