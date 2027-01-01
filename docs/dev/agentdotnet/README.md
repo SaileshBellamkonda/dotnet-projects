@@ -5,8 +5,8 @@ compact diagnostics, the affected tests, extra correctness checks and failures t
 tool and MCP.
 
 > [!IMPORTANT]
-> Nothing described on this page is implemented yet. `src/agentdotnet/` does not exist. The page states the design that
-> the code is to follow, so read every project, command and behaviour here as planned.
+> No behaviour described on this page is implemented yet. The projects exist as empty skeletons. The page states the
+> design that the code is to follow, so read every command and behaviour here as planned.
 
 ## Goals and non-goals
 
@@ -30,8 +30,9 @@ Not goals:
 
 ## Projects
 
-The libraries are to live in `src/agentdotnet/<Project>` with the package and namespace
-`GoldBull.AgentDotNet.<Project>`, and their tests in `test/agentdotnet/<Project>`. All of these projects are planned.
+The libraries live in `src/agentdotnet/<Project>` with the package and namespace `GoldBull.AgentDotNet.<Project>`, and
+their tests in `test/agentdotnet/<Project>`. Each project below is an empty skeleton, except `Generators`, which does not
+exist yet.
 
 | Project | Holds | Constraints |
 |---|---|---|
