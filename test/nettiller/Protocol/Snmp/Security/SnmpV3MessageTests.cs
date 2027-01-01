@@ -139,6 +139,14 @@ public sealed class SnmpV3MessageTests
 	}
 
 	[Fact]
+	public void Decode_AScopedPduWithMoreThanPadding_IsRefused()
+	{
+		byte[] padded = [.. UsmVectors.Hex(UsmVectors.SCOPED), .. new byte[8]];
+
+		_ = Assert.Throws<SnmpDecodeException>(() => SnmpScopedPdu.Decode(padded, _limits));
+	}
+
+	[Fact]
 	public void Decode_ACutMessage_IsRefused_AtEveryLength()
 	{
 		byte[] whole = UsmVectors.Hex(UsmVectors.AUTH_PRIV);

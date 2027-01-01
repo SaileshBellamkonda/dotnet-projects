@@ -8,7 +8,6 @@ using System.Security.Cryptography;
 namespace GoldBull.NetTiller.Protocol.Snmp.Security;
 
 /// <summary>Tests of DES privacy. They are skipped where the platform offers no DES.</summary>
-[Trait("Category", "Pending")]
 [SuppressMessage("Security", "CA5351:Do Not Use Broken Cryptographic Algorithms", Justification = "The protocol of RFC 3414 section 8 is DES.")]
 public sealed class UsmDesTests
 {
@@ -69,5 +68,16 @@ public sealed class UsmDesTests
 		UsmDesPrivacy privacy = new(0);
 
 		_ = Assert.Throws<SnmpDecodeException>(() => privacy.Decrypt(UsmVectors.Hex(UsmVectors.SHA_NEW), 1, 2, new byte[8], new byte[7]));
+	}
+
+	// Every octet 01: the first half of the key is a weak DES key. No DES is needed to see it.
+	[Fact]
+	public void AWeakKey_IsRefused()
+	{
+		byte[] key = [.. Enumerable.Repeat((byte)0x01, 16)];
+
+		DeviceUnsupportedException refusal = Assert.Throws<DeviceUnsupportedException>(() => new UsmDesPrivacy(0).Encrypt(key, 1, 2, new byte[8], new byte[8]));
+
+		Assert.Equal("The SNMPv3 privacy password gives a weak DES key for this engine.", refusal.Message);
 	}
 }

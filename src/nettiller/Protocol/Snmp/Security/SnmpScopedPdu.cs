@@ -19,6 +19,9 @@ internal sealed record SnmpScopedPdu(ReadOnlyMemory<byte> ContextEngineId, ReadO
 	// The longest SnmpAdminString (RFC 3411 section 5), which a context name is.
 	private const int MAX_CONTEXT_NAME = 255;
 
+	// A cipher of 8-octet blocks adds at most this much.
+	private const int MAX_PADDING = 7;
+
 	/// <summary>Encodes the scoped PDU, which is what privacy encrypts.</summary>
 	/// <exception cref="ArgumentNullException"><paramref name="limits"/> is <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentException">The PDU is not one version 3 has, or a limit is passed.</exception>
@@ -33,7 +36,7 @@ internal sealed record SnmpScopedPdu(ReadOnlyMemory<byte> ContextEngineId, ReadO
 		return output.WrittenSpan.ToArray();
 	}
 
-	/// <summary>Decodes a decrypted scoped PDU. Octets after it are the padding of the cipher and are ignored (RFC 3414 section 8.1.1.2).</summary>
+	/// <summary>Decodes a decrypted scoped PDU. Up to 7 octets after it are the padding of the cipher and are ignored (RFC 3414 section 8.1.1.2).</summary>
 	/// <exception cref="ArgumentNullException"><paramref name="limits"/> is <see langword="null"/>.</exception>
 	/// <exception cref="SnmpDecodeException">The data does not start with a scoped PDU within the limits.</exception>
 	public static SnmpScopedPdu Decode(ReadOnlyMemory<byte> data, SnmpLimits limits)
@@ -41,7 +44,8 @@ internal sealed record SnmpScopedPdu(ReadOnlyMemory<byte> ContextEngineId, ReadO
 		ArgumentNullException.ThrowIfNull(limits);
 
 		BerReader reader = new(data.Span, limits);
-		return Read(ref reader, limits);
+		SnmpScopedPdu scoped = Read(ref reader, limits);
+		return data.Length - reader.Offset <= MAX_PADDING ? scoped : throw new SnmpDecodeException("More than padding follows the scoped PDU.", reader.Offset);
 	}
 
 	/// <summary>Encrypts the scoped PDU and clears the plain encoding.</summary>
