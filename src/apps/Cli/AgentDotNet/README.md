@@ -2,7 +2,7 @@
 
 The `agentdotnet` .NET tool, which gives AI coding agents and developers compact build and test feedback on a C# solution.
 
-The tool is in development. It needs the .NET SDK and git, and has five commands:
+The tool is in development. It needs the .NET SDK and git, and has these commands:
 
 ```text
 agentdotnet check [SOLUTION] [--base <ref>] [--json]
@@ -10,6 +10,8 @@ agentdotnet test --affected [SOLUTION] [--base <ref>] [--json] [--list]
 agentdotnet verify [SOLUTION] [--project <csproj>] [--test <name>] [--seed <seed>] [--trace <file>] [--json]
 agentdotnet impact <symbol> [SOLUTION] [--id <id>] [--json]
 agentdotnet mcp [SOLUTION]
+agentdotnet init [SOLUTION] --project <csproj> [--annotations] [--claude-hooks] [--claude-skill] [--force]
+agentdotnet hook stop [SOLUTION]
 ```
 
 `check` builds the projects that the change reaches and reports their diagnostics. Without `--base` the change is what
@@ -69,6 +71,25 @@ until the client closes it; only protocol messages go to standard output. The fo
 `check` and `test` are fixed at start, and no argument of a tool changes them: `--directory`, `--state-folder`,
 `--prefix`, `--max-parallelism`, `-c`, `--max-diagnostics` and `--exclude-trait`. Calls run one after the other. Its
 tools build, test and load repository code, so serve only a repository you trust.
+
+`init` adds the analyzer package, in the version of the tool, to each `--project`; with central package management the
+version goes to `Directory.Packages.props`. Without `--project` it lists the projects, changes nothing and ends as not
+run. A file outside the workspace is refused, and a run that cannot change everything changes nothing.
+
+| Option | Meaning |
+|--------|---------|
+| `--project <csproj>` | A C# project that gets the reference; repeatable |
+| `--annotations` | Reference the annotations package too |
+| `--claude-hooks` | Merge a Claude Code Stop hook into `.claude/settings.json`, keeping a `.bak` copy of the old file |
+| `--claude-skill` | Write the skill `.claude/skills/agentdotnet/SKILL.md`; an existing one is kept |
+| `--force` | Replace an existing skill |
+
+`--prefix`, `--max-parallelism` and `-c` of `init` are written into the hook and the skill; `--json` and `--directory`
+work as for `check`.
+
+`hook stop` is what the Stop hook runs: it reads the hook input from standard input and runs `check`, never a test, once.
+Findings keep Claude working; a check that is clean says nothing; one that is unknown or not run is reported without
+blocking. It takes the options of `check`.
 
 A check is clean only when every affected project was loaded and built and left a current log without a finding. A
 changed file that belongs to no project is listed but not checked, and a changed project file outside the solution makes

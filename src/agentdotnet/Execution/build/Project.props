@@ -11,6 +11,8 @@
 		<Using Include="GoldBull.AgentDotNet.Execution.Changes" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Check" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Diagnostics" />
+		<Using Include="GoldBull.AgentDotNet.Execution.Hooks" />
+		<Using Include="GoldBull.AgentDotNet.Execution.Init" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Processes" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Projects" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Selection" />

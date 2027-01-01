@@ -19,6 +19,12 @@ internal static class ToolApplication
 	private const int CANCELLED_EXIT_CODE = 130;
 
 	/// <summary>
+	/// Gets the version of the tool.
+	/// </summary>
+	/// <value>The informational version, which can end with build metadata.</value>
+	public static string Version { get; } = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
+
+	/// <summary>
 	/// Runs the tool.
 	/// </summary>
 	/// <param name="args">The arguments of the process.</param>
@@ -26,7 +32,19 @@ internal static class ToolApplication
 	/// <param name="error">The stream of the messages about the tool.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the exit code; see <see cref="ToolExitCodes"/>.</returns>
-	public static async Task<int> RunAsync(string[] args, TextWriter output, TextWriter error, CancellationToken cancellationToken = default)
+	public static Task<int> RunAsync(string[] args, TextWriter output, TextWriter error, CancellationToken cancellationToken = default)
+		=> RunAsync(args, TextReader.Null, output, error, cancellationToken);
+
+	/// <summary>
+	/// Runs the tool with an input, which the <c>hook</c> commands read.
+	/// </summary>
+	/// <param name="args">The arguments of the process.</param>
+	/// <param name="input">The standard input.</param>
+	/// <param name="output">The stream of the results.</param>
+	/// <param name="error">The stream of the messages about the tool.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the exit code; see <see cref="ToolExitCodes"/>.</returns>
+	public static async Task<int> RunAsync(string[] args, TextReader input, TextWriter output, TextWriter error, CancellationToken cancellationToken = default)
 	{
 		MsBuildSetup.Register();
 		CommandOutput commandOutput = new(output, error);
@@ -34,20 +52,32 @@ internal static class ToolApplication
 		// The empty builder: the tool runs in the folder of a project, whose appsettings.json is not meant for the tool.
 		IHostCommandApplicationBuilder builder = HostCommandApp.CreateEmptyApplicationBuilder(args);
 		builder.Services.AddSingleton(commandOutput);
+		builder.Services.AddSingleton(input);
 		builder.Services.AddSingleton<CheckService>();
 		builder.Services.AddSingleton<AffectedTestService>();
 		builder.Services.AddSingleton<VerifyService>();
 		builder.Configure(config =>
 		{
 			config.SetApplicationName("agentdotnet");
-			config.SetApplicationVersion(Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown");
+			config.SetApplicationVersion(Version);
 			config.UseStrictParsing();
 			config.CancellationExitCode(CANCELLED_EXIT_CODE);
-			config.SetExceptionHandler((exception, _) => HandleFailure(exception, commandOutput));
+			// Claude Code reads exit code 2 of a hook as a block, so a hook with a wrong command line ends as not run.
+			config.SetExceptionHandler((exception, _) =>
+			{
+				int exitCode = HandleFailure(exception, commandOutput);
+				return exitCode == ToolExitCodes.USAGE_ERROR && args is ["hook", ..] ? ToolExitCodes.NOT_RUN : exitCode;
+			});
 			config.AddCommand<CheckCommand>("check").WithDescription("Builds the projects the change reaches and reports their diagnostics.");
 			config.AddCommand<TestCommand>("test").WithDescription("Runs the tests that the change affects and says why each was selected.");
 			config.AddCommand<VerifyCommand>("verify").WithDescription("Runs property and concurrency tests and says how to replay each failure.");
 			config.AddCommand<ImpactCommand>("impact").WithDescription("Lists what references a symbol and which test projects reach it.");
+			config.AddCommand<InitCommand>("init").WithDescription("Adds the analyzer reference and, on request, Claude Code files.");
+			config.AddBranch("hook", static hook =>
+			{
+				hook.SetDescription("Commands that an agent runs as its hooks.");
+				hook.AddCommand<HookCommand>("stop").WithDescription("Checks once when Claude Code stops, and blocks on findings.");
+			});
 			config.AddCommand<McpCommand>("mcp").WithDescription("Serves check and affected tests to an MCP client on standard input and output.");
 		});
 
