@@ -35,6 +35,9 @@ public static class WorkflowUiPermissions
 	/// <summary>The schedule screens and listing schedules: the schedule read policy, on a hub whose store keeps schedules.</summary>
 	public const string SCHEDULES = "ui.schedules";
 
+	/// <summary>The limit screens: the limit read policy, on a hub that serves the limit routes and whose store enforces limits.</summary>
+	public const string LIMITS = "ui.limits";
+
 	/// <summary>The connector screens: the connector read policy, on a hub that serves the connector routes and keeps connectors.</summary>
 	public const string CONNECTORS = "ui.connectors";
 
@@ -86,6 +89,11 @@ public static class WorkflowUiPermissions
 		if (granted.Contains(WorkflowApiPolicyNames.SCHEDULES_READ) && granted.Contains(WorkflowApiFeatureNames.SCHEDULES))
 		{
 			granted.Add(SCHEDULES);
+		}
+
+		if (granted.Contains(WorkflowApiPolicyNames.LIMITS_READ) && granted.Contains(WorkflowApiFeatureNames.LIMITS))
+		{
+			granted.Add(LIMITS);
 		}
 
 		if (granted.Contains(WorkflowApiPolicyNames.CONNECTORS_READ) && granted.Contains(WorkflowApiFeatureNames.CONNECTORS))

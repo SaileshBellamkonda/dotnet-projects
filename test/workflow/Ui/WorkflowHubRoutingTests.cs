@@ -94,6 +94,7 @@ public sealed class WorkflowHubRoutingTests : WorkflowUiTestContext
 	[InlineData("workflow/hubs/h/runs", "Runs")]
 	[InlineData("workflow/hubs/h/entities/cleanup", "Cleanup scan")]
 	[InlineData("workflow/hubs/h/workers", "Workers")]
+	[InlineData("workflow/hubs/h/limits", "Limits")]
 	public void ThePagesThatReadNothingAtOnce_ShowTheirHeadingBelowTheHub(string address, string heading)
 	{
 		IRenderedComponent<Router> cut = this.RenderRoute(address);

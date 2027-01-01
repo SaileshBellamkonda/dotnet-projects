@@ -81,6 +81,9 @@ internal sealed class ScheduleForm
 	/// <summary>Gets or sets the input as JSON.</summary>
 	public string? Input { get; set; }
 
+	/// <summary>Gets or sets the fairness key of the runs.</summary>
+	public string? FairnessKey { get; set; }
+
 	/// <summary>Fills the entries from a stored definition.</summary>
 	/// <param name="definition">The definition.</param>
 	/// <param name="zone">The time zone of the user.</param>
@@ -109,6 +112,7 @@ internal sealed class ScheduleForm
 			Tags = lines,
 			Note = definition.Note,
 			Input = definition.Input,
+			FairnessKey = definition.FairnessKey,
 			_storedStart = definition.StartAt,
 			_storedEnd = definition.EndAt,
 			_shownStart = start,
@@ -175,6 +179,7 @@ internal sealed class ScheduleForm
 			Tags = tags,
 			Note = NullIfBlank(Note),
 			Input = NullIfBlank(Input),
+			FairnessKey = NullIfBlank(FairnessKey),
 		};
 
 		return null;

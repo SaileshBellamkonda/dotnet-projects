@@ -46,6 +46,7 @@ internal static class WorkflowPageRoutes
 		Add<ConnectorImportPage>(root, "hubs/{Hub}/connectors/import");
 		Add<ConnectorVersionPage>(root, "hubs/{Hub}/connectors/{Name}/versions/{Version:int}");
 		Add<WorkerListPage>(root, "hubs/{Hub}/workers");
+		Add<LimitsPage>(root, "hubs/{Hub}/limits");
 		Add<AdminHubsPage>(root, "admin/hubs");
 		Add<AdminKeysPage>(root, "admin/keys");
 		Add<AdminMaintenancePage>(root, "admin/maintenance");

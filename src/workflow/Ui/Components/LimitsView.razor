@@ -1,0 +1,105 @@
+@implements IDisposable
+@inject WorkflowHubSelection Hubs
+@inject WorkflowPermissionProvider Permissions
+
+@*
+	The limits of the selected task hub and its fairness between tenants, on two tabs, where the hub offers them. Without
+	the manage policy both only read.
+*@
+
+<PageTitle>Limits</PageTitle>
+
+<PageHeader Title="Limits" />
+
+@if (_state is { } state)
+{
+	<StateView Kind="state" Message="@_stateMessage" OnRetry="@(state == ViewStateKind.Error ? EventCallback.Factory.Create(this, LoadAsync) : default)" />
+}
+else if (_ready)
+{
+	<UrlTabs Tabs="Tabs()" />
+}
+
+@code {
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private string _taskHub = string.Empty;
+	private ViewStateKind? _state;
+	private string? _stateMessage;
+	private bool _canManage;
+	private bool _ready;
+	private bool _disposed;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public LimitsView() => _lifetimeToken = _lifetime.Token;
+
+	/// <inheritdoc/>
+	protected override void OnInitialized() => _taskHub = Hubs.Current;
+
+	/// <inheritdoc/>
+	protected override Task OnInitializedAsync() => LoadAsync();
+
+	/// <summary>Ends any read.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private async Task LoadAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_state = null;
+		_stateMessage = null;
+		_ready = false;
+
+		try
+		{
+			if (!await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.LIMITS, _lifetimeToken).ConfigureAwait(true))
+			{
+				_state = ViewStateKind.FeatureOff;
+				_stateMessage = LimitText.FEATURE_OFF;
+			}
+			else if (!await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.LIMITS_READ, _lifetimeToken).ConfigureAwait(true))
+			{
+				_state = ViewStateKind.Forbidden;
+			}
+			else
+			{
+				_canManage = await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.LIMITS_MANAGE, _lifetimeToken).ConfigureAwait(true);
+				_ready = true;
+			}
+		}
+		catch (Exception exception) when (WorkflowApiCall.IsTransportFailure(exception, _lifetimeToken))
+		{
+			_state = ViewStateKind.Error;
+			_stateMessage = WorkflowApiCall.DescribeError("check your permissions", exception);
+		}
+	}
+
+	private List<UrlTab> Tabs() =>
+	[
+		new("limits", "Limits", RenderLimits()),
+		new("fairness", "Fairness", RenderFairness()),
+	];
+
+	private RenderFragment RenderLimits() => __builder =>
+	{
+		<LimitListView TaskHub="@_taskHub" CanManage="_canManage" />
+	};
+
+	private RenderFragment RenderFairness() => __builder =>
+	{
+		<FairnessView TaskHub="@_taskHub" CanManage="_canManage" />
+	};
+}

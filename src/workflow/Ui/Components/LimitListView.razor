@@ -1,0 +1,400 @@
+@implements IDisposable
+@inject IWorkflowLimitApiClient LimitApiClient
+@inject IOverlayService Overlays
+
+@*
+	The limits of a task hub with what runs and waits under each, and the form that adds or replaces one.
+*@
+
+<div class="wf-actions wf-follow">
+	<Button Variant="Button.ButtonVariant.Outline" Disabled="_loading" OnClick="ReloadAsync" data-testid="wf-limit-refresh">
+		<LeftIcon>
+			<Icon Svg="@UiIcons.Find(UiIcons.REFRESH)" />
+		</LeftIcon>
+		<ChildContent>Refresh</ChildContent>
+	</Button>
+</div>
+
+@if (_error is not null)
+{
+	<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-section" data-testid="wf-alert">@_error</Alert>
+}
+else if (_message is not null)
+{
+	<Alert Variant="Alert.AlertVariant.Success" Class="wf-section" data-testid="wf-alert">@_message</Alert>
+}
+
+@if (_state is { } state)
+{
+	<StateView Kind="state" Message="@_stateMessage" OnRetry="@(state == ViewStateKind.Error ? EventCallback.Factory.Create(this, ReloadAsync) : default)" />
+}
+else
+{
+	<RecordTable TItem="LimitRow"
+	             Items="_rows"
+	             Columns="Columns()"
+	             ItemKey="@(row => row.Definition.Name)"
+	             Caption="Limits"
+	             EmptyMessage="This task hub defines no limit." />
+}
+
+@if (CanManage)
+{
+	<Card Class="wf-panel wf-key-form">
+		<h2 class="wf-heading">@(_editing ? "Change a limit" : "Add a limit")</h2>
+		@Field("name", "Name", _name, value => _name = value, readOnly: _editing)
+		@Field("concurrent", "Steps that may run at once (optional)", _maxConcurrent, value => _maxConcurrent = value)
+		@Field("permits", "Starts per period (optional)", _permits, value => _permits = value)
+		@Field("period", "Period (optional)", _period, value => _period = value, $"Written as {ScheduleForm.DURATION_HINT}.")
+		@Field("burst", "Burst", _burst, value => _burst = value, "How many starts may be saved up.")
+		<div class="wf-actions">
+			<Button Disabled="_busy" OnClick="SaveAsync" data-testid="wf-limit-save">Save limit</Button>
+			@if (_editing)
+			{
+				<Button Variant="Button.ButtonVariant.Ghost" OnClick="ClearForm" data-testid="wf-limit-cancel">Cancel</Button>
+			}
+		</div>
+	</Card>
+}
+
+@code {
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private readonly string _id = $"wf-limit-{Guid.NewGuid():N}";
+	private List<LimitRow>? _rows;
+	private ViewStateKind? _state;
+	private string? _stateMessage;
+	private string? _error;
+	private string? _message;
+	private string? _name;
+	private string? _maxConcurrent;
+	private string? _permits;
+	private string? _period;
+	private string? _burst = "1";
+	private bool _editing;
+	private bool _loading;
+	private bool _busy;
+
+	// Whether a question is open: a second press can arrive before the page is out of reach behind it.
+	private bool _confirming;
+	private bool _disposed;
+
+	// Counts the reads, so that the answer to an older one is dropped.
+	private int _version;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public LimitListView() => _lifetimeToken = _lifetime.Token;
+
+	/// <summary>Gets or sets the task hub.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string TaskHub { get; set; }
+
+	/// <summary>Gets or sets whether the user may change limits.</summary>
+	[Parameter]
+	public bool CanManage { get; set; }
+
+	/// <inheritdoc/>
+	protected override Task OnInitializedAsync() => ReloadAsync();
+
+	/// <summary>Ends any call.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private async Task ReloadAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		int version = ++_version;
+		_loading = true;
+		_rows = null;
+		_state = null;
+		_stateMessage = null;
+
+		ApiResponse<IReadOnlyList<WorkflowLimitDefinitionModel>>? response = await WorkflowApiCall
+			.TrySendAsync(() => LimitApiClient.ListLimitsAsync(TaskHub, _lifetimeToken), _lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed || version != _version)
+		{
+			return;
+		}
+
+		if (response is not { IsSuccessStatusCode: true, Content: { } definitions })
+		{
+			Fail(response, "list the limits");
+			return;
+		}
+
+		List<LimitRow> rows = [];
+
+		// The usage is read a limit at a time, which is how the API serves it.
+		foreach (WorkflowLimitDefinitionModel definition in definitions)
+		{
+			ApiResponse<WorkflowLimitStatusResponse>? status = await WorkflowApiCall
+				.TrySendAsync(() => LimitApiClient.GetLimitAsync(TaskHub, definition.Name, _lifetimeToken), _lifetimeToken)
+				.ConfigureAwait(true);
+
+			if (_disposed || version != _version)
+			{
+				return;
+			}
+
+			if (status is { IsSuccessStatusCode: true, Content: { } content })
+			{
+				rows.Add(new LimitRow(definition, content.Usage));
+			}
+			else if (status?.StatusCode == HttpStatusCode.NotFound)
+			{
+				rows.Add(new LimitRow(definition, []));
+			}
+			else
+			{
+				Fail(status, "read what runs under the limits");
+				return;
+			}
+		}
+
+		_loading = false;
+		_rows = rows;
+	}
+
+	private void Fail(IApiResponse? response, string action)
+	{
+		_loading = false;
+		_state = WorkflowApiCall.StateOf(response?.StatusCode);
+		_stateMessage = _state switch
+		{
+			ViewStateKind.FeatureOff => LimitText.FEATURE_OFF,
+			ViewStateKind.Error => WorkflowApiCall.DescribeRefusal(action, response),
+			_ => null,
+		};
+	}
+
+	private void Edit(WorkflowLimitDefinitionModel definition)
+	{
+		_editing = true;
+		_error = null;
+		_message = null;
+		_name = definition.Name;
+		_maxConcurrent = definition.MaxConcurrent?.ToString(CultureInfo.InvariantCulture);
+		_permits = definition.RatePermits?.ToString(CultureInfo.InvariantCulture);
+		_period = definition.RatePeriod?.ToString("c", CultureInfo.InvariantCulture);
+		_burst = definition.Burst.ToString(CultureInfo.InvariantCulture);
+	}
+
+	private void ClearForm()
+	{
+		_editing = false;
+		_name = null;
+		_maxConcurrent = null;
+		_permits = null;
+		_period = null;
+		_burst = "1";
+	}
+
+	private async Task SaveAsync()
+	{
+		if (_busy)
+		{
+			return;
+		}
+
+		_message = null;
+		_error = Read(out WorkflowLimitDefinitionModel? definition);
+
+		if (definition is null)
+		{
+			return;
+		}
+
+		_busy = true;
+
+		ApiResponse<string>? response = await WorkflowApiCall
+			.TrySendAsync(() => LimitApiClient.SetLimitAsync(TaskHub, definition.Name, definition, _lifetimeToken), _lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		_busy = false;
+
+		if (response is not { IsSuccessStatusCode: true })
+		{
+			_error = WorkflowApiCall.DescribeRefusal("save the limit", response);
+			return;
+		}
+
+		_message = $"Saved limit '{definition.Name}'.";
+		ClearForm();
+		await ReloadAsync().ConfigureAwait(true);
+	}
+
+	// Only what the form cannot express is checked here; the API judges the limit and says what is wrong.
+	private string? Read(out WorkflowLimitDefinitionModel? definition)
+	{
+		definition = null;
+
+		if (string.IsNullOrWhiteSpace(_name))
+		{
+			return "A name is required.";
+		}
+
+		if (!LimitText.TryReadCount(_maxConcurrent, out int? concurrent) || !LimitText.TryReadCount(_permits, out int? permits))
+		{
+			return "Steps at once and starts per period are whole numbers of at least 1.";
+		}
+
+		if (!LimitText.TryReadPeriod(_period, out TimeSpan? period))
+		{
+			return $"The period is not a duration. Write it as {ScheduleForm.DURATION_HINT}.";
+		}
+
+		if (!LimitText.TryReadCount(_burst, out int? burst))
+		{
+			return "The burst is a whole number of at least 1.";
+		}
+
+		definition = new WorkflowLimitDefinitionModel
+		{
+			Name = _name.Trim(),
+			MaxConcurrent = concurrent,
+			RatePermits = permits,
+			RatePeriod = period,
+			Burst = burst ?? 1,
+		};
+
+		return null;
+	}
+
+	private async Task ConfirmDeleteAsync(WorkflowLimitDefinitionModel definition)
+	{
+		if (_busy || _confirming)
+		{
+			return;
+		}
+
+		_error = null;
+		_message = null;
+		_confirming = true;
+		(bool confirmed, _) = await ConfirmDialog.AskAsync(
+			Overlays,
+			"Delete limit",
+			$"This deletes the limit '{definition.Name}'. Steps that name it wait until it is defined again.",
+			"Delete limit",
+			UiTone.Error).ConfigureAwait(true);
+		_confirming = false;
+
+		if (_disposed || !confirmed)
+		{
+			return;
+		}
+
+		_busy = true;
+
+		ApiResponse<string>? response = await WorkflowApiCall
+			.TrySendAsync(() => LimitApiClient.DeleteLimitAsync(TaskHub, definition.Name, _lifetimeToken), _lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		_busy = false;
+
+		if (response is { IsSuccessStatusCode: true })
+		{
+			_message = $"Deleted limit '{definition.Name}'.";
+			ClearForm();
+			await ReloadAsync().ConfigureAwait(true);
+		}
+		else
+		{
+			_error = WorkflowApiCall.DescribeRefusal("delete the limit", response);
+		}
+	}
+
+	private List<RecordColumn<LimitRow>> Columns()
+	{
+		List<RecordColumn<LimitRow>> columns =
+		[
+			new("Limit") { Template = RenderName },
+			new("At once") { Text = static row => row.Definition.MaxConcurrent?.ToString(CultureInfo.InvariantCulture) },
+			new("Rate") { Text = static row => LimitText.Rate(row.Definition) },
+			new("Running") { Text = static row => row.Usage.Sum(static usage => usage.Running).ToString(CultureInfo.InvariantCulture) },
+			new("Waiting") { Text = static row => row.Usage.Sum(static usage => usage.Waiting).ToString(CultureInfo.InvariantCulture) },
+			new("Oldest wait") { Template = RenderOldest },
+		];
+
+		if (CanManage)
+		{
+			columns.Add(new RecordColumn<LimitRow>("Actions") { Template = RenderActions });
+		}
+
+		return columns;
+	}
+
+	private static RenderFragment RenderName(LimitRow row) => __builder =>
+	{
+		<span class="ui-mono">@row.Definition.Name</span>
+		@if (row.Usage.Any(static usage => usage.Key is not null))
+		{
+			<details class="wf-limit-keys">
+				<summary>By key</summary>
+				<ul class="wf-list">
+					@foreach (WorkflowLimitUsageResponse usage in row.Usage)
+					{
+						<li>
+							<span class="ui-mono">@(usage.Key ?? "(no key)")</span>
+							<span class="ui-text-muted">@usage.Running running, @usage.Waiting waiting</span>
+							@if (usage.OldestWaitingAt is not null)
+							{
+								<span class="ui-text-muted">since <RelativeTime Value="@LimitText.Instant(usage.OldestWaitingAt)" /></span>
+							}
+						</li>
+					}
+				</ul>
+			</details>
+		}
+	};
+
+	private static RenderFragment RenderOldest(LimitRow row) => __builder =>
+	{
+		<RelativeTime Value="@LimitText.Instant(row.Usage.Min(static usage => usage.OldestWaitingAt))" />
+	};
+
+	private RenderFragment RenderActions(LimitRow row) => __builder =>
+	{
+		<Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" Disabled="_busy" OnClick="@(() => Edit(row.Definition))" aria-label="@($"Change {row.Definition.Name}")">Change</Button>
+		<Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" Class="ui-tone-error" Disabled="_busy" OnClick="@(() => ConfirmDeleteAsync(row.Definition))" aria-label="@($"Delete {row.Definition.Name}")">Delete</Button>
+	};
+
+	private RenderFragment Field(string field, string label, string? value, Action<string?> change, string? hint = null, bool readOnly = false) => __builder =>
+	{
+		<div class="wf-field">
+			<Label For="@($"{_id}-{field}")">@label</Label>
+			<Input id="@($"{_id}-{field}")" Value="@value" ValueChanged="change" readonly="@readOnly" data-testid="@($"wf-limit-{field}")" />
+			@if (hint is not null)
+			{
+				<p class="ui-text-muted wf-field-hint">@hint</p>
+			}
+		</div>
+	};
+
+	private sealed record LimitRow(WorkflowLimitDefinitionModel Definition, IReadOnlyList<WorkflowLimitUsageResponse> Usage);
+}

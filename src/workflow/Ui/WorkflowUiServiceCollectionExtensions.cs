@@ -158,6 +158,9 @@ public static class WorkflowUiServiceCollectionExtensions
 		// The schedule routes are apart from the main client, as a host maps them apart.
 		services.AddUiApiClient<IWorkflowScheduleApiClient>(api, static (client, _) => WorkflowApiClientFactory.CreateSchedules(client));
 
+		// So are the limit and fairness routes.
+		services.AddUiApiClient<IWorkflowLimitApiClient>(api, static (client, _) => WorkflowApiClientFactory.CreateLimits(client));
+
 		// So are the connector routes.
 		services.AddUiApiClient<IWorkflowConnectorApiClient>(api, static (client, _) => WorkflowApiClientFactory.CreateConnectors(client));
 
@@ -250,6 +253,13 @@ public static class WorkflowUiServiceCollectionExtensions
 					GroupId = WorkflowUiModule.NAV_GROUP_ID,
 					Order = 25,
 					RequiredPermission = WorkflowUiPermissions.WORKERS,
+				},
+				new UiNavItem("Limits", hub?.Limits ?? urls.Dashboard)
+				{
+					Icon = UiIcons.NODE_WAITING,
+					GroupId = WorkflowUiModule.NAV_GROUP_ID,
+					Order = 27,
+					RequiredPermission = WorkflowUiPermissions.LIMITS,
 				},
 				new UiNavItem("Task hubs", urls.AdminHubs)
 				{

@@ -107,6 +107,10 @@ public sealed class WorkflowHubUrls
 	/// <value>A reference relative to the application base.</value>
 	public string Workers => _root + "/workers";
 
+	/// <summary>Gets the address of the limits and fairness screen.</summary>
+	/// <value>A reference relative to the application base.</value>
+	public string Limits => _root + "/limits";
+
 	/// <summary>Gets the address of one instance of the hub.</summary>
 	/// <param name="instanceId">The id of the instance.</param>
 	/// <returns>A reference relative to the application base.</returns>

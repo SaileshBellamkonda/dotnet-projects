@@ -78,6 +78,7 @@ internal readonly record struct WorkflowHubAddress(string Hub, string Tail)
 			"RUNS" => urls.Runs,
 			"START" => urls.Start,
 			"WORKERS" => urls.Workers,
+			"LIMITS" => urls.Limits,
 			// A schedule belongs to its hub, so another hub shows its list.
 			"SCHEDULES" => urls.Schedules,
 			// So does a connector.
