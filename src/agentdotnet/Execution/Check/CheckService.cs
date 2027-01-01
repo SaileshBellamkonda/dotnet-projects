@@ -50,7 +50,7 @@ public sealed class CheckService
 		}
 
 		string root = changes.WorkTreeRoot;
-		if (FindSolution(request, root, out string? problem) is not string solution)
+		if (FindSolution(request.Directory, request.SolutionPath, root, out string? problem) is not string solution)
 		{
 			return NotRun(request, problem!, root);
 		}
@@ -156,21 +156,22 @@ public sealed class CheckService
 		];
 	}
 
-	private static string? FindSolution(CheckRequest request, string root, out string? problem)
+	// The given solution, or the only one of the folder or of a folder above it inside the workspace.
+	internal static string? FindSolution(string from, string? solutionPath, string root, out string? problem)
 	{
 		problem = null;
-		string directory = WorkspacePath.Resolve(Path.GetFullPath(request.Directory), Path.GetFullPath(request.Directory));
-		if (request.SolutionPath is not null)
+		string directory = WorkspacePath.Resolve(Path.GetFullPath(from), Path.GetFullPath(from));
+		if (solutionPath is not null)
 		{
-			if (!WorkspacePath.TryResolveWithin(root, Path.GetFullPath(request.SolutionPath, directory), out string? given))
+			if (!WorkspacePath.TryResolveWithin(root, Path.GetFullPath(solutionPath, directory), out string? given))
 			{
-				problem = $"'{request.SolutionPath}' is outside the workspace '{root}'.";
+				problem = $"'{solutionPath}' is outside the workspace '{root}'.";
 				return null;
 			}
 
 			if (!File.Exists(given))
 			{
-				problem = $"'{request.SolutionPath}' does not exist.";
+				problem = $"'{solutionPath}' does not exist.";
 				return null;
 			}
 
@@ -196,7 +197,7 @@ public sealed class CheckService
 		return null;
 	}
 
-	private static string DefaultStateFolder(string solution, string configuration)
+	internal static string DefaultStateFolder(string solution, string configuration)
 	{
 		string data = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create);
 		byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(solution + "|" + configuration));

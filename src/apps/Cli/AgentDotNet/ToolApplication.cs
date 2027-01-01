@@ -35,6 +35,7 @@ internal static class ToolApplication
 		IHostCommandApplicationBuilder builder = HostCommandApp.CreateEmptyApplicationBuilder(args);
 		builder.Services.AddSingleton(commandOutput);
 		builder.Services.AddSingleton<CheckService>();
+		builder.Services.AddSingleton<AffectedTestService>();
 		builder.Configure(config =>
 		{
 			config.SetApplicationName("agentdotnet");
@@ -43,6 +44,7 @@ internal static class ToolApplication
 			config.CancellationExitCode(CANCELLED_EXIT_CODE);
 			config.SetExceptionHandler((exception, _) => HandleFailure(exception, commandOutput));
 			config.AddCommand<CheckCommand>("check").WithDescription("Builds the projects the change reaches and reports their diagnostics.");
+			config.AddCommand<TestCommand>("test").WithDescription("Runs the tests that the change affects and says why each was selected.");
 		});
 
 		return await builder.Build().RunAsync(cancellationToken).ConfigureAwait(false);

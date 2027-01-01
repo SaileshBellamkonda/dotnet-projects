@@ -1,0 +1,168 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Globalization;
+
+using GoldBull.AgentDotNet.Execution.Build;
+using GoldBull.AgentDotNet.Execution.Changes;
+using GoldBull.AgentDotNet.Execution.Check;
+using GoldBull.AgentDotNet.Execution.Diagnostics;
+using GoldBull.AgentDotNet.Execution.Processes;
+using GoldBull.AgentDotNet.Execution.Selection;
+using GoldBull.AgentDotNet.Selection;
+
+namespace GoldBull.AgentDotNet.Execution.Testing;
+
+/// <summary>
+/// Selects the test projects that a change affects, builds them and runs them.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The solution is restored before the selection, because a project that is not restored widens it. The selected projects
+/// are built first, so that a build that fails is reported with its errors and not as tests that did not run.
+/// </para>
+/// <para>
+/// The application must have registered an MSBuild with <c>MSBuildLocator</c> before the first use.
+/// </para>
+/// </remarks>
+public sealed class AffectedTestService
+{
+	private const int GATE_EXIT_CODE = 75;
+
+	private readonly GitChangeSource _changes = new();
+
+	/// <summary>
+	/// Selects and, unless only the list is wanted, runs the affected tests.
+	/// </summary>
+	/// <param name="request">What to select and how to run it.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the report.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is <see langword="null"/>.</exception>
+	/// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is cancelled.</exception>
+	public async Task<AffectedTestReport> RunAsync(AffectedTestRequest request, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+
+		GitChangeResult changes = await _changes.ReadAsync(request.Directory, request.BaseRef, cancellationToken).ConfigureAwait(false);
+		if (!changes.Succeeded)
+		{
+			return NotRun(changes.Failure);
+		}
+
+		string root = changes.WorkTreeRoot;
+		if (CheckService.FindSolution(request.Directory, request.SolutionPath, root, out string? problem) is not string solution)
+		{
+			return NotRun(problem!, root);
+		}
+
+		string state = Path.Join(request.StateFolder ?? CheckService.DefaultStateFolder(solution, request.Settings.Configuration), "test");
+		if (changes.Files.Count > 0 && await RestoreAsync(request.Settings, solution, state, cancellationToken).ConfigureAwait(false) is string failure)
+		{
+			return NotRun(failure, root);
+		}
+
+		ChangeSet changeSet = new(
+			root,
+			changes.Files.Select(static file => file.Path),
+			changes.Files.Where(static file => file.PreviousPath is not null).Select(static file => new FileRename(file.PreviousPath!, file.Path)));
+		SelectionResult selection = await new AffectedTestSelector(solution, request.Settings).SelectAsync(changeSet, cancellationToken).ConfigureAwait(false);
+		AffectedTestReport report = new()
+		{
+			Outcome = CheckOutcome.Clean,
+			WorkspaceRoot = root,
+			ChangedFiles = changes.Files.Count,
+			SelectedAllReason = selection.SelectedAllReason,
+			Selected = selection.Projects,
+		};
+
+		if (selection.Projects.Count == 0)
+		{
+			return selection.SelectedAll
+				? report with { Outcome = CheckOutcome.NotRun, Detail = "No test project is known, so no test was run." }
+				: report with { Detail = "No test project is affected, so no test was run." };
+		}
+
+		if (request.ListOnly)
+		{
+			return report;
+		}
+
+		if (await BuildAsync(request, solution, root, state, selection, cancellationToken).ConfigureAwait(false) is CheckReport build)
+		{
+			return report with { Outcome = build.Diagnostics.Outcome, Detail = "The build failed or did not run, so no test was run.", Build = build };
+		}
+
+		TestRunResult run = await new TestRunner(request.Settings)
+			.RunAsync(selection, Path.Join(state, "results"), cancellationToken: cancellationToken)
+			.ConfigureAwait(false);
+		return report with { Outcome = run.Outcome, Detail = run.Detail, Results = run.Projects };
+	}
+
+	// A restore that fails is left to the build, which reports its errors; only one that did not run ends here.
+	private static async Task<string?> RestoreAsync(ExecutionSettings settings, string solution, string state, CancellationToken cancellationToken)
+	{
+		Directory.CreateDirectory(state);
+		List<string> arguments = ["restore", solution, "-nodeReuse:false"];
+		if (settings.MaxParallelism is int cap)
+		{
+			arguments.Add("-maxcpucount:" + cap.ToString(CultureInfo.InvariantCulture));
+		}
+
+		ProcessResult result = await new ProcessRunner(settings)
+			.RunDotnetAsync(arguments, Path.GetDirectoryName(solution)!, Path.Join(state, "restore.log"), cancellationToken: cancellationToken)
+			.ConfigureAwait(false);
+		return result.ExitCode switch
+		{
+			null => SecretRedactor.Redact("The restore did not run: " + result.Failure),
+			GATE_EXIT_CODE => "The restore did not run: the command ended with exit code 75.",
+			_ => null,
+		};
+	}
+
+	// Gets the errors of a build that did not succeed, or null when it did.
+	private static async Task<CheckReport?> BuildAsync(
+		AffectedTestRequest request,
+		string solution,
+		string root,
+		string state,
+		SelectionResult selection,
+		CancellationToken cancellationToken)
+	{
+		BuildRequest build = new()
+		{
+			Projects = [.. selection.Projects.Select(static project => new ProjectInputs { Project = project.ProjectPath })],
+			Collector = new SarifCollector(Path.Join(state, "records"), request.Settings.Configuration),
+			OutputFolder = state,
+			SolutionDirectory = Path.GetDirectoryName(solution),
+		};
+		BuildRunResult run = await new BuildRunner(request.Settings).BuildAsync(build, cancellationToken).ConfigureAwait(false);
+		if (run.Status == BuildRunStatus.Succeeded)
+		{
+			return null;
+		}
+
+		CheckResult result;
+		if (run.Status == BuildRunStatus.CouldNotRun)
+		{
+			result = new CheckResult { Status = CheckOutcome.NotRun, Detail = run.Detail };
+		}
+		else
+		{
+			CheckResult log = BuildLogReader.Read(await File.ReadAllLinesAsync(run.LogPath, cancellationToken).ConfigureAwait(false), run.ExitCode!.Value);
+			result = log with { Diagnostics = [.. log.Diagnostics.Where(static diagnostic => diagnostic.Severity == BuildSeverity.Error)] };
+		}
+
+		return new CheckReport
+		{
+			Diagnostics = DiagnosticAggregator.Aggregate(result, request.Limits),
+			WorkspaceRoot = root,
+			CheckedProjects = build.Projects.Count,
+			LogPath = run.LogPath,
+		};
+	}
+
+	private static AffectedTestReport NotRun(string detail, string? root = null)
+		=> new() { Outcome = CheckOutcome.NotRun, Detail = SecretRedactor.Redact(detail), WorkspaceRoot = root };
+}

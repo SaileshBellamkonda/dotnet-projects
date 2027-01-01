@@ -2,10 +2,11 @@
 
 The `agentdotnet` .NET tool, which gives AI coding agents and developers compact build and test feedback on a C# solution.
 
-The tool is in development. It needs the .NET SDK and git, and has one command:
+The tool is in development. It needs the .NET SDK and git, and has two commands:
 
 ```text
 agentdotnet check [SOLUTION] [--base <ref>] [--json]
+agentdotnet test --affected [SOLUTION] [--base <ref>] [--json] [--list]
 ```
 
 `check` builds the projects that the change reaches and reports their diagnostics. Without `--base` the change is what
@@ -21,6 +22,16 @@ is not committed yet. Without a solution it takes the only one of the current fo
 | `-c`, `--configuration <name>` | The build configuration (`Debug`) |
 | `--directory <path>` | The folder to check from |
 | `--state-folder <path>` | Where the build records are kept between runs |
+
+`test --affected` restores the solution, selects the test projects that the change reaches, builds them and runs them
+with `dotnet test`, which needs the Microsoft.Testing.Platform runner in `global.json`. Each project is printed with the
+reason of its selection. It takes the options of `check` and these:
+
+| Option | Meaning |
+|--------|---------|
+| `--affected` | Required |
+| `--list` | Print the selection and build and run no test |
+| `--exclude-trait <name=value>` | Leave out the tests with the trait and report them as not run (xUnit v3); repeatable |
 
 A check is clean only when every affected project was loaded and built and left a current log without a finding. It
 builds repository code, so run it only on a repository you trust.

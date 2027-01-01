@@ -59,7 +59,7 @@ internal static class CheckFormatter
 		}
 	}
 
-	private static string Name(CheckOutcome outcome) => outcome switch
+	public static string Name(CheckOutcome outcome) => outcome switch
 	{
 		CheckOutcome.Clean => "clean",
 		CheckOutcome.Findings => "findings",
@@ -67,7 +67,7 @@ internal static class CheckFormatter
 		_ => "not run",
 	};
 
-	private static void Omitted(CommandOutput output, string what, int count)
+	public static void Omitted(CommandOutput output, string what, int count)
 	{
 		if (count > 0)
 		{

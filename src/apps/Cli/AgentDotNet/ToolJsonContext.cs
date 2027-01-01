@@ -14,5 +14,6 @@ namespace GoldBull.Apps.Cli.AgentDotNet;
 	PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
 	DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
 	UseStringEnumConverter = true)]
+[JsonSerializable(typeof(AffectedTestReport))]
 [JsonSerializable(typeof(CheckReport))]
 internal sealed partial class ToolJsonContext : JsonSerializerContext;

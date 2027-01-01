@@ -12,7 +12,7 @@ namespace GoldBull.Apps.Cli.AgentDotNet.Commands;
 /// <summary>
 /// The arguments and options of the <c>check</c> command.
 /// </summary>
-internal sealed class CheckSettings : CommandSettings
+internal class CheckSettings : CommandSettings
 {
 	[CommandArgument(0, "[SOLUTION]")]
 	[Description("A solution, solution filter or project. Without it, the only solution of the folder or above it.")]
