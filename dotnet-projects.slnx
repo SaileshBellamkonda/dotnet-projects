@@ -430,6 +430,7 @@
     <Project Path="samples/OpsRotaPlus/Workflow/AlertSources/OpsRotaPlus.Workflow.AlertSources.csproj" />
     <Project Path="samples/OpsRotaPlus/Workflow/EscalationHost/OpsRotaPlus.Workflow.EscalationHost.csproj" />
     <Project Path="samples/OpsRotaPlus/Workflow/TicketSla/OpsRotaPlus.Workflow.TicketSla.csproj" />
+    <Project Path="samples/OpsRotaPlus/Workflow/CustomSteps/OpsRotaPlus.Workflow.CustomSteps.csproj" />
   </Folder>
   <Folder Name="/samples/Ssh/">
     <Project Path="samples/Ssh/AuditAndRecording/Ssh.AuditAndRecording.csproj" />
@@ -732,6 +733,7 @@
     <Project Path="test/samples/OpsRotaPlus/Workflow/AlertSources/OpsRotaPlus.Workflow.AlertSources.Tests.csproj" />
     <Project Path="test/samples/OpsRotaPlus/Workflow/EscalationHost/OpsRotaPlus.Workflow.EscalationHost.Tests.csproj" />
     <Project Path="test/samples/OpsRotaPlus/Workflow/TicketSla/OpsRotaPlus.Workflow.TicketSla.Tests.csproj" />
+    <Project Path="test/samples/OpsRotaPlus/Workflow/CustomSteps/OpsRotaPlus.Workflow.CustomSteps.Tests.csproj" />
   </Folder>
   <Folder Name="/test/samples/Ui/">
     <Project Path="test/samples/Ui/CustomHost/Ui.CustomHost.Selenium.Tests.csproj" />

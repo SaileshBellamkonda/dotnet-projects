@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	OpsRotaPlus.Workflow.CustomSteps
+	A workflow of one's own over the OpsRotaPlus steps: find who is available, then send an e-mail, or text and call them
+	and go on to the next person while nobody answers. E-mail, SMS and the calls are stand-ins.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<!-- The generic host that runs the worker. -->
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+		<!-- Supplies AddNpgsqlDataSource; the Npgsql package alone carries no DI extensions. -->
+		<PackageReference Include="Npgsql.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\opsrotaplus\PostgreSQL\OpsRotaPlus.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\..\src\opsrotaplus\Workflow\OpsRotaPlus.Workflow.csproj" />
+		<ProjectReference Include="..\..\..\..\src\workflow\Store\PostgreSQL\Workflow.Store.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\..\src\workflow\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\..\Database\OpsRotaPlus.Samples.Database.csproj" />
+		<!-- Checks the workflow of this sample at build time. An application references the GoldBull.Workflow.Analyzers package with PrivateAssets="all". -->
+		<ProjectReference Include="..\..\..\..\src\workflow\Analyzers\Workflow.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)OpsRotaPlus.Workflow.CustomSteps.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

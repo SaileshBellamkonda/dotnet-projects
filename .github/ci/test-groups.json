@@ -925,6 +925,11 @@
           "name": "opsrotaplus-samples-ticketsla",
           "title": "OpsRotaPlus.Workflow.TicketSla.Tests",
           "project": "test/samples/OpsRotaPlus/Workflow/TicketSla/OpsRotaPlus.Workflow.TicketSla.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-customsteps",
+          "title": "OpsRotaPlus.Workflow.CustomSteps.Tests",
+          "project": "test/samples/OpsRotaPlus/Workflow/CustomSteps/OpsRotaPlus.Workflow.CustomSteps.Tests.csproj"
         }
       ]
     },

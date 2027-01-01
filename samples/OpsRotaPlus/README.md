@@ -11,6 +11,7 @@ Each folder is a sample with a README of its own.
 | [EscalationHost](Workflow/EscalationHost/README.md) | An alert through the escalation levels to an acknowledgement, with a local receiver for SMS and chat. |
 | [AlertSources](Workflow/AlertSources/README.md) | Alertmanager and Grafana deliveries: routing, deduplication, recovery and the escalation. |
 | [TicketSla](Workflow/TicketSla/README.md) | SLA deadlines from a stand-in ticket system: the reminder, the new page and the hold. |
+| [CustomSteps](Workflow/CustomSteps/README.md) | A workflow of your own over the steps: who is available, e-mail or SMS, and calls. |
 
 `Database` is not a sample: it is the code the samples share to find or start their PostgreSQL database.
 
