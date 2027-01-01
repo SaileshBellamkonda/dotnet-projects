@@ -905,6 +905,11 @@
           "name": "opsrotaplus-samples-apiclientcli",
           "title": "OpsRotaPlus.ApiClientCli.Tests",
           "project": "test/samples/OpsRotaPlus/ApiClientCli/OpsRotaPlus.ApiClientCli.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-customnotifier",
+          "title": "OpsRotaPlus.CustomNotifier.Tests",
+          "project": "test/samples/OpsRotaPlus/CustomNotifier/OpsRotaPlus.CustomNotifier.Tests.csproj"
         }
       ]
     },

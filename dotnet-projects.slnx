@@ -424,6 +424,7 @@
     <Project Path="samples/OpsRotaPlus/RotaBasics/OpsRotaPlus.RotaBasics.csproj" />
     <Project Path="samples/OpsRotaPlus/ConsoleHost/OpsRotaPlus.ConsoleHost.csproj" />
     <Project Path="samples/OpsRotaPlus/ApiClientCli/OpsRotaPlus.ApiClientCli.csproj" />
+    <Project Path="samples/OpsRotaPlus/CustomNotifier/OpsRotaPlus.CustomNotifier.csproj" />
   </Folder>
   <Folder Name="/samples/Ssh/">
     <Project Path="samples/Ssh/AuditAndRecording/Ssh.AuditAndRecording.csproj" />
@@ -720,6 +721,7 @@
     <Project Path="test/samples/OpsRotaPlus/RotaBasics/OpsRotaPlus.RotaBasics.Tests.csproj" />
     <Project Path="test/samples/OpsRotaPlus/ConsoleHost/OpsRotaPlus.ConsoleHost.Tests.csproj" />
     <Project Path="test/samples/OpsRotaPlus/ApiClientCli/OpsRotaPlus.ApiClientCli.Tests.csproj" />
+    <Project Path="test/samples/OpsRotaPlus/CustomNotifier/OpsRotaPlus.CustomNotifier.Tests.csproj" />
   </Folder>
   <Folder Name="/test/samples/Ui/">
     <Project Path="test/samples/Ui/CustomHost/Ui.CustomHost.Selenium.Tests.csproj" />

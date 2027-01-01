@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	OpsRotaPlus.CustomNotifier.Tests
+	The sample adapter against the stand-in gateway of the sample, in this process.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\samples\OpsRotaPlus\CustomNotifier\OpsRotaPlus.CustomNotifier.csproj" />
+	</ItemGroup>
+</Project>

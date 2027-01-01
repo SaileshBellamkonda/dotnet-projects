@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	OpsRotaPlus.CustomNotifier
+	A notification adapter of one's own: SMS through an HTTP gateway, which the sample stands in for on this machine. No
+	database and no message that leaves the machine.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<ItemGroup>
+		<!-- The contract an adapter implements. -->
+		<ProjectReference Include="..\..\..\src\opsrotaplus\Abstractions\OpsRotaPlus.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)OpsRotaPlus.CustomNotifier.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

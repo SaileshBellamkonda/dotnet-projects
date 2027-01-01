@@ -7,6 +7,7 @@ Each folder is a sample with a README of its own.
 | [RotaBasics](RotaBasics/README.md) | Groups, people, shifts, overrides and who is on call, with the libraries alone. |
 | [ConsoleHost](ConsoleHost/README.md) | A host of your own with the screens: development sign-in, shift hand-over, calendar feeds, seeded data. |
 | [ApiClientCli](ApiClientCli/README.md) | The typed API client from a command line: who is on call and the alerts of a running host. |
+| [CustomNotifier](CustomNotifier/README.md) | Writing your own notification adapter, against a stand-in SMS gateway. |
 
 `Database` is not a sample: it is the code the samples share to find or start their PostgreSQL database.
 
