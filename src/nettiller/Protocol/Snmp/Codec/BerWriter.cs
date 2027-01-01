@@ -26,6 +26,10 @@ internal sealed class BerWriter
 
 	private int _position;
 
+	/// <summary>Gets where the contents written by <see cref="WriteMarkedOctets"/> start in the output.</summary>
+	/// <value>-1 when nothing is marked. It is final once every constructed element is closed.</value>
+	public int Mark { get; private set; } = -1;
+
 	/// <summary>Initializes a writer into the output.</summary>
 	public BerWriter(IBufferWriter<byte> output, SnmpLimits limits)
 	{
@@ -63,6 +67,10 @@ internal sealed class BerWriter
 		_ = Reserve(size);
 		_buffer.AsSpan(start, length).CopyTo(_buffer.AsSpan(start + size));
 		WriteLength(_buffer.AsSpan(start, size), length);
+		if (Mark >= start)
+		{
+			Mark += size;
+		}
 	}
 
 	/// <summary>Writes a signed 32-bit integer.</summary>
@@ -106,6 +114,13 @@ internal sealed class BerWriter
 		}
 
 		WritePrimitive(tag, octets);
+	}
+
+	/// <summary>Writes a string of octets and remembers where its contents start, so that they can be patched without encoding again.</summary>
+	public void WriteMarkedOctets(ReadOnlySpan<byte> octets)
+	{
+		WriteOctets(octets);
+		Mark = _position - octets.Length;
 	}
 
 	/// <summary>Writes an element that has no contents.</summary>

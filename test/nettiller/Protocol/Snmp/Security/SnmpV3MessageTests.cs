@@ -9,7 +9,6 @@ using GoldBull.NetTiller.Protocol.Snmp.Loopback;
 namespace GoldBull.NetTiller.Protocol.Snmp.Security;
 
 /// <summary>Tests of the version 3 message and its security parameters (RFC 3412 section 6, RFC 3414 section 2.4).</summary>
-[Trait("Category", "Pending")]
 public sealed class SnmpV3MessageTests
 {
 	private static readonly SnmpLimits _limits = new();
@@ -52,6 +51,7 @@ public sealed class SnmpV3MessageTests
 
 	// The message with authentication and privacy: encrypted first, then signed over the whole.
 	[Fact]
+	[Trait("Category", "Pending")]
 	public void Encode_ThenSign_AnEncryptedRequest_GivesTheVector()
 	{
 		SnmpV3Message message = new()
@@ -77,6 +77,7 @@ public sealed class SnmpV3MessageTests
 		Assert.Equal(2, message.MessageId);
 		Assert.Equal("tester"u8.ToArray(), message.Security.UserName.ToArray());
 		Assert.Equal(12, message.Security.AuthParameters.Length);
+		Assert.Equal(message.Security.AuthParameters.ToArray(), UsmVectors.Hex(UsmVectors.AUTH_PRIV).AsSpan(message.AuthOffset, 12).ToArray());
 		Assert.Null(message.ScopedPdu);
 		Assert.Equal(UsmVectors.Hex(UsmVectors.AES_CIPHER), message.EncryptedPdu.ToArray());
 	}
@@ -109,4 +110,58 @@ public sealed class SnmpV3MessageTests
 			MiniBer.Sequence(
 				MiniBer.OctetString([]), MiniBer.Integer(0), MiniBer.Integer(0), MiniBer.OctetString([]), MiniBer.OctetString(new byte[64]), MiniBer.OctetString([])),
 			new SnmpLimits { MaxOctetStringLength = 32 }));
+
+	[Fact]
+	public void Encode_AnEncryptedRequest_TellsWhereTheFieldIs_AndDecodesBack()
+	{
+		SnmpV3Message message = new()
+		{
+			MessageId = 2,
+			MaxSize = 65_507,
+			Bits = SnmpMessageBits.Authenticated | SnmpMessageBits.Private | SnmpMessageBits.Reportable,
+			Security = Security(48, 8) with { AuthParameters = Enumerable.Repeat((byte)0xEE, 48).ToArray() },
+			EncryptedPdu = new byte[200],
+		};
+
+		byte[] encoded = message.Encode(_limits, out int offset);
+
+		Assert.Equal(message.Security.AuthParameters.ToArray(), encoded.AsSpan(offset, 48).ToArray());
+		Assert.Equal(offset, SnmpV3Message.Decode(encoded, _limits).AuthOffset);
+	}
+
+	[Fact]
+	public void Decode_APaddedScopedPdu_IgnoresThePadding()
+	{
+		byte[] padded = [.. UsmVectors.Hex(UsmVectors.SCOPED), 0, 0, 0];
+
+		SnmpScopedPdu scoped = SnmpScopedPdu.Decode(padded, _limits);
+
+		Assert.Equal(SnmpPduType.GetRequest, scoped.Pdu.Type);
+	}
+
+	[Fact]
+	public void Decode_ACutMessage_IsRefused_AtEveryLength()
+	{
+		byte[] whole = UsmVectors.Hex(UsmVectors.AUTH_PRIV);
+
+		for (int length = 0; length < whole.Length; length++)
+		{
+			_ = Assert.Throws<SnmpDecodeException>(() => SnmpV3Message.Decode(whole.AsMemory(0, length), _limits));
+		}
+	}
+
+	[Fact]
+	public void Decode_AReportWithoutABinding_IsRefused()
+	{
+		byte[] scoped = MiniBer.Sequence(
+			MiniBer.OctetString([]), MiniBer.OctetString([]), MiniBer.Constructed(0xA8, MiniBer.Integer(1), MiniBer.Integer(0), MiniBer.Integer(0), MiniBer.Sequence()));
+
+		_ = Assert.Throws<SnmpDecodeException>(() => SnmpScopedPdu.Decode(scoped, _limits));
+	}
+
+	[Theory]
+	[InlineData(484, 484)]
+	[InlineData(65_507, 1472)]
+	public void LimitSends_TakesTheSmallerSize(int peer, int expected) =>
+		Assert.Equal(expected, new SnmpV3Message { MaxSize = peer }.LimitSends(_limits).MaxSendSize);
 }

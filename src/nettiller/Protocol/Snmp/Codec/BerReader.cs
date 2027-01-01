@@ -49,7 +49,8 @@ internal ref struct BerReader
 	/// <summary>Gets a value indicating whether an element is left.</summary>
 	public readonly bool HasData => _position < _data.Length;
 
-	private readonly int Offset => _origin + _position;
+	/// <summary>Gets the position of the next element in the datagram.</summary>
+	public readonly int Offset => _origin + _position;
 
 	/// <summary>Reads the tag of the next element without taking it.</summary>
 	/// <remarks>One identifier octet: the high-tag-number form of X.690 section 8.1.2.4 is refused, as every SNMP tag is below 31.</remarks>
@@ -74,6 +75,14 @@ internal ref struct BerReader
 
 		ReadOnlySpan<byte> content = Take(tag);
 		return new BerReader(content, _limits, Offset - content.Length, _depth + 1);
+	}
+
+	/// <summary>Takes a string of octets that holds an encoding, and returns a reader over it.</summary>
+	/// <remarks>The security parameters of version 3 travel this way (RFC 3414 section 2.4). The offsets stay those of the datagram.</remarks>
+	public BerReader ReadEncapsulated()
+	{
+		BerReader content = ReadConstructed(BerTag.OCTET_STRING);
+		return content._data.Length <= _limits.MaxOctetStringLength ? content : throw Failure("The octet string is longer than the limit.");
 	}
 
 	/// <summary>Takes a signed 32-bit integer.</summary>

@@ -9,7 +9,6 @@ using GoldBull.NetTiller.Protocol.Snmp.Loopback;
 namespace GoldBull.NetTiller.Protocol.Snmp.Security;
 
 /// <summary>Tests of engine discovery (RFC 3414 section 4).</summary>
-[Trait("Category", "Pending")]
 public sealed class UsmDiscoveryTests
 {
 	private static readonly SnmpLimits _limits = new();
@@ -43,5 +42,6 @@ public sealed class UsmDiscoveryTests
 		Assert.Equal(engine, message.Security.EngineId.ToArray());
 		Assert.Equal(SnmpPduType.Report, message.ScopedPdu?.Pdu.Type);
 		Assert.Equal("1.3.6.1.6.3.15.1.1.4.0", Assert.Single(message.ScopedPdu!.Pdu.VarBinds).Oid.Value);
+		Assert.Equal("1.3.6.1.6.3.15.1.1.4.0", message.Report?.Counter.Value);
 	}
 }
