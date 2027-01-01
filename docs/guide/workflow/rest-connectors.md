@@ -218,9 +218,10 @@ OpenApiImportResult result = OpenApiConnectorImporter.Import(
 - `Operations` holds patterns, where `*` stands for any characters: one that starts with `/` matches paths, any other the
   `operationId`. Without a pattern every operation is taken, of at most 100. A definition holds at most 1,000.
 - The document is limited to 10 MiB, 64 levels and 200,000 values, and a YAML anchor or alias is refused. Inlined
-  references are limited to 100,000 schema nodes.
+  references are limited to 100,000 schema nodes, and the texts the import reads, counted at every use, to 32 million
+  characters.
 - Only the given document is read, and nothing is fetched. A `$ref` is followed when it is
-  `#/components/{section}/{name}`; any other is reported and not followed.
+  `#/components/{section}/{name}` of at most 512 characters; any other is reported and not followed.
 - A JSON request body becomes one argument, `body`. A multipart or binary body, a cookie parameter, a list or object in a
   query or header, `TRACE`, callbacks and webhooks are not expressed. Paging is not guessed. Server addresses, examples
   and defaults are not taken over.

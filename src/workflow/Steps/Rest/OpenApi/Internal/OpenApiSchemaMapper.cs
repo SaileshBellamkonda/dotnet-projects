@@ -20,7 +20,10 @@ internal readonly record struct OpenApiDepth(int Schema, int Json, int Compositi
 }
 
 /// <summary>Writes a schema of a document with the keywords the step checks, references inlined.</summary>
-/// <remarks>Every written node counts against one budget for the whole import, so references that double at each level stop early.</remarks>
+/// <remarks>
+/// Every written node counts against one budget for the whole import, so references that double at each level stop early.
+/// Every use of a text counts against the budget of the report, so a long text that is referenced often stops early too.
+/// </remarks>
 internal sealed class OpenApiSchemaMapper(OpenApiReport report)
 {
 	private const int MAX_NODES = 100_000;
@@ -104,9 +107,9 @@ internal sealed class OpenApiSchemaMapper(OpenApiReport report)
 		OpenApiDepth composed = depth with { Composition = depth.Composition + 1 };
 		if (Branches(schema) is { } branches)
 		{
-			// The usual way of 3.1 to say "or null".
-			List<IOpenApiSchema> values = [.. branches.List.Where(branch => branch.Type != JsonSchemaType.Null)];
-			if (values.Count != 1 || branches.List.Count != 2)
+			// The usual way of 3.1 to say "or null". The count comes first: a long list is not read at every use.
+			List<IOpenApiSchema> values = branches.List.Count == 2 ? [.. branches.List.Where(branch => branch.Type != JsonSchemaType.Null)] : [];
+			if (values.Count != 1)
 			{
 				return Unchecked(schema, branches.Keyword);
 			}
@@ -128,6 +131,12 @@ internal sealed class OpenApiSchemaMapper(OpenApiReport report)
 		}
 
 		return schema.AnyOf is { Count: > 0 } any ? (any, "anyOf") : null;
+	}
+
+	private string Charged(string text)
+	{
+		report.Charge(text);
+		return text;
 	}
 
 	private JsonObject Unchecked(IOpenApiSchema schema, string keyword)
@@ -157,11 +166,17 @@ internal sealed class OpenApiSchemaMapper(OpenApiReport report)
 		SortedSet<string> required = new(StringComparer.Ordinal);
 		foreach (JsonObject part in parts.Prepend(own))
 		{
-			foreach ((string name, JsonNode? property) in part["properties"] as JsonObject ?? [])
+			if (part["properties"] is JsonObject declared)
 			{
-				if (!properties.ContainsKey(name))
+				// The parts are dropped afterwards, so their schemas move: a copy at every nested 'allOf' multiplies them.
+				KeyValuePair<string, JsonNode?>[] moved = [.. declared];
+				declared.Clear();
+				foreach ((string name, JsonNode? property) in moved)
 				{
-					properties[name] = property?.DeepClone();
+					if (!properties.ContainsKey(name))
+					{
+						properties[name] = property;
+					}
 				}
 			}
 
@@ -170,7 +185,7 @@ internal sealed class OpenApiSchemaMapper(OpenApiReport report)
 		}
 
 		// The names a member requires may belong to another one, so they come from the members before they are matched.
-		required.UnionWith(members.SelectMany(member => member.Required ?? new HashSet<string>()));
+		required.UnionWith(members.SelectMany(member => member.Required ?? new HashSet<string>()).Select(Charged));
 		required.RemoveWhere(name => !properties.ContainsKey(name));
 
 		JsonObject merged = new() { ["type"] = "object" };
@@ -187,7 +202,8 @@ internal sealed class OpenApiSchemaMapper(OpenApiReport report)
 		// Only the schema's own: a member that closes itself would refuse the properties of the others.
 		if (own["additionalProperties"] is { } additional)
 		{
-			merged["additionalProperties"] = additional.DeepClone();
+			_ = own.Remove("additionalProperties");
+			merged["additionalProperties"] = additional;
 		}
 
 		Describe(merged, schema);
@@ -243,10 +259,15 @@ internal sealed class OpenApiSchemaMapper(OpenApiReport report)
 			JsonObject properties = [];
 			foreach ((string name, IOpenApiSchema property) in declared)
 			{
-				if (!input || !property.ReadOnly)
+				report.Charge(name);
+				if (input && property.ReadOnly)
 				{
-					properties[name] = Map(property, depth.Child(2), input);
+					// Nothing is written, but the property is read at every use of its schema.
+					Spend(1);
+					continue;
 				}
+
+				properties[name] = Map(property, depth.Child(2), input);
 			}
 
 			written["properties"] = properties;
@@ -254,7 +275,7 @@ internal sealed class OpenApiSchemaMapper(OpenApiReport report)
 
 		if (schema.Required is { Count: > 0 } names && written["properties"] is JsonObject kept)
 		{
-			List<JsonNode> required = [.. names.Where(kept.ContainsKey).Select(name => (JsonNode)name)];
+			List<JsonNode> required = [.. names.Select(Charged).Where(kept.ContainsKey).Select(name => (JsonNode)name)];
 			if (required.Count > 0)
 			{
 				written["required"] = new JsonArray([.. required]);
@@ -304,20 +325,20 @@ internal sealed class OpenApiSchemaMapper(OpenApiReport report)
 		}
 	}
 
-	private static void Describe(JsonObject written, IOpenApiSchema schema)
+	private void Describe(JsonObject written, IOpenApiSchema schema)
 	{
-		if (OpenApiReport.Text(schema.Title, 100) is { } title)
+		if (report.Text(schema.Title, 100) is { } title)
 		{
 			written["title"] = title;
 		}
 
-		if (OpenApiReport.Text(schema.Description, 1000) is { } description)
+		if (report.Text(schema.Description, 1000) is { } description)
 		{
 			written["description"] = description;
 		}
 	}
 
-	private static void Limits(JsonObject written, IOpenApiSchema schema)
+	private void Limits(JsonObject written, IOpenApiSchema schema)
 	{
 		if (schema.MinLength is >= 0 and int shortest)
 		{
@@ -329,15 +350,27 @@ internal sealed class OpenApiSchemaMapper(OpenApiReport report)
 			written["maxLength"] = longest;
 		}
 
-		if (decimal.TryParse(schema.Minimum, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal minimum))
+		if (Number(schema.Minimum) is { } minimum)
 		{
 			written["minimum"] = minimum;
 		}
 
-		if (decimal.TryParse(schema.Maximum, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal maximum))
+		if (Number(schema.Maximum) is { } maximum)
 		{
 			written["maximum"] = maximum;
 		}
+	}
+
+	// A number of a document can be as long as the document itself.
+	private decimal? Number(string? text)
+	{
+		if (text is null)
+		{
+			return null;
+		}
+
+		report.Charge(text);
+		return decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal number) ? number : null;
 	}
 
 	private void Values(JsonObject written, IOpenApiSchema schema)
@@ -349,7 +382,7 @@ internal sealed class OpenApiSchemaMapper(OpenApiReport report)
 		}
 
 		Spend(values.Count);
-		if (values.Any(value => value is not null && RestSecretRules.HoldsSecret(value.ToJsonString())))
+		if (values.Any(value => value is not null && RestSecretRules.HoldsSecret(Charged(value.ToJsonString()))))
 		{
 			report.Warn("an 'enum' with a value that looks like a secret is dropped.");
 			return;

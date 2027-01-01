@@ -57,8 +57,8 @@ internal sealed partial class OpenApiOperationMapper(OpenApiReport report, OpenA
 
 		return new RestOperationDefinition
 		{
-			Label = OpenApiReport.Text(operation.Summary, 100),
-			Description = OpenApiReport.Text(operation.Description, 1000),
+			Label = report.Text(operation.Summary, 100),
+			Description = report.Text(operation.Description, 1000),
 			Method = method,
 			Path = path,
 			Query = arguments.Query.Count > 0 ? arguments.Query : null,
@@ -69,13 +69,15 @@ internal sealed partial class OpenApiOperationMapper(OpenApiReport report, OpenA
 		};
 	}
 
-	private static List<IOpenApiParameter> Parameters(IOpenApiPathItem item, OpenApiOperation operation)
+	private List<IOpenApiParameter> Parameters(IOpenApiPathItem item, OpenApiOperation operation)
 	{
 		// An operation replaces a parameter of its path by name and place.
 		Dictionary<(string?, ParameterLocation?, int), IOpenApiParameter> found = [];
 		int unnamed = 0;
 		foreach (IOpenApiParameter parameter in (item.Parameters ?? []).Concat(operation.Parameters ?? []))
 		{
+			// Paths can share one list, so it is counted for every operation.
+			report.Charge(parameter.Name ?? string.Empty);
 			found[(parameter.Name, parameter.In, parameter.Name is null ? ++unnamed : 0)] = parameter;
 		}
 
@@ -91,7 +93,7 @@ internal sealed partial class OpenApiOperationMapper(OpenApiReport report, OpenA
 			return true;
 		}
 
-		string shown = OpenApiReport.Name(name);
+		string shown = report.Name(name);
 		if (place == ParameterLocation.Header && IsRefusedHeader(name))
 		{
 			report.Warn($"the header '{shown}' of '{operation}' is left out: a definition cannot set it, the connection does.");
@@ -126,7 +128,7 @@ internal sealed partial class OpenApiOperationMapper(OpenApiReport report, OpenA
 			return Refuse(operation, $"the parameter '{shown}', a list or an object,", required);
 		}
 
-		if (schema["description"] is null && OpenApiReport.Text(parameter.Description, 1000) is { } description)
+		if (schema["description"] is null && report.Text(parameter.Description, 1000) is { } description)
 		{
 			schema["description"] = description;
 		}
@@ -182,7 +184,7 @@ internal sealed partial class OpenApiOperationMapper(OpenApiReport report, OpenA
 
 		if (Json(content) is not { } media)
 		{
-			string types = string.Join(", ", content.Keys.Take(5).Select(OpenApiReport.Name));
+			string types = string.Join(", ", content.Keys.Take(5).Select(report.Name));
 			return Refuse(operation, $"a request body of {types}", body.Required);
 		}
 
@@ -202,9 +204,10 @@ internal sealed partial class OpenApiOperationMapper(OpenApiReport report, OpenA
 		return true;
 	}
 
-	private static OpenApiMediaType? Json(IDictionary<string, OpenApiMediaType> content)
+	private OpenApiMediaType? Json(IDictionary<string, OpenApiMediaType> content)
 		=> content.FirstOrDefault(entry =>
 		{
+			report.Charge(entry.Key);
 			string type = entry.Key.Split(';')[0].Trim();
 			return type.Equals("application/json", StringComparison.OrdinalIgnoreCase) || type.EndsWith("+json", StringComparison.OrdinalIgnoreCase);
 		}).Value;
@@ -249,7 +252,13 @@ internal sealed partial class OpenApiOperationMapper(OpenApiReport report, OpenA
 
 	private RestOutputDefinition? Output(string operation, OpenApiOperation source)
 	{
-		foreach ((string status, IOpenApiResponse response) in (source.Responses ?? []).OrderBy(entry => entry.Key, StringComparer.Ordinal))
+		OpenApiResponses responses = source.Responses ?? [];
+		foreach (string status in responses.Keys)
+		{
+			report.Charge(status);
+		}
+
+		foreach ((string status, IOpenApiResponse response) in responses.OrderBy(entry => entry.Key, StringComparer.Ordinal))
 		{
 			if (status.StartsWith('2') && response.Content is { } content && Json(content) is { Schema: { } schema })
 			{

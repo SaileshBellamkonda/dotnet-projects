@@ -17,6 +17,10 @@ namespace GoldBull.Workflow.Steps.Rest.OpenApi.Internal;
 internal static class OpenApiReferences
 {
 	private const int MAX_CHAIN = 32;
+
+	// The reader builds the address of a reference again at every use of it, which a long name makes costly.
+	private const int MAX_REFERENCE = 512;
+
 	private const string NOTHING = "#/x-unresolved";
 
 	// These change what a reference means, and nothing they say is taken into a definition.
@@ -97,6 +101,11 @@ internal static class OpenApiReferences
 			if (!reference.StartsWith('#'))
 			{
 				return "a reference that leaves the document is not followed.";
+			}
+
+			if (reference.Length > MAX_REFERENCE)
+			{
+				return "a reference longer than 512 characters is not followed.";
 			}
 
 			string[] parts = reference.Split('/');

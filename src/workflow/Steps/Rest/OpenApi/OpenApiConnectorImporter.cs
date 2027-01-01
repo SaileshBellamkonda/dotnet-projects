@@ -89,7 +89,7 @@ public static class OpenApiConnectorImporter
 		foreach (OpenApiError error in (read.Diagnostic?.Errors ?? []).Take(10))
 		{
 			// The pointer says where; the message is left out, as it can quote a value.
-			report.Warn($"the OpenAPI reader reports a problem at '{OpenApiReport.Name(error.Pointer)}'.");
+			report.Warn($"the OpenAPI reader reports a problem at '{report.Name(error.Pointer)}'.");
 		}
 
 		return read.Document ?? throw new OpenApiRefusedException("the document could not be read as OpenAPI.");
@@ -139,7 +139,7 @@ public static class OpenApiConnectorImporter
 			}
 			catch (RestConnectorDefinitionException refused)
 			{
-				report.Warn($"'{name}' is left out: the loader refuses its '{OpenApiReport.Name(refused.Member)}'.");
+				report.Warn($"'{name}' is left out: the loader refuses its '{report.Name(refused.Member)}'.");
 			}
 		}
 
@@ -149,7 +149,7 @@ public static class OpenApiConnectorImporter
 		}
 
 		RestConnectorDefinition definition = Connector(
-			options, OpenApiReport.Text(source.Info?.Title, 100), OpenApiReport.Text(source.Info?.Description, 1000), operations);
+			options, report.Text(source.Info?.Title, 100), report.Text(source.Info?.Description, 1000), operations);
 		byte[] bytes = definition.ToUtf8Bytes();
 		if (bytes.Length > RestConnectorReader.MAX_DOCUMENT_BYTES)
 		{

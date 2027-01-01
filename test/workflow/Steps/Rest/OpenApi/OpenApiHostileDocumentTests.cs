@@ -78,6 +78,48 @@ public sealed class OpenApiHostileDocumentTests
 		AssertRefusedQuickly(Encoding.UTF8.GetBytes(document), "100000", TimeSpan.FromSeconds(60));
 	}
 
+	// One long text on a schema that 20000 properties reference: 80 GiB to read if only nodes were counted.
+	[Theory]
+	[InlineData("""{"type":"string","description":"@"}""")]
+	[InlineData("""{"type":"string","title":"@"}""")]
+	[InlineData("""{"type":"string","enum":["@"]}""")]
+	[InlineData("""{"type":"object","properties":{"@":{"type":"string"}}}""")]
+	public void Import_LongTextReferencedOften_StopsAtTheTextBudget(string schema)
+	{
+		ArgumentNullException.ThrowIfNull(schema);
+		string big = schema.Replace("@", new string('a', 4 * 1024 * 1024), StringComparison.Ordinal);
+		string uses = string.Join(",", Enumerable.Range(0, 20_000).Select(use => $$"""
+			"p{{use}}":{"$ref":"#/components/schemas/Big"}
+			"""));
+		string document = Document(
+			"""
+			"/a":{"get":{"responses":{"200":{"description":"d","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Root"}}}}}}}
+			""",
+			$$"""{"schemas":{"Root":{"type":"object","properties":{ {{uses}} } },"Big":{{big}}} }""");
+
+		AssertRefusedQuickly(Encoding.UTF8.GetBytes(document), "32 million", TimeSpan.FromSeconds(60));
+	}
+
+	// The reader builds the address of a reference at every use, so a long name is not followed.
+	[Theory]
+	[InlineData(512, false)]
+	[InlineData(513, true)]
+	public void Import_LongReference_IsNotFollowed(int length, bool refused)
+	{
+		// The length is that of the whole reference, '#/components/schemas/' included.
+		string name = new('a', length - "#/components/schemas/".Length);
+		string document = Document(
+			"""
+			"/a":{"get":{"responses":{"200":{"description":"d","content":{"application/json":{"schema":{"$ref":"#/components/schemas/@"}}}}}}}
+			""".Replace("@", name, StringComparison.Ordinal),
+			"""{"schemas":{"@":{"type":"string"}}}""".Replace("@", name, StringComparison.Ordinal));
+
+		OpenApiImportResult result = ImportText(document);
+
+		Assert.Empty(result.Errors);
+		Assert.Equal(refused, result.Warnings.Any(warning => warning.Contains("512", StringComparison.Ordinal)));
+	}
+
 	[Theory]
 	[InlineData("")]
 	[InlineData("{")]

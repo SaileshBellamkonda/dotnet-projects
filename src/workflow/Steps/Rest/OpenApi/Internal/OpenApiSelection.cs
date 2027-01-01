@@ -32,7 +32,7 @@ internal static partial class OpenApiSelection
 			{
 				if (item is OpenApiPathItemReference { Target: null })
 				{
-					report.Warn($"the path '{OpenApiReport.Name(path)}' is left out: its reference cannot be followed.");
+					report.Warn($"the path '{report.Name(path)}' is left out: its reference cannot be followed.");
 				}
 
 				continue;
@@ -40,6 +40,9 @@ internal static partial class OpenApiSelection
 
 			foreach ((HttpMethod method, OpenApiOperation operation) in operations)
 			{
+				// Paths can share one item, so its names are counted for every path.
+				report.Charge(path);
+				report.Charge(operation.OperationId ?? string.Empty);
 				if (patterns.Count > 0 && !patterns.Any(pattern => Matches(pattern, pattern.StartsWith('/') ? path : operation.OperationId)))
 				{
 					continue;
@@ -47,11 +50,11 @@ internal static partial class OpenApiSelection
 
 				if (!_methods.Contains(method.Method, StringComparer.OrdinalIgnoreCase))
 				{
-					report.Warn($"'{OpenApiReport.Name(operation.OperationId ?? path)}' is left out: the step does not send {OpenApiReport.Name(method.Method)}.");
+					report.Warn($"'{report.Name(operation.OperationId ?? path)}' is left out: the step does not send {report.Name(method.Method)}.");
 				}
 				else if (RestSecretRules.HoldsSecret(path))
 				{
-					report.Warn($"'{OpenApiReport.Name(operation.OperationId)}' is left out: its path holds what looks like a secret.");
+					report.Warn($"'{report.Name(operation.OperationId)}' is left out: its path holds what looks like a secret.");
 				}
 				else
 				{

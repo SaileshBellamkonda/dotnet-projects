@@ -21,9 +21,9 @@ internal static class OpenApiAuthentication
 			string setting = scheme.Type switch
 			{
 				SecuritySchemeType.ApiKey when scheme.In == ParameterLocation.Header && scheme.Name is { } header
-					=> Key(headers, header, "Auth:Header"),
+					=> Key(headers, header, "Auth:Header", report),
 				SecuritySchemeType.ApiKey when scheme.In == ParameterLocation.Query && scheme.Name is { } parameter
-					=> Key(parameters, parameter, "Auth:QueryParameter"),
+					=> Key(parameters, parameter, "Auth:QueryParameter", report),
 				SecuritySchemeType.Http when "bearer".Equals(scheme.Scheme, StringComparison.OrdinalIgnoreCase)
 					=> "set Auth:Kind=Bearer and Auth:Token.",
 				SecuritySchemeType.Http when "basic".Equals(scheme.Scheme, StringComparison.OrdinalIgnoreCase)
@@ -32,15 +32,15 @@ internal static class OpenApiAuthentication
 					=> "set Auth:Kind=OAuth2, Auth:TokenUrl, Auth:ClientId and Auth:ClientSecret.",
 				_ => "no connection setting does this, such as a key in a cookie.",
 			};
-			report.Hints.Add($"Security scheme '{OpenApiReport.Name(name)}': {setting}");
+			report.Hints.Add($"Security scheme '{report.Name(name)}': {setting}");
 		}
 
 		return (headers, parameters);
 	}
 
-	private static string Key(HashSet<string> names, string name, string setting)
+	private static string Key(HashSet<string> names, string name, string setting, OpenApiReport report)
 	{
 		_ = names.Add(name);
-		return $"set Auth:Kind=ApiKey, {setting}={OpenApiReport.Name(name)} and Auth:Key.";
+		return $"set Auth:Kind=ApiKey, {setting}={report.Name(name)} and Auth:Key.";
 	}
 }
