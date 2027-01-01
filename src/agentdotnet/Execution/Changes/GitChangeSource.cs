@@ -8,6 +8,7 @@ using System.Diagnostics;
 using System.Text;
 
 using GoldBull.AgentDotNet.Execution.Diagnostics;
+using GoldBull.AgentDotNet.Execution.Processes;
 
 namespace GoldBull.AgentDotNet.Execution.Changes;
 
@@ -47,7 +48,7 @@ public sealed class GitChangeSource(string git = "git")
 			return GitChangeResult.NotRun($"'{baseRef}' is not a usable base ref.");
 		}
 
-		if (FindProgram(git) is not string program)
+		if (ProgramLocator.Find(git, Path.GetFullPath(directory)) is not string program)
 		{
 			return GitChangeResult.NotRun($"The program '{git}' was not found.");
 		}
@@ -127,21 +128,6 @@ public sealed class GitChangeSource(string git = "git")
 
 	// An untracked repository inside the work tree is listed as a folder, with a trailing separator.
 	private static string ToFullPath(string root, string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Join(root, path)));
-
-	private static string? FindProgram(string name)
-	{
-		if (Path.IsPathFullyQualified(name))
-		{
-			return File.Exists(name) ? name : null;
-		}
-
-		string fileName = OperatingSystem.IsWindows() && !Path.HasExtension(name) ? name + ".exe" : name;
-		return (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
-			.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-			.Where(Path.IsPathFullyQualified)
-			.Select(folder => Path.Join(folder, fileName))
-			.FirstOrDefault(File.Exists);
-	}
 
 	private static async Task<string> RunAsync(string program, string directory, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
 	{
