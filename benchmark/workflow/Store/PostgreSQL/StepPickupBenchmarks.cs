@@ -81,8 +81,11 @@ public class StepPickupBenchmarks
 
 	/// <summary>Reclaims dead rows, so that every iteration of the claim benchmark starts alike.</summary>
 	/// <returns>A task that completes when the database is vacuumed.</returns>
+	// BenchmarkDotNet takes no asynchronous iteration method.
 	[IterationSetup(Target = nameof(ClaimAsync))]
-	public async Task PrepareClaimsAsync()
+	public void PrepareClaims() => PrepareClaimsAsync().GetAwaiter().GetResult();
+
+	private async Task PrepareClaimsAsync()
 	{
 		_measured = nameof(ClaimAsync);
 		_claimed = new StepClaim[CLAIMS];
@@ -103,8 +106,11 @@ public class StepPickupBenchmarks
 
 	/// <summary>Completes the claimed steps and queues as many new ones, so that the backlog keeps its size.</summary>
 	/// <returns>A task that completes when the backlog is full again.</returns>
+	// BenchmarkDotNet takes no asynchronous iteration method.
 	[IterationCleanup(Target = nameof(ClaimAsync))]
-	public async Task RefillAsync()
+	public void Refill() => RefillAsync().GetAwaiter().GetResult();
+
+	private async Task RefillAsync()
 	{
 		await RunClientsAsync(CLAIMS, index => CompleteAsync(_claimed[index])).ConfigureAwait(false);
 		await SeedAsync(CLAIMS).ConfigureAwait(false);
@@ -112,8 +118,11 @@ public class StepPickupBenchmarks
 
 	/// <summary>Creates and claims the instances whose checkpoints schedule steps.</summary>
 	/// <returns>A task that completes when every instance is claimed.</returns>
+	// BenchmarkDotNet takes no asynchronous iteration method.
 	[IterationSetup(Target = nameof(ScheduleAsync))]
-	public async Task PrepareCheckpointsAsync()
+	public void PrepareCheckpoints() => PrepareCheckpointsAsync().GetAwaiter().GetResult();
+
+	private async Task PrepareCheckpointsAsync()
 	{
 		_measured = nameof(ScheduleAsync);
 		_latencies.StartIteration(CHECKPOINTS);
@@ -133,8 +142,11 @@ public class StepPickupBenchmarks
 
 	/// <summary>Claims and completes as many steps as the checkpoints scheduled, so that the backlog keeps its size.</summary>
 	/// <returns>A task that completes when the steps are completed.</returns>
+	// BenchmarkDotNet takes no asynchronous iteration method.
 	[IterationCleanup(Target = nameof(ScheduleAsync))]
-	public Task DrainAsync() => RunClientsAsync(
+	public void Drain() => DrainAsync().GetAwaiter().GetResult();
+
+	private Task DrainAsync() => RunClientsAsync(
 		CHECKPOINTS * STEPS_PER_CHECKPOINT,
 		async _ => await CompleteAsync(await ClaimStepAsync().ConfigureAwait(false)).ConfigureAwait(false));
 
