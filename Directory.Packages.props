@@ -150,7 +150,7 @@
 		<PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="$(NuGet_OpenTelemetry_Version)" />
 		<PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="$(NuGet_OpenTelemetry_Version)" />
 		<PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="$(NuGet_OpenTelemetry_Version)" />
-		<PackageVersion Include="Plivo" Version="5.53.0" />
+		<PackageVersion Include="Plivo" Version="5.54.0" />
 		<PackageVersion Include="Refit.HttpClientFactory" Version="$(NuGet_Refit_Version)" />
 		<PackageVersion Include="Refit.Reflection" Version="$(NuGet_Refit_Version)" />
 		<PackageVersion Include="Keycloak.Net.Core" Version="1.0.40" />
