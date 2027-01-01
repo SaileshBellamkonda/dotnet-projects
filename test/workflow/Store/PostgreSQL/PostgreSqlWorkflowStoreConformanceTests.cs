@@ -30,9 +30,6 @@ public sealed class PostgreSqlCollection : ICollectionFixture<PostgreSqlContaine
 public sealed class PostgreSqlWorkflowStoreConformanceTests(PostgreSqlContainerFixture fixture)
 	: WorkflowStoreConformanceTests(new PostgreSqlWorkflowStoreFactory(fixture.DataSource))
 {
-	/// <inheritdoc/>
-	protected override bool SupportsWeightedFairness => false;
-
 	/// <summary>
 	/// Ends the server session that holds the change feed's <c>LISTEN</c> connection, which is how a lost connection looks
 	/// from the store's side.
