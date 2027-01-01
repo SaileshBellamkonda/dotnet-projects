@@ -154,15 +154,22 @@
 
 		_saving = true;
 		_problem = null;
-		DashboardResult result = await Catalog.SetSharesAsync(Dashboard.Summary.Id, [.. _shares], _lifetime.Token).ConfigureAwait(true);
-		_saving = false;
 
-		if (result.Status == DashboardStatus.Ok)
+		try
 		{
-			Overlay.Close(string.Empty);
-			return;
-		}
+			DashboardResult result = await Catalog.SetSharesAsync(Dashboard.Summary.Id, [.. _shares], _lifetime.Token).ConfigureAwait(true);
 
-		_problem = result.Errors.Count > 0 ? string.Join(' ', result.Errors) : "The shares could not be saved.";
+			if (result.Status == DashboardStatus.Ok)
+			{
+				Overlay.Close(string.Empty);
+				return;
+			}
+
+			_problem = result.Errors.Count > 0 ? string.Join(' ', result.Errors) : "The shares could not be saved.";
+		}
+		finally
+		{
+			_saving = false;
+		}
 	}
 }
