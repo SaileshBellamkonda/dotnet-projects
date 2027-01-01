@@ -48,6 +48,11 @@
 		<AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
 	</ItemGroup>
 
+	<!-- Detection shared with other analyzers, compiled in: an analyzer package declares no dependency. -->
+	<ItemGroup>
+		<Compile Include="..\..\foundation\AnalyzerSources\*.cs" LinkBase="AnalyzerSources" />
+	</ItemGroup>
+
 	<ItemGroup Label="Package Usings">
 		<Using Include="Microsoft.CodeAnalysis" />
 		<Using Include="Microsoft.CodeAnalysis.Diagnostics" />
@@ -55,5 +60,6 @@
 	</ItemGroup>
 
 	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.AnalyzerSources" />
 	</ItemGroup>
 </Project>

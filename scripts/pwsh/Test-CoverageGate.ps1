@@ -23,6 +23,7 @@
 		any leg ran it, but its branches are those of the single leg that covers the most of them, so branches that different legs cover are not added up.
 	- The folder of a file is the first folder below the 'root' of the package ('(root)' for a file directly in it). A folder that has files in the reports and no entry in the
 		thresholds file is an error, and so is an entry whose folder has no file: the file must say what to do with a new folder, and must not keep a folder that is gone.
+	- A package may name 'linked' folders, source folders outside its root that its project compiles in. Their files count as '(root)'. A file below neither is an error.
 
 	HOW THE GATE RATCHETS
 	- A minimum applies when it is set: a missing or null 'branch' means the branches of that scope are not gated (use it for scopes without branches).
@@ -203,13 +204,19 @@ function Test-Excluded {
 	return $false;
 }
 
-# The folder of a file below the root of its package: the first segment, or '(root)'. Returns $null when the file is not below the root.
+# The folder of a file below the root of its package: the first segment, or '(root)'. A file below a linked folder is '(root)'. Returns $null for any other file.
 function Get-Folder {
-	param([string]$Path, [string]$Root)
+	param([string]$Path, [string]$Root, [string[]]$Linked)
 
 	$marker = '/' + $Root.Trim('/') + '/';
 	$index = $Path.IndexOf($marker, [System.StringComparison]::Ordinal);
 	if ($index -lt 0) {
+		foreach ($folder in $Linked) {
+			if ($Path.Contains('/' + $folder.Trim('/') + '/', [System.StringComparison]::Ordinal)) {
+				return $script:RootFolderName;
+			}
+		}
+
 		return $null;
 	}
 
@@ -224,13 +231,13 @@ function Get-Folder {
 
 # Sums lines and branches of the files into per-folder totals. $Files: file path -> lines (already merged over the feeds).
 function Measure-Package {
-	param($Files, [string]$Root, [System.Collections.Generic.List[string]]$Problems, [string]$Package)
+	param($Files, [string]$Root, [string[]]$Linked, [System.Collections.Generic.List[string]]$Problems, [string]$Package)
 
 	$folders = [System.Collections.Generic.SortedDictionary[string, long[]]]::new([System.StringComparer]::Ordinal);
 	foreach ($file in $Files.Keys) {
-		$folder = Get-Folder -Path $file -Root $Root;
+		$folder = Get-Folder -Path $file -Root $Root -Linked $Linked;
 		if ($null -eq $folder) {
-			$Problems.Add("package ${Package}: the file '$file' is not below the root '$Root' of the package");
+			$Problems.Add("package ${Package}: the file '$file' is not below the root '$Root' or a linked folder of the package");
 			continue;
 		}
 
@@ -364,6 +371,10 @@ function Write-Thresholds {
 			branch = $package['branch'];
 			folders = [ordered]@{};
 		};
+		if ($package.ContainsKey('linked')) {
+			$entry.Insert(1, 'linked', @($package['linked']));
+		}
+
 		foreach ($folder in ($package['folders'].Keys | Sort-Object)) {
 			$entry['folders'][$folder] = [ordered]@{ line = $package['folders'][$folder]['line']; branch = $package['folders'][$folder]['branch'] };
 		}
@@ -437,7 +448,7 @@ function Invoke-Gate {
 			continue;
 		}
 
-		$folders = Measure-Package -Files $files -Root $package['root'] -Problems $problems -Package $name;
+		$folders = Measure-Package -Files $files -Root $package['root'] -Linked $package['linked'] -Problems $problems -Package $name;
 		$measuredPackages[$name] = $folders;
 
 		$totals = [long[]]@(0, 0, 0, 0);
@@ -718,13 +729,22 @@ function Invoke-SelfTest {
 			@{ Name = 'an unknown package is an error'; Mutate = { param($t) $t['ignoredPackages'] = @() }; Expect = 'fail'; Message = "holds the package 'Other.Assembly'" },
 			@{ Name = 'a missing leg is an error'; Mutate = { param($t) $t['packages']['Acme.Lib']['feeds'] = @('leg-missing') }; Expect = 'fail'; Message = "no coverage file 'leg-missing.cobertura.xml'" },
 			@{ Name = 'a branch minimum on a scope without branches is an error'; Mutate = { param($t) $t['packages']['Acme.Lib']['folders']['(root)']['branch'] = 10.0 }; Expect = 'fail'; Message = 'has no branches' },
-			@{ Name = 'a file outside the root is an error'; Mutate = { param($t) $t['packages']['Acme.Lib']['root'] = 'src/elsewhere' }; Expect = 'fail'; Message = 'is not below the root' }
+			@{ Name = 'a file outside the root is an error'; Mutate = { param($t) $t['packages']['Acme.Lib']['root'] = 'src/elsewhere' }; Expect = 'fail'; Message = 'is not below the root' },
+			@{ Name = 'a file of a linked folder counts as (root)'; Source = '/_/src/shared/Shared.cs'; Mutate = { param($t) $t['packages']['Acme.Lib']['linked'] = @('src/shared') }; Expect = 'pass'; Check = { param($r) ($r.Rows | Where-Object { $_.Scope.Trim() -eq 'Acme.Lib / (root)' }).Lines -eq '3/4' } },
+			@{ Name = 'a file outside the root and the linked folders is an error'; Source = '/_/src/stray/Stray.cs'; Mutate = { param($t) $t['packages']['Acme.Lib']['linked'] = @('src/shared') }; Expect = 'fail'; Message = "src/stray/Stray.cs' is not below the root" }
 		);
 
 		foreach ($case in $cases) {
 			$directory = Join-Path $work ([guid]::NewGuid().ToString('N'));
 			[void](New-Item -ItemType Directory -Path $directory);
-			New-CoberturaFixture -Path (Join-Path $directory 'leg-a.cobertura.xml') -Packages $legA;
+			$packages = $legA;
+			if ($case.ContainsKey('Source')) {
+				# One more file of the package, with two lines that both ran.
+				$packages = $legA.Clone();
+				$packages['Acme.Lib'] = @($legA['Acme.Lib']) + @{ File = $case['Source']; Lines = @(@(1, 1, 0, 0), @(2, 1, 0, 0)) };
+			}
+
+			New-CoberturaFixture -Path (Join-Path $directory 'leg-a.cobertura.xml') -Packages $packages;
 			$thresholds = if ($case.ContainsKey('Thresholds')) { $case['Thresholds'] } else { New-FixtureThresholds };
 			if ($case.ContainsKey('Mutate')) {
 				& $case['Mutate'] $thresholds;
@@ -770,8 +790,15 @@ function Invoke-SelfTest {
 
 		# The written file reads back and passes against the same reports.
 		$written = Join-Path $work 'written.json';
+		$thresholds['packages']['Acme.Lib']['linked'] = @('src/shared');
 		Write-Thresholds -Thresholds $thresholds -Path $written;
 		$readBack = Read-Thresholds -Path $written;
+		$ok = @($readBack['packages']['Acme.Lib']['linked']) -contains 'src/shared';
+		$results.Add("$(if ($ok) { 'ok  ' } else { 'FAIL' }) the written thresholds file keeps the linked folders");
+		if (-not $ok) {
+			$failed++;
+		}
+
 		$roundTrip = Invoke-Gate -Thresholds $readBack -Reports $reports;
 		$ok = @($roundTrip.Problems).Count -eq 0;
 		$results.Add("$(if ($ok) { 'ok  ' } else { 'FAIL' }) the written thresholds file reads back and passes against the same reports");

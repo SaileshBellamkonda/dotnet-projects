@@ -65,6 +65,11 @@ signers, audit and server operations. Each project and what it references is lis
 the xunit helpers `Berth.Xunit` and `Berth.XunitV3`. It is a modified copy of Testcontainers for .NET
 ([Berth and its upstream](#berth-and-its-upstream)); how to use it is in [the Berth guide](../guide/berth/index.md).
 
+`src/foundation/AnalyzerSources/` is not a project: it holds the source files with which Roslyn analyzers recognise what
+code uses (the clock, random values, files, the network, databases, processes, the console and environment, static
+state). An analyzer package declares no dependency, so each analyzer compiles the files in with a linked `Compile` item;
+their types are internal, in the namespace `GoldBull.AnalyzerSources`.
+
 `src/agentdotnet/` holds the AgentDotNet libraries: `Abstractions`, `Annotations`, `Analyzers`, `Concurrency`,
 `Execution`, `Mcp`, `Verification` and `Workspace`. Its command line tool is `src/apps/Cli/AgentDotNet`. The projects are
 still skeletons; [the AgentDotNet design](agentdotnet/README.md) says what each one is to hold.

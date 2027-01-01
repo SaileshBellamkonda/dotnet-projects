@@ -2026,6 +2026,9 @@
     },
     "GoldBull.Workflow.Analyzers": {
       "root": "src/workflow/Analyzers",
+      "linked": [
+        "src/foundation/AnalyzerSources"
+      ],
       "feeds": [
         "workflow-analyzers"
       ],

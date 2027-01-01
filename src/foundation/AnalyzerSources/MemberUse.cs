@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-namespace GoldBull.Workflow.Analyzers;
+namespace GoldBull.AnalyzerSources;
 
 /// <summary>
 /// One use of a member: a call, a method group, a property read or write, or a construction.
@@ -69,6 +69,12 @@ internal readonly record struct MemberUse(IOperation Operation, ISymbol Member)
 			return receiver?.Type ?? Type;
 		}
 	}
+
+	/// <summary>
+	/// Gets the type a method or constructor is called on, for the rules that judge a client by what is done with it.
+	/// </summary>
+	/// <value><see cref="Target"/>, or <see langword="null"/> for a property and for a member that <see cref="object"/> declares.</value>
+	public ITypeSymbol? CalledOn => IsMethod && Type.SpecialType != SpecialType.System_Object ? Target : null;
 
 	/// <summary>
 	/// Reads the member an operation uses.

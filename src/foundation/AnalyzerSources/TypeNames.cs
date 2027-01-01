@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-namespace GoldBull.Workflow.Analyzers;
+namespace GoldBull.AnalyzerSources;
 
 /// <summary>
 /// Matches types by namespace and name, so a rule works on any target framework of the analyzed project.

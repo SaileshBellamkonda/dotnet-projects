@@ -685,7 +685,8 @@ have no branch point, so their `branch` minimum is `null`, as is that of
 - **`coverage-thresholds.json`** (repository root, schema 1) holds `tolerance` (percentage points), `excludePaths`
   (`*/obj/*` and generated files), `ignoredPackages`, per package `root`, `feeds` (the legs that feed it), `line`,
   `branch` and `folders` (each with `line` and `branch`), and `groups` of packages. The folder of a file is the first
-  folder below the package `root`, or `(root)` for a file directly in it. A `null` or missing `branch` means the branches of
+  folder below the package `root`, or `(root)` for a file directly in it. A package may name `linked` folders, source
+  folders outside its `root` that its project compiles in; their files count as `(root)`. A `null` or missing `branch` means the branches of
   that scope are not gated. A test report also holds the assemblies the tests reference (the other NetTiller packages, the
   workflow engine, `GoldBull.NetTiller.TestKit`, `GoldBull.ContainerLab.Testing`, foundation libraries), so each package
   lists the legs that feed it, and every assembly that is not gated is named under `ignoredPackages`. The script ignores keys
@@ -697,7 +698,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   takes all its branches.
 - **Errors, each exit `1`:** a minimum missed; a package in a report that is neither listed nor ignored; a folder with
   files in the reports and no entry, or an entry whose folder has no file; a missing leg, or a feeding leg without the
-  package; a file outside the package root; a branch minimum on a scope without branches.
+  package; a file outside the package root and its linked folders; a branch minimum on a scope without branches.
 - **Ratchet.** `-Update` raises every minimum to the measured value minus `tolerance` (percentage points, rounded down to
   one decimal; with the file's tolerance of 1.0 it raises a minimum to 99.0 at most) and never lowers one. A `null` branch
   minimum becomes a number once the scope has branches. It also adds the folders of a listed package that the reports have
@@ -712,7 +713,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   coverage legs locally (below), then
   `pwsh scripts/pwsh/Test-CoverageGate.ps1 -CoverageDirectory artifacts/coverage -Update` and commit the file. Do the same
   after a change that raises coverage, so the gain is locked in. `CoverageGateConfigurationTests` (`test/architecture`)
-  fails when a package root or folder in the file is gone, a minimum is not a percentage, a package is both gated and
+  fails when a package root, folder or linked folder in the file is gone, a minimum is not a percentage, a package is both gated and
   ignored, a feeding leg is not a run of `test-groups.json` with `coverage` (or such a leg feeds no package), a leg name is
   duplicated or not lower-case words joined by hyphens, the `prepare` job lacks the self-test, the `coverage-gate` job lacks
   the gate step or does not wait for every job that runs a leg, a job that runs a leg does not upload `artifacts/coverage`,

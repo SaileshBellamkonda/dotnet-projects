@@ -55,9 +55,13 @@ public class NamespaceExportRuleTests
 		// Group every source file under its most specific (deepest) owning project directory in a single pass,
 		// so a nested project (for example Ui.Shell, under Ui's own directory) claims its
 		// own files rather than having them attributed to the outer project.
+		// src/foundation/AnalyzerSources has no project: each Roslyn analyzer compiles its files into itself as internal
+		// types, so they export nothing. Any other file without an owning project still fails the rule.
+		string sharedAnalyzerSources = Path.GetFullPath(Path.Combine(sourceRoot, "foundation", "AnalyzerSources")) + Path.DirectorySeparatorChar;
 		ILookup<string, string> filesByProjectDirectory = Directory
 			.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories)
 			.Where(file => !IsInExcludedDirectory(graph.RepositoryRoot, file))
+			.Where(file => !Path.GetFullPath(file).StartsWith(sharedAnalyzerSources, StringComparison.OrdinalIgnoreCase))
 			.ToLookup(file => OwningProjectDirectory(projectDirectories, file));
 
 		Dictionary<string, string> fileContents = filesByProjectDirectory

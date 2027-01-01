@@ -3,17 +3,17 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-namespace GoldBull.Workflow.Analyzers;
+namespace GoldBull.AnalyzerSources;
 
 /// <summary>
-/// The rule about static state: writing it, and reading it when it can change. Constants and read-only members of a type
+/// The uses of static state: writing it, and reading it when it can change. Constants and read-only members of a type
 /// that cannot change are not state.
 /// <para>
 /// A type of a referenced assembly is judged by what its assembly shows: an editor also has the source of a referenced
 /// project, a command line build does not, and both have to report the same.
 /// </para>
 /// </summary>
-internal static class StaticStateRules
+internal static class StaticState
 {
 	/// <summary>
 	/// How many types of the compilation one question looks into. A generic type that holds a larger construction of itself
@@ -22,13 +22,13 @@ internal static class StaticStateRules
 	private const int MAXIMUM_TYPES = 64;
 
 	/// <summary>
-	/// Finds the static state an operation touches in a way the rule reports.
+	/// Finds the static state an operation touches in a way that counts.
 	/// </summary>
 	/// <param name="operation">The operation.</param>
 	/// <param name="containingSymbol">The member the operation is declared in.</param>
 	/// <param name="compilation">The compilation being analyzed.</param>
-	/// <returns>The name of the state for the message, or <see langword="null"/> when the rule does not apply.</returns>
-	public static string? Match(IOperation operation, ISymbol containingSymbol, Compilation compilation)
+	/// <returns>The name of the state for the message, or <see langword="null"/> when the operation touches no state that counts.</returns>
+	public static string? Find(IOperation operation, ISymbol containingSymbol, Compilation compilation)
 	{
 		ISymbol? member = operation switch
 		{

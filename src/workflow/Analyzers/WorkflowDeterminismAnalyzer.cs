@@ -67,7 +67,7 @@ internal sealed class WorkflowDeterminismAnalyzer : DiagnosticAnalyzer
 		{
 			Report(context, scope, rule, use.Subject);
 		}
-		else if (StaticStateRules.Match(context.Operation, context.ContainingSymbol, context.Compilation) is { } state)
+		else if (StaticState.Find(context.Operation, context.ContainingSymbol, context.Compilation) is { } state)
 		{
 			Report(context, scope, DiagnosticDescriptors.StaticState, state);
 		}
@@ -75,23 +75,9 @@ internal sealed class WorkflowDeterminismAnalyzer : DiagnosticAnalyzer
 
 	private static void Report(OperationAnalysisContext context, WorkflowScope scope, DiagnosticDescriptor rule, string subject)
 	{
-		if (!IsOnlyNamed(context.Operation) && scope.Contains(context.Operation, context.ContainingSymbol))
+		if (!Mentions.IsOnlyNamed(context.Operation) && scope.Contains(context.Operation, context.ContainingSymbol))
 		{
 			context.ReportDiagnostic(Diagnostic.Create(rule, context.Operation.Syntax.GetLocation(), subject));
 		}
-	}
-
-	// nameof mentions a member without using it.
-	private static bool IsOnlyNamed(IOperation operation)
-	{
-		for (IOperation? current = operation.Parent; current is not null; current = current.Parent)
-		{
-			if (current.Kind == OperationKind.NameOf)
-			{
-				return true;
-			}
-		}
-
-		return false;
 	}
 }

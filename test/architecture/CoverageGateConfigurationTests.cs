@@ -47,7 +47,7 @@ public partial class CoverageGateConfigurationTests
 	private static readonly string[] _metrics = ["line", "branch"];
 
 	/// <summary>
-	/// Verifies that every package names a source folder that exists, with a project file in it, and that every folder entry is a folder of that project (or the root files of it).
+	/// Verifies that every package names a source folder that exists, with a project file in it, and that every folder entry is a folder of that project (or the root files of it), and that every linked source folder exists.
 	/// </summary>
 	[Fact]
 	public void Thresholds_ShouldNameExistingPackageRootsAndFolders()
@@ -67,6 +67,12 @@ public partial class CoverageGateConfigurationTests
 				violations.Add($"{name}: the root '{package["root"]}' is not a folder with one project file");
 				continue;
 			}
+
+			violations.AddRange(
+				(package["linked"]?.AsArray() ?? [])
+					.Select(static folder => folder!.GetValue<string>())
+					.Where(folder => !Directory.Exists(Path.Combine(repositoryRoot, folder)))
+					.Select(folder => $"{name}: the linked folder '{folder}' does not exist"));
 
 			violations.AddRange(
 				package["folders"]!.AsObject()
