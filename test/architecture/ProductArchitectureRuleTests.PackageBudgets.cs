@@ -8,9 +8,9 @@ namespace GoldBull.Architecture;
 public partial class ProductArchitectureRuleTests
 {
 	/// <summary>
-	/// Verifies that <c>Workflow.Abstractions</c>, <c>TextExtract</c> and
-	/// <c>NetTiller.Protocol.Telnet</c> declare no PackageReference at all, keeping each trivially embeddable by any
-	/// consumer regardless of that consumer's own package graph.
+	/// Verifies that <c>Workflow.Abstractions</c>, <c>TextExtract</c>, <c>NetTiller.Protocol.Telnet</c>,
+	/// <c>AgentDotNet.Abstractions</c> and <c>AgentDotNet.Annotations</c> declare no PackageReference at all, keeping each
+	/// trivially embeddable by any consumer regardless of that consumer's own package graph.
 	/// </summary>
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
@@ -33,7 +33,7 @@ public partial class ProductArchitectureRuleTests
 		}
 
 		// Assert
-		Assert.True(violations.Count == 0, ViolationMessage.Describe("Workflow.Abstractions/TextExtract/NetTiller.Protocol.Telnet declaring a PackageReference", violations));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("A dependency-free project declaring a PackageReference", violations));
 	}
 
 	/// <summary>
