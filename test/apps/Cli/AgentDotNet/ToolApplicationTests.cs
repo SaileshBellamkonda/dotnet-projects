@@ -1,0 +1,75 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Runtime.CompilerServices;
+
+namespace GoldBull.Apps.Cli.AgentDotNet;
+
+/// <summary>
+/// Tests for the exit codes of <see cref="ToolApplication"/>.
+/// </summary>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+public sealed class ToolApplicationTests
+{
+	[Theory]
+	[InlineData("--help")]
+	[InlineData("-h")]
+	[InlineData("--version")]
+	public async Task RunAsync_HelpOrVersion_Succeeds(string option)
+	{
+		(int exitCode, _, string error) = await RunToolAsync(option);
+
+		Assert.Equal(ToolExitCodes.CLEAN, exitCode);
+		Assert.Empty(error);
+	}
+
+	[Theory]
+	[InlineData("--no-such-option")]
+	[InlineData("no-such-command")]
+	public async Task RunAsync_UnknownInput_IsAUsageError(string argument)
+	{
+		(int exitCode, string output, string error) = await RunToolAsync(argument);
+
+		Assert.Equal(ToolExitCodes.USAGE_ERROR, exitCode);
+		Assert.NotEmpty(error);
+		Assert.Empty(output);
+	}
+
+	[Theory]
+	[InlineData(typeof(OperationCanceledException), 130)]
+	[InlineData(typeof(InvalidOperationException), 4)]
+	[InlineData(typeof(IOException), 4)]
+	public void HandleFailure_Exception_GivesTheExitCode(Type exceptionType, int expected)
+	{
+		using StringWriter error = new();
+		Exception exception = (Exception)Activator.CreateInstance(exceptionType)!;
+
+		int exitCode = ToolApplication.HandleFailure(exception, new CommandOutput(TextWriter.Null, error));
+
+		Assert.Equal(expected, exitCode);
+	}
+
+	[Fact]
+	public void HandleFailure_MessageWithASecret_IsRedacted()
+	{
+		using StringWriter error = new();
+
+		_ = ToolApplication.HandleFailure(new InvalidOperationException("Password=Zx9-invented"), new CommandOutput(TextWriter.Null, error));
+
+		Assert.DoesNotContain("Zx9-invented", error.ToString(), StringComparison.Ordinal);
+	}
+
+	private static async Task<(int ExitCode, string Output, string Error)> RunToolAsync(string argument)
+	{
+		StringWriter output = new();
+		await using ConfiguredAsyncDisposable outputScope = output.ConfigureAwait(false);
+		StringWriter error = new();
+		await using ConfiguredAsyncDisposable errorScope = error.ConfigureAwait(false);
+
+		int exitCode = await ToolApplication.RunAsync([argument], output, error, TestContext.Current.CancellationToken).ConfigureAwait(false);
+
+		return (exitCode, output.ToString(), error.ToString());
+	}
+}

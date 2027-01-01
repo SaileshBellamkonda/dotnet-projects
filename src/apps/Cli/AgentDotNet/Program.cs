@@ -11,12 +11,9 @@ namespace GoldBull.Apps.Cli.AgentDotNet;
 internal static class Program
 {
 	/// <summary>
-	/// Reports that the tool has no commands yet.
+	/// Runs the tool on the console.
 	/// </summary>
-	/// <returns>Always 1, so that a script does not take the run for a successful one.</returns>
-	private static int Main()
-	{
-		Console.Error.WriteLine("agentdotnet has no commands yet.");
-		return 1;
-	}
+	/// <param name="args">The arguments of the process: a command and its options.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the exit code of the process; see <see cref="ToolExitCodes"/>.</returns>
+	private static Task<int> Main(string[] args) => ToolApplication.RunAsync(args, Console.Out, Console.Error);
 }

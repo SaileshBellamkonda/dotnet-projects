@@ -144,6 +144,18 @@
 		</ItemGroup>
 	</Target>
 
+	<!-- AgentDotNetTool: the agentdotnet tool is a .NET tool package, which holds the assemblies of Spectre.Console and of the .NET libraries it needs — see THIRD-PARTY-NOTICES.md and scripts/pwsh/New-PackageThirdPartyNotices.ps1. -->
+	<Target Name="GenerateAgentDotNetToolThirdPartyNotices" BeforeTargets="_GetPackageFiles"
+			Condition=" '$(MSBuildProjectName)' == 'Apps.Cli.AgentDotNet' And '$(IsPackable)' == 'true' ">
+		<PropertyGroup>
+			<_AgentDotNetToolNoticesOutputPath>$(IntermediateOutputPath)THIRD-PARTY-NOTICES.AgentDotNetTool.md</_AgentDotNetToolNoticesOutputPath>
+		</PropertyGroup>
+		<Exec Command="pwsh -NoProfile -File &quot;$(MSBuildThisFileDirectory)../scripts/pwsh/New-PackageThirdPartyNotices.ps1&quot; -SourcePath &quot;$(MSBuildThisFileDirectory)../THIRD-PARTY-NOTICES.md&quot; -SectionHeading &quot;AgentDotNetTool&quot; -OutputPath &quot;$(_AgentDotNetToolNoticesOutputPath)&quot;" />
+		<ItemGroup>
+			<None Include="$(_AgentDotNetToolNoticesOutputPath)" Pack="true" PackagePath="THIRD-PARTY-NOTICES.AgentDotNetTool.md" Visible="false" />
+		</ItemGroup>
+	</Target>
+
 	<!-- DurableTask: DTFx.Core contains a modified copy of RetryProxy of DurableTask.Core (Apache-2.0) — see THIRD-PARTY-NOTICES.md and scripts/pwsh/New-PackageThirdPartyNotices.ps1. -->
 	<Target Name="GenerateDurableTaskThirdPartyNotices" BeforeTargets="_GetPackageFiles"
 			Condition=" '$(MSBuildProjectName)' == 'DTFx.Core' And '$(IsPackable)' == 'true' ">

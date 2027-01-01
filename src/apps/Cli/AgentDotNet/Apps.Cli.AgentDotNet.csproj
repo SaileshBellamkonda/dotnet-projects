@@ -6,4 +6,14 @@
 		<ToolCommandName>agentdotnet</ToolCommandName>
 		<Description>The agentdotnet command line tool: gives AI coding agents and developers compact build and test feedback on a C# solution.</Description>
 	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\agentdotnet\Execution\AgentDotNet.Execution.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Cli\Cli.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The tests call the internal types directly. -->
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Apps.Cli.AgentDotNet.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
 </Project>
