@@ -6,7 +6,6 @@
 namespace GoldBull.NetTiller.Protocol.Snmp.Codec;
 
 /// <summary>One case for each limit: it fires before what it bounds is built.</summary>
-[Trait("Category", "Pending")]
 public sealed class SnmpLimitsTests
 {
 	private static void Decode(SnmpLimits limits) => _ = SnmpMessage.Decode(Vectors.Hex(Vectors.V2C_GET_SYS_DESCR), limits);
@@ -43,4 +42,12 @@ public sealed class SnmpLimitsTests
 	[InlineData("3085000000000100")]
 	[InlineData("3084ffffffff")]
 	public void Decode_ALengthBeyondTheLimits_IsRefused(string octets) => Assert.Throws<SnmpDecodeException>(() => SnmpMessage.Decode(Vectors.Hex(octets), new SnmpLimits()));
+
+	[Fact]
+	public void Encode_MoreBindingsThanTheLimit_IsRefused()
+	{
+		SnmpMessage message = new(SnmpVersion.V2c, "public"u8.ToArray(), new SnmpPdu(SnmpPduType.GetRequest, 1, 0, 0, [new SnmpVarBind(new SnmpOid("1.3"))]));
+
+		_ = Assert.Throws<ArgumentException>(() => message.Encode(new SnmpLimits { MaxVarBinds = 0 }));
+	}
 }

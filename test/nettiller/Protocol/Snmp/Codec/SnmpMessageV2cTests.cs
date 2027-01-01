@@ -8,7 +8,6 @@ using GoldBull.NetTiller.Protocol.Snmp.Loopback;
 namespace GoldBull.NetTiller.Protocol.Snmp.Codec;
 
 /// <summary>Tests of the v2c message and its PDUs.</summary>
-[Trait("Category", "Pending")]
 public sealed class SnmpMessageV2cTests
 {
 	private static readonly SnmpLimits _limits = new();
@@ -73,4 +72,38 @@ public sealed class SnmpMessageV2cTests
 	[Fact]
 	public void Decode_TrailingOctets_AreRefused() =>
 		Assert.Throws<SnmpDecodeException>(static () => SnmpMessage.Decode(Vectors.Hex(Vectors.V2C_GET_SYS_DESCR + "00"), _limits));
+
+	// RFC 3416 section 3: statuses end at inconsistentName (18), and no field of the three is negative but the request-id.
+	[Theory]
+	[InlineData(19, 0)]
+	[InlineData(-1, 0)]
+	[InlineData(0, -1)]
+	public void Decode_ErrorFieldsOutOfRange_AreRefused(int status, int index) =>
+		Assert.Throws<SnmpDecodeException>(() => SnmpMessage.Decode(
+			MiniBer.Sequence(
+				MiniBer.Integer(1),
+				MiniBer.OctetString("public"u8),
+				MiniBer.Constructed(0xA2, MiniBer.Integer(-1), MiniBer.Integer(status), MiniBer.Integer(index), MiniBer.Sequence())),
+			_limits));
+
+	// Version 3 has a message of its own (RFC 3412 section 6).
+	[Fact]
+	public void Version3_IsRefused_BothWays()
+	{
+		SnmpMessage message = Message(SnmpPduType.GetRequest, SnmpValue.Null, SnmpVersion.V3);
+
+		_ = Assert.Throws<ArgumentException>(() => message.Encode(_limits));
+		_ = Assert.Throws<SnmpDecodeException>(static () => SnmpMessage.Decode(MiniBer.Sequence(MiniBer.Integer(3)), _limits));
+	}
+
+	[Fact]
+	public void Decode_AValueOfAnUnknownType_IsKept()
+	{
+		byte[] response = MiniBer.Sequence(
+			MiniBer.Integer(1),
+			MiniBer.OctetString("public"u8),
+			MiniBer.Constructed(0xA2, MiniBer.Integer(1), MiniBer.Integer(0), MiniBer.Integer(0), MiniBer.Sequence(MiniBer.Sequence(MiniBer.Oid("1.3"), MiniBer.Tlv(0x45, [7])))));
+
+		Assert.Equal(SnmpValueKind.Unknown, Assert.Single(SnmpMessage.Decode(response, _limits).Pdu.VarBinds).Value?.Kind);
+	}
 }
