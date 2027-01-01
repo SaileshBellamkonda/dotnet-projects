@@ -38,6 +38,7 @@ internal static class TrxReader
 		int passed = 0;
 		int skipped = 0;
 		List<TestFailure> failures = [];
+		Dictionary<string, string> methods = Methods(report.Root);
 		foreach (XElement result in report.Root.Elements(_namespace + "Results").Elements(_namespace + "UnitTestResult"))
 		{
 			switch ((string?)result.Attribute("outcome"))
@@ -49,7 +50,7 @@ internal static class TrxReader
 					skipped++;
 					break;
 				default:
-					failures.Add(Failure(result));
+					failures.Add(Failure(result, methods));
 					break;
 			}
 		}
@@ -57,7 +58,31 @@ internal static class TrxReader
 		return new TrxSummary(passed, failures.Count, skipped, failures);
 	}
 
-	private static TestFailure Failure(XElement result)
+	// The class and method of each test definition, by the id that its result names.
+	private static Dictionary<string, string> Methods(XElement root)
+	{
+		Dictionary<string, string> methods = new(StringComparer.Ordinal);
+		foreach (XElement test in root.Elements(_namespace + "TestDefinitions").Elements(_namespace + "UnitTest"))
+		{
+			XElement? method = test.Element(_namespace + "TestMethod");
+			if ((string?)test.Attribute("id") is string id
+				&& (string?)method?.Attribute("className") is string type
+				&& (string?)method.Attribute("name") is string name)
+			{
+				string full = Line(type + "." + name);
+
+				// Not cut: a shortened name would name no test.
+				if (full.Length <= NAME_LENGTH)
+				{
+					methods.TryAdd(id, full);
+				}
+			}
+		}
+
+		return methods;
+	}
+
+	private static TestFailure Failure(XElement result, Dictionary<string, string> methods)
 	{
 		XElement? error = result.Element(_namespace + "Output")?.Element(_namespace + "ErrorInfo");
 		string? stack = (string?)error?.Element(_namespace + "StackTrace");
@@ -66,7 +91,10 @@ internal static class TrxReader
 		return new TestFailure(
 			Cut(Line((string?)result.Attribute("testName") ?? "(unnamed test)"), NAME_LENGTH),
 			Cut(Line((string?)error?.Element(_namespace + "Message") ?? string.Empty), MESSAGE_LENGTH),
-			stack is null ? null : Cut(string.Join('\n', SecretRedactor.Redact(stack).ReplaceLineEndings("\n").Split('\n').Take(STACK_LINES)), STACK_LENGTH));
+			stack is null ? null : Cut(string.Join('\n', SecretRedactor.Redact(stack).ReplaceLineEndings("\n").Split('\n').Take(STACK_LINES)), STACK_LENGTH))
+		{
+			Method = (string?)result.Attribute("testId") is string id ? methods.GetValueOrDefault(id) : null,
+		};
 	}
 
 	private static string Line(string text) => SecretRedactor.Redact(text).ReplaceLineEndings(" ").Trim();
