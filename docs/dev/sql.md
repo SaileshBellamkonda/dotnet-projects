@@ -241,9 +241,15 @@ the schema touches, the order is:
   `sp_lock_admission_keys` takes the key rows in one pass and inserts an absent one at its place. A routine that queues
   or releases steps takes every key it knows of that way before it admits or deletes a step row. A release reads the
   keys of the step rows it will delete under the instance locks, which is safe because a step's keys never change.
+- **A step gets its place in the weighted order under a key.** `sp_tag_steps` runs while its caller holds the
+  `workflow.fairness_keys` row of every step it tags, or the step lock exclusive, so two calls cannot put steps of one
+  key in the same place. `sp_admit_waiting_steps`, and `sp_admit_steps` for the waiting steps that came due, take those
+  rows `FOR UPDATE SKIP LOCKED` and leave the rest to a later call. A step that is not due has no place, the largest
+  tag, and no step is tagged behind it.
 - **Admission does not wait for what it finds.** Step rows, and the key rows that a claim or an admission finds on the
   way, are taken `FOR UPDATE SKIP LOCKED`. A routine that moves a `fair_clocks` row takes it after every other row and
-  skips one another transaction holds.
+  skips one another transaction holds. In a hub with weighted order a claim first moves up to 20 due steps into the
+  ready set, also `SKIP LOCKED`, and only while it holds the step lock.
 
 ### Hub advisory locks
 
@@ -255,7 +261,7 @@ already.
 
 | Lock | First key | Shared | Exclusive |
 |---|---|---|---|
-| Step lock | `2003200115` | `sp_lock_step_hub`: a checkpoint that queues steps, a completion of a limited or capped step, a replacing create, `sp_admit_waiting_steps`. `sp_lock_release_hubs`: entity cleanup and purges, for every such hub before any row. `fn_claim_step` only tries it | `sp_lock_limit_hub`, for every change of a limit, a fairness key or the fairness settings, and `sp_delete_hub` |
+| Step lock | `2003200115` | `sp_lock_step_hub`: a checkpoint that queues steps, a completion of a limited or capped step, a replacing create, `sp_admit_waiting_steps`. `sp_lock_release_hubs`: entity cleanup and purges, for every such hub before any row. `fn_claim_step` only tries it, before a rate refill and before it moves due steps into the ready set | `sp_lock_limit_hub`, for every change of a limit, a fairness key or the fairness settings, and `sp_delete_hub` |
 | Writer lock | `2003200119` | every caller of `sp_lock_hub` | `sp_delete_hub` |
 
 The second key is `(hashtextextended(hub, 0) % 2147483647)::INTEGER`. Two hubs with the same value only wait for each
@@ -263,7 +269,7 @@ other more than they need to, and the two-key form does not meet the one-key loc
 
 - A change takes the step lock and then the hub row `FOR NO KEY UPDATE`, so a send, a log append, a heartbeat and a
   schedule call never wait for it.
-- A claim never waits: when it cannot take the step lock it leaves the rate refill to a later claim.
+- A claim never waits: when it cannot take the step lock it leaves the rate refill and the due steps to a later claim.
 - A change that waits holds back the new step calls of its hub until the calls in flight end. A long purge or cleanup
   therefore stalls the step traffic of the hub while a change waits for it, up to the command timeout of the change.
 
