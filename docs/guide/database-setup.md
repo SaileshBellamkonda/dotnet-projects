@@ -92,7 +92,7 @@ dashboards           0          1
 logging              0          5
 nettiller            0          2
 opsrotaplus          0          4
-workflow             0         10
+workflow             0         11
 ```
 
 and `plan` prints:
@@ -122,6 +122,7 @@ workflow/00007-schedule-revision-floors.pgsql
 workflow/00008-entity-cleanup-every-run.pgsql
 workflow/00009-event-relay-name.pgsql
 workflow/00010-connector-definitions.pgsql
+workflow/00011-step-limits.pgsql
 ```
 
 When nothing is pending, `plan` and `apply` print `No pending scripts.` Otherwise `apply` prints an `applied <script>`
@@ -335,6 +336,7 @@ psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00008-entity-cleanup-every-run.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00009-event-relay-name.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00010-connector-definitions.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00011-step-limits.pgsql
 ```
 
 The official `postgres` image runs only `*.sql`, `*.sql.gz` and `*.sh` files from `/docker-entrypoint-initdb.d`, so a
@@ -442,8 +444,8 @@ Name matching counts a character as one code point only in a database with a `UT
 ### Workflow script 00004: step catalogue
 
 `workflow/00004-step-catalog.pgsql` takes the workflow schema to version 4 and requires version 3, so it runs after
-script 00003. **Apply it, and the five scripts below, before you start upgraded workers or any other host that uses a
-PostgreSQL workflow store or API key store:** a store of this version refuses to start on version 8 or older
+script 00003. **Apply it, and workflow scripts 00005 to 00011 below, before you start upgraded workers or any other host
+that uses a PostgreSQL workflow store or API key store:** a store of this version refuses to start on version 10 or older
 ([Startup check](#startup-check)).
 
 The script adds the steps of a worker to the worker registry. It recreates `sp_register_worker` and
@@ -456,10 +458,10 @@ working on the upgraded schema and register no steps.
 script 00004; it needs only `core` at version 1. **Run it, and scripts
 [00006](#workflow-script-00006-schedule-revision-fences), [00007](#workflow-script-00007-schedule-revision-floors),
 [00008](#workflow-script-00008-entity-cleanup-judges-every-run),
-[00009](#workflow-script-00009-the-event-relay-name-is-reserved) and
-[00010](#workflow-script-00010-connector-definitions), before you upgrade any host that uses a PostgreSQL workflow store
+[00009](#workflow-script-00009-the-event-relay-name-is-reserved),
+[00010](#workflow-script-00010-connector-definitions) and [00011](#workflow-script-00011-step-limits), before you upgrade any host that uses a PostgreSQL workflow store
 or API key store, whether or not it uses [schedules](workflow/schedules.md):** a store of this version refuses to start
-on version 9 or older ([Startup check](#startup-check)).
+on version 10 or older ([Startup check](#startup-check)).
 
 The script adds the table `workflow.schedules` and the routines that manage and start schedules, and recreates
 `sp_delete_hub` so that it deletes a hub's schedules. [Grant again](#routine-privileges) after it: the new routines
@@ -501,6 +503,30 @@ after script 00009; it needs only `core` at version 1. It adds the table `workfl
 connectors published to a task hub, and the routines that publish, read and retire them. It recreates `sp_delete_hub` so
 that it deletes a hub's connectors. [Grant again](#routine-privileges) after it: the new routines have no earlier grant.
 A store of an older version keeps working on the upgraded schema.
+
+### Workflow script 00011: step limits
+
+`workflow/00011-step-limits.pgsql` takes the workflow schema to version 11 and requires version 10, so it runs after
+script 00010; it needs only `core` at version 1. Run it before you deploy the packages that need it: a store of this
+version refuses to start on version 10 or older ([Startup check](#startup-check)).
+
+The script adds what step limits, running caps and priority need:
+
+- The tables `workflow.limits`, `workflow.limit_keys`, `workflow.fairness_keys` and `workflow.fair_clocks`, and the
+  routines that manage limits, fairness settings and fairness keys and admit the steps that wait.
+- Columns of `hubs`, `instances`, `schedules` and `step_messages`. A queued step keeps its limit, priority and fairness
+  key.
+- It recreates the routines that create instances, send, checkpoint, claim, abandon and complete, read state, schedules
+  and the step queue, manage schedules, and delete instances or a hub. Added parameters come last and have a default, and
+  the `EXECUTE` grants of an old signature are copied to the new one, so a caller that passes the old arguments still
+  binds.
+- A store of this version claims the priority levels in shares; a claim without a turn, as an older store makes it,
+  takes High first. The index `idx_step_messages_visible` is replaced by `idx_step_messages_priority`.
+- The bound of the scopes of an API key rises to 1000 characters.
+
+While the script builds its indexes on `step_messages`, writes to the step queue wait, so apply it at a quiet time when
+the queue is large. [Grant again](#routine-privileges) after it: the new routines have no earlier grant. A store of an
+older version keeps working on the upgraded schema; the steps it queues have no limit and the Normal priority.
 
 ### OpsRotaPlus script 00002: alerts and SLA targets
 
@@ -668,7 +694,7 @@ The check reads `<schema>.get_version()` through the data source of the registra
 that function does not exist, which counts as version 0, or when the version is older than the store needs:
 
 ```text
-The 'workflow' schema of the PostgreSQL database is at version 0; the workflow store requires version 10. Run the scripts ...
+The 'workflow' schema of the PostgreSQL database is at version 0; the workflow store requires version 11. Run the scripts ...
 ```
 
 The rota store requires `opsrotaplus` version 4
@@ -676,7 +702,7 @@ The rota store requires `opsrotaplus` version 4
 [acknowledge script](#opsrotaplus-script-00003-acknowledge-tokens),
 [override and feed script](#opsrotaplus-script-00004-overrides-and-calendar-feeds)).
 
-A workflow schema at version 1 to 9 is refused the same way, with that version in the message: the store needs the
+A workflow schema at version 1 to 10 is refused the same way, with that version in the message: the store needs the
 [signals script](#workflow-script-00002-signals-after-commit), the
 [name filter script](#workflow-script-00003-workflow-name-filters), the
 [step catalogue script](#workflow-script-00004-step-catalogue), the
@@ -684,8 +710,9 @@ A workflow schema at version 1 to 9 is refused the same way, with that version i
 [schedule revision script](#workflow-script-00006-schedule-revision-fences), the
 [revision floor script](#workflow-script-00007-schedule-revision-floors), the
 [entity cleanup script](#workflow-script-00008-entity-cleanup-judges-every-run), the
-[relay name script](#workflow-script-00009-the-event-relay-name-is-reserved) and the
-[connector script](#workflow-script-00010-connector-definitions) first.
+[relay name script](#workflow-script-00009-the-event-relay-name-is-reserved), the
+[connector script](#workflow-script-00010-connector-definitions) and the
+[step limits script](#workflow-script-00011-step-limits) first.
 
 The error names the schema, the version found and the version required, and the service key of a keyed data source. It is
 a `WorkflowStoreConfigurationException` for the workflow store and an `InvalidOperationException` for the others. To
