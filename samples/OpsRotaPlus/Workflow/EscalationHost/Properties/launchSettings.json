@@ -1,0 +1,8 @@
+{
+	"profiles": {
+		"OpsRotaPlus.Workflow.EscalationHost": {
+			"commandName": "Project",
+			"launchBrowser": false
+		}
+	}
+}

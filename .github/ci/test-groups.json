@@ -910,6 +910,11 @@
           "name": "opsrotaplus-samples-customnotifier",
           "title": "OpsRotaPlus.CustomNotifier.Tests",
           "project": "test/samples/OpsRotaPlus/CustomNotifier/OpsRotaPlus.CustomNotifier.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-escalationhost",
+          "title": "OpsRotaPlus.Workflow.EscalationHost.Tests",
+          "project": "test/samples/OpsRotaPlus/Workflow/EscalationHost/OpsRotaPlus.Workflow.EscalationHost.Tests.csproj"
         }
       ]
     },

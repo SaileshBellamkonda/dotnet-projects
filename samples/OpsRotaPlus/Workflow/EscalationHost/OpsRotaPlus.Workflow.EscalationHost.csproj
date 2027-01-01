@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	OpsRotaPlus.Workflow.EscalationHost
+	An alert that goes through the escalation levels until somebody acknowledges it: the workflow worker, two notification
+	adapters that post to a receiver of the sample's own in place of SMS and chat, and a few endpoints to drive it. Its
+	endpoints take no sign-in, so it listens on loopback only.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<ItemGroup>
+		<!-- Supplies AddNpgsqlDataSource; the Npgsql package alone carries no DI extensions. -->
+		<PackageReference Include="Npgsql.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\opsrotaplus\PostgreSQL\OpsRotaPlus.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\..\src\opsrotaplus\Workflow\OpsRotaPlus.Workflow.csproj" />
+		<ProjectReference Include="..\..\..\..\src\workflow\Store\PostgreSQL\Workflow.Store.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\..\src\workflow\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\..\Database\OpsRotaPlus.Samples.Database.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)OpsRotaPlus.Workflow.EscalationHost.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>
