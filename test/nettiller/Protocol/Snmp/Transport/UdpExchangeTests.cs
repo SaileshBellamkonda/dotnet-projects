@@ -16,7 +16,6 @@ namespace GoldBull.NetTiller.Protocol.Snmp.Transport;
 /// Tests of the UDP exchange against the loopback agent. The exchange knows no PDU, so a request here is one octet that names the operation and the four octets of the request identifier, and the agent echoes it.
 /// </summary>
 /// <remarks>Timeouts run on a manual clock, which a test advances once the agent has the transmission whose time is to end.</remarks>
-[Trait("Category", "Pending")]
 public sealed class UdpExchangeTests
 {
 	private static readonly TimeSpan _attempt = TimeSpan.FromSeconds(5);
