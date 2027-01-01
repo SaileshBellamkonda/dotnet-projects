@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
-		<None Update="Diagnostics\TestData\*" CopyToOutputDirectory="PreserveNewest" />
+		<None Update="Diagnostics\TestData\*;Verify\TestData\*" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<!-- The tests register the installed MSBuild as the application does, so its assemblies must not be copied (MSBL001). -->

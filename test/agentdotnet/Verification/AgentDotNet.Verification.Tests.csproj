@@ -5,6 +5,11 @@
 		<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
 	</PropertyGroup>
 
+	<!-- The report reader of Execution reads the same sample. -->
+	<ItemGroup>
+		<None Include="..\Execution\Verify\TestData\failed.coyote-report.json" Link="TestData\failed.coyote-report.json" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\agentdotnet\Verification\AgentDotNet.Verification.csproj" />
 	</ItemGroup>

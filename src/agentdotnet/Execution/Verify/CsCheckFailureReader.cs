@@ -53,12 +53,12 @@ public static partial class CsCheckFailureReader
 			return new CsCheckFailure(test, null, null, "Replay is unavailable: the failure message has no readable seed.");
 		}
 
-		if (failure.Method is not string method || !MethodName().IsMatch(method))
+		if (failure.Method is not string method || !ReplayArguments.IsTestMethod(method))
 		{
 			return new CsCheckFailure(test, seed, null, "Replay is unavailable: the report gives no test method that can be put into a command.");
 		}
 
-		if (Quote(project) is not string path)
+		if (ReplayArguments.Quote(project) is not string path)
 		{
 			return new CsCheckFailure(test, seed, null, "Replay is unavailable: the project path cannot be put into a command.");
 		}
@@ -71,31 +71,10 @@ public static partial class CsCheckFailureReader
 		return new CsCheckFailure(test, seed, replay, REPLAY_NOTE);
 	}
 
-	// Bare or in double quotes, so that the command reads the same to a POSIX shell, cmd and PowerShell.
-	private static string? Quote(string path)
-	{
-		if (PlainPath().IsMatch(path))
-		{
-			return path;
-		}
-
-		return QuotablePath().IsMatch(path) ? "\"" + path + "\"" : null;
-	}
-
 	[GeneratedRegex(@"Set seed: ""(?<seed>[^""]*)""", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, TIMEOUT_MILLISECONDS)]
 	private static partial Regex SetSeed();
 
 	// The characters of a CsCheck seed.
 	[GeneratedRegex(@"^[0-9A-Za-z_-]{1,32}\z", RegexOptions.CultureInvariant, TIMEOUT_MILLISECONDS)]
 	private static partial Regex SeedText();
-
-	[GeneratedRegex(@"^\w+([.+]\w+)*\z", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, TIMEOUT_MILLISECONDS)]
-	private static partial Regex MethodName();
-
-	[GeneratedRegex(@"^[\w./\\:][\w./\\:+-]*\z", RegexOptions.CultureInvariant, TIMEOUT_MILLISECONDS)]
-	private static partial Regex PlainPath();
-
-	// Without the characters that a shell still reads inside double quotes.
-	[GeneratedRegex(@"^[\w ./\\:+\-()\[\]{}&',;=@#~]+\z", RegexOptions.CultureInvariant, TIMEOUT_MILLISECONDS)]
-	private static partial Regex QuotablePath();
 }

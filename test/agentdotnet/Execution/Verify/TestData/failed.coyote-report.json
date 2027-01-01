@@ -1,0 +1,13 @@
+{
+	"version": 1,
+	"testName": "Sample.CounterTests.Increment_IsCounted",
+	"verdict": "failed",
+	"tracePath": "traces/sample.coyote-trace",
+	"iterations": 3,
+	"seed": 1,
+	"replayed": false,
+	"reasons": [],
+	"bugs": [
+		"lost update"
+	]
+}
