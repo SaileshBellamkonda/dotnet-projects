@@ -319,8 +319,6 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   only its own provider. No metric is tagged by device or by credential domain: the tag allow-list is `device.type`
   and `outcome` (and `operation` on the instruments of the workflow steps)
   ([section 10.1](10a-instruments-and-logging.md#101-core-instruments)).
-- **The health snapshot does not count streams.** `ProtocolHealth.ActiveStreams` is always zero; use the metric
-  `nettiller.stream.active`.
 - **A transcript that cannot be kept fails the session.** A transcript is a record, so a session does not go on
   without one: an unusable directory fails every call of the domain until it is fixed or `SessionLogDirectory` is
   unset (Warning 9100 names the step). A lone sink that a package registers (`AddTranscriptSink`) has the same effect; in a

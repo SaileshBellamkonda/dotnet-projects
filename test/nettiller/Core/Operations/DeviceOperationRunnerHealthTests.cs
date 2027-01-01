@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBNP0004 // the tests open the experimental event streams
+
 namespace GoldBull.NetTiller.Core.Operations;
 
 /// <summary>
@@ -87,6 +89,37 @@ public sealed class DeviceOperationRunnerHealthTests
 		Assert.Equal((1, 0L, 1L), (open.ActiveEndpoints, open.Operations, open.CallsWithin));
 		Assert.NotNull(open.LastSuccess);
 		Assert.Equal(0, health.GetSnapshot().ByProtocol["echo"].ActiveEndpoints);
+	}
+
+	/// <summary>
+	/// Verifies that the open streams of a protocol are counted until their events end, and that one which fails to start is never counted.
+	/// </summary>
+	[Fact]
+	public async Task ByProtocol_CountsTheOpenStreams()
+	{
+		// Arrange
+		await using OperationRunnerRig rig = new();
+		(IDeviceOperationRunner runner, NetTillerHealth health) = Build(rig);
+		CancellationToken testToken = TestContext.Current.CancellationToken;
+		DeviceOperationSpec subscribe = new() { Name = "echo.subscribe", Access = DeviceOperationAccess.Subscribe, Summary = "echo subscribe /a" };
+		ScriptedEventSource<string> first = new();
+		ScriptedEventSource<string> second = new();
+		DeviceEndpointLease lease = await runner.OpenEndpointAsync(rig.NewRequest(), testToken);
+
+		// Act
+		_ = await Assert.ThrowsAsync<DeviceReadException>(
+			async () => await runner.OpenStreamAsync<string>(lease, subscribe, static (_, _) => throw new DeviceReadException("failure-fake"), cancellationToken: testToken));
+		int afterFailedStart = health.GetSnapshot().ByProtocol["echo"].ActiveStreams;
+		DeviceEventStream<string> ending = await runner.OpenStreamAsync(lease, subscribe, (_, token) => ValueTask.FromResult(first.ReadAsync(token)), cancellationToken: testToken);
+		_ = await runner.OpenStreamAsync(lease, subscribe, (_, token) => ValueTask.FromResult(second.ReadAsync(token)), cancellationToken: testToken);
+		int bothOpen = health.GetSnapshot().ByProtocol["echo"].ActiveStreams;
+		first.Complete();
+		await ending.Completion.WaitAsync(TimeSpan.FromSeconds(30), testToken);
+		int oneOpen = health.GetSnapshot().ByProtocol["echo"].ActiveStreams;
+		await lease.DisposeAsync();
+
+		// Assert
+		Assert.Equal((0, 2, 1, 0), (afterFailedStart, bothOpen, oneOpen, health.GetSnapshot().ByProtocol["echo"].ActiveStreams));
 	}
 
 	/// <summary>

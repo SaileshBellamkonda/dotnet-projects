@@ -10,7 +10,7 @@ namespace GoldBull.NetTiller.Core.Health;
 /// </summary>
 /// <param name="Protocol">The key of the protocol, or <c>other</c> for the protocols beyond the first 32 that were counted.</param>
 /// <param name="ActiveEndpoints">The endpoint leases that callers hold now.</param>
-/// <param name="ActiveStreams">The streams that are open now. Nothing opens a stream yet, so it is zero.</param>
+/// <param name="ActiveStreams">The streams of the runner that are open now: each counts from its start until its events end, however they end.</param>
 /// <param name="Operations">The typed operations that ended since the process started, dry runs included and refusals by a command policy left out.</param>
 /// <param name="Failures">The operations of <paramref name="Operations"/> that failed, canceled ones included.</param>
 /// <param name="ConnectFailures">The connect steps that failed since the process started: of an open, of a connection test and of a one-shot operation.</param>

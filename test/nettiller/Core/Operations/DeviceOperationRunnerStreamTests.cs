@@ -276,7 +276,7 @@ public sealed class DeviceOperationRunnerStreamTests : IAsyncDisposable
 		Assert.Equal([AuditOutcome.Started, AuditOutcome.Succeeded], Outcomes());
 	}
 
-	/// <summary>Verifies that the count of open streams returns to zero whatever ends the stream.</summary>
+	/// <summary>Verifies that the counts of open streams, of the instrument and of the health snapshot, return to zero whatever ends the stream.</summary>
 	/// <param name="ending">What ends the stream.</param>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Theory]
@@ -290,10 +290,14 @@ public sealed class DeviceOperationRunnerStreamTests : IAsyncDisposable
 	public async Task OpenStreams_AreCountedUntilTheyEnd(string ending)
 	{
 		using CancellationTokenSource caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-		await using DeviceEndpointLease lease = await OpenLeaseAsync(_rig.Runner);
-		await using DeviceEventStream<string> stream = await _rig.Runner.OpenStreamAsync(
+		ServiceProvider services = _rig.Build();
+		IDeviceOperationRunner runner = services.GetRequiredService<IDeviceOperationRunner>();
+		NetTillerHealth health = services.GetRequiredService<NetTillerHealth>();
+		await using DeviceEndpointLease lease = await OpenLeaseAsync(runner);
+		await using DeviceEventStream<string> stream = await runner.OpenStreamAsync(
 			lease, _subscribe, (_, token) => ValueTask.FromResult(_source.ReadAsync(token)), new DeviceStreamOptions { Capacity = 1 }, caller.Token);
 		Assert.Equal([1d], Measured(NetTillerTelemetryNames.METRIC_STREAM_ACTIVE));
+		Assert.Equal(1, health.GetSnapshot().ByProtocol["echo"].ActiveStreams);
 
 		switch (ending)
 		{
@@ -323,6 +327,7 @@ public sealed class DeviceOperationRunnerStreamTests : IAsyncDisposable
 		_ = await Task.WhenAny(stream.Completion).WaitAsync(_bound, TestContext.Current.CancellationToken);
 
 		Assert.Equal([1d, -1d], Measured(NetTillerTelemetryNames.METRIC_STREAM_ACTIVE));
+		Assert.Equal(0, health.GetSnapshot().ByProtocol["echo"].ActiveStreams);
 	}
 
 	/// <summary>Verifies that the events counted are those the consumer got, and neither those that were dropped nor those left in the buffer.</summary>

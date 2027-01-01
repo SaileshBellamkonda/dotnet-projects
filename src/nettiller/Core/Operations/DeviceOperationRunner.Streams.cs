@@ -81,6 +81,9 @@ internal sealed partial class DeviceOperationRunner
 			DeviceEventStream<TEvent> stream;
 			string deviceType = NetTillerTagValues.DeviceType(scope.Context.DeviceType);
 			string? protocol = scope.Context.TelemetryName ?? scope.Context.TransportName;
+
+			// The health counts by the key of the protocol, which a typed operation of the runner always has.
+			string protocolKey = scope.Context.Protocol!;
 			try
 			{
 				IAsyncEnumerable<TEvent> events = await open(scope, stop.Token).ConfigureAwait(false)
@@ -88,6 +91,7 @@ internal sealed partial class DeviceOperationRunner
 
 				// Counted from here to the end of the events, which every way a stream can end passes.
 				telemetry.StreamOpened(deviceType, protocol);
+				telemetry.HealthCounters.Protocols.StreamOpened(protocolKey);
 				stream = DeviceEventStream<TEvent>.Start(events, options, stop, timeProvider, EndAsync, () => telemetry.StreamEventDelivered(deviceType, protocol));
 			}
 			catch
@@ -105,6 +109,7 @@ internal sealed partial class DeviceOperationRunner
 			Exception? failure = await _eventsEnded.Task.ConfigureAwait(false);
 
 			telemetry.StreamClosed(deviceType, protocol);
+			telemetry.HealthCounters.Protocols.StreamClosed(protocolKey);
 
 			// The source has stopped, so the count is final.
 			if (stream.DroppedCount is > 0 and long dropped)

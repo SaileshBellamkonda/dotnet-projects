@@ -190,8 +190,9 @@ below zero for a moment.
 | `ByProtocol` | `IReadOnlyDictionary<string, ProtocolHealth>` | One entry for each endpoint protocol that the device operation runner has used, keyed by the protocol key; empty in a host that only runs command-line calls. |
 
 A `ProtocolHealth` holds `Protocol`, `ActiveEndpoints` (endpoint leases that callers hold), `ActiveStreams`
-(always zero: the health snapshot does not count streams, the metric `nettiller.stream.active` does), `Operations` (typed operations, dry runs included and refusals by a command policy
-left out), `Failures` (of those operations, canceled ones included), `ConnectFailures` (failed connect steps),
+(streams of the runner that are open, from their start until their events end), `Operations` (typed operations, dry runs
+included and refusals by a command policy left out), `Failures` (of those operations, canceled ones included),
+`ConnectFailures` (failed connect steps),
 `LastSuccess` and `LastFailure`, all since the process started, and `CallsWithin` and `FailedCallsWithin`, the calls of
 the window that the protocol check judges. The protocols beyond the first 32 count together under `other`. No shipped
 package registers an endpoint protocol yet.

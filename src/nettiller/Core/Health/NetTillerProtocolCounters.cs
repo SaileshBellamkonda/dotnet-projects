@@ -6,7 +6,7 @@
 namespace GoldBull.NetTiller.Core.Health;
 
 /// <summary>
-/// The counts of each endpoint protocol, which the operation scopes and the leases of the operation runner feed. A command-line call feeds none.
+/// The counts of each endpoint protocol, which the operation scopes, the leases and the streams of the operation runner feed. A command-line call feeds none.
 /// </summary>
 /// <param name="timeProvider">The clock of the times and of the windows.</param>
 internal sealed class NetTillerProtocolCounters(TimeProvider timeProvider)
@@ -23,6 +23,10 @@ internal sealed class NetTillerProtocolCounters(TimeProvider timeProvider)
 	internal void EndpointOpened(string protocol) => ChangeActive(protocol, 1);
 
 	internal void EndpointClosed(string protocol) => ChangeActive(protocol, -1);
+
+	internal void StreamOpened(string protocol) => ChangeActiveStreams(protocol, 1);
+
+	internal void StreamClosed(string protocol) => ChangeActiveStreams(protocol, -1);
 
 	/// <summary>Counts the end of a scope of the runner.</summary>
 	/// <param name="protocol">The key of the protocol.</param>
@@ -77,7 +81,7 @@ internal sealed class NetTillerProtocolCounters(TimeProvider timeProvider)
 					entry => new ProtocolHealth(
 						entry.Key,
 						entry.Value.Active,
-						ActiveStreams: 0,
+						entry.Value.ActiveStreams,
 						entry.Value.Operations,
 						entry.Value.Failures,
 						entry.Value.ConnectFailures,
@@ -101,6 +105,14 @@ internal sealed class NetTillerProtocolCounters(TimeProvider timeProvider)
 		}
 	}
 
+	private void ChangeActiveStreams(string protocol, int delta)
+	{
+		lock (_gate)
+		{
+			CountsOf(protocol).ActiveStreams += delta;
+		}
+	}
+
 	// Called under the gate.
 	private Counts CountsOf(string protocol)
 	{
@@ -121,6 +133,8 @@ internal sealed class NetTillerProtocolCounters(TimeProvider timeProvider)
 	private sealed class Counts(TimeProvider timeProvider)
 	{
 		public int Active { get; set; }
+
+		public int ActiveStreams { get; set; }
 
 		public long Operations { get; set; }
 
