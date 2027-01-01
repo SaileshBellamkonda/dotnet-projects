@@ -45,6 +45,7 @@ internal sealed partial class InMemoryWorkflowStore
 	private static long CompetingTag(InMemoryHub hub, (WorkflowStepPriority, string?, string?) queue, InMemoryStepMessage step)
 	{
 		long clock = hub.Clocks.GetValueOrDefault(queue);
+		// Not null: only tagged steps compete.
 		return step.FairTag!.Value < clock ? clock + StrideOf(hub, step.FairnessKey) : step.FairTag.Value;
 	}
 
@@ -92,6 +93,7 @@ internal sealed partial class InMemoryWorkflowStore
 		{
 			if (step.LockToken is null && (step.LimitName is null || step.IsWaiting))
 			{
+				// Not null: only a step that has its tag is noted.
 				KeepLargest(largest, (QueueOf(step), step.FairnessKey), step.FairTag!.Value);
 			}
 		}
@@ -215,6 +217,7 @@ internal sealed partial class InMemoryWorkflowStore
 				step.FairTag = largest.TryGetValue(key, out long ready) ? Math.Max(tag, ready + StrideOf(hub, step.FairnessKey)) : tag;
 			}
 
+			// Not null: an untagged step was left out above, and the others were given a tag.
 			KeepLargest(largest, key, step.FairTag!.Value);
 			step.IsFairReady = true;
 		}

@@ -61,6 +61,7 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 		=> ExecuteAsync<IReadOnlyList<WorkflowLimitUsage>>((hub, _) =>
 			[.. hub.StepMessages.Values
 				.Where(step => step.LimitName is not null && (name is null || step.LimitName == name))
+				// Not null: the filter above keeps limited steps only.
 				.GroupBy(step => (Name: step.LimitName!, Key: step.LimitKey))
 				.OrderBy(group => group.Key.Name, StringComparer.Ordinal)
 				.ThenBy(group => group.Key.Key, StringComparer.Ordinal)
