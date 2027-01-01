@@ -390,6 +390,9 @@
     <Project Path="src/ssh/Extensions/Experimental/Ssh.Extensions.Experimental.csproj" />
   </Folder>
   <Folder Name="/benchmark/" />
+  <Folder Name="/benchmark/agentdotnet/">
+    <Project Path="benchmark/agentdotnet/Evaluation/AgentDotNet.Evaluation.Benchmarks.csproj" />
+  </Folder>
   <Folder Name="/benchmark/nettiller/">
     <Project Path="benchmark/nettiller/Core/NetTiller.Core.Benchmarks.csproj" />
     <Project Path="benchmark/nettiller/Drivers/NetTiller.Drivers.Benchmarks.csproj" />
@@ -459,6 +462,7 @@
     <Project Path="test/agentdotnet/Analyzers/AgentDotNet.Analyzers.Tests.csproj" />
     <Project Path="test/agentdotnet/Annotations/AgentDotNet.Annotations.Tests.csproj" />
     <Project Path="test/agentdotnet/Concurrency/AgentDotNet.Concurrency.Tests.csproj" />
+    <Project Path="test/agentdotnet/Evaluation/AgentDotNet.Evaluation.Tests.csproj" />
     <Project Path="test/agentdotnet/Execution/AgentDotNet.Execution.Tests.csproj" />
     <Project Path="test/agentdotnet/Mcp/AgentDotNet.Mcp.Tests.csproj" />
     <Project Path="test/agentdotnet/Verification/AgentDotNet.Verification.Tests.csproj" />

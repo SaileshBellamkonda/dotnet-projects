@@ -704,6 +704,11 @@
           "project": "test/agentdotnet/Concurrency/AgentDotNet.Concurrency.Tests.csproj"
         },
         {
+          "name": "agentdotnet-evaluation",
+          "title": "AgentDotNet.Evaluation.Tests",
+          "project": "test/agentdotnet/Evaluation/AgentDotNet.Evaluation.Tests.csproj"
+        },
+        {
           "name": "agentdotnet-execution",
           "title": "AgentDotNet.Execution.Tests",
           "project": "test/agentdotnet/Execution/AgentDotNet.Execution.Tests.csproj"
