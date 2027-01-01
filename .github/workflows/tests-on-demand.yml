@@ -14,7 +14,7 @@ on:
         type: string
         default: linux
 
-run-name: 'Tests on demand (${{ inputs.os }}): ${{ inputs.projects }}'
+run-name: 'Tests on demand (${{ inputs.os }})'
 
 permissions:
   contents: read
