@@ -12,9 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace GoldBull.LogMgmt.Api.Endpoints;
 
 /// <summary>
-/// The routes of legal holds and partitions. A caller who may read only some applications sees, places and releases only
-/// holds of those and may not list the partitions. There is no
-/// route that deletes a hold.
+/// The routes of legal holds and partitions. A caller who may read only some applications sees only the holds of those,
+/// may not place or release a hold and may not list the partitions. There is no route that deletes a hold.
 /// </summary>
 internal static class LogHoldEndpoints
 {
@@ -69,10 +68,10 @@ internal static class LogHoldEndpoints
 			return BadRequest("The application id is empty; leave it out for all applications.");
 		}
 
-		LogQueryAccess access = await AccessAsync(context, cancellationToken).ConfigureAwait(false);
-		if (!Sees(access, request.ApplicationId))
+		// A hold keeps whole months of every application, whichever application it names.
+		if ((await AccessAsync(context, cancellationToken).ConfigureAwait(false)).ApplicationIds is not null)
 		{
-			return TypedResults.Problem("You may not hold the logs of this application.", statusCode: StatusCodes.Status403Forbidden);
+			return Forbidden("Placing a hold needs the right to read all applications.");
 		}
 
 		LogHoldPlacement placement;
@@ -110,11 +109,13 @@ internal static class LogHoldEndpoints
 			return BadRequest($"A release needs a reason of at most {MAXIMUM_REASON_LENGTH} characters.");
 		}
 
-		LogQueryAccess access = await AccessAsync(context, cancellationToken).ConfigureAwait(false);
-		LogLegalHold? hold = await store.GetHoldAsync(id, cancellationToken).ConfigureAwait(false);
+		// Refused before the hold is read, so the answer tells nothing of the holds that exist.
+		if ((await AccessAsync(context, cancellationToken).ConfigureAwait(false)).ApplicationIds is not null)
+		{
+			return Forbidden("Releasing a hold needs the right to read all applications.");
+		}
 
-		// A hold of another application answers as one that does not exist.
-		if (hold is null || !Sees(access, hold.ApplicationId))
+		if (await store.GetHoldAsync(id, cancellationToken).ConfigureAwait(false) is null)
 		{
 			return TypedResults.NotFound();
 		}
@@ -129,7 +130,7 @@ internal static class LogHoldEndpoints
 		// The list covers the months of every application, with their sizes and holds.
 		if ((await AccessAsync(context, cancellationToken).ConfigureAwait(false)).ApplicationIds is not null)
 		{
-			return TypedResults.Problem("The partition list needs the right to read all applications.", statusCode: StatusCodes.Status403Forbidden);
+			return Forbidden("The partition list needs the right to read all applications.");
 		}
 
 		IReadOnlyList<LogPartitionStatus> partitions = await store.ListPartitionsAsync(cancellationToken).ConfigureAwait(false);
@@ -180,6 +181,7 @@ internal static class LogHoldEndpoints
 
 	private static ProblemHttpResult BadRequest(string detail) => TypedResults.Problem(detail, statusCode: StatusCodes.Status400BadRequest);
 
-	private static ProblemHttpResult Unnamed()
-		=> TypedResults.Problem("The caller has no subject, name or client id to record.", statusCode: StatusCodes.Status403Forbidden);
+	private static ProblemHttpResult Forbidden(string detail) => TypedResults.Problem(detail, statusCode: StatusCodes.Status403Forbidden);
+
+	private static ProblemHttpResult Unnamed() => Forbidden("The caller has no subject, name or client id to record.");
 }

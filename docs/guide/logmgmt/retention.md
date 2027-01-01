@@ -95,8 +95,8 @@ The [search API](search.md) offers holds when an `ILogRetentionStore` is registe
 | `POST /logmgmt/v1/holds/{id}/release` | Releases a hold with a `reason` |
 | `GET /logmgmt/v1/partitions` | Each month with its size and whether it is held, detached and indexed |
 
-A caller who may read only some applications sees, places and releases only the holds of those, cannot hold all
-applications and cannot list the partitions. Such a hold still keeps the month for every application, so give
+A caller who may read only some applications sees only the holds of those. Placing or releasing a hold, and listing the
+partitions, needs the right to read all applications, because a hold keeps the month for every application. Give
 `logmgmt.holds` only to people who may decide that. `ILogHoldApiClient` calls these routes, and the [screens](search-screen.md) offer them.
 
 A hold waits while the service works on a month, and fails after 30 seconds by default, with `503` from the API. Its

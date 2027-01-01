@@ -49,11 +49,11 @@ public sealed class LogHoldEndpointTests
 	}
 
 	[Fact]
-	public async Task Place_AllowedApplication_RecordsTheCallerAndNamesDroppedMonthsAsync()
+	public async Task Place_RecordsTheCallerAndNamesDroppedMonthsAsync()
 	{
 		LogApiHost host = await LogApiHost.StartAsync().ConfigureAwait(true);
 		await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
-		using HttpClient client = host.Client(scopes: SCOPES, applications: LogApiHost.FirstApplication);
+		using HttpClient client = Unrestricted(host);
 
 		using HttpResponseMessage response = await client.PostAsJsonAsync(HOLDS, Request(LogApiHost.FirstApplication), Token);
 		LogHoldPlacementResponse? placed = await response.Content.ReadFromJsonAsync<LogHoldPlacementResponse>(Token);
@@ -65,16 +65,18 @@ public sealed class LogHoldEndpointTests
 		Assert.Equal([new DateOnly(2020, 1, 1)], placed.DroppedMonths);
 	}
 
+	// A hold keeps whole months of every application, so a caller who reads only some may not place one.
 	[Theory]
-	[InlineData(false)]
-	[InlineData(true)]
-	public async Task Place_WhatARestrictedCallerMayNotRead_IsForbiddenAsync(bool all)
+	[InlineData("11111111-2222-3333-4444-555555555555")]
+	[InlineData("22222222-2222-3333-4444-555555555555")]
+	[InlineData(null)]
+	public async Task Place_ByACallerWhoReadsOnlySomeApplications_IsForbiddenAsync(string? application)
 	{
 		LogApiHost host = await LogApiHost.StartAsync().ConfigureAwait(true);
 		await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
 		using HttpClient client = host.Client(scopes: SCOPES, applications: LogApiHost.FirstApplication);
 
-		using HttpResponseMessage response = await client.PostAsJsonAsync(HOLDS, Request(all ? null : LogApiHost.SecondApplication), Token);
+		using HttpResponseMessage response = await client.PostAsJsonAsync(HOLDS, Request(application is null ? null : Guid.Parse(application)), Token);
 
 		Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
 		Assert.Empty(host.Retention.Holds);
@@ -106,7 +108,7 @@ public sealed class LogHoldEndpointTests
 		LogApiHost host = await LogApiHost.StartAsync().ConfigureAwait(true);
 		await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
 		host.Retention.Busy = true;
-		using HttpClient client = host.Client(scopes: SCOPES, applications: LogApiHost.FirstApplication);
+		using HttpClient client = Unrestricted(host);
 
 		using HttpResponseMessage response = await client.PostAsJsonAsync(HOLDS, Request(LogApiHost.FirstApplication), Token);
 
@@ -141,7 +143,7 @@ public sealed class LogHoldEndpointTests
 		LogApiHost host = await LogApiHost.StartAsync().ConfigureAwait(true);
 		await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
 		Guid id = await PlaceAsync(host, LogApiHost.FirstApplication);
-		using HttpClient client = host.Client("bob", SCOPES, LogApiHost.FirstApplication);
+		using HttpClient client = Unrestricted(host, "bob");
 		LogHoldReleaseRequest request = new() { Reason = "closed" };
 
 		using HttpResponseMessage released = await client.PostAsJsonAsync($"{HOLDS}/{id}/release", request, Token);
@@ -156,21 +158,35 @@ public sealed class LogHoldEndpointTests
 		Assert.Single(all!);
 	}
 
+	// The answer is the same for any id, so it tells nothing of the holds that exist.
 	[Theory]
-	[InlineData(false)]
-	[InlineData(true)]
-	public async Task Release_HoldARestrictedCallerDoesNotSee_IsNotFoundAsync(bool all)
+	[InlineData("11111111-2222-3333-4444-555555555555")]
+	[InlineData("22222222-2222-3333-4444-555555555555")]
+	[InlineData(null)]
+	public async Task Release_ByACallerWhoReadsOnlySomeApplications_IsForbiddenAsync(string? application)
 	{
 		LogApiHost host = await LogApiHost.StartAsync().ConfigureAwait(true);
 		await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
-		Guid id = await PlaceAsync(host, all ? null : LogApiHost.SecondApplication);
+		Guid id = await PlaceAsync(host, application is null ? null : Guid.Parse(application));
 		using HttpClient client = host.Client(scopes: SCOPES, applications: LogApiHost.FirstApplication);
 
 		using HttpResponseMessage response = await client.PostAsJsonAsync($"{HOLDS}/{id}/release", new LogHoldReleaseRequest { Reason = "x" }, Token);
 		using HttpResponseMessage unknown = await client.PostAsJsonAsync($"{HOLDS}/{Guid.NewGuid()}/release", new LogHoldReleaseRequest { Reason = "x" }, Token);
 
-		Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (response.StatusCode, unknown.StatusCode));
+		Assert.Equal((HttpStatusCode.Forbidden, HttpStatusCode.Forbidden), (response.StatusCode, unknown.StatusCode));
 		Assert.Null(Assert.Single(host.Retention.Holds).ReleasedAt);
+	}
+
+	[Fact]
+	public async Task Release_OfAnUnknownHold_IsNotFoundAsync()
+	{
+		LogApiHost host = await LogApiHost.StartAsync().ConfigureAwait(true);
+		await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
+		using HttpClient client = Unrestricted(host);
+
+		using HttpResponseMessage response = await client.PostAsJsonAsync($"{HOLDS}/{Guid.NewGuid()}/release", new LogHoldReleaseRequest { Reason = "x" }, Token);
+
+		Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
 	}
 
 	[Fact]
@@ -237,9 +253,9 @@ public sealed class LogHoldEndpointTests
 		Assert.True(partition is { Name: "logs_2026_03", SizeBytes: 42, Held: true, Detached: false, DetachPending: false, Indexed: true });
 	}
 
-	private static HttpClient Unrestricted(LogApiHost host)
+	private static HttpClient Unrestricted(LogApiHost host, string subject = "alice")
 	{
-		HttpClient client = host.Client(scopes: SCOPES);
+		HttpClient client = host.Client(subject, SCOPES);
 		client.DefaultRequestHeaders.Remove(LogApiHost.APPLICATIONS_HEADER);
 		client.DefaultRequestHeaders.Add(LogApiHost.APPLICATIONS_HEADER, "all");
 
