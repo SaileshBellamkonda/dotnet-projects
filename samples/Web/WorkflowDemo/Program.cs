@@ -158,6 +158,9 @@ internal sealed class Program
 				EnableAdmin = true,
 				EnableApprovals = true,
 				EnableSchedules = true,
+				EnableLimits = true,
+				// So that the screens can start a run for tenant-a or tenant-b. A real host sets the key itself.
+				AllowCallerFairnessKey = true,
 				Webhooks = DemoWebhooks.Create(),
 			},
 			builder.Environment);
@@ -241,6 +244,10 @@ internal sealed class Program
 
 		#region workflow-schedules
 		app.MapWorkflowScheduleApi();
+		#endregion
+
+		#region workflow-limits
+		app.MapWorkflowLimitApi();
 		#endregion
 
 		#region workflow-webhooks

@@ -111,6 +111,38 @@ public sealed class DemoInMemoryTests
 		}
 	}
 
+	[Fact]
+	public async Task TheDemo_DeclaresAPaymentLimitAndTwoWeightedTenants_AndServesTheLimitRoutes()
+	{
+		DemoDatabaseSeams seams = new(
+			static _ => throw new InvalidOperationException("No container may be started."),
+			static (_, _) => throw new InvalidOperationException("No database may be asked."));
+
+		RunningDemo demo = await Program.StartAsync(
+			DemoFixture.Arguments($"--{DemoOptions.STORE_KEY}=InMemory"),
+			seams,
+			TestContext.Current.CancellationToken);
+		await using (demo.ConfigureAwait(true))
+		{
+			using HttpClient http = new() { BaseAddress = demo.ApiAddress };
+			IWorkflowLimitApiClient client = WorkflowApiClientFactory.CreateLimits(http);
+
+			using ApiResponse<IReadOnlyList<WorkflowLimitDefinitionModel>> limits = await client.ListLimitsAsync(DemoHubs.ORDERS, TestContext.Current.CancellationToken);
+			WorkflowLimitDefinitionModel limit = Assert.Single(limits.Content!);
+			Assert.Equal(OrdersHubRegistration.PAYMENTS_LIMIT, limit.Name);
+			Assert.Equal(2, limit.MaxConcurrent);
+			using ApiResponse<WorkflowFairnessSettingsModel> settings = await client.GetFairnessSettingsAsync(DemoHubs.ORDERS, TestContext.Current.CancellationToken);
+			Assert.True(settings.Content!.Enabled);
+
+			// No route returns one key's weight, so the store is asked.
+			IWorkflowLimitStore store = Assert.IsAssignableFrom<IWorkflowLimitStore>(demo.Api.Services.GetRequiredKeyedService<IWorkflowStore>(DemoHubs.ORDERS));
+			WorkflowFairnessKey? heavy = await store.GetFairnessKeyAsync(OrdersHubRegistration.TENANT_A, TestContext.Current.CancellationToken);
+			WorkflowFairnessKey? light = await store.GetFairnessKeyAsync(OrdersHubRegistration.TENANT_B, TestContext.Current.CancellationToken);
+			Assert.Equal(3, heavy?.Weight);
+			Assert.Equal(1, light?.Weight);
+		}
+	}
+
 	private static async Task<WorkflowApprovalResponse> PendingApprovalAsync(DemoHubDriver orders, string instanceId)
 	{
 		Stopwatch waited = Stopwatch.StartNew();
