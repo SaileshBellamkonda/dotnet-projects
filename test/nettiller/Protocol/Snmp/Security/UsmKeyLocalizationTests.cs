@@ -9,7 +9,6 @@ using System.Text;
 namespace GoldBull.NetTiller.Protocol.Snmp.Security;
 
 /// <summary>Tests of the key derivation.</summary>
-[Trait("Category", "Pending")]
 public sealed class UsmKeyLocalizationTests
 {
 	private static byte[] Localized(SnmpAuthProtocol protocol, string password)

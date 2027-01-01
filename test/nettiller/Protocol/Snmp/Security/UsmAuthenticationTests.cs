@@ -6,7 +6,6 @@
 namespace GoldBull.NetTiller.Protocol.Snmp.Security;
 
 /// <summary>Tests of the message authentication codes.</summary>
-[Trait("Category", "Pending")]
 public sealed class UsmAuthenticationTests
 {
 	private const int MAC_OFFSET = 55;

@@ -51,7 +51,6 @@ public sealed class SnmpV3MessageTests
 
 	// The message with authentication and privacy: encrypted first, then signed over the whole.
 	[Fact]
-	[Trait("Category", "Pending")]
 	public void Encode_ThenSign_AnEncryptedRequest_GivesTheVector()
 	{
 		SnmpV3Message message = new()
