@@ -95,6 +95,15 @@ public sealed class ImpactAnalyzer
 		List<string> allProjects = [.. usingProjects.Union(declaring, SolutionLoader.PathComparer).Order(SolutionLoader.PathComparer)];
 		List<string> projects = [.. allProjects.Where(_workspace.Contains)];
 
+		// A use can hide in any project that compiles against a declaring one, not only where one was found.
+		ProjectDependencyGraph graph = _workspace.Solution.GetProjectDependencyGraph();
+		IEnumerable<Project> searched = uses.Declaring
+			.Select(static project => project.Id)
+			.SelectMany(id => graph.GetProjectsThatTransitivelyDependOnThisProject(id).Prepend(id))
+			.Distinct()
+			.Select(id => _workspace.Solution.GetProject(id)!);
+		IReadOnlyList<UnknownProject> broken = await CompileErrors.FindAsync(_workspace, searched, cancellationToken).ConfigureAwait(false);
+
 		cancellationToken.ThrowIfCancellationRequested();
 		ProjectDependants? dependants = ProjectDependants.Evaluate(EvaluatedProjects(), _workspace.Properties);
 		IReadOnlyList<ReachingTestProject> reaching = dependants?.TestProjectsReaching(
@@ -107,7 +116,8 @@ public sealed class ImpactAnalyzer
 			projects,
 			testProjects,
 			Math.Max(0, members.Count - maxResults),
-			_workspace.IsComplete && dependants is { HasUnrestoredProjects: false } && !leftOut);
+			broken,
+			_workspace.IsComplete && dependants is { HasUnrestoredProjects: false } && !leftOut && broken.Count == 0);
 	}
 
 	private static List<string> Paths(IEnumerable<Project> projects) =>

@@ -26,6 +26,7 @@ public sealed class ImpactAnalyzerTests(ImpactSolution solution) : IClassFixture
 		ReachingTestProject test = Assert.Single(impact.TestProjects);
 		Assert.Equal(solution.ProjectPath("MiddleTests"), test.Project);
 		Assert.Contains("Middle.csproj, which uses the symbol", test.Reason, StringComparison.Ordinal);
+		Assert.Empty(impact.BrokenProjects);
 		Assert.True(impact.IsComplete);
 	}
 
@@ -82,6 +83,28 @@ public sealed class ImpactAnalyzerTests(ImpactSolution solution) : IClassFixture
 
 		Assert.NotNull(impact);
 		Assert.Equal(tests, Assert.Single(impact.TestProjects).Project);
+		Assert.False(impact.IsComplete);
+	}
+
+	[Theory]
+	[InlineData("Lib")]
+	[InlineData("User")]
+	public async Task AnalyzeAsync_CompileError_NamesTheProjectAndSaysTheImpactIsNotWhole(string broken)
+	{
+		using TemporarySolution own = new();
+		own.AddProject("Lib");
+		string user = own.AddProject("User", "<ProjectReference Include=\"../Lib/Lib.csproj\" />");
+		own.Write($"{broken}/Broken.cs", "public static class Broken { public static void Run() => Missing.Call(); }\n");
+		await own.RestoreAsync(user, TestContext.Current.CancellationToken).ConfigureAwait(true);
+		using LoadedWorkspace loaded = await new SolutionLoader(own.Root)
+			.LoadAsync(own.AddSolution("Lib", "User"), TestContext.Current.CancellationToken)
+			.ConfigureAwait(true);
+
+		SymbolImpact? impact = await new ImpactAnalyzer(loaded).AnalyzeAsync(
+			"Lib|T:Lib.LibType", cancellationToken: TestContext.Current.CancellationToken);
+
+		Assert.NotNull(impact);
+		Assert.Equal(Path.Combine(own.Root, broken, broken + ".csproj"), Assert.Single(impact.BrokenProjects).Path);
 		Assert.False(impact.IsComplete);
 	}
 }

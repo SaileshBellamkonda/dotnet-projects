@@ -50,6 +50,8 @@ public sealed class TestCommandTests : IDisposable
 		(int exitCode, string output) = await RunToolAsync("test", "--affected", "--directory", _root, "--state-folder", _state, "--max-parallelism", "2");
 
 		Assert.True(listCode == ToolExitCodes.CLEAN, list);
+		Assert.StartsWith("selected ", list, StringComparison.Ordinal);
+		Assert.Contains("no test was run", list, StringComparison.Ordinal);
 		Assert.Contains("Lib.Tests/Lib.Tests.csproj", list, StringComparison.Ordinal);
 		Assert.True(exitCode == ToolExitCodes.CLEAN, output);
 		Assert.Contains("clean Lib.Tests/Lib.Tests.csproj: passed 1, failed 0, skipped 0", output, StringComparison.Ordinal);

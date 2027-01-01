@@ -42,6 +42,7 @@ internal sealed class TestCommand(AffectedTestService service, CommandOutput out
 			TestFormatter.Write(report, settings.List, output);
 		}
 
-		return ToolExitCodes.FromOutcome(report.Outcome);
+		// The list was asked for and given, so the command succeeded.
+		return report.SelectionOnly ? ToolExitCodes.CLEAN : ToolExitCodes.FromOutcome(report.Outcome);
 	}
 }

@@ -167,6 +167,27 @@ public sealed class ConcurrencyTestTests : IDisposable
 		}
 	}
 
+	// A long test name is shortened from the front in the file name; the reported path has to stay the file itself.
+	[Fact]
+	public async Task RunAsync_LongTestName_ReportsATracePathThatReplays()
+	{
+		string name = "Some.Quite.Long.Namespace.That.Goes.On.And.On.SeatMapTests.Reserve_TwoCallersAtOnce_SellsOneSeatOnlyOnce";
+		Func<Task> scenario = static () => throw new InvalidOperationException("sold twice");
+
+		ConcurrencyTestResult found = await ConcurrencyTest.RunAsync(
+			scenario, Options() with { TestName = name }, TestContext.Current.CancellationToken);
+
+		Assert.NotNull(found.TracePath);
+		Assert.True(File.Exists(found.TracePath));
+		Assert.StartsWith(name[^80..] + ".", Path.GetFileName(found.TracePath), StringComparison.Ordinal);
+
+		ConcurrencyTestResult replayed = await ConcurrencyTest.RunAsync(
+			scenario, Options() with { TestName = name, ReplayTracePath = found.TracePath }, TestContext.Current.CancellationToken);
+
+		Assert.True(replayed.Replayed);
+		Assert.Equal(ConcurrencyVerdict.Failed, replayed.Verdict);
+	}
+
 	[Fact]
 	public async Task RunAsync_FileThatIsNoTrace_Throws()
 	{

@@ -32,12 +32,17 @@ public sealed record ReachingTestProject(string Project, string Reason);
 /// <param name="Projects">The full paths of the projects that declare or use the symbol, ordered.</param>
 /// <param name="TestProjects">The test projects that are, or depend on, one of <paramref name="Projects"/>.</param>
 /// <param name="OmittedMemberCount">How many members were left out to keep the list short.</param>
+/// <param name="BrokenProjects">
+/// The declaring projects and those depending on them that have compile errors, ordered by path.
+/// </param>
 /// <param name="IsComplete">
-/// <see langword="false"/> when the solution was not loaded or evaluated whole, so that there may be more.
+/// <see langword="false"/> when the solution was not loaded or evaluated whole, or a searched project does not compile,
+/// so that there may be more.
 /// </param>
 public sealed record SymbolImpact(
 	IReadOnlyList<ReferencingMember> Members,
 	IReadOnlyList<string> Projects,
 	IReadOnlyList<ReachingTestProject> TestProjects,
 	int OmittedMemberCount,
+	IReadOnlyList<UnknownProject> BrokenProjects,
 	bool IsComplete);

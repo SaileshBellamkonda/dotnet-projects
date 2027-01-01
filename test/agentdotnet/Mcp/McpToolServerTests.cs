@@ -109,6 +109,22 @@ public sealed class McpToolServerTests : IDisposable
 		});
 	}
 
+	[Fact]
+	public async Task CallTool_ImpactOnCodeWithACompileError_IsNotComplete()
+	{
+		await _workspace.WriteAsync("public static class LibType\n{\n\tpublic static void Run() => Missing.Call();\n}\n", "Code.cs");
+		await CreateRepositoryAsync();
+		await _workspace.RunAsync("dotnet", "restore", "Lib.csproj");
+
+		await McpWorkspace.WithClientAsync(_workspace.Settings(), async (client, cancellationToken) =>
+		{
+			using JsonDocument report = await McpWorkspace.CallAsync(client, "impact", cancellationToken, new() { ["symbol"] = "LibType" }).ConfigureAwait(false);
+
+			Assert.False(report.RootElement.GetProperty("isComplete").GetBoolean());
+			Assert.Contains("compile errors", report.RootElement.GetProperty("unknownProjects").GetRawText(), StringComparison.Ordinal);
+		});
+	}
+
 	private static IEnumerable<string> ParametersOf(IList<McpClientTool> tools, string name)
 		=> tools.Single(tool => tool.Name == name).ProtocolTool.InputSchema.GetProperty("properties")
 			.EnumerateObject()

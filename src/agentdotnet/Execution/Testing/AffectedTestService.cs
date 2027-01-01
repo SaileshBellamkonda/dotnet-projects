@@ -83,7 +83,12 @@ public sealed class AffectedTestService
 			Selected = selection.Projects,
 		};
 		report = await RunSelectionAsync(request, solution, state, selection, report, cancellationToken).ConfigureAwait(false);
-		return NoteOutside(report, root, outside);
+		report = NoteOutside(report, root, outside);
+
+		// Marked last: a listing that is clean must not read as a clean test run, and any other outcome already does not.
+		return request.ListOnly && report is { Outcome: CheckOutcome.Clean, Selected.Count: > 0 }
+			? report with { Outcome = CheckOutcome.NotRun, SelectionOnly = true, Detail = "Only the selection was listed; no test was run." }
+			: report;
 	}
 
 	private static async Task<AffectedTestReport> RunSelectionAsync(

@@ -16,7 +16,7 @@ public static class ImpactService
 {
 	private const int MAX_USES_PER_MEMBER = 5;
 
-	private const string PARTIAL = "Not everything was loaded, evaluated inside the workspace or restored, so what is listed is partial.";
+	private const string PARTIAL = "Not everything was loaded, evaluated inside the workspace, restored or compiled without errors, so what is listed is partial.";
 
 	/// <summary>
 	/// Answers one question about the impact of a symbol.
@@ -45,7 +45,8 @@ public static class ImpactService
 				.ConfigureAwait(false);
 			if (matches.Symbols.Count == 0)
 			{
-				return Report(request, workspace, ImpactStatus.NotFound, matches.IsComplete, $"No symbol is named '{request.Name}'.");
+				return await NotFoundAsync(request, workspace, matches.IsComplete, $"No symbol is named '{request.Name}'.", cancellationToken)
+					.ConfigureAwait(false);
 			}
 
 			if (matches.Symbols.Count + matches.OmittedCount > 1)
@@ -65,10 +66,11 @@ public static class ImpactService
 			.ConfigureAwait(false);
 		if (impact is null)
 		{
-			return Report(request, workspace, ImpactStatus.NotFound, workspace.IsComplete, $"No symbol has the id '{id}'.");
+			return await NotFoundAsync(request, workspace, workspace.IsComplete, $"No symbol has the id '{id}'.", cancellationToken)
+				.ConfigureAwait(false);
 		}
 
-		return Report(request, workspace, ImpactStatus.Listed, impact.IsComplete, detail: null) with
+		return Report(request, workspace, ImpactStatus.Listed, impact.IsComplete, detail: null, impact.BrokenProjects) with
 		{
 			Symbol = id,
 			Members = [.. impact.Members.Select(static member => member with { References = [.. member.References.Take(MAX_USES_PER_MEMBER)] })],
@@ -80,16 +82,42 @@ public static class ImpactService
 		};
 	}
 
-	private static ImpactReport Report(ImpactRequest request, LoadedWorkspace workspace, ImpactStatus status, bool complete, string? detail)
-		=> new()
+	// A declaration in broken code may not be seen, whichever project it is in.
+	private static async Task<ImpactReport> NotFoundAsync(
+		ImpactRequest request,
+		LoadedWorkspace workspace,
+		bool complete,
+		string detail,
+		CancellationToken cancellationToken)
+	{
+		IReadOnlyList<UnknownProject> broken = await CompileErrors
+			.FindAsync(workspace, workspace.Solution.Projects, cancellationToken)
+			.ConfigureAwait(false);
+		return Report(request, workspace, ImpactStatus.NotFound, complete && broken.Count == 0, detail, broken);
+	}
+
+	private static ImpactReport Report(
+		ImpactRequest request,
+		LoadedWorkspace workspace,
+		ImpactStatus status,
+		bool complete,
+		string? detail,
+		IReadOnlyList<UnknownProject>? broken = null)
+	{
+		List<UnknownProject> unknown =
+		[
+			.. workspace.UnknownProjects.Concat(broken ?? []).OrderBy(static project => project.Path, SolutionLoader.PathComparer),
+		];
+		return new()
 		{
 			Status = status,
 			IsComplete = complete,
 			Detail = complete ? detail : detail is null ? PARTIAL : detail + " " + PARTIAL,
 			WorkspaceRoot = request.Root,
-			UnknownProjects = [.. workspace.UnknownProjects.Take(request.MaxResults)],
-			OmittedUnknownProjects = Math.Max(0, workspace.UnknownProjects.Count - request.MaxResults),
+			UnknownProjects = [.. unknown.Take(request.MaxResults)],
+			OmittedUnknownProjects = Math.Max(0, unknown.Count - request.MaxResults),
 			Failures = [.. workspace.Failures.Take(request.MaxResults)],
 			OmittedFailures = Math.Max(0, workspace.Failures.Count - request.MaxResults),
 		};
+	}
 }

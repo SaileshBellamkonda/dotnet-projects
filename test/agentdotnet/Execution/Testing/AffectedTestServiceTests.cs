@@ -45,7 +45,9 @@ public sealed class AffectedTestServiceTests : IAsyncLifetime
 	{
 		AffectedTestReport report = await RunAsync(_fake.Write("echo \"$*\"", "echo %*"), listOnly: true);
 
-		Assert.Equal(CheckOutcome.Clean, report.Outcome);
+		Assert.Equal(CheckOutcome.NotRun, report.Outcome);
+		Assert.True(report.SelectionOnly);
+		Assert.Contains("no test was run", report.Detail, StringComparison.Ordinal);
 		SelectedProject selected = Assert.Single(report.Selected);
 		Assert.Equal("Tests/Code.cs changed in Tests/Tests.csproj", selected.Detail);
 		Assert.Empty(report.Results);
@@ -60,6 +62,7 @@ public sealed class AffectedTestServiceTests : IAsyncLifetime
 		AffectedTestReport report = await RunAsync(_fake.Write("exit 0", "exit /b 0"), listOnly: true);
 
 		Assert.Equal(CheckOutcome.Unknown, report.Outcome);
+		Assert.False(report.SelectionOnly);
 		Assert.Contains("New/New.csproj", report.Detail, StringComparison.Ordinal);
 		Assert.True(report.SelectedAllReason is not null);
 	}

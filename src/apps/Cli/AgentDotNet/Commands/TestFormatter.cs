@@ -16,7 +16,7 @@ internal static class TestFormatter
 
 	public static void Write(AffectedTestReport report, bool listed, CommandOutput output)
 	{
-		string head = listed && report.Outcome == CheckOutcome.Clean ? "selected" : CheckFormatter.Name(report.Outcome);
+		string head = report.SelectionOnly || (listed && report.Outcome == CheckOutcome.Clean) ? "selected" : CheckFormatter.Name(report.Outcome);
 		output.WriteLine(string.Create(
 			CultureInfo.InvariantCulture,
 			$"{head} (test projects: {report.Selected.Count}, files changed: {report.ChangedFiles})"));

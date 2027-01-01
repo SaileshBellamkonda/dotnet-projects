@@ -101,6 +101,21 @@ public sealed class ImpactCommandTests : IDisposable
 		Assert.Contains("not found", output, StringComparison.Ordinal);
 	}
 
+	[Theory]
+	[InlineData("Lib", "LibType.Run")]
+	[InlineData("Lib.Tests", "LibType.Run")]
+	[InlineData("Lib", "Nothing")]
+	public async Task RunAsync_CompileError_IsUnknownAndNamesTheProject(string project, string symbol)
+	{
+		await CreateSolutionAsync(restore: true);
+		await WriteAsync("public class Broken { public void Run() => Missing.Call(); }\n", project, "Broken.cs").ConfigureAwait(true);
+
+		(int exitCode, string output) = await RunToolAsync("impact", symbol, "--directory", _root);
+
+		Assert.True(exitCode == ToolExitCodes.UNKNOWN, output);
+		Assert.Contains(project + ".csproj: The project has compile errors", output, StringComparison.Ordinal);
+	}
+
 	[Fact]
 	public async Task RunAsync_UnrestoredPackage_IsUnknown()
 	{

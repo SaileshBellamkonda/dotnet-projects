@@ -81,7 +81,7 @@ public sealed record ImpactReport
 	public required ImpactStatus Status { get; init; }
 
 	/// <summary>
-	/// Gets whether the solution was loaded and evaluated whole.
+	/// Gets whether the solution was loaded and evaluated whole and the searched projects compile.
 	/// </summary>
 	/// <value><see langword="false"/> when the lists are partial, so that there may be more.</value>
 	public bool IsComplete { get; init; }
@@ -153,7 +153,7 @@ public sealed record ImpactReport
 	public int OmittedTestProjects { get; init; }
 
 	/// <summary>
-	/// Gets the projects that are missing or only partly loaded.
+	/// Gets the projects that are missing, only partly loaded or do not compile.
 	/// </summary>
 	/// <value>The projects, one entry for each reason.</value>
 	public IReadOnlyList<UnknownProject> UnknownProjects { get; init; } = [];

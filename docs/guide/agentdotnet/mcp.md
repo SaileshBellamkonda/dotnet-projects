@@ -59,7 +59,9 @@ Restore the solution before `impact`. Calls run one after the other, because bui
 files.
 
 An outcome or status other than a clean one stays visible in the result: `Unknown` and `NotRun` do not mean that the
-code is fine, and an `impact` result with `isComplete` set to `false` is partial.
+code is fine. A `listOnly` call of `affected_tests` that selects projects answers `NotRun` with `selectionOnly`. An
+`impact` result with `isComplete` set to `false` is partial, for example because a searched project does not compile;
+`unknownProjects` then names it.
 
 ## Limits
 

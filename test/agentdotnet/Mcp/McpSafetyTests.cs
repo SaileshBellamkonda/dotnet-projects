@@ -138,6 +138,8 @@ public sealed class McpSafetyTests : IDisposable
 
 			Assert.Equal(1, report.RootElement.GetProperty("selected").GetArrayLength());
 			Assert.Equal(1, report.RootElement.GetProperty("omittedSelected").GetInt32());
+			Assert.Equal("NotRun", report.RootElement.GetProperty("outcome").GetString());
+			Assert.True(report.RootElement.GetProperty("selectionOnly").GetBoolean());
 		});
 	}
 

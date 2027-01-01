@@ -111,7 +111,7 @@ public sealed class VerifyService
 			}
 
 			// A selection that is not clean, such as one that left out a project, bounds what the runs can show.
-			if (selection.Outcome != CheckOutcome.Clean)
+			if (selection is { SelectionOnly: false, Outcome: not CheckOutcome.Clean })
 			{
 				outcome = selection.Outcome;
 				detail = selection.Detail;

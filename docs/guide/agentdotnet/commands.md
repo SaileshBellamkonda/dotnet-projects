@@ -105,7 +105,7 @@ is printed with the reason of its selection. The selection is by project: all te
 | Option | Meaning |
 |--------|---------|
 | `--affected` | Required; no other selection exists |
-| `--list` | Print the selection and its reasons, and build and run no test |
+| `--list` | Print the selection and its reasons, and build and run no test; exits 0, and `--json` says `NotRun` with `selectionOnly` |
 | `--exclude-trait <name=value>` | Leave out the tests with the trait (xUnit v3); repeatable |
 
 The command also takes the [common options](#common-options). With a change present it restores the solution first, also
@@ -230,7 +230,9 @@ A name that stands for several symbols, overloads included, lists them with thei
 can hold backticks and parentheses.
 
 `impact` builds and restores nothing and takes no `--prefix`. Restore the solution first. A project whose analyzer or
-source generator is not built makes the result partial too. Uses by reflection or by name are not seen.
+source generator is not built makes the result partial too. So does a compile error in a project that declares the
+symbol or depends on one that does, or in any project when the symbol is not found; the result names these projects.
+Uses by reflection or by name are not seen.
 
 | Exit code | When |
 |-----------|------|

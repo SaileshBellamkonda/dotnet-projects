@@ -13,9 +13,13 @@ namespace GoldBull.AgentDotNet.Execution.Testing;
 /// </summary>
 public sealed record AffectedTestReport
 {
-	/// <summary>Gets the outcome; of a listing it says whether the selection could be made.</summary>
+	/// <summary>Gets the outcome; of a listing it is never <see cref="CheckOutcome.Clean"/> when projects are selected.</summary>
 	/// <value>The outcome.</value>
 	public required CheckOutcome Outcome { get; init; }
+
+	/// <summary>Gets whether the selection was listed whole and, as asked, no test was run.</summary>
+	/// <value><see langword="true"/> for such a listing; <see cref="Outcome"/> is then <see cref="CheckOutcome.NotRun"/>.</value>
+	public bool SelectionOnly { get; init; }
 
 	/// <summary>Gets what was left out, or why nothing was run.</summary>
 	/// <value>The explanation, or <see langword="null"/>.</value>
