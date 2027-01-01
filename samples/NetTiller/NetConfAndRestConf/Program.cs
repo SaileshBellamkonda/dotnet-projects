@@ -40,7 +40,7 @@ internal static class Program
 		await using ConfiguredAsyncDisposable removal = container.ConfigureAwait(false);
 		await container.StartAsync(cancellationToken).ConfigureAwait(false);
 
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = services
 			// The device has no command line here: it is reached by its management protocol only.
 			.AddNetTiller(static options => options.DeviceType = "endpoint_only")
@@ -81,7 +81,7 @@ internal static class Program
 		await using ConfiguredAsyncDisposable removal = container.ConfigureAwait(false);
 		await container.StartAsync(cancellationToken).ConfigureAwait(false);
 
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = services
 			.AddNetTiller(static options => options.DeviceType = "endpoint_only")
 			.UseRestConfProtocol(options =>

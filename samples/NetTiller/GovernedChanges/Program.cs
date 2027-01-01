@@ -49,7 +49,7 @@ internal static class Program
 
 	private static async Task<bool> RunAsync(string auditPath, CancellationToken cancellationToken = default)
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		// The governance packages bind their options from configuration, so the container needs one, even an empty one.
 		_ = services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());

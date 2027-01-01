@@ -69,7 +69,7 @@ internal static class Program
 		string host = container.Hostname;
 		int port = container.GetMappedPublicPort(SSH_PORT);
 
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = services
 			.AddNetTiller(options =>
 			{

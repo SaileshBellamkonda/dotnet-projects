@@ -21,6 +21,7 @@ internal sealed class SampleForwardingConnector : ISshForwardingConnector
 	public string ProtocolName => SampleNames.FORWARDING_PROTOCOL;
 
 	/// <inheritdoc/>
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The connection owns the socket and disposes it.")]
 	public async ValueTask<ISshForwardedConnection> ConnectAsync(SshForwardingEndpoint target, CancellationToken cancellationToken = default)
 	{
 		Socket socket = new(SocketType.Stream, ProtocolType.Tcp);

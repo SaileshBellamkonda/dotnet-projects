@@ -19,7 +19,7 @@ internal static class Program
 		LoopbackDevice device = new LoopbackDevice("core-sw1> ")
 			.Respond("show version", "Loopback OS 4.2.1\nUptime: 12 days, 3 hours");
 
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 
 		// 1. Register: the core, one session protocol, the driver of the platform and a template engine for structured output.
 		_ = services

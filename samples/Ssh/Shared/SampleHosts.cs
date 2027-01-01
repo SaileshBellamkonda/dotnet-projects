@@ -58,7 +58,7 @@ internal static class SampleHosts
 	/// <returns>The services of the client, which the caller disposes; the client is <see cref="ISshClient"/>.</returns>
 	public static ServiceProvider BuildClient(Action<ISshClientBuilder> configure)
 	{
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		configure(services.AddSshClient());
 		ServiceProvider provider = services.BuildServiceProvider();
 		provider.GetService<IStartupValidator>()?.Validate();

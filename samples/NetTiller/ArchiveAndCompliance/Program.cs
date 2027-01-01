@@ -58,7 +58,7 @@ internal static class Program
 			.Respond("terminal length 0", string.Empty)
 			.Respond("show running-config", COMPLIANT);
 
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = services
 			.AddNetTiller(static options => options.DeviceType = "cisco_ios")
 			.UseSampleProtocol(device)

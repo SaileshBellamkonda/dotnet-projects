@@ -15,9 +15,10 @@ namespace GoldBull.Ssh.ThirdPartyExtension;
 /// Specification: none (GoldBull design).
 /// </para>
 /// </remarks>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Constants of this repository are upper case.")]
 public sealed class SampleAuditSink : ISshAuditSink
 {
-	private const int Capacity = 1000;
+	private const int CAPACITY = 1000;
 
 	private readonly ConcurrentQueue<SshAuditEvent> _events = new();
 
@@ -31,7 +32,7 @@ public sealed class SampleAuditSink : ISshAuditSink
 		ArgumentNullException.ThrowIfNull(auditEvent);
 
 		_events.Enqueue(auditEvent);
-		while (_events.Count > Capacity)
+		while (_events.Count > CAPACITY)
 		{
 			_events.TryDequeue(out _);
 		}

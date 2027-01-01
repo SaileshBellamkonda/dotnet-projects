@@ -45,7 +45,7 @@ internal static class Program
 			settings[section + "attributes:site"] = site;
 		}
 
-		ServiceCollection services = new();
+		ServiceCollection services = [];
 		_ = services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
 		_ = services
 			.AddNetTiller()

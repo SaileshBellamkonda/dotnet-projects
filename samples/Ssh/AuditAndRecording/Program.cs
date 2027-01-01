@@ -106,7 +106,8 @@ await foreach (string name in directory.ListPartsAsync(cancellationToken).Config
 }
 
 SampleHosts.Expect(parts.Count == 1, "expected one recording");
-using MemoryStream played = new();
+MemoryStream played = new();
+await using ConfiguredAsyncDisposable playedRelease = played.ConfigureAwait(false);
 await SshRecordingPlayer.PlayAsync(parts, played, cancellationToken: cancellationToken).ConfigureAwait(false);
 await parts[0].DisposeAsync().ConfigureAwait(false);
 string screen = Encoding.UTF8.GetString(played.ToArray());

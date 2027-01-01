@@ -80,9 +80,10 @@ ISshSftpClient sftp = await services.GetRequiredService<ISshSftpClientFactory>()
 await using ConfiguredAsyncDisposable sftpRelease = sftp.ConfigureAwait(false);
 
 // Upload, list and download.
-using (MemoryStream source = new(Encoding.UTF8.GetBytes("All systems are up.")))
+MemoryStream report = new(Encoding.UTF8.GetBytes("All systems are up."));
+await using (report.ConfigureAwait(false))
 {
-	long sent = await sftp.UploadAsync(source, "/report.txt", cancellationToken: cancellationToken).ConfigureAwait(false);
+	long sent = await sftp.UploadAsync(report, "/report.txt", cancellationToken: cancellationToken).ConfigureAwait(false);
 	Console.WriteLine($"Uploaded report.txt, {sent} bytes.");
 }
 
@@ -100,10 +101,11 @@ await foreach (SshSftpEntry entry in sftp.ReadDirectoryAsync("/", cancellationTo
 
 SampleHosts.Expect(names.Contains("report.txt"), "the upload is not listed");
 
-using (MemoryStream destination = new())
+MemoryStream download = new();
+await using (download.ConfigureAwait(false))
 {
-	await sftp.DownloadAsync("/published/notes.txt", destination, cancellationToken: cancellationToken).ConfigureAwait(false);
-	string notes = Encoding.UTF8.GetString(destination.ToArray());
+	await sftp.DownloadAsync("/published/notes.txt", download, cancellationToken: cancellationToken).ConfigureAwait(false);
+	string notes = Encoding.UTF8.GetString(download.ToArray());
 	Console.WriteLine($"Downloaded published/notes.txt: {notes}");
 	SampleHosts.Expect(notes == "read me", "the download differs");
 }
@@ -111,13 +113,15 @@ using (MemoryStream destination = new())
 // The path rules refuse the rest.
 await ExpectDeniedAsync("upload into published/", async token =>
 {
-	using MemoryStream source = new("x"u8.ToArray());
+	MemoryStream source = new("x"u8.ToArray());
+	await using ConfiguredAsyncDisposable sourceRelease = source.ConfigureAwait(false);
 	await sftp.UploadAsync(source, "/published/new.txt", cancellationToken: token).ConfigureAwait(false);
 }, cancellationToken).ConfigureAwait(false);
 
 await ExpectDeniedAsync("download of private/secret.txt", async token =>
 {
-	using MemoryStream destination = new();
+	MemoryStream destination = new();
+	await using ConfiguredAsyncDisposable destinationRelease = destination.ConfigureAwait(false);
 	await sftp.DownloadAsync("/private/secret.txt", destination, cancellationToken: token).ConfigureAwait(false);
 }, cancellationToken).ConfigureAwait(false);
 
