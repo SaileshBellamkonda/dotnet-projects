@@ -30,6 +30,8 @@ internal sealed partial class DeviceOperationRunner : IDeviceOperationRunner, ID
 
 	private readonly OperationPipeline _pipeline;
 
+	private readonly NetTillerTelemetry _telemetry;
+
 	private readonly AuditOperationFilter? _audit;
 
 	private readonly bool _approvalAvailable;
@@ -84,6 +86,7 @@ internal sealed partial class DeviceOperationRunner : IDeviceOperationRunner, ID
 		ArgumentNullException.ThrowIfNull(defaultRedactor);
 
 		_opener = opener;
+		_telemetry = telemetry;
 		_timeProvider = timeProvider;
 		_commandPolicies = [.. commandPolicies];
 		_writeGate = writeGate;

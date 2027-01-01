@@ -104,6 +104,21 @@ public sealed class NetTillerTelemetry
 	/// <param name="protocol">The telemetry name of the protocol, which is bounded before it is used as a tag.</param>
 	internal void EndpointClosed(string? protocol) => Metrics.EndpointClosed(protocol);
 
+	/// <summary>Records that an event stream is open now; pair every call with one <see cref="StreamClosed"/>.</summary>
+	/// <param name="deviceType">The device type, which is bounded before it is used as a tag.</param>
+	/// <param name="protocol">The telemetry name of the protocol, which is bounded before it is used as a tag.</param>
+	internal void StreamOpened(string deviceType, string? protocol) => Metrics.StreamOpened(deviceType, protocol);
+
+	/// <summary>Records that an event stream has ended.</summary>
+	/// <param name="deviceType">The device type, which is bounded before it is used as a tag.</param>
+	/// <param name="protocol">The telemetry name of the protocol, which is bounded before it is used as a tag.</param>
+	internal void StreamClosed(string deviceType, string? protocol) => Metrics.StreamClosed(deviceType, protocol);
+
+	/// <summary>Records that a stream gave one event to its consumer.</summary>
+	/// <param name="deviceType">The device type, which is bounded before it is used as a tag.</param>
+	/// <param name="protocol">The telemetry name of the protocol, which is bounded before it is used as a tag.</param>
+	internal void StreamEventDelivered(string deviceType, string? protocol) => Metrics.StreamEventDelivered(deviceType, protocol);
+
 	/// <summary>Records that a capability provider failed while a lease asked it for a facility.</summary>
 	/// <param name="deviceType">The device type.</param>
 	internal void CapabilityFailed(string? deviceType) => Metrics.CapabilityFailed(NetTillerTagValues.DeviceType(deviceType));

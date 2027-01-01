@@ -236,6 +236,8 @@ public sealed partial class NetTillerTelemetryNamesTests
 	[InlineData("nettiller.operation.failures", "goldbull.nettiller.operation.access,network.protocol.name,outcome")]
 	[InlineData("nettiller.operation.duration", "goldbull.nettiller.operation.access,network.protocol.name,outcome")]
 	[InlineData("nettiller.endpoint.active", "network.protocol.name")]
+	[InlineData("nettiller.stream.active", "device.type,network.protocol.name")]
+	[InlineData("nettiller.stream.events", "device.type,network.protocol.name")]
 	public void Instrument_HasExactlyItsTagKeys(string name, string tagKeys)
 	{
 		// Arrange
@@ -304,6 +306,8 @@ public sealed partial class NetTillerTelemetryNamesTests
 	[InlineData("nettiller.operation.failures", "Counter", null)]
 	[InlineData("nettiller.operation.duration", "Histogram", "ms")]
 	[InlineData("nettiller.endpoint.active", "UpDownCounter", "{lease}")]
+	[InlineData("nettiller.stream.active", "UpDownCounter", "{stream}")]
+	[InlineData("nettiller.stream.events", "Counter", "{event}")]
 	public void Instrument_KeepsItsKindAndUnit(string name, string kind, string? unit)
 	{
 		// Arrange

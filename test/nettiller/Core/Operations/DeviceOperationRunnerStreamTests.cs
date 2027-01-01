@@ -276,6 +276,100 @@ public sealed class DeviceOperationRunnerStreamTests : IAsyncDisposable
 		Assert.Equal([AuditOutcome.Started, AuditOutcome.Succeeded], Outcomes());
 	}
 
+	/// <summary>Verifies that the count of open streams returns to zero whatever ends the stream.</summary>
+	/// <param name="ending">What ends the stream.</param>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Theory]
+	[InlineData("source end")]
+	[InlineData("source failure")]
+	[InlineData("overflow")]
+	[InlineData("lost lease")]
+	[InlineData("stream disposal")]
+	[InlineData("lease disposal")]
+	[InlineData("canceled token")]
+	public async Task OpenStreams_AreCountedUntilTheyEnd(string ending)
+	{
+		using CancellationTokenSource caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+		await using DeviceEndpointLease lease = await OpenLeaseAsync(_rig.Runner);
+		await using DeviceEventStream<string> stream = await _rig.Runner.OpenStreamAsync(
+			lease, _subscribe, (_, token) => ValueTask.FromResult(_source.ReadAsync(token)), new DeviceStreamOptions { Capacity = 1 }, caller.Token);
+		Assert.Equal([1d], Measured(NetTillerTelemetryNames.METRIC_STREAM_ACTIVE));
+
+		switch (ending)
+		{
+			case "source end":
+				_source.Complete();
+				break;
+			case "source failure":
+				_source.Fail(new DeviceReadException("failure-fake"));
+				break;
+			case "overflow":
+				_source.Emit("a", "b");
+				break;
+			case "lost lease":
+				await _rig.Leases.LoseAllAsync();
+				break;
+			case "stream disposal":
+				await stream.DisposeAsync();
+				break;
+			case "lease disposal":
+				await lease.DisposeAsync();
+				break;
+			default:
+				await caller.CancelAsync();
+				break;
+		}
+
+		_ = await Task.WhenAny(stream.Completion).WaitAsync(_bound, TestContext.Current.CancellationToken);
+
+		Assert.Equal([1d, -1d], Measured(NetTillerTelemetryNames.METRIC_STREAM_ACTIVE));
+	}
+
+	/// <summary>Verifies that the events counted are those the consumer got, and neither those that were dropped nor those left in the buffer.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	public async Task CountedEvents_AreTheDeliveredOnes()
+	{
+		await using DeviceEndpointLease lease = await OpenLeaseAsync(_rig.Runner);
+		await using DeviceEventStream<string> stream = await _rig.Runner.OpenStreamAsync(
+			lease,
+			_subscribe,
+			(_, token) => ValueTask.FromResult(_source.ReadAsync(token)),
+			new DeviceStreamOptions { Capacity = 3, OverflowPolicy = DeviceStreamOverflowPolicy.DropOldest },
+			TestContext.Current.CancellationToken);
+		_source.Emit("a", "b", "c", "d", "e");
+		_source.Complete();
+		await stream.Completion.WaitAsync(_bound, TestContext.Current.CancellationToken);
+		Assert.Empty(Measured(NetTillerTelemetryNames.METRIC_STREAM_EVENTS));
+
+		int read = 0;
+		await foreach (string item in stream.ReadAllAsync(TestContext.Current.CancellationToken))
+		{
+			if (++read == 2)
+			{
+				break;
+			}
+		}
+
+		Assert.Equal([1d, 1d], Measured(NetTillerTelemetryNames.METRIC_STREAM_EVENTS));
+		RecordedMeasurement counted = _rig.Sinks.Measurements.First(static measurement => measurement.Instrument == NetTillerTelemetryNames.METRIC_STREAM_EVENTS);
+		Assert.Equal("linux", counted.Tags[NetTillerTelemetryNames.TAG_DEVICE_TYPE]);
+		Assert.Equal("echo", counted.Tags[NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME]);
+	}
+
+	/// <summary>Verifies that a stream that never started is not counted.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	public async Task StreamThatFailsToStart_IsNotCounted()
+	{
+		await using DeviceEndpointLease lease = await OpenLeaseAsync(_rig.Runner);
+
+		_ = await Assert.ThrowsAsync<DeviceReadException>(
+			() => _rig.Runner.OpenStreamAsync<string>(lease, _subscribe, static (_, _) => throw new DeviceReadException("failure-fake"), cancellationToken: TestContext.Current.CancellationToken).AsTask());
+
+		Assert.Empty(Measured(NetTillerTelemetryNames.METRIC_STREAM_ACTIVE));
+	}
+
 	/// <summary>Verifies that a protocol which guards every operation tells its guard how the stream ended, at its end.</summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]
@@ -315,6 +409,8 @@ public sealed class DeviceOperationRunnerStreamTests : IAsyncDisposable
 
 	// The open of the lease is an audited operation of its own, so only the events of the subscription count.
 	private List<AuditEvent> Records() => [.. _rig.Sinks.AuditEvents.Where(static auditEvent => auditEvent.OperationName == _subscribe.Name)];
+
+	private List<double> Measured(string instrument) => [.. _rig.Sinks.Measurements.Where(measurement => measurement.Instrument == instrument).Select(static measurement => measurement.Value)];
 
 	private List<AuditOutcome> Outcomes() => [.. Records().Select(static auditEvent => auditEvent.Outcome)];
 

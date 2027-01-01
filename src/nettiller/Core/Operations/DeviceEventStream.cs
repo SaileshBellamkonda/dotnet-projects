@@ -28,6 +28,8 @@ public sealed class DeviceEventStream<TEvent> : IAsyncDisposable
 
 	private readonly Func<Exception?, ValueTask<Exception?>> _ended;
 
+	private readonly Action? _delivered;
+
 	private readonly TaskCompletionSource _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
 	private readonly Lock _gate = new();
@@ -47,8 +49,9 @@ public sealed class DeviceEventStream<TEvent> : IAsyncDisposable
 
 	private long _droppedCount;
 
-	private DeviceEventStream(DeviceStreamOptions options, CancellationTokenSource cancellation, Func<Exception?, ValueTask<Exception?>> ended)
+	private DeviceEventStream(DeviceStreamOptions options, CancellationTokenSource cancellation, Func<Exception?, ValueTask<Exception?>> ended, Action? delivered)
 	{
+		_delivered = delivered;
 		_failsWhenFull = options.OverflowPolicy == DeviceStreamOverflowPolicy.Fail;
 		_buffer = Channel.CreateBounded<TEvent>(
 			new BoundedChannelOptions(options.Capacity) { FullMode = _failsWhenFull ? BoundedChannelFullMode.Wait : BoundedChannelFullMode.DropOldest },
@@ -99,6 +102,7 @@ public sealed class DeviceEventStream<TEvent> : IAsyncDisposable
 		await foreach (TEvent item in _buffer.Reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
 		{
 			_ = Interlocked.Increment(ref _eventCount);
+			_delivered?.Invoke();
 			yield return item;
 		}
 	}
@@ -120,15 +124,17 @@ public sealed class DeviceEventStream<TEvent> : IAsyncDisposable
 	/// <param name="cancellation">Cancels the source. The stream disposes it when it has ended.</param>
 	/// <param name="timeProvider">The clock of the idle limit.</param>
 	/// <param name="ended">Runs once when the source has stopped, before <see cref="Completion"/> ends, with the failure of the stream or <see langword="null"/>. Answers the failure the stream reports. It must not dispose the stream.</param>
+	/// <param name="delivered">Runs for each event the consumer gets, before it gets it, or <see langword="null"/>.</param>
 	/// <returns>The stream, whose events are being read from the source.</returns>
 	internal static DeviceEventStream<TEvent> Start(
 		IAsyncEnumerable<TEvent> events,
 		DeviceStreamOptions options,
 		CancellationTokenSource cancellation,
 		TimeProvider timeProvider,
-		Func<Exception?, ValueTask<Exception?>> ended)
+		Func<Exception?, ValueTask<Exception?>> ended,
+		Action? delivered = null)
 	{
-		DeviceEventStream<TEvent> stream = new(options, cancellation, ended);
+		DeviceEventStream<TEvent> stream = new(options, cancellation, ended, delivered);
 		stream._pump = Task.Run(() => stream.PumpAsync(events, options.IdleTimeout, timeProvider), CancellationToken.None);
 		return stream;
 	}

@@ -30,7 +30,7 @@ internal sealed partial class DeviceOperationRunner
 		context.IsStream = true;
 		await GovernAsync(context, spec).ConfigureAwait(false);
 
-		StreamRun<TEvent> run = new(open, options ?? new DeviceStreamOptions(), _timeProvider);
+		StreamRun<TEvent> run = new(open, options ?? new DeviceStreamOptions(), _timeProvider, _telemetry);
 
 		// The pass lasts as long as the stream, so it is not awaited here: it tells the run how it ended.
 		_ = run.PassAsync(() => RunPipelineAsync<bool>(context, spec, token => GuardedWorkAsync(context, lease, run.WorkAsync, token), cancellationToken).AsTask());
@@ -55,7 +55,7 @@ internal sealed partial class DeviceOperationRunner
 
 	// One stream and the one pass through the pipeline that lasts as long as it does: the work hands the stream out and then waits for the end of the events, so the filters write their records and end their spans there.
 	private sealed class StreamRun<TEvent>(
-		Func<DeviceOperationScope, CancellationToken, ValueTask<IAsyncEnumerable<TEvent>>> open, DeviceStreamOptions options, TimeProvider timeProvider)
+		Func<DeviceOperationScope, CancellationToken, ValueTask<IAsyncEnumerable<TEvent>>> open, DeviceStreamOptions options, TimeProvider timeProvider, NetTillerTelemetry telemetry)
 	{
 		private readonly TaskCompletionSource<DeviceEventStream<TEvent>> _opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -79,11 +79,16 @@ internal sealed partial class DeviceOperationRunner
 			// The stream owns the source from its start: it cancels it to stop the events.
 			CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 			DeviceEventStream<TEvent> stream;
+			string deviceType = NetTillerTagValues.DeviceType(scope.Context.DeviceType);
+			string? protocol = scope.Context.TelemetryName ?? scope.Context.TransportName;
 			try
 			{
 				IAsyncEnumerable<TEvent> events = await open(scope, stop.Token).ConfigureAwait(false)
 					?? throw new InvalidOperationException("The operation of the stream returned no events.");
-				stream = DeviceEventStream<TEvent>.Start(events, options, stop, timeProvider, EndAsync);
+
+				// Counted from here to the end of the events, which every way a stream can end passes.
+				telemetry.StreamOpened(deviceType, protocol);
+				stream = DeviceEventStream<TEvent>.Start(events, options, stop, timeProvider, EndAsync, () => telemetry.StreamEventDelivered(deviceType, protocol));
 			}
 			catch
 			{
@@ -99,10 +104,12 @@ internal sealed partial class DeviceOperationRunner
 
 			Exception? failure = await _eventsEnded.Task.ConfigureAwait(false);
 
+			telemetry.StreamClosed(deviceType, protocol);
+
 			// The source has stopped, so the count is final.
 			if (stream.DroppedCount is > 0 and long dropped)
 			{
-				TelemetryLog.StreamEventsDropped(scope.Logger, scope.Context.OperationName!, NetTillerTagValues.DeviceType(scope.Context.DeviceType), dropped);
+				TelemetryLog.StreamEventsDropped(scope.Logger, scope.Context.OperationName!, deviceType, dropped);
 			}
 
 			if (failure is not null)

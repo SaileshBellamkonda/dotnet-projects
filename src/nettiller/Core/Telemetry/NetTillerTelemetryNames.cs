@@ -17,7 +17,7 @@ namespace GoldBull.NetTiller.Core.Telemetry;
 /// <b>Cardinality.</b> A tag of a metric takes a value from a closed set (<see cref="Outcomes"/>, <see cref="ErrorTypes"/>) or from a set that is bounded by shape and length
 /// (<see cref="TAG_DEVICE_TYPE"/>: at most <see cref="DEVICE_TYPE_MAX_LENGTH"/> characters of lower-case letters, digits, <c>_</c> and <c>-</c>). The protocol attribute (<see cref="ATTRIBUTE_NETWORK_PROTOCOL_NAME"/>) is
 /// bounded by shape and length too: it takes the key of the protocol that the host registered, at most 32 characters of lower-case letters, digits and <c>-</c>. It is an attribute of a span and a field of a log, and a tag
-/// of the instruments of the operation runner only (<c>nettiller.operation.*</c> and <c>nettiller.endpoint.active</c>), never of another instrument. A value outside its set or shape is replaced by the fixed fallback of that tag
+/// of the instruments of the operation runner only (<c>nettiller.operation.*</c>, <c>nettiller.stream.*</c> and <c>nettiller.endpoint.active</c>), never of another instrument. A value outside its set or shape is replaced by the fixed fallback of that tag
 /// (<see cref="DEVICE_TYPE_UNKNOWN"/>, <see cref="OUTCOME_ERROR"/>, <see cref="ERROR_TYPE_OTHER"/>, <see cref="PROTOCOL_OTHER"/>), so a free string can never become a series. The host name, the port, the user, a
 /// command, device text and every identifier of a session or an execution are never tags of a metric; the host, the port and the session id are attributes of a span only
 /// (<see cref="ATTRIBUTE_SERVER_ADDRESS"/>, <see cref="ATTRIBUTE_SERVER_PORT"/>, <see cref="ATTRIBUTE_SESSION_ID"/>).
@@ -53,6 +53,12 @@ public static class NetTillerTelemetryNames
 
 	/// <summary>The UCUM annotation of the instrument that counts failures of capability providers.</summary>
 	public const string UNIT_FAILURE = "{failure}";
+
+	/// <summary>The unit of the count of open event streams.</summary>
+	public const string UNIT_STREAM = "{stream}";
+
+	/// <summary>The unit of the count of events.</summary>
+	public const string UNIT_EVENT = "{event}";
 
 	// ------------------------------------------------------------------ spans
 
@@ -153,6 +159,16 @@ public static class NetTillerTelemetryNames
 
 	/// <summary>Up-down counter, in leases, of the endpoint leases that are lent now: to a caller of <c>OpenEndpointAsync</c>, or to a one-shot operation or a connection test while it runs. Tags: <see cref="ATTRIBUTE_NETWORK_PROTOCOL_NAME"/>.</summary>
 	public const string METRIC_ENDPOINT_ACTIVE = "nettiller.endpoint.active";
+
+	/// <summary>
+	/// Up-down counter of the event streams of the operation runner that are open now. Tags: <see cref="TAG_DEVICE_TYPE"/> and <see cref="ATTRIBUTE_NETWORK_PROTOCOL_NAME"/>.
+	/// </summary>
+	public const string METRIC_STREAM_ACTIVE = "nettiller.stream.active";
+
+	/// <summary>
+	/// Counter of the events that streams gave to their consumers; an event that was dropped or never read is not counted. Tags: <see cref="TAG_DEVICE_TYPE"/> and <see cref="ATTRIBUTE_NETWORK_PROTOCOL_NAME"/>.
+	/// </summary>
+	public const string METRIC_STREAM_EVENTS = "nettiller.stream.events";
 
 	// ------------------------------------------------------------------ keys of the tags of a metric
 

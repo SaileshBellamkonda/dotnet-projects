@@ -262,6 +262,22 @@ internal static class NetTillerTelemetryCatalog
 		[NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME],
 		"Endpoint leases that are lent now.");
 
+	/// <summary>The open event streams up-down counter.</summary>
+	internal static readonly NetTillerInstrumentInfo StreamActive = new(
+		NetTillerTelemetryNames.METRIC_STREAM_ACTIVE,
+		NetTillerInstrumentKind.UpDownCounter,
+		NetTillerTelemetryNames.UNIT_STREAM,
+		[NetTillerTelemetryNames.TAG_DEVICE_TYPE, NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME],
+		"Event streams that are open now.");
+
+	/// <summary>The delivered stream events counter.</summary>
+	internal static readonly NetTillerInstrumentInfo StreamEvents = new(
+		NetTillerTelemetryNames.METRIC_STREAM_EVENTS,
+		NetTillerInstrumentKind.Counter,
+		NetTillerTelemetryNames.UNIT_EVENT,
+		[NetTillerTelemetryNames.TAG_DEVICE_TYPE, NetTillerTelemetryNames.ATTRIBUTE_NETWORK_PROTOCOL_NAME],
+		"Events that streams gave to their consumers.");
+
 	/// <summary>Every instrument, in the order <see cref="NetTillerMetrics"/> creates them.</summary>
 	internal static readonly IReadOnlyList<NetTillerInstrumentInfo> Instruments =
 	[
@@ -285,6 +301,8 @@ internal static class NetTillerTelemetryCatalog
 		OperationFailures,
 		OperationDuration,
 		EndpointActive,
+		StreamActive,
+		StreamEvents,
 	];
 
 	/// <summary>Every span, in the order of <see cref="NetTillerOperation"/>.</summary>
