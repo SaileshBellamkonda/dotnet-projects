@@ -1,9 +1,20 @@
 # GoldBull.AgentDotNet.Analyzers
 
-Roslyn analyzers that check the effects, ownership and refinement types that C# code declares, and how it uses
-concurrent tasks.
+A Roslyn analyzer for the effects that C# code declares. Put `[Effects]` on a member or a type, and it reports code there
+that directly uses something the declaration does not list: a database, the network, the file system, a process, the
+clock, randomness, or external state such as the console, the environment and mutable static members.
 
-This package is in development. `GBAG001` reports a member with an `[Effects]` declaration, its own or that of a
-containing type, that directly uses an effect it does not list: a database, the network, the file system, a process, the clock,
-randomness, or external state such as the console, the environment and mutable static members. Code without a declaration is not
-checked and calls are not followed, so a quiet build proves nothing about what code does.
+The check is opt-in and covers direct use only. Code without a declaration is not checked and calls are not followed, so
+a build without findings proves nothing about what the code does. The package is in development.
+
+## Install
+
+```bash
+dotnet add package GoldBull.AgentDotNet.Analyzers
+dotnet add package GoldBull.AgentDotNet.Annotations
+```
+
+The analyzer is a development dependency; keep `PrivateAssets="all"` on its `PackageReference`.
+
+The guide page, with the rules and how to suppress a finding:
+[Effect analyzer](https://saileshbellamkonda.github.io/dotnet-projects/agentdotnet/analyzers.html).

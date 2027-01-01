@@ -41,7 +41,8 @@ internal static class EffectCatalog
 			effects |= DeclaredEffects.Randomness;
 		}
 
-		if (FileSystemUses.Matches(use))
+		// Path.GetTempFileName creates the file it names; the shared file system types do not include Path.
+		if (FileSystemUses.Matches(use) || (use.Name == "GetTempFileName" && use.IsOn("System.IO", "Path")))
 		{
 			effects |= DeclaredEffects.FileSystem;
 		}

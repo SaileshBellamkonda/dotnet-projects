@@ -42,6 +42,18 @@ public sealed class EffectCatalogTests
 		Assert.Empty(await AnalyzeAsync($"EffectKinds.{kind}", statement));
 	}
 
+	[Fact]
+	public async Task Analyze_TempFileName_NeedsRandomnessAndTheFileSystem()
+	{
+		const string statement = "_ = Path.GetTempFileName();";
+
+		Finding finding = Assert.Single(await AnalyzeAsync("EffectKinds.None", statement));
+
+		Assert.Contains("has the effect FileSystem, Randomness,", finding.Message, StringComparison.Ordinal);
+		Assert.Contains("has the effect FileSystem,", Assert.Single(await AnalyzeAsync("EffectKinds.Randomness", statement)).Message, StringComparison.Ordinal);
+		Assert.Empty(await AnalyzeAsync("EffectKinds.FileSystem | EffectKinds.Randomness", statement));
+	}
+
 	[Theory]
 	[InlineData("_ = command.CommandText;")]
 	[InlineData("_ = connection.ConnectionString;")]

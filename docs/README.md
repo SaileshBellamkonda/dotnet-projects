@@ -172,7 +172,9 @@ The numbered cases the Lode tests are written from.
 ### AgentDotNet
 
 [AgentDotNet](dev/agentdotnet/README.md) is the design of a planned tool that reports diagnostics, affected tests and
-replayable failures after a change to a C# solution. None of it is implemented yet.
+replayable failures after a change to a C# solution. The tool is not released; the
+[effect analyzer](https://saileshbellamkonda.github.io/dotnet-projects/agentdotnet/analyzers.html) is the first part with
+a guide page.
 
 ### SSH libraries
 

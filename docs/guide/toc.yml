@@ -36,6 +36,8 @@
     href: ssh/
   - name: ITSM ticket dedup
     href: itsm-ticket-dedup/
+  - name: AgentDotNet
+    href: agentdotnet/
 - name: Testing
   items:
   - name: Berth
