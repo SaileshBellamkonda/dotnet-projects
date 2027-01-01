@@ -6,7 +6,8 @@ An ASP.NET Core minimal API over an in-memory list of books that reads and write
   refused with `415`.
 - The `Accept` header picks the writer: JSON when it names `application/json`, otherwise Lode, with `406` when it allows
   neither.
-- Errors are problem details. Those of a Lode body that cannot be read or bound carry the Lode diagnostics.
+- Errors are problem details when the client accepts them, and otherwise plain text, as the `415` below shows. Those of
+  a Lode body that cannot be read or bound carry the Lode diagnostics.
 
 | Route | Does |
 |---|---|

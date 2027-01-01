@@ -14,7 +14,7 @@ try
 		["to-json", string path] => await Converter.ToJsonAsync(path).ConfigureAwait(false),
 		["format", string path, .. string[] flags] when flags.All(static flag => flag is "--compact" or "--sorted") =>
 			await Converter.FormatAsync(path, flags.Contains("--compact"), flags.Contains("--sorted")).ConfigureAwait(false),
-		_ => await UsageAsync().ConfigureAwait(false),
+		_ => Usage(),
 	};
 }
 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -25,24 +25,24 @@ catch (Exception exception) when (exception is IOException or UnauthorizedAccess
 
 static void Heading(string title) => Console.WriteLine($"== {title}");
 
-static async Task<int> UsageAsync()
+static int Usage()
 {
-	await Console.Error.WriteLineAsync("usage: to-lode <file.json> | to-json <file.lode> | format <file.lode> [--compact] [--sorted]").ConfigureAwait(false);
+	Console.Error.WriteLine("usage: to-lode <file.json> | to-json <file.lode> | format <file.lode> [--compact] [--sorted]");
 	return 2;
 }
 
-static async Task<int> DemoAsync()
+static async Task<int> DemoAsync(CancellationToken cancellationToken = default)
 {
 	string json = Path.Combine(AppContext.BaseDirectory, "demo.json");
 	string lode = Path.Combine(AppContext.BaseDirectory, "demo.lode");
 
 	Heading("to-lode demo.json");
-	int first = await Converter.ToLodeAsync(json).ConfigureAwait(false);
+	int first = await Converter.ToLodeAsync(json, cancellationToken).ConfigureAwait(false);
 	Heading("to-json demo.lode");
-	int second = await Converter.ToJsonAsync(lode).ConfigureAwait(false);
+	int second = await Converter.ToJsonAsync(lode, cancellationToken).ConfigureAwait(false);
 	Heading("format demo.lode");
-	int third = await Converter.FormatAsync(lode, compact: false, sorted: false).ConfigureAwait(false);
+	int third = await Converter.FormatAsync(lode, compact: false, sorted: false, cancellationToken).ConfigureAwait(false);
 	Heading("format demo.lode --compact --sorted");
-	int fourth = await Converter.FormatAsync(lode, compact: true, sorted: true).ConfigureAwait(false);
+	int fourth = await Converter.FormatAsync(lode, compact: true, sorted: true, cancellationToken).ConfigureAwait(false);
 	return first | second | third | fourth;
 }

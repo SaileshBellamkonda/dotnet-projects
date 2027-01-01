@@ -24,5 +24,5 @@ timeout: 30s
 == the same document with a limit of 20 expression steps
 main.lode:6:13 GBLD0016 evaluation took more than 20 steps
 == an import from outside the folder
-main.lode:2:8 GBLD0413 import ../outside.lode is blocked by policy
+inline.lode:2:8 GBLD0413 import ../outside.lode is blocked by policy
 ```

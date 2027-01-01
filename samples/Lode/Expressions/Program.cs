@@ -37,15 +37,20 @@ await EvaluateAsync(text, new LodeEvaluationOptions
 }).ConfigureAwait(false);
 
 Heading("an import from outside the folder");
-await EvaluateAsync("%profile full\nimport \"../outside.lode\" as outside\nvalue: (outside.value)"u8.ToArray(), options).ConfigureAwait(false);
+await EvaluateAsync("%profile full\nimport \"../outside.lode\" as outside\nvalue: (outside.value)"u8.ToArray(), new LodeEvaluationOptions
+{
+	SourceName = "inline.lode",
+	HostFunctions = functions,
+	ImportResolver = options.ImportResolver,
+}).ConfigureAwait(false);
 
 return 0;
 
 static void Heading(string title) => Console.WriteLine($"== {title}");
 
-static async Task EvaluateAsync(ReadOnlyMemory<byte> utf8, LodeEvaluationOptions options)
+static async Task EvaluateAsync(ReadOnlyMemory<byte> utf8, LodeEvaluationOptions options, CancellationToken cancellationToken = default)
 {
-	LodeReadResult result = await LodeEvaluator.EvaluateAsync(utf8, options).ConfigureAwait(false);
+	LodeReadResult result = await LodeEvaluator.EvaluateAsync(utf8, options, cancellationToken).ConfigureAwait(false);
 	foreach (LodeDiagnostic diagnostic in result.Diagnostics)
 	{
 		Console.WriteLine(string.Create(

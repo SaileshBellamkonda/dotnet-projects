@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Runtime.CompilerServices;
+
 using GoldBull.Lode.Sample.MinimalApi;
 
 bool demo = args.Contains("--demo", StringComparer.Ordinal);
@@ -19,8 +21,10 @@ builder.Services.AddProblemDetails();
 builder.Services.AddLode(BookContext.Default);
 
 WebApplication app = builder.Build();
+await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
-// Gives a problem-details body to the error statuses that have none, such as unreadable JSON and 415.
+// Gives a body to the error statuses that have none, such as unreadable JSON and 415: problem details when the client
+// accepts them, otherwise plain text.
 app.UseStatusCodePages();
 app.MapBooks();
 

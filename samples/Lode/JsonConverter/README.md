@@ -10,7 +10,8 @@ A command-line tool over the Lode converter and writers. With no arguments it ru
 | `format <file.lode> [--compact] [--sorted]` | writes a canonical form; comments are dropped |
 
 The exit code is 0, 1 for an input that cannot be read or converted, and 2 for a wrong command line. With
-`dotnet run`, put `--` before the command: `-- format settings.lode --compact`.
+`dotnet run`, put `--` before the command. A relative file path is read from the working directory, so from the
+repository root: `-- format samples/Lode/JsonConverter/demo.lode --compact`.
 
 ```bash
 dotnet run --project samples/Lode/JsonConverter

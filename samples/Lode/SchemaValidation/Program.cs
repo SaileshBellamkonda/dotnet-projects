@@ -37,7 +37,8 @@ return 0;
 
 static void Heading(string title) => Console.WriteLine($"== {title}");
 
-static Task<byte[]> ReadAsync(string name) => File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, name));
+static Task<byte[]> ReadAsync(string name, CancellationToken cancellationToken = default)
+	=> File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, name), cancellationToken);
 
 static void Report(IReadOnlyList<LodeDiagnostic> diagnostics)
 {

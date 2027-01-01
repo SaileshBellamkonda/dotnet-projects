@@ -6,6 +6,8 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 	<PropertyGroup>
 		<Description>Sample typed HttpClient that sends and receives Lode, with an in-process server.</Description>
+		<!-- The printed prices must not depend on the culture of the machine. -->
+		<InvariantGlobalization>true</InvariantGlobalization>
 	</PropertyGroup>
 
 	<ItemGroup>
