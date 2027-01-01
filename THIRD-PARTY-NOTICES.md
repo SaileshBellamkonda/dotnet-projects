@@ -1437,8 +1437,17 @@ Microsoft.VisualStudio.SolutionPersistence 1.0.52 (https://github.com/microsoft/
 Microsoft Corporation, licensed under the MIT License, whose text is the one given for the .NET libraries below, with
 this copyright notice.
 
+### Model Context Protocol C# SDK
+
+ModelContextProtocol and ModelContextProtocol.Core 2.4.1 (https://github.com/modelcontextprotocol/csharp-sdk),
+Copyright (c) Model Context Protocol a Series of LF Projects, LLC. The packages declare the Apache License, Version 2.0,
+whose text is the one given above under Scripts. The upstream project is moving to it from the MIT License, whose text,
+for the contributions still under it, is the one given for the .NET libraries below, with this copyright notice.
+
 ### .NET libraries
 
+Microsoft.Extensions.AI.Abstractions 10.11.0 (https://github.com/dotnet/extensions);
+Microsoft.Extensions.Caching.Abstractions 10.0.14 (https://github.com/dotnet/dotnet);
 System.Composition 10.0.10 (https://github.com/dotnet/dotnet); the libraries beside the build host programs of Roslyn,
 namely Microsoft.Bcl.AsyncInterfaces, Microsoft.IO.Redist, System.Buffers, System.IO.Pipelines, System.Memory,
 System.Numerics.Vectors, System.Runtime.CompilerServices.Unsafe, System.Text.Encodings.Web, System.Text.Json and
@@ -2179,9 +2188,10 @@ the upstream repositories.
 ## Model Context Protocol C# SDK (repository only, not packaged)
 
 AgentDotNet offers its tools over the Model Context Protocol with the NuGet package ModelContextProtocol
-(https://github.com/modelcontextprotocol/csharp-sdk). It is a NuGet dependency, and none of its files is copied into a
-package of this repository. Its NuGet package declares the Apache License, Version 2.0; the upstream project is moving
-from the MIT License to it, and its license file, which gives both texts, is in the upstream repository.
+(https://github.com/modelcontextprotocol/csharp-sdk). It is a NuGet dependency. The agentdotnet tool package holds it,
+with its notice under AgentDotNetTool; none of its files is copied into another package of this repository. Its NuGet
+package declares the Apache License, Version 2.0; the upstream project is moving from the MIT License to it, and its
+license file, which gives both texts, is in the upstream repository.
 
 ## Coyote (repository only, not packaged)
 

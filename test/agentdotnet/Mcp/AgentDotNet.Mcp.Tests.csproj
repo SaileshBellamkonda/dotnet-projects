@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
+	<!-- The MSBuild assemblies come from the installed SDK, which the tests register with MSBuildLocator (MSBL001). -->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Build" ExcludeAssets="runtime" />
+		<PackageReference Include="Microsoft.Build.Framework" ExcludeAssets="runtime" />
+		<PackageReference Include="Microsoft.Build.Locator" />
+		<PackageReference Include="Microsoft.NET.StringTools" ExcludeAssets="runtime" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\agentdotnet\Mcp\AgentDotNet.Mcp.csproj" />
 	</ItemGroup>

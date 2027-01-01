@@ -48,6 +48,7 @@ internal static class ToolApplication
 			config.AddCommand<TestCommand>("test").WithDescription("Runs the tests that the change affects and says why each was selected.");
 			config.AddCommand<VerifyCommand>("verify").WithDescription("Runs property and concurrency tests and says how to replay each failure.");
 			config.AddCommand<ImpactCommand>("impact").WithDescription("Lists what references a symbol and which test projects reach it.");
+			config.AddCommand<McpCommand>("mcp").WithDescription("Serves check and affected tests to an MCP client on standard input and output.");
 		});
 
 		return await builder.Build().RunAsync(cancellationToken).ConfigureAwait(false);
