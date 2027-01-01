@@ -900,6 +900,11 @@
           "name": "opsrotaplus-samples-consolehost",
           "title": "OpsRotaPlus.ConsoleHost.Tests",
           "project": "test/samples/OpsRotaPlus/ConsoleHost/OpsRotaPlus.ConsoleHost.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-apiclientcli",
+          "title": "OpsRotaPlus.ApiClientCli.Tests",
+          "project": "test/samples/OpsRotaPlus/ApiClientCli/OpsRotaPlus.ApiClientCli.Tests.csproj"
         }
       ]
     },

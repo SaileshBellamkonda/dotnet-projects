@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	OpsRotaPlus.ApiClientCli
+	The typed API client from a command line: who is on call, the alerts, and opening, acknowledging and resolving one. It
+	references the client package alone and talks to a running host.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\opsrotaplus\Api\Client\OpsRotaPlus.Api.Client.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)OpsRotaPlus.ApiClientCli.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>
