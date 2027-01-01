@@ -920,6 +920,11 @@
           "name": "opsrotaplus-samples-alertsources",
           "title": "OpsRotaPlus.Workflow.AlertSources.Tests",
           "project": "test/samples/OpsRotaPlus/Workflow/AlertSources/OpsRotaPlus.Workflow.AlertSources.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-ticketsla",
+          "title": "OpsRotaPlus.Workflow.TicketSla.Tests",
+          "project": "test/samples/OpsRotaPlus/Workflow/TicketSla/OpsRotaPlus.Workflow.TicketSla.Tests.csproj"
         }
       ]
     },

@@ -10,6 +10,7 @@ Each folder is a sample with a README of its own.
 | [CustomNotifier](CustomNotifier/README.md) | Writing your own notification adapter, against a stand-in SMS gateway. |
 | [EscalationHost](Workflow/EscalationHost/README.md) | An alert through the escalation levels to an acknowledgement, with a local receiver for SMS and chat. |
 | [AlertSources](Workflow/AlertSources/README.md) | Alertmanager and Grafana deliveries: routing, deduplication, recovery and the escalation. |
+| [TicketSla](Workflow/TicketSla/README.md) | SLA deadlines from a stand-in ticket system: the reminder, the new page and the hold. |
 
 `Database` is not a sample: it is the code the samples share to find or start their PostgreSQL database.
 
