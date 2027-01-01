@@ -9,6 +9,10 @@ namespace GoldBull.NetTiller.Protocol.Snmp.Codec;
 /// <remarks>Every failure is an <see cref="SnmpDecodeException"/> with a fixed text and the offset. The bytes never appear in it, because a message holds the community.</remarks>
 internal ref struct BerReader
 {
+	// The elements asked for on this thread, which the fuzz tests use to bound the work of one decode.
+	[ThreadStatic]
+	private static long _steps;
+
 	private readonly ReadOnlySpan<byte> _data;
 
 	private readonly SnmpLimits _limits;
@@ -38,6 +42,9 @@ internal ref struct BerReader
 		_origin = origin;
 		_depth = depth;
 	}
+
+	/// <summary>Gets the number of elements this thread has asked for.</summary>
+	internal static long Steps => _steps;
 
 	/// <summary>Gets a value indicating whether an element is left.</summary>
 	public readonly bool HasData => _position < _data.Length;
@@ -269,6 +276,7 @@ internal ref struct BerReader
 	// Takes the next element, which must have the tag, and returns its contents. Definite lengths only (RFC 3417 section 8); more length octets than needed are allowed (X.690 section 8.1.3.5).
 	private ReadOnlySpan<byte> Take(byte tag)
 	{
+		_steps++;
 		if (PeekTag() != tag)
 		{
 			throw Failure("The element has another tag than expected.");
