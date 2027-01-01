@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<!-- netstandard2.0 has no AOT annotations and claiming it there raises NETSDK1210; net10.0 keeps the claim. -->
+		<IsAotCompatible Condition=" '$(TargetFramework)' == 'netstandard2.0' ">false</IsAotCompatible>
+		<AdditionalTargetFrameworks>netstandard2.0</AdditionalTargetFrameworks>
+		<Description>Attributes with which C# code declares its effects, the ownership of disposable values and refinement types, for the GoldBull AgentDotNet analyzers.</Description>
+	</PropertyGroup>
+</Project>

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	AgentDotNet.Analyzers
+	Roslyn analyzers that check declared effects, concurrency, disposal and refinement rules. Opt-in: no other AgentDotNet
+	package depends on it.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<AdditionalTargetFrameworks>netstandard2.0</AdditionalTargetFrameworks>
+		<DisableDefaultTargetFrameworks>true</DisableDefaultTargetFrameworks>
+		<EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+		<IsRoslynComponent>true</IsRoslynComponent>
+		<!-- Not AOT compatible: a Roslyn component runs inside the compiler, never in a published application. -->
+		<IsAotCompatible>false</IsAotCompatible>
+		<Description>Roslyn analyzers for GoldBull AgentDotNet: check the effects, ownership and refinement types that C# code declares, and how it uses concurrent tasks.</Description>
+	</PropertyGroup>
+
+	<!--
+		Shipped as an analyzer package: the assembly goes to analyzers/dotnet/cs (not lib/), the package is a development dependency (a
+		consumer references it with PrivateAssets=all, so it never flows to the consumer's own consumers), and it declares no dependency.
+	-->
+	<PropertyGroup>
+		<IncludeBuildOutput>false</IncludeBuildOutput>
+		<DevelopmentDependency>true</DevelopmentDependency>
+		<SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+		<EnablePackageValidation>false</EnablePackageValidation>
+		<TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackAnalyzerAssembly</TargetsForTfmSpecificContentInPackage>
+	</PropertyGroup>
+
+	<Target Name="PackAnalyzerAssembly">
+		<ItemGroup>
+			<!-- The PDB is packed here too: the extensions NuGet takes from the build output apply to lib/ only. -->
+			<TfmSpecificPackageFile Include="$(TargetPath);$(TargetDir)$(TargetName).pdb" PackagePath="analyzers/dotnet/cs" />
+		</ItemGroup>
+	</Target>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)AgentDotNet.Analyzers.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<!-- Release tracking for the GBAG diagnostics (RS2008). -->
+	<ItemGroup>
+		<AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
+		<AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.CodeAnalysis" />
+		<Using Include="Microsoft.CodeAnalysis.Diagnostics" />
+		<Using Include="Microsoft.CodeAnalysis.Operations" />
+	</ItemGroup>
+</Project>

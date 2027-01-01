@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- Ships as a package (see Directory.Build.props of this folder): it installs as the .NET tool agentdotnet. -->
+	<PropertyGroup>
+		<PackAsTool>true</PackAsTool>
+		<ToolCommandName>agentdotnet</ToolCommandName>
+		<Description>The agentdotnet command line tool: gives AI coding agents and developers compact build and test feedback on a C# solution.</Description>
+	</PropertyGroup>
+</Project>

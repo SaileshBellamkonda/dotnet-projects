@@ -325,6 +325,11 @@
       "ntcTemplates": true,
       "runs": [
         {
+          "name": "apps-cli-agentdotnet",
+          "title": "Apps.Cli.AgentDotNet.Tests",
+          "project": "test/apps/Cli/AgentDotNet/Apps.Cli.AgentDotNet.Tests.csproj"
+        },
+        {
           "name": "apps-cli-database",
           "title": "Apps.Cli.Database.Tests",
           "project": "test/apps/Cli/Database/Apps.Cli.Database.Tests.csproj",
@@ -682,6 +687,16 @@
           "name": "agentdotnet-abstractions",
           "title": "AgentDotNet.Abstractions.Tests",
           "project": "test/agentdotnet/Abstractions/AgentDotNet.Abstractions.Tests.csproj"
+        },
+        {
+          "name": "agentdotnet-analyzers",
+          "title": "AgentDotNet.Analyzers.Tests",
+          "project": "test/agentdotnet/Analyzers/AgentDotNet.Analyzers.Tests.csproj"
+        },
+        {
+          "name": "agentdotnet-annotations",
+          "title": "AgentDotNet.Annotations.Tests",
+          "project": "test/agentdotnet/Annotations/AgentDotNet.Annotations.Tests.csproj"
         },
         {
           "name": "agentdotnet-concurrency",

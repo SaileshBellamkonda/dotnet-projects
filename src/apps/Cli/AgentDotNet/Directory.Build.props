@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	src/apps/Cli/AgentDotNet/Directory.Build.props
+	The agentdotnet tool ships as a package (a .NET tool). The packaging properties of the solution (license file,
+	repository URL, release-candidate version suffix, package validation) are evaluated before a project file, so the project
+	is made packable here and not in its project file.
+-->
+<Project>
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<IsPackable>true</IsPackable>
+	</PropertyGroup>
+</Project>

@@ -1,6 +1,13 @@
 {
 	"schema": 1,
 	"packages": {
+		"GoldBull.AgentDotNet.Analyzers": {
+			"project": "src/agentdotnet/Analyzers/AgentDotNet.Analyzers.csproj",
+			"files": [
+				"analyzers/dotnet/cs/GoldBull.AgentDotNet.Analyzers.dll",
+				"analyzers/dotnet/cs/GoldBull.AgentDotNet.Analyzers.pdb"
+			]
+		},
 		"GoldBull.DTFx.Core": {
 			"project": "src/dtfx/Core/DTFx.Core.csproj",
 			"files": [
