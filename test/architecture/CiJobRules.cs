@@ -139,6 +139,7 @@ internal static class CiJobRules
 		("test/samples/Web/", _workflowGroups),
 		("test/samples/DTFx/", _smallProductGroups),
 		("test/dtfx/", _smallProductGroups),
+		("test/samples/OpsRotaPlus/", ["opsrotaplus"]),
 		("test/opsrotaplus/", ["opsrotaplus"]),
 		("test/logmgmt/", _smallProductGroups),
 		("test/servicenow/", _smallProductGroups),

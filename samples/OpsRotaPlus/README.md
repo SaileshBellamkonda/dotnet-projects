@@ -1,4 +1,14 @@
-# OpsRotaPlus sample data
+# OpsRotaPlus samples
+
+Each folder is a sample with a README of its own.
+
+| Sample | What it shows |
+|--------|---------------|
+| [RotaBasics](RotaBasics/README.md) | Groups, people, shifts, overrides and who is on call, with the libraries alone. |
+
+`Database` is not a sample: it is the code the samples share to find or start their PostgreSQL database.
+
+## Sample data for a running host
 
 `sample-data.http` fills an empty OpsRotaPlus host with a rota, escalation levels, an SLA target, an override and one
 open alert, so that the screens have something to show. Send its requests from an editor that runs `.http` files, such

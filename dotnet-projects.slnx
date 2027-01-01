@@ -419,6 +419,10 @@
     <Project Path="samples/NetTiller/Workflow/ThirdPartyExtension/Abstractions/NetTiller.Sample.Workflow.Abstractions.csproj" />
     <Project Path="samples/NetTiller/Workflow/ThirdPartyExtension/Steps/NetTiller.Sample.Workflow.Steps.csproj" />
   </Folder>
+  <Folder Name="/samples/OpsRotaPlus/">
+    <Project Path="samples/OpsRotaPlus/Database/OpsRotaPlus.Samples.Database.csproj" />
+    <Project Path="samples/OpsRotaPlus/RotaBasics/OpsRotaPlus.RotaBasics.csproj" />
+  </Folder>
   <Folder Name="/samples/Ssh/">
     <Project Path="samples/Ssh/AuditAndRecording/Ssh.AuditAndRecording.csproj" />
     <Project Path="samples/Ssh/BouncyCastleAlgorithms/Ssh.BouncyCastleAlgorithms.csproj" />
@@ -708,6 +712,10 @@
   <Folder Name="/test/samples/DTFx/">
     <Project Path="test/samples/DTFx/Agents/General/Agent.DTFx.General.Tests.csproj" />
     <Project Path="test/samples/DTFx/Agents/Test/Agent.DTFx.Test.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/samples/OpsRotaPlus/">
+    <Project Path="test/samples/OpsRotaPlus/Database/OpsRotaPlus.Samples.Database.Tests.csproj" />
+    <Project Path="test/samples/OpsRotaPlus/RotaBasics/OpsRotaPlus.RotaBasics.Tests.csproj" />
   </Folder>
   <Folder Name="/test/samples/Ui/">
     <Project Path="test/samples/Ui/CustomHost/Ui.CustomHost.Selenium.Tests.csproj" />

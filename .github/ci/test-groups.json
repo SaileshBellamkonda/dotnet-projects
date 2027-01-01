@@ -885,6 +885,16 @@
           "name": "opsrotaplus-postgresql",
           "title": "OpsRotaPlus.PostgreSQL.Tests",
           "project": "test/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-database",
+          "title": "OpsRotaPlus.Samples.Database.Tests",
+          "project": "test/samples/OpsRotaPlus/Database/OpsRotaPlus.Samples.Database.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-rotabasics",
+          "title": "OpsRotaPlus.RotaBasics.Tests",
+          "project": "test/samples/OpsRotaPlus/RotaBasics/OpsRotaPlus.RotaBasics.Tests.csproj"
         }
       ]
     },

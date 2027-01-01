@@ -9,6 +9,8 @@ to the [escalation workflow](escalation.md), which runs on your own Workflow eng
 [on-call service](service.md) is a runnable host that takes [alerts from monitoring systems](alert-sources.md), pages
 people and serves a REST API and the [screens](console.md). There is no phone app.
 
+Runnable samples, each with a README, are in `samples/OpsRotaPlus/` of the repository.
+
 ## Packages
 
 [Getting started](../getting-started.md) says where the packages come from. Take them all at the same version.
