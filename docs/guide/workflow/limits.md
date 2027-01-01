@@ -1,5 +1,11 @@
 # Step limits, priority and fairness
 
+> [!WARNING]
+> 🧪 Step limits, priority and fairness on the **PostgreSQL store** are experimental: their behaviour, database routines
+> and performance may change in a minor release. The store now claims steps more slowly than it did before this feature,
+> even when no limit or fairness is used, and fairness lowers throughput a good deal more, most where many writers share
+> one tenant. Measure with your own load before you rely on it.
+
 The store can hold a step back until it may run. That works for every worker that shares the store, and for steps only:
 
 - **Named limits** cap how many steps run at once, how often they start, or both, optionally for each value of a key.

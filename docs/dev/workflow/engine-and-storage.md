@@ -974,10 +974,12 @@ in whole numbers. A queue is a level plus a limit name and key, or a level and n
 
 Several claimers can reorder steps among themselves, so the weights hold exactly only for one claimer.
 
-**Cost.** The effect of limits and weighted order on step pickup has not been measured.
-`benchmark/workflow/Store/PostgreSQL` has `StepPickupBenchmarks` and `FairStepPickupBenchmarks` for it. They have not
-been run. With weighted order, checkpoints that schedule steps for one fairness key wait for each other on that key's
-row.
+**Experimental and cost.** Limits, priority and weighted order are experimental on the PostgreSQL store.
+`StepPickupBenchmarks` and `FairStepPickupBenchmarks` in `benchmark/workflow/Store/PostgreSQL` were run once on one
+developer machine against the code before the feature. Without fairness, claims were about 17 percent slower with 16
+clients and 37 percent slower with 32, and checkpoints with 32 clients about 16 percent slower. With fairness, claims
+were 23 to 47 percent slower and checkpoints about half as fast, or about a tenth with 16 or more writers on one tenant.
+The cause is not established, and admission under caps has no benchmark.
 
 ### Row-access-auditing convention
 
