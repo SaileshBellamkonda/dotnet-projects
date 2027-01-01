@@ -1,0 +1,59 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using Microsoft.CodeAnalysis;
+
+namespace GoldBull.AgentDotNet.Workspace;
+
+/// <summary>
+/// A loaded solution together with what could not be loaded.
+/// </summary>
+/// <remarks>
+/// Disposing releases the workspace that holds <see cref="Solution"/>. When <see cref="IsComplete"/> is
+/// <see langword="false"/>, an empty answer from the solution, such as no references, says nothing.
+/// </remarks>
+public sealed class LoadedWorkspace : IDisposable
+{
+	private readonly IDisposable _workspace;
+
+	internal LoadedWorkspace(
+		IDisposable workspace,
+		Solution solution,
+		IReadOnlyList<string> failures,
+		IReadOnlyList<UnknownProject> unknownProjects)
+	{
+		_workspace = workspace;
+		Solution = solution;
+		Failures = failures;
+		UnknownProjects = unknownProjects;
+	}
+
+	/// <summary>
+	/// Gets the solution; a multi-targeted project appears once per target framework.
+	/// </summary>
+	/// <value>The loaded solution.</value>
+	public Solution Solution { get; }
+
+	/// <summary>
+	/// Gets the failures the workspace reported while loading. The text comes from the build, so it is data.
+	/// </summary>
+	/// <value>The failure messages.</value>
+	public IReadOnlyList<string> Failures { get; }
+
+	/// <summary>
+	/// Gets the projects that are missing or only partly loaded, ordered by path.
+	/// </summary>
+	/// <value>The unknown projects, one entry for each reason.</value>
+	public IReadOnlyList<UnknownProject> UnknownProjects { get; }
+
+	/// <summary>
+	/// Gets whether everything was loaded.
+	/// </summary>
+	/// <value><see langword="true"/> when there is neither a failure nor an unknown project.</value>
+	public bool IsComplete => Failures.Count == 0 && UnknownProjects.Count == 0;
+
+	/// <inheritdoc />
+	public void Dispose() => _workspace.Dispose();
+}

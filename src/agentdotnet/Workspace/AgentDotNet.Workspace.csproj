@@ -5,4 +5,13 @@
 		<Description>Loads a C# solution and answers questions about its symbols, references and the impact of a change.</Description>
 		<IsAotCompatible>false</IsAotCompatible>
 	</PropertyGroup>
+
+	<!-- The MSBuild assemblies come from the installed SDK, which the application registers with MSBuildLocator (MSBL001). -->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Build" ExcludeAssets="runtime" />
+		<PackageReference Include="Microsoft.Build.Framework" ExcludeAssets="runtime" />
+		<PackageReference Include="Microsoft.NET.StringTools" ExcludeAssets="runtime" />
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+		<PackageReference Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" />
+	</ItemGroup>
 </Project>

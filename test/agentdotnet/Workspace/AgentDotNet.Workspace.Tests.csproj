@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
+	<!-- The tests register the installed MSBuild as the application does, so its assemblies must not be copied (MSBL001). -->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Build" ExcludeAssets="runtime" />
+		<PackageReference Include="Microsoft.Build.Framework" ExcludeAssets="runtime" />
+		<PackageReference Include="Microsoft.Build.Locator" />
+		<PackageReference Include="Microsoft.NET.StringTools" ExcludeAssets="runtime" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\agentdotnet\Workspace\AgentDotNet.Workspace.csproj" />
 	</ItemGroup>
