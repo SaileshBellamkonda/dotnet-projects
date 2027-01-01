@@ -53,15 +53,9 @@ public sealed class BerWriterTests
 	public void Write_OverTheSendLimit_IsRefused() =>
 		Assert.Throws<ArgumentException>(static () => Written(static writer => writer.WriteOctets(new byte[8]), new SnmpLimits { MaxSendSize = 9 }));
 
-	// RFC 2578 section 3.5.
-	[Theory]
-	[InlineData("1")]
-	[InlineData("3.1")]
-	[InlineData("1.40")]
-	[InlineData("1.3.4294967296")]
-	[InlineData("1.3..6")]
-	public void WriteObjectIdentifier_RefusesWhatCannotBeEncoded(string dotted) =>
-		Assert.Throws<ArgumentException>(() => Written(writer => writer.WriteObjectIdentifier(new SnmpOid(dotted))));
+	[Fact]
+	public void WriteObjectIdentifier_RefusesMoreArcsThanTheLimit() =>
+		Assert.Throws<ArgumentException>(static () => Written(static writer => writer.WriteObjectIdentifier(new SnmpOid("1.3.6")), new SnmpLimits { MaxOidArcs = 2 }));
 
 	// A length that grows when the element is closed moves the contents up.
 	[Fact]

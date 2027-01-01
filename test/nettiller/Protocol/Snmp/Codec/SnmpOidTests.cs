@@ -6,7 +6,6 @@
 namespace GoldBull.NetTiller.Protocol.Snmp.Codec;
 
 /// <summary>Tests of object identifiers.</summary>
-[Trait("Category", "Pending")]
 public sealed class SnmpOidTests
 {
 	// RFC 2578 section 3.5: two to 128 sub-identifiers, each at most 2^32-1, the first 0, 1 or 2.
@@ -23,6 +22,21 @@ public sealed class SnmpOidTests
 	// V22: 129 sub-identifiers.
 	[Fact]
 	public void Constructor_RefusesMoreThan128Arcs() => Assert.Throws<ArgumentException>(static () => new SnmpOid("1.3" + string.Concat(Enumerable.Repeat(".1", 127))));
+
+	// The combined first sub-identifier must fit too (X.690 section 8.19.4).
+	[Fact]
+	public void Constructor_RefusesAFirstPairThatDoesNotFit() => Assert.Throws<ArgumentException>(static () => new SnmpOid("2.4294967295"));
+
+	[Fact]
+	public void Equality_IsByArc()
+	{
+		SnmpOid written = new("1.3.06");
+
+		Assert.Equal("1.3.6", written.Value);
+		Assert.Equal(SnmpOid.FromArcs([1, 3, 6]), written);
+		Assert.Equal(SnmpOid.FromArcs([1, 3, 6]).GetHashCode(), written.GetHashCode());
+		Assert.Equal([1U, 3U, 6U], written.Arcs.ToArray());
+	}
 
 	[Fact]
 	public void FromArcs_GivesTheDottedText() => Assert.Equal("1.3.6.1", SnmpOid.FromArcs([1, 3, 6, 1]).Value);

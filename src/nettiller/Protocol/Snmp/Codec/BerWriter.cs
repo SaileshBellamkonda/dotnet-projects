@@ -5,7 +5,6 @@
 
 using System.Buffers;
 using System.Buffers.Binary;
-using System.Globalization;
 
 namespace GoldBull.NetTiller.Protocol.Snmp.Codec;
 
@@ -118,32 +117,74 @@ internal sealed class BerWriter
 	{
 		ArgumentNullException.ThrowIfNull(oid);
 
-		string[] parts = oid.Value.Split('.', _limits.MaxOidArcs + 1);
-		if (parts.Length < 2 || parts.Length > _limits.MaxOidArcs)
+		ReadOnlySpan<uint> arcs = oid.Arcs.Span;
+		if (arcs.Length > _limits.MaxOidArcs)
 		{
-			throw Invalid();
-		}
-
-		uint first = Arc(parts[0]);
-		uint second = Arc(parts[1]);
-		ulong combined = (first * 40UL) + second;
-		if (first > 2 || (first < 2 && second >= 40) || combined > uint.MaxValue)
-		{
-			throw Invalid();
+			throw new ArgumentException("The object identifier has more sub-identifiers than the limit.", nameof(oid));
 		}
 
 		BeginContents(tag);
-		WriteSubIdentifier((uint)combined);
-		for (int i = 2; i < parts.Length; i++)
+
+		// SnmpOid holds only identifiers whose first two arcs fit one sub-identifier.
+		WriteSubIdentifier((arcs[0] * 40) + arcs[1]);
+		foreach (uint arc in arcs[2..])
 		{
-			WriteSubIdentifier(Arc(parts[i]));
+			WriteSubIdentifier(arc);
 		}
 
 		EndConstructed();
+	}
 
-		static uint Arc(string part) => uint.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out uint arc) ? arc : throw Invalid();
+	/// <summary>Writes the value of a variable binding.</summary>
+	/// <exception cref="ArgumentException">The value is of a type this package does not know.</exception>
+	public void WriteValue(SnmpValue value)
+	{
+		ArgumentNullException.ThrowIfNull(value);
 
-		static ArgumentException Invalid() => new("The object identifier is not one that can be encoded.", nameof(oid));
+		switch (value.Kind)
+		{
+			case SnmpValueKind.Integer32:
+				WriteInteger32(value.SignedNumber);
+				break;
+			case SnmpValueKind.OctetString:
+				WriteOctets(value.Octets.Span);
+				break;
+			case SnmpValueKind.Null:
+				WriteNull();
+				break;
+			case SnmpValueKind.ObjectIdentifier:
+				WriteObjectIdentifier(value.Oid!); // this kind always has one
+				break;
+			case SnmpValueKind.IpAddress:
+				WriteOctets(value.Octets.Span, BerTag.IP_ADDRESS);
+				break;
+			case SnmpValueKind.Counter32:
+				WriteUnsigned(value.UnsignedNumber, BerTag.COUNTER32);
+				break;
+			case SnmpValueKind.Gauge32:
+				WriteUnsigned(value.UnsignedNumber, BerTag.GAUGE32);
+				break;
+			case SnmpValueKind.TimeTicks:
+				WriteUnsigned(value.UnsignedNumber, BerTag.TIME_TICKS);
+				break;
+			case SnmpValueKind.Opaque:
+				WriteOctets(value.Octets.Span, BerTag.OPAQUE);
+				break;
+			case SnmpValueKind.Counter64:
+				WriteUnsigned(value.UnsignedNumber, BerTag.COUNTER64);
+				break;
+			case SnmpValueKind.NoSuchObject:
+				WriteNull(BerTag.NO_SUCH_OBJECT);
+				break;
+			case SnmpValueKind.NoSuchInstance:
+				WriteNull(BerTag.NO_SUCH_INSTANCE);
+				break;
+			case SnmpValueKind.EndOfMibView:
+				WriteNull(BerTag.END_OF_MIB_VIEW);
+				break;
+			default:
+				throw new ArgumentException("A value of an unknown type is not written.", nameof(value));
+		}
 	}
 
 	/// <summary>Puts the message into the output.</summary>

@@ -3,9 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Globalization;
-using System.Text;
-
 namespace GoldBull.NetTiller.Protocol.Snmp.Codec;
 
 /// <summary>Reads BER with definite lengths from a datagram, within <see cref="SnmpLimits"/>.</summary>
@@ -156,8 +153,9 @@ internal ref struct BerReader
 			throw Failure("The object identifier is empty or cut off.");
 		}
 
-		StringBuilder text = new();
-		int arcs = 0;
+		Span<uint> arcs = stackalloc uint[SnmpOid.MAX_ARCS];
+		int limit = Math.Min(_limits.MaxOidArcs, SnmpOid.MAX_ARCS);
+		int count = 0;
 		ulong number = 0;
 		bool starts = true;
 		foreach (byte octet in content)
@@ -179,26 +177,68 @@ internal ref struct BerReader
 				continue;
 			}
 
-			arcs += arcs == 0 ? 2 : 1;
-			if (arcs > _limits.MaxOidArcs)
+			if (count + (count == 0 ? 2 : 1) > limit)
 			{
 				throw Failure("The object identifier has more sub-identifiers than the limit.");
 			}
 
-			if (text.Length == 0)
+			if (count == 0)
 			{
-				ulong first = Math.Min(number / 40, 2);
-				_ = text.Append(CultureInfo.InvariantCulture, $"{first}.{number - (first * 40)}");
-			}
-			else
-			{
-				_ = text.Append(CultureInfo.InvariantCulture, $".{number}");
+				uint first = (uint)Math.Min(number / 40, 2);
+				arcs[count++] = first;
+				number -= first * 40UL;
 			}
 
+			arcs[count++] = (uint)number;
 			number = 0;
 		}
 
-		return new SnmpOid(text.ToString());
+		return SnmpOid.FromArcs(arcs[..count]);
+	}
+
+	/// <summary>Takes the value of a variable binding, of whatever kind it is.</summary>
+	/// <remarks>
+	/// The types of RFC 2578 section 7.1 and the exceptions of RFC 3416 section 3. A primitive element of another tag is kept as an unknown value, so that a type this package does not know does not end a walk.
+	/// </remarks>
+	public SnmpValue ReadValue()
+	{
+		byte tag = PeekTag();
+		switch (tag)
+		{
+			case BerTag.INTEGER:
+				return SnmpValue.Integer32(ReadInteger32());
+			case BerTag.OCTET_STRING:
+				return SnmpValue.OctetString(ReadOctets());
+			case BerTag.NULL:
+				ReadNull();
+				return SnmpValue.Null;
+			case BerTag.OBJECT_IDENTIFIER:
+				return SnmpValue.ObjectIdentifier(ReadObjectIdentifier());
+			case BerTag.IP_ADDRESS:
+				ReadOnlySpan<byte> address = ReadOctets(tag);
+				return address.Length == 4 ? SnmpValue.IpAddress(address) : throw Failure("An IpAddress does not have four octets.");
+			case BerTag.COUNTER32:
+				return SnmpValue.Counter32(ReadUnsigned32(tag));
+			case BerTag.GAUGE32:
+				return SnmpValue.Gauge32(ReadUnsigned32(tag));
+			case BerTag.TIME_TICKS:
+				return SnmpValue.TimeTicks(ReadUnsigned32(tag));
+			case BerTag.OPAQUE:
+				return SnmpValue.Opaque(ReadOctets(tag));
+			case BerTag.COUNTER64:
+				return SnmpValue.Counter64(ReadUnsigned64(tag));
+			case BerTag.NO_SUCH_OBJECT:
+				ReadNull(tag);
+				return SnmpValue.NoSuchObject;
+			case BerTag.NO_SUCH_INSTANCE:
+				ReadNull(tag);
+				return SnmpValue.NoSuchInstance;
+			case BerTag.END_OF_MIB_VIEW:
+				ReadNull(tag);
+				return SnmpValue.EndOfMibView;
+			default:
+				return (tag & 0x20) == 0 ? SnmpValue.Unknown(tag, ReadOctets(tag)) : throw Failure("A value is constructed.");
+		}
 	}
 
 	/// <summary>Refuses anything that is left.</summary>
